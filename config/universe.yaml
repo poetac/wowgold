@@ -91,12 +91,16 @@ groups:
       - "Major Frenzy Potion | raid_melee | Forever new, Merchant's Favor recipe"
       - "Major Spellblasting Potion | raid_caster | Forever new"
       - "Major Mender's Potion | raid_healer | Forever new"
-      - "Superior Healing Potion | leveling pvp_consumable"
-      - "Superior Mana Potion | leveling"
-      - "Greater Healing Potion | leveling"
-      - "Greater Mana Potion | leveling"
-      - "Swiftness Potion | pvp_consumable leveling | your first swing trade (Nov 2026)"
-      - "Discolored Healing Potion | leveling | Forever new"
+
+  - id: leveling_potions
+    tags: [leveling, pvp_consumable]
+    items:
+      - "Superior Healing Potion"
+      - "Superior Mana Potion"
+      - "Greater Healing Potion"
+      - "Greater Mana Potion"
+      - "Swiftness Potion | | your first swing trade (Nov 2026)"
+      - "Discolored Healing Potion | | Forever new"
 
   - id: protection_potions
     tags: [raid_consumable, event_driven]

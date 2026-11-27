@@ -38,13 +38,14 @@ class Event:
     notes: str = ""
     source: str = ""
     recurring: bool = False
+    short: str = ""
 
     def to_dict(self) -> dict:
         return {
             "id": self.id, "name": self.name, "type": self.type, "start": self.start.isoformat(),
             "end": self.end.isoformat() if self.end else None, "confidence": self.confidence,
             "emphasis": self.emphasis, "window_days": self.window_days, "notes": self.notes,
-            "source": self.source, "recurring": self.recurring,
+            "source": self.source, "recurring": self.recurring, "short": self.short,
         }
 
 
@@ -62,7 +63,7 @@ class Calendar:
                 id=e["id"], name=e.get("name", e["id"]), type=e.get("type", "other"), start=_dt(e["start"]),
                 end=_dt(e.get("end")), confidence=e.get("confidence", "estimated"), emphasis=e.get("emphasis") or {},
                 also_types=e.get("also_types") or [], window_days=int(e.get("window_days", 0) or 0), tier=e.get("tier"),
-                notes=(e.get("notes") or "").strip(), source=e.get("source", ""),
+                notes=(e.get("notes") or "").strip(), source=e.get("source", ""), short=e.get("short", ""),
             ))
         return cls(sorted(evs, key=lambda x: x.start), raw.get("recurring", []) or [])
 
