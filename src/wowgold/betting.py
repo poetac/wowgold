@@ -1,0 +1,289 @@
+"""Best bets, wild bets, and paper trading.
+
+A *bet* is a concrete suggestion: buy up to Q at <= P, exit at T by date D, because <rationale>.
+Every suggestion is paper-traded (learn/paper.jsonl) whether or not you take it, so the system builds
+a track record quickly and research updates can tune targets with evidence.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+
+from .money import fmt
+
+
+def _size(entry: float, r: pd.Series, per_bet: float, liq_days: float) -> int:
+    if entry <= 0:
+        return 0
+    sold = float(r.get("sold_day_lo") or 0)
+    by_budget = per_bet / entry
+    by_liq = sold * liq_days if sold > 0 else 5
+    by_book = max(float(r.get("d10") or 0), 1)
+    return int(max(0, math.floor(min(by_budget, by_liq, by_book * 1.5))))
+
+
+def generate(
+    view: pd.DataFrame,
+    fc_summary: pd.DataFrame,
+    fc_points: pd.DataFrame,
+    settings,
+    now: datetime,
+    craft: pd.DataFrame | None = None,
+    professions: set[str] | None = None,
+    budget_left: float | None = None,
+) -> tuple[list[dict], list[dict]]:
+    """Returns (best_bets, wild_bets). Prices in copper."""
+    if view is None or view.empty:
+        return [], []
+    b = settings.get("bets", {}) or {}
+    pm = settings.get("capital.play_money", {}) or {}
+    cut = float(settings.get("game.fees.faction_cut", 0.05))
+    per_bet = float(pm.get("max_per_bet_gold", 1.0)) * 10_000
+    liq_days = float(settings.get("capital.liquidity_cap_days", 3))
+    min_ret = float(b.get("min_expected_return", 0.15))
+    min_sold = float(b.get("min_daily_units_sold", 5))
+    day = now.strftime("%Y-%m-%d")
+    fcs = fc_summary if fc_summary is not None else pd.DataFrame()
+    best: list[dict] = []
+    wild: list[dict] = []
+
+    for item, r in view.iterrows():
+        mn, mkt = float(r.get("min") or 0), float(r.get("mkt") or 0)
+        if mn <= 0 or mkt <= 0:
+            continue
+        name = r.get("name") or f"item {item}"
+        tags = set(r.get("tags") or [])
+        sold = float(r.get("sold_day_lo") or 0)
+        dq = r.get("data_quality")
+        conf_data = {"good": 1.0, "fair": 0.7}.get(dq, 0.4)
+        entry = mn * 1.02  # allow paying a hair above the current lowest
+        f = fcs.loc[item] if (not fcs.empty and item in fcs.index) else None
+
+        # ---- swing: liquid item sitting in the bottom of its 7-day band
+        b15, b50, b75 = r.get("b15"), r.get("b50"), r.get("b75")
+        if sold >= min_sold and b15 and b50 and not pd.isna(b15) and mn <= float(b15):
+            target = float(b50) if pd.isna(b75) else (float(b50) + float(b75)) / 2
+            ret = target * (1 - cut) / entry - 1
+            if ret >= min_ret:
+                qty = _size(entry, r, per_bet, liq_days)
+                conf = round(min(0.9, 0.35 + 0.4 * conf_data + min(sold, 200) / 1000), 2)
+                best.append(_bet("swing", item, name, day, entry, qty, target, now + timedelta(days=4), ret, conf,
+                                 f"Liquid (~{sold:.0f} sold/day) and in the bottom 15% of its 7-day range.",
+                                 f"List at {fmt(target)} within a few days; sell sooner if it gets back to the 7-day median.",
+                                 f"Wrong if it keeps falling below {fmt(mn * 0.85)}: supply may have shifted.", tags))
+
+        # ---- event hold: forecast says it's worth more around an upcoming event
+        if f is not None and f.get("best_median") and f.get("exp_return_best") is not None:
+            exp_ret = float(f["best_median"]) * (1 - cut) / entry - 1
+            drivers = str(f.get("drivers") or "")
+            if exp_ret >= min_ret and drivers and sold >= 1:
+                pts = fc_points[(fc_points["item"] == item) & (fc_points["label"] == f["best_label"])] if not fc_points.empty else pd.DataFrame()
+                p90 = float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3
+                p10 = float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8
+                conf = round(min(0.85, 0.25 + 0.35 * conf_data + (0.15 if "curated" in tags else 0)), 2)
+                qty = _size(entry, r, per_bet, liq_days)
+                tgt_date = datetime.fromisoformat(f["best_target"]) if f.get("best_target") else now + timedelta(days=7)
+                bet = _bet("event", item, name, day, entry, qty, float(f["best_median"]), tgt_date, exp_ret, conf,
+                           f"Forecast peak {fmt(f['best_median'])} around {tgt_date.strftime('%b %d')} ({_drivers_text(drivers)}).",
+                           f"Sell into the run-up: start listing 1-2 days before {tgt_date.strftime('%b %d')}; don't hold past the peak.",
+                           f"Wrong if the price hasn't moved up by {(tgt_date - timedelta(days=3)).strftime('%b %d')}.", tags)
+                bet["p10_return"] = round(p10 * (1 - cut) / entry - 1, 3)
+                bet["p90_return"] = round(p90 * (1 - cut) / entry - 1, 3)
+                best.append(bet)
+                # high upside but low confidence -> also a wild candidate
+                if bet["p90_return"] >= 1.0 and conf < 0.5:
+                    w = dict(bet, kind="wild-event", id=f"wild-event:{item}:{day}")
+                    w["rationale"] = "Upside case doubles or better; " + bet["rationale"]
+                    wild.append(w)
+
+        # ---- wild: scarce material far below its Black Market cap
+        cap = r.get("cap")
+        if cap and not pd.isna(cap) and mn < float(cap) * 0.3:
+            up = float(cap) * 0.9 * (1 - cut) / entry - 1
+            qty = _size(entry, r, per_bet * 0.5, liq_days * 3)
+            wild.append(_bet("wild-cap", item, name, day, entry, qty, float(cap) * 0.6, now + timedelta(days=60), up * 0.3,
+                             0.2, f"Trades at {mn / float(cap):.0%} of its {fmt(cap)} Black Market cap. Scarce raid mats tend to climb with each raid tier (Classic Anniversary Black Lotus ran past 90g; Forever added the cap because of that).",
+                             "Hold for raid tiers; sell if it reaches 60% of the cap.",
+                             "Wrong if supply keeps growing faster than raid demand (watch the 30-day trend).", tags,
+                             p90=up))
+
+        # ---- wild: thin book you can reset (few units below a big gap)
+        d10, cost10, qty_all = float(r.get("d10") or 0), float(r.get("cost10") or 0), float(r.get("qty") or 0)
+        p50 = float(r.get("p50") or 0)
+        if sold >= 2 and cost10 and cost10 <= per_bet * 1.5 and p50 >= mn * 1.6 and d10 <= max(5, qty_all * 0.2):
+            up = p50 * 0.95 * (1 - cut) / entry - 1
+            if up >= 0.4:
+                wild.append(_bet("wild-reset", item, name, day, entry, int(d10), p50 * 0.95, now + timedelta(days=3), up * 0.5, 0.3,
+                                 f"Only {int(d10)} units sit near the low ({fmt(cost10)} total), then the price jumps to {fmt(p50)}.",
+                                 f"Buy the cheap layer and relist near {fmt(p50 * 0.95)}.",
+                                 "Wrong if other sellers relist at the old low within a day.", tags, p90=up))
+
+    # ---- craft operations
+    if craft is not None and not craft.empty:
+        for _, c in craft.head(40).iterrows():
+            if c["profit"] <= 0 or not c.get("margin") or c["margin"] < 0.2 or c["sold_day"] < 3:
+                continue
+            needs = c.get("profession")
+            has = professions is None or (needs in professions)
+            item = int(c["product"])
+            best.append(_bet("craft", item, c["product_name"] or c["recipe"], day, float(c["cost"]), 1, float(c["sell"]),
+                             now + timedelta(days=2), float(c["margin"]), 0.5 if has else 0.3,
+                             f"{c['recipe']} costs {fmt(c['cost'])} in mats and sells for {fmt(c['sell'])} (~{c['sold_day']:.0f}/day)."
+                             + ("" if has else f" Needs {needs}."),
+                             "Craft in batches no bigger than one day of sales.", "Wrong if the mats spike.", set(), ))
+
+    def score(x: dict) -> float:
+        horizon = max(1.0, (datetime.fromisoformat(x["target_date"]) - now).total_seconds() / 86400)
+        liq = 1.0 if x.get("qty", 0) > 0 else 0.3  # can't be bought with play money at current size
+        return x["expected_return"] * x["confidence"] * liq / horizon ** 0.3
+
+    for x in best:
+        x["score"] = round(score(x), 4)
+    for x in wild:
+        afford = 1.0 if x.get("qty", 0) > 0 else 0.3
+        x["score"] = round(float(x.get("p90_return") or x["expected_return"]) * (1 - x["confidence"]) ** 0.2 * afford, 4)
+
+    best = _dedupe(sorted(best, key=lambda x: -x["score"]))[: int(b.get("best_bets_count", 10))]
+    wild = _dedupe(sorted(wild, key=lambda x: -x["score"]))[: int(b.get("wild_bets_count", 8))]
+    if budget_left is not None:
+        _fit_budget(best, budget_left * (1 - float(pm.get("max_wild_fraction", 0.25))))
+        _fit_budget(wild, budget_left * float(pm.get("max_wild_fraction", 0.25)))
+    return best, wild
+
+
+def _fit_budget(bets: list[dict], budget: float) -> None:
+    left = budget
+    for x in bets:
+        unit = x["entry_max"]
+        q = min(x.get("qty", 0), int(left // unit) if unit > 0 else 0)
+        x["qty_in_budget"] = int(max(0, q))
+        x["cost_in_budget"] = int(x["qty_in_budget"] * unit)
+        left -= x["cost_in_budget"]
+
+
+def _dedupe(bets: list[dict]) -> list[dict]:
+    seen, out = set(), []
+    for x in bets:
+        if x["item"] in seen:
+            continue
+        seen.add(x["item"])
+        out.append(x)
+    return out
+
+
+def _drivers_text(drivers: str) -> str:
+    parts = []
+    for d in drivers.split(","):
+        if ":" in d:
+            ev, tag = d.split(":", 1)
+            parts.append(f"{ev} via {tag.replace('_', ' ')}")
+    return "; ".join(parts[:2]) or "calendar"
+
+
+def _bet(kind, item, name, day, entry, qty, target, target_date, exp_ret, conf, rationale, exit_plan, invalidation, tags, p90=None) -> dict:
+    return {
+        "id": f"{kind}:{int(item)}:{day}",
+        "kind": kind,
+        "item": int(item),
+        "name": name,
+        "entry_max": int(round(entry)),
+        "qty": int(qty),
+        "cost": int(round(entry * qty)),
+        "target": int(round(target)),
+        "target_date": target_date.astimezone(timezone.utc).isoformat() if target_date.tzinfo else target_date.replace(tzinfo=timezone.utc).isoformat(),
+        "expected_return": round(float(exp_ret), 3),
+        "p90_return": round(float(p90), 3) if p90 is not None else None,
+        "confidence": float(conf),
+        "rationale": rationale,
+        "exit_plan": exit_plan,
+        "invalidation": invalidation,
+        "tags": sorted(tags) if tags else [],
+    }
+
+
+# ------------------------------------------------------------------- paper trading
+def paper_log(store, bets: list[dict], now: datetime) -> int:
+    """Record each suggestion once per day as a paper trade."""
+    day = now.strftime("%Y-%m-%d")
+    state = store.read_json("state/paper_logged.json", {}) or {}
+    if state.get("day") != day:
+        state = {"day": day, "ids": []}
+    known = set(state["ids"])
+    rows = []
+    for x in bets:
+        if x["id"] in known or x["entry_max"] <= 0:
+            continue
+        rows.append({"id": x["id"], "kind": x["kind"], "item": x["item"], "name": x["name"], "opened": now.isoformat(),
+                     "entry": x["entry_max"], "qty": max(1, x.get("qty", 1)), "target": x["target"],
+                     "target_date": x["target_date"], "expected_return": x["expected_return"], "confidence": x["confidence"]})
+        known.add(x["id"])
+    n = store.append_jsonl(f"learn/paper/{now.strftime('%Y-%m')}.jsonl", rows) if rows else 0
+    state["ids"] = sorted(known)
+    store.write_json("state/paper_logged.json", state)
+    return n
+
+
+def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFrame | None = None, cut: float = 0.05,
+                   days_back: int = 60) -> pd.DataFrame:
+    """Mark every paper trade: hit (target reached), expired (closed at market), or open.
+
+    The peak since a trade opened comes from the hourly history (stateless, so nothing volatile is committed).
+    """
+    pdir = store.root / "learn" / "paper"
+    if not pdir.exists():
+        return pd.DataFrame()
+    rows = []
+    for f in sorted(pdir.glob("*.jsonl"))[-3:]:
+        rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    df = df[pd.to_datetime(df["opened"]) >= pd.Timestamp(now) - pd.Timedelta(days=days_back)]
+    h = hourly if hourly is not None else pd.DataFrame(columns=["item", "ts", "mkt", "min"])
+    out = []
+    for r in df.to_dict("records"):
+        item = int(r["item"])
+        mkt = float(view["mkt"].get(item, float("nan"))) if not view.empty and item in view.index else float("nan")
+        opened = pd.Timestamp(r["opened"])
+        closes = min(pd.Timestamp(now), pd.Timestamp(r["target_date"]))
+        sub = h[(h["item"] == item) & (h["ts"] > opened) & (h["ts"] <= closes)] if not h.empty else h
+        # a target counts as reached when the lowest buyout got there (you could have sold at it)
+        peak = float(sub["min"].max()) if not sub.empty else (0.0 if math.isnan(mkt) else mkt)
+        status, exit_px = "open", None
+        if peak >= r["target"]:
+            status, exit_px = "hit", r["target"]
+        elif pd.Timestamp(now) >= pd.Timestamp(r["target_date"]):
+            status, exit_px = "expired", (None if math.isnan(mkt) else mkt)
+        ret = None
+        if exit_px:
+            ret = exit_px * (1 - cut) / r["entry"] - 1
+        elif not math.isnan(mkt):
+            ret = mkt * (1 - cut) / r["entry"] - 1
+        out.append({**r, "status": status, "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4)})
+    return pd.DataFrame(out)
+
+
+def paper_summary(paper: pd.DataFrame) -> dict:
+    if paper is None or paper.empty:
+        return {"count": 0}
+    closed = paper[paper["status"] != "open"]
+    by_kind = {}
+    for k, g in paper.groupby("kind"):
+        c = g[g["status"] != "open"]
+        by_kind[k] = {
+            "count": int(len(g)),
+            "closed": int(len(c)),
+            "hit_rate": round(float((c["status"] == "hit").mean()), 3) if len(c) else None,
+            "avg_return_closed": round(float(c["return"].dropna().mean()), 4) if len(c) and c["return"].notna().any() else None,
+            "avg_return_open_mark": round(float(g[g["status"] == "open"]["return"].dropna().mean()), 4) if (g["status"] == "open").any() else None,
+        }
+    return {
+        "count": int(len(paper)),
+        "closed": int(len(closed)),
+        "hit_rate": round(float((closed["status"] == "hit").mean()), 3) if len(closed) else None,
+        "avg_return_closed": round(float(closed["return"].dropna().mean()), 4) if len(closed) and closed["return"].notna().any() else None,
+        "by_kind": by_kind,
+    }

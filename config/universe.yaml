@@ -1,0 +1,461 @@
+# The curated item universe: the few hundred items that move gold in WoW Forever, tagged by what
+# drives their demand and supply. Items are matched by exact in-game name (ids are resolved from the
+# static API and cached on the data branch). Everything else on the AH is still collected and gets
+# automatic tags from its item class (see universe.py), and high-turnover items are tracked automatically.
+#
+# Line format:  "Item Name | tag tag tag | optional note"
+# Group tags apply to every item in the group. Unknown names are reported in the research update so
+# they can be fixed (Forever renamed a few items).
+#
+# Tag vocabulary (priors.yaml gives each tag an event response):
+#   demand: raid_consumable raid_melee raid_caster raid_healer raid_tank raid_hunter
+#           resist_fire resist_frost resist_nature resist_shadow resist_arcane hyjal_raid
+#           pvp_consumable leveling profession_leveling endgame_crafting enchanting_mat
+#           pre_raid_bis bag recipe collectible rep_grind dmf_turnin holiday_winter_veil
+#   supply: farm_herb farm_ore farm_leather farm_cloth farm_fish farm_elemental world_drop dungeon_drop
+#           vendor_reagent cooldown_product scarce_material bot_heavy
+#   shape:  early_premium (price decays as supply catches up)  event_driven  sticky_demand
+
+caps:
+  # Mister Graphed (Black Market, Powderfuse Port, Riverglades) sells these at fixed prices with no
+  # purchase limit, so the AH price can't stay above them for long. Bartering (Legacy) takes 10% off.
+  Pristine Leather: 5
+  Frilled Lichen: 5
+  Pyrite: 5
+  Pristine Hide: 20
+  Rosecap: 20
+  Bauxite: 20
+  Pristine Scale: 50
+  Stranglevine: 50
+  Pitchblende: 50
+  Death Lotus: 50
+  Fel Crystal: 50
+  Torbernite: 50
+  Black Lotus: 50
+  Arcane Crystal: 50
+
+groups:
+  - id: flasks
+    tags: [raid_consumable, event_driven, sticky_demand]
+    items:
+      - "Flask of the Titans | raid_tank raid_melee | needs an Alchemy Lab; recipe from Drakkisath (UBRS)"
+      - "Flask of Supreme Power | raid_caster"
+      - "Flask of Distilled Wisdom | raid_healer"
+      - "Flask of Chromatic Resistance | resist_fire resist_frost resist_nature resist_shadow resist_arcane | replaces Titans on magic fights"
+      - "Flask of Petrification | raid_tank"
+      - "Flask of Natural Swiftness | hyjal_raid | Forever: +2% bonus only in Mount Hyjal, Hyjal Summit and Barrow Deeps"
+
+  - id: elixirs
+    tags: [raid_consumable, event_driven, sticky_demand]
+    items:
+      - "Elixir of the Mongoose | raid_melee raid_hunter | Forever: recipe is a world drop"
+      - "Elixir of the Grizzly | raid_melee | Forever: Merchant's Favor recipe"
+      - "Elixir of Ferocity | raid_melee"
+      - "Elixir of Cunning | raid_hunter"
+      - "Elixir of Giants | raid_melee"
+      - "Elixir of Brute Force | raid_tank"
+      - "Elixir of the Phalanx | raid_tank | Forever new"
+      - "Elixir of Greater Fortitude | raid_tank | Forever new"
+      - "Elixir of Superior Defense | raid_tank"
+      - "Elixir of Fortitude | raid_tank leveling"
+      - "Greater Arcane Elixir | raid_caster | Forever: recipe is a world drop"
+      - "Elixir of Shadow Power | raid_caster"
+      - "Elixir of Greater Firepower | raid_caster"
+      - "Elixir of Frost Power | raid_caster"
+      - "Elixir of the Owl | raid_caster raid_healer"
+      - "Greater Cleric's Elixir | raid_healer | Forever new"
+      - "Greater Mageblood Elixir | raid_healer | Forever new"
+      - "Lesser Mageblood Elixir | raid_healer leveling | Forever new"
+      - "Mageblood Potion | raid_healer"
+      - "Elixir of the Sages | raid_caster raid_healer | Forever: recipe is a world drop"
+      - "Elixir of Wicked Regeneration | raid_tank | Forever new"
+      - "Major Troll's Blood Potion | raid_tank"
+      - "Major Troll's Blood Elixir | raid_tank | possible Forever name"
+      - "Gift of Arthas | raid_tank"
+      - "Distilled Firewater | raid_melee | Forever new (+35 AP)"
+      - "Winterfall Firewater | raid_melee world_drop"
+
+  - id: potions
+    tags: [raid_consumable, event_driven]
+    items:
+      - "Major Healing Potion | pvp_consumable sticky_demand"
+      - "Major Mana Potion | raid_caster raid_healer sticky_demand"
+      - "Major Rejuvenation Potion"
+      - "Mighty Rage Potion | raid_melee"
+      - "Greater Stoneshield Potion | raid_tank | Forever: recipe is a world drop"
+      - "Free Action Potion | pvp_consumable"
+      - "Limited Invulnerability Potion | pvp_consumable"
+      - "Restorative Potion | pvp_consumable"
+      - "Purification Potion"
+      - "Magic Resistance Potion | resist_fire resist_frost resist_nature resist_shadow resist_arcane"
+      - "Major Frenzy Potion | raid_melee | Forever new, Merchant's Favor recipe"
+      - "Major Spellblasting Potion | raid_caster | Forever new"
+      - "Major Mender's Potion | raid_healer | Forever new"
+      - "Superior Healing Potion | leveling pvp_consumable"
+      - "Superior Mana Potion | leveling"
+      - "Greater Healing Potion | leveling"
+      - "Greater Mana Potion | leveling"
+      - "Swiftness Potion | pvp_consumable leveling | your first swing trade (Nov 2026)"
+      - "Discolored Healing Potion | leveling | Forever new"
+
+  - id: protection_potions
+    tags: [raid_consumable, event_driven]
+    items:
+      - "Fire Protection Potion | resist_fire | Small Flame Sac + Fire Oil + Crystal Vial"
+      - "Greater Fire Protection Potion | resist_fire | Elemental Fire + Dreamfoil + Crystal Vial; recipe is a world drop in Forever"
+      - "Frost Protection Potion | resist_frost"
+      - "Greater Frost Protection Potion | resist_frost"
+      - "Nature Protection Potion | resist_nature"
+      - "Greater Nature Protection Potion | resist_nature"
+      - "Shadow Protection Potion | resist_shadow"
+      - "Greater Shadow Protection Potion | resist_shadow"
+      - "Greater Arcane Protection Potion | resist_arcane"
+      - "Holy Protection Potion"
+      - "Greater Holy Protection Potion"
+
+  - id: food
+    tags: [raid_consumable, sticky_demand]
+    items:
+      - "Smoked Desert Dumplings | raid_melee"
+      - "Swiftstrike Steak | raid_melee raid_hunter | Forever new"
+      - "Grilled Squid | raid_melee"
+      - "Lobster Stew | raid_caster | Forever: +28 spell damage"
+      - "Sage's Tea | raid_healer | Forever new"
+      - "Savory Turtle Stew | raid_tank | Forever new"
+      - "Nightfin Soup | raid_healer raid_caster"
+      - "Runn Tum Tuber Surprise | raid_caster"
+      - "Monster Omelet | leveling"
+      - "Tender Wolf Steak | leveling"
+      - "Mightfish Steak | leveling"
+      - "Raptor Rouladen | leveling | Forever new (+15 Int)"
+      - "Bat Hachee | raid_consumable | Forever new"
+
+  - id: weapon_enhancements
+    tags: [raid_consumable, sticky_demand]
+    items:
+      - "Elemental Sharpening Stone | raid_melee raid_hunter"
+      - "Dense Sharpening Stone | raid_melee"
+      - "Dense Weightstone | raid_melee"
+      - "Brilliant Wizard Oil | raid_caster"
+      - "Wizard Oil | raid_caster leveling"
+      - "Brilliant Mana Oil | raid_healer"
+      - "Lesser Mana Oil | raid_healer leveling"
+      - "Shadow Oil | leveling"
+      - "Frost Oil | leveling"
+
+  - id: bandages_explosives
+    tags: [pvp_consumable]
+    items:
+      - "Heavy Runecloth Bandage | raid_consumable sticky_demand"
+      - "Runecloth Bandage"
+      - "Dense Dynamite | raid_consumable"
+      - "Thorium Grenade | raid_consumable"
+      - "Goblin Sapper Charge | raid_consumable"
+      - "Iron Grenade"
+      - "Thorium Headed Arrow | raid_hunter"
+      - "Thorium Shells | raid_hunter"
+
+  - id: herbs_endgame
+    tags: [farm_herb, bot_heavy, endgame_crafting]
+    items:
+      - "Black Lotus | raid_consumable scarce_material | every flask; capped by Mister Graphed at 50g"
+      - "Dreamfoil | raid_consumable resist_fire | Greater Fire Protection, Supreme Power, Alchemy Lab"
+      - "Mountain Silversage | raid_consumable"
+      - "Plaguebloom | raid_consumable"
+      - "Icecap | raid_consumable resist_frost"
+      - "Golden Sansam | raid_consumable"
+      - "Gromsblood | raid_consumable"
+      - "Sungrass | raid_consumable resist_fire"
+      - "Arthas' Tears | raid_consumable"
+      - "Ghost Mushroom | raid_consumable"
+      - "Blindweed | leveling"
+      - "Purple Lotus | profession_leveling"
+      - "Firebloom | resist_fire profession_leveling"
+      - "Khadgar's Whisker | profession_leveling"
+      - "Wildvine | profession_leveling"
+
+  - id: herbs_leveling
+    tags: [farm_herb, profession_leveling, early_premium]
+    items:
+      - "Peacebloom"
+      - "Silverleaf"
+      - "Earthroot"
+      - "Mageroyal"
+      - "Briarthorn | pvp_consumable"
+      - "Swiftthistle | pvp_consumable | Swiftness Potion"
+      - "Bruiseweed"
+      - "Stranglekelp"
+      - "Grave Moss"
+      - "Wild Steelbloom"
+      - "Kingsblood"
+      - "Liferoot"
+      - "Fadeleaf"
+      - "Goldthorn"
+      - "Wintersbite"
+
+  - id: scarce_materials
+    tags: [scarce_material, endgame_crafting, early_premium]
+    items:
+      - "Frilled Lichen | farm_herb | Forever scarce (level ~25); Mister Graphed 5g"
+      - "Rosecap | farm_herb | Forever scarce (level ~45); Mister Graphed 20g"
+      - "Stranglevine | farm_herb | Forever scarce (60); Mister Graphed 50g"
+      - "Death Lotus | farm_herb | Forever scarce (60); Mister Graphed 50g"
+      - "Pyrite | farm_ore | Forever scarce (25); Mister Graphed 5g"
+      - "Bauxite | farm_ore | Forever scarce (45); Mister Graphed 20g"
+      - "Pitchblende | farm_ore | Forever scarce (60); Mister Graphed 50g"
+      - "Torbernite | farm_ore | Forever scarce (60); Mister Graphed 50g"
+      - "Fel Crystal | Forever scarce (60); Mister Graphed 50g"
+      - "Pristine Leather | farm_leather | Forever scarce (25); Mister Graphed 5g"
+      - "Pristine Hide | farm_leather | Forever scarce (45); Mister Graphed 20g"
+      - "Pristine Scale | farm_leather | Forever scarce (60); Mister Graphed 50g"
+
+  - id: elementals
+    tags: [farm_elemental, endgame_crafting]
+    items:
+      - "Elemental Fire | resist_fire raid_consumable | Greater Fire Protection Potion"
+      - "Elemental Earth"
+      - "Elemental Water"
+      - "Elemental Air"
+      - "Essence of Fire | resist_fire"
+      - "Essence of Water"
+      - "Essence of Earth"
+      - "Essence of Air"
+      - "Essence of Undeath"
+      - "Living Essence"
+      - "Heart of Fire | resist_fire"
+      - "Core of Earth"
+      - "Globe of Water"
+      - "Breath of Wind"
+      - "Heart of the Wild"
+      - "Ichor of Undeath"
+      - "Righteous Orb | dungeon_drop"
+      - "Demonic Rune | raid_consumable world_drop"
+      - "Dark Rune | raid_consumable dungeon_drop"
+
+  - id: alchemy_reagents
+    tags: [endgame_crafting]
+    items:
+      - "Small Flame Sac | resist_fire raid_consumable | Fire Protection Potion; your Dec 9 bet"
+      - "Fire Oil | resist_fire raid_consumable | 2 Firefin Snapper"
+      - "Firefin Snapper | resist_fire farm_fish | Fire Oil; your Dec 9 bet"
+      - "Oily Blackmouth | farm_fish"
+      - "Blackmouth Oil"
+      - "Stonescale Eel | farm_fish | Stonescale Oil -> Greater Stoneshield"
+      - "Stonescale Oil | raid_tank"
+      - "Large Venom Sac"
+      - "Crystal Vial | vendor_reagent"
+      - "Imbued Vial | vendor_reagent"
+      - "Leaded Vial | vendor_reagent"
+      - "Deeprock Salt"
+      - "Refined Deeprock Salt | cooldown_product | Salt Shaker cooldown"
+
+  - id: metals
+    tags: [farm_ore, bot_heavy]
+    items:
+      - "Thorium Ore | endgame_crafting"
+      - "Thorium Bar | endgame_crafting"
+      - "Arcanite Bar | cooldown_product endgame_crafting early_premium | transmute cooldown"
+      - "Arcane Crystal | endgame_crafting scarce_material | capped by Mister Graphed at 50g"
+      - "Enchanted Thorium Bar | endgame_crafting"
+      - "Dark Iron Ore | endgame_crafting"
+      - "Dark Iron Bar | endgame_crafting"
+      - "Truesilver Ore | endgame_crafting"
+      - "Truesilver Bar | endgame_crafting"
+      - "Mithril Ore | profession_leveling"
+      - "Mithril Bar | profession_leveling"
+      - "Gold Ore | profession_leveling"
+      - "Gold Bar | profession_leveling"
+      - "Iron Ore | profession_leveling"
+      - "Iron Bar | profession_leveling"
+      - "Steel Bar | profession_leveling"
+      - "Silver Ore | profession_leveling"
+      - "Silver Bar | profession_leveling"
+      - "Tin Ore | profession_leveling early_premium"
+      - "Tin Bar | profession_leveling early_premium"
+      - "Bronze Bar | profession_leveling early_premium"
+      - "Copper Ore | profession_leveling early_premium"
+      - "Copper Bar | profession_leveling early_premium"
+      - "Dense Stone | endgame_crafting"
+      - "Solid Stone | profession_leveling"
+      - "Heavy Stone | profession_leveling"
+      - "Coarse Stone | profession_leveling"
+      - "Rough Stone | profession_leveling"
+      - "Star Ruby"
+      - "Azerothian Diamond"
+      - "Huge Emerald"
+      - "Large Opal"
+      - "Blue Sapphire"
+      - "Black Diamond"
+      - "Citrine"
+      - "Aquamarine"
+      - "Thorium Widget | dmf_turnin"
+      - "Unstable Trigger"
+      - "Delicate Arcanite Converter | endgame_crafting"
+      - "Gyrochronatom"
+      - "Dense Blasting Powder"
+      - "Solid Blasting Powder"
+
+  - id: cloth
+    tags: [farm_cloth, bot_heavy]
+    items:
+      - "Runecloth | endgame_crafting rep_grind | also cloth turn-ins"
+      - "Bolt of Runecloth | endgame_crafting"
+      - "Felcloth | endgame_crafting"
+      - "Mooncloth | cooldown_product endgame_crafting early_premium | Tailoring cooldown; Mooncloth reagent bag (18 slots)"
+      - "Mageweave Cloth | profession_leveling"
+      - "Bolt of Mageweave | profession_leveling"
+      - "Silk Cloth | profession_leveling"
+      - "Bolt of Silk Cloth | profession_leveling"
+      - "Wool Cloth | profession_leveling early_premium"
+      - "Bolt of Woolen Cloth | profession_leveling early_premium"
+      - "Linen Cloth | profession_leveling early_premium"
+      - "Bolt of Linen Cloth | profession_leveling early_premium"
+      - "Rune Thread | vendor_reagent"
+      - "Ironweb Spider Silk | endgame_crafting"
+      - "Thick Spider's Silk | profession_leveling"
+      - "Shadow Silk | profession_leveling"
+      - "Spider's Silk | profession_leveling"
+
+  - id: leather
+    tags: [farm_leather, bot_heavy]
+    items:
+      - "Rugged Leather | endgame_crafting"
+      - "Rugged Hide | endgame_crafting"
+      - "Cured Rugged Hide | cooldown_product endgame_crafting early_premium | Leatherworking cooldown"
+      - "Enchanted Leather | endgame_crafting"
+      - "Devilsaur Leather | endgame_crafting"
+      - "Black Dragonscale | endgame_crafting resist_fire"
+      - "Green Dragonscale | resist_nature"
+      - "Blue Dragonscale | resist_frost"
+      - "Red Dragonscale | resist_fire"
+      - "Worn Dragonscale | endgame_crafting"
+      - "Warbear Leather | endgame_crafting"
+      - "Chimera Leather | endgame_crafting"
+      - "Frostsaber Leather | endgame_crafting"
+      - "Heavy Scorpid Scale | endgame_crafting"
+      - "Scorpid Scale | profession_leveling"
+      - "Turtle Scale | profession_leveling"
+      - "Thick Leather | profession_leveling"
+      - "Thick Hide | profession_leveling"
+      - "Heavy Leather | profession_leveling"
+      - "Heavy Hide | profession_leveling"
+      - "Medium Leather | profession_leveling early_premium"
+      - "Medium Hide | profession_leveling early_premium"
+      - "Light Leather | profession_leveling early_premium"
+      - "Light Hide | profession_leveling early_premium"
+
+  - id: enchanting
+    tags: [enchanting_mat, sticky_demand]
+    items:
+      - "Large Brilliant Shard | endgame_crafting"
+      - "Small Brilliant Shard"
+      - "Illusion Dust | endgame_crafting"
+      - "Greater Eternal Essence | endgame_crafting"
+      - "Lesser Eternal Essence"
+      - "Nexus Crystal | endgame_crafting"
+      - "Dream Dust | profession_leveling"
+      - "Greater Nether Essence | profession_leveling"
+      - "Lesser Nether Essence | profession_leveling"
+      - "Large Radiant Shard | profession_leveling"
+      - "Small Radiant Shard | profession_leveling"
+      - "Vision Dust | profession_leveling"
+      - "Greater Mystic Essence | profession_leveling"
+      - "Lesser Mystic Essence | profession_leveling"
+      - "Large Glowing Shard | profession_leveling"
+      - "Small Glowing Shard | profession_leveling"
+      - "Soul Dust | profession_leveling early_premium"
+      - "Greater Astral Essence | profession_leveling early_premium"
+      - "Lesser Astral Essence | profession_leveling early_premium"
+      - "Large Glimmering Shard | profession_leveling early_premium"
+      - "Small Glimmering Shard | profession_leveling early_premium"
+      - "Strange Dust | profession_leveling early_premium"
+      - "Greater Magic Essence | profession_leveling early_premium"
+      - "Lesser Magic Essence | profession_leveling early_premium"
+
+  - id: fish_cooking
+    tags: [farm_fish]
+    items:
+      - "Raw Nightfin Snapper | raid_consumable | Nightfin Soup"
+      - "Winter Squid | raid_consumable | Grilled Squid"
+      - "Sandworm Meat | raid_consumable | Smoked Desert Dumplings"
+      - "Runn Tum Tuber | raid_consumable"
+      - "Raw Sunscale Salmon"
+      - "Raw Whitescale Salmon"
+      - "Raw Spotted Yellowtail"
+      - "Raw Glossy Mightfish"
+      - "Raw Redgill"
+      - "Lightning Eel"
+      - "Large Raw Mightfish"
+      - "Raw Greater Sagefish"
+      - "Deviate Fish | leveling"
+
+  - id: pre_raid_gear
+    tags: [pre_raid_bis, world_drop]
+    items:
+      - "Skullflame Shield"
+      - "Lionheart Helm"
+      - "Hand of Edward the Odd"
+      - "Destiny"
+      - "Dawn Armor"
+      - "Devilsaur Leggings"
+      - "Devilsaur Gauntlets"
+      - "Flurry Axe"
+      - "Timbermaw Tunic"
+      - "Sash of Mercy"
+      - "Jeweled Amulet of Cainwyn"
+      - "Elemental Mage Staff"
+      - "Glowing Brightwood Staff"
+      - "Arcanite Reaper"
+      - "Truestrike Shoulders"
+      - "Hide of the Wild"
+      - "Mooncloth Robe"
+
+  - id: enchant_formulas
+    tags: [recipe, world_drop]
+    items:
+      - "Formula: Enchant Weapon - Crusader | raid_melee"
+      - "Formula: Enchant Chest - Greater Stats"
+      - "Formula: Enchant Weapon - Agility | raid_melee"
+      - "Formula: Enchant Weapon - Spell Power | raid_caster"
+      - "Formula: Enchant Weapon - Healing Power | raid_healer"
+      - "Formula: Enchant Bracer - Superior Strength | raid_melee"
+      - "Formula: Enchant Bracer - Healing | raid_healer"
+      - "Formula: Enchant Boots - Greater Agility"
+      - "Formula: Enchant Cloak - Greater Fire Resistance | resist_fire"
+      - "Recipe: Greater Fire Protection Potion | resist_fire"
+      - "Recipe: Flask of the Titans"
+      - "Recipe: Elixir of the Mongoose"
+      - "Recipe: Greater Arcane Elixir"
+
+  - id: forever_reputation
+    tags: [rep_grind]
+    items:
+      - "Sealed Journeyman's Writ | Forever: random crafting order for Durotar Supply and Logistics rep"
+      - "Sealed Expert's Writ"
+      - "Sealed Artisan's Writ"
+
+  - id: darkmoon_turnins
+    tags: [dmf_turnin, event_driven]
+    items:
+      - "Small Furry Paw | farm_leather"
+      - "Torn Bear Pelt | farm_leather"
+      - "Soft Bushy Tail | farm_leather"
+      - "Vibrant Plume"
+      - "Evil Bat Eye"
+      - "Glowing Scorpid Blood"
+      - "Copper Modulator"
+      - "Whirring Bronze Gizmo"
+      - "Green Fireworks"
+      - "Mechanical Repair Kit"
+      - "Embossed Leather Boots"
+      - "Toughened Leather Armor"
+      - "Barbaric Harness"
+      - "Rugged Leather Pants"
+      - "Turtle Scale Leggings"
+
+  - id: winter_veil
+    tags: [holiday_winter_veil, event_driven]
+    items:
+      - "Small Egg"
+      - "Holiday Spices | vendor_reagent"
+      - "Ice Cold Milk | vendor_reagent"

@@ -1,0 +1,48 @@
+# Setup (one time, about 15 minutes)
+
+Four things only you can do, because they create credentials. Nothing here costs money.
+
+## 1. Blizzard API client (lets the collector read the auction house)
+
+1. Go to https://develop.battle.net/access/clients and sign in with your Battle.net account.
+2. Click **Create Client**. Name: `wowgold`. Leave the redirect URL empty. "Intend to use this client for a
+   service?" → **No**. Save.
+3. Copy the **Client ID** and **Client Secret**.
+4. In GitHub: **poetac/wowgold → Settings → Secrets and variables → Actions → New repository secret**:
+   - `BLIZZARD_CLIENT_ID` = the client ID
+   - `BLIZZARD_CLIENT_SECRET` = the client secret
+
+## 2. Discord webhook (alerts and the morning plan)
+
+1. In Discord, use a server you own (or create one: "+" → Create My Own → For me and my friends).
+2. Pick a channel (e.g. `#wowgold`) → **Edit Channel → Integrations → Webhooks → New Webhook** → **Copy Webhook URL**.
+3. Add it as a third repository secret: `DISCORD_WEBHOOK_URL`.
+
+## 3. GitHub Pages (the dashboard)
+
+**Settings → Pages → Build and deployment → Source: GitHub Actions.** The dashboard then lives at
+https://poetac.github.io/wowgold/ (public, like the repo).
+
+## 4. Token for the Mac sync (uploads what your characters hold)
+
+1. GitHub → your avatar → **Settings → Developer settings → Personal access tokens → Fine-grained tokens →
+   Generate new token**.
+2. Name `wowgold-sync`, expiration 1 year, **Repository access: Only select repositories → poetac/wowgold**,
+   **Permissions → Repository → Contents: Read and write**. Generate and copy it.
+3. On your Mac, open Terminal and run (paste the token where shown; it goes into your login Keychain,
+   not into any file):
+
+   ```bash
+   security add-generic-password -U -s wowgold-sync -a github -w 'PASTE_TOKEN_HERE'
+   ```
+
+## 5. Addon + sync
+
+Claude installs these through the desktop app (you approve access to your World of Warcraft folder), or by
+hand: see `mac/README.md`. After installing, enable **WowGold** on the AddOns screen at character select.
+
+## Check it works
+
+- **Actions** tab: the `collect` workflow runs every 20 minutes and should turn green within an hour.
+- Discord gets a morning plan at 7:00 Phoenix time and alerts when something unusual happens.
+- In game: `/wg` opens the plan; item tooltips show market value, forecast and your bet targets.

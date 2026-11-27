@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+.cache/
+# local working copy of the data branch (see docs/DATA.md)
+datastore/
+# generated site output (deployed by CI, never committed)
+_site/
+archive_out/
+.DS_Store
+.env

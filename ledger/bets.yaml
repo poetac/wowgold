@@ -1,0 +1,53 @@
+# Bets you record by hand (public by design). The addon sync also auto-links purchases of suggested
+# items (data branch: ledger/autobets.jsonl), so you only need this file for bets made outside the
+# suggestions or to add a thesis. Prices: "6s", "1g 20s", 0.06 (gold) or 600 (copper).
+#
+# Fields: id, opened, item (exact name), kind (event|swing|craft|wild), thesis, qty (blank = all held),
+#         entry, target, target_date, status (open|closed|cancelled), exit_price, closed, play_money (true/false),
+#         lesson (what we learned when it closed: feeds research updates)
+#
+# Quick add from a terminal or a Claude session:
+#   wowgold bet add --item "Small Flame Sac" --qty 40 --entry 6s --target 9s --by 2026-12-08 --thesis "..."
+
+bets:
+  - id: B-2026-11-14-small-flame-sac
+    opened: 2026-11-14
+    item: Small Flame Sac
+    kind: event
+    thesis: >
+      Fire Protection Potion = Small Flame Sac + Fire Oil + Crystal Vial. Blizzard tells raiders to bring fire
+      resistance for Onyxia (Dec 9), so potion makers should bid up sacs in the week before the unlock.
+    qty:            # unknown until the addon syncs; plan was "buy at 6s or less, list half near 9s"
+    entry: 6s
+    target: 9s
+    target_date: 2026-12-08
+    status: open
+    play_money: false
+    source: earlier chat (Nov 2026)
+
+  - id: B-2026-11-20-firefin-snapper
+    opened: 2026-11-20
+    item: Firefin Snapper
+    kind: event
+    thesis: Two Firefin Snapper make Fire Oil, the other half of Fire Protection Potion. Farmed while fishing, banked for raid week.
+    qty:
+    entry: 0          # farmed: cost basis is the market value when first synced
+    target:
+    target_date: 2026-12-08
+    status: open
+    play_money: false
+    source: earlier chat (Nov 2026)
+
+  - id: B-2026-11-swiftness-swing
+    opened: 2026-11-10
+    item: Swiftness Potion
+    kind: swing
+    thesis: High volume (~2,700/day) and a wide weekly range (2s 20c - 9s); buy near the weekly low, relist near the middle.
+    entry: 2s 20c
+    target: 4s
+    status: closed
+    lesson: >
+      The pattern worked: lots of daily sales plus a wide range. The swing screener looks for exactly this shape
+      (liquid item in the bottom 15% of its 7-day range).
+    play_money: false
+    source: earlier chat (Nov 2026)

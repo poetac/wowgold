@@ -1,0 +1,167 @@
+"""Anomalous pricing events, each with a suggested action.
+
+Types:
+  vendor_arb   listings below what a vendor pays: buy and vendor them (risk-free)
+  cap_arb      AH price above the Mister Graphed fixed price: buy from him, sell on the AH
+  crash        min buyout far below its 7-day median: buy the cheap layer, relist near the median
+  spike        min buyout far above its 7-day median: sell what you hold into it, don't buy
+  supply_drop  listed quantity collapsed: price likely to rise; hold or raise your price
+  supply_surge listed quantity exploded: price likely to fall; sell early or wait to buy
+  cross_house  Blackwater (neutral) far cheaper than Horde after fees
+  market_move  the whole market moved (ban wave, hotfix, patch): check the news
+"""
+
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+
+from .money import fmt
+
+
+def _g(c: float) -> float:
+    return c / 10_000.0
+
+
+def detect(
+    view: pd.DataFrame,
+    settings,
+    holdings: dict[int, int] | None = None,
+    blackwater: pd.DataFrame | None = None,
+    index_change_24h: float | None = None,
+    budget_copper: int = 0,
+    day: str = "",
+) -> list[dict]:
+    if view is None or view.empty:
+        return []
+    a = settings.get("anomalies", {}) or {}
+    crash_ratio = float(a.get("crash_ratio", 0.45))
+    spike_ratio = float(a.get("spike_ratio", 2.5))
+    supply_drop = float(a.get("supply_drop", 0.35))
+    supply_surge = float(a.get("supply_surge", 3.0))
+    min_value = float(a.get("min_value_gold", 2.0)) * 10_000
+    cut = float(settings.get("game.fees.faction_cut", 0.05))
+    liq_days = float(settings.get("capital.liquidity_cap_days", 3))
+    holdings = holdings or {}
+    out: list[dict] = []
+
+    for item, r in view.iterrows():
+        name = r.get("name") or f"item {item}"
+        mn, mkt = float(r.get("min") or 0), float(r.get("mkt") or 0)
+        if mn <= 0:
+            continue
+        med_min = float(r.get("min_b50") or 0) or float(r.get("b50") or 0)
+        med = float(r.get("b50") or 0) or mkt
+        qty, qty_med = float(r.get("qty") or 0), float(r.get("qty_med") or 0)
+        d5 = float(r.get("d5") or 0)
+        held = int(holdings.get(int(item), 0))
+        sold_day = float(r.get("sold_day_lo") or 0)
+        thin = r.get("data_quality") == "thin"
+        vendor = float(r.get("vendor_sell") or 0)
+        cap = r.get("cap")
+
+        # vendor arbitrage: guaranteed profit
+        if vendor and mn < vendor * 0.98:
+            units = d5 if d5 else 1
+            profit = (vendor - mn) * units
+            if profit >= 2_000:  # 20s+
+                out.append(_mk("vendor_arb", item, name, day, 0.9,
+                               f"{name} listed under vendor price",
+                               f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} ({int(units)} cheap units).",
+                               f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: about {fmt(profit)} profit, no risk.",
+                               {"min": mn, "vendor": vendor, "units": units, "profit": profit}))
+
+        if cap and not pd.isna(cap) and mn > cap / (1 - cut) * 1.03:
+            edge = mn * (1 - cut) - cap
+            out.append(_mk("cap_arb", item, name, day, 0.8,
+                           f"{name} above the Black Market fixed price",
+                           f"AH lowest {fmt(mn)}; Mister Graphed sells unlimited at {fmt(cap)} (Bartering: {fmt(cap * 0.9)}).",
+                           f"Buy from Mister Graphed (Powderfuse Port, Riverglades) and list just under {fmt(mn)}: about {fmt(edge)} per unit after the 5% cut.",
+                           {"min": mn, "cap": cap, "edge": edge}))
+
+        if thin or med_min <= 0:
+            continue
+
+        ratio = mn / med_min
+        if ratio <= crash_ratio:
+            layer_val = d5 * mn
+            exit_px = med * 0.95
+            gain = (exit_px * (1 - cut) - mn)
+            if gain > 0 and layer_val + gain * d5 >= min_value * 0.5:
+                cap_units = min(d5, sold_day * liq_days if sold_day else d5)
+                if budget_copper:
+                    cap_units = min(cap_units, budget_copper / mn)
+                units = max(1, int(cap_units))
+                surge = qty_med and qty > supply_surge * qty_med
+                risk = " Supply also surged, so this may be a dump that keeps going: buy only the cheapest layer." if surge else ""
+                out.append(_mk("crash", item, name, day, min(1.0, 0.5 + (crash_ratio - ratio)),
+                               f"{name} crashed to {ratio:.0%} of its 7-day median",
+                               f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(d5)} units near the low; ~{sold_day:.0f} sell per day.{risk}",
+                               f"Buy up to {units} at {fmt(mn * 1.05)} or less, relist near {fmt(exit_px)} (about {fmt(gain)} per unit after the cut).",
+                               {"min": mn, "median": med_min, "ratio": ratio, "units": units, "gain_per_unit": gain}))
+        elif ratio >= spike_ratio:
+            sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held else 0))
+            act = (f"You hold {held}: list some now at {fmt(mn * 0.98)} (just under the lowest). Spikes rarely last."
+                   if held else f"Don't buy. If you can farm or craft it, now is the time to sell it.")
+            out.append(_mk("spike", item, name, day, sev,
+                           f"{name} spiked to {ratio:.1f}x its 7-day median",
+                           f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; only {int(qty)} listed.",
+                           act, {"min": mn, "median": med_min, "ratio": ratio, "held": held}))
+
+        if qty_med >= 20:
+            if qty <= supply_drop * qty_med:
+                out.append(_mk("supply_drop", item, name, day, 0.45 + (0.2 if held else 0),
+                               f"{name} supply fell to {qty / qty_med:.0%} of normal",
+                               f"{int(qty)} listed vs a 7-day median of {int(qty_med)}.",
+                               ("Hold your stock or list above the old price; the price usually follows supply up."
+                                if held else "Watch it: if the price hasn't moved yet, a small buy can ride the rise."),
+                               {"qty": qty, "qty_med": qty_med, "held": held}))
+            elif qty >= supply_surge * qty_med:
+                out.append(_mk("supply_surge", item, name, day, 0.4 + (0.2 if held else 0),
+                               f"{name} supply jumped to {qty / qty_med:.1f}x normal",
+                               f"{int(qty)} listed vs a 7-day median of {int(qty_med)}.",
+                               ("Sell early before the flood pushes the price down, or wait it out if your target is weeks away."
+                                if held else "Wait to buy: prices usually sag for a day or two after a supply flood."),
+                               {"qty": qty, "qty_med": qty_med, "held": held}))
+
+    if blackwater is not None and not blackwater.empty:
+        common = view.index.intersection(blackwater.index)
+        for item in common:
+            h, b = view.loc[item], blackwater.loc[item]
+            hm, bm = float(h.get("mkt") or 0), float(b.get("min") or 0)
+            if hm <= 0 or bm <= 0 or h.get("data_quality") == "thin":
+                continue
+            edge = hm * (1 - cut) - bm
+            if edge / bm >= 0.30 and edge * min(float(b.get("d5") or 1), 20) >= min_value:
+                name = h.get("name") or f"item {item}"
+                out.append(_mk("cross_house", int(item), name, day, 0.5,
+                               f"{name} is {edge / bm:.0%} cheaper on Blackwater",
+                               f"Blackwater lowest {fmt(bm)} vs Horde market {fmt(hm)}.",
+                               f"Buy at Blackwater (Booty Bay, Gadgetzan, Everlook) at {fmt(bm * 1.05)} or less and list on the Horde AH near {fmt(hm)}.",
+                               {"bw_min": bm, "horde_mkt": hm, "edge": edge}))
+
+    if index_change_24h is not None and abs(index_change_24h) >= float(a.get("index_move", 0.08)):
+        direction = "up" if index_change_24h > 0 else "down"
+        out.append(_mk("market_move", 0, "Market index", day, 0.6,
+                       f"Whole market moved {direction} {abs(index_change_24h):.0%} in 24h",
+                       "Broad moves usually mean a ban wave (supply drops), a hotfix, or a patch.",
+                       "Check the news before trading; run a market research update if it persists.",
+                       {"change": index_change_24h}))
+
+    out.sort(key=lambda x: -x["severity"])
+    return out
+
+
+def _mk(kind: str, item, name: str, day: str, severity: float, headline: str, detail: str, action: str, numbers: dict) -> dict:
+    return {
+        "id": f"{kind}:{int(item)}:{day}",
+        "type": kind,
+        "item": int(item),
+        "name": name,
+        "severity": round(float(severity), 3),
+        "headline": headline,
+        "detail": detail,
+        "action": action,
+        "numbers": {k: (round(v, 4) if isinstance(v, float) and not math.isnan(v) else v) for k, v in numbers.items()},
+    }

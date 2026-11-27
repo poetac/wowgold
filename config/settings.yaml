@@ -1,0 +1,98 @@
+# wowgold settings. Every value here can be changed by a market research update
+# (research/), by hand, or by a future session. Keep comments: they are the "why".
+
+game:
+  version: forever            # World of Warcraft: Forever (Classic+), client 1.60.x
+  region: us
+  locale: en_US
+  namespace_dynamic: dynamic-forever-us
+  namespace_static: static-forever-us
+  # Forever has no realms. Rulesets replace them: 1 PvP, 2 Normal, 3 RP, 4 Hardcore, 15 RP-PvP.
+  ruleset_id: 2
+  # Auction house ids (same ids are listed under every ruleset; the data per id is identical).
+  # Alliance 110 PvP, 111 Normal, 112 HC, 119 RP, 123 RP-PvP
+  # Horde    113 PvP, 114 Normal, 115 HC, 120 RP, 124 RP-PvP
+  # Blackwater (neutral) 116 PvP, 117 Normal, 118 HC, 121 RP, 125 RP-PvP
+  houses:
+    primary: 114              # Horde, Normal: where we trade
+    hourly: [114, 117]        # kept at hourly resolution (tracked items); 117 only for the top secondary_hourly_items
+    daily_only: [111, 113, 120, 124, 116]  # Alliance Normal + other rulesets: daily rollups for cross-market context
+  fees:
+    faction_cut: 0.05         # Horde/Alliance AH keep 5% of a sale
+    neutral_cut: 0.15         # Blackwater keeps 15%
+    deposit_fraction_24h: 0.15  # rough share of vendor price lost if a 24h listing expires (refined from data)
+
+time:
+  timezone: America/Phoenix   # you; no DST
+  # A "market day" starts at 10:00 UTC (3am Phoenix, 5am ET): the quietest hour, so US evenings are not split.
+  day_boundary_utc_hour: 10
+  daily_brief_local_hour: 7   # Discord morning brief
+  weekly_reset: {weekday: tuesday, utc_hour: 15}
+
+tracking:
+  max_hourly_items: 1500      # hourly rows are kept for at most this many items on the primary house
+  secondary_hourly_items: 300 # ...and this many on other hourly houses (Blackwater), to keep the data branch small
+  top_turnover_items: 700     # auto-tracked by gold traded per day
+  top_listed_value_items: 300 # auto-tracked by gold listed (useful before sales history exists)
+  metadata_fetch_per_run: 600 # new item ids looked up in the static API per run
+  history_days_for_signals: 21
+
+capital:
+  # Mount first: bets never use gold that belongs to the next reserved goal.
+  reserve_goals:
+    - id: riding40
+      name: Apprentice riding + first mount (level 40)
+      gold: 120
+      reserve: true
+      done: false
+    - id: dualspec40
+      name: Dual specialization (level 40)
+      gold: 50
+      reserve: false
+      done: false
+    - id: riding60
+      name: Journeyman riding + epic mount (level 60)
+      gold: 1100
+      reserve: true
+      done: false
+  # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
+  play_money:
+    enabled: true
+    budget_gold: 5
+    max_per_bet_gold: 1.0
+    max_wild_fraction: 0.25   # at most 25% of play money in "wild" bets
+    max_open_bets: 10
+  # When play money graduates (track record proves the system), these limits take over:
+  max_fraction_per_item: 0.25
+  max_fraction_event_holds: 0.6
+  liquidity_cap_days: 3       # never size a position above ~3 days of estimated sales
+
+bets:
+  min_expected_return: 0.15   # after the AH cut and deposit risk
+  min_daily_units_sold: 5     # liquidity floor for swing trades
+  swing_lookback_days: 7
+  buy_band_quantile: 0.15     # buy when price is in the bottom 15% of the lookback
+  sell_band_quantile: 0.60
+  best_bets_count: 10
+  wild_bets_count: 8
+  paper_trade_all_suggestions: true
+  paper_bet_horizon_days_default: 7
+
+anomalies:
+  crash_ratio: 0.45           # min buyout below 45% of the 7-day median
+  spike_ratio: 2.5            # min buyout above 2.5x the 7-day median
+  supply_drop: 0.35           # listed quantity below 35% of the 7-day median
+  supply_surge: 3.0           # listed quantity above 3x the 7-day median
+  min_value_gold: 2.0         # ignore anomalies worth less than this in total
+  index_move: 0.08            # market index moved more than 8% in 24h
+  realert_hours: 12
+
+alerts:
+  discord: true               # needs the DISCORD_WEBHOOK_URL secret
+  max_per_run: 8
+  mention_on_urgent: false
+
+research:
+  weekly_auto_update: {weekday: sunday, utc_hour: 16}
+  min_items_for_tag_finding: 4
+  min_confidence_to_propose: 0.3

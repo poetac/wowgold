@@ -1,0 +1,314 @@
+"""The hourly pipeline: ingest -> collect -> analyze -> forecast -> bets -> anomalies -> plan -> alerts -> site.
+
+Every step is isolated: a failure is recorded in state/health.json and the remaining steps still run, so
+the dashboard and plan stay up even when Blizzard's feed or one module misbehaves.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import traceback
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+from . import anomalies as anomalies_mod
+from . import archive, betting, crafting, ledger, plan as plan_mod, site
+from .alerts import Discord
+from .analytics import attach_meta, market_index, market_view
+from .blizzard import BlizzardClient
+from .calendar import Calendar
+from .collect import primary_stats, run_collection, strip_private
+from .config import Paths, Settings, now_utc
+from .forecast import Priors, forecast_items, log_forecasts, score_forecasts
+from .metadata import crawl_recipes, load_recipes, resolve_names_via_search, update_item_metadata
+from .store import Store
+from .universe import Universe, compute_tracked, norm
+
+log = logging.getLogger(__name__)
+LAUNCH = datetime(2026, 11, 4, 22, 0, tzinfo=timezone.utc)
+
+
+@dataclass
+class Context:
+    paths: Paths
+    settings: Settings
+    store: Store
+    now: datetime
+    universe: Universe
+    calendar: Calendar
+    priors: Priors
+    meta: dict = field(default_factory=dict)
+    unresolved: list = field(default_factory=list)
+    inv: dict = field(default_factory=dict)
+    hourly: pd.DataFrame = field(default_factory=pd.DataFrame)
+    daily: pd.DataFrame = field(default_factory=pd.DataFrame)
+    view: pd.DataFrame = field(default_factory=pd.DataFrame)
+    bw_hourly: pd.DataFrame = field(default_factory=pd.DataFrame)
+    bw_view: pd.DataFrame = field(default_factory=pd.DataFrame)
+    fc_summary: pd.DataFrame = field(default_factory=pd.DataFrame)
+    fc_points: pd.DataFrame = field(default_factory=pd.DataFrame)
+    recipes: list = field(default_factory=list)
+    craft: pd.DataFrame = field(default_factory=pd.DataFrame)
+    index: pd.DataFrame = field(default_factory=pd.DataFrame)
+    events: pd.DataFrame = field(default_factory=pd.DataFrame)
+    portfolio: dict = field(default_factory=dict)
+    manual_bets: list = field(default_factory=list)
+    auto_bets: list = field(default_factory=list)
+    best: list = field(default_factory=list)
+    wild: list = field(default_factory=list)
+    anomalies: list = field(default_factory=list)
+    paper: pd.DataFrame = field(default_factory=pd.DataFrame)
+    paper_summary: dict = field(default_factory=dict)
+    plan: dict = field(default_factory=dict)
+    data_ts: datetime | None = None
+    health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
+
+    def step(self, name: str):
+        return _Step(self, name)
+
+
+class _Step:
+    def __init__(self, ctx: Context, name: str):
+        self.ctx, self.name = ctx, name
+
+    def __enter__(self):
+        self.t0 = datetime.now(timezone.utc)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        dt = (datetime.now(timezone.utc) - self.t0).total_seconds()
+        ok = exc_type is None
+        self.ctx.health["steps"][self.name] = {"ok": ok, "seconds": round(dt, 2)}
+        if not ok:
+            msg = f"{self.name}: {exc_type.__name__}: {exc}"
+            log.error("%s\n%s", msg, "".join(traceback.format_exception(exc_type, exc, tb))[-2000:])
+            self.ctx.health["errors"].append(msg)
+        return True  # swallow: keep the pipeline going
+
+
+def load_context(paths: Paths | None = None, settings: Settings | None = None) -> Context:
+    paths = paths or Paths()
+    paths.ensure()
+    settings = settings or Settings.load(paths)
+    store = Store(paths.data, paths.cache)
+    ctx = Context(
+        paths=paths, settings=settings, store=store, now=now_utc(),
+        universe=Universe.load(paths.config / "universe.yaml"),
+        calendar=Calendar.load(paths.config / "calendar.yaml"),
+        priors=Priors.load(paths.config / "priors.yaml"),
+    )
+    ctx.meta = store.load_items_meta()
+    ctx.unresolved = ctx.universe.resolve(ctx.meta)
+    ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
+    return ctx
+
+
+def analyze(ctx: Context) -> None:
+    s, store = ctx.settings, ctx.store
+    house = s.primary_house
+    days = int(s.get("tracking.history_days_for_signals", 21))
+    with ctx.step("load_history"):
+        ctx.hourly = store.load_hourly(house, days=days, end=ctx.now)
+        ctx.daily = store.load_daily(house, months=24)
+        if 117 in s.hourly_houses:
+            ctx.bw_hourly = store.load_hourly(117, days=7, end=ctx.now)
+        if not ctx.hourly.empty:
+            ctx.data_ts = ctx.hourly["ts"].max().to_pydatetime()
+    with ctx.step("market_view"):
+        v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)))
+        ctx.view = attach_meta(v, ctx.meta, ctx.universe)
+        if not ctx.bw_hourly.empty:
+            ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7)
+        ctx.index = market_index(ctx.daily)
+    with ctx.step("forecast"):
+        drift = 0.0
+        if len(ctx.index) >= 8:
+            last = ctx.index.tail(15)
+            weeks = max(1.0, (len(last) - 1) / 7)
+            drift = float(np.clip(0.5 * np.log(last["index"].iloc[-1] / last["index"].iloc[0]) / weeks, -0.05, 0.03))
+        ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift)
+    with ctx.step("crafting"):
+        ctx.recipes = load_recipes(store)
+        if ctx.recipes and not ctx.view.empty:
+            vendor = [i for i in ctx.universe.ids() if "vendor_reagent" in ctx.universe.id_to_entry[i].tags]
+            book = crafting.PriceBook(ctx.view, ctx.meta, vendor)
+            names = {int(i): m.get("name") for i, m in ctx.meta.items()}
+            ctx.craft = crafting.margins(ctx.recipes, book, float(s.get("game.fees.faction_cut", 0.05)), names)
+    with ctx.step("portfolio"):
+        ctx.events = ledger.load_events(store)
+        ctx.portfolio = ledger.portfolio(ctx.inv, ctx.view, ctx.events, ctx.meta, float(s.get("game.fees.faction_cut", 0.05)))
+        name_to_id = {k: v[0] for k, v in ctx.universe.name_to_ids.items()}
+        name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})
+        ctx.manual_bets = ledger.load_manual_bets(ctx.paths.ledger / "bets.yaml", name_to_id)
+        ctx.auto_bets = store.read_jsonl("ledger/autobets.jsonl")
+    with ctx.step("bets"):
+        cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None,
+                                     sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets))
+        profs = ledger.profession_names(ctx.inv) or None
+        ctx.best, ctx.wild = betting.generate(ctx.view, ctx.fc_summary, ctx.fc_points, s, ctx.now, ctx.craft, profs,
+                                              budget_left=cap["play_money"]["available"])
+        if s.get("bets.paper_trade_all_suggestions", True):
+            betting.paper_log(store, ctx.best + ctx.wild, ctx.now)
+        ctx.paper = betting.paper_evaluate(store, ctx.view, ctx.now, ctx.hourly, float(s.get("game.fees.faction_cut", 0.05)))
+        ctx.paper_summary = betting.paper_summary(ctx.paper)
+        if not ctx.events.empty:
+            ledger.autolink_purchases(store, ctx.events, ctx.paper.to_dict("records") if not ctx.paper.empty else [])
+            ctx.auto_bets = store.read_jsonl("ledger/autobets.jsonl")
+    with ctx.step("anomalies"):
+        held = {}
+        h = ledger.holdings(ctx.inv)
+        if not h.empty:
+            held = h.groupby("item")["qty"].sum().to_dict()
+        idx_change = None
+        if not ctx.view.empty and "chg_24h" in ctx.view:
+            liquid = ctx.view[(ctx.view["sold_day_lo"].fillna(0) >= 20)]
+            if len(liquid) >= 20:
+                idx_change = float(liquid["chg_24h"].median())
+        ctx.anomalies = anomalies_mod.detect(ctx.view, s, held, ctx.bw_view, idx_change,
+                                             int(float(s.get("capital.play_money.budget_gold", 5)) * 10_000),
+                                             ctx.now.strftime("%Y-%m-%d"))
+    with ctx.step("plan"):
+        cds = ledger.cooldowns(ctx.inv, ctx.now)
+        upcoming = ctx.calendar.upcoming(ctx.now, days=30)
+        ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
+                                       ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts)
+
+
+def build_site(ctx: Context) -> None:
+    out = ctx.paths.site_out
+    with ctx.step("site"):
+        site.copy_static(ctx.paths.repo / "site", out)
+        d = out / "data"
+        site.write_json(d / "plan.json", ctx.plan)
+        site.write_json(d / "market.json", {"generated": ctx.now, "data_as_of": ctx.data_ts, "rows": site.market_table(ctx.view, ctx.fc_summary)})
+        site.write_json(d / "portfolio.json", {
+            "generated": ctx.now, "portfolio": ctx.portfolio, "manual_bets": ctx.manual_bets, "auto_bets": ctx.auto_bets,
+            "paper_summary": ctx.paper_summary,
+            "paper": ctx.paper.sort_values("opened", ascending=False).head(150).to_dict("records") if not ctx.paper.empty else [],
+            "cooldowns": ledger.cooldowns(ctx.inv, ctx.now), "professions": ledger.professions(ctx.inv),
+        })
+        craft = ctx.craft.head(150).to_dict("records") if not ctx.craft.empty else []
+        site.write_json(d / "crafting.json", {"generated": ctx.now, "margins": craft,
+                                               "cooldowns": crafting.cooldown_table(ctx.craft).to_dict("records") if not ctx.craft.empty else []})
+        site.write_json(d / "calendar.json", {"events": [e.to_dict() for e in ctx.calendar.occurrences(ctx.now - timedelta(days=30), ctx.now + timedelta(days=240))],
+                                               "priors": ctx.priors.raw})
+        site.write_json(d / "summary.json", {
+            "generated": ctx.now, "data_as_of": ctx.data_ts, "health": ctx.health, "index": ctx.index.tail(120).to_dict("records") if not ctx.index.empty else [],
+            "tracked_items": int(len(ctx.view)), "unresolved_names": ctx.unresolved[:80], "meta_items": len(ctx.meta),
+            "anomalies": ctx.anomalies, "version": "0.1.0",
+        })
+        # research: latest update + decisions tail
+        from .research import latest_update, load_update
+        lu = latest_update(ctx.paths.research)
+        decisions = []
+        dpath = ctx.paths.research / "decisions.jsonl"
+        if dpath.exists():
+            import json as _j
+            decisions = [_j.loads(l) for l in dpath.read_text().splitlines() if l.strip()][-100:]
+        site.write_json(d / "research.json", {"latest": (site._clean(dict(load_update(lu))) if lu else None),
+                                               "latest_name": lu.name if lu else None, "decisions": decisions})
+        # per-item pages: curated, held, bets, anomalies, top movers
+        featured = set(ctx.universe.ids()) & set(ctx.view.index)
+        featured |= {p["item"] for p in ctx.portfolio.get("positions", [])} & set(ctx.view.index)
+        featured |= {b["item"] for b in ctx.best + ctx.wild}
+        featured |= {a["item"] for a in ctx.anomalies if a["item"]}
+        if not ctx.view.empty:
+            featured |= set(ctx.view.sort_values("turnover_day", ascending=False).head(150).index)
+        vt = {r["item"]: r for r in site.market_table(ctx.view, ctx.fc_summary)}
+        for item in sorted(featured)[:700]:
+            site.write_json(d / "items" / f"{int(item)}.json",
+                            site.item_payload(int(item), ctx.hourly, ctx.daily, ctx.fc_points, vt.get(int(item)), ctx.bw_hourly))
+        lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, ctx.plan, ctx.manual_bets, ctx.auto_bets,
+                              ledger.holdings(ctx.inv), ctx.meta)
+        (out / "addon").mkdir(parents=True, exist_ok=True)
+        (out / "addon" / "WowGold_Data.lua").write_text(lua, encoding="utf-8")
+
+
+def send_alerts(ctx: Context, site_url: str | None) -> None:
+    with ctx.step("alerts"):
+        disc = Discord(ctx.store, ctx.settings)
+        if not disc.enabled:
+            ctx.health["alerts"] = "discord not configured"
+            return
+        n = disc.anomalies(ctx.anomalies, site_url)
+        n += disc.targets_hit(ctx.plan.get("sell", []))
+        tz = ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix"))
+        local = ctx.now.astimezone(tz)
+        if local.hour >= int(ctx.settings.get("time.daily_brief_local_hour", 7)):
+            if disc.daily_brief(plan_mod.discord_brief(ctx.plan, site_url), local.strftime("%Y-%m-%d")):
+                n += 1
+        if ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=4):
+            disc.health(f"No new auction snapshot for {(ctx.now - ctx.data_ts).total_seconds() / 3600:.0f} hours.")
+        disc.save()
+        ctx.health["alerts_sent"] = n
+
+
+def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url: str | None = None) -> Context:
+    ctx = load_context()
+    s, store = ctx.settings, ctx.store
+    with ctx.step("ingest_sync"):
+        rep = ledger.ingest_sync(store)
+        ctx.health["ingest"] = rep
+        ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
+    client = BlizzardClient(region=s.region, locale=s.get("game.locale", "en_US"),
+                            dynamic_ns=s.get("game.namespace_dynamic"), static_ns=s.get("game.namespace_static"))
+    if collect and client.configured:
+        tracked_state = store.read_json("state/tracked.json", {}) or {}
+        tracked = [int(i) for i in tracked_state.get("items", [])]  # ordered: held/bets, curated, turnover, listed
+        held_ids = set(ledger.holdings(ctx.inv)["item"].astype(int)) if ctx.inv.get("chars") else set()
+        if not tracked:
+            tracked = sorted(held_ids) + sorted(ctx.universe.ids() - held_ids)
+        report = {}
+        with ctx.step("collect"):
+            report = run_collection(client, s, ctx.paths, tracked, force=force)
+            ctx.health["collect"] = strip_private(report)
+        with ctx.step("metadata"):
+            stats = primary_stats(report, s.primary_house)
+            seen = list(stats.sort_values("cost10", ascending=False).index) if stats is not None else []
+            n_meta = update_item_metadata(client, store, seen, int(s.get("tracking.metadata_fetch_per_run", 600)))
+            ctx.meta = store.load_items_meta()
+            ctx.unresolved = ctx.universe.resolve(ctx.meta, prefer=seen)
+            if ctx.unresolved:
+                res = resolve_names_via_search(client, store, ctx.unresolved)
+                ctx.health["name_search"] = {"found": len(res["found"]), "missing": len(res["missing"])}
+                ctx.meta = store.load_items_meta()
+                ctx.unresolved = ctx.universe.resolve(ctx.meta, prefer=seen)
+            ctx.health["metadata_added"] = n_meta
+        with ctx.step("tracked_set"):
+            day = s.market_day(ctx.now)
+            if tracked_state.get("day") != day or not tracked_state.get("items"):
+                daily = store.load_daily(s.primary_house, months=2)
+                bet_ids = {int(b["item"]) for b in store.read_jsonl("ledger/autobets.jsonl") if b.get("item")}
+                items = compute_tracked(s, ctx.universe, primary_stats(report, s.primary_house), daily, held_ids | bet_ids)
+                store.write_json("state/tracked.json", {"day": day, "items": items}, indent=None)
+                ctx.health["tracked"] = len(items)
+        with ctx.step("recipes"):
+            st = store.read_json("state/recipes.json", {}) or {}
+            last = st.get("crawled")
+            if not last or ctx.now - datetime.fromisoformat(last) > timedelta(days=7):
+                n = crawl_recipes(client, store, max_recipes=3000)
+                store.write_json("state/recipes.json", {"crawled": ctx.now.isoformat(), "added": n})
+                ctx.health["recipes_added"] = n
+        with ctx.step("archive"):
+            current = {h: s.market_day(ctx.now) for h in s.all_houses}
+            ctx.health["archived"] = archive.upload_closed_days(ctx.paths.cache, current)
+    elif collect:
+        ctx.health["collect"] = "skipped: BLIZZARD_CLIENT_ID/SECRET not set"
+    analyze(ctx)
+    with ctx.step("learn"):
+        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
+        sc = score_forecasts(store, ctx.hourly, ctx.now)
+        ctx.health["scored"] = int(len(sc))
+    if alerts:
+        send_alerts(ctx, site_url)
+    build_site(ctx)
+    ctx.health["finished"] = now_utc().isoformat()
+    ctx.health["started"] = ctx.now.isoformat()
+    store.write_json("state/health.json", ctx.health)
+    return ctx

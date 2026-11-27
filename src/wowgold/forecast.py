@@ -1,0 +1,246 @@
+"""Event-driven price forecasts.
+
+Model (log prices):  observed(t) = baseline(t) + effect(t) + noise
+  baseline(t) = baseline(now) + drift * (t - now)
+  effect(t)   = sum over upcoming/recent events of the strongest matching tag profile (priors.yaml)
+  baseline(now) is backed out of the current level: log(level_now) - effect(now)
+
+Every forecast is logged (learn/forecasts.jsonl) and scored when its date passes (learn/scores.jsonl),
+so the priors can be revised by research updates with evidence instead of opinion.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .calendar import Calendar, Event
+from .config import load_yaml
+
+DAY = 86400.0
+DEFAULT_HORIZONS = (1, 3, 7, 14, 30)
+
+
+@dataclass
+class Profile:
+    runup: float
+    lead_days: float
+    peak_days: float
+    persist: float
+    decay_days: float
+    sd: float
+    confidence: float
+
+
+class Priors:
+    def __init__(self, raw: dict):
+        self.raw = raw or {}
+        self.types = self.raw.get("event_types", {}) or {}
+        self.drift = self.raw.get("lifecycle_drift_per_week", {}) or {}
+
+    @classmethod
+    def load(cls, path: Path) -> "Priors":
+        return cls(load_yaml(path, {}))
+
+    def tag_profiles(self, event_type: str) -> dict[str, Profile]:
+        spec = self.types.get(event_type) or {}
+        scale = float(spec.get("scale", 1.0))
+        tags = dict(spec.get("tags") or {})
+        parent = spec.get("inherit")
+        if parent:
+            ptags = (self.types.get(parent) or {}).get("tags") or {}
+            for k, v in ptags.items():
+                tags.setdefault(k, v)
+        out = {}
+        for tag, p in tags.items():
+            out[tag] = Profile(
+                runup=float(p.get("runup", 0)) * scale,
+                lead_days=float(p.get("lead_days", 7)),
+                peak_days=float(p.get("peak_days", 0)),
+                persist=float(p.get("persist", 0.5)),
+                decay_days=float(p.get("decay_days", 14)),
+                sd=float(p.get("sd", 0.2)),
+                confidence=float(p.get("confidence", 0.3)),
+            )
+        return out
+
+    def weekly_drift(self, tags: set[str], weeks_since_launch: float) -> float:
+        total = 0.0
+        for tag in tags:
+            d = self.drift.get(tag)
+            if d is None:
+                continue
+            if isinstance(d, dict):
+                total += float(d.get("early", 0) if weeks_since_launch < float(d.get("switch_weeks_after_launch", 12)) else d.get("late", 0))
+            else:
+                total += float(d)
+        return max(-0.06, min(0.03, total))
+
+
+def profile_effect(p: Profile, x_days: float) -> float:
+    """Effect (log) at x days relative to the event start."""
+    start_ramp = p.peak_days - p.lead_days
+    if x_days < start_ramp:
+        return 0.0
+    if x_days <= p.peak_days:
+        if p.lead_days <= 0:
+            return p.runup
+        frac = (x_days - start_ramp) / p.lead_days
+        return p.runup * frac ** 1.5
+    if p.decay_days <= 0 or x_days >= p.peak_days + p.decay_days:
+        return p.runup * p.persist
+    frac = (x_days - p.peak_days) / p.decay_days
+    return p.runup * (p.persist + (1 - p.persist) * (1 - frac))
+
+
+def event_types_of(e: Event) -> list[str]:
+    return [e.type] + list(e.also_types or [])
+
+
+def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime) -> tuple[float, float, list[str]]:
+    """Strongest matching tag per event, summed over events. Returns (effect, effect_sd, drivers)."""
+    total, var, drivers = 0.0, 0.0, []
+    for e in events:
+        for et in event_types_of(e):
+            profiles = priors.tag_profiles(et)
+            best, best_tag, best_p = 0.0, None, None
+            for tag in tags & set(profiles):
+                p = profiles[tag]
+                emph = float((e.emphasis or {}).get(tag, 1.0))
+                val = profile_effect(p, (t - e.start).total_seconds() / DAY) * emph
+                if abs(val) > abs(best):
+                    best, best_tag, best_p = val, tag, p
+            if best_tag is not None and abs(best) > 1e-4:
+                total += best
+                rel = abs(best / best_p.runup) if best_p.runup else 1.0
+                var += (best_p.sd * rel) ** 2
+                drivers.append(f"{e.id}:{best_tag}")
+    return total, math.sqrt(var), drivers
+
+
+def forecast_items(
+    view: pd.DataFrame,
+    hourly: pd.DataFrame,
+    calendar: Calendar,
+    priors: Priors,
+    now: datetime,
+    launch: datetime,
+    market_drift_week: float = 0.0,
+    horizons: tuple[int, ...] = DEFAULT_HORIZONS,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Returns (summary per item, forecast points long table)."""
+    if view is None or view.empty:
+        return pd.DataFrame(), pd.DataFrame()
+    events = calendar.occurrences(now - timedelta(days=60), now + timedelta(days=max(horizons) + 30), include_recurring=False)
+    upcoming = [e for e in events if e.start >= now - timedelta(days=1)]
+    # robust current level: median of the last 12 hours of market value
+    recent = hourly[hourly["ts"] >= hourly["ts"].max() - pd.Timedelta(hours=12)] if not hourly.empty else hourly
+    level = recent.groupby("item")["mkt"].median() if not recent.empty else pd.Series(dtype="float64")
+    weeks_since_launch = max(0.0, (now - launch).total_seconds() / (7 * DAY))
+
+    targets: list[tuple[str, datetime]] = [(f"+{h}d", now + timedelta(days=h)) for h in horizons]
+    for e in upcoming[:6]:
+        profiles = {}
+        for et in event_types_of(e):
+            profiles.update(priors.tag_profiles(et))
+        peak_offsets = sorted({p.peak_days for p in profiles.values()})
+        for off in peak_offsets[:2]:
+            t = e.start + timedelta(days=off)
+            if t > now:
+                targets.append((f"{e.id}{off:+g}d", t))
+
+    rows, summ = [], []
+    for item, r in view.iterrows():
+        tags = set(r.get("tags") or [])
+        lv = float(level.get(item, r["mkt"]))
+        if not lv or lv <= 0:
+            continue
+        eff_now, _, _ = item_effect(tags, events, priors, now)
+        base_now = math.log(lv) - eff_now
+        drift = priors.weekly_drift(tags, weeks_since_launch) + market_drift_week
+        vol = r.get("vol_daily")
+        vol = float(vol) if vol is not None and not pd.isna(vol) else 0.08
+        vol = min(max(vol, 0.02), 0.5)
+        thin = r.get("data_quality") == "thin"
+        cap = r.get("cap")
+        best = (None, -1e9, None)
+        for label, t in targets:
+            h_days = max((t - now).total_seconds() / DAY, 0.0)
+            eff, eff_sd, drivers = item_effect(tags, events, priors, t)
+            mu = base_now + drift * h_days / 7.0 + eff
+            sd = math.sqrt((vol ** 2) * max(h_days, 0.25) + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
+            med = math.exp(mu)
+            p10 = math.exp(mu - 1.2816 * sd)
+            p90 = math.exp(mu + 1.2816 * sd)
+            if cap and not pd.isna(cap):
+                med, p10, p90 = min(med, cap), min(p10, cap), min(p90, cap)
+            rows.append({"item": int(item), "label": label, "target": t.isoformat(), "h_days": round(h_days, 2),
+                         "median": round(med), "p10": round(p10), "p90": round(p90), "effect": round(eff, 4),
+                         "drivers": ",".join(drivers)})
+            if h_days >= 0.5 and med > best[1]:
+                best = (label, med, t)
+        eff_14, _, drivers_14 = item_effect(tags, events, priors, now + timedelta(days=14))
+        summ.append({
+            "item": int(item),
+            "level": round(lv),
+            "effect_now": round(eff_now, 4),
+            "drift_week": round(drift, 4),
+            "best_label": best[0],
+            "best_median": round(best[1]) if best[0] else None,
+            "best_target": best[2].isoformat() if best[2] else None,
+            "exp_return_best": (best[1] / lv - 1) if best[0] else None,
+            "drivers": ",".join(sorted(set(drivers_14))),
+        })
+    return pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame(), pd.DataFrame(rows)
+
+
+def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] | None = None) -> int:
+    """Append forecast points for scoring (one set per market day per item)."""
+    if points is None or points.empty:
+        return 0
+    stamp = store.read_json("state/forecast_log_day.json", {}) or {}
+    day = made.strftime("%Y-%m-%d")
+    if stamp.get("day") == day:
+        return 0
+    p = points if items is None else points[points["item"].isin(items)]
+    p = p[p["label"].str.startswith("+")]
+    rows = [dict(r, made=made.isoformat()) for r in p.to_dict("records")]
+    n = store.append_jsonl(f"learn/forecasts/{made.strftime('%Y-%m')}.jsonl", rows)
+    store.write_json("state/forecast_log_day.json", {"day": day})
+    return n
+
+
+def score_forecasts(store, hourly: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """Score logged forecasts whose target time has passed. Appends to learn/scores.jsonl."""
+    if hourly is None or hourly.empty:
+        return pd.DataFrame()
+    # each forecast has one target time; score targets that fell in (until, now - 3h] exactly once
+    state = store.read_json("state/scored_until.json", {}) or {}
+    hi = pd.Timestamp(now) - pd.Timedelta(hours=3)
+    lo = pd.Timestamp(state["until"]) if state.get("until") else hi - pd.Timedelta(days=7)
+    if hi <= lo:
+        return pd.DataFrame()
+    fdir = store.root / "learn" / "forecasts"
+    files = sorted(fdir.glob("*.jsonl")) if fdir.exists() else []
+    out = []
+    for f in files[-3:]:
+        for r in store.read_jsonl(str(f.relative_to(store.root))):
+            t = pd.Timestamp(r["target"])
+            if not (lo < t <= hi):
+                continue
+            sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3)))]
+            if sub.empty:
+                continue
+            actual = float(sub["mkt"].median())
+            err = math.log(max(actual, 1)) - math.log(max(r["median"], 1))
+            out.append({**r, "actual": round(actual), "log_err": round(err, 4),
+                        "covered": bool(r["p10"] <= actual <= r["p90"])})
+    if out:
+        store.append_jsonl("learn/scores.jsonl", out)
+    store.write_json("state/scored_until.json", {"until": hi.isoformat()})
+    return pd.DataFrame(out)

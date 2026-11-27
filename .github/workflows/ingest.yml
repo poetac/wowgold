@@ -1,0 +1,20 @@
+name: ingest
+
+# The Mac sync pushes the addon's SavedVariables to data/sync/**. That push can't deploy the dashboard
+# itself (Pages deploys only from main), so this hands off to `collect` in analyze mode.
+on:
+  push:
+    branches: [data]
+    paths: ["sync/**"]
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run the pipeline in analyze mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run collect.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=analyze

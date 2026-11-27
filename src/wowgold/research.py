@@ -1,0 +1,422 @@
+"""Market research updates: evidence -> findings -> you accept or ignore -> config patches.
+
+Flow (docs/RUNBOOK.md):
+  1. `wowgold research run` (weekly in CI, on demand from GitHub Actions, or inside a Claude session) writes
+     research/updates/<stamp>.yaml with findings. Each finding carries evidence and an exact patch.
+  2. You decide: tick findings in the GitHub issue and close it, or answer in a Claude session.
+  3. `wowgold research apply` applies accepted patches to config/*.yaml (comments preserved), marks the rest
+     ignored, and appends every decision to research/decisions.jsonl.
+Claude sessions add `external` findings (patch notes, hotfixes, news) in the same format.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from ruamel.yaml import YAML
+
+from .calendar import Calendar
+from .forecast import Priors, item_effect
+from .universe import Universe, norm
+
+_yaml = YAML()
+_yaml.preserve_quotes = True
+_yaml.width = 120
+
+
+# ------------------------------------------------------------------------- finding builders
+def _finding(kind: str, title: str, summary: str, evidence: dict, patch: list[dict], confidence: float, impact: str) -> dict:
+    return {"type": kind, "title": title, "summary": summary, "evidence": evidence, "patch": patch,
+            "confidence": round(float(confidence), 2), "impact": impact, "status": "pending"}
+
+
+def find_unresolved(unresolved: list[str]) -> list[dict]:
+    if not unresolved:
+        return []
+    return [_finding(
+        "unresolved_names", f"{len(unresolved)} curated names don't match any Forever item",
+        "These names in config/universe.yaml were not found in the Forever item database. They may be renamed or not in "
+        "Forever. Accepting removes them so the universe stays clean (you can re-add the right name later).",
+        {"names": unresolved[:60]}, [{"op": "universe_remove", "name": n} for n in unresolved[:60]], 0.6, "low")]
+
+
+def find_new_movers(view: pd.DataFrame, universe: Universe, top: int = 15) -> list[dict]:
+    if view is None or view.empty or "turnover_day" not in view:
+        return []
+    v = view[~view["tags"].apply(lambda t: "curated" in t)].copy()
+    v = v[v["turnover_day"] > 0].sort_values("turnover_day", ascending=False).head(top)
+    out = []
+    for item, r in v.iterrows():
+        if r["turnover_day"] < 5 * 10_000:  # under 5g/day of trade isn't worth curating
+            continue
+        auto = [t for t in r["tags"] if t not in ("curated",)]
+        line = f"{r['name']} | {' '.join(auto)} | promoted automatically: ~{r['turnover_day'] / 10_000:.0f}g/day traded"
+        out.append(_finding(
+            "new_mover", f"Track {r['name']} (~{r['turnover_day'] / 10_000:.0f}g/day traded)",
+            "High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.",
+            {"item": int(item), "turnover_gold_day": round(r["turnover_day"] / 10_000, 1), "sold_day": round(float(r.get("sold_day_lo") or 0), 1)},
+            [{"op": "universe_add", "group": "auto_promoted", "line": line}], 0.55, "medium"))
+    return out
+
+
+def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, dict]) -> list[dict]:
+    """Reagents of tagged consumables inherit demand tags (e.g. Fire Oil from Fire Protection Potion)."""
+    inherit = {"resist_fire", "resist_frost", "resist_nature", "resist_shadow", "resist_arcane", "raid_consumable", "hyjal_raid"}
+    proposals: dict[str, set[str]] = {}
+    for r in recipes:
+        prod = r.get("crafted_item")
+        if not prod or int(prod) not in universe.id_to_entry:
+            continue
+        ptags = universe.id_to_entry[int(prod)].tags & inherit
+        if not ptags:
+            continue
+        for rid, _ in r.get("reagents", []):
+            m = meta.get(int(rid)) or {}
+            name = m.get("name")
+            if not name or "vendor" in str(m.get("class", "")).lower():
+                continue
+            have = universe.by_name.get(norm(name))
+            missing = ptags - (have.tags if have else set())
+            if missing:
+                proposals.setdefault(name, set()).update(missing)
+    out = []
+    for name, tags in sorted(proposals.items())[:25]:
+        in_universe = norm(name) in universe.by_name
+        patch = [{"op": "universe_tag", "name": name, "add": sorted(tags)}] if in_universe else \
+                [{"op": "universe_add", "group": "derived_reagents", "line": f"{name} | {' '.join(sorted(tags))} | reagent of a tagged consumable"}]
+        out.append(_finding("derived_tag", f"{name} should carry {', '.join(sorted(tags))}",
+                            "It is a reagent of a consumable with that demand driver, so it should move with it.",
+                            {"reagent": name, "tags": sorted(tags)}, patch, 0.5, "low"))
+    return out
+
+
+def find_runup_checks(view: pd.DataFrame, hourly: pd.DataFrame, calendar: Calendar, priors: Priors, now: datetime,
+                      min_items: int = 4) -> list[dict]:
+    """Before an event: is the observed run-up of each tag ahead of or behind the prior so far?"""
+    out = []
+    if view is None or view.empty or hourly is None or hourly.empty:
+        return out
+    for e in calendar.upcoming(now, days=21):
+        profiles = priors.tag_profiles(e.type)
+        for tag, p in profiles.items():
+            start = e.start + timedelta(days=p.peak_days - p.lead_days)
+            if now < start + timedelta(days=2) or p.runup == 0:
+                continue  # run-up hasn't started long enough to judge
+            items = [i for i in view.index if tag in set(view.at[i, "tags"])]
+            if len(items) < min_items:
+                continue
+            base = hourly[(hourly["item"].isin(items)) & (hourly["ts"].between(pd.Timestamp(start) - pd.Timedelta(days=3), pd.Timestamp(start)))]
+            if base.empty:
+                continue
+            b = base.groupby("item")["mkt"].median()
+            cur = view.loc[b.index, "mkt"].astype(float)
+            obs = np.log(cur.clip(lower=1) / b.clip(lower=1))
+            observed = float(obs.median())
+            expected = float(np.median([item_effect({tag}, [e], priors, now)[0] for _ in [0]]))
+            if abs(expected) < 0.02:
+                continue
+            ratio = observed / expected
+            if 0.5 <= ratio <= 1.8:
+                continue
+            new_runup = round(p.runup * max(0.3, min(2.5, 0.5 + 0.5 * ratio)), 3)
+            out.append(_finding(
+                "runup_check",
+                f"{tag.replace('_', ' ')} is running {'ahead of' if ratio > 1 else 'behind'} our {e.name.split(' - ')[0]} assumption",
+                f"Median move of {len(b)} {tag} items since the run-up began: {math.expm1(observed):+.0%} vs {math.expm1(expected):+.0%} "
+                f"expected by now. Accepting moves the assumed bump from {math.expm1(p.runup):+.0%} to {math.expm1(new_runup):+.0%} "
+                "(halfway toward what the data shows).",
+                {"event": e.id, "tag": tag, "items": len(b), "observed_log": round(observed, 4), "expected_log": round(expected, 4)},
+                [{"op": "set", "file": "config/priors.yaml", "path": f"event_types.{e.type}.tags.{tag}.runup", "value": new_runup, "old": p.runup}],
+                min(0.8, 0.3 + 0.05 * len(b)), "high" if len(b) >= 8 else "medium"))
+    return out
+
+
+def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataFrame, calendar: Calendar, priors: Priors,
+                       now: datetime, min_items: int = 4) -> list[dict]:
+    """After an event: measure the realized bump per tag and propose updating the prior."""
+    out = []
+    if view is None or view.empty or daily is None or daily.empty:
+        return out
+    past = [e for e in calendar.occurrences(now - timedelta(days=45), now, include_recurring=False) if e.start <= now - timedelta(days=7)]
+    d = daily.copy()
+    d["day"] = pd.to_datetime(d["day"], utc=True)
+    for e in past:
+        for tag, p in priors.tag_profiles(e.type).items():
+            items = [i for i in view.index if tag in set(view.at[i, "tags"])]
+            if len(items) < min_items:
+                continue
+            sub = d[d["item"].isin(items)]
+            pre = sub[sub["day"].between(pd.Timestamp(e.start) - pd.Timedelta(days=p.lead_days + 7), pd.Timestamp(e.start) - pd.Timedelta(days=p.lead_days))]
+            peak = sub[sub["day"].between(pd.Timestamp(e.start) + pd.Timedelta(days=p.peak_days - 2), pd.Timestamp(e.start) + pd.Timedelta(days=p.peak_days + 2))]
+            if pre.empty or peak.empty:
+                continue
+            pb = pre.groupby("item")["mkt_avg"].median()
+            pk = peak.groupby("item")["mkt_avg"].max()
+            common = pb.index.intersection(pk.index)
+            if len(common) < min_items:
+                continue
+            realized = float(np.median(np.log(pk[common].clip(lower=1) / pb[common].clip(lower=1))))
+            if abs(realized - p.runup) < max(0.05, 0.3 * abs(p.runup)):
+                continue
+            new = round(0.5 * p.runup + 0.5 * realized, 3)
+            out.append(_finding(
+                "event_study", f"{e.name.split(' - ')[0]}: {tag.replace('_', ' ')} peaked at {math.expm1(realized):+.0%}",
+                f"Measured across {len(common)} items. Our assumption was {math.expm1(p.runup):+.0%}. Accepting moves it to "
+                f"{math.expm1(new):+.0%} for future {e.type.replace('_', ' ')} events.",
+                {"event": e.id, "tag": tag, "items": int(len(common)), "realized_log": round(realized, 4)},
+                [{"op": "set", "file": "config/priors.yaml", "path": f"event_types.{e.type}.tags.{tag}.runup", "value": new, "old": p.runup}],
+                min(0.85, 0.35 + 0.04 * len(common)), "high"))
+    return out
+
+
+def find_forecast_bias(store, min_n: int = 30) -> list[dict]:
+    scores = store.read_jsonl("learn/scores.jsonl")
+    if len(scores) < min_n:
+        return []
+    df = pd.DataFrame(scores)
+    out = []
+    for h, g in df.groupby("h_days"):
+        if len(g) < min_n:
+            continue
+        bias = float(g["log_err"].median())
+        cover = float(g["covered"].mean())
+        if abs(bias) >= 0.08:
+            out.append(_finding(
+                "forecast_bias", f"{h:g}-day forecasts run {'low' if bias > 0 else 'high'} by {abs(math.expm1(bias)):.0%}",
+                f"Median error over {len(g)} scored forecasts; {cover:.0%} landed inside the 10-90% band (target: 80%). "
+                "Accepting adds a correction to the default drift.",
+                {"h_days": h, "n": len(g), "median_log_err": round(bias, 4), "coverage": round(cover, 3)},
+                [{"op": "set", "file": "config/priors.yaml", "path": "lifecycle_drift_per_week.default",
+                  "value": round(bias / max(h, 1) * 7 * 0.5, 4), "old": None}], min(0.8, 0.3 + len(g) / 300), "medium"))
+    return out
+
+
+def find_track_record(paper_summary: dict, settings) -> list[dict]:
+    out = []
+    by = (paper_summary or {}).get("by_kind") or {}
+    sw = by.get("swing") or {}
+    if (sw.get("closed") or 0) >= 15 and sw.get("hit_rate") is not None:
+        hr = sw["hit_rate"]
+        cur = float(settings.get("bets.sell_band_quantile", 0.6))
+        if hr < 0.3:
+            out.append(_finding("track_record", f"Swing bets hit their target only {hr:.0%} of the time",
+                                "Targets look too ambitious. Accepting lowers the swing sell target toward the median.",
+                                sw, [{"op": "set", "file": "config/settings.yaml", "path": "bets.sell_band_quantile",
+                                      "value": round(max(0.5, cur - 0.05), 2), "old": cur}], 0.6, "medium"))
+        elif hr > 0.75:
+            out.append(_finding("track_record", f"Swing bets hit {hr:.0%} of targets: room to aim higher",
+                                "Accepting raises the swing sell target a notch.",
+                                sw, [{"op": "set", "file": "config/settings.yaml", "path": "bets.sell_band_quantile",
+                                      "value": round(min(0.8, cur + 0.05), 2), "old": cur}], 0.5, "low"))
+    return out
+
+
+def find_calendar_checks(calendar: Calendar, now: datetime) -> list[dict]:
+    out = []
+    for e in calendar.upcoming(now, days=21):
+        if e.confidence in ("unconfirmed", "estimated", "announced"):
+            out.append(_finding("calendar_check", f"Confirm: {e.name} ({e.start:%b %d})",
+                                f"Confidence is '{e.confidence}'. A Claude session can verify it against Blizzard news; "
+                                "accepting marks it confirmed.",
+                                {"event": e.id, "start": e.start.isoformat()},
+                                [{"op": "calendar_set", "id": e.id, "field": "confidence", "value": "confirmed"}], 0.3, "low"))
+    return out
+
+
+def find_cap_pressure(view: pd.DataFrame) -> list[dict]:
+    out = []
+    if view is None or view.empty:
+        return out
+    for item, r in view.iterrows():
+        cap = r.get("cap")
+        if cap and not pd.isna(cap) and float(r["mkt"]) >= 0.6 * float(cap):
+            out.append(_finding("cap_pressure", f"{r['name']} is at {float(r['mkt']) / float(cap):.0%} of its Black Market cap",
+                                "Upside from here is limited; Mister Graphed will sell unlimited at the cap. Hold only for a quick spike.",
+                                {"item": int(item), "mkt": float(r["mkt"]), "cap": float(cap)}, [], 0.7, "medium"))
+    return out
+
+
+# ------------------------------------------------------------------------------ run/apply
+def run_update(ctx: dict, trigger: str = "manual") -> Path:
+    """ctx keys: paths, settings, view, hourly, daily, calendar, priors, universe, unresolved, recipes, meta,
+    paper_summary, store, now."""
+    now: datetime = ctx["now"]
+    findings: list[dict] = []
+    findings += find_runup_checks(ctx["view"], ctx["hourly"], ctx["calendar"], ctx["priors"], now)
+    findings += find_event_studies(ctx["hourly"], ctx["daily"], ctx["view"], ctx["calendar"], ctx["priors"], now)
+    findings += find_forecast_bias(ctx["store"])
+    findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])
+    findings += find_new_movers(ctx["view"], ctx["universe"])
+    findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"])
+    findings += find_cap_pressure(ctx["view"])
+    findings += find_calendar_checks(ctx["calendar"], now)
+    findings += find_unresolved(ctx.get("unresolved") or [])
+    for f in ctx.get("external") or []:
+        findings.append({**f, "type": "external", "status": "pending"})
+    min_conf = float(ctx["settings"].get("research.min_confidence_to_propose", 0.3))
+    findings = [f for f in findings if f["confidence"] >= min_conf]
+    stamp = now.strftime("%Y%m%d-%H%M")
+    for i, f in enumerate(findings, 1):
+        f["id"] = f"R{stamp}-{i:02d}"
+    doc = {"created": now.isoformat(), "trigger": trigger, "data_as_of": ctx.get("data_as_of"), "findings": findings}
+    out = ctx["paths"].research / "updates" / f"{stamp}.yaml"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as fh:
+        _yaml.dump(doc, fh)
+    return out
+
+
+def load_update(path: Path) -> dict:
+    with Path(path).open("r", encoding="utf-8") as fh:
+        return _yaml.load(fh)
+
+
+def latest_update(research_dir: Path) -> Path | None:
+    files = sorted((research_dir / "updates").glob("*.yaml"))
+    return files[-1] if files else None
+
+
+def apply_update(repo: Path, update_path: Path, accept: list[str], ignore: list[str] | None = None, reason: str = "",
+                 decided_by: str = "you") -> dict:
+    doc = load_update(update_path)
+    accept = set(accept or [])
+    ignore = set(ignore) if ignore is not None else {f["id"] for f in doc["findings"]} - accept
+    now = datetime.now(timezone.utc).isoformat()
+    applied, skipped, errors = [], [], []
+    for f in doc["findings"]:
+        if f.get("status") != "pending":
+            continue
+        if f["id"] in accept:
+            try:
+                for op in f.get("patch") or []:
+                    _apply_op(repo, op)
+                f["status"] = "accepted"
+                applied.append(f["id"])
+            except Exception as exc:
+                f["status"] = "error"
+                errors.append(f"{f['id']}: {exc}")
+        elif f["id"] in ignore:
+            f["status"] = "ignored"
+            skipped.append(f["id"])
+        else:
+            continue
+        f["decided_at"] = now
+        rec = {"id": f["id"], "status": f["status"], "type": f["type"], "title": f["title"], "decided_at": now,
+               "decided_by": decided_by, "reason": reason, "patch": f.get("patch") or [], "update": update_path.name}
+        with (repo / "research" / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(_plain(rec)) + "\n")
+    with Path(update_path).open("w", encoding="utf-8") as fh:
+        _yaml.dump(doc, fh)
+    return {"applied": applied, "ignored": skipped, "errors": errors}
+
+
+def _plain(o: Any) -> Any:
+    if isinstance(o, dict):
+        return {str(k): _plain(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_plain(v) for v in o]
+    return o
+
+
+def _load_rt(path: Path):
+    with path.open("r", encoding="utf-8") as fh:
+        return _yaml.load(fh)
+
+
+def _dump_rt(path: Path, data) -> None:
+    with path.open("w", encoding="utf-8") as fh:
+        _yaml.dump(data, fh)
+
+
+def _apply_op(repo: Path, op: dict) -> None:
+    kind = op["op"]
+    if kind == "set":
+        p = repo / op["file"]
+        data = _load_rt(p)
+        keys = str(op["path"]).split(".")
+        cur = data
+        for k in keys[:-1]:
+            if k not in cur or cur[k] is None:
+                cur[k] = {}
+            cur = cur[k]
+        cur[keys[-1]] = op["value"]
+        _dump_rt(p, data)
+    elif kind in ("universe_add", "universe_remove", "universe_tag"):
+        p = repo / "config" / "universe.yaml"
+        data = _load_rt(p)
+        groups = data["groups"]
+        if kind == "universe_add":
+            g = next((g for g in groups if g.get("id") == op["group"]), None)
+            if g is None:
+                g = {"id": op["group"], "tags": [], "items": []}
+                groups.append(g)
+            name = op["line"].split("|")[0].strip()
+            if not any(str(x).split("|")[0].strip().lower() == name.lower() for x in g["items"]):
+                g["items"].append(op["line"])
+        elif kind == "universe_remove":
+            for g in groups:
+                g["items"] = [x for x in g["items"] if norm(str(x).split("|")[0]) != norm(op["name"])]
+        else:
+            for g in groups:
+                for i, x in enumerate(g["items"]):
+                    parts = [s.strip() for s in str(x).split("|")]
+                    if norm(parts[0]) == norm(op["name"]):
+                        tags = set(parts[1].split()) if len(parts) > 1 and parts[1] else set()
+                        tags |= set(op["add"])
+                        rest = parts[2:] if len(parts) > 2 else []
+                        g["items"][i] = " | ".join([parts[0], " ".join(sorted(tags))] + rest)
+        _dump_rt(p, data)
+    elif kind == "calendar_set":
+        p = repo / "config" / "calendar.yaml"
+        data = _load_rt(p)
+        for e in data.get("events", []):
+            if e.get("id") == op["id"]:
+                e[op["field"]] = op["value"]
+        _dump_rt(p, data)
+    elif kind == "calendar_add":
+        p = repo / "config" / "calendar.yaml"
+        data = _load_rt(p)
+        if not any(e.get("id") == op["event"]["id"] for e in data.get("events", [])):
+            data["events"].append(op["event"])
+        _dump_rt(p, data)
+    elif kind == "note":
+        return
+    else:
+        raise ValueError(f"unknown op {kind}")
+
+
+def issue_body(doc: dict, update_name: str) -> str:
+    lines = [
+        f"Market research update `{update_name}` ({doc.get('trigger')}, data as of {doc.get('data_as_of') or 'n/a'}).",
+        "",
+        "**Tick the findings you want incorporated, then close this issue.** Unticked findings are recorded as ignored.",
+        "Each finding shows the evidence and the exact config change it would make.",
+        "",
+    ]
+    for f in doc["findings"]:
+        if f.get("status") != "pending":
+            continue
+        lines.append(f"- [ ] **{f['id']}** ({f['impact']}, confidence {f['confidence']:.0%}) {f['title']}")
+        lines.append(f"  {f['summary']}")
+        for op in f.get("patch") or []:
+            if op["op"] == "set":
+                lines.append(f"  `{op['file']}: {op['path']}` {op.get('old')} -> {op['value']}")
+            else:
+                lines.append(f"  `{op['op']}` {json.dumps(_plain({k: v for k, v in op.items() if k != 'op'}))}")
+    if not doc["findings"]:
+        lines.append("No findings this time: the assumptions match the data.")
+    return "\n".join(lines)
+
+
+def parse_issue_decisions(body: str) -> tuple[list[str], list[str]]:
+    import re
+    accept, ignore = [], []
+    for m in re.finditer(r"- \[( |x|X)\] \*\*(R[\d-]+)\*\*", body or ""):
+        (accept if m.group(1).lower() == "x" else ignore).append(m.group(2))
+    return accept, ignore

@@ -1,0 +1,156 @@
+"""Unit tests for the pieces that are easy to get subtly wrong. Run: pytest -q"""
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import shutil
+
+import pandas as pd
+import pytest
+
+from wowgold.money import fmt
+from wowgold.snapshot import aggregate, diff_snapshots, parse_auctions
+from wowgold.luaparse import parse_savedvariables, to_lua
+from wowgold.forecast import Profile, profile_effect
+from wowgold.calendar import Calendar
+from wowgold.ledger import parse_price
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def comm(rows):
+    return parse_auctions({"auctions": [
+        {"id": i, "item": {"id": it}, "quantity": q, "unit_price": u, "time_left": tl} for i, it, q, u, tl in rows]}, "c")
+
+
+def test_fmt():
+    assert fmt(0) == "0c"
+    assert fmt(57) == "57c"
+    assert fmt(1234) == "12s 34c"
+    assert fmt(123456) == "12g 34s"
+    assert fmt(10_000) == "1g"
+
+
+def test_parse_price():
+    assert parse_price("1g 20s") == 12_000
+    assert parse_price("35s") == 3_500
+    assert parse_price(0.35) == 3_500
+    assert parse_price(250) == 250
+
+
+def test_aggregate_basic_and_parked():
+    df = comm([(1, 7, 10, 100, "LONG"), (2, 7, 10, 110, "LONG"), (3, 7, 80, 120, "LONG"), (4, 7, 1, 999_999, "LONG")])
+    s = aggregate(df).loc[7]
+    assert s["min"] == 100
+    assert s["qty"] == 100            # parked listing excluded
+    assert s["n_parked"] == 1
+    assert s["mkt"] == 103            # cheapest 15 units: 10 at 100 + 5 at 110
+    assert s["d10"] == 20
+
+
+def test_market_value_weighting():
+    df = comm([(1, 7, 10, 100, "LONG"), (2, 7, 10, 110, "LONG"), (3, 7, 80, 200, "LONG")])
+    s = aggregate(df).loc[7]
+    assert s["mkt"] == round((10 * 100 + 5 * 110) / 15)
+
+
+def test_diff_commodity_fill_line():
+    prev = comm([(1, 7, 10, 100, "LONG"), (2, 7, 10, 105, "LONG"), (3, 7, 10, 110, "LONG"), (4, 7, 10, 200, "LONG")])
+    # buyers took all of #1, half of #2; #4 (above the line) vanished -> cancelled, not sold
+    curr = comm([(2, 7, 5, 105, "LONG"), (3, 7, 10, 110, "LONG")])
+    d = diff_snapshots(prev, curr).per_item.loc[7]
+    assert d["sold_lo"] == 15
+    assert d["sold_hi"] == 15
+    assert d["cancel_qty"] == 10
+
+
+def test_diff_expiry_is_ambiguous():
+    prev = comm([(1, 7, 10, 100, "SHORT"), (2, 7, 10, 105, "LONG")])
+    curr = comm([(2, 7, 10, 105, "LONG")])
+    d = diff_snapshots(prev, curr).per_item.loc[7]
+    assert d["sold_lo"] == 0 and d["sold_hi"] == 10
+
+
+def test_diff_new_listings_counted():
+    prev = comm([(1, 7, 10, 100, "LONG")])
+    curr = comm([(1, 7, 10, 100, "LONG"), (9, 7, 20, 99, "VERY_LONG")])
+    d = diff_snapshots(prev, curr).per_item.loc[7]
+    assert d["new_qty"] == 20 and d["sold_lo"] == 0
+
+
+def test_luaparse_roundtrip():
+    text = """
+WowGoldDB = {
+	["schema"] = 1,
+	["chars"] = {
+		["Ada"] = { ["money"] = 12345, ["bags"] = { ["items"] = { [13468] = 5, }, }, },
+	},
+	["log"] = {
+		{ ["t"] = 1764200000, ["e"] = "buy", ["note"] = "a \\"quoted\\" word", }, -- [1]
+	},
+	["flag"] = true,
+	["nothing"] = nil,
+}
+"""
+    db = parse_savedvariables(text)["WowGoldDB"]
+    assert db["chars"]["Ada"]["bags"]["items"][13468] == 5
+    assert db["log"][0]["note"] == 'a "quoted" word'
+    assert db["flag"] is True
+    back = parse_savedvariables("X = " + to_lua({"a": [1, 2, {"b": "c"}], 5: 1.5}))["X"]
+    assert back["a"][2]["b"] == "c" and back[5] == 1.5
+
+
+def test_profile_shape():
+    p = Profile(runup=0.3, lead_days=14, peak_days=-1, persist=0.5, decay_days=21, sd=0.2, confidence=0.4)
+    assert profile_effect(p, -20) == 0
+    assert 0 < profile_effect(p, -8) < 0.3
+    assert profile_effect(p, -1) == pytest.approx(0.3)
+    assert profile_effect(p, 40) == pytest.approx(0.15)
+
+
+def test_calendar_recurring():
+    cal = Calendar.load(REPO / "config" / "calendar.yaml")
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    occ = cal.occurrences(start, start + timedelta(days=14))
+    resets = [e for e in occ if e.type == "weekly_reset"]
+    assert len(resets) == 2 and all(e.start.weekday() == 1 for e in resets)
+    assert any(e.id == "raids-dec9" for e in occ)
+
+
+def test_research_apply_patches(tmp_path):
+    from wowgold.research import apply_update, _yaml
+    repo = tmp_path / "repo"
+    shutil.copytree(REPO / "config", repo / "config")
+    (repo / "research" / "updates").mkdir(parents=True)
+    upd = repo / "research" / "updates" / "t.yaml"
+    doc = {"created": "x", "trigger": "test", "findings": [
+        {"id": "R1", "type": "runup_check", "title": "t", "summary": "s", "evidence": {}, "confidence": 0.5, "impact": "low",
+         "status": "pending", "patch": [{"op": "set", "file": "config/priors.yaml", "path": "event_types.raid_unlock.tags.resist_fire.runup", "value": 0.6}]},
+        {"id": "R2", "type": "derived_tag", "title": "t2", "summary": "s", "evidence": {}, "confidence": 0.5, "impact": "low",
+         "status": "pending", "patch": [{"op": "universe_tag", "name": "Fire Oil", "add": ["hyjal_raid"]}]},
+        {"id": "R3", "type": "new_mover", "title": "t3", "summary": "s", "evidence": {}, "confidence": 0.5, "impact": "low",
+         "status": "pending", "patch": [{"op": "universe_add", "group": "auto_promoted", "line": "Test Item | farm_ore | note"}]},
+    ]}
+    with upd.open("w") as fh:
+        _yaml.dump(doc, fh)
+    res = apply_update(repo, upd, ["R1", "R2"], None)
+    assert res["applied"] == ["R1", "R2"] and res["ignored"] == ["R3"]
+    pri = (repo / "config" / "priors.yaml").read_text()
+    assert "runup: 0.6" in pri and "# Priors:" in pri          # comment preserved
+    uni = (repo / "config" / "universe.yaml").read_text()
+    assert "Fire Oil | endgame_crafting hyjal_raid" in uni or "hyjal_raid" in uni
+    assert "Test Item" not in uni
+    assert (repo / "research" / "decisions.jsonl").read_text().count("\n") == 3
+
+
+def test_issue_roundtrip():
+    from wowgold.research import issue_body, parse_issue_decisions
+    doc = {"trigger": "t", "findings": [{"id": "R20261127-0000-01", "impact": "low", "confidence": 0.5, "title": "a", "summary": "b", "status": "pending", "patch": []},
+                                       {"id": "R20261127-0000-02", "impact": "low", "confidence": 0.5, "title": "c", "summary": "d", "status": "pending", "patch": []}]}
+    body = issue_body(doc, "u.yaml").replace("- [ ] **R20261127-0000-02**", "- [x] **R20261127-0000-02**")
+    acc, ign = parse_issue_decisions(body)
+    assert acc == ["R20261127-0000-02"] and ign == ["R20261127-0000-01"]
+
+
+def test_selftest_end_to_end():
+    from wowgold.selftest import main
+    assert main() == 0
