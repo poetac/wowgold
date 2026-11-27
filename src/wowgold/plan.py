@@ -81,11 +81,11 @@ def build_plan(
             upside = float(f["best_median"]) / max(mkt, 1) - 1
             if upside >= 0.12 and best_dt > now + timedelta(days=1):
                 holds.append({"item": item, "name": p["name"], "qty": qty, "until": best_dt.isoformat(),
-                              "why": f"Forecast {fmt(f['best_median'])} by {best_dt:%b %d} ({upside:+.0%}); start selling a day or two before."})
+                              "why": f"Forecast {fmt(f['best_median'])} by {best_dt:%b} {best_dt.day} ({upside:+.0%}); start selling a day or two before."})
                 continue
             if best_dt <= now + timedelta(days=2) and float(r.get("band_pos") or 0) >= 0.4:
                 sells.append(_line(item, p["name"], chunk, post, "peak window",
-                                   f"Forecast peak is now ({best_dt:%b %d}); sell in chunks of ~{chunk} so you don't flood the book.", 1))
+                                   f"Forecast peak is now ({best_dt:%b} {best_dt.day}); sell in chunks of ~{chunk} so you don't flood the book.", 1))
                 continue
         bp = r.get("band_pos")
         if bp is not None and not pd.isna(bp) and float(bp) >= 0.55:

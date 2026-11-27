@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: WowGold
+## Notes: Logs what your characters hold and your AH activity for the wowgold toolkit; shows the daily plan (/wg) and price, forecast and bet-target tooltips.
+## Author: poetac
+## Version: 0.1.0
+## SavedVariables: WowGoldDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## X-Website: https://github.com/poetac/wowgold
+
+WowGold_Data.lua
+WowGold.lua
+UI.lua

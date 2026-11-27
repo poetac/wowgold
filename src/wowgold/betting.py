@@ -34,6 +34,7 @@ def generate(
     craft: pd.DataFrame | None = None,
     professions: set[str] | None = None,
     budget_left: float | None = None,
+    event_names: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Returns (best_bets, wild_bets). Prices in copper."""
     if view is None or view.empty:
@@ -83,13 +84,15 @@ def generate(
                 pts = fc_points[(fc_points["item"] == item) & (fc_points["label"] == f["best_label"])] if not fc_points.empty else pd.DataFrame()
                 p90 = float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3
                 p10 = float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8
-                conf = round(min(0.85, 0.25 + 0.35 * conf_data + (0.15 if "curated" in tags else 0)), 2)
+                prior_conf = f.get("prior_conf")
+                prior_conf = 0.3 if prior_conf is None or pd.isna(prior_conf) else float(prior_conf)
+                conf = round(min(0.85, 0.15 + 0.25 * conf_data + 0.5 * prior_conf + (0.05 if "curated" in tags else 0)), 2)
                 qty = _size(entry, r, per_bet, liq_days)
                 tgt_date = datetime.fromisoformat(f["best_target"]) if f.get("best_target") else now + timedelta(days=7)
                 bet = _bet("event", item, name, day, entry, qty, float(f["best_median"]), tgt_date, exp_ret, conf,
-                           f"Forecast peak {fmt(f['best_median'])} around {tgt_date.strftime('%b %d')} ({_drivers_text(drivers)}).",
-                           f"Sell into the run-up: start listing 1-2 days before {tgt_date.strftime('%b %d')}; don't hold past the peak.",
-                           f"Wrong if the price hasn't moved up by {(tgt_date - timedelta(days=3)).strftime('%b %d')}.", tags)
+                           f"Forecast peak {fmt(f['best_median'])} around {tgt_date:%b} {tgt_date.day}, driven by {_drivers_text(drivers, event_names)}.",
+                           f"Sell into the run-up: start listing 1-2 days before {tgt_date:%b} {tgt_date.day}; don't hold past the peak.",
+                           f"Wrong if the price hasn't moved up by {(tgt_date - timedelta(days=3)):%b} {(tgt_date - timedelta(days=3)).day}.", tags)
                 bet["p10_return"] = round(p10 * (1 - cut) / entry - 1, 3)
                 bet["p90_return"] = round(p90 * (1 - cut) / entry - 1, 3)
                 best.append(bet)
@@ -174,13 +177,25 @@ def _dedupe(bets: list[dict]) -> list[dict]:
     return out
 
 
-def _drivers_text(drivers: str) -> str:
+TAG_WORDS = {
+    "resist_fire": "fire resistance", "resist_frost": "frost resistance", "resist_nature": "nature resistance",
+    "resist_shadow": "shadow resistance", "resist_arcane": "arcane resistance", "raid_consumable": "raid consumables",
+    "raid_melee": "melee raid buffs", "raid_caster": "caster raid buffs", "raid_healer": "healer raid buffs",
+    "raid_tank": "tank raid buffs", "raid_hunter": "hunter raid buffs", "hyjal_raid": "Hyjal-only flasks",
+    "enchanting_mat": "enchanting demand", "endgame_crafting": "endgame crafting", "pre_raid_bis": "pre-raid gearing",
+    "holiday_winter_veil": "holiday cooking", "dmf_turnin": "Darkmoon turn-ins", "pvp_consumable": "PvP demand",
+    "bot_heavy": "bot bans", "profession_leveling": "profession leveling", "leveling": "leveling demand",
+}
+
+
+def _drivers_text(drivers: str, names: dict[str, str] | None = None) -> str:
     parts = []
     for d in drivers.split(","):
         if ":" in d:
             ev, tag = d.split(":", 1)
-            parts.append(f"{ev} via {tag.replace('_', ' ')}")
-    return "; ".join(parts[:2]) or "calendar"
+            ev_name = (names or {}).get(ev, ev)
+            parts.append(f"{ev_name} ({TAG_WORDS.get(tag, tag.replace('_', ' '))})")
+    return " and ".join(parts[:2]) or "the calendar"
 
 
 def _bet(kind, item, name, day, entry, qty, target, target_date, exp_ret, conf, rationale, exit_plan, invalidation, tags, p90=None) -> dict:

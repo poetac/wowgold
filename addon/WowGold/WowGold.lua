@@ -1,0 +1,473 @@
+-- WowGold: records what your characters hold and what you do on the auction house, for the wowgold
+-- toolkit (github.com/poetac/wowgold). It never posts, buys or cancels anything: it only reads and logs.
+--
+-- Saved data (WowGoldDB, account-wide) is uploaded by the Mac sync after every logout or /reload and merged
+-- server-side, so it still works if the client fails to read SavedVariables back at login (a Forever beta bug).
+
+local ADDON, ns = ...
+local WG = {}
+ns.WG = WG
+_G.WowGold = WG
+
+WG.version = "0.1.0"
+local LOG_CAP = 6000
+local MAIL_SEEN_CAP = 3000
+local AH_MAIL_DAYS = 30
+
+local unpack = unpack or table.unpack
+local DB, CHAR
+
+-------------------------------------------------------------------------------- helpers
+local function now() return time() end
+
+local function safe(fn, ...)
+	local ok, a, b, c, d, e = pcall(fn, ...)
+	if ok then return a, b, c, d, e end
+	return nil
+end
+
+local function itemIDFromLink(link)
+	if type(link) ~= "string" then return nil end
+	return tonumber(link:match("item:(%-?%d+)"))
+end
+
+WG.nameToID = {}
+local function remember(itemID, link)
+	if not itemID then return end
+	local name = link and link:match("%[(.-)%]")
+	if not name and C_Item and C_Item.GetItemNameByID then name = safe(C_Item.GetItemNameByID, itemID) end
+	if name then WG.nameToID[name] = itemID end
+end
+
+local function charKey()
+	local name = UnitName("player") or "?"
+	local realm = (GetRealmName and GetRealmName()) or ""
+	return realm ~= "" and (name .. "-" .. realm) or name
+end
+
+function WG:Log(e, fields)
+	if not DB then return end
+	local row = fields or {}
+	row.t = now()
+	row.c = CHAR and CHAR.name or (UnitName("player") or "?")
+	row.e = e
+	table.insert(DB.log, row)
+	if #DB.log > LOG_CAP then
+		local drop = #DB.log - LOG_CAP
+		for _ = 1, drop do table.remove(DB.log, 1) end
+	end
+end
+
+function WG:Print(msg)
+	if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffc9a227WowGold|r " .. tostring(msg)) end
+end
+
+-------------------------------------------------------------------------------- database
+local function initDB()
+	WowGoldDB = WowGoldDB or {}
+	DB = WowGoldDB
+	DB.schema = 1
+	DB.addonVersion = WG.version
+	DB.chars = DB.chars or {}
+	DB.log = DB.log or {}
+	DB.mailSeen = DB.mailSeen or {}
+	DB.sessionStart = now()
+	local key = charKey()
+	DB.chars[key] = DB.chars[key] or {}
+	CHAR = DB.chars[key]
+	CHAR.name = UnitName("player")
+	CHAR.realm = GetRealmName and GetRealmName() or nil
+	CHAR.faction = UnitFactionGroup and UnitFactionGroup("player") or nil
+	local _, classFile = UnitClass("player")
+	CHAR.class = classFile
+	local _, raceFile = UnitRace("player")
+	CHAR.race = raceFile
+	CHAR.level = UnitLevel("player")
+end
+
+local function snapshotMoney()
+	if not CHAR then return end
+	CHAR.money = GetMoney()
+	CHAR.moneyAt = now()
+end
+
+-------------------------------------------------------------------------------- bags & bank
+local function containerSlots(bag)
+	if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) or 0 end
+	if GetContainerNumSlots then return GetContainerNumSlots(bag) or 0 end
+	return 0
+end
+
+local function containerItem(bag, slot)
+	if C_Container and C_Container.GetContainerItemInfo then
+		local info = C_Container.GetContainerItemInfo(bag, slot)
+		if info then return info.itemID or itemIDFromLink(info.hyperlink), info.stackCount or 1, info.hyperlink end
+		return nil
+	end
+	if GetContainerItemInfo then
+		local _, count, _, _, _, _, link = GetContainerItemInfo(bag, slot)
+		if link then return itemIDFromLink(link), count or 1, link end
+	end
+	return nil
+end
+
+local function scanBags(bags)
+	local items = {}
+	for _, bag in ipairs(bags) do
+		local n = containerSlots(bag)
+		for slot = 1, n do
+			local id, count, link = containerItem(bag, slot)
+			if id then
+				items[id] = (items[id] or 0) + (count or 1)
+				remember(id, link)
+			end
+		end
+	end
+	return items
+end
+
+local function inventoryBags()
+	local bags = { 0, 1, 2, 3, 4 }
+	local reagent = (Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag) or 5
+	table.insert(bags, reagent)
+	return bags
+end
+
+function WG:ScanBags()
+	if not CHAR then return end
+	CHAR.bags = { at = now(), items = scanBags(inventoryBags()) }
+end
+
+WG.bankOpen = false
+function WG:ScanBank()
+	if not CHAR or not self.bankOpen then return end
+	local bags = {}
+	local skip = {}
+	for _, b in ipairs(inventoryBags()) do skip[b] = true end
+	for id = -4, 20 do
+		if not skip[id] and containerSlots(id) > 0 then table.insert(bags, id) end
+	end
+	CHAR.bank = { at = now(), items = scanBags(bags) }
+end
+
+-------------------------------------------------------------------------------- mail
+-- Turn a game format string ("Auction successful: %s") into a Lua pattern that captures the %s part.
+local function mailPattern(globalString)
+	if type(globalString) ~= "string" then return nil end
+	local s = globalString:gsub("%%%d?%$?s", "\001")
+	s = s:gsub("%%%d?%$?d", "\002")
+	s = s:gsub("([%%%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+	s = s:gsub("\001", "(.+)")
+	s = s:gsub("\002", "(%%d+)")
+	return "^" .. s .. "$"
+end
+
+local function mailKey(subject, money, daysLeft)
+	local arrived = now() - math.floor((AH_MAIL_DAYS - (daysLeft or AH_MAIL_DAYS)) * 86400)
+	return string.format("%s|%d|%d", subject or "", math.floor(money or 0), math.floor(arrived / 1800))
+end
+
+function WG:ScanMail()
+	if not CHAR or not GetInboxNumItems then return end
+	local n = GetInboxNumItems() or 0
+	local items, money = {}, 0
+	local maxAttach = ATTACHMENTS_MAX_RECEIVE or 16
+	local soldPat = mailPattern(AUCTION_SOLD_MAIL_SUBJECT)
+	local wonPat = mailPattern(AUCTION_WON_MAIL_SUBJECT)
+	local expPat = mailPattern(AUCTION_EXPIRED_MAIL_SUBJECT)
+	local canPat = mailPattern(AUCTION_REMOVED_MAIL_SUBJECT)
+	for i = 1, n do
+		local _, _, sender, subject, mMoney, _, daysLeft, hasItem = GetInboxHeaderInfo(i)
+		money = money + (mMoney or 0)
+		if hasItem then
+			for a = 1, maxAttach do
+				local link = GetInboxItemLink and GetInboxItemLink(i, a)
+				if link then
+					local _, itemID, _, count = GetInboxItem(i, a)
+					itemID = itemID or itemIDFromLink(link)
+					if itemID then
+						items[itemID] = (items[itemID] or 0) + (count or 1)
+						remember(itemID, link)
+					end
+				end
+			end
+		end
+		local key = mailKey(subject, mMoney, daysLeft)
+		if subject and not DB.mailSeen[key] then
+			local kind, name
+			if soldPat and subject:match(soldPat) then kind, name = "sold", subject:match(soldPat)
+			elseif wonPat and subject:match(wonPat) then kind, name = "won", subject:match(wonPat)
+			elseif expPat and subject:match(expPat) then kind, name = "expired", subject:match(expPat)
+			elseif canPat and subject:match(canPat) then kind, name = "cancelled", subject:match(canPat) end
+			if kind then
+				local row = { name = name, subject = subject, item = name and WG.nameToID[name] or nil }
+				if GetInboxInvoiceInfo then
+					local invoiceType, itemName, _, bid, buyout, deposit, consignment, _, _, count = GetInboxInvoiceInfo(i)
+					if invoiceType then
+						row.invoice = invoiceType
+						row.gross = buyout or bid
+						row.deposit = deposit
+						row.cut = consignment
+						row.qty = count
+						if itemName then row.name = itemName; row.item = row.item or WG.nameToID[itemName] end
+					end
+				end
+				if kind == "sold" then row.net = mMoney end
+				if kind == "won" then row.total = row.gross; row.qty = row.qty or 1 end
+				WG:Log(kind, row)
+				DB.mailSeen[key] = now()
+			end
+		end
+	end
+	CHAR.mail = { at = now(), items = items, money = money }
+	-- cap the seen-mail memory
+	local count = 0
+	for _ in pairs(DB.mailSeen) do count = count + 1 end
+	if count > MAIL_SEEN_CAP then
+		local cutoff = now() - 40 * 86400
+		for k, t in pairs(DB.mailSeen) do if t < cutoff then DB.mailSeen[k] = nil end end
+	end
+end
+
+-------------------------------------------------------------------------------- auction house
+local pendingCommodity = nil
+
+function WG:ScanOwnedAuctions()
+	if not CHAR or not C_AuctionHouse or not C_AuctionHouse.GetNumOwnedAuctions then return end
+	local list = {}
+	local n = C_AuctionHouse.GetNumOwnedAuctions() or 0
+	for i = 1, n do
+		local a = C_AuctionHouse.GetOwnedAuctionInfo(i)
+		if a then
+			local id = a.itemKey and a.itemKey.itemID or itemIDFromLink(a.itemLink)
+			if id then
+				remember(id, a.itemLink)
+				local qty = a.quantity or 1
+				table.insert(list, {
+					id = a.auctionID, item = id, qty = qty, buyout = a.buyoutAmount,
+					unit = a.buyoutAmount and math.floor(a.buyoutAmount / math.max(qty, 1)) or nil,
+					status = a.status, left = a.timeLeftSeconds,
+				})
+			end
+		end
+	end
+	CHAR.auctions = { at = now(), list = list }
+end
+
+local function itemIDFromLocation(loc)
+	if not loc then return nil end
+	if C_Item and C_Item.GetItemID then
+		local ok, id = pcall(C_Item.GetItemID, loc)
+		if ok and id then return id end
+	end
+	if C_Item and C_Item.GetItemLink then
+		local ok, link = pcall(C_Item.GetItemLink, loc)
+		if ok then return itemIDFromLink(link) end
+	end
+	return nil
+end
+
+local function installHooks()
+	if not C_AuctionHouse or not hooksecurefunc then return end
+	local function hook(fname, fn)
+		if C_AuctionHouse[fname] then pcall(hooksecurefunc, C_AuctionHouse, fname, fn) end
+	end
+	hook("PostCommodity", function(item, duration, quantity, unitPrice)
+		local id = itemIDFromLocation(item)
+		WG:Log("post", { item = id, qty = quantity, unit = unitPrice, dur = duration, commodity = true })
+	end)
+	hook("PostItem", function(item, duration, quantity, bid, buyout)
+		local id = itemIDFromLocation(item)
+		WG:Log("post", { item = id, qty = quantity, unit = buyout and math.floor(buyout / math.max(quantity or 1, 1)) or nil, buyout = buyout, dur = duration })
+	end)
+	hook("StartCommoditiesPurchase", function(itemID, quantity)
+		pendingCommodity = { item = itemID, qty = quantity, at = now() }
+	end)
+	hook("ConfirmCommoditiesPurchase", function(itemID, quantity)
+		pendingCommodity = pendingCommodity or {}
+		pendingCommodity.item, pendingCommodity.qty, pendingCommodity.confirmed = itemID, quantity, true
+	end)
+	hook("PlaceBid", function(auctionID, bidAmount)
+		local id, qty
+		if C_AuctionHouse.GetAuctionInfoByID then
+			local info = safe(C_AuctionHouse.GetAuctionInfoByID, auctionID)
+			if info then
+				id = info.itemKey and info.itemKey.itemID or itemIDFromLink(info.itemLink)
+				qty = info.quantity
+			end
+		end
+		WG:Log("buy", { item = id, qty = qty or 1, total = bidAmount, unit = bidAmount and math.floor(bidAmount / math.max(qty or 1, 1)) or nil, id = auctionID })
+	end)
+	hook("CancelAuction", function(auctionID)
+		WG:Log("cancel", { id = auctionID })
+	end)
+end
+
+-------------------------------------------------------------------------------- professions
+function WG:ScanProfessions()
+	if not CHAR then return end
+	local profs = {}
+	if GetProfessions and GetProfessionInfo then
+		local list = { GetProfessions() }
+		for i = 1, select("#", GetProfessions()) do
+			local idx = list[i]
+			if idx then
+				local name, _, rank, max = GetProfessionInfo(idx)
+				if name then table.insert(profs, { name = name, rank = rank, max = max }) end
+			end
+		end
+	elseif GetNumSkillLines and GetSkillLineInfo then
+		for i = 1, GetNumSkillLines() do
+			local name, isHeader, _, rank, _, _, max = GetSkillLineInfo(i)
+			if name and not isHeader and max and max > 1 then table.insert(profs, { name = name, rank = rank, max = max }) end
+		end
+	end
+	if #profs > 0 then CHAR.professions = profs end
+end
+
+function WG:ScanTradeSkill()
+	if not CHAR or not C_TradeSkillUI or not C_TradeSkillUI.GetAllRecipeIDs then return end
+	local profName
+	if C_TradeSkillUI.GetBaseProfessionInfo then
+		local info = safe(C_TradeSkillUI.GetBaseProfessionInfo)
+		profName = info and info.professionName
+	end
+	local ids = safe(C_TradeSkillUI.GetAllRecipeIDs) or {}
+	local learned = {}
+	CHAR.cooldowns = CHAR.cooldowns or {}
+	for _, rid in ipairs(ids) do
+		local r = safe(C_TradeSkillUI.GetRecipeInfo, rid)
+		if r and r.learned then
+			table.insert(learned, r.name)
+			if C_TradeSkillUI.GetRecipeCooldown then
+				local cd = safe(C_TradeSkillUI.GetRecipeCooldown, rid)
+				if cd and cd > 0 then
+					CHAR.cooldowns[r.name] = now() + math.floor(cd)
+				elseif CHAR.cooldowns[r.name] and CHAR.cooldowns[r.name] > now() and cd == 0 then
+					CHAR.cooldowns[r.name] = now()
+				end
+			end
+		end
+	end
+	if profName and #learned > 0 then
+		CHAR.recipes = CHAR.recipes or {}
+		CHAR.recipes[profName] = learned
+	end
+end
+
+-------------------------------------------------------------------------------- events
+local frame = CreateFrame("Frame")
+WG.frame = frame
+local pendingBags = false
+
+local handlers = {}
+
+function handlers.ADDON_LOADED(name)
+	if name ~= ADDON then return end
+	initDB()
+	installHooks()
+end
+
+function handlers.PLAYER_LOGIN()
+	if not DB then initDB() end
+	CHAR.level = UnitLevel("player")
+	snapshotMoney()
+	WG:ScanBags()
+	WG:ScanProfessions()
+	if WG.OnLogin then WG:OnLogin() end
+end
+
+function handlers.PLAYER_LEVEL_UP(level)
+	if CHAR then CHAR.level = level end
+end
+
+function handlers.PLAYER_MONEY() snapshotMoney() end
+
+function handlers.BAG_UPDATE_DELAYED()
+	if pendingBags then return end
+	pendingBags = true
+	local function run()
+		pendingBags = false
+		WG:ScanBags()
+		if WG.bankOpen then WG:ScanBank() end
+	end
+	if C_Timer and C_Timer.After then C_Timer.After(0.5, run) else run() end
+end
+
+function handlers.BANKFRAME_OPENED() WG.bankOpen = true; WG:ScanBank() end
+function handlers.BANKFRAME_CLOSED() WG:ScanBank(); WG.bankOpen = false end
+function handlers.PLAYERBANKSLOTS_CHANGED() WG:ScanBank() end
+
+function handlers.MAIL_SHOW() WG:ScanMail() end
+function handlers.MAIL_INBOX_UPDATE() WG:ScanMail() end
+function handlers.MAIL_CLOSED() WG:ScanMail() end
+
+function handlers.AUCTION_HOUSE_SHOW()
+	if C_AuctionHouse and C_AuctionHouse.QueryOwnedAuctions then safe(C_AuctionHouse.QueryOwnedAuctions, {}) end
+	if WG.OnAuctionHouse then WG:OnAuctionHouse(true) end
+end
+function handlers.AUCTION_HOUSE_CLOSED()
+	WG:ScanOwnedAuctions()
+	if WG.OnAuctionHouse then WG:OnAuctionHouse(false) end
+end
+function handlers.OWNED_AUCTIONS_UPDATED() WG:ScanOwnedAuctions() end
+function handlers.AUCTION_HOUSE_AUCTION_CREATED(auctionID)
+	WG:Log("posted", { id = auctionID })
+end
+function handlers.AUCTION_CANCELED(auctionID) WG:Log("cancelled_now", { id = auctionID }) end
+
+function handlers.COMMODITY_PRICE_UPDATED(unitPrice, totalPrice)
+	if pendingCommodity then pendingCommodity.unit, pendingCommodity.total = unitPrice, totalPrice end
+end
+function handlers.COMMODITY_PURCHASE_SUCCEEDED()
+	local p = pendingCommodity
+	if p and p.item then
+		WG:Log("buy", { item = p.item, qty = p.qty, unit = p.unit, total = p.total, commodity = true })
+	end
+	pendingCommodity = nil
+end
+function handlers.COMMODITY_PURCHASE_FAILED() pendingCommodity = nil end
+
+function handlers.CHAT_MSG_SYSTEM(msg)
+	if type(msg) ~= "string" or not ERR_AUCTION_SOLD_S then return end
+	local pat = mailPattern(ERR_AUCTION_SOLD_S)
+	local name = pat and msg:match(pat)
+	if name then WG:Log("sold_notice", { name = name, item = WG.nameToID[name] }) end
+end
+
+function handlers.TRADE_SKILL_SHOW() WG:ScanTradeSkill(); WG:ScanProfessions() end
+function handlers.TRADE_SKILL_LIST_UPDATE() WG:ScanTradeSkill() end
+function handlers.SKILL_LINES_CHANGED() WG:ScanProfessions() end
+
+function handlers.PLAYER_LOGOUT()
+	snapshotMoney()
+	WG:ScanBags()
+	if DB then DB.writtenAt = now() end
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+	local h = handlers[event]
+	if h then
+		local ok, err = pcall(h, ...)
+		if not ok and WG.debug then WG:Print(event .. ": " .. tostring(err)) end
+	end
+end)
+for event in pairs(handlers) do
+	pcall(frame.RegisterEvent, frame, event)
+end
+
+-------------------------------------------------------------------------------- shared formatting
+function WG.FormatMoney(c)
+	if not c then return "-" end
+	c = math.floor(c + 0.5)
+	local g = math.floor(c / 10000)
+	local s = math.floor((c % 10000) / 100)
+	local cc = c % 100
+	if g > 0 then return string.format("%dg %ds", g, s) end
+	if s > 0 then return string.format("%ds %dc", s, cc) end
+	return string.format("%dc", cc)
+end
+
+function WG.Data()
+	return _G.WowGoldData or { prices = {}, forecasts = {}, targets = {}, inventory = {}, plan = {} }
+end

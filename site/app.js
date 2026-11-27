@@ -1,0 +1,637 @@
+/* WowGold dashboard: plain JS, no build step. Data comes from ./data/*.json written by the pipeline.
+   Every name from the data is inserted with textContent (see h()). Charts are hand-built SVG following the
+   dataviz method: 2px lines, 10% bands, recessive grid, crosshair + tooltip, direct end labels, table view. */
+"use strict";
+
+const GH = "https://github.com/poetac/wowgold";
+const cache = {};
+const view = document.getElementById("view");
+const tip = document.getElementById("tip");
+
+// ------------------------------------------------------------------ helpers
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) {
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "style") el.setAttribute("style", v);
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === undefined || kid === null || kid === false) continue;
+    el.appendChild(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const svgNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined && v !== null) el.setAttribute(k, v);
+  for (const kid of kids.flat(Infinity)) if (kid !== undefined && kid !== null) el.appendChild(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+
+async function load(name) {
+  if (cache[name]) return cache[name];
+  const bust = Math.floor(Date.now() / 120000);
+  const r = await fetch(`data/${name}.json?v=${bust}`);
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+  cache[name] = await r.json();
+  return cache[name];
+}
+
+function moneyText(c) {
+  if (c === null || c === undefined || Number.isNaN(c)) return "-";
+  c = Math.round(c);
+  const neg = c < 0; c = Math.abs(c);
+  const g = Math.floor(c / 10000), sv = Math.floor((c % 10000) / 100), cc = c % 100;
+  let out = g ? (sv ? `${g.toLocaleString()}g ${sv}s` : `${g.toLocaleString()}g`) : sv ? (cc ? `${sv}s ${cc}c` : `${sv}s`) : `${cc}c`;
+  return (neg ? "-" : "") + out;
+}
+function money(c) {
+  const span = h("span", { class: "money" });
+  if (c === null || c === undefined || Number.isNaN(c)) { span.textContent = "-"; return span; }
+  c = Math.round(c);
+  if (c < 0) { span.appendChild(document.createTextNode("-")); c = -c; }
+  const g = Math.floor(c / 10000), sv = Math.floor((c % 10000) / 100), cc = c % 100;
+  const part = (n, u) => { span.appendChild(document.createTextNode(n.toLocaleString())); span.appendChild(h("i", { class: u }, u)); };
+  if (g) { part(g, "g"); if (sv) part(sv, "s"); }
+  else if (sv) { part(sv, "s"); if (cc) part(cc, "c"); }
+  else part(cc, "c");
+  return span;
+}
+function pct(x, digits = 0) {
+  if (x === null || x === undefined || Number.isNaN(x)) return "-";
+  const v = (x * 100).toFixed(digits);
+  return (x > 0 ? "+" : "") + v + "%";
+}
+function pctEl(x) { return h("span", { class: x > 0.005 ? "up" : x < -0.005 ? "down" : "" }, pct(x)); }
+function ago(iso) {
+  if (!iso) return "never";
+  const m = (Date.now() - new Date(iso).getTime()) / 60000;
+  if (m < 90) return `${Math.max(1, Math.round(m))} min ago`;
+  if (m < 60 * 48) return `${Math.round(m / 60)} h ago`;
+  return `${Math.round(m / 1440)} days ago`;
+}
+function dayLabel(iso) {
+  const m = typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").map(Number) : null;
+  const d = m ? new Date(m[0], m[1] - 1, m[2]) : new Date(iso);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function itemLink(id, name) { return h("a", { href: `#item/${id}` }, name || `item ${id}`); }
+function store(key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || "null"); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
+function section(title, ...kids) { return [h("h2", null, title), ...kids]; }
+
+function setFresh(asOf) {
+  const el = document.getElementById("fresh");
+  if (!asOf) { el.textContent = "no data yet"; el.classList.add("stale"); return; }
+  const hrs = (Date.now() - new Date(asOf).getTime()) / 3.6e6;
+  el.textContent = `prices ${ago(asOf)}`;
+  el.classList.toggle("stale", hrs > 3);
+}
+
+// ------------------------------------------------------------------ tooltip
+function showTip(x, y, title, rows) {
+  tip.replaceChildren(h("div", { class: "t" }, title), ...rows.map(r => {
+    const row = h("div", { class: "row" }, h("span", { class: "val" }, r.value), h("span", { class: "n", style: `--c:${r.color || "var(--ink-2)"}` }, r.name));
+    return row;
+  }));
+  tip.hidden = false;
+  const w = tip.offsetWidth, ht = tip.offsetHeight;
+  let left = x + 14, top = y - ht - 10;
+  if (left + w > window.innerWidth - 8) left = x - w - 14;
+  if (top < 8) top = y + 16;
+  tip.style.left = `${Math.max(8, left)}px`;
+  tip.style.top = `${top}px`;
+}
+function hideTip() { tip.hidden = true; }
+
+// ------------------------------------------------------------------ charts
+function niceTicks(lo, hi, n = 4) {
+  if (!(hi > lo)) { hi = lo + 1; }
+  const span = hi - lo;
+  const step0 = Math.pow(10, Math.floor(Math.log10(span / n)));
+  const err = (span / n) / step0;
+  const step = step0 * (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1);
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
+  return out;
+}
+
+/* lineChart({ height, series:[{name,color,pts:[[t,v]],dash,endLabel}], band:{name,color,pts:[[t,lo,hi]]},
+              markers:[{t,label}], yfmt, yZero }) */
+function lineChart(opt) {
+  const wrap = h("div");
+  const draw = () => {
+    wrap.replaceChildren();
+    const W = Math.max(280, wrap.clientWidth || 640), H = opt.height || 220;
+    const m = { l: 50, r: 62, t: opt.markers && opt.markers.length ? 18 : 8, b: 22 };
+    const all = [];
+    opt.series.forEach(se => se.pts.forEach(p => all.push(p)));
+    if (opt.band) opt.band.pts.forEach(p => { all.push([p[0], p[1]]); all.push([p[0], p[2]]); });
+    if (!all.length) { wrap.appendChild(h("p", { class: "muted small" }, "Not enough history yet.")); return; }
+    let t0 = Math.min(...all.map(p => +p[0])), t1 = Math.max(...all.map(p => +p[0]));
+    if (t1 === t0) t1 = t0 + 3.6e6;
+    let v0 = Math.min(...all.map(p => p[1])), v1 = Math.max(...all.map(p => p[1]));
+    if (opt.yZero) v0 = 0; else v0 = v0 - (v1 - v0) * 0.08;
+    v1 = v1 + (v1 - v0) * 0.08 || v1 + 1;
+    const ticks = niceTicks(v0, v1, 4);
+    v0 = Math.min(v0, ticks[0]); v1 = Math.max(v1, ticks[ticks.length - 1]);
+    const X = t => m.l + ((+t - t0) / (t1 - t0)) * (W - m.l - m.r);
+    const Y = v => m.t + (1 - (v - v0) / (v1 - v0)) * (H - m.t - m.b);
+    const svg = s("svg", { class: "plot", viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", tabindex: 0,
+                           "aria-label": opt.label || "chart" });
+    ticks.forEach(v => {
+      svg.appendChild(s("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+      svg.appendChild(s("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, opt.yfmt ? opt.yfmt(v) : v));
+    });
+    svg.appendChild(s("line", { class: "axisline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+    // x ticks: by day, thinned to fit
+    const day = 86400000, spanDays = (t1 - t0) / day;
+    const every = spanDays <= 3 ? 0.25 : spanDays <= 16 ? 1 : spanDays <= 60 ? 7 : 30;
+    const startDay = new Date(t0); startDay.setHours(0, 0, 0, 0);
+    let count = 0;
+    for (let t = +startDay; t <= t1; t += every * day) {
+      if (t < t0) continue;
+      if (++count > 9) break;
+      const lbl = every < 1 ? new Date(t).toLocaleTimeString(undefined, { hour: "numeric" }) : new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      svg.appendChild(s("text", { x: X(t), y: H - 6, "text-anchor": "middle" }, lbl));
+    }
+    if (opt.band && opt.band.pts.length > 1) {
+      const top = opt.band.pts.map(p => `${X(p[0])},${Y(p[2])}`), bot = opt.band.pts.slice().reverse().map(p => `${X(p[0])},${Y(p[1])}`);
+      svg.appendChild(s("polygon", { points: top.concat(bot).join(" "), fill: opt.band.color, "fill-opacity": 0.12 }));
+    }
+    (opt.markers || []).forEach(mk => {
+      if (+mk.t < t0 || +mk.t > t1) return;
+      const g = s("g", { class: "event" });
+      g.appendChild(s("line", { x1: X(mk.t), x2: X(mk.t), y1: m.t - 4, y2: H - m.b }));
+      g.appendChild(s("text", { x: X(mk.t) + 3, y: m.t - 6 }, mk.label));
+      svg.appendChild(g);
+    });
+    const ends = [];
+    opt.series.forEach(se => {
+      if (!se.pts.length) return;
+      const d = se.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+      svg.appendChild(s("path", { d, fill: "none", stroke: se.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
+                                  "stroke-dasharray": se.dash ? "5 4" : null }));
+      if (se.endLabel !== false) {
+        const last = se.pts[se.pts.length - 1];
+        ends.push({ x: X(last[0]), y: Y(last[1]), v: last[1], se });
+      }
+    });
+    // direct end labels, nudged only if they would overlap
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].ly = (ends[i - 1].ly || ends[i - 1].y) + 13;
+    ends.forEach(e => {
+      svg.appendChild(s("circle", { class: "dot", cx: e.x, cy: e.y, r: 4, fill: e.se.color }));
+      svg.appendChild(s("text", { class: "lbl", x: e.x + 7, y: (e.ly || e.y) + 4 }, opt.yfmt ? opt.yfmt(e.v) : e.v));
+    });
+    // crosshair
+    const times = [...new Set(opt.series.flatMap(se => se.pts.map(p => +p[0])))].sort((a, b) => a - b);
+    const cross = s("line", { class: "cross", y1: m.t, y2: H - m.b, visibility: "hidden" });
+    const dots = opt.series.map(se => s("circle", { class: "dot", r: 4, fill: se.color, visibility: "hidden" }));
+    svg.appendChild(cross); dots.forEach(d => svg.appendChild(d));
+    let idx = times.length - 1;
+    const nearestVal = (se, t) => {
+      let best = null, bd = Infinity;
+      for (const p of se.pts) { const dd = Math.abs(+p[0] - t); if (dd < bd) { bd = dd; best = p; } }
+      return best && bd <= 3 * 3.6e6 ? best : null;
+    };
+    const showAt = (i, cx, cy) => {
+      idx = Math.max(0, Math.min(times.length - 1, i));
+      const t = times[idx];
+      cross.setAttribute("x1", X(t)); cross.setAttribute("x2", X(t)); cross.setAttribute("visibility", "visible");
+      const rows = [];
+      opt.series.forEach((se, k) => {
+        const p = nearestVal(se, t);
+        if (p) { dots[k].setAttribute("cx", X(p[0])); dots[k].setAttribute("cy", Y(p[1])); dots[k].setAttribute("visibility", "visible");
+                 rows.push({ name: se.name, value: opt.yfmt ? opt.yfmt(p[1]) : p[1], color: se.color }); }
+        else dots[k].setAttribute("visibility", "hidden");
+      });
+      if (opt.band) {
+        const b = opt.band.pts.find(p => Math.abs(+p[0] - t) < 3 * 3.6e6);
+        if (b) rows.push({ name: opt.band.name, value: `${opt.yfmt(b[1])} - ${opt.yfmt(b[2])}`, color: opt.band.color });
+      }
+      const r = svg.getBoundingClientRect();
+      const title = new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric" });
+      showTip(cx ?? r.left + (X(t) / W) * r.width, cy ?? r.top + 20, title, rows);
+    };
+    svg.addEventListener("pointermove", ev => {
+      const r = svg.getBoundingClientRect();
+      const t = t0 + ((ev.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * (t1 - t0);
+      let lo = 0, hi = times.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (times[mid] < t) lo = mid; else hi = mid; }
+      showAt(Math.abs(times[lo] - t) < Math.abs(times[hi] - t) ? lo : hi, ev.clientX, ev.clientY);
+    });
+    const leave = () => { hideTip(); cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); };
+    svg.addEventListener("pointerleave", leave);
+    svg.addEventListener("blur", leave);
+    svg.addEventListener("keydown", ev => {
+      if (ev.key === "ArrowLeft") { showAt(idx - 1); ev.preventDefault(); }
+      if (ev.key === "ArrowRight") { showAt(idx + 1); ev.preventDefault(); }
+    });
+    svg.addEventListener("focus", () => showAt(idx));
+    wrap.appendChild(svg);
+  };
+  requestAnimationFrame(draw);
+  let tmr; window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(draw, 150); });
+  return wrap;
+}
+
+/* barChart({ height, pts:[[t, v, extra]], color, name, yfmt, tipExtra }) one series, columns from a baseline */
+function barChart(opt) {
+  const wrap = h("div");
+  const draw = () => {
+    wrap.replaceChildren();
+    const W = Math.max(280, wrap.clientWidth || 640), H = opt.height || 150;
+    const m = { l: 50, r: 12, t: 8, b: 22 };
+    if (!opt.pts.length) { wrap.appendChild(h("p", { class: "muted small" }, "No sales estimates yet (needs two snapshots).")); return; }
+    const vmax = Math.max(...opt.pts.map(p => p[1]), 1);
+    const ticks = niceTicks(0, vmax * 1.08, 3);
+    const v1 = ticks[ticks.length - 1];
+    const n = opt.pts.length, slot = (W - m.l - m.r) / n, bw = Math.min(24, Math.max(2, slot - 2));
+    const Y = v => m.t + (1 - v / v1) * (H - m.t - m.b);
+    const svg = s("svg", { class: "plot", viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": opt.name });
+    ticks.forEach(v => {
+      svg.appendChild(s("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+      svg.appendChild(s("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, opt.yfmt(v)));
+    });
+    opt.pts.forEach((p, i) => {
+      const x = m.l + i * slot + (slot - bw) / 2, y = Y(p[1]), y0 = Y(0), r = Math.min(4, bw / 2, y0 - y);
+      const d = `M${x},${y0} L${x},${y + r} Q${x},${y} ${x + r},${y} L${x + bw - r},${y} Q${x + bw},${y} ${x + bw},${y + r} L${x + bw},${y0} Z`;
+      const bar = s("path", { d: p[1] > 0 ? d : `M${x},${y0}h${bw}`, fill: opt.color, tabindex: 0 });
+      const hit = s("rect", { x: m.l + i * slot, y: m.t, width: slot, height: H - m.t - m.b, fill: "transparent" });
+      const on = ev => {
+        bar.setAttribute("fill-opacity", 0.75);
+        const r = svg.getBoundingClientRect();
+        showTip(ev.clientX ?? r.left + ((x + bw / 2) / W) * r.width, ev.clientY ?? r.top + 20, dayLabel(p[0]),
+                [{ name: opt.name, value: opt.yfmt(p[1]), color: opt.color }].concat(opt.tipExtra ? opt.tipExtra(p) : []));
+      };
+      const off = () => { bar.removeAttribute("fill-opacity"); hideTip(); };
+      hit.addEventListener("pointermove", on); hit.addEventListener("pointerleave", off);
+      bar.addEventListener("focus", on); bar.addEventListener("blur", off);
+      svg.appendChild(bar); svg.appendChild(hit);
+      if (i % Math.ceil(n / 7) === 0) svg.appendChild(s("text", { x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, dayLabel(p[0])));
+    });
+    svg.appendChild(s("line", { class: "axisline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+    wrap.appendChild(svg);
+  };
+  requestAnimationFrame(draw);
+  let tmr; window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(draw, 150); });
+  return wrap;
+}
+
+function legend(items) {
+  return h("div", { class: "legend" }, items.map(it => h("span", null,
+    h("span", { class: `key ${it.kind || ""}`, style: it.kind === "band" || it.kind === "bar" ? `background:${it.color}` : `border-color:${it.color}` }), it.name)));
+}
+
+// ------------------------------------------------------------------ tables
+function table(cols, rows, opts = {}) {
+  let sortKey = opts.sort || null, dir = opts.dir || -1;
+  const wrap = h("div", { class: "tablewrap" });
+  const render = () => {
+    let data = rows.slice();
+    if (sortKey) {
+      const col = cols.find(c => c.key === sortKey);
+      const get = (col && col.sort) || (r => r[sortKey]);
+      data.sort((a, b) => { const x = get(a), y = get(b); if (x === y) return 0; if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1; return (x > y ? 1 : -1) * dir; });
+    }
+    if (opts.limit) data = data.slice(0, opts.limit);
+    const thead = h("thead", null, h("tr", null, cols.map(c => h("th", { class: c.num ? "num" : null, scope: "col",
+      "aria-sort": sortKey === c.key ? (dir > 0 ? "ascending" : "descending") : null },
+      c.nosort ? c.label : h("button", { onclick: () => { if (sortKey === c.key) dir = -dir; else { sortKey = c.key; dir = c.num ? -1 : 1; } render(); } },
+        c.label + (sortKey === c.key ? (dir > 0 ? " ▲" : " ▼") : ""))))));
+    const tbody = h("tbody", null, data.map(r => h("tr", null, cols.map(c => {
+      const v = c.fmt ? c.fmt(r) : r[c.key];
+      return h("td", { class: c.num ? "num" : null }, v === null || v === undefined ? "-" : v);
+    }))));
+    wrap.replaceChildren(h("table", null, thead, tbody));
+  };
+  render();
+  return wrap;
+}
+
+// ------------------------------------------------------------------ views
+function paint(...kids) { view.replaceChildren(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false)); }
+
+async function viewToday() {
+  const plan = await load("plan");
+  const sum = await load("summary").catch(() => ({}));
+  setFresh(plan.data_as_of);
+  const today = new Date().toISOString().slice(0, 10);
+  const doneKey = `wg-done-${today}`;
+  const done = new Set(store(doneKey) || []);
+  const toggle = (key, li) => ev => {
+    if (ev.target.checked) done.add(key); else done.delete(key);
+    li.classList.toggle("done", ev.target.checked);
+    store(doneKey, [...done]);
+  };
+  const actionItem = (key, what, price, why) => {
+    const li = h("li", { class: done.has(key) ? "done" : null });
+    const id = `chk-${key.replace(/[^a-z0-9]/gi, "-")}`;
+    li.append(h("input", { type: "checkbox", class: "check", id, checked: done.has(key), onchange: toggle(key, li), "aria-label": "Done" }),
+      h("label", { class: "what", for: id }, what), h("span", { class: "price" }, price), h("div", { class: "why" }, why));
+    return li;
+  };
+
+  const sells = plan.sell || [], buys = plan.buy || [], crafts = plan.craft || [], alerts = plan.alerts || [];
+  const parts = [];
+  if (sells.length) parts.push(`sell ${sells.length}`);
+  if (buys.length) parts.push(`buy ${buys.length}`);
+  if (crafts.length) parts.push(`${crafts.length} cooldown${crafts.length > 1 ? "s" : ""} ready`);
+  let hero = parts.length ? parts.join(", ") : "nothing to trade right now";
+  hero = hero[0].toUpperCase() + hero.slice(1) + (parts.length ? `. About ${plan.minutes} minutes.` : ".");
+  if (alerts.length) hero += ` ${alerts.length} alert${alerts.length > 1 ? "s" : ""} below.`;
+
+  const cap = plan.capital || {};
+  const pm = cap.play_money || {};
+  const rg = cap.reserve_goal;
+  const purse = h("div", { class: "purse" },
+    h("div", null, h("span", { class: "k" }, "Gold on your characters"), h("span", { class: "v" }, cap.gold === null || cap.gold === undefined ? h("span", { class: "muted" }, "sync the addon") : money(cap.gold))),
+    h("div", null, h("span", { class: "k" }, "Play money free"), h("span", { class: "v" }, money(pm.available)), h("span", { class: "muted small" }, " of ", moneyText(pm.budget))),
+    rg ? h("div", { class: "meter" }, h("span", { class: "k" }, rg.name),
+      h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round((rg.progress || 0) * 100), "aria-label": rg.name },
+        h("div", { class: "fill", style: `width:${Math.round((rg.progress || 0) * 100)}%` })),
+      h("span", { class: "small muted" }, rg.progress === null || rg.progress === undefined ? `${moneyText(rg.gold)} reserved once gold syncs` : `${Math.round(rg.progress * 100)}% of ${moneyText(rg.gold)}, protected from bets`)) : null);
+
+  const left = h("div", null,
+    section("Sell", sells.length ? h("ul", { class: "list" }, sells.map(x => actionItem(`sell:${x.item}`,
+      [itemLink(x.item, x.name), ` ×${x.qty}`], money(x.price), x.why))) : h("p", { class: "empty" }, "Nothing to sell yet. Once the addon syncs, what you hold shows up here with a price.")),
+    section("Buy with play money", buys.length ? h("ul", { class: "list" }, buys.map(x => actionItem(`buy:${x.item}`,
+      [itemLink(x.item, x.name), ` ×${x.qty}`], h("span", null, "≤ ", money(x.max_price)),
+      [`Target ${moneyText(x.target)} by ${dayLabel(x.target_date)}. `, x.why]))) : h("p", { class: "empty" }, "No buy clears the bar today (15% after the AH cut). That's fine: no bet beats a bad bet.")),
+    (plan.hold || []).length ? section("Hold", h("ul", { class: "list" }, plan.hold.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`), h("span"), h("div", { class: "why" }, x.why))))) : null,
+    crafts.length ? section("Cooldowns ready", h("ul", { class: "list" }, crafts.map(c => actionItem(`cd:${c.char}:${c.recipe}`, `${c.recipe}`, c.char, "Ready now.")))) : null,
+    h("p", { class: "small muted", style: "margin-top:1rem" }, plan.posting_tip || ""));
+
+  const alertBlock = alerts.length ? section("Alerts", alerts.map(a => h("div", { class: `alert ${a.type === "vendor_arb" || a.type === "cap_arb" ? "good" : a.type === "spike" || a.type === "crash" ? "" : "warning"}` },
+      h("div", { class: "head" }, h("span", { "aria-hidden": "true" }, a.type === "vendor_arb" || a.type === "cap_arb" ? "✓" : "!"), a.item ? itemLink(a.item, a.headline) : a.headline),
+      h("div", { class: "small muted" }, a.detail),
+      h("div", { class: "do" }, h("b", null, "Do: "), a.action)))) : null;
+  const right = h("div", null,
+    section("Coming up", (plan.events || []).length ? h("ul", { class: "events" }, plan.events.map(e => h("li", null,
+      h("div", null, h("b", null, e.name), h("span", { class: `conf ${e.confidence}` }, e.confidence)),
+      h("div", { class: "when" }, `${dayLabel(e.start)}, in ${Math.max(0, Math.round(e.in_days))} days`),
+      e.prep ? h("div", { class: "small" }, e.prep) : null))) : h("p", { class: "empty" }, "No events in the next month.")),
+    (plan.notes || []).length ? section("Notes", plan.notes.map(n => h("p", { class: "small muted" }, n))) : null);
+
+  paint(h("h1", { class: "hero" }, hero), purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
+}
+
+function betCard(b, wild) {
+  const qty = b.qty_in_budget ?? b.qty;
+  return h("article", { class: `bet${wild ? " wild" : ""}` },
+    h("div", { class: "top" }, h("h3", null, itemLink(b.item, b.name)), h("span", { class: "kind" }, b.kind.replace("wild-", "wild: "))),
+    h("dl", null,
+      h("dt", null, "Buy"), qty ? h("dd", null, `${qty} at `, money(b.entry_max), " or less") :
+        h("dd", null, money(b.entry_max), " each: bigger than a play-money bet, so watch it for now"),
+      h("dt", null, "Sell"), h("dd", null, money(b.target), ` by ${dayLabel(b.target_date)}`),
+      h("dt", null, wild ? "Upside" : "Expected"), h("dd", null, h("span", { class: "ret" }, pct(wild && b.p90_return ? b.p90_return : b.expected_return)), wild ? " if it works" : " after the 5% cut"),
+      h("dt", null, "Confidence"), h("dd", null, `${Math.round(b.confidence * 100)}%`, h("span", { class: "confbar", "aria-hidden": "true" }, h("span", { style: `width:${Math.round(b.confidence * 100)}%` })))),
+    h("p", { class: "reason" }, b.rationale),
+    h("p", { class: "exit" }, b.exit_plan, " ", b.invalidation));
+}
+
+async function viewBets() {
+  const plan = await load("plan");
+  const pf = await load("portfolio").catch(() => ({}));
+  setFresh(plan.data_as_of);
+  const best = plan.best_bets || [], wild = plan.wild_bets || [];
+  const ps = pf.paper_summary || {};
+  const kinds = Object.entries(ps.by_kind || {}).map(([k, v]) => ({ kind: k, ...v }));
+  const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" })).concat((pf.auto_bets || []).map(b => ({ ...b, item_id: b.item, item: b.name, source: "auto-linked" })));
+  paint(
+    h("h1", { class: "hero" }, best.length ? `${best.length} best bet${best.length > 1 ? "s" : ""} right now` : "No bet clears the bar right now"),
+    h("p", { class: "lede" }, "Ranked by expected return × confidence, sized to your play money (max 1g each). Every suggestion is paper-traded so the system keeps score even on bets you skip."),
+    best.length ? h("div", { class: "bets" }, best.map(b => betCard(b, false))) : h("p", { class: "empty" }, "Nothing has a 15%+ edge after fees today."),
+    ...section("Wild but maybe", h("p", { class: "lede" }, "Low confidence, big upside. Keep each one small: at most a quarter of play money goes here."),
+      wild.length ? h("div", { class: "bets" }, wild.map(b => betCard(b, true))) : h("p", { class: "empty" }, "No long shots worth a coin today.")),
+    ...section("Your bets", mine.length ? table([
+      { key: "item", label: "Item", fmt: r => r.item_id ? itemLink(r.item_id, r.item) : r.item },
+      { key: "kind", label: "Kind" }, { key: "status", label: "Status" },
+      { key: "entry_copper", label: "Entry", num: true, fmt: r => r.entry_copper !== undefined ? money(r.entry_copper) : r.entry !== undefined ? money(r.entry) : "-" },
+      { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
+      { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
+      { key: "source", label: "Source" }], mine) : h("p", { class: "empty" }, "No bets recorded yet.")),
+    ...section("Track record (paper)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked, ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}.` : "Starts filling in after the first day of suggestions."),
+      kinds.length ? table([{ key: "kind", label: "Kind" }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },
+        { key: "hit_rate", label: "Hit rate", num: true, fmt: r => r.hit_rate === null ? "-" : `${Math.round(r.hit_rate * 100)}%` },
+        { key: "avg_return_closed", label: "Avg return (closed)", num: true, fmt: r => r.avg_return_closed === null ? "-" : pctEl(r.avg_return_closed) },
+        { key: "avg_return_open_mark", label: "Open, marked now", num: true, fmt: r => r.avg_return_open_mark === null ? "-" : pctEl(r.avg_return_open_mark) }], kinds) : null,
+      (pf.paper || []).length ? h("details", { class: "table" }, h("summary", null, "Recent paper trades"), table([
+        { key: "opened", label: "Opened", fmt: r => dayLabel(r.opened) }, { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
+        { key: "kind", label: "Kind" }, { key: "entry", label: "Entry", num: true, fmt: r => money(r.entry) },
+        { key: "target", label: "Target", num: true, fmt: r => money(r.target) }, { key: "status", label: "Status" },
+        { key: "return", label: "Return", num: true, fmt: r => r.return === null ? "-" : pctEl(r.return) }], pf.paper, { sort: "opened" })) : null));
+}
+
+async function viewMarket() {
+  const mk = await load("market");
+  setFresh(mk.data_as_of);
+  const rows = mk.rows || [];
+  const tags = [...new Set(rows.flatMap(r => r.tags || []))].filter(t => !["curated"].includes(t)).sort();
+  let q = "", tag = "", liquid = false;
+  const out = h("div");
+  const cols = [
+    { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
+    { key: "min", label: "Lowest", num: true, fmt: r => money(r.min) },
+    { key: "mkt", label: "Market", num: true, fmt: r => money(r.mkt) },
+    { key: "chg_24h", label: "24h", num: true, fmt: r => pctEl(r.chg_24h) },
+    { key: "chg_7d", label: "7d", num: true, fmt: r => pctEl(r.chg_7d) },
+    { key: "sold_day_lo", label: "Sells/day", num: true, fmt: r => r.sold_day_lo === null || r.sold_day_lo === undefined ? "-" : Math.round(r.sold_day_lo).toLocaleString() },
+    { key: "qty", label: "Listed", num: true, fmt: r => (r.qty || 0).toLocaleString() },
+    { key: "band_pos", label: "7d range", nosort: false, fmt: r => r.band_pos === null || r.band_pos === undefined ? "-" :
+      h("span", { class: "bandpos", title: `${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}% up its 7-day range` }, h("span", { style: `left:${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}%` })) },
+    { key: "exp_return_best", label: "Forecast", num: true, fmt: r => r.best_median ? h("span", null, money(r.best_median), " ", h("span", { class: "muted small" }, r.best_target ? dayLabel(r.best_target) : "")) : "-" },
+    { key: "turnover_day", label: "Traded/day", num: true, fmt: r => money(r.turnover_day) },
+  ];
+  const render = () => {
+    const ql = q.toLowerCase();
+    const data = rows.filter(r => (!ql || (r.name || "").toLowerCase().includes(ql)) && (!tag || (r.tags || []).includes(tag)) && (!liquid || (r.sold_day_lo || 0) >= 20));
+    out.replaceChildren(h("p", { class: "small muted" }, `${data.length} of ${rows.length} tracked items`), table(cols, data, { sort: "turnover_day", limit: 400 }));
+  };
+  const tools = h("div", { class: "tools" },
+    h("input", { type: "search", placeholder: "Search items", "aria-label": "Search items", oninput: e => { q = e.target.value; render(); } }),
+    h("select", { "aria-label": "Filter by tag", onchange: e => { tag = e.target.value; render(); } }, h("option", { value: "" }, "All tags"), tags.map(t => h("option", { value: t }, t.replace(/_/g, " ")))),
+    h("label", null, h("input", { type: "checkbox", onchange: e => { liquid = e.target.checked; render(); } }), " Liquid only (20+ sales a day)"));
+  render();
+  paint(h("h1", { class: "hero" }, "Market"), h("p", { class: "lede" }, "Every tracked item on the Horde Normal auction house. Market value is the average of the cheapest 15% of units; sales are estimated from what leaves the book between hourly snapshots."), tools, out);
+}
+
+async function viewItem(id) {
+  const [d, cal] = await Promise.all([load(`items/${id}`).catch(() => null), load("calendar").catch(() => ({ events: [] }))]);
+  if (!d) { paint(h("h1", { class: "hero" }, "Item not tracked yet"), h("p", { class: "lede" }, "Only items in the universe, your holdings, bets and top movers get a page. It appears once the pipeline tracks it.")); return; }
+  const v = d.view || {};
+  const hr = d.hourly || {}, dy = d.daily || {};
+  const ts = (hr.ts || []).map(t => new Date(t));
+  const mkt = ts.map((t, i) => [t, hr.mkt[i]]), mn = ts.map((t, i) => [t, hr.min[i]]);
+  const fc = (d.forecast || []).filter(p => p.label.startsWith("+")).map(p => [new Date(p.target), p.median, p.p10, p.p90]).sort((a, b) => a[0] - b[0]);
+  const now = ts.length ? ts[ts.length - 1] : new Date();
+  const fcLine = fc.length ? [[now, v.mkt || (mkt.length ? mkt[mkt.length - 1][1] : fc[0][1])]].concat(fc.map(p => [p[0], p[1]])) : [];
+  const band = fc.length ? { name: "Forecast 10-90%", color: "var(--series-1)", pts: [[now, fcLine[0][1], fcLine[0][1]]].concat(fc.map(p => [p[0], p[2], p[3]])) } : null;
+  const markers = (cal.events || []).filter(e => !e.recurring).map(e => ({ t: new Date(e.start), label: e.name.split(" - ")[0].replace(/^Raids unlock/, "Raids") }));
+  const yfmt = c => moneyText(c);
+  const priceChart = lineChart({ label: `${v.name} price history and forecast`, height: 240, yfmt, markers,
+    series: [{ name: "Market value", color: "var(--series-1)", pts: mkt }, { name: "Lowest buyout", color: "var(--series-2)", pts: mn },
+             ...(fcLine.length ? [{ name: "Forecast", color: "var(--series-1)", pts: fcLine, dash: true }] : [])], band });
+  const qty = ts.map((t, i) => [t, hr.qty[i]]);
+  const supplyChart = lineChart({ label: `${v.name} quantity listed`, height: 150, yZero: true, yfmt: n => Math.round(n).toLocaleString(),
+    series: [{ name: "Listed", color: "var(--series-1)", pts: qty }] });
+  const days = (dy.day || []).map((t, i) => [new Date(t + "T12:00:00Z"), dy.sold_lo[i], dy.sold_hi[i]]).filter(p => p[1] >= 0).slice(-30);
+  const salesChart = barChart({ name: "Sold (low estimate)", color: "var(--series-1)", pts: days, yfmt: n => Math.round(n).toLocaleString(),
+    tipExtra: p => [{ name: "High estimate", value: Math.round(p[2]).toLocaleString() }] });
+  const rowsTable = ts.map((t, i) => ({ t, mkt: hr.mkt[i], min: hr.min[i], qty: hr.qty[i], lo: hr.sold_lo[i], hi: hr.sold_hi[i] })).reverse();
+  paint(
+    h("h1", { class: "hero" }, v.name || `Item ${id}`),
+    h("div", null, (v.tags || []).filter(t => t !== "curated").map(t => h("span", { class: "tag" }, t.replace(/_/g, " ")))),
+    h("div", { class: "statrow" },
+      h("div", null, h("span", { class: "k" }, "Lowest"), money(v.min)), h("div", null, h("span", { class: "k" }, "Market"), money(v.mkt)),
+      h("div", null, h("span", { class: "k" }, "24 hours"), pctEl(v.chg_24h)), h("div", null, h("span", { class: "k" }, "7 days"), pctEl(v.chg_7d)),
+      h("div", null, h("span", { class: "k" }, "Sells per day"), v.sold_day_lo === null || v.sold_day_lo === undefined ? "-" : `${Math.round(v.sold_day_lo)}-${Math.round(v.sold_day_hi || v.sold_day_lo)}`),
+      h("div", null, h("span", { class: "k" }, "Listed"), (v.qty || 0).toLocaleString()),
+      v.cap ? h("div", null, h("span", { class: "k" }, "Black Market cap"), money(v.cap)) : null,
+      v.vendor_sell ? h("div", null, h("span", { class: "k" }, "Vendor pays"), money(v.vendor_sell)) : null,
+      v.best_median ? h("div", null, h("span", { class: "k" }, `Forecast ${v.best_target ? dayLabel(v.best_target) : ""}`), money(v.best_median)) : null),
+    h("section", { class: "chart" }, h("h3", null, "Price"), h("div", { class: "sub" }, "Hourly, with the forecast and content events"),
+      legend([{ name: "Market value", color: "var(--series-1)" }, { name: "Lowest buyout", color: "var(--series-2)" }, { name: "Forecast", color: "var(--series-1)", kind: "dash" }, { name: "Forecast 10-90%", color: "var(--series-1)", kind: "band" }]),
+      priceChart,
+      h("details", { class: "table" }, h("summary", null, "Show as a table"), table([
+        { key: "t", label: "Time", fmt: r => r.t.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric" }) },
+        { key: "mkt", label: "Market", num: true, fmt: r => money(r.mkt) }, { key: "min", label: "Lowest", num: true, fmt: r => money(r.min) },
+        { key: "qty", label: "Listed", num: true }, { key: "lo", label: "Sold (est.)", num: true, fmt: r => r.lo < 0 ? "-" : `${r.lo}-${r.hi}` }], rowsTable, { limit: 400 }))),
+    h("section", { class: "chart" }, h("h3", null, "Supply"), h("div", { class: "sub" }, "Units listed, hourly"), supplyChart),
+    h("section", { class: "chart" }, h("h3", null, "Sales"), h("div", { class: "sub" }, "Estimated units sold per market day (low estimate; hover for the high)"), salesChart),
+    d.forecast && d.forecast.length ? section("Forecast", table([
+      { key: "label", label: "When", fmt: r => r.label.startsWith("+") ? `${r.label.slice(1)} ahead` : r.label.replace(/^(.*?)([+-]\d+d)$/, "$1 $2") },
+      { key: "target", label: "Date", fmt: r => dayLabel(r.target) },
+      { key: "median", label: "Median", num: true, fmt: r => money(r.median) },
+      { key: "p10", label: "Low (10%)", num: true, fmt: r => money(r.p10) }, { key: "p90", label: "High (90%)", num: true, fmt: r => money(r.p90) },
+      { key: "drivers", label: "Drivers", fmt: r => (r.drivers || "").replace(/,/g, ", ") || "trend only" }], d.forecast, { sort: "h_days", dir: 1 })) : null,
+    v.note ? h("p", { class: "small muted" }, v.note) : null);
+}
+
+async function viewHoldings() {
+  const pf = await load("portfolio");
+  const p = pf.portfolio || {};
+  const pos = p.positions || [];
+  const cds = pf.cooldowns || [];
+  const profs = pf.professions || {};
+  paint(
+    h("h1", { class: "hero" }, pos.length ? `You hold ${moneyText(p.inventory_value)} of goods` : "Nothing synced yet"),
+    h("p", { class: "lede" }, pos.length ? ["Plus ", money(p.gold), " in gold across your characters. Values are what the AH would pay today, after the 5% cut."] :
+      "Install the WowGold addon and the Mac sync (docs/SETUP.md). After your next logout or /reload, every character's bags, bank, mail and listings appear here."),
+    pos.length ? table([
+      { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "qty", label: "Qty", num: true },
+      { key: "where", label: "Where", fmt: r => Object.entries(r.where || {}).map(([k, n]) => `${k.replace(":", " ")} ${n}`).join(", ") },
+      { key: "mkt", label: "Market", num: true, fmt: r => money(r.mkt) }, { key: "value", label: "Value", num: true, fmt: r => money(r.value) },
+      { key: "basis_unit", label: "Paid (avg)", num: true, fmt: r => r.basis_unit ? money(r.basis_unit) : "farmed" },
+      { key: "unrealized", label: "Gain", num: true, fmt: r => r.unrealized === null || r.unrealized === undefined ? "-" : money(r.unrealized) }], pos, { sort: "value" }) : null,
+    ...section("Cooldowns", cds.length ? table([{ key: "char", label: "Character" }, { key: "recipe", label: "Recipe" },
+      { key: "ready_at", label: "Ready", fmt: r => r.ready ? h("b", { class: "ok" }, "now") : new Date(r.ready_at).toLocaleString(undefined, { weekday: "short", hour: "numeric" }) }], cds, { sort: "ready_at", dir: 1 }) :
+      h("p", { class: "empty" }, "Open a profession window in game once and cooldowns show up here.")),
+    ...section("Professions", Object.keys(profs).length ? table([{ key: "char", label: "Character" }, { key: "list", label: "Skills" }],
+      Object.entries(profs).map(([c, l]) => ({ char: c, list: l.map(x => `${x.name} ${x.rank}/${x.max}`).join(", ") }))) : h("p", { class: "empty" }, "Synced with the first addon upload.")));
+}
+
+async function viewCrafting() {
+  const c = await load("crafting");
+  const m = c.margins || [];
+  paint(
+    h("h1", { class: "hero" }, m.length ? "What's worth crafting" : "Recipes load with the first full run"),
+    h("p", { class: "lede" }, "Cost buys every reagent at today's market (or crafts it when that's cheaper). Profit is after the 5% cut; the daily figure caps volume at what actually sells."),
+    m.length ? table([
+      { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) }, { key: "profession", label: "Profession" },
+      { key: "cost", label: "Mats", num: true, fmt: r => money(r.cost) }, { key: "sell", label: "Sells for", num: true, fmt: r => money(r.sell) },
+      { key: "profit", label: "Profit", num: true, fmt: r => money(r.profit) }, { key: "margin", label: "Margin", num: true, fmt: r => pctEl(r.margin) },
+      { key: "sold_day", label: "Sells/day", num: true }, { key: "profit_day_cap", label: "Profit/day", num: true, fmt: r => money(r.profit_day_cap) }], m, { sort: "profit_day_cap" }) : null,
+    ...section("Cooldown crafts", (c.cooldowns || []).length ? table([{ key: "recipe", label: "Recipe" }, { key: "profession", label: "Profession" },
+      { key: "value_per_use", label: "Value per use", num: true, fmt: r => money(r.value_per_use) }], c.cooldowns, { sort: "value_per_use" }) : h("p", { class: "empty" }, "No cooldown recipes priced yet.")));
+}
+
+async function viewResearch() {
+  const r = await load("research");
+  const latest = r.latest;
+  const findings = (latest && latest.findings) || [];
+  const pending = findings.filter(f => f.status === "pending").length;
+  paint(
+    h("h1", { class: "hero" }, latest ? (pending ? `${pending} findings waiting for your call` : "Assumptions are up to date") : "No research update yet"),
+    h("p", { class: "lede" }, "A research update compares our assumptions with what the market actually did: run-ups ahead of or behind plan, items trading heavily that we don't track, forecast bias, our own bets' hit rate. You decide which findings change the plan; the rest are logged as ignored."),
+    h("div", { class: "actions" },
+      h("a", { class: "btn primary", href: `${GH}/actions/workflows/research.yml` }, "Run a research update"),
+      h("a", { class: "btn", href: `${GH}/issues?q=is%3Aissue+is%3Aopen+label%3Aresearch-update` }, "Review open updates")),
+    h("p", { class: "small muted" }, "Run it from GitHub (Run workflow), or ask a Claude session to run one with web research. Tick findings in the issue, then close it to apply."),
+    ...section(latest ? `Latest: ${r.latest_name}` : "Latest", findings.length ? findings.map(f => h("div", { class: "finding" },
+      h("div", null, h("span", { class: `st ${f.status}` }, f.status), h("b", null, f.title)),
+      h("p", { class: "small" }, f.summary),
+      h("div", { class: "small muted" }, `${f.impact} impact, ${Math.round(f.confidence * 100)}% confidence`,
+        (f.patch || []).length ? ["; changes: ", ...f.patch.map(p => h("code", null, p.op === "set" ? `${p.path} → ${p.value}` : p.op))] : "")))
+      : h("p", { class: "empty" }, latest ? "The last update had no findings." : "The first weekly update runs on Sunday, or trigger one above.")),
+    ...section("Decision log", (r.decisions || []).length ? table([{ key: "decided_at", label: "When", fmt: x => dayLabel(x.decided_at) },
+      { key: "status", label: "Decision" }, { key: "title", label: "Finding" }, { key: "decided_by", label: "By" }], r.decisions.slice().reverse(), { sort: "decided_at" }) :
+      h("p", { class: "empty" }, "No decisions yet.")));
+}
+
+async function viewCalendar() {
+  const c = await load("calendar");
+  const now = Date.now();
+  const evs = (c.events || []).filter(e => !e.recurring || e.type !== "weekly_reset");
+  const up = evs.filter(e => new Date(e.end || e.start).getTime() >= now);
+  const past = evs.filter(e => new Date(e.end || e.start).getTime() < now).slice(-6);
+  const types = c.priors && c.priors.event_types ? Object.entries(c.priors.event_types) : [];
+  const priorRows = types.flatMap(([t, spec]) => Object.entries(spec.tags || {}).map(([tag, p]) => ({ type: t, tag, ...p })));
+  paint(
+    h("h1", { class: "hero" }, "What moves prices next"),
+    h("p", { class: "lede" }, "Dated events feed the forecasts. Confidence says how sure we are of the date; the assumptions table says how each kind of item is expected to react. Research updates revise both."),
+    h("ul", { class: "events" }, up.map(e => h("li", null, h("div", null, h("b", null, e.name), h("span", { class: `conf ${e.confidence}` }, e.confidence)),
+      h("div", { class: "when" }, e.end ? `${dayLabel(e.start)} to ${dayLabel(e.end)}` : dayLabel(e.start), e.window_days ? `, ±${e.window_days} days` : ""),
+      e.notes ? h("p", { class: "small muted" }, e.notes) : null))),
+    ...section("Assumed reactions", h("p", { class: "small muted" }, "Peak move vs the no-event baseline, when demand starts building, and how much of the bump sticks."),
+      table([{ key: "type", label: "Event", fmt: r => r.type.replace(/_/g, " ") }, { key: "tag", label: "Items tagged", fmt: r => r.tag.replace(/_/g, " ") },
+        { key: "runup", label: "Peak move", num: true, fmt: r => pctEl(Math.expm1(r.runup)) }, { key: "lead_days", label: "Starts", num: true, fmt: r => `${r.lead_days}d before` },
+        { key: "persist", label: "Sticks", num: true, fmt: r => `${Math.round(r.persist * 100)}%` }, { key: "confidence", label: "Confidence", num: true, fmt: r => `${Math.round(r.confidence * 100)}%` }],
+        priorRows, { sort: "runup" })),
+    past.length ? section("Recent", h("ul", { class: "events" }, past.map(e => h("li", null, h("b", null, e.name), h("div", { class: "when" }, dayLabel(e.start)))))) : null);
+}
+
+async function viewStatus() {
+  const sm = await load("summary");
+  setFresh(sm.data_as_of);
+  const hs = sm.health || {};
+  const steps = Object.entries(hs.steps || {});
+  const houses = (hs.collect && hs.collect.houses) || [];
+  paint(
+    h("h1", { class: "hero" }, (hs.errors || []).length ? "The last run had problems" : "Everything is running"),
+    h("p", { class: "lede" }, `Last run ${ago(sm.generated)}. Prices from ${sm.data_as_of ? ago(sm.data_as_of) : "no snapshot yet"}. ${sm.tracked_items || 0} items tracked hourly, ${sm.meta_items || 0} items in the database.`),
+    (hs.errors || []).length ? section("Errors", hs.errors.map(e => h("p", { class: "small bad" }, e))) : null,
+    ...section("Auction houses", houses.length ? table([{ key: "name", label: "House", fmt: x => x.name || x.house }, { key: "status", label: "Status" },
+      { key: "auctions", label: "Listings", num: true, fmt: x => x.auctions ? x.auctions.toLocaleString() : "-" }, { key: "items", label: "Items", num: true },
+      { key: "ts", label: "Snapshot", fmt: x => x.ts ? ago(x.ts) : "-" }], houses) : h("p", { class: "empty" }, typeof hs.collect === "string" ? hs.collect : "No collection yet.")),
+    ...section("Pipeline steps", h("ul", { class: "steps" }, steps.map(([k, v]) => h("li", null, h("span", null, k.replace(/_/g, " ")), h("span", { class: v.ok ? "ok" : "bad" }, v.ok ? `ok, ${v.seconds}s` : "failed"))))),
+    (sm.unresolved_names || []).length ? section("Names not found in Forever", h("p", { class: "small muted" }, sm.unresolved_names.join(", "))) : null,
+    h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")));
+}
+
+// ------------------------------------------------------------------ router
+const routes = { today: viewToday, bets: viewBets, market: viewMarket, holdings: viewHoldings, crafting: viewCrafting,
+                 research: viewResearch, calendar: viewCalendar, status: viewStatus };
+async function route() {
+  hideTip();
+  const hash = (location.hash || "#today").slice(1);
+  const [name, arg] = hash.split("/");
+  document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === `#${name}` ? "page" : "false"));
+  try {
+    if (name === "item" && arg) await viewItem(arg);
+    else await (routes[name] || viewToday)();
+  } catch (err) {
+    paint(h("h1", { class: "hero" }, "This page has no data yet"),
+      h("p", { class: "lede" }, "The pipeline hasn't published it. Check Status, or wait for the next run (every 20 minutes)."), h("p", { class: "small muted" }, String(err.message || err)));
+  }
+  if (!cache.summary) load("summary").then(sm => setFresh(sm.data_as_of)).catch(() => setFresh(null));
+  view.focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+route();

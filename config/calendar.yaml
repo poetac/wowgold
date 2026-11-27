@@ -7,6 +7,7 @@
 events:
   - id: forever-launch
     name: WoW Forever launch
+    short: launch
     type: launch
     start: 2026-11-04T22:00:00Z
     confidence: confirmed
@@ -14,6 +15,7 @@ events:
 
   - id: ah-deposit-1c
     name: AH minimum deposit drops from 1s to 1c (US)
+    short: deposit change
     type: market_rule
     start: 2026-11-17T15:00:00Z
     confidence: confirmed
@@ -21,6 +23,7 @@ events:
 
   - id: raids-dec9
     name: Raids unlock - Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40)
+    short: the Dec 9 raids
     type: raid_unlock
     start: 2026-12-09T15:00:00Z
     confidence: confirmed
@@ -36,6 +39,7 @@ events:
 
   - id: winter-veil-2026
     name: Feast of Winter Veil
+    short: Winter Veil
     type: holiday
     start: 2026-12-15T18:00:00Z
     end: 2027-01-02T18:00:00Z
@@ -45,6 +49,7 @@ events:
 
   - id: hardcore-launch
     name: Hardcore ruleset launches
+    short: the Hardcore launch
     type: hardcore_launch
     start: 2027-01-20T00:00:00Z
     window_days: 45
@@ -53,6 +58,7 @@ events:
 
   - id: spring-2027
     name: Spring 2027 update - 2 raids, 2 dungeons, legendary questline, PvP season refresh
+    short: the spring 2027 update
     type: content_patch
     start: 2027-04-07T15:00:00Z
     window_days: 45
@@ -62,6 +68,7 @@ events:
 
   - id: summer-2027
     name: Summer 2027 update - revamped iconic raid, new raid, 2 dungeons, PvP refresh, professions and Legacy updates
+    short: the summer 2027 update
     type: content_patch
     start: 2027-07-14T15:00:00Z
     window_days: 45

@@ -102,8 +102,9 @@ def event_types_of(e: Event) -> list[str]:
     return [e.type] + list(e.also_types or [])
 
 
-def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime) -> tuple[float, float, list[str]]:
-    """Strongest matching tag per event, summed over events. Returns (effect, effect_sd, drivers)."""
+def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime, conf_out: list | None = None) -> tuple[float, float, list[str]]:
+    """Strongest matching tag per event, summed over events. Returns (effect, effect_sd, drivers).
+    conf_out (optional) receives the prior confidence of each driver."""
     total, var, drivers = 0.0, 0.0, []
     for e in events:
         for et in event_types_of(e):
@@ -120,6 +121,8 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
                 rel = abs(best / best_p.runup) if best_p.runup else 1.0
                 var += (best_p.sd * rel) ** 2
                 drivers.append(f"{e.id}:{best_tag}")
+                if conf_out is not None:
+                    conf_out.append(best_p.confidence)
     return total, math.sqrt(var), drivers
 
 
@@ -184,6 +187,9 @@ def forecast_items(
                          "drivers": ",".join(drivers)})
             if h_days >= 0.5 and med > best[1]:
                 best = (label, med, t)
+        confs: list = []
+        if best[2] is not None:
+            item_effect(tags, events, priors, best[2], confs)
         eff_14, _, drivers_14 = item_effect(tags, events, priors, now + timedelta(days=14))
         summ.append({
             "item": int(item),
@@ -195,6 +201,7 @@ def forecast_items(
             "best_target": best[2].isoformat() if best[2] else None,
             "exp_return_best": (best[1] / lv - 1) if best[0] else None,
             "drivers": ",".join(sorted(set(drivers_14))),
+            "prior_conf": round(max(confs), 3) if confs else None,
         })
     return pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame(), pd.DataFrame(rows)
 
