@@ -1,0 +1,224 @@
+"""Turn raw auction snapshots into per-item order-book statistics and sales estimates.
+
+Why this matters: the API gives listings, never sales. Sales are inferred from what leaves the book
+between two snapshots. Forever's auction house is retail-style:
+  * commodities (herbs, ore, cloth, potions...) are bought by quantity, always from the cheapest unit up,
+    so units consumed contiguously from the bottom of the book are sales; anything that vanished while
+    a cheaper listing survived must have been cancelled (or expired).
+  * gear is listed one per auction; a vanished listing with time left is a sale unless a cheaper
+    identical listing survived (buyers take the cheapest), in which case it was probably cancelled.
+Every estimate is a range [sold_lo, sold_hi].
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+TIME_LEFT_ORDER = {"SHORT": 0, "MEDIUM": 1, "LONG": 2, "VERY_LONG": 3}
+PARKED_RATIO = 20.0  # listings priced above 20x the 25th percentile are "parked", excluded from stats
+
+AUCTION_COLUMNS = ["id", "item", "qty", "unit", "tl", "kind"]
+
+STAT_COLUMNS = ["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10", "n_parked"]
+
+
+# --------------------------------------------------------------------------- parsing
+def _item_id(item: dict | int) -> int:
+    if isinstance(item, dict):
+        return int(item.get("id", 0))
+    return int(item)
+
+
+def parse_auctions(payload: dict | None, kind: str) -> pd.DataFrame:
+    """Normalize an auctions or commodities payload into a DataFrame with AUCTION_COLUMNS.
+
+    kind: "c" for the commodities endpoint, "i" for the item auctions endpoint.
+    Unit price: unit_price when present, else buyout / quantity. Bid-only listings are dropped.
+    """
+    rows = (payload or {}).get("auctions") or []
+    ids, items, qtys, units, tls = [], [], [], [], []
+    for a in rows:
+        try:
+            q = int(a.get("quantity", 1) or 1)
+            if "unit_price" in a and a["unit_price"]:
+                u = int(a["unit_price"])
+            elif a.get("buyout"):
+                u = int(a["buyout"]) // max(q, 1)
+            else:
+                continue  # bid-only or malformed
+            if u <= 0 or q <= 0:
+                continue
+            ids.append(int(a["id"]))
+            items.append(_item_id(a["item"]))
+            qtys.append(q)
+            units.append(u)
+            tls.append(str(a.get("time_left", "LONG")))
+        except (KeyError, TypeError, ValueError):
+            continue
+    df = pd.DataFrame(
+        {
+            "id": np.asarray(ids, dtype=np.int64),
+            "item": np.asarray(items, dtype=np.int64),
+            "qty": np.asarray(qtys, dtype=np.int64),
+            "unit": np.asarray(units, dtype=np.int64),
+            "tl": pd.Categorical(tls, categories=list(TIME_LEFT_ORDER)),
+            "kind": kind,
+        }
+    )
+    return df
+
+
+def combine(items_df: pd.DataFrame, commodities_df: pd.DataFrame) -> pd.DataFrame:
+    df = pd.concat([commodities_df, items_df], ignore_index=True)
+    df = df.drop_duplicates("id", keep="first")
+    return df
+
+
+# ------------------------------------------------------------------------ aggregation
+def _quantile_price(units: np.ndarray, cum: np.ndarray, total: int, frac: float) -> int:
+    target = max(1.0, frac * total)
+    idx = int(np.searchsorted(cum, target, side="left"))
+    idx = min(idx, len(units) - 1)
+    return int(units[idx])
+
+
+def aggregate(df: pd.DataFrame) -> pd.DataFrame:
+    """Per-item order-book stats. Prices in copper. Index: item id."""
+    if df.empty:
+        return pd.DataFrame(columns=STAT_COLUMNS).astype("int64")
+    d = df.sort_values(["item", "unit"], kind="mergesort")
+    items = d["item"].to_numpy()
+    units = d["unit"].to_numpy()
+    qtys = d["qty"].to_numpy()
+    starts = np.flatnonzero(np.r_[True, items[1:] != items[:-1]])
+    ends = np.r_[starts[1:], len(items)]
+    out = np.zeros((len(starts), len(STAT_COLUMNS)), dtype=np.int64)
+    for gi, (s, e) in enumerate(zip(starts, ends)):
+        u = units[s:e]
+        q = qtys[s:e]
+        cum = np.cumsum(q)
+        total = int(cum[-1])
+        p25 = _quantile_price(u, cum, total, 0.25)
+        sane = u <= max(p25 * PARKED_RATIO, p25 + 1)
+        n_parked = int((~sane).sum())
+        if n_parked:
+            u, q = u[sane], q[sane]
+            cum = np.cumsum(q)
+            total = int(cum[-1])
+        mn = int(u[0])
+        # market value: quantity-weighted mean of the cheapest 15% of units (at least one unit)
+        take = max(1, int(math.ceil(total * 0.15)))
+        k = int(np.searchsorted(cum, take, side="left"))
+        k = min(k, len(u) - 1)
+        used_q = q[: k + 1].copy()
+        used_q[-1] -= int(cum[k] - take) if cum[k] > take else 0
+        mkt = int(round(float((u[: k + 1] * used_q).sum()) / max(1, int(used_q.sum()))))
+        p10 = _quantile_price(u, cum, total, 0.10)
+        p25 = _quantile_price(u, cum, total, 0.25)
+        p50 = _quantile_price(u, cum, total, 0.50)
+        d5 = int(q[u <= mn * 1.05].sum())
+        m10 = u <= mn * 1.10
+        d10 = int(q[m10].sum())
+        d25 = int(q[u <= mn * 1.25].sum())
+        cost10 = int((u[m10] * q[m10]).sum())
+        out[gi] = [e - s, total, mn, mkt, p10, p25, p50, d5, d10, d25, cost10, n_parked]
+    res = pd.DataFrame(out, columns=STAT_COLUMNS, index=pd.Index(items[starts], name="item"))
+    return res
+
+
+# --------------------------------------------------------------------------- sales
+@dataclass
+class DiffResult:
+    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty
+    gap_hours: float
+
+
+def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0) -> DiffResult:
+    """Estimate per-item sales between two snapshots (see module docstring)."""
+    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty"]
+    if prev is None or prev.empty or curr is None or curr.empty:
+        return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
+
+    cur_qty = curr.set_index("id")["qty"]
+    p = prev.copy()
+    p["qty_c"] = p["id"].map(cur_qty).fillna(0).astype(np.int64)
+    p["gone"] = ~p["id"].isin(cur_qty.index)
+    p["consumed"] = (p["qty"] - p["qty_c"]).clip(lower=0)
+
+    new = curr[~curr["id"].isin(p["id"])]
+    new_qty = new.groupby("item")["qty"].sum()
+    # relist detection: a vanished listing that reappears with the same quantity AND the same unit price
+    # (cancel + repost to refresh the duration). Matching on quantity alone is wrong: stacks of 20 are common.
+    new_keys = set(zip(new["item"].to_numpy(), new["qty"].to_numpy(), new["unit"].to_numpy()))
+
+    acc: dict[int, list[int]] = {}
+
+    touched_items = p.loc[p["consumed"] > 0, "item"].unique()
+    book = p[p["item"].isin(touched_items)].sort_values(["item", "unit"], kind="mergesort")
+    for item, full in book.groupby("item", sort=False):
+        kind = str(full["kind"].iloc[0])
+        lo = hi = cancel = 0
+        if kind == "c":
+            # walk the book from the bottom; consumption is contiguous until the first untouched listing
+            filling = True
+            fill_price = None
+            for row in full.itertuples(index=False):
+                consumed = int(row.consumed)
+                # SHORT (<30m) and MEDIUM (30m-2h) listings can expire before the next hourly snapshot
+                may_expire = str(row.tl) in ("SHORT", "MEDIUM")
+                if filling:
+                    if consumed == 0:
+                        if fill_price is not None and row.unit == fill_price:
+                            continue  # same price level as the fill line: newest sells first, keep walking
+                        filling = False
+                        continue
+                    fill_price = row.unit
+                    if row.gone and may_expire:
+                        hi += consumed  # sold or expired: only the upper bound
+                    elif row.gone and (item, int(row.qty), int(row.unit)) in new_keys:
+                        hi += consumed  # likely cancelled and relisted at the same price
+                    else:
+                        lo += consumed
+                        hi += consumed
+                        if not row.gone:
+                            filling = False  # a partial fill ends the walk
+                else:
+                    if consumed and not row.gone:
+                        lo += consumed  # partial decrease above the line: unusual but real
+                        hi += consumed
+                    elif consumed:
+                        cancel += consumed
+        else:
+            kept_units = full.loc[~full["gone"], "unit"].to_numpy()
+            min_kept = kept_units.min() if len(kept_units) else None
+            for row in full[full["gone"]].itertuples(index=False):
+                if str(row.tl) == "SHORT":
+                    continue  # most likely expired
+                if str(row.tl) == "MEDIUM":
+                    hi += int(row.qty)
+                    continue
+                if min_kept is not None and min_kept < row.unit:
+                    cancel += int(row.qty)
+                    hi += int(row.qty)
+                else:
+                    lo += int(row.qty)
+                    hi += int(row.qty)
+        acc[int(item)] = [lo, hi, 0, cancel]
+
+    for item, q in new_qty.items():
+        acc.setdefault(int(item), [0, 0, 0, 0])[2] = int(q)
+
+    if not acc:
+        return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
+    res = pd.DataFrame.from_dict(acc, orient="index", columns=cols).astype(np.int64)
+    res.index.name = "item"
+    return DiffResult(res, gap_hours)
+
+
+def slim(df: pd.DataFrame) -> pd.DataFrame:
+    """The minimal columns kept between runs for diffing (cached, not committed)."""
+    return df[["id", "item", "qty", "unit", "tl", "kind"]].copy()

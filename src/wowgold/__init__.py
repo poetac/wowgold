@@ -1,0 +1,23 @@
+"""wowgold: auction house intelligence for World of Warcraft: Forever.
+
+Layout (see docs/ARCHITECTURE.md):
+  blizzard   Forever web API client (OAuth, rulesets, auctions, commodities, items, recipes)
+  snapshot   raw auctions -> per-item order-book stats, and sales estimates from consecutive snapshots
+  store      the `data` branch: hourly/daily price history, state, static metadata, sync uploads
+  collect    one collection run (fetch, aggregate, persist)
+  universe   curated + automatic item universe with demand/supply tags
+  calendar   content and recurring events
+  analytics  history loading, market index, bands, volatility
+  forecast   event-driven forecasts from priors, calibration log
+  anomalies  crashes, spikes and supply shocks with suggested actions
+  betting    best bets, wild bets, paper trading
+  crafting   recipe graph, craft-vs-buy margins, cooldown value
+  luaparse   SavedVariables (Lua table) parser
+  ledger     addon sync ingestion, inventory, transactions, portfolio
+  plan       the 10-minute daily plan
+  research   market research updates: findings -> accept/ignore -> config patches
+  alerts     Discord delivery with de-duplication
+  site       dashboard data and the addon data file
+"""
+
+__version__ = "0.1.0"

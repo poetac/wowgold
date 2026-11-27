@@ -1,0 +1,144 @@
+name: collect
+
+# The heartbeat: every 20 minutes fetch Blizzard's hourly snapshot (skipped cheaply when unchanged),
+# update history on the `data` branch, rebuild plan/bets/alerts, deploy the dashboard.
+on:
+  schedule:
+    - cron: "4,24,44 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = collect + analyze; analyze = no API calls (e.g. after an addon sync); force = reprocess"
+        type: choice
+        options: [full, analyze, force]
+        default: full
+  push:
+    branches: [main]
+    paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", ".github/workflows/collect.yml"]
+
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      WOWGOLD_DATA: ${{ github.workspace }}/datastore
+      WOWGOLD_CACHE: ${{ github.workspace }}/.cache/state
+      WOWGOLD_SITE_OUT: ${{ github.workspace }}/_site
+      BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+      BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the data branch (create it on first run)
+        run: |
+          git config user.name "wowgold-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git worktree add -B data datastore origin/data
+          else
+            git worktree add --detach datastore
+            cd datastore
+            git checkout --orphan data
+            git rm -rf . -q || true
+            cp ../docs/DATA_BRANCH_README.md README.md
+            git add README.md
+            git commit -qm "data: initialize branch"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -q -e .
+
+      - name: Restore run cache (previous snapshot, today's accumulator)
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/state
+          key: wg-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: wg-state-
+
+      - name: Run pipeline
+        id: pipe
+        run: |
+          MODE="${{ github.event.inputs.mode || 'full' }}"
+          ARGS=""
+          if [ "$MODE" = "analyze" ] || [ "${{ github.event_name }}" = "push" ]; then ARGS="--no-collect"; fi
+          if [ "$MODE" = "force" ]; then ARGS="--force"; fi
+          SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          set +e
+          python -m wowgold run $ARGS --site-url "$SITE"
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          h = json.load(open(os.path.join(os.environ["WOWGOLD_DATA"], "state", "health.json")))
+          c = h.get("collect") or {}
+          new = isinstance(c, dict) and any(x.get("status") == "ok" for x in c.get("houses", []))
+          print(f"new_snapshot={'true' if new else 'false'}")
+          EOF
+
+      - name: Commit data
+        run: |
+          cd datastore
+          git add -A
+          if git diff --cached --quiet; then echo "no data changes"; exit 0; fi
+          git commit -qm "data: $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do
+            git push -q origin data && exit 0
+            git pull -q --rebase origin data || true
+            sleep $((i * 3))
+          done
+          echo "push failed" && exit 1
+
+      - name: Save run cache
+        if: steps.pipe.outputs.new_snapshot == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/state
+          key: wg-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Prune old caches
+        if: steps.pipe.outputs.new_snapshot == 'true'
+        continue-on-error: true
+        run: |
+          gh cache list --key wg-state- --sort created_at --order desc --limit 50 --json id --jq '.[6:][].id' | while read id; do
+            gh cache delete "$id" || true
+          done
+
+      - uses: actions/configure-pages@v5
+        continue-on-error: true
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy dashboard
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Fail if the pipeline reported errors
+        if: steps.pipe.outputs.exit != '0'
+        run: |
+          echo "Pipeline step errors (see datastore/state/health.json):"
+          cat datastore/state/health.json | head -c 4000
+          exit 1

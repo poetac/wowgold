@@ -1,0 +1,129 @@
+"""Market view: per-item current state, bands, liquidity and volatility, plus a market-wide price index."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+
+from .store import Store
+
+
+def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days: int = 7) -> pd.DataFrame:
+    """One row per item from hourly history (copper prices)."""
+    if hourly is None or hourly.empty:
+        return pd.DataFrame()
+    now = now or hourly["ts"].max()
+    h = hourly.copy()
+    last_ts = h["ts"].max()
+    latest = h[h["ts"] == last_ts].set_index("item")
+
+    win = h[h["ts"] >= last_ts - pd.Timedelta(days=lookback_days)]
+    g = win.groupby("item")
+    q = g["mkt"].quantile([0.10, 0.15, 0.25, 0.50, 0.75, 0.90]).unstack()
+    q.columns = ["b10", "b15", "b25", "b50", "b75", "b90"]
+    qmin = g["min"].quantile([0.15, 0.50]).unstack()
+    qmin.columns = ["min_b15", "min_b50"]
+    hours = g["ts"].nunique().rename("hours")
+    span_days = ((g["ts"].max() - g["ts"].min()).dt.total_seconds() / 86400.0).rename("span_days")
+    qty_med = g["qty"].median().rename("qty_med")
+
+    sales = win[win["sold_lo"] >= 0]
+    sg = sales.groupby("item")
+    sold_lo = sg["sold_lo"].sum()
+    sold_hi = sg["sold_hi"].sum()
+    sale_hours = sg["ts"].nunique()
+    per_day_lo = (sold_lo / sale_hours.clip(lower=1) * 24).rename("sold_day_lo")
+    per_day_hi = (sold_hi / sale_hours.clip(lower=1) * 24).rename("sold_day_hi")
+    new_day = (sg["new_qty"].sum() / sale_hours.clip(lower=1) * 24).rename("new_day")
+
+    def ago(hours_back: float) -> pd.Series:
+        target = last_ts - pd.Timedelta(hours=hours_back)
+        sub = h[(h["ts"] <= target) & (h["ts"] >= target - pd.Timedelta(hours=6))]
+        if sub.empty:
+            return pd.Series(dtype="float64")
+        idx = sub.groupby("item")["ts"].idxmax()
+        return sub.loc[idx].set_index("item")["mkt"]
+
+    mkt_24h = ago(24).rename("mkt_24h")
+    mkt_7d = ago(24 * 7).rename("mkt_7d")
+
+    # volatility: std of daily log changes of the daily median market value
+    daily = h.assign(day=h["ts"].dt.floor("D")).groupby(["item", "day"])["mkt"].median().reset_index()
+    daily["lr"] = daily.groupby("item")["mkt"].transform(lambda s: np.log(s.clip(lower=1)).diff())
+    vol = daily.groupby("item")["lr"].std().rename("vol_daily")
+
+    v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
+    v["ts"] = last_ts
+    v = v.join([q, qmin, hours, span_days, qty_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol], how="left")
+    v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
+    v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
+    v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
+    v["turnover_day"] = v["sold_day_lo"].fillna(0) * v["mkt"]
+    # where are we in the band? 0 = at the 10th percentile, 1 = at the 90th
+    width = (v["b90"] - v["b10"]).replace(0, np.nan)
+    v["band_pos"] = ((v["mkt"] - v["b10"]) / width).clip(-1, 2)
+    v["data_quality"] = np.select(
+        [v["hours"].fillna(0) >= 96, v["hours"].fillna(0) >= 24], ["good", "fair"], default="thin"
+    )
+    return v
+
+
+def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFrame:
+    """Median log deviation of each item's market value by hour of week (only with enough history)."""
+    if hourly.empty:
+        return pd.DataFrame()
+    span = (hourly["ts"].max() - hourly["ts"].min()).days
+    if span < min_days:
+        return pd.DataFrame()
+    h = hourly[["item", "ts", "mkt"]].copy()
+    h["lm"] = np.log(h["mkt"].clip(lower=1))
+    h["dev"] = h["lm"] - h.groupby("item")["lm"].transform(lambda s: s.rolling(48, min_periods=12, center=True).median())
+    h["how"] = h["ts"].dt.dayofweek * 24 + h["ts"].dt.hour
+    return h.groupby(["item", "how"])["dev"].median().unstack()
+
+
+def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150) -> pd.DataFrame:
+    """Chained turnover-weighted index of liquid items (base 100 on the first day)."""
+    if daily is None or daily.empty:
+        return pd.DataFrame(columns=["day", "index", "n_items"])
+    d = daily[(daily["obs"] >= min_obs) & (daily["mkt_avg"] > 0)].copy()
+    if d.empty:
+        return pd.DataFrame(columns=["day", "index", "n_items"])
+    turnover = (d["mkt_avg"] * d["sold_lo"].clip(lower=0)).groupby(d["item"]).sum()
+    if turnover.sum() <= 0:
+        turnover = (d["mkt_avg"] * d["qty_avg"].fillna(0)).groupby(d["item"]).sum()
+    basket = set(turnover.sort_values(ascending=False).head(top_n).index)
+    d = d[d["item"].isin(basket)].sort_values(["item", "day"])
+    d["lr"] = d.groupby("item")["mkt_avg"].transform(lambda s: np.log(s).diff())
+    d["w"] = d["item"].map(turnover).fillna(0)
+    rows = []
+    level = 100.0
+    for day, g in d.groupby("day"):
+        g = g.dropna(subset=["lr"])
+        if len(g) >= 5:
+            # weighted median of log changes is robust to a few items spiking
+            g = g.sort_values("lr")
+            cw = g["w"].cumsum()
+            med = float(g.loc[cw >= cw.iloc[-1] / 2, "lr"].iloc[0])
+            level *= float(np.exp(med))
+        rows.append({"day": day, "index": round(level, 3), "n_items": int(len(g))})
+    return pd.DataFrame(rows)
+
+
+def load_primary_history(store: Store, house: int, days: int) -> pd.DataFrame:
+    return store.load_hourly(house, days=days)
+
+
+def attach_meta(view: pd.DataFrame, meta: dict[int, dict], universe) -> pd.DataFrame:
+    if view.empty:
+        return view
+    v = view.copy()
+    v["name"] = [meta.get(int(i), {}).get("name") or f"item {i}" for i in v.index]
+    v["quality"] = [meta.get(int(i), {}).get("quality") for i in v.index]
+    v["vendor_sell"] = [meta.get(int(i), {}).get("sell") or 0 for i in v.index]
+    v["tags"] = [sorted(universe.tags_for(int(i), meta)) for i in v.index]
+    v["cap"] = [universe.cap_copper(int(i), meta) for i in v.index]
+    v["note"] = [universe.note_for(int(i)) for i in v.index]
+    return v

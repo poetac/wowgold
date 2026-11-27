@@ -1,0 +1,88 @@
+# Content and recurring events that move prices. Each event has a type (priors.yaml says how each tag
+# responds to that type) and a confidence: confirmed (Blizzard said so), announced (season/quarter only),
+# estimated (our guess), unconfirmed (exists in Classic, not yet seen in Forever data).
+# Research updates propose additions and date changes here; the event study in learn/ measures the
+# real response after each event and feeds it back into priors.yaml.
+
+events:
+  - id: forever-launch
+    name: WoW Forever launch
+    type: launch
+    start: 2026-11-04T22:00:00Z
+    confidence: confirmed
+    source: https://worldofwarcraft.blizzard.com/news/24315820
+
+  - id: ah-deposit-1c
+    name: AH minimum deposit drops from 1s to 1c (US)
+    type: market_rule
+    start: 2026-11-17T15:00:00Z
+    confidence: confirmed
+    notes: Cheap items became postable without losing a silver per listing; expect more low-value supply.
+
+  - id: raids-dec9
+    name: Raids unlock - Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40)
+    type: raid_unlock
+    start: 2026-12-09T15:00:00Z
+    confidence: confirmed
+    tier: 1
+    emphasis:            # multiplies the type's response for these tags
+      resist_fire: 1.3   # Blizzard advises fire resistance for Onyxia
+      hyjal_raid: 1.5    # Natural flasks only work in Mount Hyjal, Hyjal Summit and Barrow Deeps
+    notes: >
+      Date confirmed; the exact hour is a guess (07:00 PST = midnight in Korea, matching the Dec 10 KR/TW date).
+      Raids reset weekly. World buffs do not work in raids, so consumables carry the whole buff load.
+      GDKP raids are not allowed, so gold demand comes from consumables, repairs, crafted and BoE gear.
+    source: https://worldofwarcraft.blizzard.com/news/24303009
+
+  - id: winter-veil-2026
+    name: Feast of Winter Veil
+    type: holiday
+    start: 2026-12-15T18:00:00Z
+    end: 2027-01-02T18:00:00Z
+    confidence: unconfirmed
+    holiday: winter_veil
+    notes: Classic dates (Dec 15 - Jan 2). Also a holiday play-time bump on both supply and demand.
+
+  - id: hardcore-launch
+    name: Hardcore ruleset launches
+    type: hardcore_launch
+    start: 2027-01-20T00:00:00Z
+    window_days: 45
+    confidence: announced
+    notes: Announced for winter 2026/27, no date. Separate economy (houses 112/115/118); on Normal it may pull players away.
+
+  - id: spring-2027
+    name: Spring 2027 update - 2 raids, 2 dungeons, legendary questline, PvP season refresh
+    type: content_patch
+    start: 2027-04-07T15:00:00Z
+    window_days: 45
+    confidence: announced
+    tier: 2
+    source: https://warcraft.wiki.gg/wiki/WoW_Forever
+
+  - id: summer-2027
+    name: Summer 2027 update - revamped iconic raid, new raid, 2 dungeons, PvP refresh, professions and Legacy updates
+    type: content_patch
+    start: 2027-07-14T15:00:00Z
+    window_days: 45
+    confidence: announced
+    tier: 3
+    also_types: [profession_update]
+    source: https://warcraft.wiki.gg/wiki/WoW_Forever
+
+recurring:
+  - id: weekly-reset
+    name: Weekly reset (raid lockouts)
+    type: weekly_reset
+    weekday: tuesday
+    utc_hour: 15
+    confidence: estimated
+    notes: US reset assumed Tuesday 15:00 UTC like other WoW versions; the data will show the weekly cycle.
+
+  - id: darkmoon-faire
+    name: Darkmoon Faire
+    type: darkmoon_faire
+    rule: first_full_week_monday   # Monday of the first full week of the month, runs 7 days
+    days: 7
+    confidence: unconfirmed
+    notes: Classic schedule; turn-in items (paws, pelts, tails, gizmos) usually rise during the faire week.

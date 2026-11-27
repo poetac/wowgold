@@ -1,0 +1,75 @@
+name: research
+
+# Market research update: weekly, or on demand (Actions -> research -> Run workflow, the GitHub mobile app,
+# or a Claude session). Writes findings to research/updates/, opens an issue to tick, pings Discord.
+on:
+  schedule:
+    - cron: "17 16 * * 0"
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Why you're asking (shown in the issue)"
+        required: false
+        default: ""
+
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WOWGOLD_DATA: ${{ github.workspace }}/datastore
+      WOWGOLD_CACHE: ${{ github.workspace }}/.cache/state
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out data
+        run: |
+          git fetch --depth=1 origin data && git worktree add -B data datastore origin/data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e .
+      - name: Run research update
+        id: run
+        run: |
+          TRIGGER=weekly
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TRIGGER=manual; fi
+          FILE=$(python -m wowgold research run --trigger "$TRIGGER" | tail -1)
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$FILE")" >> "$GITHUB_OUTPUT"
+      - name: Commit the update
+        run: |
+          git config user.name "wowgold-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/
+          git commit -qm "research: update ${{ steps.run.outputs.name }}" || exit 0
+          git pull -q --rebase origin main || true
+          git push -q origin HEAD:main
+      - name: Open the decision issue
+        id: issue
+        run: |
+          python -m wowgold research issue-body --update "${{ steps.run.outputs.file }}" > body.md
+          if [ -n "${{ github.event.inputs.note }}" ]; then printf '\n\n> Requested: %s\n' "${{ github.event.inputs.note }}" >> body.md; fi
+          gh label create research-update --color 5865F2 --description "Market research update to review" 2>/dev/null || true
+          URL=$(gh issue create --title "Market research update ${{ steps.run.outputs.name }}" --label research-update --body-file body.md)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+      - name: Ping Discord
+        if: env.DISCORD_WEBHOOK_URL != ''
+        run: |
+          N=$(grep -c '^- \[ \]' body.md || true)
+          python - <<EOF
+          import json, os, requests
+          requests.post(os.environ["DISCORD_WEBHOOK_URL"], json={"username": "WowGold", "embeds": [{
+            "title": "Market research update ready", "url": "${{ steps.issue.outputs.url }}", "color": 0x5865F2,
+            "description": "$N findings to review. Tick the ones to incorporate, then close the issue."}]}, timeout=20)
+          EOF
