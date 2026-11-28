@@ -90,7 +90,7 @@ local function initDB()
 end
 
 local function snapshotMoney()
-	if not CHAR then return end
+	if not CHAR or not GetMoney then return end
 	CHAR.money = GetMoney()
 	CHAR.moneyAt = now()
 end
@@ -139,7 +139,11 @@ end
 
 function WG:ScanBags()
 	if not CHAR then return end
-	CHAR.bags = { at = now(), items = scanBags(inventoryBags()) }
+	local items = scanBags(inventoryBags())
+	-- An empty scan of a character whose bags held items means the client isn't ready (or is tearing down):
+	-- every character carries at least a hearthstone, so keep the last good scan.
+	if next(items) == nil and CHAR.bags and CHAR.bags.items and next(CHAR.bags.items) ~= nil then return end
+	CHAR.bags = { at = now(), items = items }
 end
 
 WG.bankOpen = false
@@ -427,11 +431,16 @@ end
 function handlers.PLAYER_LOGIN()
 	if not DB then initDB() end
 	CHAR.level = UnitLevel("player")
+	if (not CHAR.realm or CHAR.realm == "") and GetRealmName then CHAR.realm = GetRealmName() end
 	snapshotMoney()
 	WG:ScanBags()
 	WG:ScanProfessions()
 	if WG.OnLogin then WG:OnLogin() end
-	if C_Timer and C_Timer.After then C_Timer.After(15, function() WG:ResolveWanted() end) end
+	if C_Timer and C_Timer.After then
+		-- bag contents and gold can arrive a moment after login: look again
+		C_Timer.After(5, function() snapshotMoney(); WG:ScanBags() end)
+		C_Timer.After(15, function() WG:ResolveWanted() end)
+	end
 end
 
 function handlers.PLAYER_LEVEL_UP(level)
@@ -496,9 +505,9 @@ function handlers.TRADE_SKILL_SHOW() WG:ScanTradeSkill(); WG:ScanProfessions() e
 function handlers.TRADE_SKILL_LIST_UPDATE() WG:ScanTradeSkill() end
 function handlers.SKILL_LINES_CHANGED() WG:ScanProfessions() end
 
+-- No gold or bag snapshot here: when switching characters the client has already emptied them (gold reads 0,
+-- bags read empty), which would overwrite good data. PLAYER_MONEY and BAG_UPDATE_DELAYED keep both current.
 function handlers.PLAYER_LOGOUT()
-	snapshotMoney()
-	WG:ScanBags()
 	if DB then DB.writtenAt = now() end
 end
 
