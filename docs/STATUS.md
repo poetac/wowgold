@@ -1,9 +1,34 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 ~22:30 UTC, after the owner's reevaluation request (docs/REVIEW-2026-11-28.md: read it
-first; it says where the project stands and what is his to decide). Before that: the overnight revamp session
+_Last updated: 2026-11-28 ~23:40 UTC, after the owner's decisions on the reevaluation (docs/REVIEW-2026-11-28.md:
+read it first; it says where the project stands and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## The owner's decisions (Nov 28, 15:48 Phoenix) and what was done
+- **"Long term edge is THE POINT."** He rejected the review's suggestion to leave the wager and Arena work alone
+  until riding. Build time goes to the long-term edge; first the learning loop's two soft spots (see Next).
+- **"From now on mount is top priority."** His gold goes to riding and the plan keeps its pressure. The War Chest
+  reopens when riding is bought and on nothing else (his answer: "Riding").
+- **The shells: "Ok I'll sell asap."** `ledger/exits.yaml` records a wager he decided to close. The plan stops
+  holding it and lists it as a `wager exit` sell at today's posting price, with what that nets against what he
+  paid (35c at 21:26 UTC: 13c less each, -63s 75c in all) and, when the lowest listing sits more than a tenth under
+  its median of the week, what waiting out the dip is worth. "Your wagers" says so on every screen. Sell lines now
+  reach the game whole (they were cut at 160 characters).
+- **"Apply your picks."** Research update 20261128-0757: 12 accepted (#01, #02, #07 to #12, #14, #15, #17, #18), 3
+  ignored (#03, #04, #06). #05, #13 and #16 had no pick in the review and wait for him.
+- **Fishing: "I have gadgetzan. I typically walk for an hour."** Facts about him, filed as findings
+  R20261128-2309-02 (`owner.flight_paths`: a far water he can fly to loses the far-water handicap and its way
+  there reads as a flight) and -03 (`owner.walk_minutes`: the walk line and the dashboard say what his hour pays).
+  The code for both is in (`farming.fishing_plan`, `plan.walk_step`); they and the waters finding
+  (R20261128-2146-01, -02) wait for his accept. Until the waters are accepted "On your walk" does not show.
+- **A second raw snapshot a day: yes.** The first two snapshots of each market day are kept raw (`raw114_<day>` and
+  `rawb114_<day>` in the `raw-YYYY-MM` release, each row with its snapshot time), so the sales estimate between
+  them can be checked. First pair: the market day that starts Nov 29, 10:00 UTC.
+- **The heartbeat:** he asked for a reminder (RUNBOOK "Scheduling").
+- The applied picks produced one more finding, R20261128-2309-01: 14 reagents to inherit raid tags. Four of them
+  (Big Bear Meat, Red Wolf Meat, Stag Meat, Buzzard Wing) are the meats pick #07 left untagged on purpose.
+- Tests: 326, ruff clean.
 
 ## Reevaluation (Nov 28 evening): where things stand
 - **The money:** gold 8g 2s (was 10g 18s in the morning; he bought 2g 71s of gear), riding needs 90g. Two real
@@ -25,16 +50,20 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   empty until he accepts finding R20261128-2146-01), his own catch log (`catch` / `fish_away` events from the
   addon, `farming.catch_stats`), a walk line in "Your next 10 minutes" once the waters are accepted. New patch ops
   `fishing_water` and `fishing_set`.
-- **Installed on the Mac at 21:21 UTC** (QuestLog, UI, Widgets, WowGold.lua for the bet records; his 21:32 sync
-  already carries the new `mail.expires`). **Not installed yet:** the catch log and the false-cancel fix
-  (WowGold.lua) and the fishing icon (QuestLog.lua): the Mac dropped off the bridge. Install them next time it is
-  reachable (stage the two files, check they match 15e35d0, commit with `expectedMtimeMs`), or he runs
-  `mac/install.sh`.
+- **The addon on the Mac matches main (7b26187) since 23:15 UTC**, every file read back and compared; it needs
+  `/reload`. That brings the catch log, the false-cancel fix and the fishing icon. **The 21:21 UTC install had gone
+  wrong:** WowGold.lua and Widgets.lua were written as intended, but QuestLog.lua and UI.lua landed as versions
+  from Nov 27 and 28 (commits e9a3368 and b35fc2c): the files were committed within a second of being copied
+  to the output folder, and the file-commit tool reads the session's stored copy of that path, which lags a few
+  seconds and still held earlier installs. For two hours the game ran the new core with an old window ("Your wagers" rows and the newer plan
+  pages were missing in game; no addon error was logged). **Installing from a session, from now on:** copy the
+  files from `git show HEAD:` into a fresh output folder (a new name each time), wait about ten seconds, commit
+  with `expectedMtimeMs`, then stage every addon file back and compare its sha1 with main. `mac/install.sh` does
+  the same job from his Terminal.
 - **Found, not fixed** (details and proposals in the review): the sales estimate can't tell a cancelled wall from
-  a sale and only one raw snapshot a day is kept to check it; paper trades fill their whole size at the single
+  a sale (two raw snapshots a day are kept from Nov 29 to check it); paper trades fill their whole size at the single
   lowest listing and a hit needs one unit sold; cards don't know what a crafted item costs to make (two guards
   tested on Nov 28's 81 cards, neither shipped); the addon doesn't say when a purchase is bigger than its card.
-- Tests: 324, ruff clean.
 
 ## Live (Goblin Ledger)
 - **Data:** Blizzard API collecting all 7 houses (coverage line "5/24 snapshots · 7/7 houses · 0 errors"); the first
@@ -97,16 +126,22 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - Tests: 303 that night (`pytest -q`), ruff clean; CI green on every push.
 
 ## Waiting on the owner
-- [ ] Decide research update 20261128-2146: the fishing waters (-01: "On your walk" moves from the Desolace coast
-      to the Barrens oases, about 21s against 8s 69c per 10 minutes) and Winter Squid's season (-02).
-- [ ] The shells (sell now, or the weekend before the raids) and the eggs (keep a listing at 4s 50c, 1s 92c a day).
-      Both come out of the mail before Dec 27.
-- [ ] `/reload` again once the second addon batch is installed (the catch log starts then).
-- [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested in the review: accept
-      #01, #02, #07-#12, #14, #15, #17, #18; ignore #03, and #04 and #06 (Nov 28's prices point the other way: Small
-      Flame Sacs and Fire Protection Potions doubled and tripled eleven days before the raids); #05, #13, #16 are
-      judgment calls. #14 lowers the Grave Moss estimate from about 34s to about 25s per 8 minutes.
-- [ ] Optional: keep the day's first two raw snapshots (2 MB more a day) so the sales estimates can be checked.
+- [ ] Fishing, four findings (one yes covers them): the waters (R20261128-2146-01: "On your walk" moves from the
+      Desolace coast to the Barrens oases, about 21s against 8s 69c per 10 minutes), Winter Squid's season (-02),
+      his Gadgetzan flight path (R20261128-2309-02) and his hour-long walks (-03). His Nov 28 answer gave the two
+      facts but did not say "accept", so nothing was applied on his behalf.
+- [ ] The three judgment calls of 20261128-0757: #05 (Hyjal-only flasks and herbs: no bump before the unlock, a
+      slower +57% by Dec 23, four items tracked), #13 (vendor when the AH pays under 1.3x the merchant, now 1.16x),
+      #16 (a spring 2027 update on Mar 3). The session's lean: accept #05 and #13, ignore #16.
+- [ ] R20261128-2309-01 (14 reagents inherit raid tags). The session's lean: take ten, leave the four low-level
+      meats untagged as pick #07 did (a partial accept needs a session).
+- [ ] Post the shells (decided; the click is his). The eggs: keep a listing at 4s 50c (1s 92c a day in deposit,
+      back when they sell). Both come out of the mail before Dec 27.
+- [ ] `/reload` (the addon files were replaced at 23:15 UTC; the catch log starts with the next cast after it).
+- [ ] The heartbeat: he asked to be reminded; a phone reminder is set for Sun Nov 29, 10:00 Phoenix.
+- [x] Research update 20261128-0757: his picks applied ("Apply your picks", Nov 28): #14 lowers the Grave Moss
+      estimate from about 34s to about 25s per 8 minutes.
+- [x] Keep the day's first two raw snapshots: yes (Nov 28).
 - [x] "yes scrub" (owner, 04:40 Phoenix Nov 28): main's history rewritten with git filter-repo (the two WoW
       account folder names and the old reversible alias replaced; identical tree, 163 commits, force-pushed with
       lease); the data branch squashed to one commit by the collect job's first weekly squash (11:58 UTC), with a
@@ -125,6 +160,14 @@ summary is `docs/notes/2026-11-28-overnight.md`._
       09:09 Phoenix, applied as research update 20261128-1613 (both accepted, logged in decisions.jsonl).
 
 ## Next
+- **The learning loop first** (owner, Nov 28: the long-term edge is the point). In order: (1) paper trades fill only
+  what is listed within 10% of the low, and a hit counts only when the units sold at the target cover the trade's
+  size (`betting.paper_evaluate`; settled results in `learn/paper_closed/` stay as scored, new rules from a dated
+  cut); (2) the hourly sales estimate split into certain (units taken out of a listing that is still there) and
+  probable (whole listings gone from the bottom), checked against the raw snapshot pairs kept from Nov 29
+  (`snapshot.diff_snapshots`); (3) "costs N to make" on a crafted item's card; (4) the addon says when a purchase
+  is bigger than its card; (5) card chances that swing hour to hour (the eggs' 4s 50c estimate went 55% to 96% in
+  an hour): find out why before anyone sizes a stake from them.
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
   houses (4,490-7,217 items a day; 0.37-0.61 MB a house-day, so about 19 MB for the biggest month file, well under
   the 40 MB warning), `learn/book/114/2026-11-27.csv.gz` (9 KB), the `archive-2026-11` release (7 hourly files,

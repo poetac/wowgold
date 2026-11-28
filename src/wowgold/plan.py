@@ -131,6 +131,9 @@ def build_plan(
                     if b.get("status", "open") == "open" and b.get("play_money"))
     cap = capital_state(settings, portfolio.get("gold") if portfolio.get("positions") or portfolio.get("gold") else None, exposure)
     targets = _targets_by_item(manual_bets, auto_bets, placed, estimates, cut)
+    # wagers he decided to close early (ledger/exits.yaml): their units are sold at today's price, whatever the forecast
+    exiting = {int(b["item"]): b for b in auto_bets
+               if b.get("status", "open") == "open" and b.get("exit") and b.get("item") and int(b.get("qty") or 0) > 0}
     meta = meta or {}
     saving = bool(cap.get("reserve_goal"))
     to_go = _riding_to_go(cap)
@@ -212,6 +215,27 @@ def build_plan(
             line = _line(item, p["name"], qty, vendor, "vendor", f"A merchant pays {fmt(vendor)} each; the AH would net about {fmt(net)}.", 3)
             (sells if qty * vendor >= MIN_LINE_VALUE else small).append(line)
             continue
+        ex = exiting.get(int(item))
+        if ex:
+            units = min(qty, int(ex["qty"]))
+            each = ledger_bet_cost(ex) / max(1, int(ex["qty"]))
+            diff = net - each
+            when = _when(ex["exit"]) if isinstance(ex["exit"], str) else None
+            hours, dep, how = duration_note(units, post, vendor)
+            why = (f"You decided to sell this wager{f' on {when:%b} {when.day}' if when else ''}. You paid {fmt(each)} each: "
+                   f"at {fmt(post)} it nets {fmt(abs(diff))} {'more' if diff >= 0 else 'less'} each "
+                   f"({'+' if diff >= 0 else '-'}{fmt(abs(diff) * units)} in all). Post all {units}. {how}")
+            # selling is decided; the hour is his. When the lowest listing sits well under where it has been half
+            # the week, say what waiting out the dip is worth (the shells: 35c at 14:26 Phoenix on Nov 28, 44c or
+            # 45c for most of the night before and 42c an hour earlier).
+            usual = _pos(r.get("min_b50"))
+            if usual and post < 0.9 * usual:
+                why += (f" The lowest listing has been {fmt(usual)} or more half the time this week: if this is a dip, "
+                        f"posting once it passes nets about {fmt((usual - post) * (1 - cut) * units)} more.")
+            sells.append(dict(_line(item, p["name"], units, post, "wager exit", why, 1), hours=hours, deposit=dep))
+            qty -= units
+            if qty <= 0:
+                continue
         hold = _hold_call(f, mkt, now, saving)
         if hold:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": hold["until"], "why": hold["why"]})
@@ -446,6 +470,10 @@ def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | 
     bought: set[str] = set()
     bets: dict[int, dict] = {}
     for b in auto:
+        if b.get("status", "open") == "open" and b.get("exit"):
+            # he decided to sell it: nothing is held for it, and a re-issued card of the same wager isn't a target
+            bought.add(_wager_key(b.get("suggestion")))
+            continue
         if b.get("status", "open") == "open" and b.get("item") and b.get("target"):
             qty = int(b.get("qty") or 0)
             each = ledger_bet_cost(b) / qty if qty > 0 else None
@@ -808,15 +836,26 @@ def walk_step(fishing: dict | None) -> dict | None:
     mine = next((m for m in (fishing.get("measured") or []) if m.get("casts", 0) >= 60), None)
     if "per_cast" not in spot and not mine:
         return None     # the old four-spot table (the average of two named fish) isn't worth a headline
+    walk = fishing.get("walk_minutes")
+
+    def pays(per10: float) -> str:
+        """"about 21s 18c per 10 minutes, 1g 27s in your hour" (the length of his usual walk: owner.walk_minutes)."""
+        out = f"about {fmt(per10)} per 10 minutes"
+        if walk:
+            span = "your hour" if walk == 60 else f"your {walk} minutes"
+            out += f", {fmt(per10 * walk / 10)} in {span}"
+        return out
     if mine and mine["per10"] > spot["per10"]:
         where = f"{mine['where']} in {mine['zone']}" if mine.get("where") else mine["zone"]
         fish = ", ".join(f["name"] for f in mine.get("fish", [])[:2])
-        return {"kind": "fish", "title": f"On your walk: fish {where} (about {fmt(mine['per10'])} per 10 minutes)",
+        return {"kind": "fish", "title": f"On your walk: fish {where} ({pays(mine['per10'])})",
                 "detail": f"Measured from your own {mine['casts']} casts there: {mine['pace']:g} catches per 10 minutes"
                           + (f", mostly worth it for {fish}" if fish else "") + ".",
                 "minutes": 0, "gold": None, "items": []}
     where = f"{spot['where']} in {spot['zone']}" if spot.get("where") else spot["zone"]
     bits = [f"From {spot['base']}." if spot.get("base") else ""]
+    if spot.get("flight"):       # a far water he has the flight path to (owner.flight_paths)
+        bits = [f"Fly to {spot['flight']} and run to the water; log out there and your next walk starts on the spot."]
     top = [f for f in spot.get("fish") or [] if f.get("price")][:2]
     if top:
         bits.append("For " + " and ".join(
@@ -831,7 +870,7 @@ def walk_step(fishing: dict | None) -> dict | None:
     logged = int(fishing.get("logged_casts") or 0)
     bits.append("An estimate from catch tables" + (f"; your own log has {logged} casts so far." if logged else
                                                    ": the addon now logs your catches, so this becomes your own numbers."))
-    return {"kind": "fish", "title": f"On your walk: fish {where} (about {fmt(spot['per10'])} per 10 minutes)",
+    return {"kind": "fish", "title": f"On your walk: fish {where} ({pays(spot['per10'])})",
             "detail": " ".join(b for b in bits if b), "minutes": 0, "gold": None,
             "items": [{"item": f["item"], "name": f["name"], "qty": None, "price": f["price"]} for f in top if f.get("item")]}
 

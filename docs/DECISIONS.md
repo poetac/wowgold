@@ -401,4 +401,35 @@ why:
   a sale; a paper trade fills its whole size at one listing), neither can be checked without more raw data, and the
   War Chest is paused. Proposals are in the review.
 - **Focus.** Until riding, effort goes to what he gathers, fishes and sells, and to measuring it. The Arena and the
-  card models are left to collect data.
+  card models are left to collect data. _(Rejected by the owner the same afternoon: see the next entry.)_
+
+
+## 2026-11-28: the owner's calls after the reevaluation (15:48 Phoenix)
+Asked which open issues could be settled at once, he settled eight. His words are quoted; the consequences are ours.
+
+- **"Long term edge is THE POINT."** The session had proposed freezing new wager and Arena work until riding and
+  spending two weeks on income. He took the other side: the compounding edge is why the project exists, and
+  saving for riding does not freeze it. This replaces "Focus" in the entry above. Consequence: the learning loop's
+  known soft spots (paper fills and hits, sales that can't be told from cancels) are the next work, since
+  everything the Arena and the odds check conclude rests on them.
+- **"From now on mount is top priority."** Asked whether the plan should soften its "you're saving for riding"
+  pressure, given the day's spending on wagers and gear. It should not: his gold goes to riding.
+- **The War Chest reopens when riding is bought ("Riding").** The session wanted a second condition (the paper
+  record fixed and 50 graded trades). He kept the single one. The fixes are still due before then, as work.
+- **A wager he decides to close is a record, not a config change.** "Ok I'll sell asap" (the shells) goes in
+  `ledger/exits.yaml`, beside the bets. The bet stays in the books until its units sell; the plan stops holding it
+  and says what selling now nets. The posting price is the ordinary rule (match the lowest listing); the line adds
+  what waiting out a dip is worth, because the hour is his choice and the shells' low moved between 30c and 50c in
+  a day.
+- **"Apply your picks" covers the picks, nothing more.** The review named picks for 15 of the 18 findings and
+  called #05, #13 and #16 judgment calls. Those three stay pending with the session's lean beside them.
+- **His answer on fishing was two facts, not an accept.** "I have gadgetzan. I typically walk for an hour." came
+  in reply to "accept the finding and fish the Barrens oases". The session first took it as a yes, applied the
+  waters, then undid that: rule 5 says he decides, and an answer that can be read either way is not a decision.
+  The facts became findings of their own (`owner.flight_paths`, `owner.walk_minutes`).
+- **A flight path is a fact about him, not about the water.** The first draft rewrote the Steamwheedle water
+  without its "long run" note, which would have depended on the order two findings were accepted in. The water
+  keeps its note; `owner.flight_paths` waives the far-water handicap for a water whose base he can fly to.
+- **The first two raw snapshots of a day are kept** (he: "I assume yes"). The sales estimate compares two
+  snapshots in a row and only one was kept, so no estimate could ever be re-derived. About 2 MB more a day, on
+  the same 30-day window as the rest of the raw data.

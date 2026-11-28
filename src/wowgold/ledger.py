@@ -385,6 +385,13 @@ def load_placed_terms(path: Path) -> dict[str, dict]:
     return {str(k): dict(v) for k, v in (raw.get("placed") or {}).items() if isinstance(v, dict)}
 
 
+def load_exits(path: Path) -> dict[str, dict]:
+    """ledger/exits.yaml on main: {wager id: {decided, note}} for wagers the owner decided to close early. Matched to
+    a bet by its wager without the day, like a placed decision."""
+    raw = load_yaml(path, {}) or {}
+    return {wager_key(k): dict(v, wager=str(k)) for k, v in (raw.get("exits") or {}).items() if isinstance(v, dict)}
+
+
 def clean_terms(t) -> dict | None:
     """A card's terms as shown at the click: {entry, target, by (YYYY-MM-DD), p_hit, qty}. Only sane numbers pass (the
     addon's SavedVariables are a text file anyone can edit)."""
@@ -451,7 +458,7 @@ def _with_placed(bet: dict, decisions: list[dict] | None, legacy: dict[str, dict
 
 
 def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dict] | None = None,
-                  legacy_terms: dict[str, dict] | None = None) -> list[dict]:
+                  legacy_terms: dict[str, dict] | None = None, exits: dict[str, dict] | None = None) -> list[dict]:
     """Purchases linked to suggestions, without the ones linked from a duplicate "Auction won" invoice. Each carries
     what it really cost (`cost`: the purchase's total, the "Amount Paid" of its mail; rows from before Nov 28 kept
     only a per-unit price rounded down, 46c short on 80 Small Eggs) and, with `decisions`, the card the owner placed
@@ -471,6 +478,9 @@ def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dic
             b["cost"] = int(round(totals[b["event_key"]]))
         if b.get("terms") != "placed":
             b = _with_placed(b, decisions, legacy_terms)
+        ex = (exits or {}).get(wager_key(b.get("suggestion")))
+        if ex:      # he decided to close it early (ledger/exits.yaml): no longer held for its target
+            b["exit"] = str(ex.get("decided") or "")[:10] or True
         out.append(b)
     return out
 
@@ -654,6 +664,7 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
             "cost": cost, "each": round(cost / units, 1) if units else None, "opened": b.get("opened"),
             "wager": b.get("suggestion"), "kind": b.get("kind"), "target": int(b["target"]) if b.get("target") else None,
             "by": by, "p_hit": b.get("p_hit"), "terms": b.get("terms") or "linked", "open": is_open,
+            **({"exit": b["exit"]} if b.get("exit") else {}),
             "now": int(round(low)) if low else None, "value": value, "gain": None if value is None else value - cost,
             "breakeven": int(math.ceil(cost / (units * (1 - cut)))) if units else None,
         }
@@ -697,6 +708,8 @@ def bet_words(r: dict, fmt, signed=None) -> str:
         shot = f"{round(100 * float(p))}% chance of " if isinstance(p, (int, float)) and 0 <= p <= 1 else ""
         card = "You placed" if r.get("terms") == "placed" else "Linked to"
         out += f" {card}: {shot}{fmt(r['target'])}" + (f" by {day(r['by'])}" if r.get("by") else "") + "."
+    if r.get("exit"):
+        out += " You decided to sell" + (f" ({day(r['exit'])})" if isinstance(r["exit"], str) else "") + ": it is on today's sell list."
     if r.get("sold_qty"):
         out += f" Sold {r['sold_qty']} so far: {gain(int(r.get('realized') or 0))}."
     if r.get("mail_by"):

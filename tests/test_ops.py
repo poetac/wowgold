@@ -730,3 +730,47 @@ def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
     assert (restored / "daily" / "114.csv").read_text() == "derived\n"
     assert not (restored / "hourly").exists()                           # backups hold derived data only
     assert _git(a, "status", "--porcelain").stdout == ""                # the checkout matches the new branch
+
+
+def test_the_first_two_snapshots_of_a_day_are_kept_raw(tmp_path, monkeypatch):
+    """The hourly sales estimate compares a snapshot with the one before it. Only one raw snapshot a day was kept,
+    so the estimate could never be checked (Nov 28: 19,474 Thorium Shells "sold" in an hour: a sale or a cancelled
+    wall?). The first two of each market day are kept now, each with its time, on the same rolling 30 days."""
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    from wowgold import archive
+    from wowgold.collect import save_raw_snapshot
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    df = pd.DataFrame({"id": [1, 2], "item": [15997, 15997], "qty": [500, 200], "unit": [46, 47], "tl": ["LONG", "LONG"],
+                       "kind": ["c", "c"]})
+    t1 = datetime(2026, 11, 29, 10, 26, tzinfo=timezone.utc)
+    save_raw_snapshot(store, 114, "2026-11-29", df, t1)
+    save_raw_snapshot(store, 114, "2026-11-29", df.iloc[:1], t1.replace(hour=11))
+    save_raw_snapshot(store, 114, "2026-11-29", df, t1.replace(hour=12))          # the third is not kept
+    a = pd.read_csv(store.cache / "raw_114_2026-11-29.csv.gz")
+    b = pd.read_csv(store.cache / "raw2_114_2026-11-29.csv.gz")
+    assert (len(a), len(b)) == (2, 1) and set(a["ts"]) == {"2026-11-29T10:26Z"} and set(b["ts"]) == {"2026-11-29T11:26Z"}
+    assert sorted(p.name for p in store.cache.glob("raw*")) == ["raw2_114_2026-11-29.csv.gz", "raw_114_2026-11-29.csv.gz"]
+    save_raw_snapshot(store, 114, "2026-11-30", df)                               # no time given: still saved
+    assert "ts" not in pd.read_csv(store.cache / "raw_114_2026-11-30.csv.gz")
+    # uploaded once the day is closed, under names the 30-day prune reads a day from
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(archive, "_release_for", lambda month, raw=False: {"upload_url": f"https://u/{'raw' if raw else 'archive'}-{month}{{?name}}",
+                                                                            "assets": []})
+    posted = []
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(archive.requests, "post", lambda url, **k: posted.append(url) or R())
+    up = archive.upload_closed_days(store.cache, {114: "2026-11-30"})
+    assert sorted(up) == ["raw114_2026-11-29.csv.gz", "rawb114_2026-11-29.csv.gz"]
+    assert all(u.startswith("https://u/raw-2026-11?name=raw") for u in posted)
+    assert [p.name for p in store.cache.glob("raw*")] == ["raw_114_2026-11-30.csv.gz"]      # the open day stays
+    assert "rawb114_2026-11-29.csv.gz".rsplit("_", 1)[-1][:10] == "2026-11-29"              # what prune_old reads

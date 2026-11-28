@@ -522,12 +522,15 @@ function fishingBlock(fp) {
   const others = (fp.spots || []).slice(1);
   const measured = fp.measured || [];
   return h("div", { class: "farm fishing" }, h("h3", null, "Fishing on your walk"),
-    h("p", null, placeOf(sp), `: about ${moneyText(sp.per10)} in 10 minutes. `, `${sp.safety}. `, sp.note, sp.night ? " Best at night." : "", lureOf(sp),
-      sp.travel ? ` ${sp.travel}` : ""),
+    h("p", null, placeOf(sp), `: about ${moneyText(sp.per10)} in 10 minutes`,
+      fp.walk_minutes ? `, ${moneyText(sp.per10 * fp.walk_minutes / 10)} in your ${fp.walk_minutes === 60 ? "hour" : fp.walk_minutes + " minutes"}` : "",
+      ". ", `${sp.safety}. `, sp.note, sp.night ? " Best at night." : "", lureOf(sp),
+      sp.travel ? ` ${sp.travel}` : "", sp.flight ? ` A flight to ${sp.flight}, then the run to the water.` : ""),
     (sp.fish || []).length ? h("p", { class: "small" }, "What bites: ", fishOf(sp), ".") : null,
     others.length ? h("ul", { class: "list compact" }, others.map(w => h("li", null, h("span"),
       h("span", { class: "what" }, placeOf(w)), h("span", { class: "price" }, money(w.per10)),
-      h("div", { class: "why" }, fishOf(w), ". ", w.safety, ".", lureOf(w), w.travel ? ` ${w.travel}` : "")))) : null,
+      h("div", { class: "why" }, fishOf(w), ". ", w.safety, ".", lureOf(w), w.travel ? ` ${w.travel}` : "",
+        w.flight ? ` A flight to ${w.flight}, then the run to the water.` : "")))) : null,
     fp.later ? h("p", { class: "small muted" }, "Later: ", placeOf(fp.later), ` would pay about ${moneyText(fp.later.per10)} in 10 minutes, but ${fp.later.safety}.`) : null,
     measured.length ? [h("h4", null, "From your own catches"),
       table([{ key: "zone", label: "Water", fmt: r => r.where ? `${r.where}, ${r.zone}` : r.zone },
@@ -665,6 +668,7 @@ function myWagerCard(r, holdWhy) {
       h("div", null, h("span", { class: "k" }, "Break-even"), h("span", { class: "v" }, r.breakeven ? money(r.breakeven) : "-"))),
     card ? h("p", { class: "reason" }, card) : null,
     r.sold_qty ? h("p", { class: "small" }, `Sold ${r.sold_qty} so far: `, signedMoney(r.realized || 0), ".") : null,
+    r.exit ? h("p", { class: "small" }, `You decided to sell${typeof r.exit === "string" ? ` on ${dayLabel(r.exit)}` : ""}: it is on today's sell list.`) : null,
     holdWhy ? h("p", { class: "small muted" }, holdWhy.replace(/^Your wager[^:]*: /, "Plan: ")) : null,
     r.mail_by ? h("p", { class: "banner small" }, `In your mail until ${dayLabel(r.mail_by)}. An auction's mail is deleted when it runs out: take them out before then.`) : null);
 }

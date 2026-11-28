@@ -687,7 +687,8 @@ def load_bets(ctx) -> list[dict]:
     click: from the decision itself, or ledger/placed_terms.yaml for the first two), and what is still held."""
     store = ctx.store
     bets = ledger.load_autobets(store, ctx.events, store.read_jsonl("ledger/wager_decisions.jsonl"),
-                                ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"))
+                                ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"),
+                                ledger.load_exits(ctx.paths.ledger / "exits.yaml"))
     return ledger.open_auto_bets(bets, ctx.inv)
 
 

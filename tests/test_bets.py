@@ -277,3 +277,61 @@ def test_what_he_just_bought_is_never_on_the_sell_list(tmp_path):
     later = P.build_plan(s, now, view, pd.DataFrame(), pf, [], [], [], [], [], [], [], now, meta={}, level=37,
                          bought=ledger.recent_purchases(ev, bets, datetime(2026, 12, 25, tzinfo=timezone.utc)))
     assert {x["item"] for x in later["sell"]} == {12996, 286978, 9395, 1929}
+
+
+def test_a_wager_he_decided_to_sell_is_sold_not_held(tmp_path):
+    """Nov 28: "Ok I'll sell asap" (the shells). Until they sold, the plan kept saying "hold for 88c by Dec 8". His
+    decision is recorded in ledger/exits.yaml; the plan then lists the units to sell at today's price and says what
+    that nets against what he paid, and nothing holds them, not even the same wager's card re-issued tomorrow."""
+    from wowgold import plan as P
+
+    store = _store(tmp_path)
+    ev = ledger.load_events(store)
+    legacy = ledger.load_placed_terms(REPO / "ledger" / "placed_terms.yaml")
+    exits = ledger.load_exits(REPO / "ledger" / "exits.yaml")
+    assert exits["event:15997"]["decided"] == "2026-11-28"
+    bets = ledger.open_auto_bets(ledger.load_autobets(store, ev, DECISIONS, legacy, exits), INV)
+    shells, eggs = (next(b for b in bets if b["item"] == i) for i in (15997, 6889))
+    assert shells["exit"] == "2026-11-28" and "exit" not in eggs
+    assert ledger.exposure(bets) == 37846                       # still his money until they sell
+
+    class S(dict):
+        def get(self, k, default=None):
+            cur = self
+            for part in k.split("."):
+                if not isinstance(cur, dict) or part not in cur:
+                    return default
+                cur = cur[part]
+            return cur
+
+    s = S({"game": {"fees": {"faction_cut": 0.05}},
+           "capital": {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "reserve": True, "done": False}]}})
+    view = pd.DataFrame.from_dict({
+        6889: dict(name="Small Egg", min=200, mkt=357, band_pos=0.6, sold_day_lo=float("nan"), vendor_sell=4, vendor_buy=float("nan")),
+        15997: dict(name="Thorium Shells", min=44, mkt=44, band_pos=0.5, sold_day_lo=float("nan"), vendor_sell=10, vendor_buy=float("nan")),
+    }, orient="index")
+    pf = ledger.portfolio(INV, view, ev, {}, 0.05)
+    reissued = {"id": "event:15997:2026-11-29", "item": 15997, "target": 60, "by": "2026-12-08", "decision": "placed"}
+    p = P.build_plan(s, NOW, view, pd.DataFrame(), pf, [], [], [], [], bets, [], [], NOW, meta={}, level=37, placed=[reissued])
+    assert [h["item"] for h in p["hold"]] == [6889]            # the eggs are still held
+    line = next(x for x in p["sell"] if x["item"] == 15997)
+    assert (line["qty"], line["price"], line["kind"]) == (500, 44, "wager exit")
+    assert line["why"].startswith("You decided to sell this wager on Nov 28. You paid 46c each: at 44c it nets 4c less each "
+                                  "(-21s in all). Post all 500.")
+    assert "half the time" not in line["why"]                  # nothing known about where the low usually sits
+    # the lowest listing is 35c now and was 44c or more half the week: the line says what waiting out the dip is worth
+    dip = view.copy()
+    dip.loc[15997, "min"], dip.loc[15997, "mkt"] = 35, 40
+    dip["min_b50"] = [float("nan"), 44.0]
+    pd_ = P.build_plan(s, NOW, dip, pd.DataFrame(), ledger.portfolio(INV, dip, ev, {}, 0.05), [], [], [], [], bets, [], [], NOW,
+                       meta={}, level=37)
+    line = next(x for x in pd_["sell"] if x["item"] == 15997)
+    assert line["price"] == 35 and "at 35c it nets 13c less each (-63s 75c in all). Post all 500." in line["why"]
+    assert line["why"].endswith("The lowest listing has been 44c or more half the time this week: if this is a dip, "
+                                "posting once it passes nets about 42s 75c more.")
+    row = next(r for r in ledger.bet_book(bets, view, 0.05, INV, ev, NOW) if r["item"] == 15997)
+    assert row["exit"] == "2026-11-28" and "You decided to sell (Nov 28): it is on today's sell list." in ledger.bet_words(row, fmt)
+    # without the exit the same plan holds them
+    held = ledger.open_auto_bets(ledger.load_autobets(store, ev, DECISIONS, legacy, {}), INV)
+    p2 = P.build_plan(s, NOW, view, pd.DataFrame(), pf, [], [], [], [], held, [], [], NOW, meta={}, level=37)
+    assert sorted(h["item"] for h in p2["hold"]) == [6889, 15997] and not [x for x in p2["sell"] if x["item"] == 15997]

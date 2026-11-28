@@ -42,14 +42,20 @@ def suspect_reason(n_items: int | None, n_comm: int | None, prev: dict) -> str |
     return None
 
 
-def save_raw_snapshot(store: Store, house: int, day: str, df: pd.DataFrame) -> None:
-    """The first snapshot of each market day, every auction as listed, kept for repairs (uploaded with the archive
-    as raw_<house>_<day>.csv.gz): the hourly and daily rows are derived and can be recomputed from these."""
-    p = store.cache / f"raw_{house}_{day}.csv.gz"
-    if p.exists():
+def save_raw_snapshot(store: Store, house: int, day: str, df: pd.DataFrame, snap_ts: datetime | None = None) -> None:
+    """The first two snapshots of each market day, every auction as listed, with the time each was taken (uploaded
+    with the archive as raw<house>_<day>.csv.gz and rawb<house>_<day>.csv.gz, on the same rolling 30 days). One is
+    for repairs: the hourly and daily rows are derived from snapshots. Two in a row are what the sales estimate is
+    made from (snapshot.diff_snapshots compares a snapshot with the one before), so a pair lets the estimate be
+    checked and its rules tested on real listings: did a wall that vanished come back at another price (a cancel),
+    or did it sell? With one snapshot a day (until Nov 28) nobody could tell."""
+    first, second = store.cache / f"raw_{house}_{day}.csv.gz", store.cache / f"raw2_{house}_{day}.csv.gz"
+    p = first if not first.exists() else second if not second.exists() else None
+    if p is None:
         return
     try:
-        df.to_csv(p, index=False, compression="gzip")
+        out = df.assign(ts=snap_ts.strftime("%Y-%m-%dT%H:%MZ")) if snap_ts is not None else df
+        out.to_csv(p, index=False, compression="gzip")
     except Exception as exc:  # a repair aid must never stop a collection
         log.warning("raw snapshot not saved: %s", type(exc).__name__)
 
@@ -143,7 +149,7 @@ def collect_house(
     # the close, and it's uploaded as a release asset afterwards
     store.append_archive_rows(house, day, hourly_store_rows(stats, sales, snap_ts, diff_gap, sold_out=True))
     if house == settings.primary_house:
-        save_raw_snapshot(store, house, day, df)
+        save_raw_snapshot(store, house, day, df, snap_ts)
 
     store.save_prev(house, slim(df), snap_ts)
     lm_state[key] = {

@@ -53,6 +53,10 @@ don't exist in Forever). Each finding shows evidence and the exact config change
 - Record anything else by hand: `wowgold bet add --item "Small Flame Sac" --qty 40 --entry 6s --target 9s
   --by 2026-12-08 --thesis "..."` (or edit `ledger/bets.yaml` on GitHub). When it closes, set `status: closed`,
   `exit_price`, and a one-line `lesson`.
+- **He decides to sell a wager before its date:** add its wager id to `ledger/exits.yaml` with the day and his
+  words. The plan then lists the units to sell at today's posting price (what that nets against what he paid, and
+  what waiting out a dip is worth when the lowest listing sits well under its usual level) and no card holds them.
+  The line stays as the record once the units are sold; remove it only if he changes his mind.
 - Play money: 5g, at most 1g per bet, at most 25% in wild bets. Graduating to bigger sizes is a research decision
   once the paper track record is positive over 30+ closed bets.
 

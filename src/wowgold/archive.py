@@ -70,14 +70,16 @@ def upload_closed_days(cache_dir: Path, current_days: dict[int, str]) -> list[st
     if not available():
         return []
     uploaded = []
-    files = sorted(Path(cache_dir).glob("archive_*_*.csv.gz")) + sorted(Path(cache_dir).glob("raw_*_*.csv.gz"))
+    files = (sorted(Path(cache_dir).glob("archive_*_*.csv.gz")) + sorted(Path(cache_dir).glob("raw_*_*.csv.gz"))
+             + sorted(Path(cache_dir).glob("raw2_*_*.csv.gz")))
+    prefix = {"archive": "h", "raw": "raw", "raw2": "rawb"}     # raw2: the day's second snapshot (collect.save_raw_snapshot)
     for p in files:
         kind, house, day = p.name[: -len(".csv.gz")].split("_", 2)
         if current_days.get(int(house)) == day:
             continue  # still accumulating
         try:
-            rel = _release_for(day[:7], raw=kind == "raw")
-            name = f"{'raw' if kind == 'raw' else 'h'}{house}_{day}.csv.gz"
+            rel = _release_for(day[:7], raw=kind != "archive")
+            name = f"{prefix[kind]}{house}_{day}.csv.gz"
             existing = {a["name"] for a in rel.get("assets", [])}
             if name not in existing:
                 url = rel["upload_url"].split("{")[0] + f"?name={name}"

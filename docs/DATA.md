@@ -65,8 +65,10 @@ Houses: 114, 117, 111, 113, 120, 124, 116.
 ### Release assets
 - `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
   house, uploaded when the day closes; kept 30 days. The source for `wowgold rebuild-daily` within that window.
-- `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz`: the first snapshot of each market day on 114, every auction as listed
-  (`id, item, qty, unit, tl, kind`), for repairs; kept 30 days.
+- `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz` and `rawb<house>_<YYYY-MM-DD>.csv.gz`: the first two snapshots of
+  each market day on 114, every auction as listed (`id, item, qty, unit, tl, kind, ts`: `ts` is the snapshot's
+  time), for repairs and for checking the sales estimate, which is made from two snapshots in a row (only the first
+  was kept until Nov 28; the owner said yes to the second); kept 30 days.
 - `backup-YYYY-MM/derived-YYYY-MM-DD.bundle`: the data branch without `hourly/`, one parentless commit on the branch
   `backup-derived` (before each weekly squash, and from the `backup` workflow; the last 6 months kept).
 - `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
@@ -131,6 +133,9 @@ authored "Goblin Ledger sync", not by the GitHub account.
   when Nixxle stamped them from the card on file). Cards are re-issued with new numbers every run, so a bet is scored
   against these, never against today's card.
 - On main, `ledger/placed_terms.yaml` holds the terms of the two cards placed on Nov 28 before clicks carried them.
+- On main, `ledger/exits.yaml` holds the wagers he decided to close early, by wager id with the day and his words
+  (`exits: {"event:15997:2026-11-28": {decided, note}}`). Such a bet stays in the books until its units sell, but
+  the plan stops holding it for a target and lists it as a `wager exit` sell.
 - `ledger.bet_book` turns all of it into the rows every screen shows under *Your wagers* (`plan.json: my_wagers`):
   held, paid, the lowest listing now, the gain if sold now after the cut, break-even, the placed card, units sold and
   what they brought, and the last day of the mail the units sit in.

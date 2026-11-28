@@ -489,7 +489,9 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     p = {
         "headline": plan.get("headline", ""),
         "minutes": plan.get("minutes", 0),
-        "sell": [dict({"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": s["why"][:160]},
+        # a sell line ends with how long to list and the deposit, and a wager he is closing says what it nets: 160
+        # characters cut both mid-word in the game ("... back when it s")
+        "sell": [dict({"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": s["why"][:480]},
                       **({"h": int(s["hours"])} if s.get("hours") else {})) for s in plan.get("sell", [])],
         "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]}
                 for b in plan.get("buy", []) if (b.get("qty") or 0) > 0],

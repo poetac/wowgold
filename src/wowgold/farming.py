@@ -618,7 +618,8 @@ def _measured_waters(stats: dict | None, view, meta, cut: float, cooked: dict[in
 
 def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gather: list[str], reach: dict[str, dict],
                  level: int | None, cut: float = 0.05, now: datetime | None = None, raid_day: datetime | None = None,
-                 cook: list[dict] | None = None, loops: list[dict] | None = None, catches: dict | None = None) -> dict | None:
+                 cook: list[dict] | None = None, loops: list[dict] | None = None, catches: dict | None = None,
+                 walk_minutes: float | None = None, flight_paths: list[str] | None = None) -> dict | None:
     """Fishing on a walk: the best water for your skill and level, the fish worth keeping for the raids, what to
     cook, what to vendor, and an honest comparison with your other gathering. With `fishing.waters` in the config a
     water is valued by what its casts hold (the share of each fish, cooked when you know the recipe, a lure when it
@@ -664,6 +665,11 @@ def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], ga
         spots.append({"zone": sp["zone"], "base": sp.get("base"), "safe": safe, "safety": safety, "per10": int(round(per10)),
                       "fish": [{"item": f[1], "name": f[0], "price": int(round(f[2]))} for f in fish],
                       "night": bool(sp.get("night")), "note": sp.get("note") or "", "getaways": keep < 1.0})
+    # a far water he can fly to is not far (owner.flight_paths, his own word): the way there is a flight, said as such
+    flown = {str(x).strip().lower() for x in flight_paths or [] if x}
+    for sp in spots:
+        if sp.get("travel") and str(sp.get("base") or "").strip().lower() in flown:
+            sp["travel"], sp["flight"] = None, sp["base"]
     # safe waters first, then by what 10 minutes pay; a water with a long way to it (`travel`) has to beat an easy
     # one by a quarter to be the pick, since the way there comes out of the same walk
     spots.sort(key=lambda x: (not x["safe"], -x["per10"] * (0.8 if x.get("travel") else 1.0)))
@@ -693,6 +699,7 @@ def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], ga
             "keep": keep_rows, "sell_window": when,
             "cook": cooks[:3], "junk": junk[:6], "compare": compare, "rack": fc.get("rack"),
             "source": fc.get("source"), "casts": round(casts, 1), "pace_measured": bool(pace),
+            "walk_minutes": int(walk_minutes) if isinstance(walk_minutes, (int, float)) and walk_minutes > 0 else None,
             "measured": measured, "logged_casts": int((catches or {}).get("casts") or 0)}
 
 
@@ -959,7 +966,7 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
         "gather": gather,
         "loops": loops,
         "fishing": fishing_plan(cfg or {}, view, meta, profs["gather"], reach, level, cut, now, raid_day, cook, loops,
-                                catch_stats(log, now)),
+                                catch_stats(log, now), settings.get("owner.walk_minutes"), settings.get("owner.flight_paths")),
         "cook_or_sell": cook,
         "crafts": crafts,
         "to_learn": recipes_to_learn(craft, profs["craft"], reach, known),

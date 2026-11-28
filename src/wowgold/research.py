@@ -39,14 +39,19 @@ _cfg_yaml.indent(mapping=2, sequence=4, offset=2)
 
 
 def _flowify(value):
-    """Small dicts of scalars stay one line in the config (like the existing tag profiles)."""
-    from ruamel.yaml.comments import CommentedMap
+    """Small dicts and lists of scalars stay one line in the config (like the existing tag profiles and level ranges)."""
+    from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
     if isinstance(value, dict):
         m = CommentedMap((k, _flowify(v)) for k, v in value.items())
         if all(not isinstance(v, (dict, list)) for v in value.values()):
             m.fa.set_flow_style()
         return m
+    if isinstance(value, list):
+        seq = CommentedSeq(_flowify(v) for v in value)
+        if all(not isinstance(v, (dict, list)) for v in value):
+            seq.fa.set_flow_style()
+        return seq
     return value
 
 

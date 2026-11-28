@@ -1,0 +1,6 @@
+# Wagers the owner decided to close before their target or date, in his words, keyed by the card he placed. The plan
+# then stops holding the units and lists them to sell at the lowest listing; the wager settles with what the sale
+# brings (ledger.bet_book). Remove an entry to hold for the target again.
+exits:
+  "event:15997:2026-11-28":      # 500 Thorium Shells, paid 2g 30s; the card aimed at 88c by Dec 8
+    {decided: "2026-11-28", note: "owner in chat, 15:48 Phoenix: 'Ok I'll sell asap'"}

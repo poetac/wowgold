@@ -798,7 +798,12 @@ def test_a_hold_reaches_the_game_with_its_warning(wow):
               "listing in its last days rather than hold past it.")
     eggs = ("Your wager: hold for 4s 50c by Dec 23 (the lowest listing is 1s 50c now). Post them when it gets there. "
             "Your other wager on it aims at 5s 51c by Dec 17: this one comes first.")
-    plan = {"headline": "0 to sell", "minutes": 2, "sell": [], "buy": [], "wild_bets": [], "alerts": [],
+    # a wager he decided to sell is a sell line as long as a hold: it too arrives whole (sell lines were cut at 160)
+    leaving = ("You decided to sell this wager on Nov 28. You paid 46c each: at 35c it nets 13c less each (-63s 75c in all). "
+               "Post all 500. List for 8 h (deposit 10s, back when it sells). The lowest listing has been 44c or more half "
+               "the time this week: if this is a dip, posting once it passes nets about 42s 75c more.")
+    plan = {"headline": "1 to sell", "minutes": 2, "buy": [], "wild_bets": [], "alerts": [],
+            "sell": [{"item": 2589, "name": "Linen Cloth", "qty": 500, "price": 35, "kind": "wager exit", "why": leaving, "hours": 8}],
             "hold": [{"item": 15997, "name": "Thorium Shells", "qty": 500, "why": shells, "short": True},
                      {"item": 6889, "name": "Small Egg", "qty": 80, "why": eggs}]}
     text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {}, "api")
@@ -809,6 +814,8 @@ def test_a_hold_reaches_the_game_with_its_warning(wow):
     assert [h["i"] for h in hold] == [15997, 6889]
     assert hold[0]["w"] == shells and "out of reach" in hold[0]["w"]
     assert hold[1]["w"] == eggs and "other wager on it aims at 5s 51c" in hold[1]["w"]
+    sell = _to_py(wow.eval("WowGold.Data()"))["plan"]["sell"]
+    assert len(leaving) > 160 and sell[0]["w"] == leaving and sell[0]["h"] == 8
 
 
 def test_quests_page_order_and_the_next_ten_minutes(wow):

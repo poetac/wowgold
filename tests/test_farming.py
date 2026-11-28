@@ -372,6 +372,14 @@ def test_a_water_is_worth_what_its_casts_hold_not_the_average_of_two_named_fish(
     assert docks["per10"] > by["oases"]["per10"] > 0.8 * docks["per10"] and [s["id"] for s in fp["spots"]][:2] == ["oases", "docks"]
     assert docks["fish"][0] == {"item": 13754, "name": "Raw Glossy Mightfish", "price": 361, "share": 0.08,
                                 "cook": "Cooked Glossy Mightfish"}
+    # he has the Gadgetzan flight path (owner.flight_paths): the docks are a flight, so they are ranked by what they
+    # pay and the way there is said as a flight; a path he doesn't have changes nothing
+    args = (WATERS, view, meta, ["Fishing"], {"Fishing": {"skill": 242, "level": 37}}, 37)
+    flown = farming.fishing_plan(*args, now=now, cook=cook, walk_minutes=60, flight_paths=["Gadgetzan"])
+    assert [s["id"] for s in flown["spots"]][:2] == ["docks", "oases"] and flown["walk_minutes"] == 60
+    assert flown["spot"]["flight"] == "Gadgetzan" and flown["spot"]["travel"] is None
+    other = farming.fishing_plan(*args, now=now, cook=cook, flight_paths=["Everlook"])
+    assert other["spot"]["id"] == "oases" and "flight" not in by["docks"] and other["walk_minutes"] is None
     # level 40-50 with no guarded spot: shown apart as something to grow into, never as today's pick
     assert "lakes" not in [s["id"] for s in fp["spots"][:1]] and fp["later"]["id"] == "lakes"
     assert "bay" not in by                                               # skill 330 water: nothing bites at 242
@@ -467,6 +475,16 @@ def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
     assert fishing["seasonal"] == [{"name": "Raw Winter Squid", "from": "09-23", "to": "03-19"}]
     assert fishing["lures"][0]["bonus"] == 75 and fishing["spots"]                 # the old spots are left alone
     assert "# " in text and "scarce:" in text                                      # comments and the rest survive
+    assert "levels: [10, 25]" in text                                              # short lists stay on one line
+    # his own facts (how long he walks, the flight paths he has) are settings, changed the same checked way
+    for fact in ({"op": "set", "file": "config/settings.yaml", "path": "owner.walk_minutes", "value": 60},
+                 {"op": "set", "file": "config/settings.yaml", "path": "owner.flight_paths", "value": ["Gadgetzan"]}):
+        assert validate_op(fact, repo) is None
+        _apply_op(repo, fact)
+    stext = (repo / "config" / "settings.yaml").read_text()
+    owner = yaml.safe_load(stext)["owner"]
+    assert owner["walk_minutes"] == 60 and owner["flight_paths"] == ["Gadgetzan"] and "flight_paths: [Gadgetzan]" in stext
+    assert owner["professions"]["main"] == ["Herbalism", "Skinning", "Cooking", "Fishing"]
     # and the plan uses the waters once they are there
     cfg = farming.load_gathering(repo / "config" / "gathering.yaml")
     view, meta = _fish_view()

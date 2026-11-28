@@ -407,6 +407,10 @@ def test_the_walk_gets_its_own_line_with_where_to_fish():
     d = P.walk_step({"spot": docks, "logged_casts": 12})["detail"]
     assert "Raw Glossy Mightfish (3s 61c, cooked as Cooked Glossy Mightfish)" in d and "Put Bright Baubles on your pole (+75)" in d
     assert "A long run at 37." in d and d.endswith("your own log has 12 casts so far.")
+    # with the flight path the way there is a flight, and the long run is not mentioned
+    d = P.walk_step({"spot": dict(docks, travel=None, flight="Gadgetzan")})["detail"]
+    assert d.startswith("Fly to Gadgetzan and run to the water; log out there and your next walk starts on the spot. For Raw")
+    assert "long run" not in d and "From Gadgetzan" not in d
     # a water he has measured himself wins when it pays more (60 casts or more)
     mine = {"zone": "The Barrens", "where": "Lushwater Oasis", "casts": 140, "pace": 22.5, "per10": 3100,
             "fish": [{"name": "Deviate Fish"}]}
@@ -415,6 +419,10 @@ def test_the_walk_gets_its_own_line_with_where_to_fish():
     assert st["detail"] == "Measured from your own 140 casts there: 22.5 catches per 10 minutes, mostly worth it for Deviate Fish."
     assert P.walk_step({"spot": spot, "measured": [dict(mine, casts=30)]})["title"].startswith("On your walk: fish the oases")
     assert P.walk_step(None) is None and P.walk_step({"spot": None}) is None
+    # he walks for an hour (owner.walk_minutes): the line says what the walk pays, not only ten minutes
+    assert P.walk_step({"spot": spot, "walk_minutes": 60})["title"] == (
+        "On your walk: fish the oases in The Barrens (about 21s 18c per 10 minutes, 1g 27s in your hour)")
+    assert "1g 5s in your 50 minutes" in P.walk_step({"spot": spot, "walk_minutes": 50})["title"]
     # the old four-spot table never headlines (its value is the average of two named fish)
     assert P.walk_step({"spot": {"zone": "Desolace", "base": "Shadowprey Village", "per10": 869, "fish": []}}) is None
     # it rides along after the two steps and before riding, taking no minutes

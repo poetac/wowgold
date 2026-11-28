@@ -1,8 +1,9 @@
 # CLAUDE.md: working on wowgold
 
 Read this first, then `docs/STATUS.md` (where things stand) and `docs/DECISIONS.md` (why they are that way).
-`docs/REVIEW-2026-11-28.md` is the owner's reevaluation: until riding is bought, effort goes to what he gathers,
-fishes and sells (and to measuring it), not to new wager or Arena features.
+`docs/REVIEW-2026-11-28.md` is the reevaluation of Nov 28; it ends with the owner's decisions. Two of them steer
+everything: the long-term edge is the point (forecasts, wagers, the Arena and the scoring behind them keep being
+built; saving for riding does not freeze that work), and until riding is bought his gold goes to riding.
 
 ## What this is
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
@@ -16,9 +17,11 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 
 ## Rules that never change without the owner saying so
 1. **Mount first.** Bets never use gold reserved for the next goal in `config/settings.yaml: capital.reserve_goals`.
+   Owner, Nov 28: "From now on mount is top priority": the plan keeps pressing for riding and is not softened.
 2. **Play money** is a fixed carve-out (`capital.play_money`, 5g, max 1g per bet, max 25% in wild bets). Losing it is
    acceptable; learning is the point. Every suggestion is paper-traded either way. **Paused until riding** (owner,
-   Nov 28: `paused_until: riding40`): no real stakes until riding is bought; the training dummy keeps learning.
+   Nov 28: `paused_until: riding40`): no real stakes until riding is bought; the training dummy keeps learning. It
+   reopens when riding is bought, with no second condition (owner, Nov 28).
 3. **Never automate game actions.** The addon may show buttons you click: every game action is one click of yours
    and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the only action
    the addon itself takes is "Sell flips" at a merchant, on your click, selling only what you bought as a flip (like
@@ -34,8 +37,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - `src/wowgold/`: Python package (pipeline in `pipeline.py`; module map in `__init__.py` docstring).
 - `config/`: settings, universe (curated items + tags), calendar (events), priors (event responses). The "why" is in comments.
 - `ledger/bets.yaml`: bets recorded by hand; `ledger/placed_terms.yaml`: the terms of cards placed before clicks
-  carried them. A real wager is a purchase (its cost: the mail's Amount Paid) plus the card he placed (its terms at
-  the click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log.
+  carried them; `ledger/exits.yaml`: wagers he decided to close early (the plan lists them to sell and stops holding
+  them). A real wager is a purchase (its cost: the mail's Amount Paid) plus the card he placed (its terms at the
+  click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log.
 - `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
 - `.github/workflows/`: collect, research (weekly/on demand), research-apply, ci, discord (Nixxle + the decision
   inbox, docs/DISCORD.md). GitHub's own schedule almost never fires for this repository: the Mac sync is the
@@ -60,7 +64,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   uploads its file) and the in-game workhorse: use its public `Auctionator.API.v1` in the addon; never rebuild what
   Auctionator does (scan, search, sell, shopping lists).
 - The addon's log is the owner's own record: purchases, sales, mail, and each fishing catch with its water.
-  Advice about his gathering should be measured from it where it can be, not taken from a guide.
+  Advice about his gathering should be measured from it where it can be, not taken from a guide. Facts he tells
+  you about himself (how long he walks, the flight paths he has) are `owner.*` settings: file them as findings.
 - History of past launches and Forever's own first weeks: `research/history/` (read `patterns.md` before touching
   priors). Local analysis: copy the data worktree first (`cp -r datastore /tmp/ds`) so test runs don't write paper
   trades or state into the real data branch.
