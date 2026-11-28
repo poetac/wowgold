@@ -145,7 +145,13 @@ function QL.Next10Rows(rows)
 	if type(n10) ~= "table" or not ((n10.steps and #n10.steps > 0) or n10.riding) then return false end
 	local minutes = n10.m and n10.m > 0 and string.format("~%d min", n10.m) or nil
 	if not header(rows, "q_next", "Your next 10 minutes", minutes) then return true end
-	for i, st in ipairs(n10.steps or {}) do
+	local shown = 0
+	for _, st in ipairs(n10.steps or {}) do
+		-- the riding step comes from the last sync; the live riding row below shows your gold right now instead
+		if st.k == "riding" and QL.Riding() then st = nil end
+		if st then
+		shown = shown + 1
+		local i = shown
 		local items = st.items or {}
 		local first = items[1]
 		local detail = { st.d or "" }
@@ -161,6 +167,7 @@ function QL.Next10Rows(rows)
 		table.insert(rows, { icon = (first and first.i and W.ItemIcon(first.i)) or STEP_ICON[st.k] or W.COIN_ICON,
 			text = title, right = (st.g and st.g ~= 0) and ("~" .. coins(st.g)) or nil, sub = (st.d ~= "" and st.d) or nil,
 			actions = acts, detail = detail, item = (#items == 1 and first and first.i) or nil })
+		end
 	end
 	local r = QL.Riding()
 	if r then
@@ -236,8 +243,11 @@ local function questRows()
 		end
 	end
 	if #rows == 0 then table.insert(rows, empty("No quests right now. The plan refreshes with every sync.")) end
-	local strip = (p.headline and p.headline ~= "") and p.headline or "Today's quests"
-	if p.minutes and p.minutes > 0 then strip = strip .. W.Color(W.GRAY, string.format("  (~%d min)", p.minutes)) end
+	-- the window's header already shows today's headline: the page says how fresh the plan is instead
+	local strip = "Today's quests"
+	if type(d.generated) == "number" and d.generated > 0 then
+		strip = strip .. W.Color(W.GRAY, "  · plan from " .. date("%H:%M", d.generated))
+	end
 	return rows, { strip = strip }
 end
 

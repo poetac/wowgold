@@ -295,9 +295,16 @@ local function linesFor(text, font, width, cap)
 	if not text or text == "" then return 0 end
 	if width <= 0 then return cap end
 	local w = W.Measure(text, font)
-	-- word wrapping loses part of a line at each break: count 12% more
-	local estimate = math.ceil(w * 1.12 / width)
-	return math.max(1, math.min(cap, math.max(estimate, exactLines(text, font, width))))
+	-- text that fits is one line; past that, word wrapping loses part of a line at each break: count 12% more
+	local estimate = (w <= width) and 1 or math.ceil(w * 1.12 / width)
+	local exact = exactLines(text, font, width)
+	local n = estimate
+	if exact > 0 then
+		-- the game's own count wins (the estimate overshot rows that fit, leaving gaps), unless it says one line
+		-- for text clearly wider than the row (a hidden FontString may not have wrapped yet)
+		n = (exact == 1 and w > width * 1.02) and estimate or exact
+	end
+	return math.max(1, math.min(cap, n))
 end
 
 -- Where everything goes in a row of this width (shared by the height and the drawing, so they agree).
