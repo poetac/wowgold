@@ -526,8 +526,11 @@ def storage_guard(ctx: Context) -> None:
         day = ctx.settings.market_day(ctx.now)
         if st.get("day") != day:
             from .metadata import compact_static
-            ctx.health["static_compacted"] = compact_static(ctx.store, ctx.now.strftime("%Y-%m-%d"))
-            ctx.store.write_json("state/compact_static.json", {"day": day})
+            try:
+                ctx.health["static_compacted"] = compact_static(ctx.store, ctx.now.strftime("%Y-%m-%d"))
+                ctx.store.write_json("state/compact_static.json", {"day": day})
+            except Exception as exc:  # noqa: BLE001 - retried next run; never blocks the rest of storage_guard
+                ctx.health.setdefault("warnings", []).append(f"static compaction: {type(exc).__name__}")
         if ctx.store.warnings:
             ctx.health["storage_warnings"] = ctx.store.warnings[-20:]
         big = ctx.store.large_files(FILE_WARN_BYTES)
