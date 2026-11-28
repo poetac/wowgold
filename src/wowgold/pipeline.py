@@ -250,6 +250,23 @@ def analyze(ctx: Context) -> None:
             cards = [keep.get(c["id"], c) for c in cards]
         ctx.wagers = cards
         ctx.war_chest = wagers.war_chest(cards, cap, records)
+        # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
+        day = ctx.now.strftime("%Y-%m-%d")
+        if s.get("bets.paper_trade_all_suggestions", True):
+            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now)
+        logged = store.read_json("state/odds_logged.json", {}) or {}
+        if logged.get("day") != day:
+            logged = {"day": day, "ids": []}
+        seen = set(logged["ids"])
+        rows = [r for r in wagers.odds_rows(cards, day) if r["id"] not in seen]
+        if rows:
+            store.append_jsonl(f"learn/odds/{ctx.now.strftime('%Y-%m')}.jsonl", rows)
+            store.write_json("state/odds_logged.json", {"day": day, "ids": sorted(seen | {r["id"] for r in rows})})
+        odds = []
+        odir = store.root / "learn" / "odds"
+        for f in sorted(odir.glob("*.jsonl"))[-3:] if odir.exists() else []:
+            odds += store.read_jsonl(str(f.relative_to(store.root)))
+        ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds)
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
                                                "war_chest": ctx.war_chest, "wagers": cards[:20]}, indent=None)
     with ctx.step("anomalies"):
