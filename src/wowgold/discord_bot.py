@@ -466,6 +466,13 @@ class Bot:
         from .plan import next10_text
 
         lines = ["**Your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today. Go fish."])
+        held = [h for h in plan.get("hold") or [] if str(h.get("why") or "").startswith("Your wager")]
+        if held:
+            # his open wagers, so a 10-minute check-in also says what he's sitting on and until when
+            lines.append("**Holding:** " + "; ".join(
+                f"{h.get('name')} ×{h.get('qty')}" + (" (target out of reach)" if h.get("short") else
+                                                     f" (until {short_date(h.get('until'))})" if h.get("until") else "")
+                for h in held[:4]))
         age = self._prices_age(plan, self.site.get("summary.json"))
         if age and "old" in age and "fresh" not in age:
             lines.append(age)

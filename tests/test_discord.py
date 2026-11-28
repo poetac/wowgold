@@ -895,3 +895,25 @@ def test_a_bare_number_in_two_scout_reports_asks_which(world):
     said = fake.bot_said()
     assert "more than one scout report" in said and "R20261128-1700-01" in said and "R20261128-1600-01" in said
     assert finding_status(w, "R20261128-1600-01") == "pending"           # nothing decided on a guess
+
+
+def test_today_names_the_wagers_he_is_holding(world):
+    w = world
+    warm(w)
+    site = w["site"]
+    plan = dict(site.get("plan.json") or {}, hold=[
+        {"item": 6889, "name": "Small Egg", "qty": 80, "until": "2026-12-23T23:59:00+00:00",
+         "why": "Your wager: hold for 4s 50c by Dec 23 (the lowest listing is 1s 50c now). Post them when it gets there."},
+        {"item": 15997, "name": "Thorium Shells", "qty": 500, "until": "2026-12-08T15:00:00+00:00", "short": True,
+         "why": "Your wager: hold for 1s 23c by Dec 8 ... out of reach"},
+        {"item": 1, "name": "Peacebloom", "qty": 5, "why": "Near the bottom of its 7-day range"}])
+    from wowgold.discord_bot import Bot
+
+    class S:
+        def get(self, name):
+            return plan if name == "plan.json" else site.get(name)
+
+    bot = Bot(w["paths"], w["store"], None, None, None, site=S(), now=NOW)
+    out = bot.cmd_today([])
+    assert "**Holding:** Small Egg ×80 (until Dec 23); Thorium Shells ×500 (target out of reach)" in out
+    assert "Peacebloom" not in out.split("**Holding:**")[1]
