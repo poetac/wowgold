@@ -181,7 +181,8 @@ def analyze(ctx: Context) -> None:
         profs = set(owner["gather"]) | set(owner["craft"]) or None
         names = {e.id: (e.short or e.name) for e in ctx.calendar.events}
         ctx.best, ctx.wild = betting.generate(ctx.view, ctx.fc_summary, ctx.fc_points, s, ctx.now, ctx.craft, profs,
-                                              budget_left=cap["play_money"]["available"], event_names=names)
+                                              budget_left=cap["play_money"]["available"], event_names=names,
+                                              reach=farming.owner_reach(s, ctx.inv), known=farming.known_recipes(ctx.inv))
         if s.get("bets.paper_trade_all_suggestions", True):
             betting.paper_log(store, ctx.best + ctx.wild, ctx.now)
         ctx.paper = betting.paper_evaluate(store, ctx.view, ctx.now, ctx.hourly, float(s.get("game.fees.faction_cut", 0.05)),
@@ -211,7 +212,7 @@ def analyze(ctx: Context) -> None:
     with ctx.step("farming"):
         events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
-                                 ledger.profession_names(ctx.inv), events)
+                                 ledger.profession_names(ctx.inv), events, ctx.inv)
         ctx.plan["farm"] = ctx.farm
         # alerts about things the owner can gather become farming calls
         gp = set(ctx.farm["professions"]["gather"])

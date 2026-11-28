@@ -155,7 +155,9 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:120]} for h in plan.get("hold", [])],
         "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty_in_budget", w.get("qty", 0)), "p": w["entry_max"], "t": w["target"], "w": w["rationale"][:120]} for w in plan.get("wild_bets", [])[:5]],
         "alerts": [f"{a['headline']}: {a['action']}"[:200] for a in plan.get("alerts", [])],
-        "farm": [{"g": prof, "i": r["item"], "n": r["name"], "p": r["net_each"], "a": r["advice"]}
+        "farm": [{"g": prof, "i": r["item"], "n": r["name"], "a": r["advice"],
+                  "p": r.get("vendor_each") if r["advice"] == "vendor" and r.get("vendor_each") else r["net_each"],
+                  **({"nd": r["needs"]} if r.get("reach") is None and r.get("needs") else {})}
                  for prof, rows in ((plan.get("farm") or {}).get("gather") or {}).items() for r in rows[:3]],
         "craft": [{"i": c["item"], "n": c["name"], "pn": c["product_name"], "r": c["raw_each"], "c": c["crafted_each"], "pr": c["profession"]}
                   for c in ((plan.get("farm") or {}).get("cook_or_sell") or [])[:3]],
