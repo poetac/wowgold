@@ -106,6 +106,9 @@ class DiscordAPI:
             self.down = True  # three calls in a row failed: stop for this run, the next poll tries again
         raise DiscordError(f"{method} {path}: {last or 'failed'}")
 
+    def guilds(self) -> list[dict]:
+        return self._req("GET", "/users/@me/guilds") or []
+
     def me(self) -> dict:
         return self._req("GET", "/users/@me") or {}
 
@@ -575,8 +578,9 @@ class Bot:
                 if not c.get("decided") and not c.get("closed") and str(c.get("posted", "")) >= cutoff}
 
     def post_cards(self, limit: int = MAX_CARDS_POLL) -> int:
-        """Post cards for new wagers and new pending scout findings (with ✅/❌ added)."""
-        if not self.api or not self.channel:
+        """Post cards for new wagers and new pending scout findings (with ✅/❌ added). Stops at the first failure:
+        if one post can't get through, the next ones won't either."""
+        if not self.api or not self.channel or getattr(self, "locked_out", False):
             return 0
         n = 0
         today = self.now.date().isoformat()
@@ -631,6 +635,7 @@ class Bot:
             return True
         except DiscordError as exc:
             self.errors.append(f"posting {key}: {exc}")
+            self.locked_out = True
             return False
 
     def reaction_decisions(self) -> list[dict]:
@@ -836,6 +841,21 @@ def poll(paths, store, *, token: str | None = None, channel: str | None = None, 
     return rep
 
 
+def diagnose_access(api: DiscordAPI) -> str:
+    """Why Discord says "Missing Access": the bot isn't in a server yet, or it can't see this channel. (Counts only:
+    the run log is public, so no server names.)"""
+    try:
+        n = len(api.guilds())
+    except DiscordError as exc:
+        return f"diagnosis: couldn't list the bot's servers ({exc})"
+    if n == 0:
+        return ("diagnosis: Nixxle isn't in any server yet. Finish the invite: Developer Portal > OAuth2 > URL Generator, "
+                "tick 'bot' and the permissions, open the generated link, pick your server, Authorize.")
+    return (f"diagnosis: Nixxle is in {n} server(s) but can't see this channel. Either DISCORD_CHANNEL_ID is a channel in "
+            "another server, or the channel is private: Edit Channel > Permissions > Add members or roles > Nixxle, "
+            "allow View Channel, Send Messages, Read Message History, Add Reactions and Embed Links.")
+
+
 def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str, dry_run: bool, sync_issues: bool) -> None:
     talk = bot.api is not None
     queue: list[tuple[str, str, Any]] = []      # (message id, "text" | "ask" | "decide", payload), in channel order
@@ -885,7 +905,11 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                     queue.append((m["id"], "decide", ([d["uid"] for d in ds], problems)))
         except DiscordError as exc:
             bot.errors.append(f"reading messages: {exc}")
-        decisions.extend(bot.reaction_decisions())
+            if "50001" in str(exc) or "Missing Access" in str(exc):
+                bot.errors.append(diagnose_access(api))
+                bot.locked_out = True
+        if not getattr(bot, "locked_out", False):
+            decisions.extend(bot.reaction_decisions())
 
     if decisions and not dry_run:
         inbox.append(bot.store, decisions)
