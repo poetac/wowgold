@@ -3,7 +3,7 @@
 _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second half: farming reach, cooldowns, tests)._
 
 ## Live
-- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (40 pass:
+- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (44 pass:
   the addon in a mocked WoW API on Lua 5.1 like the game, with a mocked Auctionator; the pipeline's own generated
   addon file loaded in that mock; the Mac sync script with stand-ins for curl/Keychain; end-to-end runs on
   simulated and backfill data). CI also runs ruff (`ruff check src tests`), parses `site/app.js` and the Mac scripts.
@@ -28,6 +28,8 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
   gather or make yet; until the sync, every row says what it needs ("Herbalism 300, level 60 zones"). The
   dashboard adds "Worth leveling toward" (best items/recipes within +50 skill). Junk fish (class Miscellaneous)
   are valued at the vendor price while sales are only estimated.
+- One call per item: when a spike alert meets a "hold for the raid" farm row (Firebloom, Red Dragonscale on Nov 27),
+  both say "sell about half now, hold the rest"; event bets skip items already 50%+ over their 7-day median.
 - Cooldown crafts use Forever's cooldowns (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h, essence transmutes
   23 h): profit per day counts one craft per cooldown.
 - Backfill view drops one-off partial scans (a day priced far above its neighbours: the scan missed the cheap
