@@ -232,8 +232,13 @@ Too little data, and too easy to overfit.
    alpha, however often anyone looks (Shafer; Waudby-Smith and Ramdas). That holds for one path watched as it grows,
    so a day's score is recorded once (`u` in `gladiators.json`); the weekly replay only adds the days after it, and
    later revisions (item data, vendor prices, the calendar, logged forecasts) never redraw days already scored.
-4. e-BH is applied across each season's list at alpha = 0.1 (Wang and Ramdas). This controls false hires under any
-   dependence. One candidate of five passes at e of 50 or more.
+4. e-BH is applied across each season's list (Wang and Ramdas) at a level spent from a yearly budget for false hires
+   (`year_alpha` 0.1): a season's share of it, 0.1 x 7/365, raised by that share again for each Gladiator passed in
+   the last year (LOND's reward; Javanmard and Montanari; e-LOND, Xu and Ramdas). With no edge anywhere, the chance
+   of any false Gladiator in a year stays under 10% however many seasons run (a per-season alpha of 0.1 alone would
+   allow about five a year). The price: one candidate of five passes at e of about 2,600 (50 at a per-season 0.1),
+   so only a strong edge clears it within the 12 weeks. Lists drawn before the budget keep the season's alpha.
+5. A strategy is listed once: every id ever listed is kept (`tested` in `gladiators.json`) and never listed again.
 
 **To pass**, a candidate also needs at least 21 days, at least 10 closed trades, and a positive record on more than
 half the houses.

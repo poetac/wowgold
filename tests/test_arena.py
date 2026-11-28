@@ -761,3 +761,45 @@ def test_twins_copy_the_parents_target_as_a_share_of_its_price():
     assert ratios and max(r for r, _ in ratios) > 1.1               # some parents' items fell far under their median
     for parent, twin in ratios:
         assert twin == pytest.approx(parent, rel=1e-3)
+
+
+def test_false_hires_are_budgeted_over_the_year_and_a_strategy_is_tested_once(tmp_path, monkeypatch):
+    """Each season's list is tested at a level spent from a yearly budget (year_alpha 0.1: a season's share of it,
+    doubled after a pass in the last year, as LOND does), so with no edge anywhere the chance of any false Gladiator
+    in a year stays under 10% however many seasons run: a lone pass of five needs e >= 5 / (0.1 x 7/365), about
+    2,600, where one list alone needed 50. A strategy once listed is never listed again."""
+    from wowgold.lab.trials import Run
+
+    data, meta, days = synth_market(n_days=30)
+    ar = run_market(tmp_path, data, meta, days)
+    world = A.build_world(Store(tmp_path / "d", tmp_path / "d_c"), ar.cfg, data[114], meta,
+                          other_daily={h: data[h] for h in (117, 111)})
+
+    def ghosts(world, ents, cells, seed, bankroll, deposit, reset_weekday=1, twins=0, **kw):
+        out = {}
+        for c in cells:
+            for gid, _ in ents:
+                x = np.zeros(c.days)
+                x[:12] = 0.01 if gid == 9000 else 0.0      # 9000 beats every twin on its first 12 days: e = 1.5^10
+                out[(c.cid, gid, 0)] = Run(np.ones(c.days + 1), np.zeros(c.days + 1), {"trades": 20}, x)
+                for j in range(1, twins + 1):
+                    out[(c.cid, gid, j)] = Run(np.ones(c.days + 1), np.zeros(c.days + 1), {"trades": 20}, np.zeros(c.days))
+        return out
+    monkeypatch.setattr(A, "run_cells", ghosts)
+    ar.cfg["promote"] = dict(ar.cfg["promote"], per_season=5, min_days=21, min_trades=10, alpha=0.1, year_alpha=0.1)
+    g = G.random_genome(np.random.default_rng(1), "dip")
+    ar._glad = {"tested": [8000]}                                   # listed in an earlier year
+    elites = [{"id": 8000, "g": g, "theta": 2.0}] + [{"id": 9000 + j, "g": g, "theta": 1.0 - j / 10} for j in range(5)]
+    out = ar._gladiators(world, world.home.panel.day_index(days[-23]), 1, elites, {})
+    assert "8000" not in out["cands"] and len(out["cands"]) == 5 and 8000 in out["tested"]
+    base = 0.1 * 7 / 365
+    assert out["cands"]["9000"]["level"] == pytest.approx(base, rel=1e-6)
+    out = ar._gladiators(world, world.home.panel.day_index(days[-1]), 2, [], {})
+    v = out["cands"]["9000"]
+    assert 50 < v["e"] < 5 / base and v["status"] == "testing"     # enough for one list's 50, not for the year's bar
+    # a pass in the last year earns the next list twice the level (LOND)
+    ar._glad["cands"]["7000"] = {"id": 7000, "g": g, "since": days[0], "season": 0, "status": "passed",
+                                 "passed": days[-3], "e": 3000.0, "level": base}
+    out = ar._gladiators(world, world.home.panel.day_index(days[-1]), 3, [{"id": 9100, "g": g, "theta": 1.0}], {})
+    assert out["cands"]["9100"]["level"] == pytest.approx(2 * base, rel=1e-6)
+    assert A.summary(ar, meta)["status"] == "open"                 # the dashboard reads the new state as before

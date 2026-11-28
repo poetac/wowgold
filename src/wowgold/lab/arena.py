@@ -101,7 +101,8 @@ DEFAULTS = {
     "stress": {"paths": 6, "days": 21, "top": 40, "dd": 0.35, "ruin": 0.2},
     "surrogate": {"history_seasons": 26, "min_cv": 0.05},
     "hedge": {"experts": 20, "share": 1 / 14},
-    "promote": {"twins": 19, "alpha": 0.10, "per_season": 5, "min_days": 21, "min_trades": 10, "expire_days": 84},
+    "promote": {"twins": 19, "alpha": 0.10, "per_season": 5, "min_days": 21, "min_trades": 10, "expire_days": 84,
+                "year_alpha": 0.10},    # the chance of any false Gladiator in a year, with no edge anywhere
     "max_seconds": 900,         # one run stops stepping after this long (the next run carries on)
 }
 BOOK_COLS = ["id", "cash", "trades", "wins", "net", "cost", "dep", "best", "worst", "held_days", "bought"]
@@ -1066,11 +1067,22 @@ class Arena:
         day = hx.panel.days[t]
         st = dict(self._glad or {})
         cands = {str(k): dict(v) for k, v in (st.get("cands") or {}).items()}
+        # every id ever listed: a strategy is tested once (listing it again after it expired would test one idea twice)
+        tested = {int(x) for x in st.get("tested") or []} | {int(v["id"]) for v in cands.values()}
+        # the level this season's list is tested at: a yearly budget for false hires spent a season at a time, with
+        # LOND's reward for passes (Javanmard & Montanari 2018; e-LOND, Xu & Ramdas 2024). With no edge anywhere the
+        # chance of any false Gladiator in a year stays under year_alpha, however many seasons run
+        year_alpha = float(p.get("year_alpha", DEFAULTS["promote"]["year_alpha"]))
+        passed_year = sum(1 for v in cands.values() if v.get("status") == "passed" and v.get("passed")
+                          and days_between(v["passed"], day) < 365)
+        level = min(float(p["alpha"]), year_alpha * int(self.cfg["season_days"]) / 365.0 * (1 + passed_year))
         new = 0
-        fresh = [j for j in sorted(elites, key=lambda j: (-j["theta"], j["id"])) if str(j["id"]) not in cands]
+        fresh = [j for j in sorted(elites, key=lambda j: (-j["theta"], j["id"]))
+                 if str(j["id"]) not in cands and int(j["id"]) not in tested]
         for j in fresh[: int(p["per_season"])]:
             cands[str(j["id"])] = {"id": j["id"], "g": j["g"], "since": day, "season": season, "theta": round(j["theta"], 6),
-                                   "status": "testing", "e": 1.0}
+                                   "status": "testing", "e": 1.0, "level": round(level, 8)}
+            tested.add(int(j["id"]))
             new += 1
         testing = {k: v for k, v in cands.items() if v["status"] in ("testing", "passed") and v["since"] < day}
         K = int(p["twins"])
@@ -1121,10 +1133,12 @@ class Arena:
             lists[int(v["season"])].append(k)
         for sn, ks in lists.items():
             es = [float(cands[k].get("e", 1.0)) for k in ks]
-            ok = S.ebh(es, float(p["alpha"]))
+            # the list's level, set when it was drawn (lists drawn before the yearly budget: the season's alpha)
+            lv = min(float(cands[k].get("level") or p["alpha"]) for k in ks)
+            ok = S.ebh(es, lv)
             n_rej = int(np.sum(ok))
-            # the bar e-BH set this week: K / (alpha k*) for k* passes in a list of K (one pass of five: e >= 50)
-            bar = len(ks) / (float(p["alpha"]) * n_rej) if n_rej else None
+            # the bar e-BH set this week: K / (level k*) for k* passes in a list of K
+            bar = len(ks) / (lv * n_rej) if n_rej else None
             for k, rej in zip(ks, ok):
                 v = cands[k]
                 if v["status"] != "testing":
@@ -1143,7 +1157,8 @@ class Arena:
         # keep the record compact: expired ones older than 10 weeks drop out
         cands = {k: v for k, v in cands.items()
                  if not (v["status"] == "expired" and days_between(v["since"], day) > int(p["expire_days"]) + 28)}
-        out = {"day": day, "season": season, "cands": cands, "new": new, "alpha": float(p["alpha"]), "twins": K}
+        out = {"day": day, "season": season, "cands": cands, "new": new, "alpha": float(p["alpha"]), "twins": K,
+               "year_alpha": year_alpha, "level": round(level, 8), "tested": sorted(tested)}
         self._glad = out
         return out
 
