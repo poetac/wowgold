@@ -1101,10 +1101,16 @@ class Arena:
                         us[i].append(float(u))
                     houses += 1
                     pos_houses += int(float(np.sum(r0.x - xs.mean(axis=0))) > 0)
-                ubar = [float(np.mean(us[i])) for i in sorted(us)]
+                ubar = [round(float(np.mean(us[i])), 6) for i in sorted(us)]
+                # the bettor's record is written once: days already scored keep the score they had when they were
+                # new (a later replay can differ when the item data, vendor prices, the calendar or the logged
+                # forecasts were revised since), and only the days after them are added. Ville's bound is for one
+                # path watched as it grows, never for a path recomputed at every look
+                kept = [float(x) for x in v.get("u") or []]
+                ubar = kept + ubar[len(kept):] if len(ubar) > len(kept) else kept
                 W = S.betting_e(ubar)
                 v.update({"e": round(W[-1], 4) if W else 1.0, "e_max": round(max(W), 4) if W else 1.0, "days": len(ubar),
-                          "trades": trades, "houses": houses, "pos_houses": pos_houses, "checked": day})
+                          "trades": trades, "houses": houses, "pos_houses": pos_houses, "checked": day, "u": ubar})
         # e-BH per season list, then the other requirements
         lists: dict[int, list[str]] = defaultdict(list)
         for k, v in cands.items():

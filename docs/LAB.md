@@ -222,7 +222,9 @@ Too little data, and too easy to overfit.
 1. Each day it scores u = 2 x (share of twins it beat) - 1, averaged over houses.
 2. A bettor stakes against "no edge" with a stake chosen from past days only (at most 0.5).
 3. The bettor's wealth is an e-value. By Ville's inequality, without an edge it reaches 1/alpha with chance at most
-   alpha, however often anyone looks (Shafer; Waudby-Smith and Ramdas).
+   alpha, however often anyone looks (Shafer; Waudby-Smith and Ramdas). That holds for one path watched as it grows,
+   so a day's score is recorded once (`u` in `gladiators.json`); the weekly replay only adds the days after it, and
+   later revisions (item data, vendor prices, the calendar, logged forecasts) never redraw days already scored.
 4. e-BH is applied across each season's list at alpha = 0.1 (Wang and Ramdas). This controls false hires under any
    dependence. One candidate of five passes at e of 50 or more.
 

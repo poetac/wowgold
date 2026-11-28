@@ -615,3 +615,21 @@ def test_random_draws_do_not_depend_on_where_the_panel_starts():
     assert res[0].keys() == res[1].keys() and any(r.stats.get("trades") for r in res[0].values())
     for k in res[0]:
         np.testing.assert_array_equal(res[0][k].eq, res[1][k].eq, err_msg=str(k))
+
+
+def test_gladiator_scores_are_written_once(tmp_path):
+    """The e-value is a bettor's wealth along one path: a day's score, once recorded, is never recomputed (later
+    revisions of item data, vendor prices, the calendar or logged forecasts would otherwise redraw the path at every
+    weekly look). Only the days after the recorded ones are added."""
+    data, meta, days = synth_market(n_days=30)
+    ar = run_market(tmp_path, data, meta, days)
+    store = Store(tmp_path / "d", tmp_path / "d_c")
+    world = A.build_world(store, ar.cfg, data[114], meta, other_daily={h: data[h] for h in (117, 111)})
+    t = world.home.panel.day_index(days[-1])
+    since = days[-12]
+    g = G.random_genome(np.random.default_rng(1), "dip")
+    ar._glad = {"cands": {"9999": {"id": 9999, "g": g, "since": since, "season": 1, "theta": 0.1, "status": "testing",
+                                   "e": 1.0, "u": [0.9, 0.9, 0.9, 0.9]}}}
+    out = ar._gladiators(world, t, 9, [], {})["cands"]["9999"]
+    assert out["u"][:4] == [0.9, 0.9, 0.9, 0.9] and out["days"] == len(out["u"]) == 11
+    assert out["e"] == round(S.betting_e(out["u"])[-1], 4)
