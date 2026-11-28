@@ -283,3 +283,17 @@ def test_max_open_bets_caps_how_many_wagers_get_a_stake():
     cards = [card(i, 10.0 + i) for i in range(6)]
     size_stakes(cards, 50_000, 10_000, 12_500, rec, min_ev=0, max_open=0)     # already at the limit
     assert not any(c["qty"] for c in cards)
+
+
+def test_a_simulated_buy_pays_the_listing_it_takes_not_its_limit():
+    """Like the paper trades: a limit of 1s with the lowest listing at 80c on offer costs 80c, so its outcomes match
+    a limit placed at 80c."""
+    import numpy as np
+
+    from wowgold.wagers import simulate
+
+    path = np.array([80.0] * 11)
+    high = simulate("t", 100.0, 120.0, path, 0.02, 0.05, n=4000)
+    exact = simulate("t", 80.0, 120.0, path, 0.02, 0.05, n=4000)
+    assert high["p_fill"] == exact["p_fill"] == 1.0
+    assert abs(high["mean"] - exact["mean"]) < 1e-6 and abs(high["p_profit"] - exact["p_profit"]) < 1e-9
