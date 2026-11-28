@@ -489,6 +489,10 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
             cards.append(c)
             seen.add(c["id"])
     size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap)
+    paused = ((capital or {}).get("play_money") or {}).get("paused")
+    if paused:
+        for c in cards:
+            c["paused"] = paused.get("name") or "the next goal"
     joint = joint_risk(cards)
     cards.sort(key=lambda c: (-(c["qty"] > 0), -c["ev"]))
     for c in cards:
@@ -507,7 +511,9 @@ def headline(c: dict) -> str:
         return (f"Buy {c['qty']} {c['name']} at {fmt(c['entry'])} or less, sell at {fmt(c['target'])} by {c['by']}: "
                 f"{chance}, +{fmt(c['upside'])} if it hits, {fmt(bad) if bad else 'nothing lost'} in a bad week once bought, "
                 f"{fmt(c['ev'])} expected.")
-    if c.get("small"):
+    if c.get("paused"):
+        why = "the War Chest waits for riding (paper-traded meanwhile)"
+    elif c.get("small"):
         why = "too little gold to be worth a trip to the AH"
     elif c.get("source_weight"):
         why = "the War Chest is spent"
