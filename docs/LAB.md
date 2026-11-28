@@ -240,6 +240,8 @@ survivorship.
 planted edge, nothing passed that way: with 10 on a list, a lone pass needs e of 100.
 
 **Hiring.** A passed Gladiator becomes a `lab_promote` scout-report finding, and only the owner hires it (rule 5).
+The finding states the evidence it reached and the e-BH bar it cleared that week (K / (alpha k) for k passes in a
+list of K: 50 for a lone pass of five), not 1/alpha.
 Its orders at the latest close become wager cards (kind `arena`), carrying the order's own exits and the Gladiator's
 own trade record: a mean shrunk toward zero, the chance of a win, and the 10th and 90th percentiles.
 

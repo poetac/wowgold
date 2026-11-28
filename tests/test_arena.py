@@ -647,3 +647,50 @@ def test_deposits_follow_the_game_rule():
         p.floor[:] = 10.0
         m = make_house(h, p, 0.05).market(5, A.DEPOSIT)
         np.testing.assert_allclose(m.dep, 10.0 * DEPOSIT_RATE[24] * mult)
+
+
+def test_a_passed_gladiator_reports_the_bar_it_cleared(tmp_path, monkeypatch):
+    """e-BH over a season's list of five at alpha 0.1: a lone pass needs e >= 50, not 1/alpha = 10. The scout
+    report's "it needed N to 1" (research.find_lab_promotions) must say the bar that was cleared."""
+    import math
+
+    from wowgold.lab.trials import Run
+    from wowgold.research import find_lab_promotions
+
+    data, meta, days = synth_market(n_days=30)
+    ar = run_market(tmp_path, data, meta, days)
+    world = A.build_world(Store(tmp_path / "d", tmp_path / "d_c"), ar.cfg, data[114], meta,
+                          other_daily={h: data[h] for h in (117, 111)})
+    t = world.home.panel.day_index(days[-1])
+
+    def ghosts(world, ents, cells, seed, bankroll, deposit, reset_weekday=1, twins=0, **kw):
+        out = {}
+        for c in cells:
+            for gid, _ in ents:
+                x = np.full(c.days, 0.01 if gid == 9000 else -0.01)          # 9000 beats every twin every day
+                out[(c.cid, gid, 0)] = Run(np.ones(c.days + 1), np.zeros(c.days + 1), {"trades": 20}, x)
+                for j in range(1, twins + 1):
+                    out[(c.cid, gid, j)] = Run(np.ones(c.days + 1), np.zeros(c.days + 1), {"trades": 20}, np.zeros(c.days))
+        return out
+    monkeypatch.setattr(A, "run_cells", ghosts)
+    ar.cfg["promote"] = dict(ar.cfg["promote"], per_season=5, min_days=21, min_trades=10, alpha=0.1)
+    g = G.random_genome(np.random.default_rng(1), "dip")
+    ar._glad = {"cands": {str(9000 + j): {"id": 9000 + j, "g": g, "since": days[-23], "season": 1, "theta": 0.1,
+                                          "status": "testing", "e": 1.0} for j in range(5)}}
+    out = ar._gladiators(world, t, 9, [], {})["cands"]
+    assert out["9000"]["status"] == "passed" and out["9000"]["bar"] == 50.0
+    assert all(out[str(9000 + j)]["status"] == "testing" for j in range(1, 5))
+    glads = A.gladiators(ar)
+    assert glads[0]["bar"] == round(math.log(50), 3)
+    finding = find_lab_promotions({"status": "open", "gladiators": glads, "promoted": [], "hired": []})[0]
+    assert "(it needed 50 to 1)" in finding["summary"]
+
+
+def test_the_opening_date_counts_from_the_market_day():
+    """A run at 05:00 UTC still belongs to the previous market day (they start at 10:00 UTC): with no API day
+    complete yet, the arena opens when the seventh one closes, the same date a run later that day shows."""
+    from datetime import datetime, timezone
+
+    early = A.summary(None, {}, datetime(2026, 11, 28, 5, tzinfo=timezone.utc), api_days=0, today="2026-11-27")
+    later = A.summary(None, {}, datetime(2026, 11, 28, 12, tzinfo=timezone.utc), api_days=1, today="2026-11-28")
+    assert "about Dec 4" in early["why"] and "about Dec 4" in later["why"]

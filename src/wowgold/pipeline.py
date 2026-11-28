@@ -263,7 +263,7 @@ def analyze(ctx: Context) -> None:
                 if (f.get("evidence") or {}).get("id") is not None}
         ctx.arena = ar
         ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now, findings=hire,
-                                    api_days=_api_days(ctx.daily, s.market_day(ctx.now)))
+                                    api_days=_api_days(ctx.daily, s.market_day(ctx.now)), today=s.market_day(ctx.now))
         if ar is not None and ar.exists:
             ctx.health["arena"] = {"day": ar.meta.get("last_day"), "season": ar.meta.get("season"),
                                    "challengers": len(ar.ids("strategy")), "houses": ar.meta.get("houses"),

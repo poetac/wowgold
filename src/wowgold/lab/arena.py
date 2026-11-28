@@ -1122,6 +1122,9 @@ class Arena:
         for sn, ks in lists.items():
             es = [float(cands[k].get("e", 1.0)) for k in ks]
             ok = S.ebh(es, float(p["alpha"]))
+            n_rej = int(np.sum(ok))
+            # the bar e-BH set this week: K / (alpha k*) for k* passes in a list of K (one pass of five: e >= 50)
+            bar = len(ks) / (float(p["alpha"]) * n_rej) if n_rej else None
             for k, rej in zip(ks, ok):
                 v = cands[k]
                 if v["status"] != "testing":
@@ -1132,6 +1135,7 @@ class Arena:
                 if rej and enough:
                     v["status"] = "passed"
                     v["passed"] = day
+                    v["bar"] = round(bar, 3)
                 elif days_between(v["since"], day) > int(p["expire_days"]):
                     v["status"] = "expired"
         for k, v in cands.items():
@@ -1368,8 +1372,9 @@ def _recent_trades(arena: Arena, months: int = 2) -> list[dict]:
 
 def gladiators(arena: Arena) -> list[dict]:
     """Candidates that passed: a scout report proposes hiring them (the owner decides). The fields find_lab_promotions
-    reads (fit_since, bar, days, trades, since, ret_since) are filled from the candidate's forward replay: its
-    e-value and the 1/alpha bar it cleared."""
+    reads (fit_since, bar, days, trades, since, ret_since) are filled from the candidate's forward replay: ln of its
+    e-value and ln of the e-BH bar it cleared (K / (alpha k*) for k* passes in its list of K: 50 for one pass of
+    five; 1/alpha only for passes recorded before the bar was kept)."""
     out = []
     for k, v in sorted(((arena._glad or {}).get("cands") or {}).items(), key=lambda kv: -float(kv[1].get("e", 1))):
         if v.get("status") != "passed":
@@ -1378,7 +1383,8 @@ def gladiators(arena: Arena) -> list[dict]:
         out.append({"id": int(v["id"]), "name": f"{G.FAMILY_NAMES.get(g['family'], g['family'])} #{v['id']}",
                     "family": g["family"], "desc": G.describe(g), "g": g, "since": v["since"], "days": v.get("days", 0),
                     "trades": v.get("trades", 0), "e": v.get("e"), "fit_since": _r(math.log(max(float(v.get("e", 1)), 1e-9)), 3),
-                    "bar": _r(math.log(1 / float((arena._glad or {}).get("alpha", 0.1))), 3), "ret_since": None,
+                    "bar": _r(math.log(float(v.get("bar") or 1 / float((arena._glad or {}).get("alpha", 0.1)))), 3),
+                    "ret_since": None,
                     "houses": v.get("houses"), "pos_houses": v.get("pos_houses"), "alive": v.get("alive"),
                     "passed": v.get("passed")})
     return out
@@ -1478,16 +1484,19 @@ def _scoreboard(seasons: list[dict]) -> dict:
 
 
 def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findings: dict | None = None,
-            api_days: int | None = None) -> dict:
+            api_days: int | None = None, today: str | None = None) -> dict:
     """lab.json for the dashboard (also read by Discord and the addon). `findings`: challenger id -> the id of a
     pending scout report finding that proposes hiring it (so the addon and Discord can offer Hire / Pass).
-    `api_days`: completed market days of Blizzard API prices so far (for the opening date while it waits)."""
+    `api_days`: completed market days of Blizzard API prices so far (for the opening date while it waits), and
+    `today` the current market day they were counted before (the opening day is counted from it: a run before the
+    day boundary still belongs to yesterday's market day)."""
     if arena is None or not arena.exists:
         need = int(DEFAULTS["min_api_days"])
         why = "The arena opens once a week of Blizzard API prices exists (the scan warm-up measured scan noise)."
         if api_days is not None and now is not None:
             left = max(1, need - int(api_days))
-            when = (now + timedelta(days=left)).strftime("%b %d").replace(" 0", " ")
+            base = datetime.fromisoformat(today) if today else now
+            when = (base + timedelta(days=left)).strftime("%b %d").replace(" 0", " ")
             why = (f"The arena opens after {need} full days of Blizzard API prices: {int(api_days)} so far, so about "
                    f"{when}. (Its warm-up on your Auctionator scans mostly measured scan noise.)")
         return {"status": "waiting", "version": VERSION, "why": why}
