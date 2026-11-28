@@ -155,8 +155,10 @@ daily log return minus its exposure times its group's equal-weight index.
 
 Matching the money at risk matters. Before it, twins sized by equity bought more than a challenger whose cheap picks
 hit the 10%-of-supply cap, paid more fees, and so made the challenger look skilled on null markets. Twins still hold
-about 15% less on average, because the items near a challenger's pick often have thinner supply. With fees, holding
-more loses more when there is no edge, so this leaves the test slightly conservative.
+less: a twin's buy is capped twice, by what its parent's order could fill and by a tenth of its own item's supply.
+On the production-size stand-in (review, Nov 28; below) challengers held 1.44 times their twins' exposure on
+average (Timekeepers about 1.8 times). With fees, holding more loses more when there is no edge, so this leaves the
+test conservative, and costs it power.
 
 The paired excess is d = challenger - mean(twins 1-2). The placebo is d' = twin 3 - mean(twins 1-2), built exactly
 the same way. Under "no edge" the two have the same distribution.
@@ -268,12 +270,32 @@ floods. A strategy that loses more than its limits there is flagged fragile on t
   - The forward IC was 0.37-0.80 from season 3, with elites beating their twins at t of 4.6-7.8.
   - The verdict was "some signs": "yes" also needs 4+ houses and 6+ seasons.
   - 11 Gladiators passed by season 7. With the memo's 10-a-season, 6-week setup, none did.
+- **A production-size null stand-in** (review, Nov 28): the real Nov 27 rollups of all seven houses (about 1,200
+  commodities each, real metadata, recipes and vendor prices) evolved as random walks for a year, production config:
+  - unselected genomes of every family replayed as ghosts for 84 days with 19 twins: mean daily score -0.053, none
+    reached e = 10;
+  - the arena itself, with one price level per item on every house, vendor prices that never bind and arbitrage
+    off: one false Gladiator by season 15, a Vulture buying 18% three-day drops with the "back at the median" exit
+    (e = 56 after 56 days). Median-exit candidates made 26 of the first 60. Replayed on two fresh null worlds, the
+    38 median-exit candidates averaged daily scores of +0.03 and +0.13 (13 and 33 of them above e = 3 within 42
+    days), the others -0.05. Giving twins the parent's target as a share of price changed nothing, so the leak is
+    elsewhere (open question below);
+  - with arbitrage on, Smugglers passed (two by season 10, e 84 and 98): a gap between houses that wanders like a
+    random walk is a real arbitrage, so that was an edge, not luck;
+  - with the real vendor prices under random walks, twelve passed by season 10, nine of them Pawnbrokers, by buying
+    under what a merchant pays and selling to one the next day. The real market does not do that (3 of 1,086 items
+    traded under their vendor price on Nov 27), but it shows the test certifies whatever the simulator lets a
+    strategy earn: unrealistic fills become Gladiators.
 - **Fixed on the way:**
   - Twins sized by equity leaked a fake edge (above).
   - The luck line once compared shrunk scores against raw ones.
   - A generalized Pareto tail fitted on 4 points gave season-2 "discoveries" on every null market.
 
 ## Open questions
+- **Median-exit challengers beat their twins on null markets** (review, Nov 28; numbers above). Not yet explained. A
+  likely suspect: twins are matched on price, sales and supply, not on recent volatility, and an item that just fell
+  18% in three days is a volatile one; the daily score counts twins beaten, not money, and twins' days lean
+  negative (marks after a buy, deposits). Until it is understood, a Gladiator from these families is not evidence.
 - **Timekeepers on null markets** (parked, not a finding). Before the twins matched money at risk, the weekday
   family beat its twins on random-walk markets (median t of 1.3-1.8 a season). That drove the forward IC to 0.3-0.4
   by season 5.
@@ -302,6 +324,14 @@ floods. A strategy that loses more than its limits there is flagged fragile on t
     300 items on one core in the null runs.
   - At seven houses, expect well under 2 minutes a season on a GitHub runner. `max_seconds` (900) is the guard.
   - Days between seasons cost about a second each.
+- **Measured at production size** (review, Nov 28; the stand-in above, 7 houses x about 1,200 commodities, 2
+  workers): seasons 2-4 took 11, 21 and 24 s; seasons 6-10, with the forward test and up to 45 Gladiator candidates,
+  50-120 s; a day between seasons 2-4 s. The main process peaked at about 0.9 GB and a worker at 0.6 GB. With every
+  listed item forced into the panel (4,500-7,200 per house), season 2 took 86 s, season 3 106 s, a day 9-12 s, and
+  memory 1.5 GB plus 1.4 GB: a full season there would approach `max_seconds` (which is only checked between days)
+  and the collect job's 25 minutes.
+- **Data branch:** at production size, the arena's commits for the first ten seasons packed to 5.2 MiB (about
+  0.5 MiB a season, 27 MiB a year), mostly `books.csv` and `open.csv` rewritten daily and `population.jsonl` weekly.
 - **Storage:** 688 KB after 12 days at that scale.
   - Most of it is state rewritten in place: `population.jsonl` 332 KB, `open.csv`, `books.csv`.
   - What grows: equity about 14 KB a day, trades 2-5 KB a day, the trial log about 19 KB a season. That is about
