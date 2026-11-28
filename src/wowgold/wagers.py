@@ -3,8 +3,8 @@ it's worth on average, from 2,000 simulated weeks of prices that follow the fore
 
 The simulation (per card, seeded by its id so the numbers don't jitter between runs):
   * the price's median path runs through the forecast's medians (+1d, +3d, +7d and event peaks)
-  * around it, a random walk (the part of the spread that grows with time) plus day-to-day noise (the part that
-    doesn't), both read off the forecast's 10%-90% ranges
+  * around it, a random walk (the part of the spread that grows with time) plus one uncertainty about the level the
+    price settles at (the part that doesn't), both read off the forecast's 10%-90% ranges, and a small daily wobble
   * exits: the target (sold at the target, minus the 5% cut); an optional stop; at the wager's date the rest is sold
     at 97% of the price after the cut, never under the merchant floor (a vendor always pays its price)
 
@@ -26,6 +26,7 @@ from .money import fmt
 
 N_PATHS = 2000
 MIN_EDGE = 0.05      # a wager gets a stake only if it's expected to make at least 5% of what it costs
+MAX_HORIZON = 90     # days simulated at most
 CUT = 0.05
 UNDERCUT = 0.97
 Z90 = 1.2816
@@ -93,8 +94,11 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     which = rng.choice(len(mix), size=n, p=w)
     med = np.stack([np.asarray(x[0], dtype=float)[1:] for x in mix])[which]
     walk = np.cumsum(rng.normal(0, rw, (n, h)), axis=1)
-    jitter = rng.normal(0, noise, (n, h))
-    prices = med * np.exp(walk + jitter)
+    # the forecast's non-compounding spread is uncertainty about the LEVEL the price settles at (forecast.py), so
+    # each simulated path draws it once (reached gradually over the first days); day-to-day wobble is small
+    level = rng.normal(0, noise, (n, 1)) * np.minimum(1.0, np.arange(1, h + 1) / 3.0)[None, :]
+    wobble = rng.normal(0, min(0.03, noise / 3), (n, h))
+    prices = med * np.exp(walk + level + wobble)
     hit_day = np.where((prices >= target).any(axis=1), (prices >= target).argmax(axis=1), h)
     stop_day = (np.where((prices <= stop).any(axis=1), (prices <= stop).argmax(axis=1), h) if stop else np.full(n, h))
     exit_day = np.minimum(np.minimum(hit_day, stop_day), h - 1)
@@ -103,12 +107,60 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     hit = hit_day <= np.minimum(stop_day, h - 1)
     out = np.where(hit, target * (1 - CUT), forced)
     profit = out - entry
+    # milestones on the way (the market's offer at some point before the date, after the cut / the merchant floor)
+    best = prices.max(axis=1) * (1 - CUT)
+    worst = np.maximum(prices.min(axis=1) * UNDERCUT * (1 - CUT), floor)
     res = {"p_hit": float(hit.mean()), "p_loss": float((profit < 0).mean()), "mean": float(profit.mean()),
            "p10": float(np.percentile(profit, 10)), "p01": float(np.percentile(profit, 1)),
-           "p90": float(np.percentile(profit, 90)), "median_exit_day": int(np.median(exit_day)) + 1}
+           "p90": float(np.percentile(profit, 90)), "median_exit_day": int(np.median(exit_day)) + 1,
+           "p_profit": float((profit > 0).mean()), "p_double": float((best >= 2 * entry).mean()),
+           "p_half": float((worst <= 0.5 * entry).mean())}
     if len(mix) > 1:
         res["p_hit_each"] = [float(hit[which == k].mean()) if (which == k).any() else None for k in range(len(mix))]
     return res
+
+
+PRIOR_WORDS = {"scout": "launch pattern", "event": "event prior", "wild-event": "event prior", "wild-cap": "Black Market cap thesis",
+               "wild-trend": "slow-trend thesis", "swing": "7-day range", "arena": "Gladiator's record"}
+
+
+def trust(card: dict, view_row: dict, record: dict | None, belief: float | None) -> tuple[int, list[str]]:
+    """0-100: how much these numbers deserve to be believed, and why. Four parts:
+    prices (how much history: API hours, Auctionator scan days), liquidity (sales a day), the assumption (how tested
+    the thesis behind the forecast is) and the record (this kind of wager on the training dummy)."""
+    why = []
+    dq = (view_row or {}).get("data_quality")
+    hours = float((view_row or {}).get("hours") or 0)
+    data = {"good": 30, "fair": 22, "backfill": 14}.get(dq, 8)
+    if dq in ("good", "fair") and hours:
+        data = min(30, 12 + hours / 8)
+    why.append({"good": f"{hours / 24:.0f} days of hourly prices", "fair": f"{hours:.0f} hours of hourly prices",
+                "backfill": "a few weeks of your Auctionator scans"}.get(dq, "thin price history"))
+    sold = (view_row or {}).get("sold_day_lo")
+    est = sold is None or (isinstance(sold, float) and math.isnan(sold))
+    if est:
+        q = float((view_row or {}).get("qty_med") or (view_row or {}).get("qty") or 0)
+        sold_v, liq = 0.3 * q, 0.6
+    else:
+        sold_v, liq = float(sold), 1.0
+    liq_pts = liq * 20 * min(1.0, math.log10(1 + sold_v) / math.log10(201))
+    why.append(f"{'about ' if est else ''}{sold_v:,.0f} sold a day{' (estimated from listings)' if est else ''}")
+    kind = card["kind"]
+    if belief is not None:
+        assume = 30 * belief
+        why.append(f"{PRIOR_WORDS.get(kind, 'assumption')} believed {belief:.0%}")
+    else:
+        assume = {"swing": 16, "arena": 18}.get(kind, 12)
+        why.append(PRIOR_WORDS.get(kind, "statistical"))
+    if record and record.get("closed"):
+        n = int(record["closed"])
+        r = float(record.get("avg_return_closed") or 0)
+        rec = 10 * min(1.0, n / 20) + 10 * min(1.0, max(0.0, 0.5 + 2 * r)) * min(1.0, n / 10)
+        why.append(f"{n} closed on the training dummy ({r:+.0%})")
+    else:
+        rec = 0.0
+        why.append("no record yet")
+    return int(round(min(100, data + liq_pts + assume + rec))), why
 
 
 def _risk(downside: float, cost: float) -> str:
@@ -170,6 +222,13 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
         c["typical_days"] = u["median_exit_day"]
         c["risk"] = _risk(c["downside"], q * c["entry"])
         c["worst"] = int(round(q * (c["floor"] - c["entry"]))) if c.get("floor") else None
+        c["p_profit"] = round(u["p_profit"], 3)
+        c["p_double"] = round(u["p_double"], 3)
+        c["p_half"] = round(u["p_half"], 3)
+        belief = c.get("event_belief")
+        if c["kind"] == "scout":
+            belief = CONFIDENCE.get(str(c.get("confidence") or "medium"), 0.5)
+        c["trust"], c["trust_why"] = trust(c, c.pop("_view", {}) or {}, records.get(c["kind"]), belief)
 
 
 # ---------------------------------------------------------------------------------------------- cards
@@ -188,7 +247,7 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         by = now + timedelta(days=7)
     if by.tzinfo is None:
         by = by.replace(tzinfo=timezone.utc)
-    horizon = int(min(30, max(1, math.ceil((by - now).total_seconds() / 86_400))))
+    horizon = int(min(MAX_HORIZON, max(1, math.ceil((by - now).total_seconds() / 86_400))))
     floor = float(trusted.get(item, 0))
     path, rw, noise, flat = price_model(item, s0, fc_points, r, now, horizon)
     stop = float(b["stop"]) if b.get("stop") else None
@@ -231,7 +290,7 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
             "waiting": bool(b.get("waiting")),
             "why": why, "exit_plan": b.get("exit_plan", ""), "invalidation": b.get("invalidation", ""),
             "source": b.get("source") or b.get("kind", "forecast"), "tags": b.get("tags", []),
-            "event_belief": event_c,
+            "event_belief": event_c, "_view": r,
             "model": {"rw": round(rw, 4), "noise": round(noise, 4),
                       "median_by": int(round((path[0][0] if isinstance(path, list) else path)[-1]))}, "_unit": u}
 

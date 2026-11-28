@@ -414,7 +414,7 @@ async function viewToday() {
       e.prep ? h("div", { class: "small" }, e.prep) : null))) : h("p", { class: "empty" }, "No events in the next month.")),
     (plan.notes || []).length ? section("Notes", plan.notes.map(n => h("p", { class: "small muted" }, n))) : null);
 
-  const left_ = (sum.setup || []).filter(x => !x.done).length;
+  const left_ = (sum.setup || []).filter(x => !x.done && !x.optional).length;
   const setupBanner = left_ ? h("p", { class: "banner" }, `${left_} setup step${left_ > 1 ? "s" : ""} left before this runs on its own. `, h("a", { href: "#status" }, "See what")) : null;
   paint(h("h1", { class: "hero" }, hero), setupBanner, purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
 }
@@ -465,12 +465,14 @@ function nextBlock(next, reach) {
 
 function setupList(setup) {
   if (!setup || !setup.length) return null;
-  const left = setup.filter(x => !x.done).length;
-  return [h("h2", null, left ? `Setup: ${left} step${left > 1 ? "s" : ""} left` : "Setup complete"),
-    h("ul", { class: "list compact setup" }, setup.map(x => h("li", { class: x.done ? "done" : null },
-      h("span", { "aria-hidden": "true" }, x.done ? "\u2713" : "\u25cb"), h("span", { class: "what" }, x.what), h("span"),
-      h("div", { class: "why" }, x.why)))),
-    left ? h("p", { class: "small muted" }, h("a", { href: `${GH}/blob/main/docs/SETUP.md` }, "How to do each step")) : null];
+  const open = setup.filter(x => !x.done), done = setup.filter(x => x.done);
+  const item = x => h("li", { class: x.done ? "done" : null },
+    h("span", { "aria-hidden": "true" }, x.done ? "\u2713" : "\u25cb"), h("span", { class: "what" }, x.what, x.optional ? h("span", { class: "muted small" }, " (optional)") : null), h("span"),
+    h("div", { class: "why" }, x.why));
+  return [
+    open.length ? [h("h2", null, `Setup: ${open.length} step${open.length > 1 ? "s" : ""} left`), h("ul", { class: "list compact setup" }, open.map(item)),
+      h("p", { class: "small muted" }, h("a", { href: `${GH}/blob/main/docs/SETUP.md` }, "How to do each step"))] : null,
+    h("details", { class: "table" }, h("summary", null, `Setup done: ${done.length} of ${setup.length}`), h("ul", { class: "list compact setup" }, done.map(item)))];
 }
 
 // ------------------------------------------------------------------ wagers (cards: each one is a decision)
@@ -490,32 +492,33 @@ function chanceMeter(p, label) {
 function decisionLine(c) {
   if (c.decision === "placed") return h("p", { class: "decided placed" }, "✓ Placed. Buy it next time you're at the auction house.");
   if (c.decision === "skipped") return h("p", { class: "decided skipped" }, "Skipped.");
-  if (!c.qty) return null;
-  return h("p", { class: "small muted" }, "To place it: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl).");
+  return null;
 }
 function wagerCard(c) {
-  const per = c.qty ? "" : " (per unit: no stake today)";
   const ifRight = c.p_hit_if_right !== null && c.p_hit_if_right !== undefined
-    ? h("p", { class: "small" }, c.kind === "scout"
-        ? `If the launch pattern repeats: ${Math.round(c.p_hit_if_right * 100)}%. On our forecast alone: ${Math.round((c.p_hit_forecast || 0) * 100)}%. Believed at ${c.confidence || "medium"} confidence.`
-        : `If the event lifts it as the prior says: ${Math.round(c.p_hit_if_right * 100)}%. The prior is believed ${Math.round((c.event_belief || 0) * 100)}%, so the rest of the simulated weeks assume it does nothing.`)
-    : null;
-  const floor = c.floor ? h("p", { class: "small" }, `A merchant pays ${moneyText(c.floor)} each, so this can't lose more than `,
-    money(Math.max(0, -(c.worst || 0))), c.qty ? "." : " a unit.") : null;
+    ? (c.kind === "scout"
+        ? ` ${Math.round(c.p_hit_if_right * 100)}% if the launch pattern repeats (believed at ${c.confidence || "medium"} confidence).`
+        : ` ${Math.round(c.p_hit_if_right * 100)}% if the event lifts it as expected (believed ${Math.round((c.event_belief || 0) * 100)}%).`)
+    : "";
+  const floor = c.floor ? [" A merchant pays ", money(c.floor), " each, so it can't lose more than ", money(Math.max(0, -(c.worst || 0))), "."] : null;
   return h("article", { class: `bet wager risk-${c.risk}${c.kind.startsWith("wild") ? " wild" : ""}${c.decision ? " " + c.decision : ""}` },
     h("div", { class: "top" }, h("h3", null, itemLink(c.item, c.name)),
       h("span", { class: "kind" }, KIND_WORDS[c.kind] || c.kind), h("span", { class: `risk ${c.risk}` }, `${c.risk} risk`)),
     h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
-      ` by ${dayLabel(c.by)}.`),
-    chanceMeter(c.p_hit),
+      ` by ${dayLabel(c.by)}.`, c.qty ? [" Stake ", money(c.stake), "."] : " No stake today."),
+    h("div", { class: "odds" }, chanceMeter(c.p_hit),
+      h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
+    h("ul", { class: "milestones" },
+      h("li", null, h("b", null, `${Math.round((c.p_profit || 0) * 100)}%`), " any profit"),
+      h("li", null, h("b", null, `${Math.round((c.p_double || 0) * 100)}%`), " doubles"),
+      h("li", null, h("b", null, `${Math.round((c.p_half || 0) * 100)}%`), " halves")),
     h("div", { class: "outcomes" },
       h("div", null, h("span", { class: "k" }, "If it hits"), h("span", { class: "v" }, signedMoney(c.upside))),
-      h("div", null, h("span", { class: "k" }, "A bad week (1 in 10)"), h("span", { class: "v" }, signedMoney(c.downside))),
+      h("div", null, h("span", { class: "k" }, "Bad week (1 in 10)"), h("span", { class: "v" }, signedMoney(c.downside))),
       h("div", null, h("span", { class: "k" }, "Expected"), h("span", { class: "v" }, signedMoney(c.ev)))),
-    per ? h("p", { class: "small muted" }, `Shown${per}.`) : null,
-    ifRight, floor,
-    h("p", { class: "reason" }, c.why || ""),
-    c.qty ? h("p", { class: "stake small" }, "Stake ", money(c.stake), ` from your War Chest. ${KIND_WORDS[c.kind] || c.kind} wagers: ${c.source_record || "no record yet"}.`) : null,
+    h("p", { class: "reason" }, c.why || "", ifRight, floor),
+    (c.trust_why || []).length ? h("details", { class: "why-trust" }, h("summary", null, `Why trust ${c.trust}`),
+      h("p", { class: "small muted" }, c.trust_why.join("; "), ".")) : null,
     (c.sources || []).length ? h("p", { class: "small" }, "Sources: ", c.sources.map((u, i) => [i ? ", " : "", h("a", { href: u }, new URL(u).hostname.replace(/^www\./, ""))])) : null,
     decisionLine(c));
 }
@@ -554,6 +557,7 @@ async function viewBets() {
   setFresh(plan.data_as_of, await source());
   const cards = plan.wagers || [];
   const staked = cards.filter(c => c.qty > 0), watching = cards.filter(c => !c.qty);
+  const solid = staked.filter(c => !c.kind.startsWith("wild")), longs = staked.filter(c => c.kind.startsWith("wild"));
   const ps = pf.paper_summary || {};
   const kinds = Object.entries(ps.by_kind || {}).map(([k, v]) => ({ kind: k, ...v }));
   const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" })).concat((pf.auto_bets || []).map(b => ({ ...b, item_id: b.item, item: b.name, source: "auto-linked" })));
@@ -561,14 +565,18 @@ async function viewBets() {
   paint(
     h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
       staked.length ? money(ev) : null, staked.length ? " expected." : null),
-    h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of prices that follow the forecast, with the merchant floor under them. The chance is how often the target was reached; the bad week is the 1-in-10 worst result. Every card goes on the training dummy, so the record builds even on wagers you skip."),
+    h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of prices that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result, and trust says how much those numbers deserve belief (price history, liquidity, how tested the idea is, and its record). To place one: \u2705 on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy either way."),
     warChestBlock(plan.war_chest),
-    staked.length ? h("div", { class: "bets" }, staked.map(wagerCard)) : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
+    solid.length ? h("div", { class: "bets" }, solid.map(wagerCard)) : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
+    longs.length ? [h("h2", null, "Long shots"),
+      h("p", { class: "lede" }, "Small stakes on big moves that rarely happen: together they get at most a quarter of the War Chest. The upside is what you'd make if the price hit its target; the chance says how often that happened in the simulated weeks, so read both. Black Market caps: Forever caps the price of scarce raid materials (in the Classic Anniversary realms Black Lotus ran past 90g, which is why the caps exist); materials far under their cap tend to climb as raid tiers open, but slowly."),
+      h("div", { class: "bets" }, longs.map(wagerCard))] : null,
     flipsBlock(plan.flips, 12),
     watching.length ? [h("h2", null, "Watching"), h("p", { class: "small muted" }, "Cards without a stake: too little edge, waiting for a better price, or the chest is spent."),
       table([{ key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind },
              { key: "entry", label: "Buy at", num: true, fmt: r => money(r.entry) }, { key: "target", label: "Target", num: true, fmt: r => money(r.target) },
              { key: "by", label: "By", fmt: r => dayLabel(r.by) }, { key: "p_hit", label: "Chance", num: true, fmt: r => `${Math.round(r.p_hit * 100)}%` },
+             { key: "trust", label: "Trust", num: true },
              { key: "ev", label: "Expected a unit", num: true, fmt: r => signedMoney(r.ev) }], watching)] : null,
     ...section("Your wagers", mine.length ? table([
       { key: "item", label: "Item", fmt: r => r.item_id ? itemLink(r.item_id, r.item) : r.item },

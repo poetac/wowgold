@@ -308,7 +308,21 @@ def setup_checklist(ctx: Context) -> list[dict]:
          "what": "Mac sync token + install-agent.sh", "why": "your holdings, sales and gold flow in; the in-game plan refreshes itself"},
         {"id": "auctionator", "done": bool(st),
          "what": "Auctionator uploads from the Mac sync", "why": "your scans keep the backfill fresh (Auctionator forgets after 21 days)"},
+        nixxle_step(ctx.store),
     ]
+
+
+def nixxle_step(store) -> dict:
+    """The Discord bot: done once it has said hello in your channel; otherwise its latest diagnosis says why not."""
+    ds = store.read_json("state/discord.json", {}) or {}
+    diag = next((e.split("diagnosis: ", 1)[1] for e in reversed(ds.get("errors") or []) if "diagnosis: " in e), None)
+    done = bool(ds.get("greeted"))
+    why = "steer from your phone: commands and \u2705/\u274c on wager cards and scout reports"
+    if not done and diag:
+        why = f"not working yet: {diag}"
+    elif not done and not ds:
+        why += " (needs the DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID and DISCORD_OWNER_ID secrets)"
+    return {"id": "nixxle", "done": done, "optional": True, "what": "Nixxle, the Discord bot", "why": why}
 
 
 def build_site(ctx: Context) -> None:

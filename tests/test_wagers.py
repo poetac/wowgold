@@ -53,7 +53,8 @@ def test_price_model_follows_the_forecast_and_strips_events():
 def card(i, kind="swing", ev=50.0, entry=100, target=130, qty=500, p_hit=0.5):
     return {"id": f"{kind}:{i}:2026-11-28", "kind": kind, "item": i, "name": f"Item {i}", "entry": entry, "target": target,
             "by": "2026-12-05", "floor": 0, "max_qty": qty,
-            "_unit": {"mean": ev, "p_hit": p_hit, "p_loss": 0.3, "p10": -20.0, "p01": -40.0, "p90": 60.0, "median_exit_day": 3}}
+            "_unit": {"mean": ev, "p_hit": p_hit, "p_loss": 0.3, "p10": -20.0, "p01": -40.0, "p90": 60.0, "median_exit_day": 3,
+                      "p_profit": 0.6, "p_double": 0.05, "p_half": 0.02}}
 
 
 def test_stakes_follow_edge_and_track_record_within_the_caps():
@@ -83,3 +84,17 @@ def test_source_weight_shrinks_small_records():
     proven = W.source_weight({"closed": 60, "hit_rate": 0.7, "avg_return_closed": 0.5})[0]
     losing = W.source_weight({"closed": 60, "hit_rate": 0.2, "avg_return_closed": -0.3})[0]
     assert losing < 1 < lucky < proven and losing >= 0.25
+
+
+def test_milestones_and_trust_are_granular():
+    path = np.linspace(100, 120, 31)
+    u = W.simulate("m", 100, 300, path, 0.06, 0.05)
+    assert 0 < u["p_double"] < u["p_profit"] < 1 and 0 <= u["p_half"] < 0.2 and u["p_hit"] < u["p_double"]
+    deep = {"data_quality": "good", "hours": 240, "sold_day_lo": 400.0}
+    thin = {"data_quality": "thin", "hours": 6, "sold_day_lo": 2.0}
+    rec = {"closed": 25, "avg_return_closed": 0.15}
+    t_deep, why = W.trust({"kind": "swing"}, deep, rec, None)
+    t_thin, _ = W.trust({"kind": "swing"}, thin, None, None)
+    t_event, why_e = W.trust({"kind": "event"}, deep, None, 0.35)
+    assert 0 <= t_thin < t_event < t_deep <= 100
+    assert any("training dummy" in w for w in why) and any("believed 35%" in w for w in why_e)
