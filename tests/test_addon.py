@@ -968,6 +968,25 @@ def test_bags_page_values_what_every_character_holds(wow):
     assert [r.split("  ")[0] for r in _list(wow.eval("LEDGER()"))] == ["Item 2589", "Item 4375", "Item 6359"]
 
 
+def test_bags_page_values_at_the_lowest_listing_like_the_dashboard(wow):
+    """The dashboard's Bags page values what he holds at the lowest listing (what posting today fetches); the addon's
+    Bags tab still used the typical price, so his 80 Small Eggs read 2s 64c each in game and 1s 50c on the dashboard."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + """
+      WowGoldData = { dataAsOf = T, plan = { hold = { { i = 6889, n = "Small Egg", q = 80, w = "Your wager" } } },
+        prices = { [6889] = { m = 264, n = 150 }, [15997] = { m = 45, n = 30 }, [6359] = { m = 45, n = 60 } } }
+      WowGoldDB = { chars = { ["Glas-Normal"] = { name = "Glas", money = 50000,
+        bags = { items = { [6889] = 80, [6359] = 2 } }, mail = { items = { [15997] = 500 } } } } }
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("bags")
+    rows = _list(wow.eval("LEDGER()"))
+    assert "item 15997 | 500 / 30c / 1g 50s" in rows, rows        # (the mock client has no names for them)
+    assert "item 6889  hold | 80 / 1s 50c / 1g 20s" in rows, rows
+    # a lowest listing above the typical price: the typical price (the bags scan at login adds the mock's 12)
+    assert "Item 6359 | 14 / 45c / 6s 30c" in rows, rows
+
+
 # --------------------------------------------------------------------------- the auction house panel
 AH = """
   AuctionHouseFrame = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
