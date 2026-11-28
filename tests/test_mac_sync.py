@@ -123,7 +123,7 @@ def env(tmp_path):
     _exe(bin_ / "security", SECURITY)
     _exe(bin_ / "shasum", SHASUM)
     wow = tmp_path / "wow"
-    sv = wow / "WTF" / "Account" / "POETAC15" / "SavedVariables"
+    sv = wow / "WTF" / "Account" / "TESTACCT7" / "SavedVariables"
     sv.mkdir(parents=True)
     (sv / "WowGold.lua").write_text("WowGoldDB = { chars = {} }\n")
     (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = {}\n")
@@ -173,8 +173,8 @@ def test_sync_uploads_then_skips_unchanged(env):
     assert not [c for c in calls if c["method"] == "PUT" or "uploads.github.com" in c["url"]]
 
     # Auctionator changed, but within 6 hours: throttled; WowGold changed: uploaded
-    (wow / "WTF/Account/POETAC15/SavedVariables/Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n")
-    (wow / "WTF/Account/POETAC15/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { a = 1 } }\n")
+    (wow / "WTF/Account/TESTACCT7/SavedVariables/Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n")
+    (wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { a = 1 } }\n")
     log.unlink(missing_ok=True)
     calls = _run(sync, e)
     assert len([c for c in calls if c["method"] == "PUT"]) == 1
@@ -204,18 +204,18 @@ def test_sync_keeps_the_account_name_and_the_token_on_the_mac(env):
         assert "test-token" not in json.dumps(c["argv"])          # via -H @file only
         body = c["data_file"]
         sent = "" if isinstance(body, str) and body.startswith("@") else json.dumps(body)   # @file = a local path
-        assert "POETAC15" not in c["url"] and "POETAC15" not in sent      # nothing sent to GitHub names the account
+        assert "TESTACCT7" not in c["url"] and "TESTACCT7" not in sent      # nothing sent to GitHub names the account
     put = next(c for c in calls if c["method"] == "PUT")
     assert put["data_file"]["committer"]["name"] == "Goblin Ledger sync"
     assert put["data_file"]["author"]["email"] == "goblin-ledger-sync@users.noreply.github.com"
     import hashlib
-    legacy = "acct-" + hashlib.sha1(b"POETAC15").hexdigest()[:8]
+    legacy = "acct-" + hashlib.sha1(b"TESTACCT7").hexdigest()[:8]
     alias = put["url"].split("/contents/sync/")[1].split("/")[0]
     assert alias.startswith("acct-") and alias != legacy
     tsv = (sync / "state" / "aliases.tsv").read_text()
-    assert tsv == f"POETAC15\t{alias}\n"
+    assert tsv == f"TESTACCT7\t{alias}\n"
     log.unlink()
-    (wow / "WTF/Account/POETAC15/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { b = 2 } }\n")
+    (wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { b = 2 } }\n")
     calls = _run(sync, e)
     assert next(c for c in calls if c["method"] == "PUT")["url"].split("/contents/sync/")[1].startswith(alias + "/")
 
@@ -223,7 +223,7 @@ def test_sync_keeps_the_account_name_and_the_token_on_the_mac(env):
 def test_an_account_on_the_old_hashed_alias_moves_and_retires_it(env):
     import hashlib
     sync, wow, e, log = env
-    legacy = "acct-" + hashlib.sha1(b"POETAC15").hexdigest()[:8]
+    legacy = "acct-" + hashlib.sha1(b"TESTACCT7").hexdigest()[:8]
     (sync / "state").mkdir(exist_ok=True)
     (sync / "state" / f"{legacy}.sha").write_text("old\n")              # what the old script left behind
     (sync / "state" / f"{legacy}.auctionator.sha").write_text("old\n")

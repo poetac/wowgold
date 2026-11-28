@@ -432,15 +432,15 @@ def test_old_account_aliases_are_scrubbed(tmp_path):
     from wowgold.ledger import scrub_aliases
 
     st = _store(tmp_path)
-    st.append_jsonl("ledger/events/2026-11.jsonl", [{"account": "acct-a2fe47b2", "e": "sold", "t": 1, "key": "k1"},
+    st.append_jsonl("ledger/events/2026-11.jsonl", [{"account": "acct-578a5f92", "e": "sold", "t": 1, "key": "k1"},
                                                     {"account": "auctionator", "e": "post", "t": 2, "key": "k2"}])
-    st.write_json("ledger/inventory.json", {"chars": {"Edgarr": {"account": "acct-a2fe47b2", "money": 5}}})
+    st.write_json("ledger/inventory.json", {"chars": {"Edgarr": {"account": "acct-578a5f92", "money": 5}}})
     assert scrub_aliases(st) == 2
     rows = st.read_jsonl("ledger/events/2026-11.jsonl")
     assert "account" not in rows[0] and rows[1]["account"] == "auctionator"
     assert "account" not in st.read_json("ledger/inventory.json")["chars"]["Edgarr"]
     assert scrub_aliases(st) == 0
-    assert "acct-a2fe47b2" not in "".join(p.read_text() for p in st.root.rglob("*.json*"))
+    assert "acct-578a5f92" not in "".join(p.read_text() for p in st.root.rglob("*.json*"))
 
 
 def test_coverage_line_for_the_brief(tmp_path):
