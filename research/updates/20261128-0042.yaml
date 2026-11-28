@@ -4,8 +4,10 @@ data_as_of:
 findings:
   - type: derived_tag
     title: 40 reagents should inherit their consumables' demand tags
-    summary: Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should move with 
-      it. Accepting tags them all; ask a session to accept only some.
+    summary: 'Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should move with it.
+      Accepting tags them all; ask a session to accept only some. Owner decision (session, Nov 28): applied to endgame materials;
+      the raid tag on 16 leveling materials is split out below as its own finding and left out, because it would add a Dec
+      9 run-up and the raid-consumable decay to herbs that move with profession leveling (finding 04).'
     evidence:
       reagents:
         Blackmouth Oil:
@@ -102,15 +104,7 @@ findings:
           - resist_frost
     patch:
       - op: universe_tag
-        name: Blackmouth Oil
-        add:
-          - raid_consumable
-      - op: universe_tag
         name: Blindweed
-        add:
-          - raid_consumable
-      - op: universe_tag
-        name: Bruiseweed
         add:
           - raid_consumable
       - op: universe_add
@@ -151,15 +145,7 @@ findings:
         add:
           - resist_fire
       - op: universe_tag
-        name: Fadeleaf
-        add:
-          - raid_consumable
-      - op: universe_tag
         name: Firebloom
-        add:
-          - raid_consumable
-      - op: universe_tag
-        name: Firefin Snapper
         add:
           - raid_consumable
       - op: universe_add
@@ -168,12 +154,10 @@ findings:
       - op: universe_tag
         name: Goldthorn
         add:
-          - raid_consumable
           - resist_frost
       - op: universe_tag
         name: Grave Moss
         add:
-          - raid_consumable
           - resist_shadow
       - op: universe_tag
         name: Heart of Fire
@@ -188,13 +172,8 @@ findings:
         add:
           - raid_consumable
       - op: universe_tag
-        name: Khadgar's Whisker
-        add:
-          - raid_consumable
-      - op: universe_tag
         name: Kingsblood
         add:
-          - raid_consumable
           - resist_shadow
       - op: universe_tag
         name: Large Brilliant Shard
@@ -207,16 +186,7 @@ findings:
       - op: universe_tag
         name: Liferoot
         add:
-          - raid_consumable
           - resist_nature
-      - op: universe_tag
-        name: Mageweave Cloth
-        add:
-          - raid_consumable
-      - op: universe_tag
-        name: Purple Lotus
-        add:
-          - raid_consumable
       - op: universe_tag
         name: Runecloth
         add:
@@ -226,22 +196,13 @@ findings:
         add:
           - resist_shadow
       - op: universe_tag
-        name: Solid Blasting Powder
-        add:
-          - raid_consumable
-      - op: universe_tag
         name: Stonescale Oil
         add:
           - raid_consumable
       - op: universe_tag
         name: Stranglekelp
         add:
-          - raid_consumable
           - resist_nature
-      - op: universe_tag
-        name: Swiftthistle
-        add:
-          - raid_consumable
       - op: universe_add
         group: derived_reagents
         line: Tender Wolf Meat | raid_consumable | reagent of a tagged consumable
@@ -262,6 +223,95 @@ findings:
         add:
           - raid_consumable
       - op: universe_tag
+        name: Wintersbite
+        add:
+          - resist_frost
+    confidence: 0.45
+    impact: low
+    status: accepted
+    id: R20261128-0042-01
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
+  - type: derived_tag
+    title: '16 leveling materials as raid materials (split out of #01)'
+    summary: "Bruiseweed, Goldthorn, Fadeleaf and 13 other leveling materials are reagents of some raid consumable, so #01
+      tagged them raid_consumable. Their price follows profession leveling (#04), and the raid tag would add a Dec 9 run-up
+      and an early decay to them. Left out at the owner's request unless the downside was small; it isn't."
+    evidence:
+      items:
+        - Blackmouth Oil
+        - Bruiseweed
+        - Fadeleaf
+        - Firefin Snapper
+        - Goldthorn
+        - Grave Moss
+        - Khadgar's Whisker
+        - Kingsblood
+        - Liferoot
+        - Mageweave Cloth
+        - Purple Lotus
+        - Solid Blasting Powder
+        - Stranglekelp
+        - Swiftthistle
+        - Wild Steelbloom
+        - Wintersbite
+    patch:
+      - op: universe_tag
+        name: Blackmouth Oil
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Bruiseweed
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Fadeleaf
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Firefin Snapper
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Goldthorn
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Grave Moss
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Khadgar's Whisker
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Kingsblood
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Liferoot
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Mageweave Cloth
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Purple Lotus
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Solid Blasting Powder
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Stranglekelp
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Swiftthistle
+        add:
+          - raid_consumable
+      - op: universe_tag
         name: Wild Steelbloom
         add:
           - raid_consumable
@@ -269,11 +319,11 @@ findings:
         name: Wintersbite
         add:
           - raid_consumable
-          - resist_frost
     confidence: 0.45
     impact: low
-    status: pending
-    id: R20261128-0042-01
+    status: ignored
+    id: R20261128-0042-01b
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - type: calendar_check
     title: 'Confirm: Feast of Winter Veil (Dec 15)'
     summary: Confidence is 'unconfirmed'. A Claude session can verify it against Blizzard news; accepting marks it 
@@ -288,8 +338,9 @@ findings:
         value: confirmed
     confidence: 0.3
     impact: low
-    status: pending
+    status: ignored
     id: R20261128-0042-02
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Raid consumables are falling into the raid, not rising yet
     summary: "On Horde Normal the median raid consumable fell about 8% a week from Nov 14 to Nov 25 while listed supply grew
       about 50% a week, two weeks before the Dec 9 unlock. In Classic 2019 protection potions and raid mats sold at a premium
@@ -311,8 +362,9 @@ findings:
           late: -0.01
           switch_weeks_after_launch: 8
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0042-03
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Leveling materials crashed in weeks 1-2 and are now rising
     summary: "Mid-level goods fell 35-65% between Nov 6-8 and Nov 25-27 (Mageweave -38%, Goldthorn -54%, Healing Potion -63%),
       but almost all of that fall came in the first two weeks: from Nov 14 to 25, herbs of item level 35-49 rose 14% a week
@@ -349,8 +401,9 @@ findings:
         value: 0.0
         old: -0.015
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0042-04
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Smaller fire resistance run-up for Onyxia
     summary: "Fire resistance mattered in Classic for tanks and a few bosses and lost value as soon as they were on farm;
       in Forever only Onyxia carries a fire resistance hint, and resist-fire goods were flat to falling with supply up 28%
@@ -370,8 +423,9 @@ findings:
         value: 0.3
         old: 0.45
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0042-05
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Scarce materials fall while supply ramps, then climb with raid tiers
     summary: "Black Lotus tripled in Classic 2019's first five months and reached 250-350g on Anniversary realms; in Forever
       it is ~7g and fell ~40% last week as more herbalists reached 60. Mister Graphed caps it at 50g. Replace the flat -2%/week
@@ -390,8 +444,9 @@ findings:
           late: 0.01
           switch_weeks_after_launch: 8
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0042-06
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Add a respawn-change event type for spawn-rate hotfixes
     summary: "Twice a spawn change crashed Black Lotus: -87% when Blizzard raised spawn rates in May 2020 (then four weeks
       of recovery), and 350g to 150g on a mere statement on Anniversary realms. Having the profile ready means the next spawn
@@ -426,8 +481,9 @@ findings:
               sd: 0.3
               confidence: 0.3
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0042-07
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Small Eggs spike far more than other Winter Veil goods
     summary: "In every Classic version Small Eggs (for Gingerbread Cookies and Egg Nog) go from a few copper to several silver
       during Winter Veil. The generic holiday profile (+35%) undersells that. Add a winter_veil_cooking profile (about 3x
@@ -454,8 +510,9 @@ findings:
         add:
           - winter_veil_cooking
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0042-08
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Spring 2027 update may land in early March
     summary: "Blizzard has only said \"spring\". Blizzard Watch, using past Classic cadence, expects early March rather than
       April. Move the estimate to Mar 10 (the 45-day window stays), so lead-in demand isn't modelled a month late.\n"
@@ -469,8 +526,9 @@ findings:
         field: start
         value: '2027-03-10T15:00:00Z'
     type: external
-    status: pending
+    status: ignored
     id: R20261128-0042-09
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
   - title: Summer 2027 update may land in early June
     summary: "Same reasoning: Blizzard Watch expects late May or early June. Move the estimate from Jul 14 to Jun 9.\n"
     evidence:
@@ -483,5 +541,6 @@ findings:
         field: start
         value: '2027-06-09T15:00:00Z'
     type: external
-    status: pending
+    status: ignored
     id: R20261128-0042-10
+    decided_at: '2026-11-28T02:17:57.362813+00:00'
