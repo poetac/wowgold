@@ -651,6 +651,14 @@ def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: i
     return rel
 
 
+def tracked_needs_choosing(state: dict, day: str, stats_now: pd.DataFrame | None) -> bool:
+    """Choose the day's tracked set again? On a new market day; and when the stored set was chosen without the
+    inputs that pick most of it (this run's listings, the daily rows) and this run has the listings."""
+    if state.get("day") != day or not state.get("items"):
+        return True
+    return not state.get("complete") and stats_now is not None and not stats_now.empty
+
+
 def archive_resets(store, hourly: pd.DataFrame | None, house: int) -> int:
     """Every buyout-and-relist seen in the loaded hourly rows, with how fast it unwound (analytics.reset_events),
     into learn/resets/<house>/<YYYY-MM>.csv: derived data, kept for good, for the study of which items get reset and
@@ -753,11 +761,16 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
             ctx.health["metadata_added"] = n_meta
         with ctx.step("tracked_set"):
             day = s.market_day(ctx.now)
-            if tracked_state.get("day") != day or not tracked_state.get("items"):
+            stats_now = primary_stats(report, s.primary_house)
+            # A set chosen without this run's listings (a run that found no new snapshot) or without daily rows
+            # holds only the curated items: Nov 28's first run after 10:00 UTC chose 376 items, not ~1,300, for the
+            # whole day. Such a set is chosen again by the next run that has both.
+            if tracked_needs_choosing(tracked_state, day, stats_now):
                 daily = store.load_daily(s.primary_house, months=2)
                 bet_ids = {int(b["item"]) for b in store.read_jsonl("ledger/autobets.jsonl") if b.get("item")}
-                items = compute_tracked(s, ctx.universe, primary_stats(report, s.primary_house), daily, held_ids | bet_ids)
-                store.write_json("state/tracked.json", {"day": day, "items": items}, indent=None)
+                items = compute_tracked(s, ctx.universe, stats_now, daily, held_ids | bet_ids)
+                complete = stats_now is not None and not stats_now.empty and daily is not None and not daily.empty
+                store.write_json("state/tracked.json", {"day": day, "items": items, "complete": complete}, indent=None)
                 ctx.health["tracked"] = len(items)
         client.budget(float(s.get("collect.recipes_budget_s", 180)))
         with ctx.step("recipes"), _budgeted(ctx, "recipes", BudgetExceeded):

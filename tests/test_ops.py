@@ -571,6 +571,20 @@ def test_an_archive_whose_tag_was_deleted_is_published_again_on_the_default_bran
     assert [u for u, _ in patched] == ["https://api.github.com/repos/o/r/releases/7"]
 
 
+def test_a_tracked_set_chosen_without_listings_is_chosen_again_by_the_next_full_run():
+    """Nov 28: the first run after 10:00 UTC found no new snapshot, chose 376 curated items instead of ~1,300, and
+    kept them all day."""
+    from wowgold.pipeline import tracked_needs_choosing
+
+    stats = pd.DataFrame({"mkt": [100], "qty": [5]}, index=[7])
+    assert tracked_needs_choosing({}, "2026-11-28", None)                                       # nothing stored
+    assert tracked_needs_choosing({"day": "2026-11-27", "items": [1], "complete": True}, "2026-11-28", None)
+    old = {"day": "2026-11-28", "items": [1]}                                                  # before "complete" existed
+    assert not tracked_needs_choosing(old, "2026-11-28", None)       # still no listings this run: keep it for now
+    assert tracked_needs_choosing(old, "2026-11-28", stats)          # listings: choose again
+    assert not tracked_needs_choosing({**old, "complete": True}, "2026-11-28", stats)           # chosen once a day
+
+
 def test_resets_and_how_fast_they_unwound_are_kept_as_derived_data(tmp_path):
     """Wild Steelbloom, Nov 28: 69c, then about 1,400 bought and relisted at 6s 80c, then 2s 30c, 1s, 94c. The event
     goes to learn/resets with its outcome, and a later run with more hours fills the outcome in without a duplicate."""
