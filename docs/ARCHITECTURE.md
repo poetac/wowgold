@@ -43,21 +43,39 @@
 
 ## Failure isolation
 Each pipeline step runs inside `ctx.step()`: an exception is logged to `state/health.json` and the remaining steps
-still run, so the plan and dashboard keep working when one module or one house fails. The workflow fails at the end
-(so you see red in Actions) only after data was committed and the site deployed.
+still run, so the plan and dashboard keep working when one module or one house fails. Failed steps are listed as
+`degraded` in `plan.json`, `summary.json` and the addon's data, so no surface mistakes a broken plan for an empty one.
+A config file that can't even load writes a minimal `health.json` with the reason, posts one Discord health message
+and exits 2 (`pipeline.FatalError`): nothing is deployed. Collection is its own phase (`wowgold run --collect-only`)
+and its own commit, with per-stage time budgets for Blizzard calls (collect 6 min, metadata 3, recipes 3) and
+(connect, read) timeouts, so a slow API or a broken analysis never costs a snapshot. A suspect snapshot (a half
+missing, empty or under half its usual size) is not recorded (`collect.suspect_reason`).
 
 ## Workflows
-- `collect.yml`: schedule `4,24,44 * * * *`, manual (`mode`: full/analyze/force), and on pushes to code/config
-  (analyze only). Concurrency group `data-writer`.
-- The Mac sync sends a `repository_dispatch` (`addon-sync`) after uploading the addon's SavedVariables, which runs
-  `collect` in analyze mode. (A push to the data branch can't start a workflow: GitHub reads workflow files from the
-  pushed branch, and the data branch has none. An `ingest.yml` triggered that way never ran; removed 2026-11-28.)
-- `research.yml`: Sundays 16:17 UTC + manual. Writes `research/updates/<stamp>.yaml`, opens an issue labelled
-  `research-update`, pings Discord.
-- `research-apply.yml`: on closing such an issue, applies ticked findings, logs all decisions, comments the result.
-- `discord.yml`: every ~5 minutes + manual. Nixxle (docs/DISCORD.md): answers commands, reads ✅/❌ on its cards,
-  applies the decision inbox (Discord + addon decisions, `src/wowgold/inbox.py`), posts new wager/finding cards;
-  commits the data branch and, when a decision changed config, `main`. Concurrency group `discord` (not
-  `data-writer`: one pending run per group, so a 5-minute schedule there would cancel the collector's).
-  Concurrent appends to `*.jsonl` merge by union (`.gitattributes` on both branches).
-- `ci.yml`: tests.
+All writers of the data branch (`collect`, `discord`, `research`, `research-apply`) share the concurrency group
+`data-writer` with `queue: max`: they never push at the same time, and a waiting run is never cancelled by a newer one
+(the default keeps one pending run and cancels the rest). Every commit goes through `.github/scripts/commit-push.sh`:
+push; if the branch moved, rebase; on a conflict abort, reset to the remote and regenerate the change (`-r`), then
+retry; after a push, check the remote really has the commit; otherwise fail loudly. Timestamp-only changes
+(`state/health.json`) aren't committed. Actions are pinned to commit SHAs, Python dependencies are installed from
+hash-checked locks (`requirements/base.txt`, `dev.txt`), and Dependabot proposes updates to both. Each job holds only
+the permissions it uses; secrets are set on the steps that need them. Any red run posts one Discord message (at most
+once every 3 hours per workflow).
+- `collect.yml`: the Mac heartbeat (`collect-tick`), the addon upload (`addon-sync`), pushes to code/config, manual
+  (`mode`: full/analyze/force), and the schedule `4,24,44 * * * *` when GitHub fires it (it hasn't for this repo:
+  docs/RUNBOOK.md#scheduling). Steps: wago.tools client tables (own per-build cache) → collect (10-minute cap) →
+  commit the snapshot → analyze → commit → site check → upload; a separate `deploy` job (the only one with `pages`
+  and `id-token`, and the only one in the `github-pages` environment) publishes the dashboard and the addon file.
+- `discord.yml`: Nixxle every ~5 minutes (the Mac's `nixxle-tick`, after each collect run, manual). It decides
+  first and speaks last: `discord poll --defer` reads commands and ✅/❌ and applies the decision inbox without
+  replying; the config change is pushed to `main` (regenerated with `inbox reapply` if `main` moved), then the
+  inbox state to `data`; only then `discord deliver` replies, edits cards, posts new ones and ticks the GitHub issue.
+  A run that fails before the pushes is redone by the next one (every handler is idempotent). The data branch is
+  checked out sparse (`state`, `inbox`, `ledger`) and without the history's blobs.
+- `research.yml`: weekly + manual. Analyzes a throwaway copy of the data (`research run` changes nothing but
+  `research/` and the news memory), opens a `research-update` issue, pings Discord.
+- `research-apply.yml`: on closing such an issue, applies ticked findings (validated: `research.validate_op`), runs
+  `config check`, commits (regenerating on conflict), comments the result. Issue text only travels via env and files.
+- `backup.yml`: monthly + manual: the data branch's history as a git bundle on a `backup-YYYY-MM` release.
+- `probe.yml`: manual: what Blizzard's API offers for Forever (docs/DATA.md "Sources").
+- `ci.yml`: lint, `config check`, tests, script and workflow syntax (read-only token).

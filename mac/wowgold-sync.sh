@@ -3,7 +3,7 @@
 #  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the repo's data branch
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
-# Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security). The GitHub token lives in the
+# Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk). The GitHub token lives in the
 # login Keychain: security add-generic-password -U -s wowgold-sync -a github -w 'TOKEN'
 
 set -uo pipefail
@@ -25,28 +25,89 @@ log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
 if [ -f "$LOG" ] && [ "$(wc -l < "$LOG")" -gt 2000 ]; then tail -n 500 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"; fi
 
 TOKEN="$(security find-generic-password -s wowgold-sync -a github -w 2>/dev/null || true)"
+# The token goes to curl in a file only this user can read, never on the command line (any process on the Mac can
+# read other processes' arguments with ps).
+AUTH="$(mktemp)"; chmod 600 "$AUTH"
+trap 'rm -f -- "${AUTH:?}"' EXIT
+printf 'Authorization: Bearer %s\n' "$TOKEN" > "$AUTH"
+
+# Commits made by this script carry a neutral name instead of the GitHub account's (the repo is public).
+IDENTITY='"committer":{"name":"Goblin Ledger sync","email":"goblin-ledger-sync@users.noreply.github.com"},"author":{"name":"Goblin Ledger sync","email":"goblin-ledger-sync@users.noreply.github.com"}'
+
+# Each WoW account folder gets a random alias, kept only on this Mac (state/aliases.tsv): the folder's name (your
+# account name) never leaves the Mac, and an alias can't be turned back into it. The first alias scheme hashed the
+# name; an account still on it moves to a random alias once, and its old upload is retired on GitHub.
+ALIASES="$STATE/aliases.tsv"
+alias_for() {  # $1 account folder name -> prints its alias (creates one the first time)
+  local a
+  a="$(awk -F '\t' -v k="$1" '$1 == k { print $2; exit }' "$ALIASES" 2>/dev/null)"
+  if [ -z "$a" ]; then
+    a="acct-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+    printf '%s\t%s\n' "$1" "$a" >> "$ALIASES"
+    chmod 600 "$ALIASES"
+  fi
+  printf '%s' "$a"
+}
+legacy_alias() { printf 'acct-%s' "$(printf '%s' "$1" | shasum -a 1 | cut -c1-8)"; }
+inert() {  # $1 file: true only for the generated shape (comment lines, then ONE line `WowGoldDataRaw = [==[json]==]`
+  # whose closing bracket appears once, at its end), so a tampered file can't carry code into the game
+  awk '
+    /^--/ { next }
+    NF == 0 { next }
+    { n++
+      if (n > 1 || substr($0, 1, 18) != "WowGoldDataRaw = [") { bad = 1; exit }
+      rest = substr($0, 19); eq = ""
+      while (substr(rest, 1, 1) == "=") { eq = eq "="; rest = substr(rest, 2) }
+      if (substr(rest, 1, 1) != "[" || eq == "") { bad = 1; exit }
+      close_ = "]" eq "]"; body = substr(rest, 2)
+      k = index(body, close_)
+      if (k == 0 || k + length(close_) - 1 != length(body)) { bad = 1; exit }
+    }
+    END { exit (bad || n != 1) }
+  ' "$1"
+}
+forget() {  # $1 state file name: drop one of our own state files (never anything outside $STATE)
+  [ -n "$1" ] && [ -f "${STATE:?}/$1" ] && rm -f -- "${STATE:?}/${1:?}"
+  return 0
+}
 
 upload() {  # $1 local file, $2 path in repo
   local f="$1" path="$2" api tmp body sha code
   api="https://api.github.com/repos/$REPO/contents/$path"
   tmp="$(mktemp)"; body="$(mktemp)"
-  curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$api?ref=$BRANCH" -o "$tmp" || true
+  curl -sS -H @"$AUTH" -H "Accept: application/vnd.github+json" "$api?ref=$BRANCH" -o "$tmp" || true
   sha="$(plutil -extract sha raw -o - "$tmp" 2>/dev/null || true)"
   {
-    printf '{"message":"sync: %s","branch":"%s","content":"' "$path" "$BRANCH"
+    printf '{"message":"sync: %s","branch":"%s",%s,"content":"' "$path" "$BRANCH" "$IDENTITY"
     base64 -i "$f" | tr -d '\n'
     printf '"'
     if [ -n "$sha" ]; then printf ',"sha":"%s"' "$sha"; fi
     printf '}'
   } > "$body"
-  code="$(curl -sS -o "$tmp" -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" \
+  code="$(curl -sS -o "$tmp" -w '%{http_code}' -X PUT -H @"$AUTH" \
           -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" --data-binary @"$body" "$api")"
   rm -f "$body"
   if [ "$code" = "200" ] || [ "$code" = "201" ]; then
     rm -f "$tmp"; return 0
   fi
-  log "upload $path failed: HTTP $code $(head -c 300 "$tmp")"
+  log "upload $path failed: HTTP $code"
   rm -f "$tmp"; return 1
+}
+
+retire() {  # $1 path in repo: delete an upload that moved to a new alias (0 = gone or already gone)
+  local path="$1" api tmp body sha code
+  api="https://api.github.com/repos/$REPO/contents/$path"
+  tmp="$(mktemp)"; body="$(mktemp)"
+  code="$(curl -sS -H @"$AUTH" -H "Accept: application/vnd.github+json" -o "$tmp" -w '%{http_code}' "$api?ref=$BRANCH")"
+  sha="$(plutil -extract sha raw -o - "$tmp" 2>/dev/null || true)"
+  rm -f "$tmp"
+  if [ "$code" = "404" ]; then rm -f "$body"; return 0; fi
+  if [ -z "$sha" ]; then rm -f "$body"; return 1; fi
+  printf '{"message":"sync: retire an old account alias","branch":"%s",%s,"sha":"%s"}' "$BRANCH" "$IDENTITY" "$sha" > "$body"
+  code="$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE -H @"$AUTH" -H "Accept: application/vnd.github+json" \
+          -H "Content-Type: application/json" --data-binary @"$body" "$api")"
+  rm -f "$body"
+  [ "$code" = "200" ]
 }
 
 # ---- 1. upload changed SavedVariables
@@ -57,14 +118,19 @@ else
   shopt -s nullglob
   for sv in "$WOW_DIR"/WTF/Account/*/SavedVariables/WowGold.lua; do
     acct_dir="$(basename "$(dirname "$(dirname "$sv")")")"
-    alias="acct-$(printf '%s' "$acct_dir" | shasum -a 1 | cut -c1-8)"
+    alias="$(alias_for "$acct_dir")"
+    old="$(legacy_alias "$acct_dir")"
     sum="$(shasum -a 1 "$sv" | cut -d' ' -f1)"
     stamp="$STATE/$alias.sha"
-    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
+    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ] && [ ! -f "$STATE/$old.sha" ]; then continue; fi
     if upload "$sv" "sync/$alias/WowGold.lua"; then
       echo "$sum" > "$stamp"
       SYNCED=1
       log "uploaded $alias ($(wc -c < "$sv" | tr -d ' ') bytes)"
+      # moved from the old hashed alias: retire its upload once the new one is in
+      if [ "$old" != "$alias" ] && [ -f "$STATE/$old.sha" ]; then
+        if retire "sync/$old/WowGold.lua"; then forget "$old.sha"; log "retired an old alias"; fi
+      fi
     fi
   done
 fi
@@ -74,7 +140,7 @@ fi
 if [ "$SYNCED" = 1 ]; then
   now="$(date +%s)"; last="$(cat "$STATE/dispatch.time" 2>/dev/null || echo 0)"
   if [ $((now - last)) -ge 600 ]; then
-    code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+    code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
             -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
             --data '{"event_type":"addon-sync"}' "https://api.github.com/repos/$REPO/dispatches")"
     if [ "$code" = "204" ]; then echo "$now" > "$STATE/dispatch.time"; log "asked GitHub to analyze the sync"
@@ -87,7 +153,7 @@ fi
 tick() {  # tick <event_type> <min seconds between> <state file>
   now="$(date +%s)"; last="$(cat "$STATE/$3" 2>/dev/null || echo 0)"
   [ $((now - last)) -ge "$2" ] || return 0
-  code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+  code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
           -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
           --data "{\"event_type\":\"$1\"}" "https://api.github.com/repos/$REPO/dispatches")"
   if [ "$code" = "204" ]; then echo "$now" > "$STATE/$3"; else log "$1 failed: HTTP $code"; fi
@@ -102,7 +168,7 @@ fi
 # 21 days, so the collect workflow imports each upload into backfill/auctionator/ on the data branch.
 AUC_TAG="sync-auctionator"
 AUC_EVERY="${AUC_EVERY:-21600}"
-GH=(-sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json")
+GH=(-sS -H @"$AUTH" -H "Accept: application/vnd.github+json")
 
 release_id() {  # prints the release id (creates the release once); leaves its JSON in $STATE/release.json
   local code
@@ -135,7 +201,7 @@ upload_asset() {  # $1 local file, $2 asset name
   code="$(curl "${GH[@]}" -o "$tmp" -w '%{http_code}' -X POST -H "Content-Type: application/octet-stream" \
           --data-binary @"$1" "https://uploads.github.com/repos/$REPO/releases/$rid/assets?name=$2")"
   if [ "$code" = "201" ]; then rm -f "$tmp"; return 0; fi
-  log "auctionator upload failed: HTTP $code $(head -c 300 "$tmp")"
+  log "auctionator upload failed: HTTP $code"
   rm -f "$tmp"; return 1
 }
 
@@ -143,17 +209,26 @@ if [ -n "$TOKEN" ]; then
   shopt -s nullglob
   for av in "$WOW_DIR"/WTF/Account/*/SavedVariables/Auctionator.lua; do
     acct_dir="$(basename "$(dirname "$(dirname "$av")")")"
-    alias="acct-$(printf '%s' "$acct_dir" | shasum -a 1 | cut -c1-8)"
+    alias="$(alias_for "$acct_dir")"
+    old="$(legacy_alias "$acct_dir")"
     sum="$(shasum -a 1 "$av" | cut -d' ' -f1)"
     stamp="$STATE/$alias.auctionator.sha"
     when="$STATE/$alias.auctionator.time"
-    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
+    moved=0
+    if [ "$old" != "$alias" ] && [ -f "$STATE/$old.auctionator.sha" ]; then moved=1; fi
+    if [ "$moved" = 0 ] && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
     now="$(date +%s)"
     last="$(cat "$when" 2>/dev/null || echo 0)"
-    if [ $((now - last)) -lt "$AUC_EVERY" ]; then continue; fi
+    if [ "$moved" = 0 ] && [ $((now - last)) -lt "$AUC_EVERY" ]; then continue; fi
     if upload_asset "$av" "Auctionator-$alias.lua"; then
       echo "$sum" > "$stamp"; echo "$now" > "$when"
       log "uploaded Auctionator for $alias ($(wc -c < "$av" | tr -d ' ') bytes)"
+      if [ "$moved" = 1 ]; then
+        if aid="$(asset_id "Auctionator-$old.lua")"; then
+          curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
+        fi
+        forget "$old.auctionator.sha"; forget "$old.auctionator.time"
+      fi
     fi
   done
 fi
@@ -162,7 +237,8 @@ fi
 ADDON_DIR="$WOW_DIR/Interface/AddOns/WowGold"
 if [ -d "$ADDON_DIR" ]; then
   tmp="$(mktemp)"
-  if curl -sSf --max-time 60 -o "$tmp" "$DATA_URL" && head -c 200 "$tmp" | grep -qE "WowGoldData|Generated by wowgold"; then
+  if curl -sSf --max-time 60 -o "$tmp" "$DATA_URL" && head -c 200 "$tmp" | grep -qE "WowGoldData|Generated by wowgold" \
+     && inert "$tmp"; then
     if ! cmp -s "$tmp" "$ADDON_DIR/WowGold_Data.lua"; then
       mv "$tmp" "$ADDON_DIR/WowGold_Data.lua"
       log "updated addon data ($(wc -c < "$ADDON_DIR/WowGold_Data.lua" | tr -d ' ') bytes)"

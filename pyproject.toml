@@ -9,6 +9,8 @@ description = "Auction house intelligence for World of Warcraft: Forever (Horde,
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+# Exact, hash-checked versions for the workflows live in requirements/base.txt (and dev.txt); these ranges are for
+# installing by hand. Regenerate the locks with `uv pip compile` (header of requirements/base.in).
 dependencies = [
   "requests>=2.31",
   "pyyaml>=6.0",

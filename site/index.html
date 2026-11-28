@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Goblin Ledger</title>
-<meta name="description" content="Goblin Ledger: quest log, wagers, merchant flips and the Gurubashi Arena for WoW Forever, Horde Normal US.">
+<meta name="description" content="Goblin Ledger: your next 10 minutes, wagers, merchant flips and the Gurubashi Arena for WoW Forever, Horde Normal US.">
 <link rel="icon" href="assets/coin.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,25 +13,42 @@
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="#today" aria-label="Goblin Ledger, today's quest log">
+  <a class="brand" href="#today" aria-label="Goblin Ledger, your next 10 minutes">
     <svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6.2" class="inner"/></svg>
     <span>Goblin Ledger</span>
   </a>
   <span class="where">Horde Normal, US</span>
-  <span class="fresh" id="fresh" title="Age of the latest auction snapshot">loading</span>
+  <a class="fresh" id="fresh" href="#status" title="Age of the latest auction snapshot">loading</a>
 </header>
 <nav class="tabs" aria-label="Sections">
   <a href="#today">Quest Log</a>
   <a href="#bets">Wagers</a>
-  <a href="#arena">Arena</a>
-  <a href="#market">Auction House</a>
   <a href="#holdings">Bags</a>
   <a href="#crafting">Workshop</a>
+  <a href="#market">Auction House</a>
+  <a href="#arena">Arena</a>
   <a href="#research">Scout Reports</a>
   <a href="#calendar">Calendar</a>
   <a href="#status">Status</a>
 </nav>
+<div id="stale" class="stalebar" role="status" hidden></div>
 <main id="view" tabindex="-1"></main>
+<nav class="bottombar" aria-label="Sections">
+  <a href="#today"><span class="ico" aria-hidden="true">&#9670;</span>Today</a>
+  <a href="#bets"><span class="ico" aria-hidden="true">&#9673;</span>Wagers</a>
+  <a href="#holdings"><span class="ico" aria-hidden="true">&#9635;</span>Bags</a>
+  <details class="more">
+    <summary><span class="ico" aria-hidden="true">&#8943;</span>More</summary>
+    <div class="moremenu">
+      <a href="#crafting">Workshop</a>
+      <a href="#market">Auction House</a>
+      <a href="#arena">Arena</a>
+      <a href="#research">Scout Reports</a>
+      <a href="#calendar">Calendar</a>
+      <a href="#status">Status</a>
+    </div>
+  </details>
+</nav>
 <div id="tip" class="tip" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 </body>

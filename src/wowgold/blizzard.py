@@ -28,6 +28,10 @@ class ApiError(RuntimeError):
     pass
 
 
+class BudgetExceeded(ApiError):
+    """This run's time for Blizzard calls is used up: stop, keep what was fetched, the next run carries on (F12)."""
+
+
 @dataclass
 class ApiResponse:
     status: int
@@ -50,7 +54,7 @@ class BlizzardClient:
         dynamic_ns: str | None = None,
         static_ns: str | None = None,
         session: requests.Session | None = None,
-        timeout: float = 120.0,
+        timeout: float | tuple[float, float] = (10.0, 45.0),
     ):
         self.client_id = client_id or os.environ.get("BLIZZARD_CLIENT_ID", "")
         self.client_secret = client_secret or os.environ.get("BLIZZARD_CLIENT_SECRET", "")
@@ -61,9 +65,19 @@ class BlizzardClient:
         self.base = f"https://{region}.api.blizzard.com"
         self.http = session or requests.Session()
         self.http.headers.update({"Accept-Encoding": "gzip", "User-Agent": "wowgold/0.1 (+github.com/poetac/wowgold)"})
-        self.timeout = timeout
+        self.timeout = timeout          # (connect, read) seconds: a slow API must not hang the run
         self._token: str | None = None
         self._token_expiry = 0.0
+        self.deadline: float | None = None
+        self.calls = 0
+
+    def budget(self, seconds: float | None) -> None:
+        """From now on, give up (BudgetExceeded) once `seconds` have passed; None lifts the limit."""
+        self.deadline = None if seconds is None else time.monotonic() + float(seconds)
+
+    def _check_budget(self) -> None:
+        if self.deadline is not None and time.monotonic() > self.deadline:
+            raise BudgetExceeded("time budget for Blizzard calls used up")
 
     # ------------------------------------------------------------------ auth
     @property
@@ -79,10 +93,10 @@ class BlizzardClient:
             OAUTH_URL,
             data={"grant_type": "client_credentials"},
             auth=(self.client_id, self.client_secret),
-            timeout=30,
+            timeout=(10, 30),
         )
         if r.status_code != 200:
-            raise ApiError(f"OAuth failed: HTTP {r.status_code} {r.text[:200]}")
+            raise ApiError(f"OAuth failed: HTTP {r.status_code}")
         body = r.json()
         self._token = body["access_token"]
         self._token_expiry = time.time() + float(body.get("expires_in", 3600))
@@ -103,14 +117,16 @@ class BlizzardClient:
             q.update(params)
         last_exc: Exception | None = None
         for attempt in range(retries):
+            self._check_budget()
+            self.calls += 1
             headers = {"Authorization": f"Bearer {self.token()}"}
             if if_modified_since:
                 headers["If-Modified-Since"] = if_modified_since
             try:
                 r = self.http.get(url, params=q, headers=headers, timeout=self.timeout)
             except requests.RequestException as exc:  # network hiccup
-                last_exc = exc
-                time.sleep(2 ** attempt)
+                last_exc = ApiError(type(exc).__name__)
+                time.sleep(min(8, 2 ** attempt))
                 continue
             if r.status_code == 304:
                 return ApiResponse(304, None, r.headers.get("Last-Modified") or if_modified_since, url)
@@ -124,7 +140,7 @@ class BlizzardClient:
             if r.status_code == 404:
                 return ApiResponse(404, None, None, url)
             if r.status_code != 200:
-                raise ApiError(f"HTTP {r.status_code} for {path}: {r.text[:300]}")
+                raise ApiError(f"HTTP {r.status_code} for {path}")
             return ApiResponse(200, r.json(), r.headers.get("Last-Modified"), url)
         raise ApiError(f"giving up on {path}: {last_exc}")
 

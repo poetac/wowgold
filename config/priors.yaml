@@ -38,6 +38,7 @@ event_types:
       pre_raid_bis: {runup: 0.06, lead_days: 10, peak_days: -2, persist: -1.5, decay_days: 45, sd: 0.20, confidence: 0.3}
       farm_herb: {runup: 0.08, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.15, confidence: 0.3}
       farm_elemental: {runup: 0.10, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
+      crafted_tier_mat: {runup: 0.2, lead_days: 0, peak_days: 21, persist: 0.6, decay_days: 30, sd: 0.3, confidence: 0.3}
   content_patch:
     rationale: New raids repeat the raid_unlock pattern at a smaller scale; new resistances unknown until datamined.
     inherit: raid_unlock
@@ -60,10 +61,10 @@ event_types:
     tags:
       holiday_winter_veil: {runup: 0.30, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
       raid_consumable: {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
-      winter_veil_cooking: {runup: 1.2, lead_days: 1, peak_days: 7, persist: 0.0, decay_days: 12, sd: 0.6, confidence: 0.3}
+      winter_veil_cooking: {runup: 1.2, lead_days: 1, peak_days: 2, persist: 0.0, decay_days: 10, sd: 0.6, confidence: 0.3}
   darkmoon_faire:
     tags:
-      dmf_turnin: {runup: 0.30, lead_days: 3, peak_days: 2, persist: 0.0, decay_days: 7, sd: 0.25, confidence: 0.2}
+      dmf_turnin: {runup: 0.55, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
   ban_wave:
     rationale: Mass bot bans cut supply of botted goods for one to two weeks.
     tags:

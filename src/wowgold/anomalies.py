@@ -65,21 +65,26 @@ def detect(
         cap = r.get("cap")
         tags = set(r.get("tags") or [])
 
-        # vendor arbitrage: guaranteed profit
+        # vendor arbitrage: guaranteed profit, when the vendor price is Forever's own
         if vendor and mn < vendor * 0.98:
             units = d5 if d5 else 1
             profit = (vendor - mn) * units
-            # Forever changed some vendor prices; the client's own price (synced by the addon) is the ground truth
-            classic = r.get("meta_source") == "wow-classic-items" and r.get("sell_source") != "addon"
+            # Forever changed some vendor prices; the client's own price (synced by the addon) is the ground truth.
+            # A Classic-database price nobody has confirmed is a question, not 26g of free money: if hundreds of
+            # units sit under it, a merchant almost certainly doesn't pay it anymore.
+            classic = r.get("meta_source") == "wow-classic-items" and r.get("sell_source") not in ("addon", "client", "api")
             if profit >= 2_000:  # 20s+
-                out.append(_mk("vendor_arb", item, name, day, 0.6 if classic else 0.9,
-                               f"{name} listed under vendor price",
-                               f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} ({int(units)} cheap units)."
-                               + (" The vendor price is from the Classic database." if classic else ""),
-                               (f"Check what a vendor pays (hover it at a vendor) before buying; if it's still {fmt(vendor)}, buy the units under "
-                                f"{fmt(vendor * 0.98)} and vendor them: about {fmt(profit)} profit." if classic else
-                                f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: about {fmt(profit)} profit, no risk."),
-                               {"min": mn, "vendor": vendor, "units": units, "profit": profit}))
+                a = _mk("vendor_arb", item, name, day, 0.3 if classic else 0.9,
+                        f"{name} listed under {'the Classic' if classic else 'its'} vendor price",
+                        f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} ({int(units)} cheap units)."
+                        + (" That vendor price is from the Classic database and unconfirmed in Forever." if classic else ""),
+                        (f"Hover it at a vendor first: so many units under it usually means Forever changed the price. "
+                         f"Only if a merchant still pays {fmt(vendor)}, buy the units under {fmt(vendor * 0.98)}." if classic else
+                         f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: about {fmt(profit)} profit, no risk."),
+                        {"min": mn, "vendor": vendor, "units": units, "profit": profit})
+                if classic:
+                    a["quiet"], a["worth"] = True, 0
+                out.append(a)
 
         if cap and not pd.isna(cap) and mn > cap / (1 - cut) * 1.03:
             edge = mn * (1 - cut) - cap
@@ -97,45 +102,68 @@ def detect(
             layer_val = d5 * mn
             exit_px = med * 0.95
             gain = (exit_px * (1 - cut) - mn)
-            if gain > 0 and layer_val + gain * d5 >= min_value * 0.5:
+            affordable = not budget_copper or mn <= budget_copper   # one unit must fit the War Chest
+            if gain > 0 and affordable and layer_val + gain * d5 >= min_value * 0.5:
                 cap_units = min(d5, sold_day * liq_days if sold_day else d5)
                 if budget_copper:
                     cap_units = min(cap_units, budget_copper / mn)
                 units = max(1, int(cap_units))
                 surge = qty_med and qty > supply_surge * qty_med
                 risk = " Supply also surged, so this may be a dump that keeps going: buy only the cheapest layer." if surge else ""
-                out.append(_mk("crash", item, name, day, min(1.0, 0.5 + (crash_ratio - ratio)),
-                               f"{name} crashed to {ratio:.0%} of its 7-day median",
-                               f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(d5)} units near the low; ~{sold_day:.0f} sell per day.{risk}",
-                               f"Buy up to {units} at {fmt(mn * 1.05)} or less, relist near {fmt(exit_px)} (about {fmt(gain)} per unit after the cut).",
-                               {"min": mn, "median": med_min, "ratio": ratio, "units": units, "gain_per_unit": gain}))
+                sales = f"~{sold_day:.0f} sell per day" if sold_day else "no sales measured yet"
+                a = _mk("crash", item, name, day, min(1.0, 0.5 + (crash_ratio - ratio)),
+                        f"{name} crashed to {ratio:.0%} of its 7-day median",
+                        f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(d5)} units near the low; {sales}.{risk}",
+                        f"Buy up to {units} at {fmt(mn * 1.05)} or less, relist near {fmt(exit_px)} (about {fmt(gain)} per unit after the cut).",
+                        {"min": mn, "median": med_min, "ratio": ratio, "units": units, "gain_per_unit": gain})
+                if not sold_day:          # nobody seen buying: a relist may never sell
+                    a["quiet"] = True
+                out.append(a)
         elif ratio >= spike_ratio and qty_med >= 10 and (held or ("curated" in tags and mn * max(qty, 1) >= min_value)):
-            sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held else 0))
-            act = (f"You hold {held}: list some now at {fmt(mn * 0.98)} (just under the lowest). Spikes rarely last."
-                   if held else "Don't buy. If you can farm or craft it, now is the time to sell it.")
-            out.append(_mk("spike", item, name, day, sev,
-                           f"{name} spiked to {ratio:.1f}x its 7-day median",
-                           f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"
-                           + (f" (usually {int(qty_med)})." if qty_med and qty < 0.8 * qty_med else "."),
-                           act, {"min": mn, "median": med_min, "ratio": ratio, "held": held}))
+            gain_held = held * max(0.0, mn - med_min) * (1 - cut)
+            sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held and gain_held >= 5_000 else 0))
+            # equal prices sell newest-first in Forever: match the lowest instead of undercutting by a copper
+            act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest). Spikes rarely last."
+                   if held else "Don't buy into a spike.")
+            a = _mk("spike", item, name, day, sev,
+                    f"{name} spiked to {ratio:.1f}x its 7-day median",
+                    f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"
+                    + (f" (usually {int(qty_med)})." if qty_med and qty < 0.8 * qty_med else "."),
+                    act, {"min": mn, "median": med_min, "ratio": ratio, "held": held})
+            if not held or gain_held < 5_000:     # worth under 50s to you: a quiet line (farming can promote it)
+                a["quiet"] = True
+            out.append(a)
 
         commodity_like = bool(r.get("named", True)) and not tags & {"gear", "recipe"}
-        if qty_med >= (50 if backfill else 20) and (held or (commodity_like and (
+        # supply = units for sale near the going price (within 25% of the lowest), not everything listed: since the
+        # 1c deposit, parking stock at 99s 99c is free (4,148 Small Eggs "listed", about 30 near the minimum)
+        near = r.get("d25")
+        near_med = r.get("d25_med")
+        dumped = med_min and mn < 0.8 * med_min          # a one-off cheap listing makes "near the minimum" meaningless
+        use_near = near is not None and near_med is not None and not pd.isna(near) and not pd.isna(near_med) and not dumped
+        sup, sup_med = (float(near), float(near_med)) if use_near else (qty, qty_med)
+        word = "near the lowest price" if use_near else "listed"
+        if not backfill and sup_med >= 20 and (held or (commodity_like and (
                 ("curated" in tags and market_size >= min_value * 5) or market_size >= min_value * 25))):
-            if qty <= supply_drop * qty_med:
-                out.append(_mk("supply_drop", item, name, day, 0.45 + (0.2 if held else 0),
-                               f"{name} supply fell to {qty / qty_med:.0%} of normal",
-                               f"{int(qty)} listed vs a 7-day median of {int(qty_med)}.",
-                               ("Hold your stock or list above the old price; the price usually follows supply up."
-                                if held else "Watch it: if the price hasn't moved yet, a small buy can ride the rise."),
-                               {"qty": qty, "qty_med": qty_med, "held": held}))
-            elif qty >= supply_surge * qty_med:
-                out.append(_mk("supply_surge", item, name, day, 0.4 + (0.2 if held else 0),
-                               f"{name} supply jumped to {qty / qty_med:.1f}x normal",
-                               f"{int(qty)} listed vs a 7-day median of {int(qty_med)}.",
-                               ("Sell early before the flood pushes the price down, or wait it out if your target is weeks away."
-                                if held else "Wait to buy: prices usually sag for a day or two after a supply flood."),
-                               {"qty": qty, "qty_med": qty_med, "held": held}))
+            held_value = held * mkt
+            if sup <= supply_drop * sup_med:
+                a = _mk("supply_drop", item, name, day, 0.45 + (0.2 if held else 0),
+                        f"{name} supply fell to {sup / sup_med:.0%} of normal",
+                        f"{int(sup)} {word} vs a 7-day median of {int(sup_med)}.",
+                        ("Hold your stock or list above the old price; the price usually follows supply up."
+                         if held else "Watch it: if the price hasn't moved yet, a small buy can ride the rise."),
+                        {"qty": sup, "qty_med": sup_med, "held": held, "held_value": held_value, "near": use_near})
+                a["quiet"] = held_value * 0.1 < 5_000
+                out.append(a)
+            elif sup >= supply_surge * sup_med:
+                a = _mk("supply_surge", item, name, day, 0.4 + (0.2 if held else 0),
+                        f"{name} supply jumped to {sup / sup_med:.1f}x normal",
+                        f"{int(sup)} {word} vs a 7-day median of {int(sup_med)}.",
+                        ("Sell early before the flood pushes the price down." if held
+                         else "Wait to buy: prices usually sag for a day or two after a supply flood."),
+                        {"qty": sup, "qty_med": sup_med, "held": held, "held_value": held_value, "near": use_near})
+                a["quiet"] = held_value * 0.1 < 5_000
+                out.append(a)
 
     if blackwater is not None and not blackwater.empty:
         common = view.index.intersection(blackwater.index)

@@ -29,32 +29,234 @@ T = 1764300000
 function time() return T end
 date = os.date
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
-local function newFrame()
-  local f = { scripts = {}, events = {}, shown = false }
-  local mt = {}
-  mt.__index = function(t, k)
-    if k == "RegisterEvent" then return function(self, e) self.events[e] = true end end
-    if k == "SetScript" then return function(self, n, fn) self.scripts[n] = fn end end
-    if k == "HookScript" then return function(self, n, fn) self.scripts[n] = fn end end
-    if k == "Show" then return function(self) self.shown = true end end
-    if k == "Hide" then return function(self) self.shown = false end end
-    if k == "IsShown" then return function(self) return self.shown end end
-    if k == "CreateFontString" then return function() return newFrame() end end
-    if k == "SetText" then return function(self, s) self.text_value = s end end
-    if k == "AddLine" then return function(self, s) self.lines = self.lines or {}; table.insert(self.lines, s) end end
-    if k == "AddDoubleLine" then return function(self, a, b) self.lines = self.lines or {}; table.insert(self.lines, a .. "=" .. b) end end
-    if type(k) == "string" and k:match("^%u") then return function() end end
-    return nil
-  end
-  return setmetatable(f, mt)
+NOOP = function() end
+function PLAIN(s)
+  if type(s) ~= "string" then return "" end
+  s = s:gsub("|T[^|]*GoldIcon[^|]*|t", "g"):gsub("|T[^|]*SilverIcon[^|]*|t", "s"):gsub("|T[^|]*CopperIcon[^|]*|t", "c")
+  s = s:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return s
 end
+-- widgets: every object records what the addon did to it (size, points, text, values, scripts, visibility)
+local M = {}
+-- any other widget method is a no-op; child keys (CloseButton, Inset, Tabs...) and template mixin methods are nil unless
+-- a template adds them, as in the game
+local VERBS = { "Set", "Get", "Is", "Enable", "Disable", "Register", "Unregister", "Create", "Start", "Stop", "Clear",
+  "Lock", "Unlock", "Raise", "Lower", "Adjust", "Add", "Can", "Has" }
+local MIXIN = { SetTitle = true, SetPortraitToAsset = true, SetBackdrop = true, SetBackdropColor = true,
+  SetBackdropBorderColor = true, SetTitleOffsets = true, GetTextWidth = true }
+local meta = { __index = function(t, k)
+  local m = M[k]
+  if m ~= nil then return m end
+  if type(k) == "string" and not MIXIN[k] then
+    for _, v in ipairs(VERBS) do if k:sub(1, #v) == v and k:sub(#v + 1, #v + 1):match("%u") then return NOOP end end
+  end
+  return nil
+end }
 FRAMES = {}
-function CreateFrame(kind, name, parent, template) local f = newFrame(); table.insert(FRAMES, f); if name then _G[name] = f end; return f end
-UIParent = newFrame()
-GameTooltip = newFrame()
+local function new(kind, name, parent)
+  local f = setmetatable({ kind = kind, name = name, parent = parent, scripts = {}, events = {}, shown = true,
+    points = {}, scale = 1, alpha = 1 }, meta)
+  table.insert(FRAMES, f)
+  if name then _G[name] = f end
+  return f
+end
+function M:GetName() return self.name end
+function M:GetParent() return self.parent end
+function M:SetParent(p) self.parent = p end
+function M:GetObjectType() return self.kind end
+function M:SetScript(n, fn) self.scripts[n] = fn end
+function M:GetScript(n) return self.scripts[n] end
+function M:HookScript(n, fn)
+  local old = self.scripts[n]
+  if old then self.scripts[n] = function(...) old(...); fn(...) end else self.scripts[n] = fn end
+end
+function M:RegisterEvent(e) self.events[e] = true end
+function M:UnregisterEvent(e) self.events[e] = nil end
+function M:Show() if not self.shown then self.shown = true; if self.scripts.OnShow then self.scripts.OnShow(self) end end end
+function M:Hide() if self.shown then self.shown = false; if self.scripts.OnHide then self.scripts.OnHide(self) end end end
+function M:SetShown(v) if v then self:Show() else self:Hide() end end
+function M:IsShown() return self.shown end
+function M:IsVisible() local f = self; while f do if not f.shown then return false end; f = f.parent end; return true end
+function M:SetSize(w, h) self.w, self.h = w, h end
+function M:SetWidth(w) self.w = w end
+function M:SetHeight(h) self.h = h end
+function M:GetWidth() return self.w or 0 end
+function M:GetHeight() return self.h or 0 end
+function M:GetSize() return self.w or 0, self.h or 0 end
+function M:SetPoint(point, a, b, c, d)
+  local rel, relPoint, x, y
+  if type(a) == "number" then x, y = a, b
+  elseif a ~= nil then
+    rel = a
+    if type(b) == "string" then relPoint, x, y = b, c, d elseif type(b) == "number" then x, y = b, c end
+  end
+  if type(rel) == "string" then rel = _G[rel] end
+  table.insert(self.points, { point, rel or self.parent, relPoint or point, x or 0, y or 0 })
+end
+function M:ClearAllPoints() self.points = {} end
+function M:SetAllPoints(rel)
+  self.points = { { "TOPLEFT", rel or self.parent, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", rel or self.parent, "BOTTOMRIGHT", 0, 0 } }
+end
+function M:GetPoint(i) local p = self.points[i or 1]; if p then return p[1], p[2], p[3], p[4], p[5] end end
+function M:GetNumPoints() return #self.points end
+function M:GetLeft() return self.rect and self.rect[1] end
+function M:GetBottom() return self.rect and self.rect[2] end
+function M:GetRight() return self.rect and (self.rect[1] + self.rect[3]) end
+function M:GetTop() return self.rect and (self.rect[2] + self.rect[4]) end
+function M:GetCenter() if self.rect then return self.rect[1] + self.rect[3] / 2, self.rect[2] + self.rect[4] / 2 end end
+function M:SetScale(s) self.scale = s end
+function M:GetScale() return self.scale end
+function M:GetEffectiveScale() local s, f = 1, self; while f do s = s * (f.scale or 1); f = f.parent end; return s end
+function M:SetAlpha(a) self.alpha = a end
+function M:GetAlpha() return self.alpha end
+function M:SetFrameStrata(s) self.strata = s end
+function M:GetFrameStrata() return self.strata or "MEDIUM" end
+function M:SetFrameLevel(l) self.level = l end
+function M:GetFrameLevel() return self.level or 1 end
+function M:SetID(i) self.id = i end
+function M:GetID() return self.id or 0 end
+function M:SetText(s) self.text_value = s; local t = rawget(self, "Text"); if t then t.text_value = s end end
+function M:GetText() return self.text_value end
+function M:SetFormattedText(fmt, ...) self:SetText(string.format(fmt, ...)) end
+function M:GetStringWidth()
+  local per = (type(self.font) == "string" and self.font:find("Small")) and 5 or 6
+  return #PLAIN(self.text_value or "") * per
+end
+function M:IsTruncated() return (self.w or 0) > 0 and self:GetStringWidth() > self.w end
+function M:SetFontObject(f) self.font = f end
+function M:SetTextColor(r, g, b) self.rgb = { r, g, b } end
+function M:SetTexture(t) self.texture = t end
+function M:GetTexture() return self.texture end
+function M:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
+function M:SetStatusBarColor(r, g, b) self.barColor = { r, g, b } end
+function M:CreateTexture(name) return new("Texture", name, self) end
+function M:CreateFontString(name, layer, inherits) local fs = new("FontString", name, self); fs.font = inherits; return fs end
+function M:SetMinMaxValues(a, b)
+  self.minv, self.maxv = a, b
+  if self.value then self.value = math.max(a, math.min(b, self.value)) end
+end
+function M:GetMinMaxValues() return self.minv or 0, self.maxv or 1 end
+function M:SetValue(v)
+  local lo, hi = self:GetMinMaxValues()
+  v = math.max(lo, math.min(hi, v))
+  local old = self.value
+  self.value = v
+  if old ~= v and self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, v, true) end
+end
+function M:GetValue() return self.value or 0 end
+function M:GetThumbTexture() local t = rawget(self, "thumb") or new("Texture", nil, self); self.thumb = t; return t end
+function M:Enable() self.disabled = false end
+function M:Disable() self.disabled = true end
+function M:IsEnabled() return not self.disabled end
+function M:SetEnabled(v) self.disabled = not v end
+function M:Click(button) if self.scripts.OnClick and not self.disabled then self.scripts.OnClick(self, button or "LeftButton") end end
+function M:LockHighlight() self.locked = true end
+function M:UnlockHighlight() self.locked = false end
+function M:SetChecked(v) self.checked = v and true or false end
+function M:GetChecked() return self.checked end
+function M:AddLine(s) self.lines = self.lines or {}; table.insert(self.lines, s) end
+function M:AddDoubleLine(a, b) self.lines = self.lines or {}; table.insert(self.lines, a .. "=" .. b) end
+function M:SetOwner(o) self.owner = o; self.lines = {} end
+function M:IsOwned(o) return self.owner == o end
+-- templates the Mainline FrameXML has (the client checks them with C_XMLUtil.GetTemplateInfo)
+TEMPLATES = {}
+local function titled(f)
+  f.TitleContainer = new("Frame", nil, f)
+  f.TitleContainer.TitleText = f.TitleContainer:CreateFontString()
+  f.SetTitle = function(self, t) self.TitleContainer.TitleText:SetText(t) end
+  f.NineSlice = new("Frame", nil, f)
+end
+TEMPLATES.BackdropTemplate = function(f)
+  f.SetBackdrop = function(self, b) self.backdrop = b end
+  f.SetBackdropColor = NOOP
+  f.SetBackdropBorderColor = NOOP
+end
+TEMPLATES.UIPanelButtonTemplate = function(f) f.Text = f:CreateFontString() end
+TEMPLATES.UIPanelCloseButton = function(f) f.scripts.OnClick = function(self) self:GetParent():Hide() end end
+TEMPLATES.UIPanelCloseButtonDefaultAnchors = TEMPLATES.UIPanelCloseButton
+TEMPLATES.InsetFrameTemplate = function(f) f.Bg = f:CreateTexture() end
+TEMPLATES.DefaultPanelTemplate = function(f) titled(f); f.Bg = f:CreateTexture() end
+TEMPLATES.ButtonFrameTemplate = function(f)
+  titled(f)
+  f.PortraitContainer = new("Frame", nil, f)
+  f.PortraitContainer.portrait = f.PortraitContainer:CreateTexture()
+  f.SetPortraitToAsset = function(self, t) self.PortraitContainer.portrait:SetTexture(t) end
+  f.CloseButton = CreateFrame("Button", f.name and (f.name .. "CloseButton") or nil, f, "UIPanelCloseButton")
+  f.Inset = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
+end
+TEMPLATES.PanelTabButtonTemplate = function(f)
+  f.Text = f:CreateFontString()
+  f.GetTextWidth = function(self) return self.Text:GetStringWidth() end
+  f.Left, f.Right, f.Middle = f:CreateTexture(), f:CreateTexture(), f:CreateTexture()
+  local p = f.parent
+  if p then p.Tabs = rawget(p, "Tabs") or {}; table.insert(p.Tabs, f) end
+end
+TEMPLATES.UICheckButtonTemplate = function(f) f.Text = f:CreateFontString() end
+function CreateFrame(kind, name, parent, template)
+  local f = new(kind, name, parent)
+  for t in tostring(template or ""):gmatch("[^,%s]+") do
+    local fn = TEMPLATES[t]
+    if not fn then error('Couldn\'t find inherited node "' .. t .. '"') end
+    fn(f)
+  end
+  return f
+end
+C_XMLUtil = { GetTemplateInfo = function(name)
+  if NO_TEMPLATES and name ~= "BackdropTemplate" then return nil end
+  if TEMPLATES[name] then return { type = "Frame", width = 0, height = 0 } end
+  return nil
+end }
+function PanelTemplates_SetNumTabs(frame, n) frame.numTabs = n end
+function PanelTemplates_SetTab(frame, id)
+  frame.selectedTab = id
+  for i, t in ipairs(frame.Tabs or {}) do t.selected = (i == id); if i == id then t:Disable() else t:Enable() end end
+end
+function PanelTemplates_TabResize(tab, padding, absolute, minW, maxW)
+  local w = tab.Text:GetStringWidth() + 20 + (padding or 0)
+  if minW and w < minW then w = minW end
+  if maxW and w > maxW then w = maxW end
+  tab:SetWidth(w)
+end
+UISpecialFrames = {}
+UIParent = new("Frame", "UIParent", nil)
+UIParent.rect = { 0, 0, 1600, 900 }
+UIParent.w, UIParent.h = 1600, 900
+GameTooltip = new("GameTooltip", "GameTooltip", UIParent)
+GameTooltip.shown = false
+GameTooltip.SetText = function(self, s) self.lines = { s } end
+GameTooltip.SetItemByID = function(self, id)
+  self.item = id
+  self.lines = { "item:" .. id }
+  if TOOLTIP_CB then TOOLTIP_CB(self, { id = id }) end
+end
+Minimap = new("Frame", "Minimap", UIParent)
+Minimap.w, Minimap.h = 140, 140
+Minimap.rect = { 1440, 740, 140, 140 }
+CURSOR = { 1510, 880 }
+function GetCursorPosition() return CURSOR[1], CURSOR[2] end
+SHIFT = false
+function IsShiftKeyDown() return SHIFT end
+LINKED = nil
+function HandleModifiedItemClick(link) if SHIFT then LINKED = link; return true end return false end
+SOUNDS = {}
+SOUNDKIT = { IG_SPELLBOOK_OPEN = 829, IG_SPELLBOOK_CLOSE = 830, IG_CHARACTER_INFO_TAB = 841, LOOT_WINDOW_COIN_SOUND = 120,
+  U_CHAT_SCROLL_BUTTON = 1115, IG_MAINMENU_OPTION_CHECKBOX_ON = 856, IG_MAINMENU_OPTION_CHECKBOX_OFF = 857 }
+function PlaySound(id) table.insert(SOUNDS, id) end
+RELOADS = 0
+C_UI = { Reload = function() RELOADS = RELOADS + 1 end }
+function GetBuildInfo() return "1.60.1", "70399", "Nov 3 2026", 16001 end
+function GetItemIcon(id) return "icon:" .. id end
+Settings = {
+  RegisterCanvasLayoutCategory = function(frame, name) local c = { frame = frame, name = name, ID = 77 }; c.GetID = function(self) return self.ID end; SETTINGS_CAT = c; return c end,
+  RegisterAddOnCategory = function(c) SETTINGS_ADDON = c end,
+  OpenToCategory = function(id) SETTINGS_OPENED = id end,
+}
 DEFAULT_CHAT_FRAME = { AddMessage = function(self, m) PRINTED = (PRINTED or "") .. m .. "\n" end }
 SlashCmdList = {}
-C_Timer = { After = function(d, fn) fn() end }
+TIMERS = {}
+C_Timer = { After = function(d, fn) fn() end,
+  NewTimer = function(d, fn) local t = { d = d, fn = fn, Cancel = function(self) self.cancelled = true end }; table.insert(TIMERS, t); return t end }
+function RUN_TIMERS() local list = TIMERS; TIMERS = {}; for _, t in ipairs(list) do if not t.cancelled then t.fn() end end end
 Enum = { BagIndex = { ReagentBag = 5 }, TooltipDataType = { Item = 0 } }
 TOOLTIP_CB = nil
 TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) TOOLTIP_CB = fn end }
@@ -93,8 +295,10 @@ AUCTION_WON_MAIL_SUBJECT = "Auction won: %s"
 AUCTION_EXPIRED_MAIL_SUBJECT = "Auction expired: %s"
 AUCTION_REMOVED_MAIL_SUBJECT = "Auction cancelled: %s"
 ERR_AUCTION_SOLD_S = "A buyer has been found for your auction of %s."
-MAIL = { { sender = "Orgrimmar Auction House", subject = "Auction successful: Small Flame Sac", money = 8550, daysLeft = 29.9, hasItem = false,
-           invoice = { "seller", "Small Flame Sac", nil, 0, 9000, 100, 450, 0, 0, 10 } } }
+-- GetInboxInvoiceInfo: invoiceType, itemName, playerName, bid, buyout, deposit, consignment, moneyDelay, etaHour, etaMin,
+-- count, commerceAuction. The mail's money is the sale + the deposit back - the cut.
+MAIL = { { sender = "Orgrimmar Auction House", subject = "Auction successful: Small Flame Sac", money = 8650, daysLeft = 29.9, hasItem = false,
+           invoice = { "seller", "Small Flame Sac", nil, 0, 9000, 100, 450, 0, 0, 0, 10, true } } }
 function GetInboxNumItems() return #MAIL end
 function GetInboxHeaderInfo(i) local m = MAIL[i]; return nil, nil, m.sender, m.subject, m.money, 0, m.daysLeft, m.hasItem end
 function GetInboxItemLink() return nil end
@@ -104,6 +308,26 @@ function GetProfessions() return 1, 2, nil, 3, 4 end
 PROFS = { {"Herbalism", nil, 150, 225}, {"Skinning", nil, 228, 300}, {"Fishing", nil, 226, 300}, {"Cooking", nil, 228, 300} }
 function GetProfessionInfo(i) local p = PROFS[i]; return p[1], p[2], p[3], p[4] end
 function FIRE(event, ...) for _, f in ipairs(FRAMES) do if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end end end
+-- test helpers: what a list shows (plain text), and clicking a shown button
+function ROWS(list) local out = {}; for _, r in ipairs(list:Visible()) do table.insert(out, WowGold.W.RowPlain(r.data)) end; return out end
+function LEDGER() return ROWS(WowGold.QuestLog.list) end
+function PANEL() return ROWS(WowGold.AHPanel.list) end
+function CLICK(action, target)
+  for _, f in ipairs(FRAMES) do
+    local a = rawget(f, "act")
+    if a and f:IsVisible() and f.scripts.OnClick and not f.disabled then
+      local hit = (action == "undo" and a.undo and a.target == target) or (action == "search" and a.search == target)
+        or (a.action == action and a.target == target)
+      if hit then f.scripts.OnClick(f); return true end
+    end
+  end
+  return false
+end
+function ROW(list, needle)
+  for _, r in ipairs(list:Visible()) do
+    if WowGold.W.RowPlain(r.data):find(needle, 1, true) then return r end
+  end
+end
 """
 
 
@@ -129,6 +353,22 @@ def _to_py(obj):
     return d
 
 
+def _arr(obj):
+    """A Lua array as a Python list, shallow (for lists of frames, which point back at their parents)."""
+    out, i = [], 1
+    while obj is not None and obj[i] is not None:
+        out.append(obj[i])
+        i += 1
+    return out
+
+
+def _list(obj):
+    v = _to_py(obj)
+    if v is None or v == {}:
+        return []
+    return list(v.values()) if isinstance(v, dict) else list(v)
+
+
 @pytest.fixture()
 def wow():
     lua = LuaRuntime(unpack_returned_tuples=True)
@@ -137,6 +377,25 @@ def wow():
     for f in addon_files():
         _load(lua, ADDON / f, ns)
     return lua
+
+
+def login(wow, initial=True):
+    g = wow.globals()
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("PLAYER_ENTERING_WORLD", initial, not initial)
+    return g
+
+
+def test_toc_lists_every_lua_file_and_both_tocs_agree():
+    files = addon_files()
+    assert files == addon_files("WowGold_Forever.toc")
+    on_disk = sorted(p.name for p in ADDON.glob("*.lua"))
+    assert sorted(files) == on_disk
+    assert files[:3] == ["WowGold_Data.lua", "WowGold.lua", "Widgets.lua"]
+    toc = (ADDON / "WowGold.toc").read_text(encoding="utf-8")
+    for field in ("AddonCompartmentFunc: GoblinLedger_OnAddonCompartmentClick", "SavedVariables: WowGoldDB", "Interface: 16001"):
+        assert field in toc
 
 
 def test_addon_records_inventory_and_ah(wow):
@@ -175,7 +434,8 @@ def test_addon_records_inventory_and_ah(wow):
     buy = next(e for e in db["log"] if e["e"] == "buy" and e.get("commodity"))
     assert buy["item"] == 6359 and buy["qty"] == 5 and buy["total"] == 1500
     sold = next(e for e in db["log"] if e["e"] == "sold")
-    assert sold["item"] == 4375 and sold["net"] == 8550 and sold["qty"] == 10
+    assert sold["item"] == 4375 and sold["net"] == 8650 and sold["qty"] == 10 and sold["gross"] == 9000
+    assert sold["count"] == 10 and sold["commodity"] is True
 
     # what the client would write -> what the server parses
     text = "WowGoldDB = " + to_lua(db)
@@ -183,64 +443,48 @@ def test_addon_records_inventory_and_ah(wow):
     assert parsed["chars"]["Ada-Normal"]["bank"]["items"][13468] == 2
 
 
-def test_plan_window_and_tooltip(wow, tmp_path):
+def test_a_sale_is_logged_once_when_you_take_the_money(wow):
+    """F11: the key used to include the mail's money, which drops to 0 once taken, so every sale logged twice. And
+    Forever puts the stack size in a price field: the sale comes from money + cut - deposit, the quantity from the
+    subject's "(N)" when the invoice count is empty."""
     g = wow.globals()
     wow.execute("""
-      WowGoldData = { dataAsOf = T - 1800, prices = { [4375] = { m = 750, n = 700, q = 500, s = 300, lo = 600, md = 720, hi = 900, c = 52 } },
-        forecasts = { [4375] = { b = 950, d = T + 86400 * 10 } }, targets = { [4375] = { t = 900, d = T + 86400 * 9, k = "event", id = "B1" } },
-        inventory = { [4375] = { total = 100, where = "Ada bags 60" } },
-        plan = { headline = "1 to sell, 1 to buy", minutes = 6, sell = { { i = 4375, n = "Small Flame Sac", q = 30, p = 900, w = "target hit" } },
-                 buy = { { i = 6049, n = "Fire Protection Potion", q = 2, p = 4600, t = 6000, w = "event" } }, hold = {}, wild = {}, alerts = { "x" } } }
+      MAIL = { { sender = "Orgrimmar Auction House", subject = "Auction successful: Swiftness Potion (10)", money = 4544,
+                 daysLeft = 29.97, hasItem = false, invoice = { "seller", "Swiftness Potion", nil, 4730, 10, 50, 236, 0, 0, 0, 0 } } }
     """)
     g.FIRE("ADDON_LOADED", "WowGold")
     g.FIRE("PLAYER_LOGIN")
-    g.SlashCmdList["WOWGOLD"]("")
-    tip = wow.eval("GameTooltip")
-    wow.execute("TOOLTIP_CB(GameTooltip, { id = 4375 })")
-    lines = list(_to_py(tip.lines))
-    assert any("market" in l for l in lines) and any("your target" in l for l in lines) and any("you hold" in l for l in lines)
-    assert "Type /gl" in (g.PRINTED or "")
-
-
-def test_uses_auctionator_when_present(wow):
-    """With Auctionator loaded: buys go into its shopping list, Quest Log clicks search through it, tooltips don't
-    repeat its price."""
-    g = wow.globals()
+    g.FIRE("MAIL_SHOW")
+    wow.execute("MAIL[1].money = 0; T = T + 2")           # you took the gold; the mail stays (its invoice too)
+    g.FIRE("MAIL_INBOX_UPDATE")
+    wow.execute("T = T + 1790; MAIL[1].daysLeft = 29.97 - 1790 / 86400")  # later: the arrival works out the same
+    g.FIRE("MAIL_SHOW")
+    sold = [e for e in _to_py(g.WowGoldDB)["log"] if e["e"] == "sold"]
+    assert len(sold) == 1, sold
+    assert sold[0]["qty"] == 10 and sold[0]["gross"] == 4730 and sold[0]["net"] == 4544 and sold[0]["name"] == "Swiftness Potion"
+    # a mail an older version logged (its key had the money in it) isn't logged again after the update
     wow.execute("""
-      AUC = { lists = {}, searches = {} }
-      Auctionator = { API = { v1 = {
-        GetAuctionPriceByItemID = function(caller, id) assert(caller == "WowGold"); if id == 4375 then return 640 end; if id == 6049 then return 4500 end end,
-        GetAuctionAgeByItemID = function(caller, id) return 0 end,
-        ConvertToSearchString = function(caller, t) return '"' .. t.searchString .. '";;;;;;;;;;' .. tostring(t.maxPrice) .. ';;' .. tostring(t.quantity) end,
-        CreateShoppingList = function(caller, name, terms) AUC.lists[name] = terms end,
-        MultiSearchExact = function(caller, terms) table.insert(AUC.searches, terms[1]) end,
-      } } }
-      WowGoldData = { dataAsOf = T - 1800, prices = { [4375] = { m = 750, n = 700, q = 500, s = 300, lo = 600, md = 720, hi = 900, c = 52 } },
-        targets = { [4375] = { t = 900, d = T + 86400 * 9, k = "event", id = "B1" } }, inventory = {},
-        plan = { headline = "1 to buy", minutes = 3, sell = {}, hold = {}, alerts = {},
-                 buy = { { i = 6049, n = "Fire Protection Potion", q = 2, p = 4600, t = 6000, w = "event" } },
-                 wild = { { i = 4375, n = "Small Flame Sac", q = 5, p = 650, t = 900, w = "runup" } } } }
+      WowGoldDB.log = {}
+      MAIL = { { sender = "x", subject = "Auction successful: Kingsblood (2)", money = 0, daysLeft = 29.5, hasItem = false,
+                 invoice = { "seller", "Kingsblood", nil, 0, 0, 12, 13, 0, 0, 0, 2 } } }
+      local arrived = math.floor((time() - math.floor((30 - 29.5) * 86400)) / 1800)
+      WowGoldDB.mailSeen[string.format("%s|%d|%d", MAIL[1].subject, 0, arrived)] = time()
     """)
+    g.FIRE("MAIL_SHOW")
+    assert not [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "sold"]
+
+
+def test_logging_out_keeps_gold_and_bags(wow):
+    """Switching characters: at PLAYER_LOGOUT the client reads 0 gold and empty bags. The last good values stay."""
+    g = wow.globals()
     g.FIRE("ADDON_LOADED", "WowGold")
     g.FIRE("PLAYER_LOGIN")
-    g.FIRE("AUCTION_HOUSE_SHOW")
-    terms = list(_to_py(wow.eval('AUC.lists["Goblin Ledger buys"]')))
-    assert len(terms) == 2 and '"Fire Protection Potion"' in terms[0] and "4600" in terms[0] and ";;2" in terms[0]
-    # the tooltip compares Auctionator's scan with our market instead of printing a second price
-    tip = wow.eval("GameTooltip")
-    wow.execute("TOOLTIP_CB(GameTooltip, { id = 4375 })")
-    lines = list(_to_py(tip.lines))
-    assert any("vs market" in l and "-15%" in l for l in lines), lines
-    assert not any("Goblin Ledger|r market" in l for l in lines)
-    # clicking a plan row searches through Auctionator
-    wow.execute("""
-      for _, f in ipairs(FRAMES) do
-        if rawget(f, "searchName") == "Fire Protection Potion" and f.scripts.OnClick then f.scripts.OnClick(f) end
-      end
-    """)
-    assert list(_to_py(wow.eval("AUC.searches"))) == ["Fire Protection Potion"]
-    g.SlashCmdList["WOWGOLD"]("list")
-    assert "now has 2 items" in (g.PRINTED or "")
+    wow.execute("MONEY = 0; BAGS = {}")  # what the client returns while tearing the character down
+    g.FIRE("BAG_UPDATE_DELAYED")
+    g.FIRE("PLAYER_LOGOUT")
+    ch = _to_py(g.WowGoldDB)["chars"]["Ada-Normal"]
+    assert ch["money"] == 1234567
+    assert ch["bags"]["items"][4375] == 35 and ch["realm"] == "Normal"
 
 
 def test_names_new_items_from_the_client(wow):
@@ -282,34 +526,88 @@ def test_nudges_for_a_fresh_auctionator_scan_once_a_day(wow):
     assert "hours old" not in (g.PRINTED or "")
 
 
-def test_logging_out_keeps_gold_and_bags(wow):
-    """Switching characters: at PLAYER_LOGOUT the client reads 0 gold and empty bags. The last good values stay."""
+# --------------------------------------------------------------------------- the data file: inert JSON
+def test_data_file_is_inert_json_the_addon_decodes(wow):
+    """F14: the data file is one long string of JSON; the addon decodes it with its own reader (nothing runs). Item ids
+    come back as number keys, unicode escapes as UTF-8, and a tampered file fails safe."""
+    import json
+
+    import pandas as pd
+
+    from wowgold import site
+
+    plan = {"headline": "1 to buy", "minutes": 3, "sell": [], "buy": [], "hold": [], "wild_bets": [], "alerts": []}
+    text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {}, "api",
+                           wagers=[{"id": "x:1", "kind": "swing", "item": 4375, "name": "Sac ]==] — \"q\"", "qty": 2,
+                                    "entry": 100, "target": 150, "by": "2026-12-08", "p_hit": 0.5}])
+    assert site.addon_file_is_inert(text)
+    assert "WowGoldDataRaw = [===[" in text   # the payload holds "]==]", so the bracket level went up
+    # running the file only sets one string
+    env = wow.eval("function(src) local env = {}; local f = assert((loadstring or load)(src)); if setfenv then setfenv(f, env) end; f(); return env end")(text)
+    keys = list(env.keys())
+    assert keys == ["WowGoldDataRaw"] and lua_type(env["WowGoldDataRaw"]) is None  # a Python str
     g = wow.globals()
-    g.FIRE("ADDON_LOADED", "WowGold")
-    g.FIRE("PLAYER_LOGIN")
-    wow.execute("MONEY = 0; BAGS = {}")  # what the client returns while tearing the character down
-    g.FIRE("BAG_UPDATE_DELAYED")
-    g.FIRE("PLAYER_LOGOUT")
-    ch = _to_py(g.WowGoldDB)["chars"]["Ada-Normal"]
-    assert ch["money"] == 1234567
-    assert ch["bags"]["items"][4375] == 35 and ch["realm"] == "Normal"
+    g.WowGoldDataRaw = env["WowGoldDataRaw"]
+    d = _to_py(wow.eval("WowGold.Data()"))
+    assert d["wagers"][0]["n"] == "Sac ]==] — \"q\"" and d["wagers"][0]["i"] == 4375
+    assert d["wagers"][0]["by"] == 1796731200   # 2026-12-08 12:00 UTC: Dec 8 everywhere
+    assert wow.eval("WowGoldDataRaw") is None and d["plan"]["headline"] == "1 to buy"
+    assert wow.eval("WowGold.W.When(1796731200)") == "Dec 8"
+    assert wow.eval("WowGold.W.When(1796688000)") == "Dec 8"   # an older file's 00:00 UTC is the same day
+    # number keys, escapes, nesting, null, booleans, exponents: the same answer as Python's json
+    sample = {"prices": {"4375": {"m": 750, "c": -12.5}}, "s": "a\\b\n\té\U0001F600", "l": [1, [2, [3]], True, False],
+              "e": 1.5e-3, "z": None, "neg": -0}
+    raw = json.dumps(sample, ensure_ascii=True)
+    out = _to_py(wow.eval("WowGold.Json.Decode")(raw))
+    assert out["prices"][4375]["m"] == 750 and out["prices"][4375]["c"] == -12.5
+    assert out["s"] == "a\\b\n\té\U0001F600" and out["l"] == [1, [2, [3]], True, False] and abs(out["e"] - 0.0015) < 1e-12
+    assert "z" not in out
+    for bad in ('{"a":1', '{"a":1} os.exit()', '{"a":\\u0041}', "", "[1,]", '{"a" 1}', "[" * 40 + "]" * 40):
+        assert wow.eval("WowGold.Json.Decode")(bad)[0] is None, bad
+    # a broken file: the addon says so once and runs on empty data
+    g.WowGoldData = None
+    g.WowGoldDataRaw = '{"plan": '
+    login(wow)
+    assert "couldn't read its data file" in (g.PRINTED or "")
+    assert _to_py(wow.eval("WowGold.Data().plan")) == {}
+
+
+def test_to_lua_handles_numpy_and_refuses_unknown_types():
+    import numpy as np
+
+    from wowgold.luaparse import to_lua as tl
+
+    assert tl(np.int64(2447)) == "2447" and tl(np.bool_(False)) == "false" and tl(np.float64(1.5)) == "1.5"
+    assert "[7] = true" in tl({np.int64(7): np.bool_(True)})
+    with pytest.raises(TypeError):
+        tl(object())
+    from wowgold import site
+
+    with pytest.raises(TypeError):
+        site.addon_file({"x": object()})
 
 
 # --------------------------------------------------------------------------- Goblin Ledger: merchant floor
+CLIENT_PRICES_NO_BAGS = """
+  Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return nil end } } }
+"""
 CLIENT_PRICES = """
   SELL = { [4375] = 1500, [2589] = 13, [6359] = 40, [17202] = 0 }   -- what the client says a merchant pays
   GetItemInfo = function(id)
     local sp = SELL[id]
     if sp == nil then return nil end                                   -- not in the client's cache
-    return "Item " .. id, "link", 1, 10, 0, "Trade Goods", "Cloth", 20, "", 0, sp, 7, 5, 0
+    return "Item " .. id, "|Hitem:" .. id .. "::|h[Item " .. id .. "]|h", 1, 10, 0, "Trade Goods", "Cloth", 20, "", 0, sp, 7, 5, 0
   end
+  AUC = { searches = {}, lists = {} }
   Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, id)
       local p = { [4375] = 1200, [2589] = 8, [6359] = 39, [17202] = 5, [9999] = 10 }
       return p[id]
     end,
     GetAuctionAgeByItemID = function() return 0 end,
-    ConvertToSearchString = function(c, t) return t.searchString end, CreateShoppingList = function() end } } }
+    MultiSearchExact = function(caller, terms) table.insert(AUC.searches, table.concat(terms, "|")) end,
+    ConvertToSearchString = function(c, t) return t.searchString .. ";" .. tostring(t.maxPrice) .. ";" .. tostring(t.quantity) end,
+    CreateShoppingList = function(c, name, terms) AUC.lists[name] = terms end } } }
 """
 
 
@@ -323,9 +621,8 @@ def test_merchant_floor_trusts_the_clients_vendor_price(wow):
           { i = 17202, n = "Snowball", v = 50, b = 40, u = 5, p = 100 },      -- the client says a merchant won't buy it
           { i = 9999, n = "Mystery", v = 30, b = 25, u = 3, p = 50 } } }        -- the client doesn't know it yet
     """)
-    g.FIRE("ADDON_LOADED", "WowGold")
-    g.FIRE("PLAYER_LOGIN")
-    by = {r["item"]: r for r in _to_py(wow.eval("WowGold.Merchant.Find()"))}
+    login(wow)
+    by = {r["item"]: r for r in _list(wow.eval("WowGold.Merchant.Find()"))}
     assert by[2589]["vendor"] == 13 and by[2589]["gain"] == 5 and not by[2589]["unconfirmed"]
     assert by[4375]["held"] == 35 and by[4375]["vendor"] == 1500 and by[4375]["gain"] == 300  # in the bags
     assert 17202 not in by and 6359 not in by  # unsellable; and 39c vs 40c is inside the 10% margin
@@ -334,12 +631,22 @@ def test_merchant_floor_trusts_the_clients_vendor_price(wow):
     assert any("vendor your 35, don't post them" in l for l in lines)
     assert any("Item 2589: buy on the AH, sell to a merchant: +5c each" in l for l in lines)  # the client's name wins
     assert any("Mystery" in l and "not confirmed in game" in l for l in lines)
+    # with the auction house panel on (the default) the flips are on the panel, not in chat
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert "Merchant floor:" not in (g.PRINTED or "")
+    panel = _list(wow.eval("PANEL()"))
+    assert any(l.startswith("## ") and "Merchant flips" in l for l in panel), panel
+    assert any("Item 4375" in l and "vendor your 35" in l for l in panel) and not any("Mystery" in l for l in panel)
+    # without the panel, chat gets the summary
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    wow.execute("WowGold.Options.Set('ahPanel', false); PRINTED = ''")
     g.FIRE("AUCTION_HOUSE_SHOW")
     printed = g.PRINTED or ""
     assert "Merchant floor: 2 items on the AH" in printed and "vendor those" in printed and "/gl flips" in printed
-    wow.execute("TOOLTIP_CB(GameTooltip, { id = 2589 })")
-    tip = list(_to_py(wow.eval("GameTooltip.lines")))
-    assert any(l.startswith("  Merchant floor=13c") and "AH under the floor!" in l for l in tip), tip
+    # the tooltip: one line (market) or, here, the merchant floor warning
+    wow.execute("GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = 2589 })")
+    tip = _list(wow.eval("GameTooltip.lines"))
+    assert tip == ["  Merchant floor 13c=AH under it: vendor, don't post"], tip
     vendor = _to_py(wow.eval("WowGoldDB.vendor"))
     assert vendor[4375]["p"] == 1500 and vendor[6359]["p"] == 40 and vendor[4375]["c"] == "Ada"  # bag scan
     assert vendor[2589]["p"] == 13 and vendor[17202]["p"] == 0  # data-file candidates; 0 = a merchant won't buy it
@@ -357,114 +664,645 @@ def test_vendor_record_is_capped_keeping_the_newest(wow):
     assert 105400 in v and 100001 not in v and 4375 not in v  # the oldest sightings went first
 
 
-# --------------------------------------------------------------------------- Goblin Ledger: the Quest Log
+# --------------------------------------------------------------------------- Goblin Ledger: the ledger window
 QUEST_DATA = """
-  WowGoldData = { dataAsOf = T, plan = { headline = "2 quests", minutes = 4,
-      wc = { b = 50000, x = 10000, a = 40000 }, goal = { n = "Riding at 40", g = 1200000, pr = 0.1 } },
+  WowGoldData = { dataAsOf = T, generated = T - 60, plan = { headline = "2 quests", minutes = 4,
+      wc = { b = 50000, x = 10000, a = 40000 }, goal = { n = "Apprentice riding + first mount (level 40)", s = "Riding (40)", g = 1200000, pr = 0.1 },
+      oc = { v = "too early", g = 3, n = 20 },
+      sell = { { i = 4375, n = "Small Flame Sac", q = 30, p = 900, w = "Forecast peak is now; sell in chunks so you don't flood the book." } },
+      farm = { { g = "Skinning", i = 4304, n = "Thick Leather", a = "sell", p = 700 } },
+      alerts = { "Rune of Opening spiked to 5.0x its 7-day median: You hold 3: list some now at 5c." } },
     wagers = {
       { id = "swing:2447:2026-11-28", k = "swing", i = 2447, n = "Peacebloom", q = 20, e = 1200, c = 24000, t = 1500,
-        by = T + 6 * 86400, f = 10, ph = 0.62, up = 4500, dn = -3500, ev = 1200, r = "low", w = "Bottom of its range", src = "forecast" },
+        by = T + 6 * 86400, f = 10, ph = 0.62, up = 4500, dn = -3500, ev = 1200, r = "low", w = "Bottom of its range", src = "forecast", tr = 44, pf = 0.35 },
       { id = "event:13463:2026-11-28", k = "event", i = 13463, n = "Dreamfoil", q = 5, e = 9000, c = 45000, t = 13000,
-        by = T + 10 * 86400, ph = 0.4, up = 16000, dn = -12000, ev = 1000, r = "high", w = "Raids" } },
+        by = T + 10 * 86400, ph = 0.4, up = 16000, dn = 0, ev = 1000, r = "high", w = "Raids", tr = 38 },
+      { id = "wild-cap:2772:2026-11-28", k = "wild-cap", i = 2772, n = "Iron Ore", q = 3, e = 500, c = 1500, t = 1100,
+        by = T + 40 * 86400, ph = 0.2, up = 1800, dn = -400, ev = 100, tr = 35 },
+      { id = "swing:8836:2026-11-28", k = "swing", i = 8836, n = "Arthas' Tears", q = 0, e = 1605, t = 3140, ph = 0.04, up = 1378, dn = -498, ev = 88, tr = 40 } },
     scout = { { id = "R20261128-0042-01", t = "Flasks run up before raids", s = "Accepting adds a run-up profile." } },
     arena = { season = 2, murloc = 1.7, top = { { n = "Bargain Hunter #12", d = "Buys herbs on dips", f = 2.4, r = 0.12 } },
               glad = { { id = "R20261128-0042-02", n = "Bargain Hunter #12", d = "Buys herbs on dips" }, { n = "Vulture #7", d = "Buys crashes" } } },
     done = { ["event:13463:2026-11-28"] = "skip" }, doneUids = {} }
-  function CLICK(action, target)
-    for _, f in ipairs(FRAMES) do
-      local a = rawget(f, "act")
-      if a and f.shown and f.scripts.OnClick and (a.action == action or (action == "undo" and a.undo)) and a.target == target then
-        f.scripts.OnClick(f)
-        return true
-      end
-    end
-    return false
-  end
-  function ROWTEXTS()
-    local out = {}
-    for _, f in ipairs(FRAMES) do
-      local t = rawget(f, "text")
-      if type(t) == "table" and f.shown and rawget(t, "text_value") and t.text_value ~= "" then table.insert(out, t.text_value) end
-    end
-    return out
-  end
 """
 
 
-def test_quest_log_records_decisions(wow):
+def test_ledger_window_looks_native_and_remembers_itself(wow):
     g = wow.globals()
     wow.execute(QUEST_DATA)
-    g.FIRE("ADDON_LOADED", "WowGold")
-    g.FIRE("PLAYER_LOGIN")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("")
+    f = wow.eval("GoblinLedgerQuestLog")
+    assert f.shown and f.template == "ButtonFrameTemplate" and f.strata == "HIGH"
+    # it opens where the game's own windows do (left), not over your character, on a parchment page in dark ink
+    assert list(f.points[1].values())[0] == "TOPLEFT" and f.points[1][4] == 16 and f.points[1][5] == -116
+    assert _to_py(wow.eval("GoblinLedgerQuestLog.inset.page.color")) == pytest.approx([0.93, 0.85, 0.66, 1])
+    row = wow.eval("WowGold.QuestLog.list:Visible()[2]")
+    assert max(_to_py(row.text.rgb)) < 0.2 and max(_to_py(row.sub.rgb)) < 0.4
+    assert wow.eval("GoblinLedgerQuestLog.TitleContainer.TitleText.text_value") == "Goblin Ledger"
+    assert "Coin_01" in wow.eval("GoblinLedgerQuestLog.PortraitContainer.portrait.texture")
+    assert "GoblinLedgerQuestLog" in _list(wow.eval("UISpecialFrames"))   # Escape closes it
+    tabs = _arr(wow.eval("GoblinLedgerQuestLog.Tabs"))
+    assert [PLAIN(wow, t.text_value) for t in tabs] == ["Quests", "Wagers (2)", "Flips", "Bags", "Arena (1)", "Scout (1)"]
+    assert wow.eval("GoblinLedgerQuestLog.selectedTab") == 1 and wow.eval("GoblinLedgerQuestLog.numTabs") == 6
+    # the header: the mount fund bar (live gold), the War Chest, the data age, today's headline
+    assert wow.eval("GoblinLedgerQuestLog.goal.value") == pytest.approx(1234567 / 1200000 if 1234567 < 1200000 else 1)
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.goal.text.text_value")) == "Riding (40) 123g 45s / 120g"
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.chest.text_value")) == "War Chest (play money) 4g free"
+    assert wow.eval("GoblinLedgerQuestLog.age.text_value") == "data fresh"
+    # tabs switch pages and the choice is remembered
+    tabs_lua = wow.eval("GoblinLedgerQuestLog.Tabs")
+    tabs_lua[2].scripts.OnClick(tabs_lua[2])
+    assert wow.eval("WowGold.QuestLog.tab") == "wagers" and wow.eval("GoblinLedgerQuestLog.selectedTab") == 2
+    assert wow.eval("WowGoldDB.ui.tab") == "wagers"
+    # moving and resizing are saved; Escape-closing and reopening goes back to the same place and page
+    wow.execute("""
+      local f = GoblinLedgerQuestLog
+      f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 120, -80); f:SetSize(700, 520)
+      f.scripts.OnDragStop(f)
+      f:Hide()
+    """)
+    assert _to_py(wow.eval("WowGoldDB.ui.frames.ledger")) == ["TOPLEFT", "TOPLEFT", 120, -80, 700, 520]
+    g.SlashCmdList["GOBLINLEDGER"]("")
+    assert wow.eval("GoblinLedgerQuestLog.shown") and wow.eval("WowGold.QuestLog.tab") == "wagers"
+    # scale from the settings
+    g.SlashCmdList["GOBLINLEDGER"]("scale 1.2")
+    assert wow.eval("GoblinLedgerQuestLog.scale") == pytest.approx(1.2)
+    assert 829 in _list(wow.eval("SOUNDS"))   # the page-turn sound of a book opening
+
+
+def PLAIN(wow, s):
+    return wow.eval("PLAIN")(s)
+
+
+def test_quests_page_order_and_the_next_ten_minutes(wow):
+    """P-07 / P-24: "Your next 10 minutes" first, then Sell, Farm today, Wagers to place (the staked cards), the rest;
+    alerts folded to one line. The login summary comes from the same steps."""
+    g = wow.globals()
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.n10 = { m = 10, steps = {
+          { k = "ah", t = "Post 6 items at the auction house", d = "Thick Armor Kit, Swiftness Potion and 4 more.", m = 2, g = 2900,
+            items = { { i = 8173, n = "Thick Armor Kit", q = 1, p = 1486 }, { i = 2459, n = "Swiftness Potion", q = 1, p = 450 } } },
+          { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } },
+        riding = { g = 1000000, h = 140000, e = 12, p = 70000 } }
+      MONEY = 140000
+    """)
+    login(wow)
+    lines = [PLAIN(wow, l) for l in _list(wow.eval("WowGold.SummaryLines()"))]
+    assert lines[0].startswith("riding 14g / 100g (~13 days) · today: post 6 items at the auction house (~29s), skin Thick Leather"), lines
+    assert len(lines) == 2 and lines[1] == "Also: 2 wagers to decide, 2 scout findings. /gl"
+    printed = (g.PRINTED or "").strip().splitlines()
+    assert len(printed) == 2 and "riding 14g / 100g" in printed[0]
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    heads = [r for r in rows if r.startswith("## ")]
+    assert [h.split(" | ")[0] for h in heads] == ["## Your next 10 minutes", "## Sell", "## Farm today", "## Wagers to place",
+                                                 "## Long shots", "## Alerts"], heads
+    assert rows[1].startswith("1. Post 6 items at the auction house  2 min | Thick Armor Kit, Swiftness Potion and 4 more. | ~29s | [Search]")
+    assert rows[3].startswith("Riding: 14g of 100g | about 13 days at this week's pace (7g a day) | 14%")
+    # the staked cards, with the card's quantity; Dreamfoil was skipped in Discord, Arthas' Tears has no stake
+    buys = rows[rows.index(next(h for h in heads if "Wagers to place" in h)) + 1:]
+    assert buys[0].startswith("Peacebloom x20 | sell at 15s by ") and not any("Dreamfoil" in r or "Arthas" in r for r in rows)
+    assert rows[-1].startswith("## Alerts | 1")     # folded: one line
+    # Search on the auction house step searches all its items in Auctionator
+    wow.execute(CLIENT_PRICES)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    assert wow.eval('CLICK("searchall", nil)') is False
+    wow.execute("""
+      for _, f in ipairs(FRAMES) do
+        local a = rawget(f, "act")
+        if a and a.searchAll and f:IsVisible() then f.scripts.OnClick(f) break end
+      end
+    """)
+    assert _list(wow.eval("AUC.searches"))[-1] == "Thick Armor Kit|Swiftness Potion"
+
+
+def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
+    g = wow.globals()
+    wow.execute(QUEST_DATA)
+    login(wow)
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
-    texts = list(_to_py(wow.eval("ROWTEXTS()")))
-    assert any("Peacebloom|r x20: buy at 12s 0c or less, sell at 15s 0c by" in t for t in texts), texts
-    assert any("62% chance" in t and "+45s if it hits" in t and "-35s in a bad case" in t and "expected +12s" in t for t in texts)
-    assert any("Dreamfoil" in t and "Skipped" in t for t in texts)  # already decided in Discord: no buttons
-    assert not wow.eval('CLICK("place", "event:13463:2026-11-28")')
-    sub = wow.eval("GoblinLedgerQuestLog.sub.text_value")
-    assert "War Chest 4g 0s free of 5g 0s" in sub and "Riding at 40 10%" in sub
-    # place, undo, skip
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0].startswith("Odds check: too early (3 of 20 wagers graded so far).")
+    assert rows[1] == "## Wagers to place | 2"
+    pb = next(r for r in rows if "Peacebloom" in r)
+    assert pb.startswith("trust 44 · 62% · +45s / bad week -35s · expected +12s | Peacebloom x20  buy max 12s, sell 15s by ")
+    assert "not on offer now (35%)" in pb and pb.endswith("[Place] [Skip]")
+    dream = next(r for r in rows if "Dreamfoil" in r)
+    assert "bad week —" in dream and dream.endswith("| Skipped")        # zero is a dash; skipped in Discord
+    assert "## Long shots | 1" in rows and "## Watching | 1" in rows and any("Arthas' Tears" in r and r.endswith("watching") for r in rows)
+    meta = wow.eval("WowGold.QuestLog.meta.strip")
+    assert PLAIN(wow, meta) == "3 staked for 7g 5s · expected +23s · 2 to decide"
+    # sort by chance, then trust
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.sort.text_value")) == "Sort: expected gold"
+    wow.execute("GoblinLedgerQuestLog.sort.scripts.OnClick(GoblinLedgerQuestLog.sort)")
+    assert wow.eval("WowGoldDB.ui.sort.wagers") == "ph"
+    # place, undo, skip; a skip takes it off Auctionator's list at once
+    wow.execute(CLIENT_PRICES)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert any(t.startswith("Peacebloom;") for t in _list(wow.eval('AUC.lists["Goblin Ledger buys"]')))
     assert wow.eval('CLICK("place", "swing:2447:2026-11-28")')
-    dec = _to_py(wow.eval("WowGoldDB.decisions"))
+    dec = _list(wow.eval("WowGoldDB.decisions"))
     assert len(dec) == 1 and dec[0]["kind"] == "wager" and dec[0]["action"] == "place" and dec[0]["by"] == "Ada"
-    assert dec[0]["uid"] == "addon:Ada:1764300000:1"
     assert "Saved. /reload sends it now" in wow.eval("GoblinLedgerQuestLog.status.text_value")
-    assert any("Peacebloom" in t and "Placed" in t for t in _to_py(wow.eval("ROWTEXTS()")))
+    assert wow.eval("GoblinLedgerQuestLog.send.shown")
+    assert any("Peacebloom" in r and r.endswith("Placed | [Undo]") for r in _list(wow.eval("LEDGER()")))
     assert wow.eval('CLICK("undo", "swing:2447:2026-11-28")')
-    assert len(_to_py(wow.eval("WowGoldDB.decisions")) or []) == 0
+    assert not _list(wow.eval("WowGoldDB.decisions"))
     assert wow.eval('CLICK("skip", "swing:2447:2026-11-28")')
-    # scout report and arena
+    assert not any(t.startswith("Peacebloom;") for t in _list(wow.eval('AUC.lists["Goblin Ledger buys"]')))
+    wow.execute("GoblinLedgerQuestLog.send.scripts.OnClick(GoblinLedgerQuestLog.send)")
+    assert wow.eval("RELOADS") == 1
+
+
+def test_scout_and_arena_decisions_and_the_round_trip(wow):
+    g = wow.globals()
+    wow.execute(QUEST_DATA)
+    login(wow)
     g.SlashCmdList["WOWGOLD"]("scout")
     assert wow.eval('CLICK("accept", "R20261128-0042-01")')
     g.SlashCmdList["GOBLINLEDGER"]("arena")
-    texts = list(_to_py(wow.eval("ROWTEXTS()")))
-    assert any("Season 2" in t and "1.70" in t for t in texts) and any("next scout report asks you" in t for t in texts)
+    rows = _list(wow.eval("LEDGER()"))
+    assert any("steadiness 2.40" in r for r in rows) and any("next scout report" in r for r in rows)
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "Season 2 · the murloc line 1.70: beat it or it's luck"
     assert wow.eval('CLICK("accept", "R20261128-0042-02")')  # Hire
-    dec = _to_py(wow.eval("WowGoldDB.decisions"))
+    assert any(r.endswith("Hired | [Undo]") for r in _list(wow.eval("LEDGER()")))
+    dec = _list(wow.eval("WowGoldDB.decisions"))
     assert [(d["kind"], d["target"], d["action"]) for d in dec] == [
-        ("wager", "swing:2447:2026-11-28", "skip"), ("research", "R20261128-0042-01", "accept"),
-        ("research", "R20261128-0042-02", "accept")]
-    assert len({d["uid"] for d in dec}) == 3  # all in the same second, still unique
+        ("research", "R20261128-0042-01", "accept"), ("research", "R20261128-0042-02", "accept")]
+    assert len({d["uid"] for d in dec}) == 2
     # a decision from an earlier session can't be undone here (it's already been sent)
     wow.execute("WowGoldDB.decisions[1].uid = 'addon:Ada:1:99'")
-    g.SlashCmdList["GOBLINLEDGER"]("wagers")
-    assert not wow.eval('CLICK("undo", "swing:2447:2026-11-28")')
-    assert any("Peacebloom" in t and "(sent)" in t for t in _to_py(wow.eval("ROWTEXTS()")))
+    g.SlashCmdList["GOBLINLEDGER"]("scout")
+    assert not wow.eval('CLICK("undo", "R20261128-0042-01")')
+    assert any(r.endswith("Accepted (sent)") for r in _list(wow.eval("LEDGER()")))
     # once the toolkit lists a decision as processed and it's a day old, the client forgets it
     wow.execute("WowGoldDB.decisions[1].at = T - 2 * 86400")
     assert wow.eval("WowGold:PruneDecisions({ ['addon:Ada:1:99'] = true })") == 1
-    # the SavedVariables round trip keeps them
     text = "WowGoldDB = " + to_lua(_to_py(g.WowGoldDB))
     parsed = parse_savedvariables(text)["WowGoldDB"]
-    assert [d["target"] for d in parsed["decisions"]] == ["R20261128-0042-01", "R20261128-0042-02"]
+    assert [d["target"] for d in parsed["decisions"]] == ["R20261128-0042-02"]
+    # after a /reload: one line about decisions on their way, no summary
+    wow.execute("PRINTED = ''")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("PLAYER_ENTERING_WORLD", False, True)
+    assert (g.PRINTED or "").strip() == "|cffc9a227Goblin Ledger|r 1 decision saved for the toolkit: the Mac sync uploads it within a minute or two."
 
 
-def test_quest_log_searches_and_slash_commands(wow):
+def test_no_text_is_cut_off_and_long_lists_scroll(wow):
+    """Every shown string fits its width (wrapping where needed), in the ledger and the narrow auction house panel; a
+    long page only builds the rows that fit and scrolls by whole rows."""
     g = wow.globals()
     wow.execute(QUEST_DATA + """
-      WowGoldData.plan.sell = { { i = 4375, n = "Small Flame Sac", q = 30, p = 900, w = "target hit" } }
-      SEARCHED = {}
-      Auctionator = { API = { v1 = { MultiSearchExact = function(c, terms) table.insert(SEARCHED, terms[1]) end } } }
-    """)
-    g.FIRE("ADDON_LOADED", "WowGold")
-    g.FIRE("PLAYER_LOGIN")
-    g.SlashCmdList["GOBLINLEDGER"]("")
-    assert wow.eval("GoblinLedgerQuestLog.shown")
-    texts = list(_to_py(wow.eval("ROWTEXTS()")))
-    assert any("Small Flame Sac x30" in t for t in texts)
-    wow.execute("""
-      for _, f in ipairs(FRAMES) do
-        if rawget(f, "searchName") == "Small Flame Sac" and f.shown then f.scripts.OnClick(f) end
+      local long = "Forecast peak 12s 2c around Dec 22, driven by Winter Veil (winter veil cooking). Forever hasn't confirmed Winter Veil yet."
+      WowGoldData.plan.sell = {}
+      for i = 1, 60 do table.insert(WowGoldData.plan.sell, { i = 5000 + i, n = "Very Long Item Name Number " .. i, q = 10 + i, p = 12345 + i, w = long }) end
+      function FITS(fs, bad)
+        if fs.shown and fs.text_value and fs.text_value ~= "" and (fs.w or 0) > 0 then
+          local lines = fs.wrapLines or 1
+          if fs:GetStringWidth() > fs.w * lines then table.insert(bad, PLAIN(fs.text_value) .. " @" .. fs.w .. "x" .. lines) end
+        end
+      end
+      function CUT(list, extra)
+        local bad = {}
+        for _, r in ipairs(list:Visible()) do
+          for _, fs in ipairs({ r.text, r.sub, r.right }) do FITS(fs, bad) end
+        end
+        for _, fs in ipairs(extra or {}) do FITS(fs, bad) end
+        return bad
       end
     """)
-    assert list(_to_py(wow.eval("SEARCHED"))) == ["Small Flame Sac"]
-    g.SlashCmdList["GOBLINLEDGER"]("")  # toggles closed
-    assert not wow.eval("GoblinLedgerQuestLog.shown")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    lst = wow.eval("WowGold.QuestLog.list")
+    for tab in ("quests", "wagers", "flips", "bags", "arena", "scout"):
+        g.SlashCmdList["GOBLINLEDGER"](tab)
+        header = "{ GoblinLedgerQuestLog.strip, GoblinLedgerQuestLog.chest, GoblinLedgerQuestLog.headline }"
+        assert _list(wow.eval(f"CUT(WowGold.QuestLog.list, {header})")) == [], tab
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    n_rows = len(_list(wow.eval('WowGold.QuestLog:Lines("quests")')))
+    assert n_rows > 60 and wow.eval("#WowGold.QuestLog.list.pool") < 20 and lst.scroll.shown
+    first = _list(wow.eval("LEDGER()"))[0]
+    lst.frame.scripts.OnMouseWheel(lst.frame, -1)
+    assert lst.first == 4 and _list(wow.eval("LEDGER()"))[0] != first
+    lst.scroll.SetValue(lst.scroll, 9999)
+    assert lst.first == lst.MaxFirst(lst) and _list(wow.eval("LEDGER()"))[-1].startswith("## Alerts")
+    # the narrow panel wraps instead of cutting
+    wow.execute(CLIENT_PRICES + "AuctionHouseFrame = CreateFrame('Frame', 'AuctionHouseFrame', UIParent); AuctionHouseFrame.rect = { 16, 258, 800, 538 }; AuctionHouseFrame:SetSize(800, 538)")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert _list(wow.eval("CUT(WowGold.AHPanel.list, { GoblinLedgerAHPanel.chest })")) == []
+    # buying spends the War Chest: the longer line still fits
+    wow.execute("WowGoldDB.log = { { e = 'buy', item = 2447, total = 22000, t = T } }; WowGold.AHPanel:Refresh()")
+    assert _list(wow.eval("CUT(WowGold.AHPanel.list, { GoblinLedgerAHPanel.chest })")) == []
+
+
+def test_empty_pages_say_what_to_expect(wow):
+    g = wow.globals()
+    wow.execute("WowGoldData = { dataAsOf = 0, plan = {} }")
+    login(wow)
+    expect = {"quests": "No quests right now", "wagers": "No wagers today", "flips": "Auctionator isn't loaded",
+              "bags": "Item ", "arena": "hasn't reported yet", "scout": "No scout report findings"}
+    for tab, words in expect.items():
+        g.SlashCmdList["GOBLINLEDGER"](tab)
+        rows = _list(wow.eval("LEDGER()"))
+        if tab == "bags":   # the bags were scanned at login: they show even with no data file
+            assert any("35 / " in r for r in rows), rows
+            continue
+        assert len(rows) == 1 and rows[0].startswith("(empty) ") and words in rows[0], (tab, rows)
+    lines = [PLAIN(wow, l) for l in _list(wow.eval("WowGold.SummaryLines()"))]
+    assert lines == ["Nothing to do today. No data yet: is the Mac sync running? /gl"]
+
+
+def test_bags_page_values_what_every_character_holds(wow):
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + """
+      WowGoldData = { dataAsOf = T, plan = { sell = { { i = 6359, n = "Firefin Snapper", q = 12, p = 45, w = "peak" } } },
+        prices = { [4375] = { m = 1000 }, [6359] = { m = 45 } } }
+      WowGoldDB = { chars = { ["Glas-Normal"] = { name = "Glas", money = 50000, bags = { items = { [4375] = 5 } }, bank = { items = { [2589] = 20 } } } } }
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("bags")
+    rows = _list(wow.eval("LEDGER()"))
+    # a merchant pays more than the market for 4375 (15s vs 10s) and 2589 (13c vs Auctionator's 8c): vendor them
+    assert rows[0].startswith("Item 4375  vendor it | 40 / 10s / 4g"), rows
+    assert any(r.startswith("Item 6359  sell | 12 / 45c / 5s 40c") for r in rows)
+    assert any(r.startswith("Item 2589  vendor it | 20 / 8c / 1s 60c") for r in rows)  # Auctionator's price when we track none
+    strip = PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip"))
+    assert strip == "3 kinds on Ada, Glas · ~4g 7s at market · 6g 7s at a merchant", strip
+    hdr = wow.eval("GoblinLedgerQuestLog.cols")
+    assert hdr.shown and [c.text_value for c in _arr(hdr.cols)] == ["Count", "Each", "Total"]
+    wow.execute("GoblinLedgerQuestLog.sort.scripts.OnClick(GoblinLedgerQuestLog.sort)")   # by count
+    assert [r.split(" | ")[1].split(" / ")[0] for r in _list(wow.eval("LEDGER()"))] == ["40", "20", "12"]
+    wow.execute("GoblinLedgerQuestLog.sort.scripts.OnClick(GoblinLedgerQuestLog.sort)")   # by name
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.sort.text_value")) == "Sort: name"
+    assert [r.split("  ")[0] for r in _list(wow.eval("LEDGER()"))] == ["Item 2589", "Item 4375", "Item 6359"]
+
+
+# --------------------------------------------------------------------------- the auction house panel
+AH = """
+  AuctionHouseFrame = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
+  AuctionHouseFrame.rect = { 16, 258, 800, 538 }
+  AuctionHouseFrame:SetSize(800, 538)
+"""
+
+
+def test_auction_house_panel_docks_and_lists_buys_flips_and_sells(wow):
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      WowGoldData.flips = { { i = 2589, n = "Linen Cloth", v = 13, b = 11, u = 40, p = 200 } }
+    """)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    f = wow.eval("GoblinLedgerAHPanel")
+    assert f.shown and f.template == "DefaultPanelTemplate" and f.side == "right"
+    pt = f.points[1]
+    assert pt[1] == "TOPLEFT" and wow.eval("GoblinLedgerAHPanel.points[1][2] == AuctionHouseFrame") and pt[3] == "TOPRIGHT" and f.h == 538
+    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest (play money): 4g left"
+    rows = _list(wow.eval("PANEL()"))
+    assert rows[0] == "## Buy today | 2" and rows[1].startswith("Peacebloom x20 | max 12s, sell 15s by ")
+    assert rows[1].endswith("[Search]") and any("Iron Ore x3  long shot" in r for r in rows)
+    assert "## Merchant flips | 2" in rows and any(r.startswith("Item 2589 | AH 8c -> merchant 13c | +5c | [Search]") for r in rows)
+    assert "## Sell today | 1" in rows
+    # Search buttons look it up in Auctionator; Search all sends the day's buys and flips together
+    assert wow.eval('CLICK("search", "Peacebloom")')
+    assert _list(wow.eval("AUC.searches")) == ["Peacebloom"]
+    wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
+    assert _list(wow.eval("AUC.searches"))[-1] == "Peacebloom|Iron Ore|Item 4375|Item 2589"   # flips by gold each
+    # buying today's buys spends the War Chest live (from the log), and the panel says so
+    wow.execute("C_AuctionHouse.StartCommoditiesPurchase(2447, 20)")
+    g.FIRE("COMMODITY_PRICE_UPDATED", 1100, 22000)
+    wow.execute("C_AuctionHouse.ConfirmCommoditiesPurchase(2447, 20)")
+    g.FIRE("COMMODITY_PURCHASE_SUCCEEDED")
+    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest: 1g 80s left, 2g 20s spent"
+    # the close button hides it for this visit; /gl panel brings it back; closing the AH hides it
+    wow.execute("GoblinLedgerAHPanel.close.scripts.OnClick(GoblinLedgerAHPanel.close)")
+    assert not wow.eval("GoblinLedgerAHPanel.shown")
+    g.SlashCmdList["GOBLINLEDGER"]("panel")
+    assert wow.eval("GoblinLedgerAHPanel.shown")
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    assert not wow.eval("GoblinLedgerAHPanel.shown")
+
+
+def test_auction_house_panel_goes_left_when_the_right_has_no_room_and_knows_the_classic_frame(wow):
+    g = wow.globals()
+    wow.execute(QUEST_DATA + """
+      AuctionFrame = CreateFrame("Frame", "AuctionFrame", UIParent)
+      AuctionFrame.rect = { 600, 258, 840, 447 }
+      AuctionFrame:SetSize(840, 447)
+    """)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    f = wow.eval("GoblinLedgerAHPanel")
+    assert f.side == "left" and f.points[1][1] == "TOPRIGHT" and wow.eval("GoblinLedgerAHPanel.points[1][2] == AuctionFrame") and f.h == 447
+
+
+def test_big_merchant_flip_gets_a_toast_once_per_visit(wow):
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + AH + """
+      SELL[2589] = 1500
+      WowGoldData = { dataAsOf = T, plan = {}, flips = { { i = 2589, n = "Linen Cloth", v = 1500, b = 1300, u = 40, p = 9000 } } }
+    """)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    t = wow.eval("GoblinLedgerToast")
+    assert t.shown and PLAIN(wow, t.title.text_value) == "Merchant floor: Item 2589"
+    assert PLAIN(wow, t.line.text_value) == "AH 8c, a merchant pays 15s: +14s 92c each"
+    assert 120 in _list(wow.eval("SOUNDS"))
+    wow.execute("RUN_TIMERS()")      # it goes away on its own
+    assert not t.shown
+    wow.execute("WowGold.AHPanel:Refresh()")   # redrawing the panel (search results, gold) doesn't toast again
+    assert not wow.eval("GoblinLedgerToast.shown")
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    g.FIRE("AUCTION_HOUSE_SHOW")     # a new visit
+    assert wow.eval("GoblinLedgerToast.shown")
+    wow.execute("GoblinLedgerToast.scripts.OnClick(GoblinLedgerToast, 'LeftButton')")
+    assert wow.eval("WowGold.QuestLog.tab") == "flips" and wow.eval("GoblinLedgerQuestLog.shown")
+    # small flips don't toast (the bags' 35 at +50c each is 17s 50c in all)
+    wow.execute("SELL[2589] = 13; SELL[4375] = 1250")
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert not wow.eval("GoblinLedgerToast.shown")
+
+
+def test_paused_war_chest_offers_no_wagers_but_keeps_the_cards(wow):
+    """The owner paused the War Chest until riding: every card shows as watching, nothing to buy or decide, and every
+    surface says the War Chest opens after riding while the training dummy keeps learning."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      WowGoldData.plan.wc = { b = 50000, x = 0, a = 0, p = { u = "riding40", n = "Apprentice riding + first mount (level 40)", g = 900000, s = "riding" } }
+    """)
+    login(wow)
+    assert _list(wow.eval("WowGold.BuyList()")) == [] and wow.eval('WowGold.QuestLog.Badge("wagers")') == 0
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "War Chest opens after riding; the training dummy keeps learning."
+    assert not any("[Place]" in r for r in rows) and any("Peacebloom" in r and r.endswith("watching") for r in rows)
+    assert not wow.eval('CLICK("place", "swing:2447:2026-11-28")')
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.chest.text_value")) == "War Chest opens after riding"
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "4 cards on the training dummy · nothing staked: the War Chest is waiting"
+    quests = [W_PLAIN(wow, r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert "Wagers: War Chest opens after riding; the training dummy keeps learning." in quests
+    assert not any(q.startswith("## Wagers to place") or q.startswith("## Long shots") for q in quests)
+    assert not any("decide" in PLAIN(wow, l) for l in _list(wow.eval("WowGold.SummaryLines()")))
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert _list(wow.eval("PANEL()"))[0] == "War Chest opens after riding; the training dummy keeps learning."
+    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest opens after riding"
+    assert wow.eval('AUC.lists["Goblin Ledger buys"]') is None   # nothing went into Auctionator's list
+
+
+def test_bargains_sit_next_to_the_merchant_flips(wow):
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      local old = Auctionator.API.v1.GetAuctionPriceByItemID
+      Auctionator.API.v1.GetAuctionPriceByItemID = function(c, id) if id == 2772 then return 480 end; return old(c, id) end
+      WowGoldData.plan.bg = {
+        { i = 2772, n = "Iron Ore", u = 12, b = 500, us = 1100, pe = 560, p = 6720, at = T - 7200 },
+        { i = 3575, n = "Iron Bar", u = 2, b = 900, us = 1800, pe = 800, p = 1600 } }
+      WowGoldData.wagers = {}
+      SELL[4375] = 1250   -- no merchant flip in the bags today
+    """)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    rows = _list(wow.eval("PANEL()"))
+    i = rows.index("## Bargains: grab now if listed | 2")
+    assert rows[i + 1].startswith("Iron Ore x12 | under 5s (usually 11s) · listed now | +5s 60c | [Search]"), rows[i + 1]
+    assert rows[i + 2].startswith("Iron Bar x2 | under 9s (usually 18s) | +8s | [Search]")
+    assert not any(r.startswith("## Merchant flips") for r in rows)   # 15s vs 12s50c is inside the 10% margin
+    # a big bargain Auctionator sees listed under its price gets the toast when no flip does
+    t = wow.eval("GoblinLedgerToast")
+    assert t.shown and PLAIN(wow, t.title.text_value) == "Bargain: Iron Ore"
+    wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
+    assert _list(wow.eval("AUC.searches"))[-1] == "Iron Ore|Iron Bar"
     g.SlashCmdList["GOBLINLEDGER"]("flips")
-    assert any("Merchant floor" in t or "merchant floor" in t for t in _to_py(wow.eval("ROWTEXTS()")))
-    g.SlashCmdList["GOBLINLEDGER"]("help")
-    assert "/gl wagers" in (g.PRINTED or "")
+    page = _list(wow.eval("LEDGER()"))
+    assert page[0] == "## Bargains: grab now if listed | 2" and page[-1].startswith("(empty) Nothing under the merchant floor")
+    assert "seen 2h ago" in page[1] and "listed now at 4s 80c" in page[1]
+
+
+# --------------------------------------------------------------------------- minimap, compartment, keys, settings
+def test_minimap_button_drags_round_the_edge_and_opens_things(wow):
+    g = wow.globals()
+    wow.execute(QUEST_DATA)
+    login(wow)
+    b = wow.eval("GoblinLedgerMinimapButton")
+    assert b.shown and wow.eval("GoblinLedgerMinimapButton.parent == Minimap") and b.w == 31
+    p = b.points[1]
+    assert p[1] == "CENTER" and wow.eval("GoblinLedgerMinimapButton.points[1][2] == Minimap")
+    import math
+    assert math.hypot(p[4], p[5]) == pytest.approx(75, abs=0.5)    # on the edge (radius 70 + 5)
+    # drag: the angle follows the cursor (straight up from the minimap's centre: 90 degrees)
+    wow.execute("""
+      local b = GoblinLedgerMinimapButton
+      b.scripts.OnDragStart(b)
+      CURSOR = { 1510, 900 }
+      b.scripts.OnUpdate(b)
+      b.scripts.OnDragStop(b)
+    """)
+    assert wow.eval("WowGoldDB.ui.minimap.angle") == pytest.approx(90)
+    assert b.scripts.OnUpdate is None
+    p = b.points[1]
+    assert p[4] == pytest.approx(0, abs=0.01) and p[5] == pytest.approx(75)
+    # click toggles the ledger, right-click opens the settings
+    b.scripts.OnClick(b, "LeftButton")
+    assert wow.eval("GoblinLedgerQuestLog.shown")
+    b.scripts.OnClick(b, "LeftButton")
+    assert not wow.eval("GoblinLedgerQuestLog.shown")
+    b.scripts.OnClick(b, "RightButton")
+    assert wow.eval("SETTINGS_OPENED") == 77
+    # the tooltip is the day at a glance
+    b.scripts.OnEnter(b)
+    tip = [PLAIN(wow, l) for l in _list(wow.eval("GameTooltip.lines"))]
+    assert tip[0] == "Goblin Ledger" and "Riding (40)=123g 45s / 120g (100%)" in tip and "War Chest=4g free" in tip
+    assert "Drag: move this button" in tip
+    # hiding it from the settings
+    g.SlashCmdList["GOBLINLEDGER"]("minimap")
+    assert not b.shown and wow.eval("WowGoldDB.ui.minimap.hide") is True
+    # the addon compartment and the key bindings call the same things
+    g.GoblinLedger_OnAddonCompartmentClick("WowGold", "LeftButton")
+    assert wow.eval("GoblinLedgerQuestLog.shown")
+    g.GoblinLedger_Toggle("flips")
+    assert wow.eval("WowGold.QuestLog.tab") == "flips"
+    g.GoblinLedger_OnAddonCompartmentEnter("WowGold", wow.eval("UIParent"))
+    assert PLAIN(wow, _list(wow.eval("GameTooltip.lines"))[0]) == "Goblin Ledger"
+
+
+def test_bindings_xml_names_functions_that_exist(wow):
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(ADDON / "Bindings.xml").getroot()
+    binds = root.findall("Binding")
+    assert [b.get("name") for b in binds] == ["GOBLINLEDGER_TOGGLE", "GOBLINLEDGER_WAGERS", "GOBLINLEDGER_FLIPS", "GOBLINLEDGER_AHPANEL"]
+    assert binds[0].get("header") == "GOBLINLEDGER" and all(b.get("category") == "ADDONS" for b in binds)
+    g = login(wow)
+    assert g.BINDING_HEADER_GOBLINLEDGER == "Goblin Ledger"
+    for b in binds:
+        assert g["BINDING_NAME_" + b.get("name")]
+        wow.execute(b.text.strip())    # each binding's script runs
+    assert wow.eval("GoblinLedgerQuestLog") is not None
+
+
+def test_settings_page_registers_and_its_switches_work(wow):
+    g = wow.globals()
+    login(wow)
+    cat = wow.eval("SETTINGS_ADDON")
+    assert cat is not None and cat.name == "Goblin Ledger" and wow.eval("SETTINGS_ADDON.frame == GoblinLedgerOptions")
+    checks = wow.eval("GoblinLedgerOptions.checks")
+    assert sorted(checks.keys()) == sorted(["ahPanel", "toast", "ledgerAtAH", "login", "tooltip", "minimap"])
+    assert checks.ahPanel.checked and not checks.ledgerAtAH.checked
+    wow.execute("local c = GoblinLedgerOptions.checks.tooltip; c.checked = false; c.scripts.OnClick(c)")
+    assert wow.eval("WowGoldDB.ui.tooltip") is False
+    wow.execute("WowGoldData = { prices = { [4375] = { m = 750 } }, plan = {} }; GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = 4375 })")
+    assert not _list(wow.eval("GameTooltip.lines"))
+    wow.execute("GoblinLedgerOptions.plus.scripts.OnClick(GoblinLedgerOptions.plus)")
+    assert wow.eval("WowGoldDB.ui.scale") == pytest.approx(1.05)
+    g.SlashCmdList["GOBLINLEDGER"]("options")
+    assert wow.eval("SETTINGS_OPENED") == 77
+
+
+def test_settings_page_without_the_settings_api_becomes_a_window(wow):
+    g = wow.globals()
+    wow.execute("Settings = nil")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("options")
+    assert wow.eval("WowGold.Options.registered") == "window" and wow.eval("GoblinLedgerOptions.shown")
+    assert "GoblinLedgerOptions" in _list(wow.eval("UISpecialFrames"))
+
+
+def test_login_summary_is_two_lines_once_per_login(wow):
+    g = wow.globals()
+    wow.execute(QUEST_DATA)
+    login(wow)
+    printed = (g.PRINTED or "").strip().splitlines()
+    assert [PLAIN(wow, l) for l in printed] == [
+        "Goblin Ledger Riding (40): 123g 45s saved. You can afford it!",
+        "Goblin Ledger Today (~4 min): sell 1, buy 2, decide 2 wagers, 2 scout findings, 1 alert. /gl"], printed
+    wow.execute("PRINTED = ''")
+    g.FIRE("PLAYER_ENTERING_WORLD", False, False)    # a loading screen: nothing
+    assert not g.PRINTED
+    wow.execute("WowGold.Options.Set('login', false)")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("PLAYER_ENTERING_WORLD", True, False)
+    assert not g.PRINTED
+
+
+def test_tooltip_adds_two_lines_at_most(wow):
+    wow.execute(QUEST_DATA + """
+      WowGoldData.prices = { [2447] = { m = 1300, c = 52 }, [4375] = { m = 750 } }
+      WowGoldData.forecasts = { [4375] = { b = 950, d = T + 86400 * 10 } }
+      WowGoldData.targets = { [4375] = { t = 900, d = 1796731200 } }
+    """)
+    login(wow)
+    wow.execute("GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = 2447 })")
+    tip = _list(wow.eval("GameTooltip.lines"))
+    assert len(tip) == 2 and tip[0] == "|cffc9a227Goblin Ledger|r market=13s (+5% 24h)" and tip[1].startswith("  Wager=buy max 12s, sell 15s by ")
+    wow.execute("GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = 4375 })")
+    tip = _list(wow.eval("GameTooltip.lines"))
+    assert tip == ["|cffc9a227Goblin Ledger|r market=7s 50c", "  Your target=9s by Dec 8"], tip
+    wow.execute("GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = 1 })")
+    assert not _list(wow.eval("GameTooltip.lines"))
+
+
+def test_rows_link_items_and_show_their_tooltips(wow):
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    r = wow.eval('ROW(WowGold.QuestLog.list, "Item 4375 x30")')
+    r.scripts.OnEnter(r)
+    tip = _list(wow.eval("GameTooltip.lines"))
+    assert tip[0] == "item:4375" and any("Forecast peak is now" in l for l in tip) and "Shift-click: link it in chat." in tip
+    wow.execute("SHIFT = true")
+    r.scripts.OnClick(r, "LeftButton")
+    assert wow.eval("LINKED") == "|Hitem:4375::|h[Item 4375]|h"
+    # a plain click searches when the auction house is open, else says to open it
+    wow.execute("SHIFT = false")
+    r.scripts.OnClick(r, "LeftButton")
+    assert _list(wow.eval("AUC.searches")) == ["Small Flame Sac"]
+    # folding a section is remembered
+    h = wow.eval('ROW(WowGold.QuestLog.list, "## Sell")')
+    h.scripts.OnClick(h, "LeftButton")
+    assert wow.eval("WowGoldDB.ui.collapsed.q_sell") is True
+    assert not any("Item 4375 x30" in l for l in _list(wow.eval("LEDGER()")))
+
+
+def test_works_without_the_blizzard_templates(wow):
+    """An older or stripped client: no template is found, every window still builds from plain frames."""
+    g = wow.globals()
+    wow.execute(QUEST_DATA + AH + "NO_TEMPLATES = true")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    f = wow.eval("GoblinLedgerQuestLog")
+    assert f.shown and f.template == "BackdropTemplate" and f.titleText.text_value == "Goblin Ledger"
+    assert len(_arr(wow.eval("GoblinLedgerQuestLog.tabButtons"))) == 6 and any("Peacebloom" in r for r in _list(wow.eval("LEDGER()")))
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert wow.eval("GoblinLedgerAHPanel.shown") and _list(wow.eval("PANEL()"))
+    missing = _to_py(wow.eval("WowGold.W.missing"))
+    assert missing.get("ButtonFrameTemplate") and missing.get("PanelTabButtonTemplate")
+
+
+def test_debug_report_describes_every_screen_for_the_sync(wow):
+    g = wow.globals()
+    wow.execute(QUEST_DATA + AH)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    g.SlashCmdList["GOBLINLEDGER"]("debug")
+    rep = _to_py(wow.eval("WowGoldDB.uiReport"))
+    lines = rep["lines"]
+    assert lines[0] == "Goblin Ledger 0.3.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
+    for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
+        assert any(l.startswith(section) for l in lines), section
+    assert any("auction house panel: true, side right" in l for l in lines)
+    assert all(len(l) <= 220 for l in lines) and len(lines) <= 420
+    assert "Wrote a" in (g.PRINTED or "")
+    # a page that breaks is caught, reported and kept for the sync
+    wow.execute(CLIENT_PRICES_NO_BAGS)
+    wow.execute("WowGold.Merchant.Find = function() error('boom') end; WowGold.W.missing = {}")
+    g.SlashCmdList["GOBLINLEDGER"]("flips")
+    errs = _list(wow.eval("WowGoldDB.uiErrors"))
+    assert errs and errs[-1]["where"].startswith("ledger:") and "boom" in errs[-1]["err"]
+    assert "Something went wrong" in wow.eval("GoblinLedgerQuestLog.status.text_value")
+    g.SlashCmdList["GOBLINLEDGER"]("dump wagers")
+    assert "wagers (" in (g.PRINTED or "")
+
+
+def test_the_addon_only_adds_its_own_globals(wow):
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(MOCK)
+    before = set(lua.globals().keys())
+    ns = lua.table()
+    for f in addon_files():
+        _load(lua, ADDON / f, ns)
+    g = lua.globals()
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("PLAYER_ENTERING_WORLD", True, False)
+    g.SlashCmdList["GOBLINLEDGER"]("")
+    added = set(lua.globals().keys()) - before
+    allowed = {"WowGold", "WowGoldDB", "SLASH_GOBLINLEDGER1", "SLASH_GOBLINLEDGER2", "SLASH_WOWGOLD1", "SLASH_WOWGOLD2",
+               "GoblinLedger_OnAddonCompartmentClick", "GoblinLedger_OnAddonCompartmentEnter", "GoblinLedger_OnAddonCompartmentLeave",
+               "GoblinLedger_Toggle", "GoblinLedger_ToggleAHPanel", "BINDING_HEADER_GOBLINLEDGER", "BINDING_NAME_GOBLINLEDGER_TOGGLE",
+               "BINDING_NAME_GOBLINLEDGER_WAGERS", "BINDING_NAME_GOBLINLEDGER_FLIPS", "BINDING_NAME_GOBLINLEDGER_AHPANEL",
+               "GoblinLedgerQuestLog", "GoblinLedgerQuestLogCloseButton", "GoblinLedgerQuestLogList", "GoblinLedgerQuestLogListScrollBar",
+               "GoblinLedgerMinimapButton", "GoblinLedgerOptions", "WowGoldData",
+               "PRINTED", "SETTINGS_ADDON", "SETTINGS_CAT", "TOOLTIP_CB"}   # the last four are the mock's own
+    allowed |= {f"GoblinLedgerQuestLogTab{i}" for i in range(1, 7)}
+    assert added <= allowed, added - allowed
+
+
+def test_never_acts_in_the_game(wow):
+    """Rule 3: nothing in the addon calls a function that buys, posts, cancels, bids or sends."""
+    import re
+
+    forbidden = re.compile(r"\b(PlaceBid|PostItem|PostCommodity|CancelAuction|StartCommoditiesPurchase|ConfirmCommoditiesPurchase|"
+                           r"SendMail|SendChatMessage|PickupContainerItem|UseContainerItem|TakeInboxMoney|TakeInboxItem|"
+                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName)\s*\(")
+    for f in addon_files():
+        src = (ADDON / f).read_text(encoding="utf-8")
+        for m in forbidden.finditer(src):
+            line = src[:m.start()].count("\n") + 1
+            # the hooks only observe these (hooksecurefunc(C_AuctionHouse, "PostItem", ...) never calls them)
+            pytest.fail(f"{f}:{line} calls {m.group(1)}")
 
 
 def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
@@ -474,43 +1312,84 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     from wowgold import site
 
     plan = {"headline": "1 to buy", "minutes": 3,
-            "capital": {"play_money": {"budget": 50000, "exposure": 12000, "available": 38000},
-                        "reserve_goal": {"name": "Riding at 40", "gold": 1200000, "progress": 0.25}}}
+            "bargains": [{"item": 2772, "name": "Iron Ore", "units": 12, "buy_under": 500, "usual": 1100, "profit_each": 560,
+                          "profit": 6720, "seen": "2026-11-28 10:00:00+00:00"}, {"item": 9, "name": "Nope", "profit": 0}],
+            "capital": {"play_money": {"budget": 50000, "exposure": 12000, "available": 38000,
+                                       "paused": {"until": "riding40", "name": "Apprentice riding + first mount (level 40)", "gold": 900000}},
+                        "reserve_goal": {"name": "Apprentice riding + first mount (level 40)", "gold": 1200000, "progress": 0.25}},
+            "war_chest": {"staked": 9216, "odds_check": {"graded": 25, "needed": 20, "verdict": "too optimistic", "said": 0.5,
+                                                         "happened": 0.31, "bins": []}},
+            "buy": [{"item": 15997, "name": "Thorium Shells", "qty": 256, "max_price": 36, "target": 117, "why": "raids"},
+                    {"item": 1, "name": "Nothing", "qty": 0, "max_price": 1, "target": 2, "why": "zero"}],
+            "wild_bets": [{"item": 2, "name": "Stranglevine", "qty_in_budget": 0, "entry_max": 1474, "target": 3243, "rationale": "x"}],
+            "next10": {"minutes": 10, "steps": [{"kind": "ah", "title": "Post 6 items", "detail": "Thick  Armor\nKit", "minutes": 2,
+                                                 "gold": 2900, "items": [{"item": 8173, "name": "Thick Armor Kit", "qty": 1, "price": 1486}]},
+                                                {"kind": "riding", "title": "Riding", "gold": None}],
+                       "riding": {"goal": 1000000, "have": 140000, "eta_days": 12.4, "pace_day": None}}}
     wagers = {"generated": "2026-11-28T11:00:00+00:00", "wagers": [
         {"id": "swing:2447:2026-11-28", "kind": "swing", "item": 2447, "name": "Peacebloom", "qty": 20, "entry": 1200,
          "cost": 24000, "target": 1500, "by": "2026-12-04", "floor": 10, "stop": None, "p_hit": 0.6234, "upside": 4500,
          "downside": 3500, "ev": 1200, "risk": "low", "why": "Bottom of its range", "source": "forecast",
-         "trust": 47, "p_profit": 0.71, "p_double": 0.08, "p_half": 0.02}]}
+         "trust": 47, "p_profit": 0.71, "p_double": 0.08, "p_half": 0.02, "p_fill": 0.351, "decision": "skipped",
+         "p_hit_given_fill": 0.81, "downside_if_bought": 4100, "anchor": 1190, "small": True, "per": "unit",
+         "events": ["raid_reset", "winter_veil"]}]}
     scout = {"findings": [{"id": "R1-01", "title": "Flasks", "summary": "Run-up  before\nraids", "status": "pending"},
                           {"id": "R1-02", "title": "Old", "summary": "", "status": "accepted"}]}
     lab = {"generation": 3, "luck": {"p95": 1.66}, "leaders": [
         {"name": "Bargain Hunter #12", "describe": "Buys herbs on dips", "fitness": 2.41, "ret": 0.12}],
         "promotable": [{"name": "Bargain Hunter #12", "describe": "Buys herbs on dips", "finding": "R1-03"}]}
-    flips = {"flips": [{"item": 2589, "name": "Linen Cloth", "buy_under": 11, "vendor": 13, "units": 40, "profit": 200},
+    flips = {"flips": [{"item": 2589, "name": "Linen Cloth", "buy_under": 11, "vendor": 13, "units": 40, "profit": 200,
+                        "cheapest": 8, "listings": 3, "seen": "2026-11-28T10:00:00+00:00"},
                        {"item": 4306, "name": "Silk Cloth", "buy_under": 30, "vendor": 37, "units": 10, "profit": 900}]}
     decided = [{"uid": "discord:1:2:3", "target": "R0-01", "action": "accept"}, {"target": "swing:1:2026-11-20", "action": "skip"}]
     lua_text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {},
                                "api", wagers=wagers, scout=scout, lab=lab, flips=flips, decided=decided)
+    assert site.addon_file_is_inert(lua_text)
     compile_chunk(wow, lua_text, "WowGold_Data.lua")()
-    d = _to_py(wow.eval("WowGoldData"))
+    d = _to_py(wow.eval("WowGold.Data()"))
     w = d["wagers"][0]
-    assert w["ph"] == 0.623 and w["dn"] == -3500 and w["f"] == 10 and "st" not in w and w["by"] == 1796342400  # 2026-12-04 00:00 UTC
+    assert w["ph"] == 0.623 and w["dn"] == -3500 and w["f"] == 10 and "st" not in w and w["by"] == 1796385600  # Dec 4 12:00 UTC
+    assert w["pf"] == 0.351 and w["dc"] == "skip" and w["pg"] == 0.81 and w["db"] == -4100 and w["an"] == 1190
+    assert w["sm"] is True and w["pu"] is True and w["evs"] == ["raid_reset", "winter_veil"]
     assert [s["id"] for s in d["scout"]] == ["R1-01"] and d["scout"][0]["s"] == "Run-up before raids"
     assert d["arena"] == {"top": [{"n": "Bargain Hunter #12", "d": "Buys herbs on dips", "f": 2.41, "r": 0.12}],
                           "glad": [{"n": "Bargain Hunter #12", "d": "Buys herbs on dips", "id": "R1-03"}],
                           "murloc": 1.66, "season": 3}
     assert [f["i"] for f in d["flips"]] == [4306, 2589]
+    assert d["flips"][1]["c"] == 8 and d["flips"][1]["l"] == 3 and d["flips"][1]["at"] == 1795860000
     assert d["done"] == {"R0-01": "accept", "swing:1:2026-11-20": "skip"} and d["doneUids"] == {"discord:1:2:3": True}
-    assert d["plan"]["wc"] == {"b": 50000, "x": 12000, "a": 38000} and d["plan"]["goal"]["pr"] == 0.25
-    g = wow.globals()
-    g.FIRE("ADDON_LOADED", "WowGold")
-    g.FIRE("PLAYER_LOGIN")
-    texts = [l["text"] for l in _to_py(wow.eval('WowGold.QuestLog:Lines("wagers")'))]
-    assert any("62% chance" in t and "low risk" in t and "trust 47/100" in t for t in texts), texts
-    assert any("71% any profit" in t and "8% doubles" in t and "2% halves" in t for t in texts), texts
+    p = d["plan"]
+    assert p["wc"] == {"b": 50000, "x": 12000, "a": 38000, "s": 9216, "p": {"u": "riding40", "n": "Apprentice riding + first mount (level 40)",
+                                                                           "g": 900000, "s": "riding"}}
+    assert p["goal"]["pr"] == 0.25 and p["goal"]["s"] == "Riding (40)"
+    assert p["bg"] == [{"i": 2772, "n": "Iron Ore", "u": 12, "b": 500, "us": 1100, "pe": 560, "p": 6720, "at": 1795860000}]
+    assert p["oc"] == {"v": "too optimistic", "g": 25, "n": 20, "s": 0.5, "h": 0.31}
+    assert [b["n"] for b in p["buy"]] == ["Thorium Shells"] and p["wild"] in ({}, [])     # zero-quantity rows dropped
+    assert p["n10"]["steps"][0] == {"k": "ah", "t": "Post 6 items", "d": "Thick Armor Kit", "m": 2, "g": 2900,
+                                     "items": [{"i": 8173, "n": "Thick Armor Kit", "q": 1, "p": 1486}]}
+    assert p["n10"]["steps"][1] == {"k": "riding", "t": "Riding", "d": ""} and p["n10"]["riding"] == {"g": 1000000, "h": 140000, "e": 12.4}
+    login(wow)
+    texts = [W_PLAIN(wow, r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("wagers")'))]
+    assert texts[0] == "War Chest opens after riding; the training dummy keeps learning."
+    assert texts[1].startswith("Odds check: too optimistic. The cards said 50%, 31% happened (25 graded).")
+    # no stake (paused): per-unit numbers, the bad week once bought, decided in Discord
+    assert any(t.startswith("trust 47 · 62% · per unit +45s / bad week -41s · expected +12s") and t.endswith("Skipped") for t in texts), texts
+    # the skip came on the card: nothing to buy, and the old plan list doesn't stand in for the card
+    assert _list(wow.eval("WowGold.BuyList()")) == []
     # the old pipeline call (no Quest Log arguments) still works and gives empty pages
     plain = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), {}, [], [], pd.DataFrame(), {})
-    assert "wagers = {}" in plain and "done = {}" in plain
+    assert '"wagers":[]' in plain and '"done":{}' in plain
+
+
+def W_PLAIN(wow, row):
+    return wow.eval("WowGold.W.RowPlain")(row)
+
+
+def test_an_old_table_data_file_still_loads(wow):
+    """The transition: a WowGold_Data.lua from before this version (a Lua table) still works."""
+    wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "old file", sell = {} } }')
+    login(wow)
+    assert wow.eval("WowGold.Data().plan.headline") == "old file"
 
 
 def datetime_now():
@@ -531,8 +1410,7 @@ def test_decisions_and_vendor_prices_reach_the_data_branch(wow, tmp_path):
       WowGoldData.flips = { { i = 2589, n = "Linen Cloth", v = 99, b = 90, u = 40, p = 3000 },
                             { i = 17202, n = "Snowball", v = 50, b = 40, u = 5, p = 100 } }
     """)
-    g.FIRE("ADDON_LOADED", "WowGold")
-    g.FIRE("PLAYER_LOGIN")  # bags (4375, 6359) and the data file's items (2589, 17202) get their merchant prices
+    login(wow)  # bags (4375, 6359) and the data file's items (2589, 17202) get their merchant prices
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
     assert wow.eval('CLICK("place", "swing:2447:2026-11-28")')
     g.SlashCmdList["GOBLINLEDGER"]("scout")

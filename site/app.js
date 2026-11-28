@@ -1,4 +1,4 @@
-/* WowGold dashboard: plain JS, no build step. Data comes from ./data/*.json written by the pipeline.
+/* Goblin Ledger dashboard: plain JS, no build step. Data comes from ./data/*.json written by the pipeline.
    Every name from the data is inserted with textContent (see h()). Charts are hand-built SVG following the
    dataviz method: 2px lines, 10% bands, recessive grid, crosshair + tooltip, direct end labels, table view. */
 "use strict";
@@ -94,11 +94,17 @@ function section(title, ...kids) { return [h("h2", null, title), ...kids]; }
 
 function setFresh(asOf, source) {
   const el = document.getElementById("fresh");
+  const bar = document.getElementById("stale");
   if (!asOf) { el.textContent = "no data yet"; el.classList.add("stale"); return; }
   const hrs = (Date.now() - new Date(asOf).getTime()) / 3.6e6;
   el.textContent = source === "auctionator" ? `prices from your scan ${ago(asOf)}` : `prices ${ago(asOf)}`;
   el.title = source === "auctionator" ? "Until the Blizzard API collector runs, prices come from your Auctionator scans (daily lowest listing)." : "";
-  el.classList.toggle("stale", hrs > (source === "auctionator" ? 36 : 3));
+  const stale = hrs > (source === "auctionator" ? 36 : 3);
+  el.classList.toggle("stale", stale);
+  if (bar) {
+    bar.hidden = !stale;
+    bar.textContent = stale ? `Prices are ${ago(asOf).replace(" ago", "")} old: they update while your Mac is awake. Check the lowest price in game before you buy.` : "";
+  }
 }
 let dataSource = null;
 async function source() {
@@ -319,7 +325,7 @@ function legend(items) {
 // ------------------------------------------------------------------ tables
 function table(cols, rows, opts = {}) {
   let sortKey = opts.sort || null, dir = opts.dir || -1;
-  const wrap = h("div", { class: "tablewrap" });
+  const wrap = h("div", { class: opts.cards ? "tablewrap stack" : "tablewrap" });   // stack: rows become cards on a phone
   const render = () => {
     let data = rows.slice();
     if (sortKey) {
@@ -334,7 +340,8 @@ function table(cols, rows, opts = {}) {
         c.label + (sortKey === c.key ? (dir > 0 ? " ▲" : " ▼") : ""))))));
     const tbody = h("tbody", null, data.map(r => h("tr", null, cols.map(c => {
       const v = c.fmt ? c.fmt(r) : r[c.key];
-      return h("td", { class: c.num ? "num" : null }, v === null || v === undefined ? "-" : v);
+      const blank = v === null || v === undefined || v === "-";
+      return h("td", { class: [c.num ? "num" : "", blank ? "empty" : ""].join(" ").trim() || null, "data-label": c.label }, blank ? "-" : v);
     }))));
     wrap.replaceChildren(h("table", null, thead, tbody));
   };
@@ -357,56 +364,77 @@ async function viewToday() {
     li.classList.toggle("done", ev.target.checked);
     store(doneKey, [...done]);
   };
-  const actionItem = (key, what, price, why) => {
+  // a checklist on this phone only (it decides nothing: Place / Skip live in Discord and the addon)
+  const actionItem = (key, label, what, price, why) => {
     const li = h("li", { class: done.has(key) ? "done" : null });
     const id = `chk-${key.replace(/[^a-z0-9]/gi, "-")}`;
-    li.append(h("input", { type: "checkbox", class: "check", id, checked: done.has(key), onchange: toggle(key, li), "aria-label": "Done" }),
+    li.append(h("input", { type: "checkbox", class: "check", id, checked: done.has(key), onchange: toggle(key, li),
+                           "aria-label": `Done today on this phone: ${label}` }),
       h("label", { class: "what", for: id }, what), h("span", { class: "price" }, price), h("div", { class: "why" }, why));
     return li;
   };
 
-  const sells = plan.sell || [], crafts = plan.craft || [], alerts = plan.alerts || [];
-  const buys = (plan.wagers || []).filter(c => c.qty > 0 && c.decision !== "skipped");
-  const flips = plan.flips || [];
-  const parts = [];
-  if (sells.length) parts.push(`sell ${sells.length}`);
-  if (buys.length) parts.push(`${buys.length} wager${buys.length > 1 ? "s" : ""} to place`);
-  if (flips.length) parts.push(`${flips.length} merchant flip${flips.length > 1 ? "s" : ""}`);
-  if (crafts.length) parts.push(`${crafts.length} cooldown${crafts.length > 1 ? "s" : ""} ready`);
-  let hero = parts.length ? parts.join(", ") : "nothing to trade right now";
-  hero = hero[0].toUpperCase() + hero.slice(1) + (parts.length ? `. About ${plan.minutes} minutes.` : ".");
-  if (alerts.length) hero += ` ${alerts.length} alert${alerts.length > 1 ? "s" : ""} below.`;
-
+  const n10 = plan.next10 || {};
   const cap = plan.capital || {};
   const pm = cap.play_money || {};
-  const rg = cap.reserve_goal;
-  const purse = h("div", { class: "purse" },
-    h("div", null, h("span", { class: "k" }, "Gold on your characters"), h("span", { class: "v" }, cap.gold === null || cap.gold === undefined ? h("span", { class: "muted" }, "sync the addon") : money(cap.gold))),
-    h("div", null, h("span", { class: "k" }, "War Chest free"), h("span", { class: "v" }, money(pm.available)), h("span", { class: "muted small" }, " of ", moneyText(pm.budget))),
-    rg ? h("div", { class: "meter" }, h("span", { class: "k" }, rg.name),
-      h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round((rg.progress || 0) * 100), "aria-label": rg.name },
-        h("div", { class: "fill", style: `width:${Math.round((rg.progress || 0) * 100)}%` })),
-      h("span", { class: "small muted" }, rg.progress === null || rg.progress === undefined ? `${moneyText(rg.gold)} reserved once gold syncs` : `${Math.round(rg.progress * 100)}% of ${moneyText(rg.gold)}, protected from bets`)) : null);
+  const steps = n10.steps || [];
+  const sells = plan.sell || [], crafts = plan.craft || [], alerts = plan.alerts || [], quiet = plan.quiet_alerts || [];
+  const farm = plan.farm || {};
+  const heroText = steps.filter(st => st.kind !== "riding").length ? "Your next 10 minutes" : "Nothing urgent today: go fish";
 
-  const left = h("div", null,
-    section("Sell", sells.length ? h("ul", { class: "list" }, sells.map(x => actionItem(`sell:${x.item}`,
-      [itemLink(x.item, x.name), ` ×${x.qty}`], money(x.price), x.why))) : h("p", { class: "empty" }, "Nothing to sell yet. Once the addon syncs, what you hold shows up here with a price.")),
-    section("Wagers to place", buys.length ? h("ul", { class: "list" }, buys.slice(0, 5).map(c => actionItem(`wager:${c.kind}:${c.item}`,
+  const stepEl = (st, i) => h("li", { class: `step ${st.kind}` },
+    h("div", { class: "stephead" }, h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)),
+      h("span", { class: "title" }, st.title),
+      st.kind === "riding" ? null : h("span", { class: "meta" }, st.minutes ? `${st.minutes} min` : null,
+        st.gold ? [st.minutes ? " · " : "", "≈ ", money(st.gold)] : null)),
+    st.kind === "riding" ? ridingMeter(n10.riding, cap) : null,
+    h("p", { class: "stepwhy" }, st.detail));
+  const next = steps.length ? h("ol", { class: "next10", "aria-label": "Your next 10 minutes" }, steps.map(stepEl))
+    : h("p", { class: "empty" }, "Once the addon syncs your bags and skills, this is where your ten minutes start.");
+
+  const warChest = pm.paused
+    ? h("p", { class: "rule" }, "War Chest (play money) opens after riding; until then every wager is paper-traded on the training dummy (paper record), which keeps learning.")
+    : h("p", { class: "rule" }, "War Chest (play money): ", money(pm.available), " free of ", moneyText(pm.budget), ". ", cap.rule || "");
+
+  const loudAlerts = alerts.length ? section("Alerts", alerts.map(alertCard)) : null;
+  const quietLine = quiet.length ? h("details", { class: "quiet" },
+    h("summary", null, `${quiet.length} minor alert${quiet.length > 1 ? "s" : ""} (each worth under 50s to you)`),
+    h("ul", { class: "list compact" }, quiet.map(a => h("li", null, h("span"), h("span", { class: "what" }, a.item ? itemLink(a.item, a.headline) : a.headline), h("span"),
+      h("div", { class: "why" }, a.action))))) : null;
+
+  const batch = plan.sell_batch;
+  const sellBlock = section("Sell", sells.length ? [
+      batch ? h("p", { class: "batch" }, batch.text) : null,
+      h("ul", { class: "list" }, sells.map(x => actionItem(`sell:${x.item}`, `sell ${x.name}`,
+        [itemLink(x.item, x.name), ` ×${x.qty}`, x.kind === "vendor" ? h("span", { class: "adv" }, "vendor") : null], money(x.price), x.why)))]
+    : h("p", { class: "empty" }, (plan.kept || []).length ? "Nothing worth posting: what you hold is your own supplies (below)." : "Nothing to sell yet. Once the addon syncs, what you hold shows up here with a price."),
+    (plan.kept || []).length ? h("details", { class: "quiet" }, h("summary", null, `Kept as your supplies (${plan.kept.length}): not for sale`),
+      h("p", { class: "small muted" }, "Tools, lures, and food or potions you can use at your level. If any of them is surplus, it would bring about ",
+        money(plan.kept.reduce((a, x) => a + (x.value || 0), 0)), " in total."),
+      h("ul", { class: "list compact" }, plan.kept.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`),
+        h("span", { class: "price" }, money(x.value)), h("div", { class: "why" }, x.why))))) : null,
+    (plan.small_stuff || []).length ? h("p", { class: "small muted" }, "Too small to post: ",
+      plan.small_stuff.map((x, i) => [i ? ", " : "", x.name, x.kind === "vendor" ? " (vendor it)" : ""]), ".") : null);
+
+  const buys = (plan.wagers || []).filter(c => c.qty > 0 && c.decision !== "skipped");
+  const wagerBlock = pm.paused ? null : section("Wagers (optional)", buys.length ? h("ul", { class: "list" }, buys.slice(0, 4).map(c => actionItem(`wager:${c.kind}:${c.item}`, `wager on ${c.name}`,
       [itemLink(c.item, c.name), ` ×${c.qty}`, c.decision === "placed" ? h("span", { class: "adv rising" }, "placed") : null],
       h("span", null, "≤ ", money(c.entry)),
       [`${Math.round(c.p_hit * 100)}% chance of ${moneyText(c.target)} by ${dayLabel(c.by)}: `, signedMoney(c.upside), " if it hits, ",
-       signedMoney(c.downside), " in a bad week, ", signedMoney(c.ev), " expected. ", h("a", { href: "#bets" }, "The card")]))) :
-      h("p", { class: "empty" }, "No wager has a 5% expected edge today. That's fine: no wager beats a bad wager.")),
-    flipsBlock(flips, 5),
-    (plan.hold || []).length ? section("Hold", h("ul", { class: "list" }, plan.hold.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`), h("span"), h("div", { class: "why" }, x.why))))) : null,
-    farmBlock(plan.farm),
-    crafts.length ? section("Cooldowns ready", h("ul", { class: "list" }, crafts.map(c => actionItem(`cd:${c.char}:${c.recipe}`, `${c.recipe}`, c.char, "Ready now.")))) : null,
-    h("p", { class: "small muted", style: "margin-top:1rem" }, plan.posting_tip || ""));
+       signedMoney(c.downside_if_bought ?? c.downside), " in a bad week once bought. ", h("a", { href: "#bets" }, "The card")]))) :
+    h("p", { class: "empty" }, "No wager is worth a stake today. No wager beats a bad wager."));
 
-  const alertBlock = alerts.length ? section("Alerts", alerts.map(a => h("div", { class: `alert ${a.type === "vendor_arb" || a.type === "cap_arb" ? "good" : a.type === "spike" || a.type === "crash" ? "" : "warning"}` },
-      h("div", { class: "head" }, h("span", { "aria-hidden": "true" }, a.type === "vendor_arb" || a.type === "cap_arb" ? "✓" : "!"), a.item ? itemLink(a.item, a.headline) : a.headline),
-      h("div", { class: "small muted" }, a.detail),
-      h("div", { class: "do" }, h("b", null, "Do: "), a.action)))) : null;
+  const left = h("div", null,
+    sellBlock,
+    farmBlock(farm),
+    flipsBlock(plan.flips, 5),
+    bargainsBlock(plan.bargains, 4, pm.paused ? 10000 : null),
+    wagerBlock,
+    (plan.hold || []).length ? section("Hold", h("ul", { class: "list" }, plan.hold.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`), h("span"), h("div", { class: "why" }, x.why))))) : null,
+    crafts.length ? section("Cooldowns ready", h("ul", { class: "list" }, crafts.map(c => actionItem(`cd:${c.char}:${c.recipe}`, c.recipe, `${c.recipe}`, c.char, "Ready now.")))) : null,
+    h("p", { class: "small muted", style: "margin-top:1rem" }, plan.posting_tip || ""),
+    h("p", { class: "small muted" }, "The ticks are a checklist on this phone only: to place or skip a wager, use Nixxle in Discord or the Quest Log in game (/gl)."));
+
   const right = h("div", null,
     section("Coming up", (plan.events || []).length ? h("ul", { class: "events" }, plan.events.map(e => h("li", null,
       h("div", null, h("b", null, e.name), h("span", { class: `conf ${e.confidence}` }, e.confidence)),
@@ -416,14 +444,35 @@ async function viewToday() {
 
   const left_ = (sum.setup || []).filter(x => !x.done && !x.optional).length;
   const setupBanner = left_ ? h("p", { class: "banner" }, `${left_} setup step${left_ > 1 ? "s" : ""} left before this runs on its own. `, h("a", { href: "#status" }, "See what")) : null;
-  paint(h("h1", { class: "hero" }, hero), setupBanner, purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
+  paint(h("h1", { class: "hero" }, heroText), setupBanner, next, warChest, loudAlerts, quietLine, h("div", { class: "today" }, left, right));
 }
 
-const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady", vendor: "vendor it", split: "sell half" };
+function ridingMeter(r, cap) {
+  if (!r || !r.goal) return null;
+  const have = r.have || 0, pct = Math.min(100, Math.round(have / r.goal * 100));
+  const label = cap && cap.reserve_goal ? cap.reserve_goal.name : "Riding";
+  return h("div", { class: "meter" },
+    h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-label": `${label}: ${pct}%` },
+      h("div", { class: "fill", style: `width:${pct}%` })),
+    h("span", { class: "small muted" }, `${pct}% of ${moneyText(r.goal)}`, r.eta_days ? `, about ${r.eta_days} days at this week's pace` : "",
+      ". Bets never touch it."));
+}
+
+function alertCard(a) {
+  const good = a.type === "vendor_arb" || a.type === "cap_arb";
+  return h("div", { class: `alert ${good ? "good" : a.type === "spike" || a.type === "crash" ? "" : "warning"}` },
+    h("div", { class: "head" }, h("span", { "aria-hidden": "true" }, good ? "✓" : "!"), a.item ? itemLink(a.item, a.headline) : a.headline,
+      a.worth ? h("span", { class: "badge" }, "worth ≈ ", money(a.worth)) : null),
+    h("div", { class: "small muted" }, a.detail),
+    h("div", { class: "do" }, h("b", null, "Do: "), a.action));
+}
+
+const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "sell as you go", vendor: "vendor it", split: "sell half" };
 function farmBlock(farm) {
-  if (!farm || !farm.gather) return null;
-  const profs = Object.entries(farm.gather).filter(([, rows]) => rows.length);
-  if (!profs.length) return null;
+  if (!farm || (!farm.gather && !farm.loops)) return null;
+  const loops = farm.loops || [];
+  const fishing = farm.fishing;
+  const profs = Object.entries(farm.gather || {}).filter(([, rows]) => rows.length);
   const src = farm.professions && farm.professions.source === "settings" ? " (from your settings until the addon syncs)" : "";
   const cos = (farm.cook_or_sell || []).slice(0, 3);
   const reach = farm.reach || {};
@@ -434,20 +483,44 @@ function farmBlock(farm) {
   };
   return [
     h("h2", null, "Farm today"),
-    h("p", { class: "small muted" }, `Best value per trip for your professions${src}: price after the 5% cut, and whether to sell or hold.`),
-    profs.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof),
-      h("p", { class: "small muted" }, reachLine(prof)),
-      h("ul", { class: "list compact" }, rows.slice(0, 4).map(x => h("li", null, h("span"),
-        h("span", { class: "what" }, itemLink(x.item, x.name), h("span", { class: `adv ${x.advice}` }, ADVICE[x.advice] || x.advice)),
-        h("span", { class: "price" }, money(x.advice === "vendor" && x.vendor_each ? x.vendor_each : x.net_each)),
-        h("div", { class: "why" }, x.why, x.reach == null && x.needs ? ` Needs ${x.needs}.` : "")))))),
+    (farm.training || []).map(t => h("p", { class: "banner" }, t.text)),
+    loops.length ? [h("p", { class: "small muted" }, `Where to go${src}: each loop is priced per node or skin including Forever's scarce bonus drops, at today's prices after the 5% cut. Per-10-minute figures are estimates until your own yields are measured.`),
+      h("ul", { class: "list compact loops" }, loops.map(lp => h("li", null, h("span"),
+        h("span", { class: "what" }, lp.title, lp.safe ? null : h("span", { class: "adv sell" }, "careful")),
+        h("span", { class: "price" }, money(lp.per10), h("span", { class: "small muted" }, " /10 min")),
+        h("div", { class: "why" }, lp.detail))))] : null,
+    fishing ? fishingBlock(fishing) : null,
+    farm.bountiful_harvest ? h("p", { class: "small muted" }, farm.bountiful_harvest) : null,
+    profs.length ? h("details", { class: "quiet" }, h("summary", null, "Everything you can gather, best first"),
+      profs.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof),
+        h("p", { class: "small muted" }, reachLine(prof)),
+        h("ul", { class: "list compact" }, rows.slice(0, 6).map(x => h("li", null, h("span"),
+          h("span", { class: "what" }, itemLink(x.item, x.name), h("span", { class: `adv ${x.advice}` }, ADVICE[x.advice] || x.advice)),
+          h("span", { class: "price" }, money(x.advice === "vendor" && x.vendor_each ? x.vendor_each : x.net_each)),
+          h("div", { class: "why" }, x.why, x.reach == null && x.needs ? ` Needs ${x.needs}.` : ""))))))) : null,
     nextBlock(farm.next, reach),
     cos.length ? h("div", { class: "farm" }, h("h3", null, "Worth more crafted"),
       h("ul", { class: "list compact" }, cos.map(x => h("li", null, h("span"),
-        h("span", { class: "what" }, itemLink(x.item, x.name), " \u2192 ", itemLink(x.product, x.product_name)),
+        h("span", { class: "what" }, itemLink(x.item, x.name), " → ", itemLink(x.product, x.product_name)),
         h("span", { class: "price" }, money(x.crafted_each)),
         h("div", { class: "why" }, `${x.profession}${x.skill ? ` ${x.skill}` : ""}: worth ${moneyText(x.crafted_each)} each that way vs ${moneyText(x.raw_each)} sold raw.`))))) : null,
   ];
+}
+
+function fishingBlock(fp) {
+  const sp = fp.spot;
+  if (!sp) return null;
+  const fish = (sp.fish || []).map(f => [itemLink(f.item, f.name), " ", money(f.price)]);
+  return h("div", { class: "farm fishing" }, h("h3", null, "Fishing on your walk"),
+    h("p", null, h("b", null, `${sp.zone}`), sp.base ? ` (from ${sp.base})` : "", `: ${sp.safety}. `, sp.note, sp.night ? " Best at night." : "",
+      sp.getaways ? " A few fish still get away at your skill." : ""),
+    fish.length ? h("p", { class: "small" }, "Worth catching: ", fish.map((f, i) => [i ? ", " : "", f]), ` (about ${moneyText(sp.per10)} in 10 minutes, an estimate).`) : null,
+    (fp.keep || []).length ? h("p", { class: "small" }, `Keep for the raids${fp.sell_window ? ` and sell ${fp.sell_window}` : ""}: `,
+      fp.keep.map((k, i) => [i ? "; " : "", itemLink(k.item, k.name), k.makes ? ` (${k.makes})` : ""]), ".") : null,
+    (fp.cook || []).length ? h("p", { class: "small" }, "Cook before selling: ", fp.cook.map((c, i) => [i ? ", " : "", `${c.name} → ${c.product_name} (${moneyText(c.crafted_each)} vs ${moneyText(c.raw_each)} raw)`]), ".") : null,
+    (fp.junk || []).length ? h("p", { class: "small muted" }, `Vendor the junk catches (${fp.junk.slice(0, 4).join(", ")}): nobody can fish for them on purpose, so the AH doesn't pay more.`) : null,
+    fp.compare ? h("p", { class: "small muted" }, fp.compare) : null,
+    fp.rack ? h("p", { class: "small muted" }, fp.rack) : null);
 }
 
 function nextBlock(next, reach) {
@@ -459,8 +532,10 @@ function nextBlock(next, reach) {
           h("span", { class: "price" }, money(x.profit)),
           h("div", { class: "why" }, `${prof} ${x.skill}: about ${moneyText(x.profit)} profit each, ~${Math.round(x.sold_day_est)} sell a day. You're at ${reach[prof].skill}.`))
       : h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name)),
-          h("span", { class: "price" }, money(x.net_each)),
-          h("div", { class: "why" }, `Needs ${x.needs}.${x.chg_7d != null && Math.abs(x.chg_7d) >= 0.2 ? ` ${x.chg_7d > 0 ? "Up" : "Down"} ${Math.round(Math.abs(x.chg_7d) * 100)}% this week.` : ""}${x.advice === "hold" ? " Expected to rise into the next event." : ""}`))))));
+          h("span", { class: "price" }, money(x.value_each || x.net_each)),
+          h("div", { class: "why" }, x.needs_skill ? `Needs ${prof} ${x.needs_skill}` : x.needs_level ? `Needs level ${x.needs_level} zones` : `Needs ${x.needs}`,
+            x.needs_skill && x.needs_level ? ` and level ${x.needs_level} zones` : "", ".",
+            x.chg_7d != null && Math.abs(x.chg_7d) >= 0.2 ? ` ${x.chg_7d > 0 ? "Up" : "Down"} ${Math.round(Math.abs(x.chg_7d) * 100)}% this week.` : ""))))));
 }
 
 function setupList(setup) {
@@ -479,8 +554,10 @@ function setupList(setup) {
 const KIND_WORDS = { swing: "swing", event: "event", "wild-event": "wild: event", "wild-trend": "wild: trend",
                      "wild-cap": "wild: long shot", scout: "scout report", arena: "Gladiator" };
 function signedMoney(c) {
+  // zero is "nothing", never a signed 0c: a "+0c bad week" reads as a gain
   if (c === null || c === undefined) return h("span", { class: "muted" }, "-");
-  return h("span", { class: c > 0 ? "up" : c < 0 ? "down" : "" }, c > 0 ? "+" : c < 0 ? "−" : "", money(Math.abs(c)));
+  if (Math.round(c) === 0) return h("span", { class: "muted", "aria-label": "nothing" }, "—");
+  return h("span", { class: c > 0 ? "up" : "down" }, c > 0 ? "+" : "−", money(Math.abs(c)));
 }
 function chanceMeter(p, label) {
   const v = Math.round((p || 0) * 100);
@@ -501,43 +578,55 @@ function wagerCard(c) {
         : ` ${Math.round(c.p_hit_if_right * 100)}% if the event lifts it as expected (believed ${Math.round((c.event_belief || 0) * 100)}%).`)
     : "";
   const floor = c.floor ? [" A merchant pays ", money(c.floor), " each, so it can't lose more than ", money(Math.max(0, -(c.worst || 0))), "."] : null;
+  const bad = c.downside_if_bought ?? c.downside;
+  const stakeWords = c.qty ? [" Stake ", money(c.stake), "."] : c.small ? " No stake: too little gold to be worth a trip." : " No stake today.";
   return h("article", { class: `bet wager risk-${c.risk}${c.kind.startsWith("wild") ? " wild" : ""}${c.decision ? " " + c.decision : ""}` },
     h("div", { class: "top" }, h("h3", null, itemLink(c.item, c.name)),
       h("span", { class: "kind" }, KIND_WORDS[c.kind] || c.kind), h("span", { class: `risk ${c.risk}` }, `${c.risk} risk`)),
     h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
-      ` by ${dayLabel(c.by)}.`, c.qty ? [" Stake ", money(c.stake), "."] : " No stake today."),
-    (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks, and the chances below count only those.`) : null,
+      ` by ${dayLabel(c.by)}.`, stakeWords),
+    c.anchor ? h("p", { class: "small muted" }, "Usual lowest listing: ", money(c.anchor), ".") : null,
+    (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks.`
+      + (c.p_hit_given_fill != null ? ` Once bought, it hit ${Math.round(c.p_hit_given_fill * 100)}% of the time.` : "")) : null,
     h("div", { class: "odds" }, chanceMeter(c.p_hit),
       h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
     h("ul", { class: "milestones" },
       h("li", null, h("b", null, `${Math.round((c.p_profit || 0) * 100)}%`), " any profit"),
       h("li", null, h("b", null, `${Math.round((c.p_double || 0) * 100)}%`), " doubles"),
-      h("li", null, h("b", null, `${Math.round((c.p_half || 0) * 100)}%`), " halves")),
+      h("li", null, h("b", null, `${Math.round((c.p_half || 0) * 100)}%`), " dips to half at some point")),
     h("div", { class: "outcomes" },
       h("div", null, h("span", { class: "k" }, "If it hits"), h("span", { class: "v" }, signedMoney(c.upside))),
-      h("div", null, h("span", { class: "k" }, "Bad week (1 in 10)"), h("span", { class: "v" }, signedMoney(c.downside))),
+      h("div", null, h("span", { class: "k" }, "If you buy, a bad week (1 in 10)"), h("span", { class: "v" }, signedMoney(bad))),
       h("div", null, h("span", { class: "k" }, "Expected"), h("span", { class: "v" }, signedMoney(c.ev)))),
     h("p", { class: "reason" }, c.why || "", ifRight, floor),
     (c.trust_why || []).length ? h("details", { class: "why-trust" }, h("summary", null, `Why trust ${c.trust}`),
-      h("p", { class: "small muted" }, c.trust_why.join("; "), ".")) : null,
+      h("p", { class: "small muted" }, c.trust_why.join("; "), ". Trust is a rule of thumb, not a measured probability: the odds check below grades the chances themselves.")) : null,
     (c.sources || []).length ? h("p", { class: "small" }, "Sources: ", c.sources.map((u, i) => [i ? ", " : "", h("a", { href: u }, new URL(u).hostname.replace(/^www\./, ""))])) : null,
     decisionLine(c));
 }
-function warChestBlock(wc) {
+function warChestBlock(wc, pm) {
   if (!wc) return null;
+  if (pm && pm.paused) {
+    return h("div", { class: "warchest" },
+      h("p", { class: "banner" }, "War Chest (play money) opens after riding. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."),
+      oddsCheck(wc.odds_check));
+  }
   const used = (wc.staked || 0) + (wc.exposure || 0);
   const pctUsed = wc.budget ? Math.min(100, Math.round(used / wc.budget * 100)) : 0;
+  const j = wc.joint;
   return h("div", { class: "warchest" },
     h("div", { class: "purse" },
-      h("div", null, h("span", { class: "k" }, "War Chest"), h("span", { class: "v" }, money(wc.budget))),
+      h("div", null, h("span", { class: "k" }, "War Chest (play money)"), h("span", { class: "v" }, money(wc.budget))),
       h("div", null, h("span", { class: "k" }, "In wagers you hold"), h("span", { class: "v" }, money(wc.exposure || 0))),
       h("div", null, h("span", { class: "k" }, "Staked on today's cards"), h("span", { class: "v" }, money(wc.staked || 0))),
       h("div", { class: "meter" }, h("span", { class: "k" }, "Used"),
         h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pctUsed, "aria-label": "War Chest used" },
           h("div", { class: "fill", style: `width:${pctUsed}%` })), h("span", { class: "small muted" }, `${pctUsed}% of it`))),
+    j ? h("p", { class: "small" }, `All ${j.cards} staked wagers together: about `, signedMoney(j.ev), " expected; a bad week (1 in 10) ", signedMoney(j.bad_week),
+      `; ${Math.round((j.p_lose_1g || 0) * 100)}% chance of losing more than 1g in total. They share the same market and events, so they tend to win or lose together.`) : null,
     oddsCheck(wc.odds_check),
     (wc.sources || []).length ? h("details", { class: "table" }, h("summary", null, "How the stakes are split"),
-      h("p", { class: "small muted" }, "Each wager's stake is its expected edge times its source's weight. A source earns weight by winning on the training dummy (paper trades); a new one gets a small tryout. No wager gets more than your per-wager cap, and long shots share at most a quarter of the chest."),
+      h("p", { class: "small muted" }, "Each wager's stake is its expected edge times its source's weight. A source earns weight by winning on the training dummy (paper record); a new one gets a small tryout. No wager gets more than your per-wager cap, and long shots share at most a quarter of the chest."),
       table([{ key: "kind", label: "Source", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "cards", label: "Cards", num: true },
              { key: "weight", label: "Weight", num: true, fmt: r => `${r.weight}×` },
              { key: "staked", label: "Staked", num: true, fmt: r => money(r.staked) },
@@ -547,15 +636,17 @@ function oddsCheck(oc) {
   // are the cards' chances honest? closed training-dummy trades graded against the chance their card showed
   if (!oc) return null;
   if (!oc.graded || oc.verdict === "too early") {
-    return h("p", { class: "small muted" }, `Odds check: ${oc.graded || 0} of ${oc.needed || 20} wagers graded so far. Once ${oc.needed || 20} have closed, this shows whether "40% chance" really hits about 40% of the time.`);
+    const weeks = oc.weeks_needed ? ` over at least ${oc.weeks_needed} weeks` : "";
+    return h("p", { class: "small muted" }, `Odds check: ${oc.graded || 0} of ${oc.needed || 50} wagers graded so far${weeks}. Then this shows whether "40% chance" really hits about 40% of the time.`);
   }
   const words = { "honest so far": "honest so far", "too optimistic": "too optimistic: trust the chances less", "too cautious": "too cautious: they hit more than they say" };
   return h("details", { class: "table" }, h("summary", null, `Odds check: ${words[oc.verdict] || oc.verdict} (${oc.graded} graded)`),
-    h("p", { class: "small muted" }, `The cards said ${Math.round(oc.said * 100)}% on average; ${Math.round(oc.happened * 100)}% happened. One vote per item and week, so a wager shown every day counts once.`),
+    h("p", { class: "small muted" }, `The cards said ${Math.round(oc.said * 100)}% on average; ${Math.round(oc.happened * 100)}% happened. One vote per item and week, so a wager shown every day counts once.`,
+      oc.once_bought ? ` Once bought: said ${Math.round(oc.once_bought.said * 100)}%, happened ${Math.round(oc.once_bought.happened * 100)}%.` : ""),
     table([{ key: "from", label: "Cards that said", fmt: r => `${Math.round(r.from * 100)}-${Math.round(r.to * 100)}%` },
            { key: "n", label: "Wagers", num: true },
            { key: "said", label: "Said", num: true, fmt: r => `${Math.round(r.said * 100)}%` },
-           { key: "happened", label: "Happened", num: true, fmt: r => `${Math.round(r.happened * 100)}%` }], oc.bins || []));
+           { key: "happened", label: "Happened", num: true, fmt: r => r.low != null ? `${Math.round(r.happened * 100)}% (${Math.round(r.low * 100)}-${Math.round(r.high * 100)})` : `${Math.round(r.happened * 100)}%` }], oc.bins || []));
 }
 function flipsBlock(flips, max = 8) {
   if (!flips || !flips.length) return null;
@@ -567,10 +658,23 @@ function flipsBlock(flips, max = 8) {
       h("div", { class: "why" }, "Buy every listing under ", money(f.buy_under), "; a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""}).`))))];
 }
 
+function bargainsBlock(bs, max = 6, maxCost = null) {
+  const rows = (bs || []).filter(b => maxCost === null || b.buy_under * b.units <= maxCost);
+  if (!rows.length) return null;
+  return [h("h2", null, "Bargains"),
+    h("p", { class: "small muted" }, "One-off cheap listings in the last snapshot, well under the usual lowest price. Grab them only if you're at the AH now: they rarely last, and reselling takes a listing that has to sell.",
+      maxCost !== null ? " While you save for riding, only the cheap ones are shown here." : ""),
+    h("ul", { class: "list compact" }, rows.slice(0, max).map(b => h("li", null, h("span"),
+      h("span", { class: "what" }, itemLink(b.item, b.name), ` ×${b.units}`),
+      h("span", { class: "price" }, "+", money(b.profit)),
+      h("div", { class: "why" }, "Buy under ", money(b.buy_under), " (", money(b.buy_under * b.units), " for all); it usually lists at ", money(b.usual), b.seen ? `, seen ${ago(b.seen)}` : "", "."))))];
+}
+
 async function viewBets() {
   const plan = await load("plan");
   const pf = await load("portfolio").catch(() => ({}));
   setFresh(plan.data_as_of, await source());
+  const pm = (plan.capital || {}).play_money || {};
   const cards = plan.wagers || [];
   const staked = cards.filter(c => c.qty > 0), watching = cards.filter(c => !c.qty);
   const solid = staked.filter(c => !c.kind.startsWith("wild")), longs = staked.filter(c => c.kind.startsWith("wild"));
@@ -578,40 +682,46 @@ async function viewBets() {
   const kinds = Object.entries(ps.by_kind || {}).map(([k, v]) => ({ kind: k, ...v }));
   const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" })).concat((pf.auto_bets || []).map(b => ({ ...b, item_id: b.item, item: b.name, source: "auto-linked" })));
   const ev = staked.reduce((a, c) => a + (c.ev || 0), 0);
+  const hero = pm.paused
+    ? h("h1", { class: "hero" }, "Paper wagers only until riding")
+    : h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
+        staked.length ? money(ev) : null, staked.length ? " expected." : null);
   paint(
-    h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
-      staked.length ? money(ev) : null, staked.length ? " expected." : null),
-    h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of prices that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result, and trust says how much those numbers deserve belief (price history, liquidity, how tested the idea is, and its record). To place one: \u2705 on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy either way."),
-    warChestBlock(plan.war_chest),
-    solid.length ? h("div", { class: "bets" }, solid.map(wagerCard)) : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
+    hero,
+    h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of lowest listings that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result once you've bought, and trust says how much those numbers deserve belief. ",
+      pm.paused ? "Nothing is staked while the War Chest waits for riding." : "To place one: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy (paper record) either way."),
+    warChestBlock(plan.war_chest, pm),
+    solid.length ? h("div", { class: "bets" }, solid.map(wagerCard)) : pm.paused ? null : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
     longs.length ? [h("h2", null, "Long shots"),
-      h("p", { class: "lede" }, "Small stakes on big moves that rarely happen: together they get at most a quarter of the War Chest. The upside is what you'd make if the price hit its target; the chance says how often that happened in the simulated weeks, so read both. Black Market caps: Forever caps the price of scarce raid materials (in the Classic Anniversary realms Black Lotus ran past 90g, which is why the caps exist); materials far under their cap tend to climb as raid tiers open, but slowly."),
+      h("p", { class: "lede" }, "Small stakes on big moves that rarely happen: together they get at most a quarter of the War Chest. Read the upside and the chance together. Black Market caps: Forever caps the price of scarce raid materials; materials far under their cap tend to climb as raid tiers open, but slowly."),
       h("div", { class: "bets" }, longs.map(wagerCard))] : null,
     flipsBlock(plan.flips, 12),
-    watching.length ? [h("h2", null, "Watching"), h("p", { class: "small muted" }, "Cards without a stake: too little edge, waiting for a better price, or the chest is spent."),
-      table([{ key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind },
+    bargainsBlock(plan.bargains, 8),
+    watching.length ? [h("h2", null, pm.paused ? "On the training dummy" : "Watching"),
+      h("p", { class: "small muted" }, pm.paused ? "What the cards would say if the War Chest were open. Tap a name for its chart." : "Cards without a stake: too little edge, waiting for a better price, too small to be worth a trip, or the chest is spent."),
+      h("div", { class: "bets" }, watching.slice(0, 6).map(wagerCard)),
+      watching.length > 6 ? table([{ key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind },
              { key: "entry", label: "Buy at", num: true, fmt: r => money(r.entry) }, { key: "target", label: "Target", num: true, fmt: r => money(r.target) },
              { key: "by", label: "By", fmt: r => dayLabel(r.by) }, { key: "p_hit", label: "Chance", num: true, fmt: r => `${Math.round(r.p_hit * 100)}%` },
-             { key: "trust", label: "Trust", num: true },
-             { key: "ev", label: "Expected a unit", num: true, fmt: r => signedMoney(r.ev) }], watching)] : null,
+             { key: "trust", label: "Trust", num: true }], watching.slice(6), { cards: true }) : null] : null,
     ...section("Your wagers", mine.length ? table([
       { key: "item", label: "Item", fmt: r => r.item_id ? itemLink(r.item_id, r.item) : r.item },
       { key: "kind", label: "Kind" }, { key: "status", label: "Status" },
       { key: "entry_copper", label: "Entry", num: true, fmt: r => r.entry_copper !== undefined ? money(r.entry_copper) : r.entry !== undefined ? money(r.entry) : "-" },
       { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
       { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
-      { key: "source", label: "Source" }], mine) : h("p", { class: "empty" }, "No wagers recorded yet. Buying a suggested item links it here by itself.")),
-    ...section("The training dummy", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}.` : "Starts filling in after the first day of suggestions."),
+      { key: "source", label: "Source" }], mine, { cards: true }) : h("p", { class: "empty" }, "No wagers recorded yet. Buying a suggested item links it here by itself.")),
+    ...section("The training dummy (paper record)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}${ps.closed && ps.closed < 20 ? ": too early to tell" : ""}.` : "Starts filling in after the first day of suggestions."),
       ps.count ? h("p", { class: "small muted" }, "A paper trade buys only once the lowest listing reaches its price, and counts as a hit only when units actually sold at the target or above. Averages count any one trade at most +200%.") : null,
       kinds.length ? table([{ key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },
-        { key: "hit_rate", label: "Hit rate", num: true, fmt: r => r.hit_rate === null ? "-" : `${Math.round(r.hit_rate * 100)}%` },
-        { key: "avg_return_closed", label: "Avg return (closed)", num: true, fmt: r => r.avg_return_closed === null ? "-" : pctEl(r.avg_return_closed) },
-        { key: "avg_return_open_mark", label: "Open, marked now", num: true, fmt: r => r.avg_return_open_mark === null ? "-" : pctEl(r.avg_return_open_mark) }], kinds) : null,
+        { key: "hit_rate", label: "Hit rate", num: true, fmt: r => r.hit_rate === null || r.hit_rate === undefined ? "-" : `${Math.round(r.hit_rate * 100)}%` },
+        { key: "avg_return_closed", label: "Avg return (closed)", num: true, fmt: r => r.avg_return_closed === null || r.avg_return_closed === undefined ? "-" : pctEl(r.avg_return_closed) },
+        { key: "avg_return_open_mark", label: "Open, marked now", num: true, fmt: r => r.avg_return_open_mark === null || r.avg_return_open_mark === undefined ? "-" : pctEl(r.avg_return_open_mark) }], kinds, { cards: true }) : null,
       (pf.paper || []).length ? h("details", { class: "table" }, h("summary", null, "Recent training-dummy wagers"), table([
         { key: "opened", label: "Opened", fmt: r => dayLabel(r.opened) }, { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
         { key: "kind", label: "Kind" }, { key: "entry", label: "Entry", num: true, fmt: r => money(r.entry) },
         { key: "target", label: "Target", num: true, fmt: r => money(r.target) }, { key: "status", label: "Status" },
-        { key: "return", label: "Return", num: true, fmt: r => r.return === null ? "-" : pctEl(r.return) }], pf.paper, { sort: "opened" })) : null));
+        { key: "return", label: "Return", num: true, fmt: r => r.return === null || r.return === undefined ? "-" : pctEl(r.return) }], pf.paper, { sort: "opened", cards: true })) : null));
 }
 
 function indexBlock(sum) {
@@ -633,7 +743,8 @@ async function viewMarket() {
   const mk = await load("market");
   const sum = await load("summary").catch(() => ({}));
   setFresh(mk.data_as_of, mk.data_source);
-  const rows = mk.rows || [];
+  const rows = (mk.rows || []).filter(r => r.name && !/^item \d+$/.test(r.name));
+  const sales = rows.some(r => (r.turnover_day || 0) > 0);
   const tags = [...new Set(rows.flatMap(r => r.tags || []))].filter(t => !["curated"].includes(t)).sort();
   let q = "", tag = "", liquid = false, kind = "materials";
   const narrow = () => window.innerWidth < 640;
@@ -651,7 +762,7 @@ async function viewMarket() {
     { key: "band_pos", label: "7d range", nosort: false, fmt: r => r.band_pos === null || r.band_pos === undefined ? "-" :
       h("span", { class: "bandpos", title: `${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}% up its 7-day range` }, h("span", { style: `left:${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}%` })) },
     { key: "exp_return_best", label: "Forecast", num: true, fmt: r => r.best_median ? h("span", null, money(r.best_median), " ", h("span", { class: "muted small" }, r.best_target ? dayLabel(r.best_target) : "")) : "-" },
-    mk.data_source === "auctionator"
+    mk.data_source === "auctionator" || !sales
       ? { key: "value", label: "Gold listed", num: true, sort: r => (r.mkt || 0) * (r.qty || 0), fmt: r => moneyBig((r.mkt || 0) * (r.qty || 0)) }
       : { key: "turnover_day", label: "Traded/day", num: true, fmt: r => money(r.turnover_day) },
   ].filter(c => !(mk.data_source === "auctionator" && ["sold_day_lo", "chg_24h"].includes(c.key)));
@@ -660,7 +771,7 @@ async function viewMarket() {
     const data = rows.filter(r => (!ql || (r.name || "").toLowerCase().includes(ql)) && (ql || kindOk(r)) && (!tag || (r.tags || []).includes(tag)) && (!liquid || (r.sold_day_lo || 0) >= 20));
     const shown = narrow() ? cols.filter(c => ["name", "min", "chg_7d", "value", "turnover_day"].includes(c.key)) : cols;
     out.replaceChildren(h("p", { class: "small muted" }, `${data.length} of ${rows.length} items${data.length > 300 ? " (showing 300: search or filter to narrow)" : ""}`),
-      table(shown, data, { sort: mk.data_source === "auctionator" ? "value" : "turnover_day", limit: 300 }));
+      table(shown, data, { sort: mk.data_source === "auctionator" || !sales ? "value" : "turnover_day", limit: 300 }));
   };
   const tools = h("div", { class: "tools" },
     h("input", { type: "search", placeholder: "Search items", "aria-label": "Search items", oninput: e => { q = e.target.value; render(); } }),
@@ -668,12 +779,13 @@ async function viewMarket() {
       h("option", { value: "materials" }, "Materials and consumables"), h("option", { value: "gear" }, "Gear"),
       h("option", { value: "recipe" }, "Recipes"), h("option", { value: "all" }, "Everything")),
     h("select", { "aria-label": "Filter by tag", onchange: e => { tag = e.target.value; render(); } }, h("option", { value: "" }, "All tags"), tags.map(t => h("option", { value: t }, t.replace(/_/g, " ")))),
-    mk.data_source === "auctionator" ? null : h("label", null, h("input", { type: "checkbox", onchange: e => { liquid = e.target.checked; render(); } }), " Liquid only (20+ sales a day)"));
+    mk.data_source === "auctionator" || !sales ? null : h("label", { class: "liquid" }, h("input", { type: "checkbox", onchange: e => { liquid = e.target.checked; render(); } }), " Liquid only (20+ sales a day)"));
   render();
   const lede = mk.data_source === "auctionator"
     ? "The Horde Normal auction house from your Auctionator scans: the day's lowest listing and how many were up. Sales and depth arrive once the Blizzard API collector runs. Biggest markets (gold listed) first."
     : "Every tracked item on the Horde Normal auction house. Market value is the average of the cheapest 15% of units; sales are estimated from what leaves the book between hourly snapshots.";
-  paint(h("h1", { class: "hero" }, "Market"), h("p", { class: "lede" }, lede), indexBlock(sum), h("h2", null, "Items"), tools, out);
+  paint(h("h1", { class: "hero" }, "Auction House"), h("p", { class: "lede" }, lede, !sales && mk.data_source !== "auctionator" ? " Sales show up once a day of hourly snapshots has been collected." : ""),
+    indexBlock(sum), h("h2", null, "Items"), tools, out);
 }
 
 async function viewItem(id) {
@@ -757,25 +869,44 @@ async function viewItem(id) {
 
 async function viewHoldings() {
   const pf = await load("portfolio");
+  const plan = await load("plan").catch(() => ({}));
   const p = pf.portfolio || {};
-  const pos = p.positions || [];
+  const kept = new Set((plan.kept || []).map(k => k.item));
+  const named = (pf.portfolio || {}).positions || [];
+  const pos = named.filter(r => !kept.has(r.item) && !/^item \d+$/.test(r.name || ""));
+  const supplies = named.filter(r => kept.has(r.item));
+  const unnamed = named.filter(r => /^item \d+$/.test(r.name || ""));
+  const goods = pos.reduce((a, r) => a + (r.value || 0), 0);
   const cds = pf.cooldowns || [];
   const profs = pf.professions || {};
+  const farm = plan.farm || {};
+  const st = farm.storage || {};
+  const rec = plan.selling;
   paint(
-    h("h1", { class: "hero" }, pos.length ? `You hold ${moneyText(p.inventory_value)} of goods` : "Nothing synced yet"),
-    h("p", { class: "lede" }, pos.length ? ["Plus ", money(p.gold), " in gold across your characters. Values are what the AH would pay today, after the 5% cut."] :
-      "Install the WowGold addon and the Mac sync (docs/SETUP.md). After your next logout or /reload, every character's bags, bank, mail and listings appear here."),
+    h("h1", { class: "hero" }, named.length ? ["You hold ", money(goods), " of goods to sell"] : "Nothing synced yet"),
+    h("p", { class: "lede" }, named.length ? ["Plus ", money(p.gold), " in gold across your characters. Values are what the AH would pay today, after the 5% cut."] :
+      "Install the Goblin Ledger addon and the Mac sync (docs/SETUP.md). After your next logout or /reload, every character's bags, bank, mail and listings appear here."),
     pos.length ? table([
       { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "qty", label: "Qty", num: true },
       { key: "where", label: "Where", fmt: r => Object.entries(r.where || {}).map(([k, n]) => `${k.replace(":", " ")} ${n}`).join(", ") },
       { key: "mkt", label: "Market", num: true, fmt: r => money(r.mkt) }, { key: "value", label: "Value", num: true, fmt: r => money(r.value) },
-      { key: "basis_unit", label: "Paid (avg)", num: true, fmt: r => r.basis_unit ? money(r.basis_unit) : "farmed" },
-      { key: "unrealized", label: "Gain", num: true, fmt: r => r.unrealized === null || r.unrealized === undefined ? "-" : money(r.unrealized) }], pos, { sort: "value" }) : null,
+      { key: "basis_unit", label: "You paid (avg)", num: true, fmt: r => r.basis_unit ? money(r.basis_unit) : "-" },
+      { key: "unrealized", label: "Gain", num: true, fmt: r => r.unrealized === null || r.unrealized === undefined ? "-" : signedMoney(r.unrealized) }], pos, { sort: "value", cards: true }) : null,
+    supplies.length ? h("details", { class: "quiet" }, h("summary", null, `Your supplies and tools (${supplies.length}): not counted as goods`),
+      h("p", { class: "small muted" }, supplies.map((r, i) => [i ? ", " : "", itemLink(r.item, r.name), ` ×${r.qty}`]), ".")) : null,
+    unnamed.length ? h("p", { class: "small muted" }, `${unnamed.length} item${unnamed.length > 1 ? "s" : ""} without a name yet (Forever's new items): hover them in game once and the addon names them.`) : null,
+    rec && rec.posts ? section("Your selling record", h("p", null, `${rec.sold} of ${rec.posts} posts sold so far${rec.expired ? `, ${rec.expired} expired` : ""}, for `, money(rec.earned),
+      " after the cut.", rec.best ? [" Best seller: ", rec.best.name, " (", money(rec.best.net), ")."] : null),
+      h("p", { class: "small muted" }, "Posts that never sell cost a deposit and a relist: price at the lowest listing (equal prices sell newest first) and post what actually moves.")) : null,
+    ...section("Bags & bank", h("p", { class: "small muted" }, "The cheapest ways to more space, in order:"),
+      h("ol", { class: "facts" }, (st.steps || []).map(x => h("li", null, x))),
+      st.source ? h("p", { class: "small muted" }, st.source, ".") : null),
     ...section("Cooldowns", cds.length ? table([{ key: "char", label: "Character" }, { key: "recipe", label: "Recipe" },
       { key: "ready_at", label: "Ready", fmt: r => r.ready ? h("b", { class: "ok" }, "now") : new Date(r.ready_at).toLocaleString(undefined, { weekday: "short", hour: "numeric" }) }], cds, { sort: "ready_at", dir: 1 }) :
       h("p", { class: "empty" }, "Open a profession window in game once and cooldowns show up here.")),
-    ...section("Professions", Object.keys(profs).length ? table([{ key: "char", label: "Character" }, { key: "list", label: "Skills" }],
-      Object.entries(profs).map(([c, l]) => ({ char: c, list: l.map(x => `${x.name} ${x.rank}/${x.max}`).join(", ") }))) : h("p", { class: "empty" }, "Synced with the first addon upload.")));
+    ...section("Professions", Object.keys(profs).length ? [table([{ key: "char", label: "Character" }, { key: "list", label: "Skills" }],
+      Object.entries(profs).map(([c, l]) => ({ char: c, list: l.map(x => `${x.name} ${x.rank}/${x.max}`).join(", ") })), { cards: true }),
+      (farm.training || []).map(t => h("p", { class: "banner" }, t.text))] : h("p", { class: "empty" }, "Synced with the first addon upload.")));
 }
 
 function levelingBlock(lp) {
@@ -784,14 +915,18 @@ function levelingBlock(lp) {
   const who = lp.char_name ? `${lp.char_name}${lp.char_level ? ` (level ${lp.char_level})` : ""}` : (lp.character_label || "your alt");
   const where = lp.skill_known ? `${lp.profession} ${lp.skill} on ${who}` : `skill 1 (${who}'s ${lp.profession} isn't synced yet)`;
   const left = lp.steps.filter(x => !x.done);
+  const blocked = lp.blocked || [];
+  const name = lp.char_name || "your alt";
   return [
     h("h2", null, `Road to ${g.recipe}`),
+    blocked.length ? h("p", { class: "banner" }, `Blocked until ${name} levels up: `, blocked.map((b, i) => [i ? "; " : "", `past ${b.at} needs ${b.rank} ${lp.profession} at level ${b.level}`]),
+      lp.char_level ? ` (${name} is ${lp.char_level}).` : ".", " Until then, level it only with cloth you loot; don't buy materials for steps you can't reach yet.") : null,
     h("p", { class: "lede" }, lp.cost_left > 0
-      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices, less whatever cloth ${who} loots on the way.`]
+      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices, less whatever cloth ${name} loots on the way.`]
       : `${who} has the skill for ${g.recipe}.`),
     now.price ? h("p", null, `${g.product} sells for `, money(now.price), ` today and nets about `, money(now.net),
-      ` a craft after ${moneyText(g.reagent_cost)} of reagents and the 5% cut, one craft every ${(g.cooldown_hours / 24).toFixed(1)} days (about `,
-      money(now.per_week), " a week).") : null,
+      ` a craft after ${moneyText(g.reagent_cost)} of reagents and the 5% cut, one craft every ${(g.cooldown_hours / 24).toFixed(1)} days`,
+      blocked.length ? ". Prices this early tend to fall as more tailors reach it." : [" (about ", money(now.per_week), " a week)."]) : null,
     (g.scenarios || []).length ? table([
       { key: "price", label: `If ${g.product} sells for`, num: true, nosort: true, fmt: r => money(r.price) },
       { key: "net", label: "Net a craft", num: true, nosort: true, fmt: r => money(r.net) },
@@ -814,28 +949,58 @@ function levelingBlock(lp) {
   ];
 }
 
+// Reagent watch: crafted items whose reagents just got dearer (they may catch up), and his own mats whose products
+// jumped. Hints until the lead-lag study (costpush.py) proves the effect on hourly data.
+function reagentWatch(r) {
+  if (!r || (!(r.watch || []).length && !(r.your_mats || []).length)) return null;
+  const s = r.study || {};
+  const head = s.verdict === "proven" ? "Proven: items whose reagents got dearer tend to catch up within 7 days."
+    : s.verdict === "promising" ? "Promising, not proven yet: a hint list." : "Not proven yet: a hint list, not a forecast.";
+  return [
+    ...section("Reagent watch", [h("p", { class: "small" }, head),
+      h("p", { class: "small muted" }, `Measured on ${s.days || 0} days of ${(s.sources || []).join(" and ") || "prices"}, ${s.products || 0} crafted items. When crafting loses money, crafters stop and the item tends to follow its reagents up; this list waits for the evidence before it promises a gain.`),
+      h("ul", { class: "list compact" }, (r.watch || []).slice(0, 8).map(w => h("li", null, h("span"),
+        h("span", { class: "what" }, itemLink(w.item, w.name)),
+        h("span", { class: "price" }, w.expected != null ? `+${Math.round(w.expected * 100)}% expected` : ""),
+        h("div", { class: "why" }, w.why))))]),
+    (r.your_mats || []).length ? section("Your mats to list a little higher", h("ul", { class: "list compact" },
+      r.your_mats.map(m => h("li", null, h("span"), h("span", { class: "what" }, itemLink(m.item, m.name)), h("span"),
+        h("div", { class: "why" }, m.why))))) : null];
+}
+
 async function viewCrafting() {
   const c = await load("crafting");
   const plan = await load("plan").catch(() => ({}));
+  const rg = await load("reagents").catch(() => null);
   const sum = await load("summary").catch(() => ({}));
   setFresh(plan.data_as_of || sum.data_as_of, sum.data_source);
   const estimated = sum.data_source === "auctionator";
   const m = c.margins || [];
   const farm = plan.farm || {};
   const mine = Object.entries(farm.crafts || {}).filter(([, rows]) => rows.length);
+  const learn = Object.entries(farm.to_learn || {}).filter(([, rows]) => rows.length);
+  const unsynced = farm.unsynced || [];
   const classic = m.some(r => r.source === "wow-classic-items");
+  const recipeCols = [
+      { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) },
+      { key: "cost", label: "Mats", num: true, fmt: r => money(r.cost) }, { key: "sell", label: "Sells for", num: true, fmt: r => money(r.sell) },
+      { key: "profit", label: "Profit", num: true, fmt: r => h("span", null, money(r.profit), r.makes > 1 ? h("span", { class: "small muted" }, ` (makes ${r.makes})`) : null) }];
   paint(
     h("h1", { class: "hero" }, m.length ? "What's worth crafting" : "Recipes load with the first full run"),
     (plan.leveling || []).map(levelingBlock),
     classic ? h("p", { class: "small muted" }, "Recipes come from the Classic database until the Blizzard API lists Forever's own; Forever changed some, so check a recipe in game before a big batch.") : null,
-    mine.length ? section("Your professions", mine.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), table([
-      { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) },
-      { key: "cost", label: "Mats", num: true, fmt: r => money(r.cost) }, { key: "sell", label: "Sells for", num: true, fmt: r => money(r.sell) },
-      { key: "profit", label: "Profit", num: true, fmt: r => h("span", null, money(r.profit), r.makes > 1 ? h("span", { class: "small muted" }, ` (makes ${r.makes})`) : null) }], rows, { sort: "profit" })))) : null,
+    ...section("Your professions", mine.length ? mine.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), table(recipeCols, rows, { sort: "profit", cards: true })))
+      : h("p", { class: "empty" }, "No recipe you know makes a profit today.")),
+    unsynced.length ? h("p", { class: "banner" }, `${unsynced.join(" and ")} ${unsynced.length > 1 ? "aren't" : "isn't"} synced: open ${unsynced.length > 1 ? "each" : "its"} profession window once in game so the ledger knows your recipes.`) : null,
+    learn.length ? section("Recipes to learn", h("p", { class: "small muted" }, "Profitable today, at or under your skill, and not in your recipe book yet."),
+      learn.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), h("ul", { class: "list compact" }, rows.map(r => h("li", null, h("span"),
+        h("span", { class: "what" }, itemLink(r.product, r.recipe)), h("span", { class: "price" }, money(r.profit)),
+        h("div", { class: "why" }, `${prof}${r.skill ? ` ${r.skill}` : ""}${r.recipe_source && r.recipe_source !== "blizzard" ? ` · recipe data: ${r.recipe_source}` : ""}.`))))))) : null,
+    reagentWatch(rg),
     (farm.cook_or_sell || []).length ? section("Craft it or sell it raw", h("p", { class: "lede" }, "Things you gather that are worth more after one of your crafts (other reagents bought at today's prices)."), table([
       { key: "name", label: "You have", fmt: r => itemLink(r.item, r.name) }, { key: "product_name", label: "Make", fmt: r => itemLink(r.product, r.product_name) },
       { key: "raw_each", label: "Raw", num: true, fmt: r => money(r.raw_each) }, { key: "crafted_each", label: "Crafted", num: true, fmt: r => money(r.crafted_each) },
-      { key: "profession", label: "Needs", fmt: r => `${r.profession}${r.skill ? ` ${r.skill}` : ""}` }], farm.cook_or_sell, { sort: "crafted_each" })) : null,
+      { key: "profession", label: "Needs", fmt: r => `${r.profession}${r.skill ? ` ${r.skill}` : ""}` }], farm.cook_or_sell, { sort: "crafted_each", cards: true })) : null,
     h("h2", null, "Every recipe"),
     h("p", { class: "lede" }, "Cost buys every reagent at today's market (or crafts it when that's cheaper). Profit is after the 5% cut; the daily figure caps volume at what actually sells and at one craft per cooldown."),
     estimated ? h("p", { class: "small muted" }, "Sales a day are estimated from listings (about 30% of what's listed) until hourly Blizzard data arrives, so read Profit/day as an upper bound, especially for expensive items.") : null,
@@ -847,32 +1012,62 @@ async function viewCrafting() {
     ...section("Cooldown crafts", (c.cooldowns || []).length ? [table([{ key: "recipe", label: "Recipe" }, { key: "profession", label: "Profession" },
       { key: "cooldown_h", label: "Every", num: true, fmt: r => r.cooldown_h >= 24 ? `${(r.cooldown_h / 24).toFixed(1)} days` : `${r.cooldown_h} h` },
       { key: "value_per_use", label: "Per craft", num: true, fmt: r => money(r.value_per_use) },
-      { key: "value_per_day", label: "Per day", num: true, fmt: r => money(r.value_per_day) }], c.cooldowns, { sort: "value_per_day" }),
+      { key: "value_per_day", label: "Per day", num: true, fmt: r => money(r.value_per_day) }], c.cooldowns, { sort: "value_per_day", cards: true }),
       h("p", { class: "small muted" }, "Forever's cooldowns run about an hour shorter than Classic's (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h, essence transmutes 23 h).")]
       : h("p", { class: "empty" }, "No cooldown recipes priced yet.")));
 }
 
+// a research patch as a plain sentence (rule 5: he decides, so he must be able to read what he's deciding)
+function patchText(p) {
+  if (!p) return "";
+  if (p.summary) return p.summary;
+  const pretty = s => String(s || "").replace(/_/g, " ");
+  const val = v => v === null || v === undefined ? "nothing" : typeof v === "object" ? Object.entries(v).map(([k, x]) => `${pretty(k)} ${typeof x === "number" ? Math.round(x * 1000) / 1000 : x}`).join(", ") : String(v);
+  switch (p.op) {
+    case "set": {
+      const path = String(p.path || "").split(".");
+      const where = path.slice(-3).map(pretty).join(" → ");
+      return `${where}: ${p.old !== undefined ? `${val(p.old)} → ` : ""}${val(p.value)}`;
+    }
+    case "universe_tag": return `tag ${p.name} as ${(p.add || []).map(pretty).join(", ")}`;
+    case "universe_add": return `start tracking ${String(p.line || "").split("|")[0].trim()}`;
+    case "universe_remove": return `stop tracking ${p.name}`;
+    case "calendar_set": return `${pretty(p.id)}: ${pretty(p.field)} → ${val(p.value)}`;
+    case "calendar_add": return `add the event ${(p.event || {}).name || (p.event || {}).id}`;
+    case "lab_promote": return `hire ${(p.gladiator || {}).name || "a Gladiator"}`;
+    case "lab_release": return `release Gladiator #${p.id}`;
+    case "scout_add": return `scout wager on ${(p.wager || {}).item}: buy under ${(p.wager || {}).buy_below_gold}g, sell at ${(p.wager || {}).target_gold}g by ${(p.wager || {}).by}`;
+    case "scout_set": return `scout wager ${p.id}: ${pretty(p.field)} → ${val(p.value)}`;
+    case "note": return "a link to read, no change";
+    default: return pretty(p.op);
+  }
+}
+function updateLabel(name) {
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(name || "");
+  return m ? `update of ${dayLabel(`${m[1]}-${m[2]}-${m[3]}`)}` : name || "";
+}
 async function viewResearch() {
   const r = await load("research");
   const latest = r.latest;
   const findings = (latest && latest.findings) || [];
   const pending = findings.filter(f => f.status === "pending").length;
   paint(
-    h("h1", { class: "hero" }, latest ? (pending ? `${pending} findings waiting for your call` : "Assumptions are up to date") : "No research update yet"),
+    h("h1", { class: "hero" }, latest ? (pending ? `${pending} finding${pending > 1 ? "s" : ""} waiting for your call` : "Assumptions are up to date") : "No research update yet"),
     h("p", { class: "lede" }, "A research update compares our assumptions with what the market actually did: run-ups ahead of or behind plan, items trading heavily that we don't track, forecast bias, our own bets' hit rate. You decide which findings change the plan; the rest are logged as ignored."),
     h("div", { class: "actions" },
-      h("a", { class: "btn primary", href: `${GH}/actions/workflows/research.yml` }, "Run a research update"),
-      h("a", { class: "btn", href: `${GH}/issues?q=is%3Aissue+is%3Aopen+label%3Aresearch-update` }, "Review open updates")),
-    h("p", { class: "small muted" }, "Run it from GitHub (Run workflow), or ask a Claude session to run one with web research. Tick findings in the issue, then close it to apply."),
-    ...section(latest ? `Latest: ${r.latest_name}` : "Latest", findings.length ? findings.map(f => h("div", { class: "finding" },
+      h("p", { class: "callout" }, "Decide in Discord: type ", h("code", null, "report"), " to Nixxle."),
+      h("a", { class: "btn", href: `${GH}/issues?q=is%3Aissue+is%3Aopen+label%3Aresearch-update` }, "Or tick them on GitHub")),
+    h("p", { class: "small muted" }, "In Discord, Nixxle lists each finding with its number: ", h("code", null, "accept 01"), " or ", h("code", null, "ignore 02"), ". A Claude session can also run an update with web research."),
+    ...section(latest ? `Latest: ${updateLabel(r.latest_name)}` : "Latest", findings.length ? findings.map(f => h("div", { class: "finding" },
       h("div", null, h("span", { class: `st ${f.status}` }, f.status), h("b", null, f.title)),
       h("p", { class: "small" }, f.summary),
-      h("div", { class: "small muted" }, `${f.impact} impact, ${Math.round(f.confidence * 100)}% confidence`,
-        (f.patch || []).length ? ["; changes: ", ...f.patch.map(p => h("code", null, p.op === "set" ? `${p.path} → ${p.value}` : p.op))] : "")))
-      : h("p", { class: "empty" }, latest ? "The last update had no findings." : "The first weekly update runs on Sunday, or trigger one above.")),
+      h("div", { class: "small muted" }, `${f.impact} impact, ${Math.round(f.confidence * 100)}% confidence`),
+      (f.patch || []).length ? h("ul", { class: "changes small" }, f.patch.slice(0, 6).map(p => h("li", null, patchText(p))),
+        f.patch.length > 6 ? h("li", { class: "muted" }, `…and ${f.patch.length - 6} more like these`) : null) : null))
+      : h("p", { class: "empty" }, latest ? "The last update had no findings." : "The first weekly update runs on Sunday.")),
     ...section("How good are the forecasts?", forecastCard(r.forecasts)),
     ...section("Decision log", (r.decisions || []).length ? table([{ key: "decided_at", label: "When", fmt: x => dayLabel(x.decided_at) },
-      { key: "status", label: "Decision" }, { key: "title", label: "Finding" }, { key: "decided_by", label: "By" }], r.decisions.slice().reverse(), { sort: "decided_at" }) :
+      { key: "status", label: "Decision" }, { key: "title", label: "Finding" }, { key: "decided_by", label: "By" }], r.decisions.slice().reverse(), { sort: "decided_at", cards: true }) :
       h("p", { class: "empty" }, "No decisions yet.")));
 }
 
@@ -919,15 +1114,20 @@ async function viewStatus() {
   const hs = sm.health || {};
   const steps = Object.entries(hs.steps || {});
   const houses = (hs.collect && hs.collect.houses) || [];
+  const hrs = sm.data_as_of ? (Date.now() - new Date(sm.data_as_of).getTime()) / 3.6e6 : null;
+  const errs = hs.errors || [];
+  const fresh = hrs === null ? "No prices yet." : `Prices are ${ago(sm.data_as_of).replace(" ago", "")} old.`;
   paint(
-    h("h1", { class: "hero" }, (hs.errors || []).length ? "The last run had problems" : "Everything is running"),
-    h("p", { class: "lede" }, `Last run ${ago(sm.generated)}. Prices from ${sm.data_as_of ? ago(sm.data_as_of) : "no snapshot yet"}${sm.data_source === "auctionator" ? " (your Auctionator scan)" : ""}. ${(sm.tracked_items || 0).toLocaleString()} items ${sm.data_source === "auctionator" ? "on the market" : "tracked hourly"}, ${(sm.meta_items || 0).toLocaleString()} in the item database.`),
-    (hs.errors || []).length ? section("Errors", hs.errors.map(e => h("p", { class: "small bad" }, e))) : null,
+    h("h1", { class: "hero" }, errs.length ? "The last run had problems" : fresh),
+    h("p", { class: "lede" }, errs.length ? `${fresh} ` : "", "They update while your Mac is awake (its sync starts the collector), so they stop overnight when it sleeps. ",
+      `Last run ${ago(sm.generated)}.`, sm.data_source === "auctionator" ? " Prices come from your Auctionator scans until the Blizzard API runs." : ""),
+    errs.length ? section("Errors", errs.map(e => h("p", { class: "small bad" }, e))) : null,
     setupList(sm.setup),
     ...section("Auction houses", houses.length ? table([{ key: "name", label: "House", fmt: x => x.name || x.house }, { key: "status", label: "Status" },
       { key: "auctions", label: "Listings", num: true, fmt: x => x.auctions ? x.auctions.toLocaleString() : "-" }, { key: "items", label: "Items", num: true },
-      { key: "ts", label: "Snapshot", fmt: x => x.ts ? ago(x.ts) : "-" }], houses) : h("p", { class: "empty" }, typeof hs.collect === "string" ? hs.collect : "No collection yet.")),
-    ...section("Pipeline steps", h("ul", { class: "steps" }, steps.map(([k, v]) => h("li", null, h("span", null, k.replace(/_/g, " ")), h("span", { class: v.ok ? "ok" : "bad" }, v.ok ? `ok, ${v.seconds}s` : "failed"))))),
+      { key: "ts", label: "Snapshot", fmt: x => x.ts ? ago(x.ts) : "-" }], houses, { cards: true }) : h("p", { class: "empty" }, typeof hs.collect === "string" ? hs.collect : "This run only analyzed (no new snapshot was due).")),
+    h("details", { class: "table" }, h("summary", null, `Pipeline details (${steps.filter(([, v]) => v.ok).length} of ${steps.length} steps ok)`),
+      h("ul", { class: "steps" }, steps.map(([k, v]) => h("li", null, h("span", null, k.replace(/_/g, " ")), h("span", { class: v.ok ? "ok" : "bad" }, v.ok ? `ok, ${v.seconds}s` : "failed"))))),
     (sm.unresolved_names || []).length ? section("Names not found in Forever", h("p", { class: "small muted" }, sm.unresolved_names.join(", "))) : null,
     h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")));
 }
@@ -1182,16 +1382,16 @@ async function route() {
   hideTip();
   const hash = (location.hash || "#today").slice(1);
   const [name, arg] = hash.split("/");
-  document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === `#${name}` ? "page" : "false"));
+  document.querySelectorAll(".tabs a, .bottombar a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === `#${name}` ? "page" : "false"));
   try {
     if (name === "item" && arg) await viewItem(arg);
     else await (routes[name] || viewToday)();
   } catch (err) {
     paint(h("h1", { class: "hero" }, "This page has no data yet"),
-      h("p", { class: "lede" }, "The pipeline hasn't published it. Check Status, or wait for the next run (every 20 minutes)."), h("p", { class: "small muted" }, String(err.message || err)));
+      h("p", { class: "lede" }, "The pipeline hasn't published it yet. Check Status; the next run comes while your Mac is awake."), h("p", { class: "small muted" }, String(err.message || err)));
   }
   if (!cache.summary) load("summary").then(sm => setFresh(sm.data_as_of)).catch(() => setFresh(null));
   view.focus({ preventScroll: true });
 }
-window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); document.querySelectorAll(".bottombar details").forEach(d => { d.open = false; }); });
 route();

@@ -1,61 +1,66 @@
 name: collect
 
-# The heartbeat: every 20 minutes fetch Blizzard's hourly snapshot (skipped cheaply when unchanged),
-# update history on the `data` branch, rebuild plan/bets/alerts, deploy the dashboard.
+# The heartbeat: fetch Blizzard's hourly snapshot (cheap when unchanged), update history on the `data` branch,
+# rebuild plan/bets/alerts, deploy the dashboard. Started by the Mac sync (collect-tick ~15 min, addon-sync after an
+# upload), by pushes to main, by hand, and by GitHub's schedule when it fires (docs/RUNBOOK.md#scheduling).
 on:
   schedule:
     - cron: "4,24,44 * * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "full = collect + analyze; analyze = no API calls (e.g. after an addon sync); force = reprocess"
+        description: "full = collect + analyze; analyze = no API calls; force = reprocess"
         type: choice
         options: [full, analyze, force]
         default: full
   push:
     branches: [main]
-    paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", ".github/workflows/collect.yml"]
-  # The Mac sync calls this after uploading the addon's SavedVariables (a push to the data branch can't start a
-  # workflow: GitHub reads workflow files from the pushed branch, and the data branch has none).
-  # The Mac sync also sends collect-tick about every 15 minutes while the Mac is awake: GitHub's own schedule hardly
-  # ever fires for a new repository.
+    paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", "requirements/**",
+            ".github/workflows/collect.yml", ".github/scripts/**"]
+  # The Mac sync: addon-sync after uploading SavedVariables, collect-tick as the heartbeat while it's awake.
   repository_dispatch:
     types: [addon-sync, collect-tick]
 
+# Every workflow that writes the data branch (collect, discord, research, research-apply) shares this group, so they
+# never push at the same time. `queue: max` keeps up to 100 runs waiting instead of the default single pending slot,
+# in which a quick analyze run used to cancel a waiting full collection (F16).
 concurrency:
   group: data-writer
+  queue: max
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-  actions: write
+  contents: read
 
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
+    permissions:
+      contents: write   # the data branch
+      actions: write    # wake Nixxle, prune caches
+    outputs:
+      site_ok: ${{ steps.sitecheck.outputs.ok }}
     env:
       WOWGOLD_DATA: ${{ github.workspace }}/datastore
       WOWGOLD_CACHE: ${{ github.workspace }}/.cache/state
       WOWGOLD_SITE_OUT: ${{ github.workspace }}/_site
-      BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
-      BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      GITHUB_TOKEN: ${{ github.token }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Keep the webhook out of the logs
+        env:
+          W: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -n "$W" ]; then echo "::add-mask::${W#*/api/webhooks/}"; echo "::add-mask::${W##*/}"; fi
 
       - name: Check out the data branch (create it on first run)
         run: |
-          git config user.name "wowgold-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth=1 origin data 2>/dev/null; then
+          git config --global user.name "wowgold-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/data >/dev/null; then
+            for i in 1 2 3; do git fetch -q --depth=1 origin data && break; sleep $((i * 5)); done
             git worktree add -B data datastore origin/data
           else
             git worktree add --detach datastore
@@ -67,20 +72,54 @@ jobs:
             git commit -qm "data: initialize branch"
           fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements/base.txt
 
-      - name: Install
-        run: pip install -q -e .
+      - name: Install (locked, hash-checked)
+        run: |
+          pip install -q --require-hashes -r requirements/base.txt
+          pip install -q --no-deps -e .
 
-      - name: Restore run cache (previous snapshot, today's accumulator)
-        uses: actions/cache/restore@v4
+      - name: Check the config
+        id: config
+        continue-on-error: true
+        run: python -m wowgold config check --github
+
+      # The run cache: previous snapshots and today's archive of every snapshot (the day's daily rows come from it).
+      # Forever's client tables from wago.tools (~50 MB per build) live in their own cache, saved only when a new
+      # build arrives, so the per-run cache stays small.
+      - name: Restore run cache (previous snapshots, today's archive)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: .cache/state
+          path: |
+            .cache/state
+            !.cache/state/wago
           key: wg-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: wg-state-
+
+      - name: Restore the client tables (one cache per Forever build)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/state/wago
+          key: wg-wago-none
+          restore-keys: wg-wago-
+
+      # New client builds: vendor prices (the merchant floor), names of new items, cooldowns. Throttles itself to one
+      # check per 30 minutes and never fails the run (it prints only the error class).
+      - name: Client tables from wago.tools
+        continue-on-error: true
+        run: python -m wowgold.wago sync
+
+      - name: Save the client tables (only when the build changed)
+        if: always() && hashFiles('.cache/state/wago/*.csv') != ''
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/state/wago
+          key: wg-wago-${{ hashFiles('.cache/state/wago/*.csv') }}
 
       - name: Fetch Auctionator uploads from the Mac sync
         continue-on-error: true
@@ -88,66 +127,158 @@ jobs:
           mkdir -p "$WOWGOLD_CACHE/auctionator"
           gh release download sync-auctionator --pattern 'Auctionator-*.lua' --dir "$WOWGOLD_CACHE/auctionator" --clobber 2>/dev/null || echo "no Auctionator uploads yet"
 
-      - name: Run pipeline
-        id: pipe
+      # Every run collects when a snapshot is due (an unchanged house costs one 304); only an explicit
+      # mode=analyze (Nixxle's refresh after a decision) skips the API. Collection gets its own step and commit, so a
+      # slow or broken analysis can never cost a snapshot (F12); the step is capped at 10 minutes.
+      - name: Collect
+        id: collect
+        if: github.event.inputs.mode != 'analyze'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          MODE: ${{ github.event.inputs.mode || 'full' }}
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          MODE="${{ github.event.inputs.mode || 'full' }}"
-          ARGS=""
-          if [ "$MODE" = "analyze" ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.action }}" = "addon-sync" ]; then ARGS="--no-collect"; fi
-          if [ "$MODE" = "force" ]; then ARGS="--force"; fi
-          SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
-          set +e
-          python -m wowgold run $ARGS --site-url "$SITE"
-          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          ARGS="--collect-only --no-alerts"
+          if [ "$MODE" = "force" ]; then ARGS="$ARGS --force"; fi
+          python -m wowgold run $ARGS
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
-          h = json.load(open(os.path.join(os.environ["WOWGOLD_DATA"], "state", "health.json")))
+          try:
+              h = json.load(open(os.path.join(os.environ["WOWGOLD_DATA"], "state", "health.json")))
+          except Exception:
+              h = {}
           c = h.get("collect") or {}
           new = isinstance(c, dict) and any(x.get("status") == "ok" for x in c.get("houses", []))
           print(f"new_snapshot={'true' if new else 'false'}")
           EOF
 
-      - name: Commit data
+      - name: Commit the new snapshot
+        if: always() && steps.collect.outcome != 'skipped'
         run: |
-          cd datastore
-          git add -A
-          if git diff --cached --quiet; then echo "no data changes"; exit 0; fi
-          git commit -qm "data: $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4; do
-            git push -q origin data && exit 0
-            git pull -q --rebase origin data || true
-            sleep $((i * 3))
-          done
-          echo "push failed" && exit 1
+          bash .github/scripts/commit-push.sh -C datastore -b data -m "data: snapshot $(date -u +%Y-%m-%dT%H:%MZ)" -i state/health.json
 
-      # Nixxle (Discord) posts new wager cards and applies decisions from the in-game Quest Log. Wake it after every
-      # run instead of waiting for its schedule (GitHub's cron can lag or skip); without the bot secrets it still
-      # applies game decisions, so it's woken whenever some arrived.
+      - name: Analyze (forecasts, wagers, plan, alerts, site)
+        id: pipe
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          set +e
+          python -m wowgold run --no-collect --site-url "$SITE"
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          try:
+              h = json.load(open(os.path.join(os.environ["WOWGOLD_DATA"], "state", "health.json")))
+          except Exception:
+              h = {}
+          print(f"block_commit={'true' if h.get('block_commit') else 'false'}")
+          print(f"decisions={int(((h.get('ingest') or {}).get('decisions') or 0))}")
+          EOF
+
+      - name: Refuse to commit an oversized file
+        if: steps.pipe.outputs.block_commit == 'true'
+        run: |
+          echo "::error::A data file is over 90 MB (GitHub refuses pushes with a file over 100 MB). See state/health.json: large_files."
+          exit 1
+
+      - name: Commit data
+        if: steps.pipe.outputs.block_commit != 'true'
+        run: |
+          bash .github/scripts/commit-push.sh -C datastore -b data -m "data: $(date -u +%Y-%m-%dT%H:%MZ)" -i state/health.json
+
+      # Nixxle (Discord) posts new wager cards and applies decisions from the in-game Quest Log: wake it after every
+      # run instead of waiting for its schedule. Without the bot secrets it still applies game decisions.
       - name: Wake Nixxle
         continue-on-error: true
         env:
           BOT: ${{ secrets.DISCORD_BOT_TOKEN != '' }}
+          N: ${{ steps.pipe.outputs.decisions }}
         run: |
-          n=$(python3 -c "import json,os; h=json.load(open(os.path.join(os.environ['WOWGOLD_DATA'],'state','health.json'))); print(int(((h.get('ingest') or {}).get('decisions') or 0)))" 2>/dev/null || echo 0)
-          if [ "$BOT" = "true" ] || [ "${n:-0}" -gt 0 ]; then gh workflow run discord.yml && echo "woke Nixxle ($n new decision(s))"; fi
+          if [ "$BOT" = "true" ] || [ "${N:-0}" -gt 0 ]; then gh workflow run discord.yml && echo "woke Nixxle (${N:-0} new decision(s))"; fi
 
       - name: Save run cache
-        if: steps.pipe.outputs.new_snapshot == 'true'
-        uses: actions/cache/save@v4
+        if: always() && steps.collect.outputs.new_snapshot == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: .cache/state
+          path: |
+            .cache/state
+            !.cache/state/wago
           key: wg-state-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Prune old caches
-        if: steps.pipe.outputs.new_snapshot == 'true'
+        if: steps.collect.outputs.new_snapshot == 'true'
         continue-on-error: true
         run: |
-          gh cache list --key wg-state- --sort created_at --order desc --limit 50 --json id --jq '.[6:][].id' | while read id; do
+          gh cache list --key wg-state- --sort created_at --order desc --limit 50 --json id --jq '.[6:][].id' | while read -r id; do
+            gh cache delete "$id" || true
+          done
+          gh cache list --key wg-wago- --sort created_at --order desc --limit 20 --json id --jq '.[2:][].id' | while read -r id; do
             gh cache delete "$id" || true
           done
 
-      # Until the owner turns Pages on (Settings > Pages > Source: GitHub Actions) the deploy would fail every 20
-      # minutes and mark the whole run failed, so it is skipped with a notice instead.
+      # Never deploy an incomplete site over the last good dashboard and addon data file (F07, F29).
+      - name: Check the site before deploying it
+        id: sitecheck
+        run: |
+          if python -m wowgold site check --dir _site; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        if: steps.sitecheck.outputs.ok == 'true'
+        with:
+          path: _site
+
+      # A dead-man's switch: when HEALTHCHECK_URL is set (healthchecks.io or similar), every good run pings it and the
+      # service alerts the owner after a silence (docs/RUNBOOK.md#scheduling). Skipped when unset.
+      - name: Ping the dead-man's switch
+        if: success()
+        continue-on-error: true
+        env:
+          HC: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          if [ -n "$HC" ]; then curl -fsS -m 10 --retry 3 -o /dev/null "$HC" && echo "pinged"; fi
+
+      - name: Fail if the pipeline reported errors
+        if: steps.pipe.outputs.exit != '0' || steps.collect.outcome == 'failure'
+        env:
+          COLLECT: ${{ steps.collect.outcome }}
+        run: |
+          if [ "$COLLECT" = "failure" ]; then echo "The collection step failed or ran out of time (see its log)."; fi
+          echo "Pipeline step errors (see datastore/state/health.json):"
+          head -c 4000 datastore/state/health.json || true
+          exit 1
+
+      - name: Tell Discord the run failed
+        if: failure()
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python -m wowgold notify health --key collect-failed --hours 3 \
+            --message "The collector failed (data may be stale until it's fixed). Details: $URL"
+          # remember that we said so (at most once every 3 hours), even though this run's data commit may have failed
+          bash .github/scripts/commit-push.sh -C datastore -b data -m "alerts: failure noted" -p state/alerts_sent.json || true
+
+  deploy:
+    needs: run
+    if: ${{ !cancelled() && needs.run.outputs.site_ok == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
+    steps:
+      # Until the owner turns Pages on (Settings > Pages > Source: GitHub Actions) the deploy would fail every run,
+      # so it is skipped with a notice instead.
       - name: Is GitHub Pages on?
         id: pages
         env:
@@ -161,26 +292,20 @@ jobs:
             echo "::notice title=Dashboard not published::GitHub Pages is ${build:-off}. Settings > Pages > Source: GitHub Actions publishes it."
           fi
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.pages.outputs.on == 'true'
         continue-on-error: true
 
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.pages.outputs.on == 'true'
-        with:
-          path: _site
-
-      # The artifact list is eventually consistent: deploying 0.2 s after the upload finds "0 artifacts" and fails
-      # ("Fetching artifact metadata failed"). Give it a moment, and retry once before failing the run.
+      # The artifact list is eventually consistent: deploying right after the upload can find "0 artifacts".
       - name: Let the artifact settle
         if: steps.pages.outputs.on == 'true'
-        run: sleep 15
+        run: sleep 10
 
       - name: Deploy dashboard
         if: steps.pages.outputs.on == 'true'
         id: deploy
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
       - name: Wait before retrying the deploy
         if: steps.pages.outputs.on == 'true' && steps.deploy.outcome == 'failure'
@@ -189,11 +314,4 @@ jobs:
       - name: Deploy dashboard (retry)
         if: steps.pages.outputs.on == 'true' && steps.deploy.outcome == 'failure'
         id: deploy_retry
-        uses: actions/deploy-pages@v4
-
-      - name: Fail if the pipeline reported errors
-        if: steps.pipe.outputs.exit != '0'
-        run: |
-          echo "Pipeline step errors (see datastore/state/health.json):"
-          cat datastore/state/health.json | head -c 4000
-          exit 1
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

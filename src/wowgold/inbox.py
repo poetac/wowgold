@@ -49,6 +49,23 @@ class DecisionError(Exception):
     """A decision that can't be applied (unknown id, bad value). Recorded as failed, never retried."""
 
 
+class NeedsConfirmation(DecisionError):
+    """A big change (the War Chest more than doubled or halved): the owner must say it again with `confirm`."""
+
+
+BUDGET_KEY = "capital.play_money.budget_gold"
+PER_BET_KEY = "capital.play_money.max_per_bet_gold"
+
+
+def owner_gold(store) -> int | None:
+    """Copper on all synced characters (ledger/inventory.json), or None before the addon has synced."""
+    if store is None:
+        return None
+    chars = ((store.read_json("ledger/inventory.json", {}) or {}).get("chars") or {}).values()
+    vals = [c.get("money") for c in chars if isinstance(c, dict) and isinstance(c.get("money"), (int, float))]
+    return int(sum(vals)) if vals else None
+
+
 def now_iso(now: datetime | None = None) -> str:
     return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
 
@@ -188,8 +205,9 @@ def _goal_ids(raw: dict) -> list[str]:
     return [str(g.get("id")) for g in ((raw.get("capital") or {}).get("reserve_goals") or []) if g.get("id")]
 
 
-def check_setting(key: str, value: Any, raw_settings: dict) -> Any:
-    """The validated value for an owner-changeable setting, or DecisionError."""
+def check_setting(key: str, value: Any, raw_settings: dict, gold_copper: int | None = None, confirmed: bool = False) -> Any:
+    """The validated value for an owner-changeable setting, or DecisionError (NeedsConfirmation for a War Chest that
+    more than doubles or halves). The War Chest is play money: it can't be more than the gold on your characters."""
     if key in NUMERIC_SETTINGS:
         lo, hi = NUMERIC_SETTINGS[key]
         try:
@@ -198,6 +216,33 @@ def check_setting(key: str, value: Any, raw_settings: dict) -> Any:
             raise DecisionError(f"{key} needs a number of gold, not {value!r}") from None
         if not lo <= v <= hi:
             raise DecisionError(f"{key} must be between {lo:g} and {hi:g} gold")
+        cap = (raw_settings or {}).get("capital") or {}
+        pm = cap.get("play_money") or {}
+        until = pm.get("paused_until")
+        waiting = next((g for g in cap.get("reserve_goals") or [] if str(g.get("id")) == str(until) and not g.get("done")),
+                       None) if until else None
+        if waiting:
+            raise DecisionError(f"The War Chest waits for {waiting.get('name') or until}: no real stakes until then, and "
+                                "every wager is still paper-traded on the training dummy. When you've bought it, say "
+                                "`mount done` and the War Chest opens.")
+        if key == BUDGET_KEY:
+            if gold_copper is not None and v * 10_000 > gold_copper:
+                raise DecisionError(f"You have {gold_copper / 10_000:.2f}g on your characters, so the War Chest can't be "
+                                    f"{v:g}g (it's play money, and riding comes first).")
+            try:
+                old = float(pm.get("budget_gold", 0) or 0)
+            except (TypeError, ValueError):
+                old = 0.0
+            if not confirmed and v != old and (old <= 0 or v > 2 * old or v < old / 2):
+                raise NeedsConfirmation(f"That changes the War Chest from {old:g}g to {v:g}g. "
+                                        f"Say `confirm warchest {v:g}` if you mean it.")
+        if key == PER_BET_KEY:
+            try:
+                budget = float(pm.get("budget_gold", 0) or 0)
+            except (TypeError, ValueError):
+                budget = 0.0
+            if budget and v > budget:
+                raise DecisionError(f"A wager can't be bigger than the War Chest ({budget:g}g).")
         return int(v) if v == int(v) else round(v, 2)
     m = GOAL_DONE.match(key)
     if m:
@@ -214,13 +259,14 @@ def check_setting(key: str, value: Any, raw_settings: dict) -> Any:
     raise DecisionError(f"{key} can't be changed from {WHERE.get('discord')} or the game")
 
 
-def _setting(paths, d: dict) -> str:
+def _setting(paths, d: dict, store=None) -> str:
     from .research import _dump_rt, _load_rt, _plain
 
     key = str(d["target"]).strip()
     p = paths.config / "settings.yaml"
     data = _load_rt(p)
-    value = check_setting(key, d.get("value"), _plain_settings(data))
+    value = check_setting(key, d.get("value"), _plain_settings(data), gold_copper=owner_gold(store),
+                          confirmed=bool(d.get("confirmed")))
     m = GOAL_DONE.match(key)
     if m:
         goal = next(g for g in data["capital"]["reserve_goals"] if str(g.get("id")) == m.group(1))
@@ -283,7 +329,7 @@ def process(paths, store, now: datetime | None = None, sync_issues: bool = True)
             elif d["kind"] == "wager":
                 msg, bucket = _wager(store, d, now), "applied"
             else:
-                msg = _setting(paths, d)
+                msg = _setting(paths, d, store)
                 bucket = "skipped" if " already " in msg else "applied"
         except DecisionError as exc:
             msg, bucket = str(exc), "failed"
@@ -293,6 +339,7 @@ def process(paths, store, now: datetime | None = None, sync_issues: bool = True)
         report[bucket].append({**row, "msg": msg})
         st["done"][d["uid"]] = {"at": now_iso(now), "ok": bucket != "failed", "msg": msg[:300]}
     store.write_json(STATE, st)
+    report["decided"] = decided
     if decided and sync_issues:
         try:
             report["issues"] = sync_research_issues(paths, decided)
@@ -300,6 +347,28 @@ def process(paths, store, now: datetime | None = None, sync_issues: bool = True)
             log.warning("issue sync failed: %s", exc)
             report["issues"] = {"error": str(exc)}
     return report
+
+
+def reapply(paths, store, uids: list[str]) -> dict:
+    """Apply these decisions' main-branch effects again (research findings, settings), ignoring the done map: used
+    when a push to main conflicted and the checkout was reset to the remote. Handlers are idempotent, so anything
+    already on main is reported as already done."""
+    want = set(uids)
+    out: dict[str, list] = {"applied": [], "skipped": [], "failed": []}
+    for d in load(store):
+        if d.get("uid") not in want or d.get("kind") not in ("research", "setting"):
+            continue
+        try:
+            if d["kind"] == "research":
+                msg, info = _research(paths, d)
+                bucket = "applied" if info else "skipped"
+            else:
+                msg = _setting(paths, d, store)
+                bucket = "skipped" if " already " in msg else "applied"
+        except DecisionError as exc:
+            msg, bucket = str(exc), "failed"
+        out[bucket].append({"uid": d["uid"], "msg": msg})
+    return out
 
 
 # ------------------------------------------------------------------------------- GitHub issue sync
