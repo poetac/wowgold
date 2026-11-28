@@ -15,6 +15,7 @@ State: data branch `state/discord.json`. See docs/DISCORD.md.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import time
@@ -220,7 +221,8 @@ def signed(c: float | int | None) -> str:
 
 
 def pct(p: float | None) -> str:
-    return "?" if p is None else f"{float(p) * 100:.0f}%"
+    """Half rounds up, as on the dashboard and in the addon (Python's own rounding made 84.5% "84%" here, "85%" there)."""
+    return "?" if p is None else f"{math.floor(float(p) * 100 + 0.5)}%"
 
 
 def short_date(s: str | None) -> str:
@@ -520,7 +522,10 @@ class Bot:
         lines = ["**Wager cards**" + (" (paper only until riding: nothing is staked)" if paused else "")]
         for i, c in enumerate(ws[:8], 1):
             bad = c.get("downside_if_bought", c.get("downside"))
-            lines.append(f"**{i}. {c.get('name')} ×{c.get('qty')}**: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
+            # no stake (the War Chest waits): no "×0", which reads as "buy none"; your decision shows like in the addon
+            qty = f" ×{c['qty']}" if int(c.get("qty") or 0) > 0 else ""
+            mark = {"placed": " (placed)", "skipped": " (skipped)"}.get(c.get("decision") or "", "")
+            lines.append(f"**{i}. {c.get('name')}{qty}**{mark}: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
                          f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} chance · if it hits {signed(c.get('upside'))} · "
                          f"bad week {signed(bad)} · expected {signed(c.get('ev'))}")
         lines.append("`place 1` or `skip 1` (or tap the card)." if not paused else "The training dummy keeps score of all of them.")
