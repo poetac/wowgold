@@ -89,6 +89,11 @@ capital:
   max_fraction_event_holds: 0.6
   liquidity_cap_days: 3       # never size a position above ~3 days of estimated sales
 
+selling:
+  # Sell to a merchant when the AH price is below this many times the vendor price: the cut, the deposit lost when a
+  # listing expires and the trip back aren't worth it. 1.16 = the AH must net 10% more than the merchant pays.
+  vendor_below_x: 1.16
+
 bets:
   min_expected_return: 0.15   # after the AH cut and deposit risk
   min_daily_units_sold: 5     # liquidity floor for swing trades

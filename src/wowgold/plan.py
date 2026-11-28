@@ -19,6 +19,35 @@ MAX_SELLS, MAX_BUYS, MAX_ALERTS = 6, 4, 4
 MIN_LINE_VALUE = 300        # copper: a sell line worth less than 3s isn't worth a trip to the AH
 ALERT_WORTH = 5_000         # copper: an alert worth less than 50s to him is a quiet line, not a headline
 SAVING_HOLD_DAYS, SAVING_HOLD_GAIN = 14, 0.25   # while saving for riding: hold only for a big, near gain
+# The auction deposit per unit as a share of the vendor price (Forever keeps Classic's rule; the 8 h rate matched all
+# 9 of the owner's deposit mails, Nov 27; 1c minimum since Nov 17). It comes back with a sale and is lost on expiry.
+DEPOSIT_RATE = {2: 0.05, 8: 0.20, 24: 0.60}
+PEAK_HOURS = "between 4 and 8 pm"   # the owner's evening (Phoenix): the busiest AH hours in published studies
+
+
+def listing_hours(price: float, vendor: float) -> int:
+    """The longest listing whose deposit is at most a tenth of the asking price: 24 h at 6x the vendor price or
+    more, 8 h at 2-6x, 2 h below that (selling research, Nov 28). No vendor price: a 1c deposit, so 24 h."""
+    if vendor <= 0 or price <= 0:
+        return 24
+    for hours in (24, 8, 2):
+        if DEPOSIT_RATE[hours] * vendor <= 0.10 * price:
+            return hours
+    return 2
+
+
+def deposit(qty: int, vendor: float, hours: int) -> int:
+    """floor(vendor price x quantity x rate), at least 1c."""
+    return max(1, int(qty * max(0.0, vendor) * DEPOSIT_RATE[hours]))
+
+
+def duration_note(qty: int, price: float, vendor: float) -> tuple[int, int, str]:
+    hours = listing_hours(price, vendor)
+    dep = deposit(qty, vendor, hours)
+    if hours == 2:
+        return hours, dep, (f"List for 2 h {PEAK_HOURS} (deposit {fmt(dep)}); at other times 8 h "
+                            f"(deposit {fmt(deposit(qty, vendor, 8))}).")
+    return hours, dep, f"List for {hours} h (deposit {fmt(dep)}, back when it sells)."
 
 
 def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict:
@@ -96,6 +125,8 @@ def build_plan(
     meta = meta or {}
     saving = bool(cap.get("reserve_goal"))
     to_go = _riding_to_go(cap)
+    # post below this many times the vendor price and the merchant is the better buyer (settings: selling)
+    vendor_x = float(settings.get("selling.vendor_below_x", 1.16) or 1.16)
 
     sells, holds, kept, small = [], [], [], []
     for p in portfolio.get("positions", []):
@@ -121,14 +152,17 @@ def build_plan(
         net = post * (1 - cut)
         chunk = qty if not sold_day else max(1, int(min(qty, max(1, sold_day * 0.5))))
         all_or_some = f"Post all {qty}." if chunk >= qty else f"Post {chunk} at a time so you don't flood the book."
-        # a merchant pays: the AH has to beat him by 10% and 5c to be worth a listing that might not sell
-        if vendor and net < max(vendor * 1.10, vendor + 5):
+        # a merchant pays: the AH has to beat him clearly (and by 5c) to be worth a listing that might not sell
+        if vendor and (post < vendor * vendor_x or net < vendor + 5):
             line = _line(item, p["name"], qty, vendor, "vendor", f"A merchant pays {fmt(vendor)} each; the AH would net about {fmt(net)}.", 3)
             (sells if qty * vendor >= MIN_LINE_VALUE else small).append(line)
             continue
         if tgt and mn >= tgt["target"]:
-            sells.append(_line(item, p["name"], min(qty, tgt.get("qty") or qty), max(post, tgt["target"]), "bet target hit",
-                               f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}).", 1))
+            q, price = min(qty, tgt.get("qty") or qty), max(post, tgt["target"])
+            hours, dep, how = duration_note(q, price, vendor)
+            sells.append(dict(_line(item, p["name"], q, price, "bet target hit",
+                                    f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}", 1),
+                              hours=hours, deposit=dep))
             continue
         hold = _hold_call(f, mkt, now, saving)
         if hold:
@@ -144,7 +178,8 @@ def build_plan(
         why = (f"Upper half of its 7-day range;{sells_a_day or ' a good price.'} {all_or_some}" if bp is not None and not pd.isna(bp) and float(bp) >= 0.55
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
-        line = _line(item, p["name"], chunk, post, "sell", why, 2)
+        hours, dep, how = duration_note(chunk, post, vendor)
+        line = dict(_line(item, p["name"], chunk, post, "sell", f"{why} {how}", 2), hours=hours, deposit=dep)
         (sells if chunk * post >= MIN_LINE_VALUE else small).append(line)
 
     sells.sort(key=lambda x: (x["priority"], -(x["qty"] * x["price"])))
@@ -295,10 +330,13 @@ def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False)
 
 
 def _post_price(r: pd.Series) -> float:
+    """Match the lowest price, never undercut: Forever sells commodities cheapest first and, at an equal price, the
+    newest listing first (selling research, Nov 28; the owner's Auctionator undercuts by 0). A small dump 15% or
+    more below the normal low is ignored: match the normal low instead."""
     mn = float(r.get("min") or 0)
     b25 = r.get("b25")
-    if b25 is not None and not pd.isna(b25) and mn < float(b25) * 0.8:
-        return float(b25) * 0.98  # the lowest listing is a dump; post near the normal low instead
+    if b25 is not None and not pd.isna(b25) and mn < float(b25) * 0.85:
+        return float(b25)
     return mn
 
 
