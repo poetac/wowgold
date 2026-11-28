@@ -1,8 +1,53 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second half: farming reach, cooldowns, tests)._
+_Last updated: 2026-11-28 05:20 UTC by the betters-lab session (Arena, wager cards, merchant floor, Discord, addon)._
 
-## Live
+## Live (Goblin Ledger)
+- **Data:** Blizzard API live for Horde Normal (114) and the other houses; hourly rows for tracked items, daily
+  rollups for all. Auctionator backfill Nov 6-27 fills the history. Thin API items take current prices from the
+  newest snapshot and history from the scans (the mismatch had produced absurd event bets).
+- **Heartbeat:** GitHub has never fired a scheduled run on this repo (new repos get the lowest cron priority). The
+  Mac sync (`WowGoldSync/wowgold-sync.sh`, installed) now sends `collect-tick` (full collection, ~15 min) and
+  `nixxle-tick` while the Mac is awake; collect wakes Nixxle after every run. The installed launchd plist still
+  runs every 900 s (the repo's plist says 300; re-running `install-agent.sh` applies it).
+- **Gurubashi Arena** (`src/wowgold/lab/`, docs/LAB.md, `config/lab.yaml`): 720 challengers in 13 families, 96
+  murlocs, 8 hoards, 3 Trade Princes; steps once per completed market day inside `collect`; storage under
+  `arena/` on the data branch; Arena page on the dashboard. Opened Nov 16 on the scans (warm-up), live from Nov 27.
+  Early read: hoards of herbs (+40%) and raid consumables (+38%) beat nearly every challenger; Windrider (trend) and
+  Gatecrasher (breakout) families had the most challengers above the murloc line. First real verdict ("can it see
+  the future?") at the end of season 2 (Nov 30); first Gladiators possible two weeks after a crowning.
+- **Wager cards** (`wowgold.wagers`, `state/wagers.json`, Wagers page, Discord, addon): 2,000 simulated weeks per
+  wager following the forecast with the merchant floor under it; chance it hits, any profit / doubles / halves,
+  upside, bad week (1 in 10), expected gold, trust /100 with reasons. Event priors are believed only as much as
+  their confidence (mixture with "the event does nothing"). Stakes split the 5g War Chest by edge x the source's
+  training-dummy record (tryouts for new sources, 1g per wager, long shots <= 25%). Long shots aim at doubling.
+- **Merchant floor:** `state/flips.json` from every snapshot (listings under a trusted vendor price; items whose
+  vendor price the market contradicts go to `suspect`). Trust order: game client (addon) > Blizzard API > Classic
+  dataset. Vendor prices re-read after each weekly reset; changes logged (`static/vendor_changes.jsonl`) and alerted.
+  Forever changed many crafted items' vendor prices (Iron Grenade), so dataset floors are suspect.
+- **Nixxle (Discord, `wowgold.discord_bot`, docs/DISCORD.md):** commands + ✅/❌ cards, decisions through the shared
+  inbox (`inbox/decisions.jsonl`, `wowgold.inbox`). All three secrets are set, but the bot was never invited to the
+  server (Discord: 403 Missing Access; the bot's diagnosis: in no server). Status page shows it.
+- **Addon 0.2.0 (installed):** Quest Log frame (`/gl`): quests, wager cards with Place/Skip, scout reports
+  Accept/Ignore, Arena, Gladiator Hire/Pass; merchant flips at the AH from Auctionator's scan; tooltip merchant
+  floor; records the client's vendor prices (`WowGoldDB.vendor` -> `static/vendor_sell_client.json`).
+- Tests: 109 (`pytest -q`), ruff clean. Arena tests prove no look-ahead (day-by-day == whole history).
+
+## Waiting on the owner
+- [ ] Invite Nixxle: Developer Portal > OAuth2 > URL Generator > bot + 5 permissions > open the link > server >
+      Authorize (and add it to the channel if private). Then `!status` after its hello.
+- [ ] Next login: `/gl`, hover items / visit a vendor (records true vendor prices), an Auctionator scan at the AH,
+      then `/reload` or log out.
+- [ ] Optional: re-run `install-agent.sh` so the heartbeat runs every 5 minutes instead of 15.
+
+## Next
+- Scout wagers from the launch-history research (`config/scout_wagers.yaml`, mixture with the forecast).
+- Bank alt / storage / third-character profession advice (research report).
+- Addon: show trust and milestone odds on its wager cards (the data file has p_hit/up/down/ev only).
+- After 2 seasons: check selection skill; if elites don't beat the murlocs, widen families or features (hourly
+  intraday features, cross-house prices), not the selection rules.
+
+## Earlier (Nov 27-28)
 - Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (53 pass:
   the addon in a mocked WoW API on Lua 5.1 like the game, with a mocked Auctionator; the pipeline's own generated
   addon file loaded in that mock; the Mac sync script with stand-ins for curl/Keychain; end-to-end runs on
