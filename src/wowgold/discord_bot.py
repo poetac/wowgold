@@ -600,6 +600,8 @@ class Bot:
         for c in self.wagers():
             if n >= limit or self.state["daily"].get(today, 0) >= MAX_WAGER_CARDS_DAY:
                 break
+            if not c.get("qty") or c.get("decision"):
+                continue  # only wagers the War Chest would stake, and not ones already decided in the game
             key = f"wager:{c.get('id')}"
             dedupe = f"{c.get('kind')}:{c.get('item')}"
             last = self.state["recent"].get(dedupe)

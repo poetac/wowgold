@@ -565,3 +565,34 @@ def test_missing_access_is_diagnosed():
     assert "in 1 server(s) but can't see this channel" in diagnose_access(Stub([{"id": "1", "name": "secret"}]))
     assert "secret" not in diagnose_access(Stub([{"id": "1", "name": "secret"}]))   # public logs: no names
     assert "couldn't list" in diagnose_access(Stub(DiscordError("HTTP 401")))
+
+
+def test_only_staked_undecided_wagers_get_cards():
+    from wowgold.discord_bot import Bot
+
+    class FakeAPI:
+        def __init__(self):
+            self.sent = []
+
+        def send(self, channel, content=None, embeds=None):
+            self.sent.append(embeds[0]["title"])
+            return {"id": str(len(self.sent))}
+
+        def react(self, *a):
+            pass
+
+    class FakeStore:
+        def read_jsonl(self, rel):
+            return []
+
+    bot = Bot.__new__(Bot)
+    bot.api, bot.channel, bot.store = FakeAPI(), "1", FakeStore()
+    from datetime import datetime, timezone
+    bot.now = datetime(2026, 11, 28, 12, tzinfo=timezone.utc)
+    bot.state = {"posted": {}, "cards": {}, "recent": {}, "daily": {}}
+    bot.errors = []
+    bot.findings = lambda: []
+    bot.wagers = lambda: [{"id": "swing:1:2026-11-28", "kind": "swing", "item": 1, "name": "A", "qty": 0},
+                          {"id": "swing:2:2026-11-28", "kind": "swing", "item": 2, "name": "B", "qty": 5, "decision": "placed"},
+                          {"id": "swing:3:2026-11-28", "kind": "swing", "item": 3, "name": "C", "qty": 7}]
+    assert bot.post_cards() == 1 and bot.api.sent[0].startswith("Wager: C")
