@@ -161,6 +161,12 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
             w["ph"] = round(min(1.0, max(0.0, ph)), 3)
         if c.get("risk"):
             w["r"] = str(c["risk"])
+        if c.get("trust") is not None and _int(c.get("trust")) is not None:
+            w["tr"] = _int(c["trust"])
+        for key, src in (("pp", "p_profit"), ("pd", "p_double"), ("pv", "p_half")):
+            v = _num(c.get(src))
+            if v is not None:
+                w[key] = round(min(1.0, max(0.0, v)), 3)
         out.append(w)
     return out[:limit]
 

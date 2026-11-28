@@ -479,7 +479,8 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     wagers = {"generated": "2026-11-28T11:00:00+00:00", "wagers": [
         {"id": "swing:2447:2026-11-28", "kind": "swing", "item": 2447, "name": "Peacebloom", "qty": 20, "entry": 1200,
          "cost": 24000, "target": 1500, "by": "2026-12-04", "floor": 10, "stop": None, "p_hit": 0.6234, "upside": 4500,
-         "downside": 3500, "ev": 1200, "risk": "low", "why": "Bottom of its range", "source": "forecast"}]}
+         "downside": 3500, "ev": 1200, "risk": "low", "why": "Bottom of its range", "source": "forecast",
+         "trust": 47, "p_profit": 0.71, "p_double": 0.08, "p_half": 0.02}]}
     scout = {"findings": [{"id": "R1-01", "title": "Flasks", "summary": "Run-up  before\nraids", "status": "pending"},
                           {"id": "R1-02", "title": "Old", "summary": "", "status": "accepted"}]}
     lab = {"generation": 3, "luck": {"p95": 1.66}, "leaders": [
@@ -505,7 +506,8 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     g.FIRE("ADDON_LOADED", "WowGold")
     g.FIRE("PLAYER_LOGIN")
     texts = [l["text"] for l in _to_py(wow.eval('WowGold.QuestLog:Lines("wagers")'))]
-    assert any("62% chance" in t and "low risk" in t for t in texts), texts
+    assert any("62% chance" in t and "low risk" in t and "trust 47/100" in t for t in texts), texts
+    assert any("71% any profit" in t and "8% doubles" in t and "2% halves" in t for t in texts), texts
     # the old pipeline call (no Quest Log arguments) still works and gives empty pages
     plain = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), {}, [], [], pd.DataFrame(), {})
     assert "wagers = {}" in plain and "done = {}" in plain

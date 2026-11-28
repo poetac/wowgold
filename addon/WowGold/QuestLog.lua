@@ -93,8 +93,14 @@ local function wagerLines()
 		table.insert(out, { text = title, search = w.n, detail = detail, actions = acts, state = state })
 		local chance = w.ph and string.format("%d%% chance", math.floor(w.ph * 100 + 0.5)) or "chance ?"
 		local risk = w.r and string.format(" · |cff%s%s risk|r", riskColor(w.r), w.r) or ""
-		table.insert(out, { text = string.format("    %s · %s if it hits · %s in a bad case · expected %s%s",
-			chance, gold(w.up), gold(w.dn), gold(w.ev), risk), detail = detail, sub = true })
+		local trust = w.tr and string.format(" · trust %d/100", w.tr) or ""
+		table.insert(out, { text = string.format("    %s · %s if it hits · %s in a bad case · expected %s%s%s",
+			chance, gold(w.up), gold(w.dn), gold(w.ev), risk, trust), detail = detail, sub = true })
+		if w.pp or w.pd or w.pv then
+			local pctOf = function(x) return x and string.format("%d%%", math.floor(x * 100 + 0.5)) or "?" end
+			table.insert(out, { text = string.format("    %s any profit · %s doubles · %s halves",
+				pctOf(w.pp), pctOf(w.pd), pctOf(w.pv)), detail = detail, sub = true })
+		end
 	end
 	return out
 end
