@@ -161,7 +161,8 @@ def pending_findings(research_dir: Path, limit: int = 50) -> list[dict]:
             if f.get("status") == "pending":
                 out.append({"id": str(f.get("id")), "update": p.name, "type": str(f.get("type", "")),
                             "title": str(f.get("title", "")), "summary": str(f.get("summary", "")),
-                            "impact": str(f.get("impact", "")), "confidence": float(f.get("confidence") or 0)})
+                            "impact": str(f.get("impact", "")), "confidence": float(f.get("confidence") or 0),
+                            "patch": [dict(op) for op in f.get("patch") or [] if hasattr(op, "keys")]})
         if len(out) >= limit:
             break
     return out[:limit]

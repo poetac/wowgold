@@ -356,6 +356,22 @@ def test_reactions_decide_cards(world):
     assert len(inbox.load(w["store"])) == n and len(w["store"].read_jsonl("ledger/wager_decisions.jsonl")) == 1
 
 
+def test_cards_and_the_report_show_the_exact_change_a_finding_makes(world):
+    """✅ applies the patch, so the card and `report` show it (research.patch_summary), not only the finding's words."""
+    w, fake = world, world["fake"]
+    run(w)
+    change = "priors event_types.raid_unlock.tags.resist_fire.runup: (unset) → 0.6"
+    card = next(m for m in fake.sent if m["embeds"] and m["embeds"][0]["footer"]["text"] == "R20261128-1600-01")
+    assert change in card["embeds"][0]["description"]
+    winter = next(m for m in fake.sent if m["embeds"] and m["embeds"][0]["footer"]["text"] == "R20261128-1600-02")
+    assert "calendar winter-veil-2026: confidence → confirmed" in winter["embeds"][0]["description"]
+    fake.sent.clear()
+    fake.say(OWNER, "report")
+    run(w)
+    said = fake.bot_said()
+    assert "changes:" in said and change in said
+
+
 def test_the_owners_discord_id_never_reaches_the_public_logs(world):
     """DISCORD_OWNER_ID is a secret and the data branch, research/decisions.jsonl and the wager log are public: a
     decision by command or by reaction is recorded as the owner's, without the id."""
