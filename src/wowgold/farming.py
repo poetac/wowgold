@@ -261,7 +261,7 @@ class Scarce:
         r = max(rows, key=lambda x: float(x.get("rate") or 0) * float(x.get("net") or 0))
         rng = r.get("rate_range") or [r.get("rate"), r.get("rate")]
         lo, hi = (float(rng[0] or 0), float(rng[1] or 0))
-        pct = f"{lo:.0%}-{hi:.0%}" if hi > lo else f"about {lo:.0%}"
+        pct = f"{lo * 100:.0f}-{hi * 100:.0f}%" if hi > lo else f"about {lo:.0%}"
         return f"{r['name']} drops from {pct} of them ({fmt(r['net'])} each)"
 
 
@@ -388,8 +388,8 @@ def best_loops(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gath
             names = " and ".join(h[0] for h in herbs) if len(herbs) <= 2 else f"{herbs[0][0]}, {herbs[1][0]} and more"
             bonus = next((Scarce.words(h[3]) for h in herbs if h[3]), "")
             title = f"Herb {names} in {lp['zone']}"
-            detail = (f"From {lp.get('base')}, {safety}. About {fmt(per_node)} a node"
-                      + (f" with the bonus: {bonus}" if bonus else "") + f"; roughly {fmt(per10)} in 10 minutes (estimate).")
+            detail = (f"From {lp.get('base')} ({safety}). About {fmt(per_node)} a node"
+                      + (f" with the bonus ({bonus})" if bonus else "") + f": roughly {fmt(per10)} in 10 minutes (estimate).")
             items = [{"item": h[1], "name": h[0], "qty": None, "price": int(round(h[2]))} for h in herbs if h[1]]
         elif prof == "Skinning":
             need = 1 if hi <= 10 else (hi - 10) * 10 if hi <= 20 else min(315, 5 * hi)
@@ -402,8 +402,8 @@ def best_loops(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gath
             per10 = per_skin * float(y.get("skins_per_10min", 8))
             main = max(leather, key=leather.get) if leather else "leather"
             title = f"Skin {lp.get('mobs') or 'beasts'} in {lp['zone']}"
-            detail = (f"From {lp.get('base')}, {safety}. Mostly {main}: about {fmt(per_skin)} a skin"
-                      + (f" ({Scarce.words(bonus_rows)})" if bonus_rows else "") + f"; roughly {fmt(per10)} in 10 minutes (estimate).")
+            detail = (f"From {lp.get('base')} ({safety}). Mostly {main}: about {fmt(per_skin)} a skin"
+                      + (f" ({Scarce.words(bonus_rows)})" if bonus_rows else "") + f": roughly {fmt(per10)} in 10 minutes (estimate).")
             items = [{"item": ids.get(n.lower()), "name": n, "qty": None, "price": int(round(_net(view, ids.get(n.lower()), cut)))}
                      for n in leather if ids.get(n.lower())]
         else:
@@ -514,7 +514,7 @@ def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> li
 
 def bag_space(inv: dict | None) -> dict | None:
     """Free bag slots when the addon syncs them (chars[*].bags.free / .slots), with the cheapest ways to get more
-    (research/storage: authenticator +4 free, a level-1 bank alt in Undercity, a Herb Pouch, 10-slot bags)."""
+    (research/storage: a level-1 bank alt in Undercity, a Herb Pouch, 10-slot bags)."""
     free, slots = None, None
     for ch in ((inv or {}).get("chars") or {}).values():
         b = ch.get("bags") or {}
@@ -526,14 +526,13 @@ def bag_space(inv: dict | None) -> dict | None:
 
 
 STORAGE_STEPS = [
-    "Turn on the Battle.net authenticator and phone notifications: +4 backpack slots on every character, free.",
     "Make a level-1 bank alt and park it at the Undercity mailbox next to the auction house: mail it everything you're "
     "holding for later (instant between your own characters, 30 days before it returns).",
     "Give the bank alt Enchanting to disenchant greens: ten greens become three or four slots of sellable dust and essences.",
     "A Herb Pouch (12 slots, about 10-14s) for herbs, then 10-slot bags (about 20s) before bank slots.",
     "Never buy a 10g+ bag or bank slot before riding.",
 ]
-STORAGE_SOURCE = "research/storage (Forever: 16-slot backpack, 20 with the authenticator; 48 bank slots; no account bank)"
+STORAGE_SOURCE = "Forever gives a 20-slot backpack with the authenticator (you have it), 48 bank slots and no account-wide bank yet"
 
 
 def gatherable_ids(settings, view: pd.DataFrame | None, meta: dict[int, dict], inv: dict | None,

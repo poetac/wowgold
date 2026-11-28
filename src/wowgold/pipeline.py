@@ -324,6 +324,7 @@ def analyze(ctx: Context) -> None:
         ctx.plan["wagers"] = ctx.wagers[:12]
         # one source of truth: the Quest Log's buys, the Auctionator list, `quests` and the brief come from the cards
         ctx.plan["buy"], ctx.plan["wild"] = plan_mod.buys_from_cards(ctx.wagers)
+        ctx.plan["selling"] = plan_mod.selling_record(ctx.events)
         ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):
         events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
@@ -338,7 +339,8 @@ def analyze(ctx: Context) -> None:
         every = ctx.plan.get("alerts", []) + ctx.plan.get("quiet_alerts", [])
         farming.reconcile_spikes(ctx.farm, every, ctx.meta)
         planned = {x["item"] for x in ctx.plan.get("sell", []) + ctx.plan.get("hold", [])}
-        ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(every, planned)
+        paused = bool(((ctx.plan.get("capital") or {}).get("play_money") or {}).get("paused"))
+        ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(every, planned, paused)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
                                               ctx.farm["professions"]["craft"], ctx.view, ctx.meta,
