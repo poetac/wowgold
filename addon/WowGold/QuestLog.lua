@@ -189,7 +189,8 @@ local function questRows()
 	QL.Next10Rows(rows)
 	if n(p.sell) > 0 and header(rows, "q_sell", "Sell", #p.sell) then
 		for _, s in ipairs(p.sell) do
-			table.insert(rows, { item = s.i, text = name(s.i, s.n) .. " x" .. (s.q or 0), right = coins(s.p) .. " each",
+			table.insert(rows, { item = s.i, text = name(s.i, s.n) .. " x" .. (s.q or 0),
+				right = coins(s.p) .. " each" .. (s.h and ("  " .. W.Color(W.GRAY, s.h .. " h")) or ""),
 				sub = s.w, search = s.n, detail = s.w })
 		end
 	end

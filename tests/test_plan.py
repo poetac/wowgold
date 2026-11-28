@@ -164,3 +164,23 @@ def test_mooncloth_road_says_where_it_is_blocked():
     from wowgold.leveling import blockers
     assert blockers(126, 250, 11) == [{"at": 150, "rank": "Expert", "level": 20}, {"at": 225, "rank": "Artisan", "level": 35}]
     assert blockers(126, 250, 40) == []
+
+
+def test_sell_lines_say_how_long_to_list_and_what_the_deposit_risks():
+    """Deposit = floor(vendor price x qty x 5% / 20% / 60%) for 2 / 8 / 24 h (Forever; 1c minimum). The longest
+    listing whose deposit is at most a tenth of the price: 24 h at 6x vendor or more, 8 h at 2-6x, 2 h below."""
+    assert [P.listing_hours(p, 100) for p in (650, 600, 599, 200, 199, 131)] == [24, 24, 8, 8, 2, 2]
+    assert P.listing_hours(50, 0) == 24 and P.deposit(3, 0, 24) == 1          # no vendor price: a 1c deposit
+    assert P.deposit(20, 97, 8) == 388                                         # floor(20 x 97 x 0.2)
+    kit = next(x for x in _plan()["sell"] if x["name"] == "Thick Armor Kit")   # 1486c against a 1000c vendor price
+    assert kit["hours"] == 2 and kit["deposit"] == 100
+    assert "List for 2 h between 4 and 8 pm (deposit 1s); at other times 8 h (deposit 4s)." in kit["why"]
+
+
+def test_the_merchant_threshold_is_a_setting_and_dumps_are_matched_not_undercut():
+    s = S(dict(SETTINGS, selling={"vendor_below_x": 1.5}))
+    plan = P.build_plan(s, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], [], [], [], [], [], NOW, meta=META, level=37)
+    kinds = {x["name"]: x["kind"] for x in plan["sell"] + plan["small_stuff"]}
+    assert kinds["Thick Armor Kit"] == "vendor"                                # 1.49x vendor < 1.5x: the merchant
+    assert P._post_price(pd.Series({"min": 1190, "b25": 1400})) == 1190        # 15% under the low is still the low
+    assert P._post_price(pd.Series({"min": 1189, "b25": 1400})) == 1400        # a dump: match the normal low

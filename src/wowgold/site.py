@@ -391,7 +391,8 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     p = {
         "headline": plan.get("headline", ""),
         "minutes": plan.get("minutes", 0),
-        "sell": [{"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": s["why"][:120]} for s in plan.get("sell", [])],
+        "sell": [dict({"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": s["why"][:160]},
+                      **({"h": int(s["hours"])} if s.get("hours") else {})) for s in plan.get("sell", [])],
         "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]}
                 for b in plan.get("buy", []) if (b.get("qty") or 0) > 0],
         "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:120]} for h in plan.get("hold", [])],
