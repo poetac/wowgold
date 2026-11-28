@@ -399,7 +399,9 @@ async function viewToday() {
       e.prep ? h("div", { class: "small" }, e.prep) : null))) : h("p", { class: "empty" }, "No events in the next month.")),
     (plan.notes || []).length ? section("Notes", plan.notes.map(n => h("p", { class: "small muted" }, n))) : null);
 
-  paint(h("h1", { class: "hero" }, hero), purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
+  const left_ = (sum.setup || []).filter(x => !x.done).length;
+  const setupBanner = left_ ? h("p", { class: "banner" }, `${left_} setup step${left_ > 1 ? "s" : ""} left before this runs on its own. `, h("a", { href: "#status" }, "See what")) : null;
+  paint(h("h1", { class: "hero" }, hero), setupBanner, purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
 }
 
 const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady" };
@@ -422,6 +424,16 @@ function farmBlock(farm) {
         h("span", { class: "price" }, money(x.crafted_each)),
         h("div", { class: "why" }, `${x.profession}${x.skill ? ` ${x.skill}` : ""}: worth ${moneyText(x.crafted_each)} each that way vs ${moneyText(x.raw_each)} sold raw.`))))) : null,
   ];
+}
+
+function setupList(setup) {
+  if (!setup || !setup.length) return null;
+  const left = setup.filter(x => !x.done).length;
+  return [h("h2", null, left ? `Setup: ${left} step${left > 1 ? "s" : ""} left` : "Setup complete"),
+    h("ul", { class: "list compact setup" }, setup.map(x => h("li", { class: x.done ? "done" : null },
+      h("span", { "aria-hidden": "true" }, x.done ? "\u2713" : "\u25cb"), h("span", { class: "what" }, x.what), h("span"),
+      h("div", { class: "why" }, x.why)))),
+    left ? h("p", { class: "small muted" }, h("a", { href: `${GH}/blob/main/docs/SETUP.md` }, "How to do each step")) : null];
 }
 
 function betCard(b, wild) {
@@ -695,14 +707,15 @@ async function viewCalendar() {
 
 async function viewStatus() {
   const sm = await load("summary");
-  setFresh(sm.data_as_of);
+  setFresh(sm.data_as_of, sm.data_source);
   const hs = sm.health || {};
   const steps = Object.entries(hs.steps || {});
   const houses = (hs.collect && hs.collect.houses) || [];
   paint(
     h("h1", { class: "hero" }, (hs.errors || []).length ? "The last run had problems" : "Everything is running"),
-    h("p", { class: "lede" }, `Last run ${ago(sm.generated)}. Prices from ${sm.data_as_of ? ago(sm.data_as_of) : "no snapshot yet"}. ${sm.tracked_items || 0} items tracked hourly, ${sm.meta_items || 0} items in the database.`),
+    h("p", { class: "lede" }, `Last run ${ago(sm.generated)}. Prices from ${sm.data_as_of ? ago(sm.data_as_of) : "no snapshot yet"}${sm.data_source === "auctionator" ? " (your Auctionator scan)" : ""}. ${(sm.tracked_items || 0).toLocaleString()} items ${sm.data_source === "auctionator" ? "on the market" : "tracked hourly"}, ${(sm.meta_items || 0).toLocaleString()} in the item database.`),
     (hs.errors || []).length ? section("Errors", hs.errors.map(e => h("p", { class: "small bad" }, e))) : null,
+    setupList(sm.setup),
     ...section("Auction houses", houses.length ? table([{ key: "name", label: "House", fmt: x => x.name || x.house }, { key: "status", label: "Status" },
       { key: "auctions", label: "Listings", num: true, fmt: x => x.auctions ? x.auctions.toLocaleString() : "-" }, { key: "items", label: "Items", num: true },
       { key: "ts", label: "Snapshot", fmt: x => x.ts ? ago(x.ts) : "-" }], houses) : h("p", { class: "empty" }, typeof hs.collect === "string" ? hs.collect : "No collection yet.")),

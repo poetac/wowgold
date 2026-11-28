@@ -212,6 +212,33 @@ def analyze(ctx: Context) -> None:
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
                                  ledger.profession_names(ctx.inv), events)
         ctx.plan["farm"] = ctx.farm
+        # alerts about things the owner can gather become farming calls
+        gp = set(ctx.farm["professions"]["gather"])
+        for a in ctx.plan.get("alerts", []):
+            if a.get("type") != "spike" or not a.get("item"):
+                continue
+            m = ctx.meta.get(int(a["item"])) or {}
+            prof = farming._gather_profession(int(a["item"]), m.get("name") or "", m, set())
+            if prof in gp:
+                a["action"] = (f"You can gather this ({prof}): sell what you have now and farm more while the price lasts; "
+                               "spikes rarely hold more than a few days.")
+
+
+def setup_checklist(ctx: Context) -> list[dict]:
+    """What the owner still has to do for the toolkit to run on its own (shown on the dashboard)."""
+    h = ctx.health
+    inv_chars = (ctx.inv or {}).get("chars") or {}
+    st = ctx.store.read_json("state/auctionator_files.json", {}) or {}
+    return [
+        {"id": "api", "done": h.get("data_source") == "api" or isinstance(h.get("collect"), dict),
+         "what": "Blizzard API keys (two repository secrets)", "why": "hourly prices for every item, real sales, names for new items"},
+        {"id": "discord", "done": bool(os.environ.get("DISCORD_WEBHOOK_URL")),
+         "what": "Discord webhook (repository secret)", "why": "morning plan, alerts and research pings on your phone"},
+        {"id": "sync", "done": bool(inv_chars),
+         "what": "Mac sync token + install-agent.sh", "why": "your holdings, sales and gold flow in; the in-game plan refreshes itself"},
+        {"id": "auctionator", "done": bool(st),
+         "what": "Auctionator uploads from the Mac sync", "why": "your scans keep the backfill fresh (Auctionator forgets after 21 days)"},
+    ]
 
 
 def build_site(ctx: Context) -> None:
@@ -237,7 +264,7 @@ def build_site(ctx: Context) -> None:
             "generated": ctx.now, "data_as_of": ctx.data_ts, "data_source": ctx.health.get("data_source"),
             "health": ctx.health, "index": ctx.index.tail(120).to_dict("records") if not ctx.index.empty else [],
             "tracked_items": int(len(ctx.view)), "unresolved_names": ctx.unresolved[:80], "meta_items": len(ctx.meta),
-            "anomalies": ctx.anomalies, "version": "0.1.0",
+            "anomalies": ctx.anomalies, "version": "0.1.0", "setup": setup_checklist(ctx),
         })
         # research: latest update + decisions tail
         from .research import latest_update, load_update
