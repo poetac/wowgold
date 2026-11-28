@@ -130,3 +130,11 @@ moved the index on composition alone). Using that index for the forecasts' marke
 forecast, so it stays a choice: `forecast.drift_from_backfill` is false, and the research loop proposes turning it
 on with the index as evidence (rule 5: assumptions change through research updates).
 
+## 2026-11-28: partial Auctionator scans are outliers, but only upward and never today
+Auctionator's daily minimum comes from whatever the owner scanned that day; a quick search that missed the cheap
+listings records a minimum several times the real one (Icecap: 44s on a 12s day). Those days stretched the 7-day
+range, so ordinary prices looked like "the bottom of the range" and produced swing bets, and they made volatility
+and forecast bands huge. A scan day is now ignored for the range, volatility and changes when it sits more than
+3 robust deviations (and more than 42%) above a centered 5-day median of that item. Only upward: a cheap price
+that was seen was really listed. The latest day is never dropped, so a real spike today still raises an alert.
+
