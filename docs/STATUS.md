@@ -40,9 +40,13 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03.
-- [ ] "yes scrub": rewrite main and data history to remove his WoW account folder names (main 6a0001e
-      docs/STATUS.md and docs/ROADMAP.md; data commits 9835f16, f853f04, a39e3d1, f4bde60, 255cfda, f480852,
-      687db5b), force-push, ask GitHub Support to purge cached commits. Do it before the first backup bundle.
+- [x] "yes scrub" (owner, 04:40 Phoenix Nov 28): main's history rewritten with git filter-repo (the two WoW
+      account folder names and the old reversible alias replaced; identical tree, 163 commits, force-pushed with
+      lease); the data branch squashed to one commit by the collect job's first weekly squash (11:58 UTC), with a
+      derived-only backup on `backup-2026-11`. **Still holding old commits, which the session could not change
+      (blocked): the branch `weekly-squash` (merged; delete it), the tags `archive-2026-11` and `raw-2026-11`
+      (point at the old main commit 9c4eb0e; the scrubbed twin with the same tree is 10a5328), and the Dependabot
+      PR refs #3-#8 (only GitHub Support can drop those and the cached views).**
 - [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
 - [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.

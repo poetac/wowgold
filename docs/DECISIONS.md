@@ -315,3 +315,14 @@ backups hold only the tree without `hourly/`. Kept: daily rows, the tracked item
 intraday profile, forecasts and scores, the paper record and odds log, the Arena, research findings, decisions,
 state, and the owner's own addon and Auctionator data. The value of a long raw history is kept the other way:
 anything a future study needs from raw rows becomes a derived column or aggregate while the rows still exist.
+
+## 2026-11-28: the account-name scrub (owner: "yes scrub")
+His two WoW account folder names had reached main's history (a STATUS/ROADMAP note and test fixtures) and the old
+account alias (a truncated sha1 of one of them) the data branch's. Main was rewritten with git filter-repo
+(`--replace-text` and `--replace-message`: the names became ACCOUNT_ONE / ACCOUNT_TWO, the alias 0retired), checked
+to have the identical final tree and zero hits in every commit, and force-pushed with a lease on the old head. The
+data branch went through the newly approved weekly squash (one commit, derived-only backup first). Refs this
+session could not move (the proxy and the auto-mode classifier refused ref deletions and tag rewrites): branch
+`weekly-squash`, tags `archive-2026-11` / `raw-2026-11`, and Dependabot's PR refs; they are listed in STATUS.md for
+the owner, with GitHub Support for the PR refs and cached views. New fixtures use made-up account folders.
+
