@@ -140,3 +140,18 @@ and forecast bands huge. A scan day is now ignored for the range, volatility and
 3 robust deviations (and more than 42%) above a centered 5-day median of that item. Only upward: a cheap price
 that was seen was really listed. The latest day is never dropped, so a real spike today still raises an alert.
 
+## 2026-11-28: first research update decided (issue #1)
+The owner decided in a session: accept the raid-consumable decay, the smaller fire-resistance run-up, the
+leveling-material rise, the scarce-material path, the respawn-change profile, Small Eggs at Winter Veil and demand
+tags for endgame materials; ignore confirming Winter Veil (no official Forever date) and moving the 2027 dates. On
+the 37 derived raid tags he asked for all of them unless there was a real downside; there was one for 16 leveling
+materials (a Dec 9 run-up and the raid decay on herbs that follow leveling), so those were split out and ignored.
+Market drift from the scans: "not yet". Two rules came with it: a tag the owner turned down for an item is never
+proposed again, and an ignored data finding rests 14 days before it can come back.
+
+## 2026-11-28: an event bet needs the event
+After #04, leveling herbs forecast a slow rise to February, and the event-bet logic called that "driven by the
+Dec 9 raids" because a raid tag touched them. Forecasts now split the move to the best target into an event part
+and a trend part; event bets need the event to do at least half of it. Trend rises become at most two wild-trend
+bets that name the trend.
+
