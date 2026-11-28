@@ -209,12 +209,6 @@ class SiteData:
 
 
 # ------------------------------------------------------------------------------- formatting
-def gold2(c: float | int | None) -> str:
-    if c is None:
-        return "?"
-    return f"{float(c) / 10_000:+.2f}g"
-
-
 def signed(c: float | int | None) -> str:
     """Money as the game writes it, signed; zero is a dash (a "+0.00g bad week" reads as a gain)."""
     if c is None:
@@ -249,8 +243,8 @@ def _cut(s: str, n: int) -> str:
 
 def wager_line(c: dict) -> str:
     line = (f"Buy ≤ {fmt(c.get('entry'))} · sell at {fmt(c.get('target'))} by {short_date(c.get('by'))}\n"
-            f"Chance {pct(c.get('p_hit'))} · up {gold2(c.get('upside'))} · down {gold2(c.get('downside'))} · "
-            f"expected {gold2(c.get('ev'))}")
+            f"Chance {pct(c.get('p_hit'))} · up {signed(c.get('upside'))} · down {signed(c.get('downside'))} · "
+            f"expected {signed(c.get('ev'))}")
     if c.get("trust") is not None:
         line += (f"\nTrust {c['trust']}/100 · any profit {pct(c.get('p_profit'))} · doubles {pct(c.get('p_double'))} · "
                  f"halves {pct(c.get('p_half'))}")
