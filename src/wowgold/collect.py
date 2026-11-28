@@ -10,7 +10,7 @@ import pandas as pd
 
 from .blizzard import BlizzardClient
 from .config import HOUSE_NAMES, Paths, Settings, now_utc
-from .snapshot import aggregate, combine, diff_snapshots, parse_auctions, slim
+from .snapshot import aggregate, combine, diff_snapshots, merchant_flips, parse_auctions, slim
 from .store import HOURLY_COLUMNS, Store
 
 log = logging.getLogger(__name__)
@@ -29,7 +29,8 @@ def _parse_http_date(value: str | None) -> datetime | None:
 
 
 def collect_house(
-    client: BlizzardClient, store: Store, settings: Settings, house: int, lm_state: dict, tracked: list[int] | set[int], force: bool = False
+    client: BlizzardClient, store: Store, settings: Settings, house: int, lm_state: dict, tracked: list[int] | set[int], force: bool = False,
+    vendor: dict[int, int] | None = None, names: dict[int, str] | None = None,
 ) -> dict:
     key = str(house)
     prev_lm = lm_state.get(key, {}) if not force else {}
@@ -61,6 +62,9 @@ def collect_house(
     if df.empty:
         return {"house": house, "status": "empty", "ts": snap_ts.isoformat()}
     stats = aggregate(df)
+    n_flips = None
+    if vendor and house == settings.primary_house:
+        n_flips = write_flips(store, df, vendor, names or {}, snap_ts, house)
 
     sales = None
     gap = None
@@ -118,17 +122,45 @@ def collect_house(
         "sales_estimated": sales is not None,
         "hourly_rows": hourly_rows,
         "closed_day": closed_day,
+        "flips": n_flips,
         "_stats": stats,  # in-memory only (used by the tracked-set refresh), stripped before writing
     }
 
 
+def write_flips(store: Store, df: pd.DataFrame, vendor: dict[int, int], names: dict[int, str], ts: datetime,
+                house: int, margin: float = 0.05) -> int:
+    """state/flips.json: listings under a trusted merchant price in this snapshot (the Quest Log, Discord and the
+    addon read it), plus the items whose vendor price the market contradicts (for the addon to check)."""
+    flips, suspect = merchant_flips(df, vendor, margin=margin)
+
+    def rows(g: pd.DataFrame, n: int) -> list[dict]:
+        out = []
+        for item, r in g.head(n).iterrows():
+            v = int(r["vendor"])
+            out.append({"item": int(item), "name": names.get(int(item)) or f"item {int(item)}", "vendor": v,
+                        "buy_under": int(v * (1 - margin)), "units": int(r["units"]), "listings": int(r["listings"]),
+                        "cheapest": int(r["cheapest"]), "profit": int(round(float(r["profit"]))),
+                        "share": round(float(r["share"]), 3)})
+        return out
+
+    store.write_json("state/flips.json", {"generated": now_utc().isoformat(timespec="seconds"), "ts": ts.isoformat(),
+                                          "house": house, "margin": margin, "flips": rows(flips, 60),
+                                          "suspect": rows(suspect, 60)}, indent=None)
+    return int(len(flips))
+
+
 def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tracked: set[int], force: bool = False) -> dict:
+    from .metadata import apply_client_vendor, trusted_vendor
+
     store = Store(paths.data, paths.cache)
     lm_state = store.read_json("state/last_modified.json", {}) or {}
+    meta = apply_client_vendor(store.load_items_meta(), store)
+    vendor = trusted_vendor(meta)
+    names = {int(i): m.get("name") for i, m in meta.items() if m.get("name")}
     results = []
     for house in settings.all_houses:
         try:
-            res = collect_house(client, store, settings, house, lm_state, tracked, force=force)
+            res = collect_house(client, store, settings, house, lm_state, tracked, force=force, vendor=vendor, names=names)
         except Exception as exc:  # one bad house must not stop the others
             log.exception("house %s failed", house)
             res = {"house": house, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
