@@ -91,12 +91,15 @@ no snapshots (Blizzard keeps only the current one, so those hours are gone), no 
   you (or posts to Discord) when the pings stop.
 
 ## Maintenance
-- **Data branch size**: bounded by retention (docs/DATA.md "Size limits"): hourly rows leave git after 60 days (they
-  stay in the `archive-YYYY-MM` releases), finished months are gzipped. The history still grows; once a year (or after
-  a privacy clean-up) squash the data branch (`git checkout --orphan`) after the monthly backup has run.
-- **Restore the data branch**: download `data-YYYY-MM.bundle` from the newest `backup-YYYY-MM` release, then
-  `git clone data-YYYY-MM.bundle restored && cd restored && git push --force https://github.com/poetac/wowgold HEAD:data`
-  (only after checking with the owner: it replaces the branch).
+- **Data branch size and history**: bounded by retention (docs/DATA.md "Retention"): hourly rows leave git after 30
+  days, release-archive assets are deleted after 30, finished months are gzipped, and the collect job squashes the
+  branch's history once a week (`.github/scripts/squash-data.sh weekly`, after a derived-data backup). A squash
+  skips when the branch moved meanwhile (a Mac sync commit) and the next run tries again. `-n` prints what it would do.
+- **Restore the data branch**: download the newest `derived-YYYY-MM-DD.bundle` from the newest `backup-YYYY-MM`
+  release, then `git clone -b backup-derived derived-YYYY-MM-DD.bundle restored && cd restored && git push --force
+  https://github.com/poetac/wowgold HEAD:data` (only after checking with the owner: it replaces the branch). The
+  bundle has no hourly rows; they refill from new snapshots (the last 30 days of every item's hourly rows are in the
+  `archive-YYYY-MM` releases if a study needs them).
 - **Repair daily rows** (a bug, a schema change): `gh release download archive-2026-11 --pattern 'h114_*' -D arch`,
   then `wowgold rebuild-daily --house 114 --from arch [--days 2026-11-27]` on a checkout of the data branch; commit.
 - **Dependencies**: Dependabot opens PRs. By hand: `uv pip compile requirements/base.in --python-version 3.12
