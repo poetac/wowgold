@@ -8,14 +8,22 @@ Inputs: the market view (prices, quantities, tags, trends), forecast summaries, 
 Professions come from the addon sync when it has run, else from settings `owner.professions`. Skill ranks and
 character levels ("reach") come from the sync, else settings `owner.reach`; with a known reach, things the owner
 can't gather or craft yet are left out, and without one every row says what it needs.
+
+config/gathering.yaml is the map: Forever's scarce bonus drops (a node or a skin can also drop Frilled Lichen,
+Pristine Hide...), farming loops by zone with a Horde base, fishing spots, and trainer ranks. Node and skin values
+include the expected scarce bonus at today's price; yields there are estimates and every surface says "about".
 """
 
 from __future__ import annotations
 
+import math
 import re
+from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 
+from .config import load_yaml
 from .money import fmt
 
 GATHERING = ("Herbalism", "Skinning", "Fishing", "Mining")
@@ -127,7 +135,8 @@ def _is_fish(name: str, m: dict) -> bool:
 CLOTH = 5
 NOT_RAW = ("Cured ", "Refined ", "Enchanted ", "Bolt of ", "Recipe: ", "Pattern: ", "Plans: ", "Formula: ", "Schematic: ")
 # leather-subclass items that drop from mobs (or come from raids) instead of being skinned
-NOT_SKINNED = re.compile(r"Feather|Murloc Scale|Deviate Scale|Whelp Scale|Salt|Silithid|Chitin|Onyxia|Dreamscale|Primal")
+NOT_SKINNED = re.compile(r"Feather|Murloc Scale|Deviate Scale|Whelp Scale|Salt|Silithid|Chitin|Onyxia|Dreamscale|Primal|"
+                         r"Chromatic|Brilliant")
 JUNK = 15  # item class "Miscellaneous": junk fish and bloated containers are worth what a vendor pays
 
 
@@ -151,38 +160,131 @@ def _gather_profession(item: int, name: str, m: dict, tags: set[str]) -> str | N
     return None
 
 
-def _advice(r: pd.Series, f: pd.Series | None, events: dict[str, str], cut: float) -> tuple[str, str, dict]:
-    """(code, sentence, details): sell now, hold for an event (details: event, gain, when), or sell as you go."""
+def _advice(r: pd.Series, f: pd.Series | None, events: dict[str, str], cut: float, saving: bool = False,
+            now: datetime | None = None) -> tuple[str, str, dict]:
+    """(code, sentence, details): sell now, hold for an event (details: event, gain, when), or sell as you go.
+
+    Hold only when an event drives the forecast (a trend is named a trend, never an event), and while you're saving
+    for riding only when it's near (14 days) and big (+25%): gold now beats a few percent later."""
     mkt = float(r.get("mkt") or 0)
     chg7 = r.get("chg_7d")
     chg7 = None if chg7 is None or pd.isna(chg7) else float(chg7)
     if f is not None and f.get("best_median") and mkt > 0:
         gain = float(f["best_median"]) / mkt - 1
         label = str(f.get("best_label") or "")
-        if gain >= 0.15 and not label.startswith("+"):
+        event_part = float(f.get("best_event_part") or 0) if not pd.isna(f.get("best_event_part")) else 0.0
+        drift_part = float(f.get("best_drift_part") or 0) if not pd.isna(f.get("best_drift_part")) else 0.0
+        driven = event_part > 0 and event_part >= 0.6 * (event_part + max(drift_part, 0))
+        days = None
+        if f.get("best_target"):
+            try:
+                days = (pd.Timestamp(f["best_target"]) - pd.Timestamp(now or datetime.now(timezone.utc))).total_seconds() / 86400
+            except (ValueError, TypeError):
+                days = None
+        need_gain, max_days = (0.25, 14) if saving else (0.15, 90)
+        if gain >= need_gain and not label.startswith("+") and driven and (days is None or days <= max_days):
             mm = re.match(r"^(.*?)([+-]\d+d)$", label)
             ev = mm.group(1) if mm else label
             when = pd.Timestamp(f["best_target"]).strftime("%b %d").replace(" 0", " ").replace(" ", "\u00a0") if f.get("best_target") else ""
             return "hold", f"Hold for {events.get(ev, ev)}: forecast {gain:+.0%} around {when}.", {
                 "event": events.get(ev, ev), "gain": round(gain, 3), "when": when}
+        if gain >= 0.10 and not driven and saving:
+            weekly = drift_part / max((days or 7) / 7, 1) if drift_part else None
+            trend = f" (prices may drift up about {math.expm1(weekly):.0%} a week)" if weekly and weekly > 0 else ""
+            return "steady", f"Sell as you go: you're saving for riding{trend}; not worth waiting.", {}
     if chg7 is not None and chg7 <= -0.2:
         return "sell", f"Falling ({chg7:+.0%} in a week): sell what you have.", {}
     if chg7 is not None and chg7 >= 0.2:
         return "rising", f"Rising ({chg7:+.0%} in a week): worth farming now; sell into the climb.", {}
-    return "steady", "Steady: sell as you go.", {}
+    return "steady", "Steady: sell as you go." if not saving else "Sell as you go: you're saving for riding.", {}
+
+
+# ------------------------------------------------------------------------------------- the map (gathering.yaml)
+def load_gathering(path: Path | str | None) -> dict:
+    return (load_yaml(path, {}) or {}) if path else {}
+
+
+def _ids_by_name(view: pd.DataFrame | None, meta: dict[int, dict]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for i, m in (meta or {}).items():
+        n = (m or {}).get("name")
+        if n and n.lower() not in out:
+            out[n.lower()] = int(i)
+    if view is not None and not view.empty and "name" in view:
+        for i, n in view["name"].items():
+            if isinstance(n, str) and n.lower() not in out:
+                out[n.lower()] = int(i)
+    return out
+
+
+def _net(view: pd.DataFrame | None, item: int | None, cut: float) -> float:
+    if item is None or view is None or view.empty or item not in view.index:
+        return 0.0
+    p = view.loc[item].get("mkt")
+    return 0.0 if p is None or pd.isna(p) else float(p) * (1 - cut)
+
+
+class Scarce:
+    """Forever's scarce bonus drops, priced at today's market: the bonus a node or a skin is worth on top."""
+
+    def __init__(self, cfg: dict, view, meta, cut: float = 0.05):
+        ids = _ids_by_name(view, meta)
+        self.rows = []
+        for sc in cfg.get("scarce") or []:
+            iid = ids.get(str(sc.get("name", "")).lower())
+            self.rows.append({**sc, "item": iid, "net": _net(view, iid, cut)})
+        self.names = {str(r.get("name", "")).lower() for r in self.rows}
+
+    def for_herb(self, herb: str, skill_need: int | None) -> list[dict]:
+        out = []
+        for r in self.rows:
+            if r.get("profession") != "Herbalism":
+                continue
+            if herb in (r.get("from") or []) or (r.get("min_skill") and skill_need and skill_need >= r["min_skill"]):
+                out.append(r)
+        return out
+
+    def for_mob_level(self, level: int | None) -> list[dict]:
+        if level is None:
+            return []
+        return [r for r in self.rows if r.get("profession") == "Skinning" and r.get("mob_levels")
+                and r["mob_levels"][0] <= level <= r["mob_levels"][1]]
+
+    @staticmethod
+    def value(rows: list[dict]) -> float:
+        return sum(float(r.get("rate") or 0) * float(r.get("net") or 0) for r in rows)
+
+    @staticmethod
+    def words(rows: list[dict]) -> str:
+        if not rows:
+            return ""
+        r = max(rows, key=lambda x: float(x.get("rate") or 0) * float(x.get("net") or 0))
+        rng = r.get("rate_range") or [r.get("rate"), r.get("rate")]
+        lo, hi = (float(rng[0] or 0), float(rng[1] or 0))
+        pct = f"{lo:.0%}-{hi:.0%}" if hi > lo else f"about {lo:.0%}"
+        return f"{r['name']} drops from {pct} of them ({fmt(r['net'])} each)"
 
 
 def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], products: set[int], gather: list[str],
                 events: dict[str, str], cut: float = 0.05, per_prof: int = 6,
-                reach: dict[str, dict] | None = None) -> dict[str, list[dict]]:
+                reach: dict[str, dict] | None = None, cfg: dict | None = None, saving: bool = False,
+                now: datetime | None = None) -> dict[str, list[dict]]:
+    """The best things to gather per profession. A herb's or a skin's value includes the scarce bonus it can drop
+    (config/gathering.yaml). Gather-first materials stay in even when a recipe can also make them (Thick Leather is
+    skinned, whatever Leatherworking can do); junk fish and things whose requirement is unknown are left out when
+    your reach is known; scarce materials are bonuses, not rows."""
     out: dict[str, list[dict]] = {g: [] for g in gather}
     reach = reach or {}
+    cfg = cfg or {}
     if view is None or view.empty or not gather:
         return out
+    scarce = Scarce(cfg, view, meta, cut)
+    y = cfg.get("yields") or {}
+    per_action = {"Herbalism": float(y.get("herbs_per_node", 1.8)), "Skinning": float(y.get("leather_per_skin", 1.2))}
     for item, r in view.iterrows():
         item = int(item)
         name = str(r.get("name") or "")
-        if not bool(r.get("named", True)) or item in products:  # crafted things aren't gathered
+        if not bool(r.get("named", True)) or name.lower() in scarce.names:
             continue
         vb = r.get("vendor_buy")
         if vb is not None and not pd.isna(vb) and float(vb) > 0:
@@ -192,6 +294,8 @@ def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], pro
         prof = _gather_profession(item, name, m, tags)
         if prof not in out:
             continue
+        if m.get("class_id") == JUNK:   # untargetable junk catches: the fishing block says to vendor them
+            continue
         mkt = float(r.get("mkt") or 0)
         qty_med = float(r.get("qty_med") or r.get("qty") or 0)
         sold = r.get("sold_day_lo")
@@ -199,34 +303,274 @@ def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], pro
         if mkt <= 0 or qty_med < 10:
             continue
         skill_need, zone = gather_need(prof, item, m)
-        ok = reachable(prof, skill_need, zone, reach.get(prof))
+        rr = reach.get(prof) or {}
+        if (rr.get("skill") is not None or rr.get("level") is not None) and skill_need is None and zone is None:
+            continue                     # we can't say whether you can gather it: don't claim you can
+        ok = reachable(prof, skill_need, zone, rr or None)
         if ok is False:
             continue
         net = mkt * (1 - cut)
         vendor = m.get("sell")
         vendor = float(vendor) if isinstance(vendor, (int, float)) and not pd.isna(vendor) else 0.0
-        sales_seen = r.get("sold_day_lo") is not None and not pd.isna(r.get("sold_day_lo"))
-        junk = m.get("class_id") == JUNK and not sales_seen  # nobody needs a 22 Pound Catfish: listings aren't sales
-        value = vendor if junk else max(net, vendor)
-        # value of a farming session: what it's worth, capped by how much the market absorbs in a day
-        score = value * (14.0 if junk else min(max(sold, 1.0), 200) ** 0.5)
+        value = max(net, vendor)
+        bonus_rows = (scarce.for_herb(name, skill_need) if prof == "Herbalism"
+                      else scarce.for_mob_level(zone) if prof == "Skinning" else [])
+        bonus = Scarce.value(bonus_rows)
+        k = per_action.get(prof, 1.0)
+        per_node = k * value + bonus
+        # value of a farming session: what a node/skin is worth, capped by how much the market absorbs in a day
+        score = per_node * min(max(sold, 1.0), 200) ** 0.5
         f = fc.loc[item] if (fc is not None and not fc.empty and item in fc.index) else None
-        code, why, hold = _advice(r, f, events, cut)
-        if junk:
-            code, why = "vendor", f"Sell to a vendor ({fmt(vendor)} each). AH listings at {fmt(mkt)} haven't been seen selling."
-        elif vendor >= net:  # a merchant pays more than the AH after its cut
+        code, why, hold = _advice(r, f, events, cut, saving, now)
+        if vendor >= net:  # a merchant pays more than the AH after its cut
             code, why = "vendor", f"Sell to a vendor ({fmt(vendor)} each): more than the AH pays after its cut."
+        if bonus_rows and bonus > 0:
+            noun = "node" if prof == "Herbalism" else "skin"
+            why += f" About {fmt(per_node)} a {noun} with the bonus: {Scarce.words(bonus_rows)}."
         out[prof].append({
             "item": item, "name": name, "net_each": int(round(net)), "vendor_each": int(vendor) or None,
             "listed": int(qty_med), "sold_day_est": round(sold, 1),
             "chg_7d": None if pd.isna(r.get("chg_7d")) else round(float(r.get("chg_7d")), 3),
             "advice": code, "why": why, "needs": needs_text(prof, skill_need, zone), "reach": ok, "score": score,
+            "value_each": int(round(per_node)), "bonus": int(round(bonus)) or None,
+            "bonus_item": (max(bonus_rows, key=lambda x: float(x.get("rate") or 0) * float(x.get("net") or 0)).get("item")
+                           if bonus_rows else None),
             **({"hold": hold} if code == "hold" and hold else {}),
         })
     for prof in out:
         out[prof] = sorted(out[prof], key=lambda x: -x["score"])[:per_prof]
         for x in out[prof]:
             x.pop("score", None)
+    return out
+
+
+def _safe_words(lo: int, hi: int, level: int | None) -> tuple[bool, str]:
+    if level is None:
+        return True, f"level {lo}-{hi}"
+    if hi <= level + 3:
+        return True, f"level {lo}-{hi}: safe at {level}"
+    return False, f"level {lo}-{hi}: careful at {level}, some mobs are {hi - level} levels above you"
+
+
+def best_loops(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gather: list[str], reach: dict[str, dict],
+               level: int | None, cut: float = 0.05, top: int = 4) -> list[dict]:
+    """Farming loops you can do now (skill and a zone near your level), each priced per node or skin INCLUDING the
+    scarce bonus, and per 10 minutes from estimated yields. Best first."""
+    if not cfg or view is None or view.empty:
+        return []
+    ids = _ids_by_name(view, meta)
+    scarce = Scarce(cfg, view, meta, cut)
+    y = cfg.get("yields") or {}
+    out = []
+    for lp in cfg.get("loops") or []:
+        prof = lp.get("profession")
+        if prof not in gather:
+            continue
+        rr = reach.get(prof) or {}
+        lo, hi = (int(x) for x in (lp.get("levels") or [1, 60])[:2])
+        if level is not None and lo > level + LEVEL_MARGIN.get(prof, 5):
+            continue
+        safe, safety = _safe_words(lo, hi, level)
+        if prof == "Herbalism":
+            herbs = []
+            for hname in lp.get("herbs") or []:
+                iid = ids.get(hname.lower())
+                need = HERB_SKILL.get(iid) if iid else None
+                if rr.get("skill") is not None and need is not None and rr["skill"] < need:
+                    continue
+                net = _net(view, iid, cut)
+                bonus_rows = scarce.for_herb(hname, need)
+                herbs.append((hname, iid, net, bonus_rows))
+            if not herbs:
+                continue
+            per_node = sum(float(y.get("herbs_per_node", 1.8)) * h[2] + Scarce.value(h[3]) for h in herbs) / len(herbs)
+            per10 = per_node * float(y.get("nodes_per_10min", 5))
+            names = " and ".join(h[0] for h in herbs) if len(herbs) <= 2 else f"{herbs[0][0]}, {herbs[1][0]} and more"
+            bonus = next((Scarce.words(h[3]) for h in herbs if h[3]), "")
+            title = f"Herb {names} in {lp['zone']}"
+            detail = (f"From {lp.get('base')}, {safety}. About {fmt(per_node)} a node"
+                      + (f" with the bonus: {bonus}" if bonus else "") + f"; roughly {fmt(per10)} in 10 minutes (estimate).")
+            items = [{"item": h[1], "name": h[0], "qty": None, "price": int(round(h[2]))} for h in herbs if h[1]]
+        elif prof == "Skinning":
+            need = 1 if hi <= 10 else (hi - 10) * 10 if hi <= 20 else min(315, 5 * hi)
+            if rr.get("skill") is not None and rr["skill"] < need:
+                continue
+            leather = {n: float(w) for n, w in (lp.get("leather") or {}).items()}
+            base = sum(w * _net(view, ids.get(n.lower()), cut) for n, w in leather.items())
+            bonus_rows = scarce.for_mob_level((lo + hi) // 2)
+            per_skin = float(y.get("leather_per_skin", 1.2)) * base + Scarce.value(bonus_rows)
+            per10 = per_skin * float(y.get("skins_per_10min", 8))
+            main = max(leather, key=leather.get) if leather else "leather"
+            title = f"Skin {lp.get('mobs') or 'beasts'} in {lp['zone']}"
+            detail = (f"From {lp.get('base')}, {safety}. Mostly {main}: about {fmt(per_skin)} a skin"
+                      + (f" ({Scarce.words(bonus_rows)})" if bonus_rows else "") + f"; roughly {fmt(per10)} in 10 minutes (estimate).")
+            items = [{"item": ids.get(n.lower()), "name": n, "qty": None, "price": int(round(_net(view, ids.get(n.lower()), cut)))}
+                     for n in leather if ids.get(n.lower())]
+        else:
+            continue
+        out.append({"profession": prof, "zone": lp["zone"], "base": lp.get("base"), "levels": [lo, hi], "safe": safe,
+                    "title": title, "detail": detail, "per10": int(round(per10)), "minutes": 8,
+                    "gold": int(round(per10 * 0.8)), "items": items, "estimate": True, "sources": lp.get("sources") or []})
+    out.sort(key=lambda x: (not x["safe"], -x["per10"]))
+    per: dict[str, int] = {}
+    keep = []
+    for x in out:                       # the best few per profession, so one profession can't crowd out the others
+        if per.get(x["profession"], 0) < max(1, top // 2):
+            keep.append(x)
+            per[x["profession"]] = per.get(x["profession"], 0) + 1
+    return keep
+
+
+def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gather: list[str], reach: dict[str, dict],
+                 level: int | None, cut: float = 0.05, now: datetime | None = None, raid_day: datetime | None = None,
+                 cook: list[dict] | None = None, loops: list[dict] | None = None) -> dict | None:
+    """Fishing on a walk: the best spot for your skill and level, the fish worth keeping for the raids, what to
+    cook, what to vendor, and an honest comparison with your other gathering."""
+    fc = (cfg or {}).get("fishing") or {}
+    if "Fishing" not in gather or not fc or view is None or view.empty:
+        return None
+    skill = (reach.get("Fishing") or {}).get("skill")
+    ids = _ids_by_name(view, meta)
+    now = now or datetime.now(timezone.utc)
+    md = now.strftime("%m-%d")
+
+    def in_season(name: str) -> bool:
+        for se in fc.get("seasonal") or []:
+            if se.get("name") == name:
+                a, b = str(se.get("from")), str(se.get("to"))
+                return (a <= md or md <= b) if a > b else (a <= md <= b)
+        return True
+    casts = float(((cfg or {}).get("yields") or {}).get("casts_per_10min", 30))
+    spots = []
+    for sp in fc.get("spots") or []:
+        lo, hi = (int(x) for x in (sp.get("levels") or [1, 60])[:2])
+        if skill is not None and skill < int(sp.get("min_skill") or 0):
+            continue
+        if level is not None and lo > level + LEVEL_MARGIN["Fishing"]:
+            continue
+        fish = [(n, ids.get(n.lower()), _net(view, ids.get(n.lower()), cut)) for n in sp.get("fish") or [] if in_season(n)]
+        fish = [f for f in fish if f[2] > 0]
+        if not fish:
+            continue
+        clean = int(sp.get("clean_skill") or 0)
+        mn = int(sp.get("min_skill") or 0)
+        keep = 1.0 if skill is None or skill >= clean or clean <= mn else 0.6 + 0.4 * (skill - mn) / (clean - mn)
+        # about half the casts in a good spot land the fish you came for (estimate); the rest is filler
+        per10 = casts * keep * 0.5 * sum(f[2] for f in fish) / len(fish)
+        safe, safety = _safe_words(lo, hi, level)
+        spots.append({"zone": sp["zone"], "base": sp.get("base"), "safe": safe, "safety": safety, "per10": int(round(per10)),
+                      "fish": [{"item": f[1], "name": f[0], "price": int(round(f[2]))} for f in fish],
+                      "night": bool(sp.get("night")), "note": sp.get("note") or "", "getaways": keep < 1.0})
+    spots.sort(key=lambda x: (not x["safe"], -x["per10"]))
+    keep_rows = []
+    for rf in fc.get("raid_fish") or []:
+        iid = ids.get(str(rf["name"]).lower())
+        if iid is None:
+            continue
+        keep_rows.append({"item": iid, "name": rf["name"], "price": int(round(_net(view, iid, cut))), "makes": rf.get("makes")})
+    when = ""
+    if raid_day is not None:
+        d1 = raid_day - pd.Timedelta(days=2)
+        when = f"{d1:%b} {d1.day}-{(raid_day - pd.Timedelta(days=1)).day}"
+    junk = sorted({(meta.get(i) or {}).get("name") for i, m in (meta or {}).items()
+                   if (m or {}).get("class_id") == JUNK and re.search(r"Pound (Catfish|Grouper|Salmon|Redgill|Flatfish)", str((m or {}).get("name") or ""))} - {None})
+    cooks = [c for c in cook or [] if _is_fish(c.get("name") or "", meta.get(int(c["item"])) or {})]
+    best = spots[0] if spots else None
+    compare = None
+    if best and loops:
+        other = {lp["profession"]: lp["per10"] for lp in reversed(loops)}
+        bits = [f"fishing about {fmt(best['per10'])}"] + [f"{p.lower()} about {fmt(v)}" for p, v in other.items()]
+        compare = "In 10 minutes, roughly: " + ", ".join(bits) + ". Fishing is the relaxed one; it pays when you'd be walking anyway."
+    return {"skill": skill, "spot": best, "spots": spots[:3], "keep": keep_rows, "sell_window": when,
+            "cook": cooks[:3], "junk": junk[:6], "compare": compare, "rack": fc.get("rack"),
+            "source": fc.get("source")}
+
+
+def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> list[dict]:
+    """'Train Expert Herbalism next time you're in town': a profession within 10 points of its rank cap, with the
+    level the next rank needs and what it opens."""
+    ranks = sorted((cfg or {}).get("ranks") or [], key=lambda r: r["cap"])
+    out = []
+    for ch in ((inv or {}).get("chars") or {}).values():
+        lvl = ch.get("level")
+        for p in ch.get("professions") or []:
+            rank, cap = p.get("rank"), p.get("max")
+            if not isinstance(rank, (int, float)) or not isinstance(cap, (int, float)) or cap >= 300 or rank < cap - 10:
+                continue
+            nr = next((r for r in ranks if r["cap"] > cap), None)
+            if nr is None:
+                continue
+            opens = [x.get("name") or x.get("product_name") or x.get("recipe") for x in ((nxt or {}).get(p["name"]) or [])[:2]]
+            opens = [o for o in opens if o]
+            if isinstance(lvl, (int, float)) and lvl < nr["level"]:
+                text = f"{nr['name']} {p['name']} needs level {nr['level']} ({ch.get('name')} is {int(lvl)}): you're {int(rank)}/{int(cap)}."
+            else:
+                text = (f"Train {nr['name']} {p['name']} next time you're in town: {ch.get('name')} is {int(rank)}/{int(cap)}"
+                        + (f", and it opens {' and '.join(opens)}." if opens else "."))
+            out.append({"char": ch.get("name"), "profession": p["name"], "rank": int(rank), "cap": int(cap),
+                        "next": nr["name"], "text": text})
+    return out
+
+
+def bag_space(inv: dict | None) -> dict | None:
+    """Free bag slots when the addon syncs them (chars[*].bags.free / .slots), with the cheapest ways to get more
+    (research/storage: authenticator +4 free, a level-1 bank alt in Undercity, a Herb Pouch, 10-slot bags)."""
+    free, slots = None, None
+    for ch in ((inv or {}).get("chars") or {}).values():
+        b = ch.get("bags") or {}
+        if isinstance(b.get("free"), (int, float)):
+            free = (free or 0) + int(b["free"])
+        if isinstance(b.get("slots"), (int, float)):
+            slots = (slots or 0) + int(b["slots"])
+    return {"free": free, "slots": slots, "advice": STORAGE_STEPS[0]}
+
+
+STORAGE_STEPS = [
+    "Turn on the Battle.net authenticator and phone notifications: +4 backpack slots on every character, free.",
+    "Make a level-1 bank alt and park it at the Undercity mailbox next to the auction house: mail it everything you're "
+    "holding for later (instant between your own characters, 30 days before it returns).",
+    "Give the bank alt Enchanting to disenchant greens: ten greens become three or four slots of sellable dust and essences.",
+    "A Herb Pouch (12 slots, about 10-14s) for herbs, then 10-slot bags (about 20s) before bank slots.",
+    "Never buy a 10g+ bag or bank slot before riding.",
+]
+STORAGE_SOURCE = "research/storage (Forever: 16-slot backpack, 20 with the authenticator; 48 bank slots; no account bank)"
+
+
+def gatherable_ids(settings, view: pd.DataFrame | None, meta: dict[int, dict], inv: dict | None,
+                   synced_profs: set[str] | None = None, cfg: dict | None = None) -> set[int]:
+    """Items the owner gathers himself (his professions, at his skill and level), including the scarce bonus drops
+    of those professions. A wager to BUY one of these is the wrong advice: farm it instead."""
+    profs = owner_professions(settings, set(synced_profs or set()))
+    reach = owner_reach(settings, inv)
+    out: set[int] = set()
+    if view is None or view.empty:
+        return out
+    for item, r in view.iterrows():
+        m = meta.get(int(item)) or {}
+        name = str(r.get("name") or m.get("name") or "")
+        prof = _gather_profession(int(item), name, m, set(r.get("tags") or []))
+        if prof not in profs["gather"] or m.get("class_id") == JUNK:
+            continue
+        if reachable(prof, *gather_need(prof, int(item), m), reach.get(prof)) is not False:
+            out.add(int(item))
+    ids = _ids_by_name(view, meta)
+    level = max((int(ch.get("level") or 0) for ch in ((inv or {}).get("chars") or {}).values()), default=0) or None
+    for sc in (cfg or {}).get("scarce") or []:
+        iid = ids.get(str(sc.get("name", "")).lower())
+        prof = sc.get("profession")
+        if prof not in profs["gather"] or not iid:
+            continue
+        skill = (reach.get(prof) or {}).get("skill")
+        if prof == "Herbalism":
+            needs = [HERB_SKILL.get(ids.get(h.lower())) for h in sc.get("from") or []]
+            needs = [n for n in needs if n is not None]
+            ok = (skill is None or (needs and min(needs) <= skill)
+                  or (sc.get("min_skill") is not None and skill >= int(sc["min_skill"])))
+        else:
+            lo = int((sc.get("mob_levels") or [1])[0])
+            ok = (level is None or lo <= level + LEVEL_MARGIN["Skinning"]) and (skill is None or 5 * lo <= skill + 50)
+        if ok:
+            out.add(iid)
     return out
 
 
@@ -321,17 +665,23 @@ def cook_or_sell(view: pd.DataFrame, recipes: list[dict], book, meta: dict[int, 
 
 
 def craft_list(craft: pd.DataFrame, craft_profs: list[str], per_prof: int = 5, reach: dict[str, dict] | None = None,
-               known: dict[str, set[str]] | None = None) -> dict[str, list[dict]]:
+               known: dict[str, set[str]] | None = None, require_known: bool = False) -> dict[str, list[dict]]:
+    """Profitable crafts per profession. With `require_known`, only recipes the addon synced as learned (a profession
+    whose window was never opened lists nothing: see `unsynced_professions`)."""
     out: dict[str, list[dict]] = {p: [] for p in craft_profs}
     if craft is None or craft.empty:
         return out
     c = craft[(craft["profit"] > 0) & (craft["sold_day"] >= 2) & (craft["margin"] >= 0.2)]
+    if require_known:
+        names = known or {}
+        c = c[[(r.profession in names and (r.recipe in names[r.profession] or r.product_name in names[r.profession]))
+               for r in c.itertuples()]]
     if reach or known:
         ok = [can_craft({"profession": r.profession, "skill": getattr(r, "skill", None), "name": r.recipe,
                          "crafted_name": r.product_name}, reach, known) for r in c.itertuples()]
         c = c[ok]
     for prof in craft_profs:
-        sub = c[c["profession"] == prof].sort_values("profit_day_cap", ascending=False).head(per_prof)
+        sub = c[c["profession"] == prof].sort_values("profit_day_cap", ascending=False).drop_duplicates("recipe").head(per_prof)
         out[prof] = [{"recipe": r.recipe, "product": int(r.product), "product_name": r.product_name,
                       "cost": int(r.cost), "sell": int(r.sell), "profit": int(r.profit), "margin": round(float(r.margin), 3),
                       "makes": float(r.qty), "sold_day_est": float(r.sold_day),
@@ -340,23 +690,66 @@ def craft_list(craft: pd.DataFrame, craft_profs: list[str], per_prof: int = 5, r
     return out
 
 
+def recipes_to_learn(craft: pd.DataFrame, craft_profs: list[str], reach: dict[str, dict] | None,
+                     known: dict[str, set[str]] | None, per_prof: int = 3) -> dict[str, list[dict]]:
+    """Profitable recipes at or under your skill that you haven't learned (or whose profession isn't synced)."""
+    if craft is None or craft.empty:
+        return {}
+    c = craft[(craft["profit"] > 0) & (craft["sold_day"] >= 2) & (craft["margin"] >= 0.2)]
+    out = {}
+    for prof in craft_profs:
+        have = (known or {}).get(prof) or set()
+        sk = ((reach or {}).get(prof) or {}).get("skill")
+        sub = c[(c["profession"] == prof) & ~c["recipe"].isin(have) & ~c["product_name"].isin(have)]
+        if sk is not None and "skill" in sub:
+            sub = sub[sub["skill"].fillna(0) <= sk]
+        sub = sub.sort_values("profit_day_cap", ascending=False).drop_duplicates("recipe").head(per_prof)
+        rows = [{"recipe": r.recipe, "product": int(r.product), "product_name": r.product_name, "profit": int(r.profit),
+                 "skill": None if pd.isna(getattr(r, "skill", None)) else int(r.skill),
+                 "recipe_source": getattr(r, "source", None) or "blizzard"} for r in sub.itertuples()]
+        if rows:
+            out[prof] = rows
+    return out
+
+
+def unsynced_professions(craft_profs: list[str], known: dict[str, set[str]] | None) -> list[str]:
+    return [p for p in craft_profs if not (known or {}).get(p)]
+
+
 def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str], events: dict[str, str],
-          inv: dict | None = None) -> dict:
+          inv: dict | None = None, cfg: dict | None = None, now: datetime | None = None,
+          raid_day: datetime | None = None) -> dict:
     profs = owner_professions(settings, synced_profs)
     reach = owner_reach(settings, inv)
     known = known_recipes(inv)
     cut = float(settings.get("game.fees.faction_cut", 0.05))
+    goals = settings.get("capital.reserve_goals", []) or []
+    saving = any(g.get("reserve") and not g.get("done") for g in goals)
+    level = max((int(ch.get("level") or 0) for ch in ((inv or {}).get("chars") or {}).values()), default=0) or None
     products = {int(r["crafted_item"]) for r in recipes or [] if r.get("crafted_item")}
-    gather = gather_list(view, fc, meta, products, profs["gather"], events, cut, int(settings.get("owner.farm_list_size", 6)), reach)
-    crafts = craft_list(craft, profs["craft"], int(settings.get("owner.craft_list_size", 5)), reach, known)
+    gather = gather_list(view, fc, meta, products, profs["gather"], events, cut, int(settings.get("owner.farm_list_size", 6)),
+                         reach, cfg, saving, now)
+    crafts = craft_list(craft, profs["craft"], int(settings.get("owner.craft_list_size", 5)), reach, known,
+                        require_known=bool(known))
+    cook = cook_or_sell(view, recipes or [], book, meta, profs["craft"], cut,
+                        gather_profs=profs["gather"], reach=reach, known=known) if book is not None else []
+    loops = best_loops(cfg or {}, view, meta, profs["gather"], reach, level, cut)
+    nxt = next_unlocks(view, fc, meta, products, craft, profs, events, cut, reach, gather, crafts)
     return {
         "professions": profs,
         "reach": reach,
+        "saving": saving,
         "gather": gather,
-        "cook_or_sell": cook_or_sell(view, recipes or [], book, meta, profs["craft"], cut,
-                                     gather_profs=profs["gather"], reach=reach, known=known) if book is not None else [],
+        "loops": loops,
+        "fishing": fishing_plan(cfg or {}, view, meta, profs["gather"], reach, level, cut, now, raid_day, cook, loops),
+        "cook_or_sell": cook,
         "crafts": crafts,
-        "next": next_unlocks(view, fc, meta, products, craft, profs, events, cut, reach, gather, crafts),
+        "to_learn": recipes_to_learn(craft, profs["craft"], reach, known),
+        "unsynced": unsynced_professions(profs["craft"], known) if known else [],
+        "next": nxt,
+        "training": training_prompts(inv, cfg or {}, nxt),
+        "bountiful_harvest": ((cfg or {}).get("bountiful_harvest") or {}).get("text"),
+        "storage": {"steps": STORAGE_STEPS, "source": STORAGE_SOURCE},
     }
 
 
@@ -372,8 +765,23 @@ def next_unlocks(view, fc, meta, products, craft, profs, events, cut, reach, gat
     if known_g:
         later = gather_list(view, fc, meta, products, known_g, events, cut, 50, ahead)
         for p in known_g:
-            rows = [x for x in later.get(p, [])
-                    if reachable(p, *gather_need(p, x["item"], meta.get(x["item"]) or {}), reach[p]) is False][:per_prof]
+            rows = []
+            for x in later.get(p, []):
+                skill_need, zone = gather_need(p, x["item"], meta.get(x["item"]) or {})
+                if reachable(p, skill_need, zone, reach[p]) is not False:
+                    continue
+                have = reach[p]
+                short_skill = have.get("skill") is not None and skill_need is not None and have["skill"] < skill_need
+                short_level = (have.get("level") is not None and zone is not None
+                               and zone > have["level"] + LEVEL_MARGIN.get(p, 5))
+                x = dict(x)
+                x["needs_skill"] = skill_need if short_skill else None
+                x["needs_level"] = zone if short_level else None
+                x["needs"] = " and ".join(b for b in (f"{p} {skill_need}" if short_skill else "",
+                                                      f"level {zone} zones" if short_level else "") if b) or x.get("needs")
+                rows.append(x)
+                if len(rows) >= per_prof:
+                    break
             if rows:
                 out[p] = rows
     known_c = [p for p in profs["craft"] if (reach or {}).get(p, {}).get("skill") is not None]
@@ -404,6 +812,8 @@ def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> N
         ratio = (a.get("numbers") or {}).get("ratio")
         spiked = f"Spiked to {ratio:.1f}x its 7-day level today." if ratio else "Spiked today."
         r = rows.get(item)
+        if r is not None and float((a.get("numbers") or {}).get("min") or 0) >= 50:
+            a["gathered"] = True          # on your farm list and worth farming for: a headline, not a quiet line
         if r is not None and r.get("advice") == "hold" and r.get("hold"):
             h = r["hold"]
             rest = (f"hold the rest for {h['event']} (forecast {h['gain']:+.0%} around {h['when']}, though a forecast that "
@@ -414,7 +824,7 @@ def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> N
             a["action"] = (f"You gather this ({prof}). Sell about half of what you have now and keep farming while it "
                            "lasts; spikes rarely hold more than a few days.")
             r["advice"], r["why"] = "split", f"{spiked} Sell half now and keep farming while it lasts."
-        else:
+        elif r is not None:   # only what's on your farm list (your skill, your level): not every leather there is
             a["action"] = (f"You can gather this ({prof}): sell what you have now and farm more while the price lasts; "
                            "spikes rarely hold more than a few days.")
 
