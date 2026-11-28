@@ -184,3 +184,39 @@ def test_the_merchant_threshold_is_a_setting_and_dumps_are_matched_not_undercut(
     assert kinds["Thick Armor Kit"] == "vendor"                                # 1.49x vendor < 1.5x: the merchant
     assert P._post_price(pd.Series({"min": 1190, "b25": 1400})) == 1190        # 15% under the low is still the low
     assert P._post_price(pd.Series({"min": 1189, "b25": 1400})) == 1400        # a dump: match the normal low
+
+
+def test_an_open_wager_on_what_you_hold_is_held_for_its_target_not_sold():
+    """Nov 28: the plan's first step was "post your 80 Small Eggs at 1s 90c" (below the 1s 85c he had just paid) while
+    the egg wager he bought them for aimed at 4s 50c by Dec 23. An open bet is held until its target or its date."""
+    egg = dict(name="Small Egg", min=190, mkt=280, b25=200, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=4,
+               vendor_buy=float("nan"))
+    view = pd.concat([_view(), pd.DataFrame.from_dict({6889: egg}, orient="index")])
+    pf = _portfolio()
+    pf["positions"].append({"item": 6889, "name": "Small Egg", "qty": 80})
+    auto = [{"item": 6889, "suggestion": "scout:winter-veil-small-egg:2026-11-27", "target": 450, "qty": 80, "entry": 185,
+             "target_date": "2026-12-23T23:59:00+00:00"}]
+
+    def plan(auto_bets=(), placed=None):
+        return P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], list(auto_bets), [], [], NOW,
+                            meta=META, level=37, placed=placed)
+
+    p = plan(auto)
+    assert all(x["item"] != 6889 for x in p["sell"] + p["small_stuff"])
+    hold = next(x for x in p["hold"] if x["item"] == 6889)
+    assert hold["qty"] == 80 and hold["until"].startswith("2026-12-23")
+    assert hold["why"] == "Your wager: hold for 4s 50c by Dec 23 (the lowest listing is 1s 90c now). Post them when it gets there."
+    assert "Small Egg" not in str(P.next10(p)["steps"])
+    # a wager you placed in the addon or Discord counts too (eggs you already had)
+    card = {"id": "event:6889:2026-11-27", "item": 6889, "target": 624, "by": "2026-12-17", "decision": "placed"}
+    assert "hold for 6s 24c by Dec 17" in next(x for x in plan(placed=[card])["hold"] if x["item"] == 6889)["why"]
+    assert any(x["item"] == 6889 for x in plan(placed=[dict(card, decision="skipped")])["sell"])
+    # past its date the bet is over and the usual sell logic runs; at its target it sells (as before)
+    assert any(x["item"] == 6889 for x in plan([dict(auto[0], target_date="2026-11-27T23:59:00+00:00")])["sell"])
+    hit = next(x for x in plan([dict(auto[0], target=180)])["sell"] if x["item"] == 6889)
+    assert hit["kind"] == "bet target hit"
+
+
+def test_the_headline_counts_what_the_page_shows():
+    assert P.headline_of({"sell": [1], "alerts": [1]}) == "1 to sell, 0 to buy, 0 cooldowns, 1 alert"
+    assert P.headline_of({}) == "0 to sell, 0 to buy, 0 cooldowns, 0 alerts"
