@@ -3,7 +3,7 @@
  "backfill_rows": 83370,
  "data_source": "auctionator",
  "errors": [],
- "finished": "2026-11-28T02:07:26.231363+00:00",
+ "finished": "2026-11-28T02:07:56.934303+00:00",
  "ingest": {
   "chars": 0,
   "errors": [],
@@ -12,7 +12,7 @@
  },
  "market_drift_week": 0.0,
  "scored": 0,
- "started": "2026-11-28T02:07:18.594922+00:00",
+ "started": "2026-11-28T02:07:49.523889+00:00",
  "steps": {
   "alerts": {
    "ok": true,
@@ -24,15 +24,15 @@
   },
   "auctionator_import": {
    "ok": true,
-   "seconds": 0.01
+   "seconds": 0.0
   },
   "bets": {
    "ok": true,
-   "seconds": 0.73
+   "seconds": 0.74
   },
   "crafting": {
    "ok": true,
-   "seconds": 0.13
+   "seconds": 0.12
   },
   "farming": {
    "ok": true,
@@ -40,7 +40,7 @@
   },
   "forecast": {
    "ok": true,
-   "seconds": 2.16
+   "seconds": 2.07
   },
   "ingest_sync": {
    "ok": true,
@@ -48,15 +48,15 @@
   },
   "learn": {
    "ok": true,
-   "seconds": 0.02
+   "seconds": 0.01
   },
   "load_history": {
    "ok": true,
-   "seconds": 0.09
+   "seconds": 0.07
   },
   "market_view": {
    "ok": true,
-   "seconds": 2.5
+   "seconds": 2.41
   },
   "plan": {
    "ok": true,
@@ -68,7 +68,7 @@
   },
   "site": {
    "ok": true,
-   "seconds": 1.52
+   "seconds": 1.46
   }
  }
 }
