@@ -1388,8 +1388,9 @@ def _recent_trades(arena: Arena, months: int = 2) -> list[dict]:
 def gladiators(arena: Arena) -> list[dict]:
     """Candidates that passed: a scout report proposes hiring them (the owner decides). The fields find_lab_promotions
     reads (fit_since, bar, days, trades, since, ret_since) are filled from the candidate's forward replay: ln of its
-    e-value and ln of the e-BH bar it cleared (K / (alpha k*) for k* passes in its list of K: 50 for one pass of
-    five; 1/alpha only for passes recorded before the bar was kept)."""
+    e-value and ln of the e-BH bar it cleared (K / (level k*) for k* passes in its list of K, at the level the list
+    was drawn with: about 2,600 for one pass of five under the yearly budget, 50 for lists drawn before it; 1/alpha
+    only for passes recorded before the bar was kept)."""
     out = []
     for k, v in sorted(((arena._glad or {}).get("cands") or {}).items(), key=lambda kv: -float(kv[1].get("e", 1))):
         if v.get("status") != "passed":
