@@ -64,7 +64,7 @@ def test_his_supplies_are_kept_and_the_ah_has_to_beat_the_merchant():
     assert sells["Crystal Basilisk Spine"]["kind"] == "vendor"           # 87c on the AH nets less than 81c +10%
     kit = sells["Thick Armor Kit"]
     assert kit["kind"] == "sell" and "nan" not in kit["why"] and "Post all 2" in kit["why"]
-    assert plan["sell_batch"]["text"].startswith("Post 1 in one visit")
+    assert plan["sell_batch"]["text"].startswith("Post 1 item in one visit")
 
 
 def test_next10_fits_ten_minutes_and_never_suggests_a_wager_while_the_war_chest_waits():
