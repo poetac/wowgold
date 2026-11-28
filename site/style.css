@@ -1,4 +1,4 @@
-/* WowGold dashboard. Night-indigo ledger, parchment ink, coin-colored money. One family (Atkinson Hyperlegible:
+/* Goblin Ledger dashboard. Night-indigo ledger, parchment ink, coin-colored money. One family (Atkinson Hyperlegible:
    chosen for reading on a phone outdoors). Chart colors are the validated dataviz palette (see docs/DESIGN.md). */
 
 :root {
@@ -27,7 +27,7 @@
   --radius-s: 6px;
   --radius-m: 10px;
   --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --step--1: 0.8rem;
+  --step--1: 0.875rem;
   --step-0: 1rem;
   --step-1: 1.25rem;
   --step-2: 1.563rem;
@@ -45,9 +45,9 @@
     --hair: rgba(27, 32, 51, 0.12);
     --grid: #e7e9ef;
     --axis: #c2c6d2;
-    --accent: #9a6f0a;
-    --coin-g: #a77a0e;
-    --coin-s: #6c7482;
+    --accent: #8a6408;
+    --coin-g: #8a6408;
+    --coin-s: #5f6774;
     --coin-c: #9a5a2c;
     --series-1: #257de0;
     --series-2: #f47230;
@@ -86,7 +86,7 @@ button, input, select { font: inherit; color: inherit; }
 .coin circle { fill: var(--coin-g); }
 .coin circle.inner { fill: none; stroke: color-mix(in srgb, var(--coin-g), #000 45%); stroke-width: 1.6; }
 .where { color: var(--ink-2); font-size: var(--step--1); }
-.fresh { margin-left: auto; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
+.fresh { margin-left: auto; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; text-decoration: none; padding: 0.5rem 0; }
 .fresh.stale { color: var(--warning); }
 
 .tabs {
@@ -143,11 +143,12 @@ p { margin: 0.3rem 0; max-width: 72ch; }
 .list > li { border-bottom: 1px solid var(--hair); padding: 0.7rem 0; display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.75rem; align-items: start; }
 .list > li.done { opacity: 0.45; }
 .list > li.done .what { text-decoration: line-through; }
-.check { width: 1.35rem; height: 1.35rem; margin: 0.15rem 0 0; accent-color: var(--accent); }
+.check { width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; accent-color: var(--accent); }
+.list > li > label.what { cursor: pointer; min-height: 1.6rem; }
 .what { font-weight: 700; }
 .what a { text-decoration: none; }
 .what a:hover { text-decoration: underline; }
-.why { color: var(--ink-2); font-size: 0.92rem; grid-column: 2 / 4; }
+.why { color: var(--ink-2); font-size: 0.95rem; grid-column: 2 / 4; }
 .price { text-align: right; }
 .empty { color: var(--ink-2); padding: 0.8rem 0; border-top: 1px solid var(--hair); }
 
@@ -316,3 +317,77 @@ ul.facts li { margin: 0.2rem 0; }
 .why-trust summary { cursor: pointer; color: var(--ink-2); font-size: var(--step--1); }
 .why-trust p { margin: 0.3rem 0 0; }
 .wager .reason { margin: 0.4rem 0 0.2rem; }
+
+
+/* ---------------------------------------------------------------- your next 10 minutes (the spine) */
+.next10 { list-style: none; margin: 0.4rem 0 0.8rem; padding: 0; display: grid; gap: 0.6rem; max-width: 46rem; }
+.next10 .step { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius-m); padding: 0.75rem 0.9rem; }
+.next10 .step.riding { background: transparent; border-style: dashed; }
+.stephead { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: baseline; }
+.stephead .num { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 700;
+  background: color-mix(in srgb, var(--coin-g) 22%, var(--surface)); color: var(--ink); font-size: 0.9rem; }
+.stephead .title { font-weight: 700; font-size: var(--step-1); line-height: 1.25; }
+.stephead .meta { color: var(--ink-2); font-size: var(--step--1); white-space: nowrap; }
+.stepwhy { color: var(--ink-2); margin: 0.35rem 0 0 2.2rem; }
+.next10 .meter { margin: 0.4rem 0 0 2.2rem; width: auto; max-width: 420px; }
+.batch { font-weight: 700; margin: 0.2rem 0 0.5rem; }
+details.quiet { margin: 0.4rem 0 0.8rem; color: var(--ink-2); }
+details.quiet > summary { cursor: pointer; padding: 0.55rem 0; min-height: 44px; display: flex; align-items: center; }
+details.quiet .list { margin-top: 0.3rem; }
+.alert .badge { margin-left: auto; white-space: nowrap; }
+.loops .price .small { font-weight: 400; }
+.farm.fishing p { margin: 0.25rem 0; }
+.banner { margin: 0.4rem 0 0.6rem; }
+ul.changes { margin: 0.35rem 0 0; padding-left: 1.1rem; color: var(--ink-2); }
+ul.changes li { margin: 0.15rem 0; overflow-wrap: anywhere; }
+.finding { overflow-wrap: anywhere; }
+.btn.primary code { background: color-mix(in srgb, #000 18%, transparent); color: inherit; }
+
+/* ---------------------------------------------------------------- stale prices: on every page */
+.stalebar { max-width: 1180px; margin: 0 auto 0.4rem; padding: 0.55rem max(1rem, env(safe-area-inset-left)); color: var(--ink);
+  background: color-mix(in srgb, var(--warning) 14%, var(--page)); border-top: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); font-size: 0.95rem; }
+
+/* ---------------------------------------------------------------- tap targets */
+summary { min-height: 44px; display: list-item; padding: 0.5rem 0; }
+details.table summary, .why-trust summary { padding: 0.55rem 0; }
+th button { min-height: 36px; }
+.tools label.liquid { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+.tools label.liquid input { width: 1.3rem; height: 1.3rem; }
+.tabs a { padding: 0.6rem 0.85rem; }
+
+/* ---------------------------------------------------------------- phone: bottom bar and stacked tables */
+.bottombar { display: none; }
+@media (max-width: 640px) {
+  .tabs { display: none; }
+  main { padding-bottom: 6rem; }
+  .bottombar {
+    display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--raised); border-top: 1px solid var(--hair); padding: 0.2rem 0 max(0.3rem, env(safe-area-inset-bottom));
+  }
+  .bottombar a, .bottombar summary {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-height: 52px;
+    text-decoration: none; color: var(--ink-2); font-size: 0.85rem; list-style: none; cursor: pointer; padding: 0;
+  }
+  .bottombar summary::-webkit-details-marker { display: none; }
+  .bottombar .ico { font-size: 1.1rem; line-height: 1; }
+  .bottombar a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 2px 0 var(--accent); }
+  .bottombar details { position: relative; }
+  .bottombar .moremenu { position: absolute; right: 0.4rem; bottom: 100%; margin-bottom: 0.4rem; background: var(--raised);
+    border: 1px solid var(--hair); border-radius: var(--radius-m); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); min-width: 12rem; padding: 0.3rem 0; }
+  .bottombar .moremenu a { flex-direction: row; justify-content: flex-start; padding: 0 1rem; min-height: 48px; font-size: 1rem; color: var(--ink); }
+  .stepwhy, .next10 .meter { margin-left: 0; }
+  .stephead .title { font-size: var(--step-0); }
+
+  .stack table, .stack tbody { display: block; width: 100%; }
+  .stack thead { display: none; }
+  .stack tr { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--hair); }
+  .stack tr:last-child { border-bottom: none; }
+  .stack td { border: none; padding: 0; white-space: nowrap; text-align: left; display: inline-flex; align-items: baseline; gap: 0.35rem; }
+  .stack td::before { content: attr(data-label); color: var(--ink-2); font-size: var(--step--1); }
+  .stack td:first-child { flex-basis: 100%; font-weight: 700; white-space: normal; min-width: 0; }
+  .stack td:first-child::before { content: none; }
+  .stack td.empty { display: none; }
+}
+.callout { font-weight: 700; margin: 0; padding: 0.6rem 0.9rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius-s) var(--radius-s) 0; align-self: center; }
+.callout code { font-size: 0.95rem; }

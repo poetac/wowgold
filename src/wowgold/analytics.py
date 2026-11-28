@@ -28,6 +28,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     hours = g["ts"].nunique().rename("hours")
     span_days = ((g["ts"].max() - g["ts"].min()).dt.total_seconds() / 86400.0).rename("span_days")
     qty_med = g["qty"].median().rename("qty_med")
+    d25_med = g["d25"].median().rename("d25_med") if "d25" in win else pd.Series(dtype="float64", name="d25_med")
 
     sales = win[win["sold_lo"] >= 0]
     sg = sales.groupby("item")
@@ -56,7 +57,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
 
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
-    v = v.join([q, qmin, hours, span_days, qty_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol], how="left")
+    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol], how="left")
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
