@@ -790,7 +790,7 @@ def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     assert pb.startswith("trust 44 · 62% · +45s / bad week -35s · expected +12s | Peacebloom x20  buy max 12s, sell 15s by ")
     assert "not on offer now (35%)" in pb and pb.endswith("[Place] [Skip]")
     dream = next(r for r in rows if "Dreamfoil" in r)
-    assert "bad week —" in dream and dream.endswith("| Skipped")        # zero is a dash; skipped in Discord
+    assert "bad week no loss" in dream and dream.endswith("| Skipped")        # zero is a dash; skipped in Discord
     assert "## Long shots | 1" in rows and "## Watching | 1" in rows and any("Arthas' Tears" in r and r.endswith("watching") for r in rows)
     meta = wow.eval("WowGold.QuestLog.meta.strip")
     assert PLAIN(wow, meta) == "3 staked for 7g 5s · expected +23s · 2 to decide"

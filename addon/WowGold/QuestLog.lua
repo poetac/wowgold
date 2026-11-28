@@ -295,7 +295,8 @@ function QL.WagerRow(w)
 	if w.tr then table.insert(nums, "trust " .. w.tr) end
 	table.insert(nums, chanceText(w.ph))
 	local bad = w.db or w.dn   -- a bad week once you've bought it (the card's own number when it has one)
-	table.insert(nums, (w.pu and "per unit " or "") .. W.Gain(w.up) .. " / bad week " .. W.Gain(bad))
+	local badText = (bad == nil or math.floor((bad or 0) + 0.5) ~= 0) and W.Gain(bad) or W.Color(W.GREEN, "no loss")
+	table.insert(nums, (w.pu and "per unit " or "") .. W.Gain(w.up) .. " / bad week " .. badText)
 	table.insert(nums, "expected " .. W.Gain(w.ev))
 	local plan = name(w.i, w.n) .. (staked and (" x" .. w.q) or "") .. "  buy max " .. coins(w.e) .. ", sell " .. coins(w.t) .. by
 	if w.pf and w.pf < 0.9 then plan = plan .. " · " .. W.Color(W.ORANGE, "not on offer now (" .. W.Pct(w.pf) .. ")") end
