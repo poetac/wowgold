@@ -306,3 +306,13 @@ ul.facts li { margin: 0.2rem 0; }
 .warchest { margin-bottom: 1.2rem; }
 @media (max-width: 420px) { .outcomes { grid-template-columns: 1fr; } .outcomes > div { display: flex; justify-content: space-between; } }
 .wrap { white-space: normal; max-width: 40rem; line-height: 1.35; margin-top: 0.15rem; }
+.odds { display: grid; grid-template-columns: 1fr auto; gap: 0.9rem; align-items: start; }
+.trust { text-align: right; }
+.trust .big { display: block; font-size: var(--step-2); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.trust .small { color: var(--ink-2); }
+.milestones { list-style: none; padding: 0; margin: 0 0 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: var(--step--1); color: var(--ink-2); }
+.milestones b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.why-trust { margin: 0.2rem 0 0.3rem; }
+.why-trust summary { cursor: pointer; color: var(--ink-2); font-size: var(--step--1); }
+.why-trust p { margin: 0.3rem 0 0; }
+.wager .reason { margin: 0.4rem 0 0.2rem; }

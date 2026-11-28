@@ -158,9 +158,11 @@ def generate(
         if cap and not pd.isna(cap) and mn < float(cap) * 0.3:
             up = float(cap) * 0.9 * (1 - cut) / entry - 1
             qty = _size(entry, r, per_bet * 0.5, liq_days * 3)
-            wild.append(_bet("wild-cap", item, name, day, entry, qty, float(cap) * 0.6, now + timedelta(days=60), up * 0.3,
-                             0.2, f"Trades at {mn / float(cap):.0%} of its {fmt(cap)} Black Market cap. Scarce raid mats tend to climb with each raid tier (Classic Anniversary Black Lotus ran past 90g; Forever added the cap because of that).",
-                             "Hold for raid tiers; sell if it reaches 60% of the cap.",
+            # the target is doubling your money (reachable); the cap is the dream, said once as context
+            wild.append(_bet("wild-cap", item, name, day, entry, qty, entry * 2.2, now + timedelta(days=60), up * 0.3,
+                             0.2, f"At {mn / float(cap):.{1 if mn < 0.01 * float(cap) else 0}%} of its {fmt(cap)} Black Market cap (60% of the cap would be "
+                                  f"{fmt(float(cap) * 0.6)} each).",
+                             "Hold for raid tiers; sell half when it doubles and let the rest ride toward the cap.",
                              "Wrong if supply keeps growing faster than raid demand (watch the 30-day trend).", tags,
                              p90=up))
 
