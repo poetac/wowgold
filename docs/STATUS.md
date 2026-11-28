@@ -14,8 +14,9 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
 - **Mac sync** (installed 07:54 UTC, `WowGoldSync/wowgold-sync.sh`, sha1 b6083cb9): random account aliases
   (`state/aliases.tsv`; old alias retired), token via a 0600 header file, and the hardened inert() check on the
   downloaded addon data file (no CR/NUL, no `--[` comment lines). Backups in `WowGoldSync/state/`.
-- **Addon** (installed, needs `/reload`): 0.3.0 window + tonight's changes (bag slots/free per character, sell-line
-  listing hours, scout rows show the exact config change, Arena v2 words, "no loss", untested odds note).
+- **Addon** (installed 08:43 UTC, every file matches main; needs `/reload`): 0.3.0 window + tonight's changes (bag
+  slots/free per character, sell-line listing hours, scout rows show the exact config change, Arena v2 words,
+  "no loss", untested odds note, whole hold lines, Bags at the lowest listing).
 - **Wagers:** calibrated (docs/MODEL.md, `config/model.yaml`: shipped shape, fill and doubles maps to 5 days, cards
   past 5 days flagged untested); one card per item (others under `also`); forecasts are moves from their own level
   (a stale 12-hour level was read as today's price: the Thorium Shells event card promised +282%); paper trades cost
@@ -32,7 +33,10 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
   refused. The Faire rule `monday_after_first_saturday` exists (finding #15 proposes it).
 - **Nixxle:** posts session notes from `docs/notes/` once; finding cards show exact changes; ambiguous `accept 04`
   asks which; decisions record "owner", never the Discord id.
-- Tests: 268 (`pytest -q`), ruff clean; CI green on every push tonight.
+- A final integration review (after ~40 commits landed in a few hours) found and fixed: a re-issued card could make
+  the plan sell his shells under cost; the addon cut hold lines at 120 characters; the addon's Bags used the typical
+  price. Hidden cards take no stake; stale YAML comments go with the value a finding replaces.
+- Tests: 276 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03.
@@ -51,9 +55,9 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
   elsewhere.
 - `static/items.jsonl` / `recipes.jsonl`: API lines now carry `fetched`, are refreshed after 25 days and expire after
   30 (`metadata.compact_static`, daily). Watch the first refresh wave around Dec 22 (3,842 items, 600 per run).
-- Wager simulation: buy fills at the listing taken (paper trades do now); then refit the calibration on API-era
-  cases (`python -m wowgold.calibrate fit --shape shipped`) once 2-3 weeks are gradable; `calibrate.find_refit`
-  proposes it when the live odds check drifts.
+- Refit the calibration on API-era cases (`python -m wowgold.calibrate fit --shape shipped`) once 2-3 weeks are
+  gradable; `calibrate.find_refit` proposes it when the live odds check drifts. (Simulated and paper buys both cost
+  the listing taken since tonight.)
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
 - Arena opens about Dec 5: watch the first season; Discord/addon words assume the v2 score ("edge over twins").
