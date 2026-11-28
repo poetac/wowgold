@@ -20,7 +20,7 @@ import pandas as pd
 from . import anomalies as anomalies_mod
 from . import archive, auctionator, betting, crafting, farming, ledger, plan as plan_mod, site
 from .alerts import Discord
-from .analytics import attach_meta, market_index, market_view
+from .analytics import attach_meta, index_drift_per_week, market_index, market_view
 from .blizzard import BlizzardClient
 from .calendar import Calendar
 from .collect import primary_stats, run_collection, strip_private
@@ -151,13 +151,13 @@ def analyze(ctx: Context) -> None:
             ctx.view["vendor_buy"] = [float(vendor.get(str(int(i)), np.nan)) for i in ctx.view.index]
         if not ctx.bw_hourly.empty:
             ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7)
-        ctx.index = market_index(ctx.daily)
+        ctx.index = market_index(ctx.daily, include_backfill=True)  # shown on the dashboard
     with ctx.step("forecast"):
-        drift = 0.0
-        if len(ctx.index) >= 8:
-            last = ctx.index.tail(15)
-            weeks = max(1.0, (len(last) - 1) / 7)
-            drift = float(np.clip(0.5 * np.log(last["index"].iloc[-1] / last["index"].iloc[0]) / weeks, -0.05, 0.03))
+        # the market-wide drift comes from hourly API days; Auctionator days count only if the owner accepted that
+        # (research finding "market drift from the backfill" sets forecast.drift_from_backfill)
+        src = ctx.index if s.get("forecast.drift_from_backfill", False) else market_index(ctx.daily)
+        drift = index_drift_per_week(src) or 0.0
+        ctx.health["market_drift_week"] = round(drift, 4)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)

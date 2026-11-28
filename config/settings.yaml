@@ -104,6 +104,11 @@ alerts:
   max_per_run: 8
   mention_on_urgent: false
 
+forecast:
+  # Market-wide drift (half the market index's trend, capped at -5%..+3% a week) comes from hourly API days. Until
+  # those exist the index is built from Auctionator scans; set true to let that index drive the drift too.
+  drift_from_backfill: false
+
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,

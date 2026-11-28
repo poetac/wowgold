@@ -116,3 +116,47 @@ def test_addon_logged_posts_are_not_doubled(tmp_path):
     A.import_file(store, _write(tmp_path), today=date(2026, 11, 27))
     posts = [p for p in store.read_jsonl("ledger/events/2026-11.jsonl") if p.get("source") == "auctionator"]
     assert [p["item"] for p in posts] == [15935]
+
+
+def _scan_days(n_items=40, days=16, weekly=-0.10, partial=None):
+    """Daily backfill rows: every item falls `weekly` a week; `partial` day only scanned 5 items at 3x price."""
+    rows = []
+    for k in range(days):
+        day = (pd.Timestamp("2026-11-08") + pd.Timedelta(days=k)).date().isoformat()
+        for i in range(n_items):
+            if partial is not None and k == partial and i >= 5:
+                continue
+            px = 1000 * (1 + i / 10) * (1 + weekly) ** (k / 7) * (3 if (partial is not None and k == partial) else 1)
+            rows.append({"day": day, "item": 1000 + i, "obs": 1, "min_low": px, "mkt_avg": px, "mkt_last": px,
+                         "p50_avg": float("nan"), "qty_avg": 100, "qty_max": 100, "n_avg": float("nan"),
+                         "sold_lo": -1, "sold_hi": -1, "new_qty": -1})
+    return pd.DataFrame(rows)
+
+
+def test_market_index_uses_scans_but_not_partial_ones():
+    import math
+
+    from wowgold.analytics import index_drift_per_week, market_index
+    d = _scan_days(weekly=-0.08, partial=9)
+    assert market_index(d).empty  # hourly days only: nothing yet
+    ix = market_index(d, include_backfill=True)
+    assert "2026-11-17" not in set(ix["day"])  # the 5-item scan is left out instead of tripling the index
+    weeks = (pd.Timestamp(ix["day"].iloc[-1]) - pd.Timestamp(ix["day"].iloc[0])).days / 7
+    assert abs(ix["index"].iloc[-1] / 100 - 0.92 ** weeks) < 0.01
+    assert abs(index_drift_per_week(ix) - 0.5 * math.log(0.92)) < 0.001  # half the trend
+    assert index_drift_per_week(market_index(_scan_days(weekly=-0.3), include_backfill=True)) == -0.05  # capped
+
+
+def test_research_offers_scan_based_drift_once():
+    from wowgold import research
+
+    class S(dict):
+        def get(self, k, default=None):
+            return super().get(k, default)
+
+    d = _scan_days(weekly=-0.15)
+    f = research.find_market_drift(d, S())
+    assert len(f) == 1 and f[0]["patch"][0]["path"] == "forecast.drift_from_backfill" and f[0]["patch"][0]["value"] is True
+    assert "-15% a week" in f[0]["summary"] or "-16% a week" in f[0]["summary"]
+    assert research.find_market_drift(d, S({"forecast.drift_from_backfill": True})) == []
+    assert research.find_market_drift(_scan_days(weekly=-0.01), S()) == []  # flat enough: nothing to decide
