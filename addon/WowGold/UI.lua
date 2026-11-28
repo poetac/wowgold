@@ -40,6 +40,7 @@ function WG:SyncShoppingList(quiet)
 	local terms, seen = {}, {}
 	local function add(e)
 		if not (e and e.n) or seen[e.n] then return end
+		if not e.q or e.q <= 0 then return end  -- not affordable with play money: watch it, don't shop for it
 		local ok, str = pcall(api.ConvertToSearchString, CALLER, {
 			searchString = e.n, isExact = true, maxPrice = (e.p and e.p > 0) and e.p or nil,
 			quantity = (e.q and e.q > 0) and e.q or nil,

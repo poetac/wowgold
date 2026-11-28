@@ -177,7 +177,8 @@ def analyze(ctx: Context) -> None:
     with ctx.step("bets"):
         cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None,
                                      sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets))
-        profs = ledger.profession_names(ctx.inv) or None
+        owner = farming.owner_professions(s, ledger.profession_names(ctx.inv))
+        profs = set(owner["gather"]) | set(owner["craft"]) or None
         names = {e.id: (e.short or e.name) for e in ctx.calendar.events}
         ctx.best, ctx.wild = betting.generate(ctx.view, ctx.fc_summary, ctx.fc_points, s, ctx.now, ctx.craft, profs,
                                               budget_left=cap["play_money"]["available"], event_names=names)

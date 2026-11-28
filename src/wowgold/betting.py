@@ -152,12 +152,17 @@ def generate(
             if c["profit"] <= 0 or not c.get("margin") or c["margin"] < 0.2 or c["sold_day"] < 3:
                 continue
             needs = c.get("profession")
-            has = professions is None or (needs in professions)
+            if professions is not None and needs not in professions:
+                continue  # a craft you can't make isn't a bet
             item = int(c["product"])
-            best.append(_bet("craft", item, c["product_name"] or c["recipe"], day, float(c["cost"]), 1, float(c["sell"]),
-                             now + timedelta(days=2), float(c["margin"]), 0.5 if has else 0.3,
+            skill = c.get("skill")
+            skill_txt = f" Needs {needs} {int(skill)}." if skill is not None and not pd.isna(skill) else ""
+            cd = " It's a cooldown craft: one per cooldown." if c.get("cooldown") else ""
+            craft_qty = 1 if float(c["cost"]) <= per_bet else 0  # play-money rule: at most 1g of mats per bet
+            best.append(_bet("craft", item, c["product_name"] or c["recipe"], day, float(c["cost"]), craft_qty, float(c["sell"]),
+                             now + timedelta(days=2), float(c["margin"]), 0.5,
                              f"{c['recipe']} costs {fmt(c['cost'])} in mats and sells for {fmt(c['sell'])} (~{c['sold_day']:.0f}/day)."
-                             + ("" if has else f" Needs {needs}."),
+                             + skill_txt + cd,
                              "Craft in batches no bigger than one day of sales.", "Wrong if the mats spike.", set(), ))
 
     def _diversify(ranked: list[dict], n: int, quotas: dict) -> list[dict]:
