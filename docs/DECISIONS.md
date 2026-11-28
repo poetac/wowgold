@@ -155,3 +155,11 @@ Dec 9 raids" because a raid tag touched them. Forecasts now split the move to th
 and a trend part; event bets need the event to do at least half of it. Trend rises become at most two wild-trend
 bets that name the trend.
 
+## 2026-11-28: profession routes are data, priced live
+The owner chose "a plan for the Mage's Tailoring to Mooncloth" as the next build. A static guide would be stale in
+a week (cloth and Mooncloth prices move 10% a week), so the route is data (`config/routes/tailoring.yaml`, taken
+from Wowhead's Forever guide because Forever moved recipe colours and Classic routes don't fit) and the pipeline
+prices it every run from the character's synced skill. Bolt steps count their cloth once, in the steps that use
+the bolts. The payoff shows today's price and two lower prices, because Mooncloth will fall as tailors reach 250.
+Other routes (Cooking for the main, say) are one more YAML file.
+
