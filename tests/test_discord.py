@@ -246,7 +246,7 @@ def test_read_only_commands_answer_anyone(world):
     assert "Light Leather ×40" in said and "Quest Log: your next 10 minutes" in said
     assert "1. Peacebloom ×20" in said and "62%" in said
     assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
-    assert "Bargain Hunter #12" in said and "Murloc line: 1.70" in said
+    assert "Bargain Hunter #12" in said and "Murloc line: +1.70" in said
     assert "#01" in said and "Fire protection" in said
     assert all(m["reply_to"] for m in fake.sent)
 

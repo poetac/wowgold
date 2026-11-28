@@ -823,7 +823,7 @@ def test_scout_and_arena_decisions_and_the_round_trip(wow):
     assert wow.eval('CLICK("accept", "R20261128-0042-01")')
     g.SlashCmdList["GOBLINLEDGER"]("arena")
     rows = _list(wow.eval("LEDGER()"))
-    assert any("steadiness 2.40" in r for r in rows) and any("next scout report" in r for r in rows)
+    assert any("edge +2.40" in r for r in rows) and any("next scout report" in r for r in rows)
     assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "Season 2 · the murloc line 1.70: beat it or it's luck"
     assert wow.eval('CLICK("accept", "R20261128-0042-02")')  # Hire
     assert any(r.endswith("Hired | [Undo]") for r in _list(wow.eval("LEDGER()")))

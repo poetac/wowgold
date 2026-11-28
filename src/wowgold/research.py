@@ -328,20 +328,21 @@ def find_lab_promotions(lab: dict | None) -> list[dict]:
         return []
     out = []
     hired = {int(p["id"]): p for p in lab.get("promoted") or [] if p.get("id") is not None}
-    q = 95
     for g in lab.get("gladiators") or []:
         if g["id"] in hired:
             continue
         margin = float(g["fit_since"]) - float(g["bar"])
         conf = min(0.8, 0.4 + 0.1 * margin + 0.01 * int(g["trades"]))
-        ret = g.get("ret_since") or 0.0
+        ret = g.get("ret_since")
+        made = f", {ret:+.1%} of its imaginary gold" if isinstance(ret, (int, float)) else ""
+        # Arena v2: fit_since is ln(e) of its forward test, bar is ln(1/alpha): the evidence it needed
+        odds, need = math.exp(min(float(g["fit_since"]), 50.0)), math.exp(min(float(g["bar"]), 50.0))
         out.append(_finding(
-            "lab_promote", f"Hire Gladiator {g['name']}: beat {q}% of the murlocs for {g['days']} days",
-            f"{g['desc']} Since it was first crowned on {g['since']} it made {ret:+.1%} of its imaginary gold in "
-            f"{g['days']} days over {g['trades']} closed trades. Its steadiness score was {g['fit_since']:.2f}; the "
-            f"luckiest murlocs (the {q}th percentile) managed {g['bar']:.2f} over the same days. Hiring it gives its "
-            "picks a stake of your War Chest, sized by its record and still inside the play-money caps. You can "
-            "release it at any time.",
+            "lab_promote", f"Hire Gladiator {g['name']}: its picks passed a {g['days']}-day forward test",
+            f"{g['desc']} After it was picked on {g['since']}, the arena kept testing it on days it had never seen: "
+            f"{g['trades']} closed trades in {g['days']} days{made}. The evidence against luck reached {odds:,.0f} to 1 "
+            f"(it needed {need:,.0f} to 1). Hiring it gives its picks a stake of your War Chest, sized by its record "
+            "and still inside the play-money caps. You can release it at any time.",
             {k: g.get(k) for k in ("id", "name", "family", "since", "days", "fit_since", "bar", "ret_since", "trades")},
             [{"op": "lab_promote", "file": "config/lab.yaml",
               "gladiator": {"id": int(g["id"]), "name": g["name"], "since": g["since"], "g": g["g"]}}],
@@ -350,8 +351,8 @@ def find_lab_promotions(lab: dict | None) -> list[dict]:
         if h.get("status") == "release":
             out.append(_finding(
                 "lab_release", f"Release Gladiator {h['name']}: under the murlocs' median since you hired it",
-                f"Since {h.get('hired')} its steadiness score was {h.get('fit_since', 0):.2f} against the murlocs' median "
-                f"of {h.get('bar', 0):.2f}; its picks lost their edge. Releasing it stops its wagers.",
+                f"Since {h.get('hired')} its score against its twins was {h.get('fit_since', 0):+.2f}, under the "
+                f"challengers' median of {h.get('bar', 0):+.2f}: its picks lost their edge. Releasing it stops its wagers.",
                 {k: h.get(k) for k in ("id", "name", "hired", "days", "fit_since", "bar", "ret_since")},
                 [{"op": "lab_release", "file": "config/lab.yaml", "id": int(h["id"])}], 0.6, "medium"))
     return out

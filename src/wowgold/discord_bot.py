@@ -547,20 +547,22 @@ class Bot:
         lab = self.site.get("lab.json")
         leaders = lab.get("leaders") or lab.get("top") or []
         if not leaders:
+            if lab.get("status") == "waiting" and lab.get("why"):
+                return "The Gurubashi Arena is closed for now: " + _cut(str(lab["why"]), 300)
             return "The Gurubashi Arena hasn't finished its first season yet."
         lines = ["**Gurubashi Arena: top challengers**"]
         for i, b in enumerate(leaders[:5], 1):
             fit, ret = b.get("fitness"), b.get("ret")
             nums = []
             if isinstance(fit, (int, float)):
-                nums.append(f"steadiness {fit:.2f}")
+                nums.append(f"edge {fit:+.2f} over its twins")
             if isinstance(ret, (int, float)):
                 nums.append(f"{ret * 100:+.1f}%")
             desc = _cut(b.get("desc") or b.get("describe") or "", 110)
             lines.append(f"{i}. **{b.get('name', '?')}**" + (f" ({', '.join(nums)})" if nums else "") + (f": {desc}" if desc else ""))
         luck = lab.get("luck") or {}
         if luck.get("p95") is not None:
-            lines.append(f"Murloc line: {luck['p95']:.2f} (95% of the murlocs, who pick at random, score under it)")
+            lines.append(f"Murloc line: {luck['p95']:+.2f} (95% of twins trading look-alike items at random score under it)")
         gl = lab.get("gladiators") or lab.get("promotable") or []
         if gl:
             lines.append(f"{len(gl)} Gladiator{'s' if len(gl) != 1 else ''} awaiting hire: see `report`.")

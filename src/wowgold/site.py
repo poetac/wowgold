@@ -282,6 +282,8 @@ def addon_arena(lab) -> dict:
             g["id"] = str(fid)
         glad.append(g)
     out = {"top": top, "glad": glad}
+    if lab.get("status") == "waiting" and lab.get("why"):
+        out["why"] = str(lab["why"])[:200]
     luck = lab.get("luck") if isinstance(lab.get("luck"), dict) else {}
     murloc = _num(lab.get("murloc") if lab.get("murloc") is not None else luck.get("p95"))
     if murloc is not None:

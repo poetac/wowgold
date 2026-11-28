@@ -1680,6 +1680,7 @@ def gladiator_bets(arena: Arena | None, meta: dict, day: str) -> list[dict]:
                         "exit": {"target": round(target, 2), "until": by, "median": bool(o.get("med")),
                                  "stop": round(limit * (1 - float(o["sl"])), 2) if o.get("sl") else None},
                         "own": dist, "e": e_val, "weight": round(weight, 2),
-                        "record": (f"e-value {e_val:.1f} against its twins; {n} closed live trades, shrunk average {mean:+.1%}"
-                                   if e_val is not None else f"{n} closed live trades, shrunk average {mean:+.1%}")})
+                        "record": (f"evidence {e_val:,.0f} to 1 that it beats its twins; {n} closed live trades, "
+                                   f"{mean:+.1%} a trade on average (after shrinking)"
+                                   if e_val is not None else f"{n} closed live trades, {mean:+.1%} a trade on average (after shrinking)")})
     return out
