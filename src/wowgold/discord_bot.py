@@ -214,6 +214,16 @@ def gold2(c: float | int | None) -> str:
     return f"{float(c) / 10_000:+.2f}g"
 
 
+def signed(c: float | int | None) -> str:
+    """Money as the game writes it, signed; zero is a dash (a "+0.00g bad week" reads as a gain)."""
+    if c is None:
+        return "?"
+    c = int(round(float(c)))
+    if c == 0:
+        return "—"
+    return ("+" if c > 0 else "−") + fmt(abs(c))
+
+
 def pct(p: float | None) -> str:
     return "?" if p is None else f"{float(p) * 100:.0f}%"
 
@@ -263,6 +273,35 @@ def wager_embed(c: dict, outcome: str | None = None) -> dict:
             "footer": {"text": f"{c.get('kind', 'wager')} · {c.get('id')}"}}
 
 
+def _change_words(patch: list[dict]) -> str:
+    """The config change a finding would make, in a few words (the research module's summary when it has one)."""
+    try:
+        from .research import patch_summary  # added by the guardrails work; optional
+    except ImportError:
+        patch_summary = None
+    out = []
+    for op in patch[:3]:
+        if patch_summary is not None:
+            try:
+                out.append(str(patch_summary(op)))
+                continue
+            except Exception:  # noqa: BLE001 - a summary is a nicety; fall back to our own words
+                pass
+        kind = op.get("op")
+        if kind == "set":
+            out.append(f"{'.'.join(str(op.get('path', '')).split('.')[-2:])} {op.get('old')} → {op.get('value')}")
+        elif kind == "universe_tag":
+            out.append(f"tag {op.get('name')} {', '.join(op.get('add') or [])}")
+        elif kind == "universe_add":
+            out.append(f"track {str(op.get('line', '')).split('|')[0].strip()}")
+        elif kind == "scout_add":
+            out.append(f"scout wager on {(op.get('wager') or {}).get('item')}")
+        elif kind != "note":
+            out.append(str(kind))
+    more = f" (+{len(patch) - 3} more)" if len(patch) > 3 else ""
+    return "; ".join(out).replace("_", " ") + more if out else ""
+
+
 def finding_label(fid: str) -> str:
     m = re.match(r"^R\d{8}-\d{4}-(\w+)$", fid or "")
     return f"#{m.group(1)}" if m else fid
@@ -281,7 +320,8 @@ CHANGING = {"accept", "ignore", "place", "skip", "warchest", "maxwager", "goal",
 ALIASES = {
     "help": "help", "h": "help", "?": "help", "commands": "help",
     "status": "status", "ledger": "status",
-    "quests": "quests", "quest": "quests", "questlog": "quests", "plan": "quests", "today": "quests",
+    "quests": "quests", "quest": "quests", "questlog": "quests", "plan": "quests",
+    "today": "today", "next": "today", "10": "today", "now": "today",
     "wagers": "wagers", "wager": "wagers", "bets": "wagers",
     "flips": "flips", "flip": "flips", "merchant": "flips",
     "arena": "arena", "gurubashi": "arena",
@@ -295,12 +335,12 @@ ALIASES = {
 }
 HELP = (
     "**Nixxle's ledger: what I answer**\n"
-    "`status` gold, War Chest, next goal · `quests` today's Quest Log · `wagers` open wager cards · "
-    "`flips` merchant flips · `arena` Gurubashi Arena leaders · `report` scout report findings\n"
-    "**Boss only:** `accept 01` / `ignore 01` (scout findings; several at once is fine) · `place 2` / `skip 2` "
-    "(wagers by number or id) · `hire <id>` (a Gladiator) · `warchest 10` · `maxwager 2` · `goal done riding40` · "
-    "`mount done`\n"
-    f"Or tap {YES}/{NO} on my cards. I check every few minutes."
+    "`today` your next 10 minutes · `status` gold, riding, War Chest · `quests` the whole Quest Log · "
+    "`wagers` wager cards · `flips` merchant flips · `arena` Gurubashi Arena leaders · `report` scout findings\n"
+    "**Boss only:** `accept 01` / `ignore 01` (scout findings by their number in `report`; several at once is fine) · "
+    "`place 2` / `skip 2` (wagers by number) · `hire <id>` (a Gladiator; the id is in `report`) · `warchest 5` · "
+    "`maxwager 1` · `goal done riding40` · `mount done`\n"
+    f"Or tap {YES}/{NO} on my cards. I check every few minutes while your Mac is awake."
 )
 
 
@@ -377,6 +417,43 @@ class Bot:
     def cmd_help(self, args) -> str:
         return HELP
 
+    def _prices_age(self, plan: dict, summ: dict) -> str | None:
+        asof = summ.get("data_as_of") or plan.get("data_as_of")
+        if not asof:
+            return None
+        try:
+            age = (self.now - datetime.fromisoformat(str(asof).replace("Z", "+00:00"))).total_seconds() / 3600
+        except ValueError:
+            return None
+        src = {"api": "", "auctionator": " (your Auctionator scans)"}.get(summ.get("data_source"), "")
+        old = " They update while your Mac is awake." if age > 3 else ""
+        return f"Prices are {age:.0f} h old{src}.{old}" if age >= 1 else f"Prices are fresh{src}."
+
+    @staticmethod
+    def _riding_line(plan: dict) -> str | None:
+        n10 = plan.get("next10") or {}
+        r = n10.get("riding") or {}
+        if not r.get("goal"):
+            return None
+        if r.get("have") is None:
+            return f"Riding: {fmt(r['goal'])} to save; your gold shows up after the next addon sync."
+        pct_ = min(100, round(100 * r["have"] / r["goal"]))
+        eta = f", about {r['eta_days']} days at this week's pace" if r.get("eta_days") else ""
+        return f"Riding: {fmt(r['have'])} of {fmt(r['goal'])} ({pct_}%){eta}."
+
+    def cmd_today(self, args) -> str:
+        """Your next 10 minutes: the same steps as the dashboard hero and the addon's first lines."""
+        plan = self.site.get("plan.json")
+        if not plan:
+            return "The dashboard didn't answer just now: try again in a minute."
+        from .plan import next10_text
+
+        lines = ["**Your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today. Go fish."])
+        age = self._prices_age(plan, self.site.get("summary.json"))
+        if age and "old" in age and "fresh" not in age:
+            lines.append(age)
+        return "\n".join(lines)[:1900]
+
     def cmd_status(self, args) -> str:
         plan = self.site.get("plan.json")
         summ = self.site.get("summary.json")
@@ -385,68 +462,72 @@ class Bot:
         if not plan and not summ:
             lines.append("The dashboard didn't answer just now, so this is from the config only.")
         g = cap.get("gold")
-        rg = cap.get("reserve_goal") or {}
-        if not plan:
-            pass
-        elif g is not None:
-            goal = ""
-            if rg:
-                goal = f" · {rg.get('name')}: {fmt(min(g, rg.get('gold') or g))} of {fmt(rg.get('gold'))}"
-                if rg.get("progress") is not None:
-                    goal += f" ({pct(rg['progress'])})"
-            lines.append(f"Gold on your characters: {fmt(g)}{goal}")
-        else:
-            lines.append("Gold: no character synced yet.")
+        if plan:
+            lines.append(f"Gold on your characters: {fmt(g)}" if g is not None else "Gold: no character synced yet.")
+            ride = self._riding_line(plan)
+            if ride:
+                lines.append(ride)
         pm = cap.get("play_money") or {}
-        if pm:
-            lines.append(f"War Chest: {fmt(pm.get('available'))} free of {fmt(pm.get('budget'))}"
+        if pm.get("paused"):
+            lines.append("War Chest (play money): opens after riding. Every wager is paper-traded meanwhile.")
+        elif pm:
+            lines.append(f"War Chest (play money): {fmt(pm.get('available'))} free of {fmt(pm.get('budget'))}"
                          + (f" ({fmt(pm.get('exposure'))} riding on wagers)" if pm.get("exposure") else ""))
         else:
             pmc = (self.settings_raw().get("capital") or {}).get("play_money") or {}
             if pmc:
-                lines.append(f"War Chest: {pmc.get('budget_gold')}g, at most {pmc.get('max_per_bet_gold')}g a wager")
-        asof = summ.get("data_as_of") or plan.get("data_as_of")
-        if asof:
-            try:
-                age = (self.now - datetime.fromisoformat(str(asof).replace("Z", "+00:00"))).total_seconds() / 3600
-                src = {"api": "Blizzard API", "auctionator": "your Auctionator scans"}.get(summ.get("data_source"), summ.get("data_source") or "")
-                lines.append(f"Prices: {age:.0f}h old" + (f" ({src})" if src else ""))
-            except ValueError:
-                pass
-        nf, nw = len(self.findings()), len(self.wagers())
+                lines.append(f"War Chest (play money): {pmc.get('budget_gold')}g, at most {pmc.get('max_per_bet_gold')}g a wager")
+        age = self._prices_age(plan, summ)
+        if age:
+            lines.append(age)
+        nf = len(self.findings())
+        nw = len([c for c in self.wagers() if int(c.get("qty") or 0) > 0 and not c.get("decision")])
         lines.append(f"Waiting on you: {nf} scout finding{'s' if nf != 1 else ''}, {nw} wager card{'s' if nw != 1 else ''}"
                      + (" · `report` / `wagers`" if nf or nw else ""))
-        if plan.get("headline"):
-            lines.append(f"Today: {plan['headline']} (~{plan.get('minutes', '?')} min) · `quests`")
+        if (plan.get("next10") or {}).get("steps"):
+            lines.append("Your next 10 minutes: `today`")
         return "\n".join(lines)
 
     def cmd_quests(self, args) -> str:
         plan = self.site.get("plan.json")
         if not plan:
             return "No Quest Log yet: the dashboard hasn't published a plan."
-        lines = [f"**Quest Log:** {plan.get('headline', '')} (~{plan.get('minutes', '?')} min)"]
-        for s in (plan.get("sell") or [])[:4]:
-            lines.append(f"• Sell {s['name']} ×{s['qty']} @ {fmt(s['price'])}")
-        for b in (plan.get("buy") or [])[:4]:
-            lines.append(f"• Buy {b['name']} ×{b['qty']} ≤ {fmt(b['max_price'])} → {fmt(b['target'])}")
+        from .plan import next10_text
+
+        lines = ["**Quest Log: your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today."])
+        b = plan.get("sell_batch") or {}
+        sells = plan.get("sell") or []
+        if sells:
+            lines.append(f"**Sell:** {b.get('text') or ''}".rstrip())
+            for x in sells[:4]:
+                lines.append(f"• {x['name']} ×{x['qty']} @ {fmt(x['price'])}" + (" (vendor)" if x.get("kind") == "vendor" else ""))
+        buys = (plan.get("buy") or []) + (plan.get("wild") or [])
+        if buys:
+            lines.append("**Wagers you'd stake (optional):**")
+            for w in buys[:4]:
+                lines.append(f"• {w['name']} ×{w['qty']} ≤ {fmt(w['max_price'])} → {fmt(w['target'])}")
         for c in (plan.get("craft") or [])[:2]:
-            lines.append(f"• Craft: {c.get('name') or c.get('spell') or c.get('what', 'cooldown ready')}")
+            lines.append(f"• Cooldown ready: {c.get('recipe') or c.get('name') or 'a craft'}")
         for a in (plan.get("alerts") or [])[:3]:
-            lines.append(f"• Alarm-o-Bot: {_cut(a.get('headline'), 90)}: {_cut(a.get('action'), 80)}")
-        if len(lines) == 1:
-            lines.append("Nothing to do today. Go fish.")
+            lines.append(f"• Alert: {_cut(a.get('headline'), 90)}: {_cut(a.get('action'), 80)}")
+        quiet = plan.get("quiet_alerts") or []
+        if quiet:
+            lines.append(f"({len(quiet)} minor alert{'s' if len(quiet) != 1 else ''} worth under 50s each: see the dashboard)")
         return "\n".join(lines)[:1900]
 
     def cmd_wagers(self, args) -> str:
         ws = self.wagers()
         if not ws:
             return "No wager cards right now. I'll post one when the numbers are worth it."
-        lines = ["**Open wagers**"]
+        plan = self.site.get("plan.json")
+        paused = (((plan.get("capital") or {}).get("play_money") or {}).get("paused")) if plan else None
+        lines = ["**Wager cards**" + (" (paper only until riding: nothing is staked)" if paused else "")]
         for i, c in enumerate(ws[:8], 1):
-            lines.append(f"**{i}. {c.get('name')} ×{c.get('qty')}** — buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
-                         f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} · {gold2(c.get('upside'))} / "
-                         f"{gold2(c.get('downside'))} / exp {gold2(c.get('ev'))}")
-        lines.append("`place 1` or `skip 1` (or tap the card).")
+            bad = c.get("downside_if_bought", c.get("downside"))
+            lines.append(f"**{i}. {c.get('name')} ×{c.get('qty')}**: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
+                         f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} chance · if it hits {signed(c.get('upside'))} · "
+                         f"bad week {signed(bad)} · expected {signed(c.get('ev'))}")
+        lines.append("`place 1` or `skip 1` (or tap the card)." if not paused else "The training dummy keeps score of all of them.")
         return "\n".join(lines)[:1900]
 
     def cmd_flips(self, args) -> str:
@@ -470,14 +551,14 @@ class Bot:
             fit, ret = b.get("fitness"), b.get("ret")
             nums = []
             if isinstance(fit, (int, float)):
-                nums.append(f"score {fit:.2f}")
+                nums.append(f"steadiness {fit:.2f}")
             if isinstance(ret, (int, float)):
                 nums.append(f"{ret * 100:+.1f}%")
             desc = _cut(b.get("desc") or b.get("describe") or "", 110)
             lines.append(f"{i}. **{b.get('name', '?')}**" + (f" ({', '.join(nums)})" if nums else "") + (f": {desc}" if desc else ""))
         luck = lab.get("luck") or {}
         if luck.get("p95") is not None:
-            lines.append(f"Murloc line: {luck['p95']:.2f} (95% of the coin-flipping murlocs score under it)")
+            lines.append(f"Murloc line: {luck['p95']:.2f} (95% of the murlocs, who pick at random, score under it)")
         gl = lab.get("gladiators") or lab.get("promotable") or []
         if gl:
             lines.append(f"{len(gl)} Gladiator{'s' if len(gl) != 1 else ''} awaiting hire: see `report`.")
@@ -486,10 +567,13 @@ class Bot:
     def cmd_report(self, args) -> str:
         fs = self.findings()
         if not fs:
-            return "No scout findings waiting. Your assumptions match the data."
+            return "No scout findings waiting for you."
         lines = ["**Scout report: waiting on you**"]
         for f in fs[:10]:
             lines.append(f"**{finding_label(f['id'])}** {_cut(f['title'], 120)} ({f['impact']}, {pct(f['confidence'])})")
+            change = _change_words(f.get("patch") or [])
+            if change:
+                lines.append(f"   changes: {_cut(change, 150)}")
         if len(fs) > 10:
             lines.append(f"…and {len(fs) - 10} more.")
         lines.append("`accept 01 03` · `ignore 02` · full ids work too.")
