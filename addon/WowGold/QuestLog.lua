@@ -559,17 +559,18 @@ local function arenaRows()
 	local top = a.top or {}
 	if #top > 0 and header(rows, "a_top", "Top challengers", #top) then
 		for i, c in ipairs(top) do
-			local fit = c.f and string.format("%.2f", c.f) or "?"
+			local fit = c.f and string.format("%+.2f", c.f) or "?"
 			local beats = c.f and a.murloc and c.f > a.murloc
 			local ret = c.r and string.format("%+.1f%%", c.r * 100) or ""
 			table.insert(rows, { text = string.format("%d. %s", i, c.n or "?"), sub = c.d,
-				right = W.Color(beats and W.GREEN or W.GRAY, "steadiness " .. fit) .. "  " .. ret,
-				detail = { c.d or "", "Steadiness: daily gains divided by their wobble (gains that keep coming score high).",
+				right = W.Color(beats and W.GREEN or W.GRAY, "edge " .. fit) .. "  " .. ret,
+				detail = { c.d or "", "Edge: its picks against three twins that trade the same days and sizes on random look-alike items.",
 					beats and "Beats the murloc line: better than 95% of pure chance so far." or "Under the murloc line: could be luck." } })
 		end
 	end
 	if #rows == 0 then
-		table.insert(rows, empty("The Gurubashi Arena hasn't reported yet. Its challengers bet imaginary gold; check back after the next sync."))
+		table.insert(rows, empty(a.why and ("The Gurubashi Arena is closed for now: " .. a.why)
+			or "The Gurubashi Arena hasn't reported yet. Its challengers bet imaginary gold; check back after the next sync."))
 	end
 	local strip = "Gurubashi Arena"
 	if a.season then
