@@ -560,10 +560,13 @@ def _count(remote):
 
 
 def _squash(cwd, *args):
+    """Called like the collect job does: by a path relative to the repo checkout, with -C pointing elsewhere (the
+    script once looked for commit-push.sh next to itself after cd-ing into the data checkout)."""
     import os
     import subprocess
     env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REPOSITORY", "GH_TOKEN", "GITHUB_TOKEN")}
-    return subprocess.run(["bash", str(SQUASH), "-C", str(cwd), *args], capture_output=True, text=True, env=env)
+    return subprocess.run(["bash", ".github/scripts/squash-data.sh", "-C", str(cwd), *args], capture_output=True,
+                          text=True, env=env, cwd=str(REPO))
 
 
 def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
@@ -587,6 +590,7 @@ def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
 
     r = _squash(a, "weekly")                          # first run: the schedule starts, nothing squashed
     assert r.returncode == 0 and "first run" in r.stdout, r.stdout + r.stderr
+    assert "squash schedule starts" in _git(remote, "log", "-1", "--format=%s", "data").stdout   # committed and pushed
     assert _count(remote) == 4
 
     (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (date.today() - timedelta(days=3)).isoformat()}))

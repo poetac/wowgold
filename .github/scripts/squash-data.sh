@@ -19,6 +19,7 @@
 # meanwhile makes it skip, and the next run tries again. Restore: docs/RUNBOOK.md#restore-the-data-branch.
 set -uo pipefail
 
+here="$(cd "$(dirname "$0")" && pwd)"   # before any cd: the collect job calls this script by a relative path
 dir=. dry=0
 while getopts "C:n" o; do
   case "$o" in
@@ -97,7 +98,7 @@ if [ -z "$last" ]; then
   echo "squash: first run, recording $day (the first squash is due in 7 days)"
   [ "$dry" = 1 ] && exit 0
   record_squash
-  bash "$(dirname "$0")/commit-push.sh" -C . -b data -m "data: squash schedule starts $day" -p "$state"
+  bash "$here/commit-push.sh" -C . -b data -m "data: squash schedule starts $day" -p "$state"
   exit $?
 fi
 since="$(days_since "$last")"
