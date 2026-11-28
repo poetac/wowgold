@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["src/**", "tests/**", "addon/**", "pyproject.toml", ".github/workflows/ci.yml"]
+    paths: ["src/**", "tests/**", "addon/**", "mac/**", "site/**", "config/**", "pyproject.toml", ".github/workflows/ci.yml"]
 
 jobs:
   test:
@@ -18,3 +18,7 @@ jobs:
           cache: pip
       - run: pip install -q -e ".[dev]"
       - run: pytest -q
+      - name: dashboard script parses
+        run: node --check site/app.js
+      - name: Mac scripts parse
+        run: for f in mac/*.sh; do bash -n "$f"; done
