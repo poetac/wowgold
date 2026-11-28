@@ -124,6 +124,7 @@ def attach_meta(view: pd.DataFrame, meta: dict[int, dict], universe) -> pd.DataF
     v["name"] = [meta.get(int(i), {}).get("name") or f"item {i}" for i in v.index]
     v["quality"] = [meta.get(int(i), {}).get("quality") for i in v.index]
     v["vendor_sell"] = [meta.get(int(i), {}).get("sell") or 0 for i in v.index]
+    v["meta_source"] = [meta.get(int(i), {}).get("source") or ("blizzard" if int(i) in meta else None) for i in v.index]
     v["tags"] = [sorted(universe.tags_for(int(i), meta)) for i in v.index]
     v["cap"] = [universe.cap_copper(int(i), meta) for i in v.index]
     v["note"] = [universe.note_for(int(i)) for i in v.index]

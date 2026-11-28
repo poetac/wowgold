@@ -68,11 +68,15 @@ def detect(
         if vendor and mn < vendor * 0.98:
             units = d5 if d5 else 1
             profit = (vendor - mn) * units
+            classic = r.get("meta_source") == "wow-classic-items"  # Forever changed some vendor prices
             if profit >= 2_000:  # 20s+
-                out.append(_mk("vendor_arb", item, name, day, 0.9,
+                out.append(_mk("vendor_arb", item, name, day, 0.6 if classic else 0.9,
                                f"{name} listed under vendor price",
-                               f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} ({int(units)} cheap units).",
-                               f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: about {fmt(profit)} profit, no risk.",
+                               f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} ({int(units)} cheap units)."
+                               + (" The vendor price is from the Classic database." if classic else ""),
+                               (f"Check what a vendor pays (hover it at a vendor) before buying; if it's still {fmt(vendor)}, buy the units under "
+                                f"{fmt(vendor * 0.98)} and vendor them: about {fmt(profit)} profit." if classic else
+                                f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: about {fmt(profit)} profit, no risk."),
                                {"min": mn, "vendor": vendor, "units": units, "profit": profit}))
 
         if cap and not pd.isna(cap) and mn > cap / (1 - cut) * 1.03:

@@ -263,8 +263,27 @@ function WG:TogglePlan()
 	if win:IsShown() then win:Hide() else fill(); win:Show() end
 end
 
+-- Until the Blizzard API collector runs, the toolkit's prices come from Auctionator scans: nudge for a fresh one
+-- (once a day, only when the data is old). Scanning is Auctionator's own button; WowGold never scans or clicks.
+local function nudgeScan()
+	local d = WG.Data()
+	if d.src ~= "auctionator" or not d.dataAsOf or d.dataAsOf == 0 then return end
+	local hours = (time() - d.dataAsOf) / 3600
+	if hours < 20 then return end
+	local today = date("%Y-%m-%d")
+	WowGoldDB.scanNudge = WowGoldDB.scanNudge or {}
+	if WowGoldDB.scanNudge.day == today then return end
+	WowGoldDB.scanNudge.day = today
+	if auc() then
+		WG:Print(string.format("Prices are from a scan %d hours old. While you're here, Auctionator's Full Scan button keeps them fresh until the Blizzard API is set up.", math.floor(hours)))
+	else
+		WG:Print(string.format("Prices are %d hours old. Auctionator isn't loaded, so nothing is scanning the auction house.", math.floor(hours)))
+	end
+end
+WG.NudgeScan = nudgeScan
+
 function WG:OnAuctionHouse(open)
-	if open then pcall(WG.SyncShoppingList, WG, true) end
+	if open then pcall(WG.SyncShoppingList, WG, true); pcall(nudgeScan) end
 	if open and WowGoldDB and WowGoldDB.showPlanAtAH ~= false then
 		if not win then makeWindow() end
 		fill()

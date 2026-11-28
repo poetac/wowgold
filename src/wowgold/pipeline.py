@@ -262,7 +262,7 @@ def build_site(ctx: Context) -> None:
             site.write_json(d / "items" / f"{int(item)}.json",
                             site.item_payload(int(item), ctx.hourly, ctx.daily, ctx.fc_points, vt.get(int(item)), ctx.bw_hourly))
         lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, ctx.plan, ctx.manual_bets, ctx.auto_bets,
-                              ledger.holdings(ctx.inv), ctx.meta)
+                              ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"))
         (out / "addon").mkdir(parents=True, exist_ok=True)
         (out / "addon" / "WowGold_Data.lua").write_text(lua, encoding="utf-8")
 
