@@ -477,3 +477,122 @@ def test_a_waiting_arena_says_when_it_opens():
     lab = summary(None, {}, datetime(2026, 11, 28, 12, tzinfo=timezone.utc), api_days=1)
     assert lab["status"] == "waiting" and "1 so far, so about Dec 4" in lab["why"]
     assert _api_days(pd.DataFrame(columns=["day", "item", "sold_lo"]), "2026-11-28") == 0
+
+
+# ---------------------------------------------------------------------------- the future never reaches the past
+def _future_market(cut=19, n_days=30, fut_seed=0):
+    """synth_market plus what only later days can tell: 40 items seen at 5c or more on two days before day `cut` (so
+    not tradable yet) and admitted after it (some are reagents of recipes, some pair partners of older items by kind
+    and level), a dozen home items that reach the goblin house only later, and every price after `cut` redrawn."""
+    data, meta, days = synth_market(houses=(114, 117, 111), n_items=80, n_days=n_days, seed=5)
+    rng = np.random.default_rng([5, 99])
+    frng = np.random.default_rng([5, 1000 + fut_seed])
+    late = list(range(5000, 5040))
+    for k, i in enumerate(late):
+        meta[i] = {"id": i, "name": f"Late {i}", "class_id": 7, "subclass_id": SUB[list(SUB)[k % 4]],
+                   "level": 10 + (k // 4) % 30, "sell": 0}
+
+    def row(d, i, p):
+        return {"day": d, "item": int(i), "obs": 24, "min_low": round(p * 0.95), "mkt_avg": round(p, 2), "mkt_last": p,
+                "p50_avg": p, "qty_avg": 200.0, "qty_max": 200.0, "n_avg": 5.0, "sold_lo": 20.0, "sold_hi": 20.0,
+                "new_qty": 5.0}
+    out = {}
+    for h, df in data.items():
+        extra = []
+        for i in late:
+            base = float(rng.uniform(200, 5000))
+            extra += [row(days[cut - 6], i, base), row(days[cut - 5], i, base * 1.6)]
+            extra += [row(days[t], i, base * float(frng.uniform(0.5, 2))) for t in range(cut + 2, n_days)]
+        df = pd.concat([df, pd.DataFrame(extra)], ignore_index=True)
+        if h == 117:
+            keep = (~df["item"].isin(range(2000, 2012)) | df["day"].isin([days[cut - 6], days[cut - 5]])
+                    | (df["day"] > days[cut + 1]))
+            df = df[keep]
+        fut = df["day"] > days[cut]
+        df.loc[fut, "mkt_avg"] = df.loc[fut, "mkt_avg"] * frng.uniform(0.3, 3.0, int(fut.sum()))
+        out[h] = df.reset_index(drop=True)
+    recipes = [{"id": 1, "crafted_item": 2000, "crafted_qty": 1, "reagents": [[5000, 2]]},
+               {"id": 2, "crafted_item": 2001, "crafted_qty": 1, "reagents": [[5001, 1], [2002, 1]]},
+               {"id": 3, "crafted_item": 5002, "crafted_qty": 1, "reagents": [[2003, 3]]}]
+    return out, meta, days, recipes
+
+
+def _world_from(root, data, meta, recipes, upto=None, changes=()):
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "static").mkdir(exist_ok=True)
+    (root / "static" / "recipes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recipes))
+    (root / "static" / "vendor_changes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in changes))
+    part = {h: (d if upto is None else d[d["day"] <= upto]) for h, d in data.items()}
+    today = None if upto is None else (date.fromisoformat(upto) + timedelta(days=1)).isoformat()
+    return A.build_world(Store(root, root / "_c"), small_cfg(), part[114], meta, today=today,
+                         other_daily={h: v for h, v in part.items() if h != 114})
+
+
+def _every_family(n=4):
+    out = []
+    for fam in G.STRATEGY_FAMILIES:
+        for s in range(n):
+            g = G.random_genome(np.random.default_rng([s, 7]), fam)
+            g["regime"] = ("any", "up", "down", "calm")[s % 4]
+            out.append((len(out), g))
+    return out
+
+
+def _ghost_scores(runs, cells, gid, twins):
+    us: dict[int, list] = {}
+    for c in cells:
+        r0, tw = runs[(c.cid, gid, 0)], [runs[(c.cid, gid, j)] for j in range(1, twins + 1)]
+        xs = np.vstack([x.x for x in tw])
+        beat = (xs < r0.x[None, :]).mean(axis=0) + 0.5 * (xs == r0.x[None, :]).mean(axis=0)
+        for i, u in enumerate(2 * beat - 1):
+            us.setdefault(i, []).append(float(u))
+    return [float(np.mean(us[i])) for i in sorted(us)]
+
+
+def test_the_future_never_changes_past_decisions_or_scores(tmp_path):
+    """Look-ahead, end to end. Trials, the forward test and the Gladiators replay past days on a world built from
+    every day collected since. Cells that end on day D must give exactly the books, trial evidence and Gladiator
+    scores they give on a world built from the days up to D, whatever came later: other prices, new items, items
+    admitted only later (reagents, pair partners, late goblin-house listings) and a vendor price change seen later."""
+    cut = 19
+    data, meta, days, recipes = _future_market(cut)
+    later, _, _, _ = _future_market(cut, fut_seed=1)
+    D = days[cut]
+    now, fut = json.loads(json.dumps(meta)), json.loads(json.dumps(meta))
+    now, fut = {int(k): v for k, v in now.items()}, {int(k): v for k, v in fut.items()}
+    for m, sell in ((now, 40), (fut, 25)):
+        m[2006].update(sell=sell, sell_source="client-db")
+    change = [{"item": 2006, "field": "sell", "old": 40, "new": 25, "seen": days[cut + 3] + "T02:00:00+00:00",
+               "source": "client-db"}]
+    w_now = _world_from(tmp_path / "now", data, now, recipes, upto=D)
+    w_fut = _world_from(tmp_path / "fut", later, fut, recipes, changes=change)
+    assert len(w_fut.home.panel.items) > len(w_now.home.panel.items)        # the later world knows more items
+    ents = _every_family()
+    out = {}
+    for name, w in (("now", w_now), ("fut", w_fut)):
+        cells = [Cell(i, h, "api", 8, w.houses[h].panel.day_index(D)) for i, h in enumerate(sorted(w.houses))]
+        runs = run_cells(w, ents, cells, seed=3, bankroll=1_000_000, deposit=A.DEPOSIT, twins=3, workers=1)
+        ghosts = run_cells(w, ents[::5], cells, seed=4, bankroll=1_000_000, deposit=A.DEPOSIT, twins=5, workers=1)
+        out[name] = (runs, evidence(cells, paired(runs, cells, 3)),
+                     {g: S.betting_e(_ghost_scores(ghosts, cells, g, 5)) for g, _ in ents[::5]})
+        for h in sorted(w.houses):
+            hx = w.houses[h]
+            t = hx.panel.day_index(D)
+            by_item = lambda v: {int(i): float(x) for i, x in zip(hx.panel.items, np.nan_to_num(v, nan=-1.0))
+                                 if int(i) in w_now.houses[h].rowmap}
+            src = hx.src_bar(t)
+            out[name] += ({"idx": hx.index_returns()[: t + 1].tolist(), "craft": by_item(hx.craft_cost(t)),
+                           "src": None if src is None else by_item(src[0])},)
+    (ra, ea, ga, *ha), (rb, eb, gb, *hb) = out["now"], out["fut"]
+    changed = [k for k in ra if not (np.array_equal(ra[k].eq, rb[k].eq) and np.array_equal(ra[k].x, rb[k].x)
+                                     and ra[k].stats == rb[k].stats)]
+    assert not changed, f"{len(changed)} of {len(ra)} books changed by later days, e.g. {changed[:3]}"
+    assert ea == eb and ga == gb
+    assert ha == hb                       # the market's move, recipe costs and the goblin house's prices on day D
+    # pairs that exist on D are the same in both worlds (the later items join later)
+    for h in w_now.houses:
+        A_, B_ = w_now.houses[h], w_fut.houses[h]
+        t = A_.panel.day_index(D)
+        pa = {(int(A_.panel.items[a]), int(A_.panel.items[b])) for a, b, on in zip(A_.pair_a, A_.pair_b, A_.pairs_live(t)) if on}
+        pb = {(int(B_.panel.items[a]), int(B_.panel.items[b])) for a, b, on in zip(B_.pair_a, B_.pair_b, B_.pairs_live(t)) if on}
+        assert pa == pb and pa

@@ -225,7 +225,7 @@ class DayFeatures:
             hx = self.hx
             if hx is None or not len(hx.pair_a):
                 return out
-            sel = np.array([kinds == "both" or k == kinds for k in hx.pair_kind], dtype=bool)
+            sel = np.array([kinds == "both" or k == kinds for k in hx.pair_kind], dtype=bool) & hx.pairs_live(self.t)
             a, b = hx.pair_a[sel], hx.pair_b[sel]
             if not len(a):
                 return out
@@ -305,7 +305,8 @@ class DayFeatures:
                 dp1 = np.log(ff[:, t - 1]) - lk
                 dm = np.log(self.typ) - lk
             prod = hx.recipe_prod
-            up = (dp[prod] >= math.log1p(j)) & (dp1[prod] > 0)
+            # only recipes that exist today: the good and every AH material admitted (world.House.recipes_live)
+            up = (dp[prod] >= math.log1p(j)) & (dp1[prod] > 0) & hx.recipes_live(t)
             if not up.any():
                 return out
             R = hx.recipe_R[up]
@@ -313,7 +314,7 @@ class DayFeatures:
             cost = R @ px + hx.recipe_vendor[up]
             with np.errstate(invalid="ignore", divide="ignore"):
                 share = R * px[None, :] / cost[:, None]
-            ok = (share >= sh) & (dm < math.log1p(mv))[None, :]
+            ok = (share >= sh) & (dm < math.log1p(mv))[None, :] & hx.admitted(t)[None, :]
             gap = dp[prod][up][:, None] - dm[None, :]
             sc = np.where(ok, gap, -np.inf).max(axis=0)
             return np.where(np.isfinite(sc), sc, np.nan)

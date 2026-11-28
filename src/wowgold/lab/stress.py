@@ -83,7 +83,7 @@ def synthetic_house(hx: House, t_end: int, days: int, rng: np.random.Generator, 
     floor = None if p.floor is None else np.repeat(p.floor[:, t_end: t_end + 1], L, axis=1)
     low = np.where(np.isnan(typ), np.nan, typ * 0.97)
     sp = Panel(dlist, p.items, low, np.round(typ, 2), qty, sold, ["api"] * L, p.groups, None, p.names, floor)
-    return House(-1, sp, hx.cut, pair_a=hx.pair_a, pair_b=hx.pair_b, pair_kind=list(hx.pair_kind),
+    return House(-1, sp, hx.cut, pair_a=hx.pair_a, pair_b=hx.pair_b, pair_kind=list(hx.pair_kind), pair_nbr=list(hx.pair_nbr),
                  recipe_prod=hx.recipe_prod, recipe_R=hx.recipe_R, recipe_vendor=hx.recipe_vendor)
 
 

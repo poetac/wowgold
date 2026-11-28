@@ -74,8 +74,13 @@ days.
 - The merchant floor (what a vendor pays) is trusted only from verified sources (`metadata.vendor_trust`: the addon,
   the game client's tables, the API). It is taken as it stood on each day (`static/vendor_changes.jsonl`). The
   Classic-era dataset is never a floor.
+- Whatever is built over the whole item set (the market's move behind the moods, recipes and their costs, matched
+  pairs, the goblin house's prices) reads only the items admitted by that day. Trials, the forward test and the
+  Gladiators replay past days on a panel that also holds items admitted since; those never change a past day.
 - Tested: rebuilding the arena one day at a time from `daily[day <= D]` gives exactly the same arena as one replay of
-  the whole history.
+  the whole history, and replaying cells that end on D on a world that also holds later days (other prices, new
+  items, items admitted only later, a vendor price change seen later) gives the same books, trial evidence and
+  Gladiator scores.
 
 ## The cast
 - **Challengers** (720): a strategy family plus its settings: what it buys, how much, when it sells, and in which

@@ -15,7 +15,7 @@ import numpy as np
 
 from ..config import HOUSE_NAMES
 from .engine import Market
-from .panel import Panel
+from .panel import MIN_DAYS, Panel
 from .signals import ffill
 
 NEUTRAL = {116, 117, 118, 121, 125}
@@ -40,6 +40,7 @@ class House:
     pair_a: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=int))   # pairs: rows a, b and their kind
     pair_b: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=int))
     pair_kind: list = field(default_factory=list)                                # "convert" or "subst"
+    pair_nbr: list = field(default_factory=list)   # same-kind pairs: (row, candidate rows nearest by level first)
     recipe_prod: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=int))  # recipes: product row
     recipe_R: np.ndarray | None = None          # recipes x items: reagent units per crafted unit (AH reagents)
     recipe_vendor: np.ndarray = field(default_factory=lambda: np.zeros(0))       # copper of vendor reagents per unit
@@ -85,6 +86,57 @@ class House:
         out = [("scan", fd, fa - 1)] if fa > fd else []
         out.append(("api", fa, n - 1))
         return out
+
+    def admitted(self, t: int) -> np.ndarray:
+        """Items in the tradable universe by the close of day t (MIN_DAYS API days at 5c or more): every item the live
+        arena's panel held that day. Whatever is built over the whole item set (the market's move, recipes, pairs,
+        the other side of the counter) reads only these, so a replay made later, when more items have been admitted,
+        decides exactly what the live arena decided."""
+        g = self.panel.good
+        if g is None or t < 0 or t >= g.shape[1]:
+            return np.zeros(len(self.panel.items), dtype=bool)
+        return g[:, t] >= MIN_DAYS
+
+    def pairs_live(self, t: int) -> np.ndarray:
+        """Which pairs exist at the close of day t: both items admitted, and a same-kind pair only when one item is
+        among the other's two nearest admitted items by level (the rule _pairs describes, applied to that day's
+        universe)."""
+        n = len(self.pair_a)
+        if not n:
+            return np.zeros(0, dtype=bool)
+        adm = self.admitted(t)
+        key = ("pairs_live", adm.tobytes())
+        if key not in self.cache:
+            active = adm[self.pair_a] & adm[self.pair_b]
+            subst = np.array([k == "subst" for k in self.pair_kind], dtype=bool)
+            if subst.any():
+                top: set[tuple[int, int]] = set()
+                for k, cands in self.pair_nbr:
+                    if not adm[k]:
+                        continue
+                    took = 0
+                    for k2 in cands:
+                        if adm[k2]:
+                            top.add((min(k, k2), max(k, k2)))
+                            took += 1
+                            if took == 2:
+                                break
+                near = np.array([(int(a), int(b)) in top for a, b in zip(self.pair_a, self.pair_b)], dtype=bool)
+                active &= ~subst | near
+            self.cache[key] = active
+        return self.cache[key]
+
+    def recipes_live(self, t: int) -> np.ndarray:
+        """Recipes that exist at the close of day t: the product and every AH reagent admitted (the live arena's
+        panel had only those)."""
+        if self.recipe_R is None or not len(self.recipe_prod):
+            return np.zeros(0, dtype=bool)
+        k = ("recipes_live", t)
+        if k not in self.cache:
+            adm = self.admitted(t)
+            need = self.recipe_R > 0
+            self.cache[k] = adm[self.recipe_prod] & ~(need & ~adm[None, :]).any(axis=1)
+        return self.cache[k]
 
     def market(self, t: int, deposit: float) -> Market:
         p = self.panel
@@ -147,6 +199,10 @@ class House:
         k = ("src", t)
         if k not in self.cache:
             ok = self.src_rows >= 0
+            sg = self.src_panel.good
+            if sg is not None:
+                # listed on the source house long enough to be in its universe that day (as the live arena saw it)
+                ok = ok & (sg[np.maximum(self.src_rows, 0), ts] >= MIN_DAYS)
             typ = np.full(len(self.panel.items), np.nan)
             qty = np.full(len(self.panel.items), np.nan)
             typ[ok] = self.src_panel.typ[self.src_rows[ok], ts]
@@ -155,8 +211,8 @@ class House:
         return self.cache[k]
 
     def index_returns(self) -> np.ndarray:
-        """The market's own daily move: the median log change of items seen on both days (5c or more). Value k
-        only reads days k-1 and k."""
+        """The market's own daily move: the median log change of items seen on both days (5c or more) and admitted
+        by day k-1. Value k only reads days k-1 and k."""
         if "idx" not in self.cache:
             typ = self.panel.typ
             m = typ.shape[1]
@@ -164,7 +220,9 @@ class House:
             if m > 1:
                 with np.errstate(invalid="ignore", divide="ignore"):
                     lr = np.log(np.clip(typ[:, 1:], 1, None)) - np.log(np.clip(typ[:, :-1], 1, None))
-                ok = ~np.isnan(lr) & (typ[:, 1:] >= 5) & (typ[:, :-1] >= 5)
+                good = self.panel.good if self.panel.good is not None else np.cumsum(np.nan_to_num(typ) >= 5, axis=1)
+                # admitted by the day before (as group_index): an item admitted later never moves an earlier day
+                ok = ~np.isnan(lr) & (typ[:, 1:] >= 5) & (typ[:, :-1] >= 5) & (good[:, :-1] >= MIN_DAYS)
                 for k in range(m - 1):
                     v = lr[ok[:, k], k]
                     out[k + 1] = float(np.median(v)) if len(v) >= 10 else 0.0
@@ -180,7 +238,7 @@ class House:
             if self.recipe_R is not None and len(self.recipe_prod):
                 px = self.ff[:, t]
                 need = self.recipe_R > 0
-                missing = (need & np.isnan(px)[None, :]).any(axis=1)
+                missing = (need & np.isnan(px)[None, :]).any(axis=1) | ~self.recipes_live(t)
                 cost = np.nan_to_num(self.recipe_R) @ np.nan_to_num(px) + self.recipe_vendor
                 cost[missing] = np.nan
                 ok = ~np.isnan(cost) & (cost > 0)
@@ -225,7 +283,8 @@ class World:
 def _truncate_house(hx: House, t: int) -> House:
     p = hx.panel.truncated(t)
     return House(hx.id, p, hx.cut, hx.ff[:, : t + 1], dict(hx.rowmap), hx.src, None, None, None,
-                 hx.pair_a, hx.pair_b, list(hx.pair_kind), hx.recipe_prod, hx.recipe_R, hx.recipe_vendor)
+                 hx.pair_a, hx.pair_b, list(hx.pair_kind), list(hx.pair_nbr), hx.recipe_prod, hx.recipe_R,
+                 hx.recipe_vendor)
 
 
 def _link_source(hx: House, src: House) -> None:
@@ -237,9 +296,12 @@ def _link_source(hx: House, src: House) -> None:
     hx.cache = {k: v for k, v in hx.cache.items() if not (isinstance(k, tuple) and k and k[0] == "src")}
 
 
-def _pairs(panel: Panel, meta: dict[int, dict], recipes: list[dict]) -> tuple[np.ndarray, np.ndarray, list]:
+def _pairs(panel: Panel, meta: dict[int, dict], recipes: list[dict]) -> tuple[np.ndarray, np.ndarray, list, list]:
     """Items that should keep a steady price ratio: a material and what one recipe turns it into (ore and its bar,
-    cloth and its bolt), and same-kind items of nearly the same level (herbs of one tier), two nearest each."""
+    cloth and its bolt), and same-kind items of nearly the same level (herbs of one tier), two nearest each. Every
+    same-kind pair within 5 levels is listed, with each item's candidates nearest first: which of them exist on a day
+    (the two nearest among items admitted by then) is decided that day (House.pairs_live), so an item admitted later
+    never changes an earlier day's pairs."""
     rows = {int(i): k for k, i in enumerate(panel.items)}
     seen: set[tuple[int, int]] = set()
     a, b, kind = [], [], []
@@ -269,10 +331,12 @@ def _pairs(panel: Panel, meta: dict[int, dict], recipes: list[dict]) -> tuple[np
             if lvl is None:
                 continue
             by_kind.setdefault((g, m.get("class_id"), m.get("subclass_id")), []).append((int(lvl), int(k)))
+    nbr: list[tuple[int, list[int]]] = []
     for members in by_kind.values():
         members.sort()
         for lv, k in members:
-            near = sorted((abs(lv - l2), k2) for l2, k2 in members if k2 != k and abs(lv - l2) <= 5)[:2]
+            near = sorted((abs(lv - l2), k2) for l2, k2 in members if k2 != k and abs(lv - l2) <= 5)
+            nbr.append((k, [k2 for _, k2 in near]))
             for _, k2 in near:
                 key = (min(k, k2), max(k, k2))
                 if key not in seen:
@@ -280,7 +344,7 @@ def _pairs(panel: Panel, meta: dict[int, dict], recipes: list[dict]) -> tuple[np
                     a.append(key[0])
                     b.append(key[1])
                     kind.append("subst")
-    return np.array(a, dtype=int), np.array(b, dtype=int), kind
+    return np.array(a, dtype=int), np.array(b, dtype=int), kind, nbr
 
 
 def _recipes(panel: Panel, recipes: list[dict], vendor_cost: dict[int, float]):
@@ -329,7 +393,7 @@ def make_house(house: int, panel: Panel, cut: float, meta: dict | None = None, r
                vendor_cost: dict[int, float] | None = None) -> House:
     hx = House(house, panel, cut)
     if meta is not None or recipes:
-        hx.pair_a, hx.pair_b, hx.pair_kind = _pairs(panel, meta or {}, recipes or [])
+        hx.pair_a, hx.pair_b, hx.pair_kind, hx.pair_nbr = _pairs(panel, meta or {}, recipes or [])
     if recipes:
         hx.recipe_prod, hx.recipe_R, hx.recipe_vendor = _recipes(panel, recipes, vendor_cost or {})
     return hx
