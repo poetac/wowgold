@@ -37,6 +37,14 @@
 - Nov 11: some Tailoring bags made cheaper/larger; Nov 16: Fishing Rack lures for everyone and better Bloated Fish
   loot (Warcraft Tavern).
 
+## Profession cooldowns (Wowhead's Forever data, via timesaver.gg, Nov 12)
+- About an hour shorter than Classic: Transmute: Arcanite 47 h, Mooncloth 95 h, Salt Shaker 71 h, the essence
+  transmutes 23 h; Iron to Gold and Mithril to Truesilver dropped to 1 h. New: Transmute: Legionite (47 h) and the
+  Legacy perk Dedicated Study (23 h). `crafting.COOLDOWN_HOURS` uses these.
+- On Nov 12 (US, estimated at medians after the cut) Arcanite was the best per day (about 12.6g), then the Salt
+  Shaker selling the salt (about 9.6g; the salt was worth more than a Cured Rugged Hide), Water to Air, Mooncloth
+  (about 4g). Our own Horde Normal scan had Mooncloth at 24g on Nov 16 and 57g on Nov 27, so these move fast.
+
 ## The price of gold (seller index, scarcity signal only)
 - About $7.98 per gold on day one, $1.25 by week two (-84%). SoD and Anniversary fell about 95% over the same two
   weeks: gold is staying scarce longer in Forever (MmoGah order data). Not advice; we never buy gold.

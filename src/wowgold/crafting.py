@@ -93,13 +93,15 @@ def margins(recipes: list[dict], book: PriceBook, cut: float = 0.05, names: dict
         net = sell * (1 - cut) * qty
         profit = net - cost
         sold = float(book.sold_day.get(prod, 0) or 0)
+        cd_h = cooldown_hours(r)
+        per_day = min(sold, 20) if cd_h is None else min(sold, 20, 24 / cd_h)  # a cooldown caps how many you make
         rows.append({
             "recipe_id": r["id"], "recipe": r.get("name"), "profession": r.get("profession"),
             "product": prod, "product_name": (names or {}).get(prod) or r.get("crafted_name"),
             "qty": qty, "cost": round(cost), "sell": round(sell), "profit": round(profit),
             "margin": profit / cost if cost else None, "sold_day": round(sold, 1),
-            "profit_day_cap": round(profit * min(sold, 20)) if profit > 0 else 0,
-            "cooldown": is_cooldown_recipe(r), "source": r.get("source") or "blizzard", "skill": r.get("skill"),
+            "profit_day_cap": round(profit * per_day) if profit > 0 else 0,
+            "cooldown": cd_h is not None, "cooldown_h": cd_h, "source": r.get("source") or "blizzard", "skill": r.get("skill"),
         })
     df = pd.DataFrame(rows)
     if df.empty:
@@ -107,9 +109,27 @@ def margins(recipes: list[dict], book: PriceBook, cut: float = 0.05, names: dict
     return df.sort_values("profit_day_cap", ascending=False).reset_index(drop=True)
 
 
-def is_cooldown_recipe(r: dict) -> bool:
+# Forever's profession cooldowns: about an hour shorter than Classic's (Wowhead's Forever data, reported by
+# timesaver.gg on 2026-11-12). Iron to Gold and Mithril to Truesilver dropped to one hour.
+COOLDOWN_HOURS = {
+    "transmute: arcanite": 47, "transmute: legionite": 47, "mooncloth": 95, "refined deeprock salt": 71,
+    "salt shaker": None, "cured rugged hide": 71, "transmute: iron to gold": 1, "transmute: mithril to truesilver": 1,
+}
+TRANSMUTE_HOURS = 23  # the essence transmutes (Water to Air, Life to Earth, ...)
+
+
+def cooldown_hours(r: dict) -> float | None:
+    """Hours between crafts for a cooldown recipe, None when it has none."""
     n = (r.get("name") or "").lower()
-    return n.startswith("transmute") or n in {"mooncloth", "cured rugged hide", "refined deeprock salt"} or "cooldown" in n
+    if n in COOLDOWN_HOURS:
+        return COOLDOWN_HOURS[n]
+    if n.startswith("transmute"):
+        return TRANSMUTE_HOURS
+    return None
+
+
+def is_cooldown_recipe(r: dict) -> bool:
+    return cooldown_hours(r) is not None
 
 
 def cooldown_table(m: pd.DataFrame) -> pd.DataFrame:
@@ -119,7 +139,8 @@ def cooldown_table(m: pd.DataFrame) -> pd.DataFrame:
     if cd.empty:
         return cd
     cd["value_per_use"] = cd["profit"]
-    return cd.sort_values("value_per_use", ascending=False)
+    cd["value_per_day"] = (cd["profit"] * 24 / cd["cooldown_h"].astype(float)).round()
+    return cd.sort_values("value_per_day", ascending=False)
 
 
 def reagent_uses(recipes: list[dict]) -> dict[int, list[int]]:

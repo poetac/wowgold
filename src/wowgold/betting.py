@@ -165,7 +165,8 @@ def generate(
             item = int(c["product"])
             skill = c.get("skill")
             skill_txt = f" Needs {needs} {int(skill)}." if skill is not None and not pd.isna(skill) else ""
-            cd = " It's a cooldown craft: one per cooldown." if c.get("cooldown") else ""
+            cd_h = c.get("cooldown_h")
+            cd = (f" Cooldown craft: one every {cd_h / 24:.1f} days." if cd_h and cd_h >= 24 else "") if c.get("cooldown") else ""
             craft_qty = 1 if float(c["cost"]) <= per_bet else 0  # play-money rule: at most 1g of mats per bet
             best.append(_bet("craft", item, c["product_name"] or c["recipe"], day, float(c["cost"]), craft_qty, float(c["sell"]),
                              now + timedelta(days=2), float(c["margin"]), 0.5,

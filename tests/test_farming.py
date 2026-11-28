@@ -164,3 +164,21 @@ def test_next_unlocks_show_what_a_bit_more_skill_opens():
     assert [r["name"] for r in farm["next"]["Herbalism"]] == ["Icecap"]          # 290 is within +50 of 245
     assert [r["recipe"] for r in farm["crafts"]["Cooking"]] == ["Smoked Sagefish"]
     assert [r["recipe"] for r in farm["next"]["Cooking"]] == ["Lobster Stew"]    # 275 is within +50 of 230
+
+
+def test_cooldown_crafts_count_one_per_cooldown():
+    from wowgold import crafting
+    view = pd.DataFrame.from_dict({
+        14256: dict(name="Felcloth", mkt=9000, min=8900, qty=600, qty_med=600, chg_7d=0.0, tags=[]),
+        14342: dict(name="Mooncloth", mkt=570000, min=560000, qty=100, qty_med=100, chg_7d=0.0, tags=[]),
+    }, orient="index")
+    view["named"], view["sold_day_lo"], view["vendor_buy"] = True, float("nan"), float("nan")
+    book = PriceBook(view, {})
+    recipes = [{"id": -143420, "name": "Mooncloth", "profession": "Tailoring", "crafted_item": 14342, "crafted_qty": 1,
+                "reagents": [[14256, 2]], "skill": 250}]
+    m = crafting.margins(recipes, book)
+    row = m.iloc[0]
+    assert row["cooldown"] and row["cooldown_h"] == 95
+    assert row["profit_day_cap"] == round(row["profit"] * 24 / 95)  # not 20 a day just because 30 sell
+    cd = crafting.cooldown_table(m)
+    assert cd.iloc[0]["value_per_day"] == round(row["profit"] * 24 / 95)
