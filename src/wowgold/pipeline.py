@@ -25,6 +25,7 @@ from .calendar import Calendar
 from .collect import primary_stats, run_collection, strip_private
 from .config import Paths, Settings, now_utc
 from .forecast import Priors, forecast_items, log_forecasts, score_forecasts
+from .forecast import scorecard as forecast_scorecard
 from .lab import arena as lab_arena
 from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
                        resolve_names_via_search, trusted_vendor, update_item_metadata)
@@ -72,6 +73,7 @@ class Context:
     lab: dict = field(default_factory=dict)
     flips: list = field(default_factory=list)
     wagers: list = field(default_factory=list)
+    forecast_card: dict = field(default_factory=dict)
     war_chest: dict = field(default_factory=dict)
     arena: object = None
     data_ts: datetime | None = None
@@ -386,7 +388,8 @@ def build_site(ctx: Context) -> None:
             import json as _j
             decisions = [_j.loads(l) for l in dpath.read_text().splitlines() if l.strip()][-100:]
         site.write_json(d / "research.json", {"latest": (site._clean(dict(load_update(lu))) if lu else None),
-                                               "latest_name": lu.name if lu else None, "decisions": decisions})
+                                               "latest_name": lu.name if lu else None, "decisions": decisions,
+                                               "forecasts": ctx.forecast_card or {"rows": [], "verdict": "too early", "n": 0}})
         # per-item pages: curated, held, bets, anomalies, top movers
         featured = set(ctx.universe.ids()) & set(ctx.view.index)
         featured |= {p["item"] for p in ctx.portfolio.get("positions", [])} & set(ctx.view.index)
@@ -503,6 +506,9 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily)
         ctx.health["scored"] = int(len(sc))
+        recent = [r for r in store.read_jsonl("learn/scores.jsonl")
+                  if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
+        ctx.forecast_card = forecast_scorecard(recent)
     if alerts:
         send_alerts(ctx, site_url)
     build_site(ctx)

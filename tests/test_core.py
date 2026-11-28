@@ -363,3 +363,19 @@ def test_a_rise_from_the_trend_is_not_called_an_event_bet():
     assert not [b for b in best if b["kind"] == "event"]
     trend = [w for w in wild if w["kind"] == "wild-trend"]
     assert trend and "slow trend" in trend[0]["rationale"] and "raids" not in trend[0]["rationale"]
+
+
+def test_forecast_scorecard_compares_with_standing_still():
+    import numpy as np
+
+    from wowgold.forecast import scorecard
+
+    rng = np.random.default_rng(1)
+    rows = []
+    for i in range(60):
+        naive = rng.normal(0, 0.10)                       # the price moved about 10% a week
+        rows.append({"label": "+7d", "h_days": 7.0, "log_err": naive * 0.5, "naive_err": naive, "covered": abs(naive) < 0.15})
+    sc = scorecard(rows)
+    assert sc["verdict"] == "beats standing still" and sc["rows"][0]["skill"] > 0.4
+    assert 0.0 < sc["rows"][0]["miss"] < sc["rows"][0]["naive_miss"]
+    assert scorecard([])["verdict"] == "too early"

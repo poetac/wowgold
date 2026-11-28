@@ -870,9 +870,25 @@ async function viewResearch() {
       h("div", { class: "small muted" }, `${f.impact} impact, ${Math.round(f.confidence * 100)}% confidence`,
         (f.patch || []).length ? ["; changes: ", ...f.patch.map(p => h("code", null, p.op === "set" ? `${p.path} → ${p.value}` : p.op))] : "")))
       : h("p", { class: "empty" }, latest ? "The last update had no findings." : "The first weekly update runs on Sunday, or trigger one above.")),
+    ...section("How good are the forecasts?", forecastCard(r.forecasts)),
     ...section("Decision log", (r.decisions || []).length ? table([{ key: "decided_at", label: "When", fmt: x => dayLabel(x.decided_at) },
       { key: "status", label: "Decision" }, { key: "title", label: "Finding" }, { key: "decided_by", label: "By" }], r.decisions.slice().reverse(), { sort: "decided_at" }) :
       h("p", { class: "empty" }, "No decisions yet.")));
+}
+
+function forecastCard(fc) {
+  // every forecast is scored when its date passes, against the naive forecast "the price stays put"
+  const rows = (fc && fc.rows) || [];
+  if (!rows.length) return h("p", { class: "empty" }, "Scoring starts as forecasts reach their dates: the +1 day ones first.");
+  const words = { "beats standing still": "The forecasts beat assuming the price stays put.", "worse than standing still": "The forecasts do worse than assuming the price stays put: treat them as a guess.",
+    "mixed": "Better than standing still at some horizons, worse at others.", "too early": "Too few scored forecasts to judge yet (30 per horizon)." };
+  return [h("p", { class: "small" }, words[fc.verdict] || ""),
+    table([{ key: "label", label: "Ahead" }, { key: "n", label: "Scored", num: true },
+           { key: "miss", label: "Typical miss", num: true, fmt: x => `${(x.miss * 100).toFixed(1)}%` },
+           { key: "naive_miss", label: "If it stayed put", num: true, fmt: x => x.naive_miss === undefined ? "-" : `${(x.naive_miss * 100).toFixed(1)}%` },
+           { key: "bias", label: "Bias", num: true, fmt: x => pctEl(x.bias) },
+           { key: "covered", label: "Inside the range", num: true, fmt: x => x.covered === null ? "-" : `${Math.round(x.covered * 100)}%` }], rows),
+    h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident.")];
 }
 
 async function viewCalendar() {
