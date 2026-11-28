@@ -11,9 +11,23 @@ itself (reported in `health.json: storage_warnings`), never the whole file.
 **Size limits.** GitHub refuses pushes with a file over 100 MiB, so every log rotates by month. The pipeline warns
 (Discord health message) when any data file reaches 40 MB and refuses to commit at 90 MB (`health.json:
 large_files`, `block_commit`). Retention keeps the working tree bounded (`Store.apply_retention`, every run):
-hourly rows leave git after `tracking.hourly_keep_days` (60; every item's hourly rows stay in the release archive),
-a finished month of daily rows is gzipped (`<YYYY-MM>.csv.gz`) on the 3rd of the next month, and forecast and score
-months older than 3 months are gzipped; loaders read both forms.
+hourly rows leave git after `tracking.hourly_keep_days` (30), a finished month of daily rows is gzipped
+(`<YYYY-MM>.csv.gz`) on the 3rd of the next month, and forecast and score months older than 3 months are gzipped;
+loaders read both forms.
+
+**Retention: raw rows on a rolling 30 days, everything derived kept** (owner, Nov 28). Blizzard's API terms (§2.18)
+ask that API data be refreshed or deleted within 30 days. So:
+- hourly rows (one per item per snapshot) leave the tree after 30 days (`tracking.hourly_keep_days`);
+- the release archive's assets (`archive-YYYY-MM` hourly files for every item, `raw-YYYY-MM` auction lists) are
+  deleted after 30 days (`archive.prune_old`, `tracking.archive_keep_days`), and empty releases of closed months go;
+- API item and recipe facts in `static/` are refreshed after 25 days and expire after 30 (`metadata.compact_static`);
+- git history still keeps old hourly rows: the weekly history squash with derived-only backups is ready on branch
+  `weekly-squash` and waits for the owner's yes (it force-pushes the data branch).
+What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
+(`learn/book/`), the weekly intraday profile (`learn/intraday/`), forecasts and their scores, the paper record and
+odds log, the Arena, research findings, the decision log, state. The owner's own data (addon syncs, Auctionator
+scans) is his and is kept. Hashing or encoding the raw rows to keep them longer is not an option: it is the same
+data in another form.
 
 ## data branch
 
@@ -47,9 +61,9 @@ Houses: 114, 117, 111, 113, 120, 124, 116.
 
 ### Release assets
 - `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
-  house, uploaded when the day closes. The long-term research archive, and the source for `wowgold rebuild-daily`.
+  house, uploaded when the day closes; kept 30 days. The source for `wowgold rebuild-daily` within that window.
 - `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz`: the first snapshot of each market day on 114, every auction as listed
-  (`id, item, qty, unit, tl, kind`), for repairs.
+  (`id, item, qty, unit, tl, kind`), for repairs; kept 30 days.
 - `backup-YYYY-MM/data-YYYY-MM.bundle`: the data branch's whole history (monthly, `backup` workflow; the last 6 kept).
 - `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
 
@@ -188,12 +202,9 @@ game data (c) Blizzard Entertainment, client tables extracted by wago.tools; Auc
   after 30, and the question of keeping aggregates longer is unanswered for Forever (forum thread 60440). If the owner
   wants it: aggregates only (`learn/census/<week>.json`), raw responses only in the run cache for at most 30 days,
   characters that 404 deleted, no names in git, Blizzard credited.
-- The same §2.18 reading applies to the long-term public archive of API-derived per-item statistics (hourly/daily
-  CSVs, monthly release archives). They hold no auction or character ids. Options for the owner: (a) keep them and
-  document that per-item market statistics are derived, non-personal data (and ask in the API forum); (b) keep
-  API-derived history public for a rolling 30 days, with long history only from the owner's Auctionator scans;
-  (c) keep the archive but stop publishing every item's hourly rows as release assets. Client-table facts are not
-  API Data, and the item overlay (`metadata.apply_client_db`) already prefers them to the API's names and prices.
+- The same §2.18 reading applies to the archive of API-derived per-item statistics. The owner chose (Nov 28): raw
+  rows on a rolling 30 days, derived statistics kept (see Retention above). Client-table facts are not API Data, and
+  the item overlay (`metadata.apply_client_db`) already prefers them to the API's names and prices.
 - **Probe:** the `probe` workflow (Actions -> probe -> Run workflow, manual only) checks endpoint statuses, which
   sell-price field matches the client tables and the addon, the item endpoint's gaps by class, item sets (the
   Tier-0.5-style sets), the Hardcore houses going live, item search sanity, recipe fields, the statistics categories
