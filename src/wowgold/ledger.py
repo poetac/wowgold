@@ -457,12 +457,18 @@ def load_manual_bets(path: Path, name_to_id: dict[str, int]) -> list[dict]:
 
 
 def parse_price(v) -> int:
-    """'1g 20s', '35s', '0.35g', 3500 (copper), 0.35 (gold) -> copper."""
+    """'1g 20s', '35s', '0.35g', 3500 (copper), 0.35 (gold) -> copper. Text without a unit follows the same rule as a
+    YAML number: a whole number is copper, a decimal is gold (`wowgold bet add --entry 600` stores the text '600',
+    which used to read as 600g, 10,000 times the 600c that bets.yaml documents)."""
+    if isinstance(v, bool):
+        raise ValueError(f"not a price: {v!r}")
     if isinstance(v, int):
         return v
     if isinstance(v, float):
         return to_copper(v)
     s = str(v).strip().lower().replace(",", "")
+    if s.isdigit():
+        return int(s)
     total = 0.0
     unit_map = {"g": 10_000, "s": 100, "c": 1}
     matched = False

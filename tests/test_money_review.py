@@ -231,3 +231,16 @@ def test_a_daily_fill_never_comes_from_before_the_suggestion(tmp_path):
     view = pd.DataFrame({"mkt": [150.0], "min": [142.0]}, index=[1])
     p = paper_evaluate(store, view, datetime(2026, 12, 1, tzinfo=timezone.utc), pd.DataFrame(), daily=daily, freeze=False)
     assert p.iloc[0]["status"] == "waiting"           # was "hit": filled at the 95c from before it was suggested
+
+
+def test_a_bare_number_means_the_same_in_bets_yaml_and_from_the_cli(tmp_path):
+    from wowgold.ledger import load_manual_bets, parse_price
+
+    # `wowgold bet add --entry 600 --target 900` writes the text '600' (quoted) into bets.yaml
+    p = tmp_path / "bets.yaml"
+    p.write_text("bets:\n- {id: B1, item: Small Flame Sac, entry: '600', target: '900', qty: 40, status: open}\n"
+                 "- {id: B2, item: Small Flame Sac, entry: 600, target: 0.09, qty: 40, status: open}\n")
+    b1, b2 = load_manual_bets(p, {"small flame sac": 4402})
+    assert b1["entry_copper"] == b2["entry_copper"] == 600              # was 6,000,000 (600g) for the CLI's text
+    assert b1["target_copper"] == b2["target_copper"] == 900
+    assert parse_price("0.06") == 600 and parse_price("6s") == 600 and parse_price("1g 20s") == 12_000
