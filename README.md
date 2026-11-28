@@ -7,6 +7,9 @@ meant to compound an edge over years: every price, forecast, bet and decision is
 - **A 10-minute daily plan**: what to sell, what to buy with a small play-money budget (never the mount fund),
   what to farm with your gathering professions, what's worth more crafted, and alerts with a suggested action.
   On a phone-friendly dashboard, in Discord, and in game (`/wg`).
+- **Farming that fits your character**: per gathering profession, the most valuable things you can actually reach
+  at your skill and level (synced by the addon), whether to sell now or hold for an event, what's worth more
+  cooked or crafted, and what another 50 skill points would open up.
 - **Best bets and wild bets**, ranked by expected return and confidence, each paper-traded so the track record
   keeps itself honest.
 - **Forecasts** from an event calendar (raid unlocks, holidays, Hardcore, 2027 updates) and priors measured from
@@ -33,7 +36,7 @@ archive or building models from it.
 1. Fork the repo. Your fork is public, and so is what the sync uploads (gold, inventory, auction activity): make the
    fork private if you'd rather keep that to yourself.
 2. In `config/settings.yaml`, set `game.houses.primary` to your house (ids in `docs/API_NOTES.md`; Horde Normal is
-   114, Alliance Normal 111) and `owner.professions` to yours.
+   114, Alliance Normal 111) and `owner.professions` to yours (optionally `owner.reach` until the addon syncs).
 3. Follow `docs/SETUP.md`: a Blizzard API client (two repository secrets), GitHub Pages, optionally a Discord
    webhook and the Mac sync. Everything runs in GitHub Actions; nothing needs a server.
 4. Copy `addon/WowGold` into `_forever_/Interface/AddOns/`. Auctionator is optional but recommended.
