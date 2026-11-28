@@ -1041,8 +1041,8 @@ def pending_notes(repo: Path, posted: set[str] | list[str], now: datetime) -> li
             age = (now.date() - date.fromisoformat(m.group(1))).days
         except ValueError:
             continue
-        if 0 <= age <= NOTES_MAX_AGE_DAYS:
-            out.append((p.name, p.read_text(encoding="utf-8")))
+        if 0 <= age <= NOTES_MAX_AGE_DAYS and p.is_file():
+            out.append((p.name, p.read_text(encoding="utf-8", errors="replace")))
     return out
 
 
@@ -1091,6 +1091,9 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
                 rep["notes"] = rep.get("notes", 0) + 1
         except DiscordError as exc:
             bot.errors.append(f"replying: {exc}")
+        except Exception as exc:  # a bug must not lose what was already said: unsaved, every run would say it again
+            log.exception("deliver failed")
+            bot.errors.append(f"delivering: {type(exc).__name__}")
         box["replies"] = [list(x) for x in replies]
     elif not talk:
         box["replies"], box["summary"], box["report"] = [], [], {}

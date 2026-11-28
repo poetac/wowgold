@@ -835,3 +835,46 @@ def test_wagers_while_paused_say_no_quantity_mark_your_decision_and_round_like_t
     assert lines[2].startswith("**2. Small Egg** (placed): ") and "×" not in lines[2]
     assert lines[3].startswith("**3. Peacebloom ×20**: ")
     assert [pct(p) for p in (0.845, 0.835, 0.62, 0.004, 1)] == ["85%", "84%", "62%", "0%", "100%"]
+
+
+def test_a_bad_note_or_a_bug_in_deliver_never_repeats_what_was_said(world, monkeypatch):
+    """deliver() runs after the decisions are pushed. If anything but Discord itself failed in it (a note that isn't
+    UTF-8, a bug), nothing was saved and every run sent the same replies and cards again, every five minutes."""
+    from wowgold import discord_bot
+    from wowgold.discord_bot import deliver
+
+    w, fake = world, world["fake"]
+
+    def api():
+        return DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+
+    def once(**kw):
+        return deliver(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api(), site=w["site"],
+                       now=NOW, sync_issues=False, **kw)
+
+    poll(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api(), site=w["site"], now=NOW,
+         sync_issues=False, defer=True)
+    once()
+    fake.sent.clear()
+    fake.say(OWNER, "status")
+    poll(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api(), site=w["site"], now=NOW,
+         sync_issues=False, defer=True)
+    notes = w["paths"].repo / "docs" / "notes"
+    notes.mkdir(parents=True)
+    (notes / "2026-11-28-latin1.md").write_bytes(b"Caf\xe9 au lait: a note saved as Latin-1\n")
+    replies = []
+    for _ in range(3):
+        once()
+        replies.append(sum(1 for m in fake.sent if m.get("reply_to")))
+    assert replies == [1, 1, 1]
+    assert sum("au lait" in (m.get("content") or "") for m in fake.sent) == 1     # posted once, readable
+    # a bug after the replies went out: recorded, and what was said is still saved
+    fake.say(OWNER, "wagers", at=NOW + timedelta(minutes=1))     # after Nixxle's own posts (the cursor)
+    poll(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api(), site=w["site"], now=NOW,
+         sync_issues=False, defer=True)
+    monkeypatch.setattr(discord_bot.Bot, "settle_cards", lambda self, report: 1 / 0)
+    rep = once()
+    assert any("ZeroDivisionError" in e for e in rep["errors"])
+    n = sum(1 for m in fake.sent if m.get("reply_to"))
+    once()
+    assert sum(1 for m in fake.sent if m.get("reply_to")) == n == 2
