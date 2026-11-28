@@ -1467,12 +1467,20 @@ def _scoreboard(seasons: list[dict]) -> dict:
                     "twins with t at least 2; PBO at most 0.3; the share with an edge above its placebo band."}
 
 
-def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findings: dict | None = None) -> dict:
+def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findings: dict | None = None,
+            api_days: int | None = None) -> dict:
     """lab.json for the dashboard (also read by Discord and the addon). `findings`: challenger id -> the id of a
-    pending scout report finding that proposes hiring it (so the addon and Discord can offer Hire / Pass)."""
+    pending scout report finding that proposes hiring it (so the addon and Discord can offer Hire / Pass).
+    `api_days`: completed market days of Blizzard API prices so far (for the opening date while it waits)."""
     if arena is None or not arena.exists:
-        return {"status": "waiting", "version": VERSION,
-                "why": "The arena opens once a week of Blizzard API prices exists (the scan warm-up measured scan noise)."}
+        need = int(DEFAULTS["min_api_days"])
+        why = "The arena opens once a week of Blizzard API prices exists (the scan warm-up measured scan noise)."
+        if api_days is not None and now is not None:
+            left = max(1, need - int(api_days))
+            when = (now + timedelta(days=left)).strftime("%b %d").replace(" 0", " ")
+            why = (f"The arena opens after {need} full days of Blizzard API prices: {int(api_days)} so far, so about "
+                   f"{when}. (Its warm-up on your Auctionator scans mostly measured scan noise.)")
+        return {"status": "waiting", "version": VERSION, "why": why}
     names = {int(i): (m or {}).get("name") or f"item {i}" for i, m in (meta or {}).items()}
     fit = arena.fitness_all()
     strat = arena.ids("strategy")
