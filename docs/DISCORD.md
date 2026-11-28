@@ -1,0 +1,89 @@
+# Nixxle: steering Goblin Ledger from Discord
+
+Nixxle is your goblin bookkeeper: a Discord bot that answers questions, posts a card for every new wager and
+scout report finding, and turns your replies and taps into decisions. It runs as the `discord` GitHub Actions
+workflow every ~5 minutes (polling Discord's REST API), so there is no server to host. Setup: docs/SETUP.md,
+section 6.
+
+## What you can type
+
+Commands work with or without `!`, in the bot's channel. A message only counts when it starts with a command word
+(or mentions the bot) and is short, so normal chat is left alone.
+
+| Type | Nixxle answers |
+|---|---|
+| `help` | the command list |
+| `status` | gold on your synced characters, the next reserve goal, War Chest free/total, how old the prices are, what's waiting on you |
+| `quests` | today's Quest Log: sells, buys, cooldowns, Alarm-o-Bot alerts |
+| `wagers` | the open wager cards, numbered: buy ≤, target by date, chance, upside / downside / expected |
+| `flips` | merchant flips: AH listings under what a merchant pays |
+| `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
+| `report` | scout report findings waiting for a decision, by number (`#01`) |
+
+Only you (the user id in `DISCORD_OWNER_ID`) can change anything:
+
+| Type | Does |
+|---|---|
+| `accept 01` / `ignore 02` | decide scout report findings; several at once (`accept 01 03`), or full ids (`R20261128-0042-01`). `need`/`pass` work too |
+| `hire <finding id>` | hire a Gladiator from the arena (it's accepting its finding) |
+| `place 2` / `skip 2` | a wager by its number in `wagers`, or by id (`swing:2447:2026-11-28`) |
+| `warchest 10` | War Chest (play money) budget in gold, 0–1000 |
+| `maxwager 2` | most gold in one wager, 0–100 |
+| `goal done riding40` / `goal open riding40` / `mount done` | mark a reserve goal reached (or not) |
+
+Number references: findings use their own number (`#01` in `report`, the last part of the id; the newest scout
+report wins if two share a number). Wagers use their position in the `wagers` list.
+
+## Cards and reactions
+
+Each new wager and each new pending finding gets one card with ✅ and ❌ already on it. Tap ✅ to accept / place,
+❌ to ignore / skip. Tapping both means "not sure": Nixxle waits until only one is left. After the decision goes
+through, the card is edited to say what happened. A finding decided on GitHub or in the game closes its card
+("decided elsewhere"). A wager that comes back the next day under a new id keeps its card, updated with the new
+numbers; a wager you placed doesn't get a second card for two weeks.
+
+Limits so the channel stays readable: at most 5 cards per poll, 8 wager cards a day, the same wager on the same
+item at most once in 3 days.
+
+## How fast
+
+GitHub runs the workflow every ~5 minutes (sometimes 10–20 minutes late when GitHub is busy). A reply or a tap is
+picked up on the next run, applied, answered, and committed: config changes go to `main`, everything else to the
+`data` branch. When something was applied, Nixxle also starts the collector in analyze mode (a push made by a
+workflow can't start one by itself), so the dashboard, the wager list and the addon's data file follow a few minutes
+later; the addon shows it after its next data download and `/reload`.
+
+## One inbox for Discord and the game
+
+Decisions from Discord and from the addon's buttons land in the same place, `inbox/decisions.jsonl` on the data
+branch, and are applied by the same code (`src/wowgold/inbox.py`, `wowgold inbox process`):
+
+- scout report findings → `research.apply_update` (the finding's patch, `research/decisions.jsonl`, the update file),
+  then the research-update issue on GitHub is ticked (accepted) or struck through (ignored), and closed when
+  nothing in it is pending;
+- wagers → `ledger/wager_decisions.jsonl` on the data branch (the pipeline reads it);
+- War Chest, per-wager cap and reserve goals → `config/settings.yaml` (comments kept), logged in
+  `research/decisions.jsonl` with the old and new value. Rule 2 says play money changes only when you say so:
+  typing the command is you saying so.
+
+Decisions from the game are applied even when the bot isn't set up, and when it is, Nixxle tells you about them
+("Ledger updated … (from the game)").
+
+Every decision has a uid (`discord:<you>:<time>:<message id>`), so reading a message or a reaction twice never
+decides anything twice, and a finding that's already decided stays decided.
+
+## Safety
+
+- Only `DISCORD_OWNER_ID` can change things; anyone else in the channel gets read-only answers. Without that
+  secret, Nixxle refuses every change and says how to set it.
+- The bot token lives only in the GitHub secret `DISCORD_BOT_TOKEN`; it never appears in the repo or in chat.
+- Nixxle never mentions anyone (`allowed_mentions` is empty) and never touches the game.
+- Settings it can change are a short validated list; anything else is refused.
+
+## When something's off
+
+- `state/discord.json` on the data branch keeps the last 10 errors and the last poll time.
+- `wowgold discord poll --dry-run` (with the secrets in the environment) reads Discord and prints what it would do
+  without posting or changing anything; `wowgold inbox list` shows decisions not yet applied.
+- If the bot answers nothing: check the `discord` workflow in the Actions tab, that the bot can see the channel,
+  and that **Message Content Intent** is on (without it Discord hides what you typed).

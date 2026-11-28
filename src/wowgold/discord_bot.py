@@ -1,0 +1,941 @@
+"""Nixxle, the goblin bookkeeper: two-way Discord steering by REST polling (no server to host).
+
+Every poll (GitHub Actions, every ~5 minutes):
+  1. read the channel's new messages and answer commands (`help`, `status`, `wagers`, `accept 01`, ...)
+  2. read ✅/❌ reactions by the owner on the cards Nixxle posted (wagers, scout report findings)
+  3. turn commands and reactions into decisions in the inbox, apply every pending decision (also the ones the
+     in-game addon sent), and say what happened
+  4. post a card for each new wager and each new pending scout report finding, with ✅/❌ to tap
+
+Secrets (env): DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID, DISCORD_OWNER_ID. Only the owner's user id may change
+anything; anyone in the channel may ask read-only questions. Nothing here touches the game.
+State: data branch `state/discord.json`. See docs/DISCORD.md.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import time
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable
+from urllib.parse import quote
+
+import requests
+
+from . import inbox
+from .money import fmt
+
+log = logging.getLogger(__name__)
+
+API = "https://discord.com/api/v10"
+SITE_DATA = "https://poetac.github.io/wowgold/data/"
+STATE = "state/discord.json"
+YES, NO = "✅", "❌"
+DISCORD_EPOCH_MS = 1420070400000
+CARD_DAYS = 21               # stop watching a card's reactions after this many days
+WAGER_REPEAT_DAYS = 3        # the same kind of wager on the same item is posted at most once in this many days
+MAX_WAGER_CARDS_DAY = 8
+MAX_CARDS_POLL = 5
+COLOR_WAGER, COLOR_SCOUT, COLOR_NOTE = 0xC9A227, 0x5865F2, 0x2ECC71
+USER_AGENT = "DiscordBot (https://github.com/poetac/wowgold, 1.0) GoblinLedger"
+
+
+class DiscordError(Exception):
+    pass
+
+
+# ------------------------------------------------------------------------------- REST client
+class DiscordAPI:
+    """The few REST calls Nixxle needs, with Discord's rate limits respected (429 retry_after) and transient
+    errors retried. Raises DiscordError when a call can't be completed; callers never let it crash a poll."""
+
+    def __init__(self, token: str, session=None, sleep: Callable[[float], None] = time.sleep, retries: int = 3,
+                 dry_run: bool = False, budget_s: float = 150.0, clock: Callable[[], float] = time.monotonic):
+        self.token = token
+        self.http = session or requests.Session()
+        self.sleep = sleep
+        self.retries = retries
+        self.dry_run = dry_run
+        self.calls = 0
+        self.clock = clock
+        self.deadline = clock() + budget_s   # the workflow has 8 minutes; Discord gets at most this much of it
+        self.failures = 0                    # consecutive calls that failed after their retries
+        self.down = False
+
+    def _req(self, method: str, path: str, *, params: dict | None = None, json: Any = None) -> Any:
+        if self.dry_run and method != "GET":
+            log.info("dry run: %s %s %s", method, path, (json or "") if not isinstance(json, dict) else list(json))
+            return {"id": "0"} if method == "POST" else None
+        if self.down or self.clock() > self.deadline:
+            raise DiscordError(f"{method} {path}: skipped, Discord isn't answering this run")
+        headers = {"Authorization": f"Bot {self.token}", "User-Agent": USER_AGENT}
+        last = ""
+        for attempt in range(self.retries + 1):
+            self.calls += 1
+            try:
+                r = self.http.request(method, API + path, headers=headers, params=params, json=json, timeout=20)
+            except requests.RequestException as exc:
+                last = f"{type(exc).__name__}: {exc}"
+                self.sleep(min(2 ** attempt, 8))
+                continue
+            if r.status_code == 429:
+                try:
+                    wait = float((r.json() or {}).get("retry_after", 1))
+                except ValueError:
+                    wait = float(r.headers.get("Retry-After", 1) or 1)
+                last = f"rate limited ({wait:.1f}s)"
+                self.sleep(min(max(wait, 0.1), 30))
+                continue
+            if r.status_code >= 500:
+                last = f"HTTP {r.status_code}"
+                self.sleep(min(2 ** attempt, 8))
+                continue
+            self.failures = 0
+            if r.status_code >= 300:
+                raise DiscordError(f"{method} {path}: HTTP {r.status_code} {str(getattr(r, 'text', ''))[:200]}")
+            if r.status_code == 204 or not getattr(r, "content", b"x"):
+                return None
+            try:
+                return r.json()
+            except ValueError:
+                return None
+        self.failures += 1
+        if self.failures >= 3:
+            self.down = True  # three calls in a row failed: stop for this run, the next poll tries again
+        raise DiscordError(f"{method} {path}: {last or 'failed'}")
+
+    def me(self) -> dict:
+        return self._req("GET", "/users/@me") or {}
+
+    def latest(self, channel: str, limit: int = 1) -> list[dict]:
+        return sorted(self._req("GET", f"/channels/{channel}/messages", params={"limit": limit}) or [], key=_sid)
+
+    def messages_after(self, channel: str, after: str, pages: int = 5) -> list[dict]:
+        """Messages newer than `after`, oldest first (Discord returns pages newest-first)."""
+        out: list[dict] = []
+        cur = str(after)
+        for _ in range(pages):
+            batch = self._req("GET", f"/channels/{channel}/messages", params={"after": cur, "limit": 100}) or []
+            if not batch:
+                break
+            batch = sorted(batch, key=_sid)
+            out.extend(batch)
+            cur = batch[-1]["id"]
+            if len(batch) < 100:
+                break
+        return out
+
+    def message(self, channel: str, mid: str) -> dict | None:
+        return self._req("GET", f"/channels/{channel}/messages/{mid}")
+
+    def send(self, channel: str, content: str | None = None, embeds: list[dict] | None = None,
+             reply_to: str | None = None) -> dict:
+        body: dict[str, Any] = {"allowed_mentions": {"parse": []}}
+        if content:
+            body["content"] = content[:2000]
+        if embeds:
+            body["embeds"] = embeds[:10]
+        if reply_to:
+            body["message_reference"] = {"message_id": str(reply_to), "fail_if_not_exists": False}
+        return self._req("POST", f"/channels/{channel}/messages", json=body) or {}
+
+    def edit(self, channel: str, mid: str, embeds: list[dict]) -> None:
+        self._req("PATCH", f"/channels/{channel}/messages/{mid}", json={"embeds": embeds[:10]})
+
+    def react(self, channel: str, mid: str, emoji: str) -> None:
+        self._req("PUT", f"/channels/{channel}/messages/{mid}/reactions/{quote(emoji)}/@me")
+
+    def reactors(self, channel: str, mid: str, emoji: str) -> list[dict]:
+        return self._req("GET", f"/channels/{channel}/messages/{mid}/reactions/{quote(emoji)}", params={"limit": 100}) or []
+
+
+def _fingerprint(state: dict) -> str:
+    import json
+
+    return json.dumps({k: v for k, v in state.items() if k != "last_change"}, sort_keys=True, default=str)
+
+
+def _sid(m: dict) -> int:
+    try:
+        return int(m.get("id", 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def snowflake_time(sid: str | int) -> datetime:
+    return datetime.fromtimestamp(((int(sid) >> 22) + DISCORD_EPOCH_MS) / 1000, tz=timezone.utc)
+
+
+# ------------------------------------------------------------------------------- dashboard data
+class SiteData:
+    """The dashboard's public JSON (plan, summary, research, lab), from a local site build or GitHub Pages."""
+
+    def __init__(self, site_dir=None, base_url: str = SITE_DATA, session=None):
+        self.site_dir = site_dir
+        self.base = base_url.rstrip("/") + "/"
+        self.http = session or requests
+        self._cache: dict[str, dict] = {}
+
+    def get(self, name: str) -> dict:
+        if name in self._cache:
+            return self._cache[name]
+        data: dict = {}
+        if self.site_dir:
+            import json
+            from pathlib import Path
+
+            for p in (Path(self.site_dir) / "data" / name, Path(self.site_dir) / name):
+                if p.exists():
+                    try:
+                        data = json.loads(p.read_text(encoding="utf-8")) or {}
+                    except ValueError:
+                        data = {}
+                    break
+        if not data:
+            try:
+                r = self.http.get(self.base + name, timeout=15)
+                if r.status_code == 200:
+                    data = r.json() or {}
+            except (requests.RequestException, ValueError):
+                data = {}
+        self._cache[name] = data if isinstance(data, dict) else {}
+        return self._cache[name]
+
+
+# ------------------------------------------------------------------------------- formatting
+def gold2(c: float | int | None) -> str:
+    if c is None:
+        return "?"
+    return f"{float(c) / 10_000:+.2f}g"
+
+
+def pct(p: float | None) -> str:
+    return "?" if p is None else f"{float(p) * 100:.0f}%"
+
+
+def short_date(s: str | None) -> str:
+    if not s:
+        return "?"
+    try:
+        d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            d = datetime.combine(date.fromisoformat(str(s)[:10]), datetime.min.time())
+        except ValueError:
+            return str(s)[:10]
+    return f"{d:%b} {d.day}"
+
+
+def _cut(s: str, n: int) -> str:
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def wager_line(c: dict) -> str:
+    return (f"Buy ≤ {fmt(c.get('entry'))} · sell at {fmt(c.get('target'))} by {short_date(c.get('by'))}\n"
+            f"Chance {pct(c.get('p_hit'))} · up {gold2(c.get('upside'))} · down {gold2(c.get('downside'))} · "
+            f"expected {gold2(c.get('ev'))}")
+
+
+def wager_embed(c: dict, outcome: str | None = None) -> dict:
+    risk = c.get("risk")
+    lines = [wager_line(c)]
+    if c.get("floor"):
+        lines.append(f"Merchant floor {fmt(c['floor'])} each" + (f" · stop {fmt(c['stop'])}" if c.get("stop") else ""))
+    elif c.get("stop"):
+        lines.append(f"Stop {fmt(c['stop'])}")
+    if c.get("why"):
+        lines.append(_cut(c["why"], 180))
+    lines.append(outcome or f"{YES} place it · {NO} skip it")
+    title = f"Wager: {c.get('name') or c.get('item')} ×{c.get('qty', '?')}" + (f" ({risk} risk)" if risk else "")
+    return {"title": _cut(title, 250), "description": "\n".join(lines)[:4000], "color": COLOR_WAGER,
+            "footer": {"text": f"{c.get('kind', 'wager')} · {c.get('id')}"}}
+
+
+def finding_label(fid: str) -> str:
+    m = re.match(r"^R\d{8}-\d{4}-(\w+)$", fid or "")
+    return f"#{m.group(1)}" if m else fid
+
+
+def finding_embed(f: dict, outcome: str | None = None) -> dict:
+    lines = [f"**{_cut(f.get('title'), 240)}**", _cut(f.get("summary"), 420),
+             f"Impact {f.get('impact') or '?'} · confidence {pct(f.get('confidence'))}",
+             outcome or f"{YES} accept · {NO} ignore"]
+    return {"title": f"Scout report {finding_label(f['id'])}", "description": "\n".join(lines)[:4000],
+            "color": COLOR_SCOUT, "footer": {"text": f["id"]}}
+
+
+# ------------------------------------------------------------------------------- commands
+CHANGING = {"accept", "ignore", "place", "skip", "warchest", "maxwager", "goal", "mount"}
+ALIASES = {
+    "help": "help", "h": "help", "?": "help", "commands": "help",
+    "status": "status", "ledger": "status",
+    "quests": "quests", "quest": "quests", "questlog": "quests", "plan": "quests", "today": "quests",
+    "wagers": "wagers", "wager": "wagers", "bets": "wagers",
+    "flips": "flips", "flip": "flips", "merchant": "flips",
+    "arena": "arena", "gurubashi": "arena",
+    "report": "report", "scout": "report", "findings": "report", "reports": "report",
+    "accept": "accept", "need": "accept", "yes": "accept", "hire": "accept",
+    "ignore": "ignore", "pass": "ignore", "no": "ignore",
+    "place": "place", "skip": "skip",
+    "warchest": "warchest", "war": "warchest", "chest": "warchest",
+    "maxwager": "maxwager", "maxbet": "maxwager", "perwager": "maxwager",
+    "goal": "goal", "goals": "goal", "mount": "mount",
+}
+HELP = (
+    "**Nixxle's ledger: what I answer**\n"
+    "`status` gold, War Chest, next goal · `quests` today's Quest Log · `wagers` open wager cards · "
+    "`flips` merchant flips · `arena` Gurubashi Arena leaders · `report` scout report findings\n"
+    "**Boss only:** `accept 01` / `ignore 01` (scout findings; several at once is fine) · `place 2` / `skip 2` "
+    "(wagers by number or id) · `hire <id>` (a Gladiator) · `warchest 10` · `maxwager 2` · `goal done riding40` · "
+    "`mount done`\n"
+    f"Or tap {YES}/{NO} on my cards. I check every few minutes."
+)
+
+
+def parse_command(text: str, bot_id: str | None = None) -> tuple[str, list[str]] | None:
+    """(command, args) or None. `!cmd`, a mention of the bot, or a short message starting with a command word."""
+    t = (text or "").strip()
+    if not t:
+        return None
+    explicit = False
+    if bot_id:
+        mention = re.match(rf"^<@!?{re.escape(str(bot_id))}>\s*", t)
+        if mention:
+            t, explicit = t[mention.end():], True
+    if t.startswith("!"):
+        t, explicit = t[1:].strip(), True
+    words = t.split()
+    if not words:
+        return ("help", []) if explicit else None
+    head = words[0].lower().rstrip(":,.?!")
+    if head == "war" and len(words) > 1 and words[1].lower() == "chest":
+        words = ["warchest"] + words[2:]
+        head = "warchest"
+    cmd = ALIASES.get(head)
+    if cmd is None:
+        return ("unknown", words) if explicit else None
+    if not explicit and len(words) > 6:
+        return None  # a chat sentence that happens to start with "status"
+    return cmd, words[1:]
+
+
+class Bot:
+    """Command handling and cards. `poll()` drives it."""
+
+    def __init__(self, paths, store, api: DiscordAPI | None, channel: str | None, owner: str | None,
+                 site: SiteData | None = None, now: datetime | None = None, settings_raw: dict | None = None):
+        self.paths, self.store, self.api, self.channel, self.owner = paths, store, api, channel, owner
+        self.site = site or SiteData()
+        self.now = now or datetime.now(timezone.utc)
+        self.state = store.read_json(STATE, {}) or {}
+        self._loaded = _fingerprint(self.state)
+        self.state.setdefault("version", 1)
+        self.state.setdefault("cards", {})
+        self.state.setdefault("posted", {})
+        self.state.setdefault("recent", {})
+        self.state.setdefault("daily", {})
+        self.errors: list[str] = []
+        self._settings = settings_raw
+        self._findings: list[dict] | None = None
+
+    # ---- data
+    def settings_raw(self) -> dict:
+        if self._settings is None:
+            from .config import load_yaml
+
+            self._settings = load_yaml(self.paths.config / "settings.yaml", {}) or {}
+        return self._settings
+
+    def wagers(self) -> list[dict]:
+        return list((self.store.read_json("state/wagers.json", {}) or {}).get("wagers") or [])
+
+    def flips(self) -> list[dict]:
+        return list((self.store.read_json("state/flips.json", {}) or {}).get("flips") or [])
+
+    def findings(self) -> list[dict]:
+        if self._findings is None:
+            self._findings = inbox.pending_findings(self.paths.research)
+        return self._findings
+
+    def refresh(self) -> None:
+        """Forget cached findings (the inbox just changed their status)."""
+        self._findings = None
+
+    # ---- read-only answers
+    def cmd_help(self, args) -> str:
+        return HELP
+
+    def cmd_status(self, args) -> str:
+        plan = self.site.get("plan.json")
+        summ = self.site.get("summary.json")
+        cap = plan.get("capital") or {}
+        lines = ["**Nixxle's ledger**"]
+        if not plan and not summ:
+            lines.append("The dashboard didn't answer just now, so this is from the config only.")
+        g = cap.get("gold")
+        rg = cap.get("reserve_goal") or {}
+        if not plan:
+            pass
+        elif g is not None:
+            goal = ""
+            if rg:
+                goal = f" · {rg.get('name')}: {fmt(min(g, rg.get('gold') or g))} of {fmt(rg.get('gold'))}"
+                if rg.get("progress") is not None:
+                    goal += f" ({pct(rg['progress'])})"
+            lines.append(f"Gold on your characters: {fmt(g)}{goal}")
+        else:
+            lines.append("Gold: no character synced yet.")
+        pm = cap.get("play_money") or {}
+        if pm:
+            lines.append(f"War Chest: {fmt(pm.get('available'))} free of {fmt(pm.get('budget'))}"
+                         + (f" ({fmt(pm.get('exposure'))} riding on wagers)" if pm.get("exposure") else ""))
+        else:
+            pmc = (self.settings_raw().get("capital") or {}).get("play_money") or {}
+            if pmc:
+                lines.append(f"War Chest: {pmc.get('budget_gold')}g, at most {pmc.get('max_per_bet_gold')}g a wager")
+        asof = summ.get("data_as_of") or plan.get("data_as_of")
+        if asof:
+            try:
+                age = (self.now - datetime.fromisoformat(str(asof).replace("Z", "+00:00"))).total_seconds() / 3600
+                src = {"api": "Blizzard API", "auctionator": "your Auctionator scans"}.get(summ.get("data_source"), summ.get("data_source") or "")
+                lines.append(f"Prices: {age:.0f}h old" + (f" ({src})" if src else ""))
+            except ValueError:
+                pass
+        nf, nw = len(self.findings()), len(self.wagers())
+        lines.append(f"Waiting on you: {nf} scout finding{'s' if nf != 1 else ''}, {nw} wager card{'s' if nw != 1 else ''}"
+                     + (" · `report` / `wagers`" if nf or nw else ""))
+        if plan.get("headline"):
+            lines.append(f"Today: {plan['headline']} (~{plan.get('minutes', '?')} min) · `quests`")
+        return "\n".join(lines)
+
+    def cmd_quests(self, args) -> str:
+        plan = self.site.get("plan.json")
+        if not plan:
+            return "No Quest Log yet: the dashboard hasn't published a plan."
+        lines = [f"**Quest Log:** {plan.get('headline', '')} (~{plan.get('minutes', '?')} min)"]
+        for s in (plan.get("sell") or [])[:4]:
+            lines.append(f"• Sell {s['name']} ×{s['qty']} @ {fmt(s['price'])}")
+        for b in (plan.get("buy") or [])[:4]:
+            lines.append(f"• Buy {b['name']} ×{b['qty']} ≤ {fmt(b['max_price'])} → {fmt(b['target'])}")
+        for c in (plan.get("craft") or [])[:2]:
+            lines.append(f"• Craft: {c.get('name') or c.get('spell') or c.get('what', 'cooldown ready')}")
+        for a in (plan.get("alerts") or [])[:3]:
+            lines.append(f"• Alarm-o-Bot: {_cut(a.get('headline'), 90)}: {_cut(a.get('action'), 80)}")
+        if len(lines) == 1:
+            lines.append("Nothing to do today. Go fish.")
+        return "\n".join(lines)[:1900]
+
+    def cmd_wagers(self, args) -> str:
+        ws = self.wagers()
+        if not ws:
+            return "No wager cards right now. I'll post one when the numbers are worth it."
+        lines = ["**Open wagers**"]
+        for i, c in enumerate(ws[:8], 1):
+            lines.append(f"**{i}. {c.get('name')} ×{c.get('qty')}** — buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
+                         f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} · {gold2(c.get('upside'))} / "
+                         f"{gold2(c.get('downside'))} / exp {gold2(c.get('ev'))}")
+        lines.append("`place 1` or `skip 1` (or tap the card).")
+        return "\n".join(lines)[:1900]
+
+    def cmd_flips(self, args) -> str:
+        fl = sorted(self.flips(), key=lambda f: -(f.get("profit") or 0))
+        if not fl:
+            return "No merchant flips seen in the last snapshot. Everything's above the merchant floor."
+        lines = ["**Merchant flips** (buy on the AH, sell to any merchant)"]
+        for f in fl[:8]:
+            lines.append(f"• {f.get('name')}: buy under {fmt(f.get('buy_under'))}, merchant pays {fmt(f.get('vendor'))}"
+                         f" · {f.get('units', '?')} seen · up to {fmt(f.get('profit'))}")
+        lines.append("They go fast: check the AH before you count on one.")
+        return "\n".join(lines)[:1900]
+
+    def cmd_arena(self, args) -> str:
+        lab = self.site.get("lab.json")
+        leaders = lab.get("leaders") or lab.get("top") or []
+        if not leaders:
+            return "The Gurubashi Arena hasn't finished its first season yet."
+        lines = ["**Gurubashi Arena: top challengers**"]
+        for i, b in enumerate(leaders[:5], 1):
+            fit, ret = b.get("fitness"), b.get("ret")
+            nums = []
+            if isinstance(fit, (int, float)):
+                nums.append(f"score {fit:.2f}")
+            if isinstance(ret, (int, float)):
+                nums.append(f"{ret * 100:+.1f}%")
+            desc = _cut(b.get("desc") or b.get("describe") or "", 110)
+            lines.append(f"{i}. **{b.get('name', '?')}**" + (f" ({', '.join(nums)})" if nums else "") + (f": {desc}" if desc else ""))
+        luck = lab.get("luck") or {}
+        if luck.get("p95") is not None:
+            lines.append(f"Murloc line: {luck['p95']:.2f} (95% of the coin-flipping murlocs score under it)")
+        gl = lab.get("gladiators") or lab.get("promotable") or []
+        if gl:
+            lines.append(f"{len(gl)} Gladiator{'s' if len(gl) != 1 else ''} awaiting hire: see `report`.")
+        return "\n".join(lines)[:1900]
+
+    def cmd_report(self, args) -> str:
+        fs = self.findings()
+        if not fs:
+            return "No scout findings waiting. Your assumptions match the data."
+        lines = ["**Scout report: waiting on you**"]
+        for f in fs[:10]:
+            lines.append(f"**{finding_label(f['id'])}** {_cut(f['title'], 120)} ({f['impact']}, {pct(f['confidence'])})")
+        if len(fs) > 10:
+            lines.append(f"…and {len(fs) - 10} more.")
+        lines.append("`accept 01 03` · `ignore 02` · full ids work too.")
+        return "\n".join(lines)[:1900]
+
+    def cmd_unknown(self, args) -> str:
+        return "Never heard of that one. Try `help`; the usual ones are `status`, `wagers`, `report` and `accept 01`."
+
+    # ---- decisions
+    def resolve_finding(self, ref: str) -> str | None:
+        ref = ref.strip().lstrip("#")
+        if re.match(r"^[Rr]\d{8}-\d{4}-\w+$", ref):
+            return "R" + ref[1:]
+        if re.match(r"^\d{1,2}[a-z]?$", ref, re.I):
+            suffix = ref.lower()
+            suffix = suffix.zfill(2) if suffix.isdigit() else suffix.zfill(3)
+            for f in self.findings():  # newest update first
+                if f["id"].lower().endswith("-" + suffix):
+                    return f["id"]
+        return None
+
+    def resolve_wager(self, ref: str) -> str | None:
+        ws = self.wagers()
+        ref = ref.strip().lstrip("#")
+        if ref.isdigit() and 1 <= int(ref) <= len(ws):
+            return str(ws[int(ref) - 1].get("id"))
+        if ":" in ref:
+            return ref
+        return None
+
+    def decisions_for(self, cmd: str, args: list[str], msg: dict) -> tuple[list[dict], list[str]]:
+        """Inbox decisions for a changing command, plus problems to tell the owner."""
+        who = str(msg.get("author", {}).get("id", "owner"))
+        at = snowflake_time(msg["id"]) if msg.get("id") else self.now
+        base = str(msg.get("id", "0"))
+        out, problems = [], []
+
+        def add(kind, target, action, value=None):
+            out.append(inbox.make("discord", who, kind, target, action, value=value, at=at, n=f"{base}{len(out) or ''}"))
+
+        if cmd in ("accept", "ignore", "place", "skip"):
+            if not args:
+                problems.append(f"{cmd} what? Give a number or an id (`report` / `wagers` list them).")
+            for ref in args:
+                explicit_finding = bool(re.match(r"^[Rr]\d{8}-\d{4}-\w+$", ref.strip().lstrip("#")))
+                if cmd in ("accept", "ignore") and ":" not in ref or explicit_finding:
+                    fid = self.resolve_finding(ref)
+                    if fid:
+                        add("research", fid, "accept" if cmd in ("accept", "place") else "ignore")
+                    elif explicit_finding:
+                        problems.append(f"No scout finding `{ref}`.")
+                    else:
+                        problems.append(f"No scout finding #{ref.lstrip('#')} waiting" +
+                                        (f"; for wagers say `{'place' if cmd == 'accept' else 'skip'} {ref}`." if self.wagers() else "."))
+                    continue
+                wid = self.resolve_wager(ref)
+                if wid:
+                    add("wager", wid, "place" if cmd in ("accept", "place") else "skip")
+                else:
+                    problems.append(f"No wager `{ref}` (`wagers` lists them).")
+        elif cmd in ("warchest", "maxwager"):
+            key = "capital.play_money.budget_gold" if cmd == "warchest" else "capital.play_money.max_per_bet_gold"
+            if not args:
+                pm = (self.settings_raw().get("capital") or {}).get("play_money") or {}
+                problems.append(f"War Chest is {pm.get('budget_gold', '?')}g, at most {pm.get('max_per_bet_gold', '?')}g a wager. "
+                                "`warchest 10` or `maxwager 2` changes it.")
+            else:
+                try:
+                    add("setting", key, "set", inbox.check_setting(key, args[0], self.settings_raw()))
+                except inbox.DecisionError as exc:
+                    problems.append(str(exc))
+        elif cmd in ("goal", "mount"):
+            if cmd == "mount":
+                args = ["done", "riding40"] if not args or args[0].lower() in ("done", "bought") else ["open", "riding40"]
+            goals = (self.settings_raw().get("capital") or {}).get("reserve_goals") or []
+            if len(args) < 2 or args[0].lower() not in ("done", "open", "undo"):
+                problems.append("Goals: " + ", ".join(f"`{g.get('id')}` {g.get('name')} ({'done' if g.get('done') else 'open'})"
+                                                      for g in goals) + ". `goal done <id>` or `goal open <id>`.")
+            else:
+                key = f"capital.reserve_goals.{args[1]}.done"
+                try:
+                    v = inbox.check_setting(key, args[0].lower() == "done", self.settings_raw())
+                    add("setting", key, "set", v)
+                except inbox.DecisionError as exc:
+                    problems.append(str(exc))
+        return out, problems
+
+    # ---- cards
+    def _open_cards(self) -> dict[str, dict]:
+        cutoff = (self.now - timedelta(days=CARD_DAYS)).isoformat()
+        return {mid: c for mid, c in self.state["cards"].items()
+                if not c.get("decided") and not c.get("closed") and str(c.get("posted", "")) >= cutoff}
+
+    def post_cards(self, limit: int = MAX_CARDS_POLL) -> int:
+        """Post cards for new wagers and new pending scout findings (with ✅/❌ added)."""
+        if not self.api or not self.channel:
+            return 0
+        n = 0
+        today = self.now.date().isoformat()
+        placed = self._recently_placed()
+        for f in self.findings():
+            if n >= limit:
+                break
+            key = f"research:{f['id']}"
+            if key in self.state["posted"]:
+                continue
+            if self._post_card(key, "research", f["id"], finding_embed(f)):
+                n += 1
+        for c in self.wagers():
+            if n >= limit or self.state["daily"].get(today, 0) >= MAX_WAGER_CARDS_DAY:
+                break
+            key = f"wager:{c.get('id')}"
+            dedupe = f"{c.get('kind')}:{c.get('item')}"
+            last = self.state["recent"].get(dedupe)
+            if key in self.state["posted"] or (last and last >= (self.now.date() - timedelta(days=WAGER_REPEAT_DAYS - 1)).isoformat()):
+                continue
+            if dedupe in placed:
+                continue  # you already placed this one; no second card for the same item
+            if self._post_card(key, "wager", str(c.get("id")), wager_embed(c), same=dedupe):
+                self.state["recent"][dedupe] = today
+                self.state["daily"][today] = self.state["daily"].get(today, 0) + 1
+                n += 1
+        return n
+
+    def _recently_placed(self, days: int = 14) -> set[str]:
+        """kind:item of wagers the owner placed in the last `days` days (wager ids are kind:item:day)."""
+        cutoff = (self.now - timedelta(days=days)).isoformat()
+        out = set()
+        for r in self.store.read_jsonl(inbox.WAGER_LOG):
+            if r.get("action") == "place" and str(r.get("at", "")) >= cutoff:
+                parts = str(r.get("wager", "")).split(":")
+                if len(parts) >= 2:
+                    out.add(":".join(parts[:2]))
+        return out
+
+    def _post_card(self, key: str, kind: str, target: str, embed: dict, same: str | None = None) -> bool:
+        try:
+            m = self.api.send(self.channel, embeds=[embed])
+            mid = str(m.get("id") or "")
+            if not mid:
+                return False
+            self.state["posted"][key] = mid
+            self.state["cards"][mid] = {"kind": kind, "target": target, "posted": self.now.isoformat()}
+            if same:
+                self.state["cards"][mid]["same"] = same
+            for e in (YES, NO):
+                self.api.react(self.channel, mid, e)
+            return True
+        except DiscordError as exc:
+            self.errors.append(f"posting {key}: {exc}")
+            return False
+
+    def reaction_decisions(self) -> list[dict]:
+        """Decisions from the owner's ✅/❌ on open cards (the bot's own reaction counts once, so only cards with a
+        count above one are asked who reacted)."""
+        if not self.api or not self.channel or not self.owner:
+            return []
+        cards = self._open_cards()
+        if not cards:
+            return []
+        recent = {}
+        try:
+            recent = {m["id"]: m for m in self.api.latest(self.channel, 100)}
+        except DiscordError as exc:
+            self.errors.append(f"reading recent messages: {exc}")
+        out = []
+        looked = 0
+        for mid, card in sorted(cards.items(), key=lambda kv: kv[1].get("posted", ""), reverse=True):
+            msg = recent.get(mid)
+            if msg is None:
+                if looked >= 20:
+                    continue
+                looked += 1
+                try:
+                    msg = self.api.message(self.channel, mid)
+                except DiscordError as exc:
+                    if "HTTP 404" in str(exc):
+                        card["closed"] = "deleted"
+                    else:
+                        self.errors.append(f"reading card {mid}: {exc}")
+                    continue
+            counts = {(r.get("emoji") or {}).get("name"): int(r.get("count") or 0) for r in (msg or {}).get("reactions") or []}
+            votes = {}
+            for e in (YES, NO):
+                if counts.get(e, 0) >= 2 or (counts.get(e, 0) >= 1 and not self._bot_reacted(msg, e)):
+                    try:
+                        users = self.api.reactors(self.channel, mid, e)
+                    except DiscordError as exc:
+                        self.errors.append(f"reading reactions on {mid}: {exc}")
+                        continue
+                    votes[e] = any(str(u.get("id")) == str(self.owner) for u in users)
+            yes, no = votes.get(YES, False), votes.get(NO, False)
+            if yes == no:
+                continue  # nothing, or both: wait for the owner to make up their mind
+            kind = card["kind"]
+            action = ({"research": "accept", "wager": "place"} if yes else {"research": "ignore", "wager": "skip"})[kind]
+            out.append(inbox.make("discord", str(self.owner), kind, card["target"], action, at=snowflake_time(mid),
+                                  n=f"{mid}{'y' if yes else 'n'}"))
+            card["pending_uid"] = out[-1]["uid"]
+            card["pending_action"] = action
+        return out
+
+    @staticmethod
+    def _bot_reacted(msg: dict, emoji: str) -> bool:
+        return any((r.get("emoji") or {}).get("name") == emoji and r.get("me") for r in (msg or {}).get("reactions") or [])
+
+    def settle_cards(self, report: dict) -> None:
+        """Edit cards whose decision went through; close cards decided elsewhere or gone stale."""
+        results = {r["uid"]: (bucket, r["msg"]) for bucket in ("applied", "skipped", "failed") for r in report.get(bucket) or []}
+        done = (self.store.read_json(inbox.STATE, {}) or {}).get("done") or {}
+        for mid, card in self.state["cards"].items():  # outcome edits that failed last time (Discord was down)
+            if card.get("edit_pending") and self.api and self.channel:
+                self._edit_outcome(mid, card, card["edit_pending"])
+        pending_ids = {f["id"] for f in self.findings()}
+        wager_ids = {str(c.get("id")) for c in self.wagers()}
+        for mid, card in self.state["cards"].items():
+            if card.get("decided") or card.get("closed"):
+                continue
+            uid = card.get("pending_uid")
+            outcome = None
+            if uid and (uid in results or uid in done):
+                bucket, msg = results.get(uid) or ("applied" if done[uid].get("ok") else "failed", done[uid].get("msg", ""))
+                action = card.pop("pending_action", "")
+                card.pop("pending_uid", None)
+                if bucket == "failed":
+                    outcome = f"⚠️ Couldn't do that: {_cut(msg, 150)}"
+                    card["closed"] = "failed"
+                else:
+                    card["decided"] = action or "decided"
+                    outcome = {"accept": f"{YES} Accepted. Logged in the ledger.", "ignore": f"{NO} Ignored. Logged.",
+                               "place": f"{YES} Placed. I'll keep score of it.",
+                               "skip": f"{NO} Skipped."}.get(action, "Logged.")
+            elif card["kind"] == "research" and card["target"] not in pending_ids:
+                card["closed"] = "decided elsewhere"
+                outcome = self._decided_elsewhere(card["target"])
+            elif card["kind"] == "wager" and card["target"] not in wager_ids:
+                # the same wager, re-issued today under a new id: the card follows it (and shows today's numbers)
+                newer = next((c for c in self.wagers() if card.get("same") and f"{c.get('kind')}:{c.get('item')}" == card["same"]), None)
+                if newer is not None:
+                    card["target"] = str(newer.get("id"))
+                    self.state["posted"][f"wager:{card['target']}"] = mid
+                    if self.api and self.channel:
+                        try:
+                            self.api.edit(self.channel, mid, [wager_embed(newer)])
+                        except DiscordError as exc:
+                            self.errors.append(f"editing card {mid}: {exc}")
+                else:
+                    card["closed"] = "expired"
+            if outcome and self.api and self.channel:
+                self._edit_outcome(mid, card, outcome)
+
+    def _edit_outcome(self, mid: str, card: dict, outcome: str) -> None:
+        embed = None
+        if card["kind"] == "research":
+            f = next((x for x in self._all_findings() if x["id"] == card["target"]), None)
+            embed = finding_embed(f, outcome) if f else None
+        else:
+            c = next((x for x in self.wagers() if str(x.get("id")) == card["target"]), None)
+            embed = wager_embed(c, outcome) if c else None
+        if not embed:
+            card.pop("edit_pending", None)
+            return
+        try:
+            self.api.edit(self.channel, mid, [embed])
+            card.pop("edit_pending", None)
+        except DiscordError as exc:
+            card["edit_pending"] = outcome
+            self.errors.append(f"editing card {mid}: {exc}")
+
+    def _decided_elsewhere(self, fid: str) -> str:
+        """How a finding got decided without its card: from research/decisions.jsonl (newest record wins)."""
+        import json
+
+        rec = None
+        path = self.paths.research / "decisions.jsonl"
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines()[-400:]:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("id") == fid:
+                    rec = r
+        if not rec:
+            return "Decided elsewhere."
+        by = str(rec.get("decided_by") or "")
+        where = "by command" if "(Discord)" in by else "in the game" if "(game)" in by else "on GitHub"
+        return {"accepted": f"{YES} Accepted {where}.", "ignored": f"{NO} Ignored {where}."}.get(rec.get("status"), f"Decided {where}.")
+
+    def _all_findings(self) -> list[dict]:
+        from .research import load_update
+
+        out = []
+        updates = self.paths.research / "updates"
+        for p in sorted(updates.glob("*.yaml"), reverse=True)[:6] if updates.exists() else []:
+            try:
+                for f in (load_update(p) or {}).get("findings") or []:
+                    out.append({"id": str(f.get("id")), "title": str(f.get("title", "")), "summary": str(f.get("summary", "")),
+                                "impact": str(f.get("impact", "")), "confidence": float(f.get("confidence") or 0)})
+            except Exception:
+                continue
+        return out
+
+    def save(self) -> None:
+        cutoff = (self.now - timedelta(days=CARD_DAYS + 9)).isoformat()
+        self.state["cards"] = {k: v for k, v in self.state["cards"].items() if str(v.get("posted", "")) >= cutoff}
+        keep = set(self.state["cards"])
+        self.state["posted"] = {k: v for k, v in self.state["posted"].items() if v in keep or k.startswith("research:")}
+        old = (self.now.date() - timedelta(days=14)).isoformat()
+        self.state["recent"] = {k: v for k, v in self.state["recent"].items() if v >= old}
+        self.state["daily"] = {k: v for k, v in self.state["daily"].items() if k >= old}
+        # at most 3 lines a poll, and nothing already in the trail (timestamps aside): an outage repeating the
+        # same failures doesn't rewrite the state, so it doesn't commit every five minutes
+        errs = list(dict.fromkeys(self.errors))
+        if len(errs) > 3:
+            errs = errs[:2] + ["…and more Discord calls failed (see the workflow log)"]
+        trail = list(self.state.get("errors") or [])
+        known = {t.split(" ", 2)[-1] for t in trail}
+        for e in errs:
+            if e not in known:
+                trail.append(f"{self.now:%m-%d %H:%M} {e}")
+                known.add(e)
+        self.state["errors"] = trail[-10:]
+        if _fingerprint(self.state) == self._loaded:
+            return  # nothing happened: no commit every five minutes
+        self.state["last_change"] = self.now.isoformat()
+        self.store.write_json(STATE, self.state)
+
+
+# ------------------------------------------------------------------------------- the poll
+def poll(paths, store, *, token: str | None = None, channel: str | None = None, owner: str | None = None,
+         site: SiteData | None = None, api: DiscordAPI | None = None, now: datetime | None = None,
+         dry_run: bool = False, sync_issues: bool = True) -> dict:
+    """One round: commands, reactions, the inbox (Discord + game decisions), new cards. Never raises on Discord
+    trouble; problems are in the returned report and in state/discord.json. Without a bot token it still applies
+    the decisions waiting in the inbox (the addon's)."""
+    token = token if token is not None else os.environ.get("DISCORD_BOT_TOKEN", "")
+    channel = channel if channel is not None else os.environ.get("DISCORD_CHANNEL_ID", "")
+    owner = owner if owner is not None else os.environ.get("DISCORD_OWNER_ID", "")
+    if api is None and token:
+        api = DiscordAPI(token, dry_run=dry_run)
+    talk = bool(api and channel)
+    bot = Bot(paths, store, api if talk else None, channel or None, owner or None, site=site, now=now)
+    rep: dict[str, Any] = {"discord": talk, "messages": 0, "commands": 0, "decisions": 0, "cards": 0}
+    try:
+        _poll(bot, rep, api, channel, owner, dry_run, sync_issues)
+    except Exception as exc:  # a bug must not lose the cursor and the cards: save what we have, report it
+        log.exception("discord poll failed")
+        bot.errors.append(f"{type(exc).__name__}: {exc}")
+    rep["errors"] = list(bot.errors)
+    if not dry_run:
+        bot.save()
+    return rep
+
+
+def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str, dry_run: bool, sync_issues: bool) -> None:
+    talk = bot.api is not None
+    queue: list[tuple[str, str, Any]] = []      # (message id, "text" | "ask" | "decide", payload), in channel order
+    decisions: list[dict] = []
+    if talk:
+        try:
+            me = api.me()
+            bot_id = str(me.get("id") or bot.state.get("bot_id") or "")
+            bot.state["bot_id"] = bot_id
+            if not bot.state.get("cursor"):
+                last = api.latest(channel, 1)
+                bot.state["cursor"] = last[-1]["id"] if last else "0"
+                if not bot.state.get("greeted"):
+                    api.send(channel, "Nixxle here, your goblin bookkeeper. Ledger's open: type `help` to see what I do. "
+                                      f"Tap {YES}/{NO} on my cards to decide.")
+                    bot.state["greeted"] = True
+                msgs = []
+            else:
+                msgs = api.messages_after(channel, bot.state["cursor"])
+            for m in msgs:
+                bot.state["cursor"] = m["id"]
+                author = m.get("author") or {}
+                if author.get("bot") or str(author.get("id")) == bot_id:
+                    continue
+                rep["messages"] += 1
+                parsed = parse_command(m.get("content", ""), bot_id)
+                if not parsed:
+                    continue
+                rep["commands"] += 1
+                cmd, args = parsed
+                if cmd not in CHANGING:
+                    queue.append((m["id"], "ask", (cmd, args)))
+                elif not owner:
+                    queue.append((m["id"], "text", "I only take orders from the boss, and I don't know who that is yet. "
+                                                   "Set the GitHub secret `DISCORD_OWNER_ID` (Discord: Developer Mode → "
+                                                   "right-click your name → Copy User ID)."))
+                elif str(author.get("id")) != str(owner):
+                    queue.append((m["id"], "text", "Nice try. Only the boss changes the ledger; ask me anything read-only."))
+                else:
+                    try:
+                        ds, problems = bot.decisions_for(cmd, args, m)
+                    except Exception as exc:
+                        log.exception("command %s failed", cmd)
+                        ds, problems = [], [f"Something jammed in my gears ({type(exc).__name__}). Logged it."]
+                        bot.errors.append(f"{cmd}: {type(exc).__name__}: {exc}")
+                    decisions.extend(ds)
+                    queue.append((m["id"], "decide", ([d["uid"] for d in ds], problems)))
+        except DiscordError as exc:
+            bot.errors.append(f"reading messages: {exc}")
+        decisions.extend(bot.reaction_decisions())
+
+    if decisions and not dry_run:
+        inbox.append(bot.store, decisions)
+    rep["decisions"] = len(decisions)
+    if dry_run:
+        report = {"applied": [], "failed": [], "skipped": [], "pending": inbox.pending(bot.store) + decisions}
+    else:
+        report = inbox.process(bot.paths, bot.store, now=bot.now, sync_issues=sync_issues)
+    rep["inbox"] = {k: v for k, v in report.items() if k in ("applied", "failed", "skipped", "issues", "pending")}
+    bot.refresh()
+    if not talk:
+        return
+
+    by_uid = {r["uid"]: (b, r) for b in ("applied", "skipped", "failed") for r in report.get(b) or []}
+    marks = {"applied": YES, "skipped": "▫️", "failed": "⚠️"}
+    answered: set[str] = set()
+    replies: list[tuple[str, str]] = []
+    for mid, kind, payload in queue:
+        if kind == "text":
+            replies.append((mid, payload))
+        elif kind == "ask":
+            cmd, args = payload
+            try:
+                replies.append((mid, getattr(bot, f"cmd_{cmd}")(args)))
+            except Exception as exc:
+                log.exception("command %s failed", cmd)
+                bot.errors.append(f"{cmd}: {type(exc).__name__}: {exc}")
+                replies.append((mid, f"Something jammed in my gears ({type(exc).__name__}). Logged it."))
+        else:
+            uids, problems = payload
+            lines = []
+            for u in uids:
+                if u in by_uid:
+                    b, r = by_uid[u]
+                    answered.add(u)
+                    lines.append(f"{marks[b]} {r['msg']}")
+                elif dry_run:
+                    lines.append(f"(dry run) would decide {u}")
+            lines += [f"⚠️ {p}" for p in problems]
+            replies.append((mid, "\n".join(lines) or "Nothing to do."))
+    card_uids = {c.get("pending_uid") for c in bot.state["cards"].values() if c.get("pending_uid")}
+    others = {k: [r for r in report.get(k) or [] if r["uid"] not in answered and r["uid"] not in card_uids]
+              for k in ("applied", "skipped", "failed")}
+    lines = inbox.summary_lines(others)
+    try:
+        for mid, text in replies:
+            api.send(channel, text, reply_to=mid)
+        if lines:
+            api.send(channel, "**Ledger updated**\n" + "\n".join(lines))
+        bot.settle_cards(report)
+        rep["cards"] = bot.post_cards()
+    except DiscordError as exc:
+        bot.errors.append(f"replying: {exc}")

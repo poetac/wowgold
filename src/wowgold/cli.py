@@ -127,6 +127,35 @@ def cmd_metadata_import_classic(a) -> int:
     return 0
 
 
+def cmd_discord_poll(a) -> int:
+    from .config import Paths
+    from .discord_bot import SiteData, poll
+    from .store import Store
+    p = Paths()
+    rep = poll(p, Store(p.data, p.cache), site=SiteData(site_dir=a.site_dir) if a.site_dir else None, dry_run=a.dry_run)
+    print(json.dumps(rep, indent=1, default=str))
+    return 0  # Discord trouble is reported, never fatal: the next poll retries
+
+
+def cmd_inbox_process(a) -> int:
+    from .config import Paths
+    from .inbox import process
+    from .store import Store
+    p = Paths()
+    rep = process(p, Store(p.data, p.cache), sync_issues=not a.no_issues)
+    print(json.dumps(rep, indent=1, default=str))
+    return 0  # a bad decision (unknown id) is recorded as failed, not retried
+
+
+def cmd_inbox_list(a) -> int:
+    from .config import Paths
+    from .inbox import pending
+    from .store import Store
+    p = Paths()
+    print(json.dumps(pending(Store(p.data, p.cache)), indent=1, default=str))
+    return 0
+
+
 def cmd_selftest(a) -> int:
     from .selftest import main as st_main
     return st_main()
@@ -194,6 +223,21 @@ def main(argv: list[str] | None = None) -> int:
     mc = mdsub.add_parser("import-classic", help="import the open wow-classic-items dataset (npm pack wow-classic-items)")
     mc.add_argument("--file", required=True, help="path to package/data/json/data.json")
     mc.set_defaults(fn=cmd_metadata_import_classic)
+
+    dc = sub.add_parser("discord", help="Nixxle, the two-way Discord bot (docs/DISCORD.md)")
+    dcsub = dc.add_subparsers(dest="dcmd", required=True)
+    dp = dcsub.add_parser("poll", help="answer commands, read reactions, apply the inbox, post new cards")
+    dp.add_argument("--site-dir", help="read dashboard JSON from a local site build instead of GitHub Pages")
+    dp.add_argument("--dry-run", action="store_true", help="read only: post nothing, change nothing")
+    dp.set_defaults(fn=cmd_discord_poll)
+
+    ib = sub.add_parser("inbox", help="owner decisions from Discord and the addon")
+    ibsub = ib.add_subparsers(dest="icmd", required=True)
+    ip = ibsub.add_parser("process", help="apply every pending decision")
+    ip.add_argument("--no-issues", action="store_true", help="don't update research-update issues on GitHub")
+    ip.set_defaults(fn=cmd_inbox_process)
+    il = ibsub.add_parser("list", help="show pending decisions")
+    il.set_defaults(fn=cmd_inbox_list)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)
