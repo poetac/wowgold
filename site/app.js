@@ -656,6 +656,8 @@ async function viewHoldings() {
 async function viewCrafting() {
   const c = await load("crafting");
   const plan = await load("plan").catch(() => ({}));
+  const sum = await load("summary").catch(() => ({}));
+  const estimated = sum.data_source === "auctionator";
   const m = c.margins || [];
   const farm = plan.farm || {};
   const mine = Object.entries(farm.crafts || {}).filter(([, rows]) => rows.length);
@@ -672,14 +674,19 @@ async function viewCrafting() {
       { key: "raw_each", label: "Raw", num: true, fmt: r => money(r.raw_each) }, { key: "crafted_each", label: "Crafted", num: true, fmt: r => money(r.crafted_each) },
       { key: "profession", label: "Needs", fmt: r => `${r.profession}${r.skill ? ` ${r.skill}` : ""}` }], farm.cook_or_sell, { sort: "crafted_each" })) : null,
     h("h2", null, "Every recipe"),
-    h("p", { class: "lede" }, "Cost buys every reagent at today's market (or crafts it when that's cheaper). Profit is after the 5% cut; the daily figure caps volume at what actually sells."),
+    h("p", { class: "lede" }, "Cost buys every reagent at today's market (or crafts it when that's cheaper). Profit is after the 5% cut; the daily figure caps volume at what actually sells and at one craft per cooldown."),
+    estimated ? h("p", { class: "small muted" }, "Sales a day are estimated from listings (about 30% of what's listed) until hourly Blizzard data arrives, so read Profit/day as an upper bound, especially for expensive items.") : null,
     m.length ? table([
       { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) }, { key: "profession", label: "Profession" },
       { key: "cost", label: "Mats", num: true, fmt: r => money(r.cost) }, { key: "sell", label: "Sells for", num: true, fmt: r => money(r.sell) },
       { key: "profit", label: "Profit", num: true, fmt: r => money(r.profit) }, { key: "margin", label: "Margin", num: true, fmt: r => pctEl(r.margin) },
       { key: "sold_day", label: "Sells/day", num: true }, { key: "profit_day_cap", label: "Profit/day", num: true, fmt: r => money(r.profit_day_cap) }], m, { sort: "profit_day_cap" }) : null,
-    ...section("Cooldown crafts", (c.cooldowns || []).length ? table([{ key: "recipe", label: "Recipe" }, { key: "profession", label: "Profession" },
-      { key: "value_per_use", label: "Value per use", num: true, fmt: r => money(r.value_per_use) }], c.cooldowns, { sort: "value_per_use" }) : h("p", { class: "empty" }, "No cooldown recipes priced yet.")));
+    ...section("Cooldown crafts", (c.cooldowns || []).length ? [table([{ key: "recipe", label: "Recipe" }, { key: "profession", label: "Profession" },
+      { key: "cooldown_h", label: "Every", num: true, fmt: r => r.cooldown_h >= 24 ? `${(r.cooldown_h / 24).toFixed(1)} days` : `${r.cooldown_h} h` },
+      { key: "value_per_use", label: "Per craft", num: true, fmt: r => money(r.value_per_use) },
+      { key: "value_per_day", label: "Per day", num: true, fmt: r => money(r.value_per_day) }], c.cooldowns, { sort: "value_per_day" }),
+      h("p", { class: "small muted" }, "Forever's cooldowns run about an hour shorter than Classic's (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h, essence transmutes 23 h).")]
+      : h("p", { class: "empty" }, "No cooldown recipes priced yet.")));
 }
 
 async function viewResearch() {

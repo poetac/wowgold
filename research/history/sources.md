@@ -14,6 +14,8 @@
 - News sites quoting Blizzard: Wowhead, Icy Veins, Warcraft Tavern, Blizzard Watch, PC Gamer, Massively OP,
   Dot Esports, Ten Ton Hammer, games.gg, esports.gg.
 - timesaver.gg week-1 commodity medians (AH Ledger data, 16 US/EU markets, Nov 7).
+- timesaver.gg Forever profession cooldowns and gold per day (Nov 12; Wowhead Forever data + AH Ledger scans):
+  https://timesaver.gg/blog/wow-forever-profession-cooldowns-gold
 - almarsguides.com Classic phase-by-phase AH guides; bittsguides.com Naxxramas frost resistance and Frozen Runes.
 - Blizzard forum threads (single-realm price reports, 2019-2025).
 - MmoGah's gold price history (order data for the price of gold by version; scarcity signal only).
