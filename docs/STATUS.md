@@ -22,8 +22,9 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
   the listing taken; War Chest exposure is what's still held (auto-bets close when sold; purchase twins dropped).
   War Chest paused until riding (`paused_until: riding40`).
 - **Plan:** open wagers are held for their target until their date (with a warning when today's forecast can't
-  reach it); sell lines give listing hours and deposit; farm values capped at 1.5x the 7-day median; Bags values
-  at the lowest listing; bag-space step for the last-played character.
+  reach it; two wagers on one item hold for the nearer target and name the other); sell lines give listing hours
+  and deposit; farm values capped at 1.5x the 7-day median; Bags values at the lowest listing; bag-space step for
+  the last-played character. `capital.play_money.max_open_bets` caps staked wagers (minus those running).
 - **Arena v2** (docs/LAB.md): API prices only, 7 houses, 720 challengers in 23 families against matched twins,
   e-value Gladiators; waiting for 7 full API days (about Dec 5); v1 archived in `arena/v1/`.
 - **Research:** update `20261128-0757.yaml` (18 pending: 15 red-teamed web findings + 3 data), GitHub issue #9.
@@ -31,7 +32,7 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
   refused. The Faire rule `monday_after_first_saturday` exists (finding #15 proposes it).
 - **Nixxle:** posts session notes from `docs/notes/` once; finding cards show exact changes; ambiguous `accept 04`
   asks which; decisions record "owner", never the Discord id.
-- Tests: 265 (`pytest -q`), ruff clean; CI green on every push tonight.
+- Tests: 268 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03.
@@ -48,13 +49,12 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
 - After 10:00 UTC Nov 28: check the first `daily/<house>/2026-11.csv` sizes (7 houses x every item); if a month
   file heads for the 40 MB warning, keep daily rows for every item only on 114 (and Blackwater), commodities
   elsewhere.
-- `static/items.jsonl` / `recipes.jsonl` hold Blizzard API facts with no fetch date: refresh them within 30 days
-  (or drop API lines superseded by client tables) to finish the 30-day rule (ops review finding 8).
+- `static/items.jsonl` / `recipes.jsonl`: API lines now carry `fetched`, are refreshed after 25 days and expire after
+  30 (`metadata.compact_static`, daily). Watch the first refresh wave around Dec 22 (3,842 items, 600 per run).
 - Wager simulation: buy fills at the listing taken (paper trades do now); then refit the calibration on API-era
   cases (`python -m wowgold.calibrate fit --shape shipped`) once 2-3 weeks are gradable; `calibrate.find_refit`
   proposes it when the live odds check drifts.
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
-- `capital.play_money.max_open_bets` is not read yet (money review #10).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
 - Arena opens about Dec 5: watch the first season; Discord/addon words assume the v2 score ("edge over twins").
 
