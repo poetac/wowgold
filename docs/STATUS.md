@@ -9,7 +9,8 @@ _Last updated: 2026-11-28 05:45 UTC by the betters-lab session (Arena, wager car
 - **Heartbeat:** GitHub has never fired a scheduled run on this repo (new repos get the lowest cron priority). The
   Mac sync (`WowGoldSync/wowgold-sync.sh`, installed) now sends `collect-tick` (full collection, ~15 min) and
   `nixxle-tick` while the Mac is awake; collect wakes Nixxle after every run. The installed launchd plist still
-  runs every 900 s (the repo's plist says 300; re-running `install-agent.sh` applies it).
+  runs every 900 s (the repo's plist says 300; re-running `install-agent.sh` applies it). Still 0 scheduled runs at
+  05:21 UTC Nov 28; the collect and discord schedules were re-registered again (disable/enable) as a long shot.
 - **Gurubashi Arena** (`src/wowgold/lab/`, docs/LAB.md, `config/lab.yaml`): 720 challengers in 13 families, 96
   murlocs, 8 hoards, 3 Trade Princes; steps once per completed market day inside `collect`; storage under
   `arena/` on the data branch; Arena page on the dashboard. Opened Nov 16 on the scans as a warm-up; when the first
