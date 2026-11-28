@@ -9,12 +9,15 @@ Ordered by expected value. Move items to STATUS.md when started.
 1. ~~Import Auctionator's price history~~ Done 2026-11-28 (`wowgold auctionator import`, Mac sync every 6h).
 2. **First real run checks** (once secrets exist): confirm item-auction field names (`buyout` vs `unit_price`), recipe
    crawl coverage, curated names that don't resolve (fix names in universe.yaml), sales estimates vs Auctionator.
+   Calibrate the backfill sales estimate (now 30% of listings everywhere) by price band against API sales: it
+   likely overstates expensive items, which inflates craft profit per day.
 3. **Dec 9 event study** (automatic via research update ~Dec 16+): measure run-up/peak/persistence per tag, accept
    into priors. Check fire-resistance and Natural-flask assumptions specifically.
 4. **Weekly cycle learning:** fit hour-of-week profiles per tag once 14+ days exist; use them to time buys/sells
    within the 10-minute window (e.g., buy Monday morning, sell Tuesday evening).
-5. **Craft plans for the owner's professions:** use synced known recipes + cooldowns to rank what to craft today;
-   recommend professions at 60 from realized margins (Alchemy vs Engineering vs keeping Skinning).
+5. **Craft plans for the owner's professions:** ~~use synced known recipes + cooldowns~~ (done 2026-11-28: reach,
+   learned recipes, Forever cooldowns). Still to do: recommend professions at 60 from realized margins (Alchemy vs
+   Engineering vs keeping Skinning) once sales are measured rather than estimated.
 
 ## Later
 - Market index decomposition (inflation vs item-specific moves); real (inflation-adjusted) price charts.
