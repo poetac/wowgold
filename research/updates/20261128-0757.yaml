@@ -1,0 +1,892 @@
+created: '2026-11-28T07:57:07.142026+00:00'
+trigger: session
+data_as_of: '2026-11-28T07:26:00+00:00'
+findings:
+  - type: derived_tag
+    title: Essence of Earth should carry resist_fire
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Essence of Earth
+      tags:
+        - resist_fire
+    patch:
+      - op: universe_tag
+        name: Essence of Earth
+        add:
+          - resist_fire
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261128-0757-01
+  - type: derived_tag
+    title: Essence of Undeath should carry resist_fire
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Essence of Undeath
+      tags:
+        - resist_fire
+    patch:
+      - op: universe_tag
+        name: Essence of Undeath
+        add:
+          - resist_fire
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261128-0757-02
+  - type: derived_tag
+    title: Mithril Ore should carry raid_consumable
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Mithril Ore
+      tags:
+        - raid_consumable
+    patch:
+      - op: universe_tag
+        name: Mithril Ore
+        add:
+          - raid_consumable
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261128-0757-03
+  - title: 'Raid consumables: expect a smaller bump on the first raid nights (Dec 9-10), not two weeks early'
+    summary: 'Eleven days before the raids, raid consumables are still falling: listed units more than doubled since Nov 16
+      and the typical one is about a quarter cheaper than in mid-November. Most sell near their herb cost, so crafters can
+      refill fast. The raids open blind (no test realm, no journal), so most extra use should come from first-week wipes.
+      Change: the bump starts Dec 4 instead of Nov 24, peaks Dec 10 instead of Dec 8, is smaller (+22% instead of +35%) and
+      more of it stays (60%, not 50%). The role tags change the same way. The Dec 16 study measures it.'
+    evidence:
+      supply: 'Auctionator scans, curated finished raid consumables (flasks, elixirs, potions, food, oils, kits, explosives):
+        about 70k units listed on Nov 16, 171k on Nov 27. The research set (85 items) shows the same: 31k to 71k.'
+      price: "Median price on Nov 27 vs Nov 15-17, scans only: 0.79x (66 curated items); the research's 99 mapped items: 0.76x
+        (Nov 25-27 vs Nov 13-17). The report's 0.63x did not reproduce. Last week alone: elixirs -4%, potions -2%, food -14%."
+      margins: 'Median craft margin after the 5% cut about +11% (Flask of the Titans +3%, Supreme Power +12%, Mongoose +11%,
+        Major Mana +4%, Greater Arcane +19%): finished goods can rise only as far as their herbs.'
+      model_check: Today's profile (lead 14 days, peak 1 day before) already expects +5% by Nov 28 and +14% by Dec 2. 
+        Prices over Nov 23-28 were flat to down instead.
+      history: "patterns.md #3 (supply builds faster than demand until raiders arrive) and #4 (run-ups are front-run and smaller
+        than the announcement move; Forever's was in September). Classic 2019: consumables cost most on raid day (almarsguides,
+        quoted in the report, not re-checked tonight)."
+      side_effect: content_patch inherits these tags at 0.8x, so the spring and summer 2027 raid forecasts take the same
+        shape.
+      profile: 'Old vs new bump (raid_consumable): Dec 2 +14% -> 0%, Dec 8 +35% -> +12%, Dec 10 +33% -> +22%, Dec 16 +27%
+        -> +19%, Jan 6 +16% -> +13%.'
+      sources:
+        - https://www.method.gg/wow-forever/no-ptrs-and-new-datamining-restrictions-coming-to-world-of-warcraft-forever
+        - https://www.icy-veins.com/wow-forever/raid-overview
+        - https://almarsguides.com/WoW/Farming/Classic/AuctionHouse/Phases/Phase1
+        - https://www.method.gg/wow-forever/list-of-all-consumables-and-enchants-in-wow-forever
+    confidence: 0.35
+    impact: high
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_consumable
+        value:
+          runup: 0.2
+          lead_days: 6
+          peak_days: 1
+          persist: 0.6
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.35
+        old:
+          runup: 0.3
+          lead_days: 14
+          peak_days: -1
+          persist: 0.5
+          decay_days: 21
+          sd: 0.25
+          confidence: 0.4
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_melee
+        value:
+          runup: 0.2
+          lead_days: 6
+          peak_days: 1
+          persist: 0.6
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.35
+        old:
+          runup: 0.3
+          lead_days: 14
+          peak_days: -1
+          persist: 0.5
+          decay_days: 21
+          sd: 0.25
+          confidence: 0.4
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_caster
+        value:
+          runup: 0.2
+          lead_days: 6
+          peak_days: 1
+          persist: 0.6
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.35
+        old:
+          runup: 0.3
+          lead_days: 14
+          peak_days: -1
+          persist: 0.5
+          decay_days: 21
+          sd: 0.25
+          confidence: 0.4
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_healer
+        value:
+          runup: 0.19
+          lead_days: 6
+          peak_days: 1
+          persist: 0.6
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.35
+        old:
+          runup: 0.28
+          lead_days: 14
+          peak_days: -1
+          persist: 0.5
+          decay_days: 21
+          sd: 0.25
+          confidence: 0.4
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_tank
+        value:
+          runup: 0.17
+          lead_days: 6
+          peak_days: 1
+          persist: 0.55
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.35
+        old:
+          runup: 0.25
+          lead_days: 14
+          peak_days: -1
+          persist: 0.45
+          decay_days: 21
+          sd: 0.25
+          confidence: 0.4
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_hunter
+        value:
+          runup: 0.17
+          lead_days: 6
+          peak_days: 1
+          persist: 0.55
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.3
+        old:
+          runup: 0.25
+          lead_days: 14
+          peak_days: -1
+          persist: 0.45
+          decay_days: 21
+          sd: 0.25
+          confidence: 0.35
+    type: external
+    status: pending
+    id: R20261128-0757-04
+  - title: 'Hyjal-only flasks and their herbs: the Hyjal demand comes after the unlock, not before'
+    summary: "The four Natural flasks work only in Mount Hyjal, Hyjal Summit and the Barrow Deeps. None has been listed on
+      Horde Normal in three weeks, their recipe source is unconfirmed, and their herbs fell while supply grew (Death Lotus
+      about 7g, from 9-24g in mid-November). Today the model has them more than double by Dec 9 (+128%). Change: no Hyjal
+      bump before the unlock; it builds over the two weeks after (peak Dec 23, +57%), with wide uncertainty. They keep the
+      general raid tag, so they still get finding 1's smaller first-nights bump. Adds Demonsage and three missing flasks."
+    evidence:
+      listings: 'Natural flasks (items 274273-274276): 0 listings in every Auctionator scan Nov 8-27 and in the API hours
+        of Nov 28; the five classic flasks are listed (7-112 each).'
+      herbs: 'Death Lotus: 24g (Nov 13, 6 listed), 20g, 13g, 9g (Nov 17) -> 6g91s Nov 27 (129 listed), 6g97s API Nov 28. Demonsage
+        40-79s (Nov 15-17) -> 21s Nov 27 (1,190 listed). Marefoil 78-88s -> 28s (1,025 listed).'
+      model_math: 'Today: runup 0.55 x 1.5 Hyjal emphasis = 0.825 (log), +128% at the Dec 9 peak. Proposed: 0.30 x 1.5 = 0.45,
+        +57%, peak 14 days after the unlock, sd 0.6, confidence 0.2.'
+      recipes: 'Forever recipe data: Accuracy 1 Death Lotus + 12 Demonsage + 9 Golden Sansam; Aggression 1 + 18 Demonsage
+        + 6 Mountain Silversage; Precision 1 + 12 Marefoil + 9 Dreamfoil; Swiftness 1 + 18 Marefoil + 6 Icecap; each + 1 Imbued
+        Vial.'
+      unverified: Recipe source ('drop' on warcraft.wiki.gg, 'trainer' on wow.gg) and the flask stats are from the 
+        report; those pages were not re-checked tonight.
+      sources:
+        - https://warcraft.wiki.gg/wiki/Flask_of_Natural_Swiftness
+        - https://wow.gg/professions/forever/alchemy
+        - https://gamewave.fr/world-of-warcraft-forever/wow-forever-lotus-mortifere-comment-en-obtenir/
+    confidence: 0.3
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.hyjal_raid
+        value:
+          runup: 0.3
+          lead_days: 14
+          peak_days: 14
+          persist: 0.6
+          decay_days: 28
+          sd: 0.6
+          confidence: 0.2
+        old:
+          runup: 0.55
+          lead_days: 10
+          peak_days: 0
+          persist: 0.55
+          decay_days: 21
+          sd: 0.45
+          confidence: 0.3
+      - op: universe_add
+        group: herbs_endgame
+        line: Demonsage | hyjal_raid raid_consumable | Forever herb (Mount Hyjal); 12-18 per Natural flask of Accuracy 
+          or Aggression; Death Lotus grows in its nodes
+      - op: universe_add
+        group: flasks
+        line: Flask of Natural Accuracy | hyjal_raid | Forever flask (hit), only in Mount Hyjal, Hyjal Summit, Barrow 
+          Deeps; 1 Death Lotus, 12 Demonsage, 9 Golden Sansam
+      - op: universe_add
+        group: flasks
+        line: Flask of Natural Aggression | hyjal_raid | Forever flask (crit), only in Hyjal and the Barrow Deeps; 1 
+          Death Lotus, 18 Demonsage, 6 Mountain Silversage
+      - op: universe_add
+        group: flasks
+        line: Flask of Natural Precision | hyjal_raid | Forever flask (fewer dodges/parries), only in Hyjal and the 
+          Barrow Deeps; 1 Death Lotus, 12 Marefoil, 9 Dreamfoil
+    type: external
+    status: pending
+    id: R20261128-0757-05
+  - title: "Onyxia's fire resistance: same size, later peak (Dec 12, not Dec 8)"
+    summary: Fire goods are splitting. Fire potions keep falling (Greater Fire Protection 1g to 78s, with 15 times the 
+      supply) while fire materials climb (Elemental Fire +40%, Heart of Fire +37-75%), pulled by fire-resistance gear 
+      recipes. Onyxia is one 40-player boss a week that needs the Drakefire Amulet, so fire demand should come in the 
+      first raid weekend rather than before Dec 9. Keep the size you accepted on Nov 28 (+35%, x1.3 for Onyxia); start 
+      the ramp Dec 6 instead of Nov 24 and peak Dec 12 instead of Dec 8. Dreamfoil, tagged for fire, moves with it.
+    evidence:
+      potions: 'Greater Fire Protection Potion: 1g00s (Nov 16-17) -> 77s50c API Nov 28 (321-363 listed; under 25 in mid-November).
+        Fire Protection Potion 8s53c -> 7s70c.'
+      materials: 'Elemental Fire 21s (Nov 15-17) -> 29s (Nov 27) and 29s API. Heart of Fire 34-86s (Nov 13-17) -> 74-96s (Nov
+        23-27), 75s API. Forever recipe data: 54 recipes use Heart of Fire (Fiery and Netherflame tailoring pieces among them).'
+      raid: 'Blizzard: players should build fire resistance for Onyxia; 40 players, one boss, weekly lockout, Drakefire Amulet
+        required (Blizzard raid overview and Method, quoted in the report).'
+      profile: 'Old vs new (x1.3): Dec 5 +31% -> 0%, Dec 8 +48% -> +8%, Dec 10 +44% -> +24%, Dec 12 +41% -> +48%, Dec 23 +25%
+        -> +31%.'
+      sources:
+        - https://worldofwarcraft.blizzard.com/news/24303009
+        - https://www.method.gg/wow-forever/wow-forever-raids-a-look-at-barrow-deeps-hyjal-summit-and-onyxias-lair
+    confidence: 0.3
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_fire
+        value:
+          runup: 0.3
+          lead_days: 6
+          peak_days: 3
+          persist: 0.4
+          decay_days: 21
+          sd: 0.35
+          confidence: 0.3
+        old:
+          runup: 0.3
+          lead_days: 14
+          peak_days: -1
+          persist: 0.4
+          decay_days: 21
+          sd: 0.35
+          confidence: 0.35
+    type: external
+    status: pending
+    id: R20261128-0757-06
+  - title: "Forever's raid foods are invisible to the model: track 11 foods and 5 meats"
+    summary: "Forever reworked raid food into +20 Agility, Strength, Intellect or Stamina foods plus attack power, spell power
+      and healing foods. Ten of them trade on Horde Normal but aren't tracked, so the raid forecasts ignore them (Soaring
+      Pamplona has never been listed). Adds them with role tags, gives Bat Hachee and Mightfish Steak their roles, and tracks
+      five meats you can farm. Only Zesty Clam Meat gets the raid tag: on the low-level meats it would replace their leveling
+      rise with the raid decay (the trade-off you declined for leveling herbs on Nov 28). Your Cooking (289) covers every
+      food here."
+    evidence:
+      effects: "Method's Forever cooking list (checked tonight): Flank au Poivre +20 Agi; Steaming Stag Steak and Bear Bruscitti
+        +20 Str; Soaring Pamplona and Bat Hachee +20 Int; Wicked Smoothie +20 Spirit (vendor recipe, Cooking 250); Sunny Tea
+        +33 healing; Poached Sunscale Salmon and Mightfish Steak +40 AP; Baked Salmon +28 and Spotted Yellowtail +22 spell
+        power."
+      prices: 'Now (API Nov 28 or Nov 25-27 scans), listed: Flank au Poivre 16s85c (1.2k), Steaming Stag Steak 12s70c (1.5k),
+        Bear Bruscitti 12s50c (2.3k), Prehistoric Pulled Raptor 19-50s (200-400), Clam Linguine 21s48c, Sunny Tea 28s22c,
+        Wicked Smoothie 22s21c, Poached Sunscale Salmon 3s68c, Baked Salmon 6s98c. Foods -45% since Nov 13-17, supply +132%.'
+      meats: 'Item levels: Big Bear Meat 21, Stag Meat 23, Red Wolf Meat 30 (auto-tagged lowlevel_mat, +3% a week; raid_consumable
+        would add -4%), Buzzard Wing 35, Zesty Clam Meat 45. Meats rose about +13% since mid-November while supply grew +26%.'
+      unverified: Prehistoric Pulled Raptor's and Clam Linguine's effects and the 'Cooking trainer at 275' source 
+        (wow.gg) were not re-checked tonight.
+      sources:
+        - https://www.method.gg/wow-forever/all-cooking-recipes-and-best-food-in-wow-forever
+        - https://wow.gg/professions/forever/cooking
+    confidence: 0.45
+    impact: medium
+    patch:
+      - op: universe_add
+        group: food
+        line: Flank au Poivre | raid_hunter raid_melee | Forever +20 Agility; 3 Red Wolf Meat
+      - op: universe_add
+        group: food
+        line: Steaming Stag Steak | raid_melee | Forever +20 Strength; 3 Stag Meat
+      - op: universe_add
+        group: food
+        line: Bear Bruscitti | raid_melee | Forever +20 Strength; 3 Big Bear Meat
+      - op: universe_add
+        group: food
+        line: Prehistoric Pulled Raptor | raid_caster raid_healer | Forever +20 Intellect; 3 Raptor Flesh
+      - op: universe_add
+        group: food
+        line: Soaring Pamplona | raid_caster raid_healer | Forever +20 Intellect; 3 Buzzard Wing; never listed on Horde 
+          Normal yet
+      - op: universe_add
+        group: food
+        line: Clam Linguine | raid_tank | Forever stamina food; 3 Zesty Clam Meat
+      - op: universe_add
+        group: food
+        line: Sunny Tea | raid_healer | Forever +33 healing; 2 Sungrass
+      - op: universe_add
+        group: food
+        line: Wicked Smoothie | raid_healer | Forever +20 Spirit; Morning Glory Dew + Wicked Claw; vendor recipe 
+          (Cooking 250)
+      - op: universe_add
+        group: food
+        line: Poached Sunscale Salmon | raid_hunter raid_melee | Forever +40 attack power; Raw Sunscale Salmon; recipe 
+          from Gikkix (Tanaris)
+      - op: universe_add
+        group: food
+        line: Baked Salmon | raid_caster | Forever +28 spell power; Raw Whitescale Salmon; recipe from Sheendra 
+          Tallgrass (Feralas)
+      - op: universe_add
+        group: food
+        line: Spotted Yellowtail | raid_caster | Forever +22 spell power; Raw Spotted Yellowtail; recipe from Gikkix
+      - op: universe_tag
+        name: Bat Hachee
+        add:
+          - raid_caster
+          - raid_healer
+      - op: universe_tag
+        name: Mightfish Steak
+        add:
+          - raid_hunter
+          - raid_melee
+      - op: universe_add
+        group: derived_reagents
+        line: Zesty Clam Meat | raid_consumable | reagent of Clam Linguine (stamina food)
+      - op: universe_add
+        group: derived_reagents
+        line: Big Bear Meat | | reagent of Bear Bruscitti (+20 Str); low-level meat, no raid tag (keeps its leveling 
+          rise)
+      - op: universe_add
+        group: derived_reagents
+        line: Red Wolf Meat | | reagent of Flank au Poivre (+20 Agi); low-level meat, no raid tag (keeps its leveling 
+          rise)
+      - op: universe_add
+        group: derived_reagents
+        line: Stag Meat | | reagent of Steaming Stag Steak (+20 Str); low-level meat, no raid tag (keeps its leveling 
+          rise)
+      - op: universe_add
+        group: derived_reagents
+        line: 'Buzzard Wing | | reagent of Soaring Pamplona (+20 Int), a food never listed yet: no raid tag until it sells'
+    type: external
+    status: pending
+    id: R20261128-0757-07
+  - title: 'Raid ammo arrives Dec 9: track Swiftfeather Arrow and Swiftstrike Shot'
+    summary: "Blizzard's Nov 10 hotfix made Swiftstrike Shot and Swiftfeather Arrow no longer Bind on Pickup and said they
+      are not available until raids unlock. Each craft takes 8 Heavy Thorium Bars plus Light Feathers and Elemental Air (arrows)
+      or Dense Stone and Elemental Earth (shot). At today's prices that is about 3 times the cost of Thorium arrows, so how
+      many hunters buy them is unknown. Accepting tracks both from their first listing, so the Dec 16 study can see them.
+      Elemental Air needs nothing new: its raid tag already covers hunters."
+    evidence:
+      hotfix: "Warcraft Tavern's copy of the Nov 10 notes (checked tonight): 'Swiftstrike Shot and Swiftfeather Arrow are
+        no longer Bind-on-Pickup.' 'These are not available until raids unlock.'"
+      recipes: 'Forever recipe data: Swiftfeather Arrow = 8 Heavy Thorium Bar + 5 Light Feather + 1 Elemental Air; Swiftstrike
+        Shot = 8 Heavy Thorium Bar + 8 Dense Stone + 1 Elemental Earth. Client table: both tradeable (no binding), items 274387
+        and 274388.'
+      cost: 'Heavy Thorium Bar 24-35s, Elemental Air 95s (3.5x mid-November): about 1s65c an arrow vs 51c for a Thorium Headed
+        Arrow.'
+      sources:
+        - https://www.warcrafttavern.com/forever/news/class-economy-changes-wow-forever-hotfixes-for-november-10/
+        - https://www.icy-veins.com/wow-forever/news/class-and-profession-changes-dungeon-tweaks-massive-quest-fixes-wow-forever-weekly-hotfix-summary-november-9-16/
+    confidence: 0.45
+    impact: low
+    patch:
+      - op: universe_add
+        group: raid_ammo
+        line: Swiftfeather Arrow | raid_consumable raid_hunter | Forever raid ammo from the Dec 9 unlock; 8 Heavy 
+          Thorium Bar + 5 Light Feather + 1 Elemental Air
+      - op: universe_add
+        group: raid_ammo
+        line: Swiftstrike Shot | raid_consumable raid_hunter | Forever raid ammo from the Dec 9 unlock; 8 Heavy Thorium 
+          Bar + 8 Dense Stone + 1 Elemental Earth
+    type: external
+    status: pending
+    id: R20261128-0757-08
+  - title: 'Crafted tier: also track Malleable Essence of Nature and Heavy Thorium'
+    summary: "Every crafted tier recipe in Forever's data takes Malleable Essence of Nature (97 recipes), which comes only
+      from disenchanting Hyjal Summit or Barrow Deeps loot, so it first appears after Dec 9. The plate and engineering pieces
+      also take Heavy Thorium Bars (384 across 28 tier recipes), which the Nov 28 crafted-tier finding missed. Adds the essence,
+      the bar and its ore with the crafted-tier tag (a slow rise after the raids). Caveat: Wowhead says the recipe vendor
+      no longer offers the recipes in the latest build, so this demand may come later."
+    evidence:
+      recipes: 'Forever recipe data: 97 recipes use Malleable Essence of Nature (item 274030, never listed; 42 Leatherworking,
+        27 Blacksmithing, 21 Tailoring, 6 Enchanting, 1 Engineering); 42 recipes use Heavy Thorium Bar, 384 bars in the 28
+        that also take the essence; Smelt Heavy Thorium = 1 Heavy Thorium Ore.'
+      prices: Heavy Thorium Bar 24-35s (1.1-1.7k listed), Heavy Thorium Ore 15-20s (1.2-2.8k).
+      vendor: "Wowhead (checked tonight): on the beta the pieces were bought from Aisarra Nightmeadow for Malleable Essence
+        of Nature; 'in the most recent Forever build, that vendor no longer offers the recipes'."
+      source_of_essence: Disenchanting Hyjal Summit or Barrow Deeps loot (Icy Veins, quoted in the report, not 
+        re-checked tonight).
+      sources:
+        - https://www.wowhead.com/news=383946/itemization-of-crafted-tier-sets-revealed-in-wow-forevers-first-raid-tier
+        - https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: universe_add
+        group: crafted_tier
+        line: Malleable Essence of Nature | crafted_tier_mat enchanting_mat | only from disenchanting Hyjal Summit or 
+          Barrow Deeps loot; buys the crafted tier recipes and goes into each piece
+      - op: universe_add
+        group: metals
+        line: 'Heavy Thorium Bar | crafted_tier_mat endgame_crafting | Forever bar: 384 in 28 crafted-tier recipes; 8 per
+          200 raid ammo'
+      - op: universe_add
+        group: metals
+        line: Heavy Thorium Ore | crafted_tier_mat endgame_crafting | Forever ore; smelts into Heavy Thorium Bar
+    type: external
+    status: pending
+    id: R20261128-0757-09
+  - title: "Forever's new elixirs, potions and armor kits: give them raid roles"
+    summary: Forever added a raid elixir for each role and new Rugged armor kits for the head, legs, hands and boots of 
+      raid gear. Most of them trade on Horde Normal with only automatic tags, so the raid forecasts skip them. Adds 14 
+      of them with role tags, plus Fel Hide (in both new kits and 6 crafted-tier recipes). Item 21546 is called Elixir 
+      of Holy Power in Forever (renamed Nov 10), so its old name, Elixir of Greater Firepower, which no longer matches 
+      any item, is replaced.
+    evidence:
+      prices: 'Now / listed: Elixir of Sages 1g59s (115), Whale 1g10s (221), Nature Power 96s (170), Greater Spirit 76s (131),
+        Greater Strength 60s (1,864; +48%, 2 per Forceful kit), Greater Agility 21s (1,651), Greater Intellect 11s (618),
+        Dragonfire Potion 60s (216), Elemental Purging 95s (269), Beast Slaying 11s (636), Forceful kit 4g25s, Mystic kit
+        6g48s, Fel Hide 2g99s.'
+      rename: "Nov 10 hotfix (Warcraft Tavern, checked tonight): 'Recipe: Elixir of Greater Firepower' corrected to 'Recipe:
+        Elixir of Holy Power'. Forever's client table names item 21546 Elixir of Holy Power; 'Elixir of Greater Firepower'
+        is in today's unresolved-names list."
+      names: All 15 names exist in Forever's client item table (build 1.60.1.71139).
+      sources:
+        - https://www.method.gg/wow-forever/list-of-all-consumables-and-enchants-in-wow-forever
+        - https://www.warcrafttavern.com/forever/news/new-alchemy-recipes-for-world-of-warcraft-forever/
+        - https://www.warcrafttavern.com/forever/news/class-economy-changes-wow-forever-hotfixes-for-november-10/
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Sages | raid_healer | Forever +25 Spirit, +2% crit; 4 Dreamfoil, 2 Golden Sansam
+      - op: universe_add
+        group: elixirs
+        line: Elixir of the Whale | raid_healer | Forever new; 3 Dreamfoil, 1 Gromsblood
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Nature Power | raid_caster | Forever +40 nature damage; 4 Golden Sansam, 2 Sungrass
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Greater Spirit | raid_healer | Forever new; 3 Arthas' Tears, 2 Purple Lotus
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Holy Power | raid_caster raid_healer | Forever's name for item 21546 (Elixir of Greater 
+          Firepower until Nov 10); 3 Fire Oil, 3 Firebloom
+      - op: universe_remove
+        name: Elixir of Greater Firepower
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Greater Strength | raid_melee | budget strength elixir; 2 per Forceful Rugged Armor Kit
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Greater Agility | raid_hunter raid_melee | budget agility elixir
+      - op: universe_add
+        group: elixirs
+        line: Elixir of Greater Intellect | raid_caster raid_healer | budget intellect elixir
+      - op: universe_add
+        group: potions
+        line: Dragonfire Potion | raid_caster raid_melee | Forever damage potion; 2 Mountain Silversage, 2 Firebloom
+      - op: universe_add
+        group: potions
+        line: Potion of Elemental Purging | raid_caster | Forever +105 spell damage vs elementals
+      - op: universe_add
+        group: potions
+        line: Potion of Beast Slaying | raid_hunter raid_melee | Forever +180 attack power vs beasts
+      - op: universe_add
+        group: weapon_enhancements
+        line: Forceful Rugged Armor Kit | endgame_crafting raid_hunter raid_melee | Forever kit (attack power + armor) 
+          for head/legs/hands/boots; Fel Hide, Pristine Scale, 2 Elixir of Greater Strength
+      - op: universe_add
+        group: weapon_enhancements
+        line: Mystic Rugged Armor Kit | endgame_crafting raid_caster raid_healer | Forever kit (spell power + armor); 
+          Fel Hide, Pristine Scale, 2 Major Mana Potion
+      - op: universe_add
+        group: weapon_enhancements
+        line: Wild Leather Armor Kit | endgame_crafting raid_tank | Forever tank kit (defense + stamina); 22 Fel 
+          Leather; never listed yet
+      - op: universe_add
+        group: leather
+        line: 'Fel Hide | crafted_tier_mat endgame_crafting raid_consumable | Forever hide: both new Rugged kits and 6 crafted-tier
+          recipes'
+    type: external
+    status: pending
+    id: R20261128-0757-10
+  - title: Winter Veil runs Dec 15 to Jan 2, per Forever's own client calendar
+    summary: Forever's game client (build 1.60.1.71139) carries the in-game calendar, and it lists the Feast of Winter 
+      Veil from Dec 15 at 06:00 server time for 18 days, to Jan 2. The same table has November's Faire right. Blizzard 
+      hasn't announced it, so this makes the event "estimated", not "confirmed" (the reason you ignored "confirm" on Nov
+      28). The start moves from 18:00 to 14:00 UTC (06:00 Pacific; 3 hours earlier if the US server clock is Eastern). 
+      Forecasts move by hours at most; the Small Egg scout wager stays as it is.
+    evidence:
+      client_table: "wago.tools Holidays, version 1.60.1.71139 (decoded again tonight): row 141 'Feast of Winter Veil', Dec
+        15 06:00 any year, 432 hours."
+      recipes: "Forever recipe data: Cooking 'Winter Veil Treats' = Gingerbread Cookie (Small Egg, Holiday Spices) and Egg
+        Nog. Each character's Treats quest takes 5 Gingerbread Cookies, so 5 Small Eggs."
+      time_zone: Blizzard publishes no Forever time zone. Pacific is assumed from the US weekly maintenance (Tuesdays 
+        15:00 UTC = 07:00 PST).
+      sources:
+        - https://wago.tools/db2/Holidays/csv?version=1.60.1.71139
+        - https://wowfdb.com/events/
+    confidence: 0.75
+    impact: low
+    patch:
+      - op: calendar_set
+        id: winter-veil-2026
+        field: start
+        value: '2026-12-15T14:00:00Z'
+      - op: calendar_set
+        id: winter-veil-2026
+        field: end
+        value: '2027-01-02T14:00:00Z'
+      - op: calendar_set
+        id: winter-veil-2026
+        field: confidence
+        value: estimated
+      - op: calendar_set
+        id: winter-veil-2026
+        field: notes
+        value: "Forever client calendar (Holidays row 141, build 71139): Dec 15 06:00 server time for 432 h. UTC assumes a
+          Pacific server clock (Eastern = 3 h earlier). Each character's Treats quest takes 5 Gingerbread Cookies and 1 Ice
+          Cold Milk, so 5 Small Eggs. Gifts under the tree from Dec 25. Holiday play-time bump on both supply and demand."
+    type: external
+    status: pending
+    id: R20261128-0757-11
+  - title: 'Winter Veil gifts from Dec 25: track the pets and holiday recipes they bring to the AH'
+    summary: "From Dec 25 every character of level 20+ can open a Gaily Wrapped Present under the tree. It holds one of four
+      pets (Green Helper Box, Red Helper Box, Jingling Bell, Snowman Kit), all Bind on Use in Forever's client, so they can
+      be sold until someone learns them. The Smokywood Pastures Special Gift holds one of six tradeable holiday recipes. None
+      is on the AH now, and the supply stops when the Feast ends Jan 2. Accepting adds a Dec 25 marker (no price assumption)
+      and tracks the ten items, so next year starts from a real price path. For you: check the Priest's pet's AH price before
+      learning it."
+    evidence:
+      client_bindings: 'Forever client table (checked tonight): Green Helper Box 21301, Red Helper Box 21305, Jingling Bell
+        21308, Snowman Kit 21309 = Bind on Use; Gaily Wrapped Present 21310 and the Special Gift 17726 = Bind on Pickup; the
+        six recipes 17706, 17709, 17720, 17722, 17724, 17725 have no binding.'
+      timing: "Wowhead's Forever collector guide (user-submitted, Patch 1.60.1, updated Nov 21; checked tonight): the present
+        is for level 20+, after Dec 25; the Snowmaster 9000 schematic is in the Special Gift after Dec 25."
+      unverified: The six-recipe loot table is Classic's (warcraft.wiki.gg, from the report); Forever's is not 
+        confirmed.
+      sources:
+        - https://www.wowhead.com/forever/guide/lotr-a-collectors-guide-to-wow-forever-34946
+        - https://warcraft.wiki.gg/wiki/Smokywood_Pastures_Special_Gift
+    confidence: 0.45
+    impact: low
+    patch:
+      - op: calendar_add
+        event:
+          id: winter-veil-gifts-2026
+          name: Winter Veil gifts - presents under the tree and the Smokywood Pastures Special Gift
+          short: the Winter Veil gifts
+          type: winter_veil_gifts
+          start: '2026-12-25T08:00:00Z'
+          end: '2027-01-02T14:00:00Z'
+          confidence: estimated
+          source: https://www.wowhead.com/forever/guide/lotr-a-collectors-guide-to-wow-forever-34946
+          notes: "New supply of four Bind on Use pets (Gaily Wrapped Present, level 20+, one per character) and six tradeable
+            holiday recipes (Special Gift). The hour is unknown (midnight Pacific assumed). No price assumption yet: the tracked
+            items give next year's event study its data."
+      - op: universe_add
+        group: winter_veil_gifts
+        line: Green Helper Box | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec
+          25
+      - op: universe_add
+        group: winter_veil_gifts
+        line: Red Helper Box | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 
+          25
+      - op: universe_add
+        group: winter_veil_gifts
+        line: Jingling Bell | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 25
+      - op: universe_add
+        group: winter_veil_gifts
+        line: Snowman Kit | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 25
+      - op: universe_add
+        group: winter_veil_gifts
+        line: 'Schematic: Snowmaster 9000 | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot
+          table)'
+      - op: universe_add
+        group: winter_veil_gifts
+        line: 'Pattern: Gloves of the Greatfather | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic
+          loot table)'
+      - op: universe_add
+        group: winter_veil_gifts
+        line: 'Pattern: Green Holiday Shirt | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot
+          table)'
+      - op: universe_add
+        group: winter_veil_gifts
+        line: "Formula: Enchant Weapon - Winter's Might | collectible recipe event_driven | Smokywood Pastures Special Gift
+          (Classic loot table)"
+      - op: universe_add
+        group: winter_veil_gifts
+        line: 'Recipe: Elixir of Frost Power | collectible recipe event_driven | Special Gift; the elixir has no AH supply
+          until this recipe is out'
+      - op: universe_add
+        group: winter_veil_gifts
+        line: 'Plans: Edge of Winter | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'
+    type: external
+    status: pending
+    id: R20261128-0757-12
+  - title: Sell to a merchant when the AH pays under 1.3x his price (now 1.16x)
+    summary: "Your Nov 27 mail confirms Forever's rules: a 5% cut, and a deposit of 20% of the vendor price for 8 hours (5%
+      for 2 hours) that is lost if the listing expires. Today the plan vendors goods under 1.16x the vendor price. Between
+      1.16x and 1.3x an AH sale nets at most 10-23% more, a few copper to a few silver each, and only if it sells. Raising
+      the line to 1.3x moves about 10 of ~300 tracked goods to the vendor list (Runecloth, Bolt of Linen Cloth, Stonescale
+      Oil, Tender Wolf Steak, Lightning Eel), so your minutes go to goods that pay. The gold at stake is small either way."
+    evidence:
+      deposit_mails: 9 of 9 deposit mails = floor(20% x vendor price x quantity), the 8 h rate; 1c minimum on an item 
+        with no vendor price; 11 of 11 sale mails = floor(5%) cut.
+      break_even: An expired listing comes back by mail and only its deposit is lost. With the plan's 2 h listings for 
+        goods under 2x vendor, the AH beats the merchant if it sells at least 33% of the time at 1.16x (18% at 1.3x); 
+        with 8 h listings, 66% at 1.16x and 46% at 1.3x. The report's 84% assumed the item is lost too.
+      today: 'API Nov 28, tracked goods with 20+ listed: 5 under the vendor price, 25 at 1.0-1.16x (already vendored today),
+        10 at 1.16-1.3x (would change), 266 at 1.3x or more.'
+      source: Selling research, Nov 28 (selling.md, scratch space of the session); the owner's mail from the addon's Nov
+        27 log.
+    confidence: 0.45
+    impact: low
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: selling.vendor_below_x
+        old: 1.16
+        value: 1.3
+    type: external
+    status: pending
+    id: R20261128-0757-13
+  - title: Frilled Lichen (and probably Pristine Leather) drop only up to character level 25
+    summary: A beta tester on Blizzard's forum got Frilled Lichen within about 10 Earthroot nodes at level 25 and none 
+      in about 150 after reaching 26; the thread says only character level matters for Pristine Leather too. 
+      Unconfirmed, and the thread couldn't be re-read tonight. Lichen's price fits (13-17s early in November, about 35s 
+      now), though a Tailoring recipe at 260 also uses it; Pristine Leather fell (6s to 2s), so its part is weaker. 
+      Today the farm planner adds an 8% lichen bonus to low-level herbs for your Priest (37). Accepting drops both 
+      bonuses above level 25; a low-level alt keeps them.
+    evidence:
+      forum: https://us.forums.blizzard.com/en/wow/t/2379537 (beta testers, Oct 2026; not confirmed by Blizzard; 
+        unverified, source not reachable tonight)
+      lichen_price: "Owner's scans: Frilled Lichen 13s (Nov 8), 14s, 17s (Nov 11), 19-23s (Nov 15-19), 30s (Nov 22-23), 34-36s
+        (Nov 27); API Nov 28 34-36s. Listed units grew too (737 -> 1,824)."
+      pristine_leather: 'Pristine Leather 6s (Nov 8) -> 2s (Nov 27) with listings 925 -> 2,653: no sign of a supply cut.'
+      all_picker_rates: 'Wowhead Forever averages across all pickers (from the research; not re-checked tonight): Earthroot
+        1.1%, Mageroyal 0.6%, Briarthorn 0.3%, Bruiseweed 0.2%, far under the 4-20% a node quoted for eligible pickers, which
+        fits a level gate.'
+      planner_today: 'config/gathering.yaml: rate 0.08 on 10 low-level herbs, no level limit.'
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: gathering_set
+        name: Frilled Lichen
+        field: max_char_level
+        value: 25
+      - op: gathering_set
+        name: Pristine Leather
+        field: max_char_level
+        value: 25
+    type: external
+    status: pending
+    id: R20261128-0757-14
+  - title: "Darkmoon Faire: the Monday after the month's first Saturday (May's Faire is May 3, not May 10)"
+    summary: "Forever's client calendar lists every Faire from January 2026 to February 2028, and all 25 dates follow \"the
+      Monday after the month's first Saturday\"; Warcraft Tavern's Forever guide states the same rule. Our rule (after the
+      first Friday, accepted Nov 28) gives the same day except in months that start on a Saturday: it puts May 2027's Faire
+      on May 10, while the client has May 3. Every date before then stays: Dec 7, Jan 4, Feb 8, Mar 8, Apr 5. The table's
+      2025 dates followed the Friday rule, so Blizzard has changed it once already."
+    evidence:
+      client_table: 'wago.tools Holidays 1.60.1.71139 (decoded again tonight), rows 263 (Elwynn) and 264 (Mulgore): Mondays
+        04:00 server time, 168 h, e.g. 2026-08-03, 2026-11-09, 2026-12-07, 2027-01-04, 2027-02-08, 2027-03-08, 2027-04-05,
+        2027-05-03, 2027-06-07, 2028-02-07.'
+      check: 'Saturday rule: 25 of 25 dates from 2026 on; Friday rule: 23 of 25 (misses 2026-08-03 and 2027-05-03). The 2025
+        rows fit the Friday rule (Feb 10, Mar 10, Nov 10, 2025).'
+      guide: "Warcraft Tavern (checked tonight): 'It always opens on the Monday after the first Saturday of the month.'"
+      sources:
+        - https://wago.tools/db2/Holidays/csv?version=1.60.1.71139
+        - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+    confidence: 0.8
+    impact: low
+    patch:
+      - op: calendar_set_recurring
+        id: darkmoon-faire
+        field: rule
+        value: monday_after_first_saturday
+      - op: calendar_set_recurring
+        id: darkmoon-faire
+        field: notes
+        value: "Forever client calendar (Holidays rows 263/264, build 71139): the Monday after the month's first Saturday,
+          04:00 server time, 168 h; Elwynn in odd months, Mulgore in even. Next: Dec 7 Mulgore, Jan 4, Feb 8, Mar 8, Apr 5,
+          May 3 (Elwynn). Turn-ins peak on days 2-3 with no run-up before."
+    type: external
+    status: pending
+    id: R20261128-0757-15
+  - title: 'Spring 2027: the update may open about Mar 3, with its raids a month later (Apr 7, unchanged)'
+    summary: "On Nov 28 you ignored moving the whole spring update to Mar 10. This keeps the raids on Apr 7 and adds only
+      the update's start. Blizzard's designers told IGN: updates about every 17 weeks, parts of each unlock one to three months
+      in, raid tiers and PvP seasons at least four months apart. Counting 17 weeks from the Nov 4 launch gives Wed Mar 3 for
+      the update (zone, dungeons, PvP season 2); its raids a month later is the Apr 7 already in the calendar. The Mar 3 event
+      uses the PvP-season response: PvP potions, bandages and their herbs up about 20%, half of it lasting. Both dates are
+      estimates."
+    evidence:
+      cadence: "PC Gamer, Oct 28 (checked tonight), Kris Zierhut to IGN: 'closer to once every four months or 17 weeks or
+        three times a year'; some of each update will 'unlock two or three months in or one month into that'."
+      tiers: "Icy Veins (checked tonight): 'at least between raid tiers is four months'; 'four months between seasons' for
+        PvP."
+      arithmetic: Nov 4 + 17 weeks = Wed Mar 3, 2027; Dec 9 + 17 weeks = Wed Apr 7, 2027.
+      earlier: R20261128-0042-09 (spring update to Mar 10, from Blizzard Watch's cadence guess) was ignored on Nov 28.
+      sources:
+        - https://www.pcgamer.com/games/world-of-warcraft/wow-forevers-update-schedule-will-be-a-little-more-laid-back-than-the-main-mmo/
+        - https://www.icy-veins.com/wow-forever/news/three-new-raid-tiers-and-pvp-seasons-planned-for-2027/
+    confidence: 0.35
+    impact: low
+    patch:
+      - op: calendar_set
+        id: spring-2027
+        field: name
+        value: Spring 2027 raids - a 10- and a 20-player raid (estimated four months after the Dec 9 raids)
+      - op: calendar_set
+        id: spring-2027
+        field: short
+        value: the spring raids
+      - op: calendar_set
+        id: spring-2027
+        field: notes
+        value: 'Blizzard (Zierhut to IGN, Oct 2026): updates about every 17 weeks, at least four months between raid tiers,
+          parts of an update unlock 1-3 months in. Dec 9 + 17 weeks = Wed Apr 7. The update itself (zone, dungeons, legendary
+          questline, PvP season 2) is the separate spring-2027-update event, about Mar 3.'
+      - op: calendar_add
+        event:
+          id: spring-2027-update
+          name: Spring 2027 update opens - new zone and quests, 2 dungeons, legendary questline, PvP season 2
+          short: the spring update
+          type: pvp_season
+          start: '2027-03-03T15:00:00Z'
+          window_days: 30
+          confidence: estimated
+          source: 
+            https://www.pcgamer.com/games/world-of-warcraft/wow-forevers-update-schedule-will-be-a-little-more-laid-back-than-the-main-mmo/
+          notes: Estimated from Blizzard's 17-week cadence counted from the Nov 4 launch (Wed Mar 3); PvP seasons are 
+            four months apart and each new season resets ranks, so rank grinding restarts here. New dungeon drops and 
+            materials are unknown until the update is datamined.
+    type: external
+    status: pending
+    id: R20261128-0757-16
+  - title: Add four 2027 holidays to the calendar (no price effect expected)
+    summary: "Forever's client calendar has the Lunar Festival (Feb 2-16), Love is in the Air (Feb 11-16), Noblegarden (from
+      Easter Monday, Mar 29; the table gives no length, a week is assumed) and the Midsummer Fire Festival (Jun 21 - Jul 5).
+      In Forever's client their coins, tokens, patterns and festive clothes are soulbound, and perfume and cologne are vendor
+      items; only the crafted Festival Dress and Suit trade. Each gets its own event type with no price assumption, so Winter
+      Veil's don't leak in: for planning, and so a later study can check. Nothing for you to gather or craft."
+    evidence:
+      client_table: 'wago.tools Holidays 1.60.1.71139 (decoded again tonight): row 327 Lunar Festival 2027-02-02 10:00, 336
+        h; row 335 Love is in the Air Feb 11 06:00, 120 h; row 181 Noblegarden 2027-03-29 10:00, no duration; row 341 Midsummer
+        Jun 21 04:00, 336 h; row 62 Fireworks Spectacular (US) Jul 4 06:00, 18 h.'
+      client_bindings: 'Forever client table (checked tonight): Coin of Ancestry, Pattern: Festival Dress and Pattern: Festival
+        Suit and Love Token = Bind on Pickup; Festival Dress, Festival Suit, Perfume Bottle and Cologne Bottle have no binding.'
+      times: 'UTC assumes a Pacific server clock: PST in February (UTC-8), PDT from Mar 14 (UTC-7).'
+      sources:
+        - https://wago.tools/db2/Holidays/csv?version=1.60.1.71139
+        - https://wowfdb.com/events/
+        - https://www.wowhead.com/forever/guide/lotr-a-collectors-guide-to-wow-forever-34946
+    confidence: 0.7
+    impact: low
+    patch:
+      - op: calendar_add
+        event:
+          id: lunar-festival-2027
+          name: Lunar Festival
+          short: the Lunar Festival
+          type: lunar_festival
+          start: '2027-02-02T18:00:00Z'
+          end: '2027-02-16T18:00:00Z'
+          confidence: estimated
+          source: https://wowfdb.com/events/
+          notes: 'Forever client calendar (Holidays row 327): Feb 2 10:00 server time for 336 h. Coins, patterns and festive
+            clothes are soulbound in Forever; only the crafted Festival Dress/Suit trade. No price assumption.'
+      - op: calendar_add
+        event:
+          id: love-is-in-the-air-2027
+          name: Love is in the Air
+          short: Love is in the Air
+          type: love_is_in_the_air
+          start: '2027-02-11T14:00:00Z'
+          end: '2027-02-16T14:00:00Z'
+          confidence: estimated
+          source: https://wowfdb.com/events/
+          notes: 'Forever client calendar (Holidays row 335): Feb 11 06:00 server time for 120 h. Classic version; tokens
+            are soulbound, perfume and cologne are vendor items. No price assumption.'
+      - op: calendar_add
+        event:
+          id: noblegarden-2027
+          name: Noblegarden
+          short: Noblegarden
+          type: noblegarden
+          start: '2027-03-29T17:00:00Z'
+          end: '2027-04-05T17:00:00Z'
+          confidence: estimated
+          source: https://wowfdb.com/events/
+          notes: 'Forever client calendar (Holidays row 181): Easter Monday 10:00 server time (17:00 UTC in Pacific daylight
+            time); the table has no length, one week assumed. No price assumption.'
+      - op: calendar_add
+        event:
+          id: midsummer-2027
+          name: Midsummer Fire Festival
+          short: Midsummer
+          type: midsummer
+          start: '2027-06-21T11:00:00Z'
+          end: '2027-07-05T11:00:00Z'
+          confidence: estimated
+          source: https://wowfdb.com/events/
+          notes: 'Forever client calendar (Holidays row 341): Jun 21 04:00 server time for 336 h; a US Fireworks Spectacular
+            on Jul 4. Classic version, rewards soulbound. No price assumption.'
+    type: external
+    status: pending
+    id: R20261128-0757-17
+  - title: 'Hardcore: still no date; keep Jan 20 with the wide window, update the note'
+    summary: Blizzard still says only "sometime after launch", in the winter slot of the roadmap; no post, interview or 
+      datamined change gives a date. Blizzard's designers say parts of each update unlock one to three months in, which 
+      fits January or February, so the Jan 20 estimate and its 45-day window stay. Guides say a Hardcore character that 
+      dies can move to another ruleset (PvP named; Normal not confirmed), so some players may drift back to Normal over 
+      time. Accepting only rewrites the note.
+    evidence:
+      cadence: "PC Gamer, Oct 28 (checked tonight): parts of each update 'unlock two or three months in or one month into
+        that'."
+      transfers: theforeverera.com and allthings.how Hardcore guides (from the report; not re-checked tonight).
+      sources:
+        - https://theforeverera.com/en/guides/hardcore/
+        - https://allthings.how/wow-forever-hardcore/
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: calendar_set
+        id: hardcore-launch
+        field: notes
+        value: 'Blizzard: "sometime after launch", winter slot, no date (checked Nov 28). Parts of each update unlock 1-3
+          months in (Zierhut to IGN), so Jan-Feb fits. Separate economy (houses 112/115/118); on Normal it may pull players
+          away at first, while dead Hardcore characters can transfer to other rulesets (PvP named; Normal not confirmed).'
+    type: external
+    status: pending
+    id: R20261128-0757-18
