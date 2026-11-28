@@ -109,6 +109,10 @@ authored "Goblin Ledger sync", not by the GitHub account.
   `scores.jsonl` is migrated on the first run.
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
+- `book/<house>/<YYYY-MM-DD>.csv.gz` (derived, kept for good; primary house, tracked items): one market day's
+  order-book shape, written when the day closes (`store.book_from_archive`): `day, item, obs, min_high` (the day's
+  highest lowest buyout) and the averages `n_avg, p10_avg, p25_avg, p50_avg` (quantity-weighted percentile prices),
+  `d5_avg, d10_avg, d25_avg` (units within 5/10/25% of the lowest), `cost10_avg` (cost of the units within 10%).
 - `intraday/<house>/<YYYY>-W<ww>.csv.gz` (derived, kept for good): one ISO week's intraday profile, written the
   Monday after (`analytics.intraday_week`), so hour-of-day patterns outlive the 30-day hourly rows. Columns
   `scope, key, dev, sold, new, n`: per liquid item (`scope` = item id, `key` = UTC hour `h00`..`h23`) the median log

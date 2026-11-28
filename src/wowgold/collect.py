@@ -122,7 +122,9 @@ def collect_house(
 
     day = settings.market_day(snap_ts)
     closed_day = None
-    for rows in store.close_days(house, day):      # yesterday's archive -> its daily rows (F13)
+    # yesterday's archive -> its daily rows (F13); on the primary house also the tracked items' order-book shape
+    book = {int(i) for i in tracked} if (tracked and house == settings.primary_house) else None
+    for rows in store.close_days(house, day, book_items=book):
         store.append_daily(house, rows)
         closed_day = str(rows["day"].iloc[0])
 

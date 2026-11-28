@@ -532,3 +532,20 @@ def test_archive_keeps_raw_snapshots_on_a_rolling_30_days(monkeypatch):
     assert not any("/assets/41" in u for u in calls)          # the owner's own Auctionator uploads are never touched
     assert any(u.endswith("/releases/3") for u in calls)      # raw-2026-10 is empty now: removed with its tag
     assert not any(u.endswith("/releases/1") for u in calls)  # archive-2026-10 still holds Oct 31
+
+
+def test_the_tracked_items_order_book_shape_is_kept_as_derived_data(tmp_path):
+    from wowgold.store import hourly_rows
+
+    st = _store(tmp_path)
+    stats = pd.DataFrame({"n": [3, 5], "qty": [100, 50], "min": [90, 10], "mkt": [100, 12], "p10": [95, 11],
+                          "p25": [97, 11], "p50": [100, 12], "d5": [10, 30], "d10": [20, 40], "d25": [40, 45],
+                          "cost10": [900, 420]}, index=pd.Index([7, 9], name="item"))
+    t0 = datetime(2026, 11, 28, 11, 0, tzinfo=timezone.utc)
+    for i in range(3):
+        st.append_archive_rows(114, "2026-11-28", hourly_rows(stats.assign(min=[90 + 5 * i, 10]), None, t0 + pd.Timedelta(hours=i), None))
+    st.close_days(114, "2026-11-29", book_items={7})
+    book = pd.read_csv(tmp_path / "d" / "learn" / "book" / "114" / "2026-11-28.csv.gz")
+    assert list(book["item"]) == [7]                                           # tracked items only
+    r = book.iloc[0]
+    assert r["obs"] == 3 and r["min_high"] == 100 and r["d10_avg"] == 20 and r["cost10_avg"] == 900
