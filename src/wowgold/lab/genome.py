@@ -203,7 +203,7 @@ def describe(g: dict) -> str:
     if f == "index":
         return f"Holds the 20 biggest markets in {what} from day one, equal weights (the market's own drift)."
     if f == "council":
-        return f"Buys what at least {g['v']} of today's top 10% betters bought; sells at their median target, stop and hold."
+        return f"Buys what at least {g['v']} of today's top 10% challengers bought; sells at their median target, stop and hold."
     when = {
         "dip": lambda: f"when the price sits {g['k']:g} deviations under its {g['n']}-day median",
         "drop": lambda: f"after the price fell {_pct(g['d'])} in {g['w']} day{'s' if g['w'] > 1 else ''}",
