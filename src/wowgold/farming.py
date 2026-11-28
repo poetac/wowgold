@@ -836,6 +836,16 @@ def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> N
         ratio = (a.get("numbers") or {}).get("ratio")
         spiked = f"Spiked to {ratio:.1f}x its 7-day level today." if ratio else "Spiked today."
         held = float((a.get("numbers") or {}).get("held") or 0) > 0
+        if (a.get("numbers") or {}).get("reset"):
+            # one seller bought the cheap supply and relisted it: others undercut within hours (Wild Steelbloom, Nov
+            # 28: 6s 80c to 1s in two hours), so it is no reason to farm, and the farm list's advice stands
+            a["action"] = (f"You gather this ({prof}), but this is one seller's price and others usually undercut it "
+                           f"within hours: don't farm for it.{' Sell what you have now at the lowest.' if held else ''}")
+            for lp in farm.get("loops") or []:
+                if any(int(x.get("item") or 0) == item for x in lp.get("items") or []) and "relist" not in lp.get("detail", ""):
+                    lp["detail"] = (f"{lp.get('detail', '')} {m.get('name') or 'It'} is at one seller's relist today; "
+                                    "the estimate counts it at no more than 1.5x its usual price.").strip()
+            continue
         # with none in his bags "sell about half of what you have" is no instruction: say what to do with what he picks
         half = "Sell about half of what you have now and" if held else "Sell about half of what you pick the same day and"
         # a loop priced at a spike says so: its gold per 10 minutes holds only while the spike does

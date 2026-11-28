@@ -63,7 +63,8 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
 
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
-    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol], how="left")
+    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol,
+                resets(h, last_ts)], how="left")
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
@@ -75,6 +76,33 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
         [v["hours"].fillna(0) >= 96, v["hours"].fillna(0) >= 24], ["good", "fair"], default="thin"
     )
     return v
+
+
+RESET_COLUMNS = ["reset_ts", "reset_min", "reset_from", "reset_bought"]
+
+
+def resets(hourly: pd.DataFrame, last_ts, hours: float = 24) -> pd.DataFrame:
+    """The latest buyout-and-relist per item in the last `hours`: one seller buys the cheap supply and lists it all
+    again at one much higher price. The snapshot right after shows the bottom of the book bought (at least a quarter
+    of what was listed), a book of mostly new listings (60%+) at a single price level, and a lowest price at least
+    double the one before. Liquid items fall back within hours as others undercut (Nov 28: Wild Steelbloom 69c,
+    6s 80c, 2s 30c, 1s in two hours; Stonescale Eel 1s 74c, 14s 80c, 7s 22c), so a reset is a reason neither to
+    buy nor to farm. A ban wave looks different: listings vanish but what is left is old, not new."""
+    need = {"ts", "item", "n", "qty", "min", "p50", "sold_lo", "new_qty"}
+    if hourly is None or hourly.empty or not need <= set(hourly.columns):
+        return pd.DataFrame(columns=RESET_COLUMNS)
+    hs = hourly[list(need)].sort_values(["item", "ts"])
+    by = hs.groupby("item")
+    pmin, pqty, pn = by["min"].shift(1), by["qty"].shift(1), by["n"].shift(1)
+    sold = pd.to_numeric(hs["sold_lo"], errors="coerce")
+    fresh = pd.to_numeric(hs["new_qty"], errors="coerce")
+    hit = ((hs["min"] >= 2 * pmin) & (pn >= 3) & (sold >= 5) & (sold >= 0.25 * pqty) & (fresh >= 0.6 * hs["qty"])
+           & (hs["p50"] <= 1.05 * hs["min"]) & (hs["ts"] > last_ts - pd.Timedelta(hours=hours)))
+    rs = hs.assign(reset_from=pmin)[hit.fillna(False)]
+    if rs.empty:
+        return pd.DataFrame(columns=RESET_COLUMNS)
+    rs = rs.groupby("item").tail(1).set_index("item")
+    return rs.rename(columns={"ts": "reset_ts", "min": "reset_min", "sold_lo": "reset_bought"})[RESET_COLUMNS]
 
 
 def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFrame:

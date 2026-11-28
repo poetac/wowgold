@@ -126,6 +126,46 @@ def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines(
     assert not any(a["type"] == "supply_surge" and a["item"] == 6889 for a in out)
 
 
+def test_a_buyout_and_relist_is_named_as_one_sellers_price_and_a_ban_wave_is_not():
+    """Nov 28, 10:26 UTC: about 2,300 Stonescale Eels bought from 1s 74c up and 1,174 relisted at 14s 80c, all new,
+    one price; an hour later others were at 7s 22c. A ban wave also empties the book, but what is left is old."""
+    from wowgold.analytics import market_view
+
+    t0 = pd.Timestamp("2026-11-28T07:26Z")
+    rows = []
+    for h in range(5):
+        ts = t0 + pd.Timedelta(hours=h)
+        after = h >= 3
+        # 13422: reset at h=3 (bought from the bottom, relisted at one price, all new), undercut at h=4
+        eel = dict(n=198, qty=5263, min=174, p50=200, sold_lo=300, new_qty=400)
+        if h == 3:
+            eel = dict(n=29, qty=1174, min=1480, p50=1488, sold_lo=2329, new_qty=1174)
+        elif h == 4:
+            eel = dict(n=135, qty=4393, min=722, p50=999, sold_lo=0, new_qty=3266)
+        # 3818: a ban wave: four in five listings gone at h=3, what is left is old (few new listings)
+        leaf = dict(n=30 if after else 211, qty=400 if after else 2600, min=900 if after else 419, p50=950 if after else 480,
+                    sold_lo=2200 if h == 3 else 100, new_qty=20)
+        for item, x in ((13422, eel), (3818, leaf)):
+            rows.append({"ts": ts, "item": item, "mkt": x["p50"], "p10": x["min"], "p25": x["p50"], "d5": 10, "d10": 20,
+                         "d25": 50, "cost10": 10 * x["min"], "sold_hi": x["sold_lo"], "gap_h": 1.0, **x})
+    v = market_view(pd.DataFrame(rows))
+    assert v.loc[13422, "reset_min"] == 1480 and v.loc[13422, "reset_from"] == 174 and v.loc[13422, "reset_bought"] == 2329
+    assert pd.isna(v.loc[3818, "reset_ts"])                                    # emptied, not relisted: no reset
+    v["name"] = ["Stonescale Eel", "Fadeleaf"]
+    v["min_b50"], v["b50"], v["qty_med"], v["data_quality"] = 174.0, 200.0, 5000.0, "good"
+    v["tags"], v["named"] = [["curated"], ["curated"]], True
+    out = anomalies.detect(v, S({"anomalies": {"min_value_gold": 2}}), {}, None, None, 0, "2026-11-28")
+    eel = next(a for a in out if a["type"] == "spike" and a["item"] == 13422)
+    assert eel["headline"] == "Stonescale Eel was bought out and relisted at 4.1x its 7-day median"
+    assert eel["detail"].startswith("About 2,329 were bought from 1s 74c up 1 hour ago, then relisted at 14s 80c")
+    assert eel["action"].startswith("Don't buy: this is one seller's price") and eel["numbers"]["reset"]
+    leaf = next(a for a in out if a["type"] == "spike" and a["item"] == 3818)
+    assert leaf["headline"].startswith("Fadeleaf spiked to") and not leaf["numbers"].get("reset")
+    held = anomalies.detect(v, S({"anomalies": {"min_value_gold": 2}}), {13422: 40}, None, None, 0, "2026-11-28")
+    assert next(a for a in held if a["item"] == 13422 and a["type"] == "spike")["action"] == (
+        "You hold 40: list some now at 7s 22c (match the lowest) before others undercut it.")
+
+
 def test_faire_note_and_raid_prep_follow_the_evidence():
     from datetime import timedelta
 

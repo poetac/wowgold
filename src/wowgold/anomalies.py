@@ -122,14 +122,26 @@ def detect(
         elif ratio >= spike_ratio and qty_med >= 10 and (held or ("curated" in tags and mn * max(qty, 1) >= min_value)):
             gain_held = held * max(0.0, mn - med_min) * (1 - cut)
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held and gain_held >= 5_000 else 0))
-            # equal prices sell newest-first in Forever: match the lowest instead of undercutting by a copper
-            act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest). Spikes rarely last."
-                   if held else "Don't buy into a spike.")
-            a = _mk("spike", item, name, day, sev,
-                    f"{name} spiked to {ratio:.1f}x its 7-day median",
-                    f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"
-                    + (f" (usually {int(qty_med)})." if qty_med and qty < 0.8 * qty_med else "."),
-                    act, {"min": mn, "median": med_min, "ratio": ratio, "held": held})
+            nums = {"min": mn, "median": med_min, "ratio": ratio, "held": held}
+            rts = r.get("reset_ts")
+            if rts is not None and not pd.isna(rts):
+                # one seller bought the cheap supply and relisted it (analytics.resets): others undercut within hours
+                nums.update(reset=True, bought=int(r.get("reset_bought") or 0), relist=float(r.get("reset_min") or 0),
+                            before=float(r.get("reset_from") or 0))
+                when = _ago(r.get("ts"), rts)
+                headline = f"{name} was bought out and relisted at {ratio:.1f}x its 7-day median"
+                detail = (f"About {nums['bought']:,} were bought from {fmt(nums['before'])} up {when}, then relisted at "
+                          f"{fmt(nums['relist'])}; lowest now {fmt(mn)}, {int(qty):,} listed.")
+                act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest) before others undercut it."
+                       if held else "Don't buy: this is one seller's price, and others usually undercut it within hours.")
+            else:
+                headline = f"{name} spiked to {ratio:.1f}x its 7-day median"
+                detail = (f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"
+                          + (f" (usually {int(qty_med)})." if qty_med and qty < 0.8 * qty_med else "."))
+                # equal prices sell newest-first in Forever: match the lowest instead of undercutting by a copper
+                act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest). Spikes rarely last."
+                       if held else "Don't buy into a spike.")
+            a = _mk("spike", item, name, day, sev, headline, detail, act, nums)
             if not held or gain_held < 5_000:     # worth under 50s to you: a quiet line (farming can promote it)
                 a["quiet"] = True
             out.append(a)
@@ -191,6 +203,17 @@ def detect(
 
     out.sort(key=lambda x: -x["severity"])
     return out
+
+
+def _ago(now, then) -> str:
+    """'in the last hour' / '3 hours ago', between two snapshot times."""
+    try:
+        h = (pd.Timestamp(now) - pd.Timestamp(then)).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return "recently"
+    if pd.isna(h) or h < 1:
+        return "in the last hour"
+    return f"{int(round(h))} hour{'s' if round(h) != 1 else ''} ago"
 
 
 def _mk(kind: str, item, name: str, day: str, severity: float, headline: str, detail: str, action: str, numbers: dict) -> dict:

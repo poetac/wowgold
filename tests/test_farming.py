@@ -283,6 +283,28 @@ def test_a_spike_on_something_you_dont_hold_and_a_loop_priced_at_it():
     assert farm["loops"][0]["detail"].count("spike") == 1          # said once, however often it runs
 
 
+def test_a_buyout_and_relist_on_something_you_gather_is_no_reason_to_farm():
+    """Wild Steelbloom, Nov 28: one seller bought about 1,400 and relisted at 6s 80c; others undercut it to 1s within
+    two hours. The old call ("farm more while the price lasts", and a headline) sent him after a price that was gone."""
+    farm = {"professions": {"gather": ["Herbalism"]},
+            "gather": {"Herbalism": [{"item": 3355, "name": "Wild Steelbloom", "advice": "rising", "why": "Rising."}]},
+            "loops": [{"title": "Herb Wild Steelbloom in Arathi Highlands", "detail": "roughly 71s in 10 minutes (estimate).",
+                       "items": [{"item": 3355, "name": "Wild Steelbloom", "qty": None, "price": 109}]}]}
+    alerts = [{"type": "spike", "item": 3355, "action": "Don't buy: this is one seller's price.",
+               "numbers": {"ratio": 9.3, "held": 0, "min": 680, "reset": True, "bought": 1413, "relist": 680, "before": 69}}]
+    meta = {3355: {"name": "Wild Steelbloom", "class_id": 7, "subclass_id": 9}}
+    farming.reconcile_spikes(farm, alerts, meta)
+    assert alerts[0]["action"] == ("You gather this (Herbalism), but this is one seller's price and others usually "
+                                   "undercut it within hours: don't farm for it.")
+    assert not alerts[0].get("gathered")                                  # stays a quiet line
+    row = farm["gather"]["Herbalism"][0]
+    assert row["advice"] == "rising" and row["why"] == "Rising."           # the farm list's own advice stands
+    assert farm["loops"][0]["detail"].endswith("Wild Steelbloom is at one seller's relist today; the estimate counts "
+                                               "it at no more than 1.5x its usual price.")
+    farming.reconcile_spikes(farm, alerts, meta)
+    assert farm["loops"][0]["detail"].count("relist") == 1
+
+
 def test_farm_value_is_capped_at_one_and_a_half_times_the_weekly_median():
     """Wild Steelbloom went 69c -> 6s 80c for one hour on Nov 28: what he picks sells over days, so the planner
     prices it at no more than 1.5x its 7-day median."""
