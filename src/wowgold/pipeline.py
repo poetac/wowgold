@@ -125,11 +125,16 @@ def analyze(ctx: Context) -> None:
             ctx.bw_hourly = store.load_hourly(117, days=7, end=ctx.now)
         if not ctx.hourly.empty:
             ctx.data_ts = ctx.hourly["ts"].max().to_pydatetime()
+            ctx.health["data_source"] = "api"
         elif bf is not None and not bf.empty:
             # no API data yet: the data is as fresh as the owner's last Auctionator scan
             st = store.read_json("state/auctionator.json", {}) or {}
             if st.get("last_scan"):
                 ctx.data_ts = datetime.fromtimestamp(int(st["last_scan"]), tz=timezone.utc)
+            else:  # no scan time recorded: the end of the newest backfill day
+                last = pd.Timestamp(str(bf["day"].max())).tz_localize("UTC") + pd.Timedelta(hours=23, minutes=59)
+                ctx.data_ts = last.to_pydatetime()
+            ctx.health["data_source"] = "auctionator"
     with ctx.step("market_view"):
         v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)))
         # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
@@ -206,7 +211,8 @@ def build_site(ctx: Context) -> None:
         site.copy_static(ctx.paths.repo / "site", out)
         d = out / "data"
         site.write_json(d / "plan.json", ctx.plan)
-        site.write_json(d / "market.json", {"generated": ctx.now, "data_as_of": ctx.data_ts, "rows": site.market_table(ctx.view, ctx.fc_summary)})
+        site.write_json(d / "market.json", {"generated": ctx.now, "data_as_of": ctx.data_ts, "data_source": ctx.health.get("data_source"),
+                                             "rows": site.compact_rows(site.market_table(ctx.view, ctx.fc_summary))})
         site.write_json(d / "portfolio.json", {
             "generated": ctx.now, "portfolio": ctx.portfolio, "manual_bets": ctx.manual_bets, "auto_bets": ctx.auto_bets,
             "paper_summary": ctx.paper_summary,
@@ -219,7 +225,8 @@ def build_site(ctx: Context) -> None:
         site.write_json(d / "calendar.json", {"events": [e.to_dict() for e in ctx.calendar.occurrences(ctx.now - timedelta(days=30), ctx.now + timedelta(days=240))],
                                                "priors": ctx.priors.raw})
         site.write_json(d / "summary.json", {
-            "generated": ctx.now, "data_as_of": ctx.data_ts, "health": ctx.health, "index": ctx.index.tail(120).to_dict("records") if not ctx.index.empty else [],
+            "generated": ctx.now, "data_as_of": ctx.data_ts, "data_source": ctx.health.get("data_source"),
+            "health": ctx.health, "index": ctx.index.tail(120).to_dict("records") if not ctx.index.empty else [],
             "tracked_items": int(len(ctx.view)), "unresolved_names": ctx.unresolved[:80], "meta_items": len(ctx.meta),
             "anomalies": ctx.anomalies, "version": "0.1.0",
         })
@@ -240,8 +247,10 @@ def build_site(ctx: Context) -> None:
         featured |= {a["item"] for a in ctx.anomalies if a["item"]}
         if not ctx.view.empty:
             featured |= set(ctx.view.sort_values("turnover_day", ascending=False).head(150).index)
+            value = (ctx.view["mkt"].astype(float) * ctx.view["qty"].astype(float)).sort_values(ascending=False)
+            featured |= set(value.head(500).index)  # the biggest markets by gold listed
         vt = {r["item"]: r for r in site.market_table(ctx.view, ctx.fc_summary)}
-        for item in sorted(featured)[:700]:
+        for item in sorted(featured)[:1200]:
             site.write_json(d / "items" / f"{int(item)}.json",
                             site.item_payload(int(item), ctx.hourly, ctx.daily, ctx.fc_points, vt.get(int(item)), ctx.bw_hourly))
         lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, ctx.plan, ctx.manual_bets, ctx.auto_bets,

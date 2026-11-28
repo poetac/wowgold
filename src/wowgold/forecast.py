@@ -168,7 +168,11 @@ def forecast_items(
         drift = priors.weekly_drift(tags, weeks_since_launch) + market_drift_week
         vol = r.get("vol_daily")
         vol = float(vol) if vol is not None and not pd.isna(vol) else 0.08
-        vol = min(max(vol, 0.02), 0.5)
+        vol = min(max(vol, 0.02), 0.8)
+        # Day-to-day jitter in a thin market is mostly noise around a level, not a random walk: only the first 8% a
+        # day compounds with the horizon; the rest is a constant spread around whatever level the price reaches.
+        rw = min(vol, 0.08)
+        noise = math.sqrt(max(vol ** 2 - rw ** 2, 0.0))
         thin = r.get("data_quality") == "thin"
         cap = r.get("cap")
         best = (None, -1e9, None)
@@ -176,7 +180,7 @@ def forecast_items(
             h_days = max((t - now).total_seconds() / DAY, 0.0)
             eff, eff_sd, drivers = item_effect(tags, events, priors, t)
             mu = base_now + drift * h_days / 7.0 + eff
-            sd = math.sqrt((vol ** 2) * max(h_days, 0.25) + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
+            sd = math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
             med = math.exp(mu)
             p10 = math.exp(mu - 1.2816 * sd)
             p90 = math.exp(mu + 1.2816 * sd)

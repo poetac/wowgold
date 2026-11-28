@@ -57,6 +57,32 @@ def market_table(view: pd.DataFrame, fc_summary: pd.DataFrame) -> list[dict]:
     return v.to_dict("records")
 
 
+def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
+    """The market table for the dashboard: named or valuable items only, biggest markets first, no empty fields,
+    whole copper. Keeps the file small enough for a phone."""
+    def value(r):
+        try:
+            return float(r.get("mkt") or 0) * float(r.get("qty") or 0)
+        except (TypeError, ValueError):
+            return 0.0
+    keep = [r for r in rows if (not str(r.get("name") or "").startswith("item ") or value(r) >= 10_000) and (r.get("qty") or 0) >= 1]
+    keep.sort(key=value, reverse=True)
+    out = []
+    for r in keep[:limit]:
+        c = {}
+        for k, v in r.items():
+            if v is None or (isinstance(v, float) and v != v) or v == [] or v == "":
+                continue
+            if k in ("min", "mkt", "qty", "b10", "b50", "b90", "vendor_sell", "cap", "best_median", "turnover_day", "d10", "cost10",
+                     "sold_day_lo", "sold_day_hi", "n") and isinstance(v, (int, float)):
+                v = int(round(v))
+            elif isinstance(v, float):
+                v = round(v, 3)
+            c[k] = v
+        out.append(c)
+    return out
+
+
 def item_payload(item: int, hourly: pd.DataFrame, daily: pd.DataFrame, points: pd.DataFrame, view_row: dict | None,
                  bw_hourly: pd.DataFrame | None = None) -> dict:
     h = hourly[hourly["item"] == item][["ts", "min", "mkt", "qty", "sold_lo", "sold_hi"]].copy() if not hourly.empty else pd.DataFrame()
