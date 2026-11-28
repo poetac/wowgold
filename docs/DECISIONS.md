@@ -304,3 +304,13 @@ edges 11 did.
 `docs/notes/YYYY-MM-DD-*.md` is posted once by Nixxle (split under Discord's cap, remembered in state/discord.json,
 only notes from the last 3 days). It is public like the rest of the repo, so notes carry no personal identifiers.
 
+## 2026-11-28: raw rows on a rolling 30 days, everything derived kept
+Blizzard's API terms ask that API data be refreshed or deleted within 30 days. The owner asked whether the raw data
+could be hashed or encoded to keep it longer; it can't (it is the same data in another form), so the owner chose:
+raw rows on a rolling 30 days, everything computed from them kept for good. Hourly rows leave the tree after 30
+days, release-archive assets (every item's hourly rows, the daily auction lists) are deleted after 30, API item and
+recipe facts are refreshed after 25 days and expire after 30. Kept: daily rows, the tracked items' daily order-book
+shape, the weekly intraday profile, forecasts and scores, the paper record and odds log, the Arena, research
+findings, decisions, state, and the owner's own addon and Auctionator data. Git history is the last place old hourly
+rows live; the weekly history squash that closes it is ready on branch `weekly-squash` and needs the owner's yes.
+
