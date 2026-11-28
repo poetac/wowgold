@@ -174,3 +174,11 @@ Black Market long shots (Pyrite 44% → 73%), (b)'s hit map cuts the favorites (
 - `calibrate.find_refit` turns a drift (|z| > 2 on enough votes) into a research finding: the owner decides whether
   to refit, and the refit reruns this whole procedure on the newest history (API era included) and replaces
   `config/model.yaml`.
+
+## 2026-11-28 (later): a simulated buy pays the listing it takes
+`wagers.simulate` now books a filled buy at the listing it would take: today's lowest when that is already at or
+under the entry, else the simulated lowest on the day the price comes down to the entry (never above the entry).
+That matches how paper trades are booked since the same night. Profit, its spread, the chance of any profit and the
+bad week change; the fill and hit chances don't. Doubles and halves stay relative to the entry, as calibrated, so
+the maps in `config/model.yaml` still apply. A card whose limit sits above today's lowest at or under the merchant
+floor (Vibrant Plume, Torn Bear Pelt on Nov 28) now shows its truth: nearly no way to lose.

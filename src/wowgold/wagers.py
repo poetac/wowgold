@@ -161,11 +161,15 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     if cap and cap > 0:
         prices = np.minimum(prices, cap)
     low0 = float(stack[0][0]) * ratio * math.exp(x0)
+    # a buy pays the listing it takes, not its limit (as the paper trades book it): today's lowest when it's on offer
+    # now, else the simulated lowest on the day it comes down to the entry
     if low0 <= entry * 1.0001:
         fill_day = np.full(n, -1)                              # on offer now
+        cost = np.full(n, min(low0, entry))
     else:
         can = prices <= entry
         fill_day = np.where(can.any(axis=1), can.argmax(axis=1), h)
+        cost = np.minimum(prices[np.arange(n), np.minimum(fill_day, h - 1)], entry)
     filled = fill_day < h
     live = np.arange(h)[None, :] > fill_day[:, None]          # the days after the buy
     hit_m = (prices >= target) & live
@@ -180,7 +184,7 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     forced = np.maximum(px_exit * UNDERCUT * (1 - CUT), floor)
     hit = filled & (hit_day <= np.minimum(stop_day, h - 1))
     out = np.where(hit, target * (1 - CUT), forced)
-    profit = np.where(filled, out - entry, 0.0)
+    profit = np.where(filled, out - cost, 0.0)
     # milestones on the way (the market's offer at some point after the buy, after the cut / the merchant floor)
     seen = np.where(live, prices, np.nan)
     any_live = live.any(axis=1)[:, None]
