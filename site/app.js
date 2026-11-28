@@ -506,6 +506,7 @@ function wagerCard(c) {
       h("span", { class: "kind" }, KIND_WORDS[c.kind] || c.kind), h("span", { class: `risk ${c.risk}` }, `${c.risk} risk`)),
     h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
       ` by ${dayLabel(c.by)}.`, c.qty ? [" Stake ", money(c.stake), "."] : " No stake today."),
+    (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks, and the chances below count only those.`) : null,
     h("div", { class: "odds" }, chanceMeter(c.p_hit),
       h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
     h("ul", { class: "milestones" },
@@ -534,12 +535,27 @@ function warChestBlock(wc) {
       h("div", { class: "meter" }, h("span", { class: "k" }, "Used"),
         h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pctUsed, "aria-label": "War Chest used" },
           h("div", { class: "fill", style: `width:${pctUsed}%` })), h("span", { class: "small muted" }, `${pctUsed}% of it`))),
+    oddsCheck(wc.odds_check),
     (wc.sources || []).length ? h("details", { class: "table" }, h("summary", null, "How the stakes are split"),
       h("p", { class: "small muted" }, "Each wager's stake is its expected edge times its source's weight. A source earns weight by winning on the training dummy (paper trades); a new one gets a small tryout. No wager gets more than your per-wager cap, and long shots share at most a quarter of the chest."),
       table([{ key: "kind", label: "Source", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "cards", label: "Cards", num: true },
              { key: "weight", label: "Weight", num: true, fmt: r => `${r.weight}×` },
              { key: "staked", label: "Staked", num: true, fmt: r => money(r.staked) },
              { key: "record", label: "Record" }], wc.sources)) : null);
+}
+function oddsCheck(oc) {
+  // are the cards' chances honest? closed training-dummy trades graded against the chance their card showed
+  if (!oc) return null;
+  if (!oc.graded || oc.verdict === "too early") {
+    return h("p", { class: "small muted" }, `Odds check: ${oc.graded || 0} of ${oc.needed || 20} wagers graded so far. Once ${oc.needed || 20} have closed, this shows whether "40% chance" really hits about 40% of the time.`);
+  }
+  const words = { "honest so far": "honest so far", "too optimistic": "too optimistic: trust the chances less", "too cautious": "too cautious: they hit more than they say" };
+  return h("details", { class: "table" }, h("summary", null, `Odds check: ${words[oc.verdict] || oc.verdict} (${oc.graded} graded)`),
+    h("p", { class: "small muted" }, `The cards said ${Math.round(oc.said * 100)}% on average; ${Math.round(oc.happened * 100)}% happened. One vote per item and week, so a wager shown every day counts once.`),
+    table([{ key: "from", label: "Cards that said", fmt: r => `${Math.round(r.from * 100)}-${Math.round(r.to * 100)}%` },
+           { key: "n", label: "Wagers", num: true },
+           { key: "said", label: "Said", num: true, fmt: r => `${Math.round(r.said * 100)}%` },
+           { key: "happened", label: "Happened", num: true, fmt: r => `${Math.round(r.happened * 100)}%` }], oc.bins || []));
 }
 function flipsBlock(flips, max = 8) {
   if (!flips || !flips.length) return null;
@@ -585,7 +601,8 @@ async function viewBets() {
       { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
       { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
       { key: "source", label: "Source" }], mine) : h("p", { class: "empty" }, "No wagers recorded yet. Buying a suggested item links it here by itself.")),
-    ...section("The training dummy", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked, ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}.` : "Starts filling in after the first day of suggestions."),
+    ...section("The training dummy", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}.` : "Starts filling in after the first day of suggestions."),
+      ps.count ? h("p", { class: "small muted" }, "A paper trade buys only once the lowest listing reaches its price, and counts as a hit only when units actually sold at the target or above. Averages count any one trade at most +200%.") : null,
       kinds.length ? table([{ key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },
         { key: "hit_rate", label: "Hit rate", num: true, fmt: r => r.hit_rate === null ? "-" : `${Math.round(r.hit_rate * 100)}%` },
         { key: "avg_return_closed", label: "Avg return (closed)", num: true, fmt: r => r.avg_return_closed === null ? "-" : pctEl(r.avg_return_closed) },
