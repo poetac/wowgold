@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import archive, auctionator, betting, crafting, ledger, plan as plan_mod, site
+from . import archive, auctionator, betting, crafting, farming, ledger, plan as plan_mod, site
 from .alerts import Discord
 from .analytics import attach_meta, market_index, market_view
 from .blizzard import BlizzardClient
@@ -55,6 +55,8 @@ class Context:
     fc_points: pd.DataFrame = field(default_factory=pd.DataFrame)
     recipes: list = field(default_factory=list)
     craft: pd.DataFrame = field(default_factory=pd.DataFrame)
+    book: object = None
+    farm: dict = field(default_factory=dict)
     index: pd.DataFrame = field(default_factory=pd.DataFrame)
     events: pd.DataFrame = field(default_factory=pd.DataFrame)
     portfolio: dict = field(default_factory=dict)
@@ -161,7 +163,8 @@ def analyze(ctx: Context) -> None:
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
             vendor = [i for i in ctx.universe.ids() if "vendor_reagent" in ctx.universe.id_to_entry[i].tags]
-            book = crafting.PriceBook(ctx.view, ctx.meta, vendor)
+            book = crafting.PriceBook(ctx.view, ctx.meta, vendor, store.read_json("static/vendor_prices.json", {}) or {})
+            ctx.book = book
             names = {int(i): m.get("name") for i, m in ctx.meta.items()}
             ctx.craft = crafting.margins(ctx.recipes, book, float(s.get("game.fees.faction_cut", 0.05)), names)
     with ctx.step("portfolio"):
@@ -203,6 +206,11 @@ def analyze(ctx: Context) -> None:
         upcoming = ctx.calendar.upcoming(ctx.now, days=30)
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts)
+    with ctx.step("farming"):
+        events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
+        ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
+                                 ledger.profession_names(ctx.inv), events)
+        ctx.plan["farm"] = ctx.farm
 
 
 def build_site(ctx: Context) -> None:

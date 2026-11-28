@@ -197,6 +197,17 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
         fields.append({"name": "Buy", "value": "\n".join(f"{b['name']} ×{b['qty']} ≤ {fmt(b['max_price'])} → {fmt(b['target'])}" for b in plan["buy"])[:1000], "inline": False})
     if plan["alerts"]:
         fields.append({"name": "Alerts", "value": "\n".join(f"{a['headline']}: {a['action']}" for a in plan["alerts"][:3])[:1000], "inline": False})
+    farm = plan.get("farm") or {}
+    farm_lines = []
+    for prof, rows in (farm.get("gather") or {}).items():
+        if rows:
+            top = ", ".join(f"{r['name']} {fmt(r['net_each'])}" + (f" ({r['advice']})" if r["advice"] in ("hold", "rising", "sell") else "")
+                            for r in rows[:2])
+            farm_lines.append(f"{prof}: {top}")
+    for c in (farm.get("cook_or_sell") or [])[:1]:
+        farm_lines.append(f"Craft it: {c['name']} → {c['product_name']} is worth {fmt(c['crafted_each'])} each vs {fmt(c['raw_each'])} raw")
+    if farm_lines:
+        fields.append({"name": "Farm today", "value": "\n".join(farm_lines)[:1000], "inline": False})
     if plan["events"]:
         e = plan["events"][0]
         fields.append({"name": "Next event", "value": f"{e['name']} in {e['in_days']:.0f}d: {e['prep']}"[:1000], "inline": False})

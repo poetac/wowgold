@@ -384,6 +384,7 @@ async function viewToday() {
       [itemLink(x.item, x.name), ` ×${x.qty}`], h("span", null, "≤ ", money(x.max_price)),
       [`Target ${moneyText(x.target)} by ${dayLabel(x.target_date)}. `, x.why]))) : h("p", { class: "empty" }, "No buy clears the bar today (15% after the AH cut). That's fine: no bet beats a bad bet.")),
     (plan.hold || []).length ? section("Hold", h("ul", { class: "list" }, plan.hold.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`), h("span"), h("div", { class: "why" }, x.why))))) : null,
+    farmBlock(plan.farm),
     crafts.length ? section("Cooldowns ready", h("ul", { class: "list" }, crafts.map(c => actionItem(`cd:${c.char}:${c.recipe}`, `${c.recipe}`, c.char, "Ready now.")))) : null,
     h("p", { class: "small muted", style: "margin-top:1rem" }, plan.posting_tip || ""));
 
@@ -399,6 +400,28 @@ async function viewToday() {
     (plan.notes || []).length ? section("Notes", plan.notes.map(n => h("p", { class: "small muted" }, n))) : null);
 
   paint(h("h1", { class: "hero" }, hero), purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
+}
+
+const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady" };
+function farmBlock(farm) {
+  if (!farm || !farm.gather) return null;
+  const profs = Object.entries(farm.gather).filter(([, rows]) => rows.length);
+  if (!profs.length) return null;
+  const src = farm.professions && farm.professions.source === "settings" ? " (from your settings until the addon syncs)" : "";
+  const cos = (farm.cook_or_sell || []).slice(0, 3);
+  return [
+    h("h2", null, "Farm today"),
+    h("p", { class: "small muted" }, `Best value per trip for your professions${src}: price after the 5% cut, and whether to sell or hold.`),
+    profs.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof),
+      h("ul", { class: "list compact" }, rows.slice(0, 4).map(x => h("li", null, h("span"),
+        h("span", { class: "what" }, itemLink(x.item, x.name), h("span", { class: `adv ${x.advice}` }, ADVICE[x.advice] || x.advice)),
+        h("span", { class: "price" }, money(x.net_each)), h("div", { class: "why" }, x.why)))))),
+    cos.length ? h("div", { class: "farm" }, h("h3", null, "Worth more crafted"),
+      h("ul", { class: "list compact" }, cos.map(x => h("li", null, h("span"),
+        h("span", { class: "what" }, itemLink(x.item, x.name), " \u2192 ", itemLink(x.product, x.product_name)),
+        h("span", { class: "price" }, money(x.crafted_each)),
+        h("div", { class: "why" }, `${x.profession}${x.skill ? ` ${x.skill}` : ""}: worth ${moneyText(x.crafted_each)} each that way vs ${moneyText(x.raw_each)} sold raw.`))))) : null,
+  ];
 }
 
 function betCard(b, wild) {
@@ -598,9 +621,23 @@ async function viewHoldings() {
 
 async function viewCrafting() {
   const c = await load("crafting");
+  const plan = await load("plan").catch(() => ({}));
   const m = c.margins || [];
+  const farm = plan.farm || {};
+  const mine = Object.entries(farm.crafts || {}).filter(([, rows]) => rows.length);
+  const classic = m.some(r => r.source === "wow-classic-items");
   paint(
     h("h1", { class: "hero" }, m.length ? "What's worth crafting" : "Recipes load with the first full run"),
+    classic ? h("p", { class: "small muted" }, "Recipes come from the Classic database until the Blizzard API lists Forever's own; Forever changed some, so check a recipe in game before a big batch.") : null,
+    mine.length ? section("Your professions", mine.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), table([
+      { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) },
+      { key: "cost", label: "Mats", num: true, fmt: r => money(r.cost) }, { key: "sell", label: "Sells for", num: true, fmt: r => money(r.sell) },
+      { key: "profit", label: "Profit", num: true, fmt: r => h("span", null, money(r.profit), r.makes > 1 ? h("span", { class: "small muted" }, ` (makes ${r.makes})`) : null) }], rows, { sort: "profit" })))) : null,
+    (farm.cook_or_sell || []).length ? section("Craft it or sell it raw", h("p", { class: "lede" }, "Things you gather that are worth more after one of your crafts (other reagents bought at today's prices)."), table([
+      { key: "name", label: "You have", fmt: r => itemLink(r.item, r.name) }, { key: "product_name", label: "Make", fmt: r => itemLink(r.product, r.product_name) },
+      { key: "raw_each", label: "Raw", num: true, fmt: r => money(r.raw_each) }, { key: "crafted_each", label: "Crafted", num: true, fmt: r => money(r.crafted_each) },
+      { key: "profession", label: "Needs", fmt: r => `${r.profession}${r.skill ? ` ${r.skill}` : ""}` }], farm.cook_or_sell, { sort: "crafted_each" })) : null,
+    h("h2", null, "Every recipe"),
     h("p", { class: "lede" }, "Cost buys every reagent at today's market (or crafts it when that's cheaper). Profit is after the 5% cut; the daily figure caps volume at what actually sells."),
     m.length ? table([
       { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) }, { key: "profession", label: "Profession" },
