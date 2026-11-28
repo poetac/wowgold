@@ -857,12 +857,17 @@ def gladiator_bets(arena: Arena | None, meta: dict, day: str) -> list[dict]:
         return []
     out = []
     names = {int(i): (m or {}).get("name") for i, m in (meta or {}).items()}
+    records = {r["id"]: r for r in hired_records(arena)}
     for h in arena.cfg.get("promoted") or []:
         bid = int(h.get("id", -1))
         e = arena.pop.get(bid)
         if not e:
             continue
         s = arena.books[bid].stats
+        hr = records.get(bid) or {}
+        # its stake weight: how far above the murlocs' median it has stayed since you hired it (neutral until then)
+        margin = (hr.get("fit_since") or 0) - (hr.get("bar") or 0) if hr.get("fit_since") is not None else 0.0
+        weight = float(min(3.0, max(0.25, 1 + margin / 2)))
         rec = (f"{s['trades']} trades, {s['wins'] / s['trades']:.0%} won, {s['net'] / s['cost']:+.0%} average"
                if s["trades"] and s["cost"] else "no closed trades yet")
         for o in arena.today.get(bid, []):
@@ -873,5 +878,8 @@ def gladiator_bets(arena: Arena | None, meta: dict, day: str) -> list[dict]:
                         "name": names.get(int(o["item"])) or f"item {o['item']}", "entry_max": limit, "qty": 10_000,
                         "target": limit * (1 + tp) / 0.95, "target_date": add_days(day, hold) + "T10:00:00+00:00",
                         "rationale": f"Gladiator {name_of(e)} bought it: {G.describe(e['g'])} Its arena record: {rec}.",
-                        "source": name_of(e), "stop": limit * (1 - float(o["sl"])) if o.get("sl") else None})
+                        "source": name_of(e), "stop": limit * (1 - float(o["sl"])) if o.get("sl") else None,
+                        "weight": round(weight, 2),
+                        "record": (f"steadiness {hr['fit_since']:.2f} vs the murlocs' {hr['bar']:.2f} since you hired it"
+                                   if hr.get("fit_since") is not None and hr.get("bar") is not None else "hired recently: neutral weight")})
     return out

@@ -98,3 +98,11 @@ def test_milestones_and_trust_are_granular():
     t_event, why_e = W.trust({"kind": "event"}, deep, None, 0.35)
     assert 0 <= t_thin < t_event < t_deep <= 100
     assert any("training dummy" in w for w in why) and any("believed 35%" in w for w in why_e)
+
+
+def test_a_hired_gladiator_brings_its_own_weight():
+    strong, weak = card(1, kind="arena", ev=20), card(2, kind="arena", ev=20)
+    strong["weight_hint"], strong["record_hint"] = 2.5, "steadiness 3.10 vs the murlocs' 0.40 since you hired it"
+    weak["weight_hint"] = 0.5
+    W.size_stakes([strong, weak], available=6_000, max_per_bet=10_000, wild_cap=2_000, records={})
+    assert strong["stake"] > weak["stake"] > 0 and strong["source_weight"] == 2.5 and "since you hired" in strong["source_record"]
