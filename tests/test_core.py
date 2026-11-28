@@ -424,3 +424,45 @@ def test_recurring_calendar_ops_are_validated():
     assert validate_op(dict(ok, value="whenever")) is not None          # only rules the calendar knows
     assert validate_op(dict(ok, field="type", value="holiday")) is not None
     assert validate_op(dict(ok, id="../x")) is not None
+
+
+def test_the_weekly_intraday_profile_outlives_the_hourly_rows(tmp_path):
+    """Derived data kept for good: per liquid item and UTC hour, how far the lowest buyout sits from its market-day
+    median and how much sells; the market by hour of week. Written once, after the ISO week ends."""
+    from datetime import datetime, timedelta, timezone
+
+    import numpy as np
+    import pandas as pd
+
+    from wowgold.analytics import intraday_week
+    from wowgold.pipeline import archive_intraday
+    from wowgold.store import Store
+
+    start = datetime(2026, 11, 23, tzinfo=timezone.utc)          # Monday of ISO week 48
+    rows = []
+    for k in range(7 * 24):
+        ts = start + timedelta(hours=k)
+        cheap = ts.hour in (6, 7, 8)                               # item 1 is cheapest early in the (UTC) morning
+        rows.append({"ts": ts, "item": 1, "min": 90 if cheap else 100, "sold_lo": 4, "new_qty": 6, "gap_h": 1})
+        rows.append({"ts": ts, "item": 2, "min": 50, "sold_lo": 1 if ts.hour >= 12 else 0, "new_qty": 1, "gap_h": 1})
+        rows.append({"ts": ts, "item": 3, "min": 10, "sold_lo": -1, "new_qty": -1, "gap_h": -1})   # no diff measured
+    hourly = pd.DataFrame(rows)
+    out = intraday_week(hourly, start, start + timedelta(days=7), min_obs=24)
+    one = out[(out["scope"] == "1")].set_index("key")
+    assert one.loc["h07", "dev"] < -0.09 and abs(one.loc["h15", "dev"]) < 1e-9 and one.loc["h07", "n"] == 7
+    assert one.loc["h07", "sold"] == 4 and one.loc["h07", "new"] == 6
+    two = out[(out["scope"] == "2")].set_index("key")
+    assert two.loc["h13", "sold"] == 1 and two.loc["h03", "sold"] == 0
+    mk = out[out["scope"] == "market"].set_index("key")
+    assert len(mk) == 168 and mk.loc["w000", "sold"] == 4          # Monday 00 UTC: items 1 and 2 (item 3 unknown)
+    assert np.isnan(out[out["scope"] == "3"]["sold"]).all()
+
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    early = datetime(2026, 11, 30, 0, 30, tzinfo=timezone.utc)
+    assert archive_intraday(store, hourly, early, 114) is None     # the week has only just ended
+    now = datetime(2026, 11, 30, 3, tzinfo=timezone.utc)
+    rel = archive_intraday(store, hourly, now, 114)
+    assert rel == "learn/intraday/114/2026-W48.csv.gz" and (tmp_path / "data" / rel).exists()
+    assert archive_intraday(store, hourly, now, 114) is None        # once
+    back = pd.read_csv(tmp_path / "data" / rel)
+    assert set(back["scope"].astype(str)) >= {"1", "2", "market"}

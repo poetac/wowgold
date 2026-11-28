@@ -105,12 +105,19 @@ authored "Goblin Ledger sync", not by the GitHub account.
   `scores.jsonl` is migrated on the first run.
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
+- `intraday/<house>/<YYYY>-W<ww>.csv.gz` (derived, kept for good): one ISO week's intraday profile, written the
+  Monday after (`analytics.intraday_week`), so hour-of-day patterns outlive the 30-day hourly rows. Columns
+  `scope, key, dev, sold, new, n`: per liquid item (`scope` = item id, `key` = UTC hour `h00`..`h23`) the median log
+  distance of the lowest buyout from that item's market-day median (below 0: a cheaper hour to buy), units sold and
+  newly listed per hour, snapshots; the market (`scope` = `market`, `key` = hour of week `w000`..`w167`, Monday 0)
+  with the pooled deviation and units sold and listed per hour summed over the liquid items.
 
 ## main branch
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.
   Patch ops: `set {file, path, value, old}`, `universe_add {group, line}`, `universe_remove {name}`,
-  `universe_tag {name, add[]}`, `calendar_set {id, field, value}`, `calendar_add {event}`, `lab_promote`, `lab_release`,
-  `scout_add {wager}`, `scout_set {id, field, value}`, `note`. Every op is validated before it's applied
+  `universe_tag {name, add[]}`, `calendar_set {id, field, value}`, `calendar_set_recurring {id, field, value}`,
+  `calendar_add {event}`, `gathering_set {name, field, value}`, `lab_promote`, `lab_release`, `scout_add {wager}`,
+  `scout_set {id, field, value}`, `note`. Every op is validated before it's applied
   (`research.validate_op`): only config files, paths inside `config/`, values of the existing type, and never
   `capital.reserve_goals` or `capital.play_money` (the owner's rules: only `warchest`, `maxwager` and `goal` commands
   change them). `research.patch_summary(op)` is the one-line text every approval surface shows.
