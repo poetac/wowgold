@@ -541,7 +541,8 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
                           "gold": None, "items": []})
     space = plan.get("bag_space")
     if space and space.get("free") is not None and int(space["free"]) <= 4:
-        note = f"Bags nearly full ({space['free']} free): {space.get('advice') or 'vendor the junk first'}"
+        whose = f"{space['char']}'s bags" if space.get("char") else "Bags"
+        note = f"{whose} nearly full ({space['free']} free): {space.get('advice') or 'vendor the junk first'}"
         farm_step = next((c for c in cands if c["kind"] == "farm"), None)
         if farm_step:
             farm_step["detail"] = f"{note} {farm_step['detail']}".strip()

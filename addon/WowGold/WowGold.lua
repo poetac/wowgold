@@ -138,20 +138,24 @@ local function containerItem(bag, slot)
 	return nil
 end
 
+-- items by id, plus the number of slots and how many are empty (the plan warns when the bags are nearly full)
 local function scanBags(bags)
-	local items = {}
+	local items, slots, free = {}, 0, 0
 	for _, bag in ipairs(bags) do
 		local n = containerSlots(bag)
+		slots = slots + n
 		for slot = 1, n do
 			local id, count, link = containerItem(bag, slot)
 			if id then
 				items[id] = (items[id] or 0) + (count or 1)
 				remember(id, link)
 				if WG.RecordVendor then WG.RecordVendor(id) end
+			else
+				free = free + 1
 			end
 		end
 	end
-	return items
+	return items, slots, free
 end
 
 local function inventoryBags()
@@ -163,11 +167,11 @@ end
 
 function WG:ScanBags()
 	if not CHAR then return end
-	local items = scanBags(inventoryBags())
+	local items, slots, free = scanBags(inventoryBags())
 	-- An empty scan of a character whose bags held items means the client isn't ready (or is tearing down):
 	-- every character carries at least a hearthstone, so keep the last good scan.
 	if next(items) == nil and CHAR.bags and CHAR.bags.items and next(CHAR.bags.items) ~= nil then return end
-	CHAR.bags = { at = now(), items = items }
+	CHAR.bags = { at = now(), items = items, slots = slots, free = free }
 end
 
 WG.bankOpen = false

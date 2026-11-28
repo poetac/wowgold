@@ -249,3 +249,17 @@ def test_gathering_set_changes_one_scarce_material_by_name(tmp_path):
     _apply_op(repo, op)
     sc = {r["name"]: r for r in yaml.safe_load((repo / "config" / "gathering.yaml").read_text())["scarce"]}
     assert sc["Frilled Lichen"]["max_char_level"] == 25 and "max_char_level" not in sc["Rosecap"]
+
+
+def test_bag_space_is_the_last_played_characters_and_survives_the_sync_merge():
+    from wowgold.ledger import _merge_char
+
+    merged = {}
+    _merge_char(merged, {"name": "Edgarr", "bags": {"at": 200, "items": {"2589": 3}, "slots": 70, "free": 3}})
+    assert merged["bags"]["slots"] == 70 and merged["bags"]["free"] == 3
+    inv = {"chars": {"Edgarr-Normal": merged,
+                     "Glas-Normal": {"name": "Glas", "bags": {"at": 100, "items": {}, "slots": 16, "free": 12}},
+                     "Old-Normal": {"name": "Old", "bags": {"at": 300, "items": {}}}}}      # an older addon: no counts
+    sp = farming.bag_space(inv)
+    assert sp["free"] == 3 and sp["slots"] == 70 and sp["char"] == "Edgarr"            # not 15 summed over alts
+    assert farming.bag_space({"chars": {}})["free"] is None

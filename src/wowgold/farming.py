@@ -515,16 +515,21 @@ def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> li
 
 
 def bag_space(inv: dict | None) -> dict | None:
-    """Free bag slots when the addon syncs them (chars[*].bags.free / .slots), with the cheapest ways to get more
-    (research/storage: a level-1 bank alt in Undercity, a Herb Pouch, 10-slot bags)."""
-    free, slots = None, None
+    """Free bag slots of the character played last (chars[*].bags.free / .slots, synced by the addon), with the
+    cheapest ways to get more (research/storage: a level-1 bank alt in Undercity, a Herb Pouch, 10-slot bags).
+    Slots on other characters don't help the one in the field, so they aren't added up."""
+    best = None
     for ch in ((inv or {}).get("chars") or {}).values():
         b = ch.get("bags") or {}
-        if isinstance(b.get("free"), (int, float)):
-            free = (free or 0) + int(b["free"])
-        if isinstance(b.get("slots"), (int, float)):
-            slots = (slots or 0) + int(b["slots"])
-    return {"free": free, "slots": slots, "advice": STORAGE_STEPS[0]}
+        if not isinstance(b.get("free"), (int, float)):
+            continue
+        if best is None or float(b.get("at") or 0) > float((best.get("bags") or {}).get("at") or 0):
+            best = ch
+    if best is None:
+        return {"free": None, "slots": None, "advice": STORAGE_STEPS[0]}
+    b = best["bags"]
+    return {"free": int(b["free"]), "slots": int(b["slots"]) if isinstance(b.get("slots"), (int, float)) else None,
+            "char": best.get("name"), "advice": STORAGE_STEPS[0]}
 
 
 STORAGE_STEPS = [
