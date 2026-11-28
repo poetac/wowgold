@@ -356,6 +356,31 @@ def test_reactions_decide_cards(world):
     assert len(inbox.load(w["store"])) == n and len(w["store"].read_jsonl("ledger/wager_decisions.jsonl")) == 1
 
 
+def test_the_owners_discord_id_never_reaches_the_public_logs(world):
+    """DISCORD_OWNER_ID is a secret and the data branch, research/decisions.jsonl and the wager log are public: a
+    decision by command or by reaction is recorded as the owner's, without the id."""
+    w, fake = world, world["fake"]
+    real = "180000000000000001"                       # an 18-digit id, like a real one
+    run(w, owner=real)
+    fake.sent.clear()
+    st = w["store"].read_json("state/discord.json")
+    by_target = {c["target"]: mid for mid, c in st["cards"].items()}
+    fake.say(real, "accept 01")
+    fake.say(real, "skip 2")
+    fake.react(by_target["R20261128-1600-03"], "❌", real)
+    fake.react(by_target["swing:2447:2026-11-28"], "✅", real)
+    run(w, owner=real)
+    assert finding_status(w, "R20261128-1600-01") == "accepted" and finding_status(w, "R20261128-1600-03") == "ignored"
+    log = {r["wager"]: r for r in w["store"].read_jsonl("ledger/wager_decisions.jsonl")}
+    assert log["swing:2447:2026-11-28"]["action"] == "place" and log["event:13463:2026-11-28"]["action"] == "skip"
+    assert {d["by"] for d in inbox.load(w["store"])} == {"owner"}
+    leaks = [str(p) for root in (w["paths"].data, w["paths"].research) for p in root.rglob("*")
+             if p.is_file() and real in p.read_text(errors="ignore")]
+    assert leaks == []
+    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text().splitlines()]
+    assert {r["decided_by"] for r in recs} == {"owner (Discord)"}
+
+
 def test_game_decisions_are_applied_without_discord(world):
     w = world
     inbox.append(w["store"], [{"uid": "addon:Edgarr:1764340000:1", "source": "addon", "at": NOW.isoformat(), "kind": "research",

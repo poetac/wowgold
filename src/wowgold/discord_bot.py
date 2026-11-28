@@ -41,6 +41,7 @@ WAGER_REPEAT_DAYS = 3        # the same kind of wager on the same item is posted
 MAX_WAGER_CARDS_DAY = 8
 MAX_CARDS_POLL = 5
 COLOR_WAGER, COLOR_SCOUT, COLOR_NOTE = 0xC9A227, 0x5865F2, 0x2ECC71
+OWNER_LABEL = "owner"        # who decided, in the public logs (the owner's Discord id stays in the secret)
 USER_AGENT = "DiscordBot (https://github.com/poetac/wowgold, 1.0) GoblinLedger"
 
 
@@ -617,8 +618,10 @@ class Bot:
         return None
 
     def decisions_for(self, cmd: str, args: list[str], msg: dict) -> tuple[list[dict], list[str]]:
-        """Inbox decisions for a changing command, plus problems to tell the owner."""
-        who = str(msg.get("author", {}).get("id", "owner"))
+        """Inbox decisions for a changing command, plus problems to tell the owner. Only the owner's messages get here
+        (`_poll` checks), and the decision says "owner", never the Discord user id: the inbox, the wager log and
+        research/decisions.jsonl are public, and DISCORD_OWNER_ID is a secret."""
+        who = OWNER_LABEL
         at = snowflake_time(msg["id"]) if msg.get("id") else self.now
         base = str(msg.get("id", "0"))
         out, problems = [], []
@@ -806,7 +809,7 @@ class Bot:
                 continue  # nothing, or both: wait for the owner to make up their mind
             kind = card["kind"]
             action = ({"research": "accept", "wager": "place"} if yes else {"research": "ignore", "wager": "skip"})[kind]
-            out.append(inbox.make("discord", str(self.owner), kind, card["target"], action, at=snowflake_time(mid),
+            out.append(inbox.make("discord", OWNER_LABEL, kind, card["target"], action, at=snowflake_time(mid),
                                   n=f"{mid}{'y' if yes else 'n'}"))
             card["pending_uid"] = out[-1]["uid"]
             card["pending_action"] = action

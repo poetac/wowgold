@@ -12,7 +12,8 @@ Main branch (the workflow that runs `process` commits these)
 A decision:
   {"uid": "<source>:<who>:<unix>:<n>", "source": "discord"|"addon", "at": "<iso utc>",
    "kind": "research"|"wager"|"setting", "target": "<finding id | wager id | setting key>",
-   "action": "accept"|"ignore"|"place"|"skip"|"set", "value": <optional>, "by": "<discord user id | character>"}
+   "action": "accept"|"ignore"|"place"|"skip"|"set", "value": <optional>, "by": "owner" (Discord) | "<character>"}
+(Discord decisions never carry the Discord user id: these files are public; only the owner can decide there.)
 
 Every handler is idempotent: a decision seen twice (two workflows, a lost state file) changes nothing the second time.
 """
