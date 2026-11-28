@@ -537,6 +537,7 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_cap_pressure(ctx["view"])
     findings += find_lab_promotions(ctx.get("lab"))
     findings += find_calendar_checks(ctx["calendar"], now)
+    findings += __import__("wowgold.research_costpush", fromlist=["find_cost_push"]).find_cost_push(ctx)
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
     # yet", and removing those curated names would throw away the Forever-specific universe.
     view = ctx.get("view")
