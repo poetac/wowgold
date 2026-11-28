@@ -412,7 +412,7 @@ async function viewToday() {
   paint(h("h1", { class: "hero" }, hero), setupBanner, purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
 }
 
-const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady", vendor: "vendor it" };
+const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady", vendor: "vendor it", split: "sell half" };
 function farmBlock(farm) {
   if (!farm || !farm.gather) return null;
   const profs = Object.entries(farm.gather).filter(([, rows]) => rows.length);
