@@ -213,7 +213,7 @@ def test_first_poll_greets_and_posts_cards_once(world):
     st = w["store"].read_json("state/discord.json")
     assert st["cursor"] and len(st["cards"]) == 5
     card = next(m for m in fake.sent if m["embeds"] and "Peacebloom" in m["embeds"][0]["title"])
-    assert "Chance 62%" in card["embeds"][0]["description"] and "+1.20g" in card["embeds"][0]["description"]
+    assert "Chance 62%" in card["embeds"][0]["description"] and "up +1g 20s" in card["embeds"][0]["description"]
     assert fake.reactions[(card["id"], "✅")] == [BOT] and fake.reactions[(card["id"], "❌")] == [BOT]
     fake.sent.clear()
     rep = run(w)                       # nothing new: nothing said, nothing posted again
