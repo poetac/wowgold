@@ -949,9 +949,29 @@ function levelingBlock(lp) {
   ];
 }
 
+// Reagent watch: crafted items whose reagents just got dearer (they may catch up), and his own mats whose products
+// jumped. Hints until the lead-lag study (costpush.py) proves the effect on hourly data.
+function reagentWatch(r) {
+  if (!r || (!(r.watch || []).length && !(r.your_mats || []).length)) return null;
+  const s = r.study || {};
+  const head = s.verdict === "proven" ? "Proven: items whose reagents got dearer tend to catch up within 7 days."
+    : s.verdict === "promising" ? "Promising, not proven yet: a hint list." : "Not proven yet: a hint list, not a forecast.";
+  return [
+    ...section("Reagent watch", [h("p", { class: "small" }, head),
+      h("p", { class: "small muted" }, `Measured on ${s.days || 0} days of ${(s.sources || []).join(" and ") || "prices"}, ${s.products || 0} crafted items. When crafting loses money, crafters stop and the item tends to follow its reagents up; this list waits for the evidence before it promises a gain.`),
+      h("ul", { class: "list compact" }, (r.watch || []).slice(0, 8).map(w => h("li", null, h("span"),
+        h("span", { class: "what" }, itemLink(w.item, w.name)),
+        h("span", { class: "price" }, w.expected != null ? `+${Math.round(w.expected * 100)}% expected` : ""),
+        h("div", { class: "why" }, w.why))))]),
+    (r.your_mats || []).length ? section("Your mats to list a little higher", h("ul", { class: "list compact" },
+      r.your_mats.map(m => h("li", null, h("span"), h("span", { class: "what" }, itemLink(m.item, m.name)), h("span"),
+        h("div", { class: "why" }, m.why))))) : null];
+}
+
 async function viewCrafting() {
   const c = await load("crafting");
   const plan = await load("plan").catch(() => ({}));
+  const rg = await load("reagents").catch(() => null);
   const sum = await load("summary").catch(() => ({}));
   setFresh(plan.data_as_of || sum.data_as_of, sum.data_source);
   const estimated = sum.data_source === "auctionator";
@@ -976,6 +996,7 @@ async function viewCrafting() {
       learn.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), h("ul", { class: "list compact" }, rows.map(r => h("li", null, h("span"),
         h("span", { class: "what" }, itemLink(r.product, r.recipe)), h("span", { class: "price" }, money(r.profit)),
         h("div", { class: "why" }, `${prof}${r.skill ? ` ${r.skill}` : ""}${r.recipe_source && r.recipe_source !== "blizzard" ? ` · recipe data: ${r.recipe_source}` : ""}.`))))))) : null,
+    reagentWatch(rg),
     (farm.cook_or_sell || []).length ? section("Craft it or sell it raw", h("p", { class: "lede" }, "Things you gather that are worth more after one of your crafts (other reagents bought at today's prices)."), table([
       { key: "name", label: "You have", fmt: r => itemLink(r.item, r.name) }, { key: "product_name", label: "Make", fmt: r => itemLink(r.product, r.product_name) },
       { key: "raw_each", label: "Raw", num: true, fmt: r => money(r.raw_each) }, { key: "crafted_each", label: "Crafted", num: true, fmt: r => money(r.crafted_each) },
