@@ -449,7 +449,9 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         if not disc.enabled:
             ctx.health["alerts"] = "discord not configured"
             return
-        n = disc.anomalies(ctx.anomalies, site_url)
+        # only alerts worth his time reach his phone: the Quest Log's headline alerts (50s+ to him, or on his farm
+        # list), never the quiet lines (an unconfirmed Classic vendor price, a 14c spike)
+        n = disc.anomalies(ctx.plan.get("alerts") or [], site_url)
         n += disc.targets_hit(ctx.plan.get("sell", []))
         tz = ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix"))
         local = ctx.now.astimezone(tz)

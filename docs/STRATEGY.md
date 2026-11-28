@@ -46,8 +46,26 @@ So the edge is not speed (Forever's megaserver AH is crowded with goblins and bo
 - **Don't buy during the rush** (Dec 8-10): that's when we sell.
 - **After:** the event study will say which tags overshot or undershot. That's the payoff of this first event.
 
+## Your ten minutes (the farm planner, Nov 28)
+- **Gathering is the income; bets are optional.** Every day starts with one AH batch and one farming loop with a
+  place, ranked by gold per minute. Wagers only when minutes are left and the War Chest is open.
+- **Scarce bonuses change what's worth picking.** Any node or skin can also drop a scarce material (Icy Veins).
+  Frilled Lichen (~34s) comes from 4-20% of low herb nodes (Kingsblood, Grave Moss, Stranglekelp, Wild Steelbloom...),
+  which makes those nodes worth 2-6 times the herb alone; Rosecap from Liferoot to Purple Lotus; Pristine Hide from
+  mobs around 26-45. Node and skin values include the expected bonus at today's price (config/gathering.yaml, with
+  sources; yields are estimates until measured).
+- **Sell as you go while saving for riding.** Hold only for an event-driven peak within 14 days and +25%; a slow
+  trend is named a trend, never a reason to wait. His own supplies (water an innkeeper sells, potions usable at his
+  level, poles, lures, the knife) are kept, and the AH has to beat a merchant by 10% and 5c.
+- **Fishing is the relaxed income**: the best safe spot for his skill, raid fish kept for the sell window before the
+  raid (Firefin Snapper, Stonescale Eel, Oily Blackmouth), junk catches vendored, and an honest per-10-minute
+  comparison with skinning and herbing.
+- **Alerts must be worth his time:** 50s or more to him, or something he gathers; unconfirmed Classic vendor prices
+  and buy-and-relist ideas nobody is buying are quiet lines.
+
 ## Risk rules
-- Mount first. Play money only (5g, ≤1g per bet, ≤25% wild) until the paper record earns more.
+- Mount first. The War Chest (play money: 5g, ≤1g per bet, ≤25% wild) is **paused until riding** (owner, Nov 28):
+  every card is paper-traded meanwhile, so the training dummy keeps learning.
 - Never size above ~3 days of an item's sales.
 - Liquidity beats margin: an item that doesn't sell is a loss in slow motion.
 - Every bet states how it would be wrong (`invalidation`); when that happens, exit.

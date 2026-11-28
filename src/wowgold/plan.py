@@ -248,7 +248,7 @@ def sell_batch(sells: list[dict], cut: float = 0.05) -> dict | None:
     minutes = max(1, round(1 + 0.3 * posts + 0.1 * vend))
     what = []
     if posts:
-        what.append(f"post {posts}")
+        what.append(f"post {posts} item{'s' if posts != 1 else ''}")
     if vend:
         what.append(f"vendor {vend}")
     return {"count": len(sells), "posts": posts, "vendor": vend, "gold": gold, "minutes": minutes,
