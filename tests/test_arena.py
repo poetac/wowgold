@@ -803,3 +803,32 @@ def test_false_hires_are_budgeted_over_the_year_and_a_strategy_is_tested_once(tm
     out = ar._gladiators(world, world.home.panel.day_index(days[-1]), 3, [{"id": 9100, "g": g, "theta": 1.0}], {})
     assert out["cands"]["9100"]["level"] == pytest.approx(2 * base, rel=1e-6)
     assert A.summary(ar, meta)["status"] == "open"                 # the dashboard reads the new state as before
+
+
+def test_twins_are_drawn_from_look_alikes_that_can_take_the_parents_money():
+    """A twin's buy is capped twice: by the money its parent's order could fill and by a tenth of its own item's
+    supply. Drawn from thinner look-alikes it holds less than its parent and pays fewer fees, so twins are drawn
+    only from look-alikes whose supply near the lowest price covers the parent's money (every look-alike when fewer
+    than MATCH_K do). Review, Nov 28: challengers held 1.44 times their twins' exposure on a null market."""
+    from wowgold.lab.decide import twin_decide
+
+    n, m, t = 60, 12, 11
+    days = [(date(2026, 11, 1) + timedelta(days=k)).isoformat() for k in range(m)]
+    rng = np.random.default_rng(1)
+    price = np.concatenate([[1000.0], np.full(10, 1000.0), np.full(20, 1150.0), np.exp(rng.uniform(5, 9, 29))])
+    depth = np.concatenate([[1000.0], np.full(10, 950.0), np.full(20, 1000.0), np.exp(rng.uniform(2, 8, 29))])
+    typ = np.repeat(price[:, None], m, axis=1)
+    dep = np.repeat(depth[:, None], m, axis=1)
+    groups = {g: np.ones(n, dtype=bool) for g in GROUPS}
+    p = Panel(days, np.arange(8000, 8000 + n), typ * 0.97, typ, dep, dep / 10, ["api"] * m, groups, None, {},
+              np.zeros((n, m)), dep)
+    f = DayFeatures(p, t, ffill(typ), {}, None)
+    g = dict(G.random_genome(np.random.default_rng(0), "dip"), size=0.2, maxpos=10, prem=0.03, group="all",
+             target="fixed", pmin=0, pmax=0, minq=0)
+    po = {"item": 8000, "limit": 1030.0, "budget": 2_000_000.0}      # it can fill 100 units: 103,000 copper
+    picks = set()
+    for s in range(20):
+        tw = twin_decide(g, Book(cash=10_000_000), 10_000_000, [po], p.items, p.groups, f, {}, days[t],
+                         np.random.default_rng(s))
+        picks |= {int(o["item"]) - 8000 for o in tw}
+    assert picks and picks <= set(range(11, 31))      # the deep ones; rows 1-10 (95 units at most) are nearer but thin

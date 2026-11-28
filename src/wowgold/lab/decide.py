@@ -197,22 +197,34 @@ def twin_decide(g: dict, book: Book, equity: float, parent_orders: list[dict], i
         free = np.array([r for r in rows if int(r) not in taken], dtype=int)
         if not len(free):
             break
-        if pr < len(items) and int(items[pr]) == int(po["item"]):
-            dist = np.sum((X[free] - X[pr]) ** 2, axis=1)
-            near = free[np.argsort(dist, kind="stable")[:MATCH_K]]
+        same = pr < len(items) and int(items[pr]) == int(po["item"])
+        # the same money at risk: no more than what the parent's order can fill (its budget, or a tenth of the supply
+        # near the lowest price of its item), so twins never trade more, or less, than the parent could
+        budget = equity * g["size"]
+        if same:
+            lim = float(po["limit"])
+            sup = f.depth[pr] if not math.isnan(f.depth[pr]) else f.qty[pr]
+            cap = max(1, int(0.10 * sup)) if not math.isnan(sup) else 1
+            budget = min(budget, float(po["budget"]), min(float(po["budget"]) // max(lim, 1e-9), cap) * lim)
+            pool = free
+            if fam != "arb":
+                # ...and only look-alikes that can take that money: a tenth of their own supply near the lowest price,
+                # at their own limit, covers it. A thinner twin holds less than its parent and pays fewer fees (a
+                # placebo with less at risk). With fewer than MATCH_K such items, every look-alike, as before.
+                # (Arbitrage buys on the other house: its supply there decides, so it keeps every look-alike.)
+                sq = f.depth[free]
+                sq = np.where(np.isnan(sq), f.qty[free], sq)
+                room = np.maximum(1.0, np.floor(0.10 * np.nan_to_num(sq))) * f.typ0[free] * (1 + g["prem"])
+                able = free[room >= budget]
+                if len(able) >= MATCH_K:
+                    pool = able
+            dist = np.sum((X[pool] - X[pr]) ** 2, axis=1)
+            near = pool[np.argsort(dist, kind="stable")[:MATCH_K]]
         else:
             near = free
         r = int(near[int(rng.integers(len(near)))])
         taken.add(r)
         until = po.get("until")
-        # the same money at risk: no more than what the parent's order can fill (its budget, or a tenth of the supply
-        # near the lowest price of its item), so twins never trade more, or less, than the parent could
-        budget = equity * g["size"]
-        if pr < len(items) and int(items[pr]) == int(po["item"]):
-            lim = float(po["limit"])
-            sup = f.depth[pr] if not math.isnan(f.depth[pr]) else f.qty[pr]
-            cap = max(1, int(0.10 * sup)) if not math.isnan(sup) else 1
-            budget = min(budget, float(po["budget"]), min(float(po["budget"]) // max(lim, 1e-9), cap) * lim)
         if fam == "arb":
             book.place(int(items[r]), float(src[r]) * (1 + g["prem"]), budget, day, g, until=until, src=True)
             continue

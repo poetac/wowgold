@@ -149,7 +149,7 @@ period.
 - on the same days as the challenger, the same number of them;
 - with the same limit premium, exits and money at risk (no more than the challenger's own order could have filled);
 - on items picked at random among the 8 nearest to the challenger's item by price, recent sales, supply, distance
-  to the merchant floor and recent wobble;
+  to the merchant floor and recent wobble, among those whose supply can take the challenger's money;
 - a "back at the median" exit is copied as the same share of the twin's own price (the median of an item that just
   fell sits far above its price, while a look-alike that didn't fall would sell at once).
 
@@ -159,9 +159,12 @@ daily log return minus its exposure times its group's equal-weight index.
 Matching the money at risk matters. Before it, twins sized by equity bought more than a challenger whose cheap picks
 hit the 10%-of-supply cap, paid more fees, and so made the challenger look skilled on null markets. Twins still hold
 less: a twin's buy is capped twice, by what its parent's order could fill and by a tenth of its own item's supply.
-On the production-size stand-in (review, Nov 28; below) challengers held 1.44 times their twins' exposure on
-average (Timekeepers about 1.8 times). With fees, holding more loses more when there is no edge, so this leaves the
-test conservative, and costs it power.
+So twins are drawn only from look-alikes whose supply near the lowest price can take the parent's money (every
+look-alike when fewer than 8 can; arbitrage keeps them all, as its supply is on the other house). On the
+production-size null stand-in that brought the challenger's exposure from 1.51 to 1.37 times its twins'
+(Timekeepers still about 1.8 times), the challengers' mean t from -1.42 to -1.25 against a placebo near 0, and
+the share beating the calibrated luck line from 0.5% to 1.1% (about 5% would be luck). With fees, holding more
+loses more when there is no edge, so what is left keeps the test conservative, and costs it power.
 
 The paired excess is d = challenger - mean(twins 1-2). The placebo is d' = twin 3 - mean(twins 1-2), built exactly
 the same way. Under "no edge" the two have the same distribution.
