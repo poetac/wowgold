@@ -87,16 +87,9 @@ def ingest_sync(store: Store) -> dict:
 
 def _append_inbox(store: Store, rows: list[dict]) -> int:
     """Append decisions to the shared inbox (data branch inbox/decisions.jsonl), skipping uids already there."""
-    if not rows:
-        return 0
-    known = {r.get("uid") for r in store.read_jsonl(INBOX)}
-    fresh, seen = [], set()
-    for r in rows:
-        if r["uid"] in known or r["uid"] in seen:
-            continue
-        seen.add(r["uid"])
-        fresh.append(r)
-    return store.append_jsonl(INBOX, fresh) if fresh else 0
+    from .inbox import append
+
+    return append(store, rows) if rows else 0
 
 
 def _merge_decisions(store: Store, decisions) -> int:

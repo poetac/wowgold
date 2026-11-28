@@ -1,0 +1,85 @@
+"""Wager cards: the simulated odds, the merchant floor, War Chest stakes, decisions."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+
+from wowgold import wagers as W
+
+NOW = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+
+
+def test_simulation_is_deterministic_and_sensible():
+    path = np.full(8, 100.0)
+    a = W.simulate("x", 100, 110, path, 0.05, 0.05)
+    b = W.simulate("x", 100, 110, path, 0.05, 0.05)
+    assert a == b
+    far = W.simulate("x", 100, 150, path, 0.05, 0.05)
+    assert far["p_hit"] < a["p_hit"]                         # a farther target hits less often
+    rising = W.simulate("x", 100, 110, np.linspace(100, 130, 8), 0.05, 0.05)
+    assert rising["p_hit"] > a["p_hit"] and rising["mean"] > a["mean"]
+
+
+def test_the_merchant_floor_caps_the_downside():
+    path = np.linspace(100, 40, 8)                            # a crash
+    bare = W.simulate("y", 100, 130, path, 0.05, 0.05)
+    floored = W.simulate("y", 100, 130, path, 0.05, 0.05, floor=90)
+    assert floored["p10"] >= 90 - 100 - 1e-9 and floored["p10"] > bare["p10"]
+    assert floored["p01"] >= -10 - 1e-9
+
+
+def test_a_mixture_sits_between_its_futures():
+    up, flat = np.linspace(100, 200, 15), np.full(15, 100.0)
+    mix = W.simulate("z", 100, 150, [(up, 0.3), (flat, 0.7)], 0.03, 0.03)
+    only_up = W.simulate("z", 100, 150, up, 0.03, 0.03)
+    only_flat = W.simulate("z", 100, 150, flat, 0.03, 0.03)
+    assert only_flat["p_hit"] < mix["p_hit"] < only_up["p_hit"]
+    assert mix["p_hit_each"][0] > mix["p_hit_each"][1]
+
+
+def test_price_model_follows_the_forecast_and_strips_events():
+    fc = pd.DataFrame([
+        {"item": 1, "label": "+1d", "h_days": 1.0, "median": 105, "p10": 90, "p90": 120, "effect": 0.0},
+        {"item": 1, "label": "+7d", "h_days": 7.0, "median": 140, "p10": 100, "p90": 200, "effect": 0.25},
+    ])
+    path, rw, noise, flat = W.price_model(1, 100, fc, {}, NOW, 7)
+    assert abs(path[0] - 100) < 1e-6 and abs(path[7] - 140) < 1 and 0 < rw <= 0.08 and noise > 0
+    assert flat[7] < path[7] and abs(flat[7] - 140 * np.exp(-0.25)) < 2
+
+
+def card(i, kind="swing", ev=50.0, entry=100, target=130, qty=500, p_hit=0.5):
+    return {"id": f"{kind}:{i}:2026-11-28", "kind": kind, "item": i, "name": f"Item {i}", "entry": entry, "target": target,
+            "by": "2026-12-05", "floor": 0, "max_qty": qty,
+            "_unit": {"mean": ev, "p_hit": p_hit, "p_loss": 0.3, "p10": -20.0, "p01": -40.0, "p90": 60.0, "median_exit_day": 3}}
+
+
+def test_stakes_follow_edge_and_track_record_within_the_caps():
+    cards = [card(1, ev=30), card(2, ev=10), card(3, kind="wild-event", ev=60), card(4, ev=1)]
+    records = {"swing": {"closed": 30, "hit_rate": 0.7, "avg_return_closed": 0.2}}   # wild-event: no record
+    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=2_000, records=records)
+    by = {c["item"]: c for c in cards}
+    assert all(c["stake"] <= 10_000 for c in cards)
+    assert by[1]["stake"] > by[2]["stake"] > 0                 # more edge, more stake
+    assert by[3]["stake"] <= 2_000 and by[3]["source_weight"] == 0.5   # wild cap + tryout
+    assert by[4]["stake"] == 0                                 # 1% edge: under the 5% bar
+    assert by[1]["upside"] == int(round(by[1]["qty"] * (130 * 0.95 - 100)))
+    assert by[1]["ev"] == by[1]["qty"] * 30 and by[1]["risk"] == "medium"
+
+
+def test_decisions_follow_reissued_wagers():
+    cards = [card(1), card(2)]
+    decisions = [{"wager": "swing:1:2026-11-27", "action": "place", "at": (NOW - timedelta(hours=20)).isoformat()},
+                 {"wager": "swing:2:2026-11-20", "action": "skip", "at": (NOW - timedelta(days=8)).isoformat()}]
+    placed = W.apply_decisions(cards, decisions, NOW)
+    assert [c["item"] for c in placed] == [1] and cards[0]["decision"] == "placed"
+    assert "decision" not in cards[1]                          # too old to count
+
+
+def test_source_weight_shrinks_small_records():
+    lucky = W.source_weight({"closed": 2, "hit_rate": 1.0, "avg_return_closed": 0.5})[0]
+    proven = W.source_weight({"closed": 60, "hit_rate": 0.7, "avg_return_closed": 0.5})[0]
+    losing = W.source_weight({"closed": 60, "hit_rate": 0.2, "avg_return_closed": -0.3})[0]
+    assert losing < 1 < lucky < proven and losing >= 0.25

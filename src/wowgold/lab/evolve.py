@@ -65,7 +65,7 @@ def spearman(a: list[float], b: list[float]) -> float | None:
 
 
 def next_generation(strategies: list[dict], fit: dict[int, float], age: dict[int, int], rng: np.random.Generator,
-                    cfg: dict, living_keys: set[str]) -> tuple[list[dict], list[dict], list[dict]]:
+                    cfg: dict, living_keys: set[str], protected: set[int] | None = None) -> tuple[list[dict], list[dict], list[dict]]:
     """Rank the strategy betters old enough to judge; keep the elites, retire the bottom (each family keeps a floor),
     breed replacements. Returns (elites, retired, children) where a child is {"g": genome, "parents": [ids], "how"}."""
     ranked = sorted((b for b in strategies if age.get(b["id"], 0) >= int(cfg["min_age"])),
@@ -81,7 +81,7 @@ def next_generation(strategies: list[dict], fit: dict[int, float], age: dict[int
         if len(retired) >= n_cull:
             break
         f = b["g"]["family"]
-        if fam_count[f] <= int(cfg["min_per_family"]) or b in elites:
+        if fam_count[f] <= int(cfg["min_per_family"]) or b in elites or b["id"] in (protected or set()):
             continue
         retired.append(b)
         fam_count[f] -= 1
