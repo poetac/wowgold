@@ -1,0 +1,60 @@
+# Tailoring to Mooncloth for the owner's alt (Undead Mage). Priced every run at that day's market by
+# src/wowgold/leveling.py and shown on the dashboard's Crafting page.
+#
+# Steps: Wowhead's WoW Forever Tailoring leveling guide, "fastest" route, average crafts counted from skill 1
+# (read 2026-11-28). Forever moved many Classic recipes' colours, so Classic routes don't apply. Craft counts are
+# averages: yellow and green recipes don't always give a point.
+profession: Tailoring
+character: alt
+character_label: your Mage   # until the addon syncs the character's name and level
+source: Wowhead, WoW Forever Tailoring Leveling Guide 1-300 (fastest route), read 2026-11-28
+url: https://www.wowhead.com/forever/profession-leveling-guides/tailoring
+
+goal:
+  skill: 250
+  recipe: Mooncloth
+  product: Mooncloth
+  reagents: {Felcloth: 2}
+  cooldown_hours: 95      # Forever's cooldown (Wowhead data via timesaver.gg, Nov 12); Classic was 96
+  price_scenarios_gold: [20, 10]   # Mooncloth was 24g on Nov 16 and 57g on Nov 27; it will fall as tailors reach 250
+
+facts:
+  - Ranks need character level 10 (Journeyman, 75-150), 20 (Expert, 150-225) and 35 (Artisan, 225-300).
+  - "Horde Artisan trainer: Daryl Stack, Tarren Mill (Hillsbrad Foothills) 63.6, 20.8."
+  - "Pattern: Mooncloth: Qia, Everlook (Winterspring) 61.2, 37.2, about 2g, limited stock. One Forever database lists
+    Tailoring 230 for it (Classic: 250); check the tooltip at Qia."
+  - "Mooncloth is made beside a Moonwell: Nighthaven (Moonglade) and Cenarion Hold (Silithus) are neutral."
+  - "Felcloth drops from satyrs: Jadefire Glen and Jadefire Run in Felwood (47-53), Legashi camps in Azshara (51-53),
+    Dire Maul East. Below level 50 it's cheaper to buy (2 per Mooncloth)."
+  - Cloth looted while the Mage levels (Wool, Silk, Mageweave) replaces most of the cloth bought below skill 205;
+    Runecloth only drops from level 50+ humanoids.
+
+# Bolts are made from raw cloth; the bolt steps below also feed later steps.
+bolts:
+  Bolt of Linen Cloth: {cloth: Linen Cloth, qty: 2}
+  Bolt of Woolen Cloth: {cloth: Wool Cloth, qty: 3}
+  Bolt of Silk Cloth: {cloth: Silk Cloth, qty: 4}
+  Bolt of Mageweave: {cloth: Mageweave Cloth, qty: 5}
+  Bolt of Runecloth: {cloth: Runecloth, qty: 5}
+
+steps:   # [from skill, to skill, recipe, crafts, {material: per craft}]
+  - [1, 43, Bolt of Linen Cloth, 54, {Linen Cloth: 2}]
+  - [43, 45, Brown Linen Vest, 2, {Bolt of Linen Cloth: 1, Coarse Thread: 1}]
+  - [45, 70, Linen Belt, 33, {Bolt of Linen Cloth: 1, Coarse Thread: 1}]
+  - [70, 75, Reinforced Linen Cape, 7, {Bolt of Linen Cloth: 2, Coarse Thread: 3}]
+  - [75, 81, Bolt of Woolen Cloth, 12, {Wool Cloth: 3}]
+  - [81, 100, Woolen Cape, 27, {Bolt of Woolen Cloth: 1, Fine Thread: 1}]
+  - [100, 110, Bolt of Silk Cloth, 10, {Silk Cloth: 4}]
+  - [110, 125, Double-stitched Woolen Shoulders, 19, {Bolt of Woolen Cloth: 3, Fine Thread: 2}]
+  - [125, 132, Azure Silk Hood, 7, {Bolt of Silk Cloth: 2, Blue Dye: 2, Fine Thread: 1}]
+  - [132, 139, Lesser Wizard's Robe, 8, {Bolt of Silk Cloth: 2, Fine Thread: 2, "Spider's Silk": 2}]
+  - [139, 140, Formal White Shirt, 1, {Bolt of Silk Cloth: 3, Bleach: 2, Fine Thread: 1}]
+  - [140, 149, Bolt of Mageweave, 11, {Mageweave Cloth: 5}]
+  - [149, 160, Earthen Vest, 11, {Bolt of Silk Cloth: 3, Elemental Earth: 1, Fine Thread: 2}]
+  - [160, 170, Robe of Power, 10, {Bolt of Mageweave: 2, Elemental Earth: 2, Elemental Water: 2, Elemental Fire: 2, Elemental Air: 2, Silken Thread: 2}]
+  - [170, 180, Black Mageweave Vest, 10, {Bolt of Mageweave: 2, Silken Thread: 3}]
+  - [180, 190, Orange Mageweave Shirt, 11, {Bolt of Mageweave: 1, Orange Dye: 1, Heavy Silken Thread: 1}]
+  - [190, 205, Black Mageweave Gloves, 17, {Bolt of Mageweave: 2, Heavy Silken Thread: 2}]
+  - [205, 214, Bolt of Runecloth, 11, {Runecloth: 5}]
+  - [214, 234, Runecloth Belt, 21, {Bolt of Runecloth: 3, Rune Thread: 1}]
+  - [234, 250, Runecloth Cloak, 18, {Bolt of Runecloth: 4, Ironweb Spider Silk: 1, Rune Thread: 1}]

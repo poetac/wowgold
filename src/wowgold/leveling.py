@@ -1,0 +1,146 @@
+"""Profession leveling plans priced at today's market.
+
+A route (`config/routes/<profession>.yaml`) lists the steps from skill 1 to a goal recipe, such as Tailoring to
+Mooncloth for the owner's Mage. Each run prices the steps still ahead of the character's synced skill: materials at
+the auction house's lowest listing, NPC goods (threads, dyes) at the vendor's price, and bolts as the raw cloth they
+take. It also prices the goal: what one craft nets after its reagents and the AH cut, and how many crafts (and days,
+given the cooldown) repay the leveling at today's price and at lower prices.
+
+Advice for a human; nothing here buys or crafts anything.
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import pandas as pd
+
+from .config import load_yaml
+
+GOLD = 10_000
+
+
+def load_routes(folder: Path) -> list[dict]:
+    out = []
+    for p in sorted(Path(folder).glob("*.yaml")) if Path(folder).exists() else []:
+        r = load_yaml(p, {}) or {}
+        if r.get("profession") and r.get("steps"):
+            r["file"] = p.name
+            out.append(r)
+    return out
+
+
+def _price(name: str, ids: dict[str, int], view: pd.DataFrame | None, vendor: dict) -> tuple[float | None, str, int | None]:
+    """(copper each, 'vendor'|'ah'|'none', item id). NPC-sold goods use the vendor price; everything else the AH low."""
+    iid = ids.get(name.lower())
+    if iid is None:
+        return None, "none", None
+    if str(iid) in vendor:
+        return float(vendor[str(iid)]), "vendor", iid
+    if view is not None and not view.empty and iid in view.index:
+        p = view.loc[iid].get("min")
+        if p is not None and not pd.isna(p) and float(p) > 0:
+            return float(p), "ah", iid
+    return None, "none", iid
+
+
+def plan(route: dict, skill: int | None, view: pd.DataFrame | None, ids: dict[str, int], vendor: dict,
+         cut: float = 0.05) -> dict:
+    """Price the rest of a route from `skill` (None: from the start) and the goal craft's payoff."""
+    start = int(skill or 1)
+    bolts = {b: (spec["cloth"], int(spec["qty"])) for b, spec in (route.get("bolts") or {}).items()}
+
+    def unit(name: str) -> tuple[float | None, str, int | None]:
+        if name in bolts:  # a bolt costs the cloth it takes
+            cloth, k = bolts[name]
+            p, src, _ = _price(cloth, ids, view, vendor)
+            return (p * k if p is not None else None), src, ids.get(name.lower())
+        return _price(name, ids, view, vendor)
+
+    steps, need, made, missing = [], {}, {}, set()
+    cum = 0.0
+    for lo, hi, recipe, crafts, mats in route["steps"]:
+        lo, hi, crafts = int(lo), int(hi), int(crafts)
+        if start >= hi:
+            steps.append({"from": lo, "to": hi, "recipe": recipe, "crafts": 0, "cost": 0, "cum": round(cum), "done": True})
+            continue
+        left = crafts if start <= lo else math.ceil(crafts * (hi - start) / max(hi - lo, 1))
+        cost = 0.0
+        for m, q in (mats or {}).items():
+            p, _, _ = unit(m)
+            if p is None:
+                missing.add(m)
+            elif recipe not in bolts:  # a bolt step's cloth is counted in the steps that use the bolts
+                cost += p * float(q) * left
+        if recipe in bolts:
+            made[recipe] = made.get(recipe, 0) + left
+        for m, q in (mats or {}).items():
+            need[m] = need.get(m, 0) + float(q) * left
+        cum += cost
+        steps.append({"from": max(lo, start), "to": hi, "recipe": recipe, "crafts": left, "cost": round(cost),
+                      "cum": round(cum), "done": False, "bolt": recipe in bolts})
+    # bolts made on the way feed later steps; any shortfall is made from raw cloth (no skill, same cloth)
+    for b, (cloth, k) in bolts.items():
+        short = need.pop(b, 0) - made.get(b, 0)
+        if short > 0:
+            need[cloth] = need.get(cloth, 0) + short * k
+    shopping = []
+    for m, q in need.items():
+        p, src, iid = _price(m, ids, view, vendor)
+        shopping.append({"name": m, "item": iid, "qty": int(math.ceil(q)), "price": round(p) if p is not None else None,
+                         "src": src, "cost": round(p * q) if p is not None else None})
+    shopping.sort(key=lambda r: -(r["cost"] or 0))
+    total = round(sum(r["cost"] or 0 for r in shopping))
+    return {
+        "profession": route["profession"], "character": route.get("character"),
+        "character_label": route.get("character_label"), "skill": skill,
+        "skill_known": skill is not None, "from": start, "source": route.get("source"), "url": route.get("url"),
+        "facts": list(route.get("facts") or []), "steps": steps, "shopping": shopping, "cost_left": total,
+        "missing_prices": sorted(missing), "goal": _goal(route.get("goal") or {}, total, ids, view, vendor, cut),
+    }
+
+
+def _goal(goal: dict, cost_left: float, ids, view, vendor, cut: float) -> dict:
+    if not goal:
+        return {}
+    price, _, item = _price(goal.get("product", ""), ids, view, vendor)
+    reagents = 0.0
+    for m, q in (goal.get("reagents") or {}).items():
+        p, _, _ = _price(m, ids, view, vendor)
+        reagents += (p or 0.0) * float(q)
+    hours = float(goal.get("cooldown_hours") or 24)
+
+    def payoff(p: float | None) -> dict:
+        if p is None:
+            return {"price": None, "net": None, "crafts": None, "days": None}
+        net = p * (1 - cut) - reagents
+        crafts = math.ceil(cost_left / net) if net > 0 and cost_left > 0 else (0 if net > 0 else None)
+        return {"price": round(p), "net": round(net), "crafts": crafts,
+                "days": round(crafts * hours / 24) if crafts is not None else None,
+                "per_week": round(net * 168 / hours)}
+
+    scenarios = [payoff(price)] + [payoff(g * GOLD) for g in goal.get("price_scenarios_gold") or []
+                                   if price is None or g * GOLD < price]
+    return {"skill": goal.get("skill"), "recipe": goal.get("recipe"), "product": goal.get("product"), "item": item,
+            "reagent_cost": round(reagents), "cooldown_hours": hours, "scenarios": scenarios}
+
+
+def build(routes: list[dict], reach: dict[str, dict], craft_profs: list[str], view, meta: dict[int, dict],
+          vendor: dict, cut: float = 0.05) -> list[dict]:
+    """Plans for the routes whose profession the owner has (settings or synced)."""
+    ids: dict[str, int] = {}
+    for i, m in (meta or {}).items():
+        n = (m or {}).get("name")
+        if n and n.lower() not in ids:
+            ids[n.lower()] = int(i)
+    out = []
+    for r in routes:
+        if r["profession"] not in craft_profs:
+            continue
+        rr = (reach or {}).get(r["profession"]) or {}
+        p = plan(r, rr.get("skill"), view, ids, vendor, cut)
+        p["char_name"] = rr.get("char")
+        p["char_level"] = rr.get("level")
+        out.append(p)
+    return out
