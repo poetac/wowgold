@@ -600,7 +600,7 @@ function wagerCard(c) {
     (c.also || []).length ? h("p", { class: "small muted" }, "Also seen for this item: ",
       ...c.also.map((a, i) => [i ? "; " : "", `${KIND_WORDS[a.kind] || a.kind || "another card"} `,
         Math.round((a.p_hit || 0) * 100) + "% for ", money(a.target), a.by ? ` by ${dayLabel(a.by)}` : ""]).flat(),
-      ". This card is the one to go by.") : null,
+      ". Every one is paper-traded.") : null,
     h("div", { class: "odds" }, chanceMeter(c.p_hit),
       h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
     h("ul", { class: "milestones" },

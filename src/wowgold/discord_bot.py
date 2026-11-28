@@ -263,7 +263,7 @@ def wager_line(c: dict) -> str:
     if c.get("also"):
         other = "; ".join(f"{a.get('kind') or 'another card'} {pct(a.get('p_hit'))} for {fmt(a.get('target'))}"
                           + (f" by {short_date(a.get('by'))}" if a.get("by") else "") for a in c["also"])
-        line += f"\nAlso seen for this item: {other}. This card is the one to go by."
+        line += f"\nAlso seen for this item: {other}. Every one is paper-traded."
     if c.get("untested"):
         line += f"\nOdds untested past {c.get('graded_horizon') or 5} days"
     return line
