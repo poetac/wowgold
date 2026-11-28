@@ -206,7 +206,6 @@ def test_forecasts_and_paper_trades_score_from_daily_rows(tmp_path):
     """Before hourly data exists (Auctionator backfill), forecasts and paper trades still get scored."""
     from datetime import datetime, timezone
 
-    import pandas as pd
 
     from wowgold.betting import paper_evaluate
     from wowgold.forecast import score_forecasts
