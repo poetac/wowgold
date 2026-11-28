@@ -3,6 +3,9 @@
 Ordered by expected value. Move items to STATUS.md when started.
 
 ## Next (high value, ready to build)
+0. **Level distribution from Blizzard guild rosters** (needs API secrets): AH Ledger builds its Forever population
+   data from guild rosters, so the API exposes them. Daily counts of characters by level band would measure the
+   leveling wave directly (research/history/patterns.md 1-2) instead of inferring it from prices.
 1. ~~Import Auctionator's price history~~ Done 2026-11-28 (`wowgold auctionator import`, Mac sync every 6h).
 2. **First real run checks** (once secrets exist): confirm item-auction field names (`buyout` vs `unit_price`), recipe
    crawl coverage, curated names that don't resolve (fix names in universe.yaml), sales estimates vs Auctionator.

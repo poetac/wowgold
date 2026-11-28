@@ -27,8 +27,7 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session._
 - [ ] Fine-grained token in Keychain + `bash "/Applications/World of Warcraft/_forever_/WowGoldSync/install-agent.sh"`.
 - [ ] In game: `/reload`; visit the AH once (creates the Auctionator list); stay logged in ~1 minute so the item
       name lookup finishes; log out to save.
-- [ ] ahledger.com: approved; its home page was read. Tap Allow (or paste the links) for `/developers`, `/data`
-      and `/terms` so a session can check the API and reuse terms before importing anything.
+- [x] ahledger.com checked: terms don't allow archiving or modelling its data, so nothing is imported (DECISIONS).
 
 ## Unverified assumptions
 - Auctionator API calls used: GetAuctionPriceByItemID, GetAuctionAgeByItemID, ConvertToSearchString,
