@@ -1,7 +1,9 @@
 {
- "alerts": "discord not configured",
- "errors": [],
- "finished": "2026-11-27T23:59:05.329987+00:00",
+ "backfill_rows": 89056,
+ "errors": [
+  "market_view: TypeError: dtype 'object' does not support operation 'quantile'"
+ ],
+ "finished": "2026-11-28T00:16:34.313432+00:00",
  "ingest": {
   "chars": 0,
   "errors": [],
@@ -9,13 +11,13 @@
   "new_events": 0
  },
  "scored": 0,
- "started": "2026-11-27T23:59:05.280718+00:00",
+ "started": "2026-11-28T00:16:34.116876+00:00",
  "steps": {
-  "alerts": {
+  "anomalies": {
    "ok": true,
    "seconds": 0.0
   },
-  "anomalies": {
+  "auctionator_import": {
    "ok": true,
    "seconds": 0.0
   },
@@ -41,11 +43,11 @@
   },
   "load_history": {
    "ok": true,
-   "seconds": 0.0
+   "seconds": 0.11
   },
   "market_view": {
-   "ok": true,
-   "seconds": 0.0
+   "ok": false,
+   "seconds": 0.03
   },
   "plan": {
    "ok": true,
@@ -53,7 +55,7 @@
   },
   "portfolio": {
    "ok": true,
-   "seconds": 0.0
+   "seconds": 0.01
   },
   "site": {
    "ok": true,
