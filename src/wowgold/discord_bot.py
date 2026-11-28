@@ -210,6 +210,13 @@ class SiteData:
 
 
 # ------------------------------------------------------------------------------- formatting
+def loss(c: float | int | None) -> str:
+    """A bad week: 'no loss' when it loses nothing (a dash read like missing data)."""
+    if c is not None and int(round(float(c))) == 0:
+        return "no loss"
+    return signed(c)
+
+
 def signed(c: float | int | None) -> str:
     """Money as the game writes it, signed; zero is a dash (a "+0.00g bad week" reads as a gain)."""
     if c is None:
@@ -245,7 +252,7 @@ def _cut(s: str, n: int) -> str:
 
 def wager_line(c: dict) -> str:
     line = (f"Buy ≤ {fmt(c.get('entry'))} · sell at {fmt(c.get('target'))} by {short_date(c.get('by'))}\n"
-            f"Chance {pct(c.get('p_hit'))} · up {signed(c.get('upside'))} · down {signed(c.get('downside'))} · "
+            f"Chance {pct(c.get('p_hit'))} · up {signed(c.get('upside'))} · down {loss(c.get('downside'))} · "
             f"expected {signed(c.get('ev'))}")
     if c.get("trust") is not None:
         line += (f"\nTrust {c['trust']}/100 · any profit {pct(c.get('p_profit'))} · doubles {pct(c.get('p_double'))} · "
@@ -527,7 +534,7 @@ class Bot:
             mark = {"placed": " (placed)", "skipped": " (skipped)"}.get(c.get("decision") or "", "")
             lines.append(f"**{i}. {c.get('name')}{qty}**{mark}: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
                          f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} chance · if it hits {signed(c.get('upside'))} · "
-                         f"bad week {signed(bad)} · expected {signed(c.get('ev'))}")
+                         f"bad week {loss(bad)} · expected {signed(c.get('ev'))}")
         lines.append("`place 1` or `skip 1` (or tap the card)." if not paused else "The training dummy keeps score of all of them.")
         return "\n".join(lines)[:1900]
 

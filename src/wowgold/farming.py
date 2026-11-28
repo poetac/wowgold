@@ -217,11 +217,23 @@ def _ids_by_name(view: pd.DataFrame | None, meta: dict[int, dict]) -> dict[str, 
     return out
 
 
+SPIKE_CAP = 1.5   # what you pick sells over days: price it at no more than 1.5x its 7-day median
+
+
 def _net(view: pd.DataFrame | None, item: int | None, cut: float) -> float:
+    """What a gathered unit nets after the cut, at today's market value but never more than SPIKE_CAP times its
+    7-day median: a one-hour buyout (Wild Steelbloom went 69c -> 6s 80c for an hour on Nov 28) mustn't send him
+    farming for a price that is gone by the time he posts."""
     if item is None or view is None or view.empty or item not in view.index:
         return 0.0
-    p = view.loc[item].get("mkt")
-    return 0.0 if p is None or pd.isna(p) else float(p) * (1 - cut)
+    r = view.loc[item]
+    p = r.get("mkt")
+    if p is None or pd.isna(p):
+        return 0.0
+    med = r.get("b50")
+    if med is not None and not pd.isna(med) and float(med) > 0:
+        p = min(float(p), SPIKE_CAP * float(med))
+    return float(p) * (1 - cut)
 
 
 class Scarce:
@@ -411,7 +423,9 @@ def best_loops(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gath
         else:
             continue
         out.append({"profession": prof, "zone": lp["zone"], "base": lp.get("base"), "levels": [lo, hi], "safe": safe,
-                    "title": title, "detail": detail, "per10": int(round(per10)), "minutes": 8,
+                    "title": title, "detail": detail.replace(f"roughly {fmt(per10)} in 10 minutes",
+                                                             f"roughly {fmt(per10 * 0.8)} in 8 minutes"),
+                    "per10": int(round(per10)), "minutes": 8,
                     "gold": int(round(per10 * 0.8)), "items": items, "estimate": True, "sources": lp.get("sources") or []})
     out.sort(key=lambda x: (not x["safe"], -x["per10"]))
     per: dict[str, int] = {}

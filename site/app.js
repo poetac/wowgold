@@ -422,7 +422,7 @@ async function viewToday() {
       [itemLink(c.item, c.name), ` ×${c.qty}`, c.decision === "placed" ? h("span", { class: "adv rising" }, "placed") : null],
       h("span", null, "≤ ", money(c.entry)),
       [`${Math.round(c.p_hit * 100)}% chance of ${moneyText(c.target)} by ${dayLabel(c.by)}: `, signedMoney(c.upside), " if it hits, ",
-       signedMoney(c.downside_if_bought ?? c.downside), " in a bad week once bought. ", h("a", { href: "#bets" }, "The card")]))) :
+       lossMoney(c.downside_if_bought ?? c.downside), " in a bad week once bought. ", h("a", { href: "#bets" }, "The card")]))) :
     h("p", { class: "empty" }, "No wager is worth a stake today. No wager beats a bad wager."));
 
   const left = h("div", null,
@@ -560,6 +560,11 @@ function signedMoney(c) {
   if (Math.round(c) === 0) return h("span", { class: "muted", "aria-label": "nothing" }, "—");
   return h("span", { class: c > 0 ? "up" : "down" }, c > 0 ? "+" : "−", money(Math.abs(c)));
 }
+// a bad week that loses nothing says so in words: a dash read like missing data
+function lossMoney(c) {
+  if (c !== null && c !== undefined && Math.round(c) === 0) return h("span", { class: "up" }, "no loss");
+  return signedMoney(c);
+}
 function chanceMeter(p, label) {
   const v = Math.round((p || 0) * 100);
   return h("div", { class: "chance" },
@@ -599,7 +604,7 @@ function wagerCard(c) {
       h("li", null, h("b", null, `${Math.round((c.p_half || 0) * 100)}%`), " dips to half at some point")),
     h("div", { class: "outcomes" },
       h("div", null, h("span", { class: "k" }, "If it hits"), h("span", { class: "v" }, signedMoney(c.upside))),
-      h("div", null, h("span", { class: "k" }, "If you buy, a bad week (1 in 10)"), h("span", { class: "v" }, signedMoney(bad))),
+      h("div", null, h("span", { class: "k" }, "If you buy, a bad week (1 in 10)"), h("span", { class: "v" }, lossMoney(bad))),
       h("div", null, h("span", { class: "k" }, "Expected"), h("span", { class: "v" }, signedMoney(c.ev)))),
     h("p", { class: "reason" }, c.why || "", ifRight, floor),
     (c.trust_why || []).length ? h("details", { class: "why-trust" }, h("summary", null, `Why trust ${c.trust}`),
@@ -625,7 +630,7 @@ function warChestBlock(wc, pm) {
       h("div", { class: "meter" }, h("span", { class: "k" }, "Used"),
         h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pctUsed, "aria-label": "War Chest used" },
           h("div", { class: "fill", style: `width:${pctUsed}%` })), h("span", { class: "small muted" }, `${pctUsed}% of it`))),
-    j ? h("p", { class: "small" }, `All ${j.cards} staked wagers together: about `, signedMoney(j.ev), " expected; a bad week (1 in 10) ", signedMoney(j.bad_week),
+    j ? h("p", { class: "small" }, `All ${j.cards} staked wagers together: about `, signedMoney(j.ev), " expected; a bad week (1 in 10) ", lossMoney(j.bad_week),
       `; ${Math.round((j.p_lose_1g || 0) * 100)}% chance of losing more than 1g in total. They share the same market and events, so they tend to win or lose together.`) : null,
     oddsCheck(wc.odds_check),
     (wc.sources || []).length ? h("details", { class: "table" }, h("summary", null, "How the stakes are split"),

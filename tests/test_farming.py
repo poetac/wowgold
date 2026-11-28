@@ -281,3 +281,12 @@ def test_a_spike_on_something_you_dont_hold_and_a_loop_priced_at_it():
     assert "spike" not in farm["loops"][1]["detail"]
     farming.reconcile_spikes(farm, alerts, {3355: {"name": "Wild Steelbloom", "class_id": 7, "subclass_id": 9}})
     assert farm["loops"][0]["detail"].count("spike") == 1          # said once, however often it runs
+
+
+def test_farm_value_is_capped_at_one_and_a_half_times_the_weekly_median():
+    """Wild Steelbloom went 69c -> 6s 80c for one hour on Nov 28: what he picks sells over days, so the planner
+    prices it at no more than 1.5x its 7-day median."""
+    view = pd.DataFrame({"mkt": [680.0, 100.0, 50.0], "b50": [73.0, float("nan"), 60.0]}, index=[3355, 2447, 765])
+    assert farming._net(view, 3355, 0.0) == 73.0 * 1.5          # the spike is capped
+    assert farming._net(view, 2447, 0.0) == 100.0               # no median yet: today's value
+    assert farming._net(view, 765, 0.05) == 50.0 * 0.95         # under the cap: unchanged, after the cut
