@@ -588,6 +588,7 @@ function wagerCard(c) {
     c.anchor ? h("p", { class: "small muted" }, "Usual lowest listing: ", money(c.anchor), ".") : null,
     (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks.`
       + (c.p_hit_given_fill != null ? ` Once bought, it hit ${Math.round(c.p_hit_given_fill * 100)}% of the time.` : "")) : null,
+    c.untested ? h("p", { class: "small muted untested" }, `Odds untested past ${c.graded_horizon || 5} days: the backtest only graded shorter wagers.`) : null,
     h("div", { class: "odds" }, chanceMeter(c.p_hit),
       h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
     h("ul", { class: "milestones" },

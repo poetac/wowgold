@@ -489,6 +489,7 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
         c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared)
         if c and not c["snipe"]:
             c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
+            _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so
             cards.append(c)
             seen.add(c["id"])
     size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap)

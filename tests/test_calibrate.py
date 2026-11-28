@@ -108,3 +108,30 @@ def test_platt_fits_are_damped_and_recover_a_known_distortion():
     assert -6 <= a2 <= 6 and 0.05 <= b2 <= 4                         # no blow-up
     pts = C.platt_knots(a, b)
     assert pts[0] == [0.0, 0.0] and pts[-1] == [1.0, 1.0] and all(pts[i][1] <= pts[i + 1][1] for i in range(len(pts) - 1))
+
+
+def test_untested_flag_past_the_graded_horizon():
+    from wowgold import discord_bot, site
+    params = {"graded_horizon_days": 5}
+    far = C.mark_untested({"id": "wild-cap:1:x", "item": 1, "horizon": 60, "p_hit": 0.7, "entry": 100, "target": 200}, params)
+    near = C.mark_untested({"id": "swing:2:x", "item": 2, "horizon": 5, "p_hit": 0.3, "entry": 100, "target": 120}, params)
+    assert far["untested"] is True and far["graded_horizon"] == 5 and "untested" not in near
+    assert "Odds untested past 5 days" in discord_bot.wager_line(far) and "untested" not in discord_bot.wager_line(near)
+    w = {x["id"]: x for x in site.addon_wagers([far, near])}
+    assert w["wild-cap:1:x"]["ut"] == 5 and "ut" not in w["swing:2:x"]
+    assert C.load()["graded_horizon_days"] == 5
+    mapped = {**C.DEFAULTS, "graded_horizon_days": 5, "maps": {"all": {"p_double": [[0.0, 0.0], [0.5, 0.8], [1.0, 1.0]]}}}
+    u = {"p_hit": 0.4, "p_fill": 1.0, "p_double": 0.5, "mean": 10.0}
+    assert C.calibrated_unit(u, {"horizon": 60, "entry": 100, "target": 200}, mapped) is u     # maps only where graded
+    assert C.calibrated_unit(u, {"horizon": 5, "entry": 100, "target": 200, "model": {}}, mapped)["p_double"] == 0.8
+
+
+def test_maps_stop_lifting_past_what_they_were_fitted_on():
+    pts = C.platt_knots(1.39, 0.81)
+    capped = C.cap_knots(pts, 0.05)
+    lift = C.apply_map(0.05, capped)
+    assert abs(lift - C.apply_map(0.05, pts)) < 1e-3                  # unchanged inside the fitted range
+    assert C.apply_map(0.26, capped) == lift < C.apply_map(0.26, pts)  # no more lift than at the edge
+    assert abs(C.apply_map(0.6, capped) - 0.6) < 1e-9 and C.apply_map(1.0, capped) == 1.0
+    xs = [C.apply_map(p, capped) for p in np.linspace(0, 1, 101)]
+    assert all(b >= a - 1e-12 for a, b in zip(xs, xs[1:]))           # still monotone

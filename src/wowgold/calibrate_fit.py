@@ -144,11 +144,16 @@ def fit_all(data: Path, write: bool = False, max_items: int | None = None, train
     if write:
         params = dict(best)
         params["maps"] = maps
-        sc = res["test_fitted_mapped"]["scores"]["hit"]
+        sc = res["test_fitted"]["scores"]["hit"]           # unmapped: the pooled maps saw the test days
+        kinds = {e["metric"]: e["map"] for e in evidence if e.get("shipped")}
+        held = "; ".join(f"{m} map fitted before, scored after: log loss {e['logloss_before']}->{e['logloss_after']}, "
+                         f"Brier {e['brier_before']}->{e['brier_after']}" for e in evidence
+                         if e.get("fit_on") == "A" and kinds.get(e["metric"]) == e["map"] for m in [e["metric"]])
+        how = "shape kept as shipped (--shape shipped)" if best == shipped else f"coordinate descent on {len(sub)} training cases before {SPLIT}"
         prov = {"data": f"Auctionator scans {h.days[0]}..{h.days[-1]} (Horde Normal), {len(cases)} gradable cases",
-                "fit": f"coordinate descent on {len(sub)} training cases before {SPLIT}; maps on {len(tr)} training cases",
-                "split": f"test = suggestions on/after {SPLIT}", "oos": f"chance of hitting: Brier {sc['brier']}, "
-                f"log loss {sc['logloss']} (base rate {sc['brier_base']}); shipped model {res['test_shipped']['scores']['hit']['brier']}"}
+                "fit": f"{how}; maps only where they lower log loss and Brier both ways across {SPLIT}, refitted on all days",
+                "split": f"test = suggestions on/after {SPLIT}", "oos": f"chance of hitting (no map): Brier {sc['brier']}, "
+                f"log loss {sc['logloss']} (base rate {sc['brier_base']})" + (f"; {held}" if held else "")}
         C.write_model(REPO_ROOT / "config" / "model.yaml", params, prov)
         print("wrote config/model.yaml")
     return 0
