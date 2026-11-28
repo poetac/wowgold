@@ -118,6 +118,14 @@ jobs:
           done
           echo "push failed" && exit 1
 
+      # Decisions from the in-game Quest Log land in the inbox during ingestion; Nixxle's workflow applies them.
+      # Start it now rather than waiting for its schedule (GitHub's cron can lag or skip).
+      - name: Hand new decisions to Nixxle
+        continue-on-error: true
+        run: |
+          n=$(python3 -c "import json,os; h=json.load(open(os.path.join(os.environ['WOWGOLD_DATA'],'state','health.json'))); print(int(((h.get('ingest') or {}).get('decisions') or 0)))" 2>/dev/null || echo 0)
+          if [ "${n:-0}" -gt 0 ]; then gh workflow run discord.yml && echo "asked Nixxle to apply $n decision(s)"; fi
+
       - name: Save run cache
         if: steps.pipe.outputs.new_snapshot == 'true'
         uses: actions/cache/save@v4
