@@ -1,0 +1,166 @@
+"""The 10-minute plan: next10, one source of truth for buys, riding pace, supplies, alerts worth his time."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from wowgold import anomalies, farming
+from wowgold import plan as P
+
+NOW = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+
+
+class S(dict):
+    def get(self, k, default=None):
+        cur = self
+        for part in k.split("."):
+            if not isinstance(cur, dict) or part not in cur:
+                return default
+            cur = cur[part]
+        return cur
+
+
+SETTINGS = S({"game": {"fees": {"faction_cut": 0.05}},
+              "capital": {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "reserve": True, "done": False}],
+                          "play_money": {"budget_gold": 5, "paused_until": "riding40"}}})
+
+
+def _view():
+    rows = {
+        8173: dict(name="Thick Armor Kit", min=1486, mkt=1490, b25=1400, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=1000, vendor_buy=float("nan")),
+        1645: dict(name="Moonberry Juice", min=326, mkt=330, b25=320, band_pos=0.6, sold_day_lo=40.0, vendor_sell=100, vendor_buy=384.0),
+        6365: dict(name="Strong Fishing Pole", min=5995, mkt=6000, b25=5900, band_pos=0.6, sold_day_lo=1.0, vendor_sell=180, vendor_buy=float("nan")),
+        1703: dict(name="Crystal Basilisk Spine", min=87, mkt=87, b25=85, band_pos=0.6, sold_day_lo=3.0, vendor_sell=81, vendor_buy=float("nan")),
+        2459: dict(name="Swiftness Potion", min=500, mkt=502, b25=480, band_pos=0.6, sold_day_lo=30.0, vendor_sell=25, vendor_buy=float("nan")),
+    }
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
+META = {8173: {"class_id": 0, "subclass_id": 6, "req_level": 30}, 1645: {"class_id": 0, "subclass_id": 5, "req_level": 35},
+        6365: {"class_id": 2, "subclass": "Fishing Pole"}, 1703: {"class_id": 0, "subclass_id": 8, "req_level": 25},
+        2459: {"class_id": 0, "subclass_id": 1, "req_level": 5}}
+
+
+def _portfolio(gold=140081):
+    names = {8173: "Thick Armor Kit", 1645: "Moonberry Juice", 6365: "Strong Fishing Pole", 1703: "Crystal Basilisk Spine",
+             2459: "Swiftness Potion"}
+    qty = {8173: 2, 1645: 29, 6365: 1, 1703: 1, 2459: 6}
+    return {"gold": gold, "positions": [{"item": i, "name": n, "qty": qty[i]} for i, n in names.items()]}
+
+
+def _plan(**kw):
+    return P.build_plan(SETTINGS, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], kw.get("anomalies", []), [], [], [], [],
+                        NOW, meta=META, level=37)
+
+
+def test_his_supplies_are_kept_and_the_ah_has_to_beat_the_merchant():
+    plan = _plan()
+    kept = {x["name"]: x["why"] for x in plan["kept"]}
+    assert "innkeeper" not in str(kept) and "vendors sell it" in kept["Moonberry Juice"]       # selling water at a loss
+    assert kept["Strong Fishing Pole"] == "a tool you use" and "your level" in kept["Swiftness Potion"]
+    sells = {x["name"]: x for x in plan["sell"] + plan["small_stuff"]}
+    assert sells["Crystal Basilisk Spine"]["kind"] == "vendor"           # 87c on the AH nets less than 81c +10%
+    kit = sells["Thick Armor Kit"]
+    assert kit["kind"] == "sell" and "nan" not in kit["why"] and "Post all 2" in kit["why"]
+    assert plan["sell_batch"]["text"].startswith("Post 1 in one visit")
+
+
+def test_next10_fits_ten_minutes_and_never_suggests_a_wager_while_the_war_chest_waits():
+    plan = _plan()
+    plan["farm"] = {"loops": [{"profession": "Herbalism", "safe": True, "title": "Herb Grave Moss in Desolace",
+                               "detail": "From Shadowprey Village.", "minutes": 8, "gold": 3800, "items": []}], "training": []}
+    plan["wagers"] = [{"name": "Thorium Shells", "qty": 50, "entry": 36, "target": 117, "p_hit": 0.4, "ev": 900}]
+    pts = [["2026-11-25", 100000], ["2026-11-26", 110000], ["2026-11-27", 125000], ["2026-11-28", 140081]]
+    n10 = P.next10(plan, pts)
+    kinds = [s["kind"] for s in n10["steps"]]
+    assert kinds == ["ah", "farm", "riding"] and n10["minutes"] <= 10 and "wager" not in kinds
+    assert n10["steps"][0]["title"] == "Post your Thick Armor Kit"
+    r = n10["riding"]
+    assert r["goal"] == 900000 and r["have"] == 140081               # paused: no War Chest money set aside
+    assert r["pace_day"] == 13524 and r["eta_days"] == 57           # least-squares over the synced days
+    assert "about 57 days" in n10["steps"][-1]["detail"]
+
+
+def test_buys_come_from_staked_cards_you_did_not_skip():
+    cards = [{"id": "event:1:d", "kind": "event", "item": 1, "name": "A", "qty": 5, "entry": 100, "target": 150, "by": "2026-12-08"},
+             {"id": "swing:2:d", "kind": "swing", "item": 2, "name": "B", "qty": 0, "entry": 10, "target": 20, "by": "2026-12-02"},
+             {"id": "wild-cap:3:d", "kind": "wild-cap", "item": 3, "name": "C", "qty": 2, "entry": 50, "target": 300, "by": "2027-01-27"},
+             {"id": "event:4:d", "kind": "event", "item": 4, "name": "D", "qty": 3, "entry": 70, "target": 90, "by": "2026-12-08",
+              "decision": "skipped"}]
+    buy, wild = P.buys_from_cards(cards)
+    assert [b["name"] for b in buy] == ["A"] and buy[0]["qty"] == 5 and buy[0]["max_price"] == 100
+    assert [w["name"] for w in wild] == ["C"]
+
+
+def test_riding_pace_needs_three_days_of_gold():
+    assert P.gold_pace([["2026-11-27", 1], ["2026-11-28", 5]]) is None
+    assert round(P.gold_pace([["2026-11-26", 0], ["2026-11-27", 10_000], ["2026-11-28", 20_000]])) == 10_000
+
+
+def test_alerts_worth_under_fifty_silver_are_quiet_lines():
+    small = {"type": "spike", "item": 3745, "headline": "Rune of Opening spiked", "action": "x", "severity": 0.9, "quiet": True,
+             "numbers": {"min": 5, "median": 1, "held": 3}}
+    flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 9000}}
+    crash = {"type": "crash", "item": 6, "headline": "Crash", "action": "z", "severity": 0.8, "numbers": {"gain_per_unit": 3000, "units": 5}}
+    loud, quiet = P.split_alerts([small, flip, crash], set())
+    assert [a["headline"] for a in loud] == ["Crash", "Flip"] and [a["headline"] for a in quiet] == ["Rune of Opening spiked"]
+    loud_p, quiet_p = P.split_alerts([small, flip, crash], set(), paused=True)       # buy-and-relist waits for riding
+    assert [a["headline"] for a in loud_p] == ["Flip"]
+
+
+def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines():
+    view = pd.DataFrame.from_dict({
+        19933: dict(name="Glowing Scorpid Blood", min=1188, mkt=1200, d5=298, qty=300, qty_med=300, vendor_sell=2080,
+                    meta_source="wow-classic-items", sell_source=None, min_b50=1190, b50=1200, data_quality="good",
+                    tags=[], named=True, sold_day_lo=10.0),
+        6889: dict(name="Small Egg", min=230, mkt=354, d5=30, d25=30, d25_med=31, qty=4148, qty_med=900, vendor_sell=1,
+                   meta_source="api", sell_source="api", min_b50=230, b50=300, data_quality="good", tags=["curated"],
+                   named=True, sold_day_lo=50.0),
+    }, orient="index")
+    out = anomalies.detect(view, S({"anomalies": {"min_value_gold": 2}}), {}, None, None, 0, "2026-11-28")
+    arb = next(a for a in out if a["type"] == "vendor_arb")
+    assert arb["quiet"] and arb["worth"] == 0 and "unconfirmed" in arb["detail"]
+    # 4,148 eggs listed against a usual 900, but only ~30 near the lowest price, as usual: no supply flood
+    assert not any(a["type"] == "supply_surge" and a["item"] == 6889 for a in out)
+
+
+def test_faire_note_and_raid_prep_follow_the_evidence():
+    from datetime import timedelta
+
+    class E:
+        def __init__(self, t, start):
+            self.type, self.start, self.notes = t, start, ""
+    dec7 = datetime(2026, 12, 7, 10, tzinfo=timezone.utc)
+    note = P._prep_note(E("darkmoon_faire", dec7), 9)
+    assert "Mulgore" in note and "Dec 8-9" in note and "1.8x" in note
+    raid = P._prep_note(E("raid_unlock", dec7 + timedelta(days=2)), 11)
+    assert "don't stock up early" in raid and "Dec 7-8" in raid
+
+
+def test_scarce_bonuses_make_low_herbs_worth_picking():
+    cfg = {"yields": {"herbs_per_node": 2.0, "nodes_per_10min": 5},
+           "scarce": [{"name": "Frilled Lichen", "profession": "Herbalism", "from": ["Kingsblood"], "rate": 0.1, "rate_range": [0.04, 0.2]}],
+           "loops": [{"profession": "Herbalism", "zone": "Stranglethorn Vale", "base": "Grom'gol", "levels": [30, 45], "herbs": ["Kingsblood"]}]}
+    view = pd.DataFrame.from_dict({3356: dict(name="Kingsblood", mkt=140), 249399: dict(name="Frilled Lichen", mkt=3400)}, orient="index")
+    meta = {3356: {"name": "Kingsblood"}, 249399: {"name": "Frilled Lichen"}}
+    loops = farming.best_loops(cfg, view, meta, ["Herbalism"], {"Herbalism": {"skill": 140, "level": 37}}, 37)
+    per_node = 2 * 140 * 0.95 + 0.1 * 3400 * 0.95
+    assert loops and loops[0]["per10"] == round(per_node * 5) and "Frilled Lichen drops from 4-20%" in loops[0]["detail"]
+    assert loops[0]["safe"] is False and "careful" in loops[0]["detail"]                  # mobs up to 45 at level 37
+
+
+def test_training_prompt_until_the_next_rank_is_trained():
+    cfg = {"ranks": [{"name": "Journeyman", "cap": 150, "level": 10, "skill": 50}, {"name": "Expert", "cap": 225, "level": 20, "skill": 125}]}
+    inv = {"chars": {"Edgarr": {"name": "Edgarr", "level": 37, "professions": [{"name": "Herbalism", "rank": 140, "max": 150}]}}}
+    t = farming.training_prompts(inv, cfg, {"Herbalism": [{"name": "Goldthorn"}]})
+    assert t and t[0]["text"].startswith("Train Expert Herbalism") and "Goldthorn" in t[0]["text"]
+    inv["chars"]["Edgarr"]["professions"][0]["max"] = 225                       # trained: the prompt goes away
+    assert farming.training_prompts(inv, cfg) == []
+
+
+def test_mooncloth_road_says_where_it_is_blocked():
+    from wowgold.leveling import blockers
+    assert blockers(126, 250, 11) == [{"at": 150, "rank": "Expert", "level": 20}, {"at": 225, "rank": "Artisan", "level": 35}]
+    assert blockers(126, 250, 40) == []
