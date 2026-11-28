@@ -44,7 +44,16 @@ then the history scrub, the first data squash and resets). The owner's morning s
   in `learn/resets/` (derived, for good). Not a ban wave: a ban wave leaves old listings, a reset new ones.
 - Archive releases whose tag is deleted (GitHub turns them into drafts) are published again by the collect job,
   with the tag on current main: safe for the owner's tag cleanup after the scrub.
-- Tests: 281 (`pytest -q`), ruff clean; CI green on every push tonight.
+- **Arena v2 independent review** (landed 13:00 UTC, docs/LAB.md "Review"): fixed look-ahead through the item set,
+  draws keyed by house and calendar day, daily scores written once (one e-value path), deposits at the game rule
+  (60% a day, 5x on Blackwater), the hire finding's real e-BH bar, arbitrage capped by near-lowest supply. **Open
+  and High:** false Gladiators still pass on null markets: median-exit families (twins not matched on volatility)
+  and sub-vendor fills (twins not matched on distance to the vendor floor); e-BH runs per season with no yearly
+  budget, and a dropped id can be listed again. The reviewer is fixing those on a branch (not pushed) before the
+  Arena opens (about Dec 4-5). No Gladiator gets real stake until then; the War Chest is paused anyway.
+- Tracked set: an incomplete day set (chosen by a run with no new snapshot) is chosen again by the next run with
+  listings (today's was 376 curated items instead of ~1,300).
+- Tests: 291 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
@@ -77,6 +86,9 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
 - Arena opens about Dec 5: watch the first season; Discord/addon words assume the v2 score ("edge over twins").
+- Next research update: `game.fees.deposit_fraction_24h` says 0.15 but the game rule is 0.60 (plan.DEPOSIT_RATE,
+  all 9 of his deposit mails; Blackwater 5x). Nothing reads it, so it is a correction of the record, not a change
+  in behavior.
 
 ## Earlier (Nov 27-28)
 - Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (53 pass:
