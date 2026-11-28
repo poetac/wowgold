@@ -183,8 +183,16 @@ def analyze(ctx: Context) -> None:
                else market_index(ctx.daily, eligible=commodity_ids(ctx.meta)))
         drift = index_drift_per_week(src) or 0.0
         ctx.health["market_drift_week"] = round(drift, 4)
+        cp = s.get("forecast.cost_push", {}) or {}
+        catch = None
+        if cp.get("enabled"):   # off until the owner accepts the reagent study (research finding cost_push)
+            from . import costpush
+            catch = costpush.forecast_catch_up(costpush.run(
+                ctx.daily, load_recipes(store), store.read_json("static/vendor_prices.json", {}) or {}, ctx.meta, {}, set(),
+                ctx.now, s).get("watch"), int(cp.get("horizon_days", 7)))
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
-                                                       band_scale=float(s.get("forecast.band_scale", BAND_SCALE)))
+                                                       band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
+                                                       catch_up=catch)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -193,6 +201,15 @@ def analyze(ctx: Context) -> None:
             ctx.book = book
             names = {int(i): m.get("name") for i, m in ctx.meta.items()}
             ctx.craft = crafting.margins(ctx.recipes, book, float(s.get("game.fees.faction_cut", 0.05)), names)
+    with ctx.step("reagents"):
+        # Reagent watch (costpush.py): every recipe mapped both ways; a product whose reagents got dearer while it
+        # lagged may catch up, and the herbs/skins/fish you gather may follow a product that jumped. The study on
+        # our own history says how much of that is real (shown with the list; in forecasts only once accepted).
+        from . import costpush
+        gather = set(farming.owner_professions(s, ledger.profession_names(ctx.inv))["gather"])
+        tags = {int(i): set(e.tags) for i, e in ctx.universe.id_to_entry.items()}
+        ctx.reagents = costpush.run(ctx.daily, ctx.recipes or load_recipes(store),
+                                    store.read_json("static/vendor_prices.json", {}) or {}, ctx.meta, tags, gather, ctx.now, s)
     with ctx.step("portfolio"):
         ctx.events = ledger.load_events(store)
         ctx.portfolio = ledger.portfolio(ctx.inv, ctx.view, ctx.events, ctx.meta, float(s.get("game.fees.faction_cut", 0.05)))
@@ -400,6 +417,7 @@ def build_site(ctx: Context) -> None:
         site.write_json(d / "crafting.json", {"generated": ctx.now, "margins": craft,
                                                "cooldowns": crafting.cooldown_table(ctx.craft).to_dict("records") if not ctx.craft.empty else []})
         site.write_json(d / "lab.json", ctx.lab or {"status": "waiting"})
+        site.write_json(d / "reagents.json", getattr(ctx, "reagents", None) or {"watch": [], "your_mats": [], "study": {"verdict": "no data"}})
         site.write_json(d / "calendar.json", {"events": [e.to_dict() for e in ctx.calendar.occurrences(ctx.now - timedelta(days=30), ctx.now + timedelta(days=240))],
                                                "priors": ctx.priors.raw})
         site.write_json(d / "summary.json", {

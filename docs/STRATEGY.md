@@ -69,3 +69,35 @@ So the edge is not speed (Forever's megaserver AH is crowded with goblins and bo
 - Never size above ~3 days of an item's sales.
 - Liquidity beats margin: an item that doesn't sell is a loss in slow motion.
 - Every bet states how it would be wrong (`invalidation`); when that happens, exit.
+
+## Reagent watch (costpush.py)
+
+Every recipe is mapped both ways: product -> recipes -> reagents (intermediate goods roll up two levels: ore -> bar ->
+armor; vendor reagents at their fixed price) and reagent -> the products that use it, with its share of each product's
+crafting cost. Each product's crafting cost is priced every market day from the same daily rows as everything else,
+and changes are only measured within one price source (Auctionator scans or the API: never across the switch).
+
+Two ideas, both measured on our own history before they change anything:
+- **Cost push:** a product whose reagents got dearer while it lagged may catch up (crafters stop when crafting loses
+  money, supply thins). The Reagent watch lists liquid products whose reagent cost rose 10-100% over 3 days (and was
+  still up the day before, so one odd scan can't do it) while the product stayed flat, with the reagents that moved
+  and the crafting margin. Until the study proves it, the rows are hints with no expected gain.
+- **Demand pull:** a product that jumped (a raid flask) bids up its reagents. "Your mats" lists the herbs, skins, fish
+  and cloth you gather whose products jumped 15%+ while they haven't followed yet.
+
+**The study** (`costpush.study`, re-run by every research update): the gapped design (everything known by day t-1
+explains the move from day t on, so one day's measurement noise can't sit on both sides), a pooled regression with
+product fixed effects (and a two-way version with day effects), day-clustered errors, an event study (cost jumps of
+15%+ against same-day lookalikes), an out-of-sample check (fit on the first 60% of days, rank the rest), the reverse
+direction, and subsets (consumables, equipment, trade goods, raid-tagged, liquid/thin, crafting at a loss).
+
+First reading (Nov 6-27 scans, 1,207 crafted items, 14 usable days): **not supported yet.** The cost effect is
+slightly negative to slightly positive depending on the price measure (-0.12 to +0.08 over 3 days, every 90%
+interval spans zero), the event study is flat, and out of sample it ranks nothing. Scans are noisy: daily changes
+correlate at -0.36 (products) and -0.29 (costs), so only about 54-68% of a 3-day change is real, which shrinks any
+slope by that much and makes a genuine effect hard to see in two weeks of data. The reverse direction is the one hint
+of something: reagents rose about 2% more than lookalikes in the 3 days after their product jumped 15%+ (90%
+interval +1.0% to +3.7%), though the regression version isn't significant. The weekly research update re-runs the
+study on API days (far less noisy) and proposes `forecast.cost_push` only when the effect is positive in the
+regression, the event study and out of sample: then the expected catch-up is added to those items' forecasts (and so
+to their wagers). Until the owner accepts that, no forecast uses it (rule 5).
