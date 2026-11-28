@@ -88,3 +88,10 @@ facts and its first three weeks measured from the backfill. Assumption changes f
 four news feeds that mention Forever and an economy word (prompts only, no patches). Config files were normalized
 once to the round-trip format (indent 2/4/2, no wrapping) so accepted findings change only their own lines.
 Gold-seller prices are recorded only as a historical measure of gold scarcity; nothing tracks or recommends them.
+
+## 2026-11-28: scheduled research sessions; no manual bets yet
+The owner asked for a weekly research session. A scheduled Claude session (Sundays) runs the full market research
+update unattended: data findings, web research the CI job can't do, event studies once an event is 5+ days old, a
+scratch-copy validation of every patch, one decision issue. Findings still wait for the owner (rule 5). The Actions
+weekly job became a Monday fallback so there is one issue a week. The three bets seeded from earlier chats were
+removed: the owner has made no bets, so the ledger starts empty and only paper trades exist.

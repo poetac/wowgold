@@ -30,12 +30,18 @@ So the edge is not speed (Forever's megaserver AH is crowded with goblins and bo
 - **Ceilings:** Mister Graphed sells Black Lotus, Arcane Crystal and the Scarce materials at fixed prices with no
   limit, so their upside is capped (Black Lotus at 50g, 45g with Bartering).
 
-## Dec 9 playbook
-- **Hold, then sell into the run-up:** fire-resistance inputs (Small Flame Sac, Firefin Snapper → Fire Oil → Fire
-  Protection Potion; Elemental Fire + Dreamfoil → Greater Fire Protection Potion), raid elixirs/flasks and their herbs.
-  Start listing 1-2 days before the unlock; don't hold past the peak.
-- **Farm targets** (your professions: herbalism, skinning, fishing, cooking): anything tagged `raid_consumable` or
-  `resist_fire` is worth holding for Dec 7-9 rather than dumping now; leveling materials are better sold promptly.
+## Dec 9 playbook (revised Nov 28 with research/history/)
+- **Starting point:** no positions (the owner has made no bets yet). Everything below is a candidate, sized with
+  play money, and paper-traded either way.
+- **Don't buy raid consumables while they fall:** on Horde Normal they were dropping ~8% a week with supply up ~50%
+  a week (Nov 14-25). Buy only once the 7-day trend flattens; the screener already refuses falling knives.
+- **Sell into the run-up, not after:** fire-resistance inputs (Small Flame Sac, Firefin Snapper -> Fire Oil -> Fire
+  Protection Potion; Elemental Fire + Dreamfoil -> Greater Fire Protection Potion), raid elixirs/flasks and their
+  herbs. In Classic the announcement moved prices more than the date, and Forever's date is old news, so expect a
+  smaller, later bump than the old prior: list 1-2 days before the unlock and don't hold past it.
+- **Farm targets** (herbalism, skinning, fishing, cooking): your own `raid_consumable` / `resist_fire` mats cost
+  nothing to hold until Dec 7-9. Low-level herbs, fish and cloth have been rising since mid-November (Peacebloom x3),
+  so don't dump them; mid-level leveling mats are the ones to sell promptly.
 - **Play money:** small positions in liquid consumables whose forecast peak clears 15% after the 5% cut.
 - **Don't buy during the rush** (Dec 8-10): that's when we sell.
 - **After:** the event study will say which tags overshot or undershot. That's the payoff of this first event.

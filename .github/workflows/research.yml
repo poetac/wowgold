@@ -2,9 +2,11 @@ name: research
 
 # Market research update: weekly, or on demand (Actions -> research -> Run workflow, the GitHub mobile app,
 # or a Claude session). Writes findings to research/updates/, opens an issue to tick, pings Discord.
+# A scheduled Claude session does the weekly update on Sundays (data + web research, one issue). This Monday run
+# is the fallback: it skips itself when a session update from the last 3 days exists.
 on:
   schedule:
-    - cron: "17 16 * * 0"
+    - cron: "17 16 * * 1"
   workflow_dispatch:
     inputs:
       note:
@@ -39,15 +41,47 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -q -e .
+      - name: Skip if a Claude session already did this week's update
+        id: skip
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import glob
+          from datetime import datetime, timedelta, timezone
+          import yaml
+          recent = False
+          for f in glob.glob("research/updates/*.yaml"):
+              try:
+                  d = yaml.safe_load(open(f)) or {}
+                  created = datetime.fromisoformat(str(d.get("created")))
+              except Exception:
+                  continue
+              if d.get("trigger") == "session" and datetime.now(timezone.utc) - created < timedelta(days=3):
+                  recent = True
+          print(f"skip={'true' if recent else 'false'}")
+          EOF
       - name: Run research update
         id: run
+        if: steps.skip.outputs.skip != 'true'
         run: |
           TRIGGER=weekly
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TRIGGER=manual; fi
           FILE=$(python -m wowgold research run --trigger "$TRIGGER" | tail -1)
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$FILE")" >> "$GITHUB_OUTPUT"
+      - name: Keep the news watcher's memory on the data branch
+        if: steps.skip.outputs.skip != 'true'
+        continue-on-error: true
+        run: |
+          cd datastore
+          git config user.name "wowgold-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/news_seen.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -qm "research: news seen"
+          for i in 1 2 3; do git push -q origin data && exit 0; git pull -q --rebase origin data || true; sleep 3; done
       - name: Commit the update
+        if: steps.skip.outputs.skip != 'true'
         run: |
           git config user.name "wowgold-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -57,6 +91,7 @@ jobs:
           git push -q origin HEAD:main
       - name: Open the decision issue
         id: issue
+        if: steps.skip.outputs.skip != 'true'
         run: |
           python -m wowgold research issue-body --update "${{ steps.run.outputs.file }}" > body.md
           if [ -n "${{ github.event.inputs.note }}" ]; then printf '\n\n> Requested: %s\n' "${{ github.event.inputs.note }}" >> body.md; fi
@@ -64,7 +99,7 @@ jobs:
           URL=$(gh issue create --title "Market research update ${{ steps.run.outputs.name }}" --label research-update --body-file body.md)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       - name: Ping Discord
-        if: env.DISCORD_WEBHOOK_URL != ''
+        if: env.DISCORD_WEBHOOK_URL != '' && steps.skip.outputs.skip != 'true'
         run: |
           N=$(grep -c '^- \[ \]' body.md || true)
           python - <<EOF

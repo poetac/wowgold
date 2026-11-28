@@ -27,7 +27,8 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session._
 - [ ] Fine-grained token in Keychain + `bash "/Applications/World of Warcraft/_forever_/WowGoldSync/install-agent.sh"`.
 - [ ] In game: `/reload`; visit the AH once (creates the Auctionator list); stay logged in ~1 minute so the item
       name lookup finishes; log out to save.
-- [ ] Optional: approve fetching ahledger.com (shared Forever price history from launch day) in a session.
+- [ ] ahledger.com: approved; its home page was read. Tap Allow (or paste the links) for `/developers`, `/data`
+      and `/terms` so a session can check the API and reuse terms before importing anything.
 
 ## Unverified assumptions
 - Auctionator API calls used: GetAuctionPriceByItemID, GetAuctionAgeByItemID, ConvertToSearchString,
@@ -47,7 +48,12 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session._
 4. Dec 9-16: event study of the unlock; compare with `research/history/analogs.yaml`.
 5. Leads in `research/history/sources.md` (AH Ledger export, Warcraft Logs consumable usage after Dec 9).
 
+## Scheduled Claude sessions (created 2026-11-28)
+- **wowgold weekly research**: Sundays 12:38 Phoenix. Web research + data findings + event studies for events 5+
+  days old, validated in a scratch copy, one research-update issue, short summary to the owner. The Actions
+  `research` workflow moved to Monday as a fallback and skips itself when a session update from the last 3 days exists.
+- **wowgold raid unlock study**: once, Dec 16, 2026 13:10 Phoenix: the Dec 9 unlock event study.
+
 ## Open questions for the owner
-- His message on Nov 27 was cut off at "I do t…": ask what the rest was.
-- Earlier chats mention "eels" banked for raid week: which fish? Add as a bet.
-- Quantities of the Small Flame Sac / Firefin Snapper holds (the addon sync will show them).
+- None open. The owner has made no bets yet (tabula rasa, Nov 28): `ledger/bets.yaml` is empty; suggestions are
+  paper-traded automatically. The Nov 27 cut-off message is to be ignored (owner's request).
