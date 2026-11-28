@@ -16,8 +16,9 @@ findings:
           - resist_fire
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261128-0757-01
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - type: derived_tag
     title: Essence of Undeath should carry resist_fire
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -32,8 +33,9 @@ findings:
           - resist_fire
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261128-0757-02
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - type: derived_tag
     title: Mithril Ore should carry raid_consumable
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -48,8 +50,9 @@ findings:
           - raid_consumable
     confidence: 0.5
     impact: low
-    status: pending
+    status: ignored
     id: R20261128-0757-03
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Raid consumables: expect a smaller bump on the first raid nights (Dec 9-10), not two weeks early'
     summary: 'Eleven days before the raids, raid consumables are still falling: listed units more than doubled since Nov 16
       and the typical one is about a quarter cheaper than in mid-November. Most sell near their herb cost, so crafters can
@@ -195,8 +198,9 @@ findings:
           sd: 0.25
           confidence: 0.35
     type: external
-    status: pending
+    status: ignored
     id: R20261128-0757-04
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Hyjal-only flasks and their herbs: the Hyjal demand comes after the unlock, not before'
     summary: "The four Natural flasks work only in Mount Hyjal, Hyjal Summit and the Barrow Deeps. None has been listed on
       Horde Normal in three weeks, their recipe source is unconfirmed, and their herbs fell while supply grew (Death Lotus
@@ -301,8 +305,9 @@ findings:
           sd: 0.35
           confidence: 0.35
     type: external
-    status: pending
+    status: ignored
     id: R20261128-0757-06
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: "Forever's raid foods are invisible to the model: track 11 foods and 5 meats"
     summary: "Forever reworked raid food into +20 Agility, Strength, Intellect or Stamina foods plus attack power, spell power
       and healing foods. Ten of them trade on Horde Normal but aren't tracked, so the raid forecasts ignore them (Soaring
@@ -394,8 +399,9 @@ findings:
         group: derived_reagents
         line: 'Buzzard Wing | | reagent of Soaring Pamplona (+20 Int), a food never listed yet: no raid tag until it sells'
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-07
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Raid ammo arrives Dec 9: track Swiftfeather Arrow and Swiftstrike Shot'
     summary: "Blizzard's Nov 10 hotfix made Swiftstrike Shot and Swiftfeather Arrow no longer Bind on Pickup and said they
       are not available until raids unlock. Each craft takes 8 Heavy Thorium Bars plus Light Feathers and Elemental Air (arrows)
@@ -425,8 +431,9 @@ findings:
         line: Swiftstrike Shot | raid_consumable raid_hunter | Forever raid ammo from the Dec 9 unlock; 8 Heavy Thorium 
           Bar + 8 Dense Stone + 1 Elemental Earth
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-08
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Crafted tier: also track Malleable Essence of Nature and Heavy Thorium'
     summary: "Every crafted tier recipe in Forever's data takes Malleable Essence of Nature (97 recipes), which comes only
       from disenchanting Hyjal Summit or Barrow Deeps loot, so it first appears after Dec 9. The plate and engineering pieces
@@ -460,8 +467,9 @@ findings:
         group: metals
         line: Heavy Thorium Ore | crafted_tier_mat endgame_crafting | Forever ore; smelts into Heavy Thorium Bar
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-09
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: "Forever's new elixirs, potions and armor kits: give them raid roles"
     summary: Forever added a raid elixir for each role and new Rugged armor kits for the head, legs, hands and boots of 
       raid gear. Most of them trade on Horde Normal with only automatic tags, so the raid forecasts skip them. Adds 14 
@@ -537,8 +545,9 @@ findings:
         line: 'Fel Hide | crafted_tier_mat endgame_crafting raid_consumable | Forever hide: both new Rugged kits and 6 crafted-tier
           recipes'
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-10
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: Winter Veil runs Dec 15 to Jan 2, per Forever's own client calendar
     summary: Forever's game client (build 1.60.1.71139) carries the in-game calendar, and it lists the Feast of Winter 
       Veil from Dec 15 at 06:00 server time for 18 days, to Jan 2. The same table has November's Faire right. Blizzard 
@@ -577,8 +586,9 @@ findings:
           Pacific server clock (Eastern = 3 h earlier). Each character's Treats quest takes 5 Gingerbread Cookies and 1 Ice
           Cold Milk, so 5 Small Eggs. Gifts under the tree from Dec 25. Holiday play-time bump on both supply and demand."
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-11
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Winter Veil gifts from Dec 25: track the pets and holiday recipes they bring to the AH'
     summary: "From Dec 25 every character of level 20+ can open a Gaily Wrapped Present under the tree. It holds one of four
       pets (Green Helper Box, Red Helper Box, Jingling Bell, Snowman Kit), all Bind on Use in Forever's client, so they can
@@ -651,8 +661,9 @@ findings:
         group: winter_veil_gifts
         line: 'Plans: Edge of Winter | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-12
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: Sell to a merchant when the AH pays under 1.3x his price (now 1.16x)
     summary: "Your Nov 27 mail confirms Forever's rules: a 5% cut, and a deposit of 20% of the vendor price for 8 hours (5%
       for 2 hours) that is lost if the listing expires. Today the plan vendors goods under 1.16x the vendor price. Between
@@ -709,8 +720,9 @@ findings:
         field: max_char_level
         value: 25
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-14
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: "Darkmoon Faire: the Monday after the month's first Saturday (May's Faire is May 3, not May 10)"
     summary: "Forever's client calendar lists every Faire from January 2026 to February 2028, and all 25 dates follow \"the
       Monday after the month's first Saturday\"; Warcraft Tavern's Forever guide states the same rule. Our rule (after the
@@ -741,8 +753,9 @@ findings:
           04:00 server time, 168 h; Elwynn in odd months, Mulgore in even. Next: Dec 7 Mulgore, Jan 4, Feb 8, Mar 8, Apr 5,
           May 3 (Elwynn). Turn-ins peak on days 2-3 with no run-up before."
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-15
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Spring 2027: the update may open about Mar 3, with its raids a month later (Apr 7, unchanged)'
     summary: "On Nov 28 you ignored moving the whole spring update to Mar 10. This keeps the raids on Apr 7 and adds only
       the update's start. Blizzard's designers told IGN: updates about every 17 weeks, parts of each unlock one to three months
@@ -863,8 +876,9 @@ findings:
           notes: 'Forever client calendar (Holidays row 341): Jun 21 04:00 server time for 336 h; a US Fireworks Spectacular
             on Jul 4. Classic version, rewards soulbound. No price assumption.'
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-17
+    decided_at: '2026-11-28T22:56:34.311993+00:00'
   - title: 'Hardcore: still no date; keep Jan 20 with the wide window, update the note'
     summary: Blizzard still says only "sometime after launch", in the winter slot of the roadmap; no post, interview or 
       datamined change gives a date. Blizzard's designers say parts of each update unlock one to three months in, which 
@@ -888,5 +902,6 @@ findings:
           months in (Zierhut to IGN), so Jan-Feb fits. Separate economy (houses 112/115/118); on Normal it may pull players
           away at first, while dead Hardcore characters can transfer to other rulesets (PvP named; Normal not confirmed).'
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-18
+    decided_at: '2026-11-28T22:56:34.311993+00:00'

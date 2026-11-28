@@ -59,7 +59,6 @@ groups:
       - "Elixir of Fortitude | raid_tank leveling"
       - "Greater Arcane Elixir | raid_caster | Forever: recipe is a world drop"
       - "Elixir of Shadow Power | raid_caster"
-      - "Elixir of Greater Firepower | raid_caster"
       - "Elixir of Frost Power | raid_caster"
       - "Elixir of the Owl | raid_caster raid_healer"
       - "Greater Cleric's Elixir | raid_healer | Forever new"
@@ -73,6 +72,14 @@ groups:
       - "Gift of Arthas | raid_tank"
       - "Distilled Firewater | raid_melee | Forever new (+35 AP)"
       - "Winterfall Firewater | raid_melee world_drop"
+      - Elixir of Sages | raid_healer | Forever +25 Spirit, +2% crit; 4 Dreamfoil, 2 Golden Sansam
+      - Elixir of the Whale | raid_healer | Forever new; 3 Dreamfoil, 1 Gromsblood
+      - Elixir of Nature Power | raid_caster | Forever +40 nature damage; 4 Golden Sansam, 2 Sungrass
+      - Elixir of Greater Spirit | raid_healer | Forever new; 3 Arthas' Tears, 2 Purple Lotus
+      - Elixir of Holy Power | raid_caster raid_healer | Forever's name for item 21546 (Elixir of Greater Firepower until Nov 10); 3 Fire Oil, 3 Firebloom
+      - Elixir of Greater Strength | raid_melee | budget strength elixir; 2 per Forceful Rugged Armor Kit
+      - Elixir of Greater Agility | raid_hunter raid_melee | budget agility elixir
+      - Elixir of Greater Intellect | raid_caster raid_healer | budget intellect elixir
   - id: potions
     tags: [raid_consumable, event_driven]
     items:
@@ -89,6 +96,9 @@ groups:
       - "Major Frenzy Potion | raid_melee | Forever new, Merchant's Favor recipe"
       - "Major Spellblasting Potion | raid_caster | Forever new"
       - "Major Mender's Potion | raid_healer | Forever new"
+      - Dragonfire Potion | raid_caster raid_melee | Forever damage potion; 2 Mountain Silversage, 2 Firebloom
+      - Potion of Elemental Purging | raid_caster | Forever +105 spell damage vs elementals
+      - Potion of Beast Slaying | raid_hunter raid_melee | Forever +180 attack power vs beasts
   - id: leveling_potions
     tags: [leveling, pvp_consumable]
     items:
@@ -125,9 +135,20 @@ groups:
       - "Runn Tum Tuber Surprise | raid_caster"
       - "Monster Omelet | leveling"
       - "Tender Wolf Steak | leveling"
-      - "Mightfish Steak | leveling"
+      - "Mightfish Steak | leveling raid_hunter raid_melee"
       - "Raptor Rouladen | leveling | Forever new (+15 Int)"
-      - "Bat Hachee | raid_consumable | Forever new"
+      - "Bat Hachee | raid_caster raid_consumable raid_healer | Forever new"
+      - Flank au Poivre | raid_hunter raid_melee | Forever +20 Agility; 3 Red Wolf Meat
+      - Steaming Stag Steak | raid_melee | Forever +20 Strength; 3 Stag Meat
+      - Bear Bruscitti | raid_melee | Forever +20 Strength; 3 Big Bear Meat
+      - Prehistoric Pulled Raptor | raid_caster raid_healer | Forever +20 Intellect; 3 Raptor Flesh
+      - Soaring Pamplona | raid_caster raid_healer | Forever +20 Intellect; 3 Buzzard Wing; never listed on Horde Normal yet
+      - Clam Linguine | raid_tank | Forever stamina food; 3 Zesty Clam Meat
+      - Sunny Tea | raid_healer | Forever +33 healing; 2 Sungrass
+      - Wicked Smoothie | raid_healer | Forever +20 Spirit; Morning Glory Dew + Wicked Claw; vendor recipe (Cooking 250)
+      - Poached Sunscale Salmon | raid_hunter raid_melee | Forever +40 attack power; Raw Sunscale Salmon; recipe from Gikkix (Tanaris)
+      - Baked Salmon | raid_caster | Forever +28 spell power; Raw Whitescale Salmon; recipe from Sheendra Tallgrass (Feralas)
+      - Spotted Yellowtail | raid_caster | Forever +22 spell power; Raw Spotted Yellowtail; recipe from Gikkix
   - id: weapon_enhancements
     tags: [raid_consumable, sticky_demand]
     items:
@@ -140,6 +161,9 @@ groups:
       - "Lesser Mana Oil | raid_healer leveling"
       - "Shadow Oil | leveling resist_shadow"
       - "Frost Oil | leveling"
+      - Forceful Rugged Armor Kit | endgame_crafting raid_hunter raid_melee | Forever kit (attack power + armor) for head/legs/hands/boots; Fel Hide, Pristine Scale, 2 Elixir of Greater Strength
+      - Mystic Rugged Armor Kit | endgame_crafting raid_caster raid_healer | Forever kit (spell power + armor); Fel Hide, Pristine Scale, 2 Major Mana Potion
+      - Wild Leather Armor Kit | endgame_crafting raid_tank | Forever tank kit (defense + stamina); 22 Fel Leather; never listed yet
   - id: bandages_explosives
     tags: [pvp_consumable]
     items:
@@ -211,9 +235,9 @@ groups:
       - "Elemental Air | raid_consumable"
       - "Essence of Fire | resist_fire"
       - "Essence of Water | resist_fire"
-      - "Essence of Earth"
+      - "Essence of Earth | resist_fire"
       - "Essence of Air | resist_fire"
-      - "Essence of Undeath"
+      - "Essence of Undeath | resist_fire"
       - "Living Essence"
       - "Heart of Fire | raid_consumable resist_fire"
       - "Core of Earth"
@@ -285,6 +309,8 @@ groups:
       - "Gyrochronatom"
       - "Dense Blasting Powder | raid_consumable"
       - "Solid Blasting Powder"
+      - 'Heavy Thorium Bar | crafted_tier_mat endgame_crafting | Forever bar: 384 in 28 crafted-tier recipes; 8 per 200 raid ammo'
+      - Heavy Thorium Ore | crafted_tier_mat endgame_crafting | Forever ore; smelts into Heavy Thorium Bar
   - id: cloth
     tags: [farm_cloth, bot_heavy]
     items:
@@ -332,6 +358,7 @@ groups:
       - "Medium Hide | profession_leveling early_premium"
       - "Light Leather | profession_leveling early_premium"
       - "Light Hide | profession_leveling early_premium"
+      - 'Fel Hide | crafted_tier_mat endgame_crafting raid_consumable | Forever hide: both new Rugged kits and 6 crafted-tier recipes'
   - id: enchanting
     tags: [enchanting_mat, sticky_demand]
     items:
@@ -458,7 +485,31 @@ groups:
       - Raw Winter Squid | raid_consumable | reagent of a tagged consumable
       - Tiger Meat | raid_consumable | reagent of a tagged consumable
       - Turtle Meat | raid_consumable | reagent of a tagged consumable
+      - Zesty Clam Meat | raid_consumable | reagent of Clam Linguine (stamina food)
+      - Big Bear Meat | | reagent of Bear Bruscitti (+20 Str); low-level meat, no raid tag (keeps its leveling rise)
+      - Red Wolf Meat | | reagent of Flank au Poivre (+20 Agi); low-level meat, no raid tag (keeps its leveling rise)
+      - Stag Meat | | reagent of Steaming Stag Steak (+20 Str); low-level meat, no raid tag (keeps its leveling rise)
+      - 'Buzzard Wing | | reagent of Soaring Pamplona (+20 Int), a food never listed yet: no raid tag until it sells'
   - id: crafted_tier
     tags: []
     items:
       - 'Fel Leather | crafted_tier_mat endgame_crafting | Forever: crafted leather and mail tier pieces need 12-24'
+      - Malleable Essence of Nature | crafted_tier_mat enchanting_mat | only from disenchanting Hyjal Summit or Barrow Deeps loot; buys the crafted tier recipes and goes into each piece
+  - id: raid_ammo
+    tags: []
+    items:
+      - Swiftfeather Arrow | raid_consumable raid_hunter | Forever raid ammo from the Dec 9 unlock; 8 Heavy Thorium Bar + 5 Light Feather + 1 Elemental Air
+      - Swiftstrike Shot | raid_consumable raid_hunter | Forever raid ammo from the Dec 9 unlock; 8 Heavy Thorium Bar + 8 Dense Stone + 1 Elemental Earth
+  - id: winter_veil_gifts
+    tags: []
+    items:
+      - Green Helper Box | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 25
+      - Red Helper Box | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 25
+      - Jingling Bell | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 25
+      - Snowman Kit | collectible event_driven | Winter Veil pet, Bind on Use; Gaily Wrapped Present from Dec 25
+      - 'Schematic: Snowmaster 9000 | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'
+      - 'Pattern: Gloves of the Greatfather | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'
+      - 'Pattern: Green Holiday Shirt | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'
+      - "Formula: Enchant Weapon - Winter's Might | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)"
+      - 'Recipe: Elixir of Frost Power | collectible recipe event_driven | Special Gift; the elixir has no AH supply until this recipe is out'
+      - 'Plans: Edge of Winter | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'

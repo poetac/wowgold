@@ -22,6 +22,7 @@ scarce:
     sources:
       - https://gamewave.fr/world-of-warcraft-forever/wow-forever-lichen-a-volants-comment-en-obtenir/
       - https://outof.games/forever/item/249399-frilled-lichen/
+    max_char_level: 25
   - name: Rosecap
     profession: Herbalism
     from: [Liferoot, Fadeleaf, Goldthorn, Khadgar's Whisker, Wintersbite, Firebloom, Purple Lotus, Arthas' Tears]
@@ -42,6 +43,7 @@ scarce:
     rate: 0.05               # estimate: no published rate
     sources:
       - https://outof.games/forever/item/249427-pristine-leather/
+    max_char_level: 25
   - name: Pristine Hide
     profession: Skinning
     mob_levels: [26, 45]     # listed sources are level 26-32 beasts; item level 45

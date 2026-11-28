@@ -1,0 +1,136 @@
+created: '2026-11-28T23:09:26.936822+00:00'
+trigger: session
+data_as_of: '2026-11-28T21:26:00+00:00'
+findings:
+  - type: derived_tag
+    title: 14 reagents should inherit their consumables' demand tags
+    summary: Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should move with 
+      it. Accepting tags them all; ask a session to accept only some.
+    evidence:
+      reagents:
+        Big Bear Meat:
+          - raid_consumable
+        Buzzard Wing:
+          - raid_consumable
+        Fel Leather:
+          - raid_consumable
+        Heavy Thorium Bar:
+          - raid_consumable
+        Light Feather:
+          - raid_consumable
+        Living Essence:
+          - resist_fire
+        Pristine Scale:
+          - raid_consumable
+        Raw Spotted Yellowtail:
+          - raid_consumable
+        Raw Sunscale Salmon:
+          - raid_consumable
+        Raw Whitescale Salmon:
+          - raid_consumable
+        Red Wolf Meat:
+          - raid_consumable
+        Rugged Armor Kit:
+          - raid_consumable
+        Stag Meat:
+          - raid_consumable
+        Wicked Claw:
+          - raid_consumable
+    patch:
+      - op: universe_tag
+        name: Big Bear Meat
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Buzzard Wing
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Fel Leather
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Heavy Thorium Bar
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Light Feather | raid_consumable | reagent of a tagged consumable
+      - op: universe_tag
+        name: Living Essence
+        add:
+          - resist_fire
+      - op: universe_tag
+        name: Pristine Scale
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Raw Spotted Yellowtail
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Raw Sunscale Salmon
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Raw Whitescale Salmon
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Red Wolf Meat
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Rugged Armor Kit
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Stag Meat
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Wicked Claw | raid_consumable | reagent of a tagged consumable
+    confidence: 0.45
+    impact: low
+    status: pending
+    id: R20261128-2309-01
+  - title: 'You have the Gadgetzan flight path: a water you can fly to is ranked by what it pays'
+    summary: "The fishing waters finding (R20261128-2146-01) counts Steamwheedle Port's docks as a long run at level 37 and
+      prefers an easy water unless the docks pay a quarter more. You said you have the Gadgetzan flight path, so for you it
+      is a flight and a short run east, once: log out on the docks and the next walk starts there. Accepting records the flight
+      path as owner.flight_paths; a far water you can fly to then loses that handicap and its way there reads as a flight.
+      It changes nothing until the waters finding is accepted. On Nov 28's prices the Barrens oases still come first (about
+      21s against 18s per 10 minutes after the lure); your own catch log settles it after a walk or two at each."
+    evidence:
+      owner: 'chat, Nov 28 15:48 Phoenix: "I have gadgetzan."'
+      values: 'plan dry run Nov 28: Barrens oases 21s 18c, Steamwheedle docks 18s 32c after 2s 50c of lure, per 10 minutes
+        at 30 casts'
+    confidence: 0.95
+    impact: low
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: owner.flight_paths
+        value:
+          - Gadgetzan
+    type: external
+    status: pending
+    id: R20261128-2309-02
+  - title: 'Your walks are an hour: say what a walk pays, not only ten minutes'
+    summary: The plan priced fishing per 10 minutes. You said you typically walk for an hour, so "On your walk" and the 
+      dashboard's fishing block also say what the hour pays (about 1g 27s at the Barrens oases on Nov 28's prices, once 
+      the waters finding R20261128-2146-01 is accepted). Accepting records the hour as owner.walk_minutes; change it any
+      time.
+    evidence:
+      owner: 'chat, Nov 28 15:48 Phoenix: "I typically walk for an hour."'
+    confidence: 0.95
+    impact: low
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: owner.walk_minutes
+        value: 60
+    type: external
+    status: pending
+    id: R20261128-2309-03

@@ -41,11 +41,11 @@ events:
     name: Feast of Winter Veil
     short: Winter Veil
     type: holiday
-    start: 2026-12-15T18:00:00Z
-    end: 2027-01-02T18:00:00Z
-    confidence: unconfirmed
+    start: '2026-12-15T14:00:00Z'
+    end: '2027-01-02T14:00:00Z'
+    confidence: estimated
     holiday: winter_veil
-    notes: Classic dates (Dec 15 - Jan 2). Also a holiday play-time bump on both supply and demand.
+    notes: "Forever client calendar (Holidays row 141, build 71139): Dec 15 06:00 server time for 432 h. UTC assumes a Pacific server clock (Eastern = 3 h earlier). Each character's Treats quest takes 5 Gingerbread Cookies and 1 Ice Cold Milk, so 5 Small Eggs. Gifts under the tree from Dec 25. Holiday play-time bump on both supply and demand."
 
   - id: hardcore-launch
     name: Hardcore ruleset launches
@@ -54,7 +54,7 @@ events:
     start: 2027-01-20T00:00:00Z
     window_days: 45
     confidence: announced
-    notes: Announced for winter 2026/27, no date. Separate economy (houses 112/115/118); on Normal it may pull players away.
+    notes: 'Blizzard: "sometime after launch", winter slot, no date (checked Nov 28). Parts of each update unlock 1-3 months in (Zierhut to IGN), so Jan-Feb fits. Separate economy (houses 112/115/118); on Normal it may pull players away at first, while dead Hardcore characters can transfer to other rulesets (PvP named; Normal not confirmed).'
 
   - id: spring-2027
     name: Spring 2027 update - 2 raids, 2 dungeons, legendary questline, PvP season refresh
@@ -92,6 +92,51 @@ events:
     start: '2026-11-20T18:00:00Z'
     confidence: confirmed
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-november-25-2026/2403040/14
+  - id: winter-veil-gifts-2026
+    name: Winter Veil gifts - presents under the tree and the Smokywood Pastures Special Gift
+    short: the Winter Veil gifts
+    type: winter_veil_gifts
+    start: '2026-12-25T08:00:00Z'
+    end: '2027-01-02T14:00:00Z'
+    confidence: estimated
+    source: https://www.wowhead.com/forever/guide/lotr-a-collectors-guide-to-wow-forever-34946
+    notes: "New supply of four Bind on Use pets (Gaily Wrapped Present, level 20+, one per character) and six tradeable holiday recipes (Special Gift). The hour is unknown (midnight Pacific assumed). No price assumption yet: the tracked items give next year's event study its data."
+  - id: lunar-festival-2027
+    name: Lunar Festival
+    short: the Lunar Festival
+    type: lunar_festival
+    start: '2027-02-02T18:00:00Z'
+    end: '2027-02-16T18:00:00Z'
+    confidence: estimated
+    source: https://wowfdb.com/events/
+    notes: 'Forever client calendar (Holidays row 327): Feb 2 10:00 server time for 336 h. Coins, patterns and festive clothes are soulbound in Forever; only the crafted Festival Dress/Suit trade. No price assumption.'
+  - id: love-is-in-the-air-2027
+    name: Love is in the Air
+    short: Love is in the Air
+    type: love_is_in_the_air
+    start: '2027-02-11T14:00:00Z'
+    end: '2027-02-16T14:00:00Z'
+    confidence: estimated
+    source: https://wowfdb.com/events/
+    notes: 'Forever client calendar (Holidays row 335): Feb 11 06:00 server time for 120 h. Classic version; tokens are soulbound, perfume and cologne are vendor items. No price assumption.'
+  - id: noblegarden-2027
+    name: Noblegarden
+    short: Noblegarden
+    type: noblegarden
+    start: '2027-03-29T17:00:00Z'
+    end: '2027-04-05T17:00:00Z'
+    confidence: estimated
+    source: https://wowfdb.com/events/
+    notes: 'Forever client calendar (Holidays row 181): Easter Monday 10:00 server time (17:00 UTC in Pacific daylight time); the table has no length, one week assumed. No price assumption.'
+  - id: midsummer-2027
+    name: Midsummer Fire Festival
+    short: Midsummer
+    type: midsummer
+    start: '2027-06-21T11:00:00Z'
+    end: '2027-07-05T11:00:00Z'
+    confidence: estimated
+    source: https://wowfdb.com/events/
+    notes: 'Forever client calendar (Holidays row 341): Jun 21 04:00 server time for 336 h; a US Fireworks Spectacular on Jul 4. Classic version, rewards soulbound. No price assumption.'
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)
@@ -104,7 +149,7 @@ recurring:
   - id: darkmoon-faire
     name: Darkmoon Faire
     type: darkmoon_faire
-    rule: monday_after_first_friday   # Forever: the Monday after the month's first Friday, runs 7 days
+    rule: monday_after_first_saturday
     days: 7
     confidence: confirmed
-    notes: Forever's schedule (Nov 9-16 confirmed; Dec 7 in Mulgore). Turn-ins peak on days 2-3 with no run-up before.
+    notes: "Forever client calendar (Holidays rows 263/264, build 71139): the Monday after the month's first Saturday, 04:00 server time, 168 h; Elwynn in odd months, Mulgore in even. Next: Dec 7 Mulgore, Jan 4, Feb 8, Mar 8, Apr 5, May 3 (Elwynn). Turn-ins peak on days 2-3 with no run-up before."
