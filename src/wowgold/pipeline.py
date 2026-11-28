@@ -651,6 +651,30 @@ def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: i
     return rel
 
 
+def archive_resets(store, hourly: pd.DataFrame | None, house: int) -> int:
+    """Every buyout-and-relist seen in the loaded hourly rows, with how fast it unwound (analytics.reset_events),
+    into learn/resets/<house>/<YYYY-MM>.csv: derived data, kept for good, for the study of which items get reset and
+    how long resets hold (research/history/patterns.md #12). Events still in the loaded window are rewritten as their
+    outcomes fill in; older ones stay as they were. Returns how many events the window holds."""
+    from .analytics import RESET_EVENT_COLUMNS, reset_events
+
+    ev = reset_events(hourly)
+    if ev.empty:
+        return 0
+    ev = ev.assign(ts=pd.to_datetime(ev["ts"], utc=True).dt.strftime("%Y-%m-%dT%H:%MZ"))
+    for month, part in ev.groupby(ev["ts"].str[:7]):
+        path = Path(store.root) / "learn" / "resets" / str(house) / f"{month}.csv"
+        old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=RESET_EVENT_COLUMNS)
+        keys = set(zip(part["item"].astype(int), part["ts"]))
+        keep = old[[(int(i), str(t)) not in keys for i, t in zip(old["item"], old["ts"])]] if len(old) else old
+        merged = pd.concat([keep, part], ignore_index=True)[RESET_EVENT_COLUMNS].sort_values(["ts", "item"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        merged.to_csv(tmp, index=False)
+        os.replace(tmp, path)
+    return int(len(ev))
+
+
 def _api_days(daily: pd.DataFrame | None, today: str) -> int:
     """Completed market days whose rows mostly come from Blizzard's API (not the Auctionator backfill)."""
     if daily is None or daily.empty or "day" not in daily.columns or "sold_lo" not in daily.columns:
@@ -776,6 +800,12 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
                 ctx.health["intraday"] = wrote
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"intraday archive: {type(exc).__name__}")
+        try:        # a derived extra: never fails the run
+            n_resets = archive_resets(store, ctx.hourly, s.primary_house)
+            if n_resets:
+                ctx.health["resets"] = n_resets
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
     storage_guard(ctx)
     if alerts:
         send_alerts(ctx, site_url)

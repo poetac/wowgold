@@ -571,6 +571,31 @@ def test_an_archive_whose_tag_was_deleted_is_published_again_on_the_default_bran
     assert [u for u, _ in patched] == ["https://api.github.com/repos/o/r/releases/7"]
 
 
+def test_resets_and_how_fast_they_unwound_are_kept_as_derived_data(tmp_path):
+    """Wild Steelbloom, Nov 28: 69c, then about 1,400 bought and relisted at 6s 80c, then 2s 30c, 1s, 94c. The event
+    goes to learn/resets with its outcome, and a later run with more hours fills the outcome in without a duplicate."""
+    from wowgold.pipeline import archive_resets
+
+    st = _store(tmp_path)
+    t0 = pd.Timestamp("2026-11-28T05:26Z")
+    path = [(161, 1831, 69, 70, 300, 100), (97, 1188, 680, 700, 1413, 828), (120, 1500, 230, 260, 0, 600),
+            (150, 1700, 100, 110, 50, 300), (150, 1700, 94, 100, 20, 30), (150, 1700, 94, 100, 20, 30),
+            (150, 1700, 94, 100, 20, 30), (150, 1700, 94, 100, 20, 30)]
+    rows = [{"ts": t0 + pd.Timedelta(hours=h), "item": 3355, "n": n, "qty": q, "min": m, "p50": p50, "sold_lo": sold,
+             "new_qty": new} for h, (n, q, m, p50, sold, new) in enumerate(path)]
+    hourly = pd.DataFrame(rows)
+    assert archive_resets(st, hourly.iloc[:3], 114) == 1
+    f = tmp_path / "d" / "learn" / "resets" / "114" / "2026-11.csv"
+    first = pd.read_csv(f)
+    assert list(first["ts"]) == ["2026-11-28T06:26Z"] and first["hours_to_half"].iloc[0] == 1.0
+    assert pd.isna(first["min_6h"].iloc[0])                                  # not seen yet
+    assert archive_resets(st, hourly, 114) == 1
+    later = pd.read_csv(f)
+    assert len(later) == 1                                                   # rewritten, not duplicated
+    r = later.iloc[0]
+    assert (r["before"], r["relist"], r["bought"], r["min_1h"], r["hours_to_normal"], r["min_6h"]) == (69, 680, 1413, 230, 2.0, 94)
+
+
 def test_the_tracked_items_order_book_shape_is_kept_as_derived_data(tmp_path):
     from wowgold.store import hourly_rows
 

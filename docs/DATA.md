@@ -26,7 +26,8 @@ ask that API data be refreshed or deleted within 30 days. So the raw rows go aft
   lives at most ~37 days anywhere in the repository (owner, Nov 28: "yes squash");
 - backups (`backup-YYYY-MM`) hold derived data only: the tree without `hourly/`.
 What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
-(`learn/book/`), the weekly intraday profile (`learn/intraday/`), forecasts and their scores, the paper record and
+(`learn/book/`), the weekly intraday profile (`learn/intraday/`), every buyout-and-relist and how fast it unwound
+(`learn/resets/`), forecasts and their scores, the paper record and
 odds log, the Arena, research findings, the decision log, state. The owner's own data (addon syncs, Auctionator
 scans) is his and is kept. Hashing or encoding the raw rows to keep them longer is not an option: it is the same
 data in another form.
@@ -136,6 +137,12 @@ authored "Goblin Ledger sync", not by the GitHub account.
   distance of the lowest buyout from that item's market-day median (below 0: a cheaper hour to buy), units sold and
   newly listed per hour, snapshots; the market (`scope` = `market`, `key` = hour of week `w000`..`w167`, Monday 0)
   with the pooled deviation and units sold and listed per hour summed over the liquid items.
+- `resets/<house>/<YYYY-MM>.csv` (derived, kept for good; primary house, tracked items): every buyout-and-relist
+  (`analytics.reset_events`: the bottom of the book bought, then a book of mostly new listings at one price, at 2x
+  or more): `ts, item, before` (lowest before), `relist` (lowest right after), `bought, listed_before, listed`, and how
+  it unwound: `min_1h, min_6h, min_24h` (the lowest about that long after) and `hours_to_half, hours_to_normal` (until
+  the lowest was back halfway, and back under 1.5x before); empty until seen. Rewritten while the event is in the
+  loaded hourly window (21 days), so outcomes fill in.
 
 ## main branch
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.

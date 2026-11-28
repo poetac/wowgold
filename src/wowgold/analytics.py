@@ -88,23 +88,80 @@ def resets(hourly: pd.DataFrame, last_ts, hours: float = 24) -> pd.DataFrame:
     double the one before. Liquid items fall back within hours as others undercut (Nov 28: Wild Steelbloom 69c,
     6s 80c, 2s 30c, 1s in two hours; Stonescale Eel 1s 74c, 14s 80c, 7s 22c), so a reset is a reason neither to
     buy nor to farm. A ban wave looks different: listings vanish but what is left is old, not new."""
-    need = {"ts", "item", "n", "qty", "min", "p50", "sold_lo", "new_qty"}
-    if hourly is None or hourly.empty or not need <= set(hourly.columns):
+    hs = _reset_frame(hourly)
+    if hs is None:
         return pd.DataFrame(columns=RESET_COLUMNS)
-    hs = hourly[list(need)].sort_values(["item", "ts"])
-    by = hs.groupby("item")
-    pmin, pqty, pn = by["min"].shift(1), by["qty"].shift(1), by["n"].shift(1)
-    sold = pd.to_numeric(hs["sold_lo"], errors="coerce")
-    fresh = pd.to_numeric(hs["new_qty"], errors="coerce")
-    hit = ((hs["min"] >= 2 * pmin) & (pn >= 3) & (sold >= 5) & (sold >= 0.25 * pqty) & (fresh >= 0.6 * hs["qty"])
-           & (hs["p50"] <= 1.05 * hs["min"]) & (hs["ts"] > last_ts - pd.Timedelta(hours=hours)))
-    rs = hs.assign(reset_from=pmin)[hit.fillna(False)]
+    hit, pmin, _ = _reset_hits(hs)
+    rs = hs.assign(reset_from=pmin)[hit & (hs["ts"] > last_ts - pd.Timedelta(hours=hours))]
     if rs.empty:
         return pd.DataFrame(columns=RESET_COLUMNS)
     rs = rs.groupby("item").tail(1).set_index("item")
     rs = rs.rename(columns={"ts": "reset_ts", "min": "reset_min", "sold_lo": "reset_bought"})
     rs["reset_age_h"] = (last_ts - rs["reset_ts"]).dt.total_seconds() / 3600     # hours before the newest snapshot
     return rs[RESET_COLUMNS]
+
+
+_RESET_NEED = ["ts", "item", "n", "qty", "min", "p50", "sold_lo", "new_qty"]
+
+
+def _reset_frame(hourly: pd.DataFrame | None) -> pd.DataFrame | None:
+    if hourly is None or hourly.empty or not set(_RESET_NEED) <= set(hourly.columns):
+        return None
+    return hourly[_RESET_NEED].sort_values(["item", "ts"]).reset_index(drop=True)
+
+
+def _reset_hits(hs: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Which rows are the snapshot right after a buyout-and-relist (see resets()), with the lowest price and the
+    quantity listed in the snapshot before."""
+    by = hs.groupby("item")
+    pmin, pqty, pn = by["min"].shift(1), by["qty"].shift(1), by["n"].shift(1)
+    sold = pd.to_numeric(hs["sold_lo"], errors="coerce")
+    fresh = pd.to_numeric(hs["new_qty"], errors="coerce")
+    hit = ((hs["min"] >= 2 * pmin) & (pn >= 3) & (sold >= 5) & (sold >= 0.25 * pqty) & (fresh >= 0.6 * hs["qty"])
+           & (hs["p50"] <= 1.05 * hs["min"]))
+    return hit.fillna(False).astype(bool), pmin, pqty
+
+
+RESET_EVENT_COLUMNS = ["ts", "item", "before", "relist", "bought", "listed_before", "listed",
+                       "min_1h", "min_6h", "min_24h", "hours_to_half", "hours_to_normal"]
+
+
+def reset_events(hourly: pd.DataFrame | None) -> pd.DataFrame:
+    """Every buyout-and-relist in `hourly`, with how fast it unwound: the lowest price about 1, 6 and 24 hours later,
+    and the hours until the lowest was back halfway (before + half the jump) and back to normal (1.5x before).
+    Outcomes not seen yet are empty; derived data, kept for good (pipeline.archive_resets)."""
+    hs = _reset_frame(hourly)
+    if hs is None:
+        return pd.DataFrame(columns=RESET_EVENT_COLUMNS)
+    hit, pmin, pqty = _reset_hits(hs)
+    if not hit.any():
+        return pd.DataFrame(columns=RESET_EVENT_COLUMNS)
+    ev = hs[hit].assign(before=pmin[hit], listed_before=pqty[hit])
+    out = []
+    later_by_item = {i: g for i, g in hs[hs["item"].isin(ev["item"].unique())].groupby("item")}
+
+    def near(dt: pd.Series, mins: pd.Series, target: float, lo: float, hi: float) -> float:
+        ok = (dt >= lo) & (dt <= hi)
+        if not ok.any():
+            return np.nan
+        return float(mins[ok].iloc[int(np.argmin(np.abs(dt[ok].to_numpy() - target)))])
+
+    def first(dt: pd.Series, cond: pd.Series) -> float:
+        return float(dt[cond].iloc[0]) if cond.any() else np.nan
+
+    for r in ev.itertuples(index=False):
+        g = later_by_item[r.item]
+        g = g[g["ts"] > r.ts]
+        dt = (g["ts"] - r.ts).dt.total_seconds() / 3600
+        mins = g["min"].astype(float)
+        before, relist = float(r.before), float(r.min)
+        out.append({"ts": r.ts, "item": int(r.item), "before": int(before), "relist": int(relist),
+                    "bought": int(r.sold_lo), "listed_before": int(r.listed_before), "listed": int(r.qty),
+                    "min_1h": near(dt, mins, 1, 0.5, 2), "min_6h": near(dt, mins, 6, 4, 8),
+                    "min_24h": near(dt, mins, 24, 20, 28),
+                    "hours_to_half": first(dt, mins <= before + 0.5 * (relist - before)),
+                    "hours_to_normal": first(dt, mins <= 1.5 * before)})
+    return pd.DataFrame(out, columns=RESET_EVENT_COLUMNS)
 
 
 def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFrame:
