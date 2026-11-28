@@ -160,3 +160,22 @@ def test_research_offers_scan_based_drift_once():
     assert "-15% a week" in f[0]["summary"] or "-16% a week" in f[0]["summary"]
     assert research.find_market_drift(d, S({"forecast.drift_from_backfill": True})) == []
     assert research.find_market_drift(_scan_days(weekly=-0.01), S()) == []  # flat enough: nothing to decide
+
+
+def test_one_off_partial_scans_do_not_stretch_the_range():
+    # Icecap on Horde Normal: ~12s, with two scans that only caught expensive listings (44s and 35s)
+    prices = {"2026-11-13": 2044, "2026-11-15": 2954, "2026-11-16": 1198, "2026-11-17": 4394, "2026-11-18": 1156,
+              "2026-11-20": 1221, "2026-11-22": 1316, "2026-11-23": 1185, "2026-11-25": 3548, "2026-11-27": 1260}
+    rows = [{"day": dday, "item": 13467, "obs": 1, "min_low": p, "mkt_avg": p, "mkt_last": p, "p50_avg": float("nan"),
+             "qty_avg": 1200, "qty_max": 1200, "n_avg": float("nan"), "sold_lo": -1, "sold_hi": -1, "new_qty": -1}
+            for dday, p in prices.items()]
+    d = pd.DataFrame(rows)
+    flags = A.scan_outliers(d.assign(day=pd.to_datetime(d["day"])))
+    assert set(d.loc[flags, "day"]) == {"2026-11-17", "2026-11-25"}
+    v = A.daily_view(d, datetime(2026, 11, 27, 20, tzinfo=timezone.utc)).loc[13467]
+    assert v["b90"] < 1400 and v["vol_daily"] < 0.3  # was ~2900 and ~1.1 with the spikes in
+    assert v["mkt"] == 1260
+    # the latest day is never dropped: a spike today still reaches the alerts
+    d2 = pd.concat([d, d.iloc[[-1]].assign(day="2026-11-28", mkt_avg=4000, mkt_last=4000, min_low=4000)])
+    v2 = A.daily_view(d2, datetime(2026, 11, 28, 20, tzinfo=timezone.utc)).loc[13467]
+    assert v2["mkt"] == 4000

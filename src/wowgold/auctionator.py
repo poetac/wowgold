@@ -308,6 +308,22 @@ def as_daily(backfill: pd.DataFrame, ours: pd.DataFrame | None = None) -> pd.Dat
     return out[DAILY_COLUMNS].reset_index(drop=True)
 
 
+def scan_outliers(d: pd.DataFrame, k: float = 3.0, floor: float = 0.35) -> pd.Series:
+    """True for scan days whose price sits far above the item's neighbouring days (log distance over a centered
+    5-day median above k robust deviations and above `floor`): a scan that caught only a few expensive listings.
+    Only upward: a scan can miss the cheap listings, but a cheap price it saw was really there. The latest day is
+    never flagged (nothing after it to compare with), so alerts still see today."""
+    if d.empty:
+        return pd.Series(dtype=bool)
+    s = d.sort_values(["item", "day"])
+    lp = np.log(s["mkt_avg"].astype(float).clip(lower=1))
+    med = lp.groupby(s["item"]).transform(lambda x: x.rolling(5, center=True, min_periods=3).median())
+    dev = lp - med
+    mad = dev.abs().groupby(s["item"]).transform("median") * 1.4826
+    flag = (dev > np.maximum(k * mad, floor)) & (s["day"] < s.groupby("item")["day"].transform("max"))
+    return flag.reindex(d.index).fillna(False).astype(bool)
+
+
 def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd.DataFrame:
     """A market view from daily rows only (used until hourly history exists). Sales are unknown."""
     if daily is None or daily.empty:
@@ -321,11 +337,13 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     if d.empty:
         return pd.DataFrame()
     last_day = d["day"].max()
+    full = d
+    d = d[~scan_outliers(d)]  # one-off partial scans would stretch the 7-day range and the volatility
     win = d[d["day"] > last_day - pd.Timedelta(days=lookback_days)]
     g = win.groupby("item")
     q = g["mkt_avg"].quantile([0.10, 0.15, 0.25, 0.50, 0.75, 0.90]).unstack()
     q.columns = ["b10", "b15", "b25", "b50", "b75", "b90"]
-    latest = d.sort_values("day").groupby("item").tail(1).set_index("item")
+    latest = full.sort_values("day").groupby("item").tail(1).set_index("item")
     latest = latest[latest["day"] >= last_day - pd.Timedelta(days=2)]  # stale items drop out
     v = pd.DataFrame(index=latest.index)
     v["min"] = latest["mkt_last"].astype(float)
@@ -345,9 +363,10 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     v["sold_day_hi"] = np.nan
     v["new_day"] = np.nan
 
-    def ago(n: int) -> pd.Series:
-        sub = d[d["day"] == last_day - pd.Timedelta(days=n)]
-        return sub.set_index("item")["mkt_avg"] if not sub.empty else pd.Series(dtype="float64")
+    def ago(n: int, slack: int = 3) -> pd.Series:
+        # the latest kept scan at least n days back (scans skip days, and dropped spikes leave gaps)
+        sub = d[(d["day"] <= last_day - pd.Timedelta(days=n)) & (d["day"] >= last_day - pd.Timedelta(days=n + slack))]
+        return sub.sort_values("day").groupby("item")["mkt_avg"].last() if not sub.empty else pd.Series(dtype="float64")
 
     v["mkt_24h"] = ago(1)
     v["mkt_7d"] = ago(7)
