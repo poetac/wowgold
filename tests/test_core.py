@@ -224,3 +224,32 @@ def test_forecasts_and_paper_trades_score_from_daily_rows(tmp_path):
     view = pd.DataFrame({"mkt": [120.0]}, index=[1])
     p = paper_evaluate(store, view, datetime(2026, 11, 23, tzinfo=timezone.utc), pd.DataFrame(), daily=daily)
     assert p.iloc[0]["status"] == "hit"
+
+
+def test_event_bets_skip_items_that_already_spiked():
+    """An item already 50%+ over its 7-day median isn't an event buy: the run-up has started."""
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    from wowgold import betting
+
+    class S(dict):
+        def get(self, k, default=None):
+            cur = self
+            for part in k.split("."):
+                if not isinstance(cur, dict) or part not in cur:
+                    return default
+                cur = cur[part]
+            return cur
+
+    now = datetime(2026, 11, 28, tzinfo=timezone.utc)
+    base = dict(name="Firebloom", mkt=1200, qty=1500, qty_med=1500, sold_day_lo=200.0, b10=1000, b15=1050, b25=1100, b50=1200,
+                b75=1300, b90=1400, hours=200, vol_daily=0.1, chg_7d=0.0, band_pos=0.5, tags=["curated"], named=True)
+    view = pd.DataFrame.from_dict({4625: dict(base, min=1200), 4626: dict(base, min=4700, mkt=4700, band_pos=2.0)}, orient="index")
+    fc = pd.DataFrame({"best_median": [2000.0, 7000.0], "best_label": ["raids-dec9-1d"] * 2, "best_target": ["2026-12-08T00:00:00+00:00"] * 2,
+                       "exp_return_best": [0.5, 0.4], "drivers": ["raids-dec9:fire"] * 2, "prior_conf": [0.5, 0.5]}, index=[4625, 4626])
+    s = S({"bets": {"min_expected_return": 0.1}, "capital": {"play_money": {"max_per_bet_gold": 1.0}}, "game": {"fees": {"faction_cut": 0.05}}})
+    best, _ = betting.generate(view, fc, pd.DataFrame(), s, now)
+    events = {b["item"] for b in best if b["kind"] == "event"}
+    assert 4625 in events and 4626 not in events
