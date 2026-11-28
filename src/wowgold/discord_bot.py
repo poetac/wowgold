@@ -594,19 +594,29 @@ class Bot:
         return "\n".join(lines)[:1900]
 
     def cmd_report(self, args) -> str:
+        """Waiting findings, the weightiest first (high impact, then confidence), a page at a time so a long report
+        is never cut off at Discord's 2,000 characters: `report`, `report 2`, ..."""
         fs = self.findings()
         if not fs:
             return "No scout findings waiting for you."
-        lines = ["**Scout report: waiting on you**"]
-        for f in fs[:10]:
-            lines.append(f"**{finding_label(f['id'])}** {_cut(f['title'], 120)} ({f['impact']}, {pct(f['confidence'])})")
+        weight = {"high": 0, "medium": 1, "low": 2, "review": 3}
+        fs = sorted(fs, key=lambda f: (weight.get(str(f.get("impact")), 4), -float(f.get("confidence") or 0)))
+        per = 7
+        pages = max(1, (len(fs) + per - 1) // per)
+        page = int(args[0]) if args and str(args[0]).isdigit() else 1
+        page = min(max(page, 1), pages)
+        lines = [f"**Scout report: waiting on you** ({len(fs)}, the weightiest first"
+                 + (f"; page {page} of {pages}" if pages > 1 else "") + ")"]
+        for f in fs[(page - 1) * per: page * per]:
+            lines.append(f"**{finding_label(f['id'])}** {_cut(f['title'], 100)} ({f['impact']}, {pct(f['confidence'])})")
             change = _change_words(f.get("patch") or [])
             if change:
-                lines.append(f"   changes: {_cut(change, 150)}")
-        if len(fs) > 10:
-            lines.append(f"…and {len(fs) - 10} more.")
-        lines.append("`accept 01 03` · `ignore 02` · full ids work too.")
-        return "\n".join(lines)[:1900]
+                lines.append(f"   changes: {_cut(change, 110)}")
+        if page < pages:
+            lines.append(f"More: `report {page + 1}`.")
+        lines.append("`accept 04 11` · `ignore 03` · full ids work too.")
+        out = "\n".join(lines)
+        return out if len(out) <= 1900 else out[:1880].rsplit("\n", 1)[0] + "\n…"
 
     def cmd_unknown(self, args) -> str:
         return "Never heard of that one. Try `help`; the usual ones are `status`, `wagers`, `report` and `accept 01`."
