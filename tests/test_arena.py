@@ -694,3 +694,21 @@ def test_the_opening_date_counts_from_the_market_day():
     early = A.summary(None, {}, datetime(2026, 11, 28, 5, tzinfo=timezone.utc), api_days=0, today="2026-11-27")
     later = A.summary(None, {}, datetime(2026, 11, 28, 12, tzinfo=timezone.utc), api_days=1, today="2026-11-28")
     assert "about Dec 4" in early["why"] and "about Dec 4" in later["why"]
+
+
+def test_arbitrage_buys_at_most_a_tenth_of_the_source_houses_supply_near_its_lowest_price():
+    """An arbitrage order is capped like any other: 10% of the units near the lowest price on the house it buys on
+    (d25), not of every listing there (which counts parked 99g stacks)."""
+    data, meta, days = synth_market(houses=(114, 117), n_days=12)
+    for h in data:
+        data[h]["d25_avg"] = data[h]["qty_avg"] / 20
+    hs = {h: make_house(h, by_source(build_panel(d, meta), "api"), 0.05, meta, [], {}) for h, d in data.items()}
+    w = make_world(114, hs)
+    home, src = w.home, w.houses[117]
+    t = 6
+    typ, sup = home.src_bar(t)
+    rows = [k for k, i in enumerate(home.panel.items) if not np.isnan(typ[k])]
+    assert rows
+    for k in rows:
+        r = src.rowmap[int(home.panel.items[k])]
+        assert sup[k] == src.panel.depth[r, t] and sup[k] < src.panel.qty[r, t]

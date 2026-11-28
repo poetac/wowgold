@@ -192,7 +192,8 @@ class House:
         return self.cache["gidx"]
 
     def src_bar(self, t: int):
-        """The source house's typical price and listings on home day t, aligned to home rows (None: no source)."""
+        """The source house's typical price and supply near its lowest price (listings when that isn't known) on home
+        day t, aligned to home rows (None: no source)."""
         if self.src_panel is None or self.src_days is None or t >= len(self.src_days):
             return None
         ts = int(self.src_days[t])
@@ -208,7 +209,12 @@ class House:
             typ = np.full(len(self.panel.items), np.nan)
             qty = np.full(len(self.panel.items), np.nan)
             typ[ok] = self.src_panel.typ[self.src_rows[ok], ts]
-            qty[ok] = self.src_panel.qty[self.src_rows[ok], ts]
+            # supply near the lowest price there, as at home (total listings include parked 99g stacks)
+            sq = self.src_panel.qty[self.src_rows[ok], ts]
+            if self.src_panel.depth is not None:
+                dq = self.src_panel.depth[self.src_rows[ok], ts]
+                sq = np.where(np.isnan(dq), sq, dq)
+            qty[ok] = sq
             self.cache[k] = (typ, qty)
         return self.cache[k]
 

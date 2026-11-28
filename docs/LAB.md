@@ -124,7 +124,8 @@ Every challenger also carries:
   were measured.
 - **Buying:** an order placed at the close of day t fills on a later day (until it expires) when that day's price is
   at or under its limit. It takes at most 10% of the supply near the lowest price.
-- **Arbitrage:** an arbitrage order fills on the source house and is ready to sell at home two days later.
+- **Arbitrage:** an arbitrage order fills on the source house and is ready to sell at home two days later. It takes at
+  most 10% of the supply near the lowest price there, like any buy.
 - **Selling:**
   - a position sells from the next day: at its target when the price reaches it, at 97% of the price once its stop or
     last day comes;
