@@ -106,3 +106,48 @@ def test_a_hired_gladiator_brings_its_own_weight():
     weak["weight_hint"] = 0.5
     W.size_stakes([strong, weak], available=6_000, max_per_bet=10_000, wild_cap=2_000, records={})
     assert strong["stake"] > weak["stake"] > 0 and strong["source_weight"] == 2.5 and "since you hired" in strong["source_record"]
+
+
+def test_scout_wagers_come_and_go_only_through_research_decisions(tmp_path):
+    from wowgold.research import _apply_op
+
+    repo = tmp_path
+    (repo / "config").mkdir()
+    w = {"id": "veil-eggs", "item": "Small Egg", "buy_below_gold": 0.01, "target_gold": 0.03, "expected_gold": 0.025,
+         "peak": "2026-12-18", "by": "2026-12-22", "confidence": "medium", "max_qty": 40,
+         "why": "Winter Veil cooking quests lift eggs every year.", "sources": ["https://example.org/a"]}
+    _apply_op(repo, {"op": "scout_add", "wager": w})
+    path = repo / "config" / "scout_wagers.yaml"
+    text = path.read_text()
+    assert "Scout wagers" in text and "veil-eggs" in text and "status: open" in text
+    view = pd.DataFrame({"min": [80.0], "name": ["Small Egg"]}, index=[6889])
+    cards = W.scout_bets(path, view, {"small egg": 6889}, NOW)
+    assert len(cards) == 1 and cards[0]["id"] == "scout:veil-eggs" and cards[0]["target"] == 300
+    assert cards[0]["thesis"]["confidence"] == W.CONFIDENCE["medium"]
+    _apply_op(repo, {"op": "scout_add", "wager": {**w, "target_gold": 0.04}})     # re-stated, not duplicated
+    assert path.read_text().count("veil-eggs") == 1
+    _apply_op(repo, {"op": "scout_set", "id": "veil-eggs", "field": "status", "value": "retired"})
+    assert W.scout_bets(path, view, {"small egg": 6889}, NOW) == []
+    path.write_text(path.read_text().replace("status: retired", "status: off"))   # YAML's bare `off` is false
+    assert W.scout_bets(path, view, {"small egg": 6889}, NOW) == []
+
+
+def test_odds_are_graded_one_vote_per_idea_and_week():
+    rows, odds = [], []
+    rng = np.random.default_rng(3)
+    for i in range(30):                      # 30 ideas called 70%; about 70% hit
+        hit = rng.random() < 0.7
+        for d in range(3):                   # each re-issued on three days of the same week: still one vote
+            cid = f"swing:{1000 + i}:2026-11-{23 + d:02d}"
+            rows.append({"id": cid, "kind": "swing", "item": 1000 + i, "opened": f"2026-11-{23 + d:02d}T12:00:00+00:00",
+                         "status": "hit" if hit else "expired"})
+            odds.append({"id": cid, "p_hit": 0.7})
+    out = W.odds_check(pd.DataFrame(rows), odds)
+    assert out["graded"] == 30 and out["trades"] == 90
+    assert out["verdict"] == "honest so far" and abs(out["said"] - 0.7) < 1e-9
+    assert out["bins"][0]["from"] == 0.6 and out["bins"][0]["n"] == 30
+    assert out["brier"] < 0.3
+    too_soon = W.odds_check(pd.DataFrame(rows[:9]), odds)
+    assert too_soon["verdict"] == "too early" and too_soon["graded"] == 3
+    assert W.log_key("scout:veil-eggs", "2026-11-28") == "scout:veil-eggs:2026-11-28"
+    assert W.log_key("swing:12:2026-11-28", "2026-11-29") == "swing:12:2026-11-28"

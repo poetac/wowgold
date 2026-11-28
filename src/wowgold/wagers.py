@@ -349,8 +349,9 @@ def scout_bets(path, view: pd.DataFrame, name_to_id: dict[str, int], now: dateti
     raw = load_yaml(path, {}) or {}
     out = []
     for w in raw.get("wagers") or []:
-        if w.get("status") in ("done", "off"):
-            continue
+        st = w.get("status")
+        if st is False or str(st).strip().lower() in ("done", "off", "retired", "false", "no"):
+            continue   # (YAML reads a bare `off` as false)
         item = w.get("item")
         iid = int(item) if isinstance(item, int) or str(item).isdigit() else name_to_id.get(norm(str(item)))
         if not iid or view is None or iid not in view.index:
@@ -430,3 +431,85 @@ def war_chest(cards: list[dict], capital: dict, records: dict) -> dict:
         e["weight"], e["record"] = round(w, 2), why
     return {"budget": int(pm.get("budget", 0)), "exposure": int(pm.get("exposure", 0)), "available": int(pm.get("available", 0)),
             "staked": sum(int(c.get("stake") or 0) for c in cards), "sources": sorted(by.values(), key=lambda e: -e["staked"])}
+
+
+# ---------------------------------------------------------------------------------------------- keeping score of the odds
+# Every card's odds are logged the first time it is shown each day (learn/odds/), and every card is a paper trade on
+# the training dummy (learn/paper/). When the paper trade closes, the odds are graded: of the wagers we called
+# "about 40%", did about 40% hit? One vote per idea and week, so a wager re-issued daily isn't counted seven times.
+_BINS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.01)]
+MIN_GRADED = 20
+
+
+def log_key(card_id: str, day: str) -> str:
+    """Card ids from the bet generator end with their day; scout and Arena ids don't, so the day is added."""
+    tail = str(card_id).rsplit(":", 1)[-1]
+    return str(card_id) if len(tail) == 10 and tail[4] == "-" and tail[7] == "-" else f"{card_id}:{day}"
+
+
+def odds_rows(cards: list[dict], day: str) -> list[dict]:
+    """What each card claimed (compact: the paper trade under the same id holds the item, prices and dates)."""
+    out = []
+    for c in cards:
+        if c.get("p_hit") is None:
+            continue
+        r = {"id": log_key(c["id"], day), "p_hit": c["p_hit"], "p_profit": c.get("p_profit"), "p_double": c.get("p_double"),
+             "p_half": c.get("p_half"), "trust": c.get("trust"), "qty": int(c.get("qty") or 0), "ev": c.get("ev")}
+        if c.get("decision"):
+            r["decision"] = c["decision"]
+        out.append(r)
+    return out
+
+
+def paper_rows(cards: list[dict], day: str) -> list[dict]:
+    """Scout and Arena cards as paper trades (the bet generator's own suggestions are logged in the bets step)."""
+    out = []
+    for c in cards:
+        if c["kind"] not in ("scout", "arena"):
+            continue
+        end = datetime.fromisoformat(str(c["by"])).replace(tzinfo=timezone.utc) + timedelta(hours=23, minutes=59)
+        cost = max(int(c["entry"]), 1)
+        out.append({"id": log_key(c["id"], day), "kind": c["kind"], "item": int(c["item"]), "name": c["name"],
+                    "entry_max": int(c["entry"]), "qty": max(1, int(c.get("qty") or 1)), "target": int(c["target"]),
+                    "target_date": end.isoformat(), "expected_return": round(float(c.get("ev") or 0) / (cost * max(1, int(c.get("qty") or 1))), 4),
+                    "confidence": c.get("p_hit")})
+    return out
+
+
+def odds_check(paper: pd.DataFrame | None, odds: list[dict]) -> dict:
+    """How honest the cards' chances have been: closed paper trades graded against the chance their card showed."""
+    if paper is None or paper.empty or not odds:
+        return {"graded": 0, "needed": MIN_GRADED, "verdict": "too early", "bins": []}
+    shown = pd.DataFrame(odds).drop_duplicates("id", keep="first").set_index("id")
+    closed = paper[paper["status"].isin(["hit", "expired"])]
+    closed = closed[closed["id"].isin(shown.index)]
+    if closed.empty:
+        return {"graded": 0, "needed": MIN_GRADED, "verdict": "too early", "bins": []}
+    g = pd.DataFrame({"kind": closed["kind"].values, "item": closed["item"].astype(int).values,
+                      "week": pd.to_datetime(closed["opened"].astype(str).str[:10]).dt.strftime("%G-%V").values,
+                      "p": shown.loc[closed["id"], "p_hit"].astype(float).values,
+                      "y": (closed["status"] == "hit").astype(float).values})
+    v = g.groupby(["kind", "item", "week"], as_index=False)[["p", "y"]].mean()     # one vote per idea and week
+    n = int(len(v))
+    brier = float(((v["p"] - v["y"]) ** 2).mean())
+    base = float(v["y"].mean())
+    bins = []
+    for lo, hi in _BINS:
+        b = v[(v["p"] >= lo) & (v["p"] < hi)]
+        if len(b):
+            bins.append({"from": lo, "to": min(hi, 1.0), "n": int(len(b)), "said": round(float(b["p"].mean()), 3),
+                         "happened": round(float(b["y"].mean()), 3)})
+    said, happened = float(v["p"].mean()), base
+    by_kind = {k: {"n": int(len(x)), "said": round(float(x["p"].mean()), 3), "happened": round(float(x["y"].mean()), 3)}
+               for k, x in v.groupby("kind")}
+    if n < MIN_GRADED:
+        verdict = "too early"
+    elif happened < said - 0.1:
+        verdict = "too optimistic"
+    elif happened > said + 0.1:
+        verdict = "too cautious"
+    else:
+        verdict = "honest so far"
+    return {"graded": n, "trades": int(len(g)), "needed": MIN_GRADED, "verdict": verdict, "said": round(said, 3),
+            "happened": round(happened, 3), "brier": round(brier, 4),
+            "brier_base": round(float(((base - v["y"]) ** 2).mean()), 4), "bins": bins, "by_kind": by_kind}

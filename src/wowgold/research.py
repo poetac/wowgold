@@ -692,10 +692,50 @@ def _apply_op(repo: Path, op: dict) -> None:
         seq.fa.set_block_style()
         data["promoted"] = seq
         _dump_rt(p, data)
+    elif kind in ("scout_add", "scout_set"):
+        # early wagers from past launches (config/scout_wagers.yaml): added, re-stated or retired only by your decision
+        from ruamel.yaml.comments import CommentedMap, CommentedSeq
+
+        p = repo / op.get("file", "config/scout_wagers.yaml")
+        if not p.exists():
+            p.write_text(SCOUT_HEADER, encoding="utf-8")
+        data = _load_rt(p) or CommentedMap()
+        cur = list(data.get("wagers") or [])
+        if kind == "scout_add":
+            w = CommentedMap()
+            for k, v in dict(op["wager"]).items():
+                if isinstance(v, list):
+                    v = CommentedSeq(v)
+                    v.fa.set_flow_style()
+                w[k] = v
+            if not str(w.get("id") or "").strip() or not str(w.get("item") or "").strip():
+                raise ValueError("a scout wager needs an id and an item")
+            w.setdefault("status", "open")
+            cur = [x for x in cur if str(x.get("id")) != str(w["id"])] + [w]
+        else:
+            hit = [x for x in cur if str(x.get("id")) == str(op["id"])]
+            if not hit:
+                raise ValueError(f"no scout wager {op['id']}")
+            for x in hit:
+                x[op["field"]] = op["value"]
+        seq = CommentedSeq(cur)
+        seq.fa.set_block_style()
+        data["wagers"] = seq
+        _dump_rt(p, data)
     elif kind == "note":
         return
     else:
         raise ValueError(f"unknown op {kind}")
+
+
+SCOUT_HEADER = """\
+# Scout wagers: early bets argued from past launches (research/history/), believed with the confidence given.
+# Added, changed or retired only through research updates you decide (CLAUDE.md rule 5); each becomes a wager card
+# with its own odds, and is paper-traded on the training dummy whether or not you place it.
+# Fields: id, item (exact name), buy_below_gold, target_gold, expected_gold (where the pattern says the price goes
+# by `peak`), peak, by, confidence (low | medium | high), max_qty, why, sources, status (open | done | retired).
+wagers: []
+"""
 
 
 def issue_body(doc: dict, update_name: str) -> str:
@@ -714,6 +754,10 @@ def issue_body(doc: dict, update_name: str) -> str:
         for op in f.get("patch") or []:
             if op["op"] == "set":
                 lines.append(f"  `{op['file']}: {op['path']}` {op.get('old')} -> {op['value']}")
+            elif op["op"] == "scout_add":
+                w = op.get("wager") or {}
+                lines.append(f"  scout wager `{w.get('id')}`: {w.get('item')}, buy under {w.get('buy_below_gold')}g, "
+                             f"sell at {w.get('target_gold')}g by {w.get('by')} ({w.get('confidence')} confidence)")
             else:
                 lines.append(f"  `{op['op']}` {json.dumps(_plain({k: v for k, v in op.items() if k != 'op'}))}")
     if not doc["findings"]:
