@@ -223,3 +223,21 @@ def test_an_open_wager_on_what_you_hold_is_held_for_its_target_not_sold():
 def test_the_headline_counts_what_the_page_shows():
     assert P.headline_of({"sell": [1], "alerts": [1]}) == "1 to sell, 0 to buy, 0 cooldowns, 1 alert"
     assert P.headline_of({}) == "0 to sell, 0 to buy, 0 cooldowns, 0 alerts"
+
+
+def test_a_wager_hold_says_when_todays_forecast_falls_short_of_its_target():
+    """Thorium Shells: the auto-linked bet aims at 1s 23c by Dec 8 (from a suggestion that read a stale forecast
+    level as today's price); today's forecast is +16% from its own level. The hold line says the target looks out of
+    reach instead of silently holding for it."""
+    shells = dict(name="Thorium Shells", min=30, mkt=46, b25=35, band_pos=0.4, sold_day_lo=float("nan"), vendor_sell=1,
+                  vendor_buy=float("nan"))
+    view = pd.concat([_view(), pd.DataFrame.from_dict({15997: shells}, orient="index")])
+    pf = _portfolio()
+    pf["positions"].append({"item": 15997, "name": "Thorium Shells", "qty": 500})
+    auto = [{"item": 15997, "suggestion": "event:15997:2026-11-28", "target": 123, "qty": 500, "entry": 46,
+             "target_date": "2026-12-08T15:00:00+00:00"}]
+    fc = pd.DataFrame({"level": [71.0], "best_median": [82.0], "best_target": ["2026-12-08T15:00:00+00:00"],
+                       "best_event_part": [0.2], "best_drift_part": [0.0]}, index=[15997])
+    p = P.build_plan(SETTINGS, NOW, view, fc, pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37)
+    hold = next(x for x in p["hold"] if x["item"] == 15997)
+    assert "hold for 1s 23c by Dec 8" in hold["why"] and "only reaches about 35c" in hold["why"] and hold["short"]
