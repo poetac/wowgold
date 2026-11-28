@@ -97,7 +97,7 @@ DEFAULTS = {
     "stress": {"paths": 6, "days": 21, "top": 40, "dd": 0.35, "ruin": 0.2},
     "surrogate": {"history_seasons": 26, "min_cv": 0.05},
     "hedge": {"experts": 20, "share": 1 / 14},
-    "promote": {"twins": 19, "alpha": 0.10, "per_season": 10, "min_days": 21, "min_trades": 10, "expire_days": 42},
+    "promote": {"twins": 19, "alpha": 0.10, "per_season": 5, "min_days": 21, "min_trades": 10, "expire_days": 84},
     "max_seconds": 900,         # one run stops stepping after this long (the next run carries on)
 }
 BOOK_COLS = ["id", "cash", "trades", "wins", "net", "cost", "dep", "best", "worst", "held_days", "bought"]
@@ -1127,7 +1127,8 @@ class Arena:
         for k, v in cands.items():
             v["alive"] = int(v["id"]) in self.pop
         # keep the record compact: expired ones older than 10 weeks drop out
-        cands = {k: v for k, v in cands.items() if not (v["status"] == "expired" and days_between(v["since"], day) > 70)}
+        cands = {k: v for k, v in cands.items()
+                 if not (v["status"] == "expired" and days_between(v["since"], day) > int(p["expire_days"]) + 28)}
         out = {"day": day, "season": season, "cands": cands, "new": new, "alpha": float(p["alpha"]), "twins": K}
         self._glad = out
         return out
@@ -1644,7 +1645,6 @@ def gladiator_bets(arena: Arena | None, meta: dict, day: str) -> list[dict]:
         return []
     out = []
     names = {int(i): (m or {}).get("name") for i, m in (meta or {}).items()}
-    records = {r["id"]: r for r in hired_records(arena)}
     trades = _recent_trades(arena, months=3)
     for h in arena.cfg.get("promoted") or []:
         bid = int(h.get("id", -1))
@@ -1652,7 +1652,6 @@ def gladiator_bets(arena: Arena | None, meta: dict, day: str) -> list[dict]:
         if not e:
             continue
         s = arena.books[bid].stats
-        hr = records.get(bid) or {}
         rets = np.array([float(t["ret"]) for t in trades if str(t["id"]) == str(bid)])
         n = len(rets)
         k0 = 10.0                                  # prior strength: ten break-even trades

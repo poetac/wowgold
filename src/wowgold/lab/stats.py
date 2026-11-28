@@ -149,10 +149,11 @@ def _gpd_sf(y: np.ndarray, exc: np.ndarray) -> np.ndarray | None:
     return s
 
 
-def null_pvalues(x, null, min_exceed: int = 10, tail: float = 0.1) -> np.ndarray:
+def null_pvalues(x, null, min_exceed: int = 10, tail: float = 0.1, min_tail: int = 30) -> np.ndarray:
     """One-sided p-values of x against a null sample (the murlocs): the share of murlocs at least as good, and where
     fewer than `min_exceed` are, a generalized Pareto tail fitted to the murlocs' top `tail` (so a challenger far
-    beyond every murloc gets a small but finite p-value instead of 1/(N+1))."""
+    beyond every murloc gets a small but finite p-value instead of 1/(N+1)). The tail is only fitted on at least
+    `min_tail` exceedances (Knijnenburg et al. fit hundreds); with fewer, the plain share stands, floor 1/(N+1)."""
     x = np.asarray(x, dtype=float)
     nul = np.sort(np.asarray([v for v in null if v is not None and np.isfinite(v)], dtype=float))
     N = len(nul)
@@ -161,6 +162,9 @@ def null_pvalues(x, null, min_exceed: int = 10, tail: float = 0.1) -> np.ndarray
         return out
     counts = N - np.searchsorted(nul, x, side="left")
     p_emp = (1 + counts) / (1 + N)
+    if N * tail < min_tail:
+        out[:] = p_emp
+        return out
     u = float(np.quantile(nul, 1 - tail))
     exc = nul[nul > u] - u
     sf = _gpd_sf(x - u, exc)
@@ -548,7 +552,9 @@ def calibrated_pvalues(real, placebo, min_n: int = 20) -> np.ndarray:
     centre and spread taken from the bulk of the challengers themselves (Efron's empirical null, 2004): most
     challengers have no edge, so whatever spreads all of them (marks, fills, sizes interacting with what a rule
     picks) is part of luck, not skill. The spread is never narrower than the placebo's; the tail shape is the
-    placebo's (with a generalized Pareto tail past its last values)."""
+    placebo's (with a generalized Pareto tail past its last values when there are enough of them). The price: in a
+    season where most challengers share a real edge, the bulk moves with them and fewer stand out (the forward test,
+    which needs no null of this kind, still sees it)."""
     r = np.asarray(real, dtype=float)
     pl = np.asarray([x for x in placebo if x is not None and np.isfinite(x)], dtype=float)
     out = np.full(len(r), np.nan)
@@ -561,4 +567,11 @@ def calibrated_pvalues(real, placebo, min_n: int = 20) -> np.ndarray:
     scale = max((q75 - q25) / 1.349, sd_p)
     z_null = (pl - p50) / sd_p
     out[ok] = null_pvalues((r[ok] - q50) / scale, z_null)
+    return out
+    q25 = float(np.quantile(r[ok], 0.25))
+    p25, p50, p75 = np.quantile(pl, [0.25, 0.5, 0.75])
+    sd_p = max((p75 - p25) / 1.349, 1e-9)
+    scale = max((p50 - q25) / 0.6745, sd_p)
+    z_null = (pl - p50) / sd_p
+    out[ok] = null_pvalues((r[ok] - p50) / scale, z_null)
     return out

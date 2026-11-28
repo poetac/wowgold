@@ -11,6 +11,8 @@ from __future__ import annotations
 import warnings
 from datetime import date, datetime, timedelta, timezone
 
+import math
+
 import numpy as np
 
 from .panel import MIN_DAYS, MIN_PRICE, Panel
@@ -270,6 +272,53 @@ class DayFeatures:
             return out
         return self._q(("mats", m, n), f)
 
+    def cost_push(self, k: int, r: float, mv: float) -> np.ndarray:
+        """Crafted goods whose cheapest recipe's material cost rose by r to 100% over k days, and was already up the
+        day before (one odd scan can't do it), while the good moved less than mv. Score: cost move - price move."""
+        def f():
+            out = np.full(len(self.typ), np.nan)
+            hx, t = self.hx, self.t
+            if hx is None or hx.recipe_R is None or not len(hx.recipe_prod) or t - k < 0 or k < 2:
+                return out
+            with np.errstate(invalid="ignore", divide="ignore"):
+                c0, c1, ck = hx.craft_cost(t), hx.craft_cost(t - 1), hx.craft_cost(t - k)
+                dc = np.log(c0 / ck)
+                dc1 = np.log(c1 / ck)
+                dp = np.log(self.typ / hx.ff[:, t - k])
+            ok = (dc >= math.log1p(r)) & (dc <= math.log(2.0)) & (dc1 > 0) & (np.abs(dp) < math.log1p(mv))
+            return np.where(ok, dc - dp, np.nan)
+        return self._q(("cpush", k, r, mv), f)
+
+    def demand_pull(self, k: int, j: float, mv: float, sh: float) -> np.ndarray:
+        """Materials of crafted goods that jumped by j or more over k days (already up the day before) while the
+        material, worth at least sh of the good's material cost, moved less than mv. Score: the good's jump minus the
+        material's move, the best over the goods it goes into."""
+        def f():
+            out = np.full(len(self.typ), np.nan)
+            hx, t = self.hx, self.t
+            if hx is None or hx.recipe_R is None or not len(hx.recipe_prod) or t - k < 0 or k < 2:
+                return out
+            ff = hx.ff
+            with np.errstate(invalid="ignore", divide="ignore"):
+                lk = np.log(ff[:, t - k])
+                dp = np.log(ff[:, t]) - lk
+                dp1 = np.log(ff[:, t - 1]) - lk
+                dm = np.log(self.typ) - lk
+            prod = hx.recipe_prod
+            up = (dp[prod] >= math.log1p(j)) & (dp1[prod] > 0)
+            if not up.any():
+                return out
+            R = hx.recipe_R[up]
+            px = np.nan_to_num(ff[:, t])
+            cost = R @ px + hx.recipe_vendor[up]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                share = R * px[None, :] / cost[:, None]
+            ok = (share >= sh) & (dm < math.log1p(mv))[None, :]
+            gap = dp[prod][up][:, None] - dm[None, :]
+            sc = np.where(ok, gap, -np.inf).max(axis=0)
+            return np.where(np.isfinite(sc), sc, np.nan)
+        return self._q(("pull", k, j, mv, sh), f)
+
     # ------------------------------------------------------------------ the learned families
     def learned(self) -> np.ndarray:
         """items x N_LEARNED: the learned families' inputs, standardized across today's tradable items."""
@@ -459,6 +508,10 @@ def family_score(g: dict, f: DayFeatures, group_mask: np.ndarray) -> np.ndarray:
             return np.where(ratio <= 1 + g["m"], 1 / ratio, np.nan)
         if fam == "mats":
             return f.margin_reagents(float(g["m"]), int(g["n"]))
+        if fam == "costpush":
+            return f.cost_push(int(g["k"]), float(g["r"]), float(g["mv"]))
+        if fam == "pull":
+            return f.demand_pull(int(g["k"]), float(g["j"]), float(g["mv"]), float(g["sh"]))
         if fam == "squeeze":
             ratio = f.vol(g["ns"]) / f.vol(g["nl"])
             brk = f.typ / f.high(g["ns"]) - 1

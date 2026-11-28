@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import gzip
 import json
-import math
 from datetime import date, timedelta
 
 import numpy as np
@@ -13,7 +12,6 @@ import pandas as pd
 import pytest
 
 from wowgold.lab import arena as A
-from wowgold.lab import evolve as E
 from wowgold.lab import genome as G
 from wowgold.lab import hall as H
 from wowgold.lab import qd
@@ -21,7 +19,7 @@ from wowgold.lab import stats as S
 from wowgold.lab.engine import CUT, UNDERCUT, Book, Market
 from wowgold.lab.panel import GROUPS, Panel, build_panel, by_source, causal_scan_flags, merchant_floor
 from wowgold.lab.signals import DayFeatures, family_score, ffill
-from wowgold.lab.trials import Cell, evidence, paired, plan_cells, run_cells
+from wowgold.lab.trials import Cell, evidence, paired, run_cells
 from wowgold.lab.world import make_house, make_world
 from wowgold.store import DAILY_COLUMNS, Store
 
@@ -236,12 +234,17 @@ def test_genomes_are_valid_and_mutation_stays_on_the_grid():
         assert G.describe(g).startswith("Buys ")
 
 
+def _recipes(items):
+    return [{"crafted_item": int(items[k]), "crafted_qty": 1, "reagents": [[int(items[k + 1]), 2], [int(items[k + 2]), 1]]}
+            for k in range(0, min(len(items) - 2, 60), 3)]
+
+
 def test_signals_never_read_later_days():
     data, meta, days = synth_market(n_days=30)
     p = build_panel(data[114], meta)
-    hx = make_house(114, p, 0.05, meta, [], {})
+    hx = make_house(114, p, 0.05, meta, _recipes(p.items), {})
     cut = p.truncated(22)
-    hx2 = make_house(114, cut, 0.05, meta, [], {})
+    hx2 = make_house(114, cut, 0.05, meta, _recipes(cut.items), {})
     for fam in G.STRATEGY_FAMILIES:
         for seed in range(3):
             g = G.random_genome(np.random.default_rng(seed), fam)
@@ -249,6 +252,34 @@ def test_signals_never_read_later_days():
             part = family_score(g, DayFeatures(cut, 22, hx2.ff, {}, hx2), cut.groups["all"])
             np.testing.assert_array_equal(np.isnan(full), np.isnan(part), err_msg=fam)
             np.testing.assert_allclose(np.nan_to_num(full), np.nan_to_num(part), err_msg=fam)
+
+
+def test_reagent_watch_families():
+    """Cost push (Alchemist): materials 30% dearer in 3 days, the good flat -> buy the good. Demand pull (Herbalist):
+    the good 30% up in 3 days, a material flat -> buy the material."""
+    n_days = 10
+    dd = [(date(2026, 11, 1) + timedelta(days=k)).isoformat() for k in range(n_days)]
+    items = np.array([501, 502, 503])                       # the good, material A (x2), material B (x1)
+    typ = np.vstack([np.full(n_days, 300.0), np.full(n_days, 100.0), np.full(n_days, 100.0)])
+    typ[1, 6:] = 130.0                                      # A dearer from day 6: cost 300 -> 360 (+20%)
+    qty = np.full((3, n_days), 500.0)
+    groups = {g: np.ones(3, dtype=bool) for g in GROUPS}
+    p = Panel(dd, items, typ * 0.97, typ, qty, qty * 0.1, ["api"] * n_days, groups, None, {}, np.zeros((3, n_days)))
+    rec = [{"crafted_item": 501, "crafted_qty": 1, "reagents": [[502, 2], [503, 1]]}]
+    hx = make_house(114, p, 0.05, None, rec, {})
+    g = dict(G.random_genome(np.random.default_rng(0), "costpush"), k=3, r=0.15, mv=0.05)
+    sc = family_score(g, DayFeatures(p, 8, hx.ff, {}, hx), groups["all"])
+    assert sc[0] > 0.15 and np.isnan(sc[1:]).all()
+    # the rise must already show the day before: on day 6 alone it doesn't count
+    assert np.isnan(family_score(g, DayFeatures(p, 6, hx.ff, {}, hx), groups["all"])).all()
+    typ2 = np.vstack([np.full(n_days, 300.0), np.full(n_days, 100.0), np.full(n_days, 100.0)])
+    typ2[0, 6:] = 400.0                                     # the good jumps 33%, its materials don't
+    p2 = Panel(dd, items, typ2 * 0.97, typ2, qty, qty * 0.1, ["api"] * n_days, groups, None, {}, np.zeros((3, n_days)))
+    hx2 = make_house(114, p2, 0.05, None, rec, {})
+    g2 = dict(G.random_genome(np.random.default_rng(0), "pull"), k=3, j=0.25, mv=0.05, sh=0.25)
+    sc2 = family_score(g2, DayFeatures(p2, 8, hx2.ff, {}, hx2), groups["all"])
+    assert np.isnan(sc2[0]) and sc2[1] > 0.25 and sc2[2] > 0.25
+    assert np.isnan(family_score(dict(g2, sh=0.5), DayFeatures(p2, 8, hx2.ff, {}, hx2), groups["all"])[2])   # B: 1/3 of the cost
 
 
 # ---------------------------------------------------------------------------- twins and the null
@@ -282,7 +313,7 @@ def test_twins_copy_timing_and_size_but_not_the_items():
         r0, tw = v["run"], v["twins"]
         for t in tw:
             assert abs(t.stats["trades"] - r0.stats["trades"]) <= max(4, 0.5 * r0.stats["trades"])
-        assert len(v["d"]) == 20 and len(v["p"]) == 20
+        assert len(v["d"]) == 20 and (v["p"] is None or len(v["p"]) == 20)
 
 
 def test_houses_in_parallel_give_the_same_runs():

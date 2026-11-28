@@ -1209,16 +1209,16 @@ function arenaReport(lab) {
       luck: f.placebo_t === undefined || f.placebo_t === null ? "about 0" : `twins: t ${num(f.placebo_t, 1)}`, bar: "t 2" },
     { n: 3, what: "Share of challengers with a real edge", now: sh.plus === undefined ? "after season 1" : `${pct(sh.plus)} (and ${pct(sh.minus)} reliably worse than random)`,
       luck: band.p95 === undefined ? "-" : `twins: up to ${pct(band.p95)}`, bar: "above the twins' range" },
-    { n: 4, what: "Overfitting: does the best of the past stay good?", now: (pb.days || {}).pbo === undefined ? "after season 1" : `chance it doesn't: ${pct((pb.days || {}).pbo)} over days, ${pb.markets ? pct(pb.markets.pbo) : "-"} over markets`,
+    { n: 4, what: "Overfitting: does the best of the past stay good?", now: (pb.days || {}).pbo === undefined ? "after season 1" : `chance it doesn't: ${Math.round(100 * (pb.days || {}).pbo)}% over days, ${pb.markets && pb.markets.pbo !== undefined && pb.markets.pbo !== null ? Math.round(100 * pb.markets.pbo) + "%" : "-"} over markets`,
       luck: "50% means no information", bar: "30% or less" },
     { n: 5, what: "Does the best beat the benchmark after the search?", now: "needs 8 weeks of data", luck: "-", bar: "p under 5%" },
     { n: 6, what: "The champion, after counting every strategy tried", now: ch.dsr_all === undefined ? "after season 1" : `deflated Sharpe ${num(ch.dsr_all)} (of ${Math.round(ch.n_all || 0)} tried); steadiness ${num(ch.t, 1)} is worth ${num(ch.t_haircut, 1)}`,
       luck: ch.min_trl ? `about ${Math.round(ch.min_trl)} days to know` : "-", bar: "0.95" },
     { n: 7, what: "Houses where the ranking predicted the week", now: f.houses_n ? `${f.houses_pos} of ${f.houses_n}` : "after season 2", luck: f.houses_n ? `coin: about ${Math.round(f.houses_n / 2)}` : "-", bar: "most of them" },
-    { n: 8, what: "Gladiators (e-values against 19 twins)", now: `${testing} being tested, ${passed} passed${bestE > 1 ? `; best e-value ${num(bestE, 1)}` : ""}`, luck: "luck reaches 10 at most 10% of the time", bar: "10 (e-BH)" },
+    { n: 8, what: "Gladiators (e-values against 19 twins)", now: `${testing} being tested, ${passed} passed${bestE > 1 ? `; best e-value ${num(bestE, 1)}` : ""}`, luck: "luck reaches 10 at most 10% of the time", bar: "e-BH over the season's 5: 50 alone, 10 each if all pass" },
   ];
-  return [table([{ key: "n", label: "#", num: true, nosort: true }, { key: "what", label: "Question", nosort: true }, { key: "now", label: "This week", nosort: true },
-                 { key: "luck", label: "Luck gives", nosort: true }, { key: "bar", label: "Needed for yes", nosort: true }], rows),
+  return [h("div", { class: "arena-report" }, table([{ key: "n", label: "#", num: true, nosort: true }, { key: "what", label: "Question", nosort: true }, { key: "now", label: "This week", nosort: true },
+                 { key: "luck", label: "Luck gives", nosort: true }, { key: "bar", label: "Needed for yes", nosort: true }], rows, { cards: true })),
     h("p", { class: "small muted" }, sb.rule || "")];
 }
 
@@ -1250,7 +1250,7 @@ async function viewArena() {
     `Nothing to act on here yet. The first honest answer comes around ${firstAnswer}.`;
   const sofar = [];
   if (beat.of) sofar.push(`${beat.n} of ${beat.of} judged challengers score above the twins' luck line (luck alone: about ${Math.round(beat.expected)})`);
-  if (bestHoard) sofar.push(`simply holding ${GROUP_SHORT[bestHoard.group] || bestHoard.group} made ${pctFmt(bestHoard.ret)}${lives.length ? `, more than ${Math.round(100 * lives.filter(x => x < bestHoard.ret).length / lives.length)}% of the top challengers' live records` : ""}`);
+  if (bestHoard) sofar.push(`simply holding ${GROUP_SHORT[bestHoard.group] || bestHoard.group} made ${pctFmt(bestHoard.ret)}${lives.length ? (lives.every(x => x < bestHoard.ret) ? ", more than any of the top challengers' live records" : `, more than ${Math.round(100 * lives.filter(x => x < bestHoard.ret).length / lives.length)}% of the top challengers' live records`) : ""}`);
 
   // the luck line
   const hist = lab.hist && (lab.hist.challengers || []).length ? histChart({ label: "Challengers' scores against their twins' (luck)", edges: lab.hist.edges, xfmt: steadiness,
@@ -1340,7 +1340,7 @@ async function viewArena() {
     h("p", { class: "lede" }, plain, sofar.length ? ` So far: ${sofar.join("; ")}.` : ""),
     h("p", { class: "small muted" }, `Season ${lab.season}, day ${lab.days}. ${c.challengers} goblin challengers trade ${c.houses > 1 ? `${c.houses} auction houses` : "the auction house"} with imaginary gold. Each has ${c.twins || 3} Murloc twins that order on the same days, with the same sizes and exits, but pick items at random among similar ones: what a challenger earns beyond its twins is the only thing that counts. Next season change: ${dayLabel(lab.next_season)}.`),
     h("h2", null, "Can it see the future yet?"),
-    h("p", { class: "banner" }, h("b", null, sb.verdict === "yes" ? "Yes, a little. " : sb.verdict === "some" ? "Some signs. " : "Not yet. "), sb.words || ""),
+    h("p", { class: "banner" }, sb.words || ""),
     arenaReport(lab), icChart, icChart ? legend([{ name: "Ranking", color: "var(--series-1)" }, { name: "Twins (luck)", color: "var(--ink-2)", kind: "dash" }]) : null,
     h("h2", null, "The luck line"),
     h("p", { class: "small muted" }, `Score: how steadily a challenger beat its twins (28-day steadiness of its excess, shrunk toward its family's so a short or lucky record moves little). Twins scored against twins give the luck line: ${steadiness(luck.p95)}. About 5% of challengers would clear it with no skill at all; ${beat.watch ? `${beat.watch} also pass the false-discovery check` : "none pass the false-discovery check"}.`),
