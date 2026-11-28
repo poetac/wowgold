@@ -499,7 +499,9 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
             f = sub[sub["min"] <= entry]
             fill_at = f["ts"].iloc[0] if not f.empty else None
         elif dg is not None:
-            dd = dg[(dg["day"].astype(str) >= opened.strftime("%Y-%m-%d")) & (dg["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
+            # only days that start after the suggestion: the opening day's lowest may have been listed (and bought)
+            # hours before it was made (Auctionator days start at 00:00 UTC, market days at 10:00 UTC)
+            dd = dg[(dg["day"].astype(str) > opened.strftime("%Y-%m-%d")) & (dg["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
             f = dd[pd.to_numeric(dd["min_low" if "min_low" in dd else "mkt_avg"], errors="coerce") <= entry]
             fill_at = pd.Timestamp(str(f["day"].iloc[0]), tz="UTC") if not f.empty else None
         if fill_at is None:

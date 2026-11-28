@@ -214,3 +214,20 @@ def test_sell_lines_match_the_wall_and_skip_only_a_small_dump():
     assert _post_price(pd.Series({"min": 35, "min_b25": 47, "d5": 143, "sold_day_lo": float("nan")})) == 35
     # no count of units at the low (a scan row): match the lowest seen
     assert _post_price(pd.Series({"min": 60, "min_b25": 100, "d5": float("nan")})) == 60
+
+
+def test_a_daily_fill_never_comes_from_before_the_suggestion(tmp_path):
+    from wowgold.betting import paper_evaluate
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    # suggested at 15:00 UTC on Nov 28 at <= 1s; that day's scan saw 95c at 01:00, then it never came back under 1s
+    store.append_jsonl("learn/paper/2026-11.jsonl", [
+        {"id": "swing:1:2026-11-28", "item": 1, "kind": "swing", "opened": "2026-11-28T15:00:00+00:00", "entry": 100,
+         "target": 140, "target_date": "2026-12-02T15:00:00+00:00"}])
+    daily = pd.DataFrame([{"day": "2026-11-28", "item": 1, "mkt_avg": 110.0, "min_low": 95.0, "min_med": 105.0},
+                          {"day": "2026-11-29", "item": 1, "mkt_avg": 150.0, "min_low": 141.0, "min_med": 145.0},
+                          {"day": "2026-11-30", "item": 1, "mkt_avg": 150.0, "min_low": 142.0, "min_med": 146.0}])
+    view = pd.DataFrame({"mkt": [150.0], "min": [142.0]}, index=[1])
+    p = paper_evaluate(store, view, datetime(2026, 12, 1, tzinfo=timezone.utc), pd.DataFrame(), daily=daily, freeze=False)
+    assert p.iloc[0]["status"] == "waiting"           # was "hit": filled at the 95c from before it was suggested
