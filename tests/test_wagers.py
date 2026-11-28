@@ -50,17 +50,20 @@ def test_price_model_follows_the_forecast_and_strips_events():
     assert flat[7] < path[7] and abs(flat[7] - 140 * np.exp(-0.25)) < 2
 
 
-def card(i, kind="swing", ev=50.0, entry=100, target=130, qty=500, p_hit=0.5):
+def card(i, kind="swing", ev=50.0, entry=100, target=130, qty=500, p_hit=0.5, var=10_000.0, events=None):
     return {"id": f"{kind}:{i}:2026-11-28", "kind": kind, "item": i, "name": f"Item {i}", "entry": entry, "target": target,
-            "by": "2026-12-05", "floor": 0, "max_qty": qty,
-            "_unit": {"mean": ev, "p_hit": p_hit, "p_loss": 0.3, "p10": -20.0, "p01": -40.0, "p90": 60.0, "median_exit_day": 3,
-                      "p_profit": 0.6, "p_double": 0.05, "p_half": 0.02}}
+            "by": "2026-12-05", "floor": 0, "max_qty": qty, "events": events or [],
+            "_unit": {"mean": ev, "var": var, "p_fill": 1.0, "p_hit": p_hit, "p_loss": 0.3, "p10": -20.0, "p01": -40.0,
+                      "p90": 60.0, "median_exit_day": 3, "p_profit": 0.6, "p_double": 0.05, "p_half": 0.02}}
+
+
+PROVEN = {"votes": 30, "vote_mean": 0.2, "vote_sd": 0.3, "hit_rate": 0.7}
 
 
 def test_stakes_follow_edge_and_track_record_within_the_caps():
     cards = [card(1, ev=30), card(2, ev=10), card(3, kind="wild-event", ev=60), card(4, ev=1)]
-    records = {"swing": {"closed": 30, "hit_rate": 0.7, "avg_return_closed": 0.2}}   # wild-event: no record
-    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=2_000, records=records)
+    records = {"swing": PROVEN}   # wild-event: no record
+    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=2_000, records=records, min_ev=0)
     by = {c["item"]: c for c in cards}
     assert all(c["stake"] <= 10_000 for c in cards)
     assert by[1]["stake"] > by[2]["stake"] > 0                 # more edge, more stake
@@ -79,11 +82,13 @@ def test_decisions_follow_reissued_wagers():
     assert "decision" not in cards[1]                          # too old to count
 
 
-def test_source_weight_shrinks_small_records():
-    lucky = W.source_weight({"closed": 2, "hit_rate": 1.0, "avg_return_closed": 0.5})[0]
-    proven = W.source_weight({"closed": 60, "hit_rate": 0.7, "avg_return_closed": 0.5})[0]
-    losing = W.source_weight({"closed": 60, "hit_rate": 0.2, "avg_return_closed": -0.3})[0]
-    assert losing < 1 < lucky < proven and losing >= 0.25
+def test_source_weight_needs_independent_votes_and_a_confident_edge():
+    lucky = W.source_weight({"votes": 2, "hit_rate": 1.0, "vote_mean": 0.5, "vote_sd": 0.1})[0]
+    unproven = W.source_weight({"votes": 12, "hit_rate": 0.5, "vote_mean": 0.05, "vote_sd": 0.4})[0]
+    proven = W.source_weight({"votes": 60, "hit_rate": 0.7, "vote_mean": 0.5, "vote_sd": 0.4})[0]
+    losing = W.source_weight({"votes": 60, "hit_rate": 0.2, "vote_mean": -0.3, "vote_sd": 0.4})[0]
+    assert lucky == 0.5                     # two lucky trades are still a tryout
+    assert losing < lucky < unproven < 1 < proven <= 2.0
 
 
 def test_milestones_and_trust_are_granular():
@@ -92,7 +97,7 @@ def test_milestones_and_trust_are_granular():
     assert 0 < u["p_double"] < u["p_profit"] < 1 and 0 <= u["p_half"] < 0.2 and u["p_hit"] < u["p_double"]
     deep = {"data_quality": "good", "hours": 240, "sold_day_lo": 400.0}
     thin = {"data_quality": "thin", "hours": 6, "sold_day_lo": 2.0}
-    rec = {"closed": 25, "avg_return_closed": 0.15}
+    rec = {"votes": 25, "vote_mean": 0.15}
     t_deep, why = W.trust({"kind": "swing"}, deep, rec, None)
     t_thin, _ = W.trust({"kind": "swing"}, thin, None, None)
     t_event, why_e = W.trust({"kind": "event"}, deep, None, 0.35)
@@ -104,7 +109,7 @@ def test_a_hired_gladiator_brings_its_own_weight():
     strong, weak = card(1, kind="arena", ev=20), card(2, kind="arena", ev=20)
     strong["weight_hint"], strong["record_hint"] = 2.5, "steadiness 3.10 vs the murlocs' 0.40 since you hired it"
     weak["weight_hint"] = 0.5
-    W.size_stakes([strong, weak], available=6_000, max_per_bet=10_000, wild_cap=2_000, records={})
+    W.size_stakes([strong, weak], available=6_000, max_per_bet=10_000, wild_cap=2_000, records={}, min_ev=0)
     assert strong["stake"] > weak["stake"] > 0 and strong["source_weight"] == 2.5 and "since you hired" in strong["source_record"]
 
 
@@ -142,12 +147,13 @@ def test_odds_are_graded_one_vote_per_idea_and_week():
             rows.append({"id": cid, "kind": "swing", "item": 1000 + i, "opened": f"2026-11-{23 + d:02d}T12:00:00+00:00",
                          "status": "hit" if hit else "expired"})
             odds.append({"id": cid, "p_hit": 0.7})
-    out = W.odds_check(pd.DataFrame(rows), odds)
+    out = W.odds_check(pd.DataFrame(rows), odds, min_votes=20, min_weeks=1)
     assert out["graded"] == 30 and out["trades"] == 90
     assert out["verdict"] == "honest so far" and abs(out["said"] - 0.7) < 1e-9
+    assert W.odds_check(pd.DataFrame(rows), odds)["verdict"] == "too early"   # 30 votes in one week: not enough
     assert out["bins"][0]["from"] == 0.6 and out["bins"][0]["n"] == 30
     assert out["brier"] < 0.3
-    too_soon = W.odds_check(pd.DataFrame(rows[:9]), odds)
+    too_soon = W.odds_check(pd.DataFrame(rows[:9]), odds, min_votes=20, min_weeks=1)
     assert too_soon["verdict"] == "too early" and too_soon["graded"] == 3
     assert W.log_key("scout:veil-eggs", "2026-11-28") == "scout:veil-eggs:2026-11-28"
     assert W.log_key("swing:12:2026-11-28", "2026-11-29") == "swing:12:2026-11-28"
@@ -163,3 +169,84 @@ def test_a_buy_under_the_market_only_counts_when_the_price_comes_down():
     assert abs(low["mean"]) < abs(now["mean"]) + 1     # a week that never fills makes and loses nothing
     cheap_listing = W.simulate("fill-ratio", 90.0, 130.0, path, 0.05, 0.05, fill_ratio=0.88)
     assert cheap_listing["p_fill"] == 1.0              # today's lowest (88) is already under 90
+
+
+
+def test_one_event_cannot_take_the_whole_chest_and_small_stakes_are_dropped():
+    cards = [card(i, ev=60, var=900.0, events=["raids-dec9"]) for i in range(1, 5)] + [card(9, ev=60, var=900.0)]
+    records = {"swing": PROVEN}
+    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=12_500, records=records, min_ev=0, event_cap=20_000)
+    raid = sum(c["stake"] for c in cards if c["events"])
+    assert raid <= 20_000 + 400 and cards[-1]["stake"] > cards[0]["stake"]
+    tiny = [card(1, ev=6, var=900.0)]
+    W.size_stakes(tiny, available=50_000, max_per_bet=10_000, wild_cap=2_000, records=records, min_ev=2_000)
+    assert tiny[0]["qty"] == 0 and tiny[0]["small"] is True
+
+
+def view_row(**kw):
+    base = {"min": 100.0, "mkt": 105.0, "min_b50": 100.0, "qty": 5_000.0, "d5": 400.0, "sold_day_lo": 300.0,
+            "data_quality": "good", "hours": 200.0, "vol_daily": 0.06, "name": "Thing"}
+    base.update(kw)
+    return pd.DataFrame([base], index=[7])
+
+
+def test_wagers_live_in_lowest_listings_not_the_typical_price():
+    from wowgold.betting import is_snipe, sell_anchor
+
+    # Thorium Shells, Nov 28: 172 units at 35c sell; a wall of 24,000 at 99c doesn't (typical price 90c)
+    wall = view_row(min=35.0, mkt=90.0, min_b50=35.0, d5=172.0)
+    assert sell_anchor(wall.iloc[0]) == 35.0
+    bet = {"id": "event:7:2026-11-28", "kind": "event", "item": 7, "entry_max": 36, "qty": 200, "target": 117,
+           "target_date": (NOW + timedelta(days=10)).isoformat()}
+    c = W.card_from_bet(bet, wall, None, {}, NOW, {})
+    assert c["anchor"] == 35 and not c["snipe"]
+    assert c["_unit"]["p_hit"] < 0.05 and c["_unit"]["p_double"] < 0.05     # not "100% doubles"
+    # Runecloth: one stray 1s listing among 5s ones is a snipe, not a wager
+    stray = view_row(min=100.0, mkt=507.0, min_b50=495.0, d5=1.0)
+    a = sell_anchor(stray.iloc[0])
+    assert 490 <= a <= 510 and is_snipe(stray.iloc[0], a, 300.0)
+    s = W.card_from_bet({**bet, "entry_max": 102, "target": 615}, stray, None, {}, NOW, {})
+    assert s["snipe"]
+
+
+def test_odds_check_counts_never_filled_wagers_as_misses_and_tests_honestly():
+    rows, odds = [], []
+    rng = np.random.default_rng(5)
+    for i in range(60):
+        week = 46 + i % 4
+        day = f"2026-11-{9 + 7 * (i % 4):02d}"
+        cid = f"swing:{2000 + i}:{day}"
+        filled = rng.random() < 0.5
+        hit = filled and rng.random() < 0.6                      # P(hit) = 0.5 x 0.6 = 0.30, exactly as claimed
+        rows.append({"id": cid, "kind": "swing", "item": 2000 + i, "opened": f"{day}T12:00:00+00:00",
+                     "status": "hit" if hit else ("expired" if filled else "unfilled")})
+        odds.append({"id": cid, "p_hit": 0.30, "p_fill": 0.5})
+        assert week
+    out = W.odds_check(pd.DataFrame(rows), odds)
+    assert out["graded"] == 60 and out["weeks"] == 4
+    assert out["verdict"] == "honest so far" and abs(out["z"]) < 2
+    assert out["once_bought"]["said"] == 0.6
+
+
+def test_the_war_chest_waits_for_riding_but_cards_are_still_simulated():
+    from wowgold.plan import capital_state
+
+    class S(dict):
+        def get(self, k, default=None):
+            cur = self
+            for part in k.split("."):
+                if not isinstance(cur, dict) or part not in cur:
+                    return default
+                cur = cur[part]
+            return cur
+
+    s = S({"capital": {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "reserve": True, "done": False}],
+                       "play_money": {"enabled": True, "budget_gold": 5, "paused_until": "riding40"}}})
+    cap = capital_state(s, 140_000, 0)
+    assert cap["play_money"]["available"] == 0 and cap["play_money"]["paused"]["until"] == "riding40"
+    assert cap["reserve_goal"]["gold"] == 900_000
+    s["capital"]["reserve_goals"][0]["done"] = True
+    cap = capital_state(s, 140_000, 0)
+    assert cap["play_money"]["available"] == 50_000 and cap["play_money"]["paused"] is None
+    poor = capital_state(s, 30_000, 0)
+    assert poor["play_money"]["available"] == 30_000          # never more than the gold you hold

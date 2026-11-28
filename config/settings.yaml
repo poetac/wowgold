@@ -53,8 +53,10 @@ capital:
   # Mount first: bets never use gold that belongs to the next reserved goal.
   reserve_goals:
     - id: riding40
-      name: Apprentice riding + first mount (level 40)
-      gold: 120
+      # Forever: Apprentice Riding is 100g with your first mount included, 90g once Honored with Undercity
+      # (method.gg, warcrafttavern, games.gg). Owner set 90g on Nov 28.
+      name: Apprentice Riding, first mount included (level 40)
+      gold: 90
       reserve: true
       done: false
     - id: dualspec40
@@ -70,6 +72,9 @@ capital:
   # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
   play_money:
     enabled: true
+    # Owner, Nov 28: no real stakes until riding is bought. Every card is still paper-traded on the training
+    # dummy, so the record keeps building; the War Chest opens when riding40 is marked done.
+    paused_until: riding40
     budget_gold: 5
     max_per_bet_gold: 1.0
     max_wild_fraction: 0.25   # at most 25% of play money in "wild" bets

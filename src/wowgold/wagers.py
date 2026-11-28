@@ -30,6 +30,17 @@ MAX_HORIZON = 90     # days simulated at most
 CUT = 0.05
 UNDERCUT = 0.97
 Z90 = 1.2816
+DF = 4               # Student-t shocks: fat tails
+PHI = 0.5            # a passing dip or spike in the lowest listing halves every day
+MARKET_SD = 0.01     # one market-wide daily move shared by every card
+KELLY = 0.25         # quarter Kelly: the edges are estimates
+EVENT_FRACTION = 0.4 # one event takes at most 40% of the War Chest
+MIN_EV = 2000        # a stake must be expected to make at least 20s, or the AH trip isn't worth his minutes
+MIN_VOTES = 10       # independent results before a source leaves its tryout
+MAX_DAILY_NOISE = 0.25  # a day's sellable level doesn't jump more than ~25% on noise alone (thin-scan volatility
+                        # is measurement noise, not prices you could sell at)
+TRANSIENT = 0.75     # the passing part of the spread, as a share of the forecast's non-growing part (fitted on the
+                     # Nov 6-27 price history: touch chances closest to what happened, Brier 0.210)
 
 
 def _seed(key: str) -> int:
@@ -37,10 +48,11 @@ def _seed(key: str) -> int:
 
 
 def price_model(item: int, s0: float, fc_points: pd.DataFrame | None, view_row: dict | None, now: datetime,
-                horizon: int) -> tuple[np.ndarray, float, float, np.ndarray]:
+                horizon: int, strip_event_sd: bool = False) -> tuple[np.ndarray, float, float, np.ndarray]:
     """(median path for days 0..horizon, daily random-walk sd, daily noise sd, the same path without the event
-    effects) from the forecast points."""
-    pts: list[tuple[float, float, float, float, float]] = []
+    effects) from the forecast points. `strip_event_sd` takes the event-effect uncertainty out of the spread, for a
+    caller that models "does the event happen" separately (a mixture): otherwise it would be counted twice."""
+    pts: list[tuple[float, float, float, float, float, float]] = []
     if fc_points is not None and not fc_points.empty:
         p = fc_points[fc_points["item"] == item]
         for r in p.itertuples():
@@ -48,10 +60,11 @@ def price_model(item: int, s0: float, fc_points: pd.DataFrame | None, view_row: 
                 h = float(r.h_days)
                 med, lo, hi = float(r.median), float(r.p10), float(r.p90)
                 eff = float(getattr(r, "effect", 0.0) or 0.0)
+                esd = float(getattr(r, "eff_sd", 0.0) or 0.0)
             except (TypeError, ValueError, AttributeError):
                 continue
             if h > 0 and med > 0 and lo > 0 and hi > lo:
-                pts.append((h, med, lo, hi, 0.0 if math.isnan(eff) else eff))
+                pts.append((h, med, lo, hi, 0.0 if math.isnan(eff) else eff, 0.0 if math.isnan(esd) else esd))
     pts.sort()
     days = np.arange(horizon + 1, dtype=float)
     if pts:
@@ -60,7 +73,12 @@ def price_model(item: int, s0: float, fc_points: pd.DataFrame | None, view_row: 
         path = np.exp(np.interp(days, hs, lm))       # flat beyond the last point
         ef = np.array([pts[0][4] if pts[0][0] <= 1.5 else 0.0] + [x[4] for x in pts])
         flat = np.exp(np.interp(days, hs, lm - (ef - ef[0])))   # what's left if the events do nothing
-        sds = [(h, (math.log(hi) - math.log(lo)) / (2 * Z90)) for h, _, lo, hi, _ in pts]
+        sds = []
+        for h, _, lo, hi, _, esd in pts:
+            sd = (math.log(hi) - math.log(lo)) / (2 * Z90)
+            if strip_event_sd:
+                sd = math.sqrt(max(sd ** 2 - esd ** 2, 0.0004))
+            sds.append((h, sd))
         near = [x for x in sds if x[0] <= 1.5]
         far = [x for x in sds if x[0] >= 3]
         if near and far:
@@ -81,33 +99,71 @@ def price_model(item: int, s0: float, fc_points: pd.DataFrame | None, view_row: 
     return path, rw, noise, flat
 
 
+def shared_draws(key: str, n: int = N_PATHS, h: int = MAX_HORIZON) -> dict:
+    """Random draws every card shares, so the War Chest's cards win and lose together the way markets do: one
+    uniform per simulated week per event (does the event lift prices or not) and one market-wide random walk."""
+    rng = np.random.default_rng(_seed("shared:" + key))
+    return {"market": np.cumsum(rng.normal(0, MARKET_SD, (n, h)), axis=1), "events": {}, "key": key, "n": n}
+
+
+def event_draw(shared: dict | None, event: str | None, n: int) -> np.ndarray | None:
+    if not shared or not event:
+        return None
+    ev = shared["events"]
+    if event not in ev:
+        ev[event] = np.random.default_rng(_seed(f"event:{shared['key']}:{event}")).random(n)
+    return ev[event]
+
+
+def _t(rng: np.random.Generator, size) -> np.ndarray:
+    """Unit-variance Student-t shocks (df 4): prices jump more often than a normal curve allows."""
+    return rng.standard_t(DF, size) / math.sqrt(DF / (DF - 2))
+
+
 def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw: float, noise: float, floor: float = 0.0,
-             stop: float | None = None, n: int = N_PATHS, fill_ratio: float | None = None) -> dict:
-    """Per-unit outcomes of a limit buy at `entry` that then follows the exits. Returns shares and per-unit profits.
-    `path` is one median path, or a list of (path, weight): a mixture of futures (e.g. "the launch pattern repeats"
-    with the weight you believe it, the forecast otherwise); each simulated week follows one of them.
-    The buy fills only when the lowest listing (the simulated price x `fill_ratio`, today's lowest / typical) is at
-    or under the entry: at once if it already is, otherwise on the first day it gets there, or never. A week that
-    never fills makes and loses nothing; the chances are of the whole wager (it fills AND hits)."""
+             stop: float | None = None, n: int = N_PATHS, fill_ratio: float | None = None, x0: float = 0.0,
+             cap: float | None = None, shared: dict | None = None, event: str | None = None,
+             keep: bool = False) -> dict:
+    """Per-unit outcomes of a limit buy at `entry` that then follows the exits, in LOWEST-LISTING prices (what you pay,
+    and what you must undercut to sell). Returns shares and per-unit profits.
+
+    * `path`: the usual lowest listing's median path for days 0..h, or a list of (path, weight): a mixture of futures
+      ("the launch pattern repeats" with the weight you believe it, the forecast otherwise); each simulated week
+      follows one of them (`event`: weeks share that draw with every card on the same event, via `shared`).
+    * the price = that path x a random walk (the part of the spread that grows with time, sd `rw` a day) x a
+      passing deviation: today's (`x0` = log(today's lowest / usual lowest)) halving every day, plus fresh daily noise
+      (sd `noise`). Prices bounce around a level more than they wander (daily changes correlate about -0.5).
+      Shocks are fat-tailed (Student t, 4 degrees of freedom). Prices never pass a Black Market `cap`.
+    * the buy fills when the simulated lowest is at or under the entry (at once if today's already is); a week that
+      never fills makes and loses nothing, so the chances are of the whole wager (it fills AND hits).
+    * exits: the target (sold at the target, minus the cut); an optional stop; at the date the rest is sold at 97% of
+      the lowest after the cut, never under the merchant floor (a vendor always pays its price).
+    `fill_ratio` is the old typical-price model's lowest/typical ratio (kept for callers that pass typical paths)."""
     rng = np.random.default_rng(_seed(key))
     mix = path if isinstance(path, list) else [(path, 1.0)]
     h = len(mix[0][0]) - 1
     w = np.array([max(float(x[1]), 0.0) for x in mix])
     w = w / w.sum() if w.sum() > 0 else np.full(len(mix), 1 / len(mix))
-    which = rng.choice(len(mix), size=n, p=w)
-    med = np.stack([np.asarray(x[0], dtype=float)[1:] for x in mix])[which]
-    walk = np.cumsum(rng.normal(0, rw, (n, h)), axis=1)
-    # the forecast's non-compounding spread is uncertainty about the LEVEL the price settles at (forecast.py), so
-    # each simulated path draws it once (reached gradually over the first days); day-to-day wobble is small
-    level = rng.normal(0, noise, (n, 1)) * np.minimum(1.0, np.arange(1, h + 1) / 3.0)[None, :]
-    wobble = rng.normal(0, min(0.03, noise / 3), (n, h))
-    prices = med * np.exp(walk + level + wobble)
+    u = event_draw(shared, event, n) if len(mix) > 1 else None
+    if u is None:
+        u = rng.random(n)
+    which = np.minimum(np.searchsorted(np.cumsum(w), u, side="right"), len(mix) - 1)
+    stack = np.stack([np.asarray(x[0], dtype=float) for x in mix])
+    med = stack[which][:, 1:]
     ratio = float(min(max(fill_ratio, 0.3), 1.0)) if fill_ratio and fill_ratio > 0 else 1.0
-    s0 = float(np.asarray(mix[0][0], dtype=float)[0])
-    if s0 * ratio <= entry * 1.0001:
+    walk = np.cumsum(_t(rng, (n, h)) * rw, axis=1)
+    if shared is not None and "market" in shared and shared["market"].shape[1] >= h and shared["market"].shape[0] == n:
+        walk = walk + shared["market"][:, :h]
+    decay = PHI ** np.arange(1, h + 1)
+    passing = decay[None, :] * x0 + _t(rng, (n, h)) * min(noise * TRANSIENT, MAX_DAILY_NOISE)
+    prices = med * ratio * np.exp(walk + passing)
+    if cap and cap > 0:
+        prices = np.minimum(prices, cap)
+    low0 = float(stack[0][0]) * ratio * math.exp(x0)
+    if low0 <= entry * 1.0001:
         fill_day = np.full(n, -1)                              # on offer now
     else:
-        can = prices * ratio <= entry
+        can = prices <= entry
         fill_day = np.where(can.any(axis=1), can.argmax(axis=1), h)
     filled = fill_day < h
     live = np.arange(h)[None, :] > fill_day[:, None]          # the days after the buy
@@ -126,17 +182,25 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     profit = np.where(filled, out - entry, 0.0)
     # milestones on the way (the market's offer at some point after the buy, after the cut / the merchant floor)
     seen = np.where(live, prices, np.nan)
+    any_live = live.any(axis=1)[:, None]
     with np.errstate(all="ignore"):
-        best = np.nanmax(np.where(live.any(axis=1)[:, None], seen, entry), axis=1) * (1 - CUT)
-        worst = np.maximum(np.nanmin(np.where(live.any(axis=1)[:, None], seen, entry), axis=1) * UNDERCUT * (1 - CUT), floor)
+        best = np.nanmax(np.where(any_live, seen, entry), axis=1) * (1 - CUT)
+        worst = np.maximum(np.nanmin(np.where(any_live, seen, entry), axis=1) * UNDERCUT * (1 - CUT), floor)
+    pf = profit[filled]
     res = {"p_fill": float(filled.mean()), "p_hit": float(hit.mean()), "p_loss": float((profit < 0).mean()),
-           "mean": float(profit.mean()), "p10": float(np.percentile(profit, 10)), "p01": float(np.percentile(profit, 1)),
+           "mean": float(profit.mean()), "var": float(profit.var()),
+           "p10": float(np.percentile(profit, 10)), "p01": float(np.percentile(profit, 1)),
            "p90": float(np.percentile(profit, 90)),
+           "p10_filled": float(np.percentile(pf, 10)) if pf.size else 0.0,
+           "p01_filled": float(np.percentile(pf, 1)) if pf.size else 0.0,
+           "p_hit_given_fill": float(hit[filled].mean()) if filled.any() else 0.0,
            "median_exit_day": int(np.median(exit_day[filled])) + 1 if filled.any() else h,
            "p_profit": float((profit > 0).mean()), "p_double": float((filled & (best >= 2 * entry)).mean()),
            "p_half": float((filled & (worst <= 0.5 * entry)).mean())}
     if len(mix) > 1:
         res["p_hit_each"] = [float(hit[which == k].mean()) if (which == k).any() else None for k in range(len(mix))]
+    if keep:
+        res["_profits"] = profit.astype(np.float32)
     return res
 
 
@@ -172,11 +236,11 @@ def trust(card: dict, view_row: dict, record: dict | None, belief: float | None)
     else:
         assume = {"swing": 16, "arena": 18}.get(kind, 12)
         why.append(PRIOR_WORDS.get(kind, "statistical"))
-    if record and record.get("closed"):
-        n = int(record["closed"])
-        r = float(record.get("avg_return_closed") or 0)
+    if record and record.get("votes"):
+        n = int(record["votes"])
+        r = float(record.get("vote_mean") or 0)
         rec = 10 * min(1.0, n / 20) + 10 * min(1.0, max(0.0, 0.5 + 2 * r)) * min(1.0, n / 10)
-        why.append(f"{n} closed on the training dummy ({r:+.0%})")
+        why.append(f"{n} independent results on the training dummy ({r:+.0%})")
     else:
         rec = 0.0
         why.append("no record yet")
@@ -192,45 +256,83 @@ def _risk(downside: float, cost: float) -> str:
 
 # ---------------------------------------------------------------------------------------------- stakes
 def source_weight(record: dict | None) -> tuple[float, str]:
-    """How much the War Chest trusts a source of wagers, from its closed training-dummy (paper) trades.
-    Shrunk toward neutral: 10 imaginary break-even trades are added to every record."""
-    if not record or not record.get("closed"):
-        return 0.5, "new: a small tryout stake until it has a record"
-    n = int(record["closed"])
-    r = float(record.get("avg_return_closed") or 0.0)
-    shrunk = r * n / (n + 10)
-    w = float(min(3.0, max(0.25, 1 + 3 * shrunk)))
+    """How much the War Chest trusts a source of wagers, from its training-dummy (paper) record. Only independent
+    results count: one vote per item and week, however many days the wager was shown. A source stays on small tryout
+    stakes until it has 10 votes AND their average return is above zero with 95% confidence; then its weight grows
+    with its edge, shrunk toward break-even by 10 imaginary votes."""
+    votes = int((record or {}).get("votes") or 0)
+    if votes < MIN_VOTES:
+        return 0.5, f"tryout: {votes} of {MIN_VOTES} independent results so far"
+    mean = float(record.get("vote_mean") or 0.0)
+    sd = float(record.get("vote_sd") or 0.0)
+    lcb = mean - 1.645 * sd / math.sqrt(votes)
     hr = record.get("hit_rate")
-    words = f"{n} closed on the training dummy" + (f", {hr:.0%} hit" if hr is not None else "") + f", {r:+.0%} average"
-    return w, words
+    words = f"{votes} independent results on the training dummy" + (f", {hr:.0%} hit" if hr is not None else "") + f", {mean:+.0%} average"
+    if lcb <= 0:
+        if mean <= 0:
+            return 0.25, words + " (losing)"
+        return 0.75, words + " (not yet better than luck)"
+    shrunk = mean * votes / (votes + 10)
+    return float(min(2.0, max(1.0, 1 + 3 * shrunk))), words
 
 
-def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: int, records: dict) -> None:
-    """Split the War Chest across the positive wagers by edge x source weight (capped per wager and for wild ones).
+def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: int, records: dict,
+                min_ev: int = MIN_EV, event_cap: int | None = None, kelly: float = KELLY) -> None:
+    """Stakes by quarter Kelly on each wager's simulated edge x its source's weight, then the caps: per wager, a
+    tryout cap for unproven sources, long shots share a quarter of the chest, one event at most 40% of it, and the
+    total within what's free. A stake whose expected gold is under `min_ev` isn't worth a trip to the AH.
     Writes stake, qty and the gold numbers (per-unit results x qty) into each card."""
-    pos = [c for c in cards if c["_unit"]["mean"] >= MIN_EDGE * c["entry"] and not c.get("waiting")]
-    scores = {}
-    for c in pos:
+    want: dict[str, float] = {}
+    for c in cards:
+        u = c["_unit"]
+        c.pop("small", None)
+        edge_ok = u["mean"] >= MIN_EDGE * c["entry"] * max(u.get("p_fill", 1.0), 1e-9)
+        if c.get("waiting") or c.get("snipe") or not edge_ok:
+            continue
         if c.get("weight_hint"):   # a hired Gladiator brings its own record from the Arena
             w, why = float(c["weight_hint"]), c.get("record_hint") or "its Arena record"
         else:
             w, why = source_weight(records.get(c["kind"]))
         c["source_weight"], c["source_record"] = round(w, 2), why
-        scores[c["id"]] = w * c["_unit"]["mean"] / max(c["entry"], 1)
-    total = sum(scores.values())
-    wild_used = 0
+        mu, var = u["mean"] / c["entry"], u.get("var", 0.0) / c["entry"] ** 2
+        f = kelly * mu / var if var > 0 else 0.0                # fraction of the free chest, Kelly on the per-unit return
+        want[c["id"]] = max(0.0, min(f, 0.5)) * w * available
+    # per-wager caps
     for c in cards:
-        stake = 0
-        if c["id"] in scores and total > 0 and available > 0:
-            stake = min(max_per_bet, available * scores[c["id"]] / total)
-            if c.get("source_weight", 1) < 1:          # a tryout: at most a quarter of a full stake
-                stake = min(stake, 0.25 * max_per_bet)
-            if c["kind"].startswith("wild"):
-                stake = min(stake, max(0, wild_cap - wild_used))
-                wild_used += stake
+        if c["id"] not in want:
+            continue
+        s = min(want[c["id"]], max_per_bet)
+        if c.get("source_weight", 1) < 1:              # a tryout: at most a quarter of a full stake
+            s = min(s, 0.25 * max_per_bet)
+        want[c["id"]] = s
+    # one event can't take more than its share: the Dec 9 cards all win or lose together
+    if event_cap:
+        by_event: dict[str, list[dict]] = {}
+        for c in cards:
+            if c["id"] in want and c.get("events"):
+                by_event.setdefault(c["events"][0], []).append(c)
+        for cs in by_event.values():
+            tot = sum(want[c["id"]] for c in cs)
+            if tot > event_cap:
+                for c in cs:
+                    want[c["id"]] *= event_cap / tot
+    # long shots share a quarter of the chest
+    wild = [c for c in cards if c["id"] in want and c["kind"].startswith("wild")]
+    tot = sum(want[c["id"]] for c in wild)
+    if tot > wild_cap:
+        for c in wild:
+            want[c["id"]] *= wild_cap / max(tot, 1e-9)
+    total = sum(want.values())
+    if total > available > 0:
+        for k in want:
+            want[k] *= available / total
+    for c in cards:
+        u = c.pop("_unit")
+        stake = want.get(c["id"], 0.0) if available > 0 else 0.0
         qty = int(stake // max(c["entry"], 1))
         qty = min(qty, int(c.get("max_qty") or qty))
-        u = c.pop("_unit")
+        if qty and qty * u["mean"] < min_ev:
+            qty, c["small"] = 0, True                  # not worth the minutes it takes
         c["qty"] = qty
         c["cost"] = int(qty * c["entry"])
         c["stake"] = c["cost"]
@@ -239,32 +341,56 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
         c["upside"] = int(round(q * (c["target"] * (1 - CUT) - c["entry"])))
         c["downside"] = int(round(q * min(u["p10"], 0.0)))
         c["very_bad"] = int(round(q * min(u["p01"], 0.0)))
+        c["downside_if_bought"] = int(round(q * min(u.get("p10_filled", u["p10"]), 0.0)))
         c["ev"] = int(round(q * u["mean"]))
         c["p_hit"] = round(u["p_hit"], 3)
         c["p_fill"] = round(u.get("p_fill", 1.0), 3)
+        c["p_hit_given_fill"] = round(u.get("p_hit_given_fill", u["p_hit"]), 3)
         c["p_loss"] = round(u["p_loss"], 3)
         c["typical_days"] = u["median_exit_day"]
-        c["risk"] = _risk(c["downside"], q * c["entry"])
+        c["risk"] = _risk(c["downside_if_bought"], q * c["entry"])
         c["worst"] = int(round(q * (c["floor"] - c["entry"]))) if c.get("floor") else None
         c["p_profit"] = round(u["p_profit"], 3)
         c["p_double"] = round(u["p_double"], 3)
         c["p_half"] = round(u["p_half"], 3)
+        if "_profits" in u:
+            c["_profits"] = u["_profits"]
         belief = c.get("event_belief")
         if c["kind"] == "scout":
             belief = CONFIDENCE.get(str(c.get("confidence") or "medium"), 0.5)
         c["trust"], c["trust_why"] = trust(c, c.pop("_view", {}) or {}, records.get(c["kind"]), belief)
 
 
+def joint_risk(cards: list[dict]) -> dict | None:
+    """The War Chest's week as a whole: all staked cards simulated on the same weeks (shared market moves and event
+    outcomes), so a bad raid week hits every raid card at once."""
+    staked = [c for c in cards if c.get("qty") and c.get("_profits") is not None]
+    for c in cards:
+        prof = c.pop("_profits", None)
+        if c in staked:
+            c["_p"] = prof
+    if not staked:
+        return None
+    total = sum(c.pop("_p").astype(np.float64) * c["qty"] for c in staked)
+    return {"ev": int(round(float(total.mean()))), "bad_week": int(round(float(np.percentile(total, 10)))),
+            "very_bad": int(round(float(np.percentile(total, 1)))), "p_loss": round(float((total < 0).mean()), 3),
+            "p_lose_1g": round(float((total < -10_000).mean()), 3), "cards": len(staked)}
+
+
 # ---------------------------------------------------------------------------------------------- cards
 def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, now: datetime,
-                  trusted: dict[int, int], prior_conf: dict | None = None) -> dict | None:
+                  trusted: dict[int, int], prior_conf: dict | None = None, shared: dict | None = None) -> dict | None:
+    from .betting import is_snipe, sell_anchor
+
     item = int(b["item"])
     entry = float(b.get("entry_max") or b.get("entry") or 0)
     target = float(b.get("target") or 0)
     if entry <= 0 or target <= entry:
         return None
     r = view.loc[item].to_dict() if view is not None and item in view.index else {}
-    s0 = float(r.get("mkt") or entry)
+    typ = float(r.get("mkt") or entry)
+    anchor = sell_anchor(r) or min(typ, entry)
+    low_now = float(r.get("min") or anchor)
     try:
         by = datetime.fromisoformat(str(b.get("target_date")))
     except (TypeError, ValueError):
@@ -273,19 +399,28 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         by = by.replace(tzinfo=timezone.utc)
     horizon = int(min(MAX_HORIZON, max(1, math.ceil((by - now).total_seconds() / 86_400))))
     floor = float(trusted.get(item, 0))
-    path, rw, noise, flat = price_model(item, s0, fc_points, r, now, horizon)
+    path, rw, noise, flat = price_model(item, typ, fc_points, r, now, horizon)
+    # the forecast describes the typical price; the wager lives in lowest listings (what you pay, what you undercut)
+    to_low = min(1.5, max(0.2, anchor / typ)) if typ > 0 else 1.0
+    path, flat = path * to_low, flat * to_low
+    x0 = float(min(1.0, max(-2.5, math.log(max(low_now, 1) / max(anchor, 1)))))
     stop = float(b["stop"]) if b.get("stop") else None
-    lo, typ = r.get("min"), r.get("mkt")
-    fill_ratio = (float(lo) / float(typ) if lo is not None and typ is not None and not pd.isna(lo) and not pd.isna(typ)
-                  and float(typ) > 0 and float(lo) > 0 else None)
+    cap = r.get("cap")
+    cap = float(cap) if cap is not None and not pd.isna(cap) and float(cap) > 0 else None
     th = b.get("thesis") if isinstance(b.get("thesis"), dict) else None
     event_c = None
+    sold = r.get("sold_day_lo")
+    snipe = is_snipe(r, anchor, None if sold is None or pd.isna(sold) else float(sold)) and entry < 0.7 * anchor
+    events = list(b.get("events") or [])
     if not th and float(np.max(np.abs(np.log(path / flat)))) > 0.02:
         # the forecast leans on an event prior: believe it only as much as the prior's confidence, otherwise the
-        # event does nothing (a prior that's never been tested shouldn't make a wager look riskless)
+        # event does nothing (a prior that's never been tested shouldn't make a wager look riskless). The event's own
+        # uncertainty then lives in the mixture, so it's taken out of the spread (not counted twice).
         event_c = float((prior_conf or {}).get(item, 0.4) or 0.4)
         event_c = min(max(event_c, 0.1), 0.85)
+        _, rw, noise, _ = price_model(item, typ, fc_points, r, now, horizon, strip_event_sd=True)
         path = [(path, event_c), (flat, 1 - event_c)]
+    key = str(b["id"])
     if th and th.get("expected"):
         # the scout's thesis: the price heads to `expected` by its peak date (log-linear), believed with `confidence`
         try:
@@ -296,13 +431,14 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
             peak = peak.replace(tzinfo=timezone.utc)
         k = max(1.0, min(float(horizon), (peak - now).total_seconds() / 86_400))
         days = np.arange(horizon + 1, dtype=float)
-        thesis_path = s0 * (float(th["expected"]) / s0) ** np.minimum(days / k, 1.0)
+        thesis_path = anchor * (float(th["expected"]) / anchor) ** np.minimum(days / k, 1.0)
         c = float(th.get("confidence", 0.5))
-        u = simulate(str(b["id"]), entry, target, [(thesis_path, c), (path, 1 - c)], rw, noise, floor, stop,
-                     fill_ratio=fill_ratio)
+        u = simulate(key, entry, target, [(thesis_path, c), (path, 1 - c)], rw, noise, floor, stop, x0=x0, cap=cap,
+                     shared=shared, keep=shared is not None)
         u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     else:
-        u = simulate(str(b["id"]), entry, target, path, rw, noise, floor, stop, fill_ratio=fill_ratio)
+        u = simulate(key, entry, target, path, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
+                     event=events[0] if events else None, keep=shared is not None)
         if event_c is not None:
             u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     listed = r.get("qty")
@@ -310,45 +446,55 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
     if listed is not None and not pd.isna(listed) and float(listed) > 0:
         max_qty = min(max_qty or 10**9, max(1, int(0.1 * float(listed))))   # at most a tenth of what's listed
     why = b.get("rationale") or b.get("why") or ""
-    return {"id": str(b["id"]), "kind": b.get("kind", "bet"), "item": item, "name": b.get("name") or f"item {item}",
+    return {"id": key, "kind": b.get("kind", "bet"), "item": item, "name": b.get("name") or f"item {item}",
             "entry": int(round(entry)), "target": int(round(target)), "by": by.date().isoformat(), "horizon": horizon,
             "floor": int(floor) if floor else 0, "stop": int(stop) if stop else None, "max_qty": max_qty,
+            "anchor": int(round(anchor)), "snipe": bool(snipe), "events": events,
             "p_hit_if_right": u.get("p_hit_if_right"), "p_hit_forecast": u.get("p_hit_forecast"),
             "confidence": (th or {}).get("confidence_label"), "sources": b.get("sources") or [],
             "waiting": bool(b.get("waiting")), "weight_hint": b.get("weight"), "record_hint": b.get("record"),
             "why": why, "exit_plan": b.get("exit_plan", ""), "invalidation": b.get("invalidation", ""),
             "source": b.get("source") or b.get("kind", "forecast"), "tags": b.get("tags", []),
             "event_belief": event_c, "_view": r,
-            "model": {"rw": round(rw, 4), "noise": round(noise, 4),
+            "model": {"rw": round(rw, 4), "noise": round(noise, 4), "x0": round(x0, 3),
                       "median_by": int(round((path[0][0] if isinstance(path, list) else path)[-1]))}, "_unit": u}
 
 
 def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, settings, now: datetime,
           capital: dict, records: dict, trusted: dict[int, int], extra: list[dict] | None = None,
-          fc_summary: pd.DataFrame | None = None) -> list[dict]:
+          fc_summary: pd.DataFrame | None = None, exclude: set[int] | None = None, out: dict | None = None) -> list[dict]:
     """Wager cards for the suggested bets (and any extra ones: scout wagers, hired Gladiators), sized from the War
-    Chest. Sorted: staked wagers by expected gold, then the rest."""
+    Chest. Sorted: staked wagers by expected gold, then the rest. Snipes (one-off cheap listings) are left out:
+    they're bargains to grab at the AH, not wagers. `exclude`: items you gather yourself (farm them, don't buy them).
+    `out` receives the War Chest's joint risk (all staked cards on the same simulated weeks)."""
     pm = settings.get("capital.play_money", {}) or {}
     max_per_bet = int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000)
     budget = int(float(pm.get("budget_gold", 5)) * 10_000)
     wild_cap = int(budget * float(pm.get("max_wild_fraction", 0.25)))
+    event_cap = int(budget * float(pm.get("max_event_fraction", EVENT_FRACTION)))
+    min_ev = int(float(pm.get("min_expected_gold", MIN_EV / 10_000)) * 10_000)
     available = int(((capital or {}).get("play_money") or {}).get("available", budget))
     prior_conf = {}
     if fc_summary is not None and not fc_summary.empty and "prior_conf" in fc_summary:
         prior_conf = {int(i): float(v) for i, v in fc_summary["prior_conf"].dropna().items()}
+    day = settings.market_day(now) if hasattr(settings, "market_day") else now.strftime("%Y-%m-%d")
+    shared = shared_draws(day)
     cards = []
     seen = set()
     for b in list(bets) + list(extra or []):
-        if str(b.get("id")) in seen:
+        if str(b.get("id")) in seen or (exclude and int(b.get("item", 0)) in exclude and b.get("kind") != "arena"):
             continue
-        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf)
-        if c:
+        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared)
+        if c and not c["snipe"]:
             cards.append(c)
             seen.add(c["id"])
-    size_stakes(cards, available, max_per_bet, wild_cap, records)
+    size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap)
+    joint = joint_risk(cards)
     cards.sort(key=lambda c: (-(c["qty"] > 0), -c["ev"]))
     for c in cards:
         c["headline"] = headline(c)
+    if out is not None:
+        out["joint"] = joint
     return cards
 
 
@@ -357,10 +503,18 @@ def headline(c: dict) -> str:
     if c.get("p_fill", 1.0) < 0.9:
         chance += f" (the price comes down to yours in {c['p_fill']:.0%} of simulated weeks)"
     if c["qty"]:
+        bad = c.get("downside_if_bought", c["downside"])
         return (f"Buy {c['qty']} {c['name']} at {fmt(c['entry'])} or less, sell at {fmt(c['target'])} by {c['by']}: "
-                f"{chance}, +{fmt(c['upside'])} if it hits, {fmt(c['downside'])} in a bad week, {fmt(c['ev'])} expected.")
+                f"{chance}, +{fmt(c['upside'])} if it hits, {fmt(bad) if bad else 'nothing lost'} in a bad week once bought, "
+                f"{fmt(c['ev'])} expected.")
+    if c.get("small"):
+        why = "too little gold to be worth a trip to the AH"
+    elif c.get("source_weight"):
+        why = "the War Chest is spent"
+    else:
+        why = "no edge"
     return (f"{c['name']}: {chance} of {fmt(c['target'])} by {c['by']} (per unit +{fmt(c['upside'])} / "
-            f"{fmt(c['downside'])}); no stake: {'the War Chest is spent' if c.get('source_weight') else 'no edge'}.")
+            f"{fmt(c['downside_if_bought'])}); no stake: {why}.")
 
 
 # ---------------------------------------------------------------------------------------------- scout wagers
@@ -442,7 +596,7 @@ def apply_decisions(cards: list[dict], decisions: list[dict], now: datetime, day
     return placed
 
 
-def war_chest(cards: list[dict], capital: dict, records: dict) -> dict:
+def war_chest(cards: list[dict], capital: dict, records: dict, joint: dict | None = None) -> dict:
     """What the dashboard shows about the War Chest: what's free, what the cards would stake, and each source's
     record and weight."""
     pm = (capital or {}).get("play_money") or {}
@@ -457,15 +611,20 @@ def war_chest(cards: list[dict], capital: dict, records: dict) -> dict:
         w, why = source_weight(records.get(k))
         e["weight"], e["record"] = round(w, 2), why
     return {"budget": int(pm.get("budget", 0)), "exposure": int(pm.get("exposure", 0)), "available": int(pm.get("available", 0)),
-            "staked": sum(int(c.get("stake") or 0) for c in cards), "sources": sorted(by.values(), key=lambda e: -e["staked"])}
+            "staked": sum(int(c.get("stake") or 0) for c in cards), "sources": sorted(by.values(), key=lambda e: -e["staked"]),
+            "joint": joint}
 
 
 # ---------------------------------------------------------------------------------------------- keeping score of the odds
 # Every card's odds are logged the first time it is shown each day (learn/odds/), and every card is a paper trade on
-# the training dummy (learn/paper/). When the paper trade closes, the odds are graded: of the wagers we called
-# "about 40%", did about 40% hit? One vote per idea and week, so a wager re-issued daily isn't counted seven times.
+# the training dummy (learn/paper/). When the paper trade is due, the odds are graded: of the wagers we called "about
+# 40%", did about 40% happen? The card's chance is of the whole wager (the price came down to the entry AND reached
+# the target), so a trade that never filled counts as a miss. One vote per idea and week, so a wager re-issued daily
+# isn't counted seven times, and the verdict is a statistical test, not a fixed band: with 20 votes a perfectly
+# honest model would miss a ±10-point band a third of the time.
 _BINS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.01)]
-MIN_GRADED = 20
+MIN_GRADED = 50
+MIN_WEEKS = 4
 
 
 def log_key(card_id: str, day: str) -> str:
@@ -480,8 +639,10 @@ def odds_rows(cards: list[dict], day: str) -> list[dict]:
     for c in cards:
         if c.get("p_hit") is None:
             continue
-        r = {"id": log_key(c["id"], day), "p_hit": c["p_hit"], "p_profit": c.get("p_profit"), "p_double": c.get("p_double"),
-             "p_half": c.get("p_half"), "trust": c.get("trust"), "qty": int(c.get("qty") or 0), "ev": c.get("ev")}
+        r = {"id": log_key(c["id"], day), "p_hit": c["p_hit"], "p_fill": c.get("p_fill"),
+             "p_hit_given_fill": c.get("p_hit_given_fill"), "p_profit": c.get("p_profit"),
+             "p_double": c.get("p_double"), "p_half": c.get("p_half"), "trust": c.get("trust"),
+             "qty": int(c.get("qty") or 0), "ev": c.get("ev")}
         if c.get("decision"):
             r["decision"] = c["decision"]
         out.append(r)
@@ -503,40 +664,63 @@ def paper_rows(cards: list[dict], day: str) -> list[dict]:
     return out
 
 
-def odds_check(paper: pd.DataFrame | None, odds: list[dict]) -> dict:
-    """How honest the cards' chances have been: closed paper trades graded against the chance their card showed."""
+def _wilson(k: float, n: int, z: float = 1.645) -> tuple[float, float]:
+    if n <= 0:
+        return 0.0, 1.0
+    p = k / n
+    d = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
+def odds_check(paper: pd.DataFrame | None, odds: list[dict], min_votes: int = MIN_GRADED, min_weeks: int = MIN_WEEKS) -> dict:
+    """How honest the cards' chances have been: due paper trades graded against the chance their card showed."""
+    empty = {"graded": 0, "needed": min_votes, "weeks": 0, "verdict": "too early", "bins": []}
     if paper is None or paper.empty or not odds:
-        return {"graded": 0, "needed": MIN_GRADED, "verdict": "too early", "bins": []}
+        return empty
     shown = pd.DataFrame(odds).drop_duplicates("id", keep="first").set_index("id")
-    closed = paper[paper["status"].isin(["hit", "expired"])]
-    closed = closed[closed["id"].isin(shown.index)]
-    if closed.empty:
-        return {"graded": 0, "needed": MIN_GRADED, "verdict": "too early", "bins": []}
-    g = pd.DataFrame({"kind": closed["kind"].values, "item": closed["item"].astype(int).values,
-                      "week": pd.to_datetime(closed["opened"].astype(str).str[:10]).dt.strftime("%G-%V").values,
-                      "p": shown.loc[closed["id"], "p_hit"].astype(float).values,
-                      "y": (closed["status"] == "hit").astype(float).values})
-    v = g.groupby(["kind", "item", "week"], as_index=False)[["p", "y"]].mean()     # one vote per idea and week
-    n = int(len(v))
-    brier = float(((v["p"] - v["y"]) ** 2).mean())
-    base = float(v["y"].mean())
+    due = paper[paper["status"].isin(["hit", "expired", "unfilled"])]
+    due = due[due["id"].isin(shown.index)]
+    if due.empty:
+        return empty
+    p = shown.loc[due["id"], "p_hit"].astype(float).values
+    pf = shown.loc[due["id"], "p_fill"].astype(float).fillna(1.0).values if "p_fill" in shown else np.ones(len(due))
+    g = pd.DataFrame({"kind": due["kind"].values, "item": due["item"].astype(int).values,
+                      "week": pd.to_datetime(due["opened"].astype(str).str[:10]).dt.strftime("%G-%V").values,
+                      "p": p, "y": (due["status"] == "hit").astype(float).values,
+                      "filled": (due["status"] != "unfilled").values, "pf": pf})
+    v = g.groupby(["kind", "item", "week"], as_index=False).agg(p=("p", "mean"), y=("y", "mean"))
+    n, weeks = int(len(v)), int(v["week"].nunique())
+    said, happened = float(v["p"].mean()), float(v["y"].mean())
+    var = float((v["p"] * (1 - v["p"])).sum())
+    z = (float(v["y"].sum()) - float(v["p"].sum())) / math.sqrt(var) if var > 0 else 0.0
     bins = []
     for lo, hi in _BINS:
         b = v[(v["p"] >= lo) & (v["p"] < hi)]
         if len(b):
+            a, c = _wilson(float(b["y"].sum()), len(b))
             bins.append({"from": lo, "to": min(hi, 1.0), "n": int(len(b)), "said": round(float(b["p"].mean()), 3),
-                         "happened": round(float(b["y"].mean()), 3)})
-    said, happened = float(v["p"].mean()), base
+                         "happened": round(float(b["y"].mean()), 3), "low": round(a, 3), "high": round(c, 3)})
+    # the chance once bought: P(hit | it filled), graded on the trades that filled
+    f = g[g["filled"]]
+    cond = None
+    if len(f):
+        fv = f.assign(pc=np.clip(f["p"] / np.clip(f["pf"], 1e-6, None), 0, 1)).groupby(["kind", "item", "week"], as_index=False).agg(
+            p=("pc", "mean"), y=("y", "mean"))
+        cond = {"graded": int(len(fv)), "said": round(float(fv["p"].mean()), 3), "happened": round(float(fv["y"].mean()), 3)}
     by_kind = {k: {"n": int(len(x)), "said": round(float(x["p"].mean()), 3), "happened": round(float(x["y"].mean()), 3)}
                for k, x in v.groupby("kind")}
-    if n < MIN_GRADED:
+    if n < min_votes or weeks < min_weeks:
         verdict = "too early"
-    elif happened < said - 0.1:
+    elif z < -2:
         verdict = "too optimistic"
-    elif happened > said + 0.1:
+    elif z > 2:
         verdict = "too cautious"
     else:
         verdict = "honest so far"
-    return {"graded": n, "trades": int(len(g)), "needed": MIN_GRADED, "verdict": verdict, "said": round(said, 3),
-            "happened": round(happened, 3), "brier": round(brier, 4),
-            "brier_base": round(float(((base - v["y"]) ** 2).mean()), 4), "bins": bins, "by_kind": by_kind}
+    return {"graded": n, "trades": int(len(g)), "needed": min_votes, "weeks": weeks, "weeks_needed": min_weeks,
+            "verdict": verdict, "said": round(said, 3), "happened": round(happened, 3), "z": round(z, 2),
+            "brier": round(float(((v["p"] - v["y"]) ** 2).mean()), 4),
+            "brier_base": round(float(((happened - v["y"]) ** 2).mean()), 4), "bins": bins, "by_kind": by_kind,
+            "once_bought": cond}
