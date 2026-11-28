@@ -1,5 +1,6 @@
--- WowGold: records what your characters hold and what you do on the auction house, for the wowgold
--- toolkit (github.com/poetac/wowgold). It never posts, buys or cancels anything: it only reads and logs.
+-- Goblin Ledger (addon folder WowGold): records what your characters hold and what you do on the auction house,
+-- for the wowgold toolkit (github.com/poetac/wowgold). It never posts, buys or cancels anything: it only reads and
+-- logs, including the decisions you click in the Quest Log (they travel to the toolkit with the next sync).
 --
 -- Saved data (WowGoldDB, account-wide) is uploaded by the Mac sync after every logout or /reload and merged
 -- server-side, so it still works if the client fails to read SavedVariables back at login (a Forever beta bug).
@@ -9,9 +10,12 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.1.0"
+WG.version = "0.2.0"
+WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
+local DECISION_CAP = 500
+local VENDOR_CAP = 5000
 local AH_MAIL_DAYS = 30
 
 local unpack = unpack or table.unpack
@@ -59,7 +63,7 @@ function WG:Log(e, fields)
 end
 
 function WG:Print(msg)
-	if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffc9a227WowGold|r " .. tostring(msg)) end
+	if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffc9a227Goblin Ledger|r " .. tostring(msg)) end
 end
 
 function WG:Debug(msg)
@@ -75,6 +79,7 @@ local function initDB()
 	DB.chars = DB.chars or {}
 	DB.log = DB.log or {}
 	DB.mailSeen = DB.mailSeen or {}
+	DB.decisions = DB.decisions or {}
 	DB.sessionStart = now()
 	local key = charKey()
 	DB.chars[key] = DB.chars[key] or {}
@@ -124,6 +129,7 @@ local function scanBags(bags)
 			if id then
 				items[id] = (items[id] or 0) + (count or 1)
 				remember(id, link)
+				if WG.RecordVendor then WG.RecordVendor(id) end
 			end
 		end
 	end
@@ -196,6 +202,7 @@ function WG:ScanMail()
 					if itemID then
 						items[itemID] = (items[itemID] or 0) + (count or 1)
 						remember(itemID, link)
+						if WG.RecordVendor then WG.RecordVendor(itemID) end
 					end
 				end
 			end
@@ -250,6 +257,7 @@ function WG:ScanOwnedAuctions()
 			local id = a.itemKey and a.itemKey.itemID or itemIDFromLink(a.itemLink)
 			if id then
 				remember(id, a.itemLink)
+				if WG.RecordVendor then WG.RecordVendor(id) end
 				local qty = a.quantity or 1
 				table.insert(list, {
 					id = a.auctionID, item = id, qty = qty, buyout = a.buyoutAmount,
@@ -363,6 +371,63 @@ function WG:ScanTradeSkill()
 	end
 end
 
+-------------------------------------------------------------------------------- decisions
+-- What you click in the Quest Log (place or skip a wager, accept or ignore a scout report finding, hire or pass on
+-- a Gladiator). The addon only writes them down: the Mac sync uploads WowGoldDB after a /reload or logout and the
+-- toolkit acts on them (see docs/ADDON.md). Nothing here touches the game.
+local ACTIONS = { research = { accept = true, ignore = true }, wager = { place = true, skip = true } }
+local sessionUids = {}
+
+function WG:Decide(kind, target, action)
+	if not DB then return nil end
+	if not (ACTIONS[kind] and ACTIONS[kind][action]) or type(target) ~= "string" or target == "" then return nil end
+	DB.decisionSeq = (DB.decisionSeq or 0) + 1
+	local at = now()
+	local by = (CHAR and CHAR.name) or UnitName("player") or "?"
+	local entry = { uid = string.format("addon:%s:%d:%d", by, at, DB.decisionSeq), kind = kind, target = target,
+		action = action, at = at, by = by }
+	table.insert(DB.decisions, entry)
+	sessionUids[entry.uid] = true
+	while #DB.decisions > DECISION_CAP do table.remove(DB.decisions, 1) end
+	return entry
+end
+
+-- The newest decision written here for a target (any session), and whether this session made it (so it can be undone).
+function WG:DecisionFor(target)
+	if not (DB and DB.decisions) then return nil end
+	for i = #DB.decisions, 1, -1 do
+		local e = DB.decisions[i]
+		if e.target == target then return e, sessionUids[e.uid] == true end
+	end
+	return nil
+end
+
+-- Undo only works for this session's clicks: older ones have already gone to the toolkit with a sync.
+function WG:Undo(target)
+	if not (DB and DB.decisions) then return false end
+	for i = #DB.decisions, 1, -1 do
+		local e = DB.decisions[i]
+		if e.target == target then
+			if not sessionUids[e.uid] then return false end
+			table.remove(DB.decisions, i)
+			sessionUids[e.uid] = nil
+			return true
+		end
+	end
+	return false
+end
+
+-- Forget decisions the toolkit has processed (listed in the data file) once they are a day old.
+function WG:PruneDecisions(doneUids)
+	if not (DB and DB.decisions) or type(doneUids) ~= "table" then return 0 end
+	local keep, dropped, cutoff = {}, 0, now() - 86400
+	for _, e in ipairs(DB.decisions) do
+		if doneUids[e.uid] and (e.at or 0) < cutoff then dropped = dropped + 1 else table.insert(keep, e) end
+	end
+	DB.decisions = keep
+	return dropped
+end
+
 -------------------------------------------------------------------------------- events
 local frame = CreateFrame("Frame")
 WG.frame = frame
@@ -404,6 +469,64 @@ local function resolveSome()
 	end
 end
 WG.ResolveSome = resolveSome
+WG.ItemInfo = itemInfo
+
+-------------------------------------------------------------------------------- vendor prices, as the game says
+-- Forever changes some vendor prices (a weekly reset made selling Iron Grenades cost gold), so offline datasets go
+-- stale. The client is the ground truth: every item the addon sees has its merchant price written down here and
+-- synced (WowGoldDB.vendor[itemID] = {p = copper, t = time, c = character}); 0 means a merchant won't buy it.
+local function pruneVendor()
+	local list = {}
+	for id, e in pairs(DB.vendor) do table.insert(list, { id = id, t = (type(e) == "table" and e.t) or 0 }) end
+	table.sort(list, function(a, b) return a.t > b.t end)
+	for i = VENDOR_CAP + 1, #list do DB.vendor[list[i].id] = nil end
+	DB.vendorN = math.min(#list, VENDOR_CAP)
+end
+
+-- Ask the client for an item's merchant price and remember it. Returns the price (0 = unsellable), or nil when the
+-- client doesn't have the item cached yet (it fetches it, so a later look usually works).
+function WG.RecordVendor(id)
+	if not (DB and id) then return nil end
+	local info = itemInfo(id)
+	if not info or info.sp == nil then return nil end
+	DB.vendor = DB.vendor or {}
+	local e = DB.vendor[id]
+	if type(e) ~= "table" then
+		e = {}
+		DB.vendor[id] = e
+		DB.vendorN = (DB.vendorN or 0) + 1
+	end
+	e.p, e.t = info.sp, now()
+	e.c = (CHAR and CHAR.name) or e.c
+	if DB.vendorN > VENDOR_CAP + 250 then pruneVendor() end
+	return info.sp
+end
+
+local function countVendor()
+	if type(DB.vendor) ~= "table" then DB.vendor = {} end
+	local n = 0
+	for _ in pairs(DB.vendor) do n = n + 1 end
+	DB.vendorN = n
+	if n > VENDOR_CAP then pruneVendor() end
+end
+
+-- Items the toolkit put in front of you (wagers, today's quests, flips): remember their merchant prices too.
+function WG:RecordDataItems()
+	local d = WG.Data()
+	local ids = {}
+	local function add(e) if type(e) == "table" and e.i then ids[e.i] = true end end
+	for _, w in ipairs(d.wagers or {}) do add(w) end
+	for _, f in ipairs(d.flips or {}) do add(f) end
+	local p = d.plan or {}
+	for _, key in ipairs({ "sell", "buy", "hold", "wild", "farm", "craft" }) do
+		for _, e in ipairs(p[key] or {}) do add(e) end
+	end
+	local n = 0
+	for id in pairs(ids) do
+		if WG.RecordVendor(id) ~= nil then n = n + 1 end
+	end
+	return n
+end
 
 function WG:ResolveWanted()
 	local want = WG.Data().want
@@ -425,16 +548,18 @@ local handlers = {}
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
 	initDB()
+	countVendor()
 	installHooks()
 end
 
 function handlers.PLAYER_LOGIN()
-	if not DB then initDB() end
+	if not DB then initDB(); countVendor() end
 	CHAR.level = UnitLevel("player")
 	if (not CHAR.realm or CHAR.realm == "") and GetRealmName then CHAR.realm = GetRealmName() end
 	snapshotMoney()
 	WG:ScanBags()
 	WG:ScanProfessions()
+	WG:PruneDecisions(WG.Data().doneUids)
 	if WG.OnLogin then WG:OnLogin() end
 	if C_Timer and C_Timer.After then
 		-- bag contents and gold can arrive a moment after login: look again
@@ -532,6 +657,16 @@ function WG.FormatMoney(c)
 	if g > 0 then return string.format("%dg %ds", g, s) end
 	if s > 0 then return string.format("%ds %dc", s, cc) end
 	return string.format("%dc", cc)
+end
+
+-- Signed gold for wager numbers: "+1.20g", "-35s", "+8c".
+function WG.FormatGold(c)
+	if not c then return "-" end
+	local sign = c < 0 and "-" or "+"
+	local a = math.abs(c)
+	if a >= 10000 then return string.format("%s%.2fg", sign, a / 10000) end
+	if a >= 100 then return string.format("%s%ds", sign, math.floor(a / 100 + 0.5)) end
+	return string.format("%s%dc", sign, math.floor(a + 0.5))
 end
 
 function WG.Data()

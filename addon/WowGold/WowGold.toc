@@ -1,8 +1,8 @@
 ## Interface: 16001
-## Title: WowGold
-## Notes: Logs what your characters hold and your AH activity for the wowgold toolkit; shows the daily plan (/wg), forecasts and bet targets. Uses Auctionator for prices, searches and shopping lists.
+## Title: |cffc9a227Goblin Ledger|r
+## Notes: Your goblin bookkeeper. Quest Log (/gl) with today's quests, wagers with their odds, merchant flips, scout reports and the Gurubashi Arena. Reads and logs only; Auctionator does the AH work.
 ## Author: poetac
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: WowGoldDB
 ## OptionalDeps: Auctionator
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
@@ -11,3 +11,5 @@
 WowGold_Data.lua
 WowGold.lua
 UI.lua
+Merchant.lua
+QuestLog.lua
