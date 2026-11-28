@@ -917,3 +917,23 @@ def test_today_names_the_wagers_he_is_holding(world):
     out = bot.cmd_today([])
     assert "**Holding:** Small Egg ×80 (until Dec 23); Thorium Shells ×500 (target out of reach)" in out
     assert "Peacebloom" not in out.split("**Holding:**")[1]
+
+
+def test_report_pages_the_weightiest_findings_first_under_the_cap(world):
+    from wowgold.research import _yaml
+
+    w = world
+    fs = [{"id": f"R20261128-1800-{i:02d}", "type": "external", "title": f"Finding number {i} " + "word " * 20,
+           "summary": "s", "evidence": {}, "confidence": 0.3 + i / 100, "impact": "high" if i == 9 else "low",
+           "status": "pending", "patch": [{"op": "set", "file": "config/priors.yaml", "path": f"a.b{i}", "value": i}]}
+          for i in range(1, 19)]
+    with (w["paths"].research / "updates" / "20261128-1800.yaml").open("w") as fh:
+        _yaml.dump({"created": "2026-11-28T18:00:00+00:00", "trigger": "session", "findings": fs}, fh)
+    from wowgold.discord_bot import Bot
+
+    bot = Bot(w["paths"], w["store"], None, None, None, site=w["site"], now=NOW)
+    first = bot.cmd_report([])
+    assert len(first) <= 1900 and "page 1 of 3" in first and "`report 2`" in first
+    assert first.index("Finding number 9") < first.index("Finding number 18")   # the high-impact one leads
+    last = bot.cmd_report(["3"])
+    assert "page 3 of 3" in last and "`report 4`" not in last
