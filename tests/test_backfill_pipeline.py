@@ -80,9 +80,9 @@ def test_addon_loads_the_generated_data_file(datastore):
     """The file the pipeline writes for the game loads in the mocked client and drives the plan, tooltip,
     Auctionator shopping list and name resolver without a Lua error."""
     pytest.importorskip("lupa")
-    from lupa import LuaRuntime
 
     import test_addon as A
+    from test_addon import LuaRuntime
     from wowgold import pipeline as P
 
     data, site = datastore
@@ -102,7 +102,7 @@ def test_addon_loads_the_generated_data_file(datastore):
     """)
     ns = lua.table()
     generated = site / "addon" / "WowGold_Data.lua"
-    lua.eval("function(src, name) return assert(load(src, name)) end")(generated.read_text(encoding="utf-8"), generated.name)()
+    A.compile_chunk(lua, generated.read_text(encoding="utf-8"), generated.name)()
     for f in ("WowGold.lua", "UI.lua"):
         A._load(lua, A.ADDON / f, ns)
     g = lua.globals()

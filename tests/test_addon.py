@@ -9,7 +9,10 @@ from pathlib import Path
 import pytest
 
 lupa = pytest.importorskip("lupa")
-from lupa import LuaRuntime
+try:  # WoW runs Lua 5.1: test the addon on the same version when lupa ships it
+    from lupa.lua51 import LuaRuntime, lua_type
+except ImportError:  # pragma: no cover
+    from lupa import LuaRuntime, lua_type
 
 from wowgold.luaparse import parse_savedvariables, to_lua
 
@@ -77,7 +80,7 @@ C_AuctionHouse = {
 }
 function hooksecurefunc(tbl, name, fn)
   local orig = tbl[name]
-  tbl[name] = function(...) local r = { orig(...) }; fn(...); return table.unpack(r) end
+  tbl[name] = function(...) local r = { orig(...) }; fn(...); return (unpack or table.unpack)(r) end
 end
 AUCTION_SOLD_MAIL_SUBJECT = "Auction successful: %s"
 AUCTION_WON_MAIL_SUBJECT = "Auction won: %s"
@@ -90,7 +93,7 @@ function GetInboxNumItems() return #MAIL end
 function GetInboxHeaderInfo(i) local m = MAIL[i]; return nil, nil, m.sender, m.subject, m.money, 0, m.daysLeft, m.hasItem end
 function GetInboxItemLink() return nil end
 function GetInboxItem() return nil end
-function GetInboxInvoiceInfo(i) return table.unpack(MAIL[i].invoice) end
+function GetInboxInvoiceInfo(i) return (unpack or table.unpack)(MAIL[i].invoice) end
 function GetProfessions() return 1, 2, nil, 3, 4 end
 PROFS = { {"Herbalism", nil, 150, 225}, {"Skinning", nil, 228, 300}, {"Fishing", nil, 226, 300}, {"Cooking", nil, 228, 300} }
 function GetProfessionInfo(i) local p = PROFS[i]; return p[1], p[2], p[3], p[4] end
@@ -98,15 +101,20 @@ function FIRE(event, ...) for _, f in ipairs(FRAMES) do if f.events[event] and f
 """
 
 
+def compile_chunk(lua, src: str, name: str):
+    """Compile Lua source on 5.1 (loadstring) or 5.2+ (load)."""
+    return lua.eval("function(src, name) return assert((loadstring or load)(src, name)) end")(src, name)
+
+
 def _load(lua, path, ns):
     src = path.read_text(encoding="utf-8")
-    chunk = lua.eval("function(src, name) return assert(load(src, name)) end")(src, path.name)
+    chunk = compile_chunk(lua, src, path.name)
     chunk("WowGold", ns)
 
 
 def _to_py(obj):
     """Convert a lupa table tree to Python (lists for 1..n arrays)."""
-    if lupa.lua_type(obj) != "table":
+    if lua_type(obj) != "table":
         return obj
     keys = list(obj.keys())
     d = {k: _to_py(obj[k]) for k in keys}
