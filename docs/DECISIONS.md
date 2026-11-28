@@ -102,3 +102,24 @@ responses past their cache time and require a paid Data licence for archives, da
 data. The toolkit is a public archive plus forecasting models, so it never imports or stores AH Ledger data. The owner
 can use AH Ledger directly; docs may quote a few figures with the credit "Prices from AHledger (ahledger.com)".
 Its population CSVs come from Blizzard guild rosters: we can build our own from the official API instead.
+
+## 2026-11-28: farm and craft advice only for what the owner can reach
+The first farm lists were all endgame (Black Lotus, Devilsaur Leather) for a character saving for the level-40
+mount. Each profession now has a reach: the synced skill rank and that character's level (settings `owner.reach`
+until the addon syncs). Things beyond it are left out of the farm, cook-or-sell and craft lists and of craft bets;
+without a reach every row says what it needs instead of guessing. Requirements come from Classic 1.12 (herb skill
+table; skinning skill from mob level; fishing skill from the fish's zone level with lure slack); Forever may move a
+few, and the synced rank decides. A "Worth leveling toward" block shows what +50 skill would open, so the owner
+can judge whether leveling a profession pays. Mob-drop scales and feathers are no longer called skinning, and junk
+fish are valued at what a vendor pays until real AH sales are seen.
+
+## 2026-11-28: cooldown crafts at Forever's cooldowns
+Profit per day for cooldown recipes is one craft per cooldown (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h,
+essence transmutes 23 h; Forever trimmed an hour from Classic's), not up to 20 a day. Source: Wowhead's Forever
+data as reported by timesaver.gg on Nov 12 (research/history/forever.md).
+
+## 2026-11-28: no failing runs while Pages is off
+With Pages off, every collect run (every 20 minutes) ended "failed" on the deploy step alone and could email the
+owner. The workflow now checks Pages first and skips the deploy with a notice; a run fails only for real pipeline
+errors.
+

@@ -1,10 +1,14 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 (UTC) by the Auctionator + history session._
+_Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second half: farming reach, cooldowns, tests)._
 
 ## Live
-- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (22 pass,
-  including the addon in a mocked WoW API with a mocked Auctionator, and an end-to-end run on a simulated market).
+- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (38 pass:
+  the addon in a mocked WoW API with a mocked Auctionator, the pipeline's own generated addon file loaded in that
+  mock, the Mac sync script with stand-ins for curl/Keychain, and end-to-end runs on simulated and backfill data).
+  CI also parses `site/app.js` and the Mac scripts.
+- `collect` no longer fails while GitHub Pages is off: it skips the deploy with a notice (it used to fail every
+  20 minutes on the deploy step alone).
 - `collect` runs every 20 minutes; without Blizzard secrets it analyzes only. It now has **real data**: the owner's
   Auctionator history for Horde Normal (Nov 6-27, ~7,000 items) is on the data branch under
   `backfill/auctionator/pve-horde/`, item names for ~12k Classic items under `static/` (open wow-classic-items
@@ -17,6 +21,13 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session._
   `WowGoldData.want`; the sync brings them back into `static/items.jsonl`.
 - Installed on the owner's Mac (updated this session): addon files incl. a real `WowGold_Data.lua` built from the
   backfill, and the new `wowgold-sync.sh` (uploads Auctionator.lua to the `sync-auctionator` release every 6h).
+- Farming advisor knows what the owner can reach: synced skill rank + character level per profession (settings
+  `owner.reach` until the addon syncs). Farm, cook-or-sell and craft lists and craft bets leave out what he can't
+  gather or make yet; until the sync, every row says what it needs ("Herbalism 300, level 60 zones"). The
+  dashboard adds "Worth leveling toward" (best items/recipes within +50 skill). Junk fish (class Miscellaneous)
+  are valued at the vendor price while sales are only estimated.
+- Cooldown crafts use Forever's cooldowns (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h, essence transmutes
+  23 h): profit per day counts one craft per cooldown.
 - History knowledge base: `research/history/` (every launch since 2004, patterns, Forever facts, sources, analogs).
 - Research update `research/updates/20261128-0042.yaml` waits for the owner (10 findings; see below).
 
@@ -37,15 +48,21 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session._
 - `GetItemInfo` returns classID/subclassID/bindType as positions 12-14 on the Forever client (modern API).
 - Release asset upload from the Mac (uploads.github.com) works with the fine-grained token's Contents: write.
 - API payload details from the previous session (buyout vs unit_price, time_left enums, recipe crawl).
+- Gathering requirements: Classic 1.12 herb skills (table); skinning skill from mob level (item level x 5);
+  fishing skill = 5 x item level - 75 (lures); zones farmable up to 3-8 levels above the character.
+- Sales from backfill = 30% of listings for every price band; probably too high for expensive items (flasks,
+  Mooncloth): calibrate against API sales once hourly data exists (ROADMAP item 2).
 
 ## Next steps (in order)
 1. When the owner decides the research update: `wowgold research apply ...` (or the issue close does it).
 2. After the first Mac sync: check `static/items.jsonl` gained `source: client` rows; rerun the research update
    (curated Forever names resolve, `find_unresolved` turns back on once fewer than 25 market items are unnamed).
+   Check `plan.json` farm `reach` shows the real skill ranks and the farm lists only reachable things.
 3. After secrets: watch the first `collect` runs; compare API "mkt" with Auctionator mins on overlapping days
    (the backfill rescales itself per item once days overlap).
 4. Dec 9-16: event study of the unlock; compare with `research/history/analogs.yaml`.
-5. Leads in `research/history/sources.md` (AH Ledger export, Warcraft Logs consumable usage after Dec 9).
+5. Leads in `research/history/sources.md` (Warcraft Logs consumable usage after Dec 9; guild-roster level counts
+   once the API secrets exist).
 
 ## Scheduled Claude sessions (created 2026-11-28)
 - **wowgold weekly research**: Sundays 12:38 Phoenix. Web research + data findings + event studies for events 5+
