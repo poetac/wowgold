@@ -77,6 +77,24 @@ def test_diff_new_listings_counted():
     assert d["new_qty"] == 20 and d["sold_lo"] == 0
 
 
+def gear(rows):
+    return parse_auctions({"auctions": [
+        {"id": i, "item": {"id": it}, "quantity": 1, "buyout": u, "time_left": tl} for i, it, u, tl in rows]}, "i")
+
+
+def test_gear_reposted_at_a_new_price_is_only_maybe_sold():
+    """Re-pricing gear is a cancel and a repost: a vanished helm with a new helm listed the same hour may be either.
+    Nov 28: three in four hours with a gear 'sale' also had a new listing of the same item."""
+    prev = gear([(1, 12640, 170_000, "LONG"), (2, 12640, 180_000, "LONG"), (3, 22383, 800_000, "VERY_LONG")])
+    curr = gear([(2, 12640, 180_000, "LONG"), (9, 12640, 160_000, "VERY_LONG")])      # #1 gone, a cheaper helm posted
+    d = diff_snapshots(prev, curr).per_item
+    assert (d.loc[12640, "sold_lo"], d.loc[12640, "sold_hi"]) == (0, 1)
+    assert (d.loc[22383, "sold_lo"], d.loc[22383, "sold_hi"]) == (1, 1)       # nothing new: a sale, as before
+    two = gear([(9, 12640, 160_000, "VERY_LONG")])                               # both old helms gone, one new
+    d2 = diff_snapshots(prev, two).per_item.loc[12640]
+    assert (d2["sold_lo"], d2["sold_hi"]) == (1, 2)
+
+
 def test_luaparse_roundtrip():
     text = """
 WowGoldDB = {

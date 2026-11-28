@@ -6,7 +6,8 @@ between two snapshots. Forever's auction house is retail-style:
     so units consumed contiguously from the bottom of the book are sales; anything that vanished while
     a cheaper listing survived must have been cancelled (or expired).
   * gear is listed one per auction; a vanished listing with time left is a sale unless a cheaper
-    identical listing survived (buyers take the cheapest), in which case it was probably cancelled.
+    identical listing survived (buyers take the cheapest), in which case it was probably cancelled, or a new
+    listing of the same item appeared (a cancel and repost to change the price), in which case it may be either.
 Every estimate is a range [sold_lo, sold_hi].
 """
 
@@ -151,6 +152,7 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
 
     new = curr[~curr["id"].isin(p["id"])]
     new_qty = new.groupby("item")["qty"].sum()
+    new_n = new.groupby("item")["id"].count()
     # relist detection: a vanished listing that reappears with the same quantity AND the same unit price
     # (cancel + repost to refresh the duration). Matching on quantity alone is wrong: stacks of 20 are common.
     new_keys = set(zip(new["item"].to_numpy(), new["qty"].to_numpy(), new["unit"].to_numpy()))
@@ -195,7 +197,12 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
         else:
             kept_units = full.loc[~full["gone"], "unit"].to_numpy()
             min_kept = kept_units.min() if len(kept_units) else None
-            for row in full[full["gone"]].itertuples(index=False):
+            # Re-pricing gear means cancelling it and posting it again: with a new listing of the same item in the
+            # same hour, a vanished one may be that, so up to as many vanished listings as there are new ones count
+            # only as maybe sold. On Nov 28, three in four hours with a gear "sale" also had a new listing of the
+            # same item, and a relist could explain over half of the units (the dearest go first: re-priced down).
+            relists = int(new_n.get(item, 0))
+            for row in full[full["gone"]].sort_values("unit", ascending=False, kind="mergesort").itertuples(index=False):
                 if str(row.tl) == "SHORT":
                     continue  # most likely expired
                 if str(row.tl) == "MEDIUM":
@@ -203,6 +210,9 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                     continue
                 if min_kept is not None and min_kept < row.unit:
                     cancel += int(row.qty)
+                    hi += int(row.qty)
+                elif relists > 0:
+                    relists -= 1
                     hi += int(row.qty)
                 else:
                     lo += int(row.qty)
