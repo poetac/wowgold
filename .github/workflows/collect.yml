@@ -129,16 +129,32 @@ jobs:
             gh cache delete "$id" || true
           done
 
+      # Until the owner turns Pages on (Settings > Pages > Source: GitHub Actions) the deploy would fail every 20
+      # minutes and mark the whole run failed, so it is skipped with a notice instead.
+      - name: Is GitHub Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build="$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || true)"
+          if [ "$build" = "workflow" ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Dashboard not published::GitHub Pages is ${build:-off}. Settings > Pages > Source: GitHub Actions publishes it."
+          fi
+
       - uses: actions/configure-pages@v5
+        if: steps.pages.outputs.on == 'true'
         continue-on-error: true
-        with:
-          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on == 'true'
         with:
           path: _site
 
       - name: Deploy dashboard
+        if: steps.pages.outputs.on == 'true'
         id: deploy
         uses: actions/deploy-pages@v4
 
