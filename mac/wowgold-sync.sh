@@ -50,9 +50,14 @@ alias_for() {  # $1 account folder name -> prints its alias (creates one the fir
 }
 legacy_alias() { printf 'acct-%s' "$(printf '%s' "$1" | shasum -a 1 | cut -c1-8)"; }
 inert() {  # $1 file: true only for the generated shape (comment lines, then ONE line `WowGoldDataRaw = [==[json]==]`
-  # whose closing bracket appears once, at its end), so a tampered file can't carry code into the game
-  awk '
-    /^--/ { next }
+  # whose closing bracket appears once, at its end), so a tampered file can't carry code into the game.
+  # Lua (the game's 5.1) ends a short comment at a carriage return as well as a newline, and `--[[...]]` or `--[==[`
+  # opens a long comment that code can follow on the same or a later line, so a "comment line" could hide code:
+  # no CR (or NUL, which can cut awk's view of a line short) anywhere, and no comment line starting `--[`. The
+  # generator (site.addon_file) writes neither.
+  LC_ALL=C tr -d '\000\r' < "$1" | cmp -s - "$1" || return 1
+  LC_ALL=C awk '
+    /^--/ { if (substr($0, 3, 1) == "[") { bad = 1; exit } next }
     NF == 0 { next }
     { n++
       if (n > 1 || substr($0, 1, 18) != "WowGoldDataRaw = [") { bad = 1; exit }
