@@ -612,9 +612,11 @@ class Bot:
         if re.match(r"^\d{1,2}[a-z]?$", ref, re.I):
             suffix = ref.lower()
             suffix = suffix.zfill(2) if suffix.isdigit() else suffix.zfill(3)
-            for f in self.findings():  # newest update first
-                if f["id"].lower().endswith("-" + suffix):
-                    return f["id"]
+            hits = [f["id"] for f in self.findings() if f["id"].lower().endswith("-" + suffix)]
+            if len(hits) > 1:
+                # two scout reports both have a #04: a bare number must not pick one silently
+                raise AmbiguousFinding(hits)
+            return hits[0] if hits else None
         return None
 
     def resolve_wager(self, ref: str) -> str | None:
@@ -652,7 +654,12 @@ class Bot:
             for ref in args:
                 explicit_finding = bool(re.match(r"^[Rr]\d{8}-\d{4}-\w+$", ref.strip().lstrip("#")))
                 if cmd in ("accept", "ignore") and ":" not in ref or explicit_finding:
-                    fid = self.resolve_finding(ref)
+                    try:
+                        fid = self.resolve_finding(ref)
+                    except AmbiguousFinding as amb:
+                        problems.append(f"#{ref.lstrip('#')} is in more than one scout report: say which, "
+                                        + " or ".join(f"`{cmd} {x}`" for x in amb.ids[:3]) + ".")
+                        continue
                     if fid:
                         add("research", fid, "accept" if cmd in ("accept", "place") else "ignore")
                     elif explicit_finding:
@@ -1003,6 +1010,12 @@ def diagnose_access(api: DiscordAPI) -> str:
     return (f"diagnosis: Nixxle is in {n} server(s) but can't see this channel. Either DISCORD_CHANNEL_ID is a channel in "
             "another server, or the channel is private: Edit Channel > Permissions > Add members or roles > Nixxle, "
             "allow View Channel, Send Messages, Read Message History, Add Reactions and Embed Links.")
+
+
+class AmbiguousFinding(Exception):
+    def __init__(self, ids: list[str]):
+        super().__init__(", ".join(ids))
+        self.ids = ids
 
 
 NOTES_MAX_AGE_DAYS = 3

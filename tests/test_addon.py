@@ -681,7 +681,8 @@ QUEST_DATA = """
       { id = "wild-cap:2772:2026-11-28", k = "wild-cap", i = 2772, n = "Iron Ore", q = 3, e = 500, c = 1500, t = 1100,
         by = T + 40 * 86400, ph = 0.2, up = 1800, dn = -400, ev = 100, tr = 35, ut = 5 },
       { id = "swing:8836:2026-11-28", k = "swing", i = 8836, n = "Arthas' Tears", q = 0, e = 1605, t = 3140, ph = 0.04, up = 1378, dn = -498, ev = 88, tr = 40 } },
-    scout = { { id = "R20261128-0042-01", t = "Flasks run up before raids", s = "Accepting adds a run-up profile." } },
+    scout = { { id = "R20261128-0042-01", t = "Flasks run up before raids", s = "Accepting adds a run-up profile.",
+                c = { "priors event_types.raid_unlock.tags.flask.runup: 0.3 → 0.2" } } },
     arena = { season = 2, murloc = 1.7, top = { { n = "Bargain Hunter #12", d = "Buys herbs on dips", f = 2.4, r = 0.12 } },
               glad = { { id = "R20261128-0042-02", n = "Bargain Hunter #12", d = "Buys herbs on dips" }, { n = "Vulture #7", d = "Buys crashes" } } },
     done = { ["event:13463:2026-11-28"] = "skip" }, doneUids = {} }
@@ -1336,7 +1337,9 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
          "trust": 47, "p_profit": 0.71, "p_double": 0.08, "p_half": 0.02, "p_fill": 0.351, "decision": "skipped",
          "p_hit_given_fill": 0.81, "downside_if_bought": 4100, "anchor": 1190, "small": True, "per": "unit",
          "events": ["raid_reset", "winter_veil"]}]}
-    scout = {"findings": [{"id": "R1-01", "title": "Flasks", "summary": "Run-up  before\nraids", "status": "pending"},
+    scout = {"findings": [{"id": "R1-01", "title": "Flasks", "summary": "Run-up  before\nraids", "status": "pending",
+                           "patch": [{"op": "set", "file": "config/priors.yaml", "path": "event_types.raid_unlock.tags.flask.runup",
+                                      "old": 0.3, "value": 0.2}, {"op": "note", "text": "x"}]},
                           {"id": "R1-02", "title": "Old", "summary": "", "status": "accepted"}]}
     lab = {"generation": 3, "luck": {"p95": 1.66}, "leaders": [
         {"name": "Bargain Hunter #12", "describe": "Buys herbs on dips", "fitness": 2.41, "ret": 0.12}],
@@ -1355,6 +1358,7 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     assert w["pf"] == 0.351 and w["dc"] == "skip" and w["pg"] == 0.81 and w["db"] == -4100 and w["an"] == 1190
     assert w["sm"] is True and w["pu"] is True and w["evs"] == ["raid_reset", "winter_veil"]
     assert [s["id"] for s in d["scout"]] == ["R1-01"] and d["scout"][0]["s"] == "Run-up before raids"
+    assert d["scout"][0]["c"] == ["priors event_types.raid_unlock.tags.flask.runup: 0.3 → 0.2"]   # what accepting changes
     assert d["arena"] == {"top": [{"n": "Bargain Hunter #12", "d": "Buys herbs on dips", "f": 2.41, "r": 0.12}],
                           "glad": [{"n": "Bargain Hunter #12", "d": "Buys herbs on dips", "id": "R1-03"}],
                           "murloc": 1.66, "season": 3}

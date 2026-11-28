@@ -591,8 +591,14 @@ local function scoutRows()
 	for _, f in ipairs(list) do
 		local acts, state = decision("research", f.id, { { "Accept", "accept" }, { "Ignore", "ignore" } })
 		if acts and not acts[1].undo then todo = todo + 1 end
+		local detail = { f.s or "" }
+		if f.c and #f.c > 0 then
+			table.insert(detail, W.Color(W.GRAY, "Changes:"))
+			for _, line in ipairs(f.c) do table.insert(detail, "  " .. line) end
+		end
+		table.insert(detail, W.Color(W.LIGHT.GRAY, f.id))
 		table.insert(rows, { text = W.Color(W.YELLOW, f.t or f.id), sub = f.s, actions = acts, state = state,
-			detail = { f.s or "", W.Color(W.LIGHT.GRAY, f.id) } })
+			detail = detail })
 	end
 	if #rows == 0 then table.insert(rows, empty("No scout report findings waiting for you.")) end
 	local strip = #list > 0 and string.format("%d finding%s waiting · accepting one changes the toolkit's assumptions", todo,

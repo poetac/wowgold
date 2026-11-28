@@ -878,3 +878,20 @@ def test_a_bad_note_or_a_bug_in_deliver_never_repeats_what_was_said(world, monke
     n = sum(1 for m in fake.sent if m.get("reply_to"))
     once()
     assert sum(1 for m in fake.sent if m.get("reply_to")) == n == 2
+
+
+def test_a_bare_number_in_two_scout_reports_asks_which(world):
+    from wowgold.research import _yaml
+
+    w, fake = world, world["fake"]
+    doc = {"created": "2026-11-28T17:00:00+00:00", "trigger": "session", "findings": [
+        {"id": "R20261128-1700-01", "type": "external", "title": "Another first finding", "summary": "s", "evidence": {},
+         "confidence": 0.5, "impact": "low", "status": "pending", "patch": [{"op": "note"}]}]}
+    with (w["paths"].research / "updates" / "20261128-1700.yaml").open("w") as fh:
+        _yaml.dump(doc, fh)
+    warm(w)
+    fake.say(OWNER, "accept 01", at=NOW + timedelta(minutes=1))
+    run(w, now=NOW + timedelta(minutes=2))
+    said = fake.bot_said()
+    assert "more than one scout report" in said and "R20261128-1700-01" in said and "R20261128-1600-01" in said
+    assert finding_status(w, "R20261128-1600-01") == "pending"           # nothing decided on a guess
