@@ -19,12 +19,16 @@
 - MmoGah's gold price history (order data for the price of gold by version; scarcity signal only).
 
 ## Leads not yet followed
-- ahledger.com (owner approved checking it, 2026-11-28): shared database of player scans for the Forever markets.
-  The home page lists Normal Horde US (~6,900 items, scanned within the hour), a public API page
-  (`/developers`), an open data page (`/data`), XML feeds (`/feed.xml`, `/feed/builds.xml`) and terms (`/terms`).
-  History start date and reuse terms not seen yet: those subpages needed one more approval tap. Next: read
-  /developers, /data and /terms; if the terms allow it, import Horde Normal history (especially Nov 4-6, before our
-  Auctionator backfill starts) as a second backfill source and cross-check our prices.
+- ahledger.com (checked 2026-11-28 with the owner's OK): player-scan prices for 22 of 40 Forever markets incl.
+  Normal Horde US; public API at api.ahledger.com (no key: 30 req/min, 24h/7d history; free key: 300/min, 30d;
+  90d and bulk exports only with a paid licence); open CSVs for population by class/race/level and faction balance
+  (summed from Blizzard guild rosters); weekly market reports (RSS, Tuesdays).
+  **Terms (apply from 2026-12-10): free for personal use and community tools with a "Prices from AHledger" credit,
+  but no keeping responses past their cache time, and archives, datasets or models built from the data need a paid
+  Data licence.** Our data branch is a public archive and our forecasts are models, so we do not import or store
+  AH Ledger data. Allowed: the owner reading the site/addon himself, linking to it, and quoting a few credited
+  figures in docs. Lead it gave us: Blizzard's API exposes guild rosters for Forever, so we can compute our own
+  level distribution (the leveling wave) once the API secrets exist.
 - thewowdb.com (TheWoWDB Companion shares realm prices), Grimlight Auctions (publishes shared scans): same question.
 - Warcraft Logs for Forever (after Dec 9): consumable usage per boss and per spec, the best demand signal for raid
   consumables. Needs an API client (free key) and a script.

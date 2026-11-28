@@ -95,3 +95,10 @@ update unattended: data findings, web research the CI job can't do, event studie
 scratch-copy validation of every patch, one decision issue. Findings still wait for the owner (rule 5). The Actions
 weekly job became a Monday fallback so there is one issue a week. The three bets seeded from earlier chats were
 removed: the owner has made no bets, so the ledger starts empty and only paper trades exist.
+
+## 2026-11-28: AH Ledger is a reference, not a data source
+ahledger.com has the deepest shared Forever price history, but its terms (from Dec 10, 2026) forbid keeping API
+responses past their cache time and require a paid Data licence for archives, datasets or models built from the
+data. The toolkit is a public archive plus forecasting models, so it never imports or stores AH Ledger data. The owner
+can use AH Ledger directly; docs may quote a few figures with the credit "Prices from AHledger (ahledger.com)".
+Its population CSVs come from Blizzard guild rosters: we can build our own from the official API instead.
