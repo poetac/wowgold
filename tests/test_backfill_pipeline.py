@@ -73,7 +73,7 @@ def test_pipeline_runs_on_backfill_alone(datastore):
     assert market["data_source"] == "auctionator" and market["rows"]
     assert (site / "data" / "items" / "13467.json").exists()
     lua = (site / "addon" / "WowGold_Data.lua").read_text()
-    assert 'src = "auctionator"' in lua and "252605" in lua  # the unnamed item is in the want list
+    assert '"src":"auctionator"' in lua and "252605" in lua  # the unnamed item is in the want list
 
 
 @pytest.mark.parametrize("war_chest_open", [True, False])
@@ -120,23 +120,24 @@ def test_addon_loads_the_generated_data_file(datastore, monkeypatch, war_chest_o
         if f != "WowGold_Data.lua":  # the generated file was loaded above
             A._load(lua, A.ADDON / f, ns)
     g = lua.globals()
-    assert lua.eval("WowGoldData.src") == "auctionator"
+    assert lua.eval("WowGold.Data().src") == "auctionator"   # the inert JSON string, decoded
     g.FIRE("ADDON_LOADED", "WowGold")
     g.FIRE("PLAYER_LOGIN")
+    g.FIRE("PLAYER_ENTERING_WORLD", True, False)
     g.FIRE("AUCTION_HOUSE_SHOW")
     g.SlashCmdList["WOWGOLD"]("")
     for _ in range(3):
         lua.execute("for _, t in ipairs(TICKERS) do if not t.cancelled then t.fn() end end")
-    assert "Type /gl" in (g.PRINTED or "")
+    assert "/gl" in (g.PRINTED or "")   # the login summary
     lua.execute("TOOLTIP_CB(GameTooltip, { id = 13467 })")  # Icecap
     lines = list(A._to_py(lua.eval("GameTooltip.lines")) or [])
     assert any("market" in l for l in lines), lines
     assert lua.eval("ASKED[252605]")  # the unnamed Forever item was looked up in the client
     assert A._to_py(lua.eval("WowGoldDB.items"))[252605]["n"] == "Thing 252605"
-    plan = A._to_py(lua.eval("WowGoldData.plan"))
-    buyable = {b["n"] for b in (plan.get("buy") or []) + (plan.get("wild") or []) if b.get("q", 0) > 0}
+    # today's buys (the staked cards you haven't skipped) went into Auctionator's shopping list, nothing else
+    buyable = {b["n"] for b in A._list(lua.eval("WowGold.BuyList()"))}
     listed = list(A._to_py(lua.eval('AUC.lists["Goblin Ledger buys"]')) or [])
     if war_chest_open:
-        assert listed and set(listed) <= buyable  # today's buys went into Auctionator's shopping list
+        assert listed and set(listed) == buyable  # today's staked buys went into Auctionator's shopping list
     else:
         assert not buyable and not listed         # paused until riding: nothing to buy

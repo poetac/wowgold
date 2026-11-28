@@ -1,0 +1,14 @@
+<Bindings>
+	<Binding name="GOBLINLEDGER_TOGGLE" header="GOBLINLEDGER" category="ADDONS">
+		GoblinLedger_Toggle()
+	</Binding>
+	<Binding name="GOBLINLEDGER_WAGERS" category="ADDONS">
+		GoblinLedger_Toggle("wagers")
+	</Binding>
+	<Binding name="GOBLINLEDGER_FLIPS" category="ADDONS">
+		GoblinLedger_Toggle("flips")
+	</Binding>
+	<Binding name="GOBLINLEDGER_AHPANEL" category="ADDONS">
+		GoblinLedger_ToggleAHPanel()
+	</Binding>
+</Bindings>
