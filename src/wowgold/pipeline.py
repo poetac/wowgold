@@ -183,7 +183,8 @@ def analyze(ctx: Context) -> None:
                                               budget_left=cap["play_money"]["available"], event_names=names)
         if s.get("bets.paper_trade_all_suggestions", True):
             betting.paper_log(store, ctx.best + ctx.wild, ctx.now)
-        ctx.paper = betting.paper_evaluate(store, ctx.view, ctx.now, ctx.hourly, float(s.get("game.fees.faction_cut", 0.05)))
+        ctx.paper = betting.paper_evaluate(store, ctx.view, ctx.now, ctx.hourly, float(s.get("game.fees.faction_cut", 0.05)),
+                                           daily=ctx.daily)
         ctx.paper_summary = betting.paper_summary(ctx.paper)
         if not ctx.events.empty:
             ledger.autolink_purchases(store, ctx.events, ctx.paper.to_dict("records") if not ctx.paper.empty else [])
@@ -350,7 +351,7 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
     analyze(ctx)
     with ctx.step("learn"):
         log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
-        sc = score_forecasts(store, ctx.hourly, ctx.now)
+        sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily)
         ctx.health["scored"] = int(len(sc))
     if alerts:
         send_alerts(ctx, site_url)

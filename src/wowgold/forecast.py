@@ -226,10 +226,20 @@ def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] |
     return n
 
 
-def score_forecasts(store, hourly: pd.DataFrame, now: datetime) -> pd.DataFrame:
-    """Score logged forecasts whose target time has passed. Appends to learn/scores.jsonl."""
-    if hourly is None or hourly.empty:
+def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Score logged forecasts whose target time has passed. Appends to learn/scores.jsonl.
+
+    Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
+    only) from that market day's daily row, marked `actual_from: daily`."""
+    have_hourly = hourly is not None and not hourly.empty
+    have_daily = daily is not None and not daily.empty
+    if not have_hourly and not have_daily:
         return pd.DataFrame()
+    dd = None
+    if have_daily:
+        dd = daily[["day", "item", "mkt_avg"]].copy()
+        dd["day"] = dd["day"].astype(str)
+        dd = dd.drop_duplicates(["item", "day"], keep="first").set_index(["item", "day"])["mkt_avg"]
     # each forecast has one target time; score targets that fell in (until, now - 3h] exactly once
     state = store.read_json("state/scored_until.json", {}) or {}
     hi = pd.Timestamp(now) - pd.Timedelta(hours=3)
@@ -244,12 +254,19 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime) -> pd.DataFrame:
             t = pd.Timestamp(r["target"])
             if not (lo < t <= hi):
                 continue
-            sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3)))]
-            if sub.empty:
+            src, actual = "hourly", None
+            if have_hourly:
+                sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3)))]
+                if not sub.empty:
+                    actual = float(sub["mkt"].median())
+            if actual is None and dd is not None:
+                v = dd.get((int(r["item"]), t.strftime("%Y-%m-%d")))
+                if v is not None and not pd.isna(v):
+                    src, actual = "daily", float(v)
+            if actual is None:
                 continue
-            actual = float(sub["mkt"].median())
             err = math.log(max(actual, 1)) - math.log(max(r["median"], 1))
-            out.append({**r, "actual": round(actual), "log_err": round(err, 4),
+            out.append({**r, "actual": round(actual), "actual_from": src, "log_err": round(err, 4),
                         "covered": bool(r["p10"] <= actual <= r["p90"])})
     if out:
         store.append_jsonl("learn/scores.jsonl", out)

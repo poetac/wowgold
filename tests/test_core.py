@@ -200,3 +200,28 @@ def test_pending_findings_are_not_proposed_twice(tmp_path):
     keys = _pending_patches(d)
     assert _patch_key({"patch": [{"op": "calendar_set", "id": "x", "field": "confidence", "value": "confirmed"}]}) in keys
     assert _patch_key({"patch": [{"op": "note", "text": "done"}]}) not in keys
+
+
+def test_forecasts_and_paper_trades_score_from_daily_rows(tmp_path):
+    """Before hourly data exists (Auctionator backfill), forecasts and paper trades still get scored."""
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    from wowgold.betting import paper_evaluate
+    from wowgold.forecast import score_forecasts
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    store.append_jsonl("learn/forecasts/2026-11.jsonl", [
+        {"item": 1, "target": "2026-11-20T12:00:00+00:00", "median": 100, "p10": 80, "p90": 130, "label": "+3d"}])
+    store.write_json("state/scored_until.json", {"until": "2026-11-18T00:00:00+00:00"})
+    daily = pd.DataFrame([{"day": "2026-11-20", "item": 1, "mkt_avg": 110.0}, {"day": "2026-11-22", "item": 1, "mkt_avg": 150.0}])
+    sc = score_forecasts(store, pd.DataFrame(), datetime(2026, 11, 23, tzinfo=timezone.utc), daily)
+    assert len(sc) == 1 and sc.iloc[0]["actual"] == 110 and sc.iloc[0]["actual_from"] == "daily" and bool(sc.iloc[0]["covered"])
+
+    store.append_jsonl("learn/paper/2026-11.jsonl", [
+        {"item": 1, "opened": "2026-11-19T10:00:00+00:00", "entry": 100, "target": 140, "target_date": "2026-11-30T00:00:00+00:00", "kind": "swing"}])
+    view = pd.DataFrame({"mkt": [120.0]}, index=[1])
+    p = paper_evaluate(store, view, datetime(2026, 11, 23, tzinfo=timezone.utc), pd.DataFrame(), daily=daily)
+    assert p.iloc[0]["status"] == "hit"
