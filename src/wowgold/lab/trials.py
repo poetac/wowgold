@@ -82,78 +82,121 @@ class Run:
                 "active": self.active}
 
 
-def run_cells(world, entrants: list[tuple[int, dict]], cells: list[Cell], seed: int, bankroll: float,
-              deposit: float, reset_weekday: int = 1, twins: int = 0, house_of=None) -> dict[tuple[int, int, int], Run]:
-    """Replay each entrant (gid, genome) in each cell with a fresh book, with `twins` Murloc twins for every
-    strategy. Returns {(cid, gid, k): Run}, k = 0 the entrant itself, 1..twins its twins."""
+_JOB: tuple | None = None
+
+
+def _run_house(world, hx, hc: list[Cell], ent: dict, seed: int, bankroll: float, deposit: float, reset_weekday: int,
+               twins: int) -> dict[tuple[int, int, int], Run]:
     out: dict[tuple[int, int, int], Run] = {}
+    hc = sorted(hc, key=lambda c: c.cid)
+    fc = world.fc if hx.id == world.primary else {}
+    books: dict[tuple[int, int, int], Book] = {}
+    eqs: dict[tuple, list] = {}
+    invs: dict[tuple, list] = {}
+    members = {c.cid: [gid for gid in (c.gids if c.gids is not None else list(ent)) if gid in ent] for c in hc}
+    ntw = {gid: (0 if ent[gid]["family"] in NO_TWINS else int(twins)) for gid in ent}
+    for c in hc:
+        for gid in members[c.cid]:
+            for k in range(ntw[gid] + 1):
+                books[(c.cid, gid, k)] = Book(cash=float(bankroll), cut=hx.cut)
+                eqs[(c.cid, gid, k)] = [float(bankroll)]
+                invs[(c.cid, gid, k)] = [0.0]
+    t_lo = min(c.start for c in hc)
+    t_hi = max(c.end for c in hc)
+    items = hx.panel.items
+    groups = hx.panel.groups
+    for t in range(t_lo, t_hi + 1):
+        active = [c for c in hc if c.start <= t <= c.end]
+        if not active:
+            continue
+        day = hx.panel.days[t]
+        m = hx.market(t, deposit) if any(t > c.start for c in active) else None
+        f = DayFeatures(hx.panel, t, hx.ff, fc, hx, reset_weekday) if any(t < c.end for c in active) else None
+        cache: dict = {}
+        sink: list = []
+        for c in active:
+            born = hx.panel.days[c.start]
+            for gid in members[c.cid]:
+                g = ent[gid]
+                placed = []
+                for k in range(ntw[gid] + 1):
+                    key = (c.cid, gid, k)
+                    b = books[key]
+                    if t > c.start:
+                        b.settle(m, sink, {})
+                        inv = b.invested(m)
+                        eqs[key].append(float(round(b.cash + inv)))
+                        invs[key].append(float(round(inv)))
+                    if t < c.end:
+                        rng_fn = (lambda gid=gid, cid=c.cid, k=k, t=t:
+                                  np.random.default_rng([int(seed), int(cid), int(gid), int(k), int(t)]))
+                        if k == 0:
+                            placed = decide(g, born, b, eqs[key][-1], items, groups, f, cache, day, rng_fn)
+                        elif placed:
+                            twin_decide(g, b, eqs[key][-1], placed, items, groups, f, cache, day, rng_fn())
+                sink.clear()
+    gidx = hx.group_index()
+    for c in hc:
+        for gid in members[c.cid]:
+            R = gidx.get(ent[gid].get("group", "all"), gidx["all"])
+            Rw = np.nan_to_num(R[c.start + 1: c.end + 1])
+            for k in range(ntw[gid] + 1):
+                key = (c.cid, gid, k)
+                eq = np.asarray(eqs[key], dtype=float)
+                inv = np.asarray(invs[key], dtype=float)
+                r = np.diff(np.log(np.clip(eq, 1.0, None)))
+                e = inv[:-1] / np.maximum(eq[:-1], 1.0)
+                out[key] = Run(eq, inv, dict(books[key].stats), r - e * Rw)
+    return out
+
+
+def _house_job(h: int):
+    world, houses, by_house, ent, args = _JOB
+    return _run_house(world, houses[h], by_house[h], ent, *args)
+
+
+def workers_for(n_houses: int, work: int) -> int:
+    """Worker processes for a batch: WOWGOLD_ARENA_WORKERS (0 or unset: one per core, at most one per house; 1: none),
+    and none for small batches."""
+    import os
+
+    want = int(os.environ.get("WOWGOLD_ARENA_WORKERS", "0") or 0)
+    if want == 1 or n_houses < 2 or work < 200_000:
+        return 1
+    return max(1, min(want or (os.cpu_count() or 1), n_houses))
+
+
+def run_cells(world, entrants: list[tuple[int, dict]], cells: list[Cell], seed: int, bankroll: float,
+              deposit: float, reset_weekday: int = 1, twins: int = 0, house_of=None,
+              workers: int | None = None) -> dict[tuple[int, int, int], Run]:
+    """Replay each entrant (gid, genome) in each cell with a fresh book, with `twins` Murloc twins for every
+    strategy. Returns {(cid, gid, k): Run}, k = 0 the entrant itself, 1..twins its twins. Houses are independent, so
+    they run in parallel worker processes when the batch is large (the results are identical either way)."""
+    global _JOB
     houses = house_of or world.houses
     by_house: dict[int, list[Cell]] = {}
     for c in cells:
         if c.house in houses and c.end > c.start:
             by_house.setdefault(c.house, []).append(c)
     ent = {gid: g for gid, g in entrants}
-    for h in sorted(by_house):
-        hx = houses[h]
-        hc = sorted(by_house[h], key=lambda c: c.cid)
-        fc = world.fc if h == world.primary else {}
-        books: dict[tuple[int, int, int], Book] = {}
-        eqs: dict[tuple, list] = {}
-        invs: dict[tuple, list] = {}
-        members = {c.cid: [gid for gid in (c.gids if c.gids is not None else list(ent)) if gid in ent] for c in hc}
-        ntw = {gid: (0 if ent[gid]["family"] in NO_TWINS else int(twins)) for gid in ent}
-        for c in hc:
-            for gid in members[c.cid]:
-                for k in range(ntw[gid] + 1):
-                    books[(c.cid, gid, k)] = Book(cash=float(bankroll), cut=hx.cut)
-                    eqs[(c.cid, gid, k)] = [float(bankroll)]
-                    invs[(c.cid, gid, k)] = [0.0]
-        t_lo = min(c.start for c in hc)
-        t_hi = max(c.end for c in hc)
-        items = hx.panel.items
-        groups = hx.panel.groups
-        for t in range(t_lo, t_hi + 1):
-            active = [c for c in hc if c.start <= t <= c.end]
-            if not active:
-                continue
-            day = hx.panel.days[t]
-            m = hx.market(t, deposit) if any(t > c.start for c in active) else None
-            f = DayFeatures(hx.panel, t, hx.ff, fc, hx, reset_weekday) if any(t < c.end for c in active) else None
-            cache: dict = {}
-            sink: list = []
-            for c in active:
-                born = hx.panel.days[c.start]
-                for gid in members[c.cid]:
-                    g = ent[gid]
-                    placed = []
-                    for k in range(ntw[gid] + 1):
-                        key = (c.cid, gid, k)
-                        b = books[key]
-                        if t > c.start:
-                            b.settle(m, sink, {})
-                            inv = b.invested(m)
-                            eqs[key].append(float(round(b.cash + inv)))
-                            invs[key].append(float(round(inv)))
-                        if t < c.end:
-                            rng_fn = (lambda gid=gid, cid=c.cid, k=k, t=t:
-                                      np.random.default_rng([int(seed), int(cid), int(gid), int(k), int(t)]))
-                            if k == 0:
-                                placed = decide(g, born, b, eqs[key][-1], items, groups, f, cache, day, rng_fn)
-                            elif placed:
-                                twin_decide(g, b, eqs[key][-1], placed, items, groups, f, cache, day, rng_fn())
-                    sink.clear()
-        gidx = hx.group_index()
-        for c in hc:
-            for gid in members[c.cid]:
-                R = gidx.get(ent[gid].get("group", "all"), gidx["all"])
-                Rw = np.nan_to_num(R[c.start + 1: c.end + 1])
-                for k in range(ntw[gid] + 1):
-                    key = (c.cid, gid, k)
-                    eq = np.asarray(eqs[key], dtype=float)
-                    inv = np.asarray(invs[key], dtype=float)
-                    r = np.diff(np.log(np.clip(eq, 1.0, None)))
-                    e = inv[:-1] / np.maximum(eq[:-1], 1.0)
-                    out[key] = Run(eq, inv, dict(books[key].stats), r - e * Rw)
+    order = sorted(by_house)
+    work = sum((c.end - c.start) for cs in by_house.values() for c in cs) * len(ent) * (1 + int(twins))
+    n = workers if workers is not None else workers_for(len(order), work)
+    args = (seed, bankroll, deposit, reset_weekday, twins)
+    out: dict[tuple[int, int, int], Run] = {}
+    if n > 1 and len(order) > 1:
+        import multiprocessing as mp
+
+        _JOB = (world, houses, by_house, ent, args)
+        try:
+            with mp.get_context("fork").Pool(min(n, len(order))) as pool:
+                for part in pool.map(_house_job, order, chunksize=1):
+                    out.update(part)
+        finally:
+            _JOB = None
+        return out
+    for h in order:
+        out.update(_run_house(world, houses[h], by_house[h], ent, *args))
     return out
 
 

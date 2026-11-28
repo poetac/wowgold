@@ -126,11 +126,35 @@ def decide(g: dict, born: str, book: Book, equity: float, items: np.ndarray, gro
     return b.orders[n0:]
 
 
+MATCH_K = 8
+
+
+def _match_space(f: DayFeatures, cache: dict) -> np.ndarray:
+    """items x 3: standardized log price, log measured sales (recent median) and log supply near the lowest price,
+    the characteristics that decide how a position fills, marks and exits."""
+    k = ("match",)
+    if k not in cache:
+        sm = f.smed(7)
+        cols = [np.log(np.clip(f.typ0, 1, None)),
+                np.log1p(np.where(np.isnan(sm), 0.0, sm)),
+                np.log1p(np.nan_to_num(f.depth))]
+        X = np.vstack(cols).T
+        el = f.eligible
+        if el.sum() >= 5:
+            mu = X[el].mean(axis=0)
+            sd = X[el].std(axis=0)
+            sd[sd <= 1e-9] = 1.0
+            X = (X - mu) / sd
+        cache[k] = X
+    return cache[k]
+
+
 def twin_decide(g: dict, book: Book, equity: float, parent_orders: list[dict], items: np.ndarray, groups: dict,
                 f: DayFeatures, cache: dict, day: str, rng: np.random.Generator) -> list[dict]:
-    """A Murloc twin's day: on the days its parent orders, as many orders (as its own free slots allow), on items
-    drawn at random from the parent's own tradable set (group, price band, supply, not already held), with the
-    parent's limits, sizes and exits. Twins copy timing and risk, never the choice of items: the honest null."""
+    """A Murloc twin's day: on the days its parent orders, as many orders (as its own free slots allow), each on an
+    item drawn at random from the MATCH_K items of the parent's tradable set (group, price band, supply, not held, not
+    the parent's own picks) most like the parent's pick in price, sales and supply, with the parent's limits, sizes
+    and exits. Twins copy timing, risk and the kind of item, never the choice among comparable items: the honest null."""
     n = len(parent_orders)
     if n <= 0:
         return []
@@ -144,23 +168,42 @@ def twin_decide(g: dict, book: Book, equity: float, parent_orders: list[dict], i
         if src is None:
             return []
         rows = rows[~np.isnan(src[rows])]
-    held = book.holding()
+    held = book.holding() | {int(o["item"]) for o in parent_orders}
     if held:
         rows = np.array([r for r in rows if int(items[r]) not in held], dtype=int)
     if not len(rows):
         return []
-    pick = rng.choice(len(rows), size=min(slots, len(rows)), replace=False)
+    X = _match_space(f, cache)
     n0 = len(book.orders)
-    for k, j in enumerate(pick):
-        r = int(rows[int(j)])
+    taken: set[int] = set()
+    for k in range(slots):
         po = parent_orders[k]
+        pr = int(np.searchsorted(items, int(po["item"])))
+        free = np.array([r for r in rows if int(r) not in taken], dtype=int)
+        if not len(free):
+            break
+        if pr < len(items) and int(items[pr]) == int(po["item"]):
+            dist = np.sum((X[free] - X[pr]) ** 2, axis=1)
+            near = free[np.argsort(dist, kind="stable")[:MATCH_K]]
+        else:
+            near = free
+        r = int(near[int(rng.integers(len(near)))])
+        taken.add(r)
         until = po.get("until")
+        # the same money at risk: no more than what the parent's order can fill (its budget, or a tenth of the supply
+        # near the lowest price of its item), so twins never trade more, or less, than the parent could
+        budget = equity * g["size"]
+        if pr < len(items) and int(items[pr]) == int(po["item"]):
+            lim = float(po["limit"])
+            sup = f.depth[pr] if not math.isnan(f.depth[pr]) else f.qty[pr]
+            cap = max(1, int(0.10 * sup)) if not math.isnan(sup) else 1
+            budget = min(budget, float(po["budget"]), min(float(po["budget"]) // max(lim, 1e-9), cap) * lim)
         if fam == "arb":
-            book.place(int(items[r]), float(src[r]) * (1 + g["prem"]), equity * g["size"], day, g, until=until, src=True)
+            book.place(int(items[r]), float(src[r]) * (1 + g["prem"]), budget, day, g, until=until, src=True)
             continue
         med = None
         if g.get("target") == "median":
             med = float(f.base(int(g.get("n", 7)))[r])
             med = None if math.isnan(med) else med
-        book.place(int(items[r]), float(f.typ[r]) * (1 + g["prem"]), equity * g["size"], day, g, med=med, until=until)
+        book.place(int(items[r]), float(f.typ[r]) * (1 + g["prem"]), budget, day, g, med=med, until=until)
     return book.orders[n0:]
