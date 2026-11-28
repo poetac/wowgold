@@ -163,3 +163,50 @@ prices it every run from the character's synced skill. Bolt steps count their cl
 the bolts. The payoff shows today's price and two lower prices, because Mooncloth will fall as tailors reach 250.
 Other routes (Cooking for the main, say) are one more YAML file.
 
+
+## 2026-11-28: the Gurubashi Arena (the owner's "betters" idea)
+Hundreds of simulated strategies trading the real data teach faster than a few real wagers, if luck is controlled.
+So: a fixed population of 720 challengers in 13 families, judged against 96 murlocs (random entries under the same
+rules) rather than against zero; steadiness (a t-statistic of daily returns) rather than total return, so one
+lucky jump doesn't win; weekly seasons that crown elites and retire the bottom half, with every family keeping a
+floor so a bad week can't wipe out an idea; and the honest record is what an elite does after it was crowned.
+Fills are pessimistic (the day's typical price, 10% of listings, the cut, deposits when listed) and nobody sees a
+later day: the tests step the arena day by day with saves in between and require the same result as one replay.
+Idle challengers aren't judged and retire first: a strategy that never trades teaches nothing. Hired Gladiators
+need the owner's yes (rule 5), and their picks still live inside the play-money caps (rule 2).
+
+## 2026-11-28: the merchant floor, and which vendor prices to trust
+A vendor always pays an item's sell price, so that price caps losses and any AH listing under it is free gold. But
+Forever changed vendor prices of many crafted items at a reset (Iron Grenade), and the Classic-era dataset showed
+fake "flips" (901 Glowing Scorpid Blood at 12s against a stale 20s 80c). Trust order: the game client (the addon
+records `GetItemInfo` sell prices) > Blizzard's item API (re-read after each weekly reset, changes logged and
+alerted) > the dataset, which counts only while the market isn't persistently under it. A flip is a few listings
+under the price; when most of an item's units sit "under" it, the price is suspect, not the market.
+
+## 2026-11-28: wager cards say chance, upside, bad week, expected gold and trust
+The owner wants to know confidence and upside/downside for each bet. Heuristic confidences (0.3 for every wild bet)
+were replaced by simulation: 2,000 paths following the forecast's median path, a random walk for the spread that
+grows with time and one draw per path for the level spread (treating that spread as daily noise made every long
+horizon look like both a double and a halving). Event priors are believed only as much as their confidence (a
+mixture with "the event does nothing"), so an untested prior can't make a wager look riskless. Trust /100 adds what
+the chance can't: price history, liquidity, how tested the idea is, the source's record. Long shots aim at
+doubling; the Black Market cap is context, said once. Stakes: edge x source weight from the training dummy (shrunk
+by 10 imaginary break-even trades), 1g per wager, long shots at most a quarter, tryouts for new sources.
+
+## 2026-11-28: Goblin Ledger
+The owner asked for WoW-flavoured names. User-facing only: Goblin Ledger, Quest Log, wagers, War Chest, training
+dummy, scout reports, Alarm-o-Bot, the Gurubashi Arena (challengers, murlocs, Trade Princes, Hoard Keepers,
+Gladiators, seasons), Nixxle the bookkeeper. Code, data paths, the addon folder, SavedVariables and `/wowgold` keep
+their names, because the Mac sync and the data branch depend on them.
+
+## 2026-11-28: steering from the phone and the game goes through one inbox
+Discord (Nixxle) and the addon's Quest Log both write decisions to `inbox/decisions.jsonl` on the data branch;
+one processor applies them (research accept/ignore through the normal research path, wager place/skip to
+`ledger/wager_decisions.jsonl`, three whitelisted settings). Only `DISCORD_OWNER_ID` can change anything. The bot
+polls by REST from Actions (no hosting to run); `.jsonl` files merge by union so two workflows can append.
+
+## 2026-11-28: a heartbeat from the Mac
+GitHub never fired a scheduled run on this repository (all workflows active; new repositories get the lowest
+priority in its cron queue). The Mac sync already holds a repo token, so it sends `collect-tick` (~15 min, a full
+collection) and `nixxle-tick` while the Mac is awake, and collect wakes Nixxle after each run. The GitHub schedule
+stays as a backup.

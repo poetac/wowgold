@@ -1,69 +1,78 @@
-# The lab: a tournament of simulated betters
+# The Gurubashi Arena (the lab)
 
-_The owner's idea (2026-11-28): instead of learning only from the few bets made with real gold, run a large
-population of simulated "betters", each with its own strategy, let them bet every day on the real market data,
+_The owner's idea (2026-11-28): instead of learning only from the few wagers made with real gold, run a large
+population of simulated traders, each with its own strategy, let them trade every day on the real market data,
 score them over time, and breed better strategies from the ones that keep winning._
 
-Nothing in the lab spends gold or touches the game. It reads the same auction data as the rest of the toolkit.
+Nothing in the arena spends gold or touches the game. It reads the same auction data as the rest of the toolkit.
+Code: `src/wowgold/lab/` (panel, genome, signals, engine, evolve, arena). Config: `config/lab.yaml`.
 
-## Betters
-A better is a **genome** (a strategy family plus its parameters), a **bankroll** (100g of imaginary gold) and a
-**book** (open positions, closed trades, daily equity). Families:
+## The cast
+- **Challengers** (720, constant): a strategy family plus its settings (what it buys, how much, when it sells), and
+  100g of imaginary gold.
+- **Murlocs** (96): the same kinds of orders with random entries. They are the luck line: a challenger that can't
+  beat them is just lucky. Never retired.
+- **Hoard Keepers** (8): buy the 20 biggest markets of a group on day one and hold. What doing nothing made.
+- **Trade Princes** (3): buy what at least 2, 3 or 5 of today's top 10% bought, with the median of their exits.
+- **Gladiators**: challengers whose record since they were first crowned beats the murlocs on days they hadn't seen
+  when they were picked. A scout report asks whether to hire one; a hired Gladiator's picks become wagers with a
+  stake of the War Chest, and it is never retired while hired.
 
-| Family | Buys when | Idea |
+| Family | Buys when | |
 |---|---|---|
-| `meanrev` | the price sits k robust deviations under its N-day median | dips revert |
-| `momentum` | the price rose more than m over N days | trends continue |
-| `breakout` | the price clears its N-day high by b | new highs run |
-| `supply` | listings fell under q of their N-day median while the price hasn't moved | scarcity shows in price later |
-| `glut` | listings jumped and the price fell hard | floods overshoot |
-| `event` | an event that moves the item's tags is d1-d2 days away | run-ups before raids and holidays |
-| `weekday` | it's a given weekday (buy) for items in a group, selling on another weekday | the weekly cycle |
-| `forecast` | the toolkit's own forecast promises more than f (live only) | does our model pay? |
-| `random` | a coin flip says so, on a random item of its group | **control**: what luck looks like |
-| `index` | always: holds an equal-weight basket of the busiest goods | **control**: the market's own drift |
-| `council` | at least v of the current top 10% agree on an item | the crowd of winners |
+| Bargain Hunter `dip` | the price sits k robust deviations under its n-day median | dips revert |
+| Vulture `drop` | the price fell d in 1-3 days | crashes bounce |
+| Bottom Feeder `laggard` | it's the worst q of its group over n days | cross-section reversal |
+| Windrider `trend` | the price rose m over n days | trends continue |
+| Frontrunner `leader` | it's the best q of its group over n days | cross-section momentum |
+| Gatecrasher `breakout` | the price clears its n-day high by b | new highs run |
+| Prospector `scarce` | listings fell under s of their median, price hasn't moved | scarcity shows later |
+| Tidecaller `flood` | listings jumped f x and the price fell d | floods overshoot |
+| Rumormonger `demand` | sales jumped r x (API days), price hasn't moved | demand shows later |
+| Quartermaster `event` | an event that lifts its tags (priors) is d1-d2 days away | run-ups |
+| Timekeeper `weekday` | it's weekday wb; sells on weekday ws | the weekly cycle |
+| Darkmoon Seer `forecast` | the Ledger's own logged forecast promises f in h days | does our model pay? |
+| Pawnbroker `floor` | the price is within f of what a merchant pays (under it when f < 0) | capped downside |
 
-Every non-control genome also carries an item **group** (herbs, leather, cloth, ore/bars, fish, raid
-consumables, leveling materials, enchanting, everything), a **price band**, a minimum number of listings, an
-**exit** (take profit, stop loss, longest hold) and **sizing** (share of equity per bet, most open bets).
+Every challenger also carries an item group, a price band, a minimum of listings, take profit (or "back at the
+median"), stop, longest hold, buy-limit premium, size, most open bets, decision cadence, patience and a pick order.
 
 ## Market and fills (no peeking, no free lunches)
-- One bar per market day per item: lowest listing (`low`), typical price (`typ`: the day's average market
-  value; for Auctionator scan days the midpoint of the day's lowest prices), listings (`qty`), sales when known.
-  Scan days that only caught expensive listings (see `auctionator.scan_outliers`) are blanked, so no strategy can
-  "sell" into a price that wasn't there.
-- A decision at the close of day t uses data up to t only. Orders fill on day t+1 or later.
-- Buy: a limit at `typ_t x (1 + premium)`; fills if the next day's lowest listing reaches it, at the limit (never
-  cheaper). Size: at most 10% of what's listed, and at most the better's share of equity.
-- Sell: at the take-profit price on the first day the typical price reaches it; at the typical price when the stop
-  is hit; at 97% of the typical price when the hold runs out. The AH keeps 5%.
-- A day without data for an item fills nothing for it; positions wait.
+- One bar per market day per item: the typical price (API: the day's average market value; scan days: the
+  midpoint of the day's lowest prices), listings, sales when the API measured them. Days run without gaps.
+- Tradable on a day: seen that day and on 4 of the last 7, at 5c or more.
+- An order placed at the close of day t fills on a later day d (until it expires) when d's typical price is at or
+  under its limit, at that price (+3% on scan days), taking at most 10% of what's listed.
+- A position bought on day d sells from d+1: at its target when the price reaches it; at 97% of the price once its
+  stop or last day comes (then it keeps selling); at most a quarter of the day's sales per day.
+- The merchant floor: a vendor always pays the item's sell price, no cut, no deposit, any quantity. Forced sales and
+  marks never go under it; something bought under it is sold to a merchant the next day. Floors from the game client
+  or Blizzard's API are trusted; floors from the Classic-era dataset only while the market hasn't sat under them on
+  more than a quarter of the days seen so far (Forever changed many vendor prices).
+- Deposits (15% of the vendor price) are lost only on days a listing is up and doesn't sell: near the target, or
+  while selling out. Every AH sale pays the 5% cut.
+- Tested: stepping one day at a time (saving and reloading in between) gives exactly the same arena as stepping the
+  whole history at once. The only hindsight is cleaning: Auctionator scan days that caught only a few expensive
+  listings are blanked using the days around them (API days need no cleaning).
 
-## Scoring
-- Equity is marked to market every day (open positions at 97% of the typical price, after the cut).
-- **Fitness** = mean daily log-return / its standard deviation x sqrt(days): a t-statistic that rewards steady
-  gains over lucky ones; an idle better scores 0.
-- **Luck band**: the same statistic for the `random` controls. A better counts as skilled only above the 95th
-  percentile of the controls, with at least 10 closed trades. With hundreds of betters, some always look good by
-  chance; the controls say how good chance looks.
-- Results are split into **backtest** (days before the better existed, used only to seed it) and **live** (after
-  it was born). Promotion uses live results only.
+## Scoring and seasons
+- Equity is marked every day. **Steadiness** (fitness) = mean daily log return / its deviation (at least 0.2% a
+  day) x sqrt(days), over the last 28 days: steady gains score high, one lucky jump doesn't.
+- **The murloc line**: the murlocs' 95th percentile. Judged challengers (a week old and have traded) above it beat
+  luck; about 5% would by chance alone, so the share above it is what to watch, per family.
+- **Seasons** every 7 days: the top fifth are crowned elites (their record from then on is the honest one); the
+  bottom half of those old enough to judge retire (idle ones first; every family keeps 12); replacements are
+  mutations (60%), crossovers of elites of one family (25%) and fresh explorers (15%). Seeded by the season number.
+- **Can it see the future?** Each season compares how last season's elites did since then with the murlocs, and the
+  rank correlation between last season's steadiness and the next week's return.
 
-## Evolution
-Every 7 market days: rank the non-control betters by live fitness (backtest fitness for generation 0);
-keep the top 20% as elites; replace the bottom half with mutated copies and crossovers of elites (same family);
-add 10% fresh random genomes so new ideas keep entering; retire the rest with their record kept. Controls are not
-evolved. All randomness is seeded by the generation number, so a generation can be rebuilt exactly.
+## Storage (data branch, `arena/`)
+`meta.json`, `population.jsonl` (rewritten at seasons), `books.csv` and `open.jsonl` (daily), append-only
+`equity/YYYY-MM.csv`, `trades/YYYY-MM.csv`, `retired.jsonl`, `seasons.jsonl`, `days.csv`, and `last_season.json`.
+Everything is a function of the daily data and the seed, so a lost state can be rebuilt by replaying.
 
-## What comes out
-- A leaderboard, the luck band, equity curves, family x group results ("what works where") and the council's picks
-  on the dashboard's Lab page.
-- A research finding when a strategy has beaten the 95th percentile of luck on live data for two straight
-  generations: "promote it". If the owner accepts, its picks appear among the bets (still paper-traded, still
-  inside the play-money rules).
-
-## Storage (data branch, `lab/`)
-`population.json` (genomes, lineage, status), `state.json` (cash, open positions, pending orders, last day),
-`trades/YYYY-MM.csv` (closed trades), `equity.csv` (daily equity of living betters), `generations.jsonl`
-(one line per generation: luck band, elites, champion).
+## Where it shows
+- Dashboard: Arena page (`lab.json`): the murloc line, the yardsticks, leaderboard, Gladiators, families, Trade
+  Princes, today's picks, seasons.
+- Scout reports: `lab_promote` (hire) and `lab_release` findings; accepting edits `config/lab.yaml: promoted`.
+- Wagers: hired Gladiators' orders at the latest close become wager cards (kind `arena`).

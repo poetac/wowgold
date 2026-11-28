@@ -1,4 +1,4 @@
-"""wowgold: auction house intelligence for World of Warcraft: Forever.
+"""wowgold (shown to the owner as Goblin Ledger): auction house intelligence for World of Warcraft: Forever.
 
 Layout (see docs/ARCHITECTURE.md):
   blizzard   Forever web API client (OAuth, rulesets, auctions, commodities, items, recipes)
@@ -10,13 +10,16 @@ Layout (see docs/ARCHITECTURE.md):
   analytics  history loading, market index, bands, volatility
   forecast   event-driven forecasts from priors, calibration log
   anomalies  crashes, spikes and supply shocks with suggested actions
-  betting    best bets, wild bets, paper trading
+  betting    best bets, wild bets, paper trading (the training dummy)
+  wagers     wager cards: simulated chance / upside / bad week / expected gold, trust, War Chest stakes
   crafting   recipe graph, craft-vs-buy margins, cooldown value
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio
   plan       the 10-minute daily plan
   research   market research updates: findings -> accept/ignore -> config patches
   alerts     Discord delivery with de-duplication
+  metadata   item data from Blizzard and offline sets, the merchant floor (trusted vendor prices, weekly refresh)
+  lab        the Gurubashi Arena: simulated challengers, murlocs, seasons (docs/LAB.md)
   inbox      the owner's decisions from Discord and the addon, applied in one place
   discord_bot  Nixxle: two-way Discord (commands, ✅/❌ cards) by REST polling
   site       dashboard data and the addon data file
