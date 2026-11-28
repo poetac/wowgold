@@ -676,7 +676,7 @@ class Arena:
         self.meta["judged_ever"] = int(self.meta.get("judged_ever", 0)) + sum(1 for b in judged if not self.pop[b].get("judged"))
         for b in strat:
             e = self.pop[b]
-            for k in ("theta", "theta_sd", "pedge", "p", "watch", "front", "houses", "cons", "ev"):
+            for k in ("theta", "theta_sd", "pedge", "p", "watch", "front", "houses", "cons", "ev", "score", "above"):
                 e.pop(k, None)
             if b in ev:
                 v = ev[b]
@@ -697,7 +697,13 @@ class Arena:
             e["theta_sd"] = round(sd, 6)
             e["pedge"] = round(float(S.norm_cdf(mu / sd)) if sd > 0 else (1.0 if mu > 0 else 0.0), 4)
         theta = {b: post[b][0] for b in judged if b in post}
-        luck = E.luck_band([post_p[b][0] * SQRT_W for b in post_p])
+        # the luck line compares like with like: raw pooled scores against the raw scores of twins scored as if
+        # they were challengers (shrinking pulls placebo scores to ~0 and real ones toward family means)
+        raw = {b: ev[b]["est"] * SQRT_W for b in judged}
+        raw_p = {b: pl[b]["est"] * SQRT_W for b in judged if b in pl}
+        luck = E.luck_band(list(raw_p.values()))
+        for b in judged:
+            self.pop[b]["score"] = round(raw[b], 4)
 
         # ---- luck tests: calibrated p-values against the placebo, the watch list, the share with an edge
         tested = [b for b in judged if b in pl]
@@ -710,8 +716,12 @@ class Arena:
         prng = np.random.default_rng([seed, season, 61])
         null_t = [pl[b]["t"] for b in tested]
         shares = S.bsw(pv, [ev[b]["t"] for b in tested], float(np.median(null_t)) if null_t else 0.0) if len(pv) >= 10 else None
-        band = S.placebo_band([post_p[b][0] * SQRT_W for b in post_p], prng)
-        above = [b for b in judged if luck["p95"] is not None and theta.get(b, -9) * SQRT_W > luck["p95"]]
+        band = S.placebo_band(list(raw_p.values()), prng)
+        # above the luck line: a raw score over the twins' 95th percentile AND a calibrated p-value under 5%
+        pmap = {b: p_ for b, p_ in zip(tested, pv)}
+        above = [b for b in judged if luck["p95"] is not None and raw[b] > luck["p95"] and pmap.get(b, 1.0) < 0.05]
+        for b in judged:
+            self.pop[b]["above"] = b in set(above)
 
         # ---- overfitting: does the best of the past stay good? (over days in the primary's latest weeks; over markets)
         prim = next((c for c in cells if c.house == world.primary and c.label == "recent"), None)
@@ -824,14 +834,19 @@ class Arena:
             f = self.pop[b]["g"]["family"] if b in self.pop else famof[b]
             d = fam_out.setdefault(f, {"n": 0, "scores": [], "watch": 0, "cons": []})
             d["n"] += 1
-            d["scores"].append(theta[b] * SQRT_W)
+            d["scores"].append(raw[b])
+            d.setdefault("above", 0)
+            d["above"] += int(b in set(above))
             d["watch"] += int(bool((self.pop.get(b) or {}).get("watch")))
             d["cons"].append(ev[b]["cons"])
         fam_out = {f: {"n": v["n"], "median": round(float(np.median(v["scores"])), 3), "best": round(float(max(v["scores"])), 3),
-                       "beat": round(sum(1 for x in v["scores"] if luck["p95"] is not None and x > luck["p95"]) / v["n"], 3),
+                       "beat": round(v.get("above", 0) / v["n"], 3),
                        "watch": v["watch"], "consistency": round(float(np.median(v["cons"])), 3)}
                    for f, v in sorted(fam_out.items())}
         houses_out = self._houses_record(world, cells, runs, pairs, strat, hoard_all)
+        edges = np.linspace(-4, 4, 17)
+        hist_c = np.histogram(np.clip(list(raw.values()), -3.999, 3.999), bins=edges)[0].tolist() if raw else []
+        hist_p = np.histogram(np.clip(list(raw_p.values()), -3.999, 3.999), bins=edges)[0].tolist() if raw_p else []
         sa_all = [self.pop[b].get("sa", G.SA_DEFAULT) for b in self.ids("strategy")]
         sa_el = [j.get("sa") or G.SA_DEFAULT for j in elites]
         champ = ranked[0] if ranked else None
@@ -847,7 +862,7 @@ class Arena:
             "forward": forward, "pbo": {"days": pbo_d, "markets": pbo_m}, "champion_test": champ_rec,
             "cells": [{"cid": c.cid, "house": c.house, "label": c.label, "start": c.start_day, "end": c.end_day, "days": c.days}
                       for c in cells],
-            "houses": houses_out, "surrogate": sur_info,
+            "houses": houses_out, "surrogate": sur_info, "hist": {"challengers": hist_c, "placebo": hist_p},
             "archive": {"cells": len(self._archive), "possible": qd.CELLS_POSSIBLE,
                         "members": sum(len(v) for v in self._archive.values())},
             "evolution": {"m_all": _r(np.median([x.get("m", 1.5) for x in sa_all]), 3) if sa_all else None,
@@ -1462,12 +1477,12 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
     strat = arena.ids("strategy")
     mur = arena.ids("murloc")
     act = arena.active()
-    pooled = any(arena.pop[b].get("theta") is not None for b in strat)
+    pooled = any(arena.pop[b].get("score") is not None for b in strat)
     seasons_all = arena.store.read_jsonl(f"{ROOT}/seasons.jsonl")
     latest = seasons_all[-1] if seasons_all else {}
     luck_live = E.luck_band([fit[b] for b in mur if b in act])
     luck = latest.get("luck") if pooled and latest.get("luck") else luck_live
-    score = {b: (arena.score_of(b) if pooled else fit[b]) for b in strat}
+    score = {b: (arena.pop[b].get("score") if pooled else fit[b]) for b in strat}
     judged = [b for b in strat if score[b] is not None and (pooled or b in act) and arena.age(b) >= int(arena.cfg["min_age"])]
 
     def card(bid: int) -> dict:
@@ -1483,14 +1498,32 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
                 "ret": round(E.total_return(series), 4), "dd": round(E.max_drawdown(series), 4), "days": arena.age(bid),
                 "trades": s["trades"], "win": round(s["wins"] / s["trades"], 3) if s["trades"] else None,
                 "avg": round(s["net"] / s["cost"], 4) if s["cost"] else None, "open": len(arena.books[bid].positions),
-                "beats": bool(luck.get("p95") is not None and sc is not None and sc > luck["p95"]),
+                "beats": bool(e.get("above")) if pooled else bool(luck.get("p95") is not None and sc is not None and sc > luck["p95"]),
+                "expected": _r(arena.score_of(bid), 3),
                 "p": e.get("p"), "watch": e.get("watch"), "consistency": ev.get("cons"), "trial_trades": ev.get("trades"),
                 "exposure": ev.get("exposure"), "houses": e.get("houses"), "stress": e.get("stress"), "how": e.get("how", ""),
                 "parents": e.get("parents", []), "crowned": int(e.get("crowned", 0)), "elite_since": e.get("elite_since"),
                 "born": e["born"], "sa": e.get("sa")}
 
-    ranked = sorted(judged, key=lambda b: (-(score[b] if score[b] is not None else -1e9), b))
-    leaders = [card(b) for b in ranked[:25]]
+    order_key = (lambda b: (-(arena.pop[b].get("theta") if arena.pop[b].get("theta") is not None else -1e9), b)) if pooled else \
+        (lambda b: (-(score[b] if score[b] is not None else -1e9), b))
+    ranked = sorted(judged, key=order_key)
+    # the leaderboard: at least 5 trades in its trials, and clones (the same genome) folded into one row
+    leaders, seen_g = [], {}
+    for b in ranked:
+        e = arena.pop[b]
+        if int((e.get("ev") or {}).get("trades", arena.books[b].stats["trades"])) < 5:
+            continue
+        # a clone: the same plain-words strategy with the same record (genes that make no difference to it)
+        k = (G.describe(e["g"]), _r(score[b], 3), int((e.get("ev") or {}).get("trades", 0)))
+        if k in seen_g:
+            seen_g[k]["clones"] = seen_g[k].get("clones", 0) + 1
+            continue
+        c = card(b)
+        seen_g[k] = c
+        leaders.append(c)
+        if len(leaders) >= 25:
+            break
     fams = []
     jset = set(judged)
     for fam in G.STRATEGY_FAMILIES:
@@ -1504,7 +1537,7 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
         fams.append({"family": fam, "name": G.FAMILY_NAMES[fam], "idea": G.FAMILY_IDEAS[fam], "n": len(ids),
                      "judged": len(jd), "idle": len(ids) - len(jd),
                      "median": round(float(np.median(fs)), 3) if fs else None, "best": round(float(max(fs)), 3) if fs else None,
-                     "beat": round(sum(1 for x in fs if luck.get("p95") is not None and x > luck["p95"]) / len(fs), 3) if fs and luck.get("p95") is not None else None,
+                     "beat": round(sum(1 for b in jd if arena.pop[b].get("above")) / len(jd), 3) if jd and pooled else None,
                      "watch": sum(1 for b in jd if arena.pop[b].get("watch")),
                      "consistency": round(float(np.median(cons)), 3) if cons else None,
                      "trades": tr, "avg": round(net / cost, 4) if cost else None})
@@ -1582,12 +1615,13 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
                    "houses": len(arena.meta.get("houses") or []), "crowned_ever": int(arena.meta.get("crowned_ever", 0)),
                    "judged_ever": int(arena.meta.get("judged_ever", 0)), "twins": int(arena.cfg["trials"]["twins"])},
         "bankroll": arena.bankroll, "basis": "twins" if pooled else "live", "luck": luck, "luck_live": luck_live,
-        "beating": {"n": sum(1 for b in judged if luck.get("p95") is not None and score[b] > luck["p95"]),
+        "beating": {"n": sum(1 for b in judged if arena.pop[b].get("above")) if pooled else
+                    sum(1 for b in judged if luck.get("p95") is not None and score[b] > luck["p95"]),
                     "of": len(judged), "expected": round(0.05 * len(judged), 1), "band": tests.get("band"),
                     "watch": tests.get("watch"), "shares": tests.get("shares"), "fdr": float(arena.cfg["fdr"])},
         "skill": latest.get("forward"), "leaders": leaders, "families": fams, "groups": groups,
-        "hist": {"edges": edges.tolist(), "challengers": hist([score[b] for b in judged]), "murlocs": [],
-                 "placebo_p95": luck.get("p95")},
+        "hist": {"edges": edges.tolist(), "challengers": (latest.get("hist") or {}).get("challengers") or hist([score[b] for b in judged]),
+                 "murlocs": (latest.get("hist") or {}).get("placebo") or [], "placebo_p95": luck.get("p95")},
         "curves": curves, "champion": champ_curve and {**card(champ), **champ_curve},
         "seasons": seasons, "picks": picks[:40], "princes": princes, "hoards": hoards, "recent": recent,
         "gladiators": glads, "contenders": contenders(arena), "promoted": promoted, "hired": hired_records(arena),
