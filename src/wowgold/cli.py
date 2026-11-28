@@ -6,7 +6,7 @@ import argparse
 import json
 import logging
 import sys
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
 
@@ -33,7 +33,6 @@ def cmd_status(a) -> int:
 def cmd_research_run(a) -> int:
     from .pipeline import analyze, load_context
     from .research import run_update
-    from .betting import paper_evaluate, paper_summary
     ctx = load_context()
     analyze(ctx)
     external = []

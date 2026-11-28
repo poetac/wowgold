@@ -12,7 +12,6 @@ can't gather or craft yet are left out, and without one every row says what it n
 
 from __future__ import annotations
 
-import math
 import re
 
 import pandas as pd

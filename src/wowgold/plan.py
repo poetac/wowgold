@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import math
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 import pandas as pd
 
@@ -66,7 +65,6 @@ def build_plan(
         f = fc_summary.loc[item] if (fc_summary is not None and not fc_summary.empty and item in fc_summary.index) else None
         tgt = targets.get(item)
         qty = int(p["qty"])
-        listed = int(p.get("where", {}).get("auctions", 0)) if isinstance(p.get("where"), dict) else 0
         chunk = max(1, int(min(qty, max(1, sold_day * 0.5)))) if sold_day else min(qty, 5)
         post = _post_price(r)
         if vendor and mkt * (1 - cut) < vendor:
@@ -96,7 +94,6 @@ def build_plan(
                           "why": "Price is in the lower part of its range; wait for a better day unless you need the gold."})
 
     sells.sort(key=lambda x: (x["priority"], -(x["qty"] * x["price"])))
-    budget = cap["play_money"]["available"]
     buys = []
     for b in best:
         q = int(b.get("qty_in_budget", b.get("qty", 0)) or 0)

@@ -110,7 +110,7 @@ def detect(
         elif ratio >= spike_ratio and qty_med >= 10 and (held or ("curated" in tags and mn * max(qty, 1) >= min_value)):
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held else 0))
             act = (f"You hold {held}: list some now at {fmt(mn * 0.98)} (just under the lowest). Spikes rarely last."
-                   if held else f"Don't buy. If you can farm or craft it, now is the time to sell it.")
+                   if held else "Don't buy. If you can farm or craft it, now is the time to sell it.")
             out.append(_mk("spike", item, name, day, sev,
                            f"{name} spiked to {ratio:.1f}x its 7-day median",
                            f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -235,7 +235,7 @@ def parse_price(v) -> int:
     if isinstance(v, float):
         return to_copper(v)
     s = str(v).strip().lower().replace(",", "")
-    total, num = 0.0, ""
+    total = 0.0
     unit_map = {"g": 10_000, "s": 100, "c": 1}
     matched = False
     import re
