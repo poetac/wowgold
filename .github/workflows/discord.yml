@@ -36,13 +36,13 @@ jobs:
       WOWGOLD_CACHE: ${{ github.workspace }}/.cache/state
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Only what the bot reads and writes, without the history's blobs (F08): the data branch grows by gigabytes.
       - name: Check out the data branch (bot state only)
         id: data
         continue-on-error: true
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: data
           path: datastore
