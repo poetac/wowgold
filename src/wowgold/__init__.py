@@ -22,7 +22,10 @@ Layout (see docs/ARCHITECTURE.md):
   lab        the Gurubashi Arena: simulated challengers, murlocs, seasons (docs/LAB.md)
   inbox      the owner's decisions from Discord and the addon, applied in one place
   discord_bot  Nixxle: two-way Discord (commands, ✅/❌ cards) by REST polling
-  site       dashboard data and the addon data file
+  site       dashboard data and the addon data file (an inert JSON string the addon decodes)
+  wago       Forever's own client tables per build (wago.tools): names, vendor prices, price-change history
+  probe      read-only checks of what the Blizzard API offers for Forever (a manual workflow)
+  costpush   the recipe graph both ways, the reagent -> crafted-item lead-lag study and the Reagent watch
 """
 
 __version__ = "0.1.0"
