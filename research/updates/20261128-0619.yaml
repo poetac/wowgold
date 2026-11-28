@@ -1,0 +1,308 @@
+created: '2026-11-28T06:19:03.665313+00:00'
+trigger: manual
+data_as_of: '2026-11-28T05:26:00+00:00'
+findings:
+  - type: market_drift
+    title: 'Market drift from your Auctionator scans: forecasts would add -4.2% a week'
+    summary: The market index (the 149 most-listed trade goods and consumables, scans that covered at least half of 
+      them) went from 100 on 2026-11-13 to 85 on 2026-11-27, about -8% a week lately. Forecasts add half of the market's
+      trend (capped at -5%..+3% a week) but only from hourly API days, so today they assume a flat market. Accepting 
+      uses the scan-based index until the API takes over.
+    evidence:
+      index:
+        - day: '2026-11-13'
+          index: 100.0
+          n: 0
+        - day: '2026-11-15'
+          index: 103.457
+          n: 109
+        - day: '2026-11-16'
+          index: 95.097
+          n: 138
+        - day: '2026-11-17'
+          index: 94.294
+          n: 135
+        - day: '2026-11-18'
+          index: 93.925
+          n: 148
+        - day: '2026-11-19'
+          index: 92.907
+          n: 140
+        - day: '2026-11-20'
+          index: 90.857
+          n: 149
+        - day: '2026-11-22'
+          index: 96.244
+          n: 146
+        - day: '2026-11-23'
+          index: 92.973
+          n: 149
+        - day: '2026-11-25'
+          index: 90.117
+          n: 149
+        - day: '2026-11-27'
+          index: 84.688
+          n: 149
+      drift_week: -0.0415
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: forecast.drift_from_backfill
+        value: true
+        old: false
+    confidence: 0.7
+    impact: medium
+    status: pending
+    id: R20261128-0619-01
+  - type: derived_tag
+    title: 13 reagents should inherit their consumables' demand tags
+    summary: Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should move with 
+      it. Accepting tags them all; ask a session to accept only some.
+    evidence:
+      reagents:
+        Death Lotus:
+          - hyjal_raid
+          - raid_consumable
+        Elemental Air:
+          - raid_consumable
+        Essence of Water:
+          - resist_fire
+        Fadeleaf:
+          - resist_shadow
+        Icecap:
+          - hyjal_raid
+        Marefoil:
+          - hyjal_raid
+          - raid_consumable
+        Meaty Bat Wing:
+          - raid_consumable
+        Mithril Bar:
+          - raid_consumable
+        Raptor Flesh:
+          - raid_consumable
+        Raw Winter Squid:
+          - raid_consumable
+        Stonescale Eel:
+          - raid_consumable
+        Tiger Meat:
+          - raid_consumable
+        Turtle Meat:
+          - raid_consumable
+    patch:
+      - op: universe_tag
+        name: Death Lotus
+        add:
+          - hyjal_raid
+          - raid_consumable
+      - op: universe_tag
+        name: Elemental Air
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Essence of Water
+        add:
+          - resist_fire
+      - op: universe_tag
+        name: Fadeleaf
+        add:
+          - resist_shadow
+      - op: universe_tag
+        name: Icecap
+        add:
+          - hyjal_raid
+      - op: universe_add
+        group: derived_reagents
+        line: Marefoil | hyjal_raid raid_consumable | reagent of a tagged consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Meaty Bat Wing | raid_consumable | reagent of a tagged consumable
+      - op: universe_tag
+        name: Mithril Bar
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Raptor Flesh | raid_consumable | reagent of a tagged consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Raw Winter Squid | raid_consumable | reagent of a tagged consumable
+      - op: universe_tag
+        name: Stonescale Eel
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Tiger Meat | raid_consumable | reagent of a tagged consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Turtle Meat | raid_consumable | reagent of a tagged consumable
+    confidence: 0.45
+    impact: low
+    status: pending
+    id: R20261128-0619-02
+  - type: news
+    title: 'News to review: Fixes for Legacy Points, Classes, and Quests - WoW: Forever Hotfixes for November 25th'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=384000/fixes-for-legacy-points-classes-and-quests-wow-forever-hotfixes-for-november
+      published: Wed, 25 Nov 2026 17:24:22 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384000/fixes-for-legacy-points-classes-and-quests-wow-forever-hotfixes-for-november
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-03
+  - type: news
+    title: 'News to review: Take Advantage of Profession Cooldowns for Goldmaking in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383979/take-advantage-of-profession-cooldowns-for-goldmaking-in-wow-forever
+      published: Wed, 25 Nov 2026 16:27:09 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383979/take-advantage-of-profession-cooldowns-for-goldmaking-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-04
+  - type: news
+    title: 'News to review: Class and Profession Bug Fixes - WoW: Forever Hotfixes for November 23, 2026'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383972/class-and-profession-bug-fixes-wow-forever-hotfixes-for-november-23-2026
+      published: Mon, 23 Nov 2026 20:10:52 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383972/class-and-profession-bug-fixes-wow-forever-hotfixes-for-november-23-2026
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-05
+  - type: news
+    title: 'News to review: World Buffs Now Persist Through Loading Screen & Nerf to Dire Maul Tribute Buff - World Buff Hotfixes
+      in WoW: '
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383967/world-buffs-now-persist-through-loading-screen-and-nerf-to-dire-maul-tribute
+      published: Mon, 23 Nov 2026 13:39:02 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383967/world-buffs-now-persist-through-loading-screen-and-nerf-to-dire-maul-tribute
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-06
+  - type: news
+    title: 'News to review: The Weekly Reset with Taliesin and Evitel: Gold in Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383947/the-weekly-reset-with-taliesin-and-evitel-gold-in-forever
+      published: Sun, 22 Nov 2026 13:00:00 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383947/the-weekly-reset-with-taliesin-and-evitel-gold-in-forever
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-07
+  - type: news
+    title: 'News to review: Maximum Dungeons Per Hour Reduced in WoW: Forever Hotfix - Solo Gold Farming Nerf?'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383950/maximum-dungeons-per-hour-reduced-in-wow-forever-hotfix-solo-gold-farming-nerf
+      published: Sat, 21 Nov 2026 13:26:27 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383950/maximum-dungeons-per-hour-reduced-in-wow-forever-hotfix-solo-gold-farming-nerf
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-08
+  - type: news
+    title: 'News to review: LFG Bug Fix Causes Players to See More Groups - WoW: Forever Hotfixes for November 20, 2026'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383949/lfg-bug-fix-causes-players-to-see-more-groups-wow-forever-hotfixes-for-november
+      published: Fri, 20 Nov 2026 18:23:36 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383949/lfg-bug-fix-causes-players-to-see-more-groups-wow-forever-hotfixes-for-november
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-09
+  - type: news
+    title: "News to review: Itemization of Crafted Tier Sets Revealed in WoW: Forever's First Raid Tier"
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383946/itemization-of-crafted-tier-sets-revealed-in-wow-forevers-first-raid-tier
+      published: Fri, 20 Nov 2026 14:51:19 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383946/itemization-of-crafted-tier-sets-revealed-in-wow-forevers-first-raid-tier
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-10
+  - type: news
+    title: 'News to review: Ret Paladin Bug Fix and Seed Hybridizer Available Again - WoW: Forever Hotfixes for November 19th'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383939/ret-paladin-bug-fix-and-seed-hybridizer-available-again-wow-forever-hotfixes-for
+      published: Thu, 19 Nov 2026 22:03:00 -0600
+      feed: https://www.wowhead.com/news/rss/all
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383939/ret-paladin-bug-fix-and-seed-hybridizer-available-again-wow-forever-hotfixes-for
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-11
+  - type: news
+    title: 'News to review: Official WoW Forever Podcast episode 8 discusses class changes, PVP, and economy'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://blizzardwatch.com/2026/11/24/official-wow-forever-podcast-episode-8-discusses-class-changes-pvp-and-economy/
+      published: Tue, 24 Nov 2026 17:00:00 +0000
+      feed: https://blizzardwatch.com/feed/
+    patch:
+      - op: note
+        text: 
+          https://blizzardwatch.com/2026/11/24/official-wow-forever-podcast-episode-8-discusses-class-changes-pvp-and-economy/
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261128-0619-12
