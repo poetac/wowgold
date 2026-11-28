@@ -20,6 +20,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .config import load_yaml
@@ -61,28 +62,66 @@ def ingest_sync(store: Store) -> dict:
             continue
         try:
             db = parse_savedvariables(f.read_text(encoding="utf-8", errors="replace")).get("WowGoldDB") or {}
-        except LuaParseError as exc:
-            report["errors"].append(f"{rel}: {exc}")
+        except (LuaParseError, RecursionError, ValueError) as exc:
+            report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
         account = f.parent.name
         report["files"] += 1
-        for key, ch in (db.get("chars") or {}).items():
-            if not isinstance(ch, dict):
-                continue
-            merged = inv["chars"].setdefault(str(key), {"account": account})
-            _merge_char(merged, ch)
-            report["chars"] += 1
-        report["new_events"] += _merge_events(store, db.get("log") or [], account)
-        report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
-        report["decisions"] = report.get("decisions", 0) + _merge_decisions(store, db.get("decisions"))
-        new, changed = _merge_vendor(store, db.get("vendor"))
-        report["vendor_new"] = report.get("vendor_new", 0) + new
-        report["vendor_changed"] = report.get("vendor_changed", 0) + changed
+        try:
+            for key, ch in (db.get("chars") or {}).items():
+                if not isinstance(ch, dict):
+                    continue
+                merged = inv["chars"].setdefault(str(key), {})
+                merged.pop("account", None)      # never stored: an account alias is the Mac's business
+                _merge_char(merged, ch)
+                report["chars"] += 1
+            report["new_events"] += _merge_events(store, db.get("log") or [], account)
+            report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
+            report["decisions"] = report.get("decisions", 0) + _merge_decisions(store, db.get("decisions"))
+            new, changed = _merge_vendor(store, db.get("vendor"))
+            report["vendor_new"] = report.get("vendor_new", 0) + new
+            report["vendor_changed"] = report.get("vendor_changed", 0) + changed
+        except (ValueError, TypeError, OverflowError, KeyError, RecursionError) as exc:  # one bad file can't stop the others
+            report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
+            continue
         state[rel] = sha
+    # uploads that are gone (an account alias retired by the Mac sync) leave no trace in the ingest state
+    state = {k: v for k, v in state.items() if (store.root / k).exists()}
     inv["updated"] = datetime.now(timezone.utc).isoformat()
     store.write_json("ledger/inventory.json", inv)
     store.write_json("state/ingest.json", state)
+    report["aliases_scrubbed"] = scrub_aliases(store)
     return report
+
+
+_ALIAS = re.compile(r"^acct-[0-9a-f]{8}$")
+
+
+def scrub_aliases(store: Store) -> int:
+    """Remove the old per-account alias from the event log and the inventory (it was an unsalted hash of the WoW
+    account folder's name, so it could be reversed; nothing reads it). Idempotent; returns files rewritten."""
+    n = 0
+    d = store.root / "ledger" / "events"
+    for f in sorted(d.glob("*.jsonl")) if d.exists() else []:
+        rel = str(f.relative_to(store.root))
+        rows = store.read_jsonl(rel)
+        if not any(_ALIAS.match(str(r.get("account", ""))) for r in rows):
+            continue
+        for r in rows:
+            if _ALIAS.match(str(r.get("account", ""))):
+                r.pop("account")
+        tmp = f.with_suffix(".jsonl.tmp")
+        tmp.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
+        os.replace(tmp, f)
+        n += 1
+    inv = store.read_json("ledger/inventory.json", None)
+    if isinstance(inv, dict) and any("account" in (c or {}) for c in (inv.get("chars") or {}).values()):
+        for c in inv["chars"].values():
+            if isinstance(c, dict):
+                c.pop("account", None)
+        store.write_json("ledger/inventory.json", inv)
+        n += 1
+    return n
 
 
 def _append_inbox(store: Store, rows: list[dict]) -> int:
@@ -233,7 +272,6 @@ def _merge_events(store: Store, events: list, account: str) -> int:
         if not isinstance(e, dict) or "t" not in e:
             continue
         e = dict(e)
-        e["account"] = account
         e["key"] = _event_key(e)
         month = datetime.fromtimestamp(float(e["t"]), tz=timezone.utc).strftime("%Y-%m")
         by_month.setdefault(month, []).append(e)
@@ -261,9 +299,53 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
         rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
     if not rows:
         return pd.DataFrame()
-    df = pd.DataFrame(rows)
+    df = normalize_events(pd.DataFrame(rows))
     df["ts"] = pd.to_datetime(df["t"], unit="s", utc=True)
     return df.sort_values("ts").reset_index(drop=True)
+
+
+_SUBJECT_QTY = re.compile(r"\((\d+)\)\s*$")
+
+
+def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
+    """Repair what older addon versions logged wrong (F11), at read time (the log itself is append-only):
+    * a sale was logged twice: once with its money, again with net 0 after the money was taken
+    * its quantity was 0 (the stack size is in the subject: "Auction successful: Kingsblood (2)")
+    * its "gross" was the stack size; the real gross is net + cut - deposit (what the buyer paid)"""
+    if df is None or df.empty or "e" not in df:
+        return df
+    df = df.copy()
+    sold = df["e"] == "sold"
+    if not sold.any():
+        return df
+    for c in ("net", "cut", "deposit", "qty", "gross"):
+        if c not in df:
+            df[c] = np.nan
+    net = pd.to_numeric(df["net"], errors="coerce")
+    # the net-0 twin of a paid sale (same character and subject, within a day): drop it
+    paid = df[sold & (net > 0)]
+    twins = set()
+    if not paid.empty and "subject" in df:
+        keyed = {}
+        for i, r in paid.iterrows():
+            keyed.setdefault((r.get("c"), r.get("subject")), []).append(float(r["t"]))
+        for i, r in df[sold & (net.fillna(0) == 0)].iterrows():
+            ts = keyed.get((r.get("c"), r.get("subject"))) or []
+            if any(abs(float(r["t"]) - t) <= 86_400 for t in ts):
+                twins.add(i)
+    df = df.drop(index=list(twins))
+    sold = df["e"] == "sold"
+    qty = pd.to_numeric(df["qty"], errors="coerce")
+    if "subject" in df:
+        from_subject = df["subject"].astype(str).str.extract(_SUBJECT_QTY)[0]
+        from_subject = pd.to_numeric(from_subject, errors="coerce").fillna(1)
+        df.loc[sold & ~(qty > 0), "qty"] = from_subject[sold & ~(qty > 0)]
+    net = pd.to_numeric(df["net"], errors="coerce")
+    cut = pd.to_numeric(df["cut"], errors="coerce").fillna(0)
+    dep = pd.to_numeric(df["deposit"], errors="coerce").fillna(0)
+    fix = sold & (net > 0) & (df.get("invoice", pd.Series("seller", index=df.index)).fillna("seller") == "seller")
+    df.loc[fix, "gross"] = (net + cut - dep)[fix]
+    return df
 
 
 # ------------------------------------------------------------------------------ holdings

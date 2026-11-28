@@ -48,8 +48,8 @@ by hand: see `mac/README.md`). Two steps left:
    ```
 
    It says whether it found the token from step 4.
-2. In game: enable **WowGold** on the AddOns screen at character select (Auctionator stays on). On the Priest:
-   visit the auction house once, open Cooking once, stay logged in about a minute (WowGold asks the game for the
+2. In game: enable **Goblin Ledger** on the AddOns screen at character select (Auctionator stays on). On the Priest:
+   visit the auction house once, open Cooking once, stay logged in about a minute (Goblin Ledger asks the game for the
    names of Forever's new items), then `/reload`. On the Mage: open Tailoring once, then log out. Opening a
    profession window is what syncs its known recipes; the sync uploads within seconds.
 
@@ -75,9 +75,9 @@ tap ✅/❌ on its cards (docs/DISCORD.md). About 10 minutes, works from a phone
 - **Actions** tab: the `collect` workflow runs every 20 minutes and should turn green within an hour.
 - Discord gets a morning plan at 7:00 Phoenix time and alerts when something unusual happens. With step 6,
   Nixxle answers `status` within ~10 minutes (the `discord` workflow in the Actions tab runs every ~5 minutes).
-- In game: `/wg` opens the plan; item tooltips show forecast and your bet targets (and how Auctionator's latest scan
-  compares with the market). At the auction house, Auctionator's Shopping tab has a list **WowGold buys** with
-  today's buys and max prices; WowGold replaces that list on every visit, so keep your own items in other lists.
-  `/wg list` rebuilds it by hand.
+- In game: `/gl` opens the Quest Log; item tooltips show forecast and your bet targets (and how Auctionator's latest
+  scan compares with the market). At the auction house, Auctionator's Shopping tab has a list **Goblin Ledger buys**
+  with today's buys and max prices; Goblin Ledger replaces that list on every visit, so keep your own items in other
+  lists. `/gl list` rebuilds it by hand.
 - Keep scanning with Auctionator as you do now: its history is the toolkit's data until the Blizzard API secrets
   exist, and the sync uploads it every 6 hours (Auctionator itself forgets prices after 21 days).

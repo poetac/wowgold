@@ -1,2 +1,3 @@
-# Append-only logs (research/decisions.jsonl): two workflows appending at once merge by keeping both lines.
-*.jsonl merge=union
+# Append-only logs: two writers appending at once merge by keeping both lines. Only true append-only files get
+# union merges (F22): a rewritten file merged that way would silently duplicate lines.
+research/decisions.jsonl merge=union

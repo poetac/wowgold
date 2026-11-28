@@ -1,0 +1,7 @@
+# Test and lint tools on top of the runtime lock. Lock: requirements/dev.txt, regenerated with
+#   uv pip compile requirements/dev.in --python-version 3.12 --generate-hashes -o requirements/dev.txt
+-c base.txt
+-r base.in
+pytest>=8
+lupa>=2.0
+ruff>=0.6

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -16,6 +17,26 @@ import requests
 from .money import fmt
 
 log = logging.getLogger(__name__)
+
+# Logs of a public repo's Actions runs are public, and GitHub masks only a secret's exact value: an exception that
+# quotes part of the webhook URL (requests puts the path in "Max retries exceeded with url: ...") would leak it.
+_REDACT = [
+    (re.compile(r"(?:https?://)?(?:[\w-]+\.)*discord(?:app)?\.com/api/(?:v\d+/)?webhooks/[\w/-]+"), "<discord webhook>"),
+    (re.compile(r"/api/(?:v\d+/)?webhooks/[\w/-]+"), "/api/webhooks/<redacted>"),
+    (re.compile(r"\b(?:ghp|gho|ghs|ghu|ghr|github_pat)_[A-Za-z0-9_]{10,}"), "<github token>"),
+    (re.compile(r"\b[MNO][A-Za-z\d_-]{20,}\.[\w-]{5,7}\.[\w-]{25,}"), "<discord token>"),
+    (re.compile(r"(?i)\b(bearer|bot|token)\s+[\w.\-]{16,}"), r"\1 <redacted>"),
+    (re.compile(r"\b\d{17,20}\b"), "<id>"),          # Discord snowflakes: channel, user and message ids
+]
+
+
+def redact(text: object) -> str:
+    """The text with webhook URLs, tokens and Discord ids replaced, safe for a public log or the data branch."""
+    out = str(text)
+    for rx, rep in _REDACT:
+        out = rx.sub(rep, out)
+    return out
+
 
 COLORS = {"vendor_arb": 0x2ECC71, "cap_arb": 0x2ECC71, "crash": 0x3498DB, "spike": 0xE67E22, "supply_drop": 0x9B59B6,
           "supply_surge": 0x95A5A6, "cross_house": 0x1ABC9C, "market_move": 0xE74C3C, "target": 0xF1C40F, "health": 0xE74C3C}
@@ -48,16 +69,20 @@ class Discord:
             return False
         for attempt in range(3):
             try:
-                r = requests.post(self.webhook, json=payload, timeout=20)
+                r = requests.post(self.webhook, json=payload, timeout=(10, 20))
             except requests.RequestException as exc:
-                log.warning("discord post failed: %s", exc)
+                log.warning("discord post failed: %s", type(exc).__name__)   # never the text: it quotes the URL
                 time.sleep(2)
                 continue
             if r.status_code == 429:
-                time.sleep(float(r.json().get("retry_after", 2)))
+                try:
+                    wait = float((r.json() or {}).get("retry_after", 2))
+                except ValueError:
+                    wait = 2.0
+                time.sleep(min(max(wait, 0.1), 30))
                 continue
             if r.status_code >= 300:
-                log.warning("discord HTTP %s: %s", r.status_code, r.text[:200])
+                log.warning("discord HTTP %s: %s", r.status_code, redact(r.text[:200]))
                 return False
             return True
         return False
@@ -80,7 +105,7 @@ class Discord:
                            "color": COLORS.get(a["type"], 0x7F8C8D), **({"url": site_url} if site_url else {})})
         ok = True
         for i in range(0, len(embeds), 10):
-            ok = self.post({"username": "WowGold", "content": "Market alert" if i == 0 else None, "embeds": embeds[i:i + 10]}) and ok
+            ok = self.post({"username": "Nixxle", "content": "Market alert" if i == 0 else None, "embeds": embeds[i:i + 10]}) and ok
         if ok:
             for key, _ in todo:
                 self._mark(key)
@@ -92,7 +117,7 @@ class Discord:
             if s.get("kind") != "bet target hit":
                 continue
             key = f"target:{s['item']}"
-            if self._fresh(key, 24) and self.post({"username": "WowGold", "embeds": [{
+            if self._fresh(key, 24) and self.post({"username": "Nixxle", "embeds": [{
                     "title": f"Sell target hit: {s['name']}", "color": COLORS["target"],
                     "description": f"{s['why']}\nList ×{s['qty']} at {fmt(s['price'])}."}]}):
                 self._mark(key)
@@ -109,13 +134,13 @@ class Discord:
         return False
 
     def research_ready(self, title: str, url: str, n_findings: int) -> bool:
-        return self.post({"username": "WowGold", "embeds": [{"title": title, "url": url, "color": 0x5865F2,
+        return self.post({"username": "Nixxle", "embeds": [{"title": title, "url": url, "color": 0x5865F2,
                                                               "description": f"{n_findings} findings to review. Tick the ones to incorporate, then close the issue."}]})
 
     def health(self, message: str, key: str | None = None, hours: float = 12) -> bool:
         """A pipeline problem, at most once per `hours` per kind (pass a stable `key` when the text has numbers)."""
         key = "health:" + (key or message[:40])
-        if self._fresh(key, hours) and self.post({"username": "WowGold", "embeds": [{"title": "Pipeline problem", "description": message[:3900], "color": COLORS["health"]}]}):
+        if self._fresh(key, hours) and self.post({"username": "Nixxle", "embeds": [{"title": "Pipeline problem", "description": message[:3900], "color": COLORS["health"]}]}):
             self._mark(key)
             return True
         return False

@@ -394,3 +394,33 @@ def test_darkmoon_faire_follows_forevers_schedule():
     occ = cal.occurrences(datetime(2026, 11, 1, tzinfo=timezone.utc), datetime(2027, 3, 31, tzinfo=timezone.utc))
     starts = sorted(e.start.date().isoformat() for e in occ if e.type == "darkmoon_faire")
     assert starts[:2] == ["2026-11-09", "2026-12-07"] and "2027-02-08" in starts and "2027-03-08" in starts
+
+
+def test_darkmoon_faire_saturday_rule_matches_forevers_client_calendar():
+    """Forever's client Holidays table: the Monday after the month's first Saturday. It differs from the Friday rule
+    only when a month starts on a Saturday (May 2027: May 3, not May 10)."""
+    from datetime import datetime, timezone
+
+    from wowgold.calendar import Calendar
+
+    def starts(rule):
+        cal = Calendar([], [{"id": "darkmoon-faire", "type": "darkmoon_faire", "rule": rule, "days": 7}])
+        occ = cal.occurrences(datetime(2026, 11, 1, tzinfo=timezone.utc), datetime(2027, 6, 30, tzinfo=timezone.utc))
+        return sorted(e.start.date().isoformat() for e in occ if e.type == "darkmoon_faire")
+
+    sat = starts("monday_after_first_saturday")
+    assert sat == ["2026-11-09", "2026-12-07", "2027-01-04", "2027-02-08", "2027-03-08", "2027-04-05", "2027-05-03",
+                   "2027-06-07"]
+    fri = starts("monday_after_first_friday")
+    assert [a for a, b in zip(sat, fri) if a != b] == ["2027-05-03"]
+
+
+def test_recurring_calendar_ops_are_validated():
+    from wowgold.research import patch_summary, validate_op
+
+    ok = {"op": "calendar_set_recurring", "id": "darkmoon-faire", "field": "rule", "value": "monday_after_first_saturday"}
+    assert validate_op(ok) is None
+    assert "every time" in patch_summary(ok) and "first saturday" in patch_summary(ok)
+    assert validate_op(dict(ok, value="whenever")) is not None          # only rules the calendar knows
+    assert validate_op(dict(ok, field="type", value="holiday")) is not None
+    assert validate_op(dict(ok, id="../x")) is not None

@@ -1,11 +1,14 @@
--- Goblin Ledger UI: item tooltips (forecast, your wager target, what you hold, the merchant floor), the Quest Log's
--- list of today's quests, and the slash commands. The Quest Log frame itself is in QuestLog.lua.
--- Auctionator does the auction house work: prices from its scans, searches and shopping lists go through its
--- public API (Auctionator.API.v1). Goblin Ledger adds what Auctionator doesn't know: forecasts, wagers and the plan.
+-- Goblin Ledger UI glue: the Auctionator bridge, the item tooltip line, what the panels share (today's buys, the War
+-- Chest, the mount fund, the login summary), the auction house and login hooks, and the slash commands. The windows
+-- are in QuestLog.lua (the ledger), AHPanel.lua (beside the auction house), Minimap.lua and Options.lua.
+-- Auctionator does the auction house work: prices from its scans, searches and shopping lists go through its public
+-- API (Auctionator.API.v1). Goblin Ledger adds what Auctionator doesn't know: forecasts, wagers and the plan.
 
 local ADDON, ns = ...
 local WG = ns.WG
+local W = WG.W
 local fmt = WG.FormatMoney
+local coins = W.Coins
 local CALLER = "WowGold"
 local BUY_LIST = "Goblin Ledger buys"
 local OLD_BUY_LIST = "WowGold buys"   -- the list's name before the rebrand; removed once if Auctionator allows it
@@ -31,8 +34,9 @@ function WG.AuctionatorPrice(itemID)
 	return price, age
 end
 
--- Rebuild Auctionator's "Goblin Ledger buys" shopping list from today's quests: exact names, our max price and quantity.
--- The list is managed by Goblin Ledger and replaced on every auction house visit, so don't add your own items to it.
+-- Rebuild Auctionator's "Goblin Ledger buys" shopping list from today's buys (WG.BuyList: the staked wagers you haven't
+-- skipped, with the card's quantity and max price): exact names. The list is managed by Goblin Ledger and replaced on
+-- every auction house visit and after every Place or Skip, so don't add your own items to it.
 function WG:SyncShoppingList(quiet)
 	local api = auc()
 	if not (api and api.CreateShoppingList and api.ConvertToSearchString) then
@@ -43,23 +47,21 @@ function WG:SyncShoppingList(quiet)
 		pcall(api.DeleteShoppingList, CALLER, OLD_BUY_LIST)
 		WowGoldDB.oldListRemoved = true
 	end
-	local p = (WG.Data().plan) or {}
 	local terms, seen = {}, {}
-	local function add(e)
-		if not (e and e.n) or seen[e.n] then return end
-		if not e.q or e.q <= 0 then return end  -- not affordable from the War Chest: watch it, don't shop for it
-		local ok, str = pcall(api.ConvertToSearchString, CALLER, {
-			searchString = e.n, isExact = true, maxPrice = (e.p and e.p > 0) and e.p or nil,
-			quantity = (e.q and e.q > 0) and e.q or nil,
-		})
-		if ok and str then
-			seen[e.n] = true
-			table.insert(terms, str)
+	for _, e in ipairs(WG.BuyList()) do
+		if e.n and not seen[e.n] and (e.q or 0) > 0 then
+			local ok, str = pcall(api.ConvertToSearchString, CALLER, {
+				searchString = e.n, isExact = true, maxPrice = (e.p and e.p > 0) and e.p or nil, quantity = e.q,
+			})
+			if ok and str then
+				seen[e.n] = true
+				table.insert(terms, str)
+			end
 		end
 	end
-	for _, b in ipairs(p.buy or {}) do add(b) end
-	for _, w in ipairs(p.wild or {}) do add(w) end
 	if #terms == 0 then
+		-- nothing to buy: an empty list (when Auctionator allows it), so yesterday's buys don't linger
+		if api.DeleteShoppingList then pcall(api.DeleteShoppingList, CALLER, BUY_LIST) end
 		if not quiet then WG:Print("Nothing to buy in today's quests.") end
 		return false
 	end
@@ -72,83 +74,7 @@ function WG:SyncShoppingList(quiet)
 	return true
 end
 
--------------------------------------------------------------------------------- tooltips
-local function ageText(epoch)
-	if not epoch or epoch == 0 then return "no data" end
-	local h = (time() - epoch) / 3600
-	if h < 1.5 then return "fresh" end
-	if h < 48 then return string.format("%dh old", math.floor(h)) end
-	return string.format("%dd old", math.floor(h / 24))
-end
-WG.AgeText = ageText
-
-local function addItemLines(tooltip, itemID)
-	if not itemID or not tooltip or not tooltip.AddLine then return end
-	local d = WG.Data()
-	local p = d.prices and d.prices[itemID]
-	local f = d.forecasts and d.forecasts[itemID]
-	local t = d.targets and d.targets[itemID]
-	local inv = d.inventory and d.inventory[itemID]
-	local floorLabel, floorText, under
-	if WG.Merchant then floorLabel, floorText, under = WG.Merchant.TooltipLine(itemID) end
-	if not (p or f or t or inv or floorLabel) then return end
-	tooltip:AddLine(" ")
-	local aucPrice, aucAge = WG.AuctionatorPrice(itemID)
-	local aucFresh = aucPrice and (aucAge == nil or aucAge <= 1)
-	if p and aucFresh then
-		-- Auctionator already shows its price; we add how it compares with the market we track
-		local diff = p.m and p.m > 0 and (aucPrice / p.m - 1) * 100 or nil
-		tooltip:AddDoubleLine("|cffc9a227Goblin Ledger|r vs market", diff and string.format("%+.0f%%", diff) or "-", 1, 1, 1, 1, 1, 1)
-	elseif p then
-		local chg = p.c and string.format(" (%+.0f%% 24h)", p.c / 10) or ""
-		tooltip:AddDoubleLine("|cffc9a227Goblin Ledger|r market", fmt(p.m) .. chg, 1, 1, 1, 1, 1, 1)
-		if p.lo and p.hi then
-			tooltip:AddDoubleLine("  7-day range", fmt(p.lo) .. " - " .. fmt(p.hi), 0.8, 0.8, 0.8, 0.8, 0.8, 0.8)
-		end
-		if p.s then
-			tooltip:AddDoubleLine("  sells per day", string.format("~%d", p.s), 0.8, 0.8, 0.8, 0.8, 0.8, 0.8)
-		end
-	elseif not floorLabel then
-		tooltip:AddLine("|cffc9a227Goblin Ledger|r")
-	end
-	if floorLabel then
-		if not p then tooltip:AddLine("|cffc9a227Goblin Ledger|r") end
-		local r, g, b = 0.8, 0.8, 0.8
-		if under then r, g, b = 1, 0.5, 0.3 end
-		tooltip:AddDoubleLine("  " .. floorLabel, floorText, r, g, b, r, g, b)
-	end
-	if f and f.b then
-		tooltip:AddDoubleLine("  forecast", fmt(f.b) .. " by " .. date("%b %d", f.d), 0.6, 0.9, 1, 0.6, 0.9, 1)
-	end
-	if t and t.t then
-		local when = (t.d and t.d > 0) and (" by " .. date("%b %d", t.d)) or ""
-		tooltip:AddDoubleLine("  your target", fmt(t.t) .. when, 1, 0.85, 0.2, 1, 0.85, 0.2)
-	end
-	if inv and inv.total then
-		tooltip:AddDoubleLine("  you hold", tostring(inv.total), 0.7, 1, 0.7, 0.7, 1, 0.7)
-	end
-	if p or f or t then
-		tooltip:AddDoubleLine(" ", "data " .. ageText(d.dataAsOf), 0.5, 0.5, 0.5, 0.5, 0.5, 0.5)
-	end
-end
-
-local function onItemTooltip(tooltip, data)
-	local itemID = data and (data.id or data.itemID)
-	if not itemID and tooltip and tooltip.GetItem then
-		local _, link = tooltip:GetItem()
-		itemID = link and tonumber(link:match("item:(%d+)"))
-	end
-	pcall(addItemLines, tooltip, itemID)
-end
-
-if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)
-elseif GameTooltip and GameTooltip.HookScript then
-	GameTooltip:HookScript("OnTooltipSetItem", function(self) onItemTooltip(self, nil) end)
-	if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", function(self) onItemTooltip(self, nil) end) end
-end
-
--------------------------------------------------------------------------------- AH search helper
+-------------------------------------------------------------------------------- searching (your click, Auctionator's search)
 function WG.SearchAH(name)
 	if not name then return false end
 	local api = auc()
@@ -168,55 +94,271 @@ function WG.SearchAH(name)
 	return false
 end
 
--------------------------------------------------------------------------------- today's quests (the plan)
--- Each line: { text = ..., search = item name to look up at the AH (optional), detail = tooltip text (optional) }
-function WG.PlanLines()
+function WG.SearchAll(names)
+	local api = auc()
+	if not (api and api.MultiSearchExact and names and #names > 0) then return false end
+	return pcall(api.MultiSearchExact, CALLER, names) and true or false
+end
+
+function WG.SearchHint()
+	if WG.atAH then return auc() and "Click: search it in Auctionator." or "Click: search it at the auction house." end
+	return "Click it with the auction house open to search it."
+end
+
+-------------------------------------------------------------------------------- the item tooltip: one line, two at most
+local function ageText(epoch)
+	if not epoch or epoch == 0 then return "no data" end
+	local h = (time() - epoch) / 3600
+	if h < 1.5 then return "fresh" end
+	if h < 48 then return string.format("%dh old", math.floor(h)) end
+	return string.format("%dd old", math.floor(h / 24))
+end
+WG.AgeText = ageText
+
+local function wagerFor(itemID)
+	for _, w in ipairs(WG.Data().wagers or {}) do
+		if w.i == itemID and (w.q or 0) > 0 then return w end
+	end
+	return nil
+end
+
+-- The lines Goblin Ledger adds to an item's tooltip: {left, right, r, g, b} (nil when it has nothing to say).
+function WG.TooltipLines(itemID)
+	if not itemID then return nil end
+	local d = WG.Data()
+	local p = d.prices and d.prices[itemID]
+	local out = {}
+	local under, vendor = false, nil
+	if WG.Merchant and WG.AuctionatorPrice(itemID) then
+		local r = WG.Merchant.Check(itemID)
+		if r and not r.unconfirmed then under, vendor = true, r.vendor end
+	end
+	if p and p.m then
+		local chg = p.c and string.format(" (%+.0f%% 24h)", p.c / 10) or ""
+		table.insert(out, { "|cffc9a227Goblin Ledger|r market", fmt(p.m) .. chg, 1, 1, 1 })
+	end
+	-- the one thing worth a second line, most urgent first
+	local t = d.targets and d.targets[itemID]
+	local w = wagerFor(itemID)
+	local f = d.forecasts and d.forecasts[itemID]
+	if under then
+		table.insert(out, { "  Merchant floor " .. fmt(vendor), "AH under it: vendor, don't post", 1, 0.5, 0.25 })
+	elseif w then
+		table.insert(out, { "  Wager", "buy max " .. fmt(w.e) .. ", sell " .. fmt(w.t) .. ((w.by and w.by > 0) and (" by " .. W.When(w.by)) or ""), 1, 0.82, 0.2 })
+	elseif t and t.t then
+		table.insert(out, { "  Your target", fmt(t.t) .. ((t.d and t.d > 0) and (" by " .. W.When(t.d)) or ""), 1, 0.82, 0.2 })
+	elseif f and f.b and p then
+		table.insert(out, { "  Forecast", fmt(f.b) .. " by " .. W.When(f.d), 0.6, 0.9, 1 })
+	end
+	if #out == 0 then return nil end
+	return out
+end
+
+local function addItemLines(tooltip, itemID)
+	if not (itemID and tooltip and tooltip.AddDoubleLine) then return end
+	if not WG.UI().tooltip then return end
+	local lines = WG.TooltipLines(itemID)
+	if not lines then return end
+	for _, l in ipairs(lines) do tooltip:AddDoubleLine(l[1], l[2], l[3], l[4], l[5], l[3], l[4], l[5]) end
+end
+
+local function onItemTooltip(tooltip, data)
+	local itemID = data and (data.id or data.itemID)
+	if not itemID and tooltip and tooltip.GetItem then
+		local ok, _, link = pcall(tooltip.GetItem, tooltip)
+		itemID = ok and link and tonumber(link:match("item:(%d+)"))
+	end
+	local ok, err = pcall(addItemLines, tooltip, itemID)
+	if not ok and WG.ReportError then WG:ReportError("tooltip", err) end
+end
+
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)
+	WG.tooltipHook = "TooltipDataProcessor"
+elseif GameTooltip and GameTooltip.HookScript then
+	GameTooltip:HookScript("OnTooltipSetItem", function(self) onItemTooltip(self, nil) end)
+	if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", function(self) onItemTooltip(self, nil) end) end
+	WG.tooltipHook = "OnTooltipSetItem"
+end
+
+-------------------------------------------------------------------------------- what the panels share
+-- All your characters' gold (this one live, the others as last seen).
+function WG.TotalGold()
+	local total, me = 0, WG.Char and WG.Char()
+	for _, ch in pairs((WowGoldDB and WowGoldDB.chars) or {}) do
+		local m = ch.money
+		if ch == me and GetMoney then m = GetMoney() end
+		if type(m) == "number" then total = total + m end
+	end
+	return total
+end
+
+-- The reserve goal (the mount): how far your gold is, live.
+function WG.GoalInfo()
+	local g = (WG.Data().plan or {}).goal
+	if type(g) ~= "table" or not g.g or g.g <= 0 then return nil end
+	local have = WG.TotalGold()
+	local short = g.s
+	if not short or short == "" then short = (g.n or "Goal"):gsub("%s*%(.*%)%s*$", "") end
+	return { name = g.n, short = short, need = g.g, have = have, pr = math.min(1, have / g.g), togo = math.max(0, g.g - have) }
+end
+
+-- Today's buys: one list for the Quests page, the auction house panel and Auctionator's shopping list. The staked wager
+-- cards (qty > 0) you haven't skipped (here, in Discord, or carried on the card), with the card's quantity and max
+-- price. Only when the data file has no staked cards (an older one) do the plan's buys and long shots stand in.
+function WG.BuyList()
 	local d = WG.Data()
 	local p = d.plan or {}
+	local out, seen = {}, {}
+	if WG.ChestPaused() then return out end   -- the War Chest waits for a goal: nothing to buy with it
+	local function decided(id, card)
+		if not id then return card end
+		local mine = WG:DecisionFor(id)
+		if mine then return mine.action end
+		local remote = d.done and d.done[id]
+		if type(remote) == "string" then return remote end
+		return card
+	end
+	local function add(e, long, src)
+		if type(e) ~= "table" or not e.i or seen[e.i] or (e.q or 0) <= 0 then return end
+		local action = decided(e.id, e.dc)
+		seen[e.i] = true
+		if action == "skip" then return end
+		table.insert(out, { i = e.i, n = e.n, q = e.q, p = e.e or e.p, t = e.t, by = e.by, w = e.w, id = e.id,
+			placed = action == "place", long = long, src = src })
+	end
+	for _, w in ipairs(d.wagers or {}) do add(w, w.k == "wild-cap", "wager") end
+	if #out == 0 and next(seen) == nil then
+		for _, b in ipairs(p.buy or {}) do add(b, false, "plan") end
+		for _, w in ipairs(p.wild or {}) do add(w, true, "plan") end
+	end
+	local order = {}
+	for i, e in ipairs(out) do order[e] = i end
+	table.sort(out, function(a, b)
+		if a.placed ~= b.placed then return a.placed end
+		if a.long ~= b.long then return not a.long end
+		return order[a] < order[b]
+	end)
+	return out
+end
+
+-- The War Chest can wait for a goal (the owner's choice): {u = goal id, n = name, g = gold, s = "riding"} or nil.
+function WG.ChestPaused()
+	local wc = (WG.Data().plan or {}).wc
+	local p = type(wc) == "table" and wc.p
+	return type(p) == "table" and p or nil
+end
+
+function WG.PausedText()
+	local p = WG.ChestPaused()
+	if not p then return nil end
+	return "War Chest opens after " .. ((p.s and p.s ~= "") and p.s or "your goal") .. "; the training dummy keeps learning"
+end
+
+-- The War Chest: free per the last sync, less what you've bought of today's buys since (the log says).
+function WG.ChestInfo()
+	local d = WG.Data()
+	local wc = (d.plan or {}).wc
+	if type(wc) ~= "table" or wc.a == nil then return nil end
+	local items = {}
+	for _, b in ipairs(WG.BuyList()) do items[b.i] = true end
+	local spent, since = 0, d.generated or 0
+	local log = WowGoldDB and WowGoldDB.log or {}
+	for i = #log, 1, -1 do
+		local e = log[i]
+		if (e.t or 0) < since then break end
+		if e.e == "buy" and e.item and items[e.item] then
+			spent = spent + (e.total or ((e.unit or 0) * (e.qty or 1)))
+		end
+	end
+	return { budget = wc.b, free = wc.a, staked = wc.s, spent = spent, left = math.max(0, wc.a - spent), paused = WG.ChestPaused() }
+end
+
+-- What needs you today (badges, tooltips, the login line).
+function WG.TodoCounts()
+	local d = WG.Data()
+	local QL = WG.QuestLog
+	local t = { wagers = 0, scout = 0, flips = 0, sell = #((d.plan or {}).sell or {}), buy = #WG.BuyList(),
+		alerts = #((d.plan or {}).alerts or {}) }
+	if QL then
+		t.wagers = QL.Badge("wagers")
+		t.scout = QL.Badge("scout") + QL.Badge("arena")
+		t.flips = QL.Badge("flips")
+	end
+	return t
+end
+
+-- From "Your next 10 minutes": "riding 14g / 100g (~12 days) · today: post 6 items (~29s), skin Thick Leather".
+local function next10Lines(n10)
+	local QL = WG.QuestLog
+	local parts = {}
+	local r = QL and QL.Riding and QL.Riding()
+	if r then
+		local eta = (r.eta and r.eta > 0) and string.format(" (~%d day%s)", math.ceil(r.eta), math.ceil(r.eta) == 1 and "" or "s")
+			or (r.eta == 0 and " (you can afford it)" or "")
+		table.insert(parts, "riding " .. fmt(r.have) .. " / " .. fmt(r.goal) .. eta)
+	end
+	local steps = {}
+	for i, st in ipairs(n10.steps or {}) do
+		if i > 2 then break end
+		local t = (st.t or ""):gsub("^%u", string.lower)
+		if st.g and st.g ~= 0 then t = t .. " (~" .. fmt(st.g) .. ")" end
+		table.insert(steps, t)
+	end
+	if #steps > 0 then table.insert(parts, "today: " .. table.concat(steps, ", ")) end
+	if #parts == 0 then return nil end
+	local lines = { table.concat(parts, " · ") }
+	local t = WG.TodoCounts()
+	local also = {}
+	if t.wagers > 0 then table.insert(also, t.wagers .. " wager" .. (t.wagers == 1 and "" or "s") .. " to decide") end
+	if t.flips > 0 then table.insert(also, t.flips .. " merchant flip" .. (t.flips == 1 and "" or "s")) end
+	if t.scout > 0 then table.insert(also, t.scout .. " scout finding" .. (t.scout == 1 and "" or "s")) end
+	local d = WG.Data()
+	local age = d.dataAsOf and d.dataAsOf > 0 and (time() - d.dataAsOf) / 3600 or nil
+	local tail = ""
+	if not age or age > 36 then tail = " Data is " .. ageText(d.dataAsOf) .. ": is the Mac sync running?" end
+	if #also > 0 then
+		table.insert(lines, "Also: " .. table.concat(also, ", ") .. "." .. tail .. " /gl")
+	else
+		lines[1] = lines[1] .. "." .. tail .. " /gl"
+	end
+	return lines
+end
+
+-- The login summary, two lines at most: "Your next 10 minutes" when the data file has it, else gold to the goal and
+-- what's waiting today.
+function WG.SummaryLines()
+	local d = WG.Data()
+	local p = d.plan or {}
+	if type(p.n10) == "table" then
+		local ok, lines = pcall(next10Lines, p.n10)
+		if ok and lines then return lines end
+	end
 	local lines = {}
-	local function header(t) table.insert(lines, { text = "|cff7a4a12" .. t .. "|r", header = true }) end
-	local function add(text, name, detail) table.insert(lines, { text = text, search = name, detail = detail }) end
-	if p.alerts and #p.alerts > 0 then
-		header("Alarm-o-Bot")
-		for _, a in ipairs(p.alerts) do add("|cffb22222!|r " .. a, nil, a) end
-	end
-	if p.sell and #p.sell > 0 then
-		header("Sell")
-		for _, s in ipairs(p.sell) do add(string.format("%s x%d @ %s", s.n, s.q, fmt(s.p)), s.n, s.w) end
-	end
-	local function scanned(e)
-		local price = e.i and WG.AuctionatorPrice(e.i)
-		if not price or not e.p then return "" end
-		local ok = price <= e.p
-		return string.format("  |cff%s(now %s)|r", ok and "1f7a1f" or "6b6b6b", fmt(price))
-	end
-	if p.buy and #p.buy > 0 then
-		header(auc() and ("Buy from the War Chest (also in Auctionator's \"" .. BUY_LIST .. "\")") or "Buy from the War Chest")
-		for _, b in ipairs(p.buy) do add(string.format("%s x%d at %s or less -> %s%s", b.n, b.q, fmt(b.p), fmt(b.t), scanned(b)), b.n, b.w) end
-	end
-	if p.hold and #p.hold > 0 then
-		header("Hold")
-		for _, h in ipairs(p.hold) do add(string.format("%s x%d", h.n, h.q), nil, h.w) end
-	end
-	if p.wild and #p.wild > 0 then
-		header("Wild wagers (small)")
-		for _, w in ipairs(p.wild) do add(string.format("%s x%d at %s or less -> %s%s", w.n, w.q or 0, fmt(w.p), fmt(w.t), scanned(w)), w.n, w.w) end
-	end
-	if p.farm and #p.farm > 0 then
-		header("Gathering (your professions)")
-		local tag = { hold = " |cff7a4a12hold|r", rising = " |cff1f7a1frising|r", sell = " |cffb22222sell now|r",
-			vendor = " |cff6b6b6bvendor it|r", split = " |cffb22222sell half|r" }
-		for _, f in ipairs(p.farm) do
-			add(string.format("%s: %s %s%s", f.g, f.n, fmt(f.p), tag[f.a] or ""), f.n, f.nd and ("Needs " .. f.nd) or nil)
+	local g = WG.GoalInfo()
+	if g then
+		if g.togo > 0 then
+			table.insert(lines, string.format("%s: %s of %s (%s), %s to go.", g.short, coins(g.have), coins(g.need), W.Pct(g.pr), coins(g.togo)))
+		else
+			table.insert(lines, string.format("%s: %s saved. You can afford it!", g.short, coins(g.have)))
 		end
 	end
-	if p.craft and #p.craft > 0 then
-		header("Workshop: worth more crafted")
-		for _, c in ipairs(p.craft) do
-			add(string.format("%s -> %s: %s each (raw %s)", c.n, c.pn or "?", fmt(c.c), fmt(c.r)), c.pn, c.pr and ("Needs " .. c.pr) or nil)
-		end
-	end
-	if #lines == 0 then add("No quests right now. Check back after the next sync.") end
+	local t = WG.TodoCounts()
+	local parts = {}
+	if t.sell > 0 then table.insert(parts, "sell " .. t.sell) end
+	if t.buy > 0 then table.insert(parts, "buy " .. t.buy) end
+	if t.flips > 0 then table.insert(parts, t.flips .. " flip" .. (t.flips == 1 and "" or "s")) end
+	if t.wagers > 0 then table.insert(parts, "decide " .. t.wagers .. " wager" .. (t.wagers == 1 and "" or "s")) end
+	if t.scout > 0 then table.insert(parts, t.scout .. " scout finding" .. (t.scout == 1 and "" or "s")) end
+	if t.alerts > 0 then table.insert(parts, t.alerts .. " alert" .. (t.alerts == 1 and "" or "s")) end
+	local minutes = (p.minutes and p.minutes > 0) and string.format(" (~%d min)", p.minutes) or ""
+	local today
+	if #parts > 0 then today = "Today" .. minutes .. ": " .. table.concat(parts, ", ") .. "."
+	else today = "Nothing to do today." end
+	local age = d.dataAsOf and d.dataAsOf > 0 and (time() - d.dataAsOf) / 3600 or nil
+	if not age then today = today .. " No data yet: is the Mac sync running?"
+	elseif age > 36 then today = today .. string.format(" Data is %s: is the Mac sync running?", ageText(d.dataAsOf)) end
+	table.insert(lines, today .. " /gl")
 	return lines
 end
 
@@ -241,29 +383,88 @@ end
 WG.NudgeScan = nudgeScan
 
 function WG:OnAuctionHouse(open)
+	local ui = WG.UI()
+	WG.atAH = open and true or false
 	if open then
 		pcall(WG.SyncShoppingList, WG, true)
 		pcall(nudgeScan)
-		if WG.Merchant then
+		if not ui.ahPanel and WG.Merchant then
+			-- no panel: the flips go to chat instead
 			local ok, msg = pcall(WG.Merchant.ChatSummary)
 			if ok and msg then WG:Print(msg) end
 		end
 	end
-	if not WG.QuestLog then return end
-	if open and WowGoldDB and WowGoldDB.showPlanAtAH ~= false then
-		WG.QuestLog:Open("quests")
-	elseif not open then
-		WG.QuestLog:Close()
+	if WG.AHPanel then
+		local ok, err = pcall(WG.AHPanel.OnAuctionHouse, WG.AHPanel, open)
+		if not ok then WG:ReportError("ahpanel", err) end
+	end
+	if WG.QuestLog then
+		if open and ui.ledgerAtAH then
+			WG.QuestLog:Open("quests")
+			WG.ledgerOpenedAtAH = true
+		elseif not open and WG.ledgerOpenedAtAH then
+			WG.QuestLog:Close()
+			WG.ledgerOpenedAtAH = false
+		elseif WG.QuestLog:IsShown() then
+			WG.QuestLog:Render(true)   -- click-to-search hints change with the auction house
+		end
 	end
 end
 
+-------------------------------------------------------------------------------- login and live updates
 function WG:OnLogin()
-	local d = WG.Data()
-	local p = d.plan or {}
-	if p.headline and p.headline ~= "" then
-		WG:Print(string.format("%s. Type /gl for your Quest Log (data %s).", p.headline, ageText(d.dataAsOf)))
+	if WG.MinimapButton then pcall(WG.MinimapButton.Create, WG.MinimapButton) end
+	if WG.Options then
+		local ok, err = pcall(WG.Options.Build, WG.Options)
+		if not ok then WG:ReportError("options", err) end
 	end
+	WG.loginPending = true
 end
+
+-- First login of the session: the summary. A /reload: only a word about decisions on their way. Zoning: nothing.
+function WG:OnEnteringWorld(isInitialLogin, isReloadingUi)
+	if not WG.loginPending then return end
+	WG.loginPending = false
+	local function say()
+		if isReloadingUi then
+			local n = WG:PendingDecisions()
+			if n > 0 then WG:Print(string.format("%d decision%s saved for the toolkit: the Mac sync uploads %s within a minute or two.", n, n == 1 and "" or "s", n == 1 and "it" or "them")) end
+			return
+		end
+		if not WG.UI().login then return end
+		for _, l in ipairs(WG.SummaryLines()) do WG:Print(l) end
+	end
+	-- after the login chatter, so it isn't buried
+	if C_Timer and C_Timer.After then C_Timer.After(isReloadingUi and 1 or 4, say) else say() end
+end
+
+local refreshQueued = false
+local function refreshVisible()
+	refreshQueued = false
+	if WG.QuestLog and WG.QuestLog:IsShown() then WG.QuestLog:Render(true) end
+	if WG.AHPanel and WG.AHPanel:IsShown() then WG.AHPanel:Refresh(true) end
+end
+
+-- Coalesce bursts of events (item names arriving, bag updates, search results) into one redraw.
+function WG:QueueRefresh(delay)
+	if refreshQueued then return end
+	if not ((WG.QuestLog and WG.QuestLog:IsShown()) or (WG.AHPanel and WG.AHPanel:IsShown())) then return end
+	refreshQueued = true
+	if C_Timer and C_Timer.After then C_Timer.After(delay or 0.3, refreshVisible) else refreshVisible() end
+end
+
+-- An item's name or icon arrived from the server: redraw only if it's on screen (the name resolver asks for
+-- hundreds; a failed lookup never redraws, so an unknown id can't loop).
+function WG:OnItemInfo(itemID, ok)
+	if ok == false or not itemID then return end
+	local QL, P = WG.QuestLog, WG.AHPanel
+	local onScreen = (QL and QL.list and QL.list.shownItems and QL.list.shownItems[itemID])
+		or (P and P.list and P.list.shownItems and P.list.shownItems[itemID])
+	if onScreen then WG:QueueRefresh(0.4) end
+end
+function WG:OnBags() WG:QueueRefresh(0.5) end
+function WG:OnMoney() WG:QueueRefresh(0.2) end
+function WG:OnSearchResults() WG:QueueRefresh(0.5) end
 
 -- Kept for older keybinds and macros: opens the Quest Log on today's quests.
 function WG:TogglePlan()
@@ -271,29 +472,68 @@ function WG:TogglePlan()
 end
 
 -------------------------------------------------------------------------------- slash commands
-local TAB_WORDS = { quests = "quests", quest = "quests", plan = "quests", wagers = "wagers", wager = "wagers",
-	bets = "wagers", flips = "flips", flip = "flips", merchant = "flips", scout = "scout", report = "scout",
-	arena = "arena", lab = "arena" }
+local TAB_WORDS = { quests = "quests", quest = "quests", plan = "quests", today = "quests", wagers = "wagers",
+	wager = "wagers", bets = "wagers", flips = "flips", flip = "flips", merchant = "flips", bags = "bags", bag = "bags",
+	bank = "bags", scout = "scout", report = "scout", arena = "arena", lab = "arena" }
+
+local HELP = {
+	"/gl opens or closes the ledger (also a key: Keybindings > AddOns, or the coin by the minimap).",
+	"/gl quests | wagers | flips | bags | arena | scout opens a page.",
+	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
+	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
+	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
+}
 
 local function slash(msg)
-	msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-	if msg == "debug" then
+	msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local cmd, rest = msg:match("^(%S+)%s*(.-)$")
+	cmd = (cmd or ""):lower()
+	if cmd == "debug" then
 		WG.debug = not WG.debug
-		WG:Print("debug " .. (WG.debug and "on" or "off"))
-	elseif msg == "ah" then
-		WowGoldDB.showPlanAtAH = not (WowGoldDB.showPlanAtAH ~= false)
-		WG:Print("open the Quest Log at the auction house: " .. tostring(WowGoldDB.showPlanAtAH ~= false))
-	elseif msg == "scan" then
+		local ok, lines = pcall(WG.WriteReport, WG)
+		if ok then
+			WG:Print(string.format("debug %s. Wrote a %d-line report of every screen; /reload sends it with the next sync.",
+				WG.debug and "on" or "off", #lines))
+		else
+			WG:Print("debug " .. (WG.debug and "on" or "off") .. "; the report failed: " .. tostring(lines))
+		end
+	elseif cmd == "dump" then
+		WG:Dump(TAB_WORDS[(rest or ""):lower()] or nil)
+	elseif cmd == "panel" or cmd == "ahpanel" then
+		if WG.atAH then
+			WG.AHPanel:Toggle()
+		else
+			WG.Options.Set("ahPanel", not WG.UI().ahPanel)
+			WG:Print("auction house panel: " .. (WG.UI().ahPanel and "on" or "off"))
+		end
+	elseif cmd == "ah" then
+		WG.Options.Set("ledgerAtAH", not WG.UI().ledgerAtAH)
+		WG:Print("open the ledger at the auction house too: " .. tostring(WG.UI().ledgerAtAH))
+	elseif cmd == "options" or cmd == "settings" or cmd == "config" then
+		WG.Options:Open()
+	elseif cmd == "minimap" then
+		WG.Options.Set("minimap", WG.UI().minimap.hide)
+		WG:Print("minimap button: " .. (WG.UI().minimap.hide and "hidden" or "shown"))
+	elseif cmd == "scale" then
+		local s = WG.Options.SetScale(tonumber(rest) or 1)
+		WG:Print(string.format("window scale %d%%", s * 100))
+	elseif cmd == "reset" then
+		WG.Options.SetScale(1)
+		WG.QuestLog:ResetPosition()
+		WG:Print("windows back in their default places")
+	elseif cmd == "scan" then
 		WG:ScanBags(); WG:ScanProfessions()
 		WG:Print("scanned bags and professions; /reload to save now")
-	elseif msg == "list" then
+	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
-	elseif TAB_WORDS[msg] then
-		if WG.QuestLog then WG.QuestLog:Open(TAB_WORDS[msg]) end
-	elseif msg == "help" then
-		WG:Print("/gl opens the Quest Log; /gl wagers | flips | scout | arena opens a page; /gl list rebuilds the Auctionator list; /gl ah toggles opening at the AH.")
+	elseif cmd == "help" or cmd == "?" then
+		for _, l in ipairs(HELP) do WG:Print(l) end
+	elseif TAB_WORDS[cmd] then
+		if WG.QuestLog then WG.QuestLog:Open(TAB_WORDS[cmd]) end
+	elseif cmd == "" then
+		if WG.QuestLog then WG.QuestLog:Toggle() end
 	else
-		WG:TogglePlan()
+		WG:Print("unknown command \"" .. cmd .. "\". /gl help lists them.")
 	end
 end
 WG.Slash = slash

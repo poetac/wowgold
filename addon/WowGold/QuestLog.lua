@@ -1,385 +1,1011 @@
--- Goblin Ledger: the Quest Log. One window, five pages:
---   Quests        today's plan (sell, buy, hold, gather, craft); click a line at the AH to search it in Auctionator
---   Wagers        each wager's odds and gold at stake, with Place / Skip
---   Merchant      the merchant floor: AH listings under what a merchant pays, and bag items to vendor
---   Scout report  findings waiting for your decision, with Accept / Ignore
---   Arena         the Gurubashi Arena's best challengers, and Gladiators waiting to be hired (Hire / Pass)
+-- Goblin Ledger: the ledger window (the Quest Log). Six pages behind tabs along the bottom, like the game's own windows:
+--   Quests  today's plan: your next 10 minutes, what to sell, farming, wagers to place, holds, crafting, alerts
+--   Wagers  each wager's chance, what it makes if right, the bad case, expected gold and trust, with Place / Skip
+--   Flips   the merchant floor: AH listings under what a merchant pays, and bag items to vendor instead of posting
+--   Bags    what all your characters hold (bags, bank, mail) and what it's worth
+--   Arena   the Gurubashi Arena's best challengers, and Gladiators waiting to be hired (Hire / Pass)
+--   Scout   scout report findings waiting for your decision (Accept / Ignore)
+-- Hover a line for details, click it at the auction house to search it in Auctionator, shift-click to link the item.
 -- Buttons only write your decision into WowGoldDB.decisions; the toolkit acts on it after the next sync.
 
 local ADDON, ns = ...
 local WG = ns.WG
-local fmt = WG.FormatMoney
-local gold = WG.FormatGold
+local W = WG.W
+local coins = W.Coins
 
-local QL = { tab = "quests", page = 1 }
+local QL = { tab = "quests" }
 WG.QuestLog = QL
 
-local WIDTH, ROW_H, ROWS = 560, 17, 24
-local INK = { 0.20, 0.12, 0.05 }        -- quest text brown
-local TABS = { "quests", "wagers", "flips", "scout", "arena" }
-local TAB_LABEL = { quests = "Quests", wagers = "Wagers", flips = "Merchant", scout = "Scout report", arena = "Arena" }
-local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t"
-local NOT_READY = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14|t"
+local NAME = "GoblinLedgerQuestLog"
+local TABS = { "quests", "wagers", "flips", "bags", "arena", "scout" }
+local LABEL = { quests = "Quests", wagers = "Wagers", flips = "Flips", bags = "Bags", arena = "Arena", scout = "Scout" }
+QL.TABS, QL.LABEL = TABS, LABEL
+local W_DEF, H_DEF, W_MIN, H_MIN, W_MAX, H_MAX = 640, 480, 560, 380, 1100, 900
+local STRIP_H, STRIP2_H, COLS_H = 24, 36, 18
+-- where a new ledger opens: the game's left panel spot, so it doesn't cover your character
+local DEFAULT_POINT = { "TOPLEFT", "TOPLEFT", 16, -116 }
 local SAVED_MSG = "Saved. /reload sends it now (or it goes when you log out)."
 local DONE_WORD = { place = "Placed", skip = "Skipped", accept = "Accepted", ignore = "Ignored" }
+local HIRE_WORD = { accept = "Hired", ignore = "Passed" }
+local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t"
+local NOT_READY = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:0|t"
+local MINUS = "|TInterface\\Buttons\\UI-MinusButton-Up:0|t "
+local PLUS = "|TInterface\\Buttons\\UI-PlusButton-Up:0|t "
+QL.SORTS = {
+	wagers = { { "ev", "expected gold" }, { "ph", "chance" }, { "tr", "trust" }, { "up", "upside" } },
+	flips = { { "gain", "gold each" }, { "total", "total gold" } },
+	bags = { { "value", "value" }, { "count", "count" }, { "name", "name" } },
+}
 
-local win, rows, tabs = nil, {}, {}
+local win
 
-local function when(epoch)
-	if not epoch or epoch == 0 then return "" end
-	return date("%b %d", epoch)
+-------------------------------------------------------------------------------- shared bits
+local function name(id, fallback) return (W.ItemText(id, fallback)) end
+
+local function empty(text) return { kind = "empty", text = text, height = 64 } end
+
+local function sortKey(tab)
+	local s = QL.SORTS[tab]
+	if not s then return nil end
+	local ui = WG.UI()
+	local k = ui.sort and ui.sort[tab]
+	for _, e in ipairs(s) do if e[1] == k then return k, e[2] end end
+	return s[1][1], s[1][2]
 end
 
-local function riskColor(r)
-	if r == "low" then return "1f7a1f" end
-	if r == "high" then return "b22222" end
-	return "a0620a"
+-- Sections folded until you open them (alerts: one line unless you want them).
+local FOLDED = { q_alerts = true, q_hold = true, q_craft = true }
+
+local function sectionOpen(key)
+	local v = WG.UI().collapsed[key]
+	if v == nil then return not FOLDED[key] end
+	return not v
 end
 
--------------------------------------------------------------------------------- decisions shown on a line
--- local: the newest decision written in this client; remote: what the toolkit says it already processed.
-local function decisionState(target)
+local function toggleSection(d)
+	WG.UI().collapsed[d.key] = sectionOpen(d.key)
+	if d.after then d.after() else QL:Render(true) end
+end
+QL.ToggleSection = toggleSection
+
+-- A section title; returns whether the section is open (click the title to fold it, remembered).
+function QL.Header(rows, key, title, count, after)
+	local open = sectionOpen(key)
+	table.insert(rows, { kind = "header", key = key, text = (open and MINUS or PLUS) .. title,
+		right = count and tostring(count) or nil, onClick = toggleSection, after = after,
+		detail = open and "Click to fold this section." or "Click to open this section." })
+	return open
+end
+local header = QL.Header
+
+-- What a decision line shows: buttons, or the decision already made: in this client (newest; this session's can be
+-- undone), processed by the toolkit, or carried on the card (decided in Discord, maybe under an earlier day's id).
+local function decision(kind, target, labels, words, card)
+	words = words or DONE_WORD
 	local d = WG.Data()
-	local remote = d.done and d.done[target]
 	local mine, undoable = WG:DecisionFor(target)
-	return mine, undoable, remote
-end
-
-local function actionsFor(kind, target, labels)
-	-- labels: { {"Place", "place"}, {"Skip", "skip"} }
-	local mine, undoable, remote = decisionState(target)
-	if remote then
-		local word = type(remote) == "string" and (DONE_WORD[remote] or remote) or "Decided"
-		return nil, "|cff6b6b6b" .. word .. "|r"
-	end
 	if mine then
 		local icon = (mine.action == "place" or mine.action == "accept") and READY or NOT_READY
-		local word = DONE_WORD[mine.action] or mine.action
-		if undoable then
-			return { { label = "Undo", undo = true, target = target } }, icon .. " " .. word
-		end
-		return nil, icon .. " " .. word .. " |cff6b6b6b(sent)|r"
+		local word = words[mine.action] or DONE_WORD[mine.action] or mine.action
+		if undoable then return { { label = "Undo", undo = true, target = target } }, icon .. " " .. word end
+		return nil, icon .. " " .. word .. W.Color(W.GRAY, " (sent)")
+	end
+	local remote = (d.done and d.done[target]) or card
+	if remote then
+		local word = type(remote) == "string" and (words[remote] or DONE_WORD[remote] or remote) or "Decided"
+		return nil, W.Color(W.GRAY, word)
 	end
 	local acts = {}
 	for _, l in ipairs(labels) do table.insert(acts, { label = l[1], kind = kind, target = target, action = l[2] }) end
 	return acts, nil
 end
+QL.Decision = decision
 
--------------------------------------------------------------------------------- page contents
--- A line: { text, search (AH lookup name), detail (tooltip), actions = { {label, kind, target, action} | {label, undo, target} }, state }
-local function questLines()
-	local out = {}
-	for _, l in ipairs(WG.PlanLines()) do table.insert(out, { text = l.text, search = l.search, detail = l.detail }) end
-	return out
+local function undecided(target, card)
+	local d = WG.Data()
+	if card or (d.done and d.done[target]) then return false end
+	return WG:DecisionFor(target) == nil
+end
+QL.Undecided = undecided
+
+-- Auctionator's last scanned price next to a max price: green when you can buy at it now.
+function QL.NowText(itemID, maxPrice)
+	local price, age = WG.AuctionatorPrice(itemID)
+	if not price or not maxPrice then return "" end
+	if age and age > 1 then return W.Color(W.GRAY, " · scan " .. math.floor(age) .. "d old") end
+	if price <= maxPrice then return " · " .. W.Color(W.GREEN, "now " .. W.Plain(coins(price)) .. ", in range") end
+	return " · " .. W.Color(W.GRAY, "now " .. W.Plain(coins(price)))
 end
 
-local function wagerLines()
+-------------------------------------------------------------------------------- Quests
+local function splitAlert(a)
+	local head, rest = a:match("^(.-):%s+(.+)$")
+	if head and #head < 90 then return head, rest end
+	return a, nil
+end
+
+local STEP_ICON = { ah = W.COIN_ICON, wager = W.COIN_ICON, riding = "Interface\\Icons\\Ability_Mount_RidingHorse",
+	farm = "Interface\\Icons\\INV_Misc_Herb_07", craft = "Interface\\Icons\\INV_Misc_Food_15" }
+
+-- The riding goal, live: your gold now against the goal, and the days left at the toolkit's pace.
+function QL.Riding()
+	local n10 = (WG.Data().plan or {}).n10
+	local r = n10 and n10.riding
+	if type(r) ~= "table" or not r.g or r.g <= 0 then return nil end
+	local live = WG.TotalGold()
+	local have = (live and live > 0) and live or (r.h or 0)
+	local eta = r.e
+	if r.p and r.p > 0 then eta = math.max(0, (r.g - have) / r.p) end
+	if have >= r.g then eta = 0 end
+	return { goal = r.g, have = have, eta = eta, pace = r.p }
+end
+
+function QL.Next10Rows(rows)
+	local n10 = (WG.Data().plan or {}).n10
+	if type(n10) ~= "table" or not ((n10.steps and #n10.steps > 0) or n10.riding) then return false end
+	local minutes = n10.m and n10.m > 0 and string.format("~%d min", n10.m) or nil
+	if not header(rows, "q_next", "Your next 10 minutes", minutes) then return true end
+	local shown = 0
+	for _, st in ipairs(n10.steps or {}) do
+		-- the riding step comes from the last sync; the live riding row below shows your gold right now instead
+		if st.k == "riding" and QL.Riding() then st = nil end
+		if st then
+		shown = shown + 1
+		local i = shown
+		local items = st.items or {}
+		local first = items[1]
+		local detail = { st.d or "" }
+		local names = {}
+		for _, it in ipairs(items) do
+			table.insert(detail, string.format("%s x%d at %s", it.n or ("item " .. tostring(it.i)), it.q or 0, coins(it.p)))
+			if it.n and it.n ~= "" then table.insert(names, it.n) end
+		end
+		local acts
+		if (st.k == "ah" or st.k == "wager") and #names > 0 then acts = { { label = "Search", searchAll = names } } end
+		local title = string.format("%d. %s", i, st.t or "?")
+		if st.m and st.m > 0 then title = title .. W.Color(W.GRAY, string.format("  %d min", st.m)) end
+		table.insert(rows, { icon = (first and first.i and W.ItemIcon(first.i)) or STEP_ICON[st.k] or W.COIN_ICON,
+			text = title, right = (st.g and st.g ~= 0) and ("~" .. coins(st.g)) or nil, sub = (st.d ~= "" and st.d) or nil,
+			actions = acts, detail = detail, item = (#items == 1 and first and first.i) or nil })
+		end
+	end
+	local r = QL.Riding()
+	if r then
+		local eta = r.eta and (r.eta <= 0 and "you can afford it now" or string.format("about %d days at this week's pace", math.ceil(r.eta)))
+		local sub = eta or "no pace yet"
+		if r.pace and r.pace > 0 then sub = sub .. " (" .. W.Plain(coins(r.pace)) .. " a day)" end
+		table.insert(rows, { icon = STEP_ICON.riding, text = "Riding: " .. coins(r.have) .. " of " .. coins(r.goal),
+			right = W.Pct(math.min(1, r.have / r.goal)), sub = sub,
+			detail = { "Your gold on every character, live, against the riding goal.", "Mount first: wagers never touch this gold." } })
+	end
+	return true
+end
+
+local function questRows()
 	local d = WG.Data()
-	local out = {}
+	local p = d.plan or {}
+	local rows = {}
+	local function n(t) return t and #t or 0 end
+	QL.Next10Rows(rows)
+	if n(p.sell) > 0 and header(rows, "q_sell", "Sell", #p.sell) then
+		for _, s in ipairs(p.sell) do
+			table.insert(rows, { item = s.i, text = name(s.i, s.n) .. " x" .. (s.q or 0), right = coins(s.p) .. " each",
+				sub = s.w, search = s.n, detail = s.w })
+		end
+	end
+	if n(p.farm) > 0 and header(rows, "q_farm", "Farm today", #p.farm) then
+		local tag = { hold = W.Color(W.YELLOW, "hold"), rising = W.Color(W.GREEN, "rising"), sell = W.Color(W.RED, "sell now"),
+			vendor = W.Color(W.GRAY, "vendor it"), split = W.Color(W.RED, "sell half"), steady = W.Color(W.GRAY, "steady") }
+		for _, f in ipairs(p.farm) do
+			table.insert(rows, { item = f.i, text = name(f.i, f.n) .. W.Color(W.GRAY, "  " .. (f.g or "")),
+				right = coins(f.p) .. "  " .. (tag[f.a] or (f.a or "")), search = f.n,
+				detail = { (f.g or "") .. ": " .. (f.a or ""), f.nd and ("Needs " .. f.nd) or "" } })
+		end
+	end
+	local buys, longs = {}, {}
+	for _, b in ipairs(WG.BuyList()) do
+		if b.long then table.insert(longs, b) else table.insert(buys, b) end
+	end
+	local function buyRow(b)
+		local by = (b.by and b.by > 0) and (" by " .. W.When(b.by)) or ""
+		return { item = b.i, text = name(b.i, b.n) .. " x" .. (b.q or 0), right = "max " .. coins(b.p),
+			state = b.placed and READY or nil,
+			sub = "sell at " .. coins(b.t) .. by .. QL.NowText(b.i, b.p) .. (b.w and b.w ~= "" and (" · " .. b.w) or ""),
+			search = b.n, detail = { b.w or "", b.placed and "You placed this wager." or "",
+				WG.Auctionator() and ("Also in Auctionator's \"" .. WG.BUY_LIST .. "\" list with this max price and quantity.") or "" } }
+	end
+	if #buys > 0 and header(rows, "q_buy", "Wagers to place", #buys) then
+		for _, b in ipairs(buys) do table.insert(rows, buyRow(b)) end
+	elseif WG.ChestPaused() and #(d.wagers or {}) > 0 then
+		table.insert(rows, { kind = "note", text = W.Color(W.YELLOW, "Wagers: " .. WG.PausedText() .. "."),
+			detail = "Every card is still tracked on the training dummy; see the Wagers page." })
+	end
+	if #longs > 0 and header(rows, "q_wild", "Long shots", #longs) then
+		for _, b in ipairs(longs) do table.insert(rows, buyRow(b)) end
+	end
+	if n(p.hold) > 0 and header(rows, "q_hold", "Hold", #p.hold) then
+		for _, h in ipairs(p.hold) do
+			table.insert(rows, { item = h.i, text = name(h.i, h.n) .. " x" .. (h.q or 0), right = W.Color(W.YELLOW, "hold"),
+				sub = h.w, detail = h.w })
+		end
+	end
+	if n(p.craft) > 0 and header(rows, "q_craft", "Workshop: worth more crafted", #p.craft) then
+		for _, c in ipairs(p.craft) do
+			table.insert(rows, { item = c.i, text = name(c.i, c.n) .. " -> " .. (c.pn or "?"),
+				right = coins(c.c) .. W.Color(W.GRAY, " (raw " .. W.Plain(coins(c.r)) .. ")"), search = c.pn,
+				detail = c.pr and ("Needs " .. c.pr) or nil })
+		end
+	end
+	if n(p.alerts) > 0 and header(rows, "q_alerts", "Alerts", #p.alerts) then
+		for _, a in ipairs(p.alerts) do
+			local head, rest = splitAlert(a)
+			table.insert(rows, { icon = W.ALERT_ICON, text = W.Color(W.ORANGE, head), sub = rest, detail = a })
+		end
+	end
+	if #rows == 0 then table.insert(rows, empty("No quests right now. The plan refreshes with every sync.")) end
+	-- the window's header already shows today's headline: the page says how fresh the plan is instead
+	local strip = "Today's quests"
+	if type(d.generated) == "number" and d.generated > 0 then
+		strip = strip .. W.Color(W.GRAY, "  · plan from " .. date("%H:%M", d.generated))
+	end
+	return rows, { strip = strip }
+end
+
+-------------------------------------------------------------------------------- Wagers
+local function wagerDetail(w)
+	local t = {}
+	if w.w and w.w ~= "" then table.insert(t, w.w) end
+	if w.ph then
+		table.insert(t, string.format("Chance it reaches the target: %s. Any profit: %s. Doubles: %s. Halves: %s.",
+			W.Pct(w.ph), W.Pct(w.pp), W.Pct(w.pd), W.Pct(w.pv)))
+	end
+	if w.pf and w.pf < 0.9 then
+		local given = w.pg and (" Once you have it at your price, it hits " .. W.Pct(w.pg) .. " of the time.") or ""
+		table.insert(t, "Not on offer now: the price comes down to yours in " .. W.Pct(w.pf) .. " of simulated weeks." .. given)
+	end
+	if w.evs and #w.evs > 0 then table.insert(t, "Driven by: " .. table.concat(w.evs, ", ") .. ".") end
+	if w.an and w.an > 0 then table.insert(t, "Read at " .. coins(w.an) .. " (today's lowest listings, steadied).") end
+	if w.sm then table.insert(t, "No stake: too little gold to be worth a trip to the auction house.") end
+	if w.pu then table.insert(t, "The gold numbers are for one unit (no stake today).") end
+	if WG.ChestPaused() then table.insert(t, WG.PausedText() .. ".") end
+	if (w.q or 0) > 0 and w.c and w.c > 0 then table.insert(t, "Stake: " .. coins(w.c) .. " of the War Chest for " .. w.q .. ".") end
+	if (w.q or 0) <= 0 then table.insert(t, "Watching only: no stake today (the War Chest can't fit one, or the edge is too thin).") end
+	if w.f and w.f > 0 then table.insert(t, "Merchant floor: " .. coins(w.f) .. " each, so the most you can lose per unit is down to that.") end
+	if w.st and w.st > 0 then table.insert(t, "Stop: sell if it falls to " .. coins(w.st) .. ".") end
+	if w.tr then table.insert(t, "Trust " .. w.tr .. "/100: how well the data, the market's depth, the assumption and the record back it.") end
+	if w.src and w.src ~= "" then table.insert(t, "From: " .. w.src) end
+	table.insert(t, "Every wager goes on the training dummy (the paper record), placed or not.")
+	return t
+end
+
+local function chanceText(p)
+	local rgb = W.ChanceRGB(p)
+	local function hex(x) return math.floor(x * 255 + 0.5) end
+	return string.format("|cff%02x%02x%02x%s|r", hex(rgb[1]), hex(rgb[2]), hex(rgb[3]), W.Pct(p))
+end
+
+-- Two lines, numbers first: "trust 38 · 44% · +1g 92s / bad week — · expected +1g 47s", then what to do.
+function QL.WagerRow(w)
+	local acts, state = decision("wager", w.id, { { "Place", "place" }, { "Skip", "skip" } }, nil, w.dc)
+	local staked = (w.q or 0) > 0 and not WG.ChestPaused()
+	if not staked then acts = nil; state = state or W.Color(W.GRAY, "watching") end
+	local by = (w.by and w.by > 0) and (" by " .. W.When(w.by)) or ""
+	local nums = {}
+	if w.tr then table.insert(nums, "trust " .. w.tr) end
+	table.insert(nums, chanceText(w.ph))
+	local bad = w.db or w.dn   -- a bad week once you've bought it (the card's own number when it has one)
+	table.insert(nums, (w.pu and "per unit " or "") .. W.Gain(w.up) .. " / bad week " .. W.Gain(bad))
+	table.insert(nums, "expected " .. W.Gain(w.ev))
+	local plan = name(w.i, w.n) .. (staked and (" x" .. w.q) or "") .. "  buy max " .. coins(w.e) .. ", sell " .. coins(w.t) .. by
+	if w.pf and w.pf < 0.9 then plan = plan .. " · " .. W.Color(W.ORANGE, "not on offer now (" .. W.Pct(w.pf) .. ")") end
+	return { item = w.i, text = table.concat(nums, " · "), sub = plan, actions = acts, state = state,
+		detail = wagerDetail(w), search = w.n, wager = w }
+end
+
+local ODDS = { ["too early"] = W.GRAY, ["honest so far"] = W.GREEN, ["too optimistic"] = W.ORANGE, ["too cautious"] = W.BLUE }
+
+function QL.OddsLine()
+	local oc = (WG.Data().plan or {}).oc
+	if type(oc) ~= "table" or not oc.v then return nil end
+	local v = oc.v
+	local txt
+	if v == "too early" then
+		txt = string.format("Odds check: too early (%d of %d wagers graded so far).", oc.g or 0, oc.n or 0)
+	else
+		txt = string.format("Odds check: %s. The cards said %s, %s happened (%d graded).", v, W.Pct(oc.s), W.Pct(oc.h), oc.g or 0)
+		if v == "too optimistic" then txt = txt .. " Read the chances as a bit lower." end
+		if v == "too cautious" then txt = txt .. " Read the chances as a bit higher." end
+	end
+	return W.Color(ODDS[v] or W.GRAY, txt)
+end
+
+local function wagerRows()
+	local d = WG.Data()
 	local list = d.wagers or {}
+	local rows = {}
 	if #list == 0 then
-		table.insert(out, { text = "No wagers today. The bookkeeper only offers one when the odds are worth it." })
-		return out
+		table.insert(rows, empty("No wagers today. The bookkeeper only offers one when the odds are worth it."))
+		return rows, { strip = "Wagers" }
 	end
-	table.insert(out, { text = "|cff6b6b6bEvery wager is also tracked on the training dummy, placed or not.|r" })
+	if WG.ChestPaused() then
+		table.insert(rows, { kind = "note", text = W.Color(W.YELLOW, WG.PausedText() .. "."),
+			detail = "The owner's choice: every card is still tracked on the training dummy (the paper record), so the odds keep getting graded; nothing is staked until then." })
+	end
+	local odds = QL.OddsLine()
+	if odds then table.insert(rows, { kind = "note", text = odds, detail = "How honest the cards' chances have been: closed paper trades graded against the chance their card showed." }) end
+	local key = sortKey("wagers")
+	local solid, long, watch = {}, {}, {}
+	local staked, cost, ev, todo = 0, 0, 0, 0
+	local paused = WG.ChestPaused()
 	for _, w in ipairs(list) do
-		local acts, state = actionsFor("wager", w.id, { { "Place", "place" }, { "Skip", "skip" } })
-		local by = w.by and w.by > 0 and (" by " .. when(w.by)) or ""
-		local title = string.format("|cff7a4a12%s|r x%d: buy at %s or less, sell at %s%s", w.n or "?", w.q or 0, fmt(w.e), fmt(w.t), by)
-		local detail = w.w or ""
-		if w.f and w.f > 0 then detail = detail .. "\nMerchant floor: " .. fmt(w.f) .. " each (the most you can lose per unit is down to that)." end
-		if w.st and w.st > 0 then detail = detail .. "\nStop: sell if it falls to " .. fmt(w.st) .. "." end
-		if w.src and w.src ~= "" then detail = detail .. "\nFrom: " .. w.src end
-		table.insert(out, { text = title, search = w.n, detail = detail, actions = acts, state = state })
-		local chance = w.ph and string.format("%d%% chance", math.floor(w.ph * 100 + 0.5)) or "chance ?"
-		local risk = w.r and string.format(" · |cff%s%s risk|r", riskColor(w.r), w.r) or ""
-		local trust = w.tr and string.format(" · trust %d/100", w.tr) or ""
-		table.insert(out, { text = string.format("    %s · %s if it hits · %s in a bad case · expected %s%s%s",
-			chance, gold(w.up), gold(w.dn), gold(w.ev), risk, trust), detail = detail, sub = true })
-		if w.pp or w.pd or w.pv then
-			local pctOf = function(x) return x and string.format("%d%%", math.floor(x * 100 + 0.5)) or "?" end
-			table.insert(out, { text = string.format("    %s any profit · %s doubles · %s halves",
-				pctOf(w.pp), pctOf(w.pd), pctOf(w.pv)), detail = detail, sub = true })
-		end
-	end
-	return out
-end
-
-local function flipLines()
-	local out = {}
-	if not WG.Auctionator() then
-		table.insert(out, { text = "Auctionator isn't loaded, so there are no scan prices to compare with the merchant floor." })
-		return out
-	end
-	local list = WG.Merchant.Find()
-	if #list == 0 then
-		table.insert(out, { text = "Nothing under the merchant floor in Auctionator's last scan. A fresh Full Scan may find some." })
-		return out
-	end
-	table.insert(out, { text = "|cff6b6b6bA merchant always pays the vendor price: anything cheaper on the AH is free gold.|r" })
-	for _, r in ipairs(list) do
-		local detail = string.format("Merchant pays %s each; Auctionator's last scan saw %s.", fmt(r.vendor), fmt(r.ah))
-		if r.unitsSeen and r.unitsSeen > 0 then detail = detail .. string.format("\nThe Blizzard API saw about %d listed under the floor.", r.unitsSeen) end
-		detail = detail .. "\nYou buy and sell by hand; Goblin Ledger only points."
-		table.insert(out, { text = WG.Merchant.Describe(r), search = r.name, detail = detail })
-	end
-	return out
-end
-
-local function scoutLines()
-	local d = WG.Data()
-	local out = {}
-	local list = d.scout or {}
-	if #list == 0 then
-		table.insert(out, { text = "No scout report findings waiting for you." })
-		return out
-	end
-	for _, f in ipairs(list) do
-		local acts, state = actionsFor("research", f.id, { { "Accept", "accept" }, { "Ignore", "ignore" } })
-		table.insert(out, { text = "|cff7a4a12" .. (f.t or f.id) .. "|r", detail = (f.s or "") .. "\n" .. f.id, actions = acts, state = state })
-		if f.s and f.s ~= "" then
-			local s = f.s
-			if #s > 95 then s = s:sub(1, 92) .. "..." end
-			table.insert(out, { text = "    |cff4a3a2a" .. s .. "|r", detail = f.s, sub = true })
-		end
-	end
-	return out
-end
-
-local function arenaLines()
-	local d = WG.Data()
-	local a = d.arena or {}
-	local out = {}
-	if a.season then
-		table.insert(out, { text = string.format("|cff6b6b6bSeason %s%s|r", tostring(a.season),
-			a.murloc and string.format(" · the murlocs' best 5%% score %.2f: beat that or it's luck", a.murloc) or "") })
-	end
-	for _, g in ipairs(a.glad or {}) do
-		local acts, state
-		if g.id then
-			acts, state = actionsFor("research", g.id, { { "Hire", "accept" }, { "Pass", "ignore" } })
+		if (w.q or 0) <= 0 or paused then
+			table.insert(watch, w)
 		else
-			state = "|cff6b6b6b(the next scout report asks you)|r"
+			staked, cost, ev = staked + 1, cost + (w.c or 0), ev + (w.ev or 0)
+			if undecided(w.id, w.dc) then todo = todo + 1 end
+			if w.k == "wild-cap" then table.insert(long, w) else table.insert(solid, w) end
 		end
-		table.insert(out, { text = "|cffa0620aGladiator:|r " .. (g.n or "?"), detail = (g.d or "") .. "\nHiring gives it a stake of your War Chest.", actions = acts, state = state })
-		if g.d then table.insert(out, { text = "    |cff4a3a2a" .. g.d .. "|r", detail = g.d, sub = true }) end
 	end
-	if a.top and #a.top > 0 then
-		table.insert(out, { text = "|cff7a4a12Top challengers|r", header = true })
-		for i, c in ipairs(a.top) do
-			local ret = c.r and string.format("%+.0f%%", c.r * 100) or "?"
+	local function order(a, b)
+		local x, y = a[key] or -1e12, b[key] or -1e12
+		if x ~= y then return x > y end
+		return (a.n or "") < (b.n or "")
+	end
+	for _, t in ipairs({ solid, long, watch }) do table.sort(t, order) end
+	if #solid > 0 and header(rows, "w_solid", "Wagers to place", #solid) then
+		for _, w in ipairs(solid) do table.insert(rows, QL.WagerRow(w)) end
+	end
+	if #long > 0 and header(rows, "w_long", "Long shots", #long) then
+		for _, w in ipairs(long) do table.insert(rows, QL.WagerRow(w)) end
+	end
+	if #watch > 0 and header(rows, "w_watch", "Watching", #watch) then
+		for _, w in ipairs(watch) do table.insert(rows, QL.WagerRow(w)) end
+	end
+	local strip = string.format("%d staked for %s · expected %s", staked, W.Plain(coins(cost)), W.Plain(W.Coins(ev, true)))
+	if todo > 0 then strip = strip .. " · " .. W.Color(W.YELLOW, todo .. " to decide") end
+	if paused then strip = string.format("%d cards on the training dummy · nothing staked: the War Chest is waiting", #list) end
+	return rows, { strip = strip }
+end
+
+-------------------------------------------------------------------------------- Flips
+local function flipTotal(r)
+	local units = (r.held and r.held > 0) and r.held or (r.unitsSeen and r.unitsSeen > 0 and r.unitsSeen) or 1
+	return r.gain * units
+end
+QL.FlipTotal = flipTotal
+
+function QL.FlipRow(r)
+	local sub
+	if r.held and r.held > 0 then
+		sub = string.format("In your bags: vendor your %d, don't post them (AH %s, merchant %s)", r.held,
+			W.Plain(coins(r.ah)), W.Plain(coins(r.vendor)))
+	else
+		sub = "AH " .. W.Plain(coins(r.ah)) .. " -> merchant " .. W.Plain(coins(r.vendor))
+		if r.unitsSeen and r.unitsSeen > 0 then sub = sub .. string.format(" · ~%d listed under", r.unitsSeen) end
+	end
+	if r.stale then sub = sub .. W.Color(W.GRAY, string.format(" · scan %dd old", math.floor(r.age or 0))) end
+	if r.unconfirmed then sub = sub .. W.Color(W.GRAY, " · merchant price not confirmed in game yet: hover it") end
+	local detail = { string.format("A merchant pays %s each; Auctionator's last scan saw it at %s.", coins(r.vendor), coins(r.ah)) }
+	if r.unitsSeen and r.unitsSeen > 0 then table.insert(detail, string.format("The Blizzard API saw about %d listed under the floor.", r.unitsSeen)) end
+	table.insert(detail, "About " .. coins(flipTotal(r)) .. " in all. You buy and sell by hand; Goblin Ledger only points.")
+	local text = name(r.item, r.name)
+	if r.unconfirmed or r.stale then text = W.Color(W.GRAY, W.Plain(text)) end
+	return { item = r.item, text = text, right = W.Color(W.GREEN, "+" .. W.Plain(coins(r.gain))) .. " each", sub = sub,
+		search = r.name, actions = { { label = "Search", search = r.name } }, detail = detail, flip = r }
+end
+
+-- One-off cheap listings the toolkit saw (plan.bargains): worth grabbing only if they're still up when you're there.
+function QL.BargainRow(b)
+	local now = WG.AuctionatorPrice(b.i)
+	local listed = now and b.b and now <= b.b
+	local seen = ""
+	if b.at and b.at > 0 then
+		local h = (time() - b.at) / 3600
+		seen = h < 1.5 and " · seen within the hour" or (h < 48 and string.format(" · seen %dh ago", math.floor(h))
+			or string.format(" · seen %dd ago", math.floor(h / 24)))
+	end
+	local sub = string.format("buy under %s (usually %s) · ~%s for %d", W.Plain(coins(b.b)), W.Plain(coins(b.us)),
+		W.Plain(coins(b.p)), b.u or 1) .. seen
+	if now then
+		sub = sub .. " · " .. (listed and W.Color(W.GREEN, "listed now at " .. W.Plain(coins(now))) or W.Color(W.GRAY, "not under it in the last scan"))
+	end
+	return { item = b.i, text = name(b.i, b.n) .. " x" .. (b.u or 1), right = W.Color(W.GREEN, "+" .. W.Plain(coins(b.pe))) .. " each",
+		sub = sub, search = b.n, actions = { { label = "Search", search = b.n } }, bargain = b, listed = listed,
+		detail = { "A one-off cheap listing: buy it and post it again near the usual price. Gone fast, so only if it's still listed.",
+			string.format("About %s in all after the 5%% cut.", coins(b.p)) } }
+end
+
+local function flipRows()
+	local bargains = (WG.Data().plan or {}).bg or {}
+	if not WG.Auctionator() then
+		local rows = {}
+		if #bargains > 0 and header(rows, "f_bargain", "Bargains: grab now if listed", #bargains) then
+			for _, b in ipairs(bargains) do table.insert(rows, QL.BargainRow(b)) end
+		end
+		table.insert(rows, empty("Auctionator isn't loaded, so there are no scan prices to compare with the merchant floor."))
+		return rows, { strip = "Merchant floor" }
+	end
+	local list = {}
+	for _, r in ipairs(WG.Merchant.Find()) do table.insert(list, r) end   -- a copy: Find's answer is shared
+	local rows = {}
+	if #bargains > 0 and header(rows, "f_bargain", "Bargains: grab now if listed", #bargains) then
+		for _, b in ipairs(bargains) do table.insert(rows, QL.BargainRow(b)) end
+	end
+	if #list > 0 then header(rows, "f_flip", "Under the merchant floor", #list) end
+	if #list == 0 then
+		table.insert(rows, empty("Nothing under the merchant floor in Auctionator's last scan. A fresh Full Scan may find some."))
+		return rows, { strip = "Merchant floor: nothing to flip" }
+	end
+	local key = sortKey("flips")
+	if key == "total" then
+		table.sort(list, function(a, b)
+			if a.unconfirmed ~= b.unconfirmed then return not a.unconfirmed end
+			return flipTotal(a) > flipTotal(b)
+		end)
+	end
+	local confirmed = 0
+	local open = sectionOpen("f_flip")
+	for _, r in ipairs(list) do
+		if not r.unconfirmed then confirmed = confirmed + 1 end
+		if open then table.insert(rows, QL.FlipRow(r)) end
+	end
+	local strip = string.format("Merchant floor: %d flip%s (%d confirmed in game) · a merchant always pays the vendor price",
+		#list, #list == 1 and "" or "s", confirmed)
+	return rows, { strip = strip }
+end
+
+-------------------------------------------------------------------------------- Bags
+-- Everything your characters hold, from the addon's own scans (bags always, the bank and mail when you last opened them).
+function QL.Holdings()
+	local by, chars = {}, {}
+	for key, ch in pairs((WowGoldDB and WowGoldDB.chars) or {}) do
+		local cname = ch.name or key
+		for _, place in ipairs({ "bags", "bank", "mail" }) do
+			local snap = ch[place]
+			if type(snap) == "table" and type(snap.items) == "table" then
+				for id, n in pairs(snap.items) do
+					id = tonumber(id)
+					if id and type(n) == "number" and n > 0 then
+						local e = by[id]
+						if not e then e = { id = id, n = 0, where = {} }; by[id] = e end
+						e.n = e.n + n
+						table.insert(e.where, string.format("%s %s %d", cname, place, n))
+						chars[cname] = true
+					end
+				end
+			end
+		end
+	end
+	return by, chars
+end
+
+local function bagRows()
+	local d = WG.Data()
+	local p = d.plan or {}
+	local by, chars = QL.Holdings()
+	local sell, hold = {}, {}
+	for _, s in ipairs(p.sell or {}) do if s.i then sell[s.i] = s end end
+	for _, h in ipairs(p.hold or {}) do if h.i then hold[h.i] = h end end
+	local list, worth, vend = {}, 0, 0
+	for id, e in pairs(by) do
+		local pr = d.prices and d.prices[id]
+		local each = pr and pr.m
+		if not each then each = WG.AuctionatorPrice(id) end
+		local v = WG.Merchant and WG.Merchant.VendorPrice(id)
+		e.each, e.vendor = each, v
+		e.value = each and each * e.n or nil
+		e.name = W.ItemName(id)
+		worth = worth + (e.value or 0)
+		vend = vend + (v or 0) * e.n
+		table.insert(list, e)
+	end
+	local key = sortKey("bags")
+	table.sort(list, function(a, b)
+		if key == "name" then return (a.name or "") < (b.name or "") end
+		if key == "count" and a.n ~= b.n then return a.n > b.n end
+		local x, y = a.value or -1, b.value or -1
+		if x ~= y then return x > y end
+		return (a.name or "") < (b.name or "")
+	end)
+	local rows = {}
+	if #list == 0 then
+		table.insert(rows, empty("No bag scans yet. Open your bags (and the bank, and the mailbox) once and they show up here."))
+		return rows, { strip = "Bags" }
+	end
+	local cols = { { "Count", 44 }, { "Each", 76 }, { "Total", 84 } }
+	for _, e in ipairs(list) do
+		local tag = ""
+		local under = WG.Merchant and e.each and e.vendor and e.vendor > 0 and e.each < e.vendor
+		if sell[e.id] then tag = W.Color(W.GREEN, "  sell")
+		elseif under then tag = W.Color(W.ORANGE, "  vendor it")
+		elseif hold[e.id] then tag = W.Color(W.YELLOW, "  hold") end
+		local detail = { "Where: " .. table.concat(e.where, ", ") }
+		if e.each then table.insert(detail, "Market " .. coins(e.each) .. " each.") end
+		if e.vendor and e.vendor > 0 then table.insert(detail, "A merchant pays " .. coins(e.vendor) .. " each.") end
+		if sell[e.id] and sell[e.id].w then table.insert(detail, "Sell: " .. sell[e.id].w) end
+		if hold[e.id] and hold[e.id].w then table.insert(detail, "Hold: " .. hold[e.id].w) end
+		table.insert(rows, { item = e.id, text = name(e.id) .. tag,
+			cols = { { tostring(e.n), 44 }, { e.each and coins(e.each) or "-", 76 }, { e.value and coins(e.value) or "-", 84 } },
+			detail = detail, search = e.name })
+	end
+	local names = {}
+	for c in pairs(chars) do table.insert(names, c) end
+	table.sort(names)
+	local strip = string.format("%d kinds on %s · ~%s at market · %s at a merchant", #list, table.concat(names, ", "),
+		W.Plain(coins(worth)), W.Plain(coins(vend)))
+	return rows, { strip = strip, cols = cols }
+end
+
+-------------------------------------------------------------------------------- Arena
+local function arenaRows()
+	local a = WG.Data().arena or {}
+	local rows = {}
+	local glad = a.glad or {}
+	if #glad > 0 and header(rows, "a_glad", "Gladiators waiting to be hired", #glad) then
+		for _, g in ipairs(glad) do
+			local acts, state
+			if g.id then
+				acts, state = decision("research", g.id, { { "Hire", "accept" }, { "Pass", "ignore" } }, HIRE_WORD)
+			else
+				state = W.Color(W.GRAY, "next scout report")
+			end
+			table.insert(rows, { icon = W.COIN_ICON, text = W.Color(W.ORANGE, "Gladiator: ") .. (g.n or "?"), sub = g.d,
+				actions = acts, state = state,
+				detail = { g.d or "", "Hiring gives it a stake of your War Chest, sized by its arena record.",
+					g.id and "" or "The next scout report asks you about it." } })
+		end
+	end
+	local top = a.top or {}
+	if #top > 0 and header(rows, "a_top", "Top challengers", #top) then
+		for i, c in ipairs(top) do
 			local fit = c.f and string.format("%.2f", c.f) or "?"
-			table.insert(out, { text = string.format("%d. %s  (score %s, %s)", i, c.n or "?", fit, ret), detail = c.d })
+			local beats = c.f and a.murloc and c.f > a.murloc
+			local ret = c.r and string.format("%+.1f%%", c.r * 100) or ""
+			table.insert(rows, { text = string.format("%d. %s", i, c.n or "?"), sub = c.d,
+				right = W.Color(beats and W.GREEN or W.GRAY, "steadiness " .. fit) .. "  " .. ret,
+				detail = { c.d or "", "Steadiness: daily gains divided by their wobble (gains that keep coming score high).",
+					beats and "Beats the murloc line: better than 95% of pure chance so far." or "Under the murloc line: could be luck." } })
 		end
 	end
-	if #out == 0 then
-		table.insert(out, { text = "The Gurubashi Arena hasn't reported yet. Its challengers bet with imaginary gold; check back after the next sync." })
+	if #rows == 0 then
+		table.insert(rows, empty("The Gurubashi Arena hasn't reported yet. Its challengers bet imaginary gold; check back after the next sync."))
 	end
-	return out
+	local strip = "Gurubashi Arena"
+	if a.season then
+		strip = string.format("Season %s", tostring(a.season))
+		if a.murloc then strip = strip .. string.format(" · the murloc line %.2f: beat it or it's luck", a.murloc) end
+	end
+	return rows, { strip = strip }
 end
 
-local BUILDERS = { quests = questLines, wagers = wagerLines, flips = flipLines, scout = scoutLines, arena = arenaLines }
-
--------------------------------------------------------------------------------- the frame
-local function setStatus(msg)
-	if win and win.status then win.status:SetText(msg or "") end
+-------------------------------------------------------------------------------- Scout
+local function scoutRows()
+	local list = WG.Data().scout or {}
+	local rows = {}
+	local todo = 0
+	for _, f in ipairs(list) do
+		local acts, state = decision("research", f.id, { { "Accept", "accept" }, { "Ignore", "ignore" } })
+		if acts and not acts[1].undo then todo = todo + 1 end
+		table.insert(rows, { text = W.Color(W.YELLOW, f.t or f.id), sub = f.s, actions = acts, state = state,
+			detail = { f.s or "", W.Color(W.LIGHT.GRAY, f.id) } })
+	end
+	if #rows == 0 then table.insert(rows, empty("No scout report findings waiting for you.")) end
+	local strip = #list > 0 and string.format("%d finding%s waiting · accepting one changes the toolkit's assumptions", todo,
+		todo == 1 and "" or "s") or "Scout reports"
+	return rows, { strip = strip }
 end
 
-local function onAction(btn)
-	local a = btn.act
+local BUILDERS = { quests = questRows, wagers = wagerRows, flips = flipRows, bags = bagRows, arena = arenaRows, scout = scoutRows }
+
+-- How many things on a page need you (the tab's badge).
+function QL.Badge(tab)
+	local d = WG.Data()
+	local n = 0
+	if tab == "wagers" then
+		if not WG.ChestPaused() then
+			for _, w in ipairs(d.wagers or {}) do if (w.q or 0) > 0 and undecided(w.id, w.dc) then n = n + 1 end end
+		end
+	elseif tab == "scout" then
+		for _, f in ipairs(d.scout or {}) do if undecided(f.id) then n = n + 1 end end
+	elseif tab == "arena" then
+		for _, g in ipairs((d.arena or {}).glad or {}) do if g.id and undecided(g.id) then n = n + 1 end end
+	elseif tab == "flips" and WG.Auctionator() and WG.Merchant then
+		for _, r in ipairs(WG.Merchant.Find()) do if not r.unconfirmed then n = n + 1 end end
+	elseif tab == "quests" then
+		n = #((d.plan or {}).alerts or {})
+	end
+	return n
+end
+
+-------------------------------------------------------------------------------- the window
+local function setStatus(msg, rgb)
+	if not (win and win.status) then return end
+	win.status:SetText(msg or "")
+	rgb = rgb or { 0.25, 0.85, 0.25 }
+	win.status:SetTextColor(rgb[1], rgb[2], rgb[3])
+end
+QL.SetStatus = setStatus
+
+local function onAction(a, d)
 	if not a then return end
+	if a.searchAll then
+		if WG.SearchAll(a.searchAll) then setStatus(string.format("Searching %d items in Auctionator.", #a.searchAll))
+		else setStatus("Open the auction house (with Auctionator) to search these.", { 1, 0.82, 0 }) end
+		return
+	end
+	if a.search then
+		if WG.SearchAH(a.search) then setStatus("Searching for " .. a.search .. " in Auctionator.")
+		else setStatus("Open the auction house to search for " .. a.search .. ".", { 1, 0.82, 0 }) end
+		return
+	end
 	if a.undo then
 		if WG:Undo(a.target) then setStatus("Undone. Nothing was sent.") end
 	else
 		local e = WG:Decide(a.kind, a.target, a.action)
-		if e then setStatus(SAVED_MSG) end
+		if e then setStatus(SAVED_MSG); W.Sound("IG_QUEST_LIST_SELECT") end
 	end
-	QL:Render()
+	-- a skip takes it off Auctionator's list right away (a place puts it back)
+	if a.kind == "wager" or a.undo then pcall(WG.SyncShoppingList, WG, true) end
+	QL:Render(true)
+	if WG.AHPanel and WG.AHPanel.Refresh then WG.AHPanel:Refresh() end
+end
+QL.OnAction = onAction
+
+local function onSearch(d)
+	if not d.search then return end
+	if WG.SearchAH(d.search) then setStatus("Searching for " .. d.search .. " in Auctionator.")
+	else setStatus("Open the auction house to search for " .. d.search .. ".", { 1, 0.82, 0 }) end
 end
 
-local function makeButton(parent, w)
-	local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-	b:SetSize(w or 56, ROW_H)
-	b:SetScript("OnClick", onAction)
-	b:Hide()
-	return b
+local function saveFrame()
+	if win then W.SavePosition(win, "ledger") end
+end
+
+local function makeTabs(f)
+	f.tabButtons = {}
+	local native = W.HasTemplate("PanelTabButtonTemplate") and PanelTemplates_SetNumTabs and PanelTemplates_SetTab
+	for i, key in ipairs(TABS) do
+		local t
+		if native then
+			t = W.Frame("Button", NAME .. "Tab" .. i, f, "PanelTabButtonTemplate")
+			f.Tabs = f.Tabs or {}
+			local found = false
+			for _, x in ipairs(f.Tabs) do if x == t then found = true end end
+			if not found then table.insert(f.Tabs, t) end
+		else
+			t = W.Button(f, LABEL[key], 80, 22)
+		end
+		t:SetID(i)
+		t.tabKey = key
+		t:SetScript("OnClick", function(self)
+			W.Sound("IG_CHARACTER_INFO_TAB")
+			QL:Open(self.tabKey)
+		end)
+		t:SetScript("OnEnter", function(self)
+			if not GameTooltip then return end
+			local badge = QL.Badge(self.tabKey)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText(LABEL[self.tabKey])
+			local tips = { quests = "Today: your next 10 minutes, what to sell, farming, wagers to place, holds, crafting and alerts.",
+				wagers = "Each wager's odds and gold at stake. Place or Skip.",
+				flips = "Bargains to grab, and items listed under what a merchant pays.",
+				bags = "What all your characters hold, and what it's worth.",
+				arena = "The Gurubashi Arena's best strategies, and Gladiators to hire.",
+				scout = "Scout report findings waiting for your decision." }
+			GameTooltip:AddLine(tips[self.tabKey], 1, 1, 1, true)
+			if badge > 0 then GameTooltip:AddLine(badge .. " waiting for you.", 1, 0.82, 0) end
+			GameTooltip:Show()
+		end)
+		t:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		t:ClearAllPoints()
+		if i == 1 then
+			t:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
+		else
+			t:SetPoint("TOPLEFT", f.tabButtons[i - 1], "TOPRIGHT", native and 3 or 4, 0)
+		end
+		f.tabButtons[i] = t
+	end
+	f.nativeTabs = native and true or false
+	if native then
+		f.minTabWidth, f.maxTabWidth = 62, 120
+		pcall(PanelTemplates_SetNumTabs, f, #TABS)
+	end
 end
 
 local function build()
-	win = CreateFrame("Frame", "GoblinLedgerQuestLog", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-	win:SetSize(WIDTH, 112 + ROW_H * ROWS)
-	win:SetPoint("CENTER", UIParent, "CENTER", 240, 30)
-	win:SetMovable(true)
-	win:EnableMouse(true)
-	win:RegisterForDrag("LeftButton")
-	win:SetScript("OnDragStart", win.StartMoving)
-	win:SetScript("OnDragStop", win.StopMovingOrSizing)
-	win:SetFrameStrata("DIALOG")
-	if win.SetBackdrop then
-		win:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-			tile = true, tileSize = 32, edgeSize = 26, insets = { left = 8, right = 8, top = 8, bottom = 8 } })
+	local f, tpl = W.Frame("Frame", NAME, UIParent, "ButtonFrameTemplate", "BackdropTemplate")
+	win = f
+	QL.frame = f
+	f.template = tpl
+	f:Hide()
+	f:SetFrameStrata("HIGH")
+	if f.SetToplevel then f:SetToplevel(true) end
+	f:SetClampedToScreen(true)
+	f:EnableMouse(true)
+	f:SetMovable(true)
+	f:SetResizable(true)
+	W.SetResizeBounds(f, W_MIN, H_MIN, W_MAX, H_MAX)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); saveFrame() end)
+	W.Decorate(f, tpl, "Goblin Ledger")
+	if f.SetPortraitToAsset then
+		pcall(f.SetPortraitToAsset, f, W.COIN_ICON)
+	else
+		local icon = f:CreateTexture(nil, "ARTWORK")
+		icon:SetSize(36, 36)
+		icon:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -8)
+		icon:SetTexture(W.COIN_ICON)
+		f.portraitIcon = icon
 	end
-	-- parchment: a warm page over the dialog background
-	local page = win:CreateTexture(nil, "BACKGROUND", nil, 1)
-	if page then
-		page:SetPoint("TOPLEFT", 9, -9)
-		page:SetPoint("BOTTOMRIGHT", -9, 9)
-		if page.SetColorTexture then page:SetColorTexture(0.93, 0.85, 0.66, 0.97) end
+	W.CloseOnEscape(NAME)
+	-- header: mount fund, War Chest, data age, today's headline
+	local left = tpl == "ButtonFrameTemplate" and 64 or 54
+	f.goal = W.Bar(f, 230, 14)
+	f.goal:SetPoint("TOPLEFT", f, "TOPLEFT", left, -29)
+	f.goal:EnableMouse(true)
+	f.goal:SetScript("OnEnter", function(self)
+		local g = WG.GoalInfo()
+		if not (g and GameTooltip) then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:SetText(g.name or "Mount fund")
+		GameTooltip:AddLine(string.format("%s of %s across your characters: %s to go.", coins(g.have), coins(g.need), coins(g.togo)), 1, 1, 1, true)
+		GameTooltip:AddLine("Mount first: wagers never touch this gold.", 0.6, 0.9, 1, true)
+		GameTooltip:Show()
+	end)
+	f.goal:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	f.chest = W.Text(f, "GameFontHighlightSmall", "LEFT")
+	f.chest:SetPoint("LEFT", f.goal, "RIGHT", 12, 0)
+	f.age = W.Text(f, "GameFontDisableSmall", "RIGHT")
+	f.age:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, -31)
+	f.gear = CreateFrame("Button", nil, f)
+	f.gear:SetSize(18, 18)
+	f.gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -28)
+	f.gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+	f.gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+	f.gear:SetScript("OnClick", function() if WG.Options then WG.Options:Open() end end)
+	f.gear:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText("Goblin Ledger settings")
+		GameTooltip:AddLine("Auction house panel, toast, login summary, tooltips, minimap button, scale.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	f.gear:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	f.headline = W.Text(f, "GameFontHighlightSmall", "LEFT")
+	f.headline:SetPoint("TOPLEFT", f, "TOPLEFT", left, -46)
+	f.headHit = CreateFrame("Frame", nil, f)
+	f.headHit:SetPoint("TOPLEFT", f.headline, "TOPLEFT", 0, 2)
+	f.headHit:SetPoint("BOTTOMRIGHT", f.headline, "BOTTOMRIGHT", 0, -2)
+	f.headHit:EnableMouse(true)
+	f.headHit:SetScript("OnEnter", function(self)
+		if not (GameTooltip and f.headFull) then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:SetText("Today", 1, 0.82, 0)
+		GameTooltip:AddLine(f.headFull, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	f.headHit:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	-- the page: a strip (summary + sort), column titles, the list
+	f.inset = f.Inset
+	if not f.inset then
+		f.inset = CreateFrame("Frame", nil, f)
+		f.inset:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -60)
+		f.inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 26)
+		local bg = f.inset:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(0, 0, 0, 0.35)
 	end
-	win.icon = win:CreateTexture(nil, "ARTWORK")
-	if win.icon then
-		win.icon:SetSize(28, 28)
-		win.icon:SetPoint("TOPLEFT", 16, -14)
-		win.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
-	end
-	win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-	win.title:SetPoint("TOPLEFT", 50, -16)
-	win.title:SetText("Goblin Ledger: Quest Log")
-	if win.title.SetTextColor then win.title:SetTextColor(0.36, 0.16, 0.02) end
-	if UISpecialFrames then table.insert(UISpecialFrames, "GoblinLedgerQuestLog") end  -- Escape closes it
-	win.sub = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	win.sub:SetPoint("TOPLEFT", 50, -36)
-	win.sub:SetWidth(WIDTH - 80)
-	win.sub:SetJustifyH("LEFT")
-	if win.sub.SetTextColor then win.sub:SetTextColor(INK[1], INK[2], INK[3]) end
-	local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
-	close:SetPoint("TOPRIGHT", -6, -6)
-	local x = 16
-	for _, key in ipairs(TABS) do
-		local t = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-		local w = key == "scout" and 100 or 82
-		t:SetSize(w, 20)
-		t:SetPoint("TOPLEFT", x, -54)
-		t:SetText(TAB_LABEL[key])
-		t.tabKey = key
-		t:SetScript("OnClick", function(self) QL:Open(self.tabKey) end)
-		tabs[key] = t
-		x = x + w + 4
-	end
-	for i = 1, ROWS do
-		local r = CreateFrame("Button", nil, win)
-		r:SetSize(WIDTH - 32, ROW_H)
-		r:SetPoint("TOPLEFT", 16, -80 - (i - 1) * ROW_H)
-		r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		r.text:SetPoint("LEFT", 0, 0)
-		r.text:SetWidth(WIDTH - 172)
-		r.text:SetJustifyH("LEFT")
-		if r.text.SetWordWrap then r.text:SetWordWrap(false) end  -- one line per row; the tooltip has the rest
-		if r.text.SetTextColor then r.text:SetTextColor(INK[1], INK[2], INK[3]) end
-		r.b1 = makeButton(r, 56)
-		r.b1:SetPoint("RIGHT", -62, 0)
-		r.b2 = makeButton(r, 56)
-		r.b2:SetPoint("RIGHT", -2, 0)
-		r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-		r:SetScript("OnClick", function(self)
-			if self.searchName and not WG.SearchAH(self.searchName) and self.detail then WG:Print(self.detail) end
-		end)
-		r:SetScript("OnEnter", function(self)
-			if self.detail and GameTooltip then
-				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-				GameTooltip:AddLine(self.detail, 1, 1, 1, true)
-				if self.searchName then
-					GameTooltip:AddLine(WG.Auctionator() and "Click with the auction house open to search it in Auctionator." or "Click with the auction house open to search it.", 0.6, 0.9, 1, true)
-				end
-				GameTooltip:Show()
-			end
-		end)
-		r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-		rows[i] = r
-	end
-	win.prev = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-	win.prev:SetSize(56, 20)
-	win.prev:SetPoint("BOTTOMRIGHT", -78, 14)
-	win.prev:SetText("< Prev")
-	win.prev:SetScript("OnClick", function() QL.page = math.max(1, QL.page - 1); QL:Render() end)
-	win.next = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-	win.next:SetSize(56, 20)
-	win.next:SetPoint("BOTTOMRIGHT", -16, 14)
-	win.next:SetText("Next >")
-	win.next:SetScript("OnClick", function() QL.page = QL.page + 1; QL:Render() end)
-	win.status = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	win.status:SetPoint("BOTTOMLEFT", 16, 18)
-	win.status:SetWidth(WIDTH - 180)
-	win.status:SetJustifyH("LEFT")
-	if win.status.SetTextColor then win.status:SetTextColor(0.12, 0.42, 0.12) end
-	win:Hide()
+	W.Parchment(f.inset, 3)
+	f.strip = W.Text(f.inset, "GameFontNormal", "LEFT")
+	f.strip:SetTextColor(W.INK_GOLD[1], W.INK_GOLD[2], W.INK_GOLD[3])
+	f.strip:SetPoint("TOPLEFT", f.inset, "TOPLEFT", 8, -7)
+	f.sort = W.Button(f.inset, "Sort", 140, 20)
+	f.sort:SetPoint("TOPRIGHT", f.inset, "TOPRIGHT", -5, -2)
+	f.sort:SetScript("OnClick", function() QL:NextSort() end)
+	f.cols = W.NewRow(f.inset, nil)
+	f.cols:EnableMouse(false)
+	f.cols:SetPoint("TOPLEFT", f.inset, "TOPLEFT", 3, -STRIP_H)
+	f.list = W.List(f.inset, NAME .. "List")
+	f.list.onAction = onAction
+	f.list.onSearch = onSearch
+	QL.list = f.list
+	-- footer: status line, "send now", resize grip
+	f.status = W.Text(f, "GameFontHighlightSmall", "LEFT")
+	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 8)
+	f.send = W.Button(f, "Send now", 86, 20)
+	f.send:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -24, 4)
+	f.send:SetScript("OnClick", function()
+		local reload = (C_UI and C_UI.Reload) or ReloadUI
+		if reload then reload() end
+	end)
+	f.send:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Send your decisions now")
+		GameTooltip:AddLine("Reloads your interface: the game saves your clicks and the Mac sync uploads them within a minute or two.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	f.send:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	f.send:Hide()
+	f.grip = CreateFrame("Button", nil, f)
+	f.grip:SetSize(16, 16)
+	f.grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
+	f.grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	f.grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+	f.grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+	f.grip:SetScript("OnMouseDown", function() f:StartSizing("BOTTOMRIGHT") end)
+	f.grip:SetScript("OnMouseUp", function() f:StopMovingOrSizing(); saveFrame(); QL:Layout() end)
+	makeTabs(f)
+	f:SetScript("OnSizeChanged", function() QL:Layout() end)
+	f:SetScript("OnShow", function() W.Sound("IG_SPELLBOOK_OPEN") end)
+	f:SetScript("OnHide", function() W.Sound("IG_SPELLBOOK_CLOSE"); if GameTooltip then GameTooltip:Hide() end end)
+	W.RestorePosition(f, "ledger", DEFAULT_POINT, W_DEF, H_DEF)
+	QL:ApplyScale()
+	QL:Layout()   -- widths before the first text goes in (the game sends OnSizeChanged a frame later)
 end
 
-local function header()
+function QL:ApplyScale()
+	if win then win:SetScale(WG.UI().scale or 1) end
+end
+
+-- Sizes from the window's size, so it lays out right the first time and while you drag the corner.
+function QL:Layout()
+	if not win then return end
+	local w, h = win:GetWidth(), win:GetHeight()
+	if not w or w <= 0 then w, h = W_DEF, H_DEF end
+	local left = win.template == "ButtonFrameTemplate" and 64 or 54
+	win.headline:SetWidth(w - left - 16)
+	win.chest:SetWidth(math.max(60, w - left - 230 - 12 - 120))
+	local iw, ih = w - 10 - 6, h - 60 - 26
+	win.status:SetWidth(math.max(60, w - 12 - 86 - 24 - 20))   -- never under "Send now" or the grip
+	local colsH = self.cols and COLS_H or 0
+	local stripW = math.max(60, iw - 160)
+	win.strip:SetWidth(stripW)
+	local two = W.Measure(win.strip:GetText() or "", "GameFontNormal") > stripW
+	if win.strip.SetWordWrap then win.strip:SetWordWrap(two) end
+	if win.strip.SetMaxLines then win.strip:SetMaxLines(two and 2 or 1) end
+	win.strip.wrapLines = two and 2 or 1
+	local stripH = two and STRIP2_H or STRIP_H
+	win.cols:ClearAllPoints()
+	win.cols:SetPoint("TOPLEFT", win.inset, "TOPLEFT", 3, -stripH)
+	win.list.frame:ClearAllPoints()
+	win.list.frame:SetPoint("TOPLEFT", win.inset, "TOPLEFT", 3, -(stripH + colsH))
+	win.list:SetSize(iw - 6, ih - stripH - colsH - 4)
+	win.list:Layout()
+	if self.cols then
+		local cw = win.list.rowWidth or (iw - 6)
+		win.cols:SetWidth(cw)
+		W.DrawRow(win.cols, { kind = "header", text = "Item", cols = self.cols, height = COLS_H }, cw)
+		win.cols:Show()
+	else
+		win.cols:Hide()
+	end
+end
+
+local function renderHeader()
 	local d = WG.Data()
 	local p = d.plan or {}
-	local parts = {}
-	if p.headline and p.headline ~= "" then
-		table.insert(parts, string.format("%s (~%d min)", p.headline, p.minutes or 0))
+	local g = WG.GoalInfo()
+	if g then
+		W.SetBar(win.goal, g.pr, { 0.85, 0.68, 0.1 }, string.format("%s %s / %s", g.short or "Mount fund",
+			W.Plain(coins(g.have)), W.Plain(coins(g.need))))
+		win.goal:Show()
+	else
+		win.goal:Hide()
 	end
-	if p.wc and p.wc.b then
-		table.insert(parts, string.format("War Chest %s free of %s", fmt(p.wc.a or 0), fmt(p.wc.b)))
+	local c = WG.ChestInfo()
+	if c and c.paused then
+		win.chest:SetText(W.Color(W.LIGHT.YELLOW, "War Chest opens after " .. ((c.paused.s and c.paused.s ~= "") and c.paused.s or "your goal")))
+	elseif c then
+		local txt = "War Chest (play money) " .. coins(c.left) .. " free"
+		if c.spent and c.spent > 0 then
+			txt = "War Chest " .. coins(c.left) .. " free" .. W.Color(W.LIGHT.GRAY, " (" .. W.Plain(coins(c.spent)) .. " spent)")
+		end
+		win.chest:SetText(txt)
+	else
+		win.chest:SetText("")
 	end
-	if p.goal and p.goal.n then
-		table.insert(parts, string.format("%s %d%%", p.goal.n, math.floor((p.goal.pr or 0) * 100)))
+	win.age:SetText("data " .. WG.AgeText(d.dataAsOf))
+	local head = (p.headline and p.headline ~= "") and p.headline or "No quests yet: the sync hasn't downloaded data."
+	if p.minutes and p.minutes > 0 then head = head .. string.format(" (~%d min)", p.minutes) end
+	win.headFull = head
+	-- one line, never under the controls: shortened to fit, the whole text in the tooltip
+	local room = win.headline:GetWidth() or 0
+	if room > 0 and W.Measure(head, "GameFontHighlightSmall") > room then
+		local cut = head
+		while #cut > 8 and W.Measure(cut .. "...", "GameFontHighlightSmall") > room do cut = cut:sub(1, #cut - 4) end
+		head = cut:gsub("%s+%S*$", "") .. "..."
 	end
-	table.insert(parts, "data " .. WG.AgeText(d.dataAsOf))
-	return table.concat(parts, "  -  ")
+	win.headline:SetText(head)
 end
 
-function QL:Render()
-	if not win then return end
-	win.sub:SetText(header())
-	local lines = BUILDERS[self.tab]()
-	local pages = math.max(1, math.ceil(#lines / ROWS))
-	if self.page > pages then self.page = pages end
-	local first = (self.page - 1) * ROWS
-	for i, r in ipairs(rows) do
-		local l = lines[first + i]
-		r.b1:Hide(); r.b2:Hide(); r.b1.act, r.b2.act = nil, nil
-		if l then
-			r.text:SetText(l.state and (l.text .. "   " .. l.state) or l.text)
-			r.searchName, r.detail = l.search, l.detail
-			local acts = l.actions or {}
-			local btns = { r.b2, r.b1 }   -- rightmost first: one action sits at the right edge
-			if #acts == 2 then btns = { r.b1, r.b2 } end
-			for k, a in ipairs(acts) do
-				local b = btns[k]
-				if b then
-					b.act = a
-					b:SetText(a.label)
-					b:Show()
-				end
-			end
-			r:Show()
-		else
-			r.text:SetText("")
-			r.searchName, r.detail = nil, nil
-			r:Hide()
+local function renderTabs()
+	for i, key in ipairs(TABS) do
+		local t = win.tabButtons[i]
+		local n = QL.Badge(key)
+		local label = LABEL[key]
+		if n > 0 and key ~= "quests" then label = label .. " (" .. n .. ")" end
+		t:SetText(label)
+		if win.nativeTabs and PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, t, 0, nil, 62, 120) end
+		if not win.nativeTabs then
+			if key == QL.tab then t:LockHighlight() else t:UnlockHighlight() end
 		end
 	end
-	if pages > 1 then
-		win.prev:Show(); win.next:Show()
-		if self.page >= pages then win.next:Hide() end
-		if self.page <= 1 then win.prev:Hide() end
+	if win.nativeTabs then
+		for i, key in ipairs(TABS) do
+			if key == QL.tab then pcall(PanelTemplates_SetTab, win, i) end
+		end
+	end
+end
+
+local function renderNow(keep)
+	renderHeader()
+	renderTabs()
+	local rows, meta = BUILDERS[QL.tab]()
+	meta = meta or {}
+	QL.rows, QL.meta = rows, meta
+	win.strip:SetText(meta.strip or "")
+	local key, label = sortKey(QL.tab)
+	if key then
+		win.sort:SetText("Sort: " .. label)
+		win.sort:Show()
 	else
-		win.prev:Hide(); win.next:Hide()
+		win.sort:Hide()
 	end
-	for key, t in pairs(tabs) do
-		if t.LockHighlight then
-			if key == self.tab then t:LockHighlight() else t:UnlockHighlight() end
-		end
+	QL.cols = meta.cols
+	win.list.rows = rows
+	if not keep then win.list.first = 1 end
+	QL:Layout()
+	local mine = WG.SessionDecisions and WG:SessionDecisions() or 0
+	if mine > 0 then win.send:Show() else win.send:Hide() end
+end
+
+function QL:Render(keep)
+	if not win then return end
+	local ok, err = pcall(renderNow, keep)
+	if not ok then
+		WG:ReportError("ledger:" .. tostring(self.tab), err)
+		setStatus("Something went wrong drawing this page: /gl debug writes a report.", { 1, 0.3, 0.3 })
 	end
+end
+
+function QL:NextSort()
+	local s = QL.SORTS[self.tab]
+	if not s then return end
+	local ui = WG.UI()
+	local cur = sortKey(self.tab)
+	local nextKey = s[1][1]
+	for i, e in ipairs(s) do
+		if e[1] == cur then nextKey = s[i % #s + 1][1] end
+	end
+	ui.sort[self.tab] = nextKey
+	W.Sound("U_CHAT_SCROLL_BUTTON")
+	self:Render()
 end
 
 function QL:Open(tab)
 	if not win then build() end
 	pcall(WG.RecordDataItems, WG)
+	local ui = WG.UI()
+	if not tab and ui.tab and BUILDERS[ui.tab] and not self.opened then tab = ui.tab end
+	self.opened = true
 	if tab and BUILDERS[tab] then
-		if tab ~= self.tab then self.page = 1 end
+		local changed = tab ~= self.tab
 		self.tab = tab
+		ui.tab = tab
+		if changed then setStatus("") end
 	end
-	self:Render()
 	win:Show()
+	self:Render()
 end
 
 function QL:Close()
 	if win then win:Hide() end
+end
+
+function QL:IsShown()
+	return win and win:IsShown() or false
 end
 
 function QL:Toggle(tab)
@@ -390,6 +1016,19 @@ function QL:Toggle(tab)
 	end
 end
 
+-- The rows of a page as tables (tests and /gl debug use this; nothing is drawn).
 function QL:Lines(tab)
-	return BUILDERS[tab or self.tab]()
+	local rows = BUILDERS[tab or self.tab]()
+	return rows
+end
+
+function QL:Meta(tab)
+	local _, meta = BUILDERS[tab or self.tab]()
+	return meta or {}
+end
+
+function QL:ResetPosition()
+	local ui = WG.UI()
+	ui.frames.ledger = nil
+	if win then W.RestorePosition(win, "ledger", DEFAULT_POINT, W_DEF, H_DEF); self:Layout() end
 end

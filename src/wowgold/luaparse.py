@@ -169,15 +169,29 @@ def parse_savedvariables(text: str) -> dict:
 
 
 def to_lua(value: Any, indent: int = 0) -> str:
-    """Serialize Python data to a Lua table literal (used for the addon's data file)."""
+    """Serialize Python data to a Lua table literal (tests write SavedVariables with it).
+
+    numpy scalars are converted explicitly (np.bool_ must become true/false: the string "False" is truthy in Lua),
+    and an unknown type raises instead of being written as its str()."""
     pad = "\t" * indent
+    try:  # numpy is optional here: convert its scalars to the Python ones
+        import numpy as _np
+
+        if isinstance(value, _np.bool_):
+            value = bool(value)
+        elif isinstance(value, _np.integer):
+            value = int(value)
+        elif isinstance(value, _np.floating):
+            value = float(value)
+    except ImportError:  # pragma: no cover
+        pass
     if value is None:
         return "nil"
     if value is True:
         return "true"
     if value is False:
         return "false"
-    if isinstance(value, (int,)):
+    if isinstance(value, int):
         return str(value)
     if isinstance(value, float):
         if value != value or value in (float("inf"), float("-inf")):
@@ -196,6 +210,8 @@ def to_lua(value: Any, indent: int = 0) -> str:
             return "{}"
         parts = []
         for k, v in value.items():
+            if type(k).__module__ == "numpy":
+                k = k.item()
             if isinstance(k, bool):
                 key = f"[{str(k).lower()}]"
             elif isinstance(k, int):
@@ -206,7 +222,7 @@ def to_lua(value: Any, indent: int = 0) -> str:
                 key = f"[{to_lua(str(k))}]"
             parts.append(f"{pad}\t{key} = {to_lua(v, indent + 1)}")
         return "{\n" + ",\n".join(parts) + f",\n{pad}}}"
-    return to_lua(str(value))
+    raise TypeError(f"to_lua: can't write {type(value).__name__} as Lua (convert it first)")
 
 
 _LUA_KEYWORDS = {
