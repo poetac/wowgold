@@ -86,3 +86,69 @@ Raw addon SavedVariables (see "Addon database" below). The account folder name i
 mailSeen{key: t}`. The addon reads `WowGoldData` from `WowGold_Data.lua` (generated): `prices{id: {m, n, q, s, lo, md,
 hi, c}}, forecasts{id: {b, d}}, targets{id: {t, d, k, id}}, inventory{id: {total, where}}, plan{headline, minutes, sell[],
 buy[], hold[], wild[], alerts[]}`.
+
+## Sources
+What each outside source gives, how we fetch it, and the terms we keep (checked Nov 28, 2026; details and links in
+`research/history/sources.md`). Credit on the dashboard and in docs: "Data: Blizzard Entertainment (Battle.net API);
+game data (c) Blizzard Entertainment, client tables extracted by wago.tools; Auctionator scans by the owner".
+
+### Forever's client tables (wago.tools exports, product `wowf`) — `wowgold.wago`
+- **Fetch:** `python -m wowgold.wago sync`, once per collect run (throttled to one check per 30 minutes,
+  `sources.wago` in settings). One small `GET /api/builds/wowf/latest`; on a new build, `ItemSparse` and `Item`
+  (about 7 MB together) and `SpellCooldowns`, each once, pinned to `?version=1.60.1.N`, kept in the run cache (not
+  git), 2 s apart, with an identifying User-Agent. The first run reads every live build since launch (about 9 x 5 MB,
+  once) so price changes carry their real dates. wago.tools' robots.txt and llms.txt allow `/api/` and
+  `/db2/{table}/csv` only; never its HTML pages. We store derived facts, never raw tables. A wago failure never
+  breaks collection (the command exits 0 and prints the error class).
+- **Writes (data branch):**
+  - `static/client/items.jsonl`: per item and build where a tracked field changed (the first build is a full
+    baseline, about 2.6 MB once; then a few KB per build). Keys: `id`, `b` build number, `n` name, `s` vendor sell
+    price, `p` vendor buy price per vendor stack, `vs` vendor stack (if > 1), `q` quality id, `c`/`sc` class and
+    subclass, `it` inventory type, `st` max stack, `il` item level, `rl` required level, `bd` binding, `set` item set,
+    `rs`/`rr` required skill line and rank (fields at their defaults are left out). Newest row per id wins.
+  - `static/client/new_items.jsonl`: items that first appeared in a build (datamined, unconfirmed).
+  - `static/client/cooldowns.json`: the cooldowns `crafting.COOLDOWN_HOURS` relies on, as the client states them.
+  - `static/vendor_changes.jsonl`: price changes between builds, `source: "client-db"`, with `field` sell or buy;
+    sell changes carry `old`/`new` (they feed the merchant-floor alerts), buy changes `old_buy`/`new_buy` per vendor
+    stack. Changes found while backfilling are dated by their build (`seen`), so they never fire the 36-hour alerts.
+  - `static/vendor_prices.json` (items an NPC sells): values corrected to the client's base price per unit.
+  - `state/wago.json`: last build read, when we checked.
+- **Use:** the merchant floor, by trust (`metadata.VENDOR_TRUST`, `metadata.vendor_trust(row)`): the owner's game
+  client via the addon, then these tables, then Blizzard's item API (about half of Forever's items return 404
+  there), then the Classic dataset as a soft floor only (`metadata.soft_vendor`); `metadata.trusted_vendor` returns
+  the first three. A price of 0 (the rogue poisons since Nov 25) means no floor. Names, quality and classes for
+  Forever's new items before anyone hovers them in game. Cooldown checks (`wago.check_cooldowns`).
+
+### News and hotfixes (RSS) — `research.find_news`
+- Feeds in `research.news_feeds`: Wowhead's Forever feed, the Forever tag feeds of Warcraft Tavern, Blizzard Watch
+  and Massively OP, the Forever hotfix thread (`us.forums.blizzard.com/en/wow/t/x/2403040.rss`: a post per hotfix
+  update; Blizzard's news article is one living page and Blizzard has no news RSS), the blue tracker, and API
+  discussion. Each research update lists new economy posts as prompts, with the economy lines of hotfix posts as
+  evidence; a feed that can't be read or answers with no posts is reported (`state/news_feeds.json`).
+- Terms: store title, link, date and the matched lines only; RSS at a modest rate, never Blizzard or Wowhead HTML.
+
+### Blizzard's API: what we don't collect yet, and why
+- The **Profile API** works for Forever with our app token (guild rosters, character professions,
+  achievements/statistics, raid encounters) and would give the leveling wave, crafter supply and raid participation.
+  Not built: Blizzard's API terms §2.18 ask that data be refreshed at least every 30 days and retained data deleted
+  after 30, and the question of keeping aggregates longer is unanswered for Forever (forum thread 60440). If the owner
+  wants it: aggregates only (`learn/census/<week>.json`), raw responses only in the run cache for at most 30 days,
+  characters that 404 deleted, no names in git, Blizzard credited.
+- The same §2.18 reading applies to the long-term public archive of API-derived per-item statistics (hourly/daily
+  CSVs, monthly release archives). They hold no auction or character ids. Options for the owner: (a) keep them and
+  document that per-item market statistics are derived, non-personal data (and ask in the API forum); (b) keep
+  API-derived history public for a rolling 30 days, with long history only from the owner's Auctionator scans;
+  (c) keep the archive but stop publishing every item's hourly rows as release assets. Client-table facts are not
+  API Data, and the item overlay (`metadata.apply_client_db`) already prefers them to the API's names and prices.
+- **Probe:** the `probe` workflow (Actions -> probe -> Run workflow, manual only) checks endpoint statuses, which
+  sell-price field matches the client tables and the addon, the item endpoint's gaps by class, item sets (the
+  Tier-0.5-style sets), the Hardcore houses going live, item search sanity, recipe fields, the statistics categories
+  of the owner's own characters (names only if he types them), and Warcraft Logs zones (with `WCL_CLIENT_ID` /
+  `WCL_CLIENT_SECRET` secrets, optional). It commits nothing; the report is the job summary and a `probe.json`
+  artifact with counts, status codes and field names only.
+
+### Third-party price sites
+Most Forever price sites re-serve the Blizzard API with no data licence (and §2.9 binds them, not us): reference and
+cross-checks only, never imported into the public archive. Forever AH (history back to Nov 13) only with its
+operator's written OK; wowcensus.io (completed sales from players' logs) only with permission. AH Ledger: not
+imported (its terms need a paid licence for archives and models).

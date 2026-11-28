@@ -243,7 +243,7 @@ def test_paper_trades_fill_only_at_prices_that_were_on_offer(tmp_path):
         {"id": "d", "item": 4, "kind": "craft", "opened": "2026-11-20T10:00:00+00:00", "entry": 100, "target": 5000, "target_date": "2026-11-22T10:00:00+00:00"},
     ]
     store.append_jsonl("learn/paper/2026-11.jsonl", rows)
-    ts = pd.date_range("2026-11-20T10:00Z", periods=24, freq="h")
+    ts = pd.date_range("2026-11-20T11:00Z", periods=24, freq="h")     # snapshots after the suggestion
     hourly = pd.concat([
         pd.DataFrame({"item": 1, "ts": ts, "min": 120.0, "mkt": 125.0, "sold_lo": 5}),             # never at 100
         pd.DataFrame({"item": 2, "ts": ts, "min": [95.0] + [150.0] * 23, "mkt": 150.0, "sold_lo": 0}),   # nobody buys
@@ -375,7 +375,11 @@ def test_forecast_scorecard_compares_with_standing_still():
     for i in range(60):
         naive = rng.normal(0, 0.10)                       # the price moved about 10% a week
         rows.append({"label": "+7d", "h_days": 7.0, "log_err": naive * 0.5, "naive_err": naive, "covered": abs(naive) < 0.15})
+    for i, r in enumerate(rows):
+        r["made"] = f"2026-11-{10 + i % 10:02d}T00:25:00+00:00"      # ten forecast days
     sc = scorecard(rows)
     assert sc["verdict"] == "beats standing still" and sc["rows"][0]["skill"] > 0.4
+    one_day = [{**r, "made": "2026-11-10T00:25:00+00:00"} for r in rows]
+    assert scorecard(one_day)["verdict"] == "too early"          # one day's forecasts share one market move
     assert 0.0 < sc["rows"][0]["miss"] < sc["rows"][0]["naive_miss"]
     assert scorecard([])["verdict"] == "too early"

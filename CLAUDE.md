@@ -6,7 +6,8 @@ Read this first, then `docs/STATUS.md` (where things stand) and `docs/DECISIONS.
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
 player: **poetac**, Horde, **Normal ruleset, US** (auction house id **114**). Main: Undead Priest (Herbalism, Skinning,
 Cooking, Fishing); alt: Undead Mage (Tailoring). Plays on a Mac; often has only ~10 minutes a day at the keyboard
-(fishes on stroller walks). Low on gold as of Nov 2026, saving ~120g for riding at 40.
+(fishes on stroller walks). Low on gold as of Nov 2026, saving 90g for riding at 40 (Forever: 100g with the first
+mount included, 90g at Honored with Undercity).
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
 score of every forecast and bet, and let the owner accept or ignore each proposed change to the assumptions.
@@ -14,7 +15,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 ## Rules that never change without the owner saying so
 1. **Mount first.** Bets never use gold reserved for the next goal in `config/settings.yaml: capital.reserve_goals`.
 2. **Play money** is a fixed carve-out (`capital.play_money`, 5g, max 1g per bet, max 25% in wild bets). Losing it is
-   acceptable; learning is the point. Every suggestion is paper-traded either way.
+   acceptable; learning is the point. Every suggestion is paper-traded either way. **Paused until riding** (owner,
+   Nov 28: `paused_until: riding40`): no real stakes until riding is bought; the training dummy keeps learning.
 3. **Never automate game actions.** The addon only reads and logs. No posting, buying, cancelling, botting, or
    anything against Blizzard's terms. No gold buying advice.
 4. **Public by design.** The repo, dashboard and bets are public (owner's choice). Never commit secrets; credentials

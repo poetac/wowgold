@@ -392,7 +392,9 @@ _ECON_RE = _re.compile(r"\b(" + "|".join(_re.escape(w) for w in NEWS_ECONOMY_WOR
 
 
 def parse_feed(xml_text: str) -> list[dict]:
-    """RSS 2.0 or Atom -> [{title, link, published}]. Tolerates namespaces and missing fields."""
+    """RSS 2.0 or Atom -> [{title, link, published, summary}]. Tolerates namespaces and missing fields. `summary` is
+    the post's text (description / content / summary) with the HTML tags turned into line breaks."""
+    import html as _html
     import xml.etree.ElementTree as ET
 
     try:
@@ -404,7 +406,7 @@ def parse_feed(xml_text: str) -> list[dict]:
         tag = el.tag.split("}")[-1]
         if tag not in ("item", "entry"):
             continue
-        rec = {"title": "", "link": "", "published": ""}
+        rec = {"title": "", "link": "", "published": "", "summary": ""}
         for ch in el:
             t = ch.tag.split("}")[-1]
             if t == "title":
@@ -413,14 +415,36 @@ def parse_feed(xml_text: str) -> list[dict]:
                 rec["link"] = (ch.get("href") or ch.text or "").strip() or rec["link"]
             elif t in ("pubDate", "published", "updated") and not rec["published"]:
                 rec["published"] = (ch.text or "").strip()
+            elif t in ("description", "content", "summary", "encoded") and len(ch.text or "") > len(rec["summary"]):
+                body = _re.sub(r"<\s*(br|/li|/p|/h\d|/div|/tr)[^>]*>", "\n", ch.text or "", flags=_re.I)
+                body = _html.unescape(_re.sub(r"<[^>]+>", " ", body))
+                lines = [_re.sub(r"\s+", " ", x).strip() for x in body.split("\n")]
+                rec["summary"] = "\n".join(x for x in lines if x)[:20000]
         if rec["title"]:
             out.append(rec)
     return out
 
 
+# words that make a line of a post worth quoting as evidence (hotfix notes are mostly class tuning)
+_LINE_RE = _re.compile(r"\b(" + "|".join(_re.escape(w) for w in NEWS_ECONOMY_WORDS + (
+    "spawn", "respawn", "drop", "drops", "dungeon", "loot", "merchant", "sell", "sold", "cooldown", "reagent", "craft",
+    "crafting", "stack", "mail", "bank", "bag", "seed", "transmute", "fishing", "skinning", "herbalism", "mining",
+    "cooking", "tailoring", "alchemy", "enchanting", "leatherworking", "blacksmithing", "engineering", "bind-on-pickup",
+    "soulbound", "copper", "silver", "reputation")) + r")(e?s)?\b", _re.I)
+
+
 def find_news(settings, store, fetch=None, max_items: int = 10) -> list[dict]:
     """New posts from the feeds in settings research.news_feeds whose titles mention Forever and an economy word.
-    Nothing is patched: these are prompts for a Claude session (or you) to read and turn into real findings."""
+    Nothing is patched: these are prompts for a Claude session (or you) to read and turn into real findings.
+
+    A feed is a URL, or {url, forever_only, all_posts, match_summary, words}: `forever_only` drops the "mentions
+    Forever" test (a Forever tag feed), `all_posts` drops the economy-word test too (the hotfix thread: every post
+    matters), `match_summary` looks for both in the post text as well as the title (the blue tracker), `words`
+    replaces the economy words (e.g. API changes). Economy lines from the post text become the evidence. Feeds that
+    can't be read, or parse to no posts at all (a dead feed that still answers), are reported, never silent; each
+    feed's status is kept in state/news_feeds.json."""
+    import xml.etree.ElementTree as ET
+
     feeds = settings.get("research.news_feeds", []) or []
     if not feeds:
         return []
@@ -429,36 +453,69 @@ def find_news(settings, store, fetch=None, max_items: int = 10) -> list[dict]:
         import requests
 
         def fetch(url):
-            r = requests.get(url, timeout=20, headers={"User-Agent": "wowgold-research (github.com/poetac/wowgold)"})
+            r = requests.get(url, timeout=(10, 30), headers={"User-Agent": "goblin-ledger news (github.com/poetac/wowgold)"})
             r.raise_for_status()
             return r.text
     seen = store.read_json("state/news_seen.json", {}) or {}
-    hits, errors = [], []
-    for url in feeds:
+    status = store.read_json("state/news_feeds.json", {}) or {}
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    hits, errors, empty = [], [], []
+    for spec in feeds:
+        f = spec if isinstance(spec, dict) else {"url": spec}
+        url = str(f.get("url") or "")
+        if not url:
+            continue
+        words = _re.compile(r"\b(" + "|".join(_re.escape(str(w)) for w in f["words"]) + r")", _re.I) if f.get("words") else _ECON_RE
         try:
-            items = parse_feed(fetch(url))
+            text = fetch(url)
+            items = parse_feed(text)
         except Exception as exc:  # a dead feed must never break the update
             errors.append(f"{url}: {exc.__class__.__name__}")
+            status[url] = {"status": "error", "error": exc.__class__.__name__, "checked": now}
             continue
+        if not items:
+            try:
+                ET.fromstring(text)
+                kind = "empty"
+            except ET.ParseError:
+                kind = "unreadable"
+            (empty if kind == "empty" else errors).append(f"{url}: {'no posts' if kind == 'empty' else 'not RSS/Atom'}")
+            status[url] = {"status": kind, "items": 0, "checked": now}
+            continue
+        status[url] = {"status": "ok", "items": len(items), "checked": now}
         for it in items:
             key = it["link"] or it["title"]
             t = it["title"].lower()
-            if key in seen or (must and not any(m in t for m in must)) or not _ECON_RE.search(t):
+            hay = (t + "\n" + it.get("summary", "").lower()) if f.get("match_summary") else t
+            if key in seen:
                 continue
-            seen[key] = datetime.now(timezone.utc).isoformat()
-            hits.append({**it, "feed": url})
+            if must and not f.get("forever_only") and not any(m in hay for m in must):
+                continue
+            # a Forever-only or mixed feed may also show its economy relevance in the post text (broader words)
+            body = it.get("summary", "") if (f.get("forever_only") or f.get("match_summary")) and not f.get("words") else ""
+            if not f.get("all_posts") and not words.search(hay) and not (body and _LINE_RE.search(body)):
+                continue
+            seen[key] = now
+            lines = [x[:200] for x in (it.get("summary") or "").split("\n") if _LINE_RE.search(x) and len(x) > 12][:8]
+            hits.append({**it, "feed": url, "lines": lines})
     if len(seen) > 2000:  # keep the state file small
         seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-1500:])
     store.write_json("state/news_seen.json", seen)
+    store.write_json("state/news_feeds.json", status)
     out = [_finding("news", f"News to review: {h['title'][:110]}",
                     "A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes "
                     "an assumption, a session turns it into an external finding with a patch. Accepting this does nothing.",
-                    {"link": h["link"], "published": h["published"], "feed": h["feed"]},
+                    {"link": h["link"], "published": h["published"], "feed": h["feed"], "lines": h["lines"]},
                     [{"op": "note", "text": h["link"]}], 0.3, "review") for h in hits[:max_items]]
     if errors:
         out.append(_finding("news", f"{len(errors)} news feeds could not be read",
                             "Check the URLs in config/settings.yaml research.news_feeds.", {"errors": errors[:10]},
                             [{"op": "note", "text": "fix news feed URLs"}], 0.3, "low"))
+    if empty:
+        out.append(_finding("news", f"{len(empty)} news feeds returned no posts",
+                            "They answer but list nothing (a moved or dead feed looks like this). Check the URLs in "
+                            "config/settings.yaml research.news_feeds.", {"feeds": empty[:10]},
+                            [{"op": "note", "text": "replace empty news feeds"}], 0.3, "low"))
     return out
 
 
