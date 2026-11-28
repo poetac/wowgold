@@ -61,6 +61,8 @@ def test_pipeline_runs_on_backfill_alone(datastore):
     ctx = P.run(collect=False, alerts=False)
     assert ctx.health.get("errors") == [], ctx.health.get("errors")
     assert ctx.health.get("data_source") == "auctionator" and ctx.data_ts is not None
+    # the wagers step really asks farming what he gathers himself (a swallowed TypeError once skipped it)
+    assert "gatherable" in ctx.health and not ctx.health.get("warnings"), ctx.health.get("warnings")
     assert {"Icecap", "Peacebloom"} <= set(ctx.view["name"])
     assert (ctx.view["data_quality"] == "backfill").all()
     farm = ctx.plan["farm"]

@@ -273,11 +273,14 @@ def analyze(ctx: Context) -> None:
         extra += lab_arena.gladiator_bets(ctx.arena, ctx.meta, s.market_day(ctx.now))
         # items you gather yourself are farm quests, not wagers to buy (farming decides what you can gather)
         gather = None
-        if hasattr(farming, "gatherable_ids"):
-            try:
-                gather = set(farming.gatherable_ids(s, ctx.inv, ctx.view, ctx.meta))
-            except Exception as exc:  # noqa: BLE001 - a farming hiccup must not stop the wagers
-                log.warning("gatherable_ids failed: %s", type(exc).__name__)
+        try:
+            gather = set(farming.gatherable_ids(s, ctx.view, ctx.meta, ctx.inv,
+                                                synced_profs=set(ledger.profession_names(ctx.inv)),
+                                                cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml")))
+            ctx.health["gatherable"] = len(gather)
+        except Exception as exc:  # noqa: BLE001 - a farming hiccup must not stop the wagers
+            log.warning("gatherable_ids failed: %s", type(exc).__name__)
+            ctx.health.setdefault("warnings", []).append(f"gatherable_ids: {type(exc).__name__}")
         out: dict = {}
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
                              trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
