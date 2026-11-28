@@ -1,80 +1,233 @@
 # Goblin Ledger in game (the addon)
 
 The addon folder is still `WowGold` (the Mac sync and SavedVariables depend on the name); in the AddOns list it
-shows as **Goblin Ledger**. It only reads and logs: it never posts, buys, cancels or clicks anything on the auction
-house. Auctionator does the auction house work; Goblin Ledger adds what Auctionator doesn't know.
+shows as **Goblin Ledger** (0.3.0). It only reads and logs: it never posts, buys, cancels or clicks anything on the
+auction house (`tests/test_addon.py::test_never_acts_in_the_game` greps for it). Auctionator does the auction house
+work; Goblin Ledger adds what Auctionator doesn't know.
 
-## Slash commands
+Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),
+`Widgets.lua` (templates, coins, rows, the scrolling list), `UI.lua` (tooltip, shared summaries, login, slash commands),
+`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `AHPanel.lua` (the auction house panel and the
+toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`), plus
+`Bindings.xml` (loaded by the game, not listed in the TOC). Both TOCs list the same files.
+
+## Opening it
+- **The coin by the minimap**: click opens or closes the ledger, right-click opens the settings, drag moves it round
+  the edge (remembered). Its tooltip is the day at a glance (headline, riding fund, War Chest, what's waiting).
+- **The addon compartment** (the button that lists addons by the minimap): the same.
+- **A key**: Options > Keybindings > AddOns > Goblin Ledger: open or close the ledger, open Wagers, open Flips, show or
+  hide the auction house panel. Nothing is bound by default.
+- **Chat**: `/gl` (also `/wg`, `/wowgold`, `/goblinledger`).
+
 | Command | What it does |
 |---|---|
-| `/gl` (also `/wg`, `/wowgold`, `/goblinledger`) | open or close the Quest Log on today's quests |
-| `/gl wagers`, `/gl flips`, `/gl scout`, `/gl arena` | open the Quest Log on that page |
-| `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list from today's quests |
-| `/gl ah` | toggle opening the Quest Log when the auction house opens (on by default) |
-| `/gl scan` | rescan bags and professions now |
-| `/gl help` | the list above, in chat |
+| `/gl` | open or close the ledger (on the page you left it) |
+| `/gl quests`, `wagers`, `flips`, `bags`, `arena`, `scout` | open the ledger on that page |
+| `/gl panel` | at the AH: show or hide the panel; elsewhere: turn the panel on or off |
+| `/gl ah` | also open the whole ledger at the auction house (off by default) |
+| `/gl options` | the settings page |
+| `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
+| `/gl minimap` | show or hide the minimap coin |
+| `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
+| `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
+| `/gl dump [page]` | print a page as plain text in chat |
+| `/gl scan`, `/gl help` | rescan bags and professions; the list above in chat |
 
-## The Quest Log
-A parchment window with five pages. Hover a line for the details; click a line with the auction house open to
-search the item in Auctionator.
+## When you log in
+Two lines in chat at most, a few seconds after the login chatter, once per login (nothing on loading screens; after a
+`/reload` only "N decisions saved for the toolkit" when there are some). From "Your next 10 minutes" when the data file
+has it: `riding 14g / 90g (~12 days) · today: post 6 items at the auction house (~29s), skin Thick Leather in Desolace`
+and `Also: 2 wagers to decide, 1 merchant flip. /gl`. From older files: gold to the goal, then
+`Today (~14 min): sell 6, buy 4, 2 flips, decide 3 wagers, 4 alerts. /gl`. A line says so when the data is over 36 hours
+old. Settings can turn it off.
 
-- **Quests**: today's plan from the toolkit. The Alarm-o-Bot's alerts, what to sell, what to buy from the War Chest
-  (also in the Auctionator list), what to hold, small wild wagers, gathering advice for your professions, and what's
-  worth more crafted (the Workshop). The header shows how much of the War Chest is free and how far the mount fund is.
-- **Wagers**: one card per wager the bookkeeper offers: buy at or under a price, sell at a target by a date, then the
-  chance it hits, the gold you make if it does, the gold you lose in a bad case, the expected gold, and the risk.
-  The tooltip has the reason, the merchant floor (the most you can lose per unit is down to it) and where the wager
-  came from. **Place** means you'll make it with real gold, **Skip** means you won't. Every wager is tracked on the
-  training dummy either way.
-- **Merchant**: the merchant floor (below).
-- **Scout report**: research findings waiting for your decision. **Accept** or **Ignore**, exactly like ticking
-  the GitHub issue.
-- **Arena**: the Gurubashi Arena's season, the murloc line (what the best 5% of the coin-flipping murlocs scored:
-  anything below it is luck), the top challengers, and any **Gladiator** waiting to be hired. **Hire** accepts its
-  scout report finding, so it gets a stake of your War Chest; **Pass** ignores it. A Gladiator with no buttons is
-  waiting for the next scout report to ask you.
+## The ledger window
+A native window (the game's `ButtonFrameTemplate`: portrait, title, close button, inset) with a parchment page, tabs
+along the bottom like the character sheet, a resize grip, and Escape to close. It opens where the game's left-hand
+windows do (not over your character) and remembers its place, size, scale and page. Above the page: the riding fund
+as a bar (your gold on every character, live), the War Chest (play money) left, the data age, a gear for the settings,
+and today's headline (one line; hover for all of it). Each page has a one-line summary (two when it needs them) and,
+where it helps, a sort button. Hover a line for the item's own tooltip plus the details; click it at the auction house
+to search it in Auctionator; shift-click to link the item in chat. Section titles fold and unfold (remembered). Text
+never runs under a control and is never cut off: a line is as tall as its wrapped text needs at the window's width.
+Lists build only the rows that fit and scroll with the wheel or the bar.
+
+- **Quests**: in this order: *Your next 10 minutes* (the toolkit's steps, each with its minutes and gold; an auction
+  house step has a Search button for all its items; then the riding goal with the days to go at this week's pace),
+  *Sell*, *Farm today*, *Wagers to place* and *Long shots* (the staked wager cards you haven't skipped, with the card's
+  quantity and max price, and Auctionator's last price when it's in range), then *Hold*, *Workshop* and *Alerts* (the
+  last three folded until you open them).
+- **Wagers**: the odds check (how honest the cards' chances have been), then *Wagers to place*, *Long shots* and
+  *Watching* (no stake). Each card is two lines, numbers first: `trust 38 · 44% · +1g 92s / bad week — · expected
+  +1g 47s`, then `Thorium Shells x256  buy max 36c, sell 1s 17c by Dec 8` (and "not on offer now (35%)" when the
+  price rarely comes down to yours). The chance is coloured (green likely, amber a coin flip, orange a long shot); the
+  bad week is the one once you've bought. **Place** / **Skip**; **Undo** for this session's clicks; a decision made in
+  Discord shows as Placed / Skipped. Sort by expected gold, chance, trust or upside. When the War Chest is paused (the
+  owner's choice: until riding), every card shows as watching and the page says "War Chest opens after riding; the
+  training dummy keeps learning".
+- **Flips**: *Bargains: grab now if listed* (one-off cheap listings the toolkit saw, with whether Auctionator's last
+  scan still has one under the price) and *Under the merchant floor* (below). Each with a Search button.
+- **Bags**: everything every character holds (bags always; bank and mail as of when you last opened them): count,
+  market price each, value, and a tag (sell / vendor it / hold). Sort by value, count or name.
+- **Arena**: Gladiators waiting to be hired (**Hire** / **Pass**), the top challengers with their steadiness (green when
+  it beats the murloc line) and return.
+- **Scout**: research findings waiting for your decision (**Accept** / **Ignore**), exactly like ticking the GitHub
+  issue.
+
+Tabs carry a count of what's waiting (wagers to decide, findings, Gladiators, confirmed flips). A "Send now" button
+shows after you decide something: it reloads the interface so the Mac sync uploads your clicks within a minute or two.
+
+## At the auction house
+A slim panel docks beside the auction house window (right of it, or left when the screen has no room; both the
+current `AuctionHouseFrame` and the classic `AuctionFrame`): the War Chest left (live: today's buys from the purchase
+log come off it), the riding bar, then *Buy today* (the same list as the Quests page and Auctionator's shopping list,
+✓ when you placed it), *Bargains*, *Merchant flips* and *Sell today*, each with a Search button, plus **Search all**
+(the day's buys, bargains and flips in one Auctionator search) and **Open ledger**. Its close button hides it until
+the next visit (`/gl panel` brings it back). After a search the "now" prices update. A toast pops up for a big merchant
+flip (at least 50s in all, or 20s a unit, confirmed by the game's own vendor price and a fresh scan) or, failing that,
+a big bargain Auctionator sees still listed: click it for the Flips page, right-click to dismiss; it goes after 12
+seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
+after every Place or Skip, so a skip anywhere takes the item off it.
 
 ## The merchant floor
 A merchant always pays an item's vendor price, so that is the lowest an item can really sell for.
 
-- **The game client is the ground truth.** Forever changes some vendor prices (a weekly reset made selling Iron
-  Grenades cost gold), so offline datasets go stale. Every item the addon sees (bags, bank, mail, your auctions,
-  tooltips you hover, the toolkit's flip candidates, wagers and quests) has the price the client reports written to
-  `WowGoldDB.vendor[itemID] = {p = copper, t = time, c = character}`; 0 means a merchant won't buy it. The table
-  keeps the 5,000 most recently seen items. The toolkit merges it into `static/vendor_sell_client.json` on the data
-  branch (`{"<id>": {"sell", "seen", "by"}}`, plus `"was"` when the price changed).
-- **Flips.** When Auctionator's last scan saw an item listed at least 10% (and 2c) under what a merchant pays, buying it
-  and selling it to a merchant is free gold. The Merchant page lists the toolkit's candidates (items the Blizzard API
-  saw listed under the floor) and everything in your bags; bag items read "vendor your N, don't post them". A price
-  only the toolkit knows (the client has never shown that item) is marked *not confirmed in game*: hover the item to
-  confirm it. Old scans are greyed out. When the auction house opens, chat says how many confirmed flips there are.
-- **Tooltips** get a "Merchant floor" line for items with a vendor price and an Auctionator price, in orange with
-  "AH under the floor!" when it is.
+- **The game client is the ground truth.** Forever changes some vendor prices, so offline datasets go stale. Every item
+  the addon sees (bags, bank, mail, your auctions, tooltips you hover, the toolkit's flip candidates, wagers and
+  quests) has the price the client reports written to `WowGoldDB.vendor[itemID] = {p = copper, t = time, c = character}`;
+  0 means a merchant won't buy it. The table keeps the 5,000 most recently seen items. The toolkit merges it into
+  `static/vendor_sell_client.json` on the data branch.
+- **Flips.** When Auctionator's last scan saw an item listed at least 10% (and 2c) under what a merchant pays, buying
+  it and selling it to a merchant is free gold. Bag items read "vendor your N, don't post them". A price only the toolkit
+  knows is marked *not confirmed in game* (hover the item to confirm it); old scans are greyed. Without the panel, chat
+  gets a one-line summary at the auction house instead.
 
 You do every purchase and every sale yourself.
 
-## How a decision reaches the toolkit
-1. You click Place / Skip / Accept / Ignore / Hire / Pass. The addon writes
-   `{uid, kind, target, action, at, by}` into `WowGoldDB.decisions` and says
-   "Saved. /reload sends it now (or it goes when you log out)." **Undo** works for this session's clicks only
-   (older ones were already sent).
-2. A `/reload` or logout makes the client write SavedVariables; the Mac sync uploads `WowGold.lua` to the data
-   branch within a minute or two and starts the pipeline.
-3. `ledger.ingest_sync` turns each new decision into a line of `inbox/decisions.jsonl` (deduplicated by uid; the
-   same inbox takes Discord decisions), and merges the vendor prices.
-4. The inbox processor applies it (scout report findings through the usual research apply, wagers into the wager
-   log). The next data file lists it under `done`, and the Quest Log shows it as decided.
+## The item tooltip
+At most two lines: the market price we track (and its 24-hour change), then the one thing that matters most, in this
+order: the AH is under the merchant floor ("vendor, don't post"), your wager, your target, the forecast. Settings can
+turn it off.
 
-## Data file contract (`WowGold_Data.lua`, written by `site.addon_data`)
-Existing keys stay (`prices`, `forecasts`, `targets`, `inventory`, `plan`, `want`, `src`, `dataAsOf`). New:
+## Settings
+Options > AddOns > Goblin Ledger (the game's Settings panel; a small window of its own on a client without it), the
+gear in the ledger, right-click on the coin, or `/gl options`: the auction house panel (on), the flip toast (on), also
+open the ledger at the auction house (off), the login summary (on), the tooltip line (on), the minimap coin (on), window
+scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPlanAtAH` moves to `ledgerAtAH`).
+
+## Safety and the client
+- Every template is checked with `C_XMLUtil.GetTemplateInfo` before use and every window has a plain fallback
+  (`ButtonFrameTemplate`, `DefaultPanelTemplate`, `InsetFrameTemplate`, `PanelTabButtonTemplate` with the game's
+  `PanelTemplates_*`, `UIPanelButtonTemplate`, `UIPanelCloseButton*`, `UICheckButtonTemplate`, `BackdropTemplate`).
+  Templates used and missing go into the debug report.
+- Guarded APIs: `C_Item.GetItemIconByID` / `GetItemIcon` / `GetItemInfoInstant`, `C_Item.GetItemInfo` / `GetItemInfo`,
+  `HandleModifiedItemClick` / `ChatFrameUtil.InsertLink` / `ChatEdit_InsertLink`, `Settings.*` /
+  `InterfaceOptions_AddCategory`, `SetResizeBounds` / `SetMinResize`, `SetMaxLines`, `GetNumLines`, `C_UI.Reload` /
+  `ReloadUI`, `C_Timer.NewTimer`, `SOUNDKIT`, `GetMinimapShape`, `TooltipDataProcessor` / `OnTooltipSetItem`.
+- No polling: the minimap coin runs `OnUpdate` only while you drag it; everything else is events (bags, money, item
+  names arriving for rows on screen, search results), coalesced into one redraw. Nothing is protected or hooked on
+  Blizzard frames (the panel only anchors to the auction house window); close buttons hide our own frames directly
+  (`HideUIPanel` does nothing in combat).
+- Errors in a page are caught: the page says so, and the last 12 go into `WowGoldDB.uiErrors` for the sync.
+- Globals: only `WowGold`, `WowGoldDB`, `WowGoldData` and the names the game needs (slash commands, `BINDING_*`, the
+  compartment and binding functions `GoblinLedger_*`, and named frames `GoblinLedger*`); a test checks it.
+
+## The debug report (`/gl debug`)
+Nobody can see the game from the toolkit, so `/gl debug` writes `WowGoldDB.uiReport = {at, version, lines}`: the
+client build, templates used and missing, the settings API, the auction house frame, Auctionator, the tooltip hook,
+the minimap shape and angle, the screen size and UI scale, the data file's age, the ledger's size and place, every
+page's rows as plain text (`text | sub | right | columns | state | [buttons]`), the auction house panel, the login
+lines and recent errors (at most 420 lines). A `/reload` sends it with the next sync (`sync/<account>/WowGold.lua` on
+the data branch).
+
+## How a decision reaches the toolkit
+1. You click Place / Skip / Accept / Ignore / Hire / Pass. The addon writes `{uid, kind, target, action, at, by}` into
+   `WowGoldDB.decisions` and says "Saved. /reload sends it now (or it goes when you log out)." **Undo** works for this
+   session's clicks only (older ones were already sent).
+2. A `/reload` ("Send now") or logout makes the client write SavedVariables; the Mac sync uploads `WowGold.lua` to the
+   data branch within a minute or two and starts the pipeline.
+3. `ledger.ingest_sync` turns each new decision into a line of `inbox/decisions.jsonl` (deduplicated by uid; the same
+   inbox takes Discord decisions), and merges the vendor prices.
+4. The inbox processor applies it. The next data file lists it under `done` (and on the card as `dc`), and the ledger
+   shows it as decided.
+
+## Mail and sales (the ledger)
+A sale is logged once: the mail's key is its subject, what its invoice says (deposit, cut and quantity stay when you
+take the money; the mail's own money drops to 0, which used to log every sale twice) and its arrival in 30-minute steps
+(a neighbouring step counts as the same mail). `GetInboxInvoiceInfo` returns `invoiceType, itemName, playerName, bid,
+buyout, deposit, consignment, moneyDelay, etaHour, etaMin, count, commerceAuction`; Forever has been seen putting the
+stack size in a price field, so the sale (`gross`) is the mail's money + the cut - the deposit when the money is there,
+else the larger of bid and buyout, and the quantity is `count`, else the subject's "(N)", else 1. Sold rows also keep
+the raw `bid`, `buyout`, `count`, `commodity` and `delay` so the toolkit can check. A mail an older version already
+logged isn't logged again after the update.
+
+## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
+**Inert.** The file is one Lua long string of JSON:
+
+```
+-- Generated by wowgold ... Inert: a single string of JSON that Goblin Ledger decodes; nothing in it runs.
+WowGoldDataRaw = [==[{"schema":1,...}]==]
+```
+
+The bracket level is one the payload never contains, so the string can't be closed early, and the addon decodes it
+with its own small JSON reader (no `loadstring`; object keys that are whole numbers become numbers; nesting is capped).
+`site.addon_file_is_inert(text)` checks the shape; the Mac sync should refuse anything else before installing it
+(a regex: comment lines, then exactly `WowGoldDataRaw = [=*[...]=*]` with the closing bracket only at the end). An
+older file (a Lua table in `WowGoldData`) still loads. The real 7,185-price file is 550 KB (was 826 KB) and decodes in
+about 0.1 s at login.
+
+Keys (all optional; copper ints; times in unix seconds; a deadline day is 12:00 UTC so it reads as the same day
+everywhere; older files' 00:00 UTC days read the same):
 
 | Key | Shape |
 |---|---|
-| `plan.wc` | War Chest `{b = budget, x = exposure, a = available}` (copper) |
-| `plan.goal` | reserve goal `{n = name, g = gold (copper), pr = progress 0..1}` |
-| `wagers` | `{id, k = kind, i = item, n = name, q = qty, e = entry max, c = cost, t = target, by = unix time, f = merchant floor, st = stop, ph = chance 0..1, up = upside, dn = bad case (<= 0), ev = expected, r = "low"/"medium"/"high", w = why, src = source}` |
+| `schema`, `generated`, `dataAsOf`, `src`, `want` | as before (want: item ids the client should name) |
+| `prices[id]` | `{m = market, n = min, q = qty, s = sold a day, lo, md, hi, c = 24h change x1000}` |
+| `forecasts[id]` | `{b = best median, d = day}` |
+| `targets[id]` | `{t = target, d = day, k = kind, id}` |
+| `inventory[id]` | `{total, where}` |
+| `plan.headline`, `plan.minutes` | today's line |
+| `plan.sell`, `plan.buy`, `plan.hold`, `plan.wild` | `{i, n, q, p (price / max), t (target), w (why)}`; zero-quantity rows are dropped |
+| `plan.farm`, `plan.craft`, `plan.alerts` | as before |
+| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day}}` |
+| `plan.wc` | War Chest `{b = budget, x = exposure, a = available, s = staked, p = paused {u = goal id, n = name, g = gold, s = "riding"}}` |
+| `plan.goal` | reserve goal `{n = name, s = short name ("Riding (40)"), g = gold, pr = progress 0..1}` |
+| `plan.oc` | odds check `{v = verdict ("too early", "honest so far", "too optimistic", "too cautious"), g = graded, n = needed, s = said, h = happened}` |
+| `plan.bg` | bargains `{i, n, u = units, b = buy under, us = usual price, pe = profit each, p = profit, at = seen}` |
+| `wagers` | `{id, k = kind, i, n, q, e = entry max, c = cost, t = target, by = day, f = floor, st = stop, ph = chance, pp = any profit, pd = doubles, pv = halves, pf = chance it's on offer at your price, pg = chance once bought, up = upside, dn = bad week, db = bad week once bought, ev = expected, r = risk, tr = trust 0-100, an = the price the card reads, sm = too small to stake, pu = numbers are per unit, evs = events, dc = "place"/"skip" decided anywhere, w = why, src = source}` |
 | `scout` | pending findings `{id, t = title, s = summary}` |
-| `arena` | `{season, murloc, top = {{n, d, f = fitness, r = return}}, glad = {{id = finding id or nil, n, d}}}` |
-| `flips` | `{i = item, n = name, v = merchant price, b = buy under, u = units seen, p = profit}` (the client's price wins in game) |
+| `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
+| `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
 | `done` | `{[target] = action or true}`: decisions the toolkit processed |
 | `doneUids` | `{[uid] = true}`: lets the client forget its own processed decisions after a day |
+
+## Testing it without the game
+`tests/test_addon.py` runs every Lua file on Lua 5.1 (lupa) inside a mock of the client that records sizes, anchors,
+visibility through the parent chain, text, colours, bars, sliders and scripts, emulates the Mainline templates the addon
+uses (checked against Blizzard's FrameXML), and measures text (6 px a character, 5 in the small fonts). It clicks
+buttons, tabs, the minimap coin, the toast and the settings, checks that no shown text is wider than its lines allow,
+that long lists scroll by whole rows, that everything still builds with no templates at all, and the SavedVariables
+round trip through the toolkit's parser and `ledger.ingest_sync`.
+
+## What to check in a screenshot (view-only; you open the screens)
+1. **Login** (right after the loading screen): at most two Goblin Ledger lines in chat, coin icons in the amounts, the
+   riding line first. Nothing more on later loading screens.
+2. **Minimap**: the gold coin sits on the minimap's edge (round border, no square box). Hovering it: the day-at-a-glance
+   tooltip. Also in the addon compartment list.
+3. **`/gl` (Quests)**: the window opens at the left (not over your character), with the round coin portrait, the
+   "Goblin Ledger" title, six tabs along the bottom edge like the character sheet (the current one raised, counts in
+   brackets), the gold riding bar with its text inside, the War Chest line and "data ..." in the header, the headline on
+   one line under them, and a parchment page with dark text: section titles in brown with -/+ fold icons, item icons on
+   the left, no line running under the Sort button or the buttons, no "..." anywhere, the scroll bar only when the page is
+   longer than the window. The em dash for zero ("bad week —") renders as a dash, not a box.
+4. **Wagers tab**: two lines per card, numbers first, the chance in colour, Place and Skip as red buttons on the right
+   (or the paused line and "watching" when the War Chest waits for riding), the odds check line at the top.
+5. **Drag the corner** to resize and the title to move: rows re-wrap; `/reload` and `/gl` come back in the same place.
+6. **At the auction house**: the panel docks flush against the right edge of the auction house window, the same height,
+   with the War Chest line, the riding bar, sections with Search buttons, and Search all / Open ledger at the bottom.
+   Click one Search: Auctionator's Shopping tab shows that item. A big flip or bargain shows the toast under the panel.
+7. **Hover a row** (any page): the item's own tooltip, then our lines. **Shift-click** a row with the chat box open:
+   the item link goes in.
+8. **Settings** (gear or right-click the coin): Options > AddOns > Goblin Ledger with six check boxes and the scale
+   buttons.
+9. **`/gl debug`** then `/reload`: the report reaches the data branch for the toolkit to read.
