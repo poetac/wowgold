@@ -47,13 +47,14 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - **Arena v2 independent review** (landed 13:00 UTC, docs/LAB.md "Review"): fixed look-ahead through the item set,
   draws keyed by house and calendar day, daily scores written once (one e-value path), deposits at the game rule
   (60% a day, 5x on Blackwater), the hire finding's real e-BH bar, arbitrage capped by near-lowest supply. **Open
-  and High:** false Gladiators still pass on null markets: median-exit families (twins not matched on volatility)
-  and sub-vendor fills (twins not matched on distance to the vendor floor); e-BH runs per season with no yearly
-  budget, and a dropped id can be listed again. The reviewer is fixing those on a branch (not pushed) before the
-  Arena opens (about Dec 4-5). No Gladiator gets real stake until then; the War Chest is paused anyway.
+  and fixed in round 2 (13:20 UTC):** twins matched on distance to the vendor floor and on volatility, and copying
+  a median exit as a share of their own price (the median-exit false passes are gone on two null worlds); a yearly
+  budget for false hires (`promote.year_alpha` 0.10 in code DEFAULTS, LOND-style; a lone pass of five needs e of
+  about 2,600, was 50); an id is tested once. Still open: twins hold ~1.44x less exposure than their challenger
+  (design in LAB.md, finding 9); Pawnbrokers pass on random walks that drift under vendor (a real arbitrage there).
 - Tracked set: an incomplete day set (chosen by a run with no new snapshot) is chosen again by the next run with
   listings (today's was 376 curated items instead of ~1,300).
-- Tests: 291 (`pytest -q`), ruff clean; CI green on every push tonight.
+- Tests: 295 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
@@ -70,6 +71,9 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
 - [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
+- [ ] Arena (no rush, before about Dec 26 when the first Gladiator could pass): keep the strict yearly budget for
+      false hires (at most 0.1 a year with no edge; a lone pass needs e of about 2,600, so only strong edges pass
+      in twelve weeks), or trade some guarantee for power: `promote.year_alpha` 0.2-0.5, or `expire_days` 168.
 
 ## Next
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7

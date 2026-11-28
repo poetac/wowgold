@@ -337,3 +337,19 @@ others usually undercut within hours, the farm planner counts a reset item at it
 allowance), and every reset with its unwinding is kept in `learn/resets/` so the rules can be checked against weeks
 of data. No prior or calendar changed; this is reading the data, not an assumption.
 
+## 2026-11-28: Arena v2 after an independent review: fair twins and a yearly budget for false hires
+A second agent replayed the Arena on production-size null markets (the real Nov 27 cross-sections of all seven
+houses evolved as random walks: no edge anywhere) and found Gladiators passing: about 3.5 a year on a clean null,
+about 60 a year with real vendor prices. Fixed: look-ahead through the item set in replays; draws keyed by panel
+position (twins would have been redrawn every week from June 2027); daily scores recomputed at every weekly look
+(now written once: one e-value path, as Ville's bound needs); deposits at 15% instead of the game's 60% a day (5x on
+Blackwater); arbitrage capped by all listings instead of supply near the lowest; twins now matched on distance to
+the vendor floor and on 7-day volatility, and copying a "back at the median" exit as a share of their own price
+(the main cause of the median-exit false passes: a twin recomputing its own median listed at once and paid
+deposits every day). Each season's list is now tested at a level spent from a yearly budget (year_alpha 0.10,
+LOND-style), and a strategy id is tested only once. Trade-off: a lone pass of five now needs e of about 2,600
+instead of 50, so only strong edges clear it inside the twelve-week test; the owner can trade some of that
+guarantee back for power (a larger year_alpha, or a longer expire_days). Not changed: the Arena still buys at the
+day's typical price when that is under the vendor price (real data: 3 of 1,086 items on Nov 27); on random walks
+that is a real merchant arbitrage, so Pawnbrokers pass there, and on the real market it is the vendor-flip alert.
+

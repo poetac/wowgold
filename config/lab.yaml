@@ -20,12 +20,15 @@ arena:
                          # reference, the third is the placebo built exactly like the real statistic)
   promote:               # Gladiators: anytime-valid e-values against 19 twins, e-BH per season list
     twins: 19
-    alpha: 0.10          # false discovery rate of hires; with 5 on a season's list, one passes at e >= 5/alpha = 50
+    alpha: 0.10          # the most a single season's list is tested at. Since Nov 28 each list's level is spent from
+                         # a yearly budget (lab/arena.py DEFAULTS promote.year_alpha 0.10: the chance of any false
+                         # Gladiator in a year with no edge anywhere), about 0.0019 a week, so one pass of five needs
+                         # e >= 5 / 0.0019 = about 2,600 (it was 50); each pass in the last year adds a week's share back
     per_season: 5        # candidates per season (the top new elites by score); fewer per list, less to clear
     min_days: 21         # days since crowning before it can pass
     min_trades: 10       # closed trades in its forward replays
     expire_days: 84      # twelve weeks: an e-value stays valid however long it runs, so a longer test costs time,
-                         # not false hires (a real edge of a few % a week needs 6-12 weeks to clear e >= 50)
+                         # not false hires (with the yearly budget only a strong edge clears ~2,600 in twelve weeks)
 
 # Gladiators you hired (filled in by accepting a scout report finding; each gets a stake of the War Chest).
 promoted: []
