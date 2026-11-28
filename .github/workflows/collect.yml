@@ -191,6 +191,14 @@ jobs:
         run: |
           bash .github/scripts/commit-push.sh -C datastore -b data -m "data: $(date -u +%Y-%m-%dT%H:%MZ)" -i state/health.json
 
+      # Raw rows on a rolling 30 days, history included (owner, Nov 28; docs/DATA.md "Retention"): once a week, after
+      # a derived-data backup, the data branch's history is replaced by one commit holding its current tree. This job
+      # holds the writers' concurrency group; a Mac sync commit landing meanwhile makes it wait for the next run.
+      - name: Weekly history squash
+        if: steps.pipe.outputs.block_commit != 'true'
+        continue-on-error: true
+        run: bash .github/scripts/squash-data.sh -C datastore weekly
+
       # Nixxle (Discord) posts new wager cards and applies decisions from the in-game Quest Log: wake it after every
       # run instead of waiting for its schedule. Without the bot secrets it still applies game decisions.
       - name: Wake Nixxle
