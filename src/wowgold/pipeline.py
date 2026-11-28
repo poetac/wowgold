@@ -232,7 +232,7 @@ def analyze(ctx: Context) -> None:
         cfg = lab_arena.load_config(ctx.paths.config / "lab.yaml")
         vendor_ids = {int(k) for k in (store.read_json("static/vendor_prices.json", {}) or {})}
         ar = lab_arena.run(store, cfg, ctx.daily, ctx.meta, ctx.universe, ctx.calendar, ctx.priors,
-                           today=s.market_day(ctx.now), vendor_ids=vendor_ids)
+                           today=s.market_day(ctx.now), vendor_ids=vendor_ids, settings=s)
         from .research import pending_by_type
         hire = {int(f["evidence"]["id"]): f["id"] for f in pending_by_type(ctx.paths.research, "lab_promote")
                 if (f.get("evidence") or {}).get("id") is not None}
@@ -240,7 +240,8 @@ def analyze(ctx: Context) -> None:
         ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now, findings=hire)
         if ar is not None and ar.exists:
             ctx.health["arena"] = {"day": ar.meta.get("last_day"), "season": ar.meta.get("season"),
-                                   "challengers": len(ar.ids("strategy"))}
+                                   "challengers": len(ar.ids("strategy")), "houses": ar.meta.get("houses"),
+                                   "timing": ar.meta.get("timing")}
     with ctx.step("wagers"):
         # wager cards: chance, upside, downside and expected gold from simulated weeks; stakes from the War Chest
         exposure = sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets if b.get("status", "open") == "open")

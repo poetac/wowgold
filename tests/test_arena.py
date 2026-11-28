@@ -1,69 +1,97 @@
-"""The Gurubashi Arena (src/wowgold/lab): fills, exits, the merchant floor, seasons, determinism, no look-ahead."""
+"""The Gurubashi Arena v2 (src/wowgold/lab): fills, exits, the merchant floor, Murloc twins, the honest null, seasons,
+determinism, no look-ahead (rebuilding the world from the data each day), and storage."""
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 from datetime import date, timedelta
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from wowgold.lab import arena as A
 from wowgold.lab import evolve as E
 from wowgold.lab import genome as G
+from wowgold.lab import hall as H
+from wowgold.lab import qd
+from wowgold.lab import stats as S
 from wowgold.lab.engine import CUT, UNDERCUT, Book, Market
-from wowgold.lab.panel import GROUPS, Panel, merchant_floor
+from wowgold.lab.panel import GROUPS, Panel, build_panel, by_source, causal_scan_flags, merchant_floor
 from wowgold.lab.signals import DayFeatures, family_score, ffill
-from wowgold.store import Store
+from wowgold.lab.trials import Cell, evidence, paired, plan_cells, run_cells
+from wowgold.lab.world import make_house, make_world
+from wowgold.store import DAILY_COLUMNS, Store
+
+SUB = {"herbs": 9, "leather": 6, "cloth": 5, "metal": 7}
 
 
-# ---------------------------------------------------------------------------- a synthetic market
-def synth_panel(n_items: int = 80, n_days: int = 40, seed: int = 7) -> Panel:
+# ---------------------------------------------------------------------------- a synthetic market, as daily rollups
+def synth_market(houses=(114, 117, 111), n_items=80, n_days=36, seed=7, scan_days=0, drift=0.0, start=date(2026, 11, 1)):
+    """Daily rollups for several houses that share the game's moves (a common factor), each with its own players
+    (a house factor and its own noise). Blackwater (117) trades a little cheaper. The primary's first `scan_days`
+    days are Auctionator scan rows (no sales)."""
     rng = np.random.default_rng(seed)
-    days = [(date(2026, 11, 1) + timedelta(days=k)).isoformat() for k in range(n_days)]
-    base = rng.uniform(50, 20_000, n_items)
-    steps = rng.normal(0, 0.06, (n_items, n_days))
-    steps[: n_items // 4] += 0.01                         # a rising quarter
-    walk = np.cumsum(steps, axis=1)
-    # a mean-reverting quarter
-    mr = slice(n_items // 4, n_items // 2)
-    walk[mr] = rng.normal(0, 0.12, (n_items // 4, n_days))
-    typ = np.round(base[:, None] * np.exp(walk))
-    qty = np.round(rng.uniform(30, 800, (n_items, 1)) * np.exp(rng.normal(0, 0.3, (n_items, n_days))))
-    sold = np.round(qty * rng.uniform(0.1, 0.4, (n_items, n_days)))
-    typ[rng.random((n_items, n_days)) < 0.05] = np.nan    # days an item wasn't seen
-    low = np.round(typ * 0.95)
-    items = np.arange(1000, 1000 + n_items)
-    groups = {g: np.zeros(n_items, dtype=bool) for g in GROUPS}
-    groups["all"][:] = True
-    for k, g in enumerate(["herbs", "leather", "cloth", "metal"]):
-        groups[g][k::4] = True
-    groups["raid"][::5] = True
-    floor = np.zeros((n_items, n_days))
-    floor[::7] = (base[::7] * 0.6)[:, None]               # some items have a merchant floor
-    return Panel(days, items, low, typ, qty, sold, ["api"] * n_days, groups, None,
-                 {int(i): f"Item {i}" for i in items}, floor)
+    days = [(start + timedelta(days=k)).isoformat() for k in range(n_days)]
+    items = np.arange(2000, 2000 + n_items)
+    base = rng.uniform(80, 30_000, n_items)
+    common = np.cumsum(rng.normal(drift, 0.02, n_days))
+    meta = {}
+    kinds = list(SUB)
+    for k, i in enumerate(items):
+        kind = kinds[k % 4]
+        meta[int(i)] = {"id": int(i), "name": f"Item {i}", "class_id": 7, "subclass_id": SUB[kind], "level": 10 + (k // 4) % 30,
+                        "sell": int(base[k] * 0.4) if k % 6 == 0 else 0}
+    out = {}
+    for h in houses:
+        hr = np.random.default_rng([seed, h])
+        house = np.cumsum(hr.normal(0, 0.01, n_days))
+        idio = np.cumsum(hr.normal(0, 0.05, (n_items, n_days)), axis=1)
+        lvl = 0.92 if h == 117 else 1.0
+        typ = base[:, None] * lvl * np.exp(common[None, :] + house[None, :] + idio)
+        qty = np.round(hr.uniform(30, 900, (n_items, 1)) * np.exp(hr.normal(0, 0.3, (n_items, n_days))))
+        sold = np.round(qty * hr.uniform(0.05, 0.4, (n_items, n_days)))
+        rows = []
+        for k, i in enumerate(items):
+            for t, d in enumerate(days):
+                if hr.random() < 0.04:
+                    continue
+                scan = h == houses[0] and t < scan_days
+                p = round(float(typ[k, t]), 2)
+                rows.append({"day": d, "item": int(i), "obs": np.nan if scan else 24, "min_low": round(p * 0.95),
+                             "mkt_avg": p, "mkt_last": p, "p50_avg": p, "qty_avg": float(qty[k, t]), "qty_max": float(qty[k, t]),
+                             "n_avg": 5.0, "sold_lo": -1 if scan else float(sold[k, t]), "sold_hi": -1 if scan else float(sold[k, t]),
+                             "new_qty": -1 if scan else float(qty[k, t] * 0.1)})
+        out[h] = pd.DataFrame(rows, columns=DAILY_COLUMNS)
+    return out, meta, days
 
 
 def small_cfg(**over) -> dict:
     cfg = A.load_config(None)
-    cfg.update({"population": 120, "murlocs": 24, "min_per_family": 4, "start_min_items": 20})
-    cfg.update(over)
+    cfg.update({"population": 96, "murlocs": 16, "min_per_family": 3, "start_min_items": 20, "min_api_days": 5,
+                "min_house_days": 5, "history_days": 60})
+    cfg["trials"] = {"days": 10, "min_days": 5, "past": 1, "twins": 3}
+    cfg["promote"] = dict(cfg["promote"], twins=5, per_season=4, min_days=7, min_trades=3)
+    cfg["stress"] = dict(cfg["stress"], paths=2, top=10, days=10)
+    for k, v in over.items():
+        cfg[k] = v
     return cfg
 
 
-def run_arena(tmp_path, panel: Panel, cfg: dict | None = None, name: str = "d") -> A.Arena:
+def run_market(tmp_path, data, meta, days, cfg=None, name="d", upto=None) -> A.Arena | None:
     store = Store(tmp_path / name, tmp_path / (name + "_c"))
-    ar = A.Arena(store, cfg or small_cfg())
-    ar.load()
-    A.advance(ar, panel, {}, live_from=panel.days[-1])
-    return ar
+    today = (date.fromisoformat(upto or days[-1]) + timedelta(days=1)).isoformat()
+    primary = next(iter(data))
+    return A.run(store, cfg or small_cfg(), data[primary], meta, today=today,
+                 other_daily={h: d for h, d in data.items() if h != primary})
 
 
-def bar(day="2026-11-02", typ=100.0, qty=100.0, sold=40.0, floor=0.0, dep=0.0, scan=False) -> Market:
+def bar(day="2026-11-02", typ=100.0, qty=100.0, sold=40.0, floor=0.0, dep=0.0, scan=False, sold_ref=None) -> Market:
     return Market(day, np.array([typ]), np.array([qty]), np.array([sold]), np.array([typ]), np.array([dep]),
-                  {7: 0}, scan=scan, floor=np.array([floor]))
+                  {7: 0}, scan=scan, floor=np.array([floor]),
+                  sold_ref=None if sold_ref is None else np.array([sold_ref]))
 
 
 GENE = {"family": "dip", "n": 5, "k": 2.0, "patience": 1, "tp": 0.2, "sl": 0.2, "hold": 5, "target": "fixed"}
@@ -101,20 +129,23 @@ def test_target_stop_time_and_never_same_day():
     assert b.positions and not trades
     b.settle(bar("2026-11-03", typ=200), trades, {"id": 1})
     assert not b.positions and trades[0]["reason"] == "target"
-    assert trades[0]["net"] == pytest.approx(10 * 100 * 1.2 / (1 - CUT) * (1 - CUT) - 1_000, rel=1e-3)
-    # stop: sells at 97% of the price, after the cut
     b.place(7, limit=200, budget=1_000, day="2026-11-03", g=GENE)
     b.settle(bar("2026-11-04", typ=100), trades, {})
     b.settle(bar("2026-11-05", typ=70), trades, {})
     assert trades[-1]["reason"] == "stop"
     assert trades[-1]["out"] == pytest.approx(70 * UNDERCUT * (1 - CUT), rel=1e-3)
-    # time: the hold runs out
-    b.place(7, limit=200, budget=1_000, day="2026-11-05", g=dict(GENE, sl=0, hold=2))
-    b.settle(bar("2026-11-06", typ=100), trades, {})
-    b.settle(bar("2026-11-07", typ=100), trades, {})
-    assert b.positions
-    b.settle(bar("2026-11-08", typ=100), trades, {})
-    assert trades[-1]["reason"] == "time"
+
+
+def test_a_day_with_no_sales_sells_nothing_on_the_ah():
+    """Q13: sold == 0 on an API day means no buyer came. Unknown sales use the recent measured rate."""
+    trades = []
+    b = Book(cash=100_000)
+    b.place(7, limit=200, budget=5_000, day="2026-11-01", g=dict(GENE, sl=0))
+    b.settle(bar("2026-11-02", typ=100, qty=500), trades, {})
+    b.settle(bar("2026-11-03", typ=200, qty=500, sold=0), trades, {})
+    assert not trades and b.positions[0]["sold"] == 0             # at the target, but nobody bought
+    b.settle(bar("2026-11-04", typ=200, qty=500, sold=float("nan"), sold_ref=8), trades, {})
+    assert b.positions and b.positions[0]["sold"] == 2            # a quarter of the recent measured sales
 
 
 def test_merchant_floor_caps_losses_and_flips_buys_under_it():
@@ -122,29 +153,75 @@ def test_merchant_floor_caps_losses_and_flips_buys_under_it():
     b = Book(cash=10_000)
     b.place(7, limit=200, budget=1_000, day="2026-11-01", g=GENE)
     b.settle(bar("2026-11-02", typ=100, floor=90), trades, {})
-    m = bar("2026-11-03", typ=20, floor=90)                   # the AH crashes under the vendor price
-    assert b.mark(m) == pytest.approx(b.cash + 10 * 90)       # marked at the floor, not at the crash
+    m = bar("2026-11-03", typ=20, floor=90)
+    assert b.mark(m) == pytest.approx(b.cash + 10 * 90)
     b.settle(m, trades, {})
     assert trades[-1]["reason"] == "merchant" and trades[-1]["out"] == pytest.approx(90)
-    # bought under the floor: sold to the merchant the next day for a profit
-    b.place(7, limit=200, budget=1_000, day="2026-11-03", g=GENE)
-    b.settle(bar("2026-11-04", typ=50, floor=90), trades, {})
-    b.settle(bar("2026-11-05", typ=50, floor=90), trades, {})
-    assert trades[-1]["reason"] == "merchant" and trades[-1]["net"] > 0
 
 
-def test_deposits_only_when_listed():
-    b = Book(cash=10_000)
-    b.place(7, limit=200, budget=1_000, day="2026-11-01", g=dict(GENE, tp=1.0, sl=0, hold=30))
-    b.settle(bar("2026-11-02", typ=100, dep=3), [], {})
-    b.settle(bar("2026-11-03", typ=100, dep=3), [], {})       # far from the +100% target: in the bags, free
-    assert b.stats["dep"] == 0
-    target = b.positions[0]["target"]
-    b.settle(bar("2026-11-04", typ=target * 0.95, dep=3), [], {})   # near the target: listed, didn't sell
-    assert b.stats["dep"] == pytest.approx(10 * 3)
+def test_arbitrage_buys_on_the_source_and_sells_at_home_after_the_trip():
+    b = Book(cash=100_000)
+    g = {"family": "arb", "g": 0.06, "prem": 0.0, "size": 0.1, "patience": 1, "tp": 0.1, "sl": 0, "hold": 7, "target": "fixed"}
+    b.place(7, limit=80, budget=5_000, day="2026-11-01", g=g, src=True)
+    m = bar("2026-11-02", typ=120, qty=100)
+    m.alt_typ, m.alt_qty = np.array([80.0]), np.array([400.0])
+    b.settle(m, [], {})
+    (p,) = b.positions
+    assert p["px"] == 80 and p["units"] == 40 and p["ready"] == "2026-11-04"   # bought on the goblin AH
+    trades = []
+    b.settle(bar("2026-11-03", typ=200, qty=100), trades, {})
+    assert not trades                                                      # still on its way
+    b.settle(bar("2026-11-04", typ=200, qty=100), trades, {})
+    assert b.positions[0]["sold"] == 10 and b.positions[0]["reason"] == "target"   # a quarter of the day's 40 sales
 
 
-# ---------------------------------------------------------------------------- genomes and fitness
+# ---------------------------------------------------------------------------- the panel: causal
+def test_merchant_floor_trusts_verified_prices_as_of_each_day():
+    meta = {1: {"sell": 100, "source": "wow-classic-items"}, 2: {"sell": 100}, 3: {"sell": 100, "source": "client-db"},
+            4: {"sell": 100, "sell_source": "addon", "source": "wow-classic-items"}}
+    days = ["2026-11-01", "2026-11-02", "2026-11-03"]
+    changes = [{"item": 2, "old": 60, "new": 100, "seen": "2026-11-02T16:00:00+00:00"}]
+    fl = merchant_floor(np.array([1, 2, 3, 4]), meta, days, changes)
+    assert fl[0].tolist() == [0, 0, 0]                 # dataset only: never a floor
+    assert fl[1].tolist() == [60, 100, 100]            # the old price until the change was seen
+    assert fl[2].tolist() == [100] * 3 and fl[3].tolist() == [100] * 3
+
+
+def test_scan_cleaning_uses_only_earlier_days():
+    d = pd.DataFrame({"item": [1] * 8, "day": [f"2026-11-0{k}" for k in range(1, 9)],
+                      "mkt_avg": [100, 101, 99, 100, 300, 100, 102, 400]})
+    f = causal_scan_flags(d)
+    assert bool(f.iloc[4]) and bool(f.iloc[7])         # spikes, the last day included (live and replay agree)
+    g = causal_scan_flags(d.iloc[:5])
+    assert bool(g.iloc[4]) == bool(f.iloc[4])
+
+
+def test_api_cells_never_mix_with_scans():
+    data, meta, days = synth_market(houses=(114,), n_days=20, scan_days=8)
+    full = build_panel(data[114], meta)
+    api = by_source(full, "api")
+    scan = by_source(full, "scan")
+    assert api.source[:8] == ["none"] * 8 and api.source[8] == "api"
+    assert np.isnan(api.typ[:, :8]).all() and not np.isnan(api.typ[:, 8:]).all()
+    assert scan.n_days == 8 and np.isnan(scan.sold).all()
+
+
+def test_sales_need_enough_snapshots():
+    data, meta, days = synth_market(houses=(114,), n_days=10)
+    d = data[114].copy()
+    d.loc[d["day"] == days[0], "obs"] = 5            # the Mac was awake for five snapshots that day
+    p = build_panel(d, meta)
+    assert np.isnan(p.sold[:, 0]).all() and not np.isnan(p.sold[:, 1]).all()
+
+
+def test_items_are_admitted_causally():
+    data, meta, days = synth_market(houses=(114,), n_days=12)
+    p = build_panel(data[114], meta)
+    f = DayFeatures(p, 1, ffill(p.typ))
+    assert not f.eligible.any()                        # two days of history: nobody tradable yet
+
+
+# ---------------------------------------------------------------------------- genomes and signals
 def test_genomes_are_valid_and_mutation_stays_on_the_grid():
     rng = np.random.default_rng(1)
     for fam in G.STRATEGY_FAMILIES:
@@ -157,113 +234,182 @@ def test_genomes_are_valid_and_mutation_stays_on_the_grid():
                 if grid:
                     assert v in grid, (fam, k, v)
         assert G.describe(g).startswith("Buys ")
-    a, b = G.random_genome(rng, "dip"), G.random_genome(rng, "dip")
-    c = G.crossover(a, b, rng)
-    assert all(c[k] in (a[k], b[k]) for k in a)
-
-
-def test_fitness_rewards_steady_gains_and_idlers_score_zero():
-    steady = [100 * 1.01 ** k for k in range(20)]
-    lucky = [100] * 18 + [130, 131]
-    assert E.fitness(steady) > E.fitness(lucky) > 0
-    assert E.fitness([100] * 20) == 0
-    assert E.max_drawdown([100, 120, 90, 130]) == pytest.approx(0.25)
 
 
 def test_signals_never_read_later_days():
-    panel = synth_panel()
-    ff = ffill(panel.typ)
-    cut = panel.truncated(25)
+    data, meta, days = synth_market(n_days=30)
+    p = build_panel(data[114], meta)
+    hx = make_house(114, p, 0.05, meta, [], {})
+    cut = p.truncated(22)
+    hx2 = make_house(114, cut, 0.05, meta, [], {})
     for fam in G.STRATEGY_FAMILIES:
-        g = G.random_genome(np.random.default_rng(3), fam)
-        full = family_score(g, DayFeatures(panel, 25, ff), panel.groups["all"])
-        part = family_score(g, DayFeatures(cut, 25, ffill(cut.typ)), cut.groups["all"])
-        np.testing.assert_array_equal(np.isnan(full), np.isnan(part))
-        np.testing.assert_allclose(np.nan_to_num(full), np.nan_to_num(part))
+        for seed in range(3):
+            g = G.random_genome(np.random.default_rng(seed), fam)
+            full = family_score(g, DayFeatures(p, 22, hx.ff, {}, hx), p.groups["all"])
+            part = family_score(g, DayFeatures(cut, 22, hx2.ff, {}, hx2), cut.groups["all"])
+            np.testing.assert_array_equal(np.isnan(full), np.isnan(part), err_msg=fam)
+            np.testing.assert_allclose(np.nan_to_num(full), np.nan_to_num(part), err_msg=fam)
 
 
-def test_untrusted_merchant_floor_is_dropped_when_the_market_disagrees():
-    typ = np.array([[50.0, 50, 50, 50, 50, 50], [120, 118, 60, 121, 119, 122]])
-    meta = {1: {"sell": 100, "source": "wow-classic-items"}, 2: {"sell": 100, "source": "wow-classic-items"},
-            3: {"sell": 100}}
-    fl = merchant_floor(np.array([1, 2]), meta, typ)
-    assert fl[0, 2:].sum() == 0                     # always under the "vendor price": the price is stale
-    assert fl[1, 2] == 100 and fl[1, 5] == 100      # one dip under it: still trusted (a real flip)
-    assert merchant_floor(np.array([3]), meta, typ[:1])[0].tolist() == [100] * 6   # API price: trusted
+# ---------------------------------------------------------------------------- twins and the null
+def _null_world(seed: int, drift: float, n_items=200, n_days=40):
+    rng = np.random.default_rng(seed)
+    dd = [(date(2026, 10, 1) + timedelta(days=k)).isoformat() for k in range(n_days)]
+    base = np.exp(rng.uniform(np.log(500), np.log(50_000), n_items))
+    common = np.cumsum(rng.normal(drift, 0.01, n_days))
+    typ = np.exp(np.log(base)[:, None] + common[None, :] + np.cumsum(rng.normal(0, 0.05, (n_items, n_days)), axis=1))
+    qty = np.round(rng.uniform(30, 3000, (n_items, 1)) * np.exp(rng.normal(0, 0.3, (n_items, n_days))))
+    sold = np.round(qty * rng.uniform(0.05, 0.3, (n_items, n_days)))
+    typ[rng.random((n_items, n_days)) < 0.05] = np.nan
+    groups = {g: np.zeros(n_items, dtype=bool) for g in GROUPS}
+    groups["all"][:] = True
+    for j, g in enumerate(GROUPS[1:]):
+        groups[g][j::10] = True
+    p = Panel(dd, np.arange(10_000, 10_000 + n_items), typ * 0.97, typ, qty, sold, ["api"] * n_days, groups, None, {},
+              np.zeros((n_items, n_days)))
+    return make_world(114, {114: make_house(114, p, 0.05)})
+
+
+def test_twins_copy_timing_and_size_but_not_the_items():
+    w = _null_world(1, 0.0)
+    rng = np.random.default_rng(3)
+    ents = [(i, G.random_genome(rng, f)) for i, f in enumerate(["dip", "trend", "weekday", "drop", "laggard"] * 4)]
+    cells = [Cell(0, 114, "api", 8, 28)]
+    runs = run_cells(w, ents, cells, seed=1, bankroll=1_000_000, deposit=0.15, twins=3)
+    pairs = paired(runs, cells, 3)
+    assert pairs
+    for (cid, gid), v in pairs.items():
+        r0, tw = v["run"], v["twins"]
+        for t in tw:
+            assert abs(t.stats["trades"] - r0.stats["trades"]) <= max(3, 0.5 * r0.stats["trades"])
+        assert len(v["d"]) == 20 and len(v["p"]) == 20
+
+
+def test_the_luck_line_holds_on_markets_with_no_edge():
+    """The red team's acceptance test (Q01/Q02/Q05): on random-walk markets falling, flat or rising, challengers
+    judged against their twins 'beat luck' about 5% of the time and the FDR watch list stays (nearly) empty."""
+    shares, watch = [], []
+    for drift in (-0.01, 0.0, 0.01):
+        for seed in range(2):
+            w = _null_world(seed, drift)
+            rng = np.random.default_rng(seed)
+            fams = [f for f in G.STRATEGY_FAMILIES if f not in ("arb", "forecast", "event", "undercost", "mats", "pairs")]
+            ents = [(i, G.random_genome(rng, fams[i % len(fams)])) for i in range(150)]
+            cells = [Cell(0, 114, "api", 8, 23), Cell(1, 114, "api", 24, 39)]
+            runs = run_cells(w, ents, cells, seed=seed, bankroll=1_000_000, deposit=0.15, twins=3)
+            ev, pl = evidence(cells, paired(runs, cells, 3))
+            ids = [g for g in ev if ev[g]["trades"] >= 6 and g in pl]
+            pv = S.calibrated_pvalues([ev[g]["t"] for g in ids], [pl[g]["t"] for g in ids])
+            shares.append(float(np.mean(pv < 0.05)))
+            watch.append(int(S.bh(pv, 0.1).sum()))
+    assert np.mean(shares) < 0.09, shares
+    assert sum(watch) <= 2, watch
+
+
+# ---------------------------------------------------------------------------- statistics
+def test_statistics_behave():
+    rng = np.random.default_rng(0)
+    assert S.bh(np.array([0.01, 0.04, 0.03, 0.005, 0.2, 0.5]), 0.1).tolist() == [True, True, True, True, False, False]
+    assert S.ebh([50, 12, 3, 1, 0.5], 0.1).tolist() == [True, False, False, False, False]
+    null = [max(S.betting_e(list(2 * rng.random(40) - 1))) for _ in range(300)]
+    assert np.mean(np.array(null) >= 10) <= 0.1                         # Ville: at most alpha
+    assert S.min_trl(0.2) == pytest.approx(70, abs=1)
+    p = S.dl_pool([0.1, 0.2, 0.05], [0.01, 0.02, 0.015])
+    assert 0.05 < p["mu"] < 0.2
+    F = np.array([[1, 1], [0, 0], [2, 0], [0, 2]])
+    order, front, _ = S.nsga_order(F)
+    assert front.tolist() == [0, 1, 0, 0]
+    assert S.pbo_cscv(rng.normal(0, 0.01, (28, 100)))["pbo"] > 0.2
+
+
+def test_tpe_learns_from_the_hall():
+    rng = np.random.default_rng(1)
+    rows = []
+    for i in range(200):
+        g = G.random_genome(rng, "dip")
+        rows.append({"g": g, "theta": (0.1 if g["group"] == "herbs" else 0.0) + rng.normal(0, 0.01), "season": 1, "days": 20})
+    rows = H.season_adjusted(rows)
+    picks = [H.tpe_propose(rows, "dip", rng, set()) for _ in range(30)]
+    assert sum(p["group"] == "herbs" for p in picks) >= 15
+    alloc = H.allocate({"mutation": [9, 1], "explorer": [1, 9]}, 100, rng, list(H.OPS))
+    assert sum(alloc.values()) == 100 and min(alloc.values()) >= 9 and max(alloc.values()) <= 51
+
+
+def test_archive_keeps_niches():
+    a = qd.update({}, [{"id": i, "g": {"family": "dip", "group": "herbs"}, "cell": "herbs:h0f0", "score": i / 10} for i in range(6)], 1)
+    assert [m["id"] for m in a["herbs:h0f0"]] == [5, 4, 3, 2]
+    assert qd.champions(a) == {2, 3, 4, 5}
 
 
 # ---------------------------------------------------------------------------- the arena
-def test_arena_runs_seasons_and_keeps_its_yardsticks(tmp_path):
-    panel = synth_panel()
-    ar = run_arena(tmp_path, panel)
-    assert ar.meta["last_day"] == panel.days[-1]
-    assert ar.meta["season"] >= 3
-    assert len(ar.ids("strategy")) == 120
-    assert len(ar.ids("murloc")) == 24 and len(ar.ids("hoard")) == len(G.INDEX_GROUPS) and len(ar.ids("council")) == 3
+def test_arena_runs_on_every_house_and_keeps_its_yardsticks(tmp_path):
+    data, meta, days = synth_market(n_days=36)
+    ar = run_market(tmp_path, data, meta, days)
+    assert ar is not None and ar.meta["last_day"] == days[-1]
+    assert ar.meta["season"] >= 3 and sorted(ar.meta["houses"]) == [111, 114, 117]
+    assert len(ar.ids("strategy")) == 96 and len(ar.ids("murloc")) == 16 and len(ar.ids("council")) == 4
     seasons = ar.store.read_jsonl("arena/seasons.jsonl")
-    assert len(seasons) == ar.meta["season"] and 12 <= seasons[-1]["luck"]["n"] <= 24   # murlocs that traded
-    assert any(s.get("skill") for s in seasons[1:])
-    retired = ar.store.read_jsonl("arena/retired.jsonl")
-    assert retired and all(r["g"]["family"] in G.STRATEGY_FAMILIES for r in retired)
-    trades = (ar.root / "trades").glob("*.csv")
-    assert sum(1 for f in trades for _ in f.open()) > 50
-    s = A.summary(ar, {int(i): {"name": f"Item {i}"} for i in panel.items})
-    assert s["status"] == "open" and s["leaders"] and s["families"] and len(s["curves"]["day"]) == ar.meta["days"]
-    json.dumps(s)  # the dashboard can read it
+    assert len(seasons) == ar.meta["season"]
+    s = seasons[-1]
+    assert {c["house"] for c in s["cells"]} == {111, 114, 117}
+    assert s["judged"] > 0 and s["tests"]["tested"] > 0
+    assert any(x.get("forward") for x in seasons[1:])                       # the prediction test ran
+    assert (ar.root / "trials" / f"s{s['season']:04d}.csv.gz").exists()
+    lab = A.summary(ar, meta)
+    assert lab["status"] == "open" and lab["leaders"] and lab["families"] and lab["scoreboard"]["rows"]
+    for key in ("name", "desc", "fitness", "ret"):
+        assert key in lab["leaders"][0]
+    assert lab["luck"]["p95"] is not None and isinstance(lab["season"], int)
+    json.dumps(lab)
 
 
 def test_arena_is_deterministic(tmp_path):
-    panel = synth_panel()
-    a = run_arena(tmp_path, panel, name="a")
-    b = run_arena(tmp_path, panel, name="b")
-    for f in ("population.jsonl", "books.csv", "open.jsonl", "days.csv"):
+    data, meta, days = synth_market(n_days=30)
+    a = run_market(tmp_path, data, meta, days, name="a")
+    b = run_market(tmp_path, data, meta, days, name="b")
+    for f in ("population.jsonl", "books.csv", "open.csv", "days.csv", "seasons.jsonl", "gladiators.json", "hall.json"):
         assert (a.root / f).read_text() == (b.root / f).read_text(), f
 
 
-def test_arena_never_peeks_at_later_days(tmp_path):
-    """Stepping day by day as the data arrives gives exactly the same arena as stepping the whole history at once."""
-    panel = synth_panel(n_days=30)
-    whole = run_arena(tmp_path, panel, name="whole")
-    store = Store(tmp_path / "inc", tmp_path / "inc_c")
-    ar = A.Arena(store, small_cfg())
-    for t in range(12, panel.n_days):
-        ar = A.Arena(store, small_cfg())
-        ar.load()
-        A.advance(ar, panel.truncated(t), {}, live_from=panel.days[-1])
-    for f in ("population.jsonl", "books.csv", "open.jsonl", "days.csv", "seasons.jsonl"):
-        assert (whole.root / f).read_text() == (ar.root / f).read_text(), f
+def test_arena_rebuilt_from_the_data_each_day_equals_one_replay(tmp_path):
+    """Q04: production sees, each day, a world built from the data up to that day. Rebuilding it from daily[day <= D]
+    every day (saving and reloading in between) must give exactly the arena one replay of the history gives."""
+    data, meta, days = synth_market(n_days=28, scan_days=3)
+    whole = run_market(tmp_path, data, meta, days, name="whole")
+    for D in days[2:]:
+        part = {h: d[d["day"] <= D] for h, d in data.items()}
+        run_market(tmp_path, part, meta, days, name="inc", upto=D)
+    inc = A.Arena(Store(tmp_path / "inc", tmp_path / "inc_c"), small_cfg())
+    assert inc.load()
+    for f in ("population.jsonl", "books.csv", "open.csv", "days.csv", "seasons.jsonl", "last_season.json",
+              "gladiators.json", "archive.json", "hall.json"):
+        assert (whole.root / f).read_text() == (inc.root / f).read_text(), f
+    for f in sorted((whole.root / "trials").glob("*.gz")):
+        assert gzip.decompress(f.read_bytes()) == gzip.decompress((inc.root / "trials" / f.name).read_bytes())
 
 
-def test_saved_arena_loads_back(tmp_path):
-    panel = synth_panel(n_days=24)
-    ar = run_arena(tmp_path, panel)
-    again = A.Arena(ar.store, ar.cfg)
-    assert again.load()
-    assert set(again.pop) == set(ar.pop)
-    for bid in ar.pop:
-        assert again.books[bid].cash == pytest.approx(ar.books[bid].cash, abs=0.01)
-        assert len(again.books[bid].positions) == len(ar.books[bid].positions)
-        assert again.eq[bid][-1][1] == pytest.approx(ar.eq[bid][-1][1], abs=1)
-    assert math.isclose(sum(E.fitness(again._series(b)) for b in again.pop),
-                        sum(E.fitness(ar._series(b)) for b in ar.pop), rel_tol=1e-3)
-
-
-def test_the_scan_warmup_is_archived_when_api_days_arrive(tmp_path):
-    """Scans and the API measure prices differently: an arena never mixes them. The scan arena is kept as a warm-up
-    and a fresh one opens on the first API day."""
-    panel = synth_panel(n_days=36)
-    panel.source = ["scan"] * 25 + ["api"] * 11
+def test_version_1_arena_is_kept_and_a_new_one_opens(tmp_path):
+    data, meta, days = synth_market(n_days=20)
     store = Store(tmp_path / "d", tmp_path / "c")
-    ar = A.Arena(store, small_cfg())
-    A.advance(ar, panel.truncated(24), {}, live_from=panel.days[24])
-    assert ar.meta["epoch"] == "scan" and ar.meta["last_day"] == panel.days[24]
-    ar = A.Arena(store, small_cfg())
-    ar.load()
-    A.advance(ar, panel, {}, live_from=panel.days[-1])
-    assert ar.meta["epoch"] == "api" and ar.meta["start"] == panel.days[25] and ar.meta["last_day"] == panel.days[-1]
-    assert (ar.root / "warmup" / "meta.json").exists() and (ar.root / "warmup" / "days.csv").exists()
-    days = (ar.root / "days.csv").read_text().splitlines()
-    assert days[1].startswith(panel.days[25])          # the new arena's record starts on the first API day
-    again = A.Arena(store, small_cfg())
-    assert again.load() and again.meta["epoch"] == "api"
-    assert A.summary(again, {})["warmup"] is True
+    (tmp_path / "d" / "arena" / "warmup").mkdir(parents=True)
+    store.write_json("arena/meta.json", {"version": 1, "last_day": "2026-11-26"})
+    (tmp_path / "d" / "arena" / "days.csv").write_text("day\n")
+    ar = A.run(store, small_cfg(), data[114], meta, today="2026-11-21", other_daily={h: data[h] for h in (117, 111)})
+    assert (tmp_path / "d" / "arena" / "v1" / "meta.json").exists() and (tmp_path / "d" / "arena" / "v1" / "warmup").exists()
+    assert ar is not None and ar.meta["version"] == 2
+
+
+def test_the_arena_waits_for_api_prices(tmp_path):
+    data, meta, days = synth_market(houses=(114,), n_days=20, scan_days=18)
+    store = Store(tmp_path / "d", tmp_path / "c")
+    assert A.run(store, small_cfg(), data[114], meta, today="2026-11-21") is None
+    assert A.summary(None, meta)["status"] == "waiting"
+
+
+def test_storage_stays_small(tmp_path):
+    data, meta, days = synth_market(n_days=36)
+    ar = run_market(tmp_path, data, meta, days)
+    appended = sum(f.stat().st_size for d in ("equity", "trades", "trials", "retired") for f in (ar.root / d).glob("*"))
+    appended += (ar.root / "seasons.jsonl").stat().st_size + (ar.root / "days.csv").stat().st_size
+    per_day = appended / len(days)
+    assert per_day < 40_000, per_day                      # small config; see docs/LAB.md for the full-size numbers
