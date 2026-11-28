@@ -908,6 +908,23 @@ def patch_summary(op: dict) -> str:
     return str(kind)
 
 
+def _replace_value(mapping, key: str, value) -> None:
+    """Set mapping[key] = value, and drop the end-of-line comment that described the old value (a comment saying
+    "the Monday after the first Friday" beside a rule that now says Saturday misleads whoever reads the file). Full-line
+    comments that follow it, which belong to the next key, are kept."""
+    mapping[key] = value
+    ca = getattr(mapping, "ca", None)
+    item = ca.items.get(key) if ca is not None else None
+    tok = item[2] if item and len(item) > 2 else None
+    if tok is not None and getattr(tok, "value", None):
+        first, nl, rest = tok.value.partition("\n")
+        if first.lstrip().startswith("#"):
+            if rest.strip():
+                tok.value = nl + rest           # keep the comment lines that belong to what follows
+            else:
+                item[2] = None
+
+
 def _apply_op(repo: Path, op: dict) -> None:
     why = validate_op(op, repo)
     if why:
@@ -961,7 +978,7 @@ def _apply_op(repo: Path, op: dict) -> None:
         data = _load_rt(p)
         for e in data.get("events", []):
             if e.get("id") == op["id"]:
-                e[op["field"]] = op["value"]
+                _replace_value(e, op["field"], op["value"])
         _dump_rt(p, data)
     elif kind == "calendar_set_recurring":
         p = repo / "config" / "calendar.yaml"
@@ -970,7 +987,7 @@ def _apply_op(repo: Path, op: dict) -> None:
         if not hit:
             raise ValueError(f"no recurring calendar entry {op['id']}")
         for r in hit:
-            r[op["field"]] = op["value"]
+            _replace_value(r, op["field"], op["value"])
         _dump_rt(p, data)
     elif kind == "gathering_set":
         p = repo / "config" / "gathering.yaml"

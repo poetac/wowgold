@@ -300,9 +300,14 @@ def analyze(ctx: Context) -> None:
                                  trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
             wagers.apply_decisions(cards, decisions, ctx.now)
             cards = [keep.get(c["id"], c) for c in cards]
-        # what he sees: one card per item (every card is still paper-traded and graded below)
+        # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
+        # along under `also` takes no stake and no max_open_bets slot he never sees
         ctx.wagers = wagers.one_card_per_item(cards)
-        ctx.war_chest = wagers.war_chest(cards, cap, records, out.get("joint"))
+        shown = {c["id"] for c in ctx.wagers}
+        for c in cards:
+            if c["id"] not in shown and c.get("qty"):
+                c["qty"], c["stake"], c["cost"] = 0, 0, 0
+        ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
         day = s.market_day(ctx.now)
         if s.get("bets.paper_trade_all_suggestions", True):

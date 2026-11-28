@@ -256,7 +256,7 @@ def test_paper_trades_fill_only_at_prices_that_were_on_offer(tmp_path):
     assert p.loc["b", "status"] == "open"          # filled at 95, but a 150 listing nobody buys isn't a hit
     assert p.loc["c", "status"] == "hit"
     # bought the 95c listing its 1s limit reached, not at the limit: (140 x 0.95) / 95 - 1
-    assert p.loc["c", "cost"] == 95 and p.loc["c", "return"] == round(140 * 0.95 / 95 - 1, 4)
+    assert p.loc["c", "cost_unit"] == 95 and p.loc["c", "return"] == round(140 * 0.95 / 95 - 1, 4)
     assert p.loc["d", "status"] == "hit" and p.loc["d", "return"] > 40
     s = paper_summary(p.reset_index())
     assert s["by_kind"]["swing"]["unfilled"] == 1 and s["by_kind"]["swing"]["closed"] == 1
@@ -545,3 +545,21 @@ def test_api_item_and_recipe_facts_are_refreshed_within_25_days_and_expire_after
     finally:
         metadata.fetch_items = orig
     assert calls == [[7]]
+
+
+def test_a_recurring_calendar_change_drops_the_comment_that_described_the_old_value(tmp_path):
+    import shutil
+    from pathlib import Path
+
+    from wowgold.research import _apply_op
+
+    repo = tmp_path / "repo"
+    shutil.copytree(Path(__file__).resolve().parents[1] / "config", repo / "config")
+    _apply_op(repo, {"op": "calendar_set_recurring", "id": "darkmoon-faire", "field": "rule",
+                     "value": "monday_after_first_saturday"})
+    text = (repo / "config" / "calendar.yaml").read_text()
+    line = next(x for x in text.splitlines() if "monday_after_first_saturday" in x)
+    assert "Friday" not in line and line.strip() == "rule: monday_after_first_saturday"
+    from wowgold.calendar import Calendar  # noqa: F401  (the file still loads)
+    import yaml
+    assert yaml.safe_load(text)["recurring"]

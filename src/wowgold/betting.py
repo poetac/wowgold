@@ -475,7 +475,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     for r in df.to_dict("records"):
         if str(r.get("id")) in closed:
             c = closed[str(r["id"])]
-            out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak", "cost")}})
+            out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak", "cost_unit")}})
             continue
         item = int(r["item"])
         entry, target = float(r["entry"]), float(r["target"])
@@ -557,7 +557,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
             ret = last_low * 0.97 * (1 - cut) / cost - 1
         row = {**r, "status": status, "filled": pd.Timestamp(fill_at).isoformat(), "weak": weak,
                "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4),
-               "exit": None if exit_px is None else round(exit_px), "cost": round(cost)}
+               "exit": None if exit_px is None else round(exit_px), "cost_unit": round(cost)}
         out.append(row)
         if status == "hit" or (status == "expired" and now_ts >= due + pd.Timedelta(hours=6)):
             settle.append(row)
@@ -565,7 +565,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         month = pd.Timestamp(now).strftime("%Y-%m")
         store.append_jsonl(f"learn/paper_closed/{month}.jsonl",
                            [{k: x.get(k) for k in ("id", "kind", "item", "status", "filled", "mark", "return", "exit", "weak",
-                                                   "cost")}
+                                                   "cost_unit")}
                             | {"settled": pd.Timestamp(now).isoformat()} for x in settle])
     return pd.DataFrame(out)
 
