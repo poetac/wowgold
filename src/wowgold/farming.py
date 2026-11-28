@@ -170,7 +170,9 @@ def _advice(r: pd.Series, f: pd.Series | None, events: dict[str, str], cut: floa
     chg7 = r.get("chg_7d")
     chg7 = None if chg7 is None or pd.isna(chg7) else float(chg7)
     if f is not None and f.get("best_median") and mkt > 0:
-        gain = float(f["best_median"]) / mkt - 1
+        lvl = f.get("level")       # the forecast's medians are moves from its own level, not from today's price
+        lvl = float(lvl) if lvl is not None and not pd.isna(lvl) and float(lvl) > 0 else mkt
+        gain = float(f["best_median"]) / lvl - 1
         label = str(f.get("best_label") or "")
         event_part = float(f.get("best_event_part") or 0) if not pd.isna(f.get("best_event_part")) else 0.0
         drift_part = float(f.get("best_drift_part") or 0) if not pd.isna(f.get("best_drift_part")) else 0.0

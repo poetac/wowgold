@@ -380,7 +380,11 @@ def joint_risk(cards: list[dict]) -> dict | None:
 
 # ---------------------------------------------------------------------------------------------- cards
 def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, now: datetime,
-                  trusted: dict[int, int], prior_conf: dict | None = None, shared: dict | None = None) -> dict | None:
+                  trusted: dict[int, int], prior_conf: dict | None = None, shared: dict | None = None,
+                  levels: dict | None = None) -> dict | None:
+    """`levels`: the price each item's forecast starts from (forecast summary `level`, a 12-hour median). Its medians
+    are moves from that level, so the path takes the moves, not the prices: a forecast built on 71c while the book
+    already sits at 46c must not promise 72c tomorrow."""
     from .betting import is_snipe, sell_anchor
 
     item = int(b["item"])
@@ -390,6 +394,7 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         return None
     r = view.loc[item].to_dict() if view is not None and item in view.index else {}
     typ = float(r.get("mkt") or entry)
+    lvl = float((levels or {}).get(item) or 0) or typ
     anchor = sell_anchor(r) or min(typ, entry)
     low_now = float(r.get("min") or anchor)
     try:
@@ -400,9 +405,10 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         by = by.replace(tzinfo=timezone.utc)
     horizon = int(min(MAX_HORIZON, max(1, math.ceil((by - now).total_seconds() / 86_400))))
     floor = float(trusted.get(item, 0))
-    path, rw, noise, flat = price_model(item, typ, fc_points, r, now, horizon)
-    # the forecast describes the typical price; the wager lives in lowest listings (what you pay, what you undercut)
-    to_low = min(1.5, max(0.2, anchor / typ)) if typ > 0 else 1.0
+    path, rw, noise, flat = price_model(item, lvl, fc_points, r, now, horizon)
+    # the forecast describes the typical price as moves from its own level; the wager lives in lowest listings (what
+    # you pay, what you undercut), starting from today's typical price
+    to_low = (typ / lvl) * (min(1.5, max(0.2, anchor / typ)) if typ > 0 else 1.0)
     path, flat = path * to_low, flat * to_low
     x0 = float(min(1.0, max(-2.5, math.log(max(low_now, 1) / max(anchor, 1)))))
     stop = float(b["stop"]) if b.get("stop") else None
@@ -419,7 +425,7 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         # uncertainty then lives in the mixture, so it's taken out of the spread (not counted twice).
         event_c = float((prior_conf or {}).get(item, 0.4) or 0.4)
         event_c = min(max(event_c, 0.1), 0.85)
-        _, rw, noise, _ = price_model(item, typ, fc_points, r, now, horizon, strip_event_sd=True)
+        _, rw, noise, _ = price_model(item, lvl, fc_points, r, now, horizon, strip_event_sd=True)
         path = [(path, event_c), (flat, 1 - event_c)]
     key = str(b["id"])
     if th and th.get("expected"):
@@ -476,9 +482,11 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     event_cap = int(budget * float(pm.get("max_event_fraction", EVENT_FRACTION)))
     min_ev = int(float(pm.get("min_expected_gold", MIN_EV / 10_000)) * 10_000)
     available = int(((capital or {}).get("play_money") or {}).get("available", budget))
-    prior_conf = {}
+    prior_conf, levels = {}, {}
     if fc_summary is not None and not fc_summary.empty and "prior_conf" in fc_summary:
         prior_conf = {int(i): float(v) for i, v in fc_summary["prior_conf"].dropna().items()}
+    if fc_summary is not None and not fc_summary.empty and "level" in fc_summary:
+        levels = {int(i): float(v) for i, v in fc_summary["level"].dropna().items() if float(v) > 0}
     day = settings.market_day(now) if hasattr(settings, "market_day") else now.strftime("%Y-%m-%d")
     shared = shared_draws(day)
     cards = []
@@ -486,7 +494,7 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     for b in list(bets) + list(extra or []):
         if str(b.get("id")) in seen or (exclude and int(b.get("item", 0)) in exclude and b.get("kind") != "arena"):
             continue
-        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared)
+        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared, levels)
         if c and not c["snipe"]:
             c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
             _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so
