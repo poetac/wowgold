@@ -336,8 +336,11 @@ def analyze(ctx: Context) -> None:
         cds = ledger.cooldowns(ctx.inv, ctx.now)
         upcoming = ctx.calendar.upcoming(ctx.now, days=30)
         level = max((int(ch.get("level") or 0) for ch in (ctx.inv.get("chars") or {}).values()), default=0) or None
+        # wagers you placed count as open bets: what you hold for one is held for its target, never sold early
+        placed = [c for c in ctx.wagers or [] if c.get("decision") == "placed"]
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
-                                       ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level)
+                                       ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
+                                       placed=placed)
         ctx.plan["flips"] = ctx.flips[:25]
         # one-off cheap listings in the latest snapshot: grab them if you're at the AH now (never multi-day wagers)
         ctx.plan["bargains"] = betting.bargains(ctx.view, float(s.get("game.fees.faction_cut", 0.05)))
@@ -361,6 +364,7 @@ def analyze(ctx: Context) -> None:
         planned = {x["item"] for x in ctx.plan.get("sell", []) + ctx.plan.get("hold", [])}
         paused = bool(((ctx.plan.get("capital") or {}).get("play_money") or {}).get("paused"))
         ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(every, planned, paused)
+        ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
                                               ctx.farm["professions"]["craft"], ctx.view, ctx.meta,

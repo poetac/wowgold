@@ -115,13 +115,14 @@ def build_plan(
     data_ts: datetime | None,
     meta: dict[int, dict] | None = None,
     level: int | None = None,
+    placed: list[dict] | None = None,
 ) -> dict:
     cut = float(settings.get("game.fees.faction_cut", 0.05))
     exposure = sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in auto_bets if b.get("status", "open") == "open")
     exposure += sum(int(b.get("entry_copper", 0) or 0) * int(b.get("qty", 0) or 0) for b in manual_bets
                     if b.get("status", "open") == "open" and b.get("play_money"))
     cap = capital_state(settings, portfolio.get("gold") if portfolio.get("positions") or portfolio.get("gold") else None, exposure)
-    targets = _targets_by_item(manual_bets, auto_bets)
+    targets = _targets_by_item(manual_bets, auto_bets, placed)
     meta = meta or {}
     saving = bool(cap.get("reserve_goal"))
     to_go = _riding_to_go(cap)
@@ -164,7 +165,7 @@ def build_plan(
                                     f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}", 1),
                               hours=hours, deposit=dep))
             continue
-        hold = _hold_call(f, mkt, now, saving)
+        hold = _hold_call(f, mkt, now, saving) or _wager_hold(tgt, mn, now)
         if hold:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": hold["until"], "why": hold["why"]})
             continue
@@ -210,7 +211,7 @@ def build_plan(
     if not portfolio.get("positions"):
         notes.append("No inventory synced yet: install the addon and sync so sells and holds use what you actually own.")
     minutes = 2 + len(sells) * 0.5 + len(buys) * 1.5 + len(crafts) * 1
-    headline = f"{len(sells)} to sell, {len(buys)} to buy, {len(crafts)} cooldowns, {len(alerts)} alerts"
+    headline = headline_of({"sell": sells, "buy": buys, "craft": crafts, "alerts": alerts})
     return {
         "generated": now.isoformat(),
         "data_as_of": data_ts.isoformat() if data_ts else None,
@@ -232,6 +233,13 @@ def build_plan(
         "notes": notes,
         "posting_tip": "Equal prices sell newest-first in Forever, so matching the lowest price usually beats undercutting by a copper.",
     }
+
+
+def headline_of(plan: dict) -> str:
+    """The one-line count (the addon's window header and minimap tooltip). The pipeline recounts it once the buys come
+    from the wager cards and spikes on what he gathers become headline alerts, so it never says "0 alerts" above one."""
+    n = {k: len(plan.get(k) or []) for k in ("sell", "buy", "craft", "alerts")}
+    return f"{n['sell']} to sell, {n['buy']} to buy, {n['craft']} cooldowns, {n['alerts']} alert{'s' if n['alerts'] != 1 else ''}"
 
 
 def _riding_to_go(cap: dict) -> int | None:
@@ -344,15 +352,43 @@ def _line(item, name, qty, price, kind, why, priority) -> dict:
     return {"item": int(item), "name": name, "qty": int(qty), "price": int(round(price)), "kind": kind, "why": why, "priority": priority}
 
 
-def _targets_by_item(manual: list[dict], auto: list[dict]) -> dict[int, dict]:
+def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | None = None) -> dict[int, dict]:
+    """Open bets by item: recorded by hand, linked from a purchase, or a wager card you placed (Discord or the addon)."""
     out = {}
     for b in manual:
         if b.get("status", "open") == "open" and b.get("item_id") and b.get("target_copper"):
-            out[int(b["item_id"])] = {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty")}
+            out[int(b["item_id"])] = {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty"),
+                                      "by": b.get("target_date")}
     for b in auto:
         if b.get("status", "open") == "open" and b.get("item") and b.get("target"):
-            out.setdefault(int(b["item"]), {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty")})
+            out.setdefault(int(b["item"]), {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
+                                            "by": b.get("target_date")})
+    for c in placed or []:
+        if c.get("decision") == "placed" and c.get("item") and c.get("target"):
+            out.setdefault(int(c["item"]), {"id": c.get("id"), "target": int(c["target"]), "qty": None, "by": c.get("by")})
     return out
+
+
+def _wager_hold(tgt: dict | None, mn: float, now: datetime) -> dict | None:
+    """An open wager on something he holds is held for its target until its date: the plan never tells him to sell a
+    bet early (Nov 28: it said "post your 80 Small Eggs at 1s 90c", below the 1s 85c he had just paid, while the
+    egg wager he placed aimed at 4s 50c for Winter Veil). Past its date the bet is over and the usual sell logic runs."""
+    if not tgt or not tgt.get("target"):
+        return None
+    by = None
+    if tgt.get("by"):
+        try:
+            by = datetime.fromisoformat(str(tgt["by"]).replace("Z", "+00:00"))
+        except ValueError:
+            by = None
+        if by is not None and by.tzinfo is None:
+            by = by.replace(hour=23, minute=59, tzinfo=now.tzinfo)
+        if by is not None and by <= now:
+            return None
+    when = f" by {by:%b} {by.day}" if by else ""
+    return {"until": by.isoformat() if by else None,
+            "why": f"Your wager: hold for {fmt(tgt['target'])}{when} (the lowest listing is {fmt(mn)} now). "
+                   "Post them when it gets there."}
 
 
 def _prep_note(e, days: float) -> str:
