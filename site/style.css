@@ -275,3 +275,8 @@ details.table .tablewrap { margin-top: 0.4rem; max-height: 320px; overflow: auto
 /* ---------------------------------------------------------------- setup */
 .banner { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); border-radius: var(--radius-s); padding: 0.5rem 0.75rem; color: var(--ink); background: color-mix(in srgb, var(--warning) 8%, transparent); }
 .setup li.done .what { color: var(--ink-2); text-decoration: line-through; }
+
+/* ---------------------------------------------------------------- profession road */
+ul.facts { padding-left: 1.1rem; margin: 0.6rem 0; color: var(--ink-2); }
+ul.facts li { margin: 0.2rem 0; }
+

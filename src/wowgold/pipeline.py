@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import archive, auctionator, betting, crafting, farming, ledger, plan as plan_mod, site
+from . import archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site
 from .alerts import Discord
 from .analytics import attach_meta, commodity_ids, index_drift_per_week, market_index, market_view
 from .blizzard import BlizzardClient
@@ -216,6 +216,11 @@ def analyze(ctx: Context) -> None:
                                  ledger.profession_names(ctx.inv), events, ctx.inv)
         ctx.plan["farm"] = ctx.farm
         farming.reconcile_spikes(ctx.farm, ctx.plan.get("alerts", []), ctx.meta)
+        # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
+        ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
+                                              ctx.farm["professions"]["craft"], ctx.view, ctx.meta,
+                                              store.read_json("static/vendor_prices.json", {}) or {},
+                                              float(s.get("game.fees.faction_cut", 0.05)))
 
 
 def setup_checklist(ctx: Context) -> list[dict]:

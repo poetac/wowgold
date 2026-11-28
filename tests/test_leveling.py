@@ -1,0 +1,82 @@
+"""Profession leveling plans: a route priced at today's market from the character's skill, and the goal's payoff."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import pandas as pd
+
+from wowgold import leveling
+
+ROUTE = {
+    "profession": "Tailoring", "character": "alt",
+    "goal": {"skill": 250, "recipe": "Mooncloth", "product": "Mooncloth", "reagents": {"Felcloth": 2},
+             "cooldown_hours": 96, "price_scenarios_gold": [20, 10, 80]},
+    "bolts": {"Bolt of Runecloth": {"cloth": "Runecloth", "qty": 5}},
+    "steps": [
+        [205, 214, "Bolt of Runecloth", 11, {"Runecloth": 5}],
+        [214, 234, "Runecloth Belt", 21, {"Bolt of Runecloth": 3, "Rune Thread": 1}],
+        [234, 250, "Runecloth Cloak", 18, {"Bolt of Runecloth": 4, "Ironweb Spider Silk": 1, "Rune Thread": 1}],
+    ],
+}
+IDS = {"runecloth": 14047, "bolt of runecloth": 14048, "rune thread": 14341, "ironweb spider silk": 14227,
+       "mooncloth": 14342, "felcloth": 14256}
+VENDOR = {"14341": 5000}  # Rune Thread from a trade supplies vendor
+VIEW = pd.DataFrame({"min": [500.0, 7000.0, 570000.0, 9500.0]}, index=[14047, 14227, 14342, 14256])
+
+
+def test_route_from_its_start_counts_bolts_once():
+    p = leveling.plan(ROUTE, 205, VIEW, IDS, VENDOR)
+    bolts_used = 21 * 3 + 18 * 4  # 135, of which the first step makes 11
+    shop = {r["name"]: r for r in p["shopping"]}
+    assert shop["Runecloth"]["qty"] == bolts_used * 5 and shop["Runecloth"]["src"] == "ah"
+    assert shop["Rune Thread"]["qty"] == 39 and shop["Rune Thread"]["src"] == "vendor" and shop["Rune Thread"]["price"] == 5000
+    assert "Bolt of Runecloth" not in shop
+    assert p["cost_left"] == bolts_used * 5 * 500 + 39 * 5000 + 18 * 7000
+    assert p["steps"][-1]["cum"] == p["cost_left"]  # the step costs add up to the shopping list
+    assert p["steps"][0]["bolt"] and p["steps"][0]["cost"] == 0
+
+
+def test_partway_through_a_step_prices_only_what_is_left():
+    p = leveling.plan(ROUTE, 230, VIEW, IDS, VENDOR)
+    belt, cloak = p["steps"][1], p["steps"][2]
+    assert p["steps"][0]["done"] and belt["crafts"] == math.ceil(21 * 4 / 20) and belt["from"] == 230
+    assert cloak["crafts"] == 18 and not cloak["done"]
+    shop = {r["name"]: r["qty"] for r in p["shopping"]}
+    assert shop["Runecloth"] == (belt["crafts"] * 3 + 18 * 4) * 5  # no bolt step left: all bolts from raw cloth
+    assert leveling.plan(ROUTE, 260, VIEW, IDS, VENDOR)["cost_left"] == 0
+
+
+def test_goal_payoff_and_lower_price_scenarios():
+    p = leveling.plan(ROUTE, 205, VIEW, IDS, VENDOR)
+    g = p["goal"]
+    assert g["reagent_cost"] == 2 * 9500 and g["item"] == 14342
+    now, s20, s10 = g["scenarios"]  # 80g is above today's price, so it is left out
+    net = 570000 * 0.95 - 19000
+    assert now["net"] == round(net) and now["crafts"] == math.ceil(p["cost_left"] / net) and now["days"] == now["crafts"] * 4
+    assert s20["price"] == 200000 and s10["crafts"] > s20["crafts"] > now["crafts"]
+
+
+def test_unknown_prices_are_listed_and_skill_defaults_to_the_start():
+    p = leveling.plan(ROUTE, None, VIEW.drop(index=[14227]), IDS, VENDOR)
+    assert p["from"] == 1 and not p["skill_known"]
+    assert p["missing_prices"] == ["Ironweb Spider Silk"]
+
+
+def test_build_uses_owner_professions_and_reach():
+    meta = {i: {"name": n.title()} for n, i in IDS.items()}
+    meta[14227] = {"name": "Ironweb Spider Silk"}
+    out = leveling.build([ROUTE], {"Tailoring": {"skill": 214, "char": "Tac", "level": 36}}, ["Tailoring"], VIEW, meta, VENDOR)
+    assert len(out) == 1 and out[0]["skill"] == 214 and out[0]["char_name"] == "Tac" and out[0]["steps"][0]["done"]
+    assert leveling.build([ROUTE], {}, ["Cooking"], VIEW, meta, VENDOR) == []
+
+
+def test_the_shipped_tailoring_route_loads():
+    routes = leveling.load_routes(Path(__file__).resolve().parents[1] / "config" / "routes")
+    t = next(r for r in routes if r["profession"] == "Tailoring")
+    assert t["goal"]["product"] == "Mooncloth" and t["steps"][0][0] == 1 and t["steps"][-1][1] == 250
+    prev = 1
+    for lo, hi, _, crafts, mats in t["steps"]:
+        assert lo == prev and hi > lo and crafts > 0 and mats
+        prev = hi

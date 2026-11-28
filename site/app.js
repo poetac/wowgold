@@ -677,10 +677,47 @@ async function viewHoldings() {
       Object.entries(profs).map(([c, l]) => ({ char: c, list: l.map(x => `${x.name} ${x.rank}/${x.max}`).join(", ") }))) : h("p", { class: "empty" }, "Synced with the first addon upload.")));
 }
 
+function levelingBlock(lp) {
+  if (!lp || !lp.goal || !lp.steps) return null;
+  const g = lp.goal, now = (g.scenarios || [])[0] || {};
+  const who = lp.char_name ? `${lp.char_name}${lp.char_level ? ` (level ${lp.char_level})` : ""}` : (lp.character_label || "your alt");
+  const where = lp.skill_known ? `${lp.profession} ${lp.skill} on ${who}` : `skill 1 (${who}'s ${lp.profession} isn't synced yet)`;
+  const left = lp.steps.filter(x => !x.done);
+  return [
+    h("h2", null, `Road to ${g.recipe}`),
+    h("p", { class: "lede" }, lp.cost_left > 0
+      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices, less whatever cloth ${who} loots on the way.`]
+      : `${who} has the skill for ${g.recipe}.`),
+    now.price ? h("p", null, `${g.product} sells for `, money(now.price), ` today and nets about `, money(now.net),
+      ` a craft after ${moneyText(g.reagent_cost)} of reagents and the 5% cut, one craft every ${(g.cooldown_hours / 24).toFixed(1)} days (about `,
+      money(now.per_week), " a week).") : null,
+    (g.scenarios || []).length ? table([
+      { key: "price", label: `If ${g.product} sells for`, num: true, nosort: true, fmt: r => money(r.price) },
+      { key: "net", label: "Net a craft", num: true, nosort: true, fmt: r => money(r.net) },
+      { key: "crafts", label: "Crafts to repay", num: true, nosort: true, fmt: r => r.crafts ?? "never" },
+      { key: "days", label: "Days", num: true, nosort: true, fmt: r => r.days ?? "-" }], g.scenarios) : null,
+    lp.missing_prices && lp.missing_prices.length ? h("p", { class: "small muted" }, `No price yet for ${lp.missing_prices.join(", ")}; the total leaves them out.`) : null,
+    left.length ? h("details", { class: "table" }, h("summary", null, `The ${left.length} steps left`), table([
+      { key: "from", label: "Skill", nosort: true, fmt: r => `${r.from}-${r.to}` },
+      { key: "recipe", label: "Craft", nosort: true },
+      { key: "crafts", label: "Times", num: true, nosort: true },
+      { key: "cost", label: "Cost", num: true, nosort: true, fmt: r => r.bolt ? h("span", { class: "small muted" }, "in later steps") : money(r.cost) },
+      ...(window.innerWidth < 640 ? [] : [{ key: "cum", label: "Running total", num: true, nosort: true, fmt: r => money(r.cum) }])], left)) : null,
+    (lp.shopping || []).length ? h("details", { class: "table" }, h("summary", null, "Shopping list"), table([
+      { key: "name", label: "Material", fmt: r => r.item ? itemLink(r.item, r.name) : r.name },
+      { key: "qty", label: "Qty", num: true },
+      { key: "price", label: "Each", num: true, fmt: r => r.price == null ? "-" : h("span", null, money(r.price), r.src === "vendor" ? h("span", { class: "small muted" }, " vendor") : null) },
+      { key: "cost", label: "Cost", num: true, fmt: r => money(r.cost) }], lp.shopping, { sort: "cost" })) : null,
+    (lp.facts || []).length ? h("ul", { class: "facts small" }, lp.facts.map(f => h("li", null, f))) : null,
+    lp.url ? h("p", { class: "small muted" }, "Route: ", h("a", { href: lp.url }, lp.source || "source"), ". Craft counts are averages.") : null,
+  ];
+}
+
 async function viewCrafting() {
   const c = await load("crafting");
   const plan = await load("plan").catch(() => ({}));
   const sum = await load("summary").catch(() => ({}));
+  setFresh(plan.data_as_of || sum.data_as_of, sum.data_source);
   const estimated = sum.data_source === "auctionator";
   const m = c.margins || [];
   const farm = plan.farm || {};
@@ -688,6 +725,7 @@ async function viewCrafting() {
   const classic = m.some(r => r.source === "wow-classic-items");
   paint(
     h("h1", { class: "hero" }, m.length ? "What's worth crafting" : "Recipes load with the first full run"),
+    (plan.leveling || []).map(levelingBlock),
     classic ? h("p", { class: "small muted" }, "Recipes come from the Classic database until the Blizzard API lists Forever's own; Forever changed some, so check a recipe in game before a big batch.") : null,
     mine.length ? section("Your professions", mine.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), table([
       { key: "recipe", label: "Recipe", fmt: r => itemLink(r.product, r.recipe) },
