@@ -354,6 +354,7 @@ function W.RowHeight(d, width)
 		if g.two then
 			local l2 = math.max(1, linesFor(d.sub, SUB_FONT, g.subW, MAX2))
 			h = math.max(W.ROW2_H, PAD + l1 * lineH + 2 + l2 * LINE2 + PAD)
+			d._l2 = l2
 		else
 			h = math.max(W.ROW_H, PAD + l1 * lineH + PAD)
 		end
@@ -536,7 +537,8 @@ function W.DrawRow(r, d, width, index)
 			r.bar:Show()
 		end
 		if d.sub then
-			wrap(r.sub, true, MAX2)
+			-- as many lines as the row was made tall for: never spilling into the next row
+			wrap(r.sub, true, d._l2 or MAX2)
 			r.sub:SetTextColor(W.INK2[1], W.INK2[2], W.INK2[3])
 			r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", g.subLeft, -subTop)
 			r.sub:SetWidth(g.subW)
@@ -581,6 +583,9 @@ function W.List(parent, name)
 	s:SetValueStep(1)
 	if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
 	s:SetValue(1)
+	s:EnableMouse(true)
+	s:EnableMouseWheel(true)
+	s:SetScript("OnMouseWheel", function(_, delta) self:Scroll(delta > 0 and -3 or 3) end)
 	s:SetScript("OnValueChanged", function(_, v)
 		if self.updating then return end
 		v = math.floor((v or 1) + 0.5)
