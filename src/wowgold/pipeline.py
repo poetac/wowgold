@@ -295,7 +295,8 @@ def analyze(ctx: Context) -> None:
                                  trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
             wagers.apply_decisions(cards, decisions, ctx.now)
             cards = [keep.get(c["id"], c) for c in cards]
-        ctx.wagers = cards
+        # what he sees: one card per item (every card is still paper-traded and graded below)
+        ctx.wagers = wagers.one_card_per_item(cards)
         ctx.war_chest = wagers.war_chest(cards, cap, records, out.get("joint"))
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
         day = s.market_day(ctx.now)
@@ -315,7 +316,7 @@ def analyze(ctx: Context) -> None:
             odds += store.read_jsonl(str(f.relative_to(store.root)))
         ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds)
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
-                                               "war_chest": ctx.war_chest, "wagers": cards[:20]}, indent=None)
+                                               "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)
     with ctx.step("anomalies"):
         held = {}
         h = ledger.holdings(ctx.inv)

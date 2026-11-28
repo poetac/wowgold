@@ -645,6 +645,32 @@ MIN_GRADED = 50
 MIN_WEEKS = 4
 
 
+KIND_RANK = {"scout": 0, "arena": 1, "event": 2, "swing": 3}
+
+
+def one_card_per_item(cards: list[dict]) -> list[dict]:
+    """The cards he sees: one per item, so one item never shows two different targets and chances (a scout card at
+    83% for 4s 50c beside an event card at 15% for 5s 51c read as a contradiction). A card he placed wins, then a
+    scout report, a Gladiator's pick, an event, a swing, a long shot; the others ride along as `also` (target,
+    chance, date), and every card is still paper-traded and graded."""
+    groups: dict[int, list[dict]] = {}
+    for c in cards:
+        groups.setdefault(int(c.get("item") or 0), []).append(c)
+
+    def rank(c: dict) -> tuple:
+        return (c.get("decision") != "placed", KIND_RANK.get(str(c.get("kind")), 4), -float(c.get("ev") or 0))
+
+    keep = {}
+    for item, cs in groups.items():
+        best = min(cs, key=rank)
+        others = [x for x in cs if x is not best]
+        if others:
+            best = dict(best, also=[{"kind": x.get("kind"), "target": x.get("target"), "p_hit": x.get("p_hit"),
+                                     "by": x.get("by")} for x in others][:3])
+        keep[id(min(cs, key=rank))] = best
+    return [keep[id(c)] for c in cards if id(c) in keep]
+
+
 def log_key(card_id: str, day: str) -> str:
     """Card ids from the bet generator end with their day; scout and Arena ids don't, so the day is added."""
     tail = str(card_id).rsplit(":", 1)[-1]

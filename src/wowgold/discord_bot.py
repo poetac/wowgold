@@ -260,6 +260,10 @@ def wager_line(c: dict) -> str:
                  f"halves {pct(c.get('p_half'))}")
     if (c.get("p_fill") if c.get("p_fill") is not None else 1.0) < 0.9:
         line += f"\nNot on offer now: the price comes down to yours in {pct(c.get('p_fill'))} of simulated weeks"
+    if c.get("also"):
+        other = "; ".join(f"{a.get('kind') or 'another card'} {pct(a.get('p_hit'))} for {fmt(a.get('target'))}"
+                          + (f" by {short_date(a.get('by'))}" if a.get("by") else "") for a in c["also"])
+        line += f"\nAlso seen for this item: {other}. This card is the one to go by."
     if c.get("untested"):
         line += f"\nOdds untested past {c.get('graded_horizon') or 5} days"
     return line

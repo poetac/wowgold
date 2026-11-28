@@ -494,3 +494,16 @@ def test_a_purchase_and_its_auction_won_mail_count_once(tmp_path):
     store.append_jsonl("ledger/autobets.jsonl", [{"event_key": k, "item": 6889, "qty": 80, "entry": 185, "target": 450}
                                                  for k in ("b1", "w1")])
     assert [b["event_key"] for b in ledger.load_autobets(store, ev)] == ["b1"]
+
+
+def test_bags_value_holdings_at_the_lowest_listing_a_sale_would_fetch():
+    import pandas as pd
+
+    from wowgold.ledger import portfolio
+
+    inv = {"chars": {"Edgarr-Normal": {"name": "Edgarr", "bags": {"at": 1, "items": {"6889": 80}}}}}
+    view = pd.DataFrame({"mkt": [280.0], "min": [190.0]}, index=[6889])
+    events = pd.DataFrame([{"t": 1, "e": "buy", "c": "Edgarr", "item": 6889, "qty": 80, "unit": 185, "total": 14800, "key": "k"}])
+    pos = portfolio(inv, view, events, {6889: {"name": "Small Egg"}})["positions"][0]
+    assert pos["price"] == 190 and pos["value"] == round(190 * 80 * 0.95)      # not the 2s 80c typical price
+    assert pos["unrealized"] is None or pos["unrealized"] < 0                   # selling today loses a little

@@ -546,12 +546,18 @@ def portfolio(inv: dict, view: pd.DataFrame, events: pd.DataFrame, meta: dict[in
         cost = _fifo_cost(events)
         for item, qty in agg.items():
             mkt = float(view["mkt"].get(item)) if (not view.empty and item in view.index) else None
+            low = (float(view["min"].get(item)) if ("min" in view and not view.empty and item in view.index
+                                                    and pd.notna(view["min"].get(item)) and view["min"].get(item) > 0) else None)
+            # what posting it today would fetch: the lowest listing (the plan matches it), not the typical price
+            # (Small Egg showed a +64s gain at 2s 80c typical while selling at the 1s 90c lowest lost money)
+            px = min(x for x in (mkt, low) if x) if (mkt or low) else None
             name = (meta.get(int(item)) or {}).get("name") or f"item {item}"
             basis = cost.get(int(item))
-            value = mkt * qty * (1 - cut) if mkt else None
+            value = px * qty * (1 - cut) if px else None
             positions.append({
                 "item": int(item), "name": name, "qty": int(qty), "where": where.get(item, {}),
-                "mkt": round(mkt) if mkt else None, "value": round(value) if value else None,
+                "mkt": round(mkt) if mkt else None, "price": round(px) if px else None,
+                "value": round(value) if value else None,
                 "basis_unit": round(basis) if basis else None,
                 "unrealized": round(value - basis * qty) if (value and basis) else None,
             })
