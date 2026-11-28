@@ -3,7 +3,7 @@
 _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second half: farming reach, cooldowns, tests)._
 
 ## Live
-- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (44 pass:
+- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (53 pass:
   the addon in a mocked WoW API on Lua 5.1 like the game, with a mocked Auctionator; the pipeline's own generated
   addon file loaded in that mock; the Mac sync script with stand-ins for curl/Keychain; end-to-end runs on
   simulated and backfill data). CI also runs ruff (`ruff check src tests`), parses `site/app.js` and the Mac scripts.
@@ -40,6 +40,10 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
   Horde Normal commodities fell about 21% from Nov 11 to Nov 27; charted on the Market page. Forecasts still take
   market drift only from hourly API days; the next research update will offer `forecast.drift_from_backfill: true`
   (half the trend: about -2.9% a week now).
+- Road to Mooncloth (owner's pick for the next build, Nov 28): `config/routes/tailoring.yaml` (Wowhead's Forever
+  route to 250) priced every run by `wowgold.leveling` from the Mage's synced Tailoring skill; shown on the Crafting
+  page with the payoff (Mooncloth 57g: about 143g of materials from skill 1 repaid in 3 crafts; 9 at 20g, 19 at
+  10g). Written plan: `docs/plans/mooncloth.md`.
 - History knowledge base: `research/history/` (every launch since 2004, patterns, Forever facts, sources, analogs).
 - Research update 20261128-0042 (issue #1) decided Nov 28 in a session: 7 accepted (#01 endgame part, #03-#08),
   4 ignored (#01b leveling part, #02 Winter Veil confirm, #09/#10 2027 dates). Effects today: fire-resistance targets
@@ -78,6 +82,11 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
 4. Dec 9-16: event study of the unlock; compare with `research/history/analogs.yaml`.
 5. Leads in `research/history/sources.md` (Warcraft Logs consumable usage after Dec 9; guild-roster level counts
    once the API secrets exist).
+
+## Session follow-ups (this conversation)
+- 04:54 UTC Nov 28: has the collect cron fired? If not, disable/enable the workflow to re-register it.
+- 06:30 UTC Nov 28: did tonight's four setup steps land (secrets, Pages, Discord, Mac sync)? Then the first-real-data
+  checks (ROADMAP item 2) and a short report to the owner.
 
 ## Scheduled Claude sessions (created 2026-11-28)
 - **wowgold weekly research**: Sundays 12:38 Phoenix. Web research + data findings + event studies for events 5+
