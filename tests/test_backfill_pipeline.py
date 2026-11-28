@@ -103,8 +103,9 @@ def test_addon_loads_the_generated_data_file(datastore):
     ns = lua.table()
     generated = site / "addon" / "WowGold_Data.lua"
     A.compile_chunk(lua, generated.read_text(encoding="utf-8"), generated.name)()
-    for f in ("WowGold.lua", "UI.lua"):
-        A._load(lua, A.ADDON / f, ns)
+    for f in A.addon_files():
+        if f != "WowGold_Data.lua":  # the generated file was loaded above
+            A._load(lua, A.ADDON / f, ns)
     g = lua.globals()
     assert lua.eval("WowGoldData.src") == "auctionator"
     g.FIRE("ADDON_LOADED", "WowGold")
@@ -113,7 +114,7 @@ def test_addon_loads_the_generated_data_file(datastore):
     g.SlashCmdList["WOWGOLD"]("")
     for _ in range(3):
         lua.execute("for _, t in ipairs(TICKERS) do if not t.cancelled then t.fn() end end")
-    assert "Type /wg" in (g.PRINTED or "")
+    assert "Type /gl" in (g.PRINTED or "")
     lua.execute("TOOLTIP_CB(GameTooltip, { id = 13467 })")  # Icecap
     lines = list(A._to_py(lua.eval("GameTooltip.lines")) or [])
     assert any("market" in l for l in lines), lines
@@ -121,5 +122,5 @@ def test_addon_loads_the_generated_data_file(datastore):
     assert A._to_py(lua.eval("WowGoldDB.items"))[252605]["n"] == "Thing 252605"
     plan = A._to_py(lua.eval("WowGoldData.plan"))
     buyable = {b["n"] for b in (plan.get("buy") or []) + (plan.get("wild") or []) if b.get("q", 0) > 0}
-    listed = list(A._to_py(lua.eval('AUC.lists["WowGold buys"]')) or [])
+    listed = list(A._to_py(lua.eval('AUC.lists["Goblin Ledger buys"]')) or [])
     assert listed and set(listed) <= buyable  # today's buys went into Auctionator's shopping list
