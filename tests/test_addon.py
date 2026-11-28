@@ -273,3 +273,16 @@ def test_nudges_for_a_fresh_auctionator_scan_once_a_day(wow):
     wow.execute("PRINTED = ''")
     g.FIRE("AUCTION_HOUSE_SHOW")
     assert "hours old" not in (g.PRINTED or "")
+
+
+def test_logging_out_keeps_gold_and_bags(wow):
+    """Switching characters: at PLAYER_LOGOUT the client reads 0 gold and empty bags. The last good values stay."""
+    g = wow.globals()
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    wow.execute("MONEY = 0; BAGS = {}")  # what the client returns while tearing the character down
+    g.FIRE("BAG_UPDATE_DELAYED")
+    g.FIRE("PLAYER_LOGOUT")
+    ch = _to_py(g.WowGoldDB)["chars"]["Ada-Normal"]
+    assert ch["money"] == 1234567
+    assert ch["bags"]["items"][4375] == 35 and ch["realm"] == "Normal"
