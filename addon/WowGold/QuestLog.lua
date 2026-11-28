@@ -263,6 +263,7 @@ local function wagerDetail(w)
 		local given = w.pg and (" Once you have it at your price, it hits " .. W.Pct(w.pg) .. " of the time.") or ""
 		table.insert(t, "Not on offer now: the price comes down to yours in " .. W.Pct(w.pf) .. " of simulated weeks." .. given)
 	end
+	if w.ut then table.insert(t, W.Color(W.GRAY, "Odds untested past " .. w.ut .. " days: the backtest graded shorter wagers only.")) end
 	if w.evs and #w.evs > 0 then table.insert(t, "Driven by: " .. table.concat(w.evs, ", ") .. ".") end
 	if w.an and w.an > 0 then table.insert(t, "Read at " .. coins(w.an) .. " (today's lowest listings, steadied).") end
 	if w.sm then table.insert(t, "No stake: too little gold to be worth a trip to the auction house.") end
@@ -298,6 +299,7 @@ function QL.WagerRow(w)
 	table.insert(nums, "expected " .. W.Gain(w.ev))
 	local plan = name(w.i, w.n) .. (staked and (" x" .. w.q) or "") .. "  buy max " .. coins(w.e) .. ", sell " .. coins(w.t) .. by
 	if w.pf and w.pf < 0.9 then plan = plan .. " · " .. W.Color(W.ORANGE, "not on offer now (" .. W.Pct(w.pf) .. ")") end
+	if w.ut then plan = plan .. " · " .. W.Color(W.GRAY, "odds untested past " .. w.ut .. " days") end
 	return { item = w.i, text = table.concat(nums, " · "), sub = plan, actions = acts, state = state,
 		detail = wagerDetail(w), search = w.n, wager = w }
 end

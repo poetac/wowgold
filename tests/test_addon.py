@@ -678,7 +678,7 @@ QUEST_DATA = """
       { id = "event:13463:2026-11-28", k = "event", i = 13463, n = "Dreamfoil", q = 5, e = 9000, c = 45000, t = 13000,
         by = T + 10 * 86400, ph = 0.4, up = 16000, dn = 0, ev = 1000, r = "high", w = "Raids", tr = 38 },
       { id = "wild-cap:2772:2026-11-28", k = "wild-cap", i = 2772, n = "Iron Ore", q = 3, e = 500, c = 1500, t = 1100,
-        by = T + 40 * 86400, ph = 0.2, up = 1800, dn = -400, ev = 100, tr = 35 },
+        by = T + 40 * 86400, ph = 0.2, up = 1800, dn = -400, ev = 100, tr = 35, ut = 5 },
       { id = "swing:8836:2026-11-28", k = "swing", i = 8836, n = "Arthas' Tears", q = 0, e = 1605, t = 3140, ph = 0.04, up = 1378, dn = -498, ev = 88, tr = 40 } },
     scout = { { id = "R20261128-0042-01", t = "Flasks run up before raids", s = "Accepting adds a run-up profile." } },
     arena = { season = 2, murloc = 1.7, top = { { n = "Bargain Hunter #12", d = "Buys herbs on dips", f = 2.4, r = 0.12 } },
@@ -790,6 +790,8 @@ def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     assert "not on offer now (35%)" in pb and pb.endswith("[Place] [Skip]")
     dream = next(r for r in rows if "Dreamfoil" in r)
     assert "bad week —" in dream and dream.endswith("| Skipped")        # zero is a dash; skipped in Discord
+    ore = next(r for r in rows if "Iron Ore" in r)
+    assert "odds untested past 5 days" in ore and "untested" not in pb   # 40 days out: past what the backtest graded
     assert "## Long shots | 1" in rows and "## Watching | 1" in rows and any("Arthas' Tears" in r and r.endswith("watching") for r in rows)
     meta = wow.eval("WowGold.QuestLog.meta.strip")
     assert PLAIN(wow, meta) == "3 staked for 7g 5s · expected +23s · 2 to decide"

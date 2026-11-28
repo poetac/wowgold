@@ -49,13 +49,17 @@ DEFAULTS: dict[str, Any] = {
     "maps": {},               # per class: {"p_hit": [[x, y], ...], "p_fill": ..., "p_profit": ...}
 }
 CLASSES = ("liquid", "thin", "consumable", "scarce", "gear")
+GRADED_HORIZON = 5   # the longest horizon the backtest could grade (scans leave no fully seen window past 5 days)
 _CACHE: dict[str, Any] = {}
 
 
 # ---------------------------------------------------------------------------------------------- the parameters
 def load(path: Path | str | None = None, refresh: bool = False) -> dict:
-    """The fitted parameters (defaults for anything missing). Cached per path."""
-    p = Path(path) if path else MODEL_PATH
+    """The fitted parameters (defaults for anything missing). Cached per path. WOWGOLD_MODEL points at another file
+    (experiments: compare model files on the same data)."""
+    import os
+
+    p = Path(path) if path else Path(os.environ.get("WOWGOLD_MODEL") or MODEL_PATH)
     key = str(p)
     if key in _CACHE and not refresh:
         return _CACHE[key]
@@ -64,6 +68,7 @@ def load(path: Path | str | None = None, refresh: bool = False) -> dict:
     for k in DEFAULTS:
         if k in raw and raw[k] is not None:
             out[k] = raw[k]
+    out["graded_horizon_days"] = int(raw.get("graded_horizon_days") or GRADED_HORIZON)
     out["maps"] = {str(c): {str(m): [[float(x), float(y)] for x, y in pts] for m, pts in (v or {}).items()}
                    for c, v in (raw.get("maps") or {}).items()}
     _CACHE[key] = out
@@ -106,10 +111,12 @@ def apply_map(p: float, pts: list | None) -> float:
 def calibrated_unit(u: dict, card: dict, params: dict | None = None) -> dict:
     """A card's simulated per-unit results with calibrated chances. The expected profit follows: a unit makes the
     target's profit when it hits, its simulated average when it fills but misses (that part is the model's), and
-    nothing when it never fills. Keeps the raw chances in card["model"]["raw"]."""
+    nothing when it never fills. Keeps the raw chances in card["model"]["raw"]. Past the graded horizon the maps
+    don't apply: they were measured on 1-5 day cases, where e.g. the raw chance of doubling never passed ~10%, and a
+    60-day card's 46% would map to 78% (docs/MODEL.md); those cards keep the model's own chances, flagged untested."""
     params = params or load()
     maps = (params.get("maps") or {}).get(card.get("class") or "", {}) or (params.get("maps") or {}).get("all", {})
-    if not maps:
+    if not maps or int(card.get("horizon") or 0) > int(params.get("graded_horizon_days") or GRADED_HORIZON):
         return u
     out = dict(u)
     raw = {k: u.get(k) for k in ("p_hit", "p_fill", "p_profit", "p_double", "p_half", "mean")}
@@ -129,6 +136,15 @@ def calibrated_unit(u: dict, card: dict, params: dict | None = None) -> dict:
         out["p_hit_given_fill"] = min(1.0, p_hit / max(p_fill, 1e-9))
     card.setdefault("model", {})["raw"] = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in raw.items()}
     return out
+
+
+def mark_untested(card: dict, params: dict | None = None) -> dict:
+    """Flag a card whose horizon is past what the backtest graded: its odds are the model's extrapolation, so the
+    dashboard, the addon and Discord say "odds untested past N days" (docs/MODEL.md)."""
+    graded = int((params or load()).get("graded_horizon_days") or GRADED_HORIZON)
+    if int(card.get("horizon") or 0) > graded:
+        card["untested"], card["graded_horizon"] = True, graded
+    return card
 
 
 def find_refit(odds: dict | None, now: datetime, min_votes: int = 50, min_weeks: int = 4) -> dict | None:
@@ -535,10 +551,25 @@ def platt_knots(a: float, b: float, keep_one: bool = True) -> list[list[float]]:
     return pts
 
 
+def cap_knots(pts: list, upto: float) -> list:
+    """A map trusted only up to `upto`, the highest raw chance its fit saw: past it, no more lift than at `upto` (and
+    the plain chance once that's higher). Keeps it monotone; stops a doubles map fitted on 0-5% chances turning a
+    raw 26% into 64%."""
+    if not pts or upto >= 1.0:
+        return pts
+    xs, ys = np.array([p[0] for p in pts], float), np.array([p[1] for p in pts], float)
+    mu = round(float(np.interp(upto, xs, ys)), 4)
+    out = [p for p in pts if p[0] < upto] + [[round(float(upto), 4), mu]]
+    if upto < mu < 1.0:
+        out.append([mu, mu])
+    return out + [[1.0, 1.0]]
+
+
 def robust_maps(df: pd.DataFrame, split: str, metrics=("hit", "fill", "profit", "double")) -> tuple[dict, list[dict]]:
     """Calibration maps that hold up across time: for each chance, fit Platt (and slope-only Platt) on the days
-    before `split` and test it on the days after, and the other way round. A map ships only if it lowers the log
-    loss in BOTH directions; it's then refitted on all days. Returns (maps for "all", the evidence rows)."""
+    before `split` and test it on the days after, and the other way round. A map ships only if it lowers both the
+    log loss and the Brier score in BOTH directions (a map that helps one score and hurts the other going forward in
+    time is a level guess, not a calibration); it's then refitted on all days. Returns (maps for "all", evidence)."""
     per = np.where(df["day"].astype(str) < split, "A", "B")
     maps, evidence = {}, []
     for m in metrics:
@@ -554,11 +585,13 @@ def robust_maps(df: pd.DataFrame, split: str, metrics=("hit", "fill", "profit", 
                     break
                 ab = platt_fit(A[f"p_{m}"].to_numpy(float), A[f"y_{m}"].to_numpy(float), slope_only=slope_only)
                 pb, yb = B[f"p_{m}"].to_numpy(float), B[f"y_{m}"].to_numpy(float)
-                before = logloss(pb, yb)
-                after = logloss(1 / (1 + np.exp(-np.clip(ab[0] + ab[1] * _logit(pb), -30, 30))), yb)
+                pm = 1 / (1 + np.exp(-np.clip(ab[0] + ab[1] * _logit(pb), -30, 30)))
+                before, after = logloss(pb, yb), logloss(pm, yb)
+                br0, br1 = float(np.mean((pb - yb) ** 2)), float(np.mean((pm - yb) ** 2))
                 rows.append({"metric": m, "map": name, "fit_on": tr, "test_on": te, "a": round(ab[0], 3), "b": round(ab[1], 3),
-                             "logloss_before": round(before, 4), "logloss_after": round(after, 4)})
-                ok &= after < before - 1e-4
+                             "logloss_before": round(before, 4), "logloss_after": round(after, 4),
+                             "brier_before": round(br0, 4), "brier_after": round(br1, 4)})
+                ok &= after < before - 1e-4 and br1 < br0 - 1e-5
             evidence += rows
             if ok:
                 gain = sum(r["logloss_before"] - r["logloss_after"] for r in rows)
@@ -566,7 +599,7 @@ def robust_maps(df: pd.DataFrame, split: str, metrics=("hit", "fill", "profit", 
                     best = (gain, name, slope_only)
         if best:
             ab = platt_fit(sub[f"p_{m}"].to_numpy(float), sub[f"y_{m}"].to_numpy(float), slope_only=best[2])
-            maps[f"p_{m}"] = platt_knots(*ab)
+            maps[f"p_{m}"] = cap_knots(platt_knots(*ab), float(np.quantile(sub[f"p_{m}"].to_numpy(float), 0.999)))
             evidence.append({"metric": m, "map": best[1], "fit_on": "all", "test_on": "-", "a": round(ab[0], 3),
                              "b": round(ab[1], 3), "logloss_before": None, "logloss_after": None, "shipped": True})
     return {"all": maps} if maps else {}, evidence
@@ -594,6 +627,7 @@ def write_model(path: Path, params: dict, provenance: dict) -> None:
              f"# Out of sample (time split, {provenance.get('split')}): {provenance.get('oos')}",
              ""]
     body = {k: params[k] for k in ("df", "phi", "transient", "max_daily_noise", "band_scale", "vol_shrink")}
+    body["graded_horizon_days"] = int(params.get("graded_horizon_days") or GRADED_HORIZON)
     for k, v in body.items():
         lines.append(f"{k}: {v}")
     lines.append("# calibration maps per item class (raw simulated chance -> what happened), shrunk toward the identity")
@@ -613,13 +647,15 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--write", action="store_true")
     f.add_argument("--max-items", type=int, default=None)
     f.add_argument("--params", help="JSON of shape parameters: skip the search and evaluate these")
+    f.add_argument("--shape", choices=["shipped"], help="keep the shipped shape (DEFAULTS) and fit only the maps: "
+                   "how config/model.yaml is made while the scan-fitted shape is held (docs/MODEL.md)")
     f.add_argument("--report", help="write the full results (JSON) here")
     a = ap.parse_args(argv)
     if a.cmd == "fit":
         from .calibrate_fit import fit_all   # the search itself (kept apart: it's slow and only run by hand)
 
         return fit_all(Path(a.data), write=a.write, max_items=a.max_items,
-                       params=json.loads(a.params) if a.params else None,
+                       params=(dict(DEFAULTS) if a.shape == "shipped" else json.loads(a.params) if a.params else None),
                        out_json=Path(a.report) if a.report else None)
     return 1
 

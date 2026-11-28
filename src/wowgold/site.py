@@ -194,6 +194,8 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
             w["an"] = an                            # the price the card reads the market at (today's lowest, robustly)
         if c.get("small"):
             w["sm"] = True                          # a stake too small to be worth the trip
+        if c.get("untested"):
+            w["ut"] = _int(c.get("graded_horizon")) or 5   # odds untested past this many days (docs/MODEL.md)
         if c.get("per") == "unit":
             w["pu"] = True                          # no stake: the gold numbers are for one unit
         evs = [str(e)[:40] for e in (c.get("events") or []) if e][:3]

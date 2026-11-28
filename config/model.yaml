@@ -2,17 +2,18 @@
 # Produced by `python -m wowgold.calibrate fit`; see docs/MODEL.md. Do not edit by hand: refit instead
 # (a research finding proposes it when the live odds check drifts).
 # Data: Auctionator scans 2026-11-06..2026-11-27 (Horde Normal), 31999 gradable cases
-# Fit: coordinate descent on 7000 training cases before 2026-11-20; maps on 23667 training cases
-# Out of sample (time split, test = suggestions on/after 2026-11-20): chance of hitting: Brier 0.0903, log loss 0.2931 (base rate 0.1101); shipped model 0.0925
+# Fit: shape kept as shipped (--shape shipped); maps only where they lower log loss and Brier both ways across 2026-11-20, refitted on all days
+# Out of sample (time split, test = suggestions on/after 2026-11-20): chance of hitting (no map): Brier 0.0925, log loss 0.3087 (base rate 0.1101); fill map fitted before, scored after: log loss 0.7276->0.664, Brier 0.2583->0.2366; double map fitted before, scored after: log loss 0.2343->0.1615, Brier 0.0471->0.0429
 
-df: 3
+df: 4
 phi: 0.5
 transient: 0.75
-max_daily_noise: 0.4
+max_daily_noise: 0.25
 band_scale: 1.35
-vol_shrink: 0.75
+vol_shrink: 0.5
+graded_horizon_days: 5
 # calibration maps per item class (raw simulated chance -> what happened), shrunk toward the identity
 maps:
   all:
-    p_fill: [[0.0, 0.0], [0.002, 0.0347], [0.005, 0.0569], [0.01, 0.0822], [0.02, 0.1176], [0.035, 0.1556], [0.05, 0.1853], [0.075, 0.225], [0.1, 0.2575], [0.15, 0.3105], [0.2, 0.3541], [0.25, 0.3921], [0.3, 0.4264], [0.4, 0.4882], [0.5, 0.5453], [0.6, 0.6013], [0.7, 0.6593], [0.8, 0.7241], [0.9, 0.8057], [0.95, 0.8635], [0.98, 0.9152], [0.99, 0.9414], [1.0, 1.0]]
-    p_double: [[0.0, 0.0], [0.002, 0.0231], [0.005, 0.0396], [0.01, 0.0591], [0.02, 0.0875], [0.035, 0.1194], [0.05, 0.1451], [0.075, 0.1804], [0.1, 0.2102], [0.15, 0.2602], [0.2, 0.3026], [0.25, 0.3403], [0.3, 0.3751], [0.4, 0.4392], [0.5, 0.5], [0.6, 0.5608], [0.7, 0.6249], [0.8, 0.6974], [0.9, 0.7898], [0.95, 0.8549], [0.98, 0.9125], [0.99, 0.9409], [1.0, 1.0]]
+    p_fill: [[0.0, 0.0], [0.002, 0.0467], [0.005, 0.0711], [0.01, 0.097], [0.02, 0.1313], [0.035, 0.1666], [0.05, 0.1932], [0.075, 0.228], [0.1, 0.256], [0.15, 0.3011], [0.2, 0.3378], [0.25, 0.3697], [0.3, 0.3986], [0.4, 0.4509], [0.5, 0.5], [0.6, 0.5491], [0.7, 0.6014], [0.8, 0.6622], [0.9, 0.744], [0.95, 0.8068], [0.98, 0.8687], [0.99, 0.903], [1.0, 1.0]]
+    p_double: [[0.0, 0.0], [0.002, 0.0258], [0.005, 0.053], [0.01, 0.0899], [0.02, 0.149], [0.035, 0.2184], [0.05, 0.2745], [0.075, 0.3498], [0.0821, 0.3668], [0.3668, 0.3668], [1.0, 1.0]]
