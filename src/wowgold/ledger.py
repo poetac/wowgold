@@ -340,9 +340,6 @@ def load_autobets(store: Store, events: pd.DataFrame | None) -> list[dict]:
 
 
 _SUBJECT_QTY = re.compile(r"\((\d+)\)\s*$")
-MAIL_DAYS = 30   # an "Auction won" mail can be opened up to 30 days after the purchase
-
-
 def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     """Repair what older addon versions logged wrong (F11), at read time (the log itself is append-only):
     * a sale was logged twice: once with its money, again with net 0 after the money was taken
