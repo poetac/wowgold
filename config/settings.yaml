@@ -48,6 +48,11 @@ tracking:
   top_listed_value_items: 300 # auto-tracked by gold listed (useful before sales history exists)
   metadata_fetch_per_run: 600 # new item ids looked up in the static API per run
   history_days_for_signals: 21
+  # Blizzard's API terms ask that API data be refreshed or deleted within 30 days. Owner, Nov 28: keep raw
+  # snapshots (hourly rows, the release archive) on a rolling 30 days; keep for good only what we compute from them
+  # (daily summaries, forecasts and scores, the paper record, the Arena, research findings).
+  hourly_keep_days: 30
+  archive_keep_days: 30
 
 capital:
   # Mount first: bets never use gold that belongs to the next reserved goal.

@@ -11,11 +11,47 @@ import pandas as pd
 from .blizzard import BlizzardClient
 from .config import HOUSE_NAMES, Paths, Settings, now_utc
 from .snapshot import aggregate, combine, diff_snapshots, merchant_flips, parse_auctions, slim
-from .store import HOURLY_COLUMNS, Store
+from .store import Store
+from .store import hourly_rows as hourly_store_rows
 
 log = logging.getLogger(__name__)
 
 MAX_DIFF_GAP_HOURS = 6.0
+SUSPECT_SHARE = 0.5     # a half with fewer than half of its previous auctions is suspect...
+SUSPECT_RUNS = 3        # ...until it stays that way for this many snapshots (then it's the new normal)
+
+
+def _count(r) -> int | None:
+    """Auctions in one half of a snapshot, or None when it wasn't fetched (404 / not modified / an error)."""
+    if r is None or getattr(r, "status", 200) == 404 or r.data is None:
+        return None
+    a = r.data.get("auctions") if isinstance(r.data, dict) else None
+    return len(a) if isinstance(a, list) else 0
+
+
+def suspect_reason(n_items: int | None, n_comm: int | None, prev: dict) -> str | None:
+    """Why this snapshot looks broken, or None. Compared with the previous good snapshot's counts."""
+    for name, n, key in (("item auctions", n_items, "n_items"), ("commodities", n_comm, "n_comm")):
+        before = prev.get(key)
+        if not before:
+            continue
+        if n is None or n == 0:
+            return f"{name} missing or empty (had {before})"
+        if n < SUSPECT_SHARE * before:
+            return f"{name} fell from {before} to {n}"
+    return None
+
+
+def save_raw_snapshot(store: Store, house: int, day: str, df: pd.DataFrame) -> None:
+    """The first snapshot of each market day, every auction as listed, kept for repairs (uploaded with the archive
+    as raw_<house>_<day>.csv.gz): the hourly and daily rows are derived and can be recomputed from these."""
+    p = store.cache / f"raw_{house}_{day}.csv.gz"
+    if p.exists():
+        return
+    try:
+        df.to_csv(p, index=False, compression="gzip")
+    except Exception as exc:  # a repair aid must never stop a collection
+        log.warning("raw snapshot not saved: %s", type(exc).__name__)
 
 
 def _parse_http_date(value: str | None) -> datetime | None:
@@ -47,6 +83,16 @@ def collect_house(
         r_comm = client.commodities(ruleset, house)
     if r_items.status == 404 and r_comm.status == 404:
         return {"house": house, "status": "missing"}
+    # a half that's missing or empty (maintenance, a broken endpoint) would turn every listing in it into a "sale":
+    # the house is suspect, nothing is diffed or recorded, and the previous snapshot stays the baseline (F09)
+    n_items, n_comm = _count(r_items), _count(r_comm)
+    why = suspect_reason(n_items, n_comm, prev_lm)
+    if why:
+        streak = int(prev_lm.get("suspect_n", 0)) + 1
+        if streak < SUSPECT_RUNS:
+            lm_state[key] = {**prev_lm, "suspect_n": streak}
+            return {"house": house, "status": "suspect", "why": why, "items_half": n_items, "commodities_half": n_comm}
+        log.warning("house %s: %s for %d snapshots in a row; accepting the new level", house, why, streak)
 
     snap_ts = max(
         [t for t in (_parse_http_date(r_items.last_modified), _parse_http_date(r_comm.last_modified)) if t] or [now_utc()]
@@ -72,13 +118,13 @@ def collect_house(
         gap = (snap_ts - prev_ts).total_seconds() / 3600.0
         if 0 < gap <= MAX_DIFF_GAP_HOURS:
             sales = diff_snapshots(prev, df, gap).per_item
+    diff_gap = gap if sales is not None else None
 
     day = settings.market_day(snap_ts)
-    closed = store.accumulate_day(house, day, stats, sales)
     closed_day = None
-    if closed is not None and not closed.empty:
-        store.append_daily(house, closed)
-        closed_day = str(closed["day"].iloc[0])
+    for rows in store.close_days(house, day):      # yesterday's archive -> its daily rows (F13)
+        store.append_daily(house, rows)
+        closed_day = str(rows["day"].iloc[0])
 
     hourly_rows = 0
     if house in settings.hourly_houses:
@@ -89,25 +135,21 @@ def collect_house(
             keep = stats.index.intersection(tl)
         else:  # first run: no tracked set yet, keep the biggest markets so history starts immediately
             keep = (stats["mkt"] * stats["qty"]).sort_values(ascending=False).head(600).index
-        hourly_rows = store.append_hourly(house, snap_ts, stats.loc[keep], sales)
+        hourly_rows = store.append_hourly(house, snap_ts, stats.loc[keep], sales, diff_gap)
 
-    # full-resolution archive row set (all items), uploaded as a release asset when the day closes
-    arch = stats.copy()
-    if sales is not None and not sales.empty:
-        arch = arch.join(sales[["sold_lo", "sold_hi", "new_qty"]], how="left")
-    for c in ("sold_lo", "sold_hi", "new_qty"):
-        if c not in arch.columns:
-            arch[c] = -1
-        arch[c] = arch[c].fillna(0).astype("int64")
-    arch = arch.reset_index()
-    arch.insert(0, "ts", snap_ts.strftime("%Y-%m-%dT%H:%MZ"))
-    store.append_archive_rows(house, day, arch[HOURLY_COLUMNS])
+    # full-resolution archive (all items, every sale including sold-out items): the day's daily rows come from it at
+    # the close, and it's uploaded as a release asset afterwards
+    store.append_archive_rows(house, day, hourly_store_rows(stats, sales, snap_ts, diff_gap, sold_out=True))
+    if house == settings.primary_house:
+        save_raw_snapshot(store, house, day, df)
 
     store.save_prev(house, slim(df), snap_ts)
     lm_state[key] = {
         "auctions": r_items.last_modified,
         "commodities": r_comm.last_modified,
         "ts": snap_ts.isoformat(),
+        "n_items": n_items,
+        "n_comm": n_comm,
     }
     listed_value = int((stats["mkt"] * stats["qty"]).sum())
     return {
@@ -157,16 +199,27 @@ def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tra
     meta = apply_client_vendor(store.load_items_meta(), store)
     vendor = trusted_vendor(meta)
     names = {int(i): m.get("name") for i, m in meta.items() if m.get("name")}
+    from .blizzard import BudgetExceeded
+
     results = []
+    out_of_time = False
     for house in settings.all_houses:
+        if out_of_time:
+            results.append({"house": house, "status": "skipped", "why": "time budget"})
+            continue
         try:
             res = collect_house(client, store, settings, house, lm_state, tracked, force=force, vendor=vendor, names=names)
+        except BudgetExceeded:  # the API is slow today: keep what we have, the next run fetches the rest
+            out_of_time = True
+            res = {"house": house, "status": "skipped", "why": "time budget"}
         except Exception as exc:  # one bad house must not stop the others
             log.exception("house %s failed", house)
-            res = {"house": house, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
+            res = {"house": house, "status": "error", "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
         results.append(res)
     store.write_json("state/last_modified.json", lm_state)
-    return {"ts": now_utc().isoformat(), "houses": results}
+    report = {"ts": now_utc().isoformat(), "houses": results}
+    store.write_json("state/collect_report.json", strip_private(report))   # the Status page between collections
+    return report
 
 
 def primary_stats(report: dict, house: int) -> pd.DataFrame | None:

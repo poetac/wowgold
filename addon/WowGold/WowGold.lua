@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.2.0"
+WG.version = "0.3.0"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
@@ -70,6 +70,22 @@ function WG:Debug(msg)
 	if WG.debug then WG:Print("|cff888888" .. tostring(msg) .. "|r") end
 end
 
+-- UI errors are caught (a broken page must never break the game) and kept: the last few go into WowGoldDB.uiErrors,
+-- so the next sync shows them to the toolkit, and into /gl debug's report.
+WG.errors = {}
+local ERROR_CAP = 12
+function WG:ReportError(where, err)
+	local e = { t = time(), where = tostring(where), err = tostring(err):sub(1, 300) }
+	table.insert(WG.errors, e)
+	while #WG.errors > ERROR_CAP do table.remove(WG.errors, 1) end
+	if DB then
+		DB.uiErrors = DB.uiErrors or {}
+		table.insert(DB.uiErrors, e)
+		while #DB.uiErrors > ERROR_CAP do table.remove(DB.uiErrors, 1) end
+	end
+	if WG.debug then WG:Print("|cffff5050" .. e.where .. ": " .. e.err .. "|r") end
+end
+
 -------------------------------------------------------------------------------- database
 local function initDB()
 	WowGoldDB = WowGoldDB or {}
@@ -93,6 +109,8 @@ local function initDB()
 	CHAR.race = raceFile
 	CHAR.level = UnitLevel("player")
 end
+
+function WG.Char() return CHAR end
 
 local function snapshotMoney()
 	if not CHAR or not GetMoney then return end
@@ -176,9 +194,56 @@ local function mailPattern(globalString)
 	return "^" .. s .. "$"
 end
 
-local function mailKey(subject, money, daysLeft)
-	local arrived = now() - math.floor((AH_MAIL_DAYS - (daysLeft or AH_MAIL_DAYS)) * 86400)
-	return string.format("%s|%d|%d", subject or "", math.floor(money or 0), math.floor(arrived / 1800))
+-- A mail's identity: its subject, what its invoice says (that stays when you take the money; the mail's own money
+-- drops to 0, which used to log every sale twice) and when it arrived, in 30-minute steps (a neighbouring step counts
+-- as the same mail, since the arrival time is worked out from the days left and can drift over a boundary).
+local function mailArrival(daysLeft)
+	return math.floor((now() - math.floor((AH_MAIL_DAYS - (daysLeft or AH_MAIL_DAYS)) * 86400)) / 1800)
+end
+
+local function mailKey(subject, extra, bucket)
+	return string.format("%s|%s|%d", subject or "", extra or "", bucket)
+end
+
+local function mailSeen(subject, extra, bucket)
+	local seen = DB.mailSeen
+	return seen[mailKey(subject, extra, bucket)] or seen[mailKey(subject, extra, bucket - 1)]
+		or seen[mailKey(subject, extra, bucket + 1)]
+end
+
+-- "Swiftness Potion (10)" -> "Swiftness Potion", 10
+local function splitCount(name)
+	if type(name) ~= "string" then return name, nil end
+	local base, n = name:match("^(.-)%s*%((%d+)%)$")
+	if base and base ~= "" then return base, tonumber(n) end
+	return name, nil
+end
+WG.SplitCount = splitCount
+
+-- GetInboxInvoiceInfo: invoiceType, itemName, playerName, bid, buyout, deposit, consignment, moneyDelay, etaHour,
+-- etaMin, count, commerceAuction (warcraft.wiki.gg; count is the 11th). Forever has been seen putting the stack size
+-- in a price field, so the sale price comes from the mail's money when it's there (sale + deposit - cut), else the
+-- larger of bid and buyout; the quantity from count, else the subject's "(N)", else 1.
+local function readInvoice(i, subjectCount, mailMoney)
+	if not GetInboxInvoiceInfo then return nil end
+	local invoiceType, itemName, _, bid, buyout, deposit, consignment, moneyDelay, _, _, count, commerce = GetInboxInvoiceInfo(i)
+	if not invoiceType then return nil end
+	local inv = { invoice = invoiceType, deposit = deposit, cut = consignment, bid = bid, buyout = buyout,
+		count = count, commodity = commerce and true or nil }
+	local qty = (type(count) == "number" and count > 0) and count or subjectCount or 1
+	inv.qty = qty
+	local high = math.max(tonumber(bid) or 0, tonumber(buyout) or 0)
+	if invoiceType == "seller" and type(mailMoney) == "number" and mailMoney > 0 then
+		inv.gross = mailMoney - (deposit or 0) + (consignment or 0)
+	elseif high > 0 then
+		inv.gross = high
+	end
+	if moneyDelay and moneyDelay > 0 then inv.delay = moneyDelay end
+	if itemName then
+		local base = splitCount(itemName)
+		inv.name = base
+	end
+	return inv
 end
 
 function WG:ScanMail()
@@ -207,28 +272,35 @@ function WG:ScanMail()
 				end
 			end
 		end
-		local key = mailKey(subject, mMoney, daysLeft)
-		if subject and not DB.mailSeen[key] then
-			local kind, name
+		local kind, name
+		if subject then
 			if soldPat and subject:match(soldPat) then kind, name = "sold", subject:match(soldPat)
 			elseif wonPat and subject:match(wonPat) then kind, name = "won", subject:match(wonPat)
 			elseif expPat and subject:match(expPat) then kind, name = "expired", subject:match(expPat)
 			elseif canPat and subject:match(canPat) then kind, name = "cancelled", subject:match(canPat) end
-			if kind then
-				local row = { name = name, subject = subject, item = name and WG.nameToID[name] or nil }
-				if GetInboxInvoiceInfo then
-					local invoiceType, itemName, _, bid, buyout, deposit, consignment, _, _, count = GetInboxInvoiceInfo(i)
-					if invoiceType then
-						row.invoice = invoiceType
-						row.gross = buyout or bid
-						row.deposit = deposit
-						row.cut = consignment
-						row.qty = count
-						if itemName then row.name = itemName; row.item = row.item or WG.nameToID[itemName] end
-					end
+		end
+		if kind then
+			local base, subjectCount = splitCount(name)
+			local inv = readInvoice(i, subjectCount, mMoney)
+			local extra = inv and string.format("%s:%s:%s", tostring(inv.deposit or ""), tostring(inv.cut or ""),
+				tostring(inv.qty or "")) or ""
+			local bucket = mailArrival(daysLeft)
+			local key = mailKey(subject, extra, bucket)
+			local legacy = string.format("%s|%d|%d", subject, math.floor(mMoney or 0), bucket)
+			local legacy0 = string.format("%s|%d|%d", subject, 0, bucket)
+			if DB.mailSeen[legacy] or DB.mailSeen[legacy0] then
+				DB.mailSeen[key] = DB.mailSeen[key] or now()   -- logged by an older version: don't log it again
+			end
+			if not mailSeen(subject, extra, bucket) then
+				local row = { name = (inv and inv.name) or base, subject = subject }
+				row.item = WG.nameToID[row.name] or WG.nameToID[name or ""]
+				row.qty = (inv and inv.qty) or subjectCount or 1
+				if inv then
+					row.invoice, row.gross, row.deposit, row.cut = inv.invoice, inv.gross, inv.deposit, inv.cut
+					row.bid, row.buyout, row.count, row.commodity, row.delay = inv.bid, inv.buyout, inv.count, inv.commodity, inv.delay
 				end
 				if kind == "sold" then row.net = mMoney end
-				if kind == "won" then row.total = row.gross; row.qty = row.qty or 1 end
+				if kind == "won" then row.total = row.gross end
 				WG:Log(kind, row)
 				DB.mailSeen[key] = now()
 			end
@@ -417,6 +489,25 @@ function WG:Undo(target)
 	return false
 end
 
+-- Clicks made this session (the "Send now" button shows while there are any).
+function WG:SessionDecisions()
+	local n = 0
+	for _ in pairs(sessionUids) do n = n + 1 end
+	return n
+end
+
+-- Decisions written here that the toolkit hasn't listed as processed yet.
+function WG:PendingDecisions()
+	if not (DB and DB.decisions) then return 0 end
+	local d = WG.Data()
+	local uids, done = d.doneUids or {}, d.done or {}
+	local n = 0
+	for _, e in ipairs(DB.decisions) do
+		if not uids[e.uid] and not done[e.target] then n = n + 1 end
+	end
+	return n
+end
+
 -- Forget decisions the toolkit has processed (listed in the data file) once they are a day old.
 function WG:PruneDecisions(doneUids)
 	if not (DB and DB.decisions) or type(doneUids) ~= "table" then return 0 end
@@ -554,6 +645,11 @@ end
 
 function handlers.PLAYER_LOGIN()
 	if not DB then initDB(); countVendor() end
+	WG.Data()
+	if WG.dataError then
+		WG:ReportError("data file", WG.dataError)
+		WG:Print("couldn't read its data file (" .. WG.dataError .. "). The next sync replaces it.")
+	end
 	CHAR.level = UnitLevel("player")
 	if (not CHAR.realm or CHAR.realm == "") and GetRealmName then CHAR.realm = GetRealmName() end
 	snapshotMoney()
@@ -572,7 +668,22 @@ function handlers.PLAYER_LEVEL_UP(level)
 	if CHAR then CHAR.level = level end
 end
 
-function handlers.PLAYER_MONEY() snapshotMoney() end
+function handlers.PLAYER_MONEY()
+	snapshotMoney()
+	if WG.OnMoney then WG:OnMoney() end
+end
+
+function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
+	if WG.OnEnteringWorld then WG:OnEnteringWorld(isInitialLogin, isReloadingUi) end
+end
+
+function handlers.GET_ITEM_INFO_RECEIVED(itemID, ok)
+	if WG.OnItemInfo then WG:OnItemInfo(itemID, ok) end
+end
+
+-- results of a search you made (Auctionator's or the game's): the panels refresh their "now" prices
+function handlers.COMMODITY_SEARCH_RESULTS_UPDATED() if WG.OnSearchResults then WG:OnSearchResults() end end
+function handlers.ITEM_SEARCH_RESULTS_UPDATED() if WG.OnSearchResults then WG:OnSearchResults() end end
 
 function handlers.BAG_UPDATE_DELAYED()
 	if pendingBags then return end
@@ -581,6 +692,7 @@ function handlers.BAG_UPDATE_DELAYED()
 		pendingBags = false
 		WG:ScanBags()
 		if WG.bankOpen then WG:ScanBank() end
+		if WG.OnBags then WG:OnBags() end
 	end
 	if C_Timer and C_Timer.After then C_Timer.After(0.5, run) else run() end
 end
@@ -616,6 +728,7 @@ function handlers.COMMODITY_PURCHASE_SUCCEEDED()
 		WG:Log("buy", { item = p.item, qty = p.qty, unit = p.unit, total = p.total, commodity = true })
 	end
 	pendingCommodity = nil
+	if WG.OnMoney then WG:OnMoney() end
 end
 function handlers.COMMODITY_PURCHASE_FAILED() pendingCommodity = nil end
 
@@ -640,7 +753,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	local h = handlers[event]
 	if h then
 		local ok, err = pcall(h, ...)
-		if not ok and WG.debug then WG:Print(event .. ": " .. tostring(err)) end
+		if not ok then WG:ReportError(event, err) end
 	end
 end)
 for event in pairs(handlers) do
@@ -648,27 +761,172 @@ for event in pairs(handlers) do
 end
 
 -------------------------------------------------------------------------------- shared formatting
+-- Money the way the dashboard and Discord write it, game style: 12g 34s, 5s 20c, 7c (the two biggest parts, zero
+-- parts dropped). Zero is "—" and never signed; unknown is "-".
+WG.ZERO = "\226\128\148"   -- an em dash
 function WG.FormatMoney(c)
 	if not c then return "-" end
 	c = math.floor(c + 0.5)
+	if c == 0 then return WG.ZERO end
+	local sign = ""
+	if c < 0 then sign, c = "-", -c end
 	local g = math.floor(c / 10000)
 	local s = math.floor((c % 10000) / 100)
 	local cc = c % 100
-	if g > 0 then return string.format("%dg %ds", g, s) end
-	if s > 0 then return string.format("%ds %dc", s, cc) end
-	return string.format("%dc", cc)
+	if g > 0 then return sign .. (s > 0 and string.format("%dg %ds", g, s) or string.format("%dg", g)) end
+	if s > 0 then return sign .. (cc > 0 and string.format("%ds %dc", s, cc) or string.format("%ds", s)) end
+	return sign .. string.format("%dc", cc)
 end
 
--- Signed gold for wager numbers: "+1.20g", "-35s", "+8c".
+-- Signed for gains: "+1g 92s", "-35s"; zero is "—".
 function WG.FormatGold(c)
 	if not c then return "-" end
-	local sign = c < 0 and "-" or "+"
-	local a = math.abs(c)
-	if a >= 10000 then return string.format("%s%.2fg", sign, a / 10000) end
-	if a >= 100 then return string.format("%s%ds", sign, math.floor(a / 100 + 0.5)) end
-	return string.format("%s%dc", sign, math.floor(a + 0.5))
+	local r = math.floor(c + 0.5)
+	if r == 0 then return WG.ZERO end
+	return (r > 0 and "+" or "") .. WG.FormatMoney(r)
 end
 
-function WG.Data()
-	return _G.WowGoldData or { prices = {}, forecasts = {}, targets = {}, inventory = {}, plan = {} }
+-------------------------------------------------------------------------------- the data file: inert JSON
+-- WowGold_Data.lua is one string, WowGoldDataRaw, of JSON (the toolkit writes it; the Mac sync installs it). This
+-- small reader turns it into tables and never runs anything from the file. Object keys that are whole numbers (item
+-- ids) become numbers. An older data file (a Lua table in WowGoldData) still works.
+local Json = {}
+WG.Json = Json
+do
+	local byte, sub, find, char, concat = string.byte, string.sub, string.find, string.char, table.concat
+	local floor = math.floor
+	local ESC = { [34] = '"', [92] = "\\", [47] = "/", [98] = "\b", [102] = "\f", [110] = "\n", [114] = "\r", [116] = "\t" }
+	local value
+
+	local function utf8(cp)
+		if cp < 0x80 then return char(cp) end
+		if cp < 0x800 then return char(0xC0 + floor(cp / 0x40), 0x80 + cp % 0x40) end
+		if cp < 0x10000 then return char(0xE0 + floor(cp / 0x1000), 0x80 + floor(cp / 0x40) % 0x40, 0x80 + cp % 0x40) end
+		return char(0xF0 + floor(cp / 0x40000), 0x80 + floor(cp / 0x1000) % 0x40, 0x80 + floor(cp / 0x40) % 0x40, 0x80 + cp % 0x40)
+	end
+
+	local function skip(s, i)
+		local _, e = find(s, "^[ \n\r\t]*", i)
+		return e + 1
+	end
+
+	local function str(s, i)
+		local parts, n, j = nil, 0, i + 1
+		while true do
+			local q = find(s, '["\\]', j)
+			if not q then error("unterminated string at " .. i, 0) end
+			if byte(s, q) == 34 then
+				if not parts then return sub(s, j, q - 1), q + 1 end
+				n = n + 1; parts[n] = sub(s, j, q - 1)
+				return concat(parts), q + 1
+			end
+			parts = parts or {}
+			n = n + 1; parts[n] = sub(s, j, q - 1)
+			local c = byte(s, q + 1)
+			if c == 117 then
+				local cp = tonumber(sub(s, q + 2, q + 5), 16)
+				if not cp then error("bad \\u escape at " .. q, 0) end
+				j = q + 6
+				if cp >= 0xD800 and cp <= 0xDBFF and sub(s, j, j + 1) == "\\u" then
+					local lo = tonumber(sub(s, j + 2, j + 5), 16)
+					if lo and lo >= 0xDC00 and lo <= 0xDFFF then
+						cp = 0x10000 + (cp - 0xD800) * 0x400 + (lo - 0xDC00)
+						j = j + 6
+					end
+				end
+				n = n + 1; parts[n] = utf8(cp)
+			else
+				local e = c and ESC[c]
+				if not e then error("bad escape at " .. q, 0) end
+				n = n + 1; parts[n] = e
+				j = q + 2
+			end
+		end
+	end
+
+	local function num(s, i)
+		local a, b = find(s, "^%-?%d+%.?%d*[eE]?[%-+]?%d*", i)
+		local v = a and tonumber(sub(s, a, b))
+		if v == nil then error("bad number at " .. i, 0) end
+		return v, b + 1
+	end
+
+	local function arr(s, i, depth)
+		local t, n = {}, 0
+		i = skip(s, i + 1)
+		if byte(s, i) == 93 then return t, i + 1 end
+		while true do
+			local v
+			v, i = value(s, i, depth)
+			n = n + 1
+			t[n] = v
+			i = skip(s, i)
+			local c = byte(s, i)
+			if c == 93 then return t, i + 1 end
+			if c ~= 44 then error("expected , or ] at " .. i, 0) end
+			i = skip(s, i + 1)
+		end
+	end
+
+	local function obj(s, i, depth)
+		local t = {}
+		i = skip(s, i + 1)
+		if byte(s, i) == 125 then return t, i + 1 end
+		while true do
+			if byte(s, i) ~= 34 then error("expected a key at " .. i, 0) end
+			local k, v
+			k, i = str(s, i)
+			i = skip(s, i)
+			if byte(s, i) ~= 58 then error("expected : at " .. i, 0) end
+			v, i = value(s, i + 1, depth)
+			if #k < 16 and find(k, "^%-?%d+$") then k = tonumber(k) end
+			t[k] = v
+			i = skip(s, i)
+			local c = byte(s, i)
+			if c == 125 then return t, i + 1 end
+			if c ~= 44 then error("expected , or } at " .. i, 0) end
+			i = skip(s, i + 1)
+		end
+	end
+
+	function value(s, i, depth)
+		depth = depth + 1
+		if depth > 32 then error("nested too deep at " .. i, 0) end
+		i = skip(s, i)
+		local c = byte(s, i)
+		if c == 123 then return obj(s, i, depth) end
+		if c == 91 then return arr(s, i, depth) end
+		if c == 34 then return str(s, i) end
+		if c == 116 and sub(s, i, i + 3) == "true" then return true, i + 4 end
+		if c == 102 and sub(s, i, i + 4) == "false" then return false, i + 5 end
+		if c == 110 and sub(s, i, i + 3) == "null" then return nil, i + 4 end
+		if c == 45 or (c and c >= 48 and c <= 57) then return num(s, i) end
+		error("unexpected character at " .. i, 0)
+	end
+
+	-- The table, or nil and why.
+	function Json.Decode(s)
+		if type(s) ~= "string" then return nil, "not a string" end
+		local ok, v, i = pcall(value, s, 1, 0)
+		if not ok then return nil, v end
+		if skip(s, i) <= #s then return nil, "unexpected text after the data" end
+		return v
+	end
 end
+
+local EMPTY = { prices = {}, forecasts = {}, targets = {}, inventory = {}, plan = {} }
+function WG.Data()
+	local raw = rawget(_G, "WowGoldDataRaw")
+	if type(raw) == "string" then
+		_G.WowGoldDataRaw = nil   -- read once; the text isn't needed after
+		local t, err = Json.Decode(raw)
+		if type(t) == "table" then
+			_G.WowGoldData = t
+		else
+			WG.dataError = tostring(err)
+		end
+	end
+	return rawget(_G, "WowGoldData") or EMPTY
+end
+-- WowGold_Data.lua was loaded just before this file (TOC order): read it now, during the loading screen.
+WG.Data()

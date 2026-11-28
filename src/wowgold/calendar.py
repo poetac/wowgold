@@ -96,7 +96,12 @@ class Calendar:
             y, m = start.year, start.month
             while datetime(y, m, 1, tzinfo=timezone.utc) <= end:
                 first = date(y, m, 1)
-                if r.get("rule") == "monday_after_first_friday":
+                if r.get("rule") == "monday_after_first_saturday":
+                    # Forever's client calendar (Holidays rows 263/264): the Monday after the month's first
+                    # Saturday. Differs from the Friday rule only in months that start on a Saturday (May 2027: 3rd)
+                    saturday = first + timedelta(days=(5 - first.weekday()) % 7)
+                    monday = saturday + timedelta(days=2)
+                elif r.get("rule") == "monday_after_first_friday":
                     # Forever's schedule (it ran Nov 9-16): the Monday after the month's first Friday
                     friday = first + timedelta(days=(4 - first.weekday()) % 7)
                     monday = friday + timedelta(days=3)

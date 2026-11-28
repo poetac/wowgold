@@ -5,6 +5,11 @@ on:
   issues:
     types: [closed]
 
+concurrency:
+  group: data-writer
+  queue: max
+  cancel-in-progress: false
+
 permissions:
   contents: write
   issues: write
@@ -16,43 +21,74 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      SENDER: ${{ github.event.sender.login }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -q -e .
-      - name: Apply decisions
-        id: apply
+          cache-dependency-path: requirements/base.txt
+
+      - name: Install (locked, hash-checked)
+        run: |
+          pip install -q --require-hashes -r requirements/base.txt
+          pip install -q --no-deps -e .
+          git config --global user.name "wowgold-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Everything from the issue travels through env and files, never into the script itself (F17).
+      - name: Read the decisions
         env:
           BODY: ${{ github.event.issue.body }}
         run: |
           printf '%s' "$BODY" > body.md
-          NAME=$(grep -oE 'update `[^`]+`' body.md | head -1 | sed -E 's/update `([^`]+)`/\1/')
-          DEC=$(python -m wowgold research parse-issue --body-file body.md)
-          ACC=$(echo "$DEC" | python -c 'import json,sys; print(",".join(json.load(sys.stdin)["accept"]))')
-          IGN=$(echo "$DEC" | python -c 'import json,sys; print(",".join(json.load(sys.stdin)["ignore"]))')
-          RES=$(python -m wowgold research apply --update "research/updates/$NAME" --accept "$ACC" --ignore "$IGN" \
-                --by "${{ github.event.sender.login }}" --reason "issue #${{ github.event.issue.number }}")
-          echo "$RES"
-          {
-            echo 'result<<EOF'
-            echo "$RES"
-            echo 'EOF'
-          } >> "$GITHUB_OUTPUT"
+          NAME=$(grep -oE 'update `[0-9]{8}-[0-9]{4}\.yaml`' body.md | head -1 | sed -E 's/update `([^`]+)`/\1/')
+          if [ -z "$NAME" ]; then echo "::error::no update file named in the issue"; exit 1; fi
+          python -m wowgold research parse-issue --body-file body.md > decisions.json
+          python3 - "$NAME" <<'EOF'
+          import json, shlex, sys
+          d = json.load(open("decisions.json"))
+          with open("apply.sh", "w") as fh:
+              fh.write("python -m wowgold research apply --update " + shlex.quote("research/updates/" + sys.argv[1])
+                       + " --accept " + shlex.quote(",".join(d["accept"])) + " --ignore " + shlex.quote(",".join(d["ignore"]))
+                       + ' --by "$SENDER" --reason "issue #$ISSUE" > result.json\n')
+          EOF
+          cat apply.sh
+
+      - name: Apply them
+        run: |
+          set +e
+          bash apply.sh
+          echo "apply exit $?"
+          cat result.json
+
+      - name: Check the config before committing it
+        run: python -m wowgold config check --github
+
       - name: Commit config changes
         run: |
-          git config user.name "wowgold-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/ research/
-          git commit -qm "research: apply decisions from #${{ github.event.issue.number }}" || exit 0
-          git pull -q --rebase origin main || true
-          git push -q origin HEAD:main
+          bash .github/scripts/commit-push.sh -C . -b main -m "research - apply decisions from #$ISSUE" -p config -p research \
+            -r "bash apply.sh && python -m wowgold config check --github"
+
       - name: Report back on the issue
         run: |
-          gh issue comment "${{ github.event.issue.number }}" --body "Applied. Result:
-          \`\`\`json
-          ${{ steps.apply.outputs.result }}
-          \`\`\`
-          The next pipeline run uses the updated assumptions."
+          {
+            echo "Applied. Result:"
+            echo '```json'
+            cat result.json
+            echo '```'
+            echo "The next pipeline run uses the updated assumptions."
+          } > comment.md
+          gh issue comment "$ISSUE" --body-file comment.md
+
+      - name: Say so on the issue when it failed
+        if: failure()
+        continue-on-error: true
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf 'Could not apply these decisions (nothing was changed on main). Details: %s\n' "$URL" > fail.md
+          gh issue comment "$ISSUE" --body-file fail.md

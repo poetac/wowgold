@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from .luaparse import to_lua
 
 
 def _clean(o):
@@ -121,21 +121,38 @@ def _int(v) -> int | None:
 
 
 def _epoch_utc(v) -> int:
-    """Unix seconds for a date or datetime (naive values are UTC); 0 when unknown."""
+    """Unix seconds for a date or datetime (naive values are UTC); 0 when unknown.
+
+    A plain date (a day, no time: "2026-12-08", or a date object) is that day at 12:00 UTC, so the game shows the same
+    day in any time zone from UTC-12 to UTC+11 (midnight UTC is the evening before in Phoenix)."""
     if v is None or v == "":
         return 0
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         return int(v)
     if isinstance(v, datetime):
         dt = v
+    elif isinstance(v, date):
+        dt = datetime(v.year, v.month, v.day, 12, tzinfo=timezone.utc)
     else:
+        text = str(v).strip()
         try:
-            dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
         except ValueError:
             return 0
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            dt = dt.replace(hour=12, tzinfo=timezone.utc)
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return int(dt.timestamp())
+
+
+def _day_epoch(v) -> int:
+    """A deadline day for the addon: like _epoch_utc, and a value at exactly 00:00 UTC (a day stored as a timestamp)
+    also moves to 12:00 UTC, so "by Dec 8" never shows as Dec 7 in game."""
+    t = _epoch_utc(v)
+    if t and t % 86400 == 0:
+        t += 43200
+    return t
 
 
 def addon_wagers(cards, limit: int = 12) -> list[dict]:
@@ -149,7 +166,7 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
         item = _int(c["item"])
         w = {"id": str(c["id"]), "k": str(c.get("kind") or ""), "i": item, "n": str(c.get("name") or f"item {item}")[:60],
              "q": _int(c.get("qty")) or 0, "e": _int(c.get("entry")) or 0, "c": _int(c.get("cost")) or 0,
-             "t": _int(c.get("target")) or 0, "by": _epoch_utc(c.get("by")), "up": _int(c.get("upside")) or 0,
+             "t": _int(c.get("target")) or 0, "by": _day_epoch(c.get("by")), "up": _int(c.get("upside")) or 0,
              "dn": -abs(_int(c.get("downside")) or 0), "ev": _int(c.get("ev")) or 0,
              "w": str(c.get("why") or "")[:220], "src": str(c.get("source") or "")[:60]}
         for key, src in (("f", "floor"), ("st", "stop")):
@@ -163,12 +180,67 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
             w["r"] = str(c["risk"])
         if c.get("trust") is not None and _int(c.get("trust")) is not None:
             w["tr"] = _int(c["trust"])
-        for key, src in (("pp", "p_profit"), ("pd", "p_double"), ("pv", "p_half")):
+        if c.get("decision") in ("placed", "skipped"):  # decided anywhere (Discord, the addon), even under an older id
+            w["dc"] = "place" if c["decision"] == "placed" else "skip"
+        for key, src in (("pp", "p_profit"), ("pd", "p_double"), ("pv", "p_half"), ("pf", "p_fill"), ("pg", "p_hit_given_fill")):
             v = _num(c.get(src))
             if v is not None:
                 w[key] = round(min(1.0, max(0.0, v)), 3)
+        db = _int(c.get("downside_if_bought"))
+        if db is not None:
+            w["db"] = -abs(db)                      # a bad week once you've bought: <= 0
+        an = _int(c.get("anchor"))
+        if an:
+            w["an"] = an                            # the price the card reads the market at (today's lowest, robustly)
+        if c.get("small"):
+            w["sm"] = True                          # a stake too small to be worth the trip
+        if c.get("per") == "unit":
+            w["pu"] = True                          # no stake: the gold numbers are for one unit
+        evs = [str(e)[:40] for e in (c.get("events") or []) if e][:3]
+        if evs:
+            w["evs"] = evs
         out.append(w)
     return out[:limit]
+
+
+def addon_next10(n10) -> dict:
+    """"Your next 10 minutes" for the Quest Log's first section: {m: minutes, steps: [{k: kind, t: title, d: detail,
+    m: minutes, g: gold, items: [{i, n, q, p}]}], riding: {g: goal, h: have (copper), e: days to go, p: gold a day}}."""
+    if not isinstance(n10, dict):
+        return {}
+    steps = []
+    for st in (n10.get("steps") or [])[:5]:
+        if not isinstance(st, dict) or not st.get("title"):
+            continue
+        e = {"k": str(st.get("kind") or "")[:12], "t": " ".join(str(st["title"]).split())[:140],
+             "d": " ".join(str(st.get("detail") or "").split())[:320]}
+        m, g = _int(st.get("minutes")), _int(st.get("gold"))
+        if m:
+            e["m"] = m
+        if g is not None:
+            e["g"] = g
+        items = []
+        for it in (st.get("items") or [])[:12]:
+            if isinstance(it, dict) and _int(it.get("item")) is not None:
+                items.append({"i": _int(it["item"]), "n": str(it.get("name") or "")[:60], "q": _int(it.get("qty")) or 0,
+                              "p": _int(it.get("price")) or 0})
+        if items:
+            e["items"] = items
+        steps.append(e)
+    out = {"m": _int(n10.get("minutes")) or 0, "steps": steps}
+    r = n10.get("riding")
+    if isinstance(r, dict):
+        rr = {}
+        for key, src in (("g", "goal"), ("h", "have"), ("p", "pace_day")):
+            v = _int(r.get(src))
+            if v is not None:
+                rr[key] = v
+        eta = _num(r.get("eta_days"))
+        if eta is not None:
+            rr["e"] = round(eta, 1)
+        if rr:
+            out["riding"] = rr
+    return out if (steps or out.get("riding")) else {}
 
 
 def addon_scout(findings, limit: int = 10) -> list[dict]:
@@ -231,10 +303,28 @@ def addon_flips(flips, limit: int = 40) -> list[dict]:
         v = _int(f.get("vendor"))
         if not v or v <= 0:
             continue
-        out.append({"i": _int(f["item"]), "n": str(f.get("name") or "")[:60], "v": v, "b": _int(f.get("buy_under")) or v,
-                    "u": _int(f.get("units")) or 0, "p": _int(f.get("profit")) or 0})
+        e = {"i": _int(f["item"]), "n": str(f.get("name") or "")[:60], "v": v, "b": _int(f.get("buy_under")) or v,
+             "u": _int(f.get("units")) or 0, "p": _int(f.get("profit")) or 0}
+        for key, src in (("c", "cheapest"), ("l", "listings")):
+            x = _int(f.get(src))
+            if x:
+                e[key] = x
+        if f.get("seen"):
+            e["at"] = _epoch_utc(f["seen"])
+        out.append(e)
     out.sort(key=lambda x: -x["p"])
     return out[:limit]
+
+
+def addon_short_goal(name: str) -> str:
+    """A goal's name short enough for a progress bar: "Apprentice riding + first mount (level 40)" -> "Riding (40)"."""
+    low = name.lower()
+    level = re.search(r"level\s*(\d+)", low)
+    lvl = f" ({level.group(1)})" if level else ""
+    for word, label in (("riding", "Riding"), ("mount", "Mount"), ("dual spec", "Dual spec"), ("specialization", "Dual spec")):
+        if word in low:
+            return label + lvl
+    return re.sub(r"\s*\(.*\)\s*$", "", name)[:24] or "Goal"
 
 
 def addon_done(decided, limit: int = 300) -> tuple[dict, dict]:
@@ -261,11 +351,11 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     `flips` merchant flips (list, or {"flips": [...]}), `decided` processed decisions ({target: action} or a list of
     {"uid", "target", "action"})."""
     def epoch(dt) -> int:
-        if dt is None:
+        if dt is None or (isinstance(dt, float) and math.isnan(dt)):
             return 0
-        if isinstance(dt, str):
-            dt = datetime.fromisoformat(dt)
-        return int(dt.timestamp())
+        if isinstance(dt, pd.Timestamp):
+            dt = dt.to_pydatetime()
+        return _epoch_utc(dt)
 
     prices = {}
     if view is not None and not view.empty:
@@ -283,15 +373,15 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     if fc_summary is not None and not fc_summary.empty:
         for item, f in fc_summary.iterrows():
             if f.get("best_median") and f.get("exp_return_best") is not None and abs(float(f["exp_return_best"])) >= 0.05:
-                forecasts[int(item)] = {"b": int(f["best_median"]), "d": epoch(f["best_target"])}
+                forecasts[int(item)] = {"b": int(f["best_median"]), "d": _day_epoch(f["best_target"])}
     targets = {}
     for b in manual_bets:
         if b.get("status", "open") == "open" and b.get("item_id") and b.get("target_copper"):
-            targets[int(b["item_id"])] = {"t": int(b["target_copper"]), "d": epoch(str(b.get("target_date"))) if b.get("target_date") else 0,
+            targets[int(b["item_id"])] = {"t": int(b["target_copper"]), "d": _day_epoch(str(b.get("target_date"))) if b.get("target_date") else 0,
                                           "k": b.get("kind", "manual"), "id": str(b.get("id", ""))}
     for b in auto_bets:
         if b.get("status", "open") == "open" and b.get("item"):
-            targets.setdefault(int(b["item"]), {"t": int(b["target"]), "d": epoch(b["target_date"]), "k": b.get("kind", "auto"),
+            targets.setdefault(int(b["item"]), {"t": int(b["target"]), "d": _day_epoch(b["target_date"]), "k": b.get("kind", "auto"),
                                                 "id": str(b.get("suggestion", ""))})
     inv = {}
     if inventory_rows is not None and not inventory_rows.empty:
@@ -302,9 +392,12 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "headline": plan.get("headline", ""),
         "minutes": plan.get("minutes", 0),
         "sell": [{"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": s["why"][:120]} for s in plan.get("sell", [])],
-        "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]} for b in plan.get("buy", [])],
+        "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]}
+                for b in plan.get("buy", []) if (b.get("qty") or 0) > 0],
         "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:120]} for h in plan.get("hold", [])],
-        "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty_in_budget", w.get("qty", 0)), "p": w["entry_max"], "t": w["target"], "w": w["rationale"][:120]} for w in plan.get("wild_bets", [])[:5]],
+        "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty", 0), "p": w.get("max_price", w.get("entry_max")), "t": w["target"],
+                  "w": (w.get("why") or w.get("rationale") or "")[:120]}
+                 for w in (plan.get("wild") or [])[:5] if (w.get("qty") or 0) > 0],
         "alerts": [f"{a['headline']}: {a['action']}"[:200] for a in plan.get("alerts", [])],
         "farm": [{"g": prof, "i": r["item"], "n": r["name"], "a": r["advice"],
                   "p": r.get("vendor_each") if r["advice"] == "vendor" and r.get("vendor_each") else r["net_each"],
@@ -317,9 +410,41 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     pm = cap.get("play_money") or {}
     if pm.get("budget") is not None:
         p["wc"] = {"b": _int(pm.get("budget")) or 0, "x": _int(pm.get("exposure")) or 0, "a": _int(pm.get("available")) or 0}
+        paused = pm.get("paused")
+        if isinstance(paused, dict) and paused.get("until"):
+            # the War Chest waits for a goal: nothing is staked, the training dummy keeps learning
+            name = str(paused.get("name") or paused["until"])
+            p["wc"]["p"] = {"u": str(paused["until"])[:40], "n": name[:60], "g": _int(paused.get("gold")) or 0,
+                            "s": re.sub(r"\s*\(.*\)\s*$", "", addon_short_goal(name)).lower()}
+    bargains = []
+    for b in (plan.get("bargains") or [])[:20]:
+        if isinstance(b, dict) and _int(b.get("item")) is not None and (_int(b.get("profit")) or 0) > 0:
+            e = {"i": _int(b["item"]), "n": str(b.get("name") or "")[:60], "u": _int(b.get("units")) or 1,
+                 "b": _int(b.get("buy_under")) or 0, "us": _int(b.get("usual")) or 0, "pe": _int(b.get("profit_each")) or 0,
+                 "p": _int(b.get("profit")) or 0}
+            if b.get("seen") and _epoch_utc(b["seen"]):
+                e["at"] = _epoch_utc(b["seen"])
+            bargains.append(e)
+    if bargains:
+        p["bg"] = bargains
     goal = cap.get("reserve_goal") or {}
     if goal.get("name"):
-        p["goal"] = {"n": str(goal["name"])[:60], "g": _int(goal.get("gold")) or 0, "pr": _num(goal.get("progress")) or 0.0}
+        name = str(goal["name"])
+        p["goal"] = {"n": name[:60], "s": addon_short_goal(name), "g": _int(goal.get("gold")) or 0,
+                     "pr": _num(goal.get("progress")) or 0.0}
+    n10 = addon_next10(plan.get("next10"))
+    if n10:
+        p["n10"] = n10
+    chest = plan.get("war_chest") or {}
+    if "wc" in p and _int(chest.get("staked")) is not None:
+        p["wc"]["s"] = _int(chest.get("staked"))
+    oc = chest.get("odds_check")
+    if isinstance(oc, dict) and oc.get("verdict"):
+        p["oc"] = {"v": str(oc["verdict"])[:30], "g": _int(oc.get("graded")) or 0, "n": _int(oc.get("needed")) or 0}
+        for key, src in (("s", "said"), ("h", "happened")):
+            x = _num(oc.get(src))
+            if x is not None:
+                p["oc"][key] = round(x, 3)
     # items on the market we can't name yet (new in Forever): the addon asks the game client for them
     want = []
     if view is not None and not view.empty and "named" in view:
@@ -344,4 +469,52 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "flips": addon_flips(flips),
     }
     data["done"], data["doneUids"] = addon_done(decided)
-    return "-- Generated by wowgold (github.com/poetac/wowgold). Do not edit: the Mac sync replaces it.\nWowGoldData = " + to_lua(data) + "\n"
+    return addon_file(data)
+
+
+ADDON_RAW = "WowGoldDataRaw"
+
+
+def addon_file(data: dict) -> str:
+    """The data file as inert text: one Lua long string holding JSON, which the addon decodes with its own small JSON
+    reader (no code runs). The bracket level is one the payload never contains, so the string can't be closed early."""
+    payload = json.dumps(_json_safe(data), separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    level = 2
+    while f"]{'=' * level}]" in payload:
+        level += 1
+    eq = "=" * level
+    return ("-- Generated by wowgold (github.com/poetac/wowgold). Do not edit: the Mac sync replaces it.\n"
+            "-- Inert: a single string of JSON that Goblin Ledger decodes; nothing in it runs.\n"
+            f"{ADDON_RAW} = [{eq}[{payload}]{eq}]\n")
+
+
+def addon_file_is_inert(text: str) -> bool:
+    """True when the text is exactly the generated shape: comment lines, then one `WowGoldDataRaw = [==[...]==]` whose
+    closing bracket appears only at the end (the Mac sync can refuse anything else)."""
+    m = re.fullmatch(r"(?:--[^\n]*\n)*" + ADDON_RAW + r" = \[(=+)\[(.*)\]\1\]\n?", text, flags=re.S)
+    return bool(m) and f"]{m.group(1)}]" not in m.group(2)
+
+
+def _json_safe(o):
+    """Plain JSON types only (numpy scalars converted, NaN/inf dropped); unknown types raise."""
+    if isinstance(o, dict):
+        out = {}
+        for k, v in o.items():
+            if type(k).__module__ == "numpy":
+                k = k.item()
+            v = _json_safe(v)
+            if v is not None:
+                out[str(k) if not isinstance(k, bool) else str(k).lower()] = v
+        return out
+    if isinstance(o, (list, tuple)):
+        return [_json_safe(v) for v in o if v is not None]
+    if isinstance(o, (bool, np.bool_)):
+        return bool(o)
+    if isinstance(o, (int, np.integer)):
+        return int(o)
+    if isinstance(o, (float, np.floating)):
+        f = float(o)
+        return None if (math.isnan(f) or math.isinf(f)) else round(f, 6)
+    if o is None or isinstance(o, str):
+        return o
+    raise TypeError(f"addon data: can't write {type(o).__name__} (convert it first)")

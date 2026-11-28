@@ -55,12 +55,20 @@ RECIPES = [
 
 def test_gather_list_by_profession_and_advice():
     view = _view()
-    fc = pd.DataFrame({"best_median": [4200.0], "best_label": ["raids-dec9-1d"], "best_target": ["2026-12-08T15:00:00+00:00"]},
-                      index=[13467])
+    now = pd.Timestamp("2026-11-28T12:00:00+00:00").to_pydatetime()
+    # an event drives Icecap's forecast (most of the gain is the event's)
+    fc = pd.DataFrame({"best_median": [4200.0], "best_label": ["raids-dec9-1d"], "best_target": ["2026-12-08T15:00:00+00:00"],
+                       "best_event_part": [0.30], "best_drift_part": [0.03]}, index=[13467])
     products = {15407, 13933}
-    out = farming.gather_list(view, fc, META, products, ["Herbalism", "Skinning", "Fishing"], {"raids-dec9": "the Dec 9 raids"})
+    out = farming.gather_list(view, fc, META, products, ["Herbalism", "Skinning", "Fishing"], {"raids-dec9": "the Dec 9 raids"}, now=now)
     herbs = {r["name"]: r for r in out["Herbalism"]}
     assert herbs["Icecap"]["advice"] == "hold" and "Dec 9 raids" in herbs["Icecap"]["why"]
+    # the same gain from a slow trend is not an event: while saving for riding, sell as you go
+    trend = fc.assign(best_event_part=[0.0], best_drift_part=[0.33], best_label=["hardcore-launch+0d"])
+    out_t = farming.gather_list(view, trend, META, products, ["Herbalism"], {"hardcore-launch": "the Hardcore launch"},
+                                saving=True, now=now)
+    ice = next(r for r in out_t["Herbalism"] if r["name"] == "Icecap")
+    assert ice["advice"] != "hold" and "Hardcore" not in ice["why"] and "saving for riding" in ice["why"]
     assert herbs["Peacebloom"]["advice"] == "sell"
     assert [r["name"] for r in out["Skinning"]] == ["Rugged Leather"]  # crafted hide and the recipe are not skinned
     assert [r["name"] for r in out["Fishing"]] == ["Darkclaw Lobster"]
@@ -123,15 +131,19 @@ def test_gather_list_leaves_out_what_you_cant_reach_and_labels_the_rest():
     assert lobster["reach"] is None and lobster["needs"] == "Fishing 200, level 55 zones"
 
 
-def test_junk_fish_go_to_the_vendor_when_it_pays_more():
+def test_junk_catches_are_not_farm_targets_and_get_vendored():
     view = _view()
     view.loc[6364] = dict(name="32 Pound Catfish", mkt=300, min=290, qty=40, qty_med=40, chg_7d=0.0, tags=[], named=True,
                           sold_day_lo=float("nan"), vendor_buy=float("nan"))
     meta = dict(META)
     meta[6364] = {"name": "32 Pound Catfish", "class_id": 15, "subclass_id": 0, "level": 25, "sell": 375}
     out = farming.gather_list(view, None, meta, set(), ["Fishing"], {})
-    cat = next(r for r in out["Fishing"] if r["name"] == "32 Pound Catfish")
-    assert cat["advice"] == "vendor" and "3s 75c" in cat["why"] and cat["vendor_each"] == 375
+    assert all(r["name"] != "32 Pound Catfish" for r in out["Fishing"])      # nobody can fish for a junk catch
+    cfg = {"fishing": {"spots": [{"zone": "Desolace", "base": "Shadowprey Village", "levels": [30, 40], "fish": ["Darkclaw Lobster"],
+                                  "min_skill": 55, "clean_skill": 150}]}, "yields": {"casts_per_10min": 30}}
+    fp = farming.fishing_plan(cfg, view, meta, ["Fishing"], {"Fishing": {"skill": 242, "level": 37}}, 37)
+    assert fp["spot"]["zone"] == "Desolace" and "32 Pound Catfish" in fp["junk"]
+    assert fp["spot"]["per10"] == round(30 * 0.5 * 500 * 0.95)
 
 
 def test_crafts_need_the_skill_and_a_learned_recipe():
@@ -200,4 +212,5 @@ def test_a_spike_and_a_hold_become_one_call():
     assert fire["advice"] == "split" and "Sell half now" in fire["why"] and "3.9x" in fire["why"]
     assert "Sell about half" in alerts[0]["action"] and "hold the rest for the Dec 9 raids (forecast +63%" in alerts[0]["action"]
     assert alerts[1]["action"].startswith("You can gather this (Herbalism): sell what you have now")
-    assert alerts[2]["action"].startswith("You can gather this")  # gatherable even if not in today's list
+    # Black Lotus isn't on his farm list (his skill, his level): no "you can gather this" for it
+    assert alerts[2]["action"] == "Don't buy." and not alerts[2].get("gathered")
