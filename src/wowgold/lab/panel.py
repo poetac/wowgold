@@ -148,7 +148,7 @@ def merchant_floor(items: np.ndarray, meta: dict[int, dict], typ: np.ndarray, to
         sell = float(row.get("sell") or 0)
         if sell <= 0:
             continue
-        if row.get("source") in VERIFIED_SOURCES:
+        if row.get("source") in VERIFIED_SOURCES or row.get("sell_source") == "addon":
             out[k, :] = sell
             continue
         seen = ~np.isnan(typ[k])

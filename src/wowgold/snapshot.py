@@ -222,3 +222,31 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
 def slim(df: pd.DataFrame) -> pd.DataFrame:
     """The minimal columns kept between runs for diffing (cached, not committed)."""
     return df[["id", "item", "qty", "unit", "tl", "kind"]].copy()
+
+
+# --------------------------------------------------------------------------- the merchant floor
+def merchant_flips(df: pd.DataFrame, vendor: dict[int, int], margin: float = 0.05, min_each: int = 2,
+                   suspect_share: float = 0.5) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Listings priced under what a merchant pays for the item: buy them on the AH and sell them to any vendor.
+
+    Returns (flips, suspect). Per item: units and listings under the vendor price (less a margin), the cheapest,
+    the vendor price and the profit on all of them. When more than `suspect_share` of the item's listed units sit
+    under the "vendor price", the price is probably stale (Forever changes vendor prices; a real gap gets bought
+    out within the hour), so the item goes to `suspect` for the addon to check, not to `flips`."""
+    cols = ["units", "listings", "cheapest", "vendor", "profit", "share"]
+    if df is None or df.empty or not vendor:
+        return pd.DataFrame(columns=cols), pd.DataFrame(columns=cols)
+    v = df["item"].map(vendor)
+    d = df[v.notna()].assign(vendor=v[v.notna()].astype("float64"))
+    if d.empty:
+        return pd.DataFrame(columns=cols), pd.DataFrame(columns=cols)
+    under = (d["unit"] <= d["vendor"] * (1 - margin)) & (d["vendor"] - d["unit"] >= min_each)
+    f = d[under]
+    if f.empty:
+        return pd.DataFrame(columns=cols), pd.DataFrame(columns=cols)
+    f = f.assign(gain=(f["vendor"] - f["unit"]) * f["qty"])
+    g = f.groupby("item").agg(units=("qty", "sum"), listings=("id", "size"), cheapest=("unit", "min"),
+                              vendor=("vendor", "first"), profit=("gain", "sum"))
+    g["share"] = g["units"] / d.groupby("item")["qty"].sum().reindex(g.index)
+    bad = g["share"] > suspect_share
+    return g[~bad].sort_values("profit", ascending=False), g[bad].sort_values("profit", ascending=False)

@@ -96,6 +96,7 @@ anomalies:
   supply_drop: 0.35           # listed quantity below 35% of the 7-day median
   supply_surge: 3.0           # listed quantity above 3x the 7-day median
   min_value_gold: 2.0         # ignore anomalies worth less than this in total
+  min_flip_gold: 0.2          # merchant flips (AH listings under what a vendor pays) worth at least this get an alarm
   index_move: 0.08            # market index moved more than 8% in 24h
   realert_hours: 12
 

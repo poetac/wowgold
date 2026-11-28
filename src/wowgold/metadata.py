@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from typing import Iterable
@@ -281,3 +282,83 @@ def client_item(item_id: int, c: dict) -> dict:
         "binding": CLIENT_BINDING.get(c.get("b")), "equippable": bool(c.get("el")),
         "stackable": (c.get("sk") or 1) > 1, "stack": c.get("sk"), "source": "client",
     }
+
+
+# --------------------------------------------------------------------------- the merchant floor
+VENDOR_CLIENT = "static/vendor_sell_client.json"
+VENDOR_CHANGES = "static/vendor_changes.jsonl"
+COMMODITY_CLASSES = (0, 3, 5, 7)
+
+
+def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
+    """Merchant prices the game client reported (synced by the addon) beat every other source: Forever changes
+    vendor prices in hotfixes, and the client always has the live value."""
+    client = store.read_json(VENDOR_CLIENT, {}) or {}
+    for k, e in client.items():
+        try:
+            i, p = int(k), int(e["sell"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        row = dict(meta.get(i) or {"id": i})
+        row["sell"] = p
+        row["sell_source"] = "addon"
+        row["sell_seen"] = e.get("seen")
+        meta[i] = row
+    return meta
+
+
+def trusted_vendor(meta: dict[int, dict]) -> dict[int, int]:
+    """Merchant prices we trust outright: the game client's, or Blizzard's item API (rows without an offline source)."""
+    out = {}
+    for i, m in meta.items():
+        p = m.get("sell") or 0
+        if p > 0 and not m.get("missing") and (m.get("sell_source") == "addon" or m.get("source") in (None, "api")):
+            out[int(i)] = int(p)
+    return out
+
+
+def last_reset(now: datetime, weekday: str = "tuesday", hour: int = 15) -> datetime:
+    from datetime import timedelta
+
+    days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    wd = days.index(weekday)
+    t = now.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    back = (t.weekday() - wd) % 7
+    cand = (t - timedelta(days=back)).replace(hour=hour)
+    return cand if cand <= now else cand - timedelta(days=7)
+
+
+def refresh_vendor_prices(client: BlizzardClient, store: Store, now: datetime, limit: int = 400,
+                          weekday: str = "tuesday", hour: int = 15) -> dict:
+    """After each weekly reset, re-read Blizzard's item data for every commodity with a vendor price (a few hundred
+    per run) and log what changed in static/vendor_changes.jsonl. Only changed rows are appended to items.jsonl."""
+    reset = last_reset(now, weekday, hour)
+    st = store.read_json("state/vendor_refresh.json", {}) or {}
+    if st.get("reset") != reset.isoformat():
+        st = {"reset": reset.isoformat(), "pos": 0, "changed": 0}
+    meta = store.load_items_meta()
+    ids = sorted(i for i, m in meta.items()
+                 if m.get("class_id") in COMMODITY_CLASSES and (m.get("sell") or 0) > 0 and not m.get("missing"))
+    pos = int(st.get("pos", 0))
+    todo = ids[pos: pos + limit]
+    if not todo:
+        return {"checked": 0, "changed": 0, "done": True}
+    rows = fetch_items(client, todo)
+    changed, changes = [], []
+    for r in rows:
+        if r.get("missing"):
+            continue
+        old = meta.get(int(r["id"])) or {}
+        if any(r.get(k) != old.get(k) for k in ("sell", "buy", "name")):
+            changed.append(r)
+            if old.get("source") in (None, "api") and r.get("sell") != old.get("sell"):
+                changes.append({"item": int(r["id"]), "name": r.get("name"), "old": old.get("sell"), "new": r.get("sell"),
+                                "seen": now.isoformat(timespec="seconds"), "source": "api"})
+    if changed:
+        store.add_items_meta(changed)
+    if changes:
+        store.append_jsonl(VENDOR_CHANGES, changes)
+    st["pos"] = pos + len(todo)
+    st["changed"] = int(st.get("changed", 0)) + len(changes)
+    store.write_json("state/vendor_refresh.json", st, indent=None)
+    return {"checked": len(todo), "changed": len(changes), "done": st["pos"] >= len(ids)}

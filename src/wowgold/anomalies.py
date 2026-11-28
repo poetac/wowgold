@@ -14,6 +14,7 @@ Types:
 from __future__ import annotations
 
 import math
+from datetime import datetime, timezone
 
 import pandas as pd
 
@@ -68,7 +69,8 @@ def detect(
         if vendor and mn < vendor * 0.98:
             units = d5 if d5 else 1
             profit = (vendor - mn) * units
-            classic = r.get("meta_source") == "wow-classic-items"  # Forever changed some vendor prices
+            # Forever changed some vendor prices; the client's own price (synced by the addon) is the ground truth
+            classic = r.get("meta_source") == "wow-classic-items" and r.get("sell_source") != "addon"
             if profit >= 2_000:  # 20s+
                 out.append(_mk("vendor_arb", item, name, day, 0.6 if classic else 0.9,
                                f"{name} listed under vendor price",
@@ -175,3 +177,58 @@ def _mk(kind: str, item, name: str, day: str, severity: float, headline: str, de
         "action": action,
         "numbers": {k: (round(v, 4) if isinstance(v, float) and not math.isnan(v) else v) for k, v in numbers.items()},
     }
+
+
+def fresh_flips(doc: dict | None, now: datetime, max_age_hours: float = 3.0) -> list[dict]:
+    """Merchant flips from the latest snapshot (state/flips.json), if it's recent enough to still be there."""
+    if not doc or not doc.get("flips") or not doc.get("ts"):
+        return []
+    try:
+        ts = datetime.fromisoformat(str(doc["ts"]))
+    except ValueError:
+        return []
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    if (now - ts).total_seconds() > max_age_hours * 3600:
+        return []
+    return [dict(f, seen=doc["ts"]) for f in doc["flips"]]
+
+
+def from_flips(flips: list[dict], day: str, have: set[int], min_profit: float = 2_000) -> list[dict]:
+    """vendor_arb alarms for flips the market view didn't already flag (the snapshot sees every item, not only the
+    tracked ones)."""
+    out = []
+    for f in flips:
+        if f["item"] in have or f["profit"] < min_profit:
+            continue
+        out.append(_mk("vendor_arb", f["item"], f["name"], day, 0.9,
+                       f"{f['name']}: {f['units']} listed under what a merchant pays",
+                       f"{f['listings']} listings from {fmt(f['cheapest'])}; a vendor pays {fmt(f['vendor'])} each.",
+                       f"Buy every listing under {fmt(f['buy_under'])} and sell them to any vendor: about "
+                       f"{fmt(f['profit'])} profit, no risk (check the price on the tooltip first).",
+                       {"min": f["cheapest"], "vendor": f["vendor"], "units": f["units"], "profit": f["profit"]}))
+    return out
+
+
+def from_vendor_changes(changes: list[dict], now: datetime, day: str, hours: float = 36) -> list[dict]:
+    """Blizzard changed what merchants pay (seen in the item API after a reset, or by the game client)."""
+    out = []
+    for c in changes:
+        try:
+            seen = datetime.fromisoformat(str(c.get("seen")))
+        except ValueError:
+            continue
+        if seen.tzinfo is None:
+            seen = seen.replace(tzinfo=timezone.utc)
+        if (now - seen).total_seconds() > hours * 3600 or c.get("old") in (None, 0) or c.get("new") is None:
+            continue
+        old, new = float(c["old"]), float(c["new"])
+        down = new < old
+        out.append(_mk("vendor_change", int(c["item"]), c.get("name") or f"item {c['item']}", day, 0.5,
+                       f"Merchants now pay {fmt(new)} for {c.get('name')} (was {fmt(old)})",
+                       ("A lower merchant price lowers its floor: losses on it are no longer capped where they were."
+                        if down else "A higher merchant price lifts its floor: AH listings under it are now free gold."),
+                       ("If you craft it to sell to vendors, check the math again; demand for its materials may drop."
+                        if down else "Look for AH listings under the new price."),
+                       {"old": old, "new": new}))
+    return out

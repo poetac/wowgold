@@ -171,6 +171,8 @@ def attach_meta(view: pd.DataFrame, meta: dict[int, dict], universe) -> pd.DataF
     v["quality"] = [meta.get(int(i), {}).get("quality") for i in v.index]
     v["vendor_sell"] = [meta.get(int(i), {}).get("sell") or 0 for i in v.index]
     v["meta_source"] = [meta.get(int(i), {}).get("source") or ("blizzard" if int(i) in meta else None) for i in v.index]
+    # where the merchant price came from: "addon" = the game client reported it (the ground truth)
+    v["sell_source"] = [meta.get(int(i), {}).get("sell_source") for i in v.index]
     v["tags"] = [sorted(universe.tags_for(int(i), meta)) for i in v.index]
     v["cap"] = [universe.cap_copper(int(i), meta) for i in v.index]
     v["note"] = [universe.note_for(int(i)) for i in v.index]

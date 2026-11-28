@@ -26,7 +26,8 @@ from .collect import primary_stats, run_collection, strip_private
 from .config import Paths, Settings, now_utc
 from .forecast import Priors, forecast_items, log_forecasts, score_forecasts
 from .lab import arena as lab_arena
-from .metadata import crawl_recipes, load_recipes, resolve_names_via_search, update_item_metadata
+from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
+                       resolve_names_via_search, update_item_metadata)
 from .store import Store
 from .universe import Universe, compute_tracked, norm
 
@@ -69,6 +70,7 @@ class Context:
     paper_summary: dict = field(default_factory=dict)
     plan: dict = field(default_factory=dict)
     lab: dict = field(default_factory=dict)
+    flips: list = field(default_factory=list)
     data_ts: datetime | None = None
     health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
 
@@ -106,7 +108,7 @@ def load_context(paths: Paths | None = None, settings: Settings | None = None) -
         calendar=Calendar.load(paths.config / "calendar.yaml"),
         priors=Priors.load(paths.config / "priors.yaml"),
     )
-    ctx.meta = store.load_items_meta()
+    ctx.meta = apply_client_vendor(store.load_items_meta(), store)
     ctx.unresolved = ctx.universe.resolve(ctx.meta)
     ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
     return ctx
@@ -217,11 +219,20 @@ def analyze(ctx: Context) -> None:
         ctx.anomalies = anomalies_mod.detect(ctx.view, s, held, ctx.bw_view, idx_change,
                                              int(float(s.get("capital.play_money.budget_gold", 5)) * 10_000),
                                              ctx.now.strftime("%Y-%m-%d"))
+        # the merchant floor: flips in the latest snapshot (every item) and vendor prices Blizzard just changed
+        ctx.flips = anomalies_mod.fresh_flips(store.read_json("state/flips.json", {}), ctx.now)
+        have = {a["item"] for a in ctx.anomalies if a["type"] == "vendor_arb"}
+        day = ctx.now.strftime("%Y-%m-%d")
+        ctx.anomalies += anomalies_mod.from_flips(ctx.flips, day, have,
+                                                  float(s.get("anomalies.min_flip_gold", 0.2)) * 10_000)
+        ctx.anomalies += anomalies_mod.from_vendor_changes(store.read_jsonl("static/vendor_changes.jsonl")[-200:], ctx.now, day)
+        ctx.anomalies.sort(key=lambda a: -a["severity"])
     with ctx.step("plan"):
         cds = ledger.cooldowns(ctx.inv, ctx.now)
         upcoming = ctx.calendar.upcoming(ctx.now, days=30)
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts)
+        ctx.plan["flips"] = ctx.flips[:25]
     with ctx.step("farming"):
         events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
@@ -362,12 +373,16 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
             stats = primary_stats(report, s.primary_house)
             seen = list(stats.sort_values("cost10", ascending=False).index) if stats is not None else []
             n_meta = update_item_metadata(client, store, seen, int(s.get("tracking.metadata_fetch_per_run", 600)))
-            ctx.meta = store.load_items_meta()
+            # Blizzard changes vendor prices at weekly resets: re-read them (a few hundred items per run) and log changes
+            wr = s.get("time.weekly_reset", {}) or {}
+            ctx.health["vendor_refresh"] = refresh_vendor_prices(client, store, ctx.now, 400, wr.get("weekday", "tuesday"),
+                                                                 int(wr.get("utc_hour", 15)))
+            ctx.meta = apply_client_vendor(store.load_items_meta(), store)
             ctx.unresolved = ctx.universe.resolve(ctx.meta, prefer=seen)
             if ctx.unresolved:
                 res = resolve_names_via_search(client, store, ctx.unresolved)
                 ctx.health["name_search"] = {"found": len(res["found"]), "missing": len(res["missing"])}
-                ctx.meta = store.load_items_meta()
+                ctx.meta = apply_client_vendor(store.load_items_meta(), store)
                 ctx.unresolved = ctx.universe.resolve(ctx.meta, prefer=seen)
             ctx.health["metadata_added"] = n_meta
         with ctx.step("tracked_set"):
