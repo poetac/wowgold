@@ -234,7 +234,9 @@ def _net(view: pd.DataFrame | None, item: int | None, cut: float) -> float:
         return 0.0
     med = r.get("b50")
     if med is not None and not pd.isna(med) and float(med) > 0:
-        p = min(float(p), SPIKE_CAP * float(med))
+        rts = r.get("reset_ts")
+        reset = rts is not None and not pd.isna(rts)      # one seller's relist (analytics.resets): gone in hours
+        p = min(float(p), (1.0 if reset else SPIKE_CAP) * float(med))
     return float(p) * (1 - cut)
 
 
@@ -844,7 +846,7 @@ def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> N
             for lp in farm.get("loops") or []:
                 if any(int(x.get("item") or 0) == item for x in lp.get("items") or []) and "relist" not in lp.get("detail", ""):
                     lp["detail"] = (f"{lp.get('detail', '')} {m.get('name') or 'It'} is at one seller's relist today; "
-                                    "the estimate counts it at no more than 1.5x its usual price.").strip()
+                                    "the estimate counts it at its usual price.").strip()
             continue
         # with none in his bags "sell about half of what you have" is no instruction: say what to do with what he picks
         half = "Sell about half of what you have now and" if held else "Sell about half of what you pick the same day and"

@@ -300,7 +300,7 @@ def test_a_buyout_and_relist_on_something_you_gather_is_no_reason_to_farm():
     row = farm["gather"]["Herbalism"][0]
     assert row["advice"] == "rising" and row["why"] == "Rising."           # the farm list's own advice stands
     assert farm["loops"][0]["detail"].endswith("Wild Steelbloom is at one seller's relist today; the estimate counts "
-                                               "it at no more than 1.5x its usual price.")
+                                               "it at its usual price.")
     farming.reconcile_spikes(farm, alerts, meta)
     assert farm["loops"][0]["detail"].count("relist") == 1
 
@@ -312,3 +312,5 @@ def test_farm_value_is_capped_at_one_and_a_half_times_the_weekly_median():
     assert farming._net(view, 3355, 0.0) == 73.0 * 1.5          # the spike is capped
     assert farming._net(view, 2447, 0.0) == 100.0               # no median yet: today's value
     assert farming._net(view, 765, 0.05) == 50.0 * 0.95         # under the cap: unchanged, after the cut
+    view["reset_ts"] = [pd.Timestamp("2026-11-28T06:26Z"), pd.NaT, pd.NaT]
+    assert farming._net(view, 3355, 0.0) == 73.0                # one seller's relist: its usual price, no uplift
