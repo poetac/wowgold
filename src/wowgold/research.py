@@ -688,15 +688,17 @@ def _dump_rt(path: Path, data) -> None:
 # files, only paths inside config/, values of a sane type, and never the two rules that only the owner's own
 # commands change (Rule 1 mount-first reserves, Rule 2 play money).
 OPS = {"set", "universe_add", "universe_remove", "universe_tag", "calendar_set", "calendar_add", "lab_promote",
-       "lab_release", "scout_add", "scout_set", "calendar_set_recurring", "note"}
+       "lab_release", "scout_add", "scout_set", "calendar_set_recurring", "gathering_set", "note"}
 SET_FILES = {"config/priors.yaml", "config/calendar.yaml", "config/universe.yaml", "config/lab.yaml",
              "config/settings.yaml", "config/scout_wagers.yaml"}
 OP_FILES = {"lab_promote": {"config/lab.yaml"}, "lab_release": {"config/lab.yaml"},
-            "scout_add": {"config/scout_wagers.yaml"}, "scout_set": {"config/scout_wagers.yaml"}}
+            "scout_add": {"config/scout_wagers.yaml"}, "scout_set": {"config/scout_wagers.yaml"},
+            "gathering_set": {"config/gathering.yaml"}}
 PROTECTED_SETTINGS = ("capital.reserve_goals", "capital.play_money")
 CALENDAR_FIELDS = {"confidence", "start", "end", "window_days", "notes", "name", "short", "type", "tags"}
 RECURRING_FIELDS = {"rule", "confidence", "notes", "days", "weekday", "utc_hour", "name"}
 RECURRING_RULES = {"first_monday", "monday_after_first_friday", "monday_after_first_saturday"}
+GATHERING_FIELDS = {"rate", "rate_range", "max_char_level", "min_skill", "mob_levels", "from", "notes"}
 SCOUT_FIELDS = {"status", "buy_below_gold", "target_gold", "expected_gold", "peak", "by", "confidence", "max_qty", "why"}
 _DOTTED = re.compile(r"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$")
 _IDENT = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
@@ -762,6 +764,10 @@ def validate_op(op: Any, repo: Path | None = None) -> str | None:
             return f"calendar_set_recurring may change {', '.join(sorted(RECURRING_FIELDS))} of a recurring entry"
         if op["field"] == "rule" and op.get("value") not in RECURRING_RULES:
             return f"a recurring rule is one of {', '.join(sorted(RECURRING_RULES))}"
+    elif kind == "gathering_set":
+        if (not isinstance(op.get("name"), str) or not 0 < len(op["name"]) <= 120 or op.get("field") not in GATHERING_FIELDS
+                or not _small(op.get("value"))):
+            return f"gathering_set may change {', '.join(sorted(GATHERING_FIELDS))} of a scarce material, by name"
     elif kind == "calendar_add":
         ev = op.get("event")
         if not isinstance(ev, dict) or not _IDENT.match(str(ev.get("id", ""))) or not ev.get("start") or not _small(ev):
@@ -838,6 +844,8 @@ def patch_summary(op: dict) -> str:
     if kind == "calendar_add":
         ev = op.get("event") or {}
         return f"calendar: add {ev.get('name') or ev.get('id')} ({ev.get('start')})"
+    if kind == "gathering_set":
+        return f"gathering: {op.get('name')} {op.get('field')} → {op.get('value')}"
     if kind == "calendar_set_recurring":
         v = op.get("value")
         if op.get("field") == "rule":
@@ -922,6 +930,15 @@ def _apply_op(repo: Path, op: dict) -> None:
             raise ValueError(f"no recurring calendar entry {op['id']}")
         for r in hit:
             r[op["field"]] = op["value"]
+        _dump_rt(p, data)
+    elif kind == "gathering_set":
+        p = repo / "config" / "gathering.yaml"
+        data = _load_rt(p)
+        hit = [r for r in (data.get("scarce") or []) if str(r.get("name", "")).lower() == op["name"].lower()]
+        if not hit:
+            raise ValueError(f"no scarce material {op['name']} in gathering.yaml")
+        for r in hit:
+            r[op["field"]] = _flowify(op["value"])
         _dump_rt(p, data)
     elif kind == "calendar_add":
         p = repo / "config" / "calendar.yaml"
