@@ -2,7 +2,7 @@
  "alerts": "discord not configured",
  "backfill_rows": 89056,
  "errors": [],
- "finished": "2026-11-28T00:45:28.882571+00:00",
+ "finished": "2026-11-28T00:57:31.067718+00:00",
  "ingest": {
   "chars": 0,
   "errors": [],
@@ -10,7 +10,7 @@
   "new_events": 0
  },
  "scored": 0,
- "started": "2026-11-28T00:45:21.555263+00:00",
+ "started": "2026-11-28T00:57:19.842281+00:00",
  "steps": {
   "alerts": {
    "ok": true,
@@ -18,7 +18,7 @@
   },
   "anomalies": {
    "ok": true,
-   "seconds": 0.28
+   "seconds": 0.47
   },
   "auctionator_import": {
    "ok": true,
@@ -26,15 +26,15 @@
   },
   "bets": {
    "ok": true,
-   "seconds": 0.74
+   "seconds": 1.22
   },
   "crafting": {
    "ok": true,
-   "seconds": 0.02
+   "seconds": 0.03
   },
   "forecast": {
    "ok": true,
-   "seconds": 2.79
+   "seconds": 4.07
   },
   "ingest_sync": {
    "ok": true,
@@ -50,7 +50,7 @@
   },
   "market_view": {
    "ok": true,
-   "seconds": 1.85
+   "seconds": 3.11
   },
   "plan": {
    "ok": true,
@@ -58,11 +58,11 @@
   },
   "portfolio": {
    "ok": true,
-   "seconds": 0.04
+   "seconds": 0.05
   },
   "site": {
    "ok": true,
-   "seconds": 1.42
+   "seconds": 2.07
   }
  }
 }
