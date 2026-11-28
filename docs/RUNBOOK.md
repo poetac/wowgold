@@ -72,9 +72,10 @@ don't exist in Forever). Each finding shows evidence and the exact config change
 | Plan empty | Status tab | No snapshot yet, or nothing clears the 15% bar (that's fine) |
 
 ## Scheduling
-GitHub's own schedule has never fired for this repository (0 scheduled runs), so the Mac sync is the heartbeat: while
-the Mac is awake it starts `collect` about every 15 minutes and Nixxle about every 5. While it sleeps, nothing runs:
-no snapshots (Blizzard keeps only the current one, so those hours are gone), no Discord answers.
+GitHub's own schedule almost never fires for this repository (three scheduled runs in all by the evening of Nov 28:
+`collect` once, `discord` twice), so the Mac sync is the heartbeat: while the Mac is awake it starts `collect` about
+every 15 minutes and Nixxle about every 5. While it sleeps, nothing runs: no snapshots (Blizzard keeps only the
+current one, so those hours are gone), no Discord answers.
 - **Owner, 2 minutes (try first):** GitHub ties a schedule to whoever last edited it, and every workflow file was last
   edited by the bot account. On github.com (desktop site): open `.github/workflows/collect.yml`, click the pencil,
   change the cron line `"4,24,44 * * * *"` to `"5,25,45 * * * *"`, commit to main. Do the same in `discord.yml`

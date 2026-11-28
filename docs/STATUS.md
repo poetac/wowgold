@@ -1,17 +1,49 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 ~12:45 UTC by the overnight revamp session (research, red team, Arena v2, calibration,
-then the history scrub, the first data squash and resets). The owner's morning summary is
-`docs/notes/2026-11-28-overnight.md` (Nixxle posts it in Discord)._
+_Last updated: 2026-11-28 ~22:30 UTC, after the owner's reevaluation request (docs/REVIEW-2026-11-28.md: read it
+first; it says where the project stands and what is his to decide). Before that: the overnight revamp session
+(research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
+summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Reevaluation (Nov 28 evening): where things stand
+- **The money:** gold 8g 2s (was 10g 18s in the morning; he bought 2g 71s of gear), riding needs 90g. Two real
+  wagers, 3g 78s 46c in: 80 Small Eggs (paid 1s 86c each, lowest listing 2s at 21:26 UTC) and 500 Thorium Shells
+  (paid 46c, lowest 35c, about 27c to make). Both in auction mail until Dec 27. Riding at 40 is not on track at
+  today's income; income is measured from today (gold history, sales log, the new catch log).
+- **Bet records fixed:** a bet is the purchase with its real cost (the mail's Amount Paid) plus the card he placed
+  with that card's terms at the click (`ledger.load_autobets`, `ledger/placed_terms.yaml` for the first two, terms
+  sent with Place from now on). `ledger.bet_book` feeds "Your wagers" on every screen (`plan.json: my_wagers`):
+  held, paid, lowest, gain if sold now, break-even, the placed card, units sold and their result, the mail's last
+  day. A card on an item he holds reads "yours x80, today's estimate" and is never offered again.
+- **Exit advice:** the plan holds for the nearest of the placed card and today's event/scout estimates that pays
+  back what he paid, says its chance, and says to keep a listing at the target when a day's deposit is under 1% of
+  the sale (`plan.standing_listing`: the eggs yes, the shells no).
+- **Fresh purchases are his business:** what he bought in the last three weeks that is neither a wager nor a flip
+  is kept with what he paid and what posting would net (`ledger.recent_purchases`); it was being put on the sell
+  list an hour after he bought it.
+- **Fishing:** waters valued by catch shares (`farming._water_spots`, `config/gathering.yaml: fishing.waters`,
+  empty until he accepts finding R20261128-2146-01), his own catch log (`catch` / `fish_away` events from the
+  addon, `farming.catch_stats`), a walk line in "Your next 10 minutes" once the waters are accepted. New patch ops
+  `fishing_water` and `fishing_set`.
+- **Installed on the Mac at 21:21 UTC** (QuestLog, UI, Widgets, WowGold.lua for the bet records; his 21:32 sync
+  already carries the new `mail.expires`). **Not installed yet:** the catch log and the false-cancel fix
+  (WowGold.lua) and the fishing icon (QuestLog.lua): the Mac dropped off the bridge. Install them next time it is
+  reachable (stage the two files, check they match 15e35d0, commit with `expectedMtimeMs`), or he runs
+  `mac/install.sh`.
+- **Found, not fixed** (details and proposals in the review): the sales estimate can't tell a cancelled wall from
+  a sale and only one raw snapshot a day is kept to check it; paper trades fill their whole size at the single
+  lowest listing and a hit needs one unit sold; cards don't know what a crafted item costs to make (two guards
+  tested on Nov 28's 81 cards, neither shipped); the addon doesn't say when a purchase is bigger than its card.
+- Tests: 324, ruff clean.
 
 ## Live (Goblin Ledger)
 - **Data:** Blizzard API collecting all 7 houses (coverage line "5/24 snapshots · 7/7 houses · 0 errors"); the first
   API market day (Nov 27) closes at 10:00 UTC Nov 28 and writes the first `daily/` rows for every item on every house.
   Auctionator backfill Nov 6-27. Raw rows on a rolling 30 days (hourly in git, archive and raw release assets
   pruned by `archive.prune_old`); derived data kept; weekly `learn/intraday/` profile (docs/DATA.md "Retention").
-- **Heartbeat:** GitHub has never fired a scheduled run (0 ever; diagnosis in the ops review: new-repo scheduler,
-  not our files). The Mac sync dispatches collect (~20 min) and Nixxle (~5 min) while awake. Owner option:
-  cron-job.org (RUNBOOK "Scheduling").
+- **Heartbeat:** GitHub's own schedule has fired three times in all (collect once, Nixxle twice, all on Nov 28):
+  far too rarely to rely on. The Mac sync dispatches collect (~15 min) and Nixxle (~5 min) while awake. Owner
+  option: cron-job.org (RUNBOOK "Scheduling").
 - **Mac sync** (installed 07:54 UTC, `WowGoldSync/wowgold-sync.sh`, sha1 b6083cb9): random account aliases
   (`state/aliases.tsv`; old alias retired), token via a 0600 header file, and the hardened inert() check on the
   downloaded addon data file (no CR/NUL, no `--[` comment lines). Backups in `WowGoldSync/state/`.
@@ -62,12 +94,19 @@ then the history scrub, the first data squash and resets). The owner's morning s
   Auctionator capped at the merchant price; purchases under it become flip lots; a Sell flips button at a merchant
   sells only those. Trial threshold 1s (`flips.min_profit`); the addon is installed on the Mac (a full game restart
   loads the new file). The watch list starts empty and fills as hourly snapshots find flips.
-- Tests: 303 (`pytest -q`), ruff clean; CI green on every push tonight.
+- Tests: 303 that night (`pytest -q`), ruff clean; CI green on every push.
 
 ## Waiting on the owner
-- [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
-      today's farm advice: the Grave Moss and Barrens herb runs still count a Frilled Lichen bonus that, per the beta
-      tests, drops only up to level 25.
+- [ ] Decide research update 20261128-2146: the fishing waters (-01: "On your walk" moves from the Desolace coast
+      to the Barrens oases, about 21s against 8s 69c per 10 minutes) and Winter Squid's season (-02).
+- [ ] The shells (sell now, or the weekend before the raids) and the eggs (keep a listing at 4s 50c, 1s 92c a day).
+      Both come out of the mail before Dec 27.
+- [ ] `/reload` again once the second addon batch is installed (the catch log starts then).
+- [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested in the review: accept
+      #01, #02, #07-#12, #14, #15, #17, #18; ignore #03, and #04 and #06 (Nov 28's prices point the other way: Small
+      Flame Sacs and Fire Protection Potions doubled and tripled eleven days before the raids); #05, #13, #16 are
+      judgment calls. #14 lowers the Grave Moss estimate from about 34s to about 25s per 8 minutes.
+- [ ] Optional: keep the day's first two raw snapshots (2 MB more a day) so the sales estimates can be checked.
 - [x] "yes scrub" (owner, 04:40 Phoenix Nov 28): main's history rewritten with git filter-repo (the two WoW
       account folder names and the old reversible alias replaced; identical tree, 163 commits, force-pushed with
       lease); the data branch squashed to one commit by the collect job's first weekly squash (11:58 UTC), with a

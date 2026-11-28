@@ -1,6 +1,8 @@
 # CLAUDE.md: working on wowgold
 
 Read this first, then `docs/STATUS.md` (where things stand) and `docs/DECISIONS.md` (why they are that way).
+`docs/REVIEW-2026-11-28.md` is the owner's reevaluation: until riding is bought, effort goes to what he gathers,
+fishes and sells (and to measuring it), not to new wager or Arena features.
 
 ## What this is
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
@@ -31,10 +33,14 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 ## Layout
 - `src/wowgold/`: Python package (pipeline in `pipeline.py`; module map in `__init__.py` docstring).
 - `config/`: settings, universe (curated items + tags), calendar (events), priors (event responses). The "why" is in comments.
-- `ledger/bets.yaml`: bets recorded by hand. `research/`: updates + decision log.
+- `ledger/bets.yaml`: bets recorded by hand; `ledger/placed_terms.yaml`: the terms of cards placed before clicks
+  carried them. A real wager is a purchase (its cost: the mail's Amount Paid) plus the card he placed (its terms at
+  the click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log.
 - `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
-- `.github/workflows/`: collect (every 20 min; also when the Mac sync sends an `addon-sync` repository_dispatch),
-  research (weekly/on demand), research-apply, ci, discord (every ~5 min: Nixxle + the decision inbox, docs/DISCORD.md).
+- `.github/workflows/`: collect, research (weekly/on demand), research-apply, ci, discord (Nixxle + the decision
+  inbox, docs/DISCORD.md). GitHub's own schedule almost never fires for this repository: the Mac sync is the
+  heartbeat (an `addon-sync` repository_dispatch starts collect about every 15 minutes and Nixxle every 5 while the
+  Mac is awake). Nothing is collected while it sleeps (docs/RUNBOOK.md "Scheduling").
 - **`data` branch**: all collected history and synced addon data (never edit by hand). See `docs/DATA.md`.
 
 ## How to work
@@ -48,11 +54,13 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - GitHub from a Claude session: the `gh` CLI may not be authenticated, but `curl -H "Authorization: Bearer $GH_TOKEN"
   https://api.github.com/...` works for runs, logs, issues and workflow dispatch.
 
-## Data without the API
-- Auctionator (installed in the owner's client) is the price source until the Blizzard secrets exist: its history is
-  imported into `backfill/auctionator/` (`wowgold auctionator import --file Auctionator.lua`; the Mac sync uploads it).
-  Use Auctionator's public `Auctionator.API.v1` in the addon; never rebuild what Auctionator does (scan, search,
-  sell, shopping lists).
+## Data sources
+- The Blizzard API is the price source since Nov 27, 2026: hourly snapshots of 7 houses (docs/DATA.md). Auctionator
+  (installed in the owner's client) is the backfill for Nov 6-27 (`backfill/auctionator/`; the Mac sync still
+  uploads its file) and the in-game workhorse: use its public `Auctionator.API.v1` in the addon; never rebuild what
+  Auctionator does (scan, search, sell, shopping lists).
+- The addon's log is the owner's own record: purchases, sales, mail, and each fishing catch with its water.
+  Advice about his gathering should be measured from it where it can be, not taken from a guide.
 - History of past launches and Forever's own first weeks: `research/history/` (read `patterns.md` before touching
   priors). Local analysis: copy the data worktree first (`cp -r datastore /tmp/ds`) so test runs don't write paper
   trades or state into the real data branch.

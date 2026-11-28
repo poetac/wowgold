@@ -374,3 +374,31 @@ every hourly snapshot (`learn/flips/`); the threshold starts at 1s a flip as an 
 be raised once the trial's results (bought, sold, profit, per item) show what pays. Phone pings stay at 20s+.
 Not done: anything that searches or buys without his click, and polling the AH from the addon.
 
+
+## 2026-11-28: the reevaluation (docs/REVIEW-2026-11-28.md)
+The owner asked for a full reevaluation and showed the mail of his first two wagers. What was decided in code, and
+why:
+
+- **A bet is a purchase plus the card he placed.** The purchase gives the cost (its total, the mail's Amount Paid);
+  the placed card gives the terms, as that card showed them at the click. Linking a purchase to "the latest
+  suggestion for the item" recorded targets he never agreed to, and cards change every run. Terms travel with the
+  click (addon) or are stamped from the card on file (Discord); the first two come from `ledger/placed_terms.yaml`.
+- **The plan holds for the nearest credible target, and says the others.** For a purchase with an event or scout
+  thesis, today's event and scout cards are estimates of the same thesis. The nearest one that pays back what he
+  paid after the cut is the exit; the placed card and the other estimates are named with their chances.
+- **A listing at the target, when it is cheap.** A card counts its target as reached when the lowest listing stands
+  there for an hour and something sells. That describes a listing waiting at the price, not someone who logs in
+  ten minutes a day. The rule: say so when a day's deposit is under 1% of what the sale would bring.
+- **The plan never tells him to sell what he just bought.** It cannot know whether gear is for a character or for
+  resale, so a purchase of the last three weeks that is neither a wager nor a flip is shown with what he paid and
+  what posting would net, and left alone.
+- **Fishing waters are assumptions, valued by what their casts hold.** They change through findings (two new patch
+  ops). His own catch log outranks any table once it has the casts.
+- **Not shipped: entry guards for cards.** A craft-cost guard would have stopped the shells (bought at 1.7 times
+  their materials), but on Nov 28's 81 cards it blocked five with no pattern in the results, and a longer chase
+  guard blocked the day's two best trades. One day is not evidence; revisit after the raid study.
+- **Not changed: the sales estimator and the paper record.** Both have known soft spots (a cancelled wall reads as
+  a sale; a paper trade fills its whole size at one listing), neither can be checked without more raw data, and the
+  War Chest is paused. Proposals are in the review.
+- **Focus.** Until riding, effort goes to what he gathers, fishes and sells, and to measuring it. The Arena and the
+  card models are left to collect data.

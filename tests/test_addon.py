@@ -431,6 +431,8 @@ def test_addon_records_inventory_and_ah(wow):
     wow.execute("C_AuctionHouse.ConfirmCommoditiesPurchase(6359, 5)")
     g.FIRE("COMMODITY_PURCHASE_SUCCEEDED")
     wow.execute("C_AuctionHouse.PlaceBid(991, 330000)")
+    g.FIRE("AUCTION_CANCELED", 991)   # the client fires this for an auction you bought out: not a cancel
+    g.FIRE("AUCTION_CANCELED", 77)    # one of yours: a cancel
     g.FIRE("MAIL_SHOW")
     g.FIRE("MAIL_INBOX_UPDATE")  # same mail again must not log twice
     g.FIRE("CHAT_MSG_SYSTEM", "A buyer has been found for your auction of Small Flame Sac.")
@@ -449,6 +451,8 @@ def test_addon_records_inventory_and_ah(wow):
     kinds = [e["e"] for e in db["log"]]
     assert kinds.count("sold") == 1, kinds
     assert "post" in kinds and kinds.count("buy") == 2 and "sold_notice" in kinds
+    # six gear purchases on Nov 28 each logged a "cancelled" row a second later: only auction 77 was a cancel
+    assert [e["id"] for e in db["log"] if e["e"] == "cancelled_now"] == [77]
     buy = next(e for e in db["log"] if e["e"] == "buy" and e.get("commodity"))
     assert buy["item"] == 6359 and buy["qty"] == 5 and buy["total"] == 1500
     sold = next(e for e in db["log"] if e["e"] == "sold")

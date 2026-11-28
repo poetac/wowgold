@@ -404,6 +404,7 @@ local function installHooks()
 			end
 		end
 		WG:Log("buy", WG.FlipTag({ item = id, qty = qty or 1, total = bidAmount, unit = bidAmount and math.floor(bidAmount / math.max(qty or 1, 1)) or nil, id = auctionID }))
+		if auctionID then WG.boughtAuctions[auctionID] = now() end
 	end)
 	hook("CancelAuction", function(auctionID)
 		WG:Log("cancel", { id = auctionID })
@@ -745,7 +746,16 @@ function handlers.OWNED_AUCTIONS_UPDATED() WG:ScanOwnedAuctions() end
 function handlers.AUCTION_HOUSE_AUCTION_CREATED(auctionID)
 	WG:Log("posted", { id = auctionID })
 end
-function handlers.AUCTION_CANCELED(auctionID) WG:Log("cancelled_now", { id = auctionID }) end
+-- The client also fires AUCTION_CANCELED for an auction you just bought out (Nov 28: six purchases logged six
+-- "cancelled" rows a second later). Only an auction that isn't one you bought is a cancel.
+WG.boughtAuctions = {}
+function handlers.AUCTION_CANCELED(auctionID)
+	if auctionID and WG.boughtAuctions[auctionID] then
+		WG.boughtAuctions[auctionID] = nil
+		return
+	end
+	WG:Log("cancelled_now", { id = auctionID })
+end
 
 function handlers.COMMODITY_PRICE_UPDATED(unitPrice, totalPrice)
 	if pendingCommodity then pendingCommodity.unit, pendingCommodity.total = unitPrice, totalPrice end
