@@ -126,6 +126,19 @@ def _goal(goal: dict, cost_left: float, ids, view, vendor, cut: float) -> dict:
             "reagent_cost": round(reagents), "cooldown_hours": hours, "scenarios": scenarios}
 
 
+# trainer ranks (Forever, Icy Veins): going past a rank's cap needs the next rank, which needs this character level
+RANKS = ((75, "Journeyman", 10), (150, "Expert", 20), (225, "Artisan", 35))
+
+
+def blockers(skill: int | None, goal_skill: int | None, char_level: int | None) -> list[dict]:
+    """Where the road stops until the character levels up: [{at, rank, level}] for ranks it can't train yet."""
+    if not goal_skill or char_level is None:
+        return []
+    start = int(skill or 1)
+    return [{"at": cap, "rank": rank, "level": lvl} for cap, rank, lvl in RANKS
+            if start <= cap < goal_skill and char_level < lvl]
+
+
 def build(routes: list[dict], reach: dict[str, dict], craft_profs: list[str], view, meta: dict[int, dict],
           vendor: dict, cut: float = 0.05) -> list[dict]:
     """Plans for the routes whose profession the owner has (settings or synced)."""
@@ -142,5 +155,6 @@ def build(routes: list[dict], reach: dict[str, dict], craft_profs: list[str], vi
         p = plan(r, rr.get("skill"), view, ids, vendor, cut)
         p["char_name"] = rr.get("char")
         p["char_level"] = rr.get("level")
+        p["blocked"] = blockers(rr.get("skill"), int((r.get("goal") or {}).get("skill") or 0) or None, rr.get("level"))
         out.append(p)
     return out

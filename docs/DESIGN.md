@@ -9,23 +9,37 @@ I do in the next ten minutes?" Secondary: "is the edge working?"
 | page | `#121726` night indigo | `#eef1f6` |
 | surface / raised | `#1a2033` / `#232b42` | `#ffffff` / `#f5f7fb` |
 | ink / secondary | `#ece5d3` parchment / `#a9a390` | `#1b2033` / `#555b70` |
-| coin gold / silver / copper | `#e0b443` / `#c3cad6` / `#cf8a55` | `#a77a0e` / `#6c7482` / `#9a5a2c` |
+| coin gold / silver / copper | `#e0b443` / `#c3cad6` / `#cf8a55` | `#8a6408` / `#5f6774` / `#9a5a2c` (all ≥ 4.5:1 on white) |
 | series 1 / 2 (charts) | `#338ced` / `#e76624` | `#257de0` / `#f47230` |
 | status good / warning / serious / critical | `#0aac23` / `#fbb315` / `#f18a59` / `#dc3c3d` | same |
 
-**Type:** Atkinson Hyperlegible (400/700) everywhere, chosen for legibility outdoors; scale 1.25 from 16px;
-tabular figures only in table columns.
+**Type:** Atkinson Hyperlegible (400/700) everywhere, chosen for legibility outdoors; scale 1.25 from 16px; small text
+never under 14px; tabular figures only in table columns.
 
-**The one bold element:** money. Amounts are written like the game (12g 34s 56c) with coin-colored unit letters.
+**The one bold element:** money. Amounts are written like the game (12g 34s 56c) with coin-colored unit letters, on
+every surface (dashboard, Nixxle, the addon). Zero is a dash, never a signed "+0c" (a "+0c bad week" reads as a gain).
 
 **Charts** (dataviz method): 2px lines, forecast as a dashed continuation of the market line with a 12% band,
 recessive hairline grid, direct end labels, crosshair tooltip with keyboard support (←/→), a table view under each
 chart. Series colors validated with the dataviz validator in both modes against these surfaces (light orange is below
 3:1, relieved by direct labels and the table view). One y-axis per chart: supply and sales are separate charts.
 
-**Layout:** sticky pill tabs; Today leads with a one-sentence instruction ("Sell 3, buy 2. About 8 minutes."), the
-purse (gold, play money, mount-fund meter), alerts full-width, then the checklist (left) and what's coming (right).
-Checklist ticks are stored per day in the browser only.
+**Layout:** the Quest Log leads with **your next 10 minutes** (`plan.next10`): at most three numbered steps that fit
+ten minutes at the keyboard (one auction house batch, one farming loop with a place, riding progress with a meter and
+a projected date), ranked by gold per minute of his time. The same steps lead Nixxle's `today`, the morning brief and
+the addon's first lines. Then the War Chest line (paused until riding: "opens after riding"), alerts worth 50s or more
+to him as cards (the rest collapse into one quiet line), and the lists behind the steps: Sell (one batch line, his own
+supplies kept and shown apart), Farm today (loops, fishing on a walk, training prompts), merchant flips and bargains,
+optional wagers, Hold, cooldowns; what's coming on the right.
+
+**Phone first:** a bottom bar (Today, Wagers, Bags, More) under 640px instead of the scrolling tab row; short tables
+stack into two-line cards (each cell keeps its column label, empty cells disappear); tap targets at least 44px; an
+amber bar on every page when prices are over 3 hours old ("they update while your Mac is awake"). Checklist ticks
+are labeled as a checklist on this phone only: decisions are made in Discord or the addon.
+
+**Words:** one glossary on every surface: Goblin Ledger, Nixxle, War Chest (play money), training dummy (paper
+record), steadiness, Long shots, Alerts. A themed word gets its plain meaning on first use. Assumption changes are
+written as sentences, never config paths.
 
 **Avoided on purpose:** cream + serif + terracotta, ALL-CAPS eyebrows, middle-dot meta strings, card grids for
 everything (bets are cards because each is a self-contained decision; tables elsewhere).

@@ -13,12 +13,13 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | Type | Nixxle answers |
 |---|---|
 | `help` | the command list |
-| `status` | gold on your synced characters, the next reserve goal, War Chest free/total, how old the prices are, what's waiting on you |
-| `quests` | today's Quest Log: sells, buys, cooldowns, Alarm-o-Bot alerts |
-| `wagers` | the open wager cards, numbered: buy ≤, target by date, chance, upside / downside / expected |
+| `today` (or `next`, `now`) | your next 10 minutes: the same three steps as the dashboard and the addon |
+| `status` | gold on your synced characters, riding progress (with a date once the pace is known), the War Chest (or "opens after riding"), how old the prices are, what's waiting on you |
+| `quests` | the whole Quest Log: the next 10 minutes, the sell batch, staked wagers, cooldowns, alerts worth 50s+ |
+| `wagers` | the wager cards, numbered: buy ≤, target by date, chance, if it hits / bad week once bought / expected, in the game's money format |
 | `flips` | merchant flips: AH listings under what a merchant pays |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
-| `report` | scout report findings waiting for a decision, by number (`#01`) |
+| `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make |
 
 Only you (the user id in `DISCORD_OWNER_ID`) can change anything:
 
@@ -87,3 +88,9 @@ decides anything twice, and a finding that's already decided stays decided.
   without posting or changing anything; `wowgold inbox list` shows decisions not yet applied.
 - If the bot answers nothing: check the `discord` workflow in the Actions tab, that the bot can see the channel,
   and that **Message Content Intent** is on (without it Discord hides what you typed).
+
+## The morning brief
+
+Posted once a day by the webhook as **Nixxle**, titled "Goblin Ledger: today's quests". It leads with your next 10
+minutes, then the sell batch, the wagers the War Chest would stake (none while it waits for riding), alerts worth 50s
+or more to you, and the next event's note.

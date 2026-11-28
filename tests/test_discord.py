@@ -225,7 +225,7 @@ def test_status_without_the_dashboard(world, tmp_path):
     fake.say(OWNER, "status")
     run(w)
     said = fake.bot_said()
-    assert "didn't answer" in said and "War Chest: 5g, at most 1.0g a wager" in said and "no character" not in said
+    assert "didn't answer" in said and "War Chest (play money): 5g, at most 1.0g a wager" in said and "no character" not in said
 
 
 def test_read_only_commands_answer_anyone(world):
@@ -236,8 +236,8 @@ def test_read_only_commands_answer_anyone(world):
     rep = run(w)
     assert rep["commands"] == 7
     said = fake.bot_said()
-    assert "Gold on your characters: 11g 98s" in said and "War Chest: 3g 20s free of 5g" in said
-    assert "Sell Light Leather ×40" in said
+    assert "Gold on your characters: 11g 98s" in said and "War Chest (play money): 3g 20s free of 5g" in said
+    assert "Light Leather ×40" in said and "Quest Log: your next 10 minutes" in said
     assert "1. Peacebloom ×20" in said and "62%" in said
     assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
     assert "Bargain Hunter #12" in said and "Murloc line: 1.70" in said
@@ -596,3 +596,35 @@ def test_only_staked_undecided_wagers_get_cards():
                           {"id": "swing:2:2026-11-28", "kind": "swing", "item": 2, "name": "B", "qty": 5, "decision": "placed"},
                           {"id": "swing:3:2026-11-28", "kind": "swing", "item": 3, "name": "C", "qty": 7}]
     assert bot.post_cards() == 1 and bot.api.sent[0].startswith("Wager: C")
+
+
+
+def test_today_leads_with_the_next_ten_minutes_and_money_reads_like_the_game():
+    from wowgold.discord_bot import Bot, signed
+
+    class Site:
+        def get(self, name):
+            if name == "plan.json":
+                return {"next10": {"minutes": 9, "steps": [
+                    {"kind": "ah", "title": "Post your Thick Armor Kit", "detail": "×1 at 14s 86c.", "minutes": 1, "gold": 1412},
+                    {"kind": "farm", "title": "Herb Grave Moss in Desolace", "detail": "From Shadowprey Village.", "minutes": 8, "gold": 3803},
+                    {"kind": "riding", "title": "Riding: 14g of 90g", "detail": "75g 99s to go.", "minutes": 0, "gold": None}],
+                    "riding": {"goal": 900000, "have": 140081, "eta_days": 30, "pace_day": 25000}},
+                    "capital": {"gold": 140081, "play_money": {"paused": {"until": "riding40"}, "available": 0, "budget": 50000}},
+                    "data_as_of": "2026-11-28T04:26:00+00:00"}
+            return {"data_source": "api", "data_as_of": "2026-11-28T04:26:00+00:00"}
+
+    class Store:
+        def read_json(self, path, default=None):
+            return {"wagers": [{"name": "A", "qty": 3}, {"name": "B", "qty": 0}, {"name": "C", "qty": 2, "decision": "placed"}]} \
+                if path == "state/wagers.json" else default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store, b.now, b._findings, b._settings = Site(), Store(), datetime(2026, 11, 28, 12, tzinfo=timezone.utc), [], {}
+    today = b.cmd_today([])
+    assert today.startswith("**Your next 10 minutes**") and "1. **Post your Thick Armor Kit**" in today and "≈ 38s 3c" in today
+    status = b.cmd_status([])
+    assert "Riding: 14g of 90g (16%), about 30 days" in status
+    assert "War Chest (play money): opens after riding" in status and "1 wager card" in status   # staked, undecided only
+    assert "Prices are 8 h old" in status and "Mac is awake" in status
+    assert signed(0) == "—" and signed(-1623) == "−16s 23c" and signed(19200) == "+1g 92s"
