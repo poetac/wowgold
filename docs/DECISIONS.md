@@ -326,3 +326,14 @@ session could not move (the proxy and the auto-mode classifier refused ref delet
 `weekly-squash`, tags `archive-2026-11` / `raw-2026-11`, and Dependabot's PR refs; they are listed in STATUS.md for
 the owner, with GitHub Support for the PR refs and cached views. New fixtures use made-up account folders.
 
+## 2026-11-28: a buyout-and-relist is one seller's price, not a market move
+The first night of hourly API snapshots showed ten resets on the tracked items: the bottom of a book bought
+(Stonescale Eel: 2,329 units from 1s 74c up), then a book of almost only new listings at a single much higher price
+(1,174 at 14s 80c), undercut within the hour (7s 22c). The old spike alert called these "spiked to 4.3x" and, on
+items he gathers, made a headline of "farm more while the price lasts". A reset is not a reason to buy or to farm:
+the liquid ones were back within one to three hours. So `analytics.resets` names them (detection rules in its
+docstring, chosen so a ban wave, which leaves old listings behind, is not one), the alert says what happened and that
+others usually undercut within hours, the farm planner counts a reset item at its usual price (no 1.5x spike
+allowance), and every reset with its unwinding is kept in `learn/resets/` so the rules can be checked against weeks
+of data. No prior or calendar changed; this is reading the data, not an assumption.
+

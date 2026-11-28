@@ -1,7 +1,8 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 ~08:20 UTC by the overnight revamp session (research, red team, Arena v2, calibration).
-The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle posts it in Discord)._
+_Last updated: 2026-11-28 ~12:45 UTC by the overnight revamp session (research, red team, Arena v2, calibration,
+then the history scrub, the first data squash and resets). The owner's morning summary is
+`docs/notes/2026-11-28-overnight.md` (Nixxle posts it in Discord)._
 
 ## Live (Goblin Ledger)
 - **Data:** Blizzard API collecting all 7 houses (coverage line "5/24 snapshots · 7/7 houses · 0 errors"); the first
@@ -36,17 +37,27 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
 - A final integration review (after ~40 commits landed in a few hours) found and fixed: a re-issued card could make
   the plan sell his shells under cost; the addon cut hold lines at 120 characters; the addon's Bags used the typical
   price. Hidden cards take no stake; stale YAML comments go with the value a finding replaces.
-- Tests: 276 (`pytest -q`), ruff clean; CI green on every push tonight.
+- **Resets** (12:00-12:45 UTC): the 10:26 spike alerts (Stonescale Eel 1s 74c to 14s 80c, Grave Moss 3s 42c to
+  14s 50c) were real: one seller bought the cheap supply and relisted at one price (`analytics.resets`; ten such
+  overnight, liquid ones undone within 1-3 hours, patterns.md #12). Spike alerts now say so and never send him
+  farming for one; farm values count a reset item at its usual price; every reset and how fast it unwound is kept
+  in `learn/resets/` (derived, for good). Not a ban wave: a ban wave leaves old listings, a reset new ones.
+- Archive releases whose tag is deleted (GitHub turns them into drafts) are published again by the collect job,
+  with the tag on current main: safe for the owner's tag cleanup after the scrub.
+- Tests: 281 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
-- [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03.
+- [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
+      today's farm advice: the Grave Moss and Barrens herb runs still count a Frilled Lichen bonus that, per the beta
+      tests, drops only up to level 25.
 - [x] "yes scrub" (owner, 04:40 Phoenix Nov 28): main's history rewritten with git filter-repo (the two WoW
       account folder names and the old reversible alias replaced; identical tree, 163 commits, force-pushed with
       lease); the data branch squashed to one commit by the collect job's first weekly squash (11:58 UTC), with a
       derived-only backup on `backup-2026-11`. **Still holding old commits, which the session could not change
       (blocked): the branch `weekly-squash` (merged; delete it), the tags `archive-2026-11` and `raw-2026-11`
       (point at the old main commit 9c4eb0e; the scrubbed twin with the same tree is 10a5328), and the Dependabot
-      PR refs #3-#8 (only GitHub Support can drop those and the cached views).**
+      PR refs #3-#8 (only GitHub Support can drop those and the cached views).** Sent him a one-line Terminal
+      command that moves both tags to 10a5328 and deletes the branch; deleting the tags is also safe now.
 - [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
 - [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
