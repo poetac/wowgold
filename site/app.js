@@ -404,26 +404,48 @@ async function viewToday() {
   paint(h("h1", { class: "hero" }, hero), setupBanner, purse, h("p", { class: "rule" }, cap.rule || ""), alertBlock, h("div", { class: "today" }, left, right));
 }
 
-const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady" };
+const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "steady", vendor: "vendor it" };
 function farmBlock(farm) {
   if (!farm || !farm.gather) return null;
   const profs = Object.entries(farm.gather).filter(([, rows]) => rows.length);
   if (!profs.length) return null;
   const src = farm.professions && farm.professions.source === "settings" ? " (from your settings until the addon syncs)" : "";
   const cos = (farm.cook_or_sell || []).slice(0, 3);
+  const reach = farm.reach || {};
+  const reachLine = prof => {
+    const r = reach[prof];
+    if (!r || (r.skill == null && r.level == null)) return "Your skill isn't synced yet, so this shows what each one needs.";
+    return `What you can gather at ${[r.skill != null ? `${prof} ${r.skill}` : null, r.level != null ? `level ${r.level}` : null].filter(Boolean).join(", ")}${r.char ? ` (${r.char})` : ""}.`;
+  };
   return [
     h("h2", null, "Farm today"),
     h("p", { class: "small muted" }, `Best value per trip for your professions${src}: price after the 5% cut, and whether to sell or hold.`),
     profs.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof),
+      h("p", { class: "small muted" }, reachLine(prof)),
       h("ul", { class: "list compact" }, rows.slice(0, 4).map(x => h("li", null, h("span"),
         h("span", { class: "what" }, itemLink(x.item, x.name), h("span", { class: `adv ${x.advice}` }, ADVICE[x.advice] || x.advice)),
-        h("span", { class: "price" }, money(x.net_each)), h("div", { class: "why" }, x.why)))))),
+        h("span", { class: "price" }, money(x.advice === "vendor" && x.vendor_each ? x.vendor_each : x.net_each)),
+        h("div", { class: "why" }, x.why, x.reach == null && x.needs ? ` Needs ${x.needs}.` : "")))))),
+    nextBlock(farm.next, reach),
     cos.length ? h("div", { class: "farm" }, h("h3", null, "Worth more crafted"),
       h("ul", { class: "list compact" }, cos.map(x => h("li", null, h("span"),
         h("span", { class: "what" }, itemLink(x.item, x.name), " \u2192 ", itemLink(x.product, x.product_name)),
         h("span", { class: "price" }, money(x.crafted_each)),
         h("div", { class: "why" }, `${x.profession}${x.skill ? ` ${x.skill}` : ""}: worth ${moneyText(x.crafted_each)} each that way vs ${moneyText(x.raw_each)} sold raw.`))))) : null,
   ];
+}
+
+function nextBlock(next, reach) {
+  const profs = Object.entries(next || {}).filter(([, rows]) => rows.length);
+  if (!profs.length) return null;
+  return h("div", { class: "farm" }, h("h3", null, "Worth leveling toward"),
+    h("ul", { class: "list compact" }, profs.flatMap(([prof, rows]) => rows.map(x => x.recipe
+      ? h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.product, x.product_name || x.recipe)),
+          h("span", { class: "price" }, money(x.profit)),
+          h("div", { class: "why" }, `${prof} ${x.skill}: about ${moneyText(x.profit)} profit each, ~${Math.round(x.sold_day_est)} sell a day. You're at ${reach[prof].skill}.`))
+      : h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name)),
+          h("span", { class: "price" }, money(x.net_each)),
+          h("div", { class: "why" }, `Needs ${x.needs}.${x.chg_7d != null && Math.abs(x.chg_7d) >= 0.2 ? ` ${x.chg_7d > 0 ? "Up" : "Down"} ${Math.round(Math.abs(x.chg_7d) * 100)}% this week.` : ""}${x.advice === "hold" ? " Expected to rise into the next event." : ""}`))))));
 }
 
 function setupList(setup) {

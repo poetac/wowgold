@@ -82,3 +82,85 @@ def test_professions_from_settings_until_the_addon_syncs():
     p = farming.owner_professions(s, set())
     assert p["source"] == "settings" and p["gather"] == ["Herbalism", "Skinning", "Fishing"] and p["craft"] == ["Cooking", "Tailoring"]
     assert farming.owner_professions(s, {"Mining", "Blacksmithing"})["gather"] == ["Mining"]
+
+
+def test_gather_needs_follow_classic_skill_and_zone_levels():
+    assert farming.gather_need("Herbalism", 13468, {"level": 60}) == (300, 60)       # Black Lotus
+    assert farming.gather_need("Herbalism", 2447, {"level": 5}) == (1, 5)            # Peacebloom
+    assert farming.gather_need("Herbalism", 252000, {"level": 44}) == (220, 44)      # unknown herb: 5 x item level
+    assert farming.gather_need("Skinning", 8170, {"level": 50}) == (250, 50)         # Rugged Leather
+    assert farming.gather_need("Skinning", 2318, {"level": 10}) == (1, 10)           # Light Leather
+    assert farming.gather_need("Skinning", 7392, {"level": 1}) == (None, None)       # special drop: level says nothing
+    assert farming.gather_need("Fishing", 4603, {"level": 45}) == (150, 45)          # Spotted Yellowtail (lures help)
+
+
+def test_reach_from_the_sync_wins_over_settings():
+    inv = {"chars": {
+        "Ada-Normal": {"name": "Ada", "level": 36, "professions": [{"name": "Herbalism", "rank": 190, "max": 225},
+                                                                    {"name": "Fishing", "rank": 160, "max": 225}]},
+        "Bo-Normal": {"name": "Bo", "level": 22, "professions": [{"name": "Tailoring", "rank": 110, "max": 150}]},
+    }}
+    s = S({"owner.reach": {"Herbalism": {"skill": 300, "level": 60}, "Skinning": {"skill": 200, "level": 40}}})
+    r = farming.owner_reach(s, inv)
+    assert r["Herbalism"] == {"skill": 190, "level": 36, "char": "Ada", "source": "synced"}
+    assert r["Tailoring"]["skill"] == 110 and r["Tailoring"]["level"] == 22
+    assert r["Skinning"]["source"] == "settings"            # not synced yet: the setting fills in
+    assert r["Cloth"]["level"] == 36                        # anyone loots cloth: the highest character
+    assert farming.reachable("Herbalism", 300, 60, r["Herbalism"]) is False
+    assert farming.reachable("Herbalism", 185, 37, r["Herbalism"]) is True  # Khadgar's Whisker
+    assert farming.reachable("Herbalism", 100, 45, r["Herbalism"]) is False  # skill is fine, zone too high
+    assert farming.reachable("Herbalism", 300, 60, None) is None
+
+
+def test_gather_list_leaves_out_what_you_cant_reach_and_labels_the_rest():
+    view = _view()
+    meta = {k: dict(v) for k, v in META.items()}
+    meta[13467]["level"], meta[2447]["level"], meta[13888]["level"] = 58, 5, 55
+    reach = {"Herbalism": {"skill": 120, "level": 30}}
+    out = farming.gather_list(view, None, meta, set(), ["Herbalism", "Fishing"], {}, reach=reach)
+    assert [r["name"] for r in out["Herbalism"]] == ["Peacebloom"]  # Icecap needs 290 and level-58 zones
+    lobster = out["Fishing"][0]  # fishing reach unknown: listed, with what it needs
+    assert lobster["reach"] is None and lobster["needs"] == "Fishing 200, level 55 zones"
+
+
+def test_junk_fish_go_to_the_vendor_when_it_pays_more():
+    view = _view()
+    view.loc[6364] = dict(name="32 Pound Catfish", mkt=300, min=290, qty=40, qty_med=40, chg_7d=0.0, tags=[], named=True,
+                          sold_day_lo=float("nan"), vendor_buy=float("nan"))
+    meta = dict(META)
+    meta[6364] = {"name": "32 Pound Catfish", "class_id": 15, "subclass_id": 0, "level": 25, "sell": 375}
+    out = farming.gather_list(view, None, meta, set(), ["Fishing"], {})
+    cat = next(r for r in out["Fishing"] if r["name"] == "32 Pound Catfish")
+    assert cat["advice"] == "vendor" and "3s 75c" in cat["why"] and cat["vendor_each"] == 375
+
+
+def test_crafts_need_the_skill_and_a_learned_recipe():
+    stew = RECIPES[0]
+    assert farming.can_craft(stew, {"Cooking": {"skill": 300}}) is True
+    assert farming.can_craft(stew, {"Cooking": {"skill": 200}}) is False
+    assert farming.can_craft(stew, {}) is True  # unknown: keep it (the row says the skill)
+    assert farming.can_craft(stew, {}, {"Cooking": {"Smoked Sagefish"}}) is False  # synced list doesn't have it
+    assert farming.can_craft(stew, {}, {"Cooking": {"Lobster Stew"}}) is True
+    view = _view()
+    book = PriceBook(view, META, vendor_prices={"2678": 2})
+    assert farming.cook_or_sell(view, RECIPES, book, META, ["Cooking"], gather_profs=["Fishing"],
+                                reach={"Cooking": {"skill": 200}}) == []
+
+
+def test_next_unlocks_show_what_a_bit_more_skill_opens():
+    view = _view()
+    meta = {k: dict(v) for k, v in META.items()}
+    meta[13467]["level"], meta[2447]["level"] = 58, 5
+    craft = pd.DataFrame([
+        {"recipe": "Lobster Stew", "profession": "Cooking", "product": 13933, "product_name": "Lobster Stew", "qty": 1,
+         "cost": 600, "sell": 1500, "profit": 825, "margin": 1.4, "sold_day": 60, "profit_day_cap": 16500, "skill": 275},
+        {"recipe": "Smoked Sagefish", "profession": "Cooking", "product": 21072, "product_name": "Smoked Sagefish", "qty": 1,
+         "cost": 30, "sell": 100, "profit": 65, "margin": 2.0, "sold_day": 30, "profit_day_cap": 1300, "skill": 80},
+    ])
+    s = S({"owner.professions": {"main": ["Herbalism", "Cooking"]}})
+    inv = {"chars": {"a": {"name": "Ada", "level": 52, "professions": [{"name": "Herbalism", "rank": 245}, {"name": "Cooking", "rank": 230}]}}}
+    farm = farming.build(s, view, None, meta, [], craft, None, {"Herbalism", "Cooking"}, {}, inv)
+    assert [r["name"] for r in farm["gather"]["Herbalism"]] == ["Peacebloom"]
+    assert [r["name"] for r in farm["next"]["Herbalism"]] == ["Icecap"]          # 290 is within +50 of 245
+    assert [r["recipe"] for r in farm["crafts"]["Cooking"]] == ["Smoked Sagefish"]
+    assert [r["recipe"] for r in farm["next"]["Cooking"]] == ["Lobster Stew"]    # 275 is within +50 of 230

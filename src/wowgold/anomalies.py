@@ -113,7 +113,8 @@ def detect(
                    if held else f"Don't buy. If you can farm or craft it, now is the time to sell it.")
             out.append(_mk("spike", item, name, day, sev,
                            f"{name} spiked to {ratio:.1f}x its 7-day median",
-                           f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; only {int(qty)} listed.",
+                           f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"
+                           + (f" (usually {int(qty_med)})." if qty_med and qty < 0.8 * qty_med else "."),
                            act, {"min": mn, "median": med_min, "ratio": ratio, "held": held}))
 
         commodity_like = bool(r.get("named", True)) and not tags & {"gear", "recipe"}

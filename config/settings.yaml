@@ -27,6 +27,10 @@ owner:
   professions:
     main: [Herbalism, Skinning, Cooking, Fishing]
     alt: [Tailoring]
+  # Skill rank and character level per profession, until the addon syncs them (then the synced ones win). With a
+  # reach, the farm and craft lists leave out what you can't gather or make yet. Example:
+  # reach: {Herbalism: {skill: 150, level: 32}, Fishing: {skill: 120, level: 32}, Tailoring: {skill: 90}}
+  reach: {}
   farm_list_size: 6     # gatherables shown per profession
   craft_list_size: 5    # crafts shown per crafting profession
 

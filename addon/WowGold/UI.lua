@@ -237,8 +237,10 @@ local function fill()
 	end
 	if p.farm and #p.farm > 0 then
 		header("Farm (your professions)")
-		local tag = { hold = " |cffc9a227hold|r", rising = " |cff7fff7frising|r", sell = " |cffff7f50sell now|r" }
-		for _, f in ipairs(p.farm) do add(string.format("%s: %s %s%s", f.g, f.n, fmt(f.p), tag[f.a] or ""), f.n, nil) end
+		local tag = { hold = " |cffc9a227hold|r", rising = " |cff7fff7frising|r", sell = " |cffff7f50sell now|r", vendor = " |cffaaaaaavendor it|r" }
+		for _, f in ipairs(p.farm) do
+			add(string.format("%s: %s %s%s", f.g, f.n, fmt(f.p), tag[f.a] or ""), f.n, f.nd and ("Needs " .. f.nd) or nil)
+		end
 	end
 	if p.craft and #p.craft > 0 then
 		header("Worth more crafted")

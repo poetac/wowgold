@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
+from . import farming
 from .money import fmt
 
 
@@ -37,8 +38,11 @@ def generate(
     professions: set[str] | None = None,
     budget_left: float | None = None,
     event_names: dict[str, str] | None = None,
+    reach: dict[str, dict] | None = None,
+    known: dict[str, set[str]] | None = None,
 ) -> tuple[list[dict], list[dict]]:
-    """Returns (best_bets, wild_bets). Prices in copper."""
+    """Returns (best_bets, wild_bets). Prices in copper. `reach`/`known` (from farming) drop crafts the owner can't
+    make yet."""
     if view is None or view.empty:
         return [], []
     b = settings.get("bets", {}) or {}
@@ -92,7 +96,8 @@ def generate(
                 qty = _size(entry, r, per_bet, liq_days)
                 conf = (round(min(0.55, 0.3 + 0.4 * conf_data), 2) if estimated_sales  # no sales seen yet
                         else round(min(0.9, 0.35 + 0.4 * conf_data + min(sold, 200) / 1000), 2))
-                sold_txt = f"~{sold:.0f} sold/day (estimated from listings)" if estimated_sales else f"~{sold:.0f} sold/day"
+                sold_txt = (f"about {sold:.0f} sold a day, estimated from listings" if estimated_sales
+                            else f"about {sold:.0f} sold a day")
                 best.append(_bet("swing", item, name, day, entry, qty, target, now + timedelta(days=4), ret, conf,
                                  f"Liquid ({sold_txt}) and in the bottom 15% of its 7-day range.",
                                  f"List at {fmt(target)} within a few days; sell sooner if it gets back to the 7-day median.",
@@ -154,6 +159,9 @@ def generate(
             needs = c.get("profession")
             if professions is not None and needs not in professions:
                 continue  # a craft you can't make isn't a bet
+            if (reach or known) and not farming.can_craft({"profession": needs, "skill": c.get("skill"), "name": c.get("recipe"),
+                                                           "crafted_name": c.get("product_name")}, reach, known):
+                continue  # not at that skill yet, or the recipe isn't learned
             item = int(c["product"])
             skill = c.get("skill")
             skill_txt = f" Needs {needs} {int(skill)}." if skill is not None and not pd.isna(skill) else ""
