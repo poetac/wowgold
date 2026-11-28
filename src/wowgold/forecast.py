@@ -174,7 +174,7 @@ def forecast_items(
         noise = math.sqrt(max(vol ** 2 - rw ** 2, 0.0))
         thin = r.get("data_quality") == "thin"
         cap = r.get("cap")
-        best = (None, -1e9, None)
+        best = (None, -1e9, None, 0.0, 0.0, [])
         for label, t in targets:
             h_days = max((t - now).total_seconds() / DAY, 0.0)
             eff, eff_sd, drivers = item_effect(tags, events, priors, t)
@@ -189,7 +189,7 @@ def forecast_items(
                          "median": round(med), "p10": round(p10), "p90": round(p90), "effect": round(eff, 4),
                          "drivers": ",".join(drivers)})
             if h_days >= 0.5 and med > best[1]:
-                best = (label, med, t)
+                best = (label, med, t, eff - eff_now, drift * h_days / 7.0, drivers)
         confs: list = []
         if best[2] is not None:
             item_effect(tags, events, priors, best[2], confs)
@@ -203,6 +203,10 @@ def forecast_items(
             "best_median": round(best[1]) if best[0] else None,
             "best_target": best[2].isoformat() if best[2] else None,
             "exp_return_best": (best[1] / lv - 1) if best[0] else None,
+            # what moves the price to the best target: events (log change from today's event effect) vs the trend
+            "best_event_part": round(best[3], 4) if best[0] else None,
+            "best_drift_part": round(best[4], 4) if best[0] else None,
+            "best_drivers": ",".join(sorted(set(best[5]))) if best[0] else "",
             "drivers": ",".join(sorted(set(drivers_14))),
             "prior_conf": round(max(confs), 3) if confs else None,
         })

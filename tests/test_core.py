@@ -253,3 +253,78 @@ def test_event_bets_skip_items_that_already_spiked():
     best, _ = betting.generate(view, fc, pd.DataFrame(), s, now)
     events = {b["item"] for b in best if b["kind"] == "event"}
     assert 4625 in events and 4626 not in events
+
+
+def test_declined_tags_are_not_proposed_again(tmp_path):
+    import json
+
+    from wowgold.research import declined_tags, find_derived_tags
+    from wowgold.universe import Universe
+
+    (tmp_path / "universe.yaml").write_text(
+        "groups:\n"
+        "  - {id: pots, tags: [raid_consumable], items: ['Elixir of Frost Power | resist_frost']}\n"
+        "  - {id: herbs, tags: [farm_herb], items: ['Wintersbite', 'Dreamfoil']}\n")
+    u = Universe.load(tmp_path / "universe.yaml")
+    meta = {1: {"name": "Elixir of Frost Power"}, 2: {"name": "Wintersbite"}, 3: {"name": "Dreamfoil"}}
+    u.resolve(meta)
+    recipes = [{"crafted_item": 1, "reagents": [[2, 1], [3, 1]]}]
+    both = find_derived_tags(recipes, u, meta)
+    assert {op["name"] for f in both for op in f["patch"]} == {"Wintersbite", "Dreamfoil"}
+    dec = tmp_path / "decisions.jsonl"
+    dec.write_text(json.dumps({"status": "ignored", "patch": [{"op": "universe_tag", "name": "Wintersbite", "add": ["raid_consumable"]}]}) + "\n"
+                   + json.dumps({"status": "accepted", "patch": [{"op": "universe_tag", "name": "Dreamfoil", "add": ["resist_frost"]}]}) + "\n")
+    declined = declined_tags(dec)
+    assert declined == {("wintersbite", "raid_consumable")}
+    again = find_derived_tags(recipes, u, meta, declined=declined)
+    adds = {op["name"]: op["add"] for f in again for op in f["patch"]}
+    assert adds["Wintersbite"] == ["resist_frost"]  # only the turned-down tag is dropped
+    assert "raid_consumable" in adds["Dreamfoil"]
+
+
+def test_ignored_findings_rest_for_two_weeks(tmp_path):
+    from datetime import datetime, timezone
+
+    from wowgold.research import _patch_key, _recently_ignored
+
+    d = tmp_path / "updates"
+    d.mkdir()
+    (d / "a.yaml").write_text(
+        "findings:\n"
+        "  - {id: R1, status: ignored, decided_at: '2026-11-28T03:00:00+00:00', patch: [{op: calendar_set, id: wv, field: confidence, value: confirmed}]}\n"
+        "  - {id: R2, status: ignored, decided_at: '2026-11-01T03:00:00+00:00', patch: [{op: note, text: old}]}\n")
+    keys = _recently_ignored(d, datetime(2026, 12, 5, tzinfo=timezone.utc))
+    assert _patch_key({"patch": [{"op": "calendar_set", "id": "wv", "field": "confidence", "value": "confirmed"}]}) in keys
+    assert _patch_key({"patch": [{"op": "note", "text": "old"}]}) not in keys
+    assert not _recently_ignored(d, datetime(2026, 12, 13, tzinfo=timezone.utc))  # 15 days on: ask again
+
+
+def test_a_rise_from_the_trend_is_not_called_an_event_bet():
+    """Peacebloom's forecast rises to Feb because low-level mats trend up, not because of the Dec 9 raids."""
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    from wowgold import betting
+
+    class S(dict):
+        def get(self, k, default=None):
+            cur = self
+            for part in k.split("."):
+                if not isinstance(cur, dict) or part not in cur:
+                    return default
+                cur = cur[part]
+            return cur
+
+    now = datetime(2026, 11, 28, tzinfo=timezone.utc)
+    row = dict(name="Peacebloom", min=74, mkt=74, qty=900, qty_med=900, sold_day_lo=300.0, b10=60, b15=65, b25=68, b50=74,
+               b75=80, b90=90, hours=200, vol_daily=0.1, chg_7d=0.2, band_pos=0.5, tags=["lowlevel_mat", "farm_herb"], named=True)
+    view = pd.DataFrame.from_dict({2447: row}, orient="index")
+    fc = pd.DataFrame({"best_median": [97.0], "best_label": ["hardcore-launch+14d"], "best_target": ["2027-02-03T00:00:00+00:00"],
+                       "exp_return_best": [0.31], "drivers": ["raids-dec9:farm_herb"], "best_drivers": ["raids-dec9:farm_herb"],
+                       "best_event_part": [0.0], "best_drift_part": [0.27], "prior_conf": [0.5]}, index=[2447])
+    s = S({"bets": {"min_expected_return": 0.1}, "capital": {"play_money": {"max_per_bet_gold": 1.0}}, "game": {"fees": {"faction_cut": 0.05}}})
+    best, wild = betting.generate(view, fc, pd.DataFrame(), s, now, event_names={"raids-dec9": "the Dec 9 raids"})
+    assert not [b for b in best if b["kind"] == "event"]
+    trend = [w for w in wild if w["kind"] == "wild-trend"]
+    assert trend and "slow trend" in trend[0]["rationale"] and "raids" not in trend[0]["rationale"]
