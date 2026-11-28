@@ -58,7 +58,7 @@ def _plan(**kw):
 def test_his_supplies_are_kept_and_the_ah_has_to_beat_the_merchant():
     plan = _plan()
     kept = {x["name"]: x["why"] for x in plan["kept"]}
-    assert "innkeeper" not in str(kept) and "vendors sell it" in kept["Moonberry Juice"]       # selling water at a loss
+    assert "innkeeper" not in str(kept) and "a vendor sells it" in kept["Moonberry Juice"]    # selling water at a loss
     assert kept["Strong Fishing Pole"] == "a tool you use" and "your level" in kept["Swiftness Potion"]
     sells = {x["name"]: x for x in plan["sell"] + plan["small_stuff"]}
     assert sells["Crystal Basilisk Spine"]["kind"] == "vendor"           # 87c on the AH nets less than 81c +10%
@@ -173,6 +173,13 @@ def test_the_morning_brief_says_the_war_chest_waits_for_riding():
     assert "War Chest opens after riding; the training dummy keeps learning." in text and "0c of 5g" not in text
     plan["capital"]["play_money"] = {"budget": 50_000, "available": 40_000}
     assert "War Chest (play money): 4g of 5g free" in P.discord_brief(plan, None)["embeds"][0]["description"]
+
+
+def test_food_a_vendor_sells_is_kept_to_use_with_a_plain_reason():
+    meta = {"class_id": 0, "subclass_id": 5, "name": "Bristle Whisker Catfish"}
+    why = P.is_supply(4593, "Bristle Whisker Catfish", meta, 100.0, 37)
+    assert why == "a vendor sells it for 1s: use it; selling it nets less than buying it back costs"
+    assert P.is_supply(4593, "Bristle Whisker Catfish", meta, None, 37) != why
 
 
 def test_faire_note_and_raid_prep_follow_the_evidence():

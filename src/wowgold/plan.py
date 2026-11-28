@@ -92,7 +92,7 @@ def is_supply(item: int, name: str, meta: dict | None, vendor_buy: float | None,
     if m.get("class_id") != 0:
         return None
     if vendor_buy is not None and not pd.isna(vendor_buy) and float(vendor_buy) > 0 and m.get("subclass_id") == 5:
-        return f"vendors sell it for {fmt(vendor_buy)}: selling yours for less loses"
+        return f"a vendor sells it for {fmt(vendor_buy)}: use it; selling it nets less than buying it back costs"
     req = m.get("req_level")
     if m.get("subclass_id") in SUPPLY_SUBCLASSES and level is not None and isinstance(req, (int, float)) and req <= level:
         return "you can use it at your level"
