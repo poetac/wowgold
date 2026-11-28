@@ -126,7 +126,9 @@ errors.
 ## 2026-11-28: market index from scans; drift from scans only if the owner accepts
 The market index needed hourly days, so with only Auctionator data it was empty and the dashboard had no market
 context. Scan days now count when the scan covered at least half the usual basket (partial scans of a few items
-moved the index on composition alone). Using that index for the forecasts' market drift would change every
+moved the index on composition alone). The index covers trade goods, consumables, reagents and gems only (a
+40,000g War Hammer that never sells was its heaviest member) and moves scan days by the day's lowest price, which
+partial scans can't inflate. Using that index for the forecasts' market drift would change every
 forecast, so it stays a choice: `forecast.drift_from_backfill` is false, and the research loop proposes turning it
 on with the index as evidence (rule 5: assumptions change through research updates).
 

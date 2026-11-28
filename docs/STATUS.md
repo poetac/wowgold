@@ -33,9 +33,11 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
 - Backfill view drops one-off partial scans (a day priced far above its neighbours: the scan missed the cheap
   listings) from the 7-day range, volatility and changes. It removed false "bottom of its range" swing bets and
   brought Icecap's daily volatility from 1.09 to 0.08 (its forecast band from 5s-41s to 10s-20s a week out).
-- Market index now built from the Auctionator scans too (it was empty on backfill): Horde Normal fell 41% from
-  Nov 13 to Nov 27; charted on the Market page. Forecasts still take market drift only from hourly API days; the
-  next research update will offer `forecast.drift_from_backfill: true` (half the trend, capped at -5% a week).
+- Market index now built from the Auctionator scans too (it was empty on backfill), from trade goods and
+  consumables only (gear and recipes, troll listings included, are out) and moved by each scan's lowest price:
+  Horde Normal commodities fell about 21% from Nov 11 to Nov 27; charted on the Market page. Forecasts still take
+  market drift only from hourly API days; the next research update will offer `forecast.drift_from_backfill: true`
+  (half the trend: about -2.9% a week now).
 - History knowledge base: `research/history/` (every launch since 2004, patterns, Forever facts, sources, analogs).
 - Research update `research/updates/20261128-0042.yaml` waits for the owner (10 findings; see below).
 

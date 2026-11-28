@@ -179,3 +179,13 @@ def test_one_off_partial_scans_do_not_stretch_the_range():
     d2 = pd.concat([d, d.iloc[[-1]].assign(day="2026-11-28", mkt_avg=4000, mkt_last=4000, min_low=4000)])
     v2 = A.daily_view(d2, datetime(2026, 11, 28, 20, tzinfo=timezone.utc)).loc[13467]
     assert v2["mkt"] == 4000
+
+
+def test_index_does_not_jump_where_scans_hand_over_to_hourly_days():
+    from wowgold.analytics import market_index
+    scans = _scan_days(weekly=0.0, days=10)
+    hourly = scans[scans["day"] >= "2026-11-15"].copy()
+    hourly["day"] = (pd.to_datetime(hourly["day"]) + pd.Timedelta(days=10)).dt.date.astype(str)
+    hourly = hourly.assign(obs=24, sold_lo=50, sold_hi=60, new_qty=40, mkt_avg=hourly["mkt_avg"] * 1.2)  # value > lowest
+    ix = market_index(pd.concat([scans, hourly], ignore_index=True), include_backfill=True)
+    assert ix["index"].max() <= 100.5 and ix["index"].min() >= 99.5  # flat market, no 20% step at the switch
