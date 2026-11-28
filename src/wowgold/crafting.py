@@ -13,17 +13,26 @@ MAX_DEPTH = 3
 class PriceBook:
     """Prices used for crafting decisions (copper)."""
 
-    def __init__(self, view: pd.DataFrame, meta: dict[int, dict], vendor_ids: Iterable[int] = ()):
+    def __init__(self, view: pd.DataFrame, meta: dict[int, dict], vendor_ids: Iterable[int] = (),
+                 vendor_prices: dict | None = None):
         self.mkt = view["mkt"].to_dict() if not view.empty else {}
         self.minp = view["min"].to_dict() if not view.empty else {}
-        self.sold_day = view["sold_day_lo"].fillna(0).to_dict() if (not view.empty and "sold_day_lo" in view) else {}
+        sold = {}
+        if not view.empty and "sold_day_lo" in view:
+            for i, r in view.iterrows():
+                v = r.get("sold_day_lo")
+                if v is None or pd.isna(v):  # Auctionator backfill: no sales seen, assume ~30% of listings turn over
+                    v = 0.3 * float(r.get("qty_med") or r.get("qty") or 0)
+                sold[i] = float(v)
+        self.sold_day = sold
         self.meta = meta
         self.vendor = {int(i) for i in vendor_ids}
+        self.vendor_prices = {int(k): float(v) for k, v in (vendor_prices or {}).items()}
 
     def buy_price(self, item: int) -> float | None:
         ah = self.mkt.get(item)
-        vend = None
-        if item in self.vendor:
+        vend = self.vendor_prices.get(item)
+        if vend is None and item in self.vendor:
             vend = (self.meta.get(item) or {}).get("buy")
         options = [p for p in (ah, vend) if p]
         return float(min(options)) if options else None
@@ -90,7 +99,7 @@ def margins(recipes: list[dict], book: PriceBook, cut: float = 0.05, names: dict
             "qty": qty, "cost": round(cost), "sell": round(sell), "profit": round(profit),
             "margin": profit / cost if cost else None, "sold_day": round(sold, 1),
             "profit_day_cap": round(profit * min(sold, 20)) if profit > 0 else 0,
-            "cooldown": is_cooldown_recipe(r),
+            "cooldown": is_cooldown_recipe(r), "source": r.get("source") or "blizzard", "skill": r.get("skill"),
         })
     df = pd.DataFrame(rows)
     if df.empty:

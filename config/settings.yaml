@@ -22,6 +22,14 @@ game:
     neutral_cut: 0.15         # Blackwater keeps 15%
     deposit_fraction_24h: 0.15  # rough share of vendor price lost if a 24h listing expires (refined from data)
 
+owner:
+  # Used until the addon syncs real professions and skill levels (then the synced ones win).
+  professions:
+    main: [Herbalism, Skinning, Cooking, Fishing]
+    alt: [Tailoring]
+  farm_list_size: 6     # gatherables shown per profession
+  craft_list_size: 5    # crafts shown per crafting profession
+
 time:
   timezone: America/Phoenix   # you; no DST
   # A "market day" starts at 10:00 UTC (3am Phoenix, 5am ET): the quietest hour, so US evenings are not split.

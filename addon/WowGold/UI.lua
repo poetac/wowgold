@@ -234,6 +234,17 @@ local function fill()
 		header("Wild bets (small)")
 		for _, w in ipairs(p.wild) do add(string.format("%s x%d at %s or less -> %s%s", w.n, w.q or 0, fmt(w.p), fmt(w.t), scanned(w)), w.n, w.w) end
 	end
+	if p.farm and #p.farm > 0 then
+		header("Farm (your professions)")
+		local tag = { hold = " |cffc9a227hold|r", rising = " |cff7fff7frising|r", sell = " |cffff7f50sell now|r" }
+		for _, f in ipairs(p.farm) do add(string.format("%s: %s %s%s", f.g, f.n, fmt(f.p), tag[f.a] or ""), f.n, nil) end
+	end
+	if p.craft and #p.craft > 0 then
+		header("Worth more crafted")
+		for _, c in ipairs(p.craft) do
+			add(string.format("%s -> %s: %s each (raw %s)", c.n, c.pn or "?", fmt(c.c), fmt(c.r)), c.pn, c.pr and ("Needs " .. c.pr) or nil)
+		end
+	end
 	if #lines == 0 then add("Nothing to do right now. Check back after the next sync.") end
 	for i, r in ipairs(rows) do
 		local l = lines[i]
