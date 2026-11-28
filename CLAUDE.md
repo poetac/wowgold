@@ -29,7 +29,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - `ledger/bets.yaml`: bets recorded by hand. `research/`: updates + decision log.
 - `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
 - `.github/workflows/`: collect (every 20 min; also when the Mac sync sends an `addon-sync` repository_dispatch),
-  research (weekly/on demand), research-apply, ci.
+  research (weekly/on demand), research-apply, ci, discord (every ~5 min: Nixxle + the decision inbox, docs/DISCORD.md).
 - **`data` branch**: all collected history and synced addon data (never edit by hand). See `docs/DATA.md`.
 
 ## How to work
