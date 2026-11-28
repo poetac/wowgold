@@ -49,7 +49,9 @@ still run, so the plan and dashboard keep working when one module or one house f
 ## Workflows
 - `collect.yml`: schedule `4,24,44 * * * *`, manual (`mode`: full/analyze/force), and on pushes to code/config
   (analyze only). Concurrency group `data-writer`.
-- `ingest.yml`: on pushes to `data:sync/**` (the Mac), dispatches `collect` in analyze mode (Pages deploys only from main).
+- The Mac sync sends a `repository_dispatch` (`addon-sync`) after uploading the addon's SavedVariables, which runs
+  `collect` in analyze mode. (A push to the data branch can't start a workflow: GitHub reads workflow files from the
+  pushed branch, and the data branch has none. An `ingest.yml` triggered that way never ran; removed 2026-11-28.)
 - `research.yml`: Sundays 16:17 UTC + manual. Writes `research/updates/<stamp>.yaml`, opens an issue labelled
   `research-update`, pings Discord.
 - `research-apply.yml`: on closing such an issue, applies ticked findings, logs all decisions, comments the result.
