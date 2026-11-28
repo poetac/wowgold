@@ -182,8 +182,11 @@ def test_the_merchant_threshold_is_a_setting_and_dumps_are_matched_not_undercut(
     plan = P.build_plan(s, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], [], [], [], [], [], NOW, meta=META, level=37)
     kinds = {x["name"]: x["kind"] for x in plan["sell"] + plan["small_stuff"]}
     assert kinds["Thick Armor Kit"] == "vendor"                                # 1.49x vendor < 1.5x: the merchant
-    assert P._post_price(pd.Series({"min": 1190, "b25": 1400})) == 1190        # 15% under the low is still the low
-    assert P._post_price(pd.Series({"min": 1189, "b25": 1400})) == 1400        # a dump: match the normal low
+    few = {"min_b25": 1400, "d5": 2, "sold_day_lo": 30.0}                     # a few units at the low
+    assert P._post_price(pd.Series({"min": 1190, **few})) == 1190              # 15% under the low is still the low
+    assert P._post_price(pd.Series({"min": 1189, **few})) == 1400              # a small dump: match the normal low
+    assert P._post_price(pd.Series({"min": 1189, **few, "d5": 300})) == 1189   # a wall at the low is the market
+    assert P._post_price(pd.Series({"min": 1189, "b25": 1400, "d5": 2})) == 1189   # the typical band isn't the low
 
 
 def test_an_open_wager_on_what_you_hold_is_held_for_its_target_not_sold():

@@ -194,3 +194,23 @@ def test_the_plan_never_sells_an_open_wagers_units_under_its_thesis():
     late = plan.build_plan(s, datetime(2026, 12, 24, 12, tzinfo=timezone.utc), view, pd.DataFrame(), portfolio, [], [], [],
                            [], autos, [], [], NOW, meta={}, level=37)
     assert not [h for h in late["hold"] if h["item"] == 6889 and h["qty"] == 80]
+
+
+def test_sell_lines_match_the_wall_and_skip_only_a_small_dump():
+    from wowgold.analytics import market_view
+    from wowgold.plan import _post_price
+
+    # Small Egg on Nov 28: four hourly snapshots, lowest 1s 90c-2s with 35 eggs at the low, typical price 2s 80c
+    ts = pd.to_datetime(["2026-11-28T03:26Z", "2026-11-28T04:26Z", "2026-11-28T05:26Z", "2026-11-28T06:26Z"], utc=True)
+    rows = [dict(ts=t, item=6889, n=40, qty=5200, min=m, mkt=k, p10=k, p25=k, p50=k + 20, d5=35, d10=60, d25=200,
+                 cost10=9000, sold_lo=-1, sold_hi=-1, new_qty=-1) for t, m, k in zip(ts, (199, 200, 194, 190), (290, 285, 280, 280))]
+    v = market_view(pd.DataFrame(rows))
+    assert "min_b25" in v and float(v.loc[6889, "b25"]) > 270
+    assert _post_price(v.loc[6889]) == 190                      # was 2s 81c: above every egg listed at the low
+    # a real one-off: 2 units 50% under a 1s wall that sells 40 a day -> post at the normal low
+    dump = pd.Series({"min": 50, "min_b25": 100, "d5": 2, "sold_day_lo": 40.0})
+    assert _post_price(dump) == 100
+    # a wall at the low is the market: match it (143 Peacebloom at 35c, normal low 47c)
+    assert _post_price(pd.Series({"min": 35, "min_b25": 47, "d5": 143, "sold_day_lo": float("nan")})) == 35
+    # no count of units at the low (a scan row): match the lowest seen
+    assert _post_price(pd.Series({"min": 60, "min_b25": 100, "d5": float("nan")})) == 60
