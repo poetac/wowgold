@@ -5,7 +5,7 @@ Model (log prices):  observed(t) = baseline(t) + effect(t) + noise
   effect(t)   = sum over upcoming/recent events of the strongest matching tag profile (priors.yaml)
   baseline(now) is backed out of the current level: log(level_now) - effect(now)
 
-Every forecast is logged (learn/forecasts.jsonl) and scored when its date passes (learn/scores.jsonl),
+Every forecast is logged (learn/forecasts/YYYY-MM.jsonl) and scored when its date passes (learn/scores/YYYY-MM.jsonl),
 so the priors can be revised by research updates with evidence instead of opinion.
 """
 
@@ -257,7 +257,7 @@ def _utc_day(t) -> str:
 
 def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
                     market_day=None) -> pd.DataFrame:
-    """Score logged forecasts whose target time has passed. Appends to learn/scores.jsonl.
+    """Score logged forecasts whose target time has passed. Appends to learn/scores/YYYY-MM.jsonl.
 
     Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
     only) from the target's MARKET day row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked
@@ -316,7 +316,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
                 row["naive_err"] = round(math.log(max(actual, 1)) - math.log(max(base, 1)), 4)
             out.append(row)
     if out:
-        store.append_jsonl("learn/scores.jsonl", out)
+        store.append_scores(out)
     store.write_json("state/scored_until.json", {"until": hi.isoformat()})
     return pd.DataFrame(out)
 

@@ -15,8 +15,13 @@ def _setup_logging(verbose: bool) -> None:
 
 
 def cmd_run(a) -> int:
-    from .pipeline import run
-    ctx = run(force=a.force, collect=not a.no_collect, alerts=not a.no_alerts, site_url=a.site_url)
+    from .pipeline import FatalError, run
+    try:
+        ctx = run(force=a.force, collect=not a.no_collect, alerts=not a.no_alerts, site_url=a.site_url,
+                  collect_only=a.collect_only)
+    except FatalError as exc:
+        print(json.dumps({"fatal": str(exc)[:500]}))
+        return 2
     print(json.dumps({"errors": ctx.health["errors"], "steps": ctx.health["steps"], "plan": ctx.plan.get("headline")}, indent=1, default=str))
     return 0 if not ctx.health["errors"] else 1
 
@@ -31,22 +36,47 @@ def cmd_status(a) -> int:
 
 
 def cmd_research_run(a) -> int:
+    """Analyze a throwaway copy of the data (analysis steps the Arena and log paper trades as a side effect; a
+    research update must change nothing but research/ and the news watcher's memory)."""
+    import shutil
+    import tempfile
+
+    from .config import Paths
     from .pipeline import analyze, load_context
     from .research import run_update
-    ctx = load_context()
-    analyze(ctx)
-    external = []
-    if a.external:
-        import yaml
-        external = yaml.safe_load(Path(a.external).read_text()) or []
-    path = run_update({
-        "paths": ctx.paths, "settings": ctx.settings, "view": ctx.view, "hourly": ctx.hourly, "daily": ctx.daily,
-        "calendar": ctx.calendar, "priors": ctx.priors, "universe": ctx.universe, "unresolved": ctx.unresolved,
-        "recipes": ctx.recipes, "meta": ctx.meta, "paper_summary": ctx.paper_summary, "store": ctx.store,
-        "lab": ctx.lab,
-        "now": ctx.now, "data_as_of": ctx.data_ts.isoformat() if ctx.data_ts else None, "external": external,
-        "news": not getattr(a, "no_news", False),
-    }, trigger=a.trigger)
+    real = Paths()
+    tmp = None
+    paths = real
+    if not getattr(a, "write", False) and real.data.exists():
+        tmp = Path(tempfile.mkdtemp(prefix="wowgold-ro-"))
+        shutil.copytree(real.data, tmp / "data", ignore=shutil.ignore_patterns(".git"), symlinks=True)
+        paths = Paths(repo=real.repo, data=tmp / "data", cache=tmp / "cache", site_out=tmp / "site")
+    try:
+        ctx = load_context(paths)
+        analyze(ctx)
+        external = []
+        if a.external:
+            from .research import validate_external
+            import yaml
+            external, problems = validate_external(yaml.safe_load(Path(a.external).read_text()) or [], real.repo)
+            for p_ in problems:
+                print(f"external finding dropped: {p_}", file=sys.stderr)
+        path = run_update({
+            "paths": ctx.paths, "settings": ctx.settings, "view": ctx.view, "hourly": ctx.hourly, "daily": ctx.daily,
+            "calendar": ctx.calendar, "priors": ctx.priors, "universe": ctx.universe, "unresolved": ctx.unresolved,
+            "recipes": ctx.recipes, "meta": ctx.meta, "paper_summary": ctx.paper_summary, "store": ctx.store,
+            "lab": ctx.lab,
+            "now": ctx.now, "data_as_of": ctx.data_ts.isoformat() if ctx.data_ts else None, "external": external,
+            "news": not getattr(a, "no_news", False),
+        }, trigger=a.trigger)
+        if tmp is not None:   # keep only the news watcher's memory
+            seen = paths.data / "state" / "news_seen.json"
+            if seen.exists():
+                (real.data / "state").mkdir(parents=True, exist_ok=True)
+                shutil.copy2(seen, real.data / "state" / "news_seen.json")
+    finally:
+        if tmp is not None:
+            shutil.rmtree(tmp, ignore_errors=True)
     print(str(path))
     return 0
 
@@ -84,6 +114,43 @@ def cmd_research_parse(a) -> int:
     acc, ign = parse_issue_decisions(body)
     print(json.dumps({"accept": acc, "ignore": ign}))
     return 0
+
+
+def cmd_config_check(a) -> int:
+    from .configcheck import check
+    errors = check()
+    for e in errors:
+        print(f"::error::{e}" if a.github else e)
+    print("config ok" if not errors else f"{len(errors)} config problem(s)")
+    return 0 if not errors else 1
+
+
+def cmd_site_check(a) -> int:
+    from .configcheck import check_site
+    problems = check_site(a.dir)
+    for p_ in problems:
+        print(p_)
+    print("site complete" if not problems else "site incomplete: not deploying it")
+    return 0 if not problems else 1
+
+
+def cmd_rebuild_daily(a) -> int:
+    """Recompute daily rows from archived days (release assets h<house>_<day>.csv.gz, e.g. downloaded with
+    `gh release download archive-2026-11 --pattern 'h114_*'`): repairs a day after a bug or a schema change."""
+    from .config import Paths
+    from .store import Store, daily_from_archive
+    p = Paths()
+    st = Store(p.data, p.cache)
+    done = {}
+    for f in sorted(Path(a.from_dir).glob(f"h{a.house}_*.csv.gz")):
+        day = f.name[len(f"h{a.house}_"): -len(".csv.gz")]
+        if a.days and day not in a.days.split(","):
+            continue
+        rows = daily_from_archive(f, day)
+        if rows is not None and not rows.empty:
+            done[day] = st.replace_daily(int(a.house), rows)
+    print(json.dumps({"house": a.house, "days": done}, indent=1))
+    return 0 if done else 1
 
 
 def cmd_bet_add(a) -> int:
@@ -133,9 +200,36 @@ def cmd_discord_poll(a) -> int:
     from .discord_bot import SiteData, poll
     from .store import Store
     p = Paths()
-    rep = poll(p, Store(p.data, p.cache), site=SiteData(site_dir=a.site_dir) if a.site_dir else None, dry_run=a.dry_run)
+    rep = poll(p, Store(p.data, p.cache), site=SiteData(site_dir=a.site_dir) if a.site_dir else None, dry_run=a.dry_run,
+               defer=a.defer)
     print(json.dumps(rep, indent=1, default=str))
     return 0  # Discord trouble is reported, never fatal: the next poll retries
+
+
+def cmd_discord_deliver(a) -> int:
+    from .config import Paths
+    from .discord_bot import SiteData, deliver
+    from .store import Store
+    p = Paths()
+    rep = deliver(p, Store(p.data, p.cache), site=SiteData(site_dir=a.site_dir) if a.site_dir else None)
+    print(json.dumps(rep, indent=1, default=str))
+    return 0
+
+
+def cmd_inbox_reapply(a) -> int:
+    """Re-apply decisions to a fresh checkout of main (after a push conflict reset it): the handlers are idempotent,
+    so a decision already on main changes nothing."""
+    from .config import Paths
+    from .inbox import reapply
+    from .store import Store
+    p = Paths()
+    uids = [u for u in (a.uids or "").split(",") if u]
+    if a.from_report:
+        rep = json.loads(Path(a.from_report).read_text() or "{}")
+        inb = rep.get("inbox") or rep
+        uids += [r["uid"] for b in ("applied", "skipped") for r in inb.get(b) or [] if r.get("uid")]
+    print(json.dumps(reapply(p, Store(p.data, p.cache), uids), indent=1, default=str))
+    return 0
 
 
 def cmd_inbox_process(a) -> int:
@@ -157,6 +251,30 @@ def cmd_inbox_list(a) -> int:
     return 0
 
 
+def cmd_notify(a) -> int:
+    """Post one Discord message from a workflow (research ready, a failed run), never crashing the job and never
+    printing the webhook (docs/RUNBOOK.md)."""
+    from .alerts import Discord
+    from .config import Paths, Settings
+    from .store import Store
+    p = Paths()
+    disc = Discord(Store(p.data, p.cache), Settings.load(p))
+    if not disc.enabled:
+        print("discord not configured")
+        return 0
+    try:
+        if a.what == "research":
+            ok = disc.research_ready(a.title or "Scout report ready", a.url or "", int(a.count or 0))
+        else:
+            ok = disc.health(a.message or "A workflow run failed.", key=a.key or a.what, hours=float(a.hours))
+            disc.save()
+    except Exception as exc:  # a notification must never fail the job
+        print(f"notify failed: {type(exc).__name__}")
+        return 0
+    print("sent" if ok else "not sent (deduplicated or Discord said no)")
+    return 0
+
+
 def cmd_selftest(a) -> int:
     from .selftest import main as st_main
     return st_main()
@@ -170,6 +288,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="hourly pipeline: ingest, collect, analyze, plan, alerts, site")
     r.add_argument("--force", action="store_true", help="process even if the snapshot is unchanged")
     r.add_argument("--no-collect", action="store_true", help="analyze existing data only")
+    r.add_argument("--collect-only", action="store_true", help="stop after collecting (commit before analyzing)")
     r.add_argument("--no-alerts", action="store_true")
     r.add_argument("--site-url", default=None)
     r.set_defaults(fn=cmd_run)
@@ -183,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
     rr.add_argument("--trigger", default="manual", choices=["manual", "weekly", "session"])
     rr.add_argument("--external", help="YAML list of external findings (from a Claude session)")
     rr.add_argument("--no-news", action="store_true", help="skip the news feeds (e.g. no internet in this session)")
+    rr.add_argument("--write", action="store_true",
+                    help="analyze the real data dir instead of a throwaway copy (steps the Arena, logs paper trades)")
     rr.set_defaults(fn=cmd_research_run)
     ra = rsub.add_parser("apply", help="accept/ignore findings and patch config")
     ra.add_argument("--update", help="update file (default: latest)")
@@ -197,6 +318,23 @@ def main(argv: list[str] | None = None) -> int:
     rp = rsub.add_parser("parse-issue", help="read ticked findings from an issue body")
     rp.add_argument("--body-file")
     rp.set_defaults(fn=cmd_research_parse)
+
+    cf = sub.add_parser("config", help="check the config files")
+    cfsub = cf.add_subparsers(dest="cfcmd", required=True)
+    cc = cfsub.add_parser("check", help="load every config file with the real loaders and check types")
+    cc.add_argument("--github", action="store_true", help="print problems as GitHub annotations")
+    cc.set_defaults(fn=cmd_config_check)
+    sc = sub.add_parser("site", help="check a built dashboard before deploying it")
+    scsub = sc.add_subparsers(dest="scmd", required=True)
+    sck = scsub.add_parser("check")
+    sck.add_argument("--dir", required=True)
+    sck.set_defaults(fn=cmd_site_check)
+
+    rd = sub.add_parser("rebuild-daily", help="recompute daily rows from archived days (repairs)")
+    rd.add_argument("--house", required=True)
+    rd.add_argument("--from", dest="from_dir", required=True, help="folder with h<house>_<day>.csv.gz archive files")
+    rd.add_argument("--days", default="", help="only these days (comma-separated YYYY-MM-DD)")
+    rd.set_defaults(fn=cmd_rebuild_daily)
 
     b = sub.add_parser("bet", help="record a bet by hand in ledger/bets.yaml")
     bsub = b.add_subparsers(dest="bcmd", required=True)
@@ -230,15 +368,34 @@ def main(argv: list[str] | None = None) -> int:
     dp = dcsub.add_parser("poll", help="answer commands, read reactions, apply the inbox, post new cards")
     dp.add_argument("--site-dir", help="read dashboard JSON from a local site build instead of GitHub Pages")
     dp.add_argument("--dry-run", action="store_true", help="read only: post nothing, change nothing")
+    dp.add_argument("--defer", action="store_true",
+                    help="decide and apply, but keep replies and card posts for `discord deliver` (after the pushes)")
     dp.set_defaults(fn=cmd_discord_poll)
+    dd = dcsub.add_parser("deliver", help="send what a deferred poll decided (replies, cards, issue ticks)")
+    dd.add_argument("--site-dir")
+    dd.set_defaults(fn=cmd_discord_deliver)
 
     ib = sub.add_parser("inbox", help="owner decisions from Discord and the addon")
     ibsub = ib.add_subparsers(dest="icmd", required=True)
     ip = ibsub.add_parser("process", help="apply every pending decision")
     ip.add_argument("--no-issues", action="store_true", help="don't update research-update issues on GitHub")
     ip.set_defaults(fn=cmd_inbox_process)
+    ir = ibsub.add_parser("reapply", help="re-apply decisions after main was reset (push conflict)")
+    ir.add_argument("--uids", default="")
+    ir.add_argument("--from-report", help="poll.json from `discord poll` (its applied/skipped uids)")
+    ir.set_defaults(fn=cmd_inbox_reapply)
     il = ibsub.add_parser("list", help="show pending decisions")
     il.set_defaults(fn=cmd_inbox_list)
+
+    nt = sub.add_parser("notify", help="post a Discord message from a workflow (research ready, a failed run)")
+    nt.add_argument("what", choices=["research", "health"])
+    nt.add_argument("--title")
+    nt.add_argument("--url")
+    nt.add_argument("--count", default="0")
+    nt.add_argument("--message")
+    nt.add_argument("--key", help="de-duplication key for health messages")
+    nt.add_argument("--hours", default="6", help="send the same health message at most once per this many hours")
+    nt.set_defaults(fn=cmd_notify)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

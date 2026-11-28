@@ -3,6 +3,18 @@
 All prices are **integers in copper**. Timestamps are UTC ISO-8601. A **market day** runs from 10:00 UTC to 10:00 UTC
 (`time.day_boundary_utc_hour`), so a US evening is never split.
 
+**Schemas are header-driven.** Every CSV keeps the header it was written with; readers align columns by name, a file
+from an older schema is upgraded in place on its next append (old rows blank in the new columns), and new columns
+only ever go at the end. A torn last line (a crashed run) is cut before the next append, and a bad line costs only
+itself (reported in `health.json: storage_warnings`), never the whole file.
+
+**Size limits.** GitHub refuses pushes with a file over 100 MiB, so every log rotates by month. The pipeline warns
+(Discord health message) when any data file reaches 40 MB and refuses to commit at 90 MB (`health.json:
+large_files`, `block_commit`). Retention keeps the working tree bounded (`Store.apply_retention`, every run):
+hourly rows leave git after `tracking.hourly_keep_days` (60; every item's hourly rows stay in the release archive),
+a finished month of daily rows is gzipped (`<YYYY-MM>.csv.gz`) on the 3rd of the next month, and forecast and score
+months older than 3 months are gzipped; loaders read both forms.
+
 ## data branch
 
 ### `hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (tracked items; one row per item per snapshot; append-only)
@@ -17,17 +29,29 @@ All prices are **integers in copper**. Timestamps are UTC ISO-8601. A **market d
 | p10, p25, p50 | unit price at 10/25/50% of listed quantity |
 | d5, d10, d25 | units priced within 5/10/25% of `min` |
 | cost10 | copper to buy every unit within 10% of `min` |
-| sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = no previous snapshot) |
+| sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = unknown: no diff) |
 | new_qty | units newly listed since the previous snapshot |
+| gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`) |
 
 Houses: 114 Horde Normal (primary, up to 1,500 items), 117 Blackwater Normal (top 300).
 
-### `daily/<house>/<YYYY-MM>.csv` (every item; one row per item per market day)
-`day, item, obs, min_low, mkt_avg, mkt_last, p50_avg, qty_avg, qty_max, n_avg, sold_lo, sold_hi, new_qty`
-(`obs` = snapshots seen that day; sums are over the day). Houses: 114, 117, 111, 113, 120, 124, 116.
+### `daily/<house>/<YYYY-MM>.csv` (every item; one row per item per market day; `.csv.gz` once the month is over)
+`day, item, obs, min_low, mkt_avg, mkt_last, p50_avg, qty_avg, qty_max, n_avg, sold_lo, sold_hi, new_qty, min_med,
+d25_avg, hours_covered`. Computed when the market day closes from that day's archive of every snapshot (run cache):
+`obs` = snapshots the item was listed in, `min_med` = median of the day's lowest buyouts (the robust "price you could
+sell at"), `d25_avg` = average units within 25% of the lowest (real supply: totals include listings parked at 99g),
+`hours_covered` = hours whose sales were measured (sales sums are over those hours; under 12 means a partial day,
+e.g. the Mac slept), sold-out items' sales included. Rows from before Nov 29, 2026 lack the last three columns.
+Auctionator backfill days: `min_med` = midpoint of the day's lowest and highest minimum, `hours_covered` 0.
+Houses: 114, 117, 111, 113, 120, 124, 116.
 
-### Release assets `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`
-Hourly rows (hourly schema) for **every** item on every collected house. The long-term research archive.
+### Release assets
+- `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
+  house, uploaded when the day closes. The long-term research archive, and the source for `wowgold rebuild-daily`.
+- `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz`: the first snapshot of each market day on 114, every auction as listed
+  (`id, item, qty, unit, tl, kind`), for repairs.
+- `backup-YYYY-MM/data-YYYY-MM.bundle`: the data branch's whole history (monthly, `backup` workflow; the last 6 kept).
+- `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
 
 ### `static/items.jsonl`, `static/recipes.jsonl` (newest line per id wins)
 Items: `id, name, quality, level, req_level, class_id, class, subclass_id, subclass, inv_type, buy, sell, binding,
@@ -49,32 +73,47 @@ Source files: the owner's `Auctionator.lua`, uploaded by the Mac sync to the `sy
 (`Auctionator-acct-<hash>.lua`, replaced each time) and fetched by `collect` into the run cache.
 
 ### `state/`
-`last_modified.json` (per house), `tracked.json` (ordered tracked ids + market day), `health.json` (last run),
+`last_modified.json` (per house; also each half's auction count and a suspect streak: a half that's missing, empty
+or under 50% of its last count marks the house `suspect`: no diff, no rows, until it persists for 3 snapshots),
+`collect_report.json` (the last collection, shown between collections), `tracked.json` (ordered tracked ids + market
+day), `health.json` (last run; `coverage` line, `degraded` steps, `large_files`, `retention`, `storage_warnings`),
 `alerts_sent.json` (de-dupe, 14 days), `ingest.json` (sha per synced file), `unresolved_names.json`,
 `recipes.json`, `forecast_log_day.json`, `scored_until.json`, `paper_logged.json`, `auctionator.json` (last
 Auctionator scan time and day), `auctionator_files.json` (sha per imported file), `news_seen.json` (news watcher).
 
-### `sync/acct-<hash>/WowGold.lua`
-Raw addon SavedVariables (see "Addon database" below). The account folder name is hashed by the Mac sync.
+### `sync/acct-<alias>/WowGold.lua`
+Raw addon SavedVariables (see "Addon database" below). The alias is random, chosen by the Mac sync and kept only on
+the Mac (`WowGoldSync/state/aliases.tsv`): the WoW account folder's name never leaves the Mac. (The first scheme
+hashed that name, which could be reversed; an account still on it moves to a random alias at its next upload and its
+old file is deleted. The pipeline never stores the alias in the ledger and scrubbed the old one.) Sync commits are
+authored "Goblin Ledger sync", not by the GitHub account.
 
 ### `ledger/`
 - `inventory.json`: `{chars: {<key>: {name, realm, faction, class, race, level, money, moneyAt, professions[], recipes{},
   cooldowns{recipe: readyEpoch}, bags{at, items{id: qty}}, bank{...}, mail{at, items, money}, auctions{at, list[]}}}}`
 - `events/<YYYY-MM>.jsonl`: de-duplicated addon events (`t, c, e, item, qty, unit, total, net, ...`, `key`).
-  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled.
+  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled. The log is append-only;
+  `ledger.normalize_events` repairs older addon versions' sale rows when they're read (the net-0 duplicate of each
+  sale dropped, quantity from the mail subject, gross = net + cut - deposit).
 - `autobets.jsonl`: purchases matched to a suggestion within 72h (play-money bets).
 
 ### `learn/`
 - `forecasts/<YYYY-MM>.jsonl`: one set per market day for curated + suggested items: `item, label (+1d...), target,
   h_days, median, p10, p90, effect, drivers, made`.
-- `scores.jsonl`: scored forecasts: `... actual, log_err, covered`.
+- `scores/<YYYY-MM>.jsonl` (by target month): scored forecasts, compact: `item, label, h_days, made, target, median,
+  p10, p90, effect, actual, actual_from, log_err, naive_err, covered` (`Store.read_scores(months)`). The old single
+  `scores.jsonl` is migrated on the first run.
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
 
 ## main branch
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.
   Patch ops: `set {file, path, value, old}`, `universe_add {group, line}`, `universe_remove {name}`,
-  `universe_tag {name, add[]}`, `calendar_set {id, field, value}`, `calendar_add {event}`, `note`.
+  `universe_tag {name, add[]}`, `calendar_set {id, field, value}`, `calendar_add {event}`, `lab_promote`, `lab_release`,
+  `scout_add {wager}`, `scout_set {id, field, value}`, `note`. Every op is validated before it's applied
+  (`research.validate_op`): only config files, paths inside `config/`, values of the existing type, and never
+  `capital.reserve_goals` or `capital.play_money` (the owner's rules: only `warchest`, `maxwager` and `goal` commands
+  change them). `research.patch_summary(op)` is the one-line text every approval surface shows.
 - `research/decisions.jsonl`: `{id, status, type, title, decided_at, decided_by, reason, patch, update}`.
 - `ledger/bets.yaml`: see the file header.
 
@@ -152,3 +191,15 @@ Most Forever price sites re-serve the Blizzard API with no data licence (and §2
 cross-checks only, never imported into the public archive. Forever AH (history back to Nov 13) only with its
 operator's written OK; wowcensus.io (completed sales from players' logs) only with permission. AH Ledger: not
 imported (its terms need a paid licence for archives and models).
+
+
+## Privacy (owner's decision, Nov 28 2026: "open is ok besides the laptop info")
+Public by design: the code, the dashboard, the wagers, the synced game data (characters, bags, gold, sales, play
+times) and the Auctionator upload. Kept off GitHub: anything about the Mac (paths, device and user names), the WoW
+account folder's name (random alias, mapping on the Mac only), the GitHub account's real name on sync commits
+(neutral author), tokens (Keychain on the Mac, a 600 header file for curl, never argv), Discord ids, webhook paths and
+tokens in logs or persisted errors (`alerts.redact`). If that choice changes later, two designs are ready:
+- **A private data repo**: point `collect`/`discord` at a second, private repository for `data` (a deploy key or a
+  fine-grained token as a secret), keep only aggregates (`_site/`) public. Costs a second token and repo.
+- **Encrypt the personal files** (`sync/`, `ledger/`, `inbox/`, `state/discord.json`) with `age` before commit, key in a
+  GitHub secret and the Mac Keychain; the pipeline decrypts in the job. Keeps one repo; history stays opaque.

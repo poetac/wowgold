@@ -1,0 +1,14 @@
+# Weekly update PRs for the locked Python dependencies (requirements/*.txt, generated from requirements/*.in with
+# `uv pip compile --generate-hashes`) and for the commit-pinned GitHub Actions. CI runs on each PR.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

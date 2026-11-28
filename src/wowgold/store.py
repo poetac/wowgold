@@ -4,7 +4,9 @@ Design rules (docs/DATA.md):
   * append-only text files, so git's delta compression keeps history small
   * hourly rows only for tracked items (<= tracking.max_hourly_items per house)
   * daily rollups for every item on every collected house
-  * big or volatile state (previous snapshot, today's accumulator) lives in the run cache, never in git
+  * big or volatile state (previous snapshot, today's archive of every snapshot) lives in the run cache, never in
+    git; the day's daily rows are computed from that archive when the market day closes
+  * no pickles anywhere: a restored cache must never be able to run code
 """
 
 from __future__ import annotations
@@ -20,23 +22,58 @@ from typing import Any, Iterable
 import numpy as np
 import pandas as pd
 
+# Schemas are header-driven: files keep the header they were written with, readers align by column name, and a
+# file whose header is older than the code's is upgraded in place (rewritten with the new columns) on its next
+# append. New columns only ever go at the end. (A schema change used to make whole files unreadable: F20.)
 HOURLY_COLUMNS = [
     "ts", "item", "n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10",
     "sold_lo", "sold_hi", "new_qty",
+    "gap_h",        # hours since the snapshot the sales were diffed against (-1: no diff, sales unknown)
 ]
 DAILY_COLUMNS = [
     "day", "item", "obs", "min_low", "mkt_avg", "mkt_last", "p50_avg", "qty_avg", "qty_max", "n_avg",
     "sold_lo", "sold_hi", "new_qty",
+    "min_med",        # median of the day's lowest buyouts: the robust price you could sell at
+    "d25_avg",        # average units within 25% of the lowest: real supply (totals include parked 99g listings)
+    "hours_covered",  # hours of the day whose sales were measured (snapshot gaps <= 6 h); sales are per these hours
 ]
-ACC_COLUMNS = ["obs", "min_low", "mkt_sum", "mkt_last", "p50_sum", "qty_sum", "qty_max", "n_sum", "sold_lo", "sold_hi", "new_qty"]
+# what a scored forecast keeps (learn/scores/YYYY-MM.jsonl): enough to grade by horizon and to find biases
+SCORE_FIELDS = ("item", "label", "h_days", "made", "target", "median", "p10", "p90", "effect", "actual", "actual_from",
+                "log_err", "naive_err", "covered")
+FILE_WARN_BYTES = 40 * 2**20     # health alert: rotate it before GitHub's 50 MiB warning
+FILE_BLOCK_BYTES = 90 * 2**20    # refuse to commit: GitHub rejects every push once a file passes 100 MiB
+
+
+# The data branch's .gitattributes (written by every run): union merges only for logs that are only ever appended.
+DATA_ATTRIBUTES = """\
+# Written by the pipeline (store.DATA_ATTRIBUTES). Append-only logs merge by keeping both sides' lines; everything
+# else (state files, rewritten arena files) merges normally, so a conflict is a conflict instead of duplicated lines.
+inbox/*.jsonl merge=union
+ledger/**/*.jsonl merge=union
+learn/**/*.jsonl merge=union
+static/items.jsonl merge=union
+static/recipes.jsonl merge=union
+static/vendor_changes.jsonl merge=union
+arena/retired.jsonl merge=union
+arena/seasons.jsonl merge=union
+"""
 
 
 class Store:
     def __init__(self, data_root: Path, cache_root: Path):
         self.root = Path(data_root)
         self.cache = Path(cache_root)
+        self.warnings: list[str] = []   # files read with skipped lines, torn appends (the pipeline reports them)
         self.root.mkdir(parents=True, exist_ok=True)
         self.cache.mkdir(parents=True, exist_ok=True)
+
+    def ensure_attributes(self) -> bool:
+        """Keep the data branch's merge rules current. Returns True when the file changed."""
+        p = self.root / ".gitattributes"
+        if p.exists() and p.read_text(encoding="utf-8") == DATA_ATTRIBUTES:
+            return False
+        p.write_text(DATA_ATTRIBUTES, encoding="utf-8")
+        return True
 
     # ------------------------------------------------------------------ json state
     def read_json(self, rel: str, default: Any = None) -> Any:
@@ -45,7 +82,8 @@ class Store:
             return default
         try:
             return json.loads(p.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:   # fail open, but never quietly (F23)
+            self.warnings.append(f"{rel} is unreadable ({type(exc).__name__}): using defaults")
             return default
 
     def write_json(self, rel: str, data: Any, indent: int | None = 1) -> None:
@@ -65,12 +103,70 @@ class Store:
                 n += 1
         return n
 
+    # ------------------------------------------------- monthly logs (never one ever-growing file)
+    def append_monthly(self, prefix: str, rows: Iterable[dict], when_key: str) -> int:
+        """Append rows to `<prefix>/YYYY-MM.jsonl`, the month taken from each row's `when_key` (an ISO time).
+        GitHub refuses files over 100 MiB, so no log may grow forever in one file."""
+        by_month: dict[str, list[dict]] = {}
+        for r in rows:
+            month = str(r.get(when_key) or "")[:7]
+            if len(month) != 7 or month[4] != "-":
+                month = datetime.now(timezone.utc).strftime("%Y-%m")
+            by_month.setdefault(month, []).append(r)
+        return sum(self.append_jsonl(f"{prefix}/{m}.jsonl", rs) for m, rs in sorted(by_month.items()))
+
+    def read_monthly(self, prefix: str, months: int = 3) -> list[dict]:
+        """Rows of the last `months` monthly files under `prefix` (oldest first)."""
+        d = self.root / prefix
+        if not d.is_dir():
+            return []
+        out: list[dict] = []
+        files = sorted(list(d.glob("*.jsonl")) + list(d.glob("*.jsonl.gz")), key=lambda p: p.name.split(".")[0])
+        for p in files[-months:]:
+            out.extend(self.read_jsonl(str(p.relative_to(self.root))))
+        return out
+
+    def append_scores(self, rows: Iterable[dict]) -> int:
+        """Scored forecasts, compact (no driver strings), one file per target month: learn/scores/YYYY-MM.jsonl."""
+        keep = [{k: r[k] for k in SCORE_FIELDS if k in r} for r in rows]
+        return self.append_monthly("learn/scores", keep, "target")
+
+    def read_scores(self, months: int = 3) -> list[dict]:
+        self.migrate_scores()
+        return self.read_monthly("learn/scores", months)
+
+    def migrate_scores(self) -> int:
+        """One-time move of the old single learn/scores.jsonl into monthly files (compacted). Returns rows moved."""
+        old = self.root / "learn" / "scores.jsonl"
+        if not old.exists():
+            return 0
+        rows = self.read_jsonl("learn/scores.jsonl")
+        n = self.append_scores(rows)
+        old.unlink()
+        return n
+
+    def large_files(self, warn_bytes: int = 40 * 2**20) -> list[dict]:
+        """Data files at or over `warn_bytes` (GitHub warns at 50 MiB and refuses pushes with a file over 100 MiB)."""
+        out = []
+        for p in self.root.rglob("*"):
+            if ".git" in p.parts or not p.is_file():
+                continue
+            size = p.stat().st_size
+            if size >= warn_bytes:
+                out.append({"file": str(p.relative_to(self.root)), "mb": round(size / 2**20, 1)})
+        return sorted(out, key=lambda x: -x["mb"])
+
+    def size_bytes(self) -> int:
+        """The data branch's working tree, without .git."""
+        return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts)
+
     def read_jsonl(self, rel: str) -> list[dict]:
         p = self.root / rel
         if not p.exists():
             return []
         out = []
-        with p.open("r", encoding="utf-8") as f:
+        opener = (lambda: gzip.open(p, "rt", encoding="utf-8")) if p.suffix == ".gz" else (lambda: p.open("r", encoding="utf-8"))
+        with opener() as f:
             for line in f:
                 line = line.strip()
                 if line:
@@ -84,23 +180,13 @@ class Store:
     def hourly_path(self, house: int, ts: datetime) -> Path:
         return self.root / "hourly" / str(house) / ts.strftime("%Y-%m") / f"{ts.strftime('%Y-%m-%d')}.csv"
 
-    def append_hourly(self, house: int, ts: datetime, stats: pd.DataFrame, sales: pd.DataFrame | None) -> int:
+    def append_hourly(self, house: int, ts: datetime, stats: pd.DataFrame, sales: pd.DataFrame | None,
+                      gap_h: float | None = None) -> int:
         if stats is None or stats.empty:
             return 0
-        df = stats.copy()
-        if sales is not None and not sales.empty:
-            df = df.join(sales[["sold_lo", "sold_hi", "new_qty"]], how="left")
-        for c in ("sold_lo", "sold_hi", "new_qty"):
-            if c not in df.columns:
-                df[c] = -1  # -1 = unknown (no previous snapshot)
-            df[c] = df[c].fillna(0).astype(np.int64)
-        df = df.reset_index()
-        df.insert(0, "ts", ts.strftime("%Y-%m-%dT%H:%MZ"))
-        df = df[HOURLY_COLUMNS]
+        df = hourly_rows(stats, sales, ts, gap_h)
         p = self.hourly_path(house, ts)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        header = not p.exists()
-        df.to_csv(p, mode="a", header=header, index=False)
+        self._append_csv(p, df, HOURLY_COLUMNS)
         return len(df)
 
     def load_hourly(self, house: int, days: int = 21, items: Iterable[int] | None = None, end: datetime | None = None) -> pd.DataFrame:
@@ -110,10 +196,9 @@ class Store:
             d = end - timedelta(days=i)
             p = self.hourly_path(house, d)
             if p.exists():
-                try:
-                    frames.append(pd.read_csv(p))
-                except (pd.errors.EmptyDataError, pd.errors.ParserError):
-                    continue
+                f = self._read_csv(p, HOURLY_COLUMNS)
+                if f is not None and not f.empty:
+                    frames.append(f)
         if not frames:
             return pd.DataFrame(columns=HOURLY_COLUMNS)
         df = pd.concat(frames, ignore_index=True)
@@ -131,127 +216,203 @@ class Store:
     def append_daily(self, house: int, rows: pd.DataFrame) -> int:
         if rows is None or rows.empty:
             return 0
-        rows = rows[DAILY_COLUMNS]
+        rows = rows.reindex(columns=DAILY_COLUMNS)
         n = 0
-        for month, g in rows.groupby(rows["day"].str.slice(0, 7)):
-            p = self.root / "daily" / str(house) / f"{month}.csv"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            g.to_csv(p, mode="a", header=not p.exists(), index=False)
+        for month, g in rows.groupby(rows["day"].astype(str).str.slice(0, 7)):
+            gz = self.root / "daily" / str(house) / f"{month}.csv.gz"
+            if gz.exists():      # a closed, compressed month (a late close or a rebuild): rewrite it compressed
+                old = self._read_csv(gz, DAILY_COLUMNS)
+                out = g if old is None or old.empty else pd.concat([old, g], ignore_index=True)
+                self._write_csv(gz, out.reindex(columns=DAILY_COLUMNS), compression="gzip")
+            else:
+                self._append_csv(self.root / "daily" / str(house) / f"{month}.csv", g, DAILY_COLUMNS)
             n += len(g)
         return n
+
+    def replace_daily(self, house: int, rows: pd.DataFrame) -> int:
+        """Replace the rows of these days (a rebuild from the archive), keeping every other day."""
+        if rows is None or rows.empty:
+            return 0
+        rows = rows.reindex(columns=DAILY_COLUMNS)
+        n = 0
+        for month, g in rows.groupby(rows["day"].astype(str).str.slice(0, 7)):
+            p = self.root / "daily" / str(house) / f"{month}.csv"
+            gz = p.with_suffix(".csv.gz")
+            src = gz if gz.exists() else p
+            old = self._read_csv(src, DAILY_COLUMNS) if src.exists() else None
+            keep = old[~old["day"].astype(str).isin(set(g["day"].astype(str)))] if old is not None and not old.empty else None
+            out = g if keep is None or keep.empty else pd.concat([keep, g], ignore_index=True)
+            out = out.sort_values(["day", "item"]).reindex(columns=DAILY_COLUMNS)
+            self._write_csv(src if src.exists() else p, out, compression="gzip" if src == gz else None)
+            n += len(g)
+        return n
+
+    # ------------------------------------------------- retention (F08): the data branch must not grow forever
+    def apply_retention(self, today: str, hourly_keep_days: int = 60, learn_keep_months: int = 3) -> dict:
+        """Keep the working tree bounded:
+        * hourly rows older than `hourly_keep_days` leave git (every item's hourly rows are in the release archive)
+        * a month of daily rows is gzipped once it's over (closed months never change; loaders read both)
+        * learn/forecasts and learn/scores months older than `learn_keep_months` are gzipped (scoring reads the
+          recent, uncompressed months)
+        Returns what was done. Idempotent."""
+        from datetime import date as _date
+
+        t = _date.fromisoformat(today)
+        cutoff = (t - timedelta(days=hourly_keep_days)).isoformat()
+        removed = 0
+        hdir = self.root / "hourly"
+        for p in sorted(hdir.glob("*/*/*.csv")) if hdir.exists() else []:
+            if p.stem[:10] < cutoff:
+                p.unlink()
+                removed += 1
+        for d in sorted(hdir.glob("*/*")) if hdir.exists() else []:
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+        this_month = today[:7]
+        zipped = 0
+        ddir = self.root / "daily"
+        for p in sorted(ddir.glob("*/*.csv")) if ddir.exists() else []:
+            if p.stem < this_month and t.day >= 3:      # give the month's last day two days to close
+                self._gzip(p)
+                zipped += 1
+        old_month = (t.replace(day=1) - timedelta(days=31 * (learn_keep_months - 1))).strftime("%Y-%m")
+        for sub in ("learn/forecasts", "learn/scores"):
+            for p in sorted((self.root / sub).glob("*.jsonl")) if (self.root / sub).exists() else []:
+                if p.stem < old_month:
+                    self._gzip(p)
+                    zipped += 1
+        return {"hourly_removed": removed, "gzipped": zipped}
+
+    @staticmethod
+    def _gzip(p: Path) -> None:
+        gz = p.with_name(p.name + ".gz")
+        tmp = gz.with_name(gz.name + ".tmp")
+        with p.open("rb") as src, tmp.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as dst:
+            dst.write(src.read())
+        os.replace(tmp, gz)
+        p.unlink()
 
     def load_daily(self, house: int, months: int = 24) -> pd.DataFrame:
         d = self.root / "daily" / str(house)
         if not d.exists():
             return pd.DataFrame(columns=DAILY_COLUMNS)
-        files = sorted(d.glob("*.csv"))[-months:]
+        files = sorted(list(d.glob("*.csv")) + list(d.glob("*.csv.gz")), key=lambda p: p.name.split(".")[0])[-months:]
         frames = []
         for p in files:
-            try:
-                frames.append(pd.read_csv(p))
-            except (pd.errors.EmptyDataError, pd.errors.ParserError):
-                continue
+            f = self._read_csv(p, DAILY_COLUMNS)
+            if f is not None and not f.empty:
+                frames.append(f)
         if not frames:
             return pd.DataFrame(columns=DAILY_COLUMNS)
         df = pd.concat(frames, ignore_index=True).drop_duplicates(["day", "item"], keep="last")
         return df.sort_values(["item", "day"]).reset_index(drop=True)
 
-    # ------------------------------------------------- cache: previous snapshot
+    # ------------------------------------------------- robust CSV (F20)
+    def _read_csv(self, p: Path, columns: list[str]) -> pd.DataFrame | None:
+        """Read by header; a bad line costs that line (recorded in self.warnings), never the whole file."""
+        try:
+            df = pd.read_csv(p)
+        except (pd.errors.EmptyDataError, EOFError):
+            return None
+        except (pd.errors.ParserError, OSError) as exc:
+            self.warnings.append(f"{p.relative_to(self.root) if p.is_relative_to(self.root) else p.name}: "
+                                 f"skipped bad lines ({str(exc)[:120]})")
+            try:
+                df = pd.read_csv(p, on_bad_lines="skip", engine="python")
+            except Exception:
+                return None
+        extra = [c for c in df.columns if c not in columns]
+        return df.reindex(columns=list(columns) + extra)
+
+    def _write_csv(self, p: Path, df: pd.DataFrame, compression: str | None = None) -> None:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        if compression == "gzip":
+            df.to_csv(tmp, index=False, compression={"method": "gzip", "mtime": 0})
+        else:
+            df.to_csv(tmp, index=False)
+        os.replace(tmp, p)
+
+    def _append_csv(self, p: Path, df: pd.DataFrame, columns: list[str]) -> None:
+        """Append rows under the file's own header. A file from an older schema is upgraded (rewritten with the
+        new columns, old rows blank there); a torn last line from a crashed run is cut off first."""
+        p.parent.mkdir(parents=True, exist_ok=True)
+        df = df.reindex(columns=columns)
+        if not p.exists() or p.stat().st_size == 0:
+            self._write_csv(p, df)
+            return
+        with p.open("rb") as fh:
+            header = fh.readline().decode("utf-8", "replace").rstrip("\r\n").split(",")
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            fh.seek(max(0, size - 1))
+            last = fh.read(1)
+        if last != b"\n":                       # a torn last line: drop it before appending after it
+            data = p.read_bytes()
+            cut = data.rfind(b"\n") + 1
+            with p.open("r+b") as fh:
+                fh.truncate(cut)
+            self.warnings.append(f"{p.name}: dropped a torn last line")
+        if header == list(columns):
+            df.to_csv(p, mode="a", header=False, index=False)
+            return
+        old = self._read_csv(p, columns)
+        merged = df if old is None or old.empty else pd.concat([old, df], ignore_index=True)
+        self._write_csv(p, merged.reindex(columns=list(columns) + [c for c in merged.columns if c not in columns]))
+
+    # ------------------------------------------------- cache: previous snapshot (CSV, never pickles: F14)
     def save_prev(self, house: int, df: pd.DataFrame, ts: datetime) -> None:
-        p = self.cache / f"prev_{house}.pkl"
-        df.to_pickle(p)
+        p = self.cache / f"prev_{house}.csv.gz"
+        tmp = self.cache / f"prev_{house}.csv.gz.tmp"
+        df.to_csv(tmp, index=False, compression="gzip")
+        os.replace(tmp, p)
         (self.cache / f"prev_{house}.ts").write_text(ts.isoformat())
 
     def load_prev(self, house: int) -> tuple[pd.DataFrame | None, datetime | None]:
-        p = self.cache / f"prev_{house}.pkl"
+        p = self.cache / f"prev_{house}.csv.gz"
         t = self.cache / f"prev_{house}.ts"
         if not p.exists() or not t.exists():
-            return None, None
+            return None, None   # (an old prev_*.pkl is ignored on purpose: a cache must not run code)
         try:
-            return pd.read_pickle(p), datetime.fromisoformat(t.read_text().strip())
+            return pd.read_csv(p), datetime.fromisoformat(t.read_text().strip())
         except Exception:
             return None, None
 
-    # ---------------------------------------------- cache: today's accumulator
-    def accumulate_day(
-        self, house: int, day: str, stats: pd.DataFrame, sales: pd.DataFrame | None
-    ) -> pd.DataFrame | None:
-        """Fold one snapshot into the day's accumulator. Returns closed-day rows when the day rolled over."""
-        p = self.cache / f"today_{house}.pkl"
-        closed = None
-        acc_day, acc = None, None
-        if p.exists():
-            try:
-                acc_day, acc = pd.read_pickle(p)
-            except Exception:
-                acc_day, acc = None, None
-        if acc_day is not None and acc_day != day and acc is not None and not acc.empty:
-            closed = finalize_day(acc_day, acc)
-            acc = None
-        if acc is None or acc_day != day:
-            acc = pd.DataFrame(columns=ACC_COLUMNS, dtype="float64")
-            acc.index.name = "item"
-        s = stats[["min", "mkt", "p50", "qty", "n"]].astype("float64")
-        add = pd.DataFrame(index=s.index)
-        add["obs"] = 1.0
-        add["min_low"] = s["min"]
-        add["mkt_sum"] = s["mkt"]
-        add["mkt_last"] = s["mkt"]
-        add["p50_sum"] = s["p50"]
-        add["qty_sum"] = s["qty"]
-        add["qty_max"] = s["qty"]
-        add["n_sum"] = s["n"]
-        if sales is not None and not sales.empty:
-            sl = sales.reindex(s.index).fillna(0)
-            add["sold_lo"] = sl["sold_lo"].astype("float64")
-            add["sold_hi"] = sl["sold_hi"].astype("float64")
-            add["new_qty"] = sl["new_qty"].astype("float64")
-        else:
-            add["sold_lo"] = add["sold_hi"] = add["new_qty"] = 0.0
-        if acc.empty:
-            acc = add
-        else:
-            idx = acc.index.union(add.index)
-            a = acc.reindex(idx)
-            b = add.reindex(idx)
-            merged = pd.DataFrame(index=idx)
-            for c in ("obs", "mkt_sum", "p50_sum", "qty_sum", "n_sum", "sold_lo", "sold_hi", "new_qty"):
-                merged[c] = a[c].fillna(0) + b[c].fillna(0)
-            merged["min_low"] = np.fmin(a["min_low"], b["min_low"])
-            merged["qty_max"] = np.fmax(a["qty_max"], b["qty_max"])
-            merged["mkt_last"] = b["mkt_last"].combine_first(a["mkt_last"])
-            acc = merged
-        # sales for items that sold out completely this hour are not in stats; add them
-        if sales is not None and not sales.empty:
-            missing = sales.index.difference(acc.index)
-            if len(missing):
-                extra = pd.DataFrame(0.0, index=missing, columns=ACC_COLUMNS)
-                extra["sold_lo"] = sales.loc[missing, "sold_lo"].astype("float64")
-                extra["sold_hi"] = sales.loc[missing, "sold_hi"].astype("float64")
-                extra["min_low"] = np.nan
-                extra["mkt_last"] = np.nan
-                acc = pd.concat([acc, extra])
-        acc.index.name = "item"
-        pd.to_pickle((day, acc), p)
-        return closed
-
-    def flush_day(self, house: int) -> pd.DataFrame | None:
-        """Close the current accumulator (used when a run knows the day ended)."""
-        p = self.cache / f"today_{house}.pkl"
-        if not p.exists():
-            return None
-        acc_day, acc = pd.read_pickle(p)
-        p.unlink()
-        return finalize_day(acc_day, acc)
+    # ---------------------------------------------- the day's archive -> daily rows (F13)
+    def archive_path(self, house: int, day: str) -> Path:
+        return self.cache / f"archive_{house}_{day}.csv.gz"
 
     def append_archive_rows(self, house: int, day: str, rows: pd.DataFrame) -> Path:
-        """All-items hourly rows for the long-term archive (uploaded to a release when the day closes)."""
-        p = self.cache / f"archive_{house}_{day}.csv.gz"
+        """All-items rows of one snapshot (prices and sales), for the long-term archive (uploaded to a release when
+        the day closes) and for the day's daily rows, which are computed from it at the close."""
+        p = self.archive_path(house, day)
         buf = io.StringIO()
-        rows.to_csv(buf, header=not p.exists(), index=False)
+        rows.reindex(columns=HOURLY_COLUMNS).to_csv(buf, header=not p.exists(), index=False)
         with gzip.open(p, "at", encoding="utf-8") as f:
             f.write(buf.getvalue())
         return p
+
+    def close_days(self, house: int, current_day: str) -> list[pd.DataFrame]:
+        """Daily rows for every archived day of this house before `current_day` not closed yet (normally just
+        yesterday). The archive file stays in the cache until archive.upload_closed_days() has uploaded it."""
+        rec_p = self.cache / f"closed_{house}.json"
+        try:
+            closed = set(json.loads(rec_p.read_text()))
+        except (OSError, ValueError):
+            closed = set()
+        out = []
+        for p in sorted(self.cache.glob(f"archive_{house}_*.csv.gz")):
+            day = p.name[len(f"archive_{house}_"): -len(".csv.gz")]
+            if day >= current_day or day in closed:
+                continue
+            rows = daily_from_archive(p, day)
+            if rows is not None and not rows.empty:
+                out.append(rows)
+            closed.add(day)
+        if out or closed:
+            keep = sorted(closed)[-60:]
+            rec_p.write_text(json.dumps(keep))
+        return out
 
     # --------------------------------------------------------- static metadata
     def load_items_meta(self) -> dict[int, dict]:
@@ -267,23 +428,75 @@ class Store:
         return self.append_jsonl("static/items.jsonl", rows)
 
 
-def finalize_day(day: str, acc: pd.DataFrame) -> pd.DataFrame:
-    obs = acc["obs"].replace(0, np.nan)
-    out = pd.DataFrame(index=acc.index)
+def hourly_rows(stats: pd.DataFrame, sales: pd.DataFrame | None, ts: datetime, gap_h: float | None,
+                sold_out: bool = False) -> pd.DataFrame:
+    """One snapshot's rows in the hourly schema. Without a sales diff (first snapshot, a gap over 6 hours) the
+    sales columns are -1: unknown, never 0. With `sold_out`, items that sold out completely this hour (in the sales
+    diff, no longer listed) get a row too, with blank prices: the archive keeps every sale."""
+    df = stats.copy()
+    has_sales = sales is not None and gap_h is not None and gap_h > 0
+    if has_sales and not sales.empty:
+        df = df.join(sales[["sold_lo", "sold_hi", "new_qty"]], how="outer" if sold_out else "left")
+    for c in ("sold_lo", "sold_hi", "new_qty"):
+        if not has_sales:
+            df[c] = -1
+        elif c not in df.columns:
+            df[c] = 0
+        df[c] = df[c].fillna(0).astype(np.int64)
+    df["gap_h"] = round(float(gap_h), 2) if has_sales else -1
+    df.index.name = "item"
+    df = df.reset_index()
+    df.insert(0, "ts", ts.strftime("%Y-%m-%dT%H:%MZ"))
+    return df.reindex(columns=HOURLY_COLUMNS)
+
+
+def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
+    """A market day's daily rows from its archive (every snapshot of every item): typical prices, the median lowest
+    buyout, real supply, and sales over the hours that were actually measured (`hours_covered`)."""
+    try:
+        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
+    except (OSError, EOFError, pd.errors.EmptyDataError):
+        return None
+    if a.empty or "item" not in a:
+        return None
+    if "gap_h" not in a:   # archived before gap_h existed: each measured snapshot covered about an hour
+        a["gap_h"] = np.where(pd.to_numeric(a["sold_lo"], errors="coerce").fillna(-1) >= 0, 1.0, -1.0)
+    for c in ("min", "mkt", "p50", "qty", "n", "d25", "sold_lo", "sold_hi", "new_qty", "gap_h"):
+        a[c] = pd.to_numeric(a[c], errors="coerce") if c in a else np.nan
+    snaps = a.drop_duplicates("ts")[["ts", "gap_h"]]
+    hours = float(snaps.loc[snaps["gap_h"] > 0, "gap_h"].sum())
+    listed = a[a["qty"].fillna(0) > 0]
+    g = listed.groupby("item")
+    out = pd.DataFrame({
+        "obs": g["ts"].nunique(),
+        "min_low": g["min"].min(),
+        "mkt_avg": g["mkt"].mean(),
+        "mkt_last": listed.sort_values("ts").groupby("item")["mkt"].last(),
+        "p50_avg": g["p50"].mean(),
+        "qty_avg": g["qty"].mean(),
+        "qty_max": g["qty"].max(),
+        "n_avg": g["n"].mean(),
+        "min_med": g["min"].median(),
+        "d25_avg": g["d25"].mean(),
+    })
+    known = a[a["sold_lo"] >= 0]
+    sg = known.groupby("item")
+    sales = pd.DataFrame({"sold_lo": sg["sold_lo"].sum(), "sold_hi": sg["sold_hi"].sum(), "new_qty": sg["new_qty"].sum()})
+    out = out.join(sales, how="outer")
+    if hours <= 0:
+        out[["sold_lo", "sold_hi", "new_qty"]] = -1
+    else:
+        out[["sold_lo", "sold_hi", "new_qty"]] = out[["sold_lo", "sold_hi", "new_qty"]].fillna(0)
+    out["obs"] = out["obs"].fillna(0)
+    out["hours_covered"] = round(hours, 2)
+    for c in ("min_low", "mkt_avg", "mkt_last", "p50_avg", "qty_avg", "qty_max", "min_med", "d25_avg"):
+        out[c] = out[c].round()
+    out["n_avg"] = out["n_avg"].round(1)
+    for c in ("obs", "sold_lo", "sold_hi", "new_qty"):
+        out[c] = out[c].astype(np.int64)
     out["day"] = day
-    out["obs"] = acc["obs"].fillna(0).astype(np.int64)
-    out["min_low"] = acc["min_low"].round()
-    out["mkt_avg"] = (acc["mkt_sum"] / obs).round()
-    out["mkt_last"] = acc["mkt_last"].round()
-    out["p50_avg"] = (acc["p50_sum"] / obs).round()
-    out["qty_avg"] = (acc["qty_sum"] / obs).round()
-    out["qty_max"] = acc["qty_max"].round()
-    out["n_avg"] = (acc["n_sum"] / obs).round(1)
-    out["sold_lo"] = acc["sold_lo"].fillna(0).round().astype(np.int64)
-    out["sold_hi"] = acc["sold_hi"].fillna(0).round().astype(np.int64)
-    out["new_qty"] = acc["new_qty"].fillna(0).round().astype(np.int64)
-    out = out.reset_index().rename(columns={"index": "item"})
-    return out[DAILY_COLUMNS]
+    out.index.name = "item"
+    return out.reset_index().reindex(columns=DAILY_COLUMNS)
 
 
 def _json_default(o: Any) -> Any:

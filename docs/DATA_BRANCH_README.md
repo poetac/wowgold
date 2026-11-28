@@ -1,16 +1,19 @@
-# wowgold data branch
+# Goblin Ledger data branch
 
-Written by the `collect` workflow every 20 minutes and by the Mac sync. Do not edit by hand; see
-`docs/DATA.md` on the `main` branch for every schema.
+Written by the `collect` and `discord` workflows and by the Mac sync. Do not edit by hand; see `docs/DATA.md` on the
+`main` branch for every schema.
 
 | Path | What | Written by |
 |---|---|---|
-| `hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` | one row per tracked item per snapshot | collect |
-| `daily/<house>/<YYYY-MM>.csv` | one row per item per market day (all items) | collect |
-| `static/items.jsonl`, `static/recipes.jsonl` | item metadata and recipes from the static API | collect |
-| `state/*.json` | small run state (last snapshot times, tracked set, health, alert de-dupe) | collect |
-| `sync/<account>/WowGold.lua` | raw addon SavedVariables | Mac sync |
-| `ledger/inventory.json`, `ledger/events/*.jsonl`, `ledger/autobets.jsonl` | your inventory, AH/mail events, auto-linked bets | collect (ingest) |
-| `learn/forecasts/`, `learn/scores.jsonl`, `learn/paper/` | forecast log, forecast scores, paper-traded suggestions | collect |
+| `hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` | one row per tracked item per snapshot (the last 60 days) | collect |
+| `daily/<house>/<YYYY-MM>.csv` (`.csv.gz` when the month is over) | one row per item per market day (all items) | collect |
+| `static/` | item metadata, recipes, vendor prices, Forever's client tables (`static/client/`) | collect |
+| `state/*.json` | small run state (snapshot times, tracked set, health, alert de-dupe, Nixxle) | collect, discord |
+| `sync/acct-<alias>/WowGold.lua` | raw addon SavedVariables (random alias chosen on the Mac) | Mac sync |
+| `ledger/` | inventory, AH/mail events, auto-linked bets, wager decisions | collect, discord |
+| `inbox/decisions.jsonl` | the owner's decisions from Discord and the game | collect, discord |
+| `learn/forecasts/`, `learn/scores/`, `learn/odds/`, `learn/paper/` | forecasts, their scores, wager odds, paper trades | collect |
+| `arena/` | the Gurubashi Arena's population, books and records | collect |
 
-Full hourly snapshots of every item are archived as release assets (`archive-YYYY-MM`).
+Release assets: every item's hourly rows (`archive-YYYY-MM`), the first raw snapshot of each day (`raw-YYYY-MM`), and a
+monthly bundle of this branch's history (`backup-YYYY-MM`).
