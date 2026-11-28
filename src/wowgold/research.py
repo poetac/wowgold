@@ -384,6 +384,9 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
         findings.append({**f, "type": "external", "status": "pending"})
     min_conf = float(ctx["settings"].get("research.min_confidence_to_propose", 0.3))
     findings = [f for f in findings if f["confidence"] >= min_conf]
+    # don't ask again about a change that is still waiting for a decision in an earlier update
+    pending = _pending_patches(ctx["paths"].research / "updates")
+    findings = [f for f in findings if f.get("type") == "external" or _patch_key(f) not in pending]
     stamp = now.strftime("%Y%m%d-%H%M")
     for i, f in enumerate(findings, 1):
         f["id"] = f"R{stamp}-{i:02d}"
@@ -393,6 +396,23 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     with out.open("w", encoding="utf-8") as fh:
         _yaml.dump(doc, fh)
     return out
+
+
+def _patch_key(f: dict) -> str:
+    return json.dumps(f.get("patch") or [], sort_keys=True, default=str)
+
+
+def _pending_patches(updates_dir: Path) -> set[str]:
+    keys: set[str] = set()
+    for p in sorted(updates_dir.glob("*.yaml")) if updates_dir.exists() else []:
+        try:
+            doc = _yaml.load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        for f in doc.get("findings") or []:
+            if f.get("status") == "pending" and f.get("patch"):
+                keys.add(_patch_key(f))
+    return keys
 
 
 def load_update(path: Path) -> dict:

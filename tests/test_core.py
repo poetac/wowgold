@@ -186,3 +186,17 @@ def test_news_watcher_filters_and_remembers(tmp_path):
     assert any("could not be read" in t for t in titles)
     again = find_news(S(), store, fetch=fetch)  # already seen: only the dead-feed note remains
     assert [f["title"] for f in again] == [t for t in titles if "could not be read" in t]
+
+
+def test_pending_findings_are_not_proposed_twice(tmp_path):
+    from wowgold.research import _patch_key, _pending_patches
+
+    d = tmp_path / "updates"
+    d.mkdir()
+    (d / "a.yaml").write_text(
+        "findings:\n"
+        "  - {id: R1, status: pending, patch: [{op: calendar_set, id: x, field: confidence, value: confirmed}]}\n"
+        "  - {id: R2, status: accepted, patch: [{op: note, text: done}]}\n")
+    keys = _pending_patches(d)
+    assert _patch_key({"patch": [{"op": "calendar_set", "id": "x", "field": "confidence", "value": "confirmed"}]}) in keys
+    assert _patch_key({"patch": [{"op": "note", "text": "done"}]}) not in keys
