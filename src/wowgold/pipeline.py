@@ -516,6 +516,13 @@ def storage_guard(ctx: Context) -> None:
             ctx.health["migrated_scores"] = moved
         ctx.health["retention"] = ctx.store.apply_retention(
             ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)))
+        # API item and recipe facts: one line per id, nothing from the API older than 30 days (once a day)
+        st = ctx.store.read_json("state/compact_static.json", {}) or {}
+        day = ctx.settings.market_day(ctx.now)
+        if st.get("day") != day:
+            from .metadata import compact_static
+            ctx.health["static_compacted"] = compact_static(ctx.store, ctx.now.strftime("%Y-%m-%d"))
+            ctx.store.write_json("state/compact_static.json", {"day": day})
         if ctx.store.warnings:
             ctx.health["storage_warnings"] = ctx.store.warnings[-20:]
         big = ctx.store.large_files(FILE_WARN_BYTES)

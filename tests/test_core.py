@@ -507,3 +507,41 @@ def test_bags_value_holdings_at_the_lowest_listing_a_sale_would_fetch():
     pos = portfolio(inv, view, events, {6889: {"name": "Small Egg"}})["positions"][0]
     assert pos["price"] == 190 and pos["value"] == round(190 * 80 * 0.95)      # not the 2s 80c typical price
     assert pos["unrealized"] is None or pos["unrealized"] < 0                   # selling today loses a little
+
+
+def test_api_item_and_recipe_facts_are_refreshed_within_25_days_and_expire_after_30(tmp_path):
+    """Blizzard's API terms: API data refreshed or deleted within 30 days. Lines from the API carry their fetch day;
+    the open dataset and the client tables keep theirs underneath as the fallback."""
+    from wowgold import metadata
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    store.append_jsonl("static/items.jsonl", [
+        {"id": 1, "name": "Peacebloom", "source": "wow-classic-items"},
+        {"id": 1, "name": "Peacebloom", "sell": 5, "fetched": "2026-12-01"},            # API, newer
+        {"id": 2, "name": "New Thing", "fetched": "2026-12-01"},                         # API only
+        {"id": 3, "name": "Old API line"},                                               # no date: API_START
+        {"id": 3, "name": "Old API line", "source": "client"},
+    ])
+    rep = metadata.compact_static(store, "2026-12-20")                                 # nothing past 30 days yet
+    assert rep["static/items.jsonl"] == {"lines": 5, "kept": 4, "expired": 0}
+    assert store.load_items_meta()[1]["sell"] == 5                                      # the API line still wins
+    rep = metadata.compact_static(store, "2027-01-05")                                 # Dec 1 + 30 days < Jan 5
+    meta = store.load_items_meta()
+    assert rep["static/items.jsonl"]["expired"] == 2 and 2 not in meta                 # expired, no fallback: gone
+    assert meta[1].get("source") == "wow-classic-items" and meta[3]["source"] == "client"
+
+    class Fake:
+        locale, client_id, client_secret, region, dynamic_ns, static_ns, _token_expiry = "en_US", "", "", "us", "", "", 0
+
+    calls = []
+    store2 = Store(tmp_path / "d2", tmp_path / "c2")
+    store2.append_jsonl("static/items.jsonl", [{"id": 7, "name": "A", "fetched": "2026-11-28"},
+                                              {"id": 8, "name": "B", "fetched": "2026-12-20"}])
+    orig = metadata.fetch_items
+    metadata.fetch_items = lambda client, ids: calls.append(list(ids)) or []
+    try:
+        metadata.update_item_metadata(Fake(), store2, [7, 8], today="2026-12-24")       # 7 is 26 days old
+    finally:
+        metadata.fetch_items = orig
+    assert calls == [[7]]

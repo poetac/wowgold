@@ -47,6 +47,7 @@ def fetch_items(client: BlizzardClient, ids: Iterable[int], workers: int = 8) ->
     ids = list(ids)
     if not ids:
         return []
+    today = _today()
     token = client.token()
     local = threading.local()
 
@@ -62,9 +63,9 @@ def fetch_items(client: BlizzardClient, ids: Iterable[int], workers: int = 8) ->
             log.warning("item %s failed: %s", item_id, exc)
             return None
         if not raw:
-            return {"id": int(item_id), "missing": True}
+            return {"id": int(item_id), "missing": True, "fetched": today}
         try:
-            return normalize_item(raw, client.locale)
+            return {**normalize_item(raw, client.locale), "fetched": today}
         except Exception as exc:
             log.warning("item %s normalize failed: %s", item_id, exc)
             return None
@@ -74,13 +75,45 @@ def fetch_items(client: BlizzardClient, ids: Iterable[int], workers: int = 8) ->
     return [r for r in results if r]
 
 
-def update_item_metadata(client: BlizzardClient, store: Store, seen_ids: Iterable[int], limit: int = 600) -> int:
+# Blizzard's API terms ask that API data be refreshed or deleted within 30 days: facts fetched from the API carry the
+# day they were fetched; they're refreshed after REFRESH_DAYS (while the item is still traded) and dropped after
+# KEEP_DAYS (compact_static), where the client tables and the open dataset take over. Lines from before the
+# fetched date existed count as fetched on API_START (the first day the API secrets existed).
+REFRESH_DAYS, KEEP_DAYS, API_START = 25, 30, "2026-11-27"
+
+
+def _today() -> str:
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def is_api_row(r: dict) -> bool:
+    """A line that came from Blizzard's API (the open dataset and the game client mark their own source)."""
+    return not r.get("source")
+
+
+def fetched_day(r: dict) -> str:
+    return str(r.get("fetched") or API_START)[:10]
+
+
+def _days_ago(day: str, n: int) -> str:
+    from datetime import date, timedelta
+
+    return (date.fromisoformat(day) - timedelta(days=n)).isoformat()
+
+
+def update_item_metadata(client: BlizzardClient, store: Store, seen_ids: Iterable[int], limit: int = 600,
+                         today: str | None = None) -> int:
     meta = store.load_items_meta()
     seen_ids = [int(i) for i in seen_ids]
-    # unknown items first; then items only described by offline sources (Forever may have changed them)
+    due = _days_ago(today or _today(), REFRESH_DAYS)
+    # unknown items first; then items only described by offline sources (Forever may have changed them); then API
+    # facts about to pass 30 days (refreshed while the item is still traded)
     todo = [i for i in seen_ids if i not in meta]
     todo += [i for i in seen_ids if i in meta and meta[i].get("source") in ("wow-classic-items", "client")]
-    todo = todo[:limit]
+    todo += [i for i in seen_ids if i in meta and is_api_row(meta[i]) and fetched_day(meta[i]) <= due]
+    todo = list(dict.fromkeys(todo))[:limit]
     if not todo:
         return 0
     rows = fetch_items(client, todo)
@@ -131,10 +164,19 @@ def resolve_names_via_search(client: BlizzardClient, store: Store, names: list[s
     return {"found": found, "missing": missing}
 
 
-def crawl_recipes(client: BlizzardClient, store: Store, max_recipes: int = 5000) -> int:
-    """Walk profession -> skill tier -> recipe. Writes static/recipes.jsonl (append, newest line wins)."""
-    known = {int(r["id"]) for r in store.read_jsonl("static/recipes.jsonl") if "id" in r}
+def crawl_recipes(client: BlizzardClient, store: Store, max_recipes: int = 5000, today: str | None = None) -> int:
+    """Walk profession -> skill tier -> recipe. Writes static/recipes.jsonl (append, newest line wins). API recipes
+    fetched more than REFRESH_DAYS ago are fetched again (Blizzard's 30-day rule); rows are written every 100, so a
+    crawl that runs out of time keeps what it fetched and the next one carries on."""
+    today = today or _today()
+    due = _days_ago(today, REFRESH_DAYS)
+    latest: dict[int, dict] = {}
+    for r in store.read_jsonl("static/recipes.jsonl"):
+        if "id" in r:
+            latest[int(r["id"])] = r
+    known = {i for i, r in latest.items() if not is_api_row(r) or fetched_day(r) > due}
     rows: list[dict] = []
+    written = 0
     index = client.profession_index()
     for prof in index.get("professions", []):
         pid = prof.get("id")
@@ -171,11 +213,60 @@ def crawl_recipes(client: BlizzardClient, store: Store, max_recipes: int = 5000)
                         "crafted_name": localized(crafted.get("name"), client.locale),
                         "crafted_qty": qty,
                         "reagents": reagents,
+                        "fetched": today,
                     })
                     known.add(rid)
-    if rows:
-        store.append_jsonl("static/recipes.jsonl", rows)
+                    if len(rows) - written >= 100:
+                        store.append_jsonl("static/recipes.jsonl", rows[written:])
+                        written = len(rows)
+    if len(rows) > written:
+        store.append_jsonl("static/recipes.jsonl", rows[written:])
     return len(rows)
+
+
+def compact_static(store: Store, today: str | None = None) -> dict:
+    """Keep one line per id in static/items.jsonl and static/recipes.jsonl (the newest), and drop facts from
+    Blizzard's API older than KEEP_DAYS: the newest line from another source (client tables, the open dataset) takes
+    over, else the id is dropped until it's fetched again. Returns {file: {"lines": before, "kept": after,
+    "expired": n}}; files are rewritten only when something changes."""
+    import json
+    import os
+
+    cutoff = _days_ago(today or _today(), KEEP_DAYS)
+    out = {}
+    for rel in ("static/items.jsonl", "static/recipes.jsonl"):
+        p = store.root / rel
+        if not p.exists():
+            continue
+        lines = store.read_jsonl(rel)
+        newest: dict[int, dict] = {}
+        other: dict[int, dict] = {}
+        for r in lines:
+            try:
+                i = int(r["id"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            newest[i] = r
+            if not is_api_row(r):
+                other[i] = r
+        keep, expired = [], 0
+        for i, r in newest.items():
+            if is_api_row(r) and fetched_day(r) < cutoff:
+                expired += 1
+                if i in other:
+                    keep.append(other[i])
+                continue
+            if is_api_row(r) and i in other:
+                keep.append(other[i])      # kept underneath (newest line wins), the fallback when the API line expires
+            keep.append(r)
+        if len(keep) != len(lines) or expired:
+            tmp = p.with_name(p.name + ".tmp")
+            with tmp.open("w", encoding="utf-8") as f:
+                for r in keep:
+                    f.write(json.dumps(r, sort_keys=True) + "\n")
+            os.replace(tmp, p)
+        out[rel] = {"lines": len(lines), "kept": len(keep), "expired": expired}
+    return out
 
 
 def load_recipes(store: Store) -> list[dict]:
