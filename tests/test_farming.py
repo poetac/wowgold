@@ -203,7 +203,7 @@ def test_a_spike_and_a_hold_become_one_call():
                  "hold": {"event": "the Dec 9 raids", "gain": 0.63, "when": "Dec 8"}},
                 {"item": 2447, "name": "Peacebloom", "advice": "steady", "why": "Steady: sell as you go."}]}}
     alerts = [{"type": "spike", "item": 4625, "numbers": {"ratio": 3.9}, "action": "Don't buy."},
-              {"type": "spike", "item": 2447, "numbers": {"ratio": 2.5}, "action": "Don't buy."},
+              {"type": "spike", "item": 2447, "numbers": {"ratio": 2.5, "held": 12}, "action": "Don't buy."},
               {"type": "spike", "item": 13468, "numbers": {"ratio": 2.2}, "action": "Don't buy."}]
     meta = {4625: {"name": "Firebloom", "class_id": 7, "subclass_id": 9}, 2447: {"name": "Peacebloom", "class_id": 7, "subclass_id": 9},
             13468: {"name": "Black Lotus", "class_id": 7, "subclass_id": 9}}
@@ -263,3 +263,21 @@ def test_bag_space_is_the_last_played_characters_and_survives_the_sync_merge():
     sp = farming.bag_space(inv)
     assert sp["free"] == 3 and sp["slots"] == 70 and sp["char"] == "Edgarr"            # not 15 summed over alts
     assert farming.bag_space({"chars": {}})["free"] is None
+
+
+def test_a_spike_on_something_you_dont_hold_and_a_loop_priced_at_it():
+    """Nov 28: Wild Steelbloom went from 69c to 6s 80c in an hour (about 1,400 bought out). The alert told him to "sell
+    about half of what you have" with none in his bags, and the 10-minute farm step priced at the spike didn't say so."""
+    farm = {"professions": {"gather": ["Herbalism"]},
+            "gather": {"Herbalism": [{"item": 3355, "name": "Wild Steelbloom", "advice": "rising", "why": "Rising."}]},
+            "loops": [{"title": "Herb Wild Steelbloom in Arathi Highlands", "detail": "roughly 71s 64c in 10 minutes (estimate).",
+                       "items": [{"item": 3355, "name": "Wild Steelbloom", "qty": None, "price": 646}]},
+                      {"title": "Skin Yetis", "detail": "roughly 19s in 10 minutes (estimate).", "items": [{"item": 4304}]}]}
+    alerts = [{"type": "spike", "item": 3355, "numbers": {"ratio": 9.3, "held": 0, "min": 680}, "action": "Don't buy."}]
+    farming.reconcile_spikes(farm, alerts, {3355: {"name": "Wild Steelbloom", "class_id": 7, "subclass_id": 9}})
+    assert "what you have" not in alerts[0]["action"] and "what you pick the same day" in alerts[0]["action"]
+    assert farm["loops"][0]["detail"].endswith("Wild Steelbloom is priced at today's spike (9.3x its 7-day level): "
+                                               "post what you pick the same day.")
+    assert "spike" not in farm["loops"][1]["detail"]
+    farming.reconcile_spikes(farm, alerts, {3355: {"name": "Wild Steelbloom", "class_id": 7, "subclass_id": 9}})
+    assert farm["loops"][0]["detail"].count("spike") == 1          # said once, however often it runs

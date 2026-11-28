@@ -407,7 +407,8 @@ async function viewToday() {
       batch ? h("p", { class: "batch" }, batch.text) : null,
       h("ul", { class: "list" }, sells.map(x => actionItem(`sell:${x.item}`, `sell ${x.name}`,
         [itemLink(x.item, x.name), ` ×${x.qty}`, x.kind === "vendor" ? h("span", { class: "adv" }, "vendor") : null], money(x.price), x.why)))]
-    : h("p", { class: "empty" }, (plan.kept || []).length ? "Nothing worth posting: what you hold is your own supplies (below)." : "Nothing to sell yet. Once the addon syncs, what you hold shows up here with a price."),
+    : h("p", { class: "empty" }, (plan.hold || []).length ? `Nothing to post today: ${(plan.hold || []).map(x => x.name).join(", ")} ${(plan.hold || []).length > 1 ? "are" : "is"} on Hold below${(plan.kept || []).length ? "; the rest is your own supplies" : ""}.`
+      : (plan.kept || []).length ? "Nothing worth posting: what you hold is your own supplies (below)." : "Nothing to sell yet. Once the addon syncs, what you hold shows up here with a price."),
     (plan.kept || []).length ? h("details", { class: "quiet" }, h("summary", null, `Kept as your supplies (${plan.kept.length}): not for sale`),
       h("p", { class: "small muted" }, "Tools, lures, and food or potions you can use at your level. If any of them is surplus, it would bring about ",
         money(plan.kept.reduce((a, x) => a + (x.value || 0), 0)), " in total."),
@@ -575,7 +576,9 @@ function wagerCard(c) {
   const ifRight = c.p_hit_if_right !== null && c.p_hit_if_right !== undefined
     ? (c.kind === "scout"
         ? ` ${Math.round(c.p_hit_if_right * 100)}% if the launch pattern repeats (believed at ${c.confidence || "medium"} confidence).`
-        : ` ${Math.round(c.p_hit_if_right * 100)}% if the event lifts it as expected (believed ${Math.round((c.event_belief || 0) * 100)}%).`)
+        : c.kind === "wild-cap"
+          ? ` ${Math.round(c.p_hit_if_right * 100)}% if the Black Market cap pulls it up as expected (believed ${Math.round((c.event_belief || 0) * 100)}%).`
+          : ` ${Math.round(c.p_hit_if_right * 100)}% if the event lifts it as expected (believed ${Math.round((c.event_belief || 0) * 100)}%).`)
     : "";
   const floor = c.floor ? [" A merchant pays ", money(c.floor), " each, so it can't lose more than ", money(Math.max(0, -(c.worst || 0))), "."] : null;
   const bad = c.downside_if_bought ?? c.downside;

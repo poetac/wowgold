@@ -766,3 +766,31 @@ def test_a_sessions_note_is_posted_once_split_under_the_cap(world):
     deliver(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
             now=NOW + timedelta(minutes=8), sync_issues=False)
     assert len(fake.sent) == n                                  # posted once
+
+
+def test_wagers_while_paused_say_no_quantity_mark_your_decision_and_round_like_the_dashboard():
+    """Nov 28: every card read "Savory Turtle Stew ×0" (buy none?) and 84% where the dashboard and addon said 85%;
+    the egg wager placed in the addon wasn't marked."""
+    from wowgold.discord_bot import Bot, pct
+
+    class Site:
+        def get(self, name):
+            return {"capital": {"play_money": {"paused": {"until": "riding40"}}}} if name == "plan.json" else {}
+
+    class Store:
+        def read_json(self, path, default=None):
+            return {"wagers": [
+                {"name": "Savory Turtle Stew", "qty": 0, "entry": 2099, "target": 3389, "by": "2026-12-08", "p_hit": 0.845,
+                 "upside": 1121, "downside_if_bought": 0, "ev": 931},
+                {"name": "Small Egg", "qty": 0, "entry": 194, "target": 624, "by": "2026-12-17", "p_hit": 0.151,
+                 "upside": 399, "downside_if_bought": -76, "ev": 91, "decision": "placed"},
+                {"name": "Peacebloom", "qty": 20, "entry": 36, "target": 64, "by": "2026-12-02", "p_hit": 0.3,
+                 "upside": 25, "downside_if_bought": -4, "ev": 12}]} if path == "state/wagers.json" else default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store, b.now, b._findings, b._settings = Site(), Store(), datetime(2026, 11, 28, 12, tzinfo=timezone.utc), [], {}
+    lines = b.cmd_wagers([]).splitlines()
+    assert lines[1].startswith("**1. Savory Turtle Stew**: buy ≤ 20s 99c") and "85% chance" in lines[1]
+    assert lines[2].startswith("**2. Small Egg** (placed): ") and "×" not in lines[2]
+    assert lines[3].startswith("**3. Peacebloom ×20**: ")
+    assert [pct(p) for p in (0.845, 0.835, 0.62, 0.004, 1)] == ["85%", "84%", "62%", "0%", "100%"]

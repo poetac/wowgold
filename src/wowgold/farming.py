@@ -819,6 +819,14 @@ def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> N
             continue
         ratio = (a.get("numbers") or {}).get("ratio")
         spiked = f"Spiked to {ratio:.1f}x its 7-day level today." if ratio else "Spiked today."
+        held = float((a.get("numbers") or {}).get("held") or 0) > 0
+        # with none in his bags "sell about half of what you have" is no instruction: say what to do with what he picks
+        half = "Sell about half of what you have now and" if held else "Sell about half of what you pick the same day and"
+        # a loop priced at a spike says so: its gold per 10 minutes holds only while the spike does
+        for lp in farm.get("loops") or []:
+            if any(int(x.get("item") or 0) == item for x in lp.get("items") or []) and "spike" not in lp.get("detail", ""):
+                lp["detail"] = (f"{lp.get('detail', '')} {m.get('name') or 'It'} is priced at today's spike"
+                                f"{f' ({ratio:.1f}x its 7-day level)' if ratio else ''}: post what you pick the same day.").strip()
         r = rows.get(item)
         if r is not None and float((a.get("numbers") or {}).get("min") or 0) >= 50:
             a["gathered"] = True          # on your farm list and worth farming for: a headline, not a quiet line
@@ -826,13 +834,13 @@ def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> N
             h = r["hold"]
             rest = (f"hold the rest for {h['event']} (forecast {h['gain']:+.0%} around {h['when']}, though a forecast that "
                     "starts from a spike tends to run high).")
-            a["action"] = f"You gather this ({prof}). Sell about half of what you have now and {rest}"
+            a["action"] = f"You gather this ({prof}). {half} {rest}"
             r["advice"], r["why"] = "split", f"{spiked} Sell half now and {rest}"
         elif r is not None and r.get("advice") == "rising":
-            a["action"] = (f"You gather this ({prof}). Sell about half of what you have now and keep farming while it "
-                           "lasts; spikes rarely hold more than a few days.")
+            a["action"] = (f"You gather this ({prof}). {half} keep farming while it lasts; spikes rarely hold more than a "
+                           "few days.")
             r["advice"], r["why"] = "split", f"{spiked} Sell half now and keep farming while it lasts."
         elif r is not None:   # only what's on your farm list (your skill, your level): not every leather there is
-            a["action"] = (f"You can gather this ({prof}): sell what you have now and farm more while the price lasts; "
-                           "spikes rarely hold more than a few days.")
+            a["action"] = (f"You can gather this ({prof}): {'sell what you have now and ' if held else ''}farm more while "
+                           "the price lasts; spikes rarely hold more than a few days.")
 
