@@ -216,9 +216,12 @@ def twin_decide(g: dict, book: Book, equity: float, parent_orders: list[dict], i
         if fam == "arb":
             book.place(int(items[r]), float(src[r]) * (1 + g["prem"]), budget, day, g, until=until, src=True)
             continue
+        # the parent's exit as a share of its price: a "back at the median" target sits far above the price of the
+        # item the parent picked (it fell) and next to the price of a look-alike that didn't, so a twin recomputing
+        # its own median would list at once and every day (deposits) and sell sooner (cuts): a fake edge for the
+        # parent. The twin gets the same target relative to its own price.
         med = None
-        if g.get("target") == "median":
-            med = float(f.base(int(g.get("n", 7)))[r])
-            med = None if math.isnan(med) else med
+        if po.get("med") and float(po.get("limit") or 0) > 0:
+            med = float(f.typ[r]) * float(po["med"]) * (1 + g["prem"]) / float(po["limit"])
         book.place(int(items[r]), float(f.typ[r]) * (1 + g["prem"]), budget, day, g, med=med, until=until)
     return book.orders[n0:]

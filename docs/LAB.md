@@ -148,7 +148,10 @@ period.
 **Twins (Murloc twins).** In every cell, each challenger trades beside three twins. A twin places orders:
 - on the same days as the challenger, the same number of them;
 - with the same limit premium, exits and money at risk (no more than the challenger's own order could have filled);
-- on items picked at random among the 8 nearest to the challenger's item by price, recent sales and supply.
+- on items picked at random among the 8 nearest to the challenger's item by price, recent sales, supply, distance
+  to the merchant floor and recent wobble;
+- a "back at the median" exit is copied as the same share of the twin's own price (the median of an item that just
+  fell sits far above its price, while a look-alike that didn't fall would sell at once).
 
 So a twin has everything except the challenger's choice of item. The excess compared is drift-neutral: each book's
 daily log return minus its exposure times its group's equal-weight index.
@@ -278,8 +281,10 @@ floods. A strategy that loses more than its limits there is flagged fragile on t
     off: one false Gladiator by season 15, a Vulture buying 18% three-day drops with the "back at the median" exit
     (e = 56 after 56 days). Median-exit candidates made 26 of the first 60. Replayed on two fresh null worlds, the
     38 median-exit candidates averaged daily scores of +0.03 and +0.13 (13 and 33 of them above e = 3 within 42
-    days), the others -0.05. Giving twins the parent's target as a share of price changed nothing, so the leak is
-    elsewhere (open question below);
+    days), the others -0.05. The leak was the twins' exit: each recomputed the median on its own item, so it listed at
+    once and every day and sold sooner. With twins matched on the floor and the wobble and copying the exit as a
+    share of price, the same 38 averaged -0.072 (max e 3.3) on the fresh world where they had averaged +0.132
+    (max e 56);
   - with arbitrage on, Smugglers passed (two by season 10, e 84 and 98): a gap between houses that wanders like a
     random walk is a real arbitrage, so that was an edge, not luck;
   - with the real vendor prices under random walks, twelve passed by season 10, nine of them Pawnbrokers, by buying
@@ -292,10 +297,6 @@ floods. A strategy that loses more than its limits there is flagged fragile on t
   - A generalized Pareto tail fitted on 4 points gave season-2 "discoveries" on every null market.
 
 ## Open questions
-- **Median-exit challengers beat their twins on null markets** (review, Nov 28; numbers above). Not yet explained. A
-  likely suspect: twins are matched on price, sales and supply, not on recent volatility, and an item that just fell
-  18% in three days is a volatile one; the daily score counts twins beaten, not money, and twins' days lean
-  negative (marks after a buy, deposits). Until it is understood, a Gladiator from these families is not evidence.
 - **Timekeepers on null markets** (parked, not a finding). Before the twins matched money at risk, the weekday
   family beat its twins on random-walk markets (median t of 1.3-1.8 a season). That drove the forward IC to 0.3-0.4
   by season 5.

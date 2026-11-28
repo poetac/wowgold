@@ -735,3 +735,29 @@ def test_twins_share_the_merchant_floor_and_the_swing_of_the_parents_pick():
     d = np.sum((X - X[50]) ** 2, axis=1)
     d[50] = np.inf
     assert set(np.argsort(d, kind="stable")[:MATCH_K].tolist()) <= set(range(51, 60))
+
+
+def test_twins_copy_the_parents_target_as_a_share_of_its_price():
+    """A "back at the median" target sits far above the price on an item that just fell, and next to the price on a
+    look-alike that didn't: a twin recomputing its own median would list at once and every day (deposits) and sell
+    sooner (cuts), handing its parent a fake edge. A twin gets the parent's target relative to its own price."""
+    from wowgold.lab.decide import decide, twin_decide
+
+    w = _null_world(4, 0.0)
+    hx = w.home
+    p = hx.panel
+    g = dict(G.random_genome(np.random.default_rng(2), "drop"), target="median", w=1, d=0.05, n=7, maxnew=5, maxpos=10,
+             every=1, regime="any", pick="strong", group="all", pmin=0, pmax=0, minq=0)
+    ratios = []
+    for t in range(10, 39):
+        f = DayFeatures(p, t, hx.ff, {}, hx)
+        cache: dict = {}
+        placed = decide(g, p.days[0], Book(cash=1_000_000), 1_000_000, p.items, p.groups, f, cache, p.days[t],
+                        lambda: np.random.default_rng(1))
+        for po in (o for o in placed if o.get("med")):
+            tw = twin_decide(g, Book(cash=1_000_000), 1_000_000, [po], p.items, p.groups, f, cache, p.days[t],
+                             np.random.default_rng(3))
+            ratios += [(po["med"] / po["limit"], o["med"] / o["limit"]) for o in tw]
+    assert ratios and max(r for r, _ in ratios) > 1.1               # some parents' items fell far under their median
+    for parent, twin in ratios:
+        assert twin == pytest.approx(parent, rel=1e-3)
