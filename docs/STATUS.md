@@ -50,11 +50,14 @@ then the history scrub, the first data squash and resets). The owner's morning s
   and fixed in round 2 (13:20 UTC):** twins matched on distance to the vendor floor and on volatility, and copying
   a median exit as a share of their own price (the median-exit false passes are gone on two null worlds); a yearly
   budget for false hires (`promote.year_alpha` 0.10 in code DEFAULTS, LOND-style; a lone pass of five needs e of
-  about 2,600, was 50); an id is tested once. Still open: twins hold ~1.44x less exposure than their challenger
-  (design in LAB.md, finding 9); Pawnbrokers pass on random walks that drift under vendor (a real arbitrage there).
+  about 2,600, was 50); an id is tested once. Round 3: twins are drawn only from look-alikes whose supply can take
+  the parent's money (challenger-to-twin exposure 1.51x to 1.37x; no false pass returns: highest e 6.4 on the null
+  replays). Still open: Timekeepers' twins hold ~1.8x less (too few deep look-alikes); Pawnbrokers pass on random
+  walks that drift under vendor (a real arbitrage there; real data rarely trades under vendor); the yearly budget's
+  power cost is arithmetic only (a planted-edge run with evolved candidates would take hours).
 - Tracked set: an incomplete day set (chosen by a run with no new snapshot) is chosen again by the next run with
   listings (today's was 376 curated items instead of ~1,300).
-- Tests: 295 (`pytest -q`), ruff clean; CI green on every push tonight.
+- Tests: 297 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
@@ -72,8 +75,9 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
 - [ ] Arena (no rush, before about Dec 26 when the first Gladiator could pass): keep the strict yearly budget for
-      false hires (at most 0.1 a year with no edge; a lone pass needs e of about 2,600, so only strong edges pass
-      in twelve weeks), or trade some guarantee for power: `promote.year_alpha` 0.2-0.5, or `expire_days` 168.
+      false hires (at most 0.1 a year with no edge; a lone pass needs e of about 2,600, twice the log-evidence of
+      the old 50). The reviewer's arithmetic: `expire_days` 168 (24 weeks) asks the same daily evidence as the old
+      bar did in 12 weeks, while raising the budget to 0.5 shortens the wait only ~20%. Suggested: expire_days 168.
 
 ## Next
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
