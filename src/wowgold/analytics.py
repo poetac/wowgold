@@ -84,8 +84,19 @@ def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFra
     return h.groupby(["item", "how"])["dev"].median().unstack()
 
 
+COMMODITY_CLASSES = {0, 3, 5, 7}  # consumables, gems, reagents, trade goods: what the index tracks
+
+
+def commodity_ids(meta: dict[int, dict] | None) -> set[int] | None:
+    """Items the market index may use: commodities, not gear or recipes (a 40,000g War Hammer listing that never
+    sells would otherwise be the index's heaviest member). None when there is no metadata to decide with."""
+    if not meta:
+        return None
+    return {int(i) for i, m in meta.items() if (m or {}).get("class_id") in COMMODITY_CLASSES}
+
+
 def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150, include_backfill: bool = False,
-                 min_items: int = 5) -> pd.DataFrame:
+                 min_items: int = 5, eligible: set[int] | None = None) -> pd.DataFrame:
     """Chained turnover-weighted index of liquid items (base 100 on the first day).
 
     Hourly-derived days need `min_obs` snapshots. With `include_backfill`, daily rows imported from Auctionator scans
@@ -98,6 +109,8 @@ def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150, inclu
     if include_backfill:
         keep |= daily["sold_lo"] == -1
     d = daily[keep & (daily["mkt_avg"] > 0)].copy()
+    if eligible is not None:
+        d = d[d["item"].astype(int).isin(eligible)]
     if d.empty:
         return empty
     turnover = (d["mkt_avg"] * d["sold_lo"].clip(lower=0)).groupby(d["item"]).sum()
@@ -110,7 +123,12 @@ def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150, inclu
         full = per_day[per_day >= max(min_items, 0.5 * float(per_day.median()))].index
         d = d[d["day"].isin(full)]
     d = d.sort_values(["item", "day"])
-    d["lr"] = d.groupby("item")["mkt_avg"].transform(lambda s: np.log(s).diff())
+    # scan days move by the day's lowest price (a scan can miss cheap listings, which inflates the day's highest
+    # minimum and so the midpoint); hourly days by market value. No change is counted across the two kinds.
+    scan = d["sold_lo"] == -1
+    price = np.where(scan & (d["min_low"] > 0), d["min_low"], d["mkt_avg"]).astype(float)
+    d["lr"] = pd.Series(np.log(price), index=d.index).groupby(d["item"]).diff()
+    d.loc[scan.astype(int).groupby(d["item"]).diff().fillna(0) != 0, "lr"] = np.nan
     d["w"] = d["item"].map(turnover).fillna(0)
     rows = []
     level = 100.0

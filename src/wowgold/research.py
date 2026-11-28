@@ -243,16 +243,17 @@ def find_forecast_bias(store, min_n: int = 30) -> list[dict]:
     return out
 
 
-def find_market_drift(daily: pd.DataFrame, settings) -> list[dict]:
+def find_market_drift(daily: pd.DataFrame, settings, meta: dict | None = None) -> list[dict]:
     """Forecasts ignore the market-wide trend until 8 days of hourly API data exist. When the index from Auctionator
     scans shows a clear trend, offer to use it now."""
-    from .analytics import index_drift_per_week, market_index
+    from .analytics import commodity_ids, index_drift_per_week, market_index
 
     if settings.get("forecast.drift_from_backfill", False) or daily is None or daily.empty:
         return []
-    if index_drift_per_week(market_index(daily)) is not None:  # hourly days already drive the drift
+    eligible = commodity_ids(meta)
+    if index_drift_per_week(market_index(daily, eligible=eligible)) is not None:  # hourly days already drive it
         return []
-    ix = market_index(daily, include_backfill=True)
+    ix = market_index(daily, include_backfill=True, eligible=eligible)
     drift = index_drift_per_week(ix)
     if drift is None or abs(drift) < 0.02:
         return []
@@ -262,7 +263,7 @@ def find_market_drift(daily: pd.DataFrame, settings) -> list[dict]:
     weekly = math.expm1(math.log(recent["index"].iloc[-1] / recent["index"].iloc[0]) / span)  # the index itself
     return [_finding(
         "market_drift", f"Market drift from your Auctionator scans: forecasts would add {drift:+.1%} a week",
-        f"The market index (the {int(last['n_items'])} most-listed goods, scans that covered at least half of them) went "
+        f"The market index (the {int(last['n_items'])} most-listed trade goods and consumables, scans that covered at least half of them) went "
         f"from 100 on {first['day']} to {last['index']:.0f} on {last['day']}, about {weekly:+.0%} a week lately. "
         "Forecasts add half of the market's trend (capped at -5%..+3% a week) but only from hourly API days, so today "
         "they assume a flat market. Accepting uses the scan-based index until the API takes over.",
@@ -408,7 +409,7 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_runup_checks(ctx["view"], ctx["hourly"], ctx["calendar"], ctx["priors"], now)
     findings += find_event_studies(ctx["hourly"], ctx["daily"], ctx["view"], ctx["calendar"], ctx["priors"], now)
     findings += find_forecast_bias(ctx["store"])
-    findings += find_market_drift(ctx.get("daily"), ctx["settings"])
+    findings += find_market_drift(ctx.get("daily"), ctx["settings"], ctx.get("meta"))
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])
     findings += find_new_movers(ctx["view"], ctx["universe"])
     findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"],

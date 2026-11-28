@@ -522,7 +522,7 @@ function indexBlock(sum) {
   const drift = sum.health && sum.health.market_drift_week;
   return h("div", { class: "index" },
     h("h2", null, `Market index: ${chg >= 0 ? "up" : "down"} ${Math.round(Math.abs(chg) * 100)}% since ${dayLabel(first.day)}`),
-    h("p", { class: "small muted" }, `How the ${last.n_items} most-listed goods moved together (the middle of their day-to-day changes, chained; ${dayLabel(first.day)} = 100).`,
+    h("p", { class: "small muted" }, `How the ${last.n_items} most-listed trade goods and consumables moved together (the middle of their day-to-day changes, chained; ${dayLabel(first.day)} = 100).`,
       sum.data_source === "auctionator" ? " Built from your Auctionator scans; days that scanned only part of the market are left out." : "",
       drift ? ` Forecasts include ${(drift * 100).toFixed(1)}% a week of market drift.` : " Forecasts don't add market drift yet."),
     lineChart({ label: "Market index", height: 160, daily: true, yfmt: v => Math.round(v), series: [{ name: "Index", color: "var(--series-1)", pts }] }));
