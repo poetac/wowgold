@@ -241,3 +241,22 @@ def test_a_wager_hold_says_when_todays_forecast_falls_short_of_its_target():
     p = P.build_plan(SETTINGS, NOW, view, fc, pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37)
     hold = next(x for x in p["hold"] if x["item"] == 15997)
     assert "hold for 1s 23c by Dec 8" in hold["why"] and "only reaches about 35c" in hold["why"] and hold["short"]
+
+
+def test_two_wagers_on_one_item_hold_for_the_nearer_target_and_name_the_other():
+    egg = dict(name="Small Egg", min=150, mkt=280, b25=200, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=4,
+               vendor_buy=float("nan"))
+    view = pd.concat([_view(), pd.DataFrame.from_dict({6889: egg}, orient="index")])
+    pf = _portfolio()
+    pf["positions"].append({"item": 6889, "name": "Small Egg", "qty": 80})
+    auto = [{"item": 6889, "suggestion": "scout:winter-veil-small-egg:2026-11-27", "target": 450, "qty": 80, "entry": 185,
+             "target_date": "2026-12-23T23:59:00+00:00"}]
+    card = {"id": "event:6889:2026-11-27", "item": 6889, "target": 551, "by": "2026-12-17", "decision": "placed"}
+    p = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37,
+                     placed=[card])
+    hold = next(x for x in p["hold"] if x["item"] == 6889)
+    assert hold["why"].startswith("Your wager: hold for 4s 50c by Dec 23")
+    assert "Your other wager on it aims at 5s 51c by Dec 17" in hold["why"]
+    hit = P.build_plan(SETTINGS, NOW, view.assign(min=view["min"].where(view.index != 6889, 460)), pd.DataFrame(), pf,
+                       [], [], [], [], auto, [], [], NOW, meta=META, level=37, placed=[card])
+    assert any(x["item"] == 6889 and x["kind"] == "bet target hit" for x in hit["sell"])   # the first target reached

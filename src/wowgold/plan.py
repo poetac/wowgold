@@ -165,6 +165,10 @@ def build_plan(
             by = _when(tgt.get("target_date"))
             why = (f"Your wager: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
                    + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there.")
+            for o in tgt.get("others") or []:
+                ob = _when(o.get("target_date"))
+                why += (f" Your other wager on it aims at {fmt(o['target'])}" + (f" by {ob:%b} {ob.day}" if ob else "")
+                        + ": this one comes first.")
             peak = _forecast_peak(f, mn)
             if peak is not None and peak < 0.8 * float(tgt["target"]):
                 # say so when today's forecast falls well short of the bet's target (the Thorium Shells target of
@@ -400,20 +404,36 @@ def _line(item, name, qty, price, kind, why, priority) -> dict:
 
 
 def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | None = None) -> dict[int, dict]:
-    """Open bets by item: recorded by hand, linked from a purchase, or a wager card you placed (Discord or the addon)."""
-    out = {}
+    """Open bets by item: recorded by hand, linked from a purchase, or a wager card you placed (Discord or the addon).
+    When one item has several (Nov 28: his eggs were linked to the scout report, 4s 50c by Dec 23, and he had placed
+    the event card, 5s 51c by Dec 17), the one he wrote down by hand wins; otherwise the nearest target, so the plan
+    says "sell" at the first target a thesis reaches. The others ride along in `others`."""
+    cands: dict[int, list[dict]] = {}
     for b in manual:
         if b.get("status", "open") == "open" and b.get("item_id") and b.get("target_copper"):
-            out[int(b["item_id"])] = {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty"),
-                                      "target_date": b.get("target_date")}
+            cands.setdefault(int(b["item_id"]), []).append(
+                {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty"),
+                 "target_date": b.get("target_date"), "hand": True})
     for b in auto:
         if b.get("status", "open") == "open" and b.get("item") and b.get("target"):
-            out.setdefault(int(b["item"]), {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
-                                            "target_date": b.get("target_date")})
+            cands.setdefault(int(b["item"]), []).append(
+                {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
+                 "target_date": b.get("target_date")})
     for c in placed or []:
         if c.get("decision") == "placed" and c.get("item") and c.get("target"):
-            out.setdefault(int(c["item"]), {"id": c.get("id"), "target": int(c["target"]), "qty": None,
-                                            "target_date": c.get("by")})
+            cands.setdefault(int(c["item"]), []).append(
+                {"id": c.get("id"), "target": int(c["target"]), "qty": None, "target_date": c.get("by")})
+    out = {}
+    for item, cs in cands.items():
+        seen, uniq = set(), []
+        for c in cs:
+            key = (c["target"], str(c.get("target_date") or "")[:10])
+            if key not in seen:
+                seen.add(key)
+                uniq.append(c)
+        best = min(uniq, key=lambda c: (not c.get("hand"), c["target"]))
+        others = [c for c in uniq if c is not best]
+        out[item] = dict(best, others=others) if others else best
     return out
 
 
