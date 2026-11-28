@@ -107,7 +107,8 @@ def item_payload(item: int, hourly: pd.DataFrame, daily: pd.DataFrame, points: p
 
 
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
-               manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict]) -> str:
+               manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
+               source: str | None = None) -> str:
     def epoch(dt) -> int:
         if dt is None:
             return 0
@@ -169,6 +170,7 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     data = {
         "schema": 1,
         "generated": epoch(now),
+        "src": source or "",
         "want": want,
         "dataAsOf": epoch(data_ts),
         "prices": prices,

@@ -250,3 +250,18 @@ def test_names_new_items_from_the_client(wow):
     items = _to_py(wow.eval("WowGoldDB.items"))
     assert items[252605]["n"] == "Forever Thing 252605" and items[252483]["c"] == 7 and items[252483]["sk"] == 20
     assert 999999 not in items and wow.eval("ASKED[999999]") == 4
+
+
+def test_nudges_for_a_fresh_auctionator_scan_once_a_day(wow):
+    g = wow.globals()
+    wow.execute("""
+      Auctionator = { API = { v1 = { CreateShoppingList = function() end, ConvertToSearchString = function(c, t) return t.searchString end } } }
+      WowGoldData = { src = "auctionator", dataAsOf = T - 30 * 3600, plan = { buy = {} } }
+    """)
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert "30 hours old" in (g.PRINTED or "") and "Full Scan" in (g.PRINTED or "")
+    wow.execute("PRINTED = ''")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert "hours old" not in (g.PRINTED or "")

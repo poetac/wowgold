@@ -180,7 +180,13 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
     d = daily.copy()
     d["day"] = pd.to_datetime(d["day"], utc=True)
     for e in past:
-        for tag, p in priors.tag_profiles(e.type).items():
+        profiles = priors.tag_profiles(e.type)
+        event_tags = set(profiles)
+        # control group: liquid items with none of this event's tags; their move over the same window is what
+        # "no event" looked like (drift, gold supply), so it is subtracted from each tag's move
+        control = [i for i in view.index if not (set(view.at[i, "tags"]) & event_tags)
+                   and float(view.at[i, "qty_med"] if "qty_med" in view.columns else 0) >= 20]
+        for tag, p in profiles.items():
             items = [i for i in view.index if tag in set(view.at[i, "tags"])]
             if len(items) < min_items:
                 continue
@@ -190,11 +196,17 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
             if pre.empty or peak.empty:
                 continue
             pb = pre.groupby("item")["mkt_avg"].median()
-            pk = peak.groupby("item")["mkt_avg"].max()
+            pk = peak.groupby("item")["mkt_avg"].quantile(0.75)  # a robust peak: one odd day can't make it
             common = pb.index.intersection(pk.index)
             if len(common) < min_items:
                 continue
             realized = float(np.median(np.log(pk[common].clip(lower=1) / pb[common].clip(lower=1))))
+            csub = d[d["item"].isin(control)]
+            cpre = csub[csub["day"].between(pre["day"].min(), pre["day"].max())].groupby("item")["mkt_avg"].median()
+            cpk = csub[csub["day"].between(peak["day"].min(), peak["day"].max())].groupby("item")["mkt_avg"].median()
+            cc = cpre.index.intersection(cpk.index)
+            baseline = float(np.median(np.log(cpk[cc].clip(lower=1) / cpre[cc].clip(lower=1)))) if len(cc) >= 20 else 0.0
+            realized -= baseline
             if abs(realized - p.runup) < max(0.05, 0.3 * abs(p.runup)):
                 continue
             new = round(0.5 * p.runup + 0.5 * realized, 3)
@@ -202,7 +214,8 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
                 "event_study", f"{e.name.split(' - ')[0]}: {tag.replace('_', ' ')} peaked at {math.expm1(realized):+.0%}",
                 f"Measured across {len(common)} items. Our assumption was {math.expm1(p.runup):+.0%}. Accepting moves it to "
                 f"{math.expm1(new):+.0%} for future {e.type.replace('_', ' ')} events.",
-                {"event": e.id, "tag": tag, "items": int(len(common)), "realized_log": round(realized, 4)},
+                {"event": e.id, "tag": tag, "items": int(len(common)), "realized_log": round(realized, 4),
+                 "control_items": int(len(cc)), "control_move_log": round(baseline, 4)},
                 [{"op": "set", "file": "config/priors.yaml", "path": f"event_types.{e.type}.tags.{tag}.runup", "value": new, "old": p.runup}],
                 min(0.85, 0.35 + 0.04 * len(common)), "high"))
     return out
