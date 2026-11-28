@@ -245,15 +245,25 @@ def addon_next10(n10) -> dict:
     return out if (steps or out.get("riding")) else {}
 
 
-def addon_scout(findings, limit: int = 10) -> list[dict]:
-    """Scout report findings still waiting for a decision: {id, t: title, s: summary}."""
+def addon_scout(findings, limit: int = 20) -> list[dict]:
+    """Scout report findings still waiting for a decision: {id, t: title, s: summary, c: the exact config changes
+    (research.patch_summary, up to 4 lines)}, so accepting in the game shows what it changes, as Discord does."""
+    from .research import patch_summary
+
     if isinstance(findings, dict):
         findings = findings.get("findings")
     out = []
     for f in findings or []:
         if not isinstance(f, dict) or not f.get("id") or f.get("status") not in (None, "pending"):
             continue
-        out.append({"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": " ".join(str(f.get("summary") or "").split())[:300]})
+        row = {"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": " ".join(str(f.get("summary") or "").split())[:300]}
+        ops = [op for op in (f.get("patch") or []) if isinstance(op, dict) and op.get("op") != "note"]
+        if ops:
+            lines = [patch_summary(op)[:140] for op in ops[:4]]
+            if len(ops) > 4:
+                lines.append(f"…and {len(ops) - 4} more")
+            row["c"] = lines
+        out.append(row)
     return out[:limit]
 
 
