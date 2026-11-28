@@ -154,3 +154,35 @@ def test_issue_roundtrip():
 def test_selftest_end_to_end():
     from wowgold.selftest import main
     assert main() == 0
+
+
+def test_news_watcher_filters_and_remembers(tmp_path):
+    from wowgold.research import find_news, parse_feed
+    from wowgold.store import Store
+
+    rss = """<?xml version="1.0"?><rss><channel>
+      <item><title>WoW Forever Hotfixes for November 30: Auction House deposit</title><link>https://x/1</link><pubDate>Mon</pubDate></item>
+      <item><title>Retail patch notes</title><link>https://x/2</link></item>
+      <item><title>WoW Forever cosmetic contest winners</title><link>https://x/3</link></item>
+    </channel></rss>"""
+    atom = """<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Forever raid tuning: Hyjal Summit</title>
+      <link href="https://y/1"/><updated>2026-11-30</updated></entry></feed>"""
+    assert [i["link"] for i in parse_feed(atom)] == ["https://y/1"]
+
+    class S:
+        def get(self, k, d=None):
+            return {"research.news_feeds": ["a", "b", "dead"], "research.news_must_mention": ["forever"]}.get(k, d)
+
+    def fetch(url):
+        if url == "dead":
+            raise OSError("no route")
+        return rss if url == "a" else atom
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    out = find_news(S(), store, fetch=fetch)
+    titles = [f["title"] for f in out]
+    assert any("November 30" in t for t in titles) and any("Hyjal" in t for t in titles)
+    assert not any("Retail" in t or "cosmetic" in t for t in titles)
+    assert any("could not be read" in t for t in titles)
+    again = find_news(S(), store, fetch=fetch)  # already seen: only the dead-feed note remains
+    assert [f["title"] for f in again] == [t for t in titles if "could not be read" in t]

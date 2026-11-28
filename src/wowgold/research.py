@@ -28,6 +28,24 @@ from .universe import Universe, norm
 _yaml = YAML()
 _yaml.preserve_quotes = True
 _yaml.width = 120
+_yaml.indent(mapping=2, sequence=4, offset=2)  # the config files' "  - item" style, so patches don't reformat them
+# config round-trips: never wrap (a wrapped flow mapping is unreadable); config/ was normalized once with this
+_cfg_yaml = YAML()
+_cfg_yaml.preserve_quotes = True
+_cfg_yaml.width = 4096
+_cfg_yaml.indent(mapping=2, sequence=4, offset=2)
+
+
+def _flowify(value):
+    """Small dicts of scalars stay one line in the config (like the existing tag profiles)."""
+    from ruamel.yaml.comments import CommentedMap
+
+    if isinstance(value, dict):
+        m = CommentedMap((k, _flowify(v)) for k, v in value.items())
+        if all(not isinstance(v, (dict, list)) for v in value.values()):
+            m.fa.set_flow_style()
+        return m
+    return value
 
 
 # ------------------------------------------------------------------------- finding builders
@@ -65,7 +83,8 @@ def find_new_movers(view: pd.DataFrame, universe: Universe, top: int = 15) -> li
     return out
 
 
-def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, dict]) -> list[dict]:
+def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, dict],
+                      vendor: dict | None = None, group_over: int = 8) -> list[dict]:
     """Reagents of tagged consumables inherit demand tags (e.g. Fire Oil from Fire Protection Potion)."""
     inherit = {"resist_fire", "resist_frost", "resist_nature", "resist_shadow", "resist_arcane", "raid_consumable", "hyjal_raid"}
     proposals: dict[str, set[str]] = {}
@@ -74,6 +93,9 @@ def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, d
         if not prod or int(prod) not in universe.id_to_entry:
             continue
         ptags = universe.id_to_entry[int(prod)].tags & inherit
+        resists = {t for t in ptags if t.startswith("resist_")}
+        if len(resists) > 2:
+            ptags = ptags - resists  # chromatic flasks / all-school potions say nothing about one boss's school
         if not ptags:
             continue
         for rid, _ in r.get("reagents", []):
@@ -81,19 +103,30 @@ def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, d
             name = m.get("name")
             if not name or "vendor" in str(m.get("class", "")).lower():
                 continue
+            if vendor and str(int(rid)) in vendor:
+                continue  # vials, threads, spices: an NPC sells them, demand can't move their price
             have = universe.by_name.get(norm(name))
-            missing = ptags - (have.tags if have else set())
+            own = have.tags if have else set()
+            give = ptags - {t for t in ptags if t.startswith("resist_")} if "scarce_material" in own else ptags
+            missing = give - own
             if missing:
                 proposals.setdefault(name, set()).update(missing)
-    out = []
-    for name, tags in sorted(proposals.items())[:25]:
-        in_universe = norm(name) in universe.by_name
-        patch = [{"op": "universe_tag", "name": name, "add": sorted(tags)}] if in_universe else \
-                [{"op": "universe_add", "group": "derived_reagents", "line": f"{name} | {' '.join(sorted(tags))} | reagent of a tagged consumable"}]
-        out.append(_finding("derived_tag", f"{name} should carry {', '.join(sorted(tags))}",
-                            "It is a reagent of a consumable with that demand driver, so it should move with it.",
-                            {"reagent": name, "tags": sorted(tags)}, patch, 0.5, "low"))
-    return out
+    def patch_for(name, tags):
+        if norm(name) in universe.by_name:
+            return [{"op": "universe_tag", "name": name, "add": sorted(tags)}]
+        return [{"op": "universe_add", "group": "derived_reagents", "line": f"{name} | {' '.join(sorted(tags))} | reagent of a tagged consumable"}]
+
+    items = sorted(proposals.items())
+    if len(items) > group_over:
+        # one decision instead of dozens; a session can split it if only some should be accepted
+        return [_finding("derived_tag", f"{len(items)} reagents should inherit their consumables' demand tags",
+                         "Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should "
+                         "move with it. Accepting tags them all; ask a session to accept only some.",
+                         {"reagents": {n: sorted(t) for n, t in items}},
+                         [op for n, t in items for op in patch_for(n, t)], 0.45, "low")]
+    return [_finding("derived_tag", f"{name} should carry {', '.join(sorted(tags))}",
+                     "It is a reagent of a consumable with that demand driver, so it should move with it.",
+                     {"reagent": name, "tags": sorted(tags)}, patch_for(name, tags), 0.5, "low") for name, tags in items]
 
 
 def find_runup_checks(view: pd.DataFrame, hourly: pd.DataFrame, calendar: Calendar, priors: Priors, now: datetime,
@@ -242,6 +275,88 @@ def find_cap_pressure(view: pd.DataFrame) -> list[dict]:
     return out
 
 
+NEWS_ECONOMY_WORDS = ("auction", "hotfix", "profession", "gold", "deposit", "black market", "raid", "ban", "vendor",
+                      "price", "economy", "patch notes", "recipe", "drop rate", "respawn", "herb", "ore", "flask",
+                      "resistance", "darkmoon", "winter veil", "hardcore", "roadmap", "maintenance")
+
+
+import re as _re
+
+# whole words only: "ore" must not match inside "forever"
+_ECON_RE = _re.compile(r"\b(" + "|".join(_re.escape(w) for w in NEWS_ECONOMY_WORDS) + r")(e?s)?\b")
+
+
+def parse_feed(xml_text: str) -> list[dict]:
+    """RSS 2.0 or Atom -> [{title, link, published}]. Tolerates namespaces and missing fields."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    out = []
+    for el in root.iter():
+        tag = el.tag.split("}")[-1]
+        if tag not in ("item", "entry"):
+            continue
+        rec = {"title": "", "link": "", "published": ""}
+        for ch in el:
+            t = ch.tag.split("}")[-1]
+            if t == "title":
+                rec["title"] = (ch.text or "").strip()
+            elif t == "link":
+                rec["link"] = (ch.get("href") or ch.text or "").strip() or rec["link"]
+            elif t in ("pubDate", "published", "updated") and not rec["published"]:
+                rec["published"] = (ch.text or "").strip()
+        if rec["title"]:
+            out.append(rec)
+    return out
+
+
+def find_news(settings, store, fetch=None, max_items: int = 10) -> list[dict]:
+    """New posts from the feeds in settings research.news_feeds whose titles mention Forever and an economy word.
+    Nothing is patched: these are prompts for a Claude session (or you) to read and turn into real findings."""
+    feeds = settings.get("research.news_feeds", []) or []
+    if not feeds:
+        return []
+    must = [w.lower() for w in (settings.get("research.news_must_mention", ["forever"]) or [])]
+    if fetch is None:
+        import requests
+
+        def fetch(url):
+            r = requests.get(url, timeout=20, headers={"User-Agent": "wowgold-research (github.com/poetac/wowgold)"})
+            r.raise_for_status()
+            return r.text
+    seen = store.read_json("state/news_seen.json", {}) or {}
+    hits, errors = [], []
+    for url in feeds:
+        try:
+            items = parse_feed(fetch(url))
+        except Exception as exc:  # a dead feed must never break the update
+            errors.append(f"{url}: {exc.__class__.__name__}")
+            continue
+        for it in items:
+            key = it["link"] or it["title"]
+            t = it["title"].lower()
+            if key in seen or (must and not any(m in t for m in must)) or not _ECON_RE.search(t):
+                continue
+            seen[key] = datetime.now(timezone.utc).isoformat()
+            hits.append({**it, "feed": url})
+    if len(seen) > 2000:  # keep the state file small
+        seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-1500:])
+    store.write_json("state/news_seen.json", seen)
+    out = [_finding("news", f"News to review: {h['title'][:110]}",
+                    "A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes "
+                    "an assumption, a session turns it into an external finding with a patch. Accepting this does nothing.",
+                    {"link": h["link"], "published": h["published"], "feed": h["feed"]},
+                    [{"op": "note", "text": h["link"]}], 0.3, "review") for h in hits[:max_items]]
+    if errors:
+        out.append(_finding("news", f"{len(errors)} news feeds could not be read",
+                            "Check the URLs in config/settings.yaml research.news_feeds.", {"errors": errors[:10]},
+                            [{"op": "note", "text": "fix news feed URLs"}], 0.3, "low"))
+    return out
+
+
 # ------------------------------------------------------------------------------ run/apply
 def run_update(ctx: dict, trigger: str = "manual") -> Path:
     """ctx keys: paths, settings, view, hourly, daily, calendar, priors, universe, unresolved, recipes, meta,
@@ -253,10 +368,18 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_forecast_bias(ctx["store"])
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])
     findings += find_new_movers(ctx["view"], ctx["universe"])
-    findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"])
+    findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"],
+                                  vendor=ctx["store"].read_json("static/vendor_prices.json", {}) or {})
     findings += find_cap_pressure(ctx["view"])
     findings += find_calendar_checks(ctx["calendar"], now)
-    findings += find_unresolved(ctx.get("unresolved") or [])
+    # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
+    # yet", and removing those curated names would throw away the Forever-specific universe.
+    view = ctx.get("view")
+    unnamed = int((~view["named"].astype(bool)).sum()) if view is not None and not view.empty and "named" in view else 0
+    if unnamed <= 25:
+        findings += find_unresolved(ctx.get("unresolved") or [])
+    if ctx.get("news", True):
+        findings += find_news(ctx["settings"], ctx["store"])
     for f in ctx.get("external") or []:
         findings.append({**f, "type": "external", "status": "pending"})
     min_conf = float(ctx["settings"].get("research.min_confidence_to_propose", 0.3))
@@ -326,12 +449,12 @@ def _plain(o: Any) -> Any:
 
 def _load_rt(path: Path):
     with path.open("r", encoding="utf-8") as fh:
-        return _yaml.load(fh)
+        return _cfg_yaml.load(fh)
 
 
 def _dump_rt(path: Path, data) -> None:
     with path.open("w", encoding="utf-8") as fh:
-        _yaml.dump(data, fh)
+        _cfg_yaml.dump(data, fh)
 
 
 def _apply_op(repo: Path, op: dict) -> None:
@@ -345,7 +468,7 @@ def _apply_op(repo: Path, op: dict) -> None:
             if k not in cur or cur[k] is None:
                 cur[k] = {}
             cur = cur[k]
-        cur[keys[-1]] = op["value"]
+        cur[keys[-1]] = _flowify(op["value"])
         _dump_rt(p, data)
     elif kind in ("universe_add", "universe_remove", "universe_tag"):
         p = repo / "config" / "universe.yaml"

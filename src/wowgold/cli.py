@@ -45,6 +45,7 @@ def cmd_research_run(a) -> int:
         "calendar": ctx.calendar, "priors": ctx.priors, "universe": ctx.universe, "unresolved": ctx.unresolved,
         "recipes": ctx.recipes, "meta": ctx.meta, "paper_summary": ctx.paper_summary, "store": ctx.store,
         "now": ctx.now, "data_as_of": ctx.data_ts.isoformat() if ctx.data_ts else None, "external": external,
+        "news": not getattr(a, "no_news", False),
     }, trigger=a.trigger)
     print(str(path))
     return 0
@@ -152,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     rr = rsub.add_parser("run", help="write a new research update with findings")
     rr.add_argument("--trigger", default="manual", choices=["manual", "weekly", "session"])
     rr.add_argument("--external", help="YAML list of external findings (from a Claude session)")
+    rr.add_argument("--no-news", action="store_true", help="skip the news feeds (e.g. no internet in this session)")
     rr.set_defaults(fn=cmd_research_run)
     ra = rsub.add_parser("apply", help="accept/ignore findings and patch config")
     ra.add_argument("--update", help="update file (default: latest)")

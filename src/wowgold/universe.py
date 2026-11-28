@@ -137,6 +137,10 @@ def auto_tags(m: dict) -> set[str]:
             tags.add("leveling")
     elif cid in (CLASS_TRADEGOODS, CLASS_REAGENT):
         tags.update(TRADEGOODS_TAGS.get(sid, ["trade_goods"]))
+        ilvl = m.get("level") or 0
+        if ilvl and ilvl < 35 and sid in (5, 6, 7, 8, 9):  # cloth, leather, ore, meat/fish, herbs
+            # Forever's first weeks: low-level gathering mats rose once the leveling wave moved past their zones
+            tags.add("lowlevel_mat")
     elif cid == CLASS_RECIPE:
         tags.add("recipe")
     elif cid == CLASS_MISC and sid in (2, 5):

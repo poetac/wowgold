@@ -42,6 +42,15 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - GitHub from a Claude session: the `gh` CLI may not be authenticated, but `curl -H "Authorization: Bearer $GH_TOKEN"
   https://api.github.com/...` works for runs, logs, issues and workflow dispatch.
 
+## Data without the API
+- Auctionator (installed in the owner's client) is the price source until the Blizzard secrets exist: its history is
+  imported into `backfill/auctionator/` (`wowgold auctionator import --file Auctionator.lua`; the Mac sync uploads it).
+  Use Auctionator's public `Auctionator.API.v1` in the addon; never rebuild what Auctionator does (scan, search,
+  sell, shopping lists).
+- History of past launches and Forever's own first weeks: `research/history/` (read `patterns.md` before touching
+  priors). Local analysis: copy the data worktree first (`cp -r datastore /tmp/ds`) so test runs don't write paper
+  trades or state into the real data branch.
+
 ## Procedures
 - **Market research update** (owner asks "run a research update"): follow `docs/RUNBOOK.md#market-research-update`.
   Data findings come from `wowgold research run`; add web findings (patch notes, hotfixes, news) as `external`

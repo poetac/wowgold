@@ -36,7 +36,10 @@
 | Alerts | `alerts.py` | Discord webhook; de-duplicated (realert after 12h); morning brief at 7:00 Phoenix |
 | Site | `site.py`, `site/` | JSON for the dashboard + the addon data file |
 | Addon | `addon/WowGold/` | reads bags (incl. reagent bag), bank, mail (invoices), AH listings, posts/buys/cancels (hooks), professions, recipe cooldowns; tooltips; `/wg` plan window |
-| Sync | `mac/` | launchd WatchPaths on SavedVariables + every 15 min; uploads via the GitHub contents API; downloads the data file |
+| Sync | `mac/` | launchd WatchPaths on SavedVariables + every 15 min; uploads WowGold.lua via the GitHub contents API and Auctionator.lua (every 6h at most) as the `sync-auctionator` release asset; downloads the data file |
+| Auctionator bridge | `auctionator.py`, addon `UI.lua` | imports Auctionator's CBOR price database (daily min/qty per item, 21-day window) and posting history; `daily_view` builds a market view from daily rows when hourly data is missing; in game, buys go to Auctionator's shopping list and searches/prices use `Auctionator.API.v1` |
+| Offline metadata | `metadata.import_classic_items`, `metadata.client_item` | names/classes/vendor prices/recipes from the wow-classic-items dataset; Forever's new items named by the addon (`GetItemInfo` on `WowGoldData.want`) |
+| News watcher | `research.find_news` | RSS/Atom feeds in settings `research.news_feeds`; titles mentioning Forever + an economy word become review prompts in each research update |
 
 ## Failure isolation
 Each pipeline step runs inside `ctx.step()`: an exception is logged to `state/health.json` and the remaining steps

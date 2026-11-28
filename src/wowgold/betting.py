@@ -67,6 +67,9 @@ def generate(
         conf_data = {"good": 1.0, "fair": 0.7, "backfill": 0.55}.get(dq, 0.4)
         entry = mn * 1.02  # allow paying a hair above the current lowest
         f = fcs.loc[item] if (not fcs.empty and item in fcs.index) else None
+        vbuy = r.get("vendor_buy")
+        if vbuy is not None and not pd.isna(vbuy) and float(vbuy) > 0:
+            continue  # an NPC sells it: the vendor price caps any rise, so there is no bet
 
         # ---- swing: liquid item sitting in the bottom of its 7-day band
         b15, b50, b75 = r.get("b15"), r.get("b50"), r.get("b75")

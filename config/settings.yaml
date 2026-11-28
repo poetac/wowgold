@@ -94,5 +94,13 @@ alerts:
 
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
+  # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,
+  # auction, profession, raid...). They are prompts to read, not patches. A dead feed shows up as one low finding.
+  news_feeds:
+    - https://www.wowhead.com/news/rss/all
+    - https://www.warcrafttavern.com/feed/
+    - https://blizzardwatch.com/feed/
+    - https://massivelyop.com/feed/
+  news_must_mention: [forever]
   min_items_for_tag_finding: 4
   min_confidence_to_propose: 0.3
