@@ -439,3 +439,36 @@ def test_rebuild_daily_from_the_archive(tmp_path, monkeypatch):
     assert main(["rebuild-daily", "--house", "114", "--from", str(arch)]) == 0
     d = Store(tmp_path / "d", tmp_path / "c").load_daily(114)
     assert list(d["day"]) == ["2026-11-27"] and d["min_med"].iloc[0] == 50
+
+
+def test_archive_keeps_raw_snapshots_on_a_rolling_30_days(monkeypatch):
+    from wowgold import archive
+
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    releases = [
+        {"id": 1, "tag_name": "archive-2026-10", "assets": [{"id": 11, "name": "h114_2026-10-20.csv.gz"},
+                                                             {"id": 12, "name": "h114_2026-10-31.csv.gz"}]},
+        {"id": 2, "tag_name": "archive-2026-11", "assets": [{"id": 21, "name": "h114_2026-11-20.csv.gz"}]},
+        {"id": 3, "tag_name": "raw-2026-10", "assets": [{"id": 31, "name": "raw114_2026-10-25.csv.gz"}]},
+        {"id": 4, "tag_name": "sync-auctionator", "assets": [{"id": 41, "name": "Auctionator-acct-x_2026-10-01.lua"}]},
+    ]
+    calls = []
+
+    class R:
+        def __init__(self, code, data=None):
+            self.status_code, self._d = code, data
+
+        def json(self):
+            return self._d
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(archive.requests, "get", lambda url, **k: R(200, releases))
+    monkeypatch.setattr(archive.requests, "delete", lambda url, **k: calls.append(url) or R(204))
+    gone = archive.prune_old("2026-11-28", keep_days=30)
+    assert sorted(gone) == ["h114_2026-10-20.csv.gz", "raw114_2026-10-25.csv.gz"]   # 2026-10-31 is within 30 days
+    assert not any("/assets/41" in u for u in calls)          # the owner's own Auctionator uploads are never touched
+    assert any(u.endswith("/releases/3") for u in calls)      # raw-2026-10 is empty now: removed with its tag
+    assert not any(u.endswith("/releases/1") for u in calls)  # archive-2026-10 still holds Oct 31

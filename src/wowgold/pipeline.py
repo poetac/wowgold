@@ -502,7 +502,7 @@ def storage_guard(ctx: Context) -> None:
         if moved:
             ctx.health["migrated_scores"] = moved
         ctx.health["retention"] = ctx.store.apply_retention(
-            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 60)))
+            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)))
         if ctx.store.warnings:
             ctx.health["storage_warnings"] = ctx.store.warnings[-20:]
         big = ctx.store.large_files(FILE_WARN_BYTES)
@@ -666,6 +666,9 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         with ctx.step("archive"):
             current = {h: s.market_day(ctx.now) for h in s.all_houses}
             ctx.health["archived"] = archive.upload_closed_days(ctx.paths.cache, current)
+            pruned = archive.prune_old(s.market_day(ctx.now), int(s.get("tracking.archive_keep_days", 30)))
+            if pruned:
+                ctx.health["archive_pruned"] = len(pruned)
         client.budget(None)
     elif collect:
         ctx.health["collect"] = "skipped: BLIZZARD_CLIENT_ID/SECRET not set"

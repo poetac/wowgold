@@ -73,3 +73,48 @@ def upload_closed_days(cache_dir: Path, current_days: dict[int, str]) -> list[st
         except Exception as exc:
             log.warning("archive upload failed for %s: %s", p.name, type(exc).__name__)
     return uploaded
+
+
+def prune_old(today: str, keep_days: int = 30) -> list[str]:
+    """Delete archive assets (hourly all-items files and raw snapshots) older than `keep_days`, and releases left
+    empty. Blizzard's API terms ask that data from the API be refreshed or deleted within 30 days; the owner chose
+    (Nov 28) to keep the raw snapshots on a rolling 30 days and keep for good only what we compute from them (daily
+    summaries, forecasts and their scores, the paper record, the Arena, research findings)."""
+    if not available():
+        return []
+    from datetime import date as _date, timedelta as _td
+
+    cutoff = (_date.fromisoformat(today) - _td(days=keep_days)).isoformat()
+    repo = os.environ["GITHUB_REPOSITORY"]
+    deleted: list[str] = []
+    try:
+        r = requests.get(f"{API}/repos/{repo}/releases?per_page=100", headers=_headers(), timeout=(10, 30))
+        r.raise_for_status()
+        releases = r.json()
+    except Exception as exc:
+        log.warning("archive prune: listing releases failed: %s", type(exc).__name__)
+        return deleted
+    for rel in releases:
+        tag = str(rel.get("tag_name") or "")
+        if not (tag.startswith("archive-") or tag.startswith("raw-")):
+            continue    # only our own archives (never the owner's Auctionator uploads)
+        left = 0
+        for a in rel.get("assets") or []:
+            name = str(a.get("name") or "")
+            day = name.rsplit("_", 1)[-1][:10]
+            if len(day) == 10 and day < cutoff:
+                try:
+                    d = requests.delete(f"{API}/repos/{repo}/releases/assets/{a['id']}", headers=_headers(), timeout=(10, 30))
+                    if d.status_code in (204, 404):
+                        deleted.append(name)
+                        continue
+                except Exception as exc:
+                    log.warning("archive prune: deleting %s failed: %s", name, type(exc).__name__)
+            left += 1
+        if left == 0 and tag[-7:] < cutoff[:7]:
+            try:
+                requests.delete(f"{API}/repos/{repo}/releases/{rel['id']}", headers=_headers(), timeout=(10, 30))
+                requests.delete(f"{API}/repos/{repo}/git/refs/tags/{tag}", headers=_headers(), timeout=(10, 30))
+            except Exception as exc:
+                log.warning("archive prune: deleting release %s failed: %s", tag, type(exc).__name__)
+    return deleted
