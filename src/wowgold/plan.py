@@ -186,7 +186,7 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
         rg = cap.get("reserve_goal") or {}
         lines.append(f"Gold {fmt(cap['gold'])}" + (f" · {rg.get('name')}: {rg.get('progress', 0):.0%}" if rg.get("progress") is not None else ""))
     pm = cap["play_money"]
-    lines.append(f"Play money {fmt(pm['available'])} free of {fmt(pm['budget'])}")
+    lines.append(f"Play money: {fmt(pm['available'])} of {fmt(pm['budget'])} free")
     fields = []
     if plan["sell"]:
         fields.append({"name": "Sell", "value": "\n".join(f"{s['name']} ×{s['qty']} @ {fmt(s['price'])}" for s in plan["sell"][:5])[:1000], "inline": False})
