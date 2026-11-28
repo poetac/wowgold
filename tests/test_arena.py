@@ -201,7 +201,7 @@ def test_arena_runs_seasons_and_keeps_its_yardsticks(tmp_path):
     assert len(ar.ids("strategy")) == 120
     assert len(ar.ids("murloc")) == 24 and len(ar.ids("hoard")) == len(G.INDEX_GROUPS) and len(ar.ids("council")) == 3
     seasons = ar.store.read_jsonl("arena/seasons.jsonl")
-    assert len(seasons) == ar.meta["season"] and seasons[-1]["luck"]["n"] == 24
+    assert len(seasons) == ar.meta["season"] and 12 <= seasons[-1]["luck"]["n"] <= 24   # murlocs that traded
     assert any(s.get("skill") for s in seasons[1:])
     retired = ar.store.read_jsonl("arena/retired.jsonl")
     assert retired and all(r["g"]["family"] in G.STRATEGY_FAMILIES for r in retired)

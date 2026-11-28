@@ -83,6 +83,10 @@ def load_config(path: Path | None) -> dict:
 
 
 def name_of(entry: dict) -> str:
+    if entry["g"]["family"] == "council":
+        return f"Trade Prince of {entry['g']['v']} votes"
+    if entry["g"]["family"] == "index":
+        return f"Hoard Keeper of {G.GROUP_WORDS.get(entry['g'].get('group', 'all'), 'anything')}"
     return f"{G.FAMILY_NAMES.get(entry['g']['family'], entry['g']['family'])} #{entry['id']}"
 
 
@@ -278,6 +282,15 @@ class Arena:
     def age(self, bid: int, day: str | None = None) -> int:
         return days_between(self.pop[bid]["born"], day or self.meta.get("last_day") or self.pop[bid]["born"])
 
+    def active(self) -> set[int]:
+        """Who has a record: its equity moved at least once (it traded, or holds something marked to market)."""
+        out = set()
+        for bid in self.pop:
+            ser = self._series(bid)
+            if len(ser) >= 2 and (max(ser) - min(ser)) > 0:
+                out.add(bid)
+        return out
+
     def ids(self, kind: str) -> list[int]:
         return [b for b in sorted(self.pop) if self.pop[b]["kind"] == kind]
 
@@ -455,7 +468,10 @@ class Arena:
         rng = np.random.default_rng([int(self.meta["seed"]), season])
         living = {G.key(e["g"]) for e in strategies}
         hired = {int(x["id"]) for x in cfg.get("promoted") or [] if x.get("id") is not None}
-        elites, retired, children = E.next_generation(strategies, fit, age, rng, cfg, living, protected=hired)
+        act = self.active()
+        rank_fit = {b: (f if b in act else -1e6) for b, f in fit.items()}   # a strategy that never trades teaches nothing
+        elites, retired, children = E.next_generation(strategies, rank_fit, age, rng, cfg, living, protected=hired)
+        elites = [e for e in elites if e["id"] in act]
         for e in elites:
             if not e.get("elite_since"):
                 e["elite_since"] = day
@@ -465,8 +481,8 @@ class Arena:
         for e in retired:
             self._retire(e, day, fit.get(e["id"], 0.0), season)
         born = [self._birth("strategy", c["g"], day, season, c["parents"], c["how"]) for c in children]
-        luck = E.luck_band([fit[b] for b in self.ids("murloc")])
-        judged = [b for b in self.ids("strategy") if age.get(b, 0) >= int(cfg["min_age"])]
+        luck = E.luck_band([fit[b] for b in self.ids("murloc") if b in act])
+        judged = [b for b in self.ids("strategy") if age.get(b, 0) >= int(cfg["min_age"]) and b in act]
         beat = (sum(1 for b in judged if luck["p95"] is not None and fit[b] > luck["p95"]) / len(judged)) if judged else None
         fams: dict[str, dict] = {}
         for b in judged:
@@ -543,8 +559,9 @@ class Arena:
         mur = [x for x in mur if x is not None]
         hoard = next((rel(b) for b in self.ids("hoard") if self.pop[b]["g"].get("group") == "all"), None)
         princes = {int(self.pop[b]["g"]["v"]): rel(b) for b in self.ids("council")}
-        luck = E.luck_band([fit[b] for b in self.ids("murloc")])
-        judged = [b for b in self.ids("strategy") if self.age(b, day) >= int(self.cfg["min_age"])]
+        act = self.active()
+        luck = E.luck_band([fit[b] for b in self.ids("murloc") if b in act])
+        judged = [b for b in self.ids("strategy") if self.age(b, day) >= int(self.cfg["min_age"]) and b in act]
         champ = max(judged, key=lambda b: fit[b], default=None)
         beat = (sum(1 for b in judged if luck["p95"] is not None and fit[b] > luck["p95"]) / len(judged)) if judged and luck["p95"] is not None else None
 
@@ -724,9 +741,12 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
     fit = arena.fitness_all()
     last = arena.meta.get("last_day")
     strat = arena.ids("strategy")
-    mur = arena.ids("murloc")
+    act = arena.active()
+    mur = [b for b in arena.ids("murloc") if b in act]
     luck = E.luck_band([fit[b] for b in mur])
-    judged = [b for b in strat if arena.age(b) >= int(arena.cfg["min_age"])]
+    old_enough = [b for b in strat if arena.age(b) >= int(arena.cfg["min_age"])]
+    judged = [b for b in old_enough if b in act]          # a record to judge: it has traded
+    idle = len(old_enough) - len(judged)
 
     def card(bid: int) -> dict:
         e = arena.pop[bid]
@@ -742,18 +762,20 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
                 "crowned": int(e.get("crowned", 0)), "elite_since": e.get("elite_since"), "born": e["born"],
                 "how": e.get("how", ""), "parents": e.get("parents", [])}
 
-    ranked = sorted(strat, key=lambda b: fit[b], reverse=True)
+    ranked = sorted((b for b in strat if b in act), key=lambda b: fit[b], reverse=True)
     leaders = [card(b) for b in ranked[:25]]
     fams = []
+    judged_set = set(judged)
     for fam in G.STRATEGY_FAMILIES:
         ids = [b for b in strat if arena.pop[b]["g"]["family"] == fam]
-        jd = [b for b in ids if b in judged]
+        jd = [b for b in ids if b in judged_set]
         fs = [fit[b] for b in jd]
         tr = sum(arena.books[b].stats["trades"] for b in ids)
         cost = sum(arena.books[b].stats["cost"] for b in ids)
         net = sum(arena.books[b].stats["net"] for b in ids)
         fams.append({"family": fam, "name": G.FAMILY_NAMES[fam], "idea": G.FAMILY_IDEAS[fam], "n": len(ids),
-                     "judged": len(jd), "median": round(float(np.median(fs)), 3) if fs else None,
+                     "judged": len(jd), "idle": sum(1 for b in ids if b not in act),
+                     "median": round(float(np.median(fs)), 3) if fs else None,
                      "best": round(float(max(fs)), 3) if fs else None,
                      "beat": round(sum(1 for x in fs if luck["p95"] is not None and x > luck["p95"]) / len(fs), 3) if fs and luck["p95"] is not None else None,
                      "trades": tr, "avg": round(net / cost, 4) if cost else None})
@@ -815,9 +837,9 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
         "as_of": last, "start": arena.meta.get("start"), "live_from": arena.meta.get("live_from"),
         "days": int(arena.meta.get("days", 0)), "season": int(arena.meta.get("season", 0)),
         "next_season": add_days(arena.meta["season_day"], int(arena.cfg["season_days"])) if arena.meta.get("season_day") else None,
-        "counts": {"challengers": len(strat), "murlocs": len(mur), "hoards": len(arena.ids("hoard")),
+        "counts": {"challengers": len(strat), "murlocs": len(arena.ids("murloc")), "hoards": len(arena.ids("hoard")),
                    "princes": len(arena.ids("council")), "ever": int(arena.meta.get("next_id", 1)) - 1,
-                   "judged": len(judged)},
+                   "judged": len(judged), "idle": idle},
         "bankroll": arena.bankroll, "luck": luck,
         "beating": {"n": sum(1 for b in judged if luck["p95"] is not None and fit[b] > luck["p95"]), "of": len(judged),
                     "expected": round(0.05 * len(judged), 1)},

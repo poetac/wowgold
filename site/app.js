@@ -365,10 +365,13 @@ async function viewToday() {
     return li;
   };
 
-  const sells = plan.sell || [], buys = plan.buy || [], crafts = plan.craft || [], alerts = plan.alerts || [];
+  const sells = plan.sell || [], crafts = plan.craft || [], alerts = plan.alerts || [];
+  const buys = (plan.wagers || []).filter(c => c.qty > 0 && c.decision !== "skipped");
+  const flips = plan.flips || [];
   const parts = [];
   if (sells.length) parts.push(`sell ${sells.length}`);
-  if (buys.length) parts.push(`buy ${buys.length}`);
+  if (buys.length) parts.push(`${buys.length} wager${buys.length > 1 ? "s" : ""} to place`);
+  if (flips.length) parts.push(`${flips.length} merchant flip${flips.length > 1 ? "s" : ""}`);
   if (crafts.length) parts.push(`${crafts.length} cooldown${crafts.length > 1 ? "s" : ""} ready`);
   let hero = parts.length ? parts.join(", ") : "nothing to trade right now";
   hero = hero[0].toUpperCase() + hero.slice(1) + (parts.length ? `. About ${plan.minutes} minutes.` : ".");
@@ -379,7 +382,7 @@ async function viewToday() {
   const rg = cap.reserve_goal;
   const purse = h("div", { class: "purse" },
     h("div", null, h("span", { class: "k" }, "Gold on your characters"), h("span", { class: "v" }, cap.gold === null || cap.gold === undefined ? h("span", { class: "muted" }, "sync the addon") : money(cap.gold))),
-    h("div", null, h("span", { class: "k" }, "Play money free"), h("span", { class: "v" }, money(pm.available)), h("span", { class: "muted small" }, " of ", moneyText(pm.budget))),
+    h("div", null, h("span", { class: "k" }, "War Chest free"), h("span", { class: "v" }, money(pm.available)), h("span", { class: "muted small" }, " of ", moneyText(pm.budget))),
     rg ? h("div", { class: "meter" }, h("span", { class: "k" }, rg.name),
       h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round((rg.progress || 0) * 100), "aria-label": rg.name },
         h("div", { class: "fill", style: `width:${Math.round((rg.progress || 0) * 100)}%` })),
@@ -388,9 +391,13 @@ async function viewToday() {
   const left = h("div", null,
     section("Sell", sells.length ? h("ul", { class: "list" }, sells.map(x => actionItem(`sell:${x.item}`,
       [itemLink(x.item, x.name), ` ×${x.qty}`], money(x.price), x.why))) : h("p", { class: "empty" }, "Nothing to sell yet. Once the addon syncs, what you hold shows up here with a price.")),
-    section("Buy with play money", buys.length ? h("ul", { class: "list" }, buys.map(x => actionItem(`buy:${x.item}`,
-      [itemLink(x.item, x.name), ` ×${x.qty}`], h("span", null, "≤ ", money(x.max_price)),
-      [`Target ${moneyText(x.target)} by ${dayLabel(x.target_date)}. `, x.why]))) : h("p", { class: "empty" }, "No buy clears the bar today (15% after the AH cut). That's fine: no bet beats a bad bet.")),
+    section("Wagers to place", buys.length ? h("ul", { class: "list" }, buys.slice(0, 5).map(c => actionItem(`wager:${c.kind}:${c.item}`,
+      [itemLink(c.item, c.name), ` ×${c.qty}`, c.decision === "placed" ? h("span", { class: "adv rising" }, "placed") : null],
+      h("span", null, "≤ ", money(c.entry)),
+      [`${Math.round(c.p_hit * 100)}% chance of ${moneyText(c.target)} by ${dayLabel(c.by)}: `, signedMoney(c.upside), " if it hits, ",
+       signedMoney(c.downside), " in a bad week, ", signedMoney(c.ev), " expected. ", h("a", { href: "#bets" }, "The card")]))) :
+      h("p", { class: "empty" }, "No wager has a 5% expected edge today. That's fine: no wager beats a bad wager.")),
+    flipsBlock(flips, 5),
     (plan.hold || []).length ? section("Hold", h("ul", { class: "list" }, plan.hold.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`), h("span"), h("div", { class: "why" }, x.why))))) : null,
     farmBlock(plan.farm),
     crafts.length ? section("Cooldowns ready", h("ul", { class: "list" }, crafts.map(c => actionItem(`cd:${c.char}:${c.recipe}`, `${c.recipe}`, c.char, "Ready now.")))) : null,
@@ -466,47 +473,116 @@ function setupList(setup) {
     left ? h("p", { class: "small muted" }, h("a", { href: `${GH}/blob/main/docs/SETUP.md` }, "How to do each step")) : null];
 }
 
-function betCard(b, wild) {
-  const qty = b.qty_in_budget ?? b.qty;
-  return h("article", { class: `bet${wild ? " wild" : ""}` },
-    h("div", { class: "top" }, h("h3", null, itemLink(b.item, b.name)), h("span", { class: "kind" }, b.kind.replace("wild-", "wild: "))),
-    h("dl", null,
-      h("dt", null, "Buy"), qty ? h("dd", null, `${qty} at `, money(b.entry_max), " or less") :
-        h("dd", null, money(b.entry_max), " each: bigger than a play-money bet, so watch it for now"),
-      h("dt", null, "Sell"), h("dd", null, money(b.target), ` by ${dayLabel(b.target_date)}`),
-      h("dt", null, wild ? "Upside" : "Expected"), h("dd", null, h("span", { class: "ret" }, pct(wild && b.p90_return ? b.p90_return : b.expected_return)), wild ? " if it works" : " after the 5% cut"),
-      h("dt", null, "Confidence"), h("dd", null, `${Math.round(b.confidence * 100)}%`, h("span", { class: "confbar", "aria-hidden": "true" }, h("span", { style: `width:${Math.round(b.confidence * 100)}%` })))),
-    h("p", { class: "reason" }, b.rationale),
-    h("p", { class: "exit" }, b.exit_plan, " ", b.invalidation));
+// ------------------------------------------------------------------ wagers (cards: each one is a decision)
+const KIND_WORDS = { swing: "swing", event: "event", "wild-event": "wild: event", "wild-trend": "wild: trend",
+                     "wild-cap": "wild: long shot", scout: "scout report", arena: "Gladiator" };
+function signedMoney(c) {
+  if (c === null || c === undefined) return h("span", { class: "muted" }, "-");
+  return h("span", { class: c > 0 ? "up" : c < 0 ? "down" : "" }, c > 0 ? "+" : c < 0 ? "−" : "", money(Math.abs(c)));
+}
+function chanceMeter(p, label) {
+  const v = Math.round((p || 0) * 100);
+  return h("div", { class: "chance" },
+    h("span", { class: "big" }, `${v}%`), h("span", { class: "small" }, label || "chance it hits"),
+    h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": v, "aria-label": "Chance it hits" },
+      h("div", { class: "fill", style: `width:${v}%` })));
+}
+function decisionLine(c) {
+  if (c.decision === "placed") return h("p", { class: "decided placed" }, "✓ Placed. Buy it next time you're at the auction house.");
+  if (c.decision === "skipped") return h("p", { class: "decided skipped" }, "Skipped.");
+  if (!c.qty) return null;
+  return h("p", { class: "small muted" }, "To place it: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl).");
+}
+function wagerCard(c) {
+  const per = c.qty ? "" : " (per unit: no stake today)";
+  const ifRight = c.p_hit_if_right !== null && c.p_hit_if_right !== undefined
+    ? h("p", { class: "small" }, c.kind === "scout"
+        ? `If the launch pattern repeats: ${Math.round(c.p_hit_if_right * 100)}%. On our forecast alone: ${Math.round((c.p_hit_forecast || 0) * 100)}%. Believed at ${c.confidence || "medium"} confidence.`
+        : `If the event lifts it as the prior says: ${Math.round(c.p_hit_if_right * 100)}%. The prior is believed ${Math.round((c.event_belief || 0) * 100)}%, so the rest of the simulated weeks assume it does nothing.`)
+    : null;
+  const floor = c.floor ? h("p", { class: "small" }, `A merchant pays ${moneyText(c.floor)} each, so this can't lose more than `,
+    money(Math.max(0, -(c.worst || 0))), c.qty ? "." : " a unit.") : null;
+  return h("article", { class: `bet wager risk-${c.risk}${c.kind.startsWith("wild") ? " wild" : ""}${c.decision ? " " + c.decision : ""}` },
+    h("div", { class: "top" }, h("h3", null, itemLink(c.item, c.name)),
+      h("span", { class: "kind" }, KIND_WORDS[c.kind] || c.kind), h("span", { class: `risk ${c.risk}` }, `${c.risk} risk`)),
+    h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
+      ` by ${dayLabel(c.by)}.`),
+    chanceMeter(c.p_hit),
+    h("div", { class: "outcomes" },
+      h("div", null, h("span", { class: "k" }, "If it hits"), h("span", { class: "v" }, signedMoney(c.upside))),
+      h("div", null, h("span", { class: "k" }, "A bad week (1 in 10)"), h("span", { class: "v" }, signedMoney(c.downside))),
+      h("div", null, h("span", { class: "k" }, "Expected"), h("span", { class: "v" }, signedMoney(c.ev)))),
+    per ? h("p", { class: "small muted" }, `Shown${per}.`) : null,
+    ifRight, floor,
+    h("p", { class: "reason" }, c.why || ""),
+    c.qty ? h("p", { class: "stake small" }, "Stake ", money(c.stake), ` from your War Chest. ${KIND_WORDS[c.kind] || c.kind} wagers: ${c.source_record || "no record yet"}.`) : null,
+    (c.sources || []).length ? h("p", { class: "small" }, "Sources: ", c.sources.map((u, i) => [i ? ", " : "", h("a", { href: u }, new URL(u).hostname.replace(/^www\./, ""))])) : null,
+    decisionLine(c));
+}
+function warChestBlock(wc) {
+  if (!wc) return null;
+  const used = (wc.staked || 0) + (wc.exposure || 0);
+  const pctUsed = wc.budget ? Math.min(100, Math.round(used / wc.budget * 100)) : 0;
+  return h("div", { class: "warchest" },
+    h("div", { class: "purse" },
+      h("div", null, h("span", { class: "k" }, "War Chest"), h("span", { class: "v" }, money(wc.budget))),
+      h("div", null, h("span", { class: "k" }, "In wagers you hold"), h("span", { class: "v" }, money(wc.exposure || 0))),
+      h("div", null, h("span", { class: "k" }, "Staked on today's cards"), h("span", { class: "v" }, money(wc.staked || 0))),
+      h("div", { class: "meter" }, h("span", { class: "k" }, "Used"),
+        h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pctUsed, "aria-label": "War Chest used" },
+          h("div", { class: "fill", style: `width:${pctUsed}%` })), h("span", { class: "small muted" }, `${pctUsed}% of it`))),
+    (wc.sources || []).length ? h("details", { class: "table" }, h("summary", null, "How the stakes are split"),
+      h("p", { class: "small muted" }, "Each wager's stake is its expected edge times its source's weight. A source earns weight by winning on the training dummy (paper trades); a new one gets a small tryout. No wager gets more than your per-wager cap, and long shots share at most a quarter of the chest."),
+      table([{ key: "kind", label: "Source", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "cards", label: "Cards", num: true },
+             { key: "weight", label: "Weight", num: true, fmt: r => `${r.weight}×` },
+             { key: "staked", label: "Staked", num: true, fmt: r => money(r.staked) },
+             { key: "record", label: "Record" }], wc.sources)) : null);
+}
+function flipsBlock(flips, max = 8) {
+  if (!flips || !flips.length) return null;
+  return [h("h2", null, "Merchant flips"),
+    h("p", { class: "small muted" }, `Listings under what a vendor pays, in the snapshot from ${ago(flips[0].seen)}. Buy them, sell them to any merchant. Check the tooltip's merchant price first: Forever changes vendor prices.`),
+    h("ul", { class: "list compact" }, flips.slice(0, max).map(f => h("li", null, h("span"),
+      h("span", { class: "what" }, itemLink(f.item, f.name), ` ×${f.units}`),
+      h("span", { class: "price" }, "+", money(f.profit)),
+      h("div", { class: "why" }, "Buy every listing under ", money(f.buy_under), "; a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""}).`))))];
 }
 
 async function viewBets() {
   const plan = await load("plan");
   const pf = await load("portfolio").catch(() => ({}));
   setFresh(plan.data_as_of, await source());
-  const best = plan.best_bets || [], wild = plan.wild_bets || [];
+  const cards = plan.wagers || [];
+  const staked = cards.filter(c => c.qty > 0), watching = cards.filter(c => !c.qty);
   const ps = pf.paper_summary || {};
   const kinds = Object.entries(ps.by_kind || {}).map(([k, v]) => ({ kind: k, ...v }));
   const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" })).concat((pf.auto_bets || []).map(b => ({ ...b, item_id: b.item, item: b.name, source: "auto-linked" })));
+  const ev = staked.reduce((a, c) => a + (c.ev || 0), 0);
   paint(
-    h("h1", { class: "hero" }, best.length ? `${best.length} best bet${best.length > 1 ? "s" : ""} right now` : "No bet clears the bar right now"),
-    h("p", { class: "lede" }, "Ranked by expected return × confidence, sized to your play money (max 1g each). Every suggestion is paper-traded so the system keeps score even on bets you skip."),
-    best.length ? h("div", { class: "bets" }, best.map(b => betCard(b, false))) : h("p", { class: "empty" }, "Nothing has a 15%+ edge after fees today."),
-    ...section("Wild but maybe", h("p", { class: "lede" }, "Low confidence, big upside. Keep each one small: at most a quarter of play money goes here."),
-      wild.length ? h("div", { class: "bets" }, wild.map(b => betCard(b, true))) : h("p", { class: "empty" }, "No long shots worth a coin today.")),
-    ...section("Your bets", mine.length ? table([
+    h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
+      staked.length ? money(ev) : null, staked.length ? " expected." : null),
+    h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of prices that follow the forecast, with the merchant floor under them. The chance is how often the target was reached; the bad week is the 1-in-10 worst result. Every card goes on the training dummy, so the record builds even on wagers you skip."),
+    warChestBlock(plan.war_chest),
+    staked.length ? h("div", { class: "bets" }, staked.map(wagerCard)) : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
+    flipsBlock(plan.flips, 12),
+    watching.length ? [h("h2", null, "Watching"), h("p", { class: "small muted" }, "Cards without a stake: too little edge, waiting for a better price, or the chest is spent."),
+      table([{ key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind },
+             { key: "entry", label: "Buy at", num: true, fmt: r => money(r.entry) }, { key: "target", label: "Target", num: true, fmt: r => money(r.target) },
+             { key: "by", label: "By", fmt: r => dayLabel(r.by) }, { key: "p_hit", label: "Chance", num: true, fmt: r => `${Math.round(r.p_hit * 100)}%` },
+             { key: "ev", label: "Expected a unit", num: true, fmt: r => signedMoney(r.ev) }], watching)] : null,
+    ...section("Your wagers", mine.length ? table([
       { key: "item", label: "Item", fmt: r => r.item_id ? itemLink(r.item_id, r.item) : r.item },
       { key: "kind", label: "Kind" }, { key: "status", label: "Status" },
       { key: "entry_copper", label: "Entry", num: true, fmt: r => r.entry_copper !== undefined ? money(r.entry_copper) : r.entry !== undefined ? money(r.entry) : "-" },
       { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
       { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
-      { key: "source", label: "Source" }], mine) : h("p", { class: "empty" }, "No bets recorded yet.")),
-    ...section("Track record (paper)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked, ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}.` : "Starts filling in after the first day of suggestions."),
-      kinds.length ? table([{ key: "kind", label: "Kind" }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },
+      { key: "source", label: "Source" }], mine) : h("p", { class: "empty" }, "No wagers recorded yet. Buying a suggested item links it here by itself.")),
+    ...section("The training dummy", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked, ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}.` : "Starts filling in after the first day of suggestions."),
+      kinds.length ? table([{ key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },
         { key: "hit_rate", label: "Hit rate", num: true, fmt: r => r.hit_rate === null ? "-" : `${Math.round(r.hit_rate * 100)}%` },
         { key: "avg_return_closed", label: "Avg return (closed)", num: true, fmt: r => r.avg_return_closed === null ? "-" : pctEl(r.avg_return_closed) },
         { key: "avg_return_open_mark", label: "Open, marked now", num: true, fmt: r => r.avg_return_open_mark === null ? "-" : pctEl(r.avg_return_open_mark) }], kinds) : null,
-      (pf.paper || []).length ? h("details", { class: "table" }, h("summary", null, "Recent paper trades"), table([
+      (pf.paper || []).length ? h("details", { class: "table" }, h("summary", null, "Recent training-dummy wagers"), table([
         { key: "opened", label: "Opened", fmt: r => dayLabel(r.opened) }, { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
         { key: "kind", label: "Kind" }, { key: "entry", label: "Entry", num: true, fmt: r => money(r.entry) },
         { key: "target", label: "Target", num: true, fmt: r => money(r.target) }, { key: "status", label: "Status" },
@@ -815,9 +891,164 @@ async function viewStatus() {
     h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")));
 }
 
+// ------------------------------------------------------------------ the Gurubashi Arena
+/* histChart({ edges, series:[{name,color,counts}], marker:{x,label}, xfmt, label }) grouped bars per bin, each
+   series as its share (the two groups differ in size), a 2px gap between bars, a marker line for the murloc line */
+function histChart(opt) {
+  const wrap = h("div");
+  const draw = () => {
+    wrap.replaceChildren();
+    const W = Math.max(280, wrap.clientWidth || 640), H = opt.height || 180;
+    const m = { l: 38, r: 10, t: 18, b: 24 };
+    const shares = opt.series.map(se => { const n = se.counts.reduce((a, b) => a + b, 0) || 1; return se.counts.map(c => c / n); });
+    const vmax = Math.max(...shares.flat(), 0.01);
+    const ticks = niceTicks(0, vmax * 1.1, 3);
+    const v1 = ticks[ticks.length - 1];
+    const nb = opt.edges.length - 1, slot = (W - m.l - m.r) / nb;
+    const ns = opt.series.length, bw = Math.max(2, Math.min(18, (slot - 6) / ns - 2));
+    const X = x => m.l + ((x - opt.edges[0]) / (opt.edges[nb] - opt.edges[0])) * (W - m.l - m.r);
+    const Y = v => m.t + (1 - v / v1) * (H - m.t - m.b);
+    const svg = s("svg", { class: "plot", viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": opt.label });
+    ticks.forEach(v => {
+      svg.appendChild(s("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+      svg.appendChild(s("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, `${Math.round(v * 100)}%`));
+    });
+    for (let b = 0; b < nb; b++) {
+      const x0 = m.l + b * slot + (slot - (ns * (bw + 2) - 2)) / 2;
+      opt.series.forEach((se, k) => {
+        const v = shares[k][b], x = x0 + k * (bw + 2), y = Y(v), y0 = Y(0), r = Math.min(4, bw / 2, Math.max(0, y0 - y));
+        const d = v > 0 ? `M${x},${y0} L${x},${y + r} Q${x},${y} ${x + r},${y} L${x + bw - r},${y} Q${x + bw},${y} ${x + bw},${y + r} L${x + bw},${y0} Z` : `M${x},${y0}h${bw}`;
+        const bar = s("path", { d, fill: se.color, tabindex: 0 });
+        const on = ev => {
+          const rr = svg.getBoundingClientRect();
+          showTip(ev.clientX ?? rr.left + ((x + bw / 2) / W) * rr.width, ev.clientY ?? rr.top + 20,
+            `Steadiness ${opt.xfmt(opt.edges[b])} to ${opt.xfmt(opt.edges[b + 1])}`,
+            [{ name: se.name, value: `${se.counts[b]} (${Math.round(v * 100)}%)`, color: se.color }]);
+        };
+        bar.addEventListener("pointermove", on); bar.addEventListener("focus", on);
+        bar.addEventListener("pointerleave", hideTip); bar.addEventListener("blur", hideTip);
+        svg.appendChild(bar);
+      });
+    }
+    [opt.edges[0], 0, opt.edges[nb]].forEach(x => svg.appendChild(s("text", { x: X(x), y: H - 6, "text-anchor": x === opt.edges[0] ? "start" : x === opt.edges[nb] ? "end" : "middle" }, opt.xfmt(x))));
+    svg.appendChild(s("line", { class: "axisline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+    if (opt.marker && opt.marker.x !== null && opt.marker.x !== undefined) {
+      const x = X(Math.max(opt.edges[0], Math.min(opt.edges[nb], opt.marker.x)));
+      const g = s("g", { class: "event" });
+      g.appendChild(s("line", { x1: x, x2: x, y1: m.t - 6, y2: H - m.b }));
+      g.appendChild(s("text", { x: x + 4 > W - 90 ? x - 4 : x + 4, y: m.t - 6, "text-anchor": x + 4 > W - 90 ? "end" : "start" }, opt.marker.label));
+      svg.appendChild(g);
+    }
+    wrap.appendChild(svg);
+  };
+  requestAnimationFrame(draw);
+  let tmr; window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(draw, 150); });
+  return wrap;
+}
+
+function steadiness(x) { return x === null || x === undefined ? "-" : (Math.round(x * 100) / 100).toFixed(2); }
+function verdict(sk) {
+  if (!sk) return "The first verdict comes at the end of the first full season.";
+  const e = sk.edge, rho = sk.rank_corr;
+  const said = `Last season's elites made ${pct(Math.expm1(sk.elites), 1)} since ${dayLabel(sk.since)}; the murlocs made ${pct(Math.expm1(sk.murlocs), 1)}.`;
+  if (e > 0.01 && (rho || 0) > 0.1) return `Yes, a little: winners kept winning. ${said}`;
+  if (e < -0.01) return `Not yet: last season's winners did worse than luck. ${said}`;
+  return `Not yet: last season's winners did about as well as luck. ${said}`;
+}
+
+async function viewArena() {
+  const lab = await load("lab");
+  const sum = await load("summary").catch(() => ({}));
+  setFresh(sum.data_as_of, sum.data_source);
+  if (!lab || lab.status !== "open") {
+    paint(h("h1", { class: "hero" }, "The Gurubashi Arena opens soon"),
+      h("p", { class: "lede" }, (lab && lab.why) || "It needs about a week of full price scans first."));
+    return;
+  }
+  const c = lab.counts || {}, luck = lab.luck || {}, beat = lab.beating || {};
+  const pctFmt = v => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
+  const t = d => new Date(d + "T12:00:00Z");
+  const cv = lab.curves || {};
+  const ptsOf = key => (cv.day || []).map((d, i) => [t(d), cv[key][i]]).filter(p => p[1] !== null && p[1] !== undefined);
+  const champ = lab.champion;
+  const series = [];
+  if (champ && champ.day) series.push({ name: `Champion: ${champ.name}`, color: "var(--series-1)", pts: champ.day.map((d, i) => [t(d), champ.ret[i]]) });
+  if (ptsOf("tp3").length) series.push({ name: "Trade Princes (3 votes)", color: "var(--series-2)", pts: ptsOf("tp3") });
+  if (ptsOf("hoard").length) series.push({ name: "Hoard of everything", color: "var(--series-3)", pts: ptsOf("hoard") });
+  series.push({ name: "Median murloc", color: "var(--ink-2)", pts: ptsOf("m50"), dash: true });
+  const band = { name: "Murlocs, 5-95%", color: "var(--ink-2)", pts: (cv.day || []).map((d, i) => [t(d), cv.m05[i], cv.m95[i]]).filter(p => p[1] !== null) };
+  const curves = lineChart({ label: "Returns of the champion, the Trade Princes, the hoard and the murlocs", height: 230, daily: true, yfmt: pctFmt, series, band });
+  const hist = lab.hist ? histChart({ label: "How steady the challengers are, against the murlocs", edges: lab.hist.edges, xfmt: steadiness,
+    series: [{ name: "Challengers", color: "var(--series-1)", counts: lab.hist.challengers }, { name: "Murlocs", color: "var(--ink-2)", counts: lab.hist.murlocs }],
+    marker: { x: luck.p95, label: "the murloc line" } }) : null;
+  const leaders = table([
+    { key: "name", label: "Challenger", fmt: r => [h("b", null, r.name), h("div", { class: "small muted wrap" }, r.desc)] },
+    { key: "fit", label: "Steadiness", num: true, fmt: r => [steadiness(r.fit), r.beats ? h("span", { class: "adv rising", title: "Beats 95% of the murlocs" }, "beats luck") : null] },
+    { key: "ret", label: "Return", num: true, fmt: r => pctEl(r.ret) }, { key: "trades", label: "Trades", num: true },
+    { key: "win", label: "Won", num: true, fmt: r => r.win === null ? "-" : `${Math.round(r.win * 100)}%` },
+    { key: "days", label: "Days", num: true }], lab.leaders || []);
+  const fams = table([
+    { key: "name", label: "Family", fmt: r => [h("b", null, r.name), h("div", { class: "small muted" }, r.idea)] },
+    { key: "n", label: "Alive", num: true }, { key: "median", label: "Median steadiness", num: true, fmt: r => steadiness(r.median) },
+    { key: "beat", label: "Beat luck", num: true, fmt: r => r.beat === null ? "-" : `${Math.round(r.beat * 100)}%` },
+    { key: "trades", label: "Trades", num: true }, { key: "avg", label: "Avg a trade", num: true, fmt: r => r.avg === null ? "-" : pctEl(r.avg) }], lab.families || []);
+  const glads = lab.gladiators || [], hired = lab.hired || [];
+  const gladBlock = [h("h2", null, "Gladiators"),
+    h("p", { class: "small muted" }, `A challenger earns the title when its record since it was first crowned (days it hadn't seen when it was picked) beats 95% of the murlocs for two weeks, over at least ten trades. A scout report then asks whether to hire it; hired Gladiators get a stake of your War Chest.`),
+    glads.length ? h("ul", { class: "list compact" }, glads.map(g => h("li", null, h("span"), h("span", { class: "what" }, h("b", null, g.name), g.hired ? h("span", { class: "adv rising" }, "hired") : null),
+      h("span", { class: "price" }, pctEl(g.ret_since)),
+      h("div", { class: "why" }, `${g.desc} Since ${dayLabel(g.since)}: steadiness ${steadiness(g.fit_since)} vs ${steadiness(g.bar)} for the luckiest murlocs, ${g.trades} trades.${g.finding ? ` Scout report ${g.finding}: hire or pass in Discord or the Quest Log.` : ""}`)))) :
+      h("p", { class: "empty" }, "No Gladiators yet. The first can appear two weeks after a season crowns its elites."),
+    hired.length ? table([{ key: "name", label: "Hired" }, { key: "hired", label: "Since", fmt: r => dayLabel(r.hired) },
+      { key: "ret_since", label: "Return since", num: true, fmt: r => r.ret_since === undefined ? "-" : pctEl(r.ret_since) },
+      { key: "status", label: "Status" }], hired) : null];
+  const princes = (lab.princes || []).map(pr => h("div", { class: "farm" }, h("h3", null, pr.name),
+    h("p", { class: "small muted" }, `${pr.desc} Return ${pct(pr.ret, 1)} over ${pr.trades} trades.`),
+    pr.positions.length ? h("ul", { class: "list compact" }, pr.positions.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.units}`),
+      h("span", { class: "price" }, money(x.px)), h("div", { class: "why" }, "Selling at ", money(x.target), x.until ? ` by ${dayLabel(x.until)}` : "", ".")))) : h("p", { class: "small muted" }, "Holding nothing right now.")));
+  const picks = lab.picks || [];
+  const seasons = (lab.seasons || []).slice().reverse();
+  paint(
+    h("h1", { class: "hero" }, beat.of ? `${beat.n} of ${beat.of} challengers beat the murlocs. Luck alone would give about ${Math.round(beat.expected)}.` : "The Gurubashi Arena"),
+    c.idle ? h("p", { class: "small muted" }, `Judged: challengers at least a week old that have traded. ${c.idle} more haven't traded yet; they retire first at the next season.`) : null,
+    h("p", { class: "lede" }, `${c.challengers} goblin challengers trade the real auction house with ${moneyText(lab.bankroll)} of imaginary gold each. Murlocs pick items at random: a strategy that can't beat them is just lucky. Every ${7} days a new season starts: the weakest half retire and the elites breed. Season ${lab.season}, day ${lab.days} (live since ${dayLabel(lab.live_from)}; the days before were a warm-up on your Auctionator scans). ${c.ever} challengers so far.`),
+    h("p", { class: "banner" }, h("b", null, "Can it see the future yet? "), verdict(lab.skill)),
+    h("h2", null, "The murloc line"),
+    h("p", { class: "small muted" }, `Steadiness is a challenger's daily gains divided by their wobble (gains that keep coming score high, one lucky jump doesn't). The luckiest murlocs reach ${steadiness(luck.p95)}: anything to the right of that line did better than 95% of pure chance.`),
+    hist, legend([{ name: "Challengers judged so far", color: "var(--series-1)", kind: "bar" }, { name: "Murlocs", color: "var(--ink-2)", kind: "bar" }]),
+    h("h2", null, "The yardsticks"),
+    h("p", { class: "small muted" }, "Return on the imaginary gold. The hoard just holds the 20 biggest markets: it's what doing nothing clever made. The Trade Princes buy what several of the current top 10% agree on."),
+    curves, legend(series.map(se => ({ name: se.name, color: se.color, kind: se.dash ? "dash" : "" })).concat([{ name: band.name, color: band.color, kind: "band" }])),
+    h("details", { class: "table" }, h("summary", null, "The yardsticks as a table"), table([{ key: "day", label: "Day", fmt: r => dayLabel(r.day) },
+      { key: "m50", label: "Median murloc", num: true, fmt: r => r.m50 === null ? "-" : pctFmt(r.m50) },
+      { key: "hoard", label: "Hoard", num: true, fmt: r => r.hoard === null ? "-" : pctFmt(r.hoard) },
+      { key: "tp3", label: "Trade Princes", num: true, fmt: r => r.tp3 === null ? "-" : pctFmt(r.tp3) },
+      { key: "beat", label: "Beating luck", num: true, fmt: r => r.beat === null ? "-" : `${Math.round(r.beat * 100)}%` }],
+      (cv.day || []).map((d, i) => ({ day: d, m50: cv.m50[i], hoard: cv.hoard[i], tp3: cv.tp3[i], beat: cv.beat[i] })).reverse())),
+    h("h2", null, "Leaderboard"), leaders,
+    ...gladBlock,
+    h("h2", null, "What works where"),
+    h("p", { class: "small muted" }, "Each family of strategies, judged on challengers at least a week old. A family where far more than 5% beat the murlocs is onto something; 5% is what luck gives."),
+    fams,
+    h("h2", null, "The Trade Princes"), h("div", { class: "today" }, princes),
+    picks.length ? [h("h2", null, "Today's picks"), h("p", { class: "small muted" }, "What the top 10 challengers and the Trade Princes ordered at the last close. Imaginary gold: these aren't wagers until a Gladiator is hired."),
+      table([{ key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "by", label: "Who" },
+             { key: "limit", label: "Buy under", num: true, fmt: r => money(r.limit) },
+             { key: "tp", label: "Aims for", num: true, fmt: r => r.tp ? `+${Math.round(r.tp * 100)}%` : "-" },
+             { key: "hold", label: "Hold", num: true, fmt: r => r.hold ? `${r.hold} d` : "-" }], picks)] : null,
+    seasons.length ? [h("h2", null, "Seasons"), table([{ key: "season", label: "Season", num: true }, { key: "day", label: "Ended", fmt: r => dayLabel(r.day) },
+      { key: "champion", label: "Champion", fmt: r => r.champion ? `${r.champion.name} (${steadiness(r.champion.fit)})` : "-" },
+      { key: "beat", label: "Beat luck", num: true, fmt: r => r.beat === null || r.beat === undefined ? "-" : `${Math.round(r.beat * 100)}%` },
+      { key: "retired", label: "Retired", num: true }, { key: "born", label: "Born", num: true },
+      { key: "skill", label: "Last elites vs murlocs", num: true, fmt: r => r.skill ? pctEl(r.skill.edge) : "-" }], seasons)] : null,
+    h("details", { class: "table" }, h("summary", null, "How the arena works"),
+      h("p", { class: "small" }, "Each challenger is a strategy (a family like Bargain Hunter or Quartermaster, plus its settings: what it buys, how much, when it sells). Every market day it settles yesterday's orders at that day's prices, pays the 5% cut and deposits, can always sell to a merchant at the vendor price, and places new orders. No challenger can see a later day: stepping one day at a time gives exactly the same arena as replaying the history at once (that's tested). The murlocs place the same kinds of orders at random, so the murloc line is what luck looks like under the same rules."),
+      h("p", { class: "small" }, h("a", { href: `${GH}/blob/main/docs/LAB.md` }, "The full design"), ". Nothing here touches the game or real gold.")));
+}
+
 // ------------------------------------------------------------------ router
-const routes = { today: viewToday, bets: viewBets, market: viewMarket, holdings: viewHoldings, crafting: viewCrafting,
-                 research: viewResearch, calendar: viewCalendar, status: viewStatus };
+const routes = { today: viewToday, bets: viewBets, arena: viewArena, market: viewMarket, holdings: viewHoldings,
+                 crafting: viewCrafting, research: viewResearch, calendar: viewCalendar, status: viewStatus };
 async function route() {
   hideTip();
   const hash = (location.hash || "#today").slice(1);

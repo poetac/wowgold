@@ -17,6 +17,7 @@
   --coin-c: #cf8a55;
   --series-1: #338ced;
   --series-2: #e76624;
+  --series-3: #00a888;
   --good: #0aac23;
   --warning: #fbb315;
   --serious: #f18a59;
@@ -50,6 +51,7 @@
     --coin-c: #9a5a2c;
     --series-1: #257de0;
     --series-2: #f47230;
+    --series-3: #00b894;
     --up: #006c10;
     --down: #c22f30;
   }
@@ -280,3 +282,27 @@ details.table .tablewrap { margin-top: 0.4rem; max-height: 320px; overflow: auto
 ul.facts { padding-left: 1.1rem; margin: 0.6rem 0; color: var(--ink-2); }
 ul.facts li { margin: 0.2rem 0; }
 
+
+/* ---------------------------------------------------------------- wager cards */
+.wager .top { gap: 0.5rem; flex-wrap: wrap; }
+.wager .risk { font-size: var(--step--1); padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--hair); color: var(--ink-2); }
+.wager .risk.medium { color: var(--warning); border-color: currentColor; }
+.wager .risk.high { color: var(--serious); border-color: currentColor; }
+.wager .plan-line { margin: 0.35rem 0 0.6rem; }
+.chance { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.6rem; margin: 0.2rem 0 0.7rem; }
+.chance .big { font-size: var(--step-3); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.chance .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--grid); margin-top: 0.4rem; overflow: hidden; }
+.chance .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.outcomes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.6rem; }
+.outcomes > div { background: var(--raised); border-radius: var(--radius-s); padding: 0.45rem 0.55rem; }
+.outcomes .k { display: block; font-size: var(--step--1); color: var(--ink-2); line-height: 1.25; }
+.outcomes .v { display: block; font-weight: 700; margin-top: 0.15rem; }
+.wager .stake { color: var(--ink-2); }
+.wager.placed { border-color: var(--good); }
+.wager.skipped { opacity: 0.6; }
+.decided { font-weight: 700; margin: 0.4rem 0 0; }
+.decided.placed { color: var(--up); }
+.decided.skipped { color: var(--ink-2); }
+.warchest { margin-bottom: 1.2rem; }
+@media (max-width: 420px) { .outcomes { grid-template-columns: 1fr; } .outcomes > div { display: flex; justify-content: space-between; } }
+.wrap { white-space: normal; max-width: 40rem; line-height: 1.35; margin-top: 0.15rem; }
