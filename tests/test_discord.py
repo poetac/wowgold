@@ -547,3 +547,21 @@ def test_maxwager_and_short_help(world):
     run(w)
     assert "max_per_bet_gold: 2" in (w["paths"].config / "settings.yaml").read_text()
     assert "Never heard of that one" in fake.bot_said()
+
+
+def test_missing_access_is_diagnosed():
+    from wowgold.discord_bot import DiscordError, diagnose_access
+
+    class Stub:
+        def __init__(self, guilds):
+            self._g = guilds
+
+        def guilds(self):
+            if isinstance(self._g, Exception):
+                raise self._g
+            return self._g
+
+    assert "isn't in any server" in diagnose_access(Stub([]))
+    assert "in 1 server(s) but can't see this channel" in diagnose_access(Stub([{"id": "1", "name": "secret"}]))
+    assert "secret" not in diagnose_access(Stub([{"id": "1", "name": "secret"}]))   # public logs: no names
+    assert "couldn't list" in diagnose_access(Stub(DiscordError("HTTP 401")))
