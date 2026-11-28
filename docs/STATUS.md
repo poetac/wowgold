@@ -1,56 +1,62 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 05:45 UTC by the betters-lab session (Arena, wager cards, merchant floor, Discord, addon)._
+_Last updated: 2026-11-28 ~08:20 UTC by the overnight revamp session (research, red team, Arena v2, calibration).
+The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle posts it in Discord)._
 
 ## Live (Goblin Ledger)
-- **Data:** Blizzard API live for Horde Normal (114) and the other houses; hourly rows for tracked items, daily
-  rollups for all. Auctionator backfill Nov 6-27 fills the history. Thin API items take current prices from the
-  newest snapshot and history from the scans (the mismatch had produced absurd event bets).
-- **Heartbeat:** GitHub has never fired a scheduled run on this repo (new repos get the lowest cron priority). The
-  Mac sync (`WowGoldSync/wowgold-sync.sh`, installed) now sends `collect-tick` (full collection, ~15 min) and
-  `nixxle-tick` while the Mac is awake; collect wakes Nixxle after every run. The installed launchd plist still
-  runs every 900 s (the repo's plist says 300; re-running `install-agent.sh` applies it). Still 0 scheduled runs at
-  05:21 UTC Nov 28; the collect and discord schedules were re-registered again (disable/enable) as a long shot.
-- **Gurubashi Arena** (`src/wowgold/lab/`, docs/LAB.md, `config/lab.yaml`): 720 challengers in 13 families, 96
-  murlocs, 8 hoards, 3 Trade Princes; steps once per completed market day inside `collect`; storage under
-  `arena/` on the data branch; Arena page on the dashboard. Opened Nov 16 on the scans as a warm-up; when the first
-  API day arrives (market day Nov 27, after 10:00 UTC Nov 28) the warm-up is archived to `arena/warmup/` and a fresh
-  arena opens on API prices (scans and the API measure prices differently; mixing them faked a -23% day).
-  Early read: hoards of herbs (+40%) and raid consumables (+38%) beat nearly every challenger; Windrider (trend) and
-  Gatecrasher (breakout) families had the most challengers above the murloc line. First real verdict ("can it see
-  the future?") at the end of season 2 (Nov 30); first Gladiators possible two weeks after a crowning.
-- **Wager cards** (`wowgold.wagers`, `state/wagers.json`, Wagers page, Discord, addon): 2,000 simulated weeks per
-  wager following the forecast with the merchant floor under it; chance it hits, any profit / doubles / halves,
-  upside, bad week (1 in 10), expected gold, trust /100 with reasons. Event priors are believed only as much as
-  their confidence (mixture with "the event does nothing"). Stakes split the 5g War Chest by edge x the source's
-  training-dummy record (tryouts for new sources, 1g per wager, long shots <= 25%). Long shots aim at doubling.
-- **Merchant floor:** `state/flips.json` from every snapshot (listings under a trusted vendor price; items whose
-  vendor price the market contradicts go to `suspect`). Trust order: game client (addon) > Blizzard API > Classic
-  dataset. Vendor prices re-read after each weekly reset; changes logged (`static/vendor_changes.jsonl`) and alerted.
-  Forever changed many crafted items' vendor prices (Iron Grenade), so dataset floors are suspect.
-- **Nixxle (Discord, `wowgold.discord_bot`, docs/DISCORD.md):** commands + ✅/❌ cards, decisions through the shared
-  inbox (`inbox/decisions.jsonl`, `wowgold.inbox`). Working since 05:15 UTC Nov 28 (the owner finished the invite
-  after the bot's own diagnosis said it was in no server). Posts cards only for staked, undecided wagers.
-- **Addon 0.2.0 (installed):** Quest Log frame (`/gl`): quests, wager cards with Place/Skip, scout reports
-  Accept/Ignore, Arena, Gladiator Hire/Pass; merchant flips at the AH from Auctionator's scan; tooltip merchant
-  floor; records the client's vendor prices (`WowGoldDB.vendor` -> `static/vendor_sell_client.json`).
-- Tests: 109 (`pytest -q`), ruff clean. Arena tests prove no look-ahead (day-by-day == whole history).
+- **Data:** Blizzard API collecting all 7 houses (coverage line "5/24 snapshots · 7/7 houses · 0 errors"); the first
+  API market day (Nov 27) closes at 10:00 UTC Nov 28 and writes the first `daily/` rows for every item on every house.
+  Auctionator backfill Nov 6-27. Raw rows on a rolling 30 days (hourly in git, archive and raw release assets
+  pruned by `archive.prune_old`); derived data kept; weekly `learn/intraday/` profile (docs/DATA.md "Retention").
+- **Heartbeat:** GitHub has never fired a scheduled run (0 ever; diagnosis in the ops review: new-repo scheduler,
+  not our files). The Mac sync dispatches collect (~20 min) and Nixxle (~5 min) while awake. Owner option:
+  cron-job.org (RUNBOOK "Scheduling").
+- **Mac sync** (installed 07:54 UTC, `WowGoldSync/wowgold-sync.sh`, sha1 b6083cb9): random account aliases
+  (`state/aliases.tsv`; old alias retired), token via a 0600 header file, and the hardened inert() check on the
+  downloaded addon data file (no CR/NUL, no `--[` comment lines). Backups in `WowGoldSync/state/`.
+- **Addon** (installed, needs `/reload`): 0.3.0 window + tonight's changes (bag slots/free per character, sell-line
+  listing hours, scout rows show the exact config change, Arena v2 words, "no loss", untested odds note).
+- **Wagers:** calibrated (docs/MODEL.md, `config/model.yaml`: shipped shape, fill and doubles maps to 5 days, cards
+  past 5 days flagged untested); one card per item (others under `also`); forecasts are moves from their own level
+  (a stale 12-hour level was read as today's price: the Thorium Shells event card promised +282%); paper trades cost
+  the listing taken; War Chest exposure is what's still held (auto-bets close when sold; purchase twins dropped).
+  War Chest paused until riding (`paused_until: riding40`).
+- **Plan:** open wagers are held for their target until their date (with a warning when today's forecast can't
+  reach it); sell lines give listing hours and deposit; farm values capped at 1.5x the 7-day median; Bags values
+  at the lowest listing; bag-space step for the last-played character.
+- **Arena v2** (docs/LAB.md): API prices only, 7 houses, 720 challengers in 23 families against matched twins,
+  e-value Gladiators; waiting for 7 full API days (about Dec 5); v1 archived in `arena/v1/`.
+- **Research:** update `20261128-0757.yaml` (18 pending: 15 red-teamed web findings + 3 data), GitHub issue #9.
+  New ops `calendar_set_recurring` (validated), `gathering_set`; findings apply all-or-nothing; `set capital...`
+  refused. The Faire rule `monday_after_first_saturday` exists (finding #15 proposes it).
+- **Nixxle:** posts session notes from `docs/notes/` once; finding cards show exact changes; ambiguous `accept 04`
+  asks which; decisions record "owner", never the Discord id.
+- Tests: 265 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
-- [x] Invite Nixxle (done Nov 28 05:15 UTC). Try `!status`.
-- [ ] Next login: `/gl`, hover items / visit a vendor (records true vendor prices), an Auctionator scan at the AH,
-      then `/reload` or log out.
-- [ ] Optional: run `install-agent.sh` once in Terminal so the heartbeat runs every 5 minutes instead of 15 (the
-      plist copy in WowGoldSync already says 300 s).
+- [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03.
+- [ ] "yes squash": merge branch `weekly-squash` (weekly data-branch history squash + derived-only backups). The
+      session's own push of it to main was blocked as destructive automation: needs his explicit yes.
+- [ ] "yes scrub": rewrite main and data history to remove his WoW account folder names (main 6a0001e
+      docs/STATUS.md and docs/ROADMAP.md; data commits 9835f16, f853f04, a39e3d1, f4bde60, 255cfda, f480852,
+      687db5b), force-push, ask GitHub Support to purge cached commits. Do it before the first backup bundle.
+- [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
+- [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
+- [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
 
 ## Next
-- Scout wagers from the launch-history research (`config/scout_wagers.yaml`, mixture with the forecast).
-- Bank alt / storage / third-character profession advice (research report).
-- Watch the first API-day arena step after 10:00 UTC Nov 28 (warm-up archived, fresh arena on API prices).
-- Swing bets compare API prices with scan-based ranges until items have 24 h of hourly history (Peacebloom looks
-  "cheap" today for that reason; the card's 8% chance is honest about it).
-- After 2 seasons: check selection skill; if elites don't beat the murlocs, widen families or features (hourly
-  intraday features, cross-house prices), not the selection rules.
+- After 10:00 UTC Nov 28: check the first `daily/<house>/2026-11.csv` sizes (7 houses x every item); if a month
+  file heads for the 40 MB warning, keep daily rows for every item only on 114 (and Blackwater), commodities
+  elsewhere.
+- `static/items.jsonl` / `recipes.jsonl` hold Blizzard API facts with no fetch date: refresh them within 30 days
+  (or drop API lines superseded by client tables) to finish the 30-day rule (ops review finding 8).
+- Wager simulation: buy fills at the listing taken (paper trades do now); then refit the calibration on API-era
+  cases (`python -m wowgold.calibrate fit --shape shipped`) once 2-3 weeks are gradable; `calibrate.find_refit`
+  proposes it when the live odds check drifts.
+- Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
+- `capital.play_money.max_open_bets` is not read yet (money review #10).
+- Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
+- Arena opens about Dec 5: watch the first season; Discord/addon words assume the v2 score ("edge over twins").
 
 ## Earlier (Nov 27-28)
 - Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (53 pass:
