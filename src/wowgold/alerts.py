@@ -112,9 +112,10 @@ class Discord:
         return self.post({"username": "WowGold", "embeds": [{"title": title, "url": url, "color": 0x5865F2,
                                                               "description": f"{n_findings} findings to review. Tick the ones to incorporate, then close the issue."}]})
 
-    def health(self, message: str) -> bool:
-        key = "health:" + message[:40]
-        if self._fresh(key, 6) and self.post({"username": "WowGold", "embeds": [{"title": "Pipeline problem", "description": message[:3900], "color": COLORS["health"]}]}):
+    def health(self, message: str, key: str | None = None, hours: float = 12) -> bool:
+        """A pipeline problem, at most once per `hours` per kind (pass a stable `key` when the text has numbers)."""
+        key = "health:" + (key or message[:40])
+        if self._fresh(key, hours) and self.post({"username": "WowGold", "embeds": [{"title": "Pipeline problem", "description": message[:3900], "color": COLORS["health"]}]}):
             self._mark(key)
             return True
         return False

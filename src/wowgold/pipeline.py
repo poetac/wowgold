@@ -307,8 +307,11 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         if local.hour >= int(ctx.settings.get("time.daily_brief_local_hour", 7)):
             if disc.daily_brief(plan_mod.discord_brief(ctx.plan, site_url), local.strftime("%Y-%m-%d")):
                 n += 1
-        if ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=4):
-            disc.health(f"No new auction snapshot for {(ctx.now - ctx.data_ts).total_seconds() / 3600:.0f} hours.")
+        # stale data is a problem only for the API collector; Auctionator data is as fresh as the owner's last scan
+        # (the addon nudges for a scan at the AH instead)
+        if ctx.health.get("data_source") == "api" and ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=4):
+            disc.health(f"No new auction snapshot for {(ctx.now - ctx.data_ts).total_seconds() / 3600:.0f} hours.",
+                        key="stale_snapshot")
         disc.save()
         ctx.health["alerts_sent"] = n
 
