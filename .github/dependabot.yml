@@ -1,14 +1,30 @@
-# Weekly update PRs for the locked Python dependencies (requirements/*.txt, generated from requirements/*.in with
-# `uv pip compile --generate-hashes`) and for the commit-pinned GitHub Actions. CI runs on each PR.
+# One grouped pull request a month per ecosystem, minor and patch updates only, so the repo stays tidy: major
+# versions (e.g. actions/checkout v4 -> v7) are upgraded deliberately in a session, after reading their notes.
+# Locked Python dependencies live in requirements/*.txt (generated from requirements/*.in with
+# `uv pip compile --generate-hashes`); GitHub Actions are pinned to commit SHAs. CI runs on each PR.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /requirements
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
