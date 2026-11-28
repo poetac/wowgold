@@ -144,7 +144,7 @@ groups:
       - "Wizard Oil | raid_caster leveling"
       - "Brilliant Mana Oil | raid_healer"
       - "Lesser Mana Oil | raid_healer leveling"
-      - "Shadow Oil | leveling"
+      - "Shadow Oil | leveling resist_shadow"
       - "Frost Oil | leveling"
 
   - id: bandages_explosives
@@ -163,7 +163,7 @@ groups:
     tags: [farm_herb, bot_heavy, endgame_crafting]
     items:
       - "Black Lotus | raid_consumable scarce_material | every flask; capped by Mister Graphed at 50g"
-      - "Dreamfoil | raid_consumable resist_fire | Greater Fire Protection, Supreme Power, Alchemy Lab"
+      - "Dreamfoil | raid_consumable resist_arcane resist_fire resist_frost resist_nature resist_shadow | Greater Fire Protection, Supreme Power, Alchemy Lab"
       - "Mountain Silversage | raid_consumable"
       - "Plaguebloom | raid_consumable"
       - "Icecap | raid_consumable resist_frost"
@@ -172,9 +172,9 @@ groups:
       - "Sungrass | raid_consumable resist_fire"
       - "Arthas' Tears | raid_consumable"
       - "Ghost Mushroom | raid_consumable"
-      - "Blindweed | leveling"
+      - "Blindweed | leveling raid_consumable"
       - "Purple Lotus | profession_leveling"
-      - "Firebloom | resist_fire profession_leveling"
+      - "Firebloom | profession_leveling raid_consumable resist_fire"
       - "Khadgar's Whisker | profession_leveling"
       - "Wildvine | profession_leveling"
 
@@ -188,14 +188,14 @@ groups:
       - "Briarthorn | pvp_consumable"
       - "Swiftthistle | pvp_consumable | Swiftness Potion"
       - "Bruiseweed"
-      - "Stranglekelp"
-      - "Grave Moss"
+      - "Stranglekelp | resist_nature"
+      - "Grave Moss | resist_shadow"
       - "Wild Steelbloom"
-      - "Kingsblood"
-      - "Liferoot"
+      - "Kingsblood | resist_shadow"
+      - "Liferoot | resist_nature"
       - "Fadeleaf"
-      - "Goldthorn"
-      - "Wintersbite"
+      - "Goldthorn | resist_frost"
+      - "Wintersbite | resist_frost"
 
   - id: scarce_materials
     tags: [scarce_material, endgame_crafting, early_premium]
@@ -217,20 +217,20 @@ groups:
     tags: [farm_elemental, endgame_crafting]
     items:
       - "Elemental Fire | resist_fire raid_consumable | Greater Fire Protection Potion"
-      - "Elemental Earth"
-      - "Elemental Water"
+      - "Elemental Earth | raid_consumable resist_nature"
+      - "Elemental Water | raid_consumable resist_frost"
       - "Elemental Air"
       - "Essence of Fire | resist_fire"
       - "Essence of Water"
       - "Essence of Earth"
-      - "Essence of Air"
+      - "Essence of Air | resist_fire"
       - "Essence of Undeath"
       - "Living Essence"
-      - "Heart of Fire | resist_fire"
+      - "Heart of Fire | raid_consumable resist_fire"
       - "Core of Earth"
       - "Globe of Water"
       - "Breath of Wind"
-      - "Heart of the Wild"
+      - "Heart of the Wild | raid_consumable"
       - "Ichor of Undeath"
       - "Righteous Orb | dungeon_drop"
       - "Demonic Rune | raid_consumable world_drop"
@@ -245,7 +245,7 @@ groups:
       - "Oily Blackmouth | farm_fish"
       - "Blackmouth Oil"
       - "Stonescale Eel | farm_fish | Stonescale Oil -> Greater Stoneshield"
-      - "Stonescale Oil | raid_tank"
+      - "Stonescale Oil | raid_consumable raid_tank"
       - "Large Venom Sac"
       - "Crystal Vial | vendor_reagent"
       - "Imbued Vial | vendor_reagent"
@@ -256,8 +256,8 @@ groups:
   - id: metals
     tags: [farm_ore, bot_heavy]
     items:
-      - "Thorium Ore | endgame_crafting"
-      - "Thorium Bar | endgame_crafting"
+      - "Thorium Ore | endgame_crafting raid_consumable"
+      - "Thorium Bar | endgame_crafting raid_consumable"
       - "Arcanite Bar | cooldown_product endgame_crafting early_premium | transmute cooldown"
       - "Arcane Crystal | endgame_crafting scarce_material | capped by Mister Graphed at 50g"
       - "Enchanted Thorium Bar | endgame_crafting"
@@ -279,7 +279,7 @@ groups:
       - "Bronze Bar | profession_leveling early_premium"
       - "Copper Ore | profession_leveling early_premium"
       - "Copper Bar | profession_leveling early_premium"
-      - "Dense Stone | endgame_crafting"
+      - "Dense Stone | endgame_crafting raid_consumable"
       - "Solid Stone | profession_leveling"
       - "Heavy Stone | profession_leveling"
       - "Coarse Stone | profession_leveling"
@@ -292,17 +292,17 @@ groups:
       - "Black Diamond"
       - "Citrine"
       - "Aquamarine"
-      - "Thorium Widget | dmf_turnin"
-      - "Unstable Trigger"
+      - "Thorium Widget | dmf_turnin raid_consumable"
+      - "Unstable Trigger | raid_consumable"
       - "Delicate Arcanite Converter | endgame_crafting"
       - "Gyrochronatom"
-      - "Dense Blasting Powder"
+      - "Dense Blasting Powder | raid_consumable"
       - "Solid Blasting Powder"
 
   - id: cloth
     tags: [farm_cloth, bot_heavy]
     items:
-      - "Runecloth | endgame_crafting rep_grind | also cloth turn-ins"
+      - "Runecloth | endgame_crafting raid_consumable rep_grind | also cloth turn-ins"
       - "Bolt of Runecloth | endgame_crafting"
       - "Felcloth | endgame_crafting"
       - "Mooncloth | cooldown_product endgame_crafting early_premium | Tailoring cooldown; Mooncloth reagent bag (18 slots)"
@@ -351,13 +351,13 @@ groups:
   - id: enchanting
     tags: [enchanting_mat, sticky_demand]
     items:
-      - "Large Brilliant Shard | endgame_crafting"
+      - "Large Brilliant Shard | endgame_crafting raid_consumable"
       - "Small Brilliant Shard"
-      - "Illusion Dust | endgame_crafting"
+      - "Illusion Dust | endgame_crafting raid_consumable"
       - "Greater Eternal Essence | endgame_crafting"
       - "Lesser Eternal Essence"
       - "Nexus Crystal | endgame_crafting"
-      - "Dream Dust | profession_leveling"
+      - "Dream Dust | profession_leveling raid_consumable resist_arcane"
       - "Greater Nether Essence | profession_leveling"
       - "Lesser Nether Essence | profession_leveling"
       - "Large Radiant Shard | profession_leveling"
@@ -389,7 +389,7 @@ groups:
       - "Raw Glossy Mightfish"
       - "Raw Redgill"
       - "Lightning Eel"
-      - "Large Raw Mightfish"
+      - "Large Raw Mightfish | raid_consumable"
       - "Raw Greater Sagefish"
       - "Deviate Fish | leveling"
 
@@ -460,6 +460,12 @@ groups:
   - id: winter_veil
     tags: [holiday_winter_veil, event_driven]
     items:
-      - "Small Egg"
+      - "Small Egg | winter_veil_cooking"
       - "Holiday Spices | vendor_reagent"
       - "Ice Cold Milk | vendor_reagent"
+  - id: derived_reagents
+    tags: []
+    items:
+      - Darkclaw Lobster | raid_consumable | reagent of a tagged consumable
+      - Giant Egg | raid_consumable | reagent of a tagged consumable
+      - Tender Wolf Meat | raid_consumable | reagent of a tagged consumable

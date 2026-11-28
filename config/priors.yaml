@@ -27,7 +27,7 @@ event_types:
       raid_healer: {runup: 0.28, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
       raid_tank: {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.4}
       raid_hunter: {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.35}
-      resist_fire: {runup: 0.45, lead_days: 14, peak_days: -1, persist: 0.40, decay_days: 21, sd: 0.35, confidence: 0.35}
+      resist_fire: {runup: 0.3, lead_days: 14, peak_days: -1, persist: 0.40, decay_days: 21, sd: 0.35, confidence: 0.35}
       resist_frost: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
       resist_nature: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
       resist_shadow: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
@@ -60,6 +60,7 @@ event_types:
     tags:
       holiday_winter_veil: {runup: 0.30, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
       raid_consumable: {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
+      winter_veil_cooking: {runup: 1.2, lead_days: 1, peak_days: 7, persist: 0.0, decay_days: 12, sd: 0.6, confidence: 0.3}
   darkmoon_faire:
     tags:
       dmf_turnin: {runup: 0.30, lead_days: 3, peak_days: 2, persist: 0.0, decay_days: 7, sd: 0.25, confidence: 0.2}
@@ -67,15 +68,22 @@ event_types:
     rationale: Mass bot bans cut supply of botted goods for one to two weeks.
     tags:
       bot_heavy: {runup: 0.25, lead_days: 0, peak_days: 4, persist: 0.0, decay_days: 14, sd: 0.20, confidence: 0.3}
+  respawn_change:
+    rationale: Spawn-rate buffs crash the herb or ore they touch within days; about half the drop recovers over a month.
+    tags:
+      scarce_material: {runup: -1.2, lead_days: 1, peak_days: 1, persist: 0.4, decay_days: 28, sd: 0.4, confidence: 0.35}
+      farm_herb: {runup: -0.4, lead_days: 1, peak_days: 1, persist: 0.5, decay_days: 21, sd: 0.3, confidence: 0.3}
 
 lifecycle_drift_per_week:
-  early_premium: {early: -0.04, late: -0.01, switch_weeks_after_launch: 12}
+  early_premium: {early: -0.04, late: 0.0, switch_weeks_after_launch: 3}
   cooldown_product: -0.03
-  scarce_material: -0.02
-  profession_leveling: -0.015
+  scarce_material: {early: -0.02, late: 0.01, switch_weeks_after_launch: 8}
+  profession_leveling: 0.0
   pre_raid_bis: -0.01
   collectible: 0.01
   default: 0.0
+  raid_consumable: {early: -0.04, late: -0.01, switch_weeks_after_launch: 8}
+  lowlevel_mat: {early: 0.03, late: 0.0, switch_weeks_after_launch: 12}
 
 weekly_cycle:
   # learned from data once there are 14+ days; until then neutral
