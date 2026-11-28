@@ -358,6 +358,23 @@ def find_lab_promotions(lab: dict | None) -> list[dict]:
     return out
 
 
+def _model_refit(store, now: datetime) -> dict | None:
+    """When the live odds check says the wager chances drifted from what happened, propose refitting the model
+    (calibrate.find_refit; the owner decides)."""
+    if store is None:
+        return None
+    try:
+        from .calibrate import find_refit
+        odds = ((store.read_json("state/wagers.json", {}) or {}).get("war_chest") or {}).get("odds_check")
+        f = find_refit(odds, now)
+    except Exception:    # a research update never fails on this check
+        return None
+    if not f:
+        return None
+    return _finding(f["type"], f["title"], f["summary"], f.get("evidence") or {}, f.get("patch") or [],
+                    float(f.get("confidence") or 0.5), f.get("impact") or "medium")
+
+
 def find_calendar_checks(calendar: Calendar, now: datetime) -> list[dict]:
     out = []
     for e in calendar.upcoming(now, days=21):
@@ -539,6 +556,9 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
                                   declined=declined_tags(ctx["paths"].research / "decisions.jsonl"))
     findings += find_cap_pressure(ctx["view"])
     findings += find_lab_promotions(ctx.get("lab"))
+    refit = _model_refit(ctx.get("store"), now)
+    if refit:
+        findings.append(refit)
     findings += find_calendar_checks(ctx["calendar"], now)
     findings += __import__("wowgold.research_costpush", fromlist=["find_cost_push"]).find_cost_push(ctx)
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named

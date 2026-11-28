@@ -26,6 +26,8 @@ Layout (see docs/ARCHITECTURE.md):
   wago       Forever's own client tables per build (wago.tools): names, vendor prices, price-change history
   probe      read-only checks of what the Blizzard API offers for Forever (a manual workflow)
   costpush   the recipe graph both ways, the reagent -> crafted-item lead-lag study and the Reagent watch
+  calibrate  the wager model's fitted parameters and calibration maps (config/model.yaml), the untested flag,
+             the refit finding; calibrate_fit replays the history causally to fit them (docs/MODEL.md)
 """
 
 __version__ = "0.1.0"
