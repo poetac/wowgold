@@ -409,7 +409,9 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
                       **({"h": int(s["hours"])} if s.get("hours") else {})) for s in plan.get("sell", [])],
         "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]}
                 for b in plan.get("buy", []) if (b.get("qty") or 0) > 0],
-        "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:120]} for h in plan.get("hold", [])],
+        # a hold's warning comes after its target (the Thorium Shells line says its 1s 23c target looks out of reach
+        # at character 123; the eggs name their other wager at 104): 120 characters cut both off in the game
+        "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:320]} for h in plan.get("hold", [])],
         "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty", 0), "p": w.get("max_price", w.get("entry_max")), "t": w["target"],
                   "w": (w.get("why") or w.get("rationale") or "")[:120]}
                  for w in (plan.get("wild") or [])[:5] if (w.get("qty") or 0) > 0],

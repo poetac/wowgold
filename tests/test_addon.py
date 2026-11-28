@@ -737,6 +737,32 @@ def PLAIN(wow, s):
     return wow.eval("PLAIN")(s)
 
 
+def test_a_hold_reaches_the_game_with_its_warning(wow):
+    """The plan's hold lines carry their warning after the target: the Thorium Shells line says its 1s 23c target looks
+    out of reach, the eggs' line names his other wager. The data file cut every hold at 120 characters, so the game
+    showed neither ("... Today's forecast onl")."""
+    import pandas as pd
+
+    from wowgold import site
+
+    shells = ("Your wager: hold for 1s 23c by Dec 8 (the lowest listing is 30c now). Post them when it gets there. "
+              "Today's forecast only reaches about 35c: that target looks out of reach, so post them at the lowest "
+              "listing in its last days rather than hold past it.")
+    eggs = ("Your wager: hold for 4s 50c by Dec 23 (the lowest listing is 1s 50c now). Post them when it gets there. "
+            "Your other wager on it aims at 5s 51c by Dec 17: this one comes first.")
+    plan = {"headline": "0 to sell", "minutes": 2, "sell": [], "buy": [], "wild_bets": [], "alerts": [],
+            "hold": [{"item": 15997, "name": "Thorium Shells", "qty": 500, "why": shells, "short": True},
+                     {"item": 6889, "name": "Small Egg", "qty": 80, "why": eggs}]}
+    text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {}, "api")
+    assert site.addon_file_is_inert(text)
+    env = wow.eval("function(src) local env = {}; local f = assert((loadstring or load)(src)); if setfenv then setfenv(f, env) end; f(); return env end")(text)
+    wow.globals().WowGoldDataRaw = env["WowGoldDataRaw"]
+    hold = _to_py(wow.eval("WowGold.Data()"))["plan"]["hold"]
+    assert [h["i"] for h in hold] == [15997, 6889]
+    assert hold[0]["w"] == shells and "out of reach" in hold[0]["w"]
+    assert hold[1]["w"] == eggs and "other wager on it aims at 5s 51c" in hold[1]["w"]
+
+
 def test_quests_page_order_and_the_next_ten_minutes(wow):
     """P-07 / P-24: "Your next 10 minutes" first, then Sell, Farm today, Wagers to place (the staked cards), the rest;
     alerts folded to one line. The login summary comes from the same steps."""
