@@ -111,7 +111,7 @@ def prune_old(today: str, keep_days: int = 30) -> list[str]:
                 except Exception as exc:
                     log.warning("archive prune: deleting %s failed: %s", name, type(exc).__name__)
             left += 1
-        if left == 0 and tag[-7:] < cutoff[:7]:
+        if left == 0 and tag[-7:] < today[:7]:      # an empty release of a closed month
             try:
                 requests.delete(f"{API}/repos/{repo}/releases/{rel['id']}", headers=_headers(), timeout=(10, 30))
                 requests.delete(f"{API}/repos/{repo}/git/refs/tags/{tag}", headers=_headers(), timeout=(10, 30))
