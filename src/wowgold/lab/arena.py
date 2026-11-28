@@ -205,6 +205,19 @@ class Arena:
         self._days.clear()
         self._pop_dirty = False
 
+    def archive(self, name: str) -> None:
+        """Move this arena's files into arena/<name>/ (kept for the record) and start empty."""
+        import shutil
+
+        dest = self.root / name
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in list(self.root.iterdir()):
+            if f.name == name or (f.is_dir() and f.name.startswith("warmup")):
+                continue
+            shutil.move(str(f), str(dest / f.name))
+        self.meta, self.pop, self.books, self.eq, self.today = {}, {}, {}, {}, {}
+        self._last_season = None
+
     @staticmethod
     def _atomic(path: Path, text: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -247,11 +260,11 @@ class Arena:
             del h[: len(h) - int(self.cfg["keep_days"])]
         self._eq_rows[(day, bid)] = e
 
-    def create(self, day: str, live_from: str) -> None:
+    def create(self, day: str, live_from: str, epoch: str = "scan") -> None:
         cfg = self.cfg
         self.meta = {"version": VERSION, "seed": int(cfg["seed"]), "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                      "start": day, "live_from": live_from, "last_day": "", "season": 0, "season_day": day, "next_id": 1,
-                     "days": 0}
+                     "days": 0, "epoch": epoch}
         rng = np.random.default_rng([int(cfg["seed"]), 0])
         keys: set[str] = set()
         per = max(1, int(cfg["population"]) // len(G.STRATEGY_FAMILIES))
@@ -583,9 +596,11 @@ def tags_for(items, universe, meta) -> dict[int, set[str]]:
     return {int(i): universe.tags_for(int(i), meta) for i in items}
 
 
-def start_index(panel: Panel, min_items: int) -> int | None:
+def start_index(panel: Panel, min_items: int, from_day: str | None = None) -> int | None:
     ff = ffill(panel.typ)
     for t in range(panel.n_days):
+        if from_day and panel.days[t] < from_day:
+            continue
         if int(DayFeatures(panel, t, ff).eligible.sum()) >= min_items:
             return t
     return None
@@ -614,7 +629,9 @@ def run(store, cfg: dict, daily: pd.DataFrame, meta: dict, universe=None, calend
     if done.empty:
         return arena if arena.exists else None
     newest = str(pd.to_datetime(done["day"]).max().date())
-    if arena.exists and arena.meta.get("last_day") and arena.meta["last_day"] >= newest:
+    has_api = bool((pd.to_numeric(done.get("sold_lo"), errors="coerce") >= 0).any()) if "sold_lo" in done else False
+    switch = arena.exists and has_api and arena.meta.get("epoch", "scan") != "api"   # time to leave the warm-up
+    if arena.exists and arena.meta.get("last_day") and arena.meta["last_day"] >= newest and not switch:
         return arena
     sample = done["item"].astype(int).unique()
     panel = build_panel(done, meta, tags_for(sample, universe, meta), calendar, priors, vendor_ids,
@@ -627,14 +644,23 @@ def run(store, cfg: dict, daily: pd.DataFrame, meta: dict, universe=None, calend
 
 def advance(arena: Arena, panel: Panel, fc: dict | None = None, live_from: str | None = None,
             max_steps: int = 400) -> Arena | None:
-    """Open the arena if needed, then step it through the panel's days it hasn't seen, and save."""
+    """Open the arena if needed, then step it through the panel's days it hasn't seen, and save.
+
+    Auctionator scans and the API measure prices differently (a scan's lowest prices vs the cheapest 15% of units),
+    so the switch between them looks like a market move that never happened. An arena opened on scans is a warm-up:
+    when the first API day arrives it's archived (arena/warmup/) and a fresh arena opens on that day; the scans
+    stay as lookback history for the features."""
     ff = ffill(panel.typ)
     rowmap = {int(i): k for k, i in enumerate(panel.items)}
+    first_api = next((d for d, src in zip(panel.days, panel.source) if src == "api"), None)
+    if arena.exists and first_api and arena.meta.get("epoch", "scan") != "api":
+        arena.archive("warmup")
     if not arena.exists:
-        t0 = start_index(panel, int(arena.cfg["start_min_items"]))
+        t0 = start_index(panel, int(arena.cfg["start_min_items"]), from_day=first_api)
         if t0 is None:
             return None
-        arena.create(panel.days[t0], live_from=live_from or panel.days[-1])
+        epoch = "api" if first_api and panel.days[t0] >= first_api else "scan"
+        arena.create(panel.days[t0], live_from=live_from or panel.days[-1], epoch=epoch)
         first = t0
     else:
         nxt = add_days(arena.meta["last_day"], 1)
@@ -848,6 +874,8 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findin
         "curves": curves, "champion": champ_curve and {**card(champ), **champ_curve},
         "seasons": seasons, "picks": picks[:40], "princes": princes, "hoards": hoards, "recent": recent,
         "gladiators": glads, "promoted": promoted, "hired": hired_records(arena),
+        "epoch": arena.meta.get("epoch", "scan"),
+        "warmup": (arena.root / "warmup" / "meta.json").exists(),
     }
 
 

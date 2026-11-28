@@ -246,3 +246,24 @@ def test_saved_arena_loads_back(tmp_path):
         assert again.eq[bid][-1][1] == pytest.approx(ar.eq[bid][-1][1], abs=1)
     assert math.isclose(sum(E.fitness(again._series(b)) for b in again.pop),
                         sum(E.fitness(ar._series(b)) for b in ar.pop), rel_tol=1e-3)
+
+
+def test_the_scan_warmup_is_archived_when_api_days_arrive(tmp_path):
+    """Scans and the API measure prices differently: an arena never mixes them. The scan arena is kept as a warm-up
+    and a fresh one opens on the first API day."""
+    panel = synth_panel(n_days=36)
+    panel.source = ["scan"] * 25 + ["api"] * 11
+    store = Store(tmp_path / "d", tmp_path / "c")
+    ar = A.Arena(store, small_cfg())
+    A.advance(ar, panel.truncated(24), {}, live_from=panel.days[24])
+    assert ar.meta["epoch"] == "scan" and ar.meta["last_day"] == panel.days[24]
+    ar = A.Arena(store, small_cfg())
+    ar.load()
+    A.advance(ar, panel, {}, live_from=panel.days[-1])
+    assert ar.meta["epoch"] == "api" and ar.meta["start"] == panel.days[25] and ar.meta["last_day"] == panel.days[-1]
+    assert (ar.root / "warmup" / "meta.json").exists() and (ar.root / "warmup" / "days.csv").exists()
+    days = (ar.root / "days.csv").read_text().splitlines()
+    assert days[1].startswith(panel.days[25])          # the new arena's record starts on the first API day
+    again = A.Arena(store, small_cfg())
+    assert again.load() and again.meta["epoch"] == "api"
+    assert A.summary(again, {})["warmup"] is True
