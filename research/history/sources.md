@@ -19,9 +19,12 @@
 - MmoGah's gold price history (order data for the price of gold by version; scarcity signal only).
 
 ## Leads not yet followed
-- ahledger.com: shared database of player scans for all 16 Forever markets with price history, possibly from launch
-  day (Nov 4-5, before our backfill starts). Check for an export or API and its terms. Fetching it needed the
-  owner's approval in this session.
+- ahledger.com (owner approved checking it, 2026-11-28): shared database of player scans for the Forever markets.
+  The home page lists Normal Horde US (~6,900 items, scanned within the hour), a public API page
+  (`/developers`), an open data page (`/data`), XML feeds (`/feed.xml`, `/feed/builds.xml`) and terms (`/terms`).
+  History start date and reuse terms not seen yet: those subpages needed one more approval tap. Next: read
+  /developers, /data and /terms; if the terms allow it, import Horde Normal history (especially Nov 4-6, before our
+  Auctionator backfill starts) as a second backfill source and cross-check our prices.
 - thewowdb.com (TheWoWDB Companion shares realm prices), Grimlight Auctions (publishes shared scans): same question.
 - Warcraft Logs for Forever (after Dec 9): consumable usage per boss and per spec, the best demand signal for raid
   consumables. Needs an API client (free key) and a script.
