@@ -727,18 +727,25 @@ def _dump_rt(path: Path, data) -> None:
 # files, only paths inside config/, values of a sane type, and never the two rules that only the owner's own
 # commands change (Rule 1 mount-first reserves, Rule 2 play money).
 OPS = {"set", "universe_add", "universe_remove", "universe_tag", "calendar_set", "calendar_add", "lab_promote",
-       "lab_release", "scout_add", "scout_set", "calendar_set_recurring", "gathering_set", "note"}
+       "lab_release", "scout_add", "scout_set", "calendar_set_recurring", "gathering_set", "fishing_water",
+       "fishing_set", "note"}
 SET_FILES = {"config/priors.yaml", "config/calendar.yaml", "config/universe.yaml", "config/lab.yaml",
              "config/settings.yaml", "config/scout_wagers.yaml"}
 OP_FILES = {"lab_promote": {"config/lab.yaml"}, "lab_release": {"config/lab.yaml"},
             "scout_add": {"config/scout_wagers.yaml"}, "scout_set": {"config/scout_wagers.yaml"},
-            "gathering_set": {"config/gathering.yaml"}}
+            "gathering_set": {"config/gathering.yaml"}, "fishing_water": {"config/gathering.yaml"},
+            "fishing_set": {"config/gathering.yaml"}}
 PROTECTED_SETTINGS = ("capital.reserve_goals", "capital.play_money")
 CALENDAR_FIELDS = {"confidence", "start", "end", "window_days", "notes", "name", "short", "type", "tags"}
 RECURRING_FIELDS = {"rule", "confidence", "notes", "days", "weekday", "utc_hour", "name"}
 RECURRING_RULES = {"first_monday", "monday_after_first_friday", "monday_after_first_saturday"}
 GATHERING_FIELDS = {"rate", "rate_range", "max_char_level", "min_skill", "mob_levels", "from", "notes"}
 SCOUT_FIELDS = {"status", "buy_below_gold", "target_gold", "expected_gold", "peak", "by", "confidence", "max_qty", "why"}
+# a fishing water (config/gathering.yaml fishing.waters): where, what skill it takes, and the share of landed casts
+# each fish makes up
+WATER_FIELDS = {"id", "zone", "where", "base", "levels", "min_skill", "clean_skill", "catch", "guarded", "night", "note",
+                "travel", "confidence", "sources"}
+FISHING_FIELDS = {"lures", "seasonal"}
 _DOTTED = re.compile(r"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$")
 _IDENT = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
@@ -809,6 +816,26 @@ def validate_op(op: Any, repo: Path | None = None) -> str | None:
         if (not isinstance(op.get("name"), str) or not 0 < len(op["name"]) <= 120 or op.get("field") not in GATHERING_FIELDS
                 or not _small(op.get("value"))):
             return f"gathering_set may change {', '.join(sorted(GATHERING_FIELDS))} of a scarce material, by name"
+    elif kind == "fishing_water":
+        w = op.get("water")
+        if not isinstance(w, dict) or not _IDENT.match(str(w.get("id", ""))) or not _small(w) or set(w) - WATER_FIELDS:
+            return f"fishing_water needs a water with an id and only {', '.join(sorted(WATER_FIELDS))}"
+        catch = w.get("catch")
+        if (not isinstance(w.get("zone"), str) or not isinstance(catch, dict) or not catch
+                or not all(isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= 1
+                           for k, v in catch.items()) or sum(catch.values()) > 1.0001):
+            return "a water needs a zone and a catch: fish name -> its share of landed casts (shares add up to 1 at most)"
+        for k in ("min_skill", "clean_skill"):
+            if not isinstance(w.get(k), int) or isinstance(w.get(k), bool) or not 0 <= w[k] <= 600:
+                return f"a water's {k} is a skill number"
+        lv = w.get("levels")
+        if lv is not None and not (isinstance(lv, list) and len(lv) == 2 and all(isinstance(x, int) and 1 <= x <= 70 for x in lv)):
+            return "a water's levels are [lowest, highest]"
+    elif kind == "fishing_set":
+        v = op.get("value")
+        if op.get("field") not in FISHING_FIELDS or not isinstance(v, list) or not _small(v) or not all(
+                isinstance(x, dict) and isinstance(x.get("name"), str) for x in v):
+            return f"fishing_set replaces {' or '.join(sorted(FISHING_FIELDS))} with a list of named entries"
     elif kind == "calendar_add":
         ev = op.get("event")
         if not isinstance(ev, dict) or not _IDENT.match(str(ev.get("id", ""))) or not ev.get("start") or not _small(ev):
@@ -887,6 +914,15 @@ def patch_summary(op: dict) -> str:
         return f"calendar: add {ev.get('name') or ev.get('id')} ({ev.get('start')})"
     if kind == "gathering_set":
         return f"gathering: {op.get('name')} {op.get('field')} → {op.get('value')}"
+    if kind == "fishing_water":
+        w = op.get("water") or {}
+        top = sorted((w.get("catch") or {}).items(), key=lambda kv: -kv[1])[:3]
+        fish = ", ".join(f"{n} {round(100 * float(s))}%" for n, s in top)
+        return (f"fishing water {w.get('zone')}{' (' + str(w['where']) + ')' if w.get('where') else ''}: {fish}; "
+                f"no getaways from skill {w.get('clean_skill')}")
+    if kind == "fishing_set":
+        names = ", ".join(str(x.get("name")) for x in op.get("value") or [])
+        return f"fishing {op.get('field')}: {names}"
     if kind == "calendar_set_recurring":
         v = op.get("value")
         if op.get("field") == "rule":
@@ -997,6 +1033,30 @@ def _apply_op(repo: Path, op: dict) -> None:
             raise ValueError(f"no scarce material {op['name']} in gathering.yaml")
         for r in hit:
             r[op["field"]] = _flowify(op["value"])
+        _dump_rt(p, data)
+    elif kind in ("fishing_water", "fishing_set"):
+        from ruamel.yaml.comments import CommentedSeq
+
+        p = repo / "config" / "gathering.yaml"
+        data = _load_rt(p)
+        fishing = data.get("fishing")
+        if fishing is None:
+            raise ValueError("gathering.yaml has no fishing block")
+        if kind == "fishing_set":
+            seq = CommentedSeq([_flowify(dict(x)) for x in op["value"]])
+            seq.fa.set_block_style()
+            fishing[op["field"]] = seq
+        else:
+            w = dict(op["water"])
+            for k in ("levels", "catch", "sources"):
+                if k in w:
+                    w[k] = _flowify(w[k])
+            cur = list(fishing.get("waters") or [])
+            cur = [w if str(x.get("id")) == str(w["id"]) else x for x in cur] if any(
+                str(x.get("id")) == str(w["id"]) for x in cur) else cur + [w]
+            seq = CommentedSeq(cur)
+            seq.fa.set_block_style()
+            fishing["waters"] = seq
         _dump_rt(p, data)
     elif kind == "calendar_add":
         p = repo / "config" / "calendar.yaml"

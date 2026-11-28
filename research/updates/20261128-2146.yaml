@@ -1,0 +1,217 @@
+created: '2026-11-28T21:46:07.350705+00:00'
+trigger: session
+data_as_of: '2026-11-28T20:26:00+00:00'
+findings:
+  - title: "Fishing: rank waters by what their casts hold (the Barrens oases first: about 2.5x the plan's Desolace pick)"
+    summary: "The plan valued a fishing spot as half the casts times the average price of the two or three fish named for
+      it, and knew four spots from a 2019 Classic article. It sent you to Desolace's coast for \"about 8s 69c in 10 minutes\"\
+      . By catch shares that coast is worth about 6s (55% of its casts are Rockscale Cod at 4c), and the Barrens oases about
+      21s on today's prices, 16s at the week's median (Deviate Fish at 30% of casts, 1s 73c today, 1s 17c the week's median):
+      no lure, level 10-25 water next to The Crossroads. Steamwheedle Port's docks in Tanaris come out at about 18s after
+      the lure, with Bright Baubles on the pole (you hold 10), because you can cook Glossy Mightfish (3s 61c cooked against
+      67c raw); it is a long run at 37, so the plan prefers the oases unless a far water pays a quarter more. The Hinterlands'
+      inland water would pay about 35s (Sunscale Salmon) but its mobs are level 40-48. Accepting adds seven waters with the
+      share of casts each fish makes up, and Bright Baubles as the lure the plan may count on. The shares are other players'
+      and Classic's numbers and the sources disagree (Deviate Fish: 30% in the Classic table, 59% of Barrens catches in players'
+      logs), so the low ones are used; the addon now logs your own catches, and a water you have fished for an hour is valued
+      from your own log instead."
+    evidence:
+      old_pick: 'plan.json Nov 28 21:17 UTC: Desolace (Shadowprey Village) per10 869c from Firefin Snapper 13c and Oily Blackmouth
+        103c'
+      dry_run: 'the same run with this patch applied: Barrens oases 21s 18c, Steamwheedle docks 18s 32c after 2s 50c of lure,
+        Desolace inland 10s 89c, Hillsbrad coast 10s 48c, the Hinterlands inland 35s 47c (not safe at 37), per 10 minutes
+        at 30 casts'
+      classic_tables: 'https://forevermastery.com/en/professions/fishing (cMaNGOS classic-db, "Classic data, to confirm on
+        Forever"): Barrens oases Longjaw Mud Snapper 40%, Deviate Fish 30%, Bristle Whisker Catfish 15%, Brilliant Smallfish
+        13%, no getaways from 75; Desolace coast Rockscale Cod 55%, Spotted Yellowtail 20%, Oily Blackmouth 12%, Firefin Snapper
+        12%, from 130, no getaways from 225; Tanaris from 205, no getaways from 300; Hinterlands Redgill 35%, Nightfin Snapper
+        18%, Sunscale Salmon 18%'
+      forever_logs: "https://forevergold.dad/fishing/225 (players' catches, US Normal prices of Nov 27, 180 casts an hour):
+        The Barrens about 2g 21s an hour with Deviate Fish 59%, Desolace about 1g 56s; https://timesaver.gg/blog/wow-forever-fishing-gold-tanaris
+        (3,632 Tanaris catches from Wowhead's Forever data): Stonescale Eel 10.1%, Raw Winter Squid 10.05%, Raw Glossy Mightfish
+        8.81%"
+      lure: 'https://guided.news/en/guides/wow-forever-fishing-1-225-route-trainers-lures/: Bright Baubles +75 for ten minutes
+        from Fishing 100; 2s 67c on the auction house on Nov 28, a vendor pays 62c'
+      market: 'house 114 on Nov 28: Deviate Fish 2,387 listed at 1s 73c; Cooked Glossy Mightfish 4,035 listed at 3s 80c; you
+        know the recipe (synced Cooking list)'
+    confidence: 0.6
+    impact: high
+    patch:
+      - op: fishing_set
+        field: lures
+        value:
+          - name: Bright Baubles
+            bonus: 75
+            min_skill: 100
+            minutes: 10
+            price: 250
+      - op: fishing_water
+        water:
+          id: barrens-oases
+          zone: The Barrens
+          where: the oases
+          base: The Crossroads
+          levels:
+            - 10
+            - 25
+          min_skill: 1
+          clean_skill: 75
+          catch:
+            Deviate Fish: 0.3
+            Raw Longjaw Mud Snapper: 0.4
+            Raw Bristle Whisker Catfish: 0.15
+            Raw Brilliant Smallfish: 0.13
+          note: Lushwater Oasis, the Stagnant Oasis or the Forgotten Pools, for Deviate Fish. Players' logs put it at 
+            59% of Barrens catches; counted at the Classic table's 30% until your own log says.
+          confidence: medium
+          sources:
+            - https://forevermastery.com/en/professions/fishing
+            - https://forevergold.dad/fishing/225
+      - op: fishing_water
+        water:
+          id: hillsbrad-coast
+          zone: Hillsbrad Foothills
+          where: the coast
+          base: Tarren Mill
+          levels:
+            - 20
+            - 30
+          min_skill: 55
+          clean_skill: 150
+          catch:
+            Raw Rainbow Fin Albacore: 0.59
+            Oily Blackmouth: 0.25
+            Firefin Snapper: 0.15
+          confidence: low
+          sources:
+            - https://forevermastery.com/en/professions/fishing
+      - op: fishing_water
+        water:
+          id: desolace-coast
+          zone: Desolace
+          where: the coast at Shadowprey Village
+          base: Shadowprey Village
+          levels:
+            - 30
+            - 40
+          min_skill: 130
+          clean_skill: 225
+          catch:
+            Raw Rockscale Cod: 0.55
+            Raw Spotted Yellowtail: 0.2
+            Oily Blackmouth: 0.12
+            Firefin Snapper: 0.12
+          confidence: low
+          sources:
+            - https://forevermastery.com/en/professions/fishing
+      - op: fishing_water
+        water:
+          id: desolace-inland
+          zone: Desolace
+          where: inland water
+          base: Shadowprey Village
+          levels:
+            - 30
+            - 40
+          min_skill: 130
+          clean_skill: 225
+          catch:
+            Raw Mithril Head Trout: 0.53
+            Raw Bristle Whisker Catfish: 0.3
+          confidence: medium
+          sources:
+            - https://forevermastery.com/en/professions/fishing
+      - op: fishing_water
+        water:
+          id: stv-coast
+          zone: Stranglethorn Vale
+          where: the coast
+          base: Grom'gol Base Camp
+          levels:
+            - 30
+            - 45
+          min_skill: 130
+          clean_skill: 225
+          catch:
+            Raw Rockscale Cod: 0.55
+            Raw Spotted Yellowtail: 0.2
+            Oily Blackmouth: 0.12
+            Firefin Snapper: 0.12
+          confidence: low
+          sources:
+            - https://forevermastery.com/en/professions/fishing
+      - op: fishing_water
+        water:
+          id: tanaris-steamwheedle
+          zone: Tanaris
+          where: the docks of Steamwheedle Port
+          base: Gadgetzan
+          levels:
+            - 40
+            - 50
+          guarded: the docks of Steamwheedle Port, a goblin town
+          min_skill: 205
+          clean_skill: 300
+          catch:
+            Raw Spotted Yellowtail: 0.25
+            Stonescale Eel: 0.1
+            Raw Winter Squid: 0.08
+            Raw Glossy Mightfish: 0.08
+            Firefin Snapper: 0.1
+          note: Stonescale Eel, Winter Squid in season, and Glossy Mightfish, which you can cook. A trunk now and then 
+            is extra.
+          travel: A long run at 37 (through Thousand Needles to Gadgetzan, then east); a flight once you have the path.
+          confidence: medium
+          sources:
+            - https://timesaver.gg/blog/wow-forever-fishing-gold-tanaris
+            - https://forevermastery.com/en/professions/fishing
+      - op: fishing_water
+        water:
+          id: hinterlands-inland
+          zone: The Hinterlands
+          where: inland lakes and rivers
+          base: Revantusk Village
+          levels:
+            - 40
+            - 50
+          min_skill: 205
+          clean_skill: 300
+          catch:
+            Raw Redgill: 0.35
+            Raw Sunscale Salmon: 0.18
+            Raw Nightfin Snapper: 0.18
+            Oily Blackmouth: 0.1
+            Raw Mithril Head Trout: 0.1
+          note: Sunscale Salmon by day, Nightfin Snapper at night in Classic; the mobs around the inland water are level
+            40-48.
+          confidence: low
+          sources:
+            - https://forevermastery.com/en/professions/fishing
+    type: external
+    status: pending
+    id: R20261128-2146-01
+  - title: Winter Squid is in season from late September, not from Dec 21
+    summary: "The fishing config held Winter Squid back until Dec 21. It bites through the colder half of the year, from the
+      autumn equinox to the spring one, and it is on your auction house now: 4,395 listed on Nov 28 at about 4s, and a tenth
+      of the Tanaris catches players logged by Nov 12. The plan also looked for it under its Classic name (\"Winter Squid\"\
+      ); Forever's item is \"Raw Winter Squid\". Accepting sets the season to Sep 23 - Mar 19 under the name the game uses,
+      so waters that hold it count it."
+    evidence:
+      market: 'house 114, Nov 28 20:26 UTC: Raw Winter Squid (13755) 4,395 listed, lowest 3s 98c; Grilled Squid 3,598 listed
+        at 8s 74c'
+      catches: 'https://timesaver.gg/blog/wow-forever-fishing-gold-tanaris: Raw Winter Squid 10.05% of 3,632 Tanaris catches,
+        priced Nov 12'
+      season: 'https://javiercorisco.com/wow/guides/fishing/: "In Classic it only bites in the colder half of the year"'
+    confidence: 0.8
+    impact: low
+    patch:
+      - op: fishing_set
+        field: seasonal
+        value:
+          - name: Raw Winter Squid
+            from: 09-23
+            to: 03-19
+            makes: Grilled Squid (Agility food)
+    type: external
+    status: pending
+    id: R20261128-2146-02

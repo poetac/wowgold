@@ -214,3 +214,66 @@ def test_the_addon_file_carries_his_wagers_and_marks_the_cards_he_holds(tmp_path
             "target": 917, "by": "2026-12-17", "p_hit": 0.168, "decision": "placed", "held": {"qty": 80, "cost": 14846}}
     w = site.addon_wagers([card, dict(card, id="event:1:2026-11-29", item=1, held=None)])
     assert (w[0]["hq"], w[0]["hc"]) == (80, 14846) and "hq" not in w[1]
+
+
+def test_what_he_just_bought_is_never_on_the_sell_list(tmp_path):
+    """Nov 28, an hour after he bought gear for his characters, the plan's first step was "Post 6 items at the auction
+    house: item 1929, item 12996, item 9395 x2..." with the reason "you're saving for riding": the Band of
+    Purification he had paid 84s 99c for, at 75s 46c. A purchase that is neither a wager nor a flip is his business:
+    the plan says what he paid and what posting would net, and leaves it."""
+    from wowgold import plan as P
+
+    t = 1795901054                                           # 21:24 UTC on Nov 28
+    gear = [
+        {"c": "Main", "e": "buy", "id": 1, "item": 12996, "key": "g1", "qty": 1, "t": t, "total": 8499, "unit": 8499},
+        {"c": "Main", "e": "won", "item": 12996, "key": "g1w", "qty": 1, "t": t + 170, "total": 8499, "name": "Band of Purification"},
+        {"c": "Main", "e": "buy", "id": 2, "item": 286978, "key": "g2", "qty": 1, "t": t + 50, "total": 3298, "unit": 3298},
+        {"c": "Main", "e": "won", "item": 286978, "key": "g2w", "qty": 1, "t": t + 170, "total": 3298, "name": "Rotmender's Garb"},
+        {"c": "Main", "e": "buy", "id": 3, "item": 9395, "key": "g3", "qty": 1, "t": t + 70, "total": 3000, "unit": 3000},
+        {"c": "Main", "e": "buy", "id": 4, "item": 9395, "key": "g4", "qty": 1, "t": t + 72, "total": 3000, "unit": 3000},
+        # a merchant flip and an old purchase are not "bought to use"
+        {"c": "Main", "e": "buy", "id": 5, "item": 2589, "key": "f1", "qty": 10, "t": t + 80, "total": 100, "unit": 10, "flip": True},
+        {"c": "Main", "e": "buy", "id": 6, "item": 4306, "key": "o1", "qty": 5, "t": t - 40 * 86400, "total": 500, "unit": 100},
+    ]
+    store = _store(tmp_path, events=EVENTS + gear)
+    ev = ledger.load_events(store)
+    now = datetime(2026, 11, 28, 21, 47, tzinfo=timezone.utc)
+    bets = ledger.load_autobets(store, ev, DECISIONS, {})
+    bought = ledger.recent_purchases(ev, bets, now)
+    assert set(bought) == {12996, 286978, 9395}            # not the wagers (eggs, shells), the flip, or the old one
+    assert bought[9395] == {"qty": 2, "cost": 6000, "at": "2026-11-28T21:25+00:00", "name": None, "each": 3000.0}
+    assert bought[12996]["name"] == "Band of Purification" and bought[12996]["each"] == 8499.0
+    # the "Auction won" mail names the item even though its row is dropped as the purchase's twin
+    assert ledger.event_names(ev)[286978] == "Rotmender's Garb" and sorted(ev["e"]).count("won") == 0
+    inv = {"chars": {"Alt": {"name": "Alt", "bags": {"items": {"12996": 1, "286978": 1, "9395": 2, "1929": 1}}}}}
+    view = pd.DataFrame.from_dict({
+        12996: dict(name="item 12996", min=7546, mkt=7546, band_pos=0.4, sold_day_lo=2.0, vendor_sell=900, vendor_buy=float("nan")),
+        286978: dict(name="item 286978", min=5619, mkt=5619, band_pos=0.7, sold_day_lo=2.0, vendor_sell=600, vendor_buy=float("nan")),
+        9395: dict(name="item 9395", min=3077, mkt=3077, band_pos=0.4, sold_day_lo=2.0, vendor_sell=400, vendor_buy=float("nan")),
+        1929: dict(name="item 1929", min=7836, mkt=7836, band_pos=0.4, sold_day_lo=2.0, vendor_sell=900, vendor_buy=float("nan")),
+    }, orient="index")
+    pf = ledger.portfolio(inv, view, ev, {}, 0.05)
+    names = {p["item"]: p["name"] for p in pf["positions"]}
+    assert names[12996] == "Band of Purification" and names[286978] == "Rotmender's Garb" and names[1929] == "item 1929"
+
+    class S(dict):
+        def get(self, k, default=None):
+            cur = self
+            for part in k.split("."):
+                if not isinstance(cur, dict) or part not in cur:
+                    return default
+                cur = cur[part]
+            return cur
+
+    s = S({"game": {"fees": {"faction_cut": 0.05}},
+           "capital": {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "reserve": True, "done": False}]}})
+    p = P.build_plan(s, now, view, pd.DataFrame(), pf, [], [], [], [], [], [], [], now, meta={}, level=37, bought=bought)
+    assert [x["item"] for x in p["sell"]] == [1929]          # only what he didn't just buy (his old trousers)
+    kept = {k["item"]: k for k in p["kept"]}
+    assert kept[12996]["why"] == "you bought it on Nov 28 for 84s 99c; posting it today would net 71s 69c, 13s 30c less"
+    assert kept[9395]["why"] == "you bought it on Nov 28 for 30s each; posting it today would net 29s 23c each, 77c less" and kept[9395]["qty"] == 2
+    assert kept[286978]["why"] == "you bought it on Nov 28 for 32s 98c; posting it today would net 53s 38c, 20s 40c more"
+    # three weeks on they are ordinary goods again
+    later = P.build_plan(s, now, view, pd.DataFrame(), pf, [], [], [], [], [], [], [], now, meta={}, level=37,
+                         bought=ledger.recent_purchases(ev, bets, datetime(2026, 12, 25, tzinfo=timezone.utc)))
+    assert {x["item"] for x in later["sell"]} == {12996, 286978, 9395, 1929}

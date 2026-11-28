@@ -181,6 +181,16 @@ else the larger of bid and buyout, and the quantity is `count`, else the subject
 the raw `bid`, `buyout`, `count`, `commodity` and `delay` so the toolkit can check. A mail an older version already
 logged isn't logged again after the update.
 
+## Fishing: your own catch log
+Each time a fishing catch opens its loot window the addon notes what was in it (`catch`: item, quantity, zone,
+subzone), and each "Your fish got away!" (`fish_away`). Nothing is cast, looted or clicked: it reads the window you
+already see. The toolkit turns the log into your own waters (`farming.catch_stats`): casts, catches per 10 minutes at
+your own pace (from a phone over remote desktop that is not a guide's 30), and what a catch held, valued at today's
+prices with the fish you can cook counted cooked. After about ten minutes of fishing your pace replaces the estimate;
+a water with 60 casts or more is named in "On your walk" when it pays more than the table's pick. Until then the
+plan ranks waters from `config/gathering.yaml: fishing.waters` (catch shares from other players' logs and Classic's
+tables, each a finding you accepted).
+
 ## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
 **Inert.** The file is one Lua long string of JSON:
 

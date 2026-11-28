@@ -377,7 +377,8 @@ def analyze(ctx: Context) -> None:
         placed = [c for c in ctx.wagers or [] if c.get("decision") == "placed"]
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
-                                       placed=placed, estimates=card_estimates(ctx.wagers))
+                                       placed=placed, estimates=card_estimates(ctx.wagers),
+                                       bought=ledger.recent_purchases(ctx.events, ctx.auto_bets, ctx.now))
         # his real wagers, the same rows on every screen: held, paid (the mail's Amount Paid), the card he placed, now
         ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
                                                 ctx.inv, ctx.events, ctx.now,
@@ -399,7 +400,7 @@ def analyze(ctx: Context) -> None:
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
                                  ledger.profession_names(ctx.inv), events, ctx.inv,
                                  cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml"), now=ctx.now,
-                                 raid_day=raid.start if raid else None)
+                                 raid_day=raid.start if raid else None, log=ctx.events)
         ctx.plan["farm"] = ctx.farm
         # one call per item: spikes on things you gather become farming calls, then alerts split into headlines
         # (worth 50s+ to you) and quiet lines

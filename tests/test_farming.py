@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pandas as pd
 
 from wowgold import farming
@@ -314,3 +316,160 @@ def test_farm_value_is_capped_at_one_and_a_half_times_the_weekly_median():
     assert farming._net(view, 765, 0.05) == 50.0 * 0.95         # under the cap: unchanged, after the cut
     view["reset_ts"] = [pd.Timestamp("2026-11-28T06:26Z"), pd.NaT, pd.NaT]
     assert farming._net(view, 3355, 0.0) == 73.0                # one seller's relist: its usual price, no uplift
+
+
+WATERS = {
+    "yields": {"casts_per_10min": 30},
+    "fishing": {
+        "lures": [{"name": "Bright Baubles", "bonus": 75, "min_skill": 100, "minutes": 10, "price": 250}],
+        "seasonal": [{"name": "Raw Winter Squid", "from": "09-23", "to": "03-19"}],
+        "waters": [
+            {"id": "oases", "zone": "The Barrens", "where": "the oases", "base": "The Crossroads", "levels": [10, 25],
+             "min_skill": 1, "clean_skill": 75, "catch": {"Deviate Fish": 0.30, "Raw Longjaw Mud Snapper": 0.40}},
+            {"id": "coast", "zone": "Desolace", "where": "the coast", "base": "Shadowprey Village", "levels": [30, 40],
+             "min_skill": 130, "clean_skill": 225, "catch": {"Firefin Snapper": 0.12, "Oily Blackmouth": 0.12}},
+            {"id": "docks", "zone": "Tanaris", "where": "the docks", "base": "Gadgetzan", "levels": [40, 50],
+             "guarded": "the docks of Steamwheedle Port", "min_skill": 205, "clean_skill": 300, "travel": "A long run at 37.",
+             "catch": {"Stonescale Eel": 0.10, "Raw Glossy Mightfish": 0.08, "Raw Winter Squid": 0.08}},
+            {"id": "lakes", "zone": "The Hinterlands", "where": "inland", "base": "Revantusk Village", "levels": [40, 50],
+             "min_skill": 205, "clean_skill": 300, "catch": {"Raw Sunscale Salmon": 0.5}},
+            {"id": "bay", "zone": "Azshara", "where": "Bay of Storms", "levels": [45, 55], "min_skill": 330,
+             "clean_skill": 425, "catch": {"Darkclaw Lobster": 0.4}}]}}
+
+
+def _fish_view():
+    rows = {6522: ("Deviate Fish", 170), 6289: ("Raw Longjaw Mud Snapper", 5), 6359: ("Firefin Snapper", 18),
+            6358: ("Oily Blackmouth", 100), 13422: ("Stonescale Eel", 160), 13754: ("Raw Glossy Mightfish", 70),
+            13755: ("Raw Winter Squid", 240), 13760: ("Raw Sunscale Salmon", 400), 13888: ("Darkclaw Lobster", 600),
+            6532: ("Bright Baubles", 267), 13927: ("Cooked Glossy Mightfish", 380)}
+    view = pd.DataFrame.from_dict({i: dict(name=n, mkt=p, min=p, b50=p, qty=1000, named=True) for i, (n, p) in rows.items()},
+                                  orient="index")
+    meta = {i: {"name": n, "class_id": 7, "subclass_id": 8} for i, (n, _) in rows.items()}
+    return view, meta
+
+
+def test_a_water_is_worth_what_its_casts_hold_not_the_average_of_two_named_fish():
+    """Nov 28 reevaluation: the plan sent him to Desolace's coast for "about 8s 69c in 10 minutes" (half the casts x
+    the average price of Firefin Snapper and Oily Blackmouth). By what its casts hold it is worth a third of that,
+    and the Barrens oases three times as much."""
+    view, meta = _fish_view()
+    now = datetime(2026, 11, 28, 21, tzinfo=timezone.utc)
+    cook = [{"item": 13754, "name": "Raw Glossy Mightfish", "product_name": "Cooked Glossy Mightfish", "raw_each": 67,
+             "crafted_each": 361}]
+    fp = farming.fishing_plan(WATERS, view, meta, ["Fishing"], {"Fishing": {"skill": 242, "level": 37}}, 37, now=now, cook=cook)
+    by = {s["id"]: s for s in fp["spots"]}
+    assert fp["spot"]["id"] == "oases" and fp["spot"]["where"] == "the oases"
+    # 30 casts x (30% x 1s 70c + 40% x 5c), after the 5% cut
+    assert by["oases"]["per10"] == round(30 * 0.95 * (0.30 * 170 + 0.40 * 5)) and by["oases"]["lure"] is None
+    assert by["coast"]["per10"] == round(30 * 0.95 * (0.12 * 18 + 0.12 * 100)) < by["oases"]["per10"] / 3
+    # the docks need 300 for no getaways: at 242 only 42% land, and Bright Baubles (+75) pay for themselves
+    per_cast = 0.10 * 160 * 0.95 + 0.08 * 361 + 0.08 * 240 * 0.95        # the mightfish at its cooked value
+    docks = by["docks"]
+    assert docks["lure"] == {"name": "Bright Baubles", "bonus": 75, "cost": 250} and docks["lands"] == 1.0
+    assert docks["per10"] == round(30 * per_cast - 250)
+    assert docks["safe"] and "you fish from the docks of Steamwheedle Port" in docks["safety"]
+    # 16s 20c at the docks against 15s 10c at the oases: not enough to be worth the long way there
+    assert docks["per10"] > by["oases"]["per10"] > 0.8 * docks["per10"] and [s["id"] for s in fp["spots"]][:2] == ["oases", "docks"]
+    assert docks["fish"][0] == {"item": 13754, "name": "Raw Glossy Mightfish", "price": 361, "share": 0.08,
+                                "cook": "Cooked Glossy Mightfish"}
+    # level 40-50 with no guarded spot: shown apart as something to grow into, never as today's pick
+    assert "lakes" not in [s["id"] for s in fp["spots"][:1]] and fp["later"]["id"] == "lakes"
+    assert "bay" not in by                                               # skill 330 water: nothing bites at 242
+    # without a lure that reaches, the getaways are counted
+    no_lure = dict(WATERS, fishing=dict(WATERS["fishing"], lures=[]))
+    d2 = next(s for s in farming.fishing_plan(no_lure, view, meta, ["Fishing"], {"Fishing": {"skill": 242}}, 37, now=now,
+                                              cook=cook)["spots"] if s["id"] == "docks")
+    assert d2["lure"] is None and d2["getaways"] and d2["lands"] == 0.42 and d2["per10"] == round(30 * 0.42 * per_cast)
+    # out of season the squid isn't counted
+    summer = farming.fishing_plan(WATERS, view, meta, ["Fishing"], {"Fishing": {"skill": 300}}, 60,
+                                  now=datetime(2026, 6, 1, tzinfo=timezone.utc), cook=cook)
+    assert "Raw Winter Squid" not in [f["name"] for s in summer["spots"] for f in s["fish"]]
+    assert farming._landing(204, 205, 300) == 0.0 and farming._landing(300, 205, 300) == 1.0
+    assert farming._landing(None, 205, 300) == 1.0 and farming._landing(205, 205, 300) == 0.05
+
+
+def test_his_own_catch_log_sets_the_pace_and_measures_his_waters():
+    view, meta = _fish_view()
+    t0 = pd.Timestamp("2026-11-29T16:00:00Z")
+    rows = []
+    # 40 casts at the oasis, one every 24 seconds: 30 land (18 Deviate Fish, 12 mud snappers), 10 get away
+    for i in range(40):
+        ts = t0 + pd.Timedelta(seconds=24 * i)
+        place = dict(zone="The Barrens", sub="Lushwater Oasis", c="Main", ts=ts)
+        if i % 4 == 3:
+            rows.append(dict(e="fish_away", **place))
+        else:
+            rows.append(dict(e="catch", item=6522 if i % 20 < 12 else 6289, qty=1, **place))
+    # a double catch is one cast; a stretch elsewhere an hour later, too short to time
+    rows.append(dict(e="catch", item=13422, qty=2, zone="Tanaris", sub="Steamwheedle Port", c="Main", ts=t0 + pd.Timedelta(hours=1)))
+    rows.append(dict(e="catch", item=13754, qty=1, zone="Tanaris", sub="Steamwheedle Port", c="Main", ts=t0 + pd.Timedelta(hours=1)))
+    rows.append(dict(e="sold", item=6522, qty=5, net=800, c="Main", ts=t0))
+    ev = pd.DataFrame(rows)
+    st = farming.catch_stats(ev, datetime(2026, 11, 30, tzinfo=timezone.utc))
+    oasis, docks = st["waters"]
+    assert (oasis["sub"], oasis["casts"], oasis["landed"], oasis["away"]) == ("Lushwater Oasis", 40, 30, 10)
+    assert oasis["minutes"] == 16.0 and oasis["per10"] == 18.8           # 40 casts x 24s; 30 landed in 16 minutes
+    assert {m["item"]: m["qty"] for m in oasis["mix"]} == {6522: 18, 6289: 12}
+    assert (docks["casts"], docks["per10"]) == (1, None) and docks["mix"][0] == {"item": 13422, "per_cast": 2.0, "qty": 2}
+    assert st["pace"] == 25.0 and st["casts"] == 41                      # his own casts per 10 minutes, getaways included
+    fp = farming.fishing_plan(WATERS, view, meta, ["Fishing"], {"Fishing": {"skill": 242, "level": 37}}, 37,
+                              now=datetime(2026, 11, 30, tzinfo=timezone.utc), catches=st)
+    assert fp["casts"] == 25.0 and fp["pace_measured"] and fp["logged_casts"] == 41
+    m = fp["measured"][0]
+    assert (m["zone"], m["where"], m["casts"], m["pace"]) == ("The Barrens", "Lushwater Oasis", 40, 18.8)
+    each = (18 * 170 * 0.95 + 12 * 5 * 0.95) / 30                        # what a landed cast held, after the cut
+    assert m["per_cast"] == round(each) and m["per10"] == round(18.8 * each)
+    assert len(fp["measured"]) == 1                                      # one cast at the docks measures nothing
+    # an old log is left out, and no log is no measurement
+    assert farming.catch_stats(ev, datetime(2027, 3, 1, tzinfo=timezone.utc)) == {"casts": 0, "waters": []}
+    assert farming.catch_stats(None)["casts"] == 0 and farming.catch_stats(pd.DataFrame())["waters"] == []
+
+
+def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
+    """Rule 5: where the plan sends him to fish is an assumption, so a water comes in through a finding he accepts.
+    The patch is checked like any other (it may be applied from a phone, where only its title shows)."""
+    import shutil
+    from pathlib import Path
+
+    import yaml
+
+    from wowgold.research import _apply_op, patch_summary, validate_op
+
+    repo = tmp_path / "repo"
+    shutil.copytree(Path(__file__).resolve().parents[1] / "config", repo / "config")
+    water = {"id": "barrens-oases", "zone": "The Barrens", "where": "the oases", "base": "The Crossroads", "levels": [10, 25],
+             "min_skill": 1, "clean_skill": 75, "catch": {"Deviate Fish": 0.30, "Raw Longjaw Mud Snapper": 0.40},
+             "confidence": "medium", "sources": ["https://forevermastery.com/en/professions/fishing"]}
+    op = {"op": "fishing_water", "water": water}
+    assert validate_op(op, repo) is None
+    assert patch_summary(op) == ("fishing water The Barrens (the oases): Raw Longjaw Mud Snapper 40%, Deviate Fish 30%; "
+                                 "no getaways from skill 75")
+    for bad in (dict(water, catch={"Deviate Fish": 1.3}), dict(water, catch={"Deviate Fish": 0.7, "Oily Blackmouth": 0.6}),
+                dict(water, catch={}), dict(water, id="no spaces allowed"), dict(water, clean_skill="75"),
+                dict(water, levels=[10]), dict(water, run="rm -rf"), {k: v for k, v in water.items() if k != "zone"}):
+        assert validate_op({"op": "fishing_water", "water": bad}, repo) is not None, bad
+    assert validate_op(dict(op, file="config/settings.yaml"), repo) is not None
+    _apply_op(repo, op)
+    _apply_op(repo, {"op": "fishing_water", "water": dict(water, id="docks", zone="Tanaris", min_skill=205, clean_skill=300,
+                                                         catch={"Stonescale Eel": 0.1})})
+    _apply_op(repo, {"op": "fishing_water", "water": dict(water, catch={"Deviate Fish": 0.35})})     # same id: replaced
+    season = {"op": "fishing_set", "field": "seasonal", "value": [{"name": "Raw Winter Squid", "from": "09-23", "to": "03-19"}]}
+    assert validate_op(season, repo) is None and patch_summary(season) == "fishing seasonal: Raw Winter Squid"
+    assert validate_op(dict(season, field="spots"), repo) is not None
+    assert validate_op(dict(season, value=[{"from": "09-23"}]), repo) is not None
+    _apply_op(repo, season)
+    _apply_op(repo, {"op": "fishing_set", "field": "lures",
+                     "value": [{"name": "Bright Baubles", "bonus": 75, "min_skill": 100, "minutes": 10, "price": 250}]})
+    text = (repo / "config" / "gathering.yaml").read_text()
+    fishing = yaml.safe_load(text)["fishing"]
+    assert [w["id"] for w in fishing["waters"]] == ["barrens-oases", "docks"]
+    assert fishing["waters"][0]["catch"] == {"Deviate Fish": 0.35} and fishing["waters"][1]["zone"] == "Tanaris"
+    assert fishing["seasonal"] == [{"name": "Raw Winter Squid", "from": "09-23", "to": "03-19"}]
+    assert fishing["lures"][0]["bonus"] == 75 and fishing["spots"]                 # the old spots are left alone
+    assert "# " in text and "scarce:" in text                                      # comments and the rest survive
+    # and the plan uses the waters once they are there
+    cfg = farming.load_gathering(repo / "config" / "gathering.yaml")
+    view, meta = _fish_view()
+    fp = farming.fishing_plan(cfg, view, meta, ["Fishing"], {"Fishing": {"skill": 242, "level": 37}}, 37,
+                              now=datetime(2026, 11, 28, tzinfo=timezone.utc))
+    assert fp["spot"]["id"] == "barrens-oases" and fp["spot"]["per10"] == round(30 * 0.95 * 0.35 * 170)

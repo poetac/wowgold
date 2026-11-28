@@ -767,6 +767,36 @@ function handlers.CHAT_MSG_SYSTEM(msg)
 	if name then WG:Log("sold_notice", { name = name, item = WG.nameToID[name] }) end
 end
 
+-- Fishing: what you catch and where, one row per fish (and one per fish that got away). The toolkit works out your
+-- catches per 10 minutes and each water's mix from your own log, instead of a table from a guide. Reading only:
+-- nothing is cast, looted or clicked here.
+local function fishingPlace()
+	local zone = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or ""
+	local sub = (GetSubZoneText and GetSubZoneText()) or ""
+	return zone ~= "" and zone or nil, sub ~= "" and sub or nil
+end
+
+function handlers.LOOT_OPENED()
+	if not (IsFishingLoot and IsFishingLoot() and GetNumLootItems and GetLootSlotLink) then return end
+	local zone, sub = fishingPlace()
+	for slot = 1, GetNumLootItems() or 0 do
+		local link = GetLootSlotLink(slot)
+		local id = itemIDFromLink(link)
+		if id then
+			local _, _, qty = GetLootSlotInfo(slot)
+			remember(id, link)
+			WG:Log("catch", { item = id, qty = (type(qty) == "number" and qty > 0) and qty or 1, zone = zone, sub = sub })
+		end
+	end
+end
+
+function handlers.UI_ERROR_MESSAGE(_, msg)
+	if ERR_FISH_ESCAPED and msg == ERR_FISH_ESCAPED then
+		local zone, sub = fishingPlace()
+		WG:Log("fish_away", { zone = zone, sub = sub })
+	end
+end
+
 function handlers.TRADE_SKILL_SHOW() WG:ScanTradeSkill(); WG:ScanProfessions() end
 function handlers.TRADE_SKILL_LIST_UPDATE() WG:ScanTradeSkill() end
 function handlers.SKILL_LINES_CHANGED() WG:ScanProfessions() end

@@ -312,6 +312,15 @@ function GetInboxItem(i, a)
   return nil
 end
 function GetInboxInvoiceInfo(i) return (unpack or table.unpack)(MAIL[i].invoice) end
+-- fishing: the loot window of a catch (LOOT = { { id = 6522, name = "Deviate Fish", qty = 1 } }) and where you stand
+LOOT, FISHING_LOOT, ZONE, SUBZONE = {}, false, "The Barrens", "Lushwater Oasis"
+ERR_FISH_ESCAPED = "Your fish got away!"
+function IsFishingLoot() return FISHING_LOOT end
+function GetNumLootItems() return #LOOT end
+function GetLootSlotLink(i) local l = LOOT[i]; return l and l.id and ("|cffffffff|Hitem:" .. l.id .. "::::::::|h[" .. l.name .. "]|h|r") or nil end
+function GetLootSlotInfo(i) local l = LOOT[i]; return nil, l.name, l.qty, nil, 1, false end
+function GetRealZoneText() return ZONE end
+function GetSubZoneText() return SUBZONE end
 function GetProfessions() return 1, 2, nil, 3, 4 end
 PROFS = { {"Herbalism", nil, 150, 225}, {"Skinning", nil, 228, 300}, {"Fishing", nil, 226, 300}, {"Cooking", nil, 228, 300} }
 function GetProfessionInfo(i) local p = PROFS[i]; return p[1], p[2], p[3], p[4] end
@@ -481,6 +490,33 @@ def test_a_sale_is_logged_once_when_you_take_the_money(wow):
     """)
     g.FIRE("MAIL_SHOW")
     assert not [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "sold"]
+
+
+def test_fishing_catches_are_logged_with_where_you_stood(wow):
+    """The fishing advice came from a guide's table. The addon now notes each catch and each fish that got away, with
+    the zone and subzone, so the toolkit can measure his own waters and his own pace. It only reads the loot window."""
+    g = wow.globals()
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    wow.execute('FISHING_LOOT = true; LOOT = { { id = 6522, name = "Deviate Fish", qty = 1 } }')
+    g.FIRE("LOOT_OPENED", True)
+    wow.execute('T = T + 21; LOOT = { { id = 6358, name = "Oily Blackmouth", qty = 2 }, { name = "8 Copper" } }')
+    g.FIRE("LOOT_OPENED", True)
+    wow.execute("T = T + 19")
+    g.FIRE("UI_ERROR_MESSAGE", 50, "Your fish got away!")
+    g.FIRE("UI_ERROR_MESSAGE", 51, "You are too far away.")
+    # a mob's loot is not a catch
+    wow.execute('T = T + 30; FISHING_LOOT = false; LOOT = { { id = 2589, name = "Linen Cloth", qty = 3 } }')
+    g.FIRE("LOOT_OPENED", True)
+    log = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] in ("catch", "fish_away")]
+    assert [(e["e"], e.get("item"), e.get("qty"), e["zone"], e["sub"]) for e in log] == [
+        ("catch", 6522, 1, "The Barrens", "Lushwater Oasis"), ("catch", 6358, 2, "The Barrens", "Lushwater Oasis"),
+        ("fish_away", None, None, "The Barrens", "Lushwater Oasis")]
+    assert log[1]["t"] - log[0]["t"] == 21
+    # open water with no subzone name
+    wow.execute('SUBZONE = ""; FISHING_LOOT = true; LOOT = { { id = 6522, name = "Deviate Fish", qty = 1 } }')
+    g.FIRE("LOOT_OPENED", True)
+    assert "sub" not in _list(wow.eval("WowGoldDB.log"))[-1]
 
 
 def test_logging_out_keeps_gold_and_bags(wow):

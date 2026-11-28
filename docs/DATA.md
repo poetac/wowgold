@@ -116,7 +116,10 @@ authored "Goblin Ledger sync", not by the GitHub account.
   auctions{at, list[]}}}}` (`mail.expires`: when the earliest mail holding that item runs out; an auction's mail is
   deleted then, with what is still attached)
 - `events/<YYYY-MM>.jsonl`: de-duplicated addon events (`t, c, e, item, qty, unit, total, net, ...`, `key`).
-  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled. The log is append-only;
+  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled, and from fishing
+  `catch` (`item, qty, zone, sub`: one row per fish in a catch's loot window) and `fish_away` (`zone, sub`: a fish
+  that got away). `farming.catch_stats` turns those into his own waters: casts, catches per 10 minutes, what a
+  catch holds. The log is append-only;
   `ledger.normalize_events` repairs older addon versions' sale rows when they're read (the net-0 duplicate of each
   sale dropped, quantity from the mail subject, gross = net + cut - deposit).
 - `autobets.jsonl`: purchases matched to a suggestion within 72h (play-money bets): `event_key, item, name, qty,
@@ -165,7 +168,9 @@ authored "Goblin Ledger sync", not by the GitHub account.
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.
   Patch ops: `set {file, path, value, old}`, `universe_add {group, line}`, `universe_remove {name}`,
   `universe_tag {name, add[]}`, `calendar_set {id, field, value}`, `calendar_set_recurring {id, field, value}`,
-  `calendar_add {event}`, `gathering_set {name, field, value}`, `lab_promote`, `lab_release`, `scout_add {wager}`,
+  `calendar_add {event}`, `gathering_set {name, field, value}`, `fishing_water {water}` (adds or replaces one water
+  of `config/gathering.yaml: fishing.waters` by id: zone, where, skills, and `catch`, the share of landed casts each
+  fish makes up), `fishing_set {field: lures|seasonal, value[]}`, `lab_promote`, `lab_release`, `scout_add {wager}`,
   `scout_set {id, field, value}`, `note`. Every op is validated before it's applied
   (`research.validate_op`): only config files, paths inside `config/`, values of the existing type, and never
   `capital.reserve_goals` or `capital.play_money` (the owner's rules: only `warchest`, `maxwager` and `goal` commands

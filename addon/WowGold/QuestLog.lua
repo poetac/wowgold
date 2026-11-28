@@ -125,7 +125,8 @@ local function splitAlert(a)
 end
 
 local STEP_ICON = { ah = W.COIN_ICON, wager = W.COIN_ICON, riding = "Interface\\Icons\\Ability_Mount_RidingHorse",
-	farm = "Interface\\Icons\\INV_Misc_Herb_07", craft = "Interface\\Icons\\INV_Misc_Food_15" }
+	farm = "Interface\\Icons\\INV_Misc_Herb_07", craft = "Interface\\Icons\\INV_Misc_Food_15",
+	fish = "Interface\\Icons\\Trade_Fishing" }
 
 -- The riding goal, live: your gold now against the goal, and the days left at the toolkit's pace.
 function QL.Riding()

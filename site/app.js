@@ -513,11 +513,31 @@ function farmBlock(farm) {
 function fishingBlock(fp) {
   const sp = fp.spot;
   if (!sp) return null;
-  const fish = (sp.fish || []).map(f => [itemLink(f.item, f.name), " ", money(f.price)]);
+  // a water: its fish with the share of casts and what each is worth to him (cooked when he knows the recipe)
+  const fishOf = w => (w.fish || []).map((f, i) => [i ? ", " : "", itemLink(f.item, f.name),
+    f.share != null ? ` ${Math.round(f.share * 100)}%` : "", " ", money(f.price), f.cook ? ` cooked as ${f.cook}` : ""]);
+  const placeOf = w => [h("b", null, w.where ? `${w.zone}: ${w.where}` : `${w.zone}`), w.base ? ` (from ${w.base})` : ""];
+  const lureOf = w => w.lure ? ` With ${w.lure.name} on your pole (+${w.lure.bonus}, ${moneyText(w.lure.cost)} per 10 minutes, already taken off).`
+    : w.getaways ? " A few fish still get away at your skill." : "";
+  const others = (fp.spots || []).slice(1);
+  const measured = fp.measured || [];
   return h("div", { class: "farm fishing" }, h("h3", null, "Fishing on your walk"),
-    h("p", null, h("b", null, `${sp.zone}`), sp.base ? ` (from ${sp.base})` : "", `: ${sp.safety}. `, sp.note, sp.night ? " Best at night." : "",
-      sp.getaways ? " A few fish still get away at your skill." : ""),
-    fish.length ? h("p", { class: "small" }, "Worth catching: ", fish.map((f, i) => [i ? ", " : "", f]), ` (about ${moneyText(sp.per10)} in 10 minutes, an estimate).`) : null,
+    h("p", null, placeOf(sp), `: about ${moneyText(sp.per10)} in 10 minutes. `, `${sp.safety}. `, sp.note, sp.night ? " Best at night." : "", lureOf(sp),
+      sp.travel ? ` ${sp.travel}` : ""),
+    (sp.fish || []).length ? h("p", { class: "small" }, "What bites: ", fishOf(sp), ".") : null,
+    others.length ? h("ul", { class: "list compact" }, others.map(w => h("li", null, h("span"),
+      h("span", { class: "what" }, placeOf(w)), h("span", { class: "price" }, money(w.per10)),
+      h("div", { class: "why" }, fishOf(w), ". ", w.safety, ".", lureOf(w), w.travel ? ` ${w.travel}` : "")))) : null,
+    fp.later ? h("p", { class: "small muted" }, "Later: ", placeOf(fp.later), ` would pay about ${moneyText(fp.later.per10)} in 10 minutes, but ${fp.later.safety}.`) : null,
+    measured.length ? [h("h4", null, "From your own catches"),
+      table([{ key: "zone", label: "Water", fmt: r => r.where ? `${r.where}, ${r.zone}` : r.zone },
+             { key: "casts", label: "Casts", num: true },
+             { key: "pace", label: "Catches / 10 min", num: true },
+             { key: "per_cast", label: "A catch is worth", num: true, fmt: r => money(r.per_cast) },
+             { key: "per10", label: "10 minutes", num: true, fmt: r => money(r.per10) }], measured, { cards: true })] : null,
+    h("p", { class: "small muted" }, fp.pace_measured
+      ? `Counted at your own pace: ${fp.casts} casts in 10 minutes (from ${fp.logged_casts} logged casts).`
+      : `Counted at ${fp.casts} casts in 10 minutes and other players' catch tables: estimates. The addon logs your own catches from now on${fp.logged_casts ? ` (${fp.logged_casts} casts so far)` : ""}; after an hour of fishing these become your numbers.`),
     (fp.keep || []).length ? h("p", { class: "small" }, `Keep for the raids${fp.sell_window ? ` and sell ${fp.sell_window}` : ""}: `,
       fp.keep.map((k, i) => [i ? "; " : "", itemLink(k.item, k.name), k.makes ? ` (${k.makes})` : ""]), ".") : null,
     (fp.cook || []).length ? h("p", { class: "small" }, "Cook before selling: ", fp.cook.map((c, i) => [i ? ", " : "", `${c.name} → ${c.product_name} (${moneyText(c.crafted_each)} vs ${moneyText(c.raw_each)} raw)`]), ".") : null,

@@ -441,11 +441,188 @@ def best_loops(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gath
     return keep
 
 
+CAST_GAP = 90.0     # seconds: a longer pause between two catches ends a stretch of fishing
+
+
+def catch_stats(events: pd.DataFrame | None, now: datetime | None = None, days: int = 45) -> dict:
+    """What the owner's own fishing log says (the addon notes each catch and each fish that got away, with the zone
+    and subzone): per water the casts that landed, the ones that got away, the minutes fished, landed casts per 10
+    minutes and what a landed cast holds; and his pace over all of it. A guide's table is somebody else's water and
+    somebody else's hands: this is his."""
+    if events is None or events.empty or "e" not in events or "ts" not in events:
+        return {"casts": 0, "waters": []}
+    ev = events[events["e"].isin(["catch", "fish_away"])]
+    if now is not None and not ev.empty:
+        ev = ev[ev["ts"] >= pd.Timestamp(now) - pd.Timedelta(days=days)]
+    if ev.empty:
+        return {"casts": 0, "waters": []}
+    ev = ev.sort_values("ts")
+
+    def text(v) -> str:
+        return v if isinstance(v, str) else ""
+    casts: list[dict] = []          # one per loot window (a catch can hold two kinds of fish) or getaway
+    for r in ev.itertuples(index=False):
+        place = (text(getattr(r, "zone", "")), text(getattr(r, "sub", "")))
+        who = getattr(r, "c", None)
+        landed = r.e == "catch"
+        last = casts[-1] if casts else None
+        if landed and last and last["landed"] and last["ts"] == r.ts and last["place"] == place and last["who"] == who:
+            c = last
+        else:
+            c = {"ts": r.ts, "place": place, "who": who, "landed": landed, "items": {}}
+            casts.append(c)
+        if landed:
+            item, q = getattr(r, "item", None), getattr(r, "qty", None)
+            if item is not None and not pd.isna(item):
+                c["items"][int(item)] = c["items"].get(int(item), 0) + (int(q) if q is not None and not pd.isna(q) and q > 0 else 1)
+    waters: dict[tuple, dict] = {}
+    prev = None
+    for c in casts:
+        w = waters.setdefault(c["place"], {"zone": c["place"][0], "sub": c["place"][1], "landed": 0, "away": 0,
+                                           "seconds": 0.0, "stretches": 0, "items": {}, "last": None})
+        w["landed" if c["landed"] else "away"] += 1
+        for item, q in c["items"].items():
+            w["items"][item] = w["items"].get(item, 0) + q
+        gap = (c["ts"] - prev["ts"]).total_seconds() if prev is not None and prev["place"] == c["place"] and prev["who"] == c["who"] else None
+        if gap is not None and 0 <= gap <= CAST_GAP:
+            w["seconds"] += gap
+        else:
+            w["stretches"] += 1      # the first cast of a stretch took time too: counted below at the stretch's own pace
+        w["last"] = c["ts"]
+        prev = c
+    out, total_casts, total_sec = [], 0, 0.0
+    for w in waters.values():
+        n = w["landed"] + w["away"]
+        timed = n - w["stretches"]                  # casts with a measured wait before them
+        if timed > 0:
+            w["seconds"] += w["stretches"] * (w["seconds"] / timed)
+        minutes = w["seconds"] / 60
+        per10 = round(w["landed"] / minutes * 10, 1) if minutes >= 3 else None
+        mix = sorted(({"item": i, "per_cast": round(q / w["landed"], 3), "qty": q} for i, q in w["items"].items()),
+                     key=lambda m: -m["qty"]) if w["landed"] else []
+        out.append({"zone": w["zone"], "sub": w["sub"], "casts": n, "landed": w["landed"], "away": w["away"],
+                    "minutes": round(minutes, 1), "per10": per10, "mix": mix,
+                    "last": w["last"].isoformat(timespec="minutes") if w["last"] is not None else None})
+        if minutes >= 3:
+            total_casts, total_sec = total_casts + n, total_sec + w["seconds"]
+    out.sort(key=lambda w: -w["casts"])
+    pace = round(total_casts / (total_sec / 60) * 10, 1) if total_sec >= 600 and total_casts >= 30 else None
+    return {"casts": sum(w["casts"] for w in out), "pace": pace, "waters": out}
+
+
+def _landing(skill: float | None, mn: int, clean: int) -> float:
+    """The share of bites that land. Below a water's `min_skill` nothing bites; from `clean_skill` (95 above it in
+    the zones Classic published) no fish gets away; in between it rises about a point per skill point."""
+    if skill is None or clean <= mn or skill >= clean:
+        return 1.0
+    if skill < mn:
+        return 0.0
+    return max(0.05, min(1.0, (skill - mn + 5) / (clean - mn + 5)))
+
+
+def _fish_value(name: str, ids: dict[str, int], view, cut: float, cooked: dict[int, dict]) -> tuple[int | None, float, dict | None]:
+    """A fish's item id, what one is worth to him, and the recipe when cooking it (a recipe he knows) pays more."""
+    iid = ids.get(name.lower())
+    raw = _net(view, iid, cut)
+    c = cooked.get(iid) if iid is not None else None
+    if c and float(c.get("crafted_each") or 0) > raw:
+        return iid, float(c["crafted_each"]), c
+    return iid, raw, None
+
+
+def _water_spots(fc: dict, casts: float, skill, level, view, meta, cut: float, in_season, cooked: dict[int, dict]) -> list[dict]:
+    """`fishing.waters`: each water with the share of landed casts each fish makes up (`catch`). A water's 10 minutes
+    are worth casts x the share that lands x what a landed cast holds, with the cheapest lure that stops the
+    getaways when that pays for itself (its price comes off)."""
+    ids = _ids_by_name(view, meta)
+    lures = []
+    for lu in fc.get("lures") or []:
+        iid = ids.get(str(lu.get("name", "")).lower())
+        price = None
+        if view is not None and iid in view.index:
+            v = view.at[iid, "min"] if "min" in view else None
+            price = float(v) if v is not None and pd.notna(v) and v > 0 else None
+        if price is None and lu.get("price"):
+            price = float(lu["price"])
+        if price is not None and lu.get("price"):
+            price = min(price, float(lu["price"]))        # a vendor sells it: never dearer than that
+        lures.append({"name": lu.get("name"), "bonus": int(lu.get("bonus") or 0), "min_skill": int(lu.get("min_skill") or 0),
+                      "minutes": float(lu.get("minutes") or 10), "price": price})
+    spots = []
+    for w in fc.get("waters") or []:
+        lo, hi = (int(x) for x in (w.get("levels") or [1, 60])[:2])
+        mn, clean = int(w.get("min_skill") or 0), int(w.get("clean_skill") or 0)
+        if skill is not None and skill < mn:
+            continue
+        if level is not None and lo > level + LEVEL_MARGIN["Fishing"]:
+            continue
+        fish, per_cast = [], 0.0
+        for name, share in (w.get("catch") or {}).items():
+            if not in_season(name):
+                continue
+            iid, each, recipe = _fish_value(str(name), ids, view, cut, cooked)
+            if each <= 0 or not isinstance(share, (int, float)):
+                continue
+            per_cast += float(share) * each
+            row = {"item": iid, "name": name, "price": int(round(each)), "share": round(float(share), 3)}
+            if recipe:
+                row["cook"] = recipe.get("product_name")
+            fish.append(row)
+        if not fish:
+            continue
+        fish.sort(key=lambda f: -f["share"] * f["price"])
+        keep = _landing(skill, mn, clean)
+        best, lure = casts * keep * per_cast, None
+        if keep < 1.0 and skill is not None:
+            for lu in sorted(lures, key=lambda x: (x["price"] is None, x["price"] or 0)):
+                if skill < lu["min_skill"] or lu["price"] is None:
+                    continue
+                k2 = _landing(skill + lu["bonus"], mn, clean)
+                v2 = casts * k2 * per_cast - lu["price"] * 10 / lu["minutes"]
+                if v2 > best:
+                    best, lure, keep = v2, {"name": lu["name"], "bonus": lu["bonus"], "cost": int(round(lu["price"] * 10 / lu["minutes"]))}, k2
+        safe, safety = _safe_words(lo, hi, level)
+        if w.get("guarded"):         # you stand in a guarded town (a dock, a camp's riverbank): the zone's mobs don't reach you
+            safe, safety = True, f"level {lo}-{hi} zone, but you fish from {w['guarded']}"
+        spots.append({"zone": w.get("zone"), "where": w.get("where"), "base": w.get("base"), "safe": safe, "safety": safety,
+                      "per10": int(round(best)), "per_cast": int(round(per_cast)), "fish": fish[:5], "night": bool(w.get("night")),
+                      "note": w.get("note") or "", "getaways": keep < 1.0, "lands": round(keep, 2), "lure": lure,
+                      "travel": w.get("travel"), "confidence": w.get("confidence") or "estimate", "id": w.get("id")})
+    return spots
+
+
+def _measured_waters(stats: dict | None, view, meta, cut: float, cooked: dict[int, dict], min_casts: int = 20) -> list[dict]:
+    """His own waters from the catch log, valued at today's prices: what a landed cast held on average (cooked when a
+    recipe he knows pays more), at the pace he fished there."""
+    rows = []
+    for w in (stats or {}).get("waters") or []:
+        if w["casts"] < min_casts or not w.get("per10"):
+            continue
+        per_cast, fish = 0.0, []
+        for m in w["mix"]:
+            raw = _net(view, m["item"], cut)
+            c = cooked.get(m["item"])
+            each = max(raw, float(c["crafted_each"])) if c else raw
+            per_cast += m["per_cast"] * each
+            if each > 0:
+                fish.append({"item": m["item"], "name": (meta.get(m["item"]) or {}).get("name") or f"item {m['item']}",
+                             "price": int(round(each)), "share": m["per_cast"],
+                             **({"cook": c.get("product_name")} if c and float(c["crafted_each"]) > raw else {})})
+        fish.sort(key=lambda f: -f["share"] * f["price"])
+        rows.append({"zone": w["zone"], "where": w["sub"] or None, "casts": w["casts"], "away": w["away"],
+                     "minutes": w["minutes"], "pace": w["per10"], "per_cast": int(round(per_cast)),
+                     "per10": int(round(w["per10"] * per_cast)), "fish": fish[:5], "last": w["last"]})
+    rows.sort(key=lambda r: -r["per10"])
+    return rows
+
+
 def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gather: list[str], reach: dict[str, dict],
                  level: int | None, cut: float = 0.05, now: datetime | None = None, raid_day: datetime | None = None,
-                 cook: list[dict] | None = None, loops: list[dict] | None = None) -> dict | None:
-    """Fishing on a walk: the best spot for your skill and level, the fish worth keeping for the raids, what to
-    cook, what to vendor, and an honest comparison with your other gathering."""
+                 cook: list[dict] | None = None, loops: list[dict] | None = None, catches: dict | None = None) -> dict | None:
+    """Fishing on a walk: the best water for your skill and level, the fish worth keeping for the raids, what to
+    cook, what to vendor, and an honest comparison with your other gathering. With `fishing.waters` in the config a
+    water is valued by what its casts hold (the share of each fish, cooked when you know the recipe, a lure when it
+    pays); `catches` (catch_stats: your own log) sets the pace and lists the waters you have measured yourself."""
     fc = (cfg or {}).get("fishing") or {}
     if "Fishing" not in gather or not fc or view is None or view.empty:
         return None
@@ -461,8 +638,14 @@ def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], ga
                 return (a <= md or md <= b) if a > b else (a <= md <= b)
         return True
     casts = float(((cfg or {}).get("yields") or {}).get("casts_per_10min", 30))
+    pace = (catches or {}).get("pace")
+    if pace:                             # his own pace, once the log has ten minutes of it
+        casts = float(pace)
+    cooked = {int(c["item"]): c for c in cook or [] if c.get("item") is not None}
     spots = []
-    for sp in fc.get("spots") or []:
+    if fc.get("waters"):
+        spots = _water_spots(fc, casts, skill, level, view, meta, cut, in_season, cooked)
+    for sp in ([] if fc.get("waters") else fc.get("spots") or []):
         lo, hi = (int(x) for x in (sp.get("levels") or [1, 60])[:2])
         if skill is not None and skill < int(sp.get("min_skill") or 0):
             continue
@@ -481,7 +664,9 @@ def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], ga
         spots.append({"zone": sp["zone"], "base": sp.get("base"), "safe": safe, "safety": safety, "per10": int(round(per10)),
                       "fish": [{"item": f[1], "name": f[0], "price": int(round(f[2]))} for f in fish],
                       "night": bool(sp.get("night")), "note": sp.get("note") or "", "getaways": keep < 1.0})
-    spots.sort(key=lambda x: (not x["safe"], -x["per10"]))
+    # safe waters first, then by what 10 minutes pay; a water with a long way to it (`travel`) has to beat an easy
+    # one by a quarter to be the pick, since the way there comes out of the same walk
+    spots.sort(key=lambda x: (not x["safe"], -x["per10"] * (0.8 if x.get("travel") else 1.0)))
     keep_rows = []
     for rf in fc.get("raid_fish") or []:
         iid = ids.get(str(rf["name"]).lower())
@@ -501,9 +686,14 @@ def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], ga
         other = {lp["profession"]: lp["per10"] for lp in reversed(loops)}
         bits = [f"fishing about {fmt(best['per10'])}"] + [f"{p.lower()} about {fmt(v)}" for p, v in other.items()]
         compare = "In 10 minutes, roughly: " + ", ".join(bits) + ". Fishing is the relaxed one; it pays when you'd be walking anyway."
-    return {"skill": skill, "spot": best, "spots": spots[:3], "keep": keep_rows, "sell_window": when,
+    measured = _measured_waters(catches, view, meta, cut, cooked)
+    # a water that pays clearly more but isn't safe at his level yet: shown apart, as something to grow into
+    risky = next((x for x in spots if not x["safe"] and best and best["safe"] and x["per10"] > 1.25 * best["per10"]), None)
+    return {"skill": skill, "spot": best, "spots": spots[:4 if fc.get("waters") else 3], "later": risky,
+            "keep": keep_rows, "sell_window": when,
             "cook": cooks[:3], "junk": junk[:6], "compare": compare, "rack": fc.get("rack"),
-            "source": fc.get("source")}
+            "source": fc.get("source"), "casts": round(casts, 1), "pace_measured": bool(pace),
+            "measured": measured, "logged_casts": int((catches or {}).get("casts") or 0)}
 
 
 def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> list[dict]:
@@ -744,7 +934,8 @@ def unsynced_professions(craft_profs: list[str], known: dict[str, set[str]] | No
 
 def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str], events: dict[str, str],
           inv: dict | None = None, cfg: dict | None = None, now: datetime | None = None,
-          raid_day: datetime | None = None) -> dict:
+          raid_day: datetime | None = None, log: pd.DataFrame | None = None) -> dict:
+    """`log`: the owner's event log (ledger.load_events); its fishing catches measure his own waters and pace."""
     profs = owner_professions(settings, synced_profs)
     reach = owner_reach(settings, inv)
     known = known_recipes(inv)
@@ -767,7 +958,8 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
         "saving": saving,
         "gather": gather,
         "loops": loops,
-        "fishing": fishing_plan(cfg or {}, view, meta, profs["gather"], reach, level, cut, now, raid_day, cook, loops),
+        "fishing": fishing_plan(cfg or {}, view, meta, profs["gather"], reach, level, cut, now, raid_day, cook, loops,
+                                catch_stats(log, now)),
         "cook_or_sell": cook,
         "crafts": crafts,
         "to_learn": recipes_to_learn(craft, profs["craft"], reach, known),

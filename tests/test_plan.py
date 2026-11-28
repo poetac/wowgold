@@ -265,7 +265,8 @@ def test_an_open_wager_on_what_you_hold_is_held_for_its_target_not_sold():
     hold = next(x for x in p["hold"] if x["item"] == 6889)
     assert hold["qty"] == 80 and hold["until"].startswith("2026-12-23")
     assert hold["why"] == ("Your wager (80, paid 1s 85c each): hold for 4s 50c by Dec 23 (the lowest listing is 1s 90c "
-                           "now). Post them when it gets there.")
+                           "now). List them at that price when you log in: 24 hours costs 1s 92c in deposit (back if "
+                           "they sell) and catches a spike while you're away.")
     assert "Small Egg" not in str(P.next10(p)["steps"])
     # a wager you placed in the addon or Discord counts too (eggs you already had)
     card = {"id": "event:6889:2026-11-27", "item": 6889, "target": 624, "by": "2026-12-17", "decision": "placed"}
@@ -299,10 +300,18 @@ def test_a_wager_is_held_for_the_nearest_estimate_above_what_he_paid_and_says_th
         return next(x for x in p["hold"] if x["item"] == 6889)
 
     h = hold(est)
+    # a card's chance assumes a listing waiting at the price; he logs in ten minutes a day, so the plan says to keep
+    # one up when a day of it is cheap (80 eggs: 60% of 4c x 80 = 1s 92c for 24 hours, under 1% of the 3g 42s sale)
     assert h["why"] == ("Your wager (80, paid 1s 86c each): hold for 4s 50c by Dec 23, today's estimate (55%) (the lowest "
-                        "listing is 2s 54c now). Post them when it gets there. The card you placed aimed at 10s 66c by "
-                        "Dec 22, a 15% chance then. Today's other estimate: 9s 17c by Dec 17 (17%).")
+                        "listing is 2s 54c now). List them at that price when you log in: 24 hours costs 1s 92c in deposit "
+                        "(back if they sell) and catches a spike while you're away. The card you placed aimed at 10s 66c "
+                        "by Dec 22, a 15% chance then. Today's other estimate: 9s 17c by Dec 17 (17%).")
     assert h["until"].startswith("2026-12-23")
+    # a dear deposit (500 shells: 30s a day against a 4g 18s sale) or a target under what he paid: no standing listing
+    assert P.standing_listing({"target": 88, "each": 46.0}, 500, 0.05, 10, 10) is None
+    assert P.standing_listing({"target": 450, "each": 185.6}, 80, 0.05, 4, 25) == 192
+    assert P.standing_listing({"target": 190, "each": 185.6}, 80, 0.05, 4, 25) is None
+    assert P.standing_listing({"target": 450}, 80, 0.05, 4, 25) is None and P.standing_listing({"target": 450, "each": 185.6}, 80, 0.05, 4, None) is None
     # an estimate under what he paid after the cut is no target (1s 90c nets 1s 80c against 1s 86c paid)
     low = hold([dict(est[1], target=190)])
     assert low["why"].startswith("Your wager (80, paid 1s 86c each): hold for 10s 66c by Dec 22 (the lowest listing")
@@ -378,3 +387,38 @@ def test_a_reissued_card_he_already_bought_into_keeps_the_target_he_bought_for()
     p = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37,
                      placed=[other])
     assert "Your other wager on it aims at 1s 50c" in next(x for x in p["hold"] if x["item"] == 15997)["why"]
+
+
+def test_the_walk_gets_its_own_line_with_where_to_fish():
+    """He fishes from his phone on walks, yet "Your next 10 minutes" never said where: only herbs and skins got a step."""
+    spot = {"zone": "The Barrens", "where": "the oases", "base": "The Crossroads", "per10": 2118, "per_cast": 71,
+            "getaways": False, "lure": None, "fish": [{"item": 6522, "name": "Deviate Fish", "price": 164, "share": 0.3},
+                                   {"item": 6291, "name": "Raw Brilliant Smallfish", "price": 90, "share": 0.13}]}
+    st = P.walk_step({"spot": spot, "measured": [], "logged_casts": 0})
+    assert st["kind"] == "fish" and st["minutes"] == 0 and st["gold"] is None
+    assert st["title"] == "On your walk: fish the oases in The Barrens (about 21s 18c per 10 minutes)"
+    assert st["detail"] == ("From The Crossroads. For Deviate Fish (1s 64c) and Raw Brilliant Smallfish (90c). An estimate "
+                            "from catch tables: the addon now logs your catches, so this becomes your own numbers.")
+    assert [i["item"] for i in st["items"]] == [6522, 6291]
+    # a lure, a fish worth cooking, and a long way there are all said
+    docks = dict(spot, zone="Tanaris", where="the docks of Steamwheedle Port", base="Gadgetzan", per10=2010,
+                 lure={"name": "Bright Baubles", "bonus": 75, "cost": 250}, travel="A long run at 37.",
+                 fish=[{"item": 13754, "name": "Raw Glossy Mightfish", "price": 361, "share": 0.08, "cook": "Cooked Glossy Mightfish"}])
+    d = P.walk_step({"spot": docks, "logged_casts": 12})["detail"]
+    assert "Raw Glossy Mightfish (3s 61c, cooked as Cooked Glossy Mightfish)" in d and "Put Bright Baubles on your pole (+75)" in d
+    assert "A long run at 37." in d and d.endswith("your own log has 12 casts so far.")
+    # a water he has measured himself wins when it pays more (60 casts or more)
+    mine = {"zone": "The Barrens", "where": "Lushwater Oasis", "casts": 140, "pace": 22.5, "per10": 3100,
+            "fish": [{"name": "Deviate Fish"}]}
+    st = P.walk_step({"spot": spot, "measured": [mine], "logged_casts": 140})
+    assert st["title"] == "On your walk: fish Lushwater Oasis in The Barrens (about 31s per 10 minutes)"
+    assert st["detail"] == "Measured from your own 140 casts there: 22.5 catches per 10 minutes, mostly worth it for Deviate Fish."
+    assert P.walk_step({"spot": spot, "measured": [dict(mine, casts=30)]})["title"].startswith("On your walk: fish the oases")
+    assert P.walk_step(None) is None and P.walk_step({"spot": None}) is None
+    # the old four-spot table never headlines (its value is the average of two named fish)
+    assert P.walk_step({"spot": {"zone": "Desolace", "base": "Shadowprey Village", "per10": 869, "fish": []}}) is None
+    # it rides along after the two steps and before riding, taking no minutes
+    farm = {"loops": [{"safe": True, "title": "Herb Grave Moss in Desolace", "detail": "x", "minutes": 8, "gold": 3400,
+                       "profession": "Herbalism"}], "fishing": {"spot": spot}}
+    n10 = P.next10({"capital": {"gold": 101834, "reserve_goal": {"name": "Riding", "gold": 900000}}, "farm": farm})
+    assert [s["kind"] for s in n10["steps"]] == ["farm", "fish", "riding"] and n10["minutes"] == 8

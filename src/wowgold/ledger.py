@@ -317,11 +317,18 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
         rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
     if not rows:
         return pd.DataFrame()
-    df = normalize_events(pd.DataFrame(rows))
+    raw = pd.DataFrame(rows)
+    # names the log knows, read before the duplicate "Auction won" rows are dropped (they are the ones with a name)
+    names = {}
+    if "item" in raw and "name" in raw:
+        named = raw[raw["item"].notna() & raw["name"].notna()]
+        names = {int(i): str(n) for i, n in zip(named["item"], named["name"]) if isinstance(n, str) and n}
+    df = normalize_events(raw)
     twins = df.attrs.get("won_twins", [])
     df["ts"] = pd.to_datetime(df["t"], unit="s", utc=True)
     df = df.sort_values("ts").reset_index(drop=True)
     df.attrs["won_twins"] = twins
+    df.attrs["names"] = names
     return df
 
 
@@ -465,6 +472,52 @@ def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dic
         if b.get("terms") != "placed":
             b = _with_placed(b, decisions, legacy_terms)
         out.append(b)
+    return out
+
+
+def recent_purchases(events: pd.DataFrame | None, auto_bets: list[dict] | None, now: datetime, days: int = 21) -> dict[int, dict]:
+    """What he bought at the auction house in the last `days` that is neither a wager's nor a merchant flip's: gear
+    for a character, a recipe, something to resell his own way. {item: {qty, cost, each, at, name}}. The plan never
+    tells him to sell these for less than he paid (Nov 28: an hour after he bought a Band of Purification for 84s 99c
+    its first step was "post it at 75s 46c: you're saving for riding")."""
+    out: dict[int, dict] = {}
+    if events is None or events.empty or "e" not in events or "ts" not in events:
+        return out
+    wagers = {b.get("event_key") for b in auto_bets or [] if b.get("event_key")}
+    ev = events[events["e"].isin(["buy", "won"]) & (events["ts"] >= pd.Timestamp(now) - pd.Timedelta(days=days))]
+    for r in ev.sort_values("ts").itertuples(index=False):
+        item, q = getattr(r, "item", None), getattr(r, "qty", None)
+        if item is None or pd.isna(item) or q is None or pd.isna(q) or q <= 0:
+            continue
+        flip = getattr(r, "flip", None)
+        if getattr(r, "key", None) in wagers or (flip is not None and not pd.isna(flip) and bool(flip)):
+            continue
+        total, unit = getattr(r, "total", None), getattr(r, "unit", None)
+        cost = float(total) if total is not None and not pd.isna(total) and total > 0 else (
+            float(unit) * int(q) if unit is not None and not pd.isna(unit) else None)
+        if cost is None:
+            continue
+        b = out.setdefault(int(item), {"qty": 0, "cost": 0.0, "at": None, "name": None})
+        b["qty"] += int(q)
+        b["cost"] += cost
+        b["at"] = r.ts.isoformat(timespec="minutes")
+    names = event_names(events)
+    for item, b in out.items():
+        b["each"] = round(b["cost"] / b["qty"], 1)
+        b["cost"] = int(round(b["cost"]))
+        b["name"] = names.get(item)
+    return out
+
+
+def event_names(events: pd.DataFrame | None) -> dict[int, str]:
+    """Item names the event log knows (an "Auction won" or "Auction successful" mail names its item): for items the
+    item table can't name yet, so the plan says "Band of Purification", not "item 12996"."""
+    if events is None or events.empty:
+        return {}
+    out = dict(events.attrs.get("names") or {})
+    if "item" in events and "name" in events:
+        ev = events[events["item"].notna() & events["name"].notna()]
+        out.update({int(i): str(n) for i, n in zip(ev["item"], ev["name"]) if isinstance(n, str) and n})
     return out
 
 
@@ -856,6 +909,7 @@ def autolink_purchases(store: Store, events: pd.DataFrame, suggestions_log: list
 def portfolio(inv: dict, view: pd.DataFrame, events: pd.DataFrame, meta: dict[int, dict], cut: float = 0.05) -> dict:
     h = holdings(inv)
     positions = []
+    known = event_names(events)
     if not h.empty:
         agg = h.groupby("item")["qty"].sum()
         where = h.groupby("item").apply(lambda g: {f"{r.char}:{r.container}": int(r.qty) for r in g.itertuples()}, include_groups=False)
@@ -867,7 +921,7 @@ def portfolio(inv: dict, view: pd.DataFrame, events: pd.DataFrame, meta: dict[in
             # what posting it today would fetch: the lowest listing (the plan matches it), not the typical price
             # (Small Egg showed a +64s gain at 2s 80c typical while selling at the 1s 90c lowest lost money)
             px = min(x for x in (mkt, low) if x) if (mkt or low) else None
-            name = (meta.get(int(item)) or {}).get("name") or f"item {item}"
+            name = (meta.get(int(item)) or {}).get("name") or known.get(int(item)) or f"item {item}"
             basis = cost.get(int(item))
             value = px * qty * (1 - cut) if px else None
             positions.append({

@@ -120,9 +120,11 @@ def build_plan(
     level: int | None = None,
     placed: list[dict] | None = None,
     estimates: list[dict] | None = None,
+    bought: dict[int, dict] | None = None,
 ) -> dict:
     """`placed`: wager cards he placed; `estimates`: today's event and scout cards as {id, item, kind, target, by,
-    p_hit}, today's view of the wagers he bought into (see _targets_by_item)."""
+    p_hit}, today's view of the wagers he bought into (see _targets_by_item); `bought`: what he bought at the auction
+    house lately that is neither a wager nor a flip (ledger.recent_purchases): never sold for less than he paid."""
     cut = float(settings.get("game.fees.faction_cut", 0.05))
     exposure = ledger_exposure(auto_bets)
     exposure += sum(int(b.get("entry_copper", 0) or 0) * int(b.get("qty", 0) or 0) for b in manual_bets
@@ -150,6 +152,24 @@ def build_plan(
         mn, mkt = float(r.get("min") or 0), float(r.get("mkt") or 0)
         if mn <= 0:
             continue
+        fresh = (bought or {}).get(int(item))
+        if fresh and not targets.get(item):
+            # he bought it days ago, for a character to wear or to resell his own way: the plan can't know which, so
+            # it doesn't tell him to sell it. It says what he paid and what posting it today would net, and leaves it.
+            units, each = min(qty, int(fresh["qty"])), float(fresh["each"])
+            would = _post_price(r) * (1 - cut)
+            when = _when(fresh.get("at"))
+            day = f" on {when:%b} {when.day}" if when else ""
+            per = " each" if units > 1 else ""
+            if units > 0:
+                diff = would - each
+                kept.append({"item": int(item), "name": p["name"], "qty": units, "value": int(round(units * would)),
+                             "bought": True, "paid": int(round(each)), "would": int(round(would)),
+                             "why": f"you bought it{day} for {fmt(each)}{per}; posting it today would net {fmt(would)}{per}"
+                                    + (f", {fmt(diff)} more" if diff >= 1 else f", {fmt(-diff)} less" if diff <= -1 else "")})
+                qty -= units
+                if qty <= 0:
+                    continue
         sold_day = r.get("sold_day_lo")
         sold_day = 0.0 if sold_day is None or pd.isna(sold_day) else float(sold_day)
         vendor = float(r.get("vendor_sell") or 0)
@@ -169,9 +189,11 @@ def build_plan(
             # Small Eggs bought at 1s 85c for Winter Veil were "Post all 80 at 1s 90c", 1s 80c each after the cut)
             keep = min(qty, int(tgt.get("qty") or qty))
             by = _when(tgt.get("target_date"))
-            why = _hold_words(tgt, keep, mn, cut)
             peak = _forecast_peak(f, mn)
-            if peak is not None and peak < 0.8 * float(tgt["target"]):
+            short = peak is not None and peak < 0.8 * float(tgt["target"])
+            days = max(1.0, (by - now).total_seconds() / 86400) if by else None
+            why = _hold_words(tgt, keep, mn, cut, vendor, None if short else days)
+            if short:
                 # say so when today's forecast falls well short of the bet's target (the Thorium Shells target of
                 # 1s 23c came from a suggestion that read a stale forecast level as today's price, fixed Nov 28)
                 why += (f" Today's forecast only reaches about {fmt(peak)}: that target looks out of reach, so post "
@@ -179,7 +201,7 @@ def build_plan(
                 if tgt.get("each"):
                     why += f" You break even at {fmt(math.ceil(float(tgt['each']) / (1 - cut)))}."
             holds.append({"item": int(item), "name": p["name"], "qty": keep, "until": by.isoformat() if by else None,
-                          "why": why, "short": peak is not None and peak < 0.8 * float(tgt["target"])})
+                          "why": why, "short": short})
             qty -= keep
             if qty <= 0:
                 continue
@@ -470,17 +492,39 @@ def _wager_key(wid) -> str:
     return ledger_wager_key(wid)
 
 
-def _hold_words(tgt: dict, keep: int, mn: float, cut: float) -> str:
-    """The hold line of an open wager: what he holds and paid, the target the plan holds for, and what else is known
-    (the card he placed when today's estimate is nearer, another estimate, another wager)."""
+STANDING_SHARE = 0.01   # a standing listing is cheap when a day's deposit is under 1% of what the sale would bring
+
+
+def standing_listing(tgt: dict, keep: int, cut: float, vendor: float, days: float | None) -> int | None:
+    """The 24-hour deposit of a listing at the wager's target, when a day of it is cheap next to the sale (under 1%
+    of the proceeds) and the target pays back what he paid; else None. A card's chance counts the target as reached
+    when the lowest listing stands there for an hour and something sells: that is a listing waiting at the price,
+    not a player who logs in ten minutes a day and posts once he sees it. On Nov 28 the eggs' lowest listing stood
+    at 4s 12c and 4s 2c for an hour each and was 2s again by evening. 80 eggs cost 1s 92c a day to keep listed;
+    500 Thorium Shells would cost 30s a day, so for them the advice stays "post when it gets there"."""
+    each = tgt.get("each")
+    if not each or not days or days <= 0 or keep <= 0:
+        return None
+    proceeds = keep * float(tgt["target"]) * (1 - cut)
+    dep = deposit(keep, vendor, 24)
+    return dep if proceeds > keep * float(each) and dep <= STANDING_SHARE * proceeds else None
+
+
+def _hold_words(tgt: dict, keep: int, mn: float, cut: float, vendor: float = 0.0, days: float | None = None) -> str:
+    """The hold line of an open wager: what he holds and paid, the target the plan holds for, how to be there when
+    the price is (a standing listing when its deposit is cheap), and what else is known (the card he placed when
+    today's estimate is nearer, another estimate, another wager)."""
     by = _when(tgt.get("target_date"))
     each = tgt.get("each")
     paid = f" ({keep}, paid {fmt(each)} each)" if each else ""
     p0 = tgt.get("p_hit")
     odds = f"{round(100 * float(p0))}%" if isinstance(p0, (int, float)) and 0 <= p0 <= 1 else ""
+    dep = standing_listing(tgt, keep, cut, vendor, days)
+    how = (f" List them at that price when you log in: 24 hours costs {fmt(dep)} in deposit (back if they sell) and "
+           "catches a spike while you're away." if dep is not None else " Post them when it gets there.")
     why = (f"Your wager{paid}: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
            + ((", today's estimate" + (f" ({odds})" if odds else "")) if tgt.get("today") else "")
-           + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there.")
+           + f" (the lowest listing is {fmt(mn)} now).{how}")
     for o in tgt.get("others") or []:
         ob = _when(o.get("target_date"))
         when = f" by {ob:%b} {ob.day}" if ob else ""
@@ -732,6 +776,9 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
                                 f"{round(100 * float(w.get('p_hit') or 0))}% chance. See Wagers.",
                       "minutes": 1, "gold": int(w.get("ev") or 0), "items": []})
         used += 1
+    walk = walk_step(farm.get("fishing"))
+    if walk:
+        steps.append(walk)
     riding = riding_status(cap, points or [])
     if riding:
         have, goal = riding["have"], riding["goal"]
@@ -748,7 +795,45 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
             detail = f"{fmt(goal - have)} to go. A projected date shows after 3 days of synced gold."
         steps.append({"kind": "riding", "title": f"Riding: {fmt(have) if have is not None else '?'} of {fmt(goal)}",
                       "detail": detail, "minutes": 0, "gold": None, "items": []})
-    return {"minutes": int(used), "steps": steps[:3], "riding": {k: riding.get(k) for k in ("goal", "have", "eta_days", "pace_day")} if riding else None}
+    return {"minutes": int(used), "steps": steps[:4], "riding": {k: riding.get(k) for k in ("goal", "have", "eta_days", "pace_day")} if riding else None}
+
+
+def walk_step(fishing: dict | None) -> dict | None:
+    """The fishing line of "Your next 10 minutes": where to fish on the walk and what 10 minutes there pay. It takes
+    no keyboard minutes (he fishes from his phone), so it never crowds out the two steps before it. A water he has
+    measured himself (the addon's catch log) is named when it pays more than the table's pick."""
+    spot = (fishing or {}).get("spot")
+    if not spot or not spot.get("per10"):
+        return None
+    mine = next((m for m in (fishing.get("measured") or []) if m.get("casts", 0) >= 60), None)
+    if "per_cast" not in spot and not mine:
+        return None     # the old four-spot table (the average of two named fish) isn't worth a headline
+    if mine and mine["per10"] > spot["per10"]:
+        where = f"{mine['where']} in {mine['zone']}" if mine.get("where") else mine["zone"]
+        fish = ", ".join(f["name"] for f in mine.get("fish", [])[:2])
+        return {"kind": "fish", "title": f"On your walk: fish {where} (about {fmt(mine['per10'])} per 10 minutes)",
+                "detail": f"Measured from your own {mine['casts']} casts there: {mine['pace']:g} catches per 10 minutes"
+                          + (f", mostly worth it for {fish}" if fish else "") + ".",
+                "minutes": 0, "gold": None, "items": []}
+    where = f"{spot['where']} in {spot['zone']}" if spot.get("where") else spot["zone"]
+    bits = [f"From {spot['base']}." if spot.get("base") else ""]
+    top = [f for f in spot.get("fish") or [] if f.get("price")][:2]
+    if top:
+        bits.append("For " + " and ".join(
+            f"{f['name']} ({fmt(f['price'])}" + (f", cooked as {f['cook']}" if f.get("cook") else "") + ")" for f in top) + ".")
+    lure = spot.get("lure")
+    if lure:
+        bits.append(f"Put {lure['name']} on your pole (+{lure['bonus']}): without them fish get away at your skill.")
+    elif spot.get("getaways"):
+        bits.append("Some fish get away at your skill.")
+    if spot.get("travel"):
+        bits.append(str(spot["travel"]))
+    logged = int(fishing.get("logged_casts") or 0)
+    bits.append("An estimate from catch tables" + (f"; your own log has {logged} casts so far." if logged else
+                                                   ": the addon now logs your catches, so this becomes your own numbers."))
+    return {"kind": "fish", "title": f"On your walk: fish {where} (about {fmt(spot['per10'])} per 10 minutes)",
+            "detail": " ".join(b for b in bits if b), "minutes": 0, "gold": None,
+            "items": [{"item": f["item"], "name": f["name"], "qty": None, "price": f["price"]} for f in top if f.get("item")]}
 
 
 def next10_text(n10: dict | None) -> list[str]:
