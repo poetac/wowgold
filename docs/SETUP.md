@@ -38,8 +38,19 @@ https://poetac.github.io/wowgold/ (public, like the repo).
 
 ## 5. Addon + sync
 
-Claude installs these through the desktop app (you approve access to your World of Warcraft folder), or by
-hand: see `mac/README.md`. After installing, enable **WowGold** on the AddOns screen at character select.
+The addon and the sync files are already in your WoW folder (Claude put them there through the desktop app;
+by hand: see `mac/README.md`). Two steps left:
+
+1. In Terminal, start the background sync (once; safe to re-run):
+
+   ```bash
+   bash "/Applications/World of Warcraft/_forever_/WowGoldSync/install-agent.sh"
+   ```
+
+   It says whether it found the token from step 4.
+2. In game: enable **WowGold** on the AddOns screen at character select (Auctionator stays on), log in, visit the
+   auction house once, stay logged in about a minute (WowGold asks the game for the names of Forever's new items),
+   then log out or `/reload` so the game saves. The sync uploads within seconds.
 
 ## Check it works
 
