@@ -16,6 +16,7 @@ WowGold.lua
 Widgets.lua
 UI.lua
 Merchant.lua
+Flips.lua
 QuestLog.lua
 AHPanel.lua
 Minimap.lua

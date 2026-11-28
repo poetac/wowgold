@@ -560,12 +560,24 @@ class Bot:
     def cmd_flips(self, args) -> str:
         fl = sorted(self.flips(), key=lambda f: -(f.get("profit") or 0))
         if not fl:
-            return "No merchant flips seen in the last snapshot. Everything's above the merchant floor."
-        lines = ["**Merchant flips** (buy on the AH, sell to any merchant)"]
-        for f in fl[:8]:
-            lines.append(f"• {f.get('name')}: buy under {fmt(f.get('buy_under'))}, merchant pays {fmt(f.get('vendor'))}"
-                         f" · {f.get('units', '?')} seen · up to {fmt(f.get('profit'))}")
-        lines.append("They go fast: check the AH before you count on one.")
+            lines = ["No merchant flips in the last snapshot: everything's above the merchant floor."]
+        else:
+            lines = ["**Merchant flips** (buy on the AH, sell to any merchant)"]
+            for f in fl[:8]:
+                lines.append(f"• {f.get('name')}: buy under {fmt(f.get('buy_under'))}, merchant pays {fmt(f.get('vendor'))}"
+                             f" · {f.get('units', '?')} seen · up to {fmt(f.get('profit'))}")
+            lines.append("They go fast: check the AH before you count on one.")
+        fw = (self.site.get("plan.json") or {}).get("flip_watch") or {}
+        items = fw.get("items") or []
+        if items:
+            top = ", ".join(f"{x.get('name')} ({round(100 * float(x.get('rate') or 0))}% of looks, ~{fmt(x.get('profit'))})"
+                            for x in items[:3])
+            lines.append(f"**Watch list**: {len(items)} item{'s' if len(items) != 1 else ''} for *Search flips* at the AH. "
+                         f"Most often: {top}.")
+        res = fw.get("results") or {}
+        if res.get("bought") or res.get("sold"):
+            lines.append(f"**Experiment** since {res.get('since')}: {res.get('bought', 0)} bought, {res.get('sold', 0)} sold "
+                         f"to merchants, {fmt(res.get('profit', 0))} profit.")
         return "\n".join(lines)[:1900]
 
     def cmd_arena(self, args) -> str:

@@ -76,3 +76,72 @@ def test_flips_file_and_alarms(tmp_path):
     al = anomalies.from_flips(anomalies.fresh_flips(doc, ts), "2026-11-28", set(), min_profit=1000)
     assert al[0]["type"] == "vendor_arb" and al[0]["numbers"]["profit"] == 2000
     assert not anomalies.from_flips(anomalies.fresh_flips(doc, ts), "2026-11-28", {10}, min_profit=1000)
+
+
+# --------------------------------------------------------------------------- the flip watch list (flipwatch)
+def _flips(rows):
+    import pandas as pd
+    return pd.DataFrame([{"units": u, "listings": n, "cheapest": c, "vendor": v, "profit": p, "share": 0.1}
+                         for _, u, n, c, v, p in rows], index=[r[0] for r in rows])
+
+
+def test_each_look_is_kept_and_the_watch_list_ranks_by_gold_per_look(tmp_path):
+    """Every snapshot's flips go to learn/flips (a look with none leaves an item-0 row, so we know how often we
+    looked); the watch list ranks by how often an item was under the floor times its usual profit."""
+    from datetime import datetime, timedelta, timezone
+
+    import pandas as pd
+
+    from wowgold import flipwatch
+    from wowgold.store import Store
+
+    st = Store(tmp_path / "d", tmp_path / "c")
+    t0 = datetime(2026, 11, 28, 3, 26, tzinfo=timezone.utc)
+    names = {4306: "Silk Cloth", 5530: "Blinding Powder", 6242: "Blue Linen Robe", 2589: "Linen Cloth"}
+    looks = [[(5530, 5, 1, 100, 125, 125)], [], [(5530, 4, 1, 50, 125, 300), (6242, 1, 1, 40, 1975, 1935)],
+             [(5530, 6, 2, 80, 125, 270), (2589, 3, 1, 10, 13, 9)], []]
+    for h, rows in enumerate(looks):
+        assert flipwatch.record(st, _flips(rows), names, t0 + timedelta(hours=h), 114) == max(1, len(rows))
+    assert flipwatch.record(st, _flips(looks[0]), names, t0, 114) == 0          # the same snapshot again: skipped
+    f = tmp_path / "d" / "learn" / "flips" / "114" / "2026-11.csv"
+    h = pd.read_csv(f)
+    assert h["ts"].nunique() == 5 and (h["item"] == 0).sum() == 2
+    now = t0 + timedelta(hours=5)
+    w = flipwatch.watch_list(st, 114, now, min_profit=100)
+    assert [x["name"] for x in w] == ["Blue Linen Robe", "Blinding Powder"]   # Linen Cloth's 9c is under 1s
+    robe, powder = w
+    assert (robe["seen"], robe["looks"], robe["rate"], robe["profit"]) == (1, 5, 0.2, 1935)
+    assert (powder["seen"], powder["profit"], powder["per_look"]) == (3, 270, 162.0)
+    assert flipwatch.watch_list(st, 114, now, min_profit=100, limit=1)[0]["name"] == "Blue Linen Robe"
+    assert flipwatch.watch_list(st, 114, now + timedelta(days=15)) == []      # all older than the window
+    assert [x["name"] for x in flipwatch.watch_list(st, 114, now, min_profit=5)][-1] == "Linen Cloth"
+
+
+def test_the_flip_experiment_adds_up_what_was_bought_and_sold():
+    import pandas as pd
+
+    from wowgold import flipwatch
+
+    ev = pd.DataFrame([
+        {"e": "buy", "item": 5530, "qty": 5, "unit": 100, "total": 500, "flip": True, "t": 1795900000},
+        {"e": "buy", "item": 6889, "qty": 80, "unit": 185, "total": 14800, "t": 1795800000},     # a wager, not a flip
+        {"e": "flip_sold", "item": 5530, "qty": 5, "vendor": 125, "cost": 500, "t": 1795900500},
+        {"e": "buy", "item": 4306, "qty": 10, "unit": 40, "total": 400, "flip": True, "t": 1795901000},
+    ])
+    r = flipwatch.results(ev)
+    assert (r["bought"], r["cost"], r["sold"], r["paid"], r["profit"]) == (15, 900, 5, 625, 125)
+    assert r["items"][0]["item"] == 5530 and r["since"] == "2026-11-28"
+    assert flipwatch.results(pd.DataFrame([{"e": "buy", "item": 1, "qty": 1, "t": 1}]))["bought"] == 0
+    assert flipwatch.results(None)["profit"] == 0
+
+
+def test_the_watch_list_reaches_the_addon_data_file():
+    from wowgold import site
+
+    d = site.addon_flip_watch({"items": [{"item": 5530, "name": "Blinding Powder", "vendor": 125, "rate": 0.6, "profit": 270,
+                                          "seen": 3, "cheapest": 80}, {"item": 1, "name": "no price", "vendor": 0}],
+                               "min_profit": 100, "margin": 0.05,
+                               "results": {"bought": 15, "sold": 5, "profit": 125, "since": "2026-11-28"}})
+    assert d["fw"] == [{"i": 5530, "n": "Blinding Powder", "v": 125, "r": 0.6, "g": 270, "k": 3, "c": 80}]
+    assert d["fwc"] == {"mp": 100, "m": 0.05} and d["fwr"] == {"b": 15, "s": 5, "p": 125, "d": "2026-11-28"}
+    assert site.addon_flip_watch(None) == {}

@@ -91,6 +91,15 @@ capital:
   max_fraction_event_holds: 0.6
   liquidity_cap_days: 3       # never size a position above ~3 days of estimated sales
 
+flips:
+  # Merchant flips you buy on the AH and sell to a vendor: the addon's "Search flips" looks up the watch list (the
+  # items most often listed under what a merchant pays, learn/flips/) in Auctionator with the most worth paying, and
+  # "Sell flips" sells what you bought (owner, Nov 28: an experiment; raise min_profit once the trial shows what pays).
+  min_profit: 100     # copper: an item joins the watch list once it was under the floor with at least this to gain
+  margin: 0.05        # buy only under the merchant price less this share (the same margin the snapshot scan uses)
+  watch_days: 14      # how far back the watch list looks
+  watch_max: 40       # items on the watch list (one Auctionator search each)
+
 selling:
   # Sell to a merchant when the AH price is below this many times the vendor price: the cut, the deposit lost when a
   # listing expires and the trip back aren't worth it. 1.16 = the AH must net 10% more than the merchant pays.

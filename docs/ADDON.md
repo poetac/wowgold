@@ -1,8 +1,10 @@
 # Goblin Ledger in game (the addon)
 
 The addon folder is still `WowGold` (the Mac sync and SavedVariables depend on the name); in the AddOns list it
-shows as **Goblin Ledger** (0.3.0). It only reads and logs: it never posts, buys, cancels or clicks anything on the
-auction house (`tests/test_addon.py::test_never_acts_in_the_game` greps for it). Auctionator does the auction house
+shows as **Goblin Ledger** (0.3.0). It never acts on its own: every game action is one click of yours (owner, Nov 28).
+It never posts, buys, bids or cancels (searches and purchases happen in Auctionator's windows); its one action is the
+"Sell flips" button at a merchant, which sells only what you bought as merchant flips
+(`tests/test_addon.py::test_never_acts_in_the_game` greps for anything else). Auctionator does the auction house
 work; Goblin Ledger adds what Auctionator doesn't know.
 
 Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),

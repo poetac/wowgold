@@ -339,6 +339,25 @@ def addon_arena(lab) -> dict:
     return out
 
 
+def addon_flip_watch(fw, limit: int = 40) -> dict:
+    """The flip watch list for "Search flips" (flipwatch.watch_list): fw = [{i, n, v: merchant price, r: share of
+    looks it was under the floor, g: usual profit, k: times seen, c: usual cheapest}], fwc = {mp: min profit, m: margin},
+    fwr = the experiment so far {b: units bought, s: sold, p: profit, d: since}."""
+    if not isinstance(fw, dict):
+        return {}
+    items = []
+    for f in (fw.get("items") or [])[:limit]:
+        i, v = _int(f.get("item")), _int(f.get("vendor"))
+        if not i or not v or v <= 0:
+            continue
+        items.append({"i": i, "n": str(f.get("name") or "")[:60], "v": v, "r": round(float(f.get("rate") or 0), 3),
+                      "g": _int(f.get("profit")) or 0, "k": _int(f.get("seen")) or 0, "c": _int(f.get("cheapest")) or 0})
+    res = fw.get("results") or {}
+    return {"fw": items, "fwc": {"mp": _int(fw.get("min_profit")) or 100, "m": float(fw.get("margin") or 0.05)},
+            "fwr": {"b": _int(res.get("bought")) or 0, "s": _int(res.get("sold")) or 0, "p": _int(res.get("profit")) or 0,
+                    "d": str(res.get("since") or "")}}
+
+
 def addon_flips(flips, limit: int = 40) -> list[dict]:
     """Merchant flips seen by the API: {i, n, v: vendor price, b: buy under, u: units seen, p: profit}."""
     if isinstance(flips, dict):
@@ -392,7 +411,8 @@ def addon_done(decided, limit: int = 300) -> tuple[dict, dict]:
 
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
                manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
-               source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None) -> str:
+               source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None,
+               flip_watch=None) -> str:
     """The addon's WowGold_Data.lua. Quest Log pages (all optional): `wagers` wager cards (list, or {"wagers": [...]}),
     `scout` pending research findings (list, or an update dict with "findings"), `lab` the Arena summary dict,
     `flips` merchant flips (list, or {"flips": [...]}), `decided` processed decisions ({target: action} or a list of
@@ -518,6 +538,7 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "arena": addon_arena(lab),
         "flips": addon_flips(flips),
     }
+    data.update(addon_flip_watch(flip_watch))
     data["done"], data["doneUids"] = addon_done(decided)
     return addon_file(data)
 

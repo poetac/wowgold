@@ -97,7 +97,7 @@ function O:Build()
 	about:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
 	about:SetWidth(560)
 	if about.SetWordWrap then about:SetWordWrap(true) end
-	about:SetText("Your goblin bookkeeper. It only reads and logs: you do every purchase and every sale yourself.")
+	about:SetText("Your goblin bookkeeper. It never acts on its own: every purchase and sale is a click of yours.")
 	p.checks = {}
 	local y = -64
 	for _, c in ipairs(CHECKS) do

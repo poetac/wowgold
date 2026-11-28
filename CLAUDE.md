@@ -17,8 +17,11 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 2. **Play money** is a fixed carve-out (`capital.play_money`, 5g, max 1g per bet, max 25% in wild bets). Losing it is
    acceptable; learning is the point. Every suggestion is paper-traded either way. **Paused until riding** (owner,
    Nov 28: `paused_until: riding40`): no real stakes until riding is bought; the training dummy keeps learning.
-3. **Never automate game actions.** The addon only reads and logs. No posting, buying, cancelling, botting, or
-   anything against Blizzard's terms. No gold buying advice.
+3. **Never automate game actions.** The addon may show buttons you click: every game action is one click of yours
+   and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the only action
+   the addon itself takes is "Sell flips" at a merchant, on your click, selling only what you bought as a flip (like
+   a junk seller). No timers, keystrokes or remote triggers that act without a click, no posting or cancelling,
+   nothing against Blizzard's terms. No gold buying advice.
 4. **Public by design.** The repo, dashboard and bets are public (owner's choice). Never commit secrets; credentials
    live in GitHub secrets (`BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, `DISCORD_WEBHOOK_URL`) and the Mac Keychain.
 5. **Assumptions change only through research updates** (`research/`), with evidence, and the owner decides.

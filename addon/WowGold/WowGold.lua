@@ -49,6 +49,15 @@ local function charKey()
 	return realm ~= "" and (name .. "-" .. realm) or name
 end
 
+-- A purchase under the merchant price is a flip (Flips.lua keeps the lot for "Sell flips"): mark its log row.
+function WG.FlipTag(row)
+	if WG.Flips and row and row.item then
+		local ok, isFlip, vendor = pcall(WG.Flips.Tag, row.item, row.qty, row.unit)
+		if ok and isFlip then row.flip, row.vendor = true, vendor end
+	end
+	return row
+end
+
 function WG:Log(e, fields)
 	if not DB then return end
 	local row = fields or {}
@@ -125,6 +134,8 @@ local function containerSlots(bag)
 	return 0
 end
 
+WG.ContainerSlots = containerSlots
+
 local function containerItem(bag, slot)
 	if C_Container and C_Container.GetContainerItemInfo then
 		local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -137,6 +148,7 @@ local function containerItem(bag, slot)
 	end
 	return nil
 end
+WG.ContainerItem = containerItem
 
 -- items by id, plus the number of slots and how many are empty (the plan warns when the bags are nearly full)
 local function scanBags(bags)
@@ -388,7 +400,7 @@ local function installHooks()
 				qty = info.quantity
 			end
 		end
-		WG:Log("buy", { item = id, qty = qty or 1, total = bidAmount, unit = bidAmount and math.floor(bidAmount / math.max(qty or 1, 1)) or nil, id = auctionID })
+		WG:Log("buy", WG.FlipTag({ item = id, qty = qty or 1, total = bidAmount, unit = bidAmount and math.floor(bidAmount / math.max(qty or 1, 1)) or nil, id = auctionID }))
 	end)
 	hook("CancelAuction", function(auctionID)
 		WG:Log("cancel", { id = auctionID })
@@ -729,7 +741,7 @@ end
 function handlers.COMMODITY_PURCHASE_SUCCEEDED()
 	local p = pendingCommodity
 	if p and p.item then
-		WG:Log("buy", { item = p.item, qty = p.qty, unit = p.unit, total = p.total, commodity = true })
+		WG:Log("buy", WG.FlipTag({ item = p.item, qty = p.qty, unit = p.unit, total = p.total, commodity = true }))
 	end
 	pendingCommodity = nil
 	if WG.OnMoney then WG:OnMoney() end

@@ -1073,6 +1073,85 @@ def test_big_merchant_flip_gets_a_toast_once_per_visit(wow):
     assert not wow.eval("GoblinLedgerToast.shown")
 
 
+FLIPS = """
+  SELL[5530] = 125; SELL[4306] = 1500; SELL[6889] = 4
+  WowGoldData = { dataAsOf = T, plan = {}, fwc = { mp = 100, m = 0.05 }, fwr = { b = 0, s = 0, p = 0, d = "" },
+    fw = { { i = 5530, n = "Blinding Powder", v = 125, r = 0.6, g = 270, k = 3, c = 80 },
+           { i = 4306, n = "Silk Cloth", v = 999, r = 0.2, g = 1014, k = 1, c = 900 },     -- the client's 15s wins
+           { i = 17202, n = "Snowball", v = 50, r = 0.2, g = 100, k = 1, c = 5 } } }      -- a merchant won't buy it
+  AUC.advanced = {}
+  Auctionator.API.v1.MultiSearchAdvanced = function(c, terms) table.insert(AUC.advanced, terms) end
+  SOLD_SLOTS = {}
+  C_Container.UseContainerItem = function(bag, slot)
+    table.insert(SOLD_SLOTS, bag .. ":" .. slot); table.remove(BAGS[bag], slot)
+  end
+  RESULTS = { [5530] = { { unitPrice = 90, quantity = 3 }, { unitPrice = 118, quantity = 2 }, { unitPrice = 119, quantity = 9 } } }
+  C_AuctionHouse.GetNumCommoditySearchResults = function(id) return RESULTS[id] and #RESULTS[id] or 0 end
+  C_AuctionHouse.GetCommoditySearchResultInfo = function(id, i) return RESULTS[id][i] end
+  MerchantFrame = CreateFrame("Frame", "MerchantFrame", UIParent); MerchantFrame:Hide()
+"""
+MY_BAGS = """BAGS[1] = { {itemID = 5530, stackCount = 12, hyperlink = "x"}, {itemID = 5530, stackCount = 5, hyperlink = "x"},
+                       {itemID = 6889, stackCount = 80, hyperlink = "x"} }"""
+
+
+def test_search_flips_looks_up_the_watch_list_capped_at_the_merchant_price(wow):
+    """One click on the panel's tall button: every watch item in one Auctionator search, each capped at the client's
+    merchant price less 5%, so whatever shows is a flip. The commodity results say how many to buy."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + AH + FLIPS)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    b = wow.eval("GoblinLedgerAHPanel.flips")
+    assert PLAIN(wow, b.text_value) == "Search flips: 2 items" and not b.disabled and b.h == 36
+    assert _list(wow.eval("AUC.advanced")) == []                       # nothing searched until you click
+    wow.execute("GoblinLedgerAHPanel.flips.scripts.OnClick(GoblinLedgerAHPanel.flips)")
+    terms = _to_py(wow.eval("AUC.advanced"))[0]
+    assert terms == [{"searchString": "Item 5530", "isExact": True, "maxPrice": 118},
+                     {"searchString": "Item 4306", "isExact": True, "maxPrice": 1425}]
+    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.status.text_value")).startswith("Searching 2 watch items in Auctionator")
+    g.FIRE("COMMODITY_SEARCH_RESULTS_UPDATED", 5530)
+    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.status.text_value")) == "Item 5530: 5 under 1s 18c. Buy 5."
+    # an empty watch list: the button says so and stays off
+    wow.execute("WowGoldData.fw = {}; WowGold.AHPanel:Refresh()")
+    assert PLAIN(wow, b.text_value) == "Search flips: none to watch yet" and b.disabled
+
+
+def test_flip_lots_are_sold_with_one_click_and_nothing_else_is(wow):
+    """A purchase under the merchant price becomes a flip lot (and its log row says flip). At a merchant the Sell
+    flips button sells those stacks on your click only: never on opening the merchant, never your own stock."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + AH + FLIPS)
+    login(wow)
+    # bought 5 Blinding Powder at 90c (a flip) and 80 Small Eggs at 1s 85c (a wager: above the 4c merchant price)
+    for item, qty, unit in ((5530, 5, 90), (6889, 80, 185)):
+        wow.execute(f"C_AuctionHouse.StartCommoditiesPurchase({item}, {qty})")
+        g.FIRE("COMMODITY_PRICE_UPDATED", unit, unit * qty)
+        wow.execute(f"C_AuctionHouse.ConfirmCommoditiesPurchase({item}, {qty})")
+        g.FIRE("COMMODITY_PURCHASE_SUCCEEDED")
+    buys = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "buy"]
+    assert [(e["item"], e.get("flip"), e.get("vendor")) for e in buys] == [(5530, True, 125), (6889, None, None)]
+    assert _to_py(wow.eval("WowGoldDB.flipLots"))[5530]["q"] == 5
+    # the mail brought them: one stack of 5; your own 12 in another slot stay (bigger than the lot)
+    wow.execute(MY_BAGS)
+    wow.execute("MerchantFrame:Show()")
+    g.FIRE("MERCHANT_SHOW")
+    btn = wow.eval("WowGold.Flips.ButtonFrame()")
+    assert btn.shown and PLAIN(wow, btn.text_value) == "Sell flips: 5 for +1s 75c"
+    assert _list(wow.eval("SOLD_SLOTS")) == []                        # opening the merchant sells nothing
+    wow.execute("WowGold.Flips.ButtonFrame().scripts.OnClick(WowGold.Flips.ButtonFrame())")
+    assert _list(wow.eval("SOLD_SLOTS")) == ["1:2"]                   # only the lot's stack
+    sold = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "flip_sold"]
+    assert [(e["item"], e["qty"], e["vendor"], e["cost"]) for e in sold] == [(5530, 5, 125, 450)]
+    assert _to_py(wow.eval("WowGoldDB.flipLots")) in ({}, [], None)
+    assert not btn.shown and "Sold 5 flips to the merchant: about +1s 75c." in (g.PRINTED or "")
+    wow.execute("WowGold.Flips.ButtonFrame().scripts.OnClick(WowGold.Flips.ButtonFrame())")   # again: nothing left
+    assert _list(wow.eval("SOLD_SLOTS")) == ["1:2"]
+    # away from a merchant nothing sells
+    wow.execute("WowGold.Flips.Lots()[5530] = { q = 12, c = 1000 }; MerchantFrame:Hide()")
+    g.FIRE("MERCHANT_CLOSED")
+    assert wow.eval("WowGold.Flips.Sell()") == (0, 0) and _list(wow.eval("SOLD_SLOTS")) == ["1:2"]
+
+
 def test_paused_war_chest_offers_no_wagers_but_keeps_the_cards(wow):
     """The owner paused the War Chest until riding: every card shows as watching, nothing to buy or decide, and every
     surface says the War Chest opens after riding while the training dummy keeps learning."""
@@ -1340,7 +1419,8 @@ def test_the_addon_only_adds_its_own_globals(wow):
 
 
 def test_never_acts_in_the_game(wow):
-    """Rule 3: nothing in the addon calls a function that buys, posts, cancels, bids or sends."""
+    """Rule 3: nothing in the addon calls a function that buys, posts, cancels, bids or sends. The one exception is
+    selling flip lots to a merchant inside the click on "Sell flips" (Flips.lua's F.Sell, owner Nov 28)."""
     import re
 
     forbidden = re.compile(r"\b(PlaceBid|PostItem|PostCommodity|CancelAuction|StartCommoditiesPurchase|ConfirmCommoditiesPurchase|"
@@ -1348,6 +1428,14 @@ def test_never_acts_in_the_game(wow):
                            r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName)\s*\(")
     for f in addon_files():
         src = (ADDON / f).read_text(encoding="utf-8")
+        if f == "Flips.lua":   # exactly one sale call, in F.Sell, which only the button's OnClick calls
+            assert src.count("UseContainerItem(") == 1 and "C_Container.UseContainerItem(p.bag, p.slot)" in src
+            sell = src[src.index("function F.Sell()"):src.index("\nend\n", src.index("function F.Sell()"))]
+            assert "C_Container.UseContainerItem(p.bag, p.slot)" in sell
+            calls = [m.start() for m in re.finditer(r"F\.Sell\(\)", src) if not src[:m.start()].endswith("function ")]
+            onclick = src.index('button:SetScript("OnClick", function()')
+            assert len(calls) == 1 and onclick < calls[0] < onclick + 120   # called from the button's click, nowhere else
+            src = src.replace("C_Container.UseContainerItem(p.bag, p.slot)", "")
         for m in forbidden.finditer(src):
             line = src[:m.start()].count("\n") + 1
             # the hooks only observe these (hooksecurefunc(C_AuctionHouse, "PostItem", ...) never calls them)

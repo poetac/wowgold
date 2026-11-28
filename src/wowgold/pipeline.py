@@ -74,6 +74,7 @@ class Context:
     plan: dict = field(default_factory=dict)
     lab: dict = field(default_factory=dict)
     flips: list = field(default_factory=list)
+    flip_watch: list = field(default_factory=list)
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     war_chest: dict = field(default_factory=dict)
@@ -351,6 +352,12 @@ def analyze(ctx: Context) -> None:
         ctx.anomalies += anomalies_mod.from_flips(ctx.flips, day, have,
                                                   float(s.get("anomalies.min_flip_gold", 0.2)) * 10_000)
         ctx.anomalies += anomalies_mod.from_vendor_changes(store.read_jsonl("static/vendor_changes.jsonl")[-200:], ctx.now, day)
+        try:        # the items most often under the floor, for the addon's one-click "Search flips"
+            from . import flipwatch
+            ctx.flip_watch = flipwatch.watch_list(store, s.primary_house, ctx.now, int(s.get("flips.min_profit", 100)),
+                                                  float(s.get("flips.watch_days", 14)), int(s.get("flips.watch_max", 40)))
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"flip watch: {type(exc).__name__}")
         ctx.anomalies.sort(key=lambda a: -a["severity"])
     with ctx.step("plan"):
         cds = ledger.cooldowns(ctx.inv, ctx.now)
@@ -362,6 +369,9 @@ def analyze(ctx: Context) -> None:
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
                                        placed=placed)
         ctx.plan["flips"] = ctx.flips[:25]
+        from . import flipwatch
+        ctx.plan["flip_watch"] = {"items": ctx.flip_watch, "min_profit": int(s.get("flips.min_profit", 100)),
+                                  "margin": float(s.get("flips.margin", 0.05)), "results": flipwatch.results(ctx.events)}
         # one-off cheap listings in the latest snapshot: grab them if you're at the AH now (never multi-day wagers)
         ctx.plan["bargains"] = betting.bargains(ctx.view, float(s.get("game.fees.faction_cut", 0.05)))
         ctx.plan["wagers"] = ctx.wagers[:12]
@@ -443,7 +453,7 @@ def build_site(ctx: Context) -> None:
         lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, plan, ctx.manual_bets, ctx.auto_bets,
                               ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"),
                               wagers=ctx.wagers, scout=pending_by_type(ctx.paths.research, None), lab=ctx.lab,
-                              flips=ctx.flips, decided=decided)
+                              flips=ctx.flips, decided=decided, flip_watch=plan.get("flip_watch"))
         (out / "addon").mkdir(parents=True, exist_ok=True)
         tmp = out / "addon" / "WowGold_Data.lua.tmp"
         tmp.write_text(lua, encoding="utf-8")

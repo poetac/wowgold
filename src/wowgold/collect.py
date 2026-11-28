@@ -176,6 +176,11 @@ def write_flips(store: Store, df: pd.DataFrame, vendor: dict[int, int], names: d
     """state/flips.json: listings under a trusted merchant price in this snapshot (the Quest Log, Discord and the
     addon read it), plus the items whose vendor price the market contradicts (for the addon to check)."""
     flips, suspect = merchant_flips(df, vendor, margin=margin)
+    try:        # every look is kept for the watch list (flipwatch); a derived extra that never fails the snapshot
+        from .flipwatch import record
+        record(store, flips, names, ts, house)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("flip history: %s", type(exc).__name__)
 
     def rows(g: pd.DataFrame, n: int) -> list[dict]:
         out = []

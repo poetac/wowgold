@@ -143,6 +143,8 @@ def world(tmp_path):
         "capital": {"gold": 119800, "reserve_goal": {"name": "Riding at 40", "gold": 1200000, "progress": 0.1},
                     "play_money": {"budget": 50000, "exposure": 18000, "available": 32000}},
         "sell": [{"name": "Light Leather", "qty": 40, "price": 75}], "buy": [{"name": "Peacebloom", "qty": 20, "max_price": 1250, "target": 1500}],
+        "flip_watch": {"items": [{"name": "Blinding Powder", "rate": 0.6, "profit": 270}], "min_profit": 100, "margin": 0.05,
+                       "results": {"bought": 15, "sold": 5, "profit": 125, "since": "2026-11-28"}},
         "craft": [], "alerts": []}))
     (site / "summary.json").write_text(json.dumps({"data_as_of": "2026-11-28T16:00:00+00:00", "data_source": "api"}))
     (site / "lab.json").write_text(json.dumps({"leaders": [
@@ -246,6 +248,8 @@ def test_read_only_commands_answer_anyone(world):
     assert "Light Leather ×40" in said and "Quest Log: your next 10 minutes" in said
     assert "1. Peacebloom ×20" in said and "62%" in said
     assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
+    assert "**Watch list**: 1 item for *Search flips* at the AH. Most often: Blinding Powder (60% of looks, ~2s 70c)." in said
+    assert "**Experiment** since 2026-11-28: 15 bought, 5 sold to merchants, 1s 25c profit." in said
     assert "Bargain Hunter #12" in said and "Murloc line: +1.70" in said
     assert "#01" in said and "Fire protection" in said
     assert all(m["reply_to"] for m in fake.sent)

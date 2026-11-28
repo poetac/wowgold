@@ -2,7 +2,8 @@
 -- (the staked wagers you haven't skipped), the bargains, the merchant flips and what to sell, each with a Search button
 -- that looks the item up in Auctionator, and how much of the War Chest is left. A toast pops up for a big merchant flip
 -- or bargain.
--- It only points: you do every purchase and every sale yourself (Auctionator's buttons, or the game's).
+-- "Search flips" (big enough for a phone over remote desktop) looks up the whole flip watch list in Auctionator at once.
+-- It never acts on its own: every search is your click, and you buy in Auctionator's window (rule 3).
 
 local ADDON, ns = ...
 local WG = ns.WG
@@ -14,6 +15,7 @@ WG.AHPanel = P
 
 local NAME, TOAST = "GoblinLedgerAHPanel", "GoblinLedgerToast"
 local WIDTH, HEIGHT = 272, 538
+local FOOT = 86          -- below the list: the status line, the Search flips button and the two small buttons
 P.TOAST_MIN = 5000      -- a flip worth at least 50s in all...
 P.TOAST_EACH = 2000     -- ...or 20s a unit gets a toast
 P.TOAST_SECONDS = 12
@@ -29,6 +31,8 @@ function P.Rows()
 	local QL = WG.QuestLog
 	local rows = {}
 	local function after() P:Refresh() end
+	local trial = WG.Flips and WG.Flips.TrialText()
+	if trial then table.insert(rows, { kind = "note", text = W.Color(W.GREEN, trial) }) end
 	local buys = WG.BuyList()
 	if WG.ChestPaused() then
 		table.insert(rows, { kind = "note", text = W.Color(W.YELLOW, WG.PausedText() .. "."),
@@ -117,6 +121,7 @@ end
 local function status(msg)
 	if panel and panel.status then panel.status:SetText(msg or "") end
 end
+P.Status = status
 
 local function onAction(a)
 	if a and a.search then
@@ -148,7 +153,7 @@ local function build()
 	f.goal:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -47)
 	f.inset = W.Frame("Frame", nil, f, "InsetFrameTemplate")
 	f.inset:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -64)
-	f.inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 46)
+	f.inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, FOOT)
 	W.Parchment(f.inset, 3)
 	f.list = W.List(f.inset, NAME .. "List")
 	f.list.frame:SetPoint("TOPLEFT", f.inset, "TOPLEFT", 3, -3)
@@ -156,8 +161,29 @@ local function build()
 	f.list.onSearch = function(d) onAction({ search = d.search }) end
 	P.list = f.list
 	f.status = W.Text(f, "GameFontDisableSmall", "LEFT")
-	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 32)
+	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 72)
 	f.status:SetWidth(WIDTH - 24)
+	-- the flip watch list in one Auctionator search, each item capped at its most worth paying: tall for a thumb
+	f.flips = W.Button(f, "Search flips", WIDTH - 16, 36)
+	f.flips:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 33)
+	f.flips:SetScript("OnClick", function()
+		local _, msg = WG.Flips.Search()
+		status(msg)
+	end)
+	f.flips:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Search flips")
+		GameTooltip:AddLine("The items most often listed under what a merchant pays, in one Auctionator search capped at "
+			.. "the most worth paying: whatever shows is a flip. Buy it there, then Sell flips at a merchant.", 1, 1, 1, true)
+		local list = WG.Flips.Watch()
+		for i = 1, math.min(#list, 8) do
+			local w = list[i]
+			GameTooltip:AddDoubleLine(w.name, "at most " .. W.Plain(coins(w.max)), 1, 0.82, 0, 1, 1, 1)
+		end
+		GameTooltip:Show()
+	end)
+	f.flips:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	f.all = W.Button(f, "Search all", 120, 22)
 	f.all:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 7)
 	f.all:SetScript("OnClick", function()
@@ -242,9 +268,12 @@ local function renderNow(keep)
 	end
 	local h = panel:GetHeight()
 	if not h or h <= 0 then h = HEIGHT end
-	panel.list:SetSize(WIDTH - 18, h - 64 - 46 - 6)
+	panel.list:SetSize(WIDTH - 18, h - 64 - FOOT - 6)
 	panel.list:SetRows(P.Rows(), keep)
 	if WG.Auctionator() then panel.all:Enable() else panel.all:Disable() end
+	local n = #WG.Flips.Watch()
+	panel.flips:SetText(n > 0 and string.format("Search flips: %d items", n) or "Search flips: none to watch yet")
+	if WG.Auctionator() and n > 0 then panel.flips:Enable() else panel.flips:Disable() end
 end
 
 function P:Refresh(keep)
