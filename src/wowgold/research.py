@@ -83,9 +83,34 @@ def find_new_movers(view: pd.DataFrame, universe: Universe, top: int = 15) -> li
     return out
 
 
+def declined_tags(decisions_path: Path) -> set[tuple[str, str]]:
+    """(item name, tag) pairs the owner turned down in an earlier update: never proposed again."""
+    out: set[tuple[str, str]] = set()
+    if not decisions_path.exists():
+        return out
+    for line in decisions_path.read_text(encoding="utf-8").splitlines():
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if rec.get("status") != "ignored":
+            continue
+        for op in rec.get("patch") or []:
+            if op.get("op") == "universe_tag":
+                out |= {(norm(op.get("name") or ""), t) for t in op.get("add") or []}
+            elif op.get("op") == "universe_add":
+                parts = [x.strip() for x in str(op.get("line") or "").split("|")]
+                if len(parts) > 1:
+                    out |= {(norm(parts[0]), t) for t in parts[1].split()}
+    return out
+
+
 def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, dict],
-                      vendor: dict | None = None, group_over: int = 8) -> list[dict]:
-    """Reagents of tagged consumables inherit demand tags (e.g. Fire Oil from Fire Protection Potion)."""
+                      vendor: dict | None = None, group_over: int = 8,
+                      declined: set[tuple[str, str]] | None = None) -> list[dict]:
+    """Reagents of tagged consumables inherit demand tags (e.g. Fire Oil from Fire Protection Potion). Tags the owner
+    already turned down for an item (`declined`) are not proposed again."""
+    declined = declined or set()
     inherit = {"resist_fire", "resist_frost", "resist_nature", "resist_shadow", "resist_arcane", "raid_consumable", "hyjal_raid"}
     proposals: dict[str, set[str]] = {}
     for r in recipes:
@@ -108,7 +133,7 @@ def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, d
             have = universe.by_name.get(norm(name))
             own = have.tags if have else set()
             give = ptags - {t for t in ptags if t.startswith("resist_")} if "scarce_material" in own else ptags
-            missing = give - own
+            missing = {t for t in give - own if (norm(name), t) not in declined}
             if missing:
                 proposals.setdefault(name, set()).update(missing)
     def patch_for(name, tags):
@@ -413,7 +438,8 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])
     findings += find_new_movers(ctx["view"], ctx["universe"])
     findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"],
-                                  vendor=ctx["store"].read_json("static/vendor_prices.json", {}) or {})
+                                  vendor=ctx["store"].read_json("static/vendor_prices.json", {}) or {},
+                                  declined=declined_tags(ctx["paths"].research / "decisions.jsonl"))
     findings += find_cap_pressure(ctx["view"])
     findings += find_calendar_checks(ctx["calendar"], now)
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
@@ -430,7 +456,9 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings = [f for f in findings if f["confidence"] >= min_conf]
     # don't ask again about a change that is still waiting for a decision in an earlier update
     pending = _pending_patches(ctx["paths"].research / "updates")
-    findings = [f for f in findings if f.get("type") == "external" or _patch_key(f) not in pending]
+    recent = _recently_ignored(ctx["paths"].research / "updates", now, days=int(ctx["settings"].get(
+        "research.ignored_cooldown_days", 14)))
+    findings = [f for f in findings if f.get("type") == "external" or _patch_key(f) not in pending | recent]
     stamp = now.strftime("%Y%m%d-%H%M")
     for i, f in enumerate(findings, 1):
         f["id"] = f"R{stamp}-{i:02d}"
@@ -444,6 +472,27 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
 
 def _patch_key(f: dict) -> str:
     return json.dumps(f.get("patch") or [], sort_keys=True, default=str)
+
+
+def _recently_ignored(updates_dir: Path, now: datetime, days: int = 14) -> set[str]:
+    """Patches the owner ignored in the last `days` days: a data finding isn't asked again that soon."""
+    keys: set[str] = set()
+    cutoff = now - pd.Timedelta(days=days)
+    for p in sorted(updates_dir.glob("*.yaml")) if updates_dir.exists() else []:
+        try:
+            doc = _yaml.load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        for f in doc.get("findings") or []:
+            if f.get("status") != "ignored" or not f.get("patch") or not f.get("decided_at"):
+                continue
+            try:
+                when = datetime.fromisoformat(str(f["decided_at"]))
+            except ValueError:
+                continue
+            if when >= cutoff:
+                keys.add(_patch_key(f))
+    return keys
 
 
 def _pending_patches(updates_dir: Path) -> set[str]:

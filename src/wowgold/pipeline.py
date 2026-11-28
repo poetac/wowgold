@@ -182,7 +182,8 @@ def analyze(ctx: Context) -> None:
         names = {e.id: (e.short or e.name) for e in ctx.calendar.events}
         ctx.best, ctx.wild = betting.generate(ctx.view, ctx.fc_summary, ctx.fc_points, s, ctx.now, ctx.craft, profs,
                                               budget_left=cap["play_money"]["available"], event_names=names,
-                                              reach=farming.owner_reach(s, ctx.inv), known=farming.known_recipes(ctx.inv))
+                                              reach=farming.owner_reach(s, ctx.inv), known=farming.known_recipes(ctx.inv),
+                                              event_conf={e.id: e.confidence for e in ctx.calendar.events})
         if s.get("bets.paper_trade_all_suggestions", True):
             betting.paper_log(store, ctx.best + ctx.wild, ctx.now)
         ctx.paper = betting.paper_evaluate(store, ctx.view, ctx.now, ctx.hourly, float(s.get("game.fees.faction_cut", 0.05)),

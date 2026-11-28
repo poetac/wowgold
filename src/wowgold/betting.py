@@ -40,6 +40,7 @@ def generate(
     event_names: dict[str, str] | None = None,
     reach: dict[str, dict] | None = None,
     known: dict[str, set[str]] | None = None,
+    event_conf: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Returns (best_bets, wild_bets). Prices in copper. `reach`/`known` (from farming) drop crafts the owner can't
     make yet."""
@@ -56,6 +57,7 @@ def generate(
     fcs = fc_summary if fc_summary is not None else pd.DataFrame()
     best: list[dict] = []
     wild: list[dict] = []
+    trend: list[dict] = []
 
     for item, r in view.iterrows():
         mn, mkt = float(r.get("min") or 0), float(r.get("mkt") or 0)
@@ -106,11 +108,25 @@ def generate(
         # ---- event hold: forecast says it's worth more around an upcoming event
         if f is not None and f.get("best_median") and f.get("exp_return_best") is not None:
             exp_ret = float(f["best_median"]) * (1 - cut) / entry - 1
-            drivers = str(f.get("drivers") or "")
+            drivers = str(f.get("best_drivers") or f.get("drivers") or "")
             b50 = r.get("b50")
             chasing = b50 is not None and not pd.isna(b50) and float(b50) > 0 and mn > 1.5 * float(b50)
             # already 50%+ over its 7-day median: the run-up has started, and buying the spike is the worst entry
-            if exp_ret >= min_ret and drivers and sold >= 1 and bool(r.get("named", True)) and not chasing:
+            ev_part = _num(f.get("best_event_part"))
+            dr_part = _num(f.get("best_drift_part"))
+            # an event bet needs the event to do most of the lifting; a rise that is mostly the slow trend is a
+            # trend bet (said as such), not "driven by the Dec 9 raids"
+            event_driven = ev_part is None or (ev_part >= 0.05 and ev_part >= 0.5 * (ev_part + max(dr_part or 0.0, 0.0)))
+            if (exp_ret >= min_ret and not chasing and sold >= 1 and bool(r.get("named", True)) and not event_driven
+                    and dr_part is not None and dr_part >= 0.1 and f.get("best_target")):
+                tgt_date = datetime.fromisoformat(f["best_target"])
+                why = _trend_text(tags)
+                trend.append(_bet("wild-trend", item, name, day, entry, _size(entry, r, per_bet * 0.5, liq_days * 3),
+                                  float(f["best_median"]), tgt_date, exp_ret, 0.3,
+                                  f"Forecast {fmt(f['best_median'])} by {tgt_date:%b} {tgt_date.day} on a slow trend: {why}.",
+                                  "Hold; sell in pieces once it reaches the target.",
+                                  "Wrong if the price is lower in four weeks than today.", tags))
+            if exp_ret >= min_ret and drivers and sold >= 1 and bool(r.get("named", True)) and not chasing and event_driven:
                 pts = fc_points[(fc_points["item"] == item) & (fc_points["label"] == f["best_label"])] if not fc_points.empty else pd.DataFrame()
                 p90 = float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3
                 p10 = float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8
@@ -119,8 +135,13 @@ def generate(
                 conf = round(min(0.85, 0.15 + 0.25 * conf_data + 0.5 * prior_conf + (0.05 if "curated" in tags else 0)), 2)
                 qty = _size(entry, r, per_bet, liq_days)
                 tgt_date = datetime.fromisoformat(f["best_target"]) if f.get("best_target") else now + timedelta(days=7)
+                unconfirmed = sorted({(event_names or {}).get(d.split(":")[0], d.split(":")[0]) for d in drivers.split(",")
+                                      if ":" in d and (event_conf or {}).get(d.split(":")[0]) == "unconfirmed"})
+                if unconfirmed:
+                    conf = round(conf * 0.7, 2)  # the event itself may not happen in Forever
                 bet = _bet("event", item, name, day, entry, qty, float(f["best_median"]), tgt_date, exp_ret, conf,
-                           f"Forecast peak {fmt(f['best_median'])} around {tgt_date:%b} {tgt_date.day}, driven by {_drivers_text(drivers, event_names)}.",
+                           f"Forecast peak {fmt(f['best_median'])} around {tgt_date:%b} {tgt_date.day}, driven by {_drivers_text(drivers, event_names)}."
+                           + (f" Forever hasn't confirmed {' or '.join(unconfirmed)} yet." if unconfirmed else ""),
                            f"Sell into the run-up: start listing 1-2 days before {tgt_date:%b} {tgt_date.day}; don't hold past the peak.",
                            f"Wrong if the price hasn't moved up by {(tgt_date - timedelta(days=3)):%b} {(tgt_date - timedelta(days=3)).day}.", tags)
                 bet["p10_return"] = round(p10 * (1 - cut) / entry - 1, 3)
@@ -200,12 +221,15 @@ def generate(
 
     for x in best:
         x["score"] = round(score(x), 4)
-    for x in wild:
+    for x in wild + trend:
         afford = 1.0 if x.get("qty", 0) > 0 else 0.3
         x["score"] = round(float(x.get("p90_return") or x["expected_return"]) * (1 - x["confidence"]) ** 0.2 * afford, 4)
 
     best = _diversify(_dedupe(sorted(best, key=lambda x: -x["score"])), int(b.get("best_bets_count", 10)),
                       b.get("kind_quotas") or {"event": 4, "swing": 3, "craft": 2})
+    wild += _dedupe(sorted(trend, key=lambda x: -x["score"]))[: int(b.get("trend_bets_count", 2))]  # one thesis, few seats
+    in_best = {x["item"] for x in best}
+    wild = [x for x in wild if not (x["kind"] == "wild-event" and x["item"] in in_best)]  # same bet, listed once
     wild = _dedupe(sorted(wild, key=lambda x: -x["score"]))[: int(b.get("wild_bets_count", 8))]
     if budget_left is not None:
         _fit_budget(best, budget_left * (1 - float(pm.get("max_wild_fraction", 0.25))))
@@ -242,6 +266,28 @@ TAG_WORDS = {
     "holiday_winter_veil": "holiday cooking", "dmf_turnin": "Darkmoon turn-ins", "pvp_consumable": "PvP demand",
     "bot_heavy": "bot bans", "profession_leveling": "profession leveling", "leveling": "leveling demand",
 }
+
+
+def _num(v) -> float | None:
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else v
+
+
+TREND_TEXT = {  # lifecycle drifts in config/priors.yaml, in words
+    "lowlevel_mat": "low-level materials climb for months after launch as gatherers move on (research #04)",
+    "scarce_material": "scarce raid materials climb with each raid tier after the first two months (research #06)",
+    "collectible": "collectibles creep up as supply dries up",
+}
+
+
+def _trend_text(tags: set[str]) -> str:
+    for t, txt in TREND_TEXT.items():
+        if t in tags:
+            return txt
+    return "the item's price trend since launch"
 
 
 def _drivers_text(drivers: str, names: dict[str, str] | None = None) -> str:
