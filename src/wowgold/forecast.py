@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import calibrate as _cal
 from .calendar import Calendar, Event
 from .config import load_yaml
 
@@ -128,8 +129,8 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
 # The bands were measured too narrow: on real price history the 10%-90% band held 61-70% of outcomes, not 80%
 # (quant review Q08, Nov 28), so every spread is widened by this factor. The forecast scorecard keeps measuring
 # coverage; a research update proposes a new factor once enough forecasts are scored (forecast.band_scale).
-BAND_SCALE = 1.35
-VOL_SHRINK = 0.5     # weight of an item's own volatility vs the market's typical one
+BAND_SCALE = float(_cal.load()["band_scale"])   # fitted (config/model.yaml); shipped 1.35
+VOL_SHRINK = float(_cal.load()["vol_shrink"])   # weight of an item's own volatility vs the market's typical one
 
 
 def forecast_items(
