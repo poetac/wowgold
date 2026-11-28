@@ -288,11 +288,91 @@ def client_item(item_id: int, c: dict) -> dict:
 VENDOR_CLIENT = "static/vendor_sell_client.json"
 VENDOR_CHANGES = "static/vendor_changes.jsonl"
 COMMODITY_CLASSES = (0, 3, 5, 7)
+# Who says what a merchant pays, most trusted first:
+#   addon      the owner's game client (GetItemInfo, live, hotfixes included): static/vendor_sell_client.json, or
+#              items the addon described (items.jsonl source "client")
+#   client-db  Forever's client tables by build (wago.tools exports; hotfixed prices arrive 2-3 days later)
+#   api        Blizzard's item API (about half of Forever's items return 404 there)
+#   dataset    the Classic-era dataset: 10% of its prices are wrong for Forever, so a soft floor only
+VENDOR_TRUST = ("addon", "client-db", "api", "dataset")
+VERIFIED_VENDOR_SOURCES = ("addon", "client-db", "api")
+
+
+def vendor_trust(row: dict | None) -> str | None:
+    """Where an item row's merchant price comes from (one of VENDOR_TRUST), None without a price."""
+    if not row or row.get("missing") or row.get("sell") is None:
+        return None
+    ss = row.get("sell_source")
+    if ss in VENDOR_TRUST:
+        return ss
+    src = row.get("source")
+    if src == "client":
+        return "addon"
+    if src in (None, "api"):
+        return "api"
+    if src == "client-db":
+        return "client-db"
+    return "dataset"
+
+
+def _seen(v) -> datetime | None:
+    try:
+        t = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def apply_client_db(meta: dict[int, dict], store: Store) -> dict[int, dict]:
+    """Overlay Forever's client tables (static/client/items.jsonl, see wago.py) on the item rows: names, quality and
+    classes for items nothing else describes (Forever's new ids), and the merchant price over the API and the
+    dataset. The owner's game client (addon) still wins; apply_client_vendor applies it after this."""
+    from .wago import client_items, current_build
+
+    db = client_items(store)
+    if not db:
+        return meta
+    build = current_build(store).get("build")
+    for i, r in db.items():
+        row = meta.get(i)
+        sell = int(r.get("s", 0))
+        if row is None:
+            q = r.get("q")
+            meta[i] = {"id": i, "name": r.get("n") or None, "quality": CLIENT_QUALITY.get(q) if q is not None else None,
+                       "level": r.get("il"), "req_level": r.get("rl", 0), "class_id": r.get("c"),
+                       "subclass_id": r.get("sc"), "buy": int(r.get("p", 0)) // max(1, int(r.get("vs", 1))),
+                       "sell": sell, "binding": CLIENT_BINDING.get(r.get("bd", 0)), "equippable": bool(r.get("it", 0)),
+                       "stackable": int(r.get("st", 1)) > 1, "stack": int(r.get("st", 1)), "source": "client-db",
+                       "sell_source": "client-db", "sell_build": build}
+            continue
+        row = dict(row)
+        if not row.get("name") and r.get("n"):
+            row["name"] = r["n"]
+        for k, v in (("class_id", r.get("c")), ("subclass_id", r.get("sc"))):
+            if row.get(k) is None and v is not None and v >= 0:
+                row[k] = v
+        if not row.get("quality") and r.get("q") is not None:
+            row["quality"] = CLIENT_QUALITY.get(r["q"])
+        # the client tables are a full dated snapshot: they beat the API, the dataset and the addon's one-off item
+        # lookups (items.jsonl rows from the addon carry no date); a hovered price (vendor_sell_client.json) is
+        # applied after this and wins unless it is older than the build
+        if row.get("sell") is not None and row.get("sell") != sell:
+            row["sell_was"] = row.get("sell")
+        row["sell"] = sell
+        row["sell_source"] = "client-db"
+        row["sell_build"] = build
+        meta[i] = row
+    return meta
 
 
 def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
-    """Merchant prices the game client reported (synced by the addon) beat every other source: Forever changes
-    vendor prices in hotfixes, and the client always has the live value."""
+    """The merchant floor, by trust: Forever's client tables over the API and the dataset (apply_client_db), then
+    the prices the owner's game client reported (synced by the addon) over everything, unless the client tables
+    have a newer build that says otherwise (a hotfix the owner hasn't hovered since)."""
+    meta = apply_client_db(meta, store)
+    from .wago import current_build
+
+    built = _seen((current_build(store) or {}).get("created_at"))
     client = store.read_json(VENDOR_CLIENT, {}) or {}
     for k, e in client.items():
         try:
@@ -300,6 +380,11 @@ def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
         except (KeyError, TypeError, ValueError):
             continue
         row = dict(meta.get(i) or {"id": i})
+        seen = _seen(e.get("seen"))
+        if (row.get("sell_source") == "client-db" and built and seen and seen < built and row.get("sell") != p):
+            row["addon_sell"] = p           # hovered before the newest build changed it: the build is newer
+            meta[i] = row
+            continue
         row["sell"] = p
         row["sell_source"] = "addon"
         row["sell_seen"] = e.get("seen")
@@ -308,11 +393,23 @@ def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
 
 
 def trusted_vendor(meta: dict[int, dict]) -> dict[int, int]:
-    """Merchant prices we trust outright: the game client's, or Blizzard's item API (rows without an offline source)."""
+    """Merchant prices we trust outright (VERIFIED_VENDOR_SOURCES: the game client, Forever's client tables,
+    Blizzard's item API). A price of 0 means no merchant floor."""
     out = {}
     for i, m in meta.items():
         p = m.get("sell") or 0
-        if p > 0 and not m.get("missing") and (m.get("sell_source") == "addon" or m.get("source") in (None, "api")):
+        if p > 0 and vendor_trust(m) in VERIFIED_VENDOR_SOURCES:
+            out[int(i)] = int(p)
+    return out
+
+
+def soft_vendor(meta: dict[int, dict]) -> dict[int, int]:
+    """Prices only the Classic-era dataset gives (about 10% are wrong for Forever): a soft floor at most, e.g. mark
+    at the market and treat the merchant price as an upside option, never as a guaranteed exit."""
+    out = {}
+    for i, m in meta.items():
+        p = m.get("sell") or 0
+        if p > 0 and vendor_trust(m) == "dataset":
             out[int(i)] = int(p)
     return out
 
