@@ -107,7 +107,7 @@ class Calendar:
                     monday = friday + timedelta(days=3)
                 else:   # the old Classic guess: the month's first Monday
                     monday = first + timedelta(days=(0 - first.weekday()) % 7)
-                s = datetime(monday.year, monday.month, monday.day, 10, tzinfo=timezone.utc)
+                s = datetime(monday.year, monday.month, monday.day, int(r.get("utc_hour", 10)), tzinfo=timezone.utc)
                 e = s + timedelta(days=int(r.get("days", 7)))
                 if e >= start and s <= end:
                     out.append(Event(f"{r['id']}-{y}-{m:02d}", r.get("name", "Darkmoon Faire"), t, s, e,

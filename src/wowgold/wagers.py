@@ -278,7 +278,8 @@ def source_weight(record: dict | None) -> tuple[float, str]:
 
 
 def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: int, records: dict,
-                min_ev: int = MIN_EV, event_cap: int | None = None, kelly: float = KELLY) -> None:
+                min_ev: int = MIN_EV, event_cap: int | None = None, kelly: float = KELLY,
+                max_open: int | None = None) -> None:
     """Stakes by quarter Kelly on each wager's simulated edge x its source's weight, then the caps: per wager, a
     tryout cap for unproven sources, long shots share a quarter of the chest, one event at most 40% of it, and the
     total within what's free. A stake whose expected gold is under `min_ev` isn't worth a trip to the AH.
@@ -317,6 +318,14 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
             if tot > event_cap:
                 for c in cs:
                     want[c["id"]] *= event_cap / tot
+    # at most `max_open` wagers at once (capital.play_money.max_open_bets): the ones whose stake buys the most
+    # expected gold keep theirs, the rest wait (a chest spread over 30 tiny wagers is 30 trips to the AH)
+    if max_open is not None and max_open >= 0:
+        live = [c for c in cards if want.get(c["id"], 0) > 0]
+        if len(live) > max_open:
+            gain = {c["id"]: want[c["id"]] * c["_unit"]["mean"] / max(c["entry"], 1) for c in live}
+            for c in sorted(live, key=lambda x: -gain[x["id"]])[max_open:]:
+                want[c["id"]] = 0.0
     # long shots share a quarter of the chest
     wild = [c for c in cards if c["id"] in want and c["kind"].startswith("wild")]
     tot = sum(want[c["id"]] for c in wild)
@@ -500,7 +509,11 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
             _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so
             cards.append(c)
             seen.add(c["id"])
-    size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap)
+    pm = (capital or {}).get("play_money") or {}
+    open_now = int(pm.get("open_bets") or 0)        # placed or linked wagers already running
+    max_open = settings.get("capital.play_money.max_open_bets") if hasattr(settings, "get") else None
+    size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap,
+                max_open=None if max_open is None else max(0, int(max_open) - open_now))
     paused = ((capital or {}).get("play_money") or {}).get("paused")
     if paused:
         for c in cards:
