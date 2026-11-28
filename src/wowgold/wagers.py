@@ -191,7 +191,10 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
     pos = [c for c in cards if c["_unit"]["mean"] >= MIN_EDGE * c["entry"] and not c.get("waiting")]
     scores = {}
     for c in pos:
-        w, why = source_weight(records.get(c["kind"]))
+        if c.get("weight_hint"):   # a hired Gladiator brings its own record from the Arena
+            w, why = float(c["weight_hint"]), c.get("record_hint") or "its Arena record"
+        else:
+            w, why = source_weight(records.get(c["kind"]))
         c["source_weight"], c["source_record"] = round(w, 2), why
         scores[c["id"]] = w * c["_unit"]["mean"] / max(c["entry"], 1)
     total = sum(scores.values())
@@ -287,7 +290,7 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
             "floor": int(floor) if floor else 0, "stop": int(stop) if stop else None, "max_qty": max_qty,
             "p_hit_if_right": u.get("p_hit_if_right"), "p_hit_forecast": u.get("p_hit_forecast"),
             "confidence": (th or {}).get("confidence_label"), "sources": b.get("sources") or [],
-            "waiting": bool(b.get("waiting")),
+            "waiting": bool(b.get("waiting")), "weight_hint": b.get("weight"), "record_hint": b.get("record"),
             "why": why, "exit_plan": b.get("exit_plan", ""), "invalidation": b.get("invalidation", ""),
             "source": b.get("source") or b.get("kind", "forecast"), "tags": b.get("tags", []),
             "event_belief": event_c, "_view": r,
