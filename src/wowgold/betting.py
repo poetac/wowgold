@@ -475,7 +475,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     for r in df.to_dict("records"):
         if str(r.get("id")) in closed:
             c = closed[str(r["id"])]
-            out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak")}})
+            out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak", "cost")}})
             continue
         item = int(r["item"])
         entry, target = float(r["entry"]), float(r["target"])
@@ -493,17 +493,25 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         if r.get("kind") == "craft" and craftable is not None and item not in craftable:
             out.append({**r, "status": "void", "mark": None if math.isnan(mkt) else round(mkt), "return": None})
             continue
+        # a buy pays the listing it takes, not its limit: the cost is the lowest listing at the fill, at most the entry
+        # (event:15414 was booked -61% at its 92s 51c limit while the listing it would have bought was 61s 49c)
+        cost = entry
         if r.get("kind") == "craft":
             fill_at = opened
         elif sub is not None and not sub.empty:
             f = sub[sub["min"] <= entry]
             fill_at = f["ts"].iloc[0] if not f.empty else None
+            if fill_at is not None and float(f["min"].iloc[0]) > 0:
+                cost = min(entry, float(f["min"].iloc[0]))
         elif dg is not None:
             # only days that start after the suggestion: the opening day's lowest may have been listed (and bought)
             # hours before it was made (Auctionator days start at 00:00 UTC, market days at 10:00 UTC)
             dd = dg[(dg["day"].astype(str) > opened.strftime("%Y-%m-%d")) & (dg["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
-            f = dd[pd.to_numeric(dd["min_low" if "min_low" in dd else "mkt_avg"], errors="coerce") <= entry]
+            lows = pd.to_numeric(dd["min_low" if "min_low" in dd else "mkt_avg"], errors="coerce")
+            f = dd[lows <= entry]
             fill_at = pd.Timestamp(str(f["day"].iloc[0]), tz="UTC") if not f.empty else None
+            if fill_at is not None and float(lows[f.index[0]]) > 0:
+                cost = min(entry, float(lows[f.index[0]]))
         if fill_at is None:
             status = "unfilled" if now_ts >= due else "waiting"
             row = {**r, "status": status, "mark": None if math.isnan(mkt) else round(mkt), "return": None}
@@ -544,19 +552,20 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
             status, exit_px = "expired", (None if at_due is None else at_due * 0.97)
         ret = None
         if exit_px:
-            ret = exit_px * (1 - cut) / entry - 1
+            ret = exit_px * (1 - cut) / cost - 1
         elif not math.isnan(last_low):
-            ret = last_low * 0.97 * (1 - cut) / entry - 1
+            ret = last_low * 0.97 * (1 - cut) / cost - 1
         row = {**r, "status": status, "filled": pd.Timestamp(fill_at).isoformat(), "weak": weak,
                "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4),
-               "exit": None if exit_px is None else round(exit_px)}
+               "exit": None if exit_px is None else round(exit_px), "cost": round(cost)}
         out.append(row)
         if status == "hit" or (status == "expired" and now_ts >= due + pd.Timedelta(hours=6)):
             settle.append(row)
     if settle and freeze:
         month = pd.Timestamp(now).strftime("%Y-%m")
         store.append_jsonl(f"learn/paper_closed/{month}.jsonl",
-                           [{k: x.get(k) for k in ("id", "kind", "item", "status", "filled", "mark", "return", "exit", "weak")}
+                           [{k: x.get(k) for k in ("id", "kind", "item", "status", "filled", "mark", "return", "exit", "weak",
+                                                   "cost")}
                             | {"settled": pd.Timestamp(now).isoformat()} for x in settle])
     return pd.DataFrame(out)
 

@@ -255,6 +255,8 @@ def test_paper_trades_fill_only_at_prices_that_were_on_offer(tmp_path):
     assert p.loc["a", "status"] == "unfilled" and pd.isna(p.loc["a", "return"])
     assert p.loc["b", "status"] == "open"          # filled at 95, but a 150 listing nobody buys isn't a hit
     assert p.loc["c", "status"] == "hit"
+    # bought the 95c listing its 1s limit reached, not at the limit: (140 x 0.95) / 95 - 1
+    assert p.loc["c", "cost"] == 95 and p.loc["c", "return"] == round(140 * 0.95 / 95 - 1, 4)
     assert p.loc["d", "status"] == "hit" and p.loc["d", "return"] > 40
     s = paper_summary(p.reset_index())
     assert s["by_kind"]["swing"]["unfilled"] == 1 and s["by_kind"]["swing"]["closed"] == 1
