@@ -129,17 +129,32 @@ def decide(g: dict, born: str, book: Book, equity: float, items: np.ndarray, gro
 MATCH_K = 8
 
 
+FLOOR_FAR = 3.0     # log(price / vendor price) at or past which a merchant floor no longer matters (20x)
+
+
 def _match_space(f: DayFeatures, cache: dict) -> np.ndarray:
-    """items x 3: standardized log price, log measured sales (recent median) and log supply near the lowest price,
-    the characteristics that decide how a position fills, marks and exits."""
+    """items x 5: standardized log price, log measured sales (recent median), log supply near the lowest price, the
+    distance to the merchant floor (log of price over what a vendor pays, capped at FLOOR_FAR; items without a known
+    vendor price count as far) and the log of the recent wobble (7-day deviation of daily changes): the
+    characteristics that decide how a position fills, marks and exits. A twin shares what any look-alike would
+    share, so structural edges (a floor under the price, a wide swing) cancel out of the paired score and only the
+    choice among comparable items is left."""
     k = ("match",)
     if k not in cache:
         sm = f.smed(7)
-        cols = [np.log(np.clip(f.typ0, 1, None)),
-                np.log1p(np.where(np.isnan(sm), 0.0, sm)),
-                np.log1p(np.nan_to_num(f.depth))]
-        X = np.vstack(cols).T
+        price = np.clip(f.typ0, 1, None)
+        fl = np.nan_to_num(f.floor)
+        to_floor = np.where(fl > 0, np.clip(np.log(price / np.where(fl > 0, fl, 1.0)), -1.0, FLOOR_FAR), FLOOR_FAR)
+        lv = np.log(f.vol(7))
         el = f.eligible
+        ok = el & np.isfinite(lv)
+        lv = np.where(np.isfinite(lv), lv, float(np.median(lv[ok])) if ok.any() else 0.0)
+        cols = [np.log(price),
+                np.log1p(np.where(np.isnan(sm), 0.0, sm)),
+                np.log1p(np.nan_to_num(f.depth)),
+                to_floor,
+                lv]
+        X = np.vstack(cols).T
         if el.sum() >= 5:
             mu = X[el].mean(axis=0)
             sd = X[el].std(axis=0)

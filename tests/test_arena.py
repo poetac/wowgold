@@ -712,3 +712,26 @@ def test_arbitrage_buys_at_most_a_tenth_of_the_source_houses_supply_near_its_low
     for k in rows:
         r = src.rowmap[int(home.panel.items[k])]
         assert sup[k] == src.panel.depth[r, t] and sup[k] < src.panel.qty[r, t]
+
+
+def test_twins_share_the_merchant_floor_and_the_swing_of_the_parents_pick():
+    """A twin is drawn from look-alikes that also sit near a merchant floor and swing as much: a floor under the price
+    or a wide swing is what any comparable item shares, not a choice. (Review, Nov 28: on markets with no edge,
+    Pawnbrokers and median-exit Vultures beat twins that had neither.)"""
+    from wowgold.lab.decide import MATCH_K, _match_space
+
+    n, m, t = 60, 20, 19
+    days = [(date(2026, 11, 1) + timedelta(days=k)).isoformat() for k in range(m)]
+    rng = np.random.default_rng(0)
+    swing = np.arange(n) >= 50                       # rows 50-59: wide swings and a vendor floor under the price
+    steps = np.cumsum(rng.normal(0, 1, (n, m)) * np.where(swing, 0.15, 0.01)[:, None], axis=1)
+    typ = 1000.0 * np.exp(steps - steps[:, t:t + 1])  # every item at 1000 on day t: same price, sales and supply
+    floor = np.zeros((n, m))
+    floor[swing] = 950.0
+    qty = np.full((n, m), 500.0)
+    groups = {g: np.ones(n, dtype=bool) for g in GROUPS}
+    p = Panel(days, np.arange(7000, 7000 + n), typ * 0.97, typ, qty, qty / 10, ["api"] * m, groups, None, {}, floor)
+    X = _match_space(DayFeatures(p, t, ffill(typ), {}, None), {})
+    d = np.sum((X - X[50]) ** 2, axis=1)
+    d[50] = np.inf
+    assert set(np.argsort(d, kind="stable")[:MATCH_K].tolist()) <= set(range(51, 60))
