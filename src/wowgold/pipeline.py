@@ -25,6 +25,7 @@ from .calendar import Calendar
 from .collect import primary_stats, run_collection, strip_private
 from .config import Paths, Settings, now_utc
 from .forecast import Priors, forecast_items, log_forecasts, score_forecasts
+from .lab import arena as lab_arena
 from .metadata import crawl_recipes, load_recipes, resolve_names_via_search, update_item_metadata
 from .store import Store
 from .universe import Universe, compute_tracked, norm
@@ -67,6 +68,7 @@ class Context:
     paper: pd.DataFrame = field(default_factory=pd.DataFrame)
     paper_summary: dict = field(default_factory=dict)
     plan: dict = field(default_factory=dict)
+    lab: dict = field(default_factory=dict)
     data_ts: datetime | None = None
     health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
 
@@ -192,6 +194,16 @@ def analyze(ctx: Context) -> None:
         if not ctx.events.empty:
             ledger.autolink_purchases(store, ctx.events, ctx.paper.to_dict("records") if not ctx.paper.empty else [])
             ctx.auto_bets = store.read_jsonl("ledger/autobets.jsonl")
+    with ctx.step("arena"):
+        # the Gurubashi Arena steps once per completed market day (cheap otherwise: it just loads its state)
+        cfg = lab_arena.load_config(ctx.paths.config / "lab.yaml")
+        vendor_ids = {int(k) for k in (store.read_json("static/vendor_prices.json", {}) or {})}
+        ar = lab_arena.run(store, cfg, ctx.daily, ctx.meta, ctx.universe, ctx.calendar, ctx.priors,
+                           today=s.market_day(ctx.now), vendor_ids=vendor_ids)
+        ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now)
+        if ar is not None and ar.exists:
+            ctx.health["arena"] = {"day": ar.meta.get("last_day"), "season": ar.meta.get("season"),
+                                   "challengers": len(ar.ids("strategy"))}
     with ctx.step("anomalies"):
         held = {}
         h = ledger.holdings(ctx.inv)
@@ -257,6 +269,7 @@ def build_site(ctx: Context) -> None:
         craft = ctx.craft.head(150).to_dict("records") if not ctx.craft.empty else []
         site.write_json(d / "crafting.json", {"generated": ctx.now, "margins": craft,
                                                "cooldowns": crafting.cooldown_table(ctx.craft).to_dict("records") if not ctx.craft.empty else []})
+        site.write_json(d / "lab.json", ctx.lab or {"status": "waiting"})
         site.write_json(d / "calendar.json", {"events": [e.to_dict() for e in ctx.calendar.occurrences(ctx.now - timedelta(days=30), ctx.now + timedelta(days=240))],
                                                "priors": ctx.priors.raw})
         site.write_json(d / "summary.json", {
