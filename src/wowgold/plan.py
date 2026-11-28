@@ -722,7 +722,9 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
     n10 = plan.get("next10") or {}
     lines = next10_text(n10) or ["Nothing worth your 10 minutes today. Go fish."]
     pm = cap.get("play_money") or {}
-    if pm.get("budget"):
+    if pm.get("paused"):      # the addon says the same: nothing to stake until riding
+        lines.append("War Chest opens after riding; the training dummy keeps learning.")
+    elif pm.get("budget"):
         lines.append(f"War Chest (play money): {fmt(pm.get('available'))} of {fmt(pm.get('budget'))} free")
     fields = []
     if plan.get("sell"):

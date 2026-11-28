@@ -166,6 +166,15 @@ def test_a_buyout_and_relist_is_named_as_one_sellers_price_and_a_ban_wave_is_not
         "You hold 40: list some now at 7s 22c (match the lowest) before others undercut it.")
 
 
+def test_the_morning_brief_says_the_war_chest_waits_for_riding():
+    plan = {"capital": {"play_money": {"budget": 50_000, "available": 0, "paused": {"until": "riding40"}}},
+            "next10": {"steps": []}}
+    text = P.discord_brief(plan, None)["embeds"][0]["description"]
+    assert "War Chest opens after riding; the training dummy keeps learning." in text and "0c of 5g" not in text
+    plan["capital"]["play_money"] = {"budget": 50_000, "available": 40_000}
+    assert "War Chest (play money): 4g of 5g free" in P.discord_brief(plan, None)["embeds"][0]["description"]
+
+
 def test_faire_note_and_raid_prep_follow_the_evidence():
     from datetime import timedelta
 
