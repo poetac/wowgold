@@ -306,7 +306,7 @@ def _change_words(patch: list[dict]) -> str:
         elif kind != "note":
             out.append(str(kind))
     more = f" (+{len(patch) - 3} more)" if len(patch) > 3 else ""
-    return "; ".join(out).replace("_", " ") + more if out else ""
+    return "; ".join(out) + more if out else ""     # exact paths, as on the GitHub issue (no "_" -> " ")
 
 
 def finding_label(fid: str) -> str:
@@ -315,9 +315,14 @@ def finding_label(fid: str) -> str:
 
 
 def finding_embed(f: dict, outcome: str | None = None) -> dict:
-    lines = [f"**{_cut(f.get('title'), 240)}**", _cut(f.get("summary"), 420),
-             f"Impact {f.get('impact') or '?'} · confidence {pct(f.get('confidence'))}",
-             outcome or f"{YES} accept · {NO} ignore"]
+    """A scout finding to tap. It shows the exact config change (research.patch_summary): the title and summary
+    of a web-sourced finding are only words, and ✅ applies the patch."""
+    change = _change_words(f.get("patch") or [])
+    lines = [f"**{_cut(f.get('title'), 240)}**", _cut(f.get("summary"), 420)]
+    if change:
+        lines.append(f"Changes: {_cut(change, 600)}")
+    lines += [f"Impact {f.get('impact') or '?'} · confidence {pct(f.get('confidence'))}",
+              outcome or f"{YES} accept · {NO} ignore"]
     return {"title": f"Scout report {finding_label(f['id'])}", "description": "\n".join(lines)[:4000],
             "color": COLOR_SCOUT, "footer": {"text": f["id"]}}
 
@@ -911,7 +916,8 @@ class Bot:
             try:
                 for f in (load_update(p) or {}).get("findings") or []:
                     out.append({"id": str(f.get("id")), "title": str(f.get("title", "")), "summary": str(f.get("summary", "")),
-                                "impact": str(f.get("impact", "")), "confidence": float(f.get("confidence") or 0)})
+                                "impact": str(f.get("impact", "")), "confidence": float(f.get("confidence") or 0),
+                                "patch": [dict(op) for op in f.get("patch") or [] if hasattr(op, "keys")]})
             except Exception:
                 continue
         return out
