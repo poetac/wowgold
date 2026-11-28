@@ -151,8 +151,8 @@ def _gather_profession(item: int, name: str, m: dict, tags: set[str]) -> str | N
     return None
 
 
-def _advice(r: pd.Series, f: pd.Series | None, events: dict[str, str], cut: float) -> tuple[str, str]:
-    """(code, sentence): sell now, hold for an event, or sell as you go."""
+def _advice(r: pd.Series, f: pd.Series | None, events: dict[str, str], cut: float) -> tuple[str, str, dict]:
+    """(code, sentence, details): sell now, hold for an event (details: event, gain, when), or sell as you go."""
     mkt = float(r.get("mkt") or 0)
     chg7 = r.get("chg_7d")
     chg7 = None if chg7 is None or pd.isna(chg7) else float(chg7)
@@ -163,12 +163,13 @@ def _advice(r: pd.Series, f: pd.Series | None, events: dict[str, str], cut: floa
             mm = re.match(r"^(.*?)([+-]\d+d)$", label)
             ev = mm.group(1) if mm else label
             when = pd.Timestamp(f["best_target"]).strftime("%b %d").replace(" 0", " ").replace(" ", "\u00a0") if f.get("best_target") else ""
-            return "hold", f"Hold for {events.get(ev, ev)}: forecast {gain:+.0%} around {when}."
+            return "hold", f"Hold for {events.get(ev, ev)}: forecast {gain:+.0%} around {when}.", {
+                "event": events.get(ev, ev), "gain": round(gain, 3), "when": when}
     if chg7 is not None and chg7 <= -0.2:
-        return "sell", f"Falling ({chg7:+.0%} in a week): sell what you have."
+        return "sell", f"Falling ({chg7:+.0%} in a week): sell what you have.", {}
     if chg7 is not None and chg7 >= 0.2:
-        return "rising", f"Rising ({chg7:+.0%} in a week): worth farming now; sell into the climb."
-    return "steady", "Steady: sell as you go."
+        return "rising", f"Rising ({chg7:+.0%} in a week): worth farming now; sell into the climb.", {}
+    return "steady", "Steady: sell as you go.", {}
 
 
 def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], products: set[int], gather: list[str],
@@ -210,7 +211,7 @@ def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], pro
         # value of a farming session: what it's worth, capped by how much the market absorbs in a day
         score = value * (14.0 if junk else min(max(sold, 1.0), 200) ** 0.5)
         f = fc.loc[item] if (fc is not None and not fc.empty and item in fc.index) else None
-        code, why = _advice(r, f, events, cut)
+        code, why, hold = _advice(r, f, events, cut)
         if junk:
             code, why = "vendor", f"Sell to a vendor ({fmt(vendor)} each). AH listings at {fmt(mkt)} haven't been seen selling."
         elif vendor >= net:  # a merchant pays more than the AH after its cut
@@ -220,6 +221,7 @@ def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], pro
             "listed": int(qty_med), "sold_day_est": round(sold, 1),
             "chg_7d": None if pd.isna(r.get("chg_7d")) else round(float(r.get("chg_7d")), 3),
             "advice": code, "why": why, "needs": needs_text(prof, skill_need, zone), "reach": ok, "score": score,
+            **({"hold": hold} if code == "hold" and hold else {}),
         })
     for prof in out:
         out[prof] = sorted(out[prof], key=lambda x: -x["score"])[:per_prof]
@@ -383,4 +385,36 @@ def next_unlocks(view, fc, meta, products, craft, profs, events, cut, reach, gat
             if rows:
                 out[p] = rows[:per_prof]
     return out
+
+
+def reconcile_spikes(farm: dict, alerts: list[dict], meta: dict[int, dict]) -> None:
+    """Spike alerts on things the owner gathers become farming calls, and one item never gets two opposite calls:
+    when today's spike meets a forecast that says hold for an event, both say the same thing, sell half now and
+    hold half (a forecast built on top of a one-day spike tends to run high)."""
+    gp = set((farm.get("professions") or {}).get("gather") or [])
+    rows = {r["item"]: r for rs in (farm.get("gather") or {}).values() for r in rs}
+    for a in alerts:
+        if a.get("type") != "spike" or not a.get("item"):
+            continue
+        item = int(a["item"])
+        m = meta.get(item) or {}
+        prof = _gather_profession(item, m.get("name") or "", m, set())
+        if prof not in gp:
+            continue
+        ratio = (a.get("numbers") or {}).get("ratio")
+        spiked = f"Spiked to {ratio:.1f}x its 7-day level today." if ratio else "Spiked today."
+        r = rows.get(item)
+        if r is not None and r.get("advice") == "hold" and r.get("hold"):
+            h = r["hold"]
+            rest = (f"hold the rest for {h['event']} (forecast {h['gain']:+.0%} around {h['when']}, though a forecast that "
+                    "starts from a spike tends to run high).")
+            a["action"] = f"You gather this ({prof}). Sell about half of what you have now and {rest}"
+            r["advice"], r["why"] = "split", f"{spiked} Sell half now and {rest}"
+        elif r is not None and r.get("advice") == "rising":
+            a["action"] = (f"You gather this ({prof}). Sell about half of what you have now and keep farming while it "
+                           "lasts; spikes rarely hold more than a few days.")
+            r["advice"], r["why"] = "split", f"{spiked} Sell half now and keep farming while it lasts."
+        else:
+            a["action"] = (f"You can gather this ({prof}): sell what you have now and farm more while the price lasts; "
+                           "spikes rarely hold more than a few days.")
 

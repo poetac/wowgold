@@ -182,3 +182,22 @@ def test_cooldown_crafts_count_one_per_cooldown():
     assert row["profit_day_cap"] == round(row["profit"] * 24 / 95)  # not 20 a day just because 30 sell
     cd = crafting.cooldown_table(m)
     assert cd.iloc[0]["value_per_day"] == round(row["profit"] * 24 / 95)
+
+
+def test_a_spike_and_a_hold_become_one_call():
+    farm = {"professions": {"gather": ["Herbalism"]},
+            "gather": {"Herbalism": [
+                {"item": 4625, "name": "Firebloom", "advice": "hold", "why": "Hold for the Dec 9 raids: forecast +63% around Dec 8.",
+                 "hold": {"event": "the Dec 9 raids", "gain": 0.63, "when": "Dec 8"}},
+                {"item": 2447, "name": "Peacebloom", "advice": "steady", "why": "Steady: sell as you go."}]}}
+    alerts = [{"type": "spike", "item": 4625, "numbers": {"ratio": 3.9}, "action": "Don't buy."},
+              {"type": "spike", "item": 2447, "numbers": {"ratio": 2.5}, "action": "Don't buy."},
+              {"type": "spike", "item": 13468, "numbers": {"ratio": 2.2}, "action": "Don't buy."}]
+    meta = {4625: {"name": "Firebloom", "class_id": 7, "subclass_id": 9}, 2447: {"name": "Peacebloom", "class_id": 7, "subclass_id": 9},
+            13468: {"name": "Black Lotus", "class_id": 7, "subclass_id": 9}}
+    farming.reconcile_spikes(farm, alerts, meta)
+    fire = farm["gather"]["Herbalism"][0]
+    assert fire["advice"] == "split" and "Sell half now" in fire["why"] and "3.9x" in fire["why"]
+    assert "Sell about half" in alerts[0]["action"] and "hold the rest for the Dec 9 raids (forecast +63%" in alerts[0]["action"]
+    assert alerts[1]["action"].startswith("You can gather this (Herbalism): sell what you have now")
+    assert alerts[2]["action"].startswith("You can gather this")  # gatherable even if not in today's list

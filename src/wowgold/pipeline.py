@@ -214,16 +214,7 @@ def analyze(ctx: Context) -> None:
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
                                  ledger.profession_names(ctx.inv), events, ctx.inv)
         ctx.plan["farm"] = ctx.farm
-        # alerts about things the owner can gather become farming calls
-        gp = set(ctx.farm["professions"]["gather"])
-        for a in ctx.plan.get("alerts", []):
-            if a.get("type") != "spike" or not a.get("item"):
-                continue
-            m = ctx.meta.get(int(a["item"])) or {}
-            prof = farming._gather_profession(int(a["item"]), m.get("name") or "", m, set())
-            if prof in gp:
-                a["action"] = (f"You can gather this ({prof}): sell what you have now and farm more while the price lasts; "
-                               "spikes rarely hold more than a few days.")
+        farming.reconcile_spikes(ctx.farm, ctx.plan.get("alerts", []), ctx.meta)
 
 
 def setup_checklist(ctx: Context) -> list[dict]:
