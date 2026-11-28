@@ -50,9 +50,12 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
 
 ## Next
-- After 10:00 UTC Nov 28: check the first `daily/<house>/2026-11.csv` sizes (7 houses x every item); if a month
-  file heads for the 40 MB warning, keep daily rows for every item only on 114 (and Blackwater), commodities
-  elsewhere.
+- Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
+  houses (4,490-7,217 items a day; 0.37-0.61 MB a house-day, so about 19 MB for the biggest month file, well under
+  the 40 MB warning), `learn/book/114/2026-11-27.csv.gz` (9 KB), the `archive-2026-11` release (7 hourly files,
+  185-418 KB) and `raw-2026-11` (2.3 MB), no errors or storage warnings, data branch 16 MB. That first day had only
+  8 snapshots; watch the size of a full day. Long term the tree grows by about 25 MB a month once closed months are
+  gzipped: fine for a year, worth revisiting after that.
 - `static/items.jsonl` / `recipes.jsonl`: API lines now carry `fetched`, are refreshed after 25 days and expire after
   30 (`metadata.compact_static`, daily). Watch the first refresh wave around Dec 22 (3,842 items, 600 per run).
 - Refit the calibration on API-era cases (`python -m wowgold.calibrate fit --shape shipped`) once 2-3 weeks are
