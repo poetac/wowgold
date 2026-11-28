@@ -274,13 +274,12 @@ def analyze(ctx: Context) -> None:
         # items you gather yourself are farm quests, not wagers to buy (farming decides what you can gather)
         gather = None
         try:
-            gather = set(farming.gatherable_ids(s, ctx.view, ctx.meta, ctx.inv,
-                                                synced_profs=set(ledger.profession_names(ctx.inv)),
-                                                cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml")))
+            gather = gathered_items(ctx)
             ctx.health["gatherable"] = len(gather)
         except Exception as exc:  # noqa: BLE001 - a farming hiccup must not stop the wagers
             log.warning("gatherable_ids failed: %s", type(exc).__name__)
-            ctx.health.setdefault("warnings", []).append(f"gatherable_ids: {type(exc).__name__}")
+            ctx.health.setdefault("warnings", []).append(
+                f"wagers: gathered items unknown ({type(exc).__name__}): wagers may buy what you farm")
         out: dict = {}
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
                              trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
@@ -592,6 +591,15 @@ def _fail_early(exc: Exception) -> None:
             disc.save()
     except Exception:  # the report itself must never hide the original error
         log.exception("could not record the failure")
+
+
+def gathered_items(ctx: Context) -> set[int]:
+    """Items the owner gathers himself (his synced professions at his skill and level, plus their scarce bonus
+    drops): a wager to buy one of these is the wrong advice. (The call once passed its arguments out of order, raised
+    every run and was swallowed, so no gathered item was ever left out.)"""
+    return set(farming.gatherable_ids(ctx.settings, ctx.view, ctx.meta, ctx.inv,
+                                      synced_profs=set(ledger.profession_names(ctx.inv)),
+                                      cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml")))
 
 
 def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: int, day_hour: int = 10) -> str | None:
