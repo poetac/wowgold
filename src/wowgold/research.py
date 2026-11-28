@@ -662,12 +662,14 @@ def apply_update(repo: Path, update_path: Path, accept: list[str], ignore: list[
         if f.get("status") != "pending":
             continue
         if f["id"] in accept:
+            snap = _config_snapshot(repo)   # a finding is all or nothing: a refused op undoes the ones before it
             try:
                 for op in f.get("patch") or []:
                     _apply_op(repo, op)
                 f["status"] = "accepted"
                 applied.append(f["id"])
             except Exception as exc:
+                _config_restore(repo, snap)
                 f["status"] = "error"
                 errors.append(f"{f['id']}: {exc}")
         elif f["id"] in ignore:
@@ -683,6 +685,22 @@ def apply_update(repo: Path, update_path: Path, accept: list[str], ignore: list[
     with Path(update_path).open("w", encoding="utf-8") as fh:
         _yaml.dump(doc, fh)
     return {"applied": applied, "ignored": skipped, "errors": errors}
+
+
+def _config_snapshot(repo: Path) -> dict[Path, bytes]:
+    """Every file under config/ (about 80 KB), so a finding whose later op fails can be undone exactly."""
+    d = Path(repo) / "config"
+    return {p: p.read_bytes() for p in d.rglob("*") if p.is_file()} if d.exists() else {}
+
+
+def _config_restore(repo: Path, snap: dict[Path, bytes]) -> None:
+    d = Path(repo) / "config"
+    for p in [p for p in d.rglob("*") if p.is_file()] if d.exists() else []:
+        if p not in snap:
+            p.unlink()                  # created by the failed finding (scout_wagers.yaml on its first wager)
+    for p, b in snap.items():
+        if not p.exists() or p.read_bytes() != b:
+            p.write_bytes(b)
 
 
 def _plain(o: Any) -> Any:
@@ -764,7 +782,9 @@ def validate_op(op: Any, repo: Path | None = None) -> str | None:
         path = op.get("path")
         if not isinstance(path, str) or not _DOTTED.match(path):
             return f"bad settings path {path!r}"
-        if f == "config/settings.yaml" and any(path == k or path.startswith(k + ".") for k in PROTECTED_SETTINGS):
+        # the rules themselves, anything inside them, and anything that holds them (`capital` would replace both)
+        if f == "config/settings.yaml" and any(path == k or path.startswith(k + ".") or k.startswith(path + ".")
+                                               for k in PROTECTED_SETTINGS):
             return (f"{path} is one of the owner's rules (mount first, play money): only `warchest`, `maxwager` and "
                     "`goal` commands change it")
         if "value" not in op or not _small(op["value"]):
