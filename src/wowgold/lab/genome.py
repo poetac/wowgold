@@ -49,6 +49,13 @@ FAMILIES: dict[str, dict[str, list]] = {
     "undercost": {"m": [-0.3, -0.2, -0.1, 0.0, 0.1]},
     # the materials of goods that sold at least m over their material cost on each of the last n days
     "mats": {"m": [0.25, 0.5, 1.0, 2.0], "n": [1, 3, 7]},
+    # cost push (the Reagent watch, costpush.py): a crafted good whose materials got r dearer over k days (at most
+    # double, and already up the day before, so one odd scan can't do it) while it moved less than mv itself:
+    # crafting stops paying, crafters stop, supply thins and the good may catch up
+    "costpush": {"k": [3, 5, 7], "r": [0.1, 0.15, 0.25, 0.4], "mv": [0.05, 0.1]},
+    # demand pull: a crafted good jumped j or more over k days (already up the day before) while a material worth at
+    # least sh of its material cost moved less than mv: buy the material before the crafters bid it up
+    "pull": {"k": [3, 5, 7], "j": [0.15, 0.25, 0.4], "mv": [0.05, 0.1], "sh": [0.1, 0.25, 0.5]},
     # volatility squeeze: the ns-day wobble is under s of the nl-day wobble and the price clears its ns-day high by b
     "squeeze": {"ns": [3, 5], "nl": [14, 21], "s": [0.3, 0.5, 0.7], "b": [0.0, 0.03, 0.08]},
     # oscillator: n-day relative strength under lo (oversold)
@@ -225,6 +232,7 @@ FAMILY_NAMES = {
     "leader": "Frontrunner", "breakout": "Gatecrasher", "scarce": "Prospector", "flood": "Tidecaller",
     "demand": "Rumormonger", "event": "Quartermaster", "weekday": "Timekeeper", "forecast": "Darkmoon Seer",
     "floor": "Pawnbroker", "arb": "Smuggler", "pairs": "Haggler", "undercost": "Tinker", "mats": "Supplier",
+    "costpush": "Alchemist", "pull": "Herbalist",
     "squeeze": "Stormcaller", "rsi": "Soothsayer", "reset": "Provisioner", "ridge": "Gnomish Engineer",
     "random": "Murloc", "index": "Hoard Keeper", "council": "Trade Princes",
     "hedge": "Trade Prince of the Scales",
@@ -241,6 +249,8 @@ FAMILY_IDEAS = {
     "pairs": "buys the cheap side of a matched pair (ore and bar, cloth and bolt, same-tier herbs)",
     "undercost": "buys crafted goods selling under the cost of their materials",
     "mats": "buys the materials of goods that sell far above their cost",
+    "costpush": "buys crafted goods whose materials got dearer while they stayed flat (cost push)",
+    "pull": "buys the materials of crafted goods that jumped, before the materials follow (demand pull)",
     "squeeze": "buys the first move after a quiet spell", "rsi": "buys what has fallen day after day",
     "reset": "trades the weekly raid reset when supply runs short",
     "ridge": "a straight-line model of 17 signals, refitted every week",
@@ -299,6 +309,10 @@ def describe(g: dict) -> str:
                               "when it sells at or under the cost of its materials" if g["m"] == 0 else
                               f"when it sells within {_pct(g['m'])} of the cost of its materials"),
         "mats": lambda: f"(materials of goods that sold {_pct(g['m'])} over their cost for {g['n']} day{'s' if g['n'] > 1 else ''})",
+        "costpush": lambda: (f"when its materials got {_pct(g['r'])} dearer in {g['k']} days while it moved less than "
+                             f"{_pct(g['mv'])} (crafting stops paying)"),
+        "pull": lambda: (f"(materials worth {_pct(g['sh'])}+ of a crafted good that jumped {_pct(g['j'])} in {g['k']} days, "
+                         f"before they move {_pct(g['mv'])})"),
         "squeeze": lambda: f"when its {g['ns']}-day wobble is under {_pct(g['s'])} of its {g['nl']}-day wobble and the price breaks out",
         "rsi": lambda: f"when its {g['n']}-day strength is under {g['lo']} (oversold)",
         "reset": lambda: (f"{abs(g['bd'])} day{'s' if abs(g['bd']) != 1 else ''} {'before' if g['bd'] < 0 else 'after'} the weekly reset"

@@ -391,3 +391,7 @@ th button { min-height: 36px; }
 }
 .callout { font-weight: 700; margin: 0; padding: 0.6rem 0.9rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius-s) var(--radius-s) 0; align-self: center; }
 .callout code { font-size: 0.95rem; }
+
+/* Arena: the eight-number report wraps its sentences (other tables keep one line per cell) */
+.arena-report td, .arena-report th { white-space: normal; }
+.arena-report td { vertical-align: top; }
