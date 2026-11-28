@@ -19,6 +19,7 @@ import os
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote
 
@@ -981,6 +982,51 @@ def diagnose_access(api: DiscordAPI) -> str:
             "allow View Channel, Send Messages, Read Message History, Add Reactions and Embed Links.")
 
 
+NOTES_MAX_AGE_DAYS = 3
+
+
+def note_chunks(text: str, limit: int = 1900) -> list[str]:
+    """A note split into Discord messages at paragraph (then line) breaks, each under the 2,000-character cap."""
+    out: list[str] = []
+    cur = ""
+    for para in text.strip().split("\n\n"):
+        pieces = [para] if len(para) <= limit else para.split("\n")
+        for piece in pieces:
+            while len(piece) > limit:          # one very long line: hard cut
+                if cur:
+                    out.append(cur)
+                    cur = ""
+                out.append(piece[:limit])
+                piece = piece[limit:]
+            sep = "\n\n" if piece is para else "\n"
+            if cur and len(cur) + len(sep) + len(piece) > limit:
+                out.append(cur)
+                cur = piece
+            else:
+                cur = f"{cur}{sep}{piece}" if cur else piece
+    if cur:
+        out.append(cur)
+    return out
+
+
+def pending_notes(repo: Path, posted: set[str] | list[str], now: datetime) -> list[tuple[str, str]]:
+    """Notes a Claude session left for the owner (docs/notes/YYYY-MM-DD-*.md) that Nixxle hasn't posted yet. Only
+    notes from the last few days, so a new install doesn't replay old ones."""
+    d = Path(repo) / "docs" / "notes"
+    out = []
+    for p in sorted(d.glob("*.md")) if d.exists() else []:
+        m = re.match(r"(\d{4}-\d{2}-\d{2})", p.name)
+        if not m or p.name in set(posted):
+            continue
+        try:
+            age = (now.date() - date.fromisoformat(m.group(1))).days
+        except ValueError:
+            continue
+        if 0 <= age <= NOTES_MAX_AGE_DAYS:
+            out.append((p.name, p.read_text(encoding="utf-8")))
+    return out
+
+
 def deliver(paths, store, *, token: str | None = None, channel: str | None = None, owner: str | None = None,
             site: SiteData | None = None, api: DiscordAPI | None = None, now: datetime | None = None,
             sync_issues: bool = True) -> dict:
@@ -1017,6 +1063,13 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
             bot.settle_cards(box.get("report") or {})
             box["report"] = {}
             rep["cards"] = bot.post_cards()
+            posted = list(bot.state.get("notes_posted") or [])
+            for name, text in pending_notes(paths.repo, posted, bot.now):
+                for chunk in note_chunks(text):
+                    api.send(channel, chunk)
+                posted.append(name)
+                bot.state["notes_posted"] = posted[-50:]
+                rep["notes"] = rep.get("notes", 0) + 1
         except DiscordError as exc:
             bot.errors.append(f"replying: {exc}")
         box["replies"] = [list(x) for x in replies]
