@@ -215,7 +215,8 @@ def test_forecasts_and_paper_trades_score_from_daily_rows(tmp_path):
     store.append_jsonl("learn/forecasts/2026-11.jsonl", [
         {"item": 1, "target": "2026-11-20T12:00:00+00:00", "median": 100, "p10": 80, "p90": 130, "label": "+3d"}])
     store.write_json("state/scored_until.json", {"until": "2026-11-18T00:00:00+00:00"})
-    daily = pd.DataFrame([{"day": "2026-11-20", "item": 1, "mkt_avg": 110.0}, {"day": "2026-11-22", "item": 1, "mkt_avg": 150.0}])
+    daily = pd.DataFrame([{"day": "2026-11-20", "item": 1, "mkt_avg": 110.0, "min_low": 96.0},
+                          {"day": "2026-11-22", "item": 1, "mkt_avg": 150.0, "min_low": 141.0}])
     sc = score_forecasts(store, pd.DataFrame(), datetime(2026, 11, 23, tzinfo=timezone.utc), daily)
     assert len(sc) == 1 and sc.iloc[0]["actual"] == 110 and sc.iloc[0]["actual_from"] == "daily" and bool(sc.iloc[0]["covered"])
 
@@ -224,6 +225,40 @@ def test_forecasts_and_paper_trades_score_from_daily_rows(tmp_path):
     view = pd.DataFrame({"mkt": [120.0]}, index=[1])
     p = paper_evaluate(store, view, datetime(2026, 11, 23, tzinfo=timezone.utc), pd.DataFrame(), daily=daily)
     assert p.iloc[0]["status"] == "hit"
+
+
+def test_paper_trades_fill_only_at_prices_that_were_on_offer(tmp_path):
+    """The training dummy can't buy below the market or sell to nobody: an entry that never showed up is unfilled,
+    a lone overpriced listing is not a hit, and one absurd return can't dominate a source's record."""
+    from datetime import datetime, timezone
+
+    from wowgold.betting import paper_evaluate, paper_summary
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    rows = [
+        {"id": "a", "item": 1, "kind": "swing", "opened": "2026-11-20T10:00:00+00:00", "entry": 100, "target": 140, "target_date": "2026-11-22T10:00:00+00:00"},
+        {"id": "b", "item": 2, "kind": "swing", "opened": "2026-11-20T10:00:00+00:00", "entry": 100, "target": 140, "target_date": "2026-11-24T10:00:00+00:00"},
+        {"id": "c", "item": 3, "kind": "swing", "opened": "2026-11-20T10:00:00+00:00", "entry": 100, "target": 140, "target_date": "2026-11-24T10:00:00+00:00"},
+        {"id": "d", "item": 4, "kind": "craft", "opened": "2026-11-20T10:00:00+00:00", "entry": 100, "target": 5000, "target_date": "2026-11-22T10:00:00+00:00"},
+    ]
+    store.append_jsonl("learn/paper/2026-11.jsonl", rows)
+    ts = pd.date_range("2026-11-20T10:00Z", periods=24, freq="h")
+    hourly = pd.concat([
+        pd.DataFrame({"item": 1, "ts": ts, "min": 120.0, "mkt": 125.0, "sold_lo": 5}),             # never at 100
+        pd.DataFrame({"item": 2, "ts": ts, "min": [95.0] + [150.0] * 23, "mkt": 150.0, "sold_lo": 0}),   # nobody buys
+        pd.DataFrame({"item": 3, "ts": ts, "min": [95.0] + [150.0] * 23, "mkt": 150.0, "sold_lo": 3}),   # sells
+        pd.DataFrame({"item": 4, "ts": ts, "min": 9000.0, "mkt": 9000.0, "sold_lo": 1}),            # a lucky craft
+    ], ignore_index=True)
+    view = pd.DataFrame({"mkt": [125.0, 150.0, 150.0, 9000.0], "min": [120.0, 150.0, 150.0, 9000.0]}, index=[1, 2, 3, 4])
+    p = paper_evaluate(store, view, datetime(2026, 11, 23, tzinfo=timezone.utc), hourly).set_index("id")
+    assert p.loc["a", "status"] == "unfilled" and pd.isna(p.loc["a", "return"])
+    assert p.loc["b", "status"] == "open"          # filled at 95, but a 150 listing nobody buys isn't a hit
+    assert p.loc["c", "status"] == "hit"
+    assert p.loc["d", "status"] == "hit" and p.loc["d", "return"] > 40
+    s = paper_summary(p.reset_index())
+    assert s["by_kind"]["swing"]["unfilled"] == 1 and s["by_kind"]["swing"]["closed"] == 1
+    assert s["by_kind"]["craft"]["avg_return_closed"] == 2.0      # capped: one print can't buy trust
 
 
 def test_event_bets_skip_items_that_already_spiked():

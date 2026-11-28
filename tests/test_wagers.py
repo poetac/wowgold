@@ -151,3 +151,15 @@ def test_odds_are_graded_one_vote_per_idea_and_week():
     assert too_soon["verdict"] == "too early" and too_soon["graded"] == 3
     assert W.log_key("scout:veil-eggs", "2026-11-28") == "scout:veil-eggs:2026-11-28"
     assert W.log_key("swing:12:2026-11-28", "2026-11-29") == "swing:12:2026-11-28"
+
+
+def test_a_buy_under_the_market_only_counts_when_the_price_comes_down():
+    path = np.full(8, 100.0)
+    now = W.simulate("fill-now", 100.0, 130.0, path, 0.05, 0.05)
+    low = W.simulate("fill-low", 60.0, 130.0, path, 0.05, 0.05)
+    assert now["p_fill"] == 1.0
+    assert low["p_fill"] < 0.2                         # 40% under a flat market: it rarely comes down that far
+    assert low["p_hit"] <= low["p_fill"] and low["p_profit"] <= low["p_fill"]
+    assert abs(low["mean"]) < abs(now["mean"]) + 1     # a week that never fills makes and loses nothing
+    cheap_listing = W.simulate("fill-ratio", 90.0, 130.0, path, 0.05, 0.05, fill_ratio=0.88)
+    assert cheap_listing["p_fill"] == 1.0              # today's lowest (88) is already under 90

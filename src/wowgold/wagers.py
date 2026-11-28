@@ -82,10 +82,13 @@ def price_model(item: int, s0: float, fc_points: pd.DataFrame | None, view_row: 
 
 
 def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw: float, noise: float, floor: float = 0.0,
-             stop: float | None = None, n: int = N_PATHS) -> dict:
-    """Per-unit outcomes of buying at `entry` and following the exits. Returns shares and per-unit profits.
+             stop: float | None = None, n: int = N_PATHS, fill_ratio: float | None = None) -> dict:
+    """Per-unit outcomes of a limit buy at `entry` that then follows the exits. Returns shares and per-unit profits.
     `path` is one median path, or a list of (path, weight): a mixture of futures (e.g. "the launch pattern repeats"
-    with the weight you believe it, the forecast otherwise); each simulated week follows one of them."""
+    with the weight you believe it, the forecast otherwise); each simulated week follows one of them.
+    The buy fills only when the lowest listing (the simulated price x `fill_ratio`, today's lowest / typical) is at
+    or under the entry: at once if it already is, otherwise on the first day it gets there, or never. A week that
+    never fills makes and loses nothing; the chances are of the whole wager (it fills AND hits)."""
     rng = np.random.default_rng(_seed(key))
     mix = path if isinstance(path, list) else [(path, 1.0)]
     h = len(mix[0][0]) - 1
@@ -99,22 +102,39 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     level = rng.normal(0, noise, (n, 1)) * np.minimum(1.0, np.arange(1, h + 1) / 3.0)[None, :]
     wobble = rng.normal(0, min(0.03, noise / 3), (n, h))
     prices = med * np.exp(walk + level + wobble)
-    hit_day = np.where((prices >= target).any(axis=1), (prices >= target).argmax(axis=1), h)
-    stop_day = (np.where((prices <= stop).any(axis=1), (prices <= stop).argmax(axis=1), h) if stop else np.full(n, h))
+    ratio = float(min(max(fill_ratio, 0.3), 1.0)) if fill_ratio and fill_ratio > 0 else 1.0
+    s0 = float(np.asarray(mix[0][0], dtype=float)[0])
+    if s0 * ratio <= entry * 1.0001:
+        fill_day = np.full(n, -1)                              # on offer now
+    else:
+        can = prices * ratio <= entry
+        fill_day = np.where(can.any(axis=1), can.argmax(axis=1), h)
+    filled = fill_day < h
+    live = np.arange(h)[None, :] > fill_day[:, None]          # the days after the buy
+    hit_m = (prices >= target) & live
+    hit_day = np.where(hit_m.any(axis=1), hit_m.argmax(axis=1), h)
+    if stop:
+        stop_m = (prices <= stop) & live
+        stop_day = np.where(stop_m.any(axis=1), stop_m.argmax(axis=1), h)
+    else:
+        stop_day = np.full(n, h)
     exit_day = np.minimum(np.minimum(hit_day, stop_day), h - 1)
     px_exit = prices[np.arange(n), exit_day]
     forced = np.maximum(px_exit * UNDERCUT * (1 - CUT), floor)
-    hit = hit_day <= np.minimum(stop_day, h - 1)
+    hit = filled & (hit_day <= np.minimum(stop_day, h - 1))
     out = np.where(hit, target * (1 - CUT), forced)
-    profit = out - entry
-    # milestones on the way (the market's offer at some point before the date, after the cut / the merchant floor)
-    best = prices.max(axis=1) * (1 - CUT)
-    worst = np.maximum(prices.min(axis=1) * UNDERCUT * (1 - CUT), floor)
-    res = {"p_hit": float(hit.mean()), "p_loss": float((profit < 0).mean()), "mean": float(profit.mean()),
-           "p10": float(np.percentile(profit, 10)), "p01": float(np.percentile(profit, 1)),
-           "p90": float(np.percentile(profit, 90)), "median_exit_day": int(np.median(exit_day)) + 1,
-           "p_profit": float((profit > 0).mean()), "p_double": float((best >= 2 * entry).mean()),
-           "p_half": float((worst <= 0.5 * entry).mean())}
+    profit = np.where(filled, out - entry, 0.0)
+    # milestones on the way (the market's offer at some point after the buy, after the cut / the merchant floor)
+    seen = np.where(live, prices, np.nan)
+    with np.errstate(all="ignore"):
+        best = np.nanmax(np.where(live.any(axis=1)[:, None], seen, entry), axis=1) * (1 - CUT)
+        worst = np.maximum(np.nanmin(np.where(live.any(axis=1)[:, None], seen, entry), axis=1) * UNDERCUT * (1 - CUT), floor)
+    res = {"p_fill": float(filled.mean()), "p_hit": float(hit.mean()), "p_loss": float((profit < 0).mean()),
+           "mean": float(profit.mean()), "p10": float(np.percentile(profit, 10)), "p01": float(np.percentile(profit, 1)),
+           "p90": float(np.percentile(profit, 90)),
+           "median_exit_day": int(np.median(exit_day[filled])) + 1 if filled.any() else h,
+           "p_profit": float((profit > 0).mean()), "p_double": float((filled & (best >= 2 * entry)).mean()),
+           "p_half": float((filled & (worst <= 0.5 * entry)).mean())}
     if len(mix) > 1:
         res["p_hit_each"] = [float(hit[which == k].mean()) if (which == k).any() else None for k in range(len(mix))]
     return res
@@ -221,6 +241,7 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
         c["very_bad"] = int(round(q * min(u["p01"], 0.0)))
         c["ev"] = int(round(q * u["mean"]))
         c["p_hit"] = round(u["p_hit"], 3)
+        c["p_fill"] = round(u.get("p_fill", 1.0), 3)
         c["p_loss"] = round(u["p_loss"], 3)
         c["typical_days"] = u["median_exit_day"]
         c["risk"] = _risk(c["downside"], q * c["entry"])
@@ -254,6 +275,9 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
     floor = float(trusted.get(item, 0))
     path, rw, noise, flat = price_model(item, s0, fc_points, r, now, horizon)
     stop = float(b["stop"]) if b.get("stop") else None
+    lo, typ = r.get("min"), r.get("mkt")
+    fill_ratio = (float(lo) / float(typ) if lo is not None and typ is not None and not pd.isna(lo) and not pd.isna(typ)
+                  and float(typ) > 0 and float(lo) > 0 else None)
     th = b.get("thesis") if isinstance(b.get("thesis"), dict) else None
     event_c = None
     if not th and float(np.max(np.abs(np.log(path / flat)))) > 0.02:
@@ -274,10 +298,11 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         days = np.arange(horizon + 1, dtype=float)
         thesis_path = s0 * (float(th["expected"]) / s0) ** np.minimum(days / k, 1.0)
         c = float(th.get("confidence", 0.5))
-        u = simulate(str(b["id"]), entry, target, [(thesis_path, c), (path, 1 - c)], rw, noise, floor, stop)
+        u = simulate(str(b["id"]), entry, target, [(thesis_path, c), (path, 1 - c)], rw, noise, floor, stop,
+                     fill_ratio=fill_ratio)
         u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     else:
-        u = simulate(str(b["id"]), entry, target, path, rw, noise, floor, stop)
+        u = simulate(str(b["id"]), entry, target, path, rw, noise, floor, stop, fill_ratio=fill_ratio)
         if event_c is not None:
             u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     listed = r.get("qty")
@@ -329,6 +354,8 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
 
 def headline(c: dict) -> str:
     chance = f"{c['p_hit']:.0%} chance"
+    if c.get("p_fill", 1.0) < 0.9:
+        chance += f" (the price comes down to yours in {c['p_fill']:.0%} of simulated weeks)"
     if c["qty"]:
         return (f"Buy {c['qty']} {c['name']} at {fmt(c['entry'])} or less, sell at {fmt(c['target'])} by {c['by']}: "
                 f"{chance}, +{fmt(c['upside'])} if it hits, {fmt(c['downside'])} in a bad week, {fmt(c['ev'])} expected.")

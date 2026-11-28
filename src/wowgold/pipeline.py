@@ -207,8 +207,17 @@ def analyze(ctx: Context) -> None:
                                               event_conf={e.id: e.confidence for e in ctx.calendar.events})
         if s.get("bets.paper_trade_all_suggestions", True):
             betting.paper_log(store, ctx.best + ctx.wild, ctx.now)
+        reach, known = farming.owner_reach(s, ctx.inv), farming.known_recipes(ctx.inv)
+        craftable = set()
+        if ctx.craft is not None and not ctx.craft.empty and profs:
+            for c in ctx.craft.to_dict("records"):
+                need = c.get("profession")
+                if need in profs and (reach.get(need) or {}).get("skill") is not None and farming.can_craft(
+                        {"profession": need, "skill": c.get("skill"), "name": c.get("recipe"),
+                         "crafted_name": c.get("product_name")}, reach, known):
+                    craftable.add(int(c["product"]))
         ctx.paper = betting.paper_evaluate(store, ctx.view, ctx.now, ctx.hourly, float(s.get("game.fees.faction_cut", 0.05)),
-                                           daily=ctx.daily)
+                                           daily=ctx.daily, craftable=craftable)
         ctx.paper_summary = betting.paper_summary(ctx.paper)
         if not ctx.events.empty:
             ledger.autolink_purchases(store, ctx.events, ctx.paper.to_dict("records") if not ctx.paper.empty else [])

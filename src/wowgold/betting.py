@@ -183,10 +183,10 @@ def generate(
             if c["profit"] <= 0 or not c.get("margin") or c["margin"] < 0.2 or c["sold_day"] < 3:
                 continue
             needs = c.get("profession")
-            if professions is not None and needs not in professions:
-                continue  # a craft you can't make isn't a bet
-            if (reach or known) and not farming.can_craft({"profession": needs, "skill": c.get("skill"), "name": c.get("recipe"),
-                                                           "crafted_name": c.get("product_name")}, reach, known):
+            if professions is None or needs not in professions or ((reach or {}).get(needs) or {}).get("skill") is None:
+                continue  # a craft you can't make isn't a bet (and until the addon has synced your skills, none is)
+            if not farming.can_craft({"profession": needs, "skill": c.get("skill"), "name": c.get("recipe"),
+                                      "crafted_name": c.get("product_name")}, reach, known):
                 continue  # not at that skill yet, or the recipe isn't learned
             item = int(c["product"])
             skill = c.get("skill")
@@ -346,10 +346,18 @@ def paper_log(store, bets: list[dict], now: datetime) -> int:
 
 
 def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFrame | None = None, cut: float = 0.05,
-                   days_back: int = 60, daily: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Mark every paper trade: hit (target reached), expired (closed at market), or open.
+                   days_back: int = 60, daily: pd.DataFrame | None = None, craftable: set[int] | None = None) -> pd.DataFrame:
+    """Mark every paper trade the way a real order would have gone:
 
-    The peak since a trade opened comes from the hourly history (stateless, so nothing volatile is committed).
+    * filled: only once the lowest listing was at or under the entry after the suggestion (a craft's entry is its
+      mats, bought at their cost). Until then it's "waiting"; past its date without a fill it's "unfilled" (our entry
+      was never on offer), and an unfilled trade counts for nothing, win or loss.
+    * hit: after the fill, the lowest listing stood at or above the target AND units sold (estimated from consecutive
+      snapshots) in the hour that followed, so someone actually paid that much. A lone overpriced listing is not a hit.
+    * expired: past its date, closed at 97% of the lowest listing (what undercutting it would fetch), after the cut.
+    * void: a craft you couldn't have made (`craftable`: the products your synced skills and recipes allow).
+    The hourly history is read fresh each run (stateless, nothing volatile committed). Without hourly data
+    (Auctionator-scan days) the day's lowest and average stand in, with no sales check.
     """
     pdir = store.root / "learn" / "paper"
     if not pdir.exists():
@@ -362,53 +370,94 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     df = pd.DataFrame(rows)
     df = df[pd.to_datetime(df["opened"]) >= pd.Timestamp(now) - pd.Timedelta(days=days_back)]
     h = hourly if hourly is not None else pd.DataFrame(columns=["item", "ts", "mkt", "min"])
+    by_item = {int(k): g.sort_values("ts") for k, g in h.groupby("item")} if not h.empty else {}
+    d_by_item = {}
+    if daily is not None and not daily.empty:
+        d_by_item = {int(k): g.sort_values("day") for k, g in daily.groupby("item")}
+    now_ts = pd.Timestamp(now)
     out = []
     for r in df.to_dict("records"):
         item = int(r["item"])
+        entry, target = float(r["entry"]), float(r["target"])
         mkt = float(view["mkt"].get(item, float("nan"))) if not view.empty and item in view.index else float("nan")
+        low = (float(view["min"].get(item, float("nan"))) if not view.empty and "min" in view and item in view.index
+               else float("nan"))
         opened = pd.Timestamp(r["opened"])
-        closes = min(pd.Timestamp(now), pd.Timestamp(r["target_date"]))
-        sub = h[(h["item"] == item) & (h["ts"] > opened) & (h["ts"] <= closes)] if not h.empty else h
-        # a target counts as reached when the lowest buyout got there (you could have sold at it)
-        peak = float(sub["min"].max()) if not sub.empty else (0.0 if math.isnan(mkt) else mkt)
-        if sub.empty and daily is not None and not daily.empty:
-            # no hourly data (Auctionator backfill): the day's typical lowest, from the day after opening
-            dsub = daily[(daily["item"] == item) & (daily["day"].astype(str) > opened.strftime("%Y-%m-%d"))
-                         & (daily["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
-            if not dsub.empty:
-                peak = max(peak, float(pd.to_numeric(dsub["mkt_avg"], errors="coerce").max()))
-        status, exit_px = "open", None
-        if peak >= r["target"]:
-            status, exit_px = "hit", r["target"]
-        elif pd.Timestamp(now) >= pd.Timestamp(r["target_date"]):
-            status, exit_px = "expired", (None if math.isnan(mkt) else mkt)
+        due = pd.Timestamp(r["target_date"])
+        closes = min(now_ts, due)
+        g = by_item.get(item)
+        sub = g[(g["ts"] >= opened - pd.Timedelta(minutes=75)) & (g["ts"] <= closes)] if g is not None else None
+        dg = d_by_item.get(item)
+        fill_at, status, exit_px = None, "open", None
+        if r.get("kind") == "craft" and craftable is not None and item not in craftable:
+            out.append({**r, "status": "void", "mark": None if math.isnan(mkt) else round(mkt), "return": None})
+            continue
+        if r.get("kind") == "craft":
+            fill_at = opened
+        elif sub is not None and not sub.empty:
+            f = sub[sub["min"] <= entry]
+            fill_at = f["ts"].iloc[0] if not f.empty else None
+        elif dg is not None:
+            dd = dg[(dg["day"].astype(str) >= opened.strftime("%Y-%m-%d")) & (dg["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
+            f = dd[pd.to_numeric(dd["min_low" if "min_low" in dd else "mkt_avg"], errors="coerce") <= entry]
+            fill_at = pd.Timestamp(str(f["day"].iloc[0]), tz="UTC") if not f.empty else None
+        if fill_at is None:
+            status = "unfilled" if now_ts >= due else "waiting"
+            out.append({**r, "status": status, "mark": None if math.isnan(mkt) else round(mkt), "return": None})
+            continue
+        hit = False
+        if sub is not None and not sub.empty:
+            after = sub[sub["ts"] > fill_at]
+            if not after.empty:
+                prev_min = sub["min"].shift(1).reindex(after.index)   # units sold in an hour were listed at its start
+                sold = (pd.to_numeric(after["sold_lo"], errors="coerce").fillna(0) if "sold_lo" in after
+                        else pd.Series(1, index=after.index))
+                hit = bool(((prev_min >= target) & (after["min"] >= target) & (sold >= 1)).any())
+        elif dg is not None:
+            dd = dg[(dg["day"].astype(str) > fill_at.strftime("%Y-%m-%d")) & (dg["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
+            hit = bool((pd.to_numeric(dd["mkt_avg"], errors="coerce") >= target).any())
+        last_low = low if not math.isnan(low) else mkt
+        if hit:
+            status, exit_px = "hit", target
+        elif now_ts >= due:
+            status, exit_px = "expired", (None if math.isnan(last_low) else last_low * 0.97)
         ret = None
         if exit_px:
-            ret = exit_px * (1 - cut) / r["entry"] - 1
-        elif not math.isnan(mkt):
-            ret = mkt * (1 - cut) / r["entry"] - 1
-        out.append({**r, "status": status, "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4)})
+            ret = exit_px * (1 - cut) / entry - 1
+        elif not math.isnan(last_low):
+            ret = last_low * 0.97 * (1 - cut) / entry - 1
+        out.append({**r, "status": status, "filled": pd.Timestamp(fill_at).isoformat(),
+                    "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4)})
     return pd.DataFrame(out)
 
 
+RETURN_CAP = 2.0   # a closed trade counts at most +200% in the averages: one absurd print can't buy a source trust
+
+
 def paper_summary(paper: pd.DataFrame) -> dict:
+    """Hit rates and returns per kind, over trades that actually filled. Averages cap each trade at +200%; the
+    median is shown beside them."""
     if paper is None or paper.empty:
         return {"count": 0}
-    closed = paper[paper["status"] != "open"]
-    by_kind = {}
-    for k, g in paper.groupby("kind"):
-        c = g[g["status"] != "open"]
-        by_kind[k] = {
+
+    def stats(g: pd.DataFrame) -> dict:
+        c = g[g["status"].isin(["hit", "expired"])]
+        o = g[g["status"] == "open"]
+        rc = c["return"].dropna().clip(upper=RETURN_CAP)
+        ro = o["return"].dropna().clip(upper=RETURN_CAP)
+        return {
             "count": int(len(g)),
+            "filled": int(g["status"].isin(["hit", "expired", "open"]).sum()),
+            "unfilled": int((g["status"] == "unfilled").sum()),
+            "waiting": int((g["status"] == "waiting").sum()),
+            "void": int((g["status"] == "void").sum()),
             "closed": int(len(c)),
             "hit_rate": round(float((c["status"] == "hit").mean()), 3) if len(c) else None,
-            "avg_return_closed": round(float(c["return"].dropna().mean()), 4) if len(c) and c["return"].notna().any() else None,
-            "avg_return_open_mark": round(float(g[g["status"] == "open"]["return"].dropna().mean()), 4) if (g["status"] == "open").any() else None,
+            "avg_return_closed": round(float(rc.mean()), 4) if len(rc) else None,
+            "median_return_closed": round(float(c["return"].dropna().median()), 4) if len(rc) else None,
+            "avg_return_open_mark": round(float(ro.mean()), 4) if len(ro) else None,
         }
-    return {
-        "count": int(len(paper)),
-        "closed": int(len(closed)),
-        "hit_rate": round(float((closed["status"] == "hit").mean()), 3) if len(closed) else None,
-        "avg_return_closed": round(float(closed["return"].dropna().mean()), 4) if len(closed) and closed["return"].notna().any() else None,
-        "by_kind": by_kind,
-    }
+
+    out = stats(paper)
+    out["by_kind"] = {k: stats(g) for k, g in paper.groupby("kind")}
+    return out
