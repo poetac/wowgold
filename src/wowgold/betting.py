@@ -18,10 +18,12 @@ from .money import fmt
 def _size(entry: float, r: pd.Series, per_bet: float, liq_days: float) -> int:
     if entry <= 0:
         return 0
-    sold = float(r.get("sold_day_lo") or 0)
+    sold = r.get("sold_day_lo")
+    sold = 0.3 * float(r.get("qty_med") or r.get("qty") or 0) if sold is None or pd.isna(sold) else float(sold)
     by_budget = per_bet / entry
     by_liq = sold * liq_days if sold > 0 else 5
-    by_book = max(float(r.get("d10") or 0), 1)
+    d10 = r.get("d10")
+    by_book = max(float(d10), 1) if d10 is not None and not pd.isna(d10) else max(float(r.get("qty") or 0) * 0.2, 1)
     return int(max(0, math.floor(min(by_budget, by_liq, by_book * 1.5))))
 
 
@@ -57,22 +59,38 @@ def generate(
             continue
         name = r.get("name") or f"item {item}"
         tags = set(r.get("tags") or [])
-        sold = float(r.get("sold_day_lo") or 0)
         dq = r.get("data_quality")
-        conf_data = {"good": 1.0, "fair": 0.7}.get(dq, 0.4)
+        sold = r.get("sold_day_lo")
+        estimated_sales = sold is None or pd.isna(sold)
+        # no sales history yet (Auctionator backfill only): assume ~30% of listed units turn over per day
+        sold = 0.3 * float(r.get("qty_med") or r.get("qty") or 0) if estimated_sales else float(sold)
+        conf_data = {"good": 1.0, "fair": 0.7, "backfill": 0.55}.get(dq, 0.4)
         entry = mn * 1.02  # allow paying a hair above the current lowest
         f = fcs.loc[item] if (not fcs.empty and item in fcs.index) else None
 
         # ---- swing: liquid item sitting in the bottom of its 7-day band
         b15, b50, b75 = r.get("b15"), r.get("b50"), r.get("b75")
-        if sold >= min_sold and b15 and b50 and not pd.isna(b15) and mn <= float(b15):
+        qty_med = float(r.get("qty_med") or 0)
+        vol = r.get("vol_daily")
+        band_ok = (b15 and b75 and not pd.isna(b15) and not pd.isna(b75) and float(b15) > 0
+                   and float(b75) / float(b15) <= 2.5)  # a wider band is an erratic thin market, not a range
+        chg7 = r.get("chg_7d")
+        falling = chg7 is not None and not pd.isna(chg7) and float(chg7) <= -0.25  # a falling knife, not a range
+        if f is not None and f.get("drift_week") is not None and not pd.isna(f.get("drift_week")):
+            falling = falling or float(f["drift_week"]) <= -0.06
+        swing_ok = (bool(r.get("named", True)) and not tags & {"gear", "recipe"} and band_ok and not falling
+                    and float(r.get("hours") or 0) >= 72
+                    and qty_med >= (50 if estimated_sales else 20)
+                    and (vol is None or pd.isna(vol) or float(vol) <= 0.5))
+        if swing_ok and sold >= min_sold and b50 and not pd.isna(b50) and mn <= float(b15):
             target = float(b50) if pd.isna(b75) else (float(b50) + float(b75)) / 2
             ret = target * (1 - cut) / entry - 1
-            if ret >= min_ret:
+            if min_ret <= ret <= 1.0:
                 qty = _size(entry, r, per_bet, liq_days)
                 conf = round(min(0.9, 0.35 + 0.4 * conf_data + min(sold, 200) / 1000), 2)
+                sold_txt = f"~{sold:.0f} sold/day (estimated from listings)" if estimated_sales else f"~{sold:.0f} sold/day"
                 best.append(_bet("swing", item, name, day, entry, qty, target, now + timedelta(days=4), ret, conf,
-                                 f"Liquid (~{sold:.0f} sold/day) and in the bottom 15% of its 7-day range.",
+                                 f"Liquid ({sold_txt}) and in the bottom 15% of its 7-day range.",
                                  f"List at {fmt(target)} within a few days; sell sooner if it gets back to the 7-day median.",
                                  f"Wrong if it keeps falling below {fmt(mn * 0.85)}: supply may have shifted.", tags))
 
@@ -80,7 +98,7 @@ def generate(
         if f is not None and f.get("best_median") and f.get("exp_return_best") is not None:
             exp_ret = float(f["best_median"]) * (1 - cut) / entry - 1
             drivers = str(f.get("drivers") or "")
-            if exp_ret >= min_ret and drivers and sold >= 1:
+            if exp_ret >= min_ret and drivers and sold >= 1 and bool(r.get("named", True)):
                 pts = fc_points[(fc_points["item"] == item) & (fc_points["label"] == f["best_label"])] if not fc_points.empty else pd.DataFrame()
                 p90 = float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3
                 p10 = float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8

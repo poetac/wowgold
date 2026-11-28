@@ -62,6 +62,10 @@ function WG:Print(msg)
 	if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffc9a227WowGold|r " .. tostring(msg)) end
 end
 
+function WG:Debug(msg)
+	if WG.debug then WG:Print("|cff888888" .. tostring(msg) .. "|r") end
+end
+
 -------------------------------------------------------------------------------- database
 local function initDB()
 	WowGoldDB = WowGoldDB or {}
@@ -358,6 +362,58 @@ end
 -------------------------------------------------------------------------------- events
 local frame = CreateFrame("Frame")
 WG.frame = frame
+-------------------------------------------------------------------------------- names for Forever's new items
+-- Items new in Forever aren't in any public database yet. The toolkit lists the ones it can't name in
+-- WowGoldData.want; the game client knows them, so we ask it (GetItemInfo is a read-only query) and save the
+-- answers in WowGoldDB.items for the next sync. A few per tick, so login stays smooth.
+local resolveQueue, resolveTries, resolveTicker = {}, {}, nil
+
+local function itemInfo(id)
+	local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	if not f then return nil end
+	local ok, name, _, quality, ilvl, minLevel, itype, isub, stack, equipLoc, _, sellPrice, classID, subclassID, bindType = pcall(f, id)
+	if not ok or not name then return nil end
+	return { n = name, q = quality, il = ilvl, ml = minLevel, ct = itype, st = isub, sk = stack,
+		el = (equipLoc and equipLoc ~= "") and equipLoc or nil, sp = sellPrice, c = classID, s = subclassID, b = bindType, at = time() }
+end
+
+local function resolveSome()
+	DB.items = DB.items or {}
+	local done = 0
+	while done < 8 and #resolveQueue > 0 do
+		local id = table.remove(resolveQueue, 1)
+		if not DB.items[id] then
+			local info = itemInfo(id)
+			if info then
+				DB.items[id] = info
+			else
+				-- not cached yet: the client has asked the server, so try again on a later tick
+				resolveTries[id] = (resolveTries[id] or 0) + 1
+				if resolveTries[id] < 4 then table.insert(resolveQueue, id) end
+			end
+		end
+		done = done + 1
+	end
+	if #resolveQueue == 0 and resolveTicker then
+		resolveTicker:Cancel()
+		resolveTicker = nil
+	end
+end
+WG.ResolveSome = resolveSome
+
+function WG:ResolveWanted()
+	local want = WG.Data().want
+	if type(want) ~= "table" then return 0 end
+	DB.items = DB.items or {}
+	for _, id in ipairs(want) do
+		if not DB.items[id] then table.insert(resolveQueue, id) end
+	end
+	if #resolveQueue > 0 and not resolveTicker and C_Timer and C_Timer.NewTicker then
+		resolveTicker = C_Timer.NewTicker(0.25, resolveSome)
+	end
+	return #resolveQueue
+end
+
 local pendingBags = false
 
 local handlers = {}
@@ -375,6 +431,7 @@ function handlers.PLAYER_LOGIN()
 	WG:ScanBags()
 	WG:ScanProfessions()
 	if WG.OnLogin then WG:OnLogin() end
+	if C_Timer and C_Timer.After then C_Timer.After(15, function() WG:ResolveWanted() end) end
 end
 
 function handlers.PLAYER_LEVEL_UP(level)

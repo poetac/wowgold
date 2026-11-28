@@ -1,0 +1,118 @@
+"""Auctionator import: CBOR price database, posting history, backfill into the daily schema."""
+
+from __future__ import annotations
+
+import struct
+from datetime import date, datetime, timezone
+
+import pandas as pd
+
+from wowgold import auctionator as A
+from wowgold.store import Store
+
+
+def _cbor(x) -> bytes:
+    def head(mt: int, n: int) -> bytes:
+        if n < 24:
+            return bytes([mt << 5 | n])
+        if n < 256:
+            return bytes([mt << 5 | 24, n])
+        if n < 65536:
+            return bytes([mt << 5 | 25]) + struct.pack(">H", n)
+        return bytes([mt << 5 | 26]) + struct.pack(">I", n)
+
+    if x is True:
+        return b"\xf5"
+    if isinstance(x, int):
+        return head(0, x) if x >= 0 else head(1, -1 - x)
+    if isinstance(x, float):
+        return b"\xfb" + struct.pack(">d", x)
+    if isinstance(x, str):
+        e = x.encode()
+        return head(3, len(e)) + e
+    if isinstance(x, list):
+        return head(4, len(x)) + b"".join(_cbor(v) for v in x)
+    if isinstance(x, dict):
+        return head(5, len(x)) + b"".join(_cbor(k) + _cbor(v) for k, v in x.items())
+    raise TypeError(x)
+
+
+def _lua_bytes(b: bytes) -> str:
+    out = []
+    for c in b:
+        ch = chr(c)
+        out.append(ch if 32 <= c < 127 and ch not in '"\\' else f"\\{c:03d}")
+    return '"' + "".join(out) + '"'
+
+
+DB = {
+    # Small Flame Sac: three days; day 2521 had a lower low
+    "4375": {"m": 540, "h": {"2520": 600, "2521": 620, "2522": 560}, "l": {"2521": 500}, "a": {"2520": 900, "2521": 950, "2522": 1000}},
+    # a gear item in two variants: cheapest wins, quantities add up
+    "gr:15935:of the Sorcerer": {"m": 9000, "h": {"2522": 9000}, "l": [], "a": {"2522": 2}},
+    "gr:15935:of the Owl": {"m": 7000, "h": {"2522": 7000}, "l": [], "a": {"2522": 1}},
+    "suffixes": True,
+    "version": 2,
+}
+
+
+def _write(tmp_path, posts_extra: str = "") -> str:
+    p = tmp_path / "Auctionator.lua"
+    p.write_text(
+        "AUCTIONATOR_SAVEDVARS = {\n[\"TimeOfLastBrowseScan\"] = 1795815574,\n}\n"
+        "AUCTIONATOR_PRICE_DATABASE = {\n[\"__dbversion\"] = 8,\n[\"PvE Horde\"] = " + _lua_bytes(_cbor(DB)) + ",\n}\n"
+        "AUCTIONATOR_POSTING_HISTORY = {\n[\"4375\"] = {\n{\n[\"price\"] = 610,\n[\"quantity\"] = 20,\n[\"time\"] = 1795800000,\n},\n},\n"
+        "[\"gr:15935:of the Sorcerer\"] = {\n{\n[\"price\"] = 9500,\n[\"quantity\"] = 1,\n[\"time\"] = 1795801000,\n},\n},\n" + posts_extra + "}\n",
+        encoding="latin-1")
+    return str(p)
+
+
+def test_decode_and_daily_rows(tmp_path):
+    sections = A.read_sections(_write(tmp_path))
+    assert A.realm_keys(sections) == ["PvE Horde"]
+    rows = A.daily_rows(A.price_db(sections))
+    assert A.day_to_date(2522) == date(2026, 11, 27)
+    sac = rows[rows["item"] == 4375].set_index("day")
+    assert list(sac.index) == ["2026-11-25", "2026-11-26", "2026-11-27"]
+    assert sac.loc["2026-11-26", "min_low"] == 500 and sac.loc["2026-11-26", "min_high"] == 620
+    assert sac.loc["2026-11-27", "last"] == 540 and sac.loc["2026-11-27", "qty"] == 1000
+    gear = rows[rows["item"] == 15935].iloc[0]
+    assert gear["min_low"] == 7000 and gear["qty"] == 3
+
+
+def test_import_is_idempotent_and_backfills(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    f = _write(tmp_path)
+    rep = A.import_file(store, f, today=date(2026, 11, 27))
+    assert rep["items"] == 2 and rep["days"] == 3 and rep["new_posts"] == 2
+    assert A.import_file(store, f, today=date(2026, 11, 27))["new_posts"] == 0
+    posts = store.read_jsonl("ledger/events/2026-11.jsonl")
+    assert {p["item"] for p in posts} == {4375, 15935} and all(p["source"] == "auctionator" for p in posts)
+
+    daily = A.as_daily(A.load_backfill(store))
+    sac = daily[daily["item"] == 4375].set_index("day")
+    assert sac.loc["2026-11-26", "mkt_avg"] == 560  # midpoint of 500 and 620
+    assert (daily["sold_lo"] == -1).all()
+
+    view = A.daily_view(daily, datetime(2026, 11, 27, 18, tzinfo=timezone.utc))
+    assert view.loc[4375, "data_quality"] == "backfill" and view.loc[4375, "mkt"] == 540
+    assert abs(view.loc[4375, "chg_24h"] - (540 / 560 - 1)) < 1e-9
+
+
+def test_backfill_rescales_to_our_level_and_skips_our_days(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    A.import_file(store, _write(tmp_path), today=date(2026, 11, 27))
+    ours = pd.DataFrame([{"day": "2026-11-27", "item": 4375, "mkt_avg": 616.0}])  # 10% above Auctionator's midpoint
+    daily = A.as_daily(A.load_backfill(store), ours)
+    sac = daily[daily["item"] == 4375].set_index("day")
+    assert "2026-11-27" not in sac.index  # our own row wins
+    assert sac.loc["2026-11-26", "mkt_avg"] == round(560 * 1.1)
+
+
+def test_addon_logged_posts_are_not_doubled(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    store.append_jsonl("ledger/events/2026-11.jsonl", [
+        {"t": 1795800030, "c": "Poetac-Normal", "e": "post", "item": 4375, "qty": 20, "unit": 610, "key": "x"}])
+    A.import_file(store, _write(tmp_path), today=date(2026, 11, 27))
+    posts = [p for p in store.read_jsonl("ledger/events/2026-11.jsonl") if p.get("source") == "auctionator"]
+    assert [p["item"] for p in posts] == [15935]

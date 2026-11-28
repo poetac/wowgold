@@ -1,0 +1,359 @@
+"""Use Auctionator instead of rebuilding it.
+
+Auctionator (installed in the owner's client) already scans the auction house and keeps a per-item daily price
+history in its SavedVariables. We import it as a backfill source (history from launch, before our collector ran)
+and import its posting history into the ledger. In game, the WowGold addon pushes the plan into an Auctionator
+shopping list through Auctionator's public API (see addon/WowGold/WowGold.lua).
+
+File: WTF/Account/<account>/SavedVariables/Auctionator.lua
+  AUCTIONATOR_PRICE_DATABASE = { __dbversion = 8, ["PvE Horde"] = <CBOR bytes as a Lua string>, ... }
+    decoded: { "<itemID>" | "gr:<itemID>:<ilvl>" : { m = latest min, h = {day: highest min that day},
+               l = {day: lowest min that day, only when different}, a = {day: quantity available} } }
+    day = days since 2020-01-01 (Auctionator's epoch), e.g. 2522 = 2026-11-27. Prices in copper.
+  AUCTIONATOR_POSTING_HISTORY = { ["<itemID>" | "gr:<itemID>:<suffix>"] = { {price=, quantity=, time=epoch}, ... } }
+"Normal" ruleset shows up as realm "PvE" in Forever, so Horde Normal is "PvE Horde".
+
+Auctionator keeps only PRICE_HISTORY_DAYS (default 21) days and prunes the rest, so anything we don't import within
+three weeks is gone. Its "min" is the single cheapest listing, which sits a little below our "mkt" (the cheapest 15%
+of units); once both sources cover the same days, `as_daily` rescales the backfill per item to our level.
+"""
+
+from __future__ import annotations
+
+import struct
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .luaparse import parse_savedvariables
+from .store import DAILY_COLUMNS, Store
+
+EPOCH = date(2020, 1, 1)
+DEFAULT_REALM_KEY = "PvE Horde"
+
+
+def day_to_date(day: int | str) -> date:
+    return EPOCH + timedelta(days=int(day))
+
+
+# --------------------------------------------------------------------------------------- CBOR
+def decode_cbor(b: bytes, i: int = 0):
+    """Minimal CBOR decoder (RFC 8949 subset used by WoW's C_EncodingUtil.SerializeCBOR)."""
+    ib = b[i]
+    mt, ai = ib >> 5, ib & 0x1F
+    i += 1
+    if mt == 7:
+        if ai == 20:
+            return False, i
+        if ai == 21:
+            return True, i
+        if ai in (22, 23):
+            return None, i
+        if ai == 25:
+            return struct.unpack(">e", b[i:i + 2])[0], i + 2
+        if ai == 26:
+            return struct.unpack(">f", b[i:i + 4])[0], i + 4
+        if ai == 27:
+            return struct.unpack(">d", b[i:i + 8])[0], i + 8
+        raise ValueError(f"CBOR simple value {ai} at {i}")
+    if ai < 24:
+        val = ai
+    elif ai == 24:
+        val, i = b[i], i + 1
+    elif ai == 25:
+        val, i = struct.unpack(">H", b[i:i + 2])[0], i + 2
+    elif ai == 26:
+        val, i = struct.unpack(">I", b[i:i + 4])[0], i + 4
+    elif ai == 27:
+        val, i = struct.unpack(">Q", b[i:i + 8])[0], i + 8
+    else:
+        raise ValueError(f"indefinite-length CBOR not supported (at {i})")
+    if mt == 0:
+        return val, i
+    if mt == 1:
+        return -1 - val, i
+    if mt == 2:
+        return b[i:i + val].decode("latin-1"), i + val
+    if mt == 3:
+        return b[i:i + val].decode("utf-8", "replace"), i + val
+    if mt == 4:
+        out = []
+        for _ in range(val):
+            x, i = decode_cbor(b, i)
+            out.append(x)
+        return out, i
+    if mt == 5:
+        out = {}
+        for _ in range(val):
+            k, i = decode_cbor(b, i)
+            v, i = decode_cbor(b, i)
+            out[k] = v
+        return out, i
+    if mt == 6:
+        return decode_cbor(b, i)
+    raise ValueError(f"CBOR major type {mt}")
+
+
+# ------------------------------------------------------------------------------------ reading
+def read_sections(path: Path | str, names: tuple[str, ...] = ("AUCTIONATOR_SAVEDVARS", "AUCTIONATOR_PRICE_DATABASE",
+                                                             "AUCTIONATOR_POSTING_HISTORY")) -> dict:
+    txt = Path(path).read_text(encoding="latin-1")
+    out = {}
+    for name in names:
+        s = txt.find(name + " = ")
+        if s < 0:
+            continue
+        e = txt.find("\nAUCTIONATOR_", s + len(name))
+        out.update(parse_savedvariables(txt[s:e if e > 0 else len(txt)]))
+    return out
+
+
+def price_db(sections: dict, realm_key: str = DEFAULT_REALM_KEY) -> dict:
+    raw = (sections.get("AUCTIONATOR_PRICE_DATABASE") or {}).get(realm_key)
+    if raw is None:
+        return {}
+    if isinstance(raw, dict):  # older Auctionator versions store plain tables
+        return raw
+    obj, _ = decode_cbor(raw.encode("latin-1"))
+    return obj if isinstance(obj, dict) else {}
+
+
+def realm_keys(sections: dict) -> list[str]:
+    return [k for k in (sections.get("AUCTIONATOR_PRICE_DATABASE") or {}) if not str(k).startswith("__")]
+
+
+def daily_rows(db: dict) -> pd.DataFrame:
+    """One row per item per Auctionator day: min_low, min_high (highest observed min), qty, last (latest min)."""
+    acc: dict[tuple[int, int], list] = {}
+    for key, v in db.items():
+        if not isinstance(v, dict):
+            continue
+        item = item_id_from_key(key)
+        if item is None:
+            continue  # pets etc.
+        h = v.get("h") or {}
+        if not isinstance(h, dict):
+            continue
+        low = v.get("l") if isinstance(v.get("l"), dict) else {}
+        avail = v.get("a") if isinstance(v.get("a"), dict) else {}
+        last_day = max((int(d) for d in h), default=None)
+        for d, hi in h.items():
+            d = int(d)
+            lo = low.get(str(d), low.get(d, hi))
+            q = avail.get(str(d), avail.get(d, 0)) or 0
+            k = (item, d)
+            cur = acc.get(k)
+            last = v.get("m") if d == last_day else None
+            if cur is None:
+                acc[k] = [lo, hi, q, last]
+            else:  # several variants of one item (gear item levels): cheapest wins, quantities add up
+                cur[0] = min(cur[0], lo)
+                cur[1] = min(cur[1], hi)
+                cur[2] += q
+                if last is not None:
+                    cur[3] = last if cur[3] is None else min(cur[3], last)
+    if not acc:
+        return pd.DataFrame(columns=["day", "item", "min_low", "min_high", "qty", "last"])
+    rows = [(day_to_date(d).isoformat(), item, int(v[0]), int(v[1]), int(v[2]), v[3]) for (item, d), v in acc.items()]
+    df = pd.DataFrame(rows, columns=["day", "item", "min_low", "min_high", "qty", "last"])
+    return df.sort_values(["day", "item"]).reset_index(drop=True)
+
+
+def item_id_from_key(key) -> int | None:
+    key = str(key)
+    if key.isdigit():
+        return int(key)
+    if key.startswith("gr:"):
+        try:
+            return int(key.split(":")[1])
+        except (IndexError, ValueError):
+            return None
+    return None
+
+
+def posting_events(sections: dict) -> list[dict]:
+    out = []
+    for key, posts in (sections.get("AUCTIONATOR_POSTING_HISTORY") or {}).items():
+        item = item_id_from_key(key)
+        if item is None:
+            continue
+        if isinstance(posts, dict):
+            posts = list(posts.values())
+        for p in posts or []:
+            if not isinstance(p, dict) or "time" not in p:
+                continue
+            out.append({"t": int(p["time"]), "c": "auctionator", "e": "post", "item": item,
+                        "qty": int(p.get("quantity") or 1), "unit": int(p.get("price") or 0), "source": "auctionator"})
+    return sorted(out, key=lambda e: e["t"])
+
+
+def drop_logged_by_addon(store: Store, events: list[dict], window_s: int = 180) -> list[dict]:
+    """Our addon logs posts too (from its hooks); keep an Auctionator post only if the addon didn't log the same one."""
+    if not events:
+        return events
+    months = {datetime.fromtimestamp(e["t"], tz=timezone.utc).strftime("%Y-%m") for e in events}
+    ours = []
+    for m in months:
+        for r in store.read_jsonl(f"ledger/events/{m}.jsonl"):
+            if r.get("e") == "post" and r.get("source") != "auctionator":
+                ours.append((int(r.get("item") or 0), int(r.get("qty") or 0), int(r.get("unit") or 0), int(r.get("t") or 0)))
+    if not ours:
+        return events
+    keep = []
+    for e in events:
+        dup = any(i == e["item"] and q == e["qty"] and abs(u - e["unit"]) <= 1 and abs(t - e["t"]) <= window_s
+                  for i, q, u, t in ours)
+        if not dup:
+            keep.append(e)
+    return keep
+
+
+# ------------------------------------------------------------------------------------ storage
+def backfill_dir(store: Store, realm_key: str = DEFAULT_REALM_KEY) -> Path:
+    return store.root / "backfill" / "auctionator" / realm_key.lower().replace(" ", "-")
+
+
+def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_KEY, today: date | None = None) -> dict:
+    """Write one CSV per Auctionator day (closed days are written once; today's is refreshed) and import posts."""
+    from .ledger import _merge_events  # local import: ledger imports store
+
+    sections = read_sections(path)
+    db = price_db(sections, realm_key)
+    rows = daily_rows(db)
+    out_dir = backfill_dir(store, realm_key)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    today = today or datetime.now(timezone.utc).date()
+    recent = (today - timedelta(days=1)).isoformat()
+    written = 0
+    for day, g in rows.groupby("day"):
+        p = out_dir / f"{day}.csv"
+        g = g.drop(columns=["day"])
+        if p.exists():
+            old = pd.read_csv(p)
+            if day < recent:
+                # a closed day only gains items another account saw; existing rows stay as they are
+                g = g[~g["item"].isin(old["item"])]
+                if g.empty:
+                    continue
+                g = pd.concat([old, g], ignore_index=True)
+            else:
+                # today and yesterday are still filling in: this file's rows replace its items
+                g = pd.concat([old[~old["item"].isin(g["item"])], g], ignore_index=True)
+        g.sort_values("item").to_csv(p, index=False)
+        written += 1
+    n_posts = _merge_events(store, drop_logged_by_addon(store, posting_events(sections)), "auctionator")
+    last_scan = (sections.get("AUCTIONATOR_SAVEDVARS") or {}).get("TimeOfLastBrowseScan")
+    st = store.read_json("state/auctionator.json", {}) or {}
+    if last_scan and int(last_scan) > int(st.get("last_scan") or 0):
+        st["last_scan"] = int(last_scan)
+    if not rows.empty:
+        st["last_day"] = str(rows["day"].max())
+    store.write_json("state/auctionator.json", st)
+    return {"realms": realm_keys(sections), "items": int(rows["item"].nunique()) if not rows.empty else 0,
+            "days": int(rows["day"].nunique()) if not rows.empty else 0, "files_written": written, "new_posts": n_posts}
+
+
+def load_backfill(store: Store, realm_key: str = DEFAULT_REALM_KEY) -> pd.DataFrame:
+    d = backfill_dir(store, realm_key)
+    if not d.exists():
+        return pd.DataFrame(columns=["day", "item", "min_low", "min_high", "qty", "last"])
+    frames = []
+    for p in sorted(d.glob("*.csv")):
+        try:
+            f = pd.read_csv(p)
+        except (pd.errors.EmptyDataError, pd.errors.ParserError):
+            continue
+        f.insert(0, "day", p.stem)
+        frames.append(f)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["day", "item", "min_low", "min_high", "qty", "last"])
+
+
+def as_daily(backfill: pd.DataFrame, ours: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Backfill rows in the daily rollup schema (sales unknown = -1), minus the days our collector already has.
+
+    The day's level is the midpoint of Auctionator's lowest and highest minimum. Where our own rollups overlap,
+    each item's backfill is rescaled by the median ratio of our mkt_avg to that midpoint (clipped to 0.8-1.5)."""
+    if backfill is None or backfill.empty:
+        return pd.DataFrame(columns=DAILY_COLUMNS)
+    b = backfill.copy()
+    b["item"] = b["item"].astype(int)
+    b["day"] = b["day"].astype(str)
+    b["mid"] = (b["min_low"].astype(float) + b["min_high"].astype(float)) / 2
+    scale = pd.Series(dtype="float64")
+    if ours is not None and not ours.empty:
+        o = ours[["day", "item", "mkt_avg"]].copy()
+        o["day"] = o["day"].astype(str)
+        o["item"] = o["item"].astype(int)
+        both = b.merge(o, on=["day", "item"], how="inner")
+        both = both[(both["mid"] > 0) & (both["mkt_avg"] > 0)]
+        if not both.empty:
+            scale = (both["mkt_avg"] / both["mid"]).groupby(both["item"]).median().clip(0.8, 1.5)
+        have = set(zip(o["day"], o["item"]))
+        b = b[[(d, i) not in have for d, i in zip(b["day"], b["item"])]]
+        if b.empty:
+            return pd.DataFrame(columns=DAILY_COLUMNS)
+    k = b["item"].map(scale).fillna(1.0)
+    last = b["last"].astype(float).fillna(b["mid"]) if "last" in b else b["mid"]
+    out = pd.DataFrame({
+        "day": b["day"], "item": b["item"], "obs": 1, "min_low": (b["min_low"] * k).round(),
+        "mkt_avg": (b["mid"] * k).round(), "mkt_last": (last * k).round(), "p50_avg": np.nan,
+        "qty_avg": b["qty"], "qty_max": b["qty"], "n_avg": np.nan, "sold_lo": -1, "sold_hi": -1, "new_qty": -1,
+    })
+    return out[DAILY_COLUMNS].reset_index(drop=True)
+
+
+def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd.DataFrame:
+    """A market view from daily rows only (used until hourly history exists). Sales are unknown."""
+    if daily is None or daily.empty:
+        return pd.DataFrame()
+    d = daily.copy()
+    d["day"] = pd.to_datetime(d["day"])
+    for c in ("mkt_avg", "mkt_last", "qty_avg", "min_low"):
+        d[c] = pd.to_numeric(d[c], errors="coerce")
+    d["item"] = d["item"].astype(int)
+    d = d[d["day"] <= pd.Timestamp(now.date())]
+    if d.empty:
+        return pd.DataFrame()
+    last_day = d["day"].max()
+    win = d[d["day"] > last_day - pd.Timedelta(days=lookback_days)]
+    g = win.groupby("item")
+    q = g["mkt_avg"].quantile([0.10, 0.15, 0.25, 0.50, 0.75, 0.90]).unstack()
+    q.columns = ["b10", "b15", "b25", "b50", "b75", "b90"]
+    latest = d.sort_values("day").groupby("item").tail(1).set_index("item")
+    latest = latest[latest["day"] >= last_day - pd.Timedelta(days=2)]  # stale items drop out
+    v = pd.DataFrame(index=latest.index)
+    v["min"] = latest["mkt_last"].astype(float)
+    v["mkt"] = latest["mkt_last"].astype(float)
+    v["qty"] = latest["qty_avg"].astype(float)
+    v["n"] = np.nan
+    for c in ("p10", "p25", "p50", "d5", "d10", "d25", "cost10"):
+        v[c] = np.nan
+    v["ts"] = last_day
+    v = v.join(q, how="left")
+    v["min_b15"] = v["b15"]
+    v["min_b50"] = v["b50"]
+    v["qty_med"] = g["qty_avg"].median()
+    v["hours"] = g["day"].nunique() * 24
+    v["span_days"] = g["day"].nunique()
+    v["sold_day_lo"] = np.nan
+    v["sold_day_hi"] = np.nan
+    v["new_day"] = np.nan
+
+    def ago(n: int) -> pd.Series:
+        sub = d[d["day"] == last_day - pd.Timedelta(days=n)]
+        return sub.set_index("item")["mkt_avg"] if not sub.empty else pd.Series(dtype="float64")
+
+    v["mkt_24h"] = ago(1)
+    v["mkt_7d"] = ago(7)
+    lr = d.sort_values("day").groupby("item")["mkt_avg"].apply(lambda s: np.log(s.clip(lower=1)).diff().std())
+    v["vol_daily"] = lr
+    v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
+    v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
+    v["sold_day"] = np.nan
+    v["turnover_day"] = 0.0
+    width = (v["b90"] - v["b10"]).replace(0, np.nan)
+    v["band_pos"] = ((v["mkt"] - v["b10"]) / width).clip(-1, 2)
+    v["data_quality"] = "backfill"
+    return v

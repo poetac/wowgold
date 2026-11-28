@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import archive, betting, crafting, ledger, plan as plan_mod, site
+from . import archive, auctionator, betting, crafting, ledger, plan as plan_mod, site
 from .alerts import Discord
 from .analytics import attach_meta, market_index, market_view
 from .blizzard import BlizzardClient
@@ -116,12 +116,28 @@ def analyze(ctx: Context) -> None:
     with ctx.step("load_history"):
         ctx.hourly = store.load_hourly(house, days=days, end=ctx.now)
         ctx.daily = store.load_daily(house, months=24)
+        # Auctionator backfill (the owner's own scans since launch) fills days our collector didn't see
+        bf = auctionator.as_daily(auctionator.load_backfill(store), ctx.daily)
+        if not bf.empty:
+            ctx.daily = (bf if ctx.daily.empty else pd.concat([ctx.daily, bf], ignore_index=True)).sort_values(["item", "day"]).reset_index(drop=True)
+            ctx.health["backfill_rows"] = int(len(bf))
         if 117 in s.hourly_houses:
             ctx.bw_hourly = store.load_hourly(117, days=7, end=ctx.now)
         if not ctx.hourly.empty:
             ctx.data_ts = ctx.hourly["ts"].max().to_pydatetime()
+        elif bf is not None and not bf.empty:
+            # no API data yet: the data is as fresh as the owner's last Auctionator scan
+            st = store.read_json("state/auctionator.json", {}) or {}
+            if st.get("last_scan"):
+                ctx.data_ts = datetime.fromtimestamp(int(st["last_scan"]), tz=timezone.utc)
     with ctx.step("market_view"):
         v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)))
+        # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
+        dv = auctionator.daily_view(ctx.daily, ctx.now)
+        if not dv.empty:
+            thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
+            add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
+            v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
         ctx.view = attach_meta(v, ctx.meta, ctx.universe)
         if not ctx.bw_hourly.empty:
             ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7)
@@ -256,6 +272,16 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
     with ctx.step("ingest_sync"):
         rep = ledger.ingest_sync(store)
         ctx.health["ingest"] = rep
+    with ctx.step("auctionator_import"):
+        st = store.read_json("state/auctionator_files.json", {}) or {}
+        files = sorted((store.root / "sync").glob("*/Auctionator.lua")) if (store.root / "sync").exists() else []
+        files += sorted(ctx.paths.cache.glob("auctionator/*.lua")) if ctx.paths.cache.exists() else []  # release-asset downloads
+        for f in files:
+            sha = ledger._sha(f)
+            if st.get(f.name + ":" + f.parent.name) != sha:
+                ctx.health["auctionator"] = auctionator.import_file(store, f)
+                st[f.name + ":" + f.parent.name] = sha
+        store.write_json("state/auctionator_files.json", st)
         ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
     client = BlizzardClient(region=s.region, locale=s.get("game.locale", "en_US"),
                             dynamic_ns=s.get("game.namespace_dynamic"), static_ns=s.get("game.namespace_static"))

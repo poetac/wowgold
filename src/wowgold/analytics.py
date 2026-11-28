@@ -120,6 +120,7 @@ def attach_meta(view: pd.DataFrame, meta: dict[int, dict], universe) -> pd.DataF
     if view.empty:
         return view
     v = view.copy()
+    v["named"] = [bool(meta.get(int(i), {}).get("name")) for i in v.index]
     v["name"] = [meta.get(int(i), {}).get("name") or f"item {i}" for i in v.index]
     v["quality"] = [meta.get(int(i), {}).get("quality") for i in v.index]
     v["vendor_sell"] = [meta.get(int(i), {}).get("sell") or 0 for i in v.index]

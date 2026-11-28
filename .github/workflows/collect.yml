@@ -76,6 +76,12 @@ jobs:
           key: wg-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: wg-state-
 
+      - name: Fetch Auctionator uploads from the Mac sync
+        continue-on-error: true
+        run: |
+          mkdir -p "$WOWGOLD_CACHE/auctionator"
+          gh release download sync-auctionator --pattern 'Auctionator-*.lua' --dir "$WOWGOLD_CACHE/auctionator" --clobber 2>/dev/null || echo "no Auctionator uploads yet"
+
       - name: Run pipeline
         id: pipe
         run: |

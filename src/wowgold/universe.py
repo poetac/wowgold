@@ -25,7 +25,8 @@ TRADEGOODS_TAGS = {
     10: ["farm_elemental"],
     12: ["enchanting_mat"],
 }
-CONSUMABLE_TAGS = {1: ["potion"], 2: ["elixir", "raid_consumable"], 3: ["flask", "raid_consumable"],
+# raid_consumable comes from the curated universe for elixirs (most elixirs are utility: water walking, detect demon)
+CONSUMABLE_TAGS = {1: ["potion"], 2: ["elixir"], 3: ["flask", "raid_consumable"],
                    5: ["food"], 6: ["item_enhancement"], 7: ["bandage"], 0: ["device"]}
 
 
@@ -121,7 +122,11 @@ def auto_tags(m: dict) -> set[str]:
     q = (m.get("quality") or "").upper()
     req = m.get("req_level") or 0
     if cid == CLASS_CONSUMABLE:
-        tags.update(CONSUMABLE_TAGS.get(sid, ["consumable"]))
+        ctags = CONSUMABLE_TAGS.get(sid, ["consumable"])
+        lvl = max(m.get("req_level") or 0, m.get("level") or 0)
+        if "raid_consumable" in ctags and lvl and lvl < 45:  # Elixir of Minor Defense is not a raid consumable
+            ctags = [t for t in ctags if t != "raid_consumable"] + ["leveling"]
+        tags.update(ctags)
     elif cid == CLASS_CONTAINER:
         tags.add("bag")
     elif cid in (CLASS_WEAPON, CLASS_ARMOR):

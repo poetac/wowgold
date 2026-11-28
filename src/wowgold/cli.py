@@ -104,6 +104,29 @@ def cmd_bet_add(a) -> int:
     return 0
 
 
+def cmd_auctionator_import(a) -> int:
+    from .auctionator import import_file
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    rep = import_file(Store(p.data, p.cache), a.file, a.realm)
+    print(json.dumps(rep, indent=1))
+    return 0
+
+
+def cmd_metadata_import_classic(a) -> int:
+    from .auctionator import load_backfill
+    from .config import Paths
+    from .metadata import import_classic_items
+    from .store import Store
+    p = Paths()
+    store = Store(p.data, p.cache)
+    bf = load_backfill(store)
+    market = set(bf["item"].astype(int)) if not bf.empty else set()
+    print(json.dumps(import_classic_items(store, a.file, market), indent=1))
+    return 0
+
+
 def cmd_selftest(a) -> int:
     from .selftest import main as st_main
     return st_main()
@@ -157,6 +180,19 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--play", action="store_true", help="counts against play money")
     ba.add_argument("--id")
     ba.set_defaults(fn=cmd_bet_add)
+
+    au = sub.add_parser("auctionator", help="import Auctionator's price history and posting history")
+    ausub = au.add_subparsers(dest="acmd", required=True)
+    ai = ausub.add_parser("import")
+    ai.add_argument("--file", required=True, help="path to Auctionator.lua (SavedVariables)")
+    ai.add_argument("--realm", default="PvE Horde", help='Auctionator realm key; Normal Horde is "PvE Horde"')
+    ai.set_defaults(fn=cmd_auctionator_import)
+
+    md = sub.add_parser("metadata", help="item names and recipes from offline sources")
+    mdsub = md.add_subparsers(dest="mcmd", required=True)
+    mc = mdsub.add_parser("import-classic", help="import the open wow-classic-items dataset (npm pack wow-classic-items)")
+    mc.add_argument("--file", required=True, help="path to package/data/json/data.json")
+    mc.set_defaults(fn=cmd_metadata_import_classic)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)
