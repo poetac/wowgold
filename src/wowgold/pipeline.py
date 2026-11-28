@@ -304,22 +304,36 @@ def analyze(ctx: Context) -> None:
     with ctx.step("plan"):
         cds = ledger.cooldowns(ctx.inv, ctx.now)
         upcoming = ctx.calendar.upcoming(ctx.now, days=30)
+        level = max((int(ch.get("level") or 0) for ch in (ctx.inv.get("chars") or {}).values()), default=0) or None
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
-                                       ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts)
+                                       ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level)
         ctx.plan["flips"] = ctx.flips[:25]
         ctx.plan["wagers"] = ctx.wagers[:12]
+        # one source of truth: the Quest Log's buys, the Auctionator list, `quests` and the brief come from the cards
+        ctx.plan["buy"], ctx.plan["wild"] = plan_mod.buys_from_cards(ctx.wagers)
         ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):
         events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
+        raid = next((e for e in ctx.calendar.upcoming(ctx.now, days=45) if e.type == "raid_unlock"), None)
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
-                                 ledger.profession_names(ctx.inv), events, ctx.inv)
+                                 ledger.profession_names(ctx.inv), events, ctx.inv,
+                                 cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml"), now=ctx.now,
+                                 raid_day=raid.start if raid else None)
         ctx.plan["farm"] = ctx.farm
-        farming.reconcile_spikes(ctx.farm, ctx.plan.get("alerts", []), ctx.meta)
+        # one call per item: spikes on things you gather become farming calls, then alerts split into headlines
+        # (worth 50s+ to you) and quiet lines
+        every = ctx.plan.get("alerts", []) + ctx.plan.get("quiet_alerts", [])
+        farming.reconcile_spikes(ctx.farm, every, ctx.meta)
+        planned = {x["item"] for x in ctx.plan.get("sell", []) + ctx.plan.get("hold", [])}
+        ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(every, planned)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
                                               ctx.farm["professions"]["craft"], ctx.view, ctx.meta,
                                               store.read_json("static/vendor_prices.json", {}) or {},
                                               float(s.get("game.fees.faction_cut", 0.05)))
+        # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
+        ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
+        ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, s.market_day(ctx.now)))
 
 
 def setup_checklist(ctx: Context) -> list[dict]:
