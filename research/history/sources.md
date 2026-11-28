@@ -6,8 +6,9 @@
 | Blizzard API (Forever namespaces) | hourly auction snapshots for every house, item and recipe data | `collect` workflow (needs the owner's client id/secret) | high |
 | Auctionator (owner's addon) | daily min price and quantity for ~7,000 items since Nov 6; owner's posts | `wowgold auctionator import`; Mac sync uploads it every 6h | high for Horde Normal; coverage follows the owner's scans |
 | wow-classic-items (npm, MIT, 2022) | names, classes, vendor prices, Classic recipes for 12k items | `wowgold metadata import-classic` | high for Classic items; Forever changed some recipes |
-| Game client via the WowGold addon | names and classes of Forever's new items (ids 200000+) | `GetItemInfo` on the ids in `WowGoldData.want`, synced back | high |
-| News feeds (Wowhead, Warcraft Tavern, Blizzard Watch, Massively OP) | new posts mentioning Forever and an economy word | `find_news` in every research update | prompts only |
+| Game client via the WowGold addon | names and classes of Forever's new items (ids 200000+); merchant prices on hover | `GetItemInfo` on the ids in `WowGoldData.want`, synced back | high (the merchant floor's first source) |
+| Forever's client tables (wago.tools exports, product `wowf`) | per build: vendor sell/buy price, name, quality, class, levels, item set for 99.75% of AH commodities; profession cooldowns; items added before release | `python -m wowgold.wago sync` (one small call per check, tables once per new build; robots.txt allows `/api/` and `/db2/*/csv` only) | high (the merchant floor's second source; hotfixed prices arrive 2-3 days late) |
+| News feeds: Wowhead Forever, Warcraft Tavern Forever, Blizzard Watch and Massively OP Forever tags, the Forever hotfix thread and blue tracker RSS, API discussion | new posts that touch the economy, with the economy lines of hotfix posts as evidence | `find_news` in every research update (`state/news_feeds.json` keeps each feed's status; empty feeds are reported) | prompts only |
 
 ## Read once this session (2026-11-27), facts in launches.md / forever.md
 - Blizzard: Forever hotfix posts (Nov 10-16), AQ war effort posts (2020), Classic phase posts, Hardcore 1.14.4 notes.
@@ -15,7 +16,9 @@
   Dot Esports, Ten Ton Hammer, games.gg, esports.gg.
 - timesaver.gg week-1 commodity medians (AH Ledger data, 16 US/EU markets, Nov 7).
 - timesaver.gg Forever profession cooldowns and gold per day (Nov 12; Wowhead Forever data + AH Ledger scans):
-  https://timesaver.gg/blog/wow-forever-profession-cooldowns-gold
+  https://timesaver.gg/blog/wow-forever-profession-cooldowns-gold. The cooldowns are now confirmed from the primary
+  source (Forever's SpellCooldowns table, build 71139); cite that. timesaver.gg also sells gold and boosting, so it
+  is no data source for us.
 - almarsguides.com Classic phase-by-phase AH guides; bittsguides.com Naxxramas frost resistance and Frozen Runes.
 - Blizzard forum threads (single-realm price reports, 2019-2025).
 - MmoGah's gold price history (order data for the price of gold by version; scarcity signal only).
@@ -39,4 +42,16 @@
 - Wowhead "Economy Weekly Wrap-up" archive (2019-2021) for Classic and Season of Mastery price reports by phase.
 - Season of Mastery economy (2021-22): no data found yet.
 - Past Winter Veil and Darkmoon Faire price paths from any surviving NexusHub/wowauctions charts.
-- Realm population: Forever has no realm API; ruleset queue/population posts from Blizzard are the only signal.
+- Population and demand (checked Nov 28): Forever has no realm API, but Raider.IO's Forever population page (median
+  character level 22, 2.7% at 60 on Nov 24; behind a bot check: read by hand), ironforge.pro's Forever population
+  (raiders seen in logs, after Dec 9), wowcensus.io's /who census, and Blizzard's own guild rosters through the
+  Profile API now exist. A roster census would be ours to build (aggregates only; Blizzard's API terms §2.18 want
+  data refreshed or deleted within 30 days): the owner decides first (docs/DATA.md "Sources").
+- Forever AH (forever-ah.com, free API): Horde Normal daily history back to Nov 13, before our API collection began.
+  Blizzard-derived with no licence: a one-time backfill only with the operator's written OK.
+- wowcensus.io: completed sales from players' Journalator/TSM logs (true sale prices and time to sell, which could
+  calibrate our sales estimates). No terms published: ask first.
+- Warcraft Logs for Forever: unverified (the `probe` workflow checks for Forever zones with a free WCL key).
+- Avoid: Reddit (RSS ended Nov 13, API closing), gold and boost sellers and their "trackers" (EULA 1.C.3),
+  automated Wowhead or Blizzard HTML scraping (Wowhead blocks AI crawlers; Blizzard API terms §2.16), wago.tools'
+  HTML pages (robots.txt), and any datamining tool on the owner's Mac (EULA 1.C.6).

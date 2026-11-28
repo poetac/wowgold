@@ -1,0 +1,68 @@
+name: probe
+
+# A one-off look at what Blizzard's API offers for Forever (docs/DATA.md "Sources"): endpoint statuses, which
+# sell-price field matches Forever's client tables and the addon, item-endpoint gaps, item sets, Hardcore houses,
+# the statistics categories, Warcraft Logs zones. Run it by hand (Actions -> probe -> Run workflow). The report is
+# the job summary and a probe.json artifact: counts, status codes and field names only, nothing personal.
+on:
+  workflow_dispatch:
+    inputs:
+      characters:
+        description: "Optional: your characters' full Forever names (first-last), comma-separated, for the profile probe. Inputs are stored with the run (public repo): leave empty if you prefer."
+        required: false
+        default: ""
+      skip:
+        description: "Optional: probes to skip, comma-separated (endpoints, items, item_sets, tier05, hardcore, search, recipes, profile, wcl)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the data branch (read-only; nothing is committed)
+        run: |
+          if git ls-remote --exit-code origin refs/heads/data >/dev/null; then
+            git fetch --depth=1 --filter=blob:none origin data
+            git worktree add --detach datastore origin/data
+          else
+            mkdir -p datastore
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -q -e .
+
+      - name: Probe
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          PROBE_CHARACTERS: ${{ github.event.inputs.characters }}
+          PROBE_SKIP: ${{ github.event.inputs.skip }}
+          WOWGOLD_DATA: ${{ github.workspace }}/datastore
+          WOWGOLD_CACHE: ${{ runner.temp }}/probe-cache
+        run: |
+          if [ -n "$PROBE_CHARACTERS" ]; then echo "::add-mask::$PROBE_CHARACTERS"; fi
+          python -m wowgold.probe --out probe.json --summary "$GITHUB_STEP_SUMMARY" --skip "$PROBE_SKIP"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe.json
+          retention-days: 30
