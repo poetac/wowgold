@@ -16,13 +16,15 @@ hourly rows leave git after `tracking.hourly_keep_days` (30), a finished month o
 loaders read both forms.
 
 **Retention: raw rows on a rolling 30 days, everything derived kept** (owner, Nov 28). Blizzard's API terms (§2.18)
-ask that API data be refreshed or deleted within 30 days. So:
+ask that API data be refreshed or deleted within 30 days. So the raw rows go after 30 days everywhere:
 - hourly rows (one per item per snapshot) leave the tree after 30 days (`tracking.hourly_keep_days`);
 - the release archive's assets (`archive-YYYY-MM` hourly files for every item, `raw-YYYY-MM` auction lists) are
   deleted after 30 days (`archive.prune_old`, `tracking.archive_keep_days`), and empty releases of closed months go;
 - API item and recipe facts in `static/` are refreshed after 25 days and expire after 30 (`metadata.compact_static`);
-- git history still keeps old hourly rows: the weekly history squash with derived-only backups is ready on branch
-  `weekly-squash` and waits for the owner's yes (it force-pushes the data branch).
+- git history: once a week the collect job replaces the data branch's history with one commit holding its current
+  tree (`.github/scripts/squash-data.sh weekly`, due 7 days after `state/maintenance.json: squashed`), so a raw row
+  lives at most ~37 days anywhere in the repository (owner, Nov 28: "yes squash");
+- backups (`backup-YYYY-MM`) hold derived data only: the tree without `hourly/`.
 What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
 (`learn/book/`), the weekly intraday profile (`learn/intraday/`), forecasts and their scores, the paper record and
 odds log, the Arena, research findings, the decision log, state. The owner's own data (addon syncs, Auctionator
@@ -64,7 +66,8 @@ Houses: 114, 117, 111, 113, 120, 124, 116.
   house, uploaded when the day closes; kept 30 days. The source for `wowgold rebuild-daily` within that window.
 - `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz`: the first snapshot of each market day on 114, every auction as listed
   (`id, item, qty, unit, tl, kind`), for repairs; kept 30 days.
-- `backup-YYYY-MM/data-YYYY-MM.bundle`: the data branch's whole history (monthly, `backup` workflow; the last 6 kept).
+- `backup-YYYY-MM/derived-YYYY-MM-DD.bundle`: the data branch without `hourly/`, one parentless commit on the branch
+  `backup-derived` (before each weekly squash, and from the `backup` workflow; the last 6 months kept).
 - `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
 
 ### `static/items.jsonl`, `static/recipes.jsonl` (newest line per id wins)

@@ -549,3 +549,87 @@ def test_the_tracked_items_order_book_shape_is_kept_as_derived_data(tmp_path):
     assert list(book["item"]) == [7]                                           # tracked items only
     r = book.iloc[0]
     assert r["obs"] == 3 and r["min_high"] == 100 and r["d10_avg"] == 20 and r["cost10_avg"] == 900
+
+
+# ----------------------------------------------------------------------------- raw rows on a rolling 30 days, history too
+SQUASH = REPO / ".github" / "scripts" / "squash-data.sh"
+
+
+def _count(remote):
+    return int(_git(remote, "rev-list", "--count", "data").stdout.strip() or 0)
+
+
+def _squash(cwd, *args):
+    import os
+    import subprocess
+    env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REPOSITORY", "GH_TOKEN", "GITHUB_TOKEN")}
+    return subprocess.run(["bash", str(SQUASH), "-C", str(cwd), *args], capture_output=True, text=True, env=env)
+
+
+def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
+    import json
+    from datetime import date, timedelta
+
+    remote, a, b = _repos(tmp_path)
+    (a / "hourly" / "114").mkdir(parents=True)
+    (a / "hourly" / "114" / "old.csv").write_text("raw\n")
+    (a / "daily").mkdir()
+    (a / "daily" / "114.csv").write_text("derived\n")
+    _git(a, "add", "-A")
+    _git(a, "commit", "-qm", "rows")
+    _git(a, "rm", "-q", "hourly/114/old.csv")          # retention took the old hourly file out of the tree...
+    (a / "hourly" / "114").mkdir(parents=True, exist_ok=True)
+    (a / "hourly" / "114" / "new.csv").write_text("recent\n")
+    _git(a, "add", "-A")
+    _git(a, "commit", "-qm", "retention")
+    _git(a, "push", "-q", "origin", "data")
+    assert "raw" in _git(remote, "show", "data~1:hourly/114/old.csv").stdout   # ...but history still holds it
+
+    r = _squash(a, "weekly")                          # first run: the schedule starts, nothing squashed
+    assert r.returncode == 0 and "first run" in r.stdout, r.stdout + r.stderr
+    assert _count(remote) == 4
+
+    (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (date.today() - timedelta(days=3)).isoformat()}))
+    _git(a, "add", "-A")
+    _git(a, "commit", "-qm", "recent squash")
+    _git(a, "push", "-q", "origin", "data")
+    assert "not due" in _squash(a, "weekly").stdout
+
+    (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (date.today() - timedelta(days=8)).isoformat()}))
+    _git(a, "commit", "-qam", "old squash")
+    _git(a, "push", "-q", "origin", "data")
+    _git(b, "pull", "-q")
+    (b / "g.txt").write_text("mac sync\n")              # a Mac sync commit lands after the job checked out: wait
+    _git(b, "add", "-A")
+    _git(b, "commit", "-qm", "sync")
+    _git(b, "push", "-q", "origin", "data")
+    r = _squash(a, "weekly")
+    assert "moved" in r.stdout, r.stdout + r.stderr
+    _git(a, "pull", "-q", "--rebase")
+
+    s = tmp_path / "shallow"                                # the collect job's checkout is shallow (--depth=1)
+    _git(tmp_path, "clone", "-q", "--depth=1", "-b", "data", f"file://{remote}", str(s))
+    for k, v in (("user.name", "t"), ("user.email", "t@example.org")):
+        _git(s, "config", k, v)
+    a = s
+    dry = _squash(a, "-n", "weekly")
+    assert dry.returncode == 0 and "would replace" in dry.stdout
+    assert _count(remote) > 1
+
+    r = _squash(a, "weekly")
+    assert r.returncode == 0 and "history before" in r.stdout, r.stdout + r.stderr
+    assert _count(remote) == 1                                  # one commit left...
+    assert _git(remote, "show", "data:hourly/114/new.csv").stdout == "recent\n"   # ...with the whole current tree
+    assert _git(remote, "show", "data:daily/114.csv").stdout == "derived\n"
+    assert _git(remote, "show", "data:g.txt").stdout == "mac sync\n"
+    m = json.loads(_git(remote, "show", "data:state/maintenance.json").stdout)
+    assert m["squashed"] == date.today().isoformat()
+    assert _git(remote, "cat-file", "-e", "data~1").returncode != 0
+
+    bundle = tmp_path / f"derived-{date.today().isoformat()}.bundle"
+    assert bundle.exists()
+    restored = tmp_path / "restored"
+    _git(tmp_path, "clone", "-q", "-b", "backup-derived", str(bundle), str(restored))
+    assert (restored / "daily" / "114.csv").read_text() == "derived\n"
+    assert not (restored / "hourly").exists()                           # backups hold derived data only
+    assert _git(a, "status", "--porcelain").stdout == ""                # the checkout matches the new branch

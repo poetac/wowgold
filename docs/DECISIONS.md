@@ -307,10 +307,11 @@ only notes from the last 3 days). It is public like the rest of the repo, so not
 ## 2026-11-28: raw rows on a rolling 30 days, everything derived kept
 Blizzard's API terms ask that API data be refreshed or deleted within 30 days. The owner asked whether the raw data
 could be hashed or encoded to keep it longer; it can't (it is the same data in another form), so the owner chose:
-raw rows on a rolling 30 days, everything computed from them kept for good. Hourly rows leave the tree after 30
-days, release-archive assets (every item's hourly rows, the daily auction lists) are deleted after 30, API item and
-recipe facts are refreshed after 25 days and expire after 30. Kept: daily rows, the tracked items' daily order-book
-shape, the weekly intraday profile, forecasts and scores, the paper record and odds log, the Arena, research
-findings, decisions, state, and the owner's own addon and Auctionator data. Git history is the last place old hourly
-rows live; the weekly history squash that closes it is ready on branch `weekly-squash` and needs the owner's yes.
-
+raw rows on a rolling 30 days, everything computed from them kept for good. Hourly rows leave the tree after 30 days,
+release-archive assets (every item's hourly rows, the daily auction lists) are deleted after 30, API item and recipe
+facts are refreshed after 25 days and expire after 30, and the data branch's history is squashed once a week by the
+collect job (owner, Nov 28 04:40 Phoenix: "yes squash"), so a raw row lives at most ~37 days in the repository;
+backups hold only the tree without `hourly/`. Kept: daily rows, the tracked items' daily order-book shape, the weekly
+intraday profile, forecasts and scores, the paper record and odds log, the Arena, research findings, decisions,
+state, and the owner's own addon and Auctionator data. The value of a long raw history is kept the other way:
+anything a future study needs from raw rows becomes a derived column or aggregate while the rows still exist.

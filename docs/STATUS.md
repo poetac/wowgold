@@ -40,8 +40,6 @@ The owner's morning summary is `docs/notes/2026-11-28-overnight.md` (Nixxle post
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03.
-- [ ] "yes squash": merge branch `weekly-squash` (weekly data-branch history squash + derived-only backups). The
-      session's own push of it to main was blocked as destructive automation: needs his explicit yes.
 - [ ] "yes scrub": rewrite main and data history to remove his WoW account folder names (main 6a0001e
       docs/STATUS.md and docs/ROADMAP.md; data commits 9835f16, f853f04, a39e3d1, f4bde60, 255cfda, f480852,
       687db5b), force-push, ask GitHub Support to purge cached commits. Do it before the first backup bundle.
