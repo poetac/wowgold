@@ -269,9 +269,59 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             if actual is None:
                 continue
             err = math.log(max(actual, 1)) - math.log(max(r["median"], 1))
-            out.append({**r, "actual": round(actual), "actual_from": src, "log_err": round(err, 4),
-                        "covered": bool(r["p10"] <= actual <= r["p90"])})
+            # the naive forecast to beat: "the price stays where it was when the forecast was made"
+            base = None
+            made = pd.Timestamp(r["made"]) if r.get("made") else None
+            if made is not None and have_hourly:
+                sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(made - pd.Timedelta(hours=3), made + pd.Timedelta(minutes=30)))]
+                if not sub.empty:
+                    base = float(sub["mkt"].median())
+            if base is None and made is not None and dd is not None:
+                v = dd.get((int(r["item"]), made.strftime("%Y-%m-%d")))
+                if v is not None and not pd.isna(v):
+                    base = float(v)
+            row = {**r, "actual": round(actual), "actual_from": src, "log_err": round(err, 4),
+                   "covered": bool(r["p10"] <= actual <= r["p90"])}
+            if base:
+                row["naive_err"] = round(math.log(max(actual, 1)) - math.log(max(base, 1)), 4)
+            out.append(row)
     if out:
         store.append_jsonl("learn/scores.jsonl", out)
     store.write_json("state/scored_until.json", {"until": hi.isoformat()})
     return pd.DataFrame(out)
+
+
+def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30) -> dict:
+    """How good the forecasts have been, per horizon: the typical miss (median absolute % error), the bias, how often
+    the actual landed inside the 10%-90% range (should be about 80%), and the same miss for the naive forecast
+    "the price stays put". `skill` > 0 means the forecast beat standing still."""
+    df = pd.DataFrame(scores) if not isinstance(scores, pd.DataFrame) else scores
+    if df is None or df.empty or "log_err" not in df:
+        return {"rows": [], "verdict": "too early", "n": 0}
+    rows = []
+    for label, g in df.groupby("label"):
+        e = pd.to_numeric(g["log_err"], errors="coerce").dropna()
+        if e.empty:
+            continue
+        r = {"label": str(label), "h_days": float(pd.to_numeric(g.get("h_days"), errors="coerce").median()) if "h_days" in g else None,
+             "n": int(len(e)), "miss": round(float(math.expm1(e.abs().median())), 4),
+             "bias": round(float(math.expm1(e.median())), 4),
+             "covered": round(float(g["covered"].astype(bool).mean()), 3) if "covered" in g else None}
+        if "naive_err" in g:
+            ne = pd.to_numeric(g["naive_err"], errors="coerce").dropna()
+            if len(ne) >= max(5, len(e) // 4):
+                r["naive_miss"] = round(float(math.expm1(ne.abs().median())), 4)
+                r["skill"] = round(1 - float(e.abs().median()) / max(float(ne.abs().median()), 1e-9), 3)
+        rows.append(r)
+    rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
+    n = sum(r["n"] for r in rows)
+    judged = [r for r in rows if r["n"] >= min_n and r.get("skill") is not None]
+    if not judged:
+        verdict = "too early"
+    elif all(r["skill"] > 0.05 for r in judged):
+        verdict = "beats standing still"
+    elif all(r["skill"] < -0.05 for r in judged):
+        verdict = "worse than standing still"
+    else:
+        verdict = "mixed"
+    return {"rows": rows, "verdict": verdict, "n": n}
