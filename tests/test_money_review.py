@@ -100,3 +100,68 @@ def test_a_forecast_is_a_move_from_its_own_level_not_from_todays_price():
     # farming's advice reads the same move
     code, why, _ = farming._advice(pd.Series(SHELLS), f, {"raids-dec9": "the Dec 9 raids"}, 0.05, saving=True, now=NOW)
     assert code != "hold"
+
+
+# Nov 28, the owner's starter bet as the data branch logged it: each purchase twice (the buy hook, then the
+# "Auction won" mail opened five minutes later), and each became an auto-linked bet.
+EVENTS = [
+    {"c": "Edgarr", "commodity": True, "e": "buy", "item": 6889, "key": "9d243fb3411e9421", "qty": 80, "t": 1795848314,
+     "total": 14846, "unit": 185},
+    {"c": "Edgarr", "commodity": True, "e": "buy", "item": 15997, "key": "c260f9a2e98240ef", "qty": 500, "t": 1795848398,
+     "total": 23000, "unit": 46},
+    {"bid": 23000, "buyout": 500, "c": "Edgarr", "count": 500, "cut": 0, "deposit": 0, "e": "won", "gross": 23000,
+     "invoice": "buyer", "item": 15997, "key": "f8c8db736d9834fc", "name": "Thorium Shells", "qty": 500,
+     "subject": "Auction won: Thorium Shells (500)", "t": 1795848725, "total": 23000},
+    {"bid": 14846, "buyout": 80, "c": "Edgarr", "count": 80, "cut": 0, "deposit": 0, "e": "won", "gross": 14846,
+     "invoice": "buyer", "item": 6889, "key": "df5fe1bd22c0f5f3", "name": "Small Egg", "qty": 80,
+     "subject": "Auction won: Small Egg (80)", "t": 1795848725, "total": 14846},
+]
+AUTOBETS = [
+    {"entry": 185, "event_key": "9d243fb3411e9421", "item": 6889, "kind": "scout", "qty": 80,
+     "opened": "2026-11-28T06:45:14+00:00", "target": 450, "target_date": "2026-12-23T23:59:00+00:00", "play_money": True},
+    {"entry": 46, "event_key": "c260f9a2e98240ef", "item": 15997, "kind": "event", "qty": 500,
+     "opened": "2026-11-28T06:46:38+00:00", "target": 123, "target_date": "2026-12-08T15:00:00+00:00", "play_money": True},
+    {"entry": 46, "event_key": "f8c8db736d9834fc", "item": 15997, "kind": "event", "qty": 500,
+     "opened": "2026-11-28T06:52:05+00:00", "target": 123, "target_date": "2026-12-08T15:00:00+00:00", "play_money": True},
+    {"entry": 185, "event_key": "df5fe1bd22c0f5f3", "item": 6889, "kind": "scout", "qty": 80,
+     "opened": "2026-11-28T06:52:05+00:00", "target": 450, "target_date": "2026-12-23T23:59:00+00:00", "play_money": True},
+]
+
+
+def _inv(shells=500, eggs=80):
+    items = {k: v for k, v in (("15997", shells), ("6889", eggs)) if v}
+    return {"chars": {"Edgarr": {"name": "Edgarr", "money": 101834, "mail": {"items": items, "money": 0}}}}
+
+
+def test_a_purchase_and_its_auction_won_mail_are_one_purchase():
+    from wowgold import ledger
+
+    df = ledger.normalize_events(pd.DataFrame(EVENTS))
+    assert sorted(df["e"]) == ["buy", "buy"]
+    assert ledger._realized(df)["purchases"] == 23000 + 14846           # was 75,692: every purchase twice
+    # a "won" mail with no logged buy (bought where the addon didn't see it) is still a purchase
+    alone = ledger.normalize_events(pd.DataFrame([dict(EVENTS[2], key="x", t=1795948725, qty=20, total=920)] + EVENTS[:2]))
+    assert sorted(alone["e"]) == ["buy", "buy", "won"]
+    # two real purchases of the same size: each buy keeps its own invoice, one to one
+    two = ledger.normalize_events(pd.DataFrame([EVENTS[1], dict(EVENTS[1], key="b2", t=1795849000), EVENTS[2],
+                                                dict(EVENTS[2], key="w2", t=1795849100)]))
+    assert sorted(two["e"]) == ["buy", "buy"]
+
+
+def test_war_chest_exposure_is_what_is_still_held_and_counts_each_purchase_once():
+    from wowgold import ledger, plan
+
+    held = ledger.open_auto_bets(AUTOBETS, _inv())
+    exposure = sum(b["entry"] * b["qty"] for b in held if b["status"] == "open")
+    assert exposure == 500 * 46 + 80 * 185 == 37_800                    # was 75,600: more than the 5g War Chest
+    assert [b["status"] for b in held].count("closed") == 2
+    # selling the shells frees their gold (auto-linked bets never closed, so the chest would stay spent for good)
+    after = ledger.open_auto_bets(AUTOBETS, _inv(shells=0))
+    assert sum(b["entry"] * b["qty"] for b in after if b["status"] == "open") == 80 * 185
+    # once riding is bought the chest opens with what is really in play
+    s = Nested({"capital": {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "reserve": True, "done": True}],
+                            "play_money": {"budget_gold": 5, "paused_until": "riding40"}}})
+    cap = plan.capital_state(s, 500_000, exposure)
+    assert cap["play_money"]["available"] == 50_000 - 37_800
+    # no synced inventory: nothing can be said, the bets stay as logged
+    assert ledger.open_auto_bets(AUTOBETS, {"chars": {}}) == AUTOBETS

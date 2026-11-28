@@ -217,10 +217,13 @@ def analyze(ctx: Context) -> None:
         name_to_id = {k: v[0] for k, v in ctx.universe.name_to_ids.items()}
         name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})
         ctx.manual_bets = ledger.load_manual_bets(ctx.paths.ledger / "bets.yaml", name_to_id)
-        ctx.auto_bets = ledger.load_autobets(store, ctx.events)
+        # what is still in each auto-linked bet: selling its units closes it (they never closed before, so every
+        # purchase stayed War Chest exposure forever); a purchase and its "Auction won" mail count once
+        ctx.auto_bets = ledger.open_auto_bets(ledger.load_autobets(store, ctx.events), ctx.inv)
     with ctx.step("bets"):
         cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None,
-                                     sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets))
+                                     sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets
+                                         if b.get("status", "open") == "open"))
         owner = farming.owner_professions(s, ledger.profession_names(ctx.inv))
         profs = set(owner["gather"]) | set(owner["craft"]) or None
         names = {e.id: (e.short or e.name) for e in ctx.calendar.events}
@@ -244,7 +247,7 @@ def analyze(ctx: Context) -> None:
         ctx.paper_summary = betting.paper_summary(ctx.paper)
         if not ctx.events.empty:
             ledger.autolink_purchases(store, ctx.events, ctx.paper.to_dict("records") if not ctx.paper.empty else [])
-            ctx.auto_bets = ledger.load_autobets(store, ctx.events)
+            ctx.auto_bets = ledger.open_auto_bets(ledger.load_autobets(store, ctx.events), ctx.inv)
     with ctx.step("arena"):
         # the Gurubashi Arena steps once per completed market day (cheap otherwise: it just loads its state)
         cfg = lab_arena.load_config(ctx.paths.config / "lab.yaml")
