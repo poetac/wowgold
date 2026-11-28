@@ -1071,8 +1071,8 @@ async function viewResearch() {
       h("p", { class: "callout" }, "Decide in Discord: type ", h("code", null, "report"), " to Nixxle."),
       h("a", { class: "btn", href: `${GH}/issues?q=is%3Aissue+is%3Aopen+label%3Aresearch-update` }, "Or tick them on GitHub")),
     h("p", { class: "small muted" }, "In Discord, Nixxle lists each finding with its number: ", h("code", null, "accept 01"), " or ", h("code", null, "ignore 02"), ". A Claude session can also run an update with web research."),
-    ...section(latest ? `Latest: ${updateLabel(r.latest_name)}` : "Latest", findings.length ? findings.map(f => h("div", { class: "finding" },
-      h("div", null, h("span", { class: `st ${f.status}` }, f.status), h("b", null, f.title)),
+    ...section(latest ? `Latest: ${updateLabel(r.latest_name)}` : "Latest", findings.length ? findingsByWeight(findings).map(f => h("div", { class: "finding" },
+      h("div", null, h("span", { class: `st ${f.status}` }, f.status), h("span", { class: "muted small" }, `#${findingNo(f.id)} `), h("b", null, f.title)),
       h("p", { class: "small" }, f.summary),
       h("div", { class: "small muted" }, `${f.impact} impact, ${Math.round(f.confidence * 100)}% confidence`),
       (f.patch || []).length ? h("ul", { class: "changes small" }, f.patch.slice(0, 6).map(p => h("li", null, patchText(p))),
@@ -1082,6 +1082,14 @@ async function viewResearch() {
     ...section("Decision log", (r.decisions || []).length ? table([{ key: "decided_at", label: "When", fmt: x => dayLabel(x.decided_at) },
       { key: "status", label: "Decision" }, { key: "title", label: "Finding" }, { key: "decided_by", label: "By" }], r.decisions.slice().reverse(), { sort: "decided_at", cards: true }) :
       h("p", { class: "empty" }, "No decisions yet.")));
+}
+
+// the number Nixxle uses ("accept 04"); waiting findings first, the weightiest on top
+function findingNo(id) { const m = String(id || "").match(/-(\w+)$/); return m ? m[1] : "?"; }
+function findingsByWeight(fs) {
+  const w = { high: 0, medium: 1, low: 2, review: 3 };
+  return fs.slice().sort((a, b) => (a.status !== "pending") - (b.status !== "pending")
+    || (w[a.impact] ?? 4) - (w[b.impact] ?? 4) || (b.confidence || 0) - (a.confidence || 0));
 }
 
 function forecastCard(fc) {
