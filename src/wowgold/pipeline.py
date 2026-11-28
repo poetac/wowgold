@@ -20,7 +20,8 @@ import pandas as pd
 from . import anomalies as anomalies_mod
 from . import archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
 from .alerts import Discord
-from .analytics import attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index, market_view
+from .analytics import (RESET_COLUMNS, attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index,
+                        market_view)
 from .blizzard import BlizzardClient
 from .calendar import Calendar
 from .collect import primary_stats, run_collection, strip_private
@@ -165,6 +166,9 @@ def analyze(ctx: Context) -> None:
                 add = add.copy()
                 for c in now_cols:
                     add.loc[both, c] = v.loc[both, c]
+                for c in RESET_COLUMNS:      # a buyout-and-relist in the last day is also news from the API
+                    if c in v.columns:
+                        add.loc[both, c] = v.loc[both, c]
                 if {"b10", "b90", "mkt"} <= set(add.columns):
                     width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
                     add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)

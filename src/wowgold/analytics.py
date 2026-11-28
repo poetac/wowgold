@@ -78,7 +78,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     return v
 
 
-RESET_COLUMNS = ["reset_ts", "reset_min", "reset_from", "reset_bought"]
+RESET_COLUMNS = ["reset_ts", "reset_min", "reset_from", "reset_bought", "reset_age_h"]
 
 
 def resets(hourly: pd.DataFrame, last_ts, hours: float = 24) -> pd.DataFrame:
@@ -102,7 +102,9 @@ def resets(hourly: pd.DataFrame, last_ts, hours: float = 24) -> pd.DataFrame:
     if rs.empty:
         return pd.DataFrame(columns=RESET_COLUMNS)
     rs = rs.groupby("item").tail(1).set_index("item")
-    return rs.rename(columns={"ts": "reset_ts", "min": "reset_min", "sold_lo": "reset_bought"})[RESET_COLUMNS]
+    rs = rs.rename(columns={"ts": "reset_ts", "min": "reset_min", "sold_lo": "reset_bought"})
+    rs["reset_age_h"] = (last_ts - rs["reset_ts"]).dt.total_seconds() / 3600     # hours before the newest snapshot
+    return rs[RESET_COLUMNS]
 
 
 def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFrame:

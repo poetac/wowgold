@@ -128,7 +128,7 @@ def detect(
                 # one seller bought the cheap supply and relisted it (analytics.resets): others undercut within hours
                 nums.update(reset=True, bought=int(r.get("reset_bought") or 0), relist=float(r.get("reset_min") or 0),
                             before=float(r.get("reset_from") or 0))
-                when = _ago(r.get("ts"), rts)
+                when = _ago(r.get("reset_age_h"))
                 headline = f"{name} was bought out and relisted at {ratio:.1f}x its 7-day median"
                 detail = (f"About {nums['bought']:,} were bought from {fmt(nums['before'])} up {when}, then relisted at "
                           f"{fmt(nums['relist'])}; lowest now {fmt(mn)}, {int(qty):,} listed.")
@@ -205,13 +205,15 @@ def detect(
     return out
 
 
-def _ago(now, then) -> str:
-    """'in the last hour' / '3 hours ago', between two snapshot times."""
+def _ago(hours) -> str:
+    """'in the last hour' / '3 hours ago', for an age in hours before the newest snapshot."""
     try:
-        h = (pd.Timestamp(now) - pd.Timestamp(then)).total_seconds() / 3600
+        h = float(hours)
     except (TypeError, ValueError):
         return "recently"
-    if pd.isna(h) or h < 1:
+    if math.isnan(h):
+        return "recently"
+    if h < 1:
         return "in the last hour"
     return f"{int(round(h))} hour{'s' if round(h) != 1 else ''} ago"
 
