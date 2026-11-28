@@ -162,14 +162,19 @@ summary is `docs/notes/2026-11-28-overnight.md`._
       09:09 Phoenix, applied as research update 20261128-1613 (both accepted, logged in decisions.jsonl).
 
 ## Next
-- **The learning loop first** (owner, Nov 28: the long-term edge is the point). In order: (1) paper trades fill only
-  what is listed within 10% of the low, and a hit counts only when the units sold at the target cover the trade's
-  size (`betting.paper_evaluate`; settled results in `learn/paper_closed/` stay as scored, new rules from a dated
-  cut); (2) the hourly sales estimate split into certain (units taken out of a listing that is still there) and
-  probable (whole listings gone from the bottom), checked against the raw snapshot pairs kept from Nov 29
-  (`snapshot.diff_snapshots`); (3) "costs N to make" on a crafted item's card; (4) the addon says when a purchase
-  is bigger than its card; (5) card chances that swing hour to hour (the eggs' 4s 50c estimate went 55% to 96% in
-  an hour): find out why before anyone sizes a stake from them.
+- **The learning loop first** (owner, Nov 28: the long-term edge is the point). In order:
+  1. Card chances that swing hour to hour. The eggs' 4s 50c estimate (the scout card) read 55%, 96% and 37%
+     within three hours on Nov 28 while the lowest listing went 2s 54c, 2s, 3s 14c: a higher start gave a lower
+     chance. Unexplained; a first guess is that the simulation starts from the single lowest listing, which is
+     noisy, against a level it expects prices to return to. Find the cause before anyone sizes a stake from them.
+  2. Paper trades fill only what is listed within 10% of the low, and a hit counts only when the units sold at the
+     target cover the trade's size (`betting.paper_evaluate`; settled results in `learn/paper_closed/` stay as
+     scored, new rules from a dated cut).
+  3. The hourly sales estimate split into certain (units taken out of a listing that is still there) and probable
+     (whole listings gone from the bottom), checked against the raw snapshot pairs kept from Nov 29
+     (`snapshot.diff_snapshots`).
+  4. "Costs N to make" on a crafted item's card.
+  5. The addon says when a purchase is bigger than its card.
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
   houses (4,490-7,217 items a day; 0.37-0.61 MB a house-day, so about 19 MB for the biggest month file, well under
   the 40 MB warning), `learn/book/114/2026-11-27.csv.gz` (9 KB), the `archive-2026-11` release (7 hourly files,
