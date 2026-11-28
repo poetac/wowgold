@@ -63,11 +63,33 @@ def ingest_sync(store: Store) -> dict:
             _merge_char(merged, ch)
             report["chars"] += 1
         report["new_events"] += _merge_events(store, db.get("log") or [], account)
+        report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
         state[rel] = sha
     inv["updated"] = datetime.now(timezone.utc).isoformat()
     store.write_json("ledger/inventory.json", inv)
     store.write_json("state/ingest.json", state)
     return report
+
+
+def _merge_client_items(store: Store, items) -> int:
+    """Names the addon got from the game client. They replace offline (Classic dataset) entries, never API ones."""
+    from .metadata import client_item
+
+    if not isinstance(items, dict) or not items:
+        return 0
+    meta = store.load_items_meta()
+    rows = []
+    for k, c in items.items():
+        try:
+            i = int(k)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(c, dict) or not c.get("n"):
+            continue
+        cur = meta.get(i)
+        if cur is None or (cur.get("source") == "wow-classic-items") or (cur.get("source") == "client" and cur.get("name") != c.get("n")):
+            rows.append(client_item(i, c))
+    return store.add_items_meta(rows) if rows else 0
 
 
 def _merge_char(merged: dict, ch: dict) -> None:

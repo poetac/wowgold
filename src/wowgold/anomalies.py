@@ -58,8 +58,11 @@ def detect(
         held = int(holdings.get(int(item), 0))
         sold_day = float(r.get("sold_day_lo") or 0)
         thin = r.get("data_quality") == "thin"
+        backfill = r.get("data_quality") == "backfill"  # daily mins from Auctionator: no order book, scan coverage varies
+        market_size = qty_med * (float(r.get("b50") or 0) or mkt)
         vendor = float(r.get("vendor_sell") or 0)
         cap = r.get("cap")
+        tags = set(r.get("tags") or [])
 
         # vendor arbitrage: guaranteed profit
         if vendor and mn < vendor * 0.98:
@@ -100,7 +103,7 @@ def detect(
                                f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(d5)} units near the low; ~{sold_day:.0f} sell per day.{risk}",
                                f"Buy up to {units} at {fmt(mn * 1.05)} or less, relist near {fmt(exit_px)} (about {fmt(gain)} per unit after the cut).",
                                {"min": mn, "median": med_min, "ratio": ratio, "units": units, "gain_per_unit": gain}))
-        elif ratio >= spike_ratio:
+        elif ratio >= spike_ratio and qty_med >= 10 and (held or ("curated" in tags and mn * max(qty, 1) >= min_value)):
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held else 0))
             act = (f"You hold {held}: list some now at {fmt(mn * 0.98)} (just under the lowest). Spikes rarely last."
                    if held else f"Don't buy. If you can farm or craft it, now is the time to sell it.")
@@ -109,7 +112,9 @@ def detect(
                            f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; only {int(qty)} listed.",
                            act, {"min": mn, "median": med_min, "ratio": ratio, "held": held}))
 
-        if qty_med >= 20:
+        commodity_like = bool(r.get("named", True)) and not tags & {"gear", "recipe"}
+        if qty_med >= (50 if backfill else 20) and (held or (commodity_like and (
+                ("curated" in tags and market_size >= min_value * 5) or market_size >= min_value * 25))):
             if qty <= supply_drop * qty_med:
                 out.append(_mk("supply_drop", item, name, day, 0.45 + (0.2 if held else 0),
                                f"{name} supply fell to {qty / qty_med:.0%} of normal",

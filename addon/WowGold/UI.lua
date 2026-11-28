@@ -1,8 +1,68 @@
--- WowGold UI: the /wg plan window and item tooltips (market value, forecast, your bet target, what you hold).
+-- WowGold UI: the /wg plan window and item tooltips (forecast, your bet target, what you hold).
+-- Auctionator does the auction house work: prices from its scans, searches and shopping lists go through its
+-- public API (Auctionator.API.v1). WowGold adds what Auctionator doesn't know: forecasts, targets and the plan.
 
 local ADDON, ns = ...
 local WG = ns.WG
 local fmt = WG.FormatMoney
+local CALLER = "WowGold"
+local BUY_LIST = "WowGold buys"
+
+-------------------------------------------------------------------------------- Auctionator bridge
+local function auc()
+	return Auctionator and Auctionator.API and Auctionator.API.v1
+end
+WG.Auctionator = auc
+
+-- Auctionator's latest scanned minimum for an item, and how many days old that scan is (nil when unknown)
+function WG.AuctionatorPrice(itemID)
+	local api = auc()
+	if not (api and itemID and api.GetAuctionPriceByItemID) then return nil end
+	local ok, price = pcall(api.GetAuctionPriceByItemID, CALLER, itemID)
+	if not ok or not price then return nil end
+	local age
+	if api.GetAuctionAgeByItemID then
+		local ok2, a = pcall(api.GetAuctionAgeByItemID, CALLER, itemID)
+		if ok2 then age = a end
+	end
+	return price, age
+end
+
+-- Rebuild Auctionator's "WowGold buys" shopping list from today's plan: exact names, our max price and quantity.
+-- The list is managed by WowGold and replaced on every auction house visit, so don't add your own items to it.
+function WG:SyncShoppingList(quiet)
+	local api = auc()
+	if not (api and api.CreateShoppingList and api.ConvertToSearchString) then
+		if not quiet then WG:Print("Auctionator isn't loaded, so there's no shopping list to update.") end
+		return false
+	end
+	local p = (WG.Data().plan) or {}
+	local terms, seen = {}, {}
+	local function add(e)
+		if not (e and e.n) or seen[e.n] then return end
+		local ok, str = pcall(api.ConvertToSearchString, CALLER, {
+			searchString = e.n, isExact = true, maxPrice = (e.p and e.p > 0) and e.p or nil,
+			quantity = (e.q and e.q > 0) and e.q or nil,
+		})
+		if ok and str then
+			seen[e.n] = true
+			table.insert(terms, str)
+		end
+	end
+	for _, b in ipairs(p.buy or {}) do add(b) end
+	for _, w in ipairs(p.wild or {}) do add(w) end
+	if #terms == 0 then
+		if not quiet then WG:Print("Nothing to buy in today's plan.") end
+		return false
+	end
+	local ok, err = pcall(api.CreateShoppingList, CALLER, BUY_LIST, terms)
+	if not ok then
+		WG:Debug("CreateShoppingList failed: " .. tostring(err))
+		return false
+	end
+	if not quiet then WG:Print(string.format('Auctionator list "%s" now has %d items with your max prices.', BUY_LIST, #terms)) end
+	return true
+end
 
 -------------------------------------------------------------------------------- tooltips
 local function ageText(epoch)
@@ -22,7 +82,13 @@ local function addItemLines(tooltip, itemID)
 	local inv = d.inventory and d.inventory[itemID]
 	if not (p or f or t or inv) then return end
 	tooltip:AddLine(" ")
-	if p then
+	local aucPrice, aucAge = WG.AuctionatorPrice(itemID)
+	local aucFresh = aucPrice and (aucAge == nil or aucAge <= 1)
+	if p and aucFresh then
+		-- Auctionator already shows its price; we add how it compares with the market we track
+		local diff = p.m and p.m > 0 and (aucPrice / p.m - 1) * 100 or nil
+		tooltip:AddDoubleLine("|cffc9a227WowGold|r vs market", diff and string.format("%+.0f%%", diff) or "-", 1, 1, 1, 1, 1, 1)
+	elseif p then
 		local chg = p.c and string.format(" (%+.0f%% 24h)", p.c / 10) or ""
 		tooltip:AddDoubleLine("|cffc9a227WowGold|r market", fmt(p.m) .. chg, 1, 1, 1, 1, 1, 1)
 		if p.lo and p.hi then
@@ -64,6 +130,12 @@ end
 -------------------------------------------------------------------------------- AH search helper
 local function searchAH(name)
 	if not name then return false end
+	local api = auc()
+	if api and api.MultiSearchExact then
+		-- results show up in Auctionator's Shopping tab, with its buy buttons
+		local ok = pcall(api.MultiSearchExact, CALLER, { name })
+		if ok then return true end
+	end
 	local f = _G.AuctionHouseFrame
 	if f and f:IsShown() and f.SearchBar and f.SearchBar.SearchBox then
 		local ok = pcall(function()
@@ -119,7 +191,7 @@ local function makeWindow()
 			if self.detail and GameTooltip then
 				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 				GameTooltip:AddLine(self.detail, 1, 1, 1, true)
-				if self.searchName then GameTooltip:AddLine("Click with the auction house open to search it.", 0.6, 0.9, 1, true) end
+				if self.searchName then GameTooltip:AddLine((auc() and "Click with the auction house open to search it in Auctionator." or "Click with the auction house open to search it."), 0.6, 0.9, 1, true) end
 				GameTooltip:Show()
 			end
 		end)
@@ -144,9 +216,15 @@ local function fill()
 		header("Sell")
 		for _, s in ipairs(p.sell) do add(string.format("%s x%d @ %s", s.n, s.q, fmt(s.p)), s.n, s.w) end
 	end
+	local function scanned(e)
+		local price = e.i and WG.AuctionatorPrice(e.i)
+		if not price or not e.p then return "" end
+		local ok = price <= e.p
+		return string.format("  |cff%s(now %s)|r", ok and "7fff7f" or "aaaaaa", fmt(price))
+	end
 	if p.buy and #p.buy > 0 then
-		header("Buy (play money)")
-		for _, b in ipairs(p.buy) do add(string.format("%s x%d at %s or less -> %s", b.n, b.q, fmt(b.p), fmt(b.t)), b.n, b.w) end
+		header(auc() and ("Buy (play money) - also in Auctionator list \"" .. BUY_LIST .. "\"") or "Buy (play money)")
+		for _, b in ipairs(p.buy) do add(string.format("%s x%d at %s or less -> %s%s", b.n, b.q, fmt(b.p), fmt(b.t), scanned(b)), b.n, b.w) end
 	end
 	if p.hold and #p.hold > 0 then
 		header("Hold")
@@ -154,7 +232,7 @@ local function fill()
 	end
 	if p.wild and #p.wild > 0 then
 		header("Wild bets (small)")
-		for _, w in ipairs(p.wild) do add(string.format("%s x%d at %s or less -> %s", w.n, w.q or 0, fmt(w.p), fmt(w.t)), w.n, w.w) end
+		for _, w in ipairs(p.wild) do add(string.format("%s x%d at %s or less -> %s%s", w.n, w.q or 0, fmt(w.p), fmt(w.t), scanned(w)), w.n, w.w) end
 	end
 	if #lines == 0 then add("Nothing to do right now. Check back after the next sync.") end
 	for i, r in ipairs(rows) do
@@ -175,6 +253,7 @@ function WG:TogglePlan()
 end
 
 function WG:OnAuctionHouse(open)
+	if open then pcall(WG.SyncShoppingList, WG, true) end
 	if open and WowGoldDB and WowGoldDB.showPlanAtAH ~= false then
 		if not win then makeWindow() end
 		fill()
@@ -205,6 +284,8 @@ SlashCmdList["WOWGOLD"] = function(msg)
 	elseif msg == "scan" then
 		WG:ScanBags(); WG:ScanProfessions()
 		WG:Print("scanned bags and professions; /reload to save now")
+	elseif msg == "list" then
+		WG:SyncShoppingList(false)
 	else
 		WG:TogglePlan()
 	end

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from typing import Iterable
 
@@ -74,7 +75,11 @@ def fetch_items(client: BlizzardClient, ids: Iterable[int], workers: int = 8) ->
 
 def update_item_metadata(client: BlizzardClient, store: Store, seen_ids: Iterable[int], limit: int = 600) -> int:
     meta = store.load_items_meta()
-    todo = [int(i) for i in seen_ids if int(i) not in meta][:limit]
+    seen_ids = [int(i) for i in seen_ids]
+    # unknown items first; then items only described by offline sources (Forever may have changed them)
+    todo = [i for i in seen_ids if i not in meta]
+    todo += [i for i in seen_ids if i in meta and meta[i].get("source") in ("wow-classic-items", "client")]
+    todo = todo[:limit]
     if not todo:
         return 0
     rows = fetch_items(client, todo)
@@ -178,3 +183,97 @@ def load_recipes(store: Store) -> list[dict]:
         if "id" in r:
             latest[int(r["id"])] = r
     return list(latest.values())
+
+
+# --------------------------------------------------------------------------- offline sources (no Blizzard API needed)
+_CLASS_IDS = {"Consumable": 0, "Container": 1, "Weapon": 2, "Gem": 3, "Armor": 4, "Reagent": 5, "Projectile": 6,
+              "Trade Goods": 7, "Recipe": 9, "Quiver": 11, "Quest": 12, "Key": 13, "Miscellaneous": 15}
+_SUBCLASS_IDS = {
+    0: {"Consumable": 0, "Potion": 1, "Elixir": 2, "Flask": 3, "Scroll": 4, "Food & Drink": 5, "Item Enhancement": 6,
+        "Bandage": 7, "Other": 8},
+    1: {"Bag": 0, "Soul Bag": 1, "Herb Bag": 2, "Enchanting Bag": 3, "Engineering Bag": 4, "Gem Bag": 5,
+        "Mining Bag": 6, "Leatherworking Bag": 7},
+    7: {"Trade Goods": 0, "Parts": 1, "Explosives": 2, "Devices": 3, "Jewelcrafting": 4, "Cloth": 5, "Leather": 6,
+        "Metal & Stone": 7, "Meat": 8, "Herb": 9, "Elemental": 10, "Other": 11, "Enchanting": 12, "Materials": 13,
+        "Armor Enchantment": 14, "Weapon Enchantment": 15},
+    9: {"Book": 0, "Leatherworking": 1, "Tailoring": 2, "Engineering": 3, "Blacksmithing": 4, "Cooking": 5,
+        "Alchemy": 6, "First Aid": 7, "Enchanting": 8, "Fishing": 9, "Jewelcrafting": 10},
+    15: {"Junk": 0, "Reagent": 1, "Pet": 2, "Companion Pets": 2, "Holiday": 3, "Other": 4, "Mount": 5},
+}
+_QUALITY = {"Poor": "POOR", "Common": "COMMON", "Uncommon": "UNCOMMON", "Rare": "RARE", "Epic": "EPIC",
+            "Legendary": "LEGENDARY", "Heirloom": "HEIRLOOM"}
+CLIENT_QUALITY = {0: "POOR", 1: "COMMON", 2: "UNCOMMON", 3: "RARE", 4: "EPIC", 5: "LEGENDARY", 6: "ARTIFACT", 7: "HEIRLOOM"}
+CLIENT_BINDING = {1: "ON_ACQUIRE", 2: "ON_EQUIP", 3: "ON_USE", 4: "QUEST"}
+KEEP_CLASSES = {"Consumable", "Container", "Reagent", "Trade Goods", "Recipe", "Miscellaneous", "Projectile", "Quiver"}
+
+
+def _classic_item(raw: dict) -> dict:
+    cid = _CLASS_IDS.get(raw.get("class"))
+    labels = [str(t.get("label", "")) for t in raw.get("tooltip") or [] if isinstance(t, dict)]
+    stack = next((int(l.split(":")[1]) for l in labels if l.startswith("Max Stack:") and l.split(":")[1].strip().isdigit()), None)
+    binding = ("ON_ACQUIRE" if any(l == "Binds when picked up" for l in labels)
+               else "ON_EQUIP" if any(l == "Binds when equipped" for l in labels)
+               else "ON_USE" if any(l == "Binds when used" for l in labels)
+               else "QUEST" if any(l == "Quest Item" for l in labels) else None)
+    return {
+        "id": int(raw["itemId"]), "name": raw.get("name"), "quality": _QUALITY.get(raw.get("quality")),
+        "level": raw.get("itemLevel"), "req_level": raw.get("requiredLevel"),
+        "class_id": cid, "class": raw.get("class"),
+        "subclass_id": _SUBCLASS_IDS.get(cid, {}).get(raw.get("subclass")), "subclass": raw.get("subclass"),
+        "inv_type": raw.get("slot"), "buy": raw.get("vendorPrice"), "sell": raw.get("sellPrice"), "binding": binding,
+        "equippable": cid in (2, 4), "stackable": (stack or 1) > 1 if stack is not None else None,
+        "stack": stack, "phase": raw.get("contentPhase"), "source": "wow-classic-items",
+    }
+
+
+def import_classic_items(store: Store, path: Path | str, market_ids: set[int] | None = None) -> dict:
+    """Import names, classes, vendor prices and recipes from the open `wow-classic-items` dataset (npm, MIT).
+
+    Forever reuses Classic item ids for old items, so this names ~80% of what is on the auction house before the
+    Blizzard API runs. Keeps trade goods, consumables, recipes and containers, plus any item seen on the market.
+    Items already described by the Blizzard API are left alone."""
+    import json
+
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    market_ids = market_ids or set()
+    have = {int(m["id"]): m for m in store.read_jsonl("static/items.jsonl") if "id" in m}
+    by_id = {int(r["itemId"]): r for r in raw if "itemId" in r}
+    keep = {i for i, r in by_id.items() if r.get("class") in KEEP_CLASSES} | (market_ids & set(by_id))
+    for i in list(keep):  # reagents of anything we keep
+        for cb in by_id[i].get("createdBy") or []:
+            keep.update(int(rg["itemId"]) for rg in cb.get("reagents") or [] if int(rg["itemId"]) in by_id)
+    new = [_classic_item(by_id[i]) for i in sorted(keep) if i not in have]
+    if new:
+        store.append_jsonl("static/items.jsonl", new)
+    # recipes, with synthetic negative ids so they never collide with Blizzard recipe ids
+    known = {(r.get("crafted_item"), r.get("profession")) for r in store.read_jsonl("static/recipes.jsonl")}
+    rows = []
+    for i in sorted(keep):
+        for k, cb in enumerate(by_id[i].get("createdBy") or []):
+            prof = cb.get("category")
+            if (i, prof) in known or not cb.get("reagents"):
+                continue
+            amt = cb.get("amount") or [1, 1]
+            rows.append({
+                "id": -(i * 10 + k), "name": by_id[i].get("name"), "profession": prof, "profession_id": None,
+                "tier": "Classic", "category": None, "crafted_item": i, "crafted_name": by_id[i].get("name"),
+                "crafted_qty": (float(amt[0]) + float(amt[-1])) / 2, "skill": cb.get("requiredSkill"),
+                "recipe_items": cb.get("recipes") or [],
+                "reagents": [[int(rg["itemId"]), int(rg.get("amount", 1))] for rg in cb["reagents"]],
+                "source": "wow-classic-items",
+            })
+            known.add((i, prof))
+    if rows:
+        store.append_jsonl("static/recipes.jsonl", rows)
+    return {"items_added": len(new), "recipes_added": len(rows), "dataset_items": len(by_id)}
+
+
+def client_item(item_id: int, c: dict) -> dict:
+    """An item described by the WowGold addon from the game client's GetItemInfo (names Forever's new items)."""
+    return {
+        "id": int(item_id), "name": c.get("n"), "quality": CLIENT_QUALITY.get(c.get("q")), "level": c.get("il"),
+        "req_level": c.get("ml"), "class_id": c.get("c"), "class": c.get("ct"), "subclass_id": c.get("s"),
+        "subclass": c.get("st"), "inv_type": c.get("el") or None, "buy": None, "sell": c.get("sp"),
+        "binding": CLIENT_BINDING.get(c.get("b")), "equippable": bool(c.get("el")),
+        "stackable": (c.get("sk") or 1) > 1, "stack": c.get("sk"), "source": "client",
+    }

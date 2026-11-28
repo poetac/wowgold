@@ -129,9 +129,17 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty_in_budget", w.get("qty", 0)), "p": w["entry_max"], "t": w["target"], "w": w["rationale"][:120]} for w in plan.get("wild_bets", [])[:5]],
         "alerts": [f"{a['headline']}: {a['action']}"[:200] for a in plan.get("alerts", [])],
     }
+    # items on the market we can't name yet (new in Forever): the addon asks the game client for them
+    want = []
+    if view is not None and not view.empty and "named" in view:
+        unnamed = view[~view["named"].astype(bool)]
+        if not unnamed.empty:
+            value = (unnamed["mkt"].astype(float) * unnamed["qty"].astype(float)).sort_values(ascending=False)
+            want = [int(i) for i in value.index[:1500]]
     data = {
         "schema": 1,
         "generated": epoch(now),
+        "want": want,
         "dataAsOf": epoch(data_ts),
         "prices": prices,
         "forecasts": forecasts,

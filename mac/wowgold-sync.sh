@@ -1,6 +1,7 @@
 #!/bin/bash
 # wowgold Mac sync (runs from launchd; safe to run by hand).
 #  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the repo's data branch
+#  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
 # Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security). The GitHub token lives in the
 # login Keychain: security add-generic-password -U -s wowgold-sync -a github -w 'TOKEN'
@@ -62,6 +63,67 @@ else
     if upload "$sv" "sync/$alias/WowGold.lua"; then
       echo "$sum" > "$stamp"
       log "uploaded $alias ($(wc -c < "$sv" | tr -d ' ') bytes)"
+    fi
+  done
+fi
+
+# ---- 1b. upload Auctionator's database. It is ~4 MB and changes with every scan, so it replaces an asset on the
+# "sync-auctionator" release instead of adding commits to the data branch. Auctionator prunes prices older than
+# 21 days, so the collect workflow imports each upload into backfill/auctionator/ on the data branch.
+AUC_TAG="sync-auctionator"
+AUC_EVERY="${AUC_EVERY:-21600}"
+GH=(-sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json")
+
+release_id() {  # prints the release id (creates the release once); leaves its JSON in $STATE/release.json
+  local code
+  code="$(curl "${GH[@]}" -o "$STATE/release.json" -w '%{http_code}' "https://api.github.com/repos/$REPO/releases/tags/$AUC_TAG")"
+  if [ "$code" = "404" ]; then
+    curl "${GH[@]}" -o "$STATE/release.json" -X POST -H "Content-Type: application/json" \
+      --data '{"tag_name":"'"$AUC_TAG"'","target_commitish":"'"$BRANCH"'","name":"Auctionator sync","prerelease":true,"body":"The latest Auctionator.lua for each WoW account, replaced by the Mac sync and imported by the collect workflow."}' \
+      "https://api.github.com/repos/$REPO/releases" > /dev/null
+  fi
+  plutil -extract id raw -o - "$STATE/release.json" 2>/dev/null
+}
+
+asset_id() {  # $1 asset name
+  local i=0 name
+  while name="$(plutil -extract "assets.$i.name" raw -o - "$STATE/release.json" 2>/dev/null)"; do
+    if [ "$name" = "$1" ]; then plutil -extract "assets.$i.id" raw -o - "$STATE/release.json"; return 0; fi
+    i=$((i + 1))
+  done
+  return 1
+}
+
+upload_asset() {  # $1 local file, $2 asset name
+  local rid aid code tmp
+  rid="$(release_id)"
+  if [ -z "$rid" ]; then log "auctionator: could not find or create release $AUC_TAG"; return 1; fi
+  if aid="$(asset_id "$2")"; then
+    curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
+  fi
+  tmp="$(mktemp)"
+  code="$(curl "${GH[@]}" -o "$tmp" -w '%{http_code}' -X POST -H "Content-Type: application/octet-stream" \
+          --data-binary @"$1" "https://uploads.github.com/repos/$REPO/releases/$rid/assets?name=$2")"
+  if [ "$code" = "201" ]; then rm -f "$tmp"; return 0; fi
+  log "auctionator upload failed: HTTP $code $(head -c 300 "$tmp")"
+  rm -f "$tmp"; return 1
+}
+
+if [ -n "$TOKEN" ]; then
+  shopt -s nullglob
+  for av in "$WOW_DIR"/WTF/Account/*/SavedVariables/Auctionator.lua; do
+    acct_dir="$(basename "$(dirname "$(dirname "$av")")")"
+    alias="acct-$(printf '%s' "$acct_dir" | shasum -a 1 | cut -c1-8)"
+    sum="$(shasum -a 1 "$av" | cut -d' ' -f1)"
+    stamp="$STATE/$alias.auctionator.sha"
+    when="$STATE/$alias.auctionator.time"
+    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
+    now="$(date +%s)"
+    last="$(cat "$when" 2>/dev/null || echo 0)"
+    if [ $((now - last)) -lt "$AUC_EVERY" ]; then continue; fi
+    if upload_asset "$av" "Auctionator-$alias.lua"; then
+      echo "$sum" > "$stamp"; echo "$now" > "$when"
+      log "uploaded Auctionator for $alias ($(wc -c < "$av" | tr -d ' ') bytes)"
     fi
   done
 fi

@@ -186,3 +186,67 @@ def test_plan_window_and_tooltip(wow, tmp_path):
     lines = list(_to_py(tip.lines))
     assert any("market" in l for l in lines) and any("your target" in l for l in lines) and any("you hold" in l for l in lines)
     assert "Type /wg" in (g.PRINTED or "")
+
+
+def test_uses_auctionator_when_present(wow):
+    """With Auctionator loaded: buys go into its shopping list, clicks search through it, tooltips don't repeat its price."""
+    g = wow.globals()
+    wow.execute("""
+      AUC = { lists = {}, searches = {} }
+      Auctionator = { API = { v1 = {
+        GetAuctionPriceByItemID = function(caller, id) assert(caller == "WowGold"); if id == 4375 then return 640 end; if id == 6049 then return 4500 end end,
+        GetAuctionAgeByItemID = function(caller, id) return 0 end,
+        ConvertToSearchString = function(caller, t) return '"' .. t.searchString .. '";;;;;;;;;;' .. tostring(t.maxPrice) .. ';;' .. tostring(t.quantity) end,
+        CreateShoppingList = function(caller, name, terms) AUC.lists[name] = terms end,
+        MultiSearchExact = function(caller, terms) table.insert(AUC.searches, terms[1]) end,
+      } } }
+      WowGoldData = { dataAsOf = T - 1800, prices = { [4375] = { m = 750, n = 700, q = 500, s = 300, lo = 600, md = 720, hi = 900, c = 52 } },
+        targets = { [4375] = { t = 900, d = T + 86400 * 9, k = "event", id = "B1" } }, inventory = {},
+        plan = { headline = "1 to buy", minutes = 3, sell = {}, hold = {}, alerts = {},
+                 buy = { { i = 6049, n = "Fire Protection Potion", q = 2, p = 4600, t = 6000, w = "event" } },
+                 wild = { { i = 4375, n = "Small Flame Sac", q = 5, p = 650, t = 900, w = "runup" } } } }
+    """)
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    terms = list(_to_py(wow.eval('AUC.lists["WowGold buys"]')))
+    assert len(terms) == 2 and '"Fire Protection Potion"' in terms[0] and "4600" in terms[0] and ";;2" in terms[0]
+    # the tooltip compares Auctionator's scan with our market instead of printing a second price
+    tip = wow.eval("GameTooltip")
+    wow.execute("TOOLTIP_CB(GameTooltip, { id = 4375 })")
+    lines = list(_to_py(tip.lines))
+    assert any("vs market" in l and "-15%" in l for l in lines), lines
+    assert not any("WowGold|r market" in l for l in lines)
+    # clicking a plan row searches through Auctionator
+    wow.execute("""
+      for _, f in ipairs(FRAMES) do
+        if rawget(f, "searchName") == "Fire Protection Potion" and f.scripts.OnClick then f.scripts.OnClick(f) end
+      end
+    """)
+    assert list(_to_py(wow.eval("AUC.searches"))) == ["Fire Protection Potion"]
+    g.SlashCmdList["WOWGOLD"]("list")
+    assert "now has 2 items" in (g.PRINTED or "")
+
+
+def test_names_new_items_from_the_client(wow):
+    """Items the toolkit can't name are looked up with GetItemInfo, a few per tick, retrying uncached ones."""
+    g = wow.globals()
+    wow.execute("""
+      ASKED = {}
+      TICKERS = {}
+      C_Timer.NewTicker = function(d, fn) local t = { fn = fn, Cancel = function(self) self.cancelled = true end }; table.insert(TICKERS, t); return t end
+      GetItemInfo = function(id)
+        ASKED[id] = (ASKED[id] or 0) + 1
+        if id == 252605 and ASKED[id] == 1 then return nil end  -- not cached on the first ask
+        if id == 999999 then return nil end                      -- never answers
+        return "Forever Thing " .. id, "link", 3, 60, 55, "Trade Goods", "Elemental", 20, "", 0, 1500, 7, 10, 0
+      end
+      WowGoldData = { dataAsOf = T, want = { 252605, 252483, 999999 }, plan = {} }
+    """)
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")  # the mock C_Timer.After runs at once, so this queues the wanted ids
+    for _ in range(6):
+        wow.execute("for _, t in ipairs(TICKERS) do if not t.cancelled then t.fn() end end")
+    items = _to_py(wow.eval("WowGoldDB.items"))
+    assert items[252605]["n"] == "Forever Thing 252605" and items[252483]["c"] == 7 and items[252483]["sk"] == 20
+    assert 999999 not in items and wow.eval("ASKED[999999]") == 4
