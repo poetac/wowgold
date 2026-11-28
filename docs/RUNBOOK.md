@@ -2,7 +2,7 @@
 
 ## The 10-minute routine
 1. Phone or PC: open the dashboard (https://poetac.github.io/wowgold/) or read the 7:00 Discord brief.
-2. At the auction house: `/wg` opens the same plan in game (it also pops up when you open the AH).
+2. At the auction house: `/gl` opens the same plan in game (it also pops up when you open the AH).
    Click a row to search it. Tick items off on the dashboard as you go (the checklist remembers for the day).
 3. **Sell list first** (it frees gold), then **buy list** (play money only), then cooldowns.
 4. Posting: match the lowest price instead of undercutting; at equal prices Forever sells the newest listing first.
@@ -48,7 +48,7 @@ don't exist in Forever). Each finding shows evidence and the exact config change
 6. Note the outcome in `docs/STATUS.md`.
 
 ## Bets
-- Suggestions (best + wild) are on the dashboard, in Discord and in `/wg`. Buying a suggested item within 72 hours
+- Suggestions (best + wild) are on the dashboard, in Discord and in `/gl`. Buying a suggested item within 72 hours
   auto-links it as a play-money bet (needs the addon sync).
 - Record anything else by hand: `wowgold bet add --item "Small Flame Sac" --qty 40 --entry 6s --target 9s
   --by 2026-12-08 --thesis "..."` (or edit `ledger/bets.yaml` on GitHub). When it closes, set `status: closed`,
@@ -59,18 +59,50 @@ don't exist in Forever). Each finding shows evidence and the exact config change
 ## Troubleshooting
 | Symptom | Look at | Usual fix |
 |---|---|---|
-| Dashboard says prices are hours old | Actions → collect runs; Status tab | Blizzard's feed paused (wait), or a secret expired (recreate the client) |
+| Dashboard says prices are hours old | Status tab (coverage line); is the Mac awake? | The collector runs while the Mac is awake (see Scheduling); otherwise Blizzard's feed paused (wait) or a secret expired (recreate the client) |
+| Discord: "The collector failed" | the run linked in the message | Fix the step; a broken config says so in `state/health.json` (`fatal`) and `wowgold config check` |
 | `collect` red at "Deploy dashboard" | Settings → Pages | Source must be "GitHub Actions" |
-| `collect` red at "Run pipeline" | `state/health.json` on the data branch (errors list) | Fix the step; the others still ran |
+| `collect` red at "Analyze" | `state/health.json` on the data branch (errors list) | Fix the step; the others still ran, and the snapshot was committed before it |
+| "site incomplete: not deploying it" | the "Check the site" step | Something failed while building the site; the last good dashboard stays up |
+| A house is `suspect` | `state/collect_report.json` | Blizzard returned a half-empty snapshot; it's skipped until it looks normal (3 snapshots in a row = the new normal) |
+| "Data file X is N MB" | `health.json: large_files` | Rotate that file (monthly files, or gzip) before 90 MB, when commits stop |
 | API shape changed | errors mention KeyError/404 in collect | Update `blizzard.py`/`snapshot.parse_auctions`; check docs/API_NOTES.md sources |
 | No inventory on the dashboard | `_forever_/WowGoldSync/sync.log` | Token missing (Keychain), agent not loaded (`install-agent.sh`), addon disabled |
-| Addon errors in game | `/wg debug`, BugSack | Forever API differences; the mock in `tests/test_addon.py` shows what we assume |
+| Addon errors in game | `/gl debug`, BugSack | Forever API differences; the mock in `tests/test_addon.py` shows what we assume |
 | Plan empty | Status tab | No snapshot yet, or nothing clears the 15% bar (that's fine) |
 
+## Scheduling
+GitHub's own schedule has never fired for this repository (0 scheduled runs), so the Mac sync is the heartbeat: while
+the Mac is awake it starts `collect` about every 15 minutes and Nixxle about every 5. While it sleeps, nothing runs:
+no snapshots (Blizzard keeps only the current one, so those hours are gone), no Discord answers.
+- **Owner, 2 minutes (try first):** GitHub ties a schedule to whoever last edited it, and every workflow file was last
+  edited by the bot account. On github.com (desktop site): open `.github/workflows/collect.yml`, click the pencil,
+  change the cron line `"4,24,44 * * * *"` to `"5,25,45 * * * *"`, commit to main. Do the same in `discord.yml`
+  (`"*/5 * * * *"` → `"1-59/5 * * * *"`). If Actions then shows runs with the event "schedule" within an hour or two,
+  collection no longer needs the Mac.
+- **If GitHub still never schedules:** an outside scheduler can start the runs. At cron-job.org (free) create two jobs
+  that POST to `https://api.github.com/repos/poetac/wowgold/actions/workflows/collect.yml/dispatches` (every 20 min)
+  and `.../discord.yml/dispatches` (every 5 min) with body `{"ref":"main"}` and headers
+  `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`. The token: a fine-grained token for this
+  repository only, with **Actions: read and write** and nothing else (it can start, re-run or cancel workflows, but
+  can't read secrets or change code). Rotate it yearly.
+- **Know when it stops (optional):** create a check at healthchecks.io (free) with a 1-hour period and 1-hour grace,
+  put its ping URL in the repository secret `HEALTHCHECK_URL`; every good collect run pings it, and the service emails
+  you (or posts to Discord) when the pings stop.
+
 ## Maintenance
-- **Data branch size**: hourly files grow ~1 MB/day compressed. Once a year, move hourly files older than a year into
-  release assets (they are already archived there daily) and squash the data branch (`git checkout --orphan`), keeping
-  `daily/`, `static/`, `ledger/`, `learn/` and `state/`.
+- **Data branch size**: bounded by retention (docs/DATA.md "Size limits"): hourly rows leave git after 60 days (they
+  stay in the `archive-YYYY-MM` releases), finished months are gzipped. The history still grows; once a year (or after
+  a privacy clean-up) squash the data branch (`git checkout --orphan`) after the monthly backup has run.
+- **Restore the data branch**: download `data-YYYY-MM.bundle` from the newest `backup-YYYY-MM` release, then
+  `git clone data-YYYY-MM.bundle restored && cd restored && git push --force https://github.com/poetac/wowgold HEAD:data`
+  (only after checking with the owner: it replaces the branch).
+- **Repair daily rows** (a bug, a schema change): `gh release download archive-2026-11 --pattern 'h114_*' -D arch`,
+  then `wowgold rebuild-daily --house 114 --from arch [--days 2026-11-27]` on a checkout of the data branch; commit.
+- **Dependencies**: Dependabot opens PRs. By hand: `uv pip compile requirements/base.in --python-version 3.12
+  --generate-hashes -o requirements/base.txt` (and `dev.in` → `dev.txt`), then `pytest -q` with the new locks.
+- **Config changes**: `wowgold config check` loads every config file the way the pipeline does; CI and every bot
+  commit run it.
 - **New Forever patch**: add the event to `config/calendar.yaml` (or accept the research finding), add new items to
   `config/universe.yaml` with tags, and check `docs/API_NOTES.md` still holds.
 - **Hardcore launch**: add houses 115/118 to `game.houses.daily_only` (or hourly) to study a fresh economy launch.

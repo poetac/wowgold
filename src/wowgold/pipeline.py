@@ -399,12 +399,32 @@ def nixxle_step(store) -> dict:
     return {"id": "nixxle", "done": done, "optional": True, "what": "Nixxle, the Discord bot", "why": why}
 
 
+def degraded(ctx: Context) -> list[str]:
+    """Steps that failed this run: their part of the plan is missing, so every surface says so instead of 'go fish'."""
+    return sorted(k for k, v in (ctx.health.get("steps") or {}).items() if not v.get("ok"))
+
+
 def build_site(ctx: Context) -> None:
     out = ctx.paths.site_out
+    # the addon's data file first, in its own step: a later failure must not leave the game without it (F29)
+    with ctx.step("site_addon"):
+        from .research import pending_by_type
+        decided = [{"uid": d.get("uid"), "target": d.get("target"), "action": d.get("action")}
+                   for d in ctx.store.read_jsonl("inbox/decisions.jsonl")[-300:]]
+        plan = dict(ctx.plan or {})
+        plan["degraded"] = degraded(ctx)
+        lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, plan, ctx.manual_bets, ctx.auto_bets,
+                              ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"),
+                              wagers=ctx.wagers, scout=pending_by_type(ctx.paths.research, None), lab=ctx.lab,
+                              flips=ctx.flips, decided=decided)
+        (out / "addon").mkdir(parents=True, exist_ok=True)
+        tmp = out / "addon" / "WowGold_Data.lua.tmp"
+        tmp.write_text(lua, encoding="utf-8")
+        os.replace(tmp, out / "addon" / "WowGold_Data.lua")
     with ctx.step("site"):
         site.copy_static(ctx.paths.repo / "site", out)
         d = out / "data"
-        site.write_json(d / "plan.json", ctx.plan)
+        site.write_json(d / "plan.json", {**(ctx.plan or {}), "degraded": degraded(ctx)})
         site.write_json(d / "market.json", {"generated": ctx.now, "data_as_of": ctx.data_ts, "data_source": ctx.health.get("data_source"),
                                              "rows": site.compact_rows(site.market_table(ctx.view, ctx.fc_summary))})
         site.write_json(d / "portfolio.json", {
@@ -424,7 +444,8 @@ def build_site(ctx: Context) -> None:
             "generated": ctx.now, "data_as_of": ctx.data_ts, "data_source": ctx.health.get("data_source"),
             "health": ctx.health, "index": ctx.index.tail(120).to_dict("records") if not ctx.index.empty else [],
             "tracked_items": int(len(ctx.view)), "unresolved_names": ctx.unresolved[:80], "meta_items": len(ctx.meta),
-            "anomalies": ctx.anomalies, "version": "0.1.0", "setup": setup_checklist(ctx),
+            "anomalies": ctx.anomalies, "version": "0.1.0", "setup": setup_checklist(ctx), "degraded": degraded(ctx),
+            "coverage": ctx.health.get("coverage"),
         })
         # research: latest update + decisions tail
         from .research import latest_update, load_update
@@ -450,15 +471,48 @@ def build_site(ctx: Context) -> None:
         for item in sorted(featured)[:1200]:
             site.write_json(d / "items" / f"{int(item)}.json",
                             site.item_payload(int(item), ctx.hourly, ctx.daily, ctx.fc_points, vt.get(int(item)), ctx.bw_hourly))
-        from .research import pending_by_type
-        decided = [{"uid": d.get("uid"), "target": d.get("target"), "action": d.get("action")}
-                   for d in ctx.store.read_jsonl("inbox/decisions.jsonl")[-300:]]
-        lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, ctx.plan, ctx.manual_bets, ctx.auto_bets,
-                              ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"),
-                              wagers=ctx.wagers, scout=pending_by_type(ctx.paths.research, None), lab=ctx.lab,
-                              flips=ctx.flips, decided=decided)
-        (out / "addon").mkdir(parents=True, exist_ok=True)
-        (out / "addon" / "WowGold_Data.lua").write_text(lua, encoding="utf-8")
+
+
+def coverage(ctx: Context) -> dict:
+    """How complete the data is, in one line for the brief and the Status page (F06): snapshots on the primary house
+    in the last 24 hours, houses that answered at the last collection, this run's errors, the data branch's size."""
+    snaps = 0
+    if ctx.hourly is not None and not ctx.hourly.empty:
+        recent = ctx.hourly[ctx.hourly["ts"] >= pd.Timestamp(ctx.now) - pd.Timedelta(hours=24)]
+        snaps = int(recent["ts"].nunique())
+    rep = ctx.health.get("collect") if isinstance(ctx.health.get("collect"), dict) else ctx.health.get("collect_last") or {}
+    houses = rep.get("houses") or []
+    ok = sum(1 for h in houses if h.get("status") in ("ok", "unchanged", "same-snapshot"))
+    mb = round(ctx.store.size_bytes() / 2**20)
+    errors = len(ctx.health.get("errors") or [])
+    text = (f"{snaps}/24 snapshots" + (f" · {ok}/{len(houses)} houses" if houses else "") +
+            f" · {errors} error{'s' if errors != 1 else ''} · data {mb} MB")
+    return {"snapshots_24h": snaps, "houses_ok": ok, "houses": len(houses), "errors": errors, "data_mb": mb, "text": text}
+
+
+def storage_guard(ctx: Context) -> None:
+    """No data file may approach GitHub's 100 MiB limit (one such file blocks every push after it): warn at 40 MiB,
+    refuse to commit at 90 MiB (the collect workflow reads `block_commit`)."""
+    from .store import FILE_BLOCK_BYTES, FILE_WARN_BYTES
+
+    with ctx.step("coverage"):
+        ctx.health["coverage"] = coverage(ctx)
+    with ctx.step("storage_guard"):
+        moved = ctx.store.migrate_scores()
+        if moved:
+            ctx.health["migrated_scores"] = moved
+        ctx.health["retention"] = ctx.store.apply_retention(
+            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 60)))
+        if ctx.store.warnings:
+            ctx.health["storage_warnings"] = ctx.store.warnings[-20:]
+        big = ctx.store.large_files(FILE_WARN_BYTES)
+        if big:
+            ctx.health["large_files"] = big
+            blocked = [b for b in big if b["mb"] * 2**20 >= FILE_BLOCK_BYTES]
+            if blocked:
+                ctx.health["block_commit"] = [b["file"] for b in blocked]
+                ctx.health["errors"].append("storage: " + ", ".join(f"{b['file']} is {b['mb']} MB" for b in blocked)
+                                            + " (GitHub refuses files over 100 MB): not committing until it's rotated")
 
 
 def send_alerts(ctx: Context, site_url: str | None) -> None:
@@ -478,6 +532,9 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
                 n += 1
         # stale data is a problem only for the API collector; Auctionator data is as fresh as the owner's last scan
         # (the addon nudges for a scan at the AH instead)
+        for b in ctx.health.get("large_files") or []:
+            disc.health(f"Data file {b['file']} is {b['mb']} MB. GitHub warns at 50 MB and refuses any push with a file "
+                        "over 100 MB: it needs rotating (ask a Claude session).", key=f"large:{b['file']}", hours=24)
         if ctx.health.get("data_source") == "api" and ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=4):
             disc.health(f"No new auction snapshot for {(ctx.now - ctx.data_ts).total_seconds() / 3600:.0f} hours.",
                         key="stale_snapshot")
@@ -485,9 +542,59 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         ctx.health["alerts_sent"] = n
 
 
-def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url: str | None = None) -> Context:
-    ctx = load_context()
+class _budgeted:
+    """Inside a step: the Blizzard time budget ran out. Not an error (the next run carries on): noted in health."""
+
+    def __init__(self, ctx: "Context", name: str, exc_type: type):
+        self.ctx, self.name, self.exc_type = ctx, name, exc_type
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is not None and issubclass(exc_type, self.exc_type):
+            self.ctx.health.setdefault("budget", []).append(self.name)
+            return True
+        return False
+
+
+class FatalError(Exception):
+    """The run couldn't even start (a broken config file): health.json says why, nothing is deployed."""
+
+
+def _fail_early(exc: Exception) -> None:
+    """A config or context failure before any step ran: leave a health.json that says why (the Status page and
+    Nixxle read it) and tell Discord, instead of a crash that deploys an empty dashboard (F07)."""
+    from .alerts import Discord, redact
+
+    msg = redact(f"The pipeline couldn't start: {type(exc).__name__}: {exc}")[:900]
+    log.error("%s\n%s", msg, traceback.format_exc()[-3000:])
+    try:
+        paths = Paths()
+        store = Store(paths.data, paths.cache)
+        prev = store.read_json("state/health.json", {}) or {}
+        store.write_json("state/health.json", {**{k: v for k, v in prev.items() if k in ("collect", "coverage")},
+                                               "errors": [msg], "fatal": True, "steps": {},
+                                               "finished": now_utc().isoformat()})
+        disc = Discord(store, Settings({}))
+        if disc.enabled:
+            disc.health(msg + "\nRun `wowgold config check` (or ask a Claude session) to see what's wrong.", key="fatal", hours=3)
+            disc.save()
+    except Exception:  # the report itself must never hide the original error
+        log.exception("could not record the failure")
+
+
+def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url: str | None = None,
+        collect_only: bool = False) -> Context:
+    """The whole pipeline. collect_only stops after collection (the workflow commits the new snapshot before it
+    analyzes, so a slow or failing analysis never costs the data: F12)."""
+    try:
+        ctx = load_context()
+    except Exception as exc:
+        _fail_early(exc)
+        raise FatalError(str(exc)) from exc
     s, store = ctx.settings, ctx.store
+    store.ensure_attributes()
     with ctx.step("ingest_sync"):
         rep = ledger.ingest_sync(store)
         ctx.health["ingest"] = rep
@@ -500,6 +607,8 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
             if st.get(f.name + ":" + f.parent.name) != sha:
                 ctx.health["auctionator"] = auctionator.import_file(store, f)
                 st[f.name + ":" + f.parent.name] = sha
+        present = {f.name + ":" + f.parent.name for f in files}
+        st = {k: v for k, v in st.items() if k in present}      # retired uploads (old account aliases) are forgotten
         store.write_json("state/auctionator_files.json", st)
         ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
     client = BlizzardClient(region=s.region, locale=s.get("game.locale", "en_US"),
@@ -511,10 +620,18 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         if not tracked:
             tracked = sorted(held_ids) + sorted(ctx.universe.ids() - held_ids)
         report = {}
+        from .blizzard import BudgetExceeded
+
+        client.budget(float(s.get("collect.time_budget_s", 360)))     # every house within ~6 minutes
         with ctx.step("collect"):
             report = run_collection(client, s, ctx.paths, tracked, force=force)
             ctx.health["collect"] = strip_private(report)
-        with ctx.step("metadata"):
+            bad = [h for h in report.get("houses", []) if h.get("status") in ("error", "suspect")]
+            if any(h.get("house") == s.primary_house for h in bad) or len(bad) >= 3:
+                ctx.health["errors"].append("collect: " + "; ".join(
+                    f"{h.get('house')} {h.get('status')}: {h.get('error') or h.get('why') or ''}".strip() for h in bad))
+        client.budget(float(s.get("collect.metadata_budget_s", 180)))
+        with ctx.step("metadata"), _budgeted(ctx, "metadata", BudgetExceeded):
             stats = primary_stats(report, s.primary_house)
             seen = list(stats.sort_values("cost10", ascending=False).index) if stats is not None else []
             n_meta = update_item_metadata(client, store, seen, int(s.get("tracking.metadata_fetch_per_run", 600)))
@@ -538,7 +655,8 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
                 items = compute_tracked(s, ctx.universe, primary_stats(report, s.primary_house), daily, held_ids | bet_ids)
                 store.write_json("state/tracked.json", {"day": day, "items": items}, indent=None)
                 ctx.health["tracked"] = len(items)
-        with ctx.step("recipes"):
+        client.budget(float(s.get("collect.recipes_budget_s", 180)))
+        with ctx.step("recipes"), _budgeted(ctx, "recipes", BudgetExceeded):
             st = store.read_json("state/recipes.json", {}) or {}
             last = st.get("crawled")
             if not last or ctx.now - datetime.fromisoformat(last) > timedelta(days=7):
@@ -548,16 +666,28 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         with ctx.step("archive"):
             current = {h: s.market_day(ctx.now) for h in s.all_houses}
             ctx.health["archived"] = archive.upload_closed_days(ctx.paths.cache, current)
+        client.budget(None)
     elif collect:
         ctx.health["collect"] = "skipped: BLIZZARD_CLIENT_ID/SECRET not set"
+    if not isinstance(ctx.health.get("collect"), dict):
+        last = store.read_json("state/collect_report.json", None)
+        if isinstance(last, dict):     # analyze-only: the Status page still shows the last collection (F30)
+            ctx.health["collect_last"] = last
+    if collect_only:
+        ctx.health["finished"] = now_utc().isoformat()
+        ctx.health["started"] = ctx.now.isoformat()
+        ctx.health["phase"] = "collect"
+        store.write_json("state/health.json", ctx.health)
+        return ctx
     analyze(ctx)
     with ctx.step("learn"):
         log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
-        recent = [r for r in store.read_jsonl("learn/scores.jsonl")
+        recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)
+    storage_guard(ctx)
     if alerts:
         send_alerts(ctx, site_url)
     build_site(ctx)

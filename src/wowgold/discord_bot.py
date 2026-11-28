@@ -316,7 +316,7 @@ def finding_embed(f: dict, outcome: str | None = None) -> dict:
 
 
 # ------------------------------------------------------------------------------- commands
-CHANGING = {"accept", "ignore", "place", "skip", "warchest", "maxwager", "goal", "mount"}
+CHANGING = {"accept", "ignore", "place", "skip", "warchest", "maxwager", "goal", "mount", "confirm"}
 ALIASES = {
     "help": "help", "h": "help", "?": "help", "commands": "help",
     "status": "status", "ledger": "status",
@@ -332,6 +332,7 @@ ALIASES = {
     "warchest": "warchest", "war": "warchest", "chest": "warchest",
     "maxwager": "maxwager", "maxbet": "maxwager", "perwager": "maxwager",
     "goal": "goal", "goals": "goal", "mount": "mount",
+    "confirm": "confirm",
 }
 HELP = (
     "**Nixxle's ledger: what I answer**\n"
@@ -611,8 +612,16 @@ class Bot:
         base = str(msg.get("id", "0"))
         out, problems = [], []
 
-        def add(kind, target, action, value=None):
-            out.append(inbox.make("discord", who, kind, target, action, value=value, at=at, n=f"{base}{len(out) or ''}"))
+        def add(kind, target, action, value=None, **extra):
+            out.append({**inbox.make("discord", who, kind, target, action, value=value, at=at, n=f"{base}{len(out) or ''}"),
+                        **extra})
+
+        confirmed = False
+        if cmd == "confirm":   # `confirm warchest 20`: the same command, said twice on purpose
+            if not args or ALIASES.get(args[0].lower()) not in ("warchest", "maxwager"):
+                problems.append("Confirm what? `confirm warchest 20` after I ask for it.")
+                return out, problems
+            cmd, args, confirmed = ALIASES[args[0].lower()], args[1:], True
 
         if cmd in ("accept", "ignore", "place", "skip"):
             if not args:
@@ -642,7 +651,12 @@ class Bot:
                                 "`warchest 10` or `maxwager 2` changes it.")
             else:
                 try:
-                    add("setting", key, "set", inbox.check_setting(key, args[0], self.settings_raw()))
+                    v = inbox.check_setting(key, args[0], self.settings_raw(), gold_copper=inbox.owner_gold(self.store),
+                                            confirmed=confirmed)
+                    if confirmed:
+                        add("setting", key, "set", v, confirmed=True)
+                    else:
+                        add("setting", key, "set", v)
                 except inbox.DecisionError as exc:
                     problems.append(str(exc))
         elif cmd in ("goal", "mount"):
@@ -744,13 +758,20 @@ class Bot:
         except DiscordError as exc:
             self.errors.append(f"reading recent messages: {exc}")
         out = []
-        looked = 0
-        for mid, card in sorted(cards.items(), key=lambda kv: kv[1].get("posted", ""), reverse=True):
+        # cards older than the last 100 messages are fetched one by one, 20 a poll, taking turns (F32): every open
+        # card gets looked at within a few polls, not just the newest 20
+        ordered = sorted(cards.items(), key=lambda kv: kv[1].get("posted", ""), reverse=True)
+        older = [mid for mid, _ in ordered if mid not in recent]
+        turn = set()
+        if older:
+            start = int(self.state.get("react_turn", 0)) % len(older)
+            turn = set((older[start:] + older[:start])[:20])
+            self.state["react_turn"] = (start + 20) % max(len(older), 1)
+        for mid, card in ordered:
             msg = recent.get(mid)
             if msg is None:
-                if looked >= 20:
+                if mid not in turn:
                     continue
-                looked += 1
                 try:
                     msg = self.api.message(self.channel, mid)
                 except DiscordError as exc:
@@ -894,7 +915,10 @@ class Bot:
         errs = list(dict.fromkeys(self.errors))
         if len(errs) > 3:
             errs = errs[:2] + ["…and more Discord calls failed (see the workflow log)"]
-        trail = list(self.state.get("errors") or [])
+        from .alerts import redact
+
+        errs = [redact(e) for e in errs]                  # the data branch is public: no ids, URLs or tokens
+        trail = [redact(t) for t in (self.state.get("errors") or [])]
         known = {t.split(" ", 2)[-1] for t in trail}
         for e in errs:
             if e not in known:
@@ -910,10 +934,14 @@ class Bot:
 # ------------------------------------------------------------------------------- the poll
 def poll(paths, store, *, token: str | None = None, channel: str | None = None, owner: str | None = None,
          site: SiteData | None = None, api: DiscordAPI | None = None, now: datetime | None = None,
-         dry_run: bool = False, sync_issues: bool = True) -> dict:
+         dry_run: bool = False, sync_issues: bool = True, defer: bool = False) -> dict:
     """One round: commands, reactions, the inbox (Discord + game decisions), new cards. Never raises on Discord
     trouble; problems are in the returned report and in state/discord.json. Without a bot token it still applies
-    the decisions waiting in the inbox (the addon's)."""
+    the decisions waiting in the inbox (the addon's).
+
+    defer=True (the workflow): decide and apply, but say nothing yet. The replies, card edits, new cards and GitHub
+    issue ticks wait in state/discord.json's outbox until `deliver()`, which the workflow runs only after both the
+    config change (main) and the inbox state (data) are pushed: nobody is told "Accepted" before it's durable."""
     token = token if token is not None else os.environ.get("DISCORD_BOT_TOKEN", "")
     channel = channel if channel is not None else os.environ.get("DISCORD_CHANNEL_ID", "")
     owner = owner if owner is not None else os.environ.get("DISCORD_OWNER_ID", "")
@@ -922,11 +950,16 @@ def poll(paths, store, *, token: str | None = None, channel: str | None = None, 
     talk = bool(api and channel)
     bot = Bot(paths, store, api if talk else None, channel or None, owner or None, site=site, now=now)
     rep: dict[str, Any] = {"discord": talk, "messages": 0, "commands": 0, "decisions": 0, "cards": 0}
+    start_cursor = bot.state.get("cursor")
     try:
-        _poll(bot, rep, api, channel, owner, dry_run, sync_issues)
-    except Exception as exc:  # a bug must not lose the cursor and the cards: save what we have, report it
+        _poll(bot, rep, api, channel, owner, dry_run, sync_issues and not defer, defer)
+    except Exception as exc:  # a bug must not lose the cards: save what we have, report it
         log.exception("discord poll failed")
         bot.errors.append(f"{type(exc).__name__}: {exc}")
+        # ...and must not lose the owner's commands either (F32): read them again next time (uids come from message
+        # ids, so a command already in the inbox isn't added twice)
+        if start_cursor is not None:
+            bot.state["cursor"] = start_cursor
     rep["errors"] = list(bot.errors)
     if not dry_run:
         bot.save()
@@ -948,7 +981,67 @@ def diagnose_access(api: DiscordAPI) -> str:
             "allow View Channel, Send Messages, Read Message History, Add Reactions and Embed Links.")
 
 
-def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str, dry_run: bool, sync_issues: bool) -> None:
+def deliver(paths, store, *, token: str | None = None, channel: str | None = None, owner: str | None = None,
+            site: SiteData | None = None, api: DiscordAPI | None = None, now: datetime | None = None,
+            sync_issues: bool = True) -> dict:
+    """Say what a deferred poll decided (its outbox), now that the decisions are pushed: replies, the summary,
+    card outcomes, new cards, and the research-update issue ticks. What can't be sent stays for the next run."""
+    token = token if token is not None else os.environ.get("DISCORD_BOT_TOKEN", "")
+    channel = channel if channel is not None else os.environ.get("DISCORD_CHANNEL_ID", "")
+    owner = owner if owner is not None else os.environ.get("DISCORD_OWNER_ID", "")
+    if api is None and token:
+        api = DiscordAPI(token)
+    talk = bool(api and channel)
+    bot = Bot(paths, store, api if talk else None, channel or None, owner or None, site=site, now=now)
+    box = bot.state.get("outbox") or {}
+    rep: dict[str, Any] = {"replies": 0, "cards": 0, "issues": None}
+    decided = list(box.get("decided") or [])
+    if decided and sync_issues:
+        try:
+            rep["issues"] = inbox.sync_research_issues(paths, decided)
+            box["decided"] = []
+        except Exception as exc:  # best effort: the decisions are already applied, pushed and logged
+            log.warning("issue sync failed: %s", type(exc).__name__)
+            bot.errors.append(f"issue sync: {type(exc).__name__}")
+    if talk and not getattr(bot, "locked_out", False):
+        replies = [tuple(x) for x in box.get("replies") or []]
+        try:
+            while replies:
+                mid, text = replies[0]
+                api.send(channel, text, reply_to=mid or None)
+                replies.pop(0)
+                rep["replies"] += 1
+            if box.get("summary"):
+                api.send(channel, "**Ledger updated**\n" + "\n".join(box["summary"]))
+                box["summary"] = []
+            bot.settle_cards(box.get("report") or {})
+            box["report"] = {}
+            rep["cards"] = bot.post_cards()
+        except DiscordError as exc:
+            bot.errors.append(f"replying: {exc}")
+        box["replies"] = [list(x) for x in replies]
+    elif not talk:
+        box["replies"], box["summary"], box["report"] = [], [], {}
+    if any(box.get(k) for k in ("replies", "summary", "report", "decided")):
+        bot.state["outbox"] = box
+    else:
+        bot.state.pop("outbox", None)
+    rep["errors"] = list(bot.errors)
+    bot.save()
+    return rep
+
+
+def _outbox_merge(bot: "Bot", replies: list, summary: list, report: dict, decided: list) -> None:
+    box = bot.state.setdefault("outbox", {})
+    box["replies"] = list(box.get("replies") or []) + [[m, t] for m, t in replies]
+    box["summary"] = (list(box.get("summary") or []) + list(summary))[-30:]
+    old = box.get("report") or {}
+    box["report"] = {k: list(old.get(k) or []) + list(report.get(k) or []) for k in ("applied", "skipped", "failed")}
+    box["decided"] = list(box.get("decided") or []) + list(decided)
+
+
+def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str, dry_run: bool, sync_issues: bool,
+          defer: bool = False) -> None:
     talk = bot.api is not None
     queue: list[tuple[str, str, Any]] = []      # (message id, "text" | "ask" | "decide", payload), in channel order
     decisions: list[dict] = []
@@ -1013,6 +1106,8 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
     rep["inbox"] = {k: v for k, v in report.items() if k in ("applied", "failed", "skipped", "issues", "pending")}
     bot.refresh()
     if not talk:
+        if defer and not dry_run and report.get("decided"):
+            _outbox_merge(bot, [], [], {}, report["decided"])
         return
 
     by_uid = {r["uid"]: (b, r) for b in ("applied", "skipped", "failed") for r in report.get(b) or []}
@@ -1046,6 +1141,10 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
     others = {k: [r for r in report.get(k) or [] if r["uid"] not in answered and r["uid"] not in card_uids]
               for k in ("applied", "skipped", "failed")}
     lines = inbox.summary_lines(others)
+    if defer and not dry_run:
+        _outbox_merge(bot, replies, lines, {k: report.get(k) or [] for k in ("applied", "skipped", "failed")},
+                      report.get("decided") or [])
+        return
     try:
         for mid, text in replies:
             api.send(channel, text, reply_to=mid)
