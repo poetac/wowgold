@@ -53,6 +53,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..plan import DEPOSIT_RATE
 from . import evolve as E
 from . import genome as G
 from . import hall as H
@@ -69,7 +70,10 @@ from .world import NEUTRAL, World, make_house, make_world
 
 VERSION = 2
 ROOT = "arena"
-DEPOSIT = 0.15      # share of the vendor price a 24h listing loses when it doesn't sell (settings game.fees)
+# share of the vendor price a listing up for a day loses when it doesn't sell: Forever keeps Classic's rule, 5% / 20% /
+# 60% for 2 / 8 / 24 h (plan.DEPOSIT_RATE, matched to the owner's deposit mails), so a full day costs the 24 h rate
+# whichever duration is used; Blackwater charges five times as much (world.NEUTRAL_DEPOSIT, docs/API_NOTES.md)
+DEPOSIT = DEPOSIT_RATE[24]
 KINDS = ("strategy", "murloc", "hoard", "council")
 DEFAULTS = {
     "enabled": True,

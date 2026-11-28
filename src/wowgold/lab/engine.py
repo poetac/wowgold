@@ -9,8 +9,8 @@ The rules (docs/LAB.md, "Market and fills"):
     of the day's measured sales. A day the API saw no sale sells nothing on the AH (a merchant still buys); when the
     day's sales weren't measured, a quarter of the item's recent measured sales, or 10% of what sits near the lowest
     price on scan days
-  * a listing that doesn't sell loses its deposit (15% of the vendor price); you only list when the market is within
-    10% of your target or while selling out; every AH sale pays the 5% cut
+  * a listing that doesn't sell loses its deposit (60% of the vendor price for a day, five times that on Blackwater);
+    you only list when the market is within 10% of your target or while selling out; every AH sale pays the 5% cut
   * the merchant floor: a vendor always pays the item's sell price, with no cut and no deposit, so a forced sale and
     the mark never go under it (an item bought under its vendor price is profit the moment it's bought)
   * a day without data for an item does nothing for it; a position with no data a week past its last day is

@@ -19,6 +19,7 @@ from .panel import MIN_DAYS, Panel
 from .signals import ffill
 
 NEUTRAL = {116, 117, 118, 121, 125}
+NEUTRAL_DEPOSIT = 5.0    # Blackwater's deposit is five times a faction house's (docs/API_NOTES.md, "AH rules")
 # Where an arbitrage buys for a home house: the goblin house of the same ruleset (a Horde or Alliance player can use
 # it), and for a goblin house the Horde house of its ruleset.
 ARB_SOURCE = {114: 117, 111: 117, 113: 116, 110: 116, 120: 121, 119: 121, 124: 125, 123: 125, 117: 114, 116: 113,
@@ -141,7 +142,8 @@ class House:
     def market(self, t: int, deposit: float) -> Market:
         p = self.panel
         floor = p.floor[:, t] if p.floor is not None else np.zeros(len(p.items))
-        m = Market(p.days[t], p.typ[:, t], p.qty[:, t], p.sold[:, t], self.ff[:, t], deposit * floor, self.rowmap,
+        rate = deposit * (NEUTRAL_DEPOSIT if self.neutral else 1.0)
+        m = Market(p.days[t], p.typ[:, t], p.qty[:, t], p.sold[:, t], self.ff[:, t], rate * floor, self.rowmap,
                    scan=p.source[t] == "scan", floor=floor, cut=self.cut,
                    depth=None if p.depth is None else p.depth[:, t], sold_ref=self.sold_ref(t))
         alt = self.src_bar(t)

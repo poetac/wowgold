@@ -131,8 +131,9 @@ Every challenger also carries:
   - at most a quarter of the day's measured sales;
   - a day with sales measured at zero sells nothing;
   - when sales are unknown, a quarter of the item's recent measured median, or 10% of supply if there is none.
-- **Costs:** every AH sale pays its house's cut (5%; Blackwater 15%). Deposits (15% of the vendor price) are lost on
-  days a listing is up and doesn't sell.
+- **Costs:** every AH sale pays its house's cut (5%; Blackwater 15%). Deposits are lost on days a listing is up and
+  doesn't sell: 60% of the vendor price for the day (Forever keeps Classic's 5% / 20% / 60% for 2 / 8 / 24 h,
+  `plan.DEPOSIT_RATE`, matched to the owner's deposit mails), five times that on Blackwater.
 - **The merchant floor:** marks never go under the floor, and anything bought under it goes to a merchant the next
   day.
 

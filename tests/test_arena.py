@@ -633,3 +633,17 @@ def test_gladiator_scores_are_written_once(tmp_path):
     out = ar._gladiators(world, t, 9, [], {})["cands"]["9999"]
     assert out["u"][:4] == [0.9, 0.9, 0.9, 0.9] and out["days"] == len(out["u"]) == 11
     assert out["e"] == round(S.betting_e(out["u"])[-1], 4)
+
+
+def test_deposits_follow_the_game_rule():
+    """A listing up for a day that doesn't sell loses 60% of the vendor price (5% / 20% / 60% for 2 / 8 / 24 h,
+    plan.DEPOSIT_RATE), five times that on Blackwater."""
+    from wowgold.plan import DEPOSIT_RATE
+
+    assert A.DEPOSIT == DEPOSIT_RATE[24]
+    data, meta, days = synth_market(houses=(114, 117), n_days=12)
+    for h, mult in ((114, 1.0), (117, 5.0)):
+        p = by_source(build_panel(data[h], meta), "api")
+        p.floor[:] = 10.0
+        m = make_house(h, p, 0.05).market(5, A.DEPOSIT)
+        np.testing.assert_allclose(m.dep, 10.0 * DEPOSIT_RATE[24] * mult)
