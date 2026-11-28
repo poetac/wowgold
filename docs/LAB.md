@@ -246,7 +246,9 @@ floods. A strategy that loses more than its limits there is flagged fragile on t
 
 ## Honesty checks (in `tests/test_arena.py`, or measured)
 - **Causal:** rebuilding day by day equals one replay.
-- **Deterministic:** the same data and seed give the same arena.
+- **Deterministic:** the same data and seed give the same arena. Random draws (a twin's item, a random pick) are keyed
+  by the house and the calendar day, never by a position in the panel, so a replay draws the same items after the
+  panel's window has moved on (history_days + 35 days).
 - **Parallel:** trials across houses in a fork pool equal sequential ones.
 - **Null markets** (random walks, the same item paths on every house, 3 houses, 56 days, production config):
 

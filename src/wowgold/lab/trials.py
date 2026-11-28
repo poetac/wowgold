@@ -85,6 +85,12 @@ class Run:
 _JOB: tuple | None = None
 
 
+def _ordinal(day: str) -> int:
+    from datetime import date
+
+    return date.fromisoformat(day).toordinal()
+
+
 def _run_house(world, hx, hc: list[Cell], ent: dict, seed: int, bankroll: float, deposit: float, reset_weekday: int,
                twins: int) -> dict[tuple[int, int, int], Run]:
     out: dict[tuple[int, int, int], Run] = {}
@@ -105,11 +111,13 @@ def _run_house(world, hx, hc: list[Cell], ent: dict, seed: int, bankroll: float,
     t_hi = max(c.end for c in hc)
     items = hx.panel.items
     groups = hx.panel.groups
+    c_key = {c.cid: (int(hx.id) % 2**32, _ordinal(hx.panel.days[c.start])) for c in hc}
     for t in range(t_lo, t_hi + 1):
         active = [c for c in hc if c.start <= t <= c.end]
         if not active:
             continue
         day = hx.panel.days[t]
+        day_key = _ordinal(day)
         m = hx.market(t, deposit) if any(t > c.start for c in active) else None
         f = DayFeatures(hx.panel, t, hx.ff, fc, hx, reset_weekday) if any(t < c.end for c in active) else None
         cache: dict = {}
@@ -128,8 +136,11 @@ def _run_house(world, hx, hc: list[Cell], ent: dict, seed: int, bankroll: float,
                         eqs[key].append(float(round(b.cash + inv)))
                         invs[key].append(float(round(inv)))
                     if t < c.end:
-                        rng_fn = (lambda gid=gid, cid=c.cid, k=k, t=t:
-                                  np.random.default_rng([int(seed), int(cid), int(gid), int(k), int(t)]))
+                        # random draws keyed by the house and calendar days, never by panel positions or the cell's
+                        # place in a list: the panel's first day moves once history passes the window, and a
+                        # Gladiator's ghost is replayed every season, so its twins must draw the same items each time
+                        rng_fn = (lambda gid=gid, h0=c_key[c.cid], k=k, dk=day_key:
+                                  np.random.default_rng([int(seed), *h0, int(gid), int(k), dk]))
                         if k == 0:
                             placed = decide(g, born, b, eqs[key][-1], items, groups, f, cache, day, rng_fn)
                         elif placed:

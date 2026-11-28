@@ -596,3 +596,22 @@ def test_the_future_never_changes_past_decisions_or_scores(tmp_path):
         pa = {(int(A_.panel.items[a]), int(A_.panel.items[b])) for a, b, on in zip(A_.pair_a, A_.pair_b, A_.pairs_live(t)) if on}
         pb = {(int(B_.panel.items[a]), int(B_.panel.items[b])) for a, b, on in zip(B_.pair_a, B_.pair_b, B_.pairs_live(t)) if on}
         assert pa == pb and pa
+
+
+def test_random_draws_do_not_depend_on_where_the_panel_starts():
+    """The panel's first day moves once the history passes history_days + 35 days, and a Gladiator's ghost is
+    replayed every season: its twins (and its own random picks) must draw the same items on the same days."""
+    data, meta, days = synth_market(houses=(114,), n_days=64, seed=9)
+    full = by_source(build_panel(data[114], meta), "api")
+    later = by_source(build_panel(data[114][data[114]["day"] >= days[3]], meta), "api")
+    ents = [(i, dict(G.random_genome(np.random.default_rng([i, 3]), f), pick="random"))
+            for i, f in enumerate(["dip", "trend", "weekday", "drop", "scarce", "breakout"] * 3)]
+    res = []
+    for p in (full, later):
+        w = make_world(114, {114: make_house(114, p, 0.05, meta, [], {})})
+        a, b = p.day_index(days[52]), p.day_index(days[63])
+        res.append(run_cells(w, ents, [Cell(0, 114, "api", a, b, "ghost", days[52], days[63])], seed=5,
+                             bankroll=1_000_000, deposit=A.DEPOSIT, twins=3, workers=1))
+    assert res[0].keys() == res[1].keys() and any(r.stats.get("trades") for r in res[0].values())
+    for k in res[0]:
+        np.testing.assert_array_equal(res[0][k].eq, res[1][k].eq, err_msg=str(k))
