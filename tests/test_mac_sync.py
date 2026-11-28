@@ -144,9 +144,16 @@ def test_sync_uploads_then_skips_unchanged(env):
     assert any(c["method"] == "POST" and c["url"].endswith("/releases") for c in calls)  # release created once
     data = wow / "Interface" / "AddOns" / "WowGold" / "WowGold_Data.lua"
     assert data.exists() and "WowGoldData" in data.read_text()
-    # the upload asks GitHub to analyze it (pushes to the data branch can't start a workflow)
-    assert [c for c in calls if c["url"].endswith("/dispatches")] and \
-        sum(1 for c in calls if c["url"].endswith("/dispatches")) == 1
+    # the upload asks GitHub to analyze it (pushes to the data branch can't start a workflow), and the heartbeat
+    # starts the collector and Nixxle (GitHub's own schedule hardly fires for a new repository)
+    def events(calls):
+        out = []
+        for c in calls:
+            if c["url"].endswith("/dispatches"):
+                d = c["data_file"]
+                out.append((json.loads(d) if isinstance(d, str) else d)["event_type"])
+        return sorted(out)
+    assert events(calls) == ["addon-sync", "collect-tick", "nixxle-tick"]
     log.unlink()
 
     # nothing changed: no uploads (the data download still runs)
@@ -160,7 +167,12 @@ def test_sync_uploads_then_skips_unchanged(env):
     calls = _run(sync, e)
     assert len([c for c in calls if c["method"] == "PUT"]) == 1
     assert not [c for c in calls if "uploads.github.com" in c["url"]]
-    assert not [c for c in calls if c["url"].endswith("/dispatches")]  # asked less than 10 minutes ago
+    assert not events(calls)  # all asked minutes ago: inside every throttle window
+
+    # the heartbeat comes back once its window has passed
+    (sync / "state" / "nixxle-tick.time").write_text("0\n")
+    log.unlink(missing_ok=True)
+    assert events(_run(sync, e)) == ["nixxle-tick"]
 
     # after the throttle window the new Auctionator file replaces the old asset
     for f in (sync / "state").glob("*.auctionator.time"):
