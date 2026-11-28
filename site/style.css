@@ -270,3 +270,7 @@ details.table .tablewrap { margin-top: 0.4rem; max-height: 320px; overflow: auto
 .adv.hold { color: var(--coin-g); border-color: color-mix(in srgb, var(--coin-g) 45%, transparent); }
 .adv.rising { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); }
 .adv.sell { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+
+/* ---------------------------------------------------------------- setup */
+.banner { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); border-radius: var(--radius-s); padding: 0.5rem 0.75rem; color: var(--ink); background: color-mix(in srgb, var(--warning) 8%, transparent); }
+.setup li.done .what { color: var(--ink-2); text-decoration: line-through; }
