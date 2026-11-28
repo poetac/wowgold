@@ -142,6 +142,7 @@ def forecast_items(
     market_drift_week: float = 0.0,
     horizons: tuple[int, ...] = DEFAULT_HORIZONS,
     band_scale: float = BAND_SCALE,
+    catch_up: dict[int, tuple[float, float]] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out."""
@@ -195,6 +196,11 @@ def forecast_items(
             h_days = max((t - now).total_seconds() / DAY, 0.0)
             eff, eff_sd, drivers = item_effect(tags, events, priors, t)
             mu = base_now + drift * h_days / 7.0 + eff
+            # cost push (costpush.py, only when the owner accepted it: forecast.cost_push): an item whose reagents
+            # got dearer while it lagged is expected to catch up by `total` (log) over `days`, linearly
+            cu = (catch_up or {}).get(int(item))
+            if cu:
+                mu += cu[0] * min(h_days / max(cu[1], 1.0), 1.0)
             sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
             med = math.exp(mu)
             p10 = math.exp(mu - 1.2816 * sd)
