@@ -107,7 +107,10 @@ def generate(
         if f is not None and f.get("best_median") and f.get("exp_return_best") is not None:
             exp_ret = float(f["best_median"]) * (1 - cut) / entry - 1
             drivers = str(f.get("drivers") or "")
-            if exp_ret >= min_ret and drivers and sold >= 1 and bool(r.get("named", True)):
+            b50 = r.get("b50")
+            chasing = b50 is not None and not pd.isna(b50) and float(b50) > 0 and mn > 1.5 * float(b50)
+            # already 50%+ over its 7-day median: the run-up has started, and buying the spike is the worst entry
+            if exp_ret >= min_ret and drivers and sold >= 1 and bool(r.get("named", True)) and not chasing:
                 pts = fc_points[(fc_points["item"] == item) & (fc_points["label"] == f["best_label"])] if not fc_points.empty else pd.DataFrame()
                 p90 = float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3
                 p10 = float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8
