@@ -425,6 +425,7 @@ def test_addon_records_inventory_and_ah(wow):
     ch = db["chars"]["Ada-Normal"]
     assert ch["money"] == 1300000 and ch["level"] == 38 and ch["faction"] == "Horde"
     assert ch["bags"]["items"][4375] == 35 and ch["bags"]["items"][6359] == 12
+    assert ch["bags"]["slots"] == 3 and ch["bags"]["free"] == 0          # the plan warns when bags are nearly full
     assert ch["bank"]["items"][13468] == 2
     assert ch["auctions"]["list"][0]["unit"] == 900
     assert [p["name"] for p in ch["professions"]][:2] == ["Herbalism", "Skinning"]

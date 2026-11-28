@@ -261,7 +261,9 @@ def _merge_char(merged: dict, ch: dict) -> None:
                 if isinstance(items, list):  # empty Lua table parses as list
                     items = {}
                 merged[c] = {"at": new.get("at"), "items": {str(k): int(v) for k, v in items.items()},
-                             **({"money": int(new.get("money") or 0)} if c == "mail" else {})}
+                             **({"money": int(new.get("money") or 0)} if c == "mail" else {}),
+                             **({k: int(new[k]) for k in ("slots", "free") if isinstance(new.get(k), (int, float))}
+                                if c == "bags" else {})}
 
 
 def _merge_events(store: Store, events: list, account: str) -> int:
