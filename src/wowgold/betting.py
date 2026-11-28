@@ -87,7 +87,8 @@ def generate(
             ret = target * (1 - cut) / entry - 1
             if min_ret <= ret <= 1.0:
                 qty = _size(entry, r, per_bet, liq_days)
-                conf = round(min(0.9, 0.35 + 0.4 * conf_data + min(sold, 200) / 1000), 2)
+                conf = (round(min(0.55, 0.3 + 0.4 * conf_data), 2) if estimated_sales  # no sales seen yet
+                        else round(min(0.9, 0.35 + 0.4 * conf_data + min(sold, 200) / 1000), 2))
                 sold_txt = f"~{sold:.0f} sold/day (estimated from listings)" if estimated_sales else f"~{sold:.0f} sold/day"
                 best.append(_bet("swing", item, name, day, entry, qty, target, now + timedelta(days=4), ret, conf,
                                  f"Liquid ({sold_txt}) and in the bottom 15% of its 7-day range.",
@@ -156,6 +157,22 @@ def generate(
                              + ("" if has else f" Needs {needs}."),
                              "Craft in batches no bigger than one day of sales.", "Wrong if the mats spike.", set(), ))
 
+    def _diversify(ranked: list[dict], n: int, quotas: dict) -> list[dict]:
+        """Each bet type the owner chose gets its seats first (event holds would otherwise lose every tie to
+        short swing trades), then the rest go by score."""
+        picked, used = [], {}
+        for x in ranked:
+            k = x["kind"]
+            if used.get(k, 0) < int(quotas.get(k, 0)) and len(picked) < n:
+                picked.append(x)
+                used[k] = used.get(k, 0) + 1
+        for x in ranked:
+            if len(picked) >= n:
+                break
+            if x not in picked:
+                picked.append(x)
+        return sorted(picked, key=lambda x: -x["score"])
+
     def score(x: dict) -> float:
         horizon = max(1.0, (datetime.fromisoformat(x["target_date"]) - now).total_seconds() / 86400)
         liq = 1.0 if x.get("qty", 0) > 0 else 0.3  # can't be bought with play money at current size
@@ -167,7 +184,8 @@ def generate(
         afford = 1.0 if x.get("qty", 0) > 0 else 0.3
         x["score"] = round(float(x.get("p90_return") or x["expected_return"]) * (1 - x["confidence"]) ** 0.2 * afford, 4)
 
-    best = _dedupe(sorted(best, key=lambda x: -x["score"]))[: int(b.get("best_bets_count", 10))]
+    best = _diversify(_dedupe(sorted(best, key=lambda x: -x["score"])), int(b.get("best_bets_count", 10)),
+                      b.get("kind_quotas") or {"event": 4, "swing": 3, "craft": 2})
     wild = _dedupe(sorted(wild, key=lambda x: -x["score"]))[: int(b.get("wild_bets_count", 8))]
     if budget_left is not None:
         _fit_budget(best, budget_left * (1 - float(pm.get("max_wild_fraction", 0.25))))
