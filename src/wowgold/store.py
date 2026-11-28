@@ -410,13 +410,16 @@ class Store:
             if rows is not None and not rows.empty:
                 out.append(rows)
             if book_items:
-                book = book_from_archive(p, day, book_items)
-                if book is not None and not book.empty:
-                    dest = self.root / "learn" / "book" / str(house) / f"{day}.csv.gz"
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    tmp = dest.with_name(dest.name + ".tmp")
-                    book.to_csv(tmp, index=False, compression="gzip")
-                    os.replace(tmp, dest)
+                try:        # derived extra: a failure here must never cost the day's rows or the snapshot
+                    book = book_from_archive(p, day, book_items)
+                    if book is not None and not book.empty:
+                        dest = self.root / "learn" / "book" / str(house) / f"{day}.csv.gz"
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        tmp = dest.with_name(dest.name + ".tmp")
+                        book.to_csv(tmp, index=False, compression="gzip")
+                        os.replace(tmp, dest)
+                except Exception as exc:  # noqa: BLE001
+                    self.warnings.append(f"book {house} {day}: {type(exc).__name__}")
             closed.add(day)
         if out or closed:
             keep = sorted(closed)[-60:]
