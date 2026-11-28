@@ -17,6 +17,8 @@ Layout (see docs/ARCHITECTURE.md):
   plan       the 10-minute daily plan
   research   market research updates: findings -> accept/ignore -> config patches
   alerts     Discord delivery with de-duplication
+  inbox      the owner's decisions from Discord and the addon, applied in one place
+  discord_bot  Nixxle: two-way Discord (commands, ✅/❌ cards) by REST polling
   site       dashboard data and the addon data file
 """
 

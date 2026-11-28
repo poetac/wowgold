@@ -1,0 +1,2 @@
+# Append-only logs (research/decisions.jsonl): two workflows appending at once merge by keeping both lines.
+*.jsonl merge=union

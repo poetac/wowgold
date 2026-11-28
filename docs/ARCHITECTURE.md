@@ -55,4 +55,9 @@ still run, so the plan and dashboard keep working when one module or one house f
 - `research.yml`: Sundays 16:17 UTC + manual. Writes `research/updates/<stamp>.yaml`, opens an issue labelled
   `research-update`, pings Discord.
 - `research-apply.yml`: on closing such an issue, applies ticked findings, logs all decisions, comments the result.
+- `discord.yml`: every ~5 minutes + manual. Nixxle (docs/DISCORD.md): answers commands, reads ✅/❌ on its cards,
+  applies the decision inbox (Discord + addon decisions, `src/wowgold/inbox.py`), posts new wager/finding cards;
+  commits the data branch and, when a decision changed config, `main`. Concurrency group `discord` (not
+  `data-writer`: one pending run per group, so a 5-minute schedule there would cancel the collector's).
+  Concurrent appends to `*.jsonl` merge by union (`.gitattributes` on both branches).
 - `ci.yml`: tests.
