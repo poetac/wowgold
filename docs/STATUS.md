@@ -25,7 +25,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **A second raw snapshot a day: yes.** The first two snapshots of each market day are kept raw (`raw114_<day>` and
   `rawb114_<day>` in the `raw-YYYY-MM` release, each row with its snapshot time), so the sales estimate between
   them can be checked. First pair: the market day that starts Nov 29, 10:00 UTC.
-- **The heartbeat:** he asked for a reminder (RUNBOOK "Scheduling").
+- **The heartbeat:** he asked for a reminder (RUNBOOK "Scheduling"). A reminder in this session is scheduled for
+  Sun Nov 29, 10:00 Phoenix; the phone's Reminders app could not be reached that late in the turn, so add the
+  phone reminder at his next message if it is still before then.
 - The applied picks produced one more finding, R20261128-2309-01: 14 reagents to inherit raid tags. Four of them
   (Big Bear Meat, Red Wolf Meat, Stag Meat, Buzzard Wing) are the meats pick #07 left untagged on purpose.
 - Tests: 326, ruff clean.
@@ -138,7 +140,7 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - [ ] Post the shells (decided; the click is his). The eggs: keep a listing at 4s 50c (1s 92c a day in deposit,
       back when they sell). Both come out of the mail before Dec 27.
 - [ ] `/reload` (the addon files were replaced at 23:15 UTC; the catch log starts with the next cast after it).
-- [ ] The heartbeat: he asked to be reminded; a phone reminder is set for Sun Nov 29, 10:00 Phoenix.
+- [ ] The heartbeat: he asked to be reminded; the session reminds him on Sun Nov 29, 10:00 Phoenix.
 - [x] Research update 20261128-0757: his picks applied ("Apply your picks", Nov 28): #14 lowers the Grave Moss
       estimate from about 34s to about 25s per 8 minutes.
 - [x] Keep the day's first two raw snapshots: yes (Nov 28).
