@@ -214,3 +214,38 @@ def test_a_spike_and_a_hold_become_one_call():
     assert alerts[1]["action"].startswith("You can gather this (Herbalism): sell what you have now")
     # Black Lotus isn't on his farm list (his skill, his level): no "you can gather this" for it
     assert alerts[2]["action"] == "Don't buy." and not alerts[2].get("gathered")
+
+
+def test_a_scarce_drop_limited_to_low_level_characters_adds_nothing_above_the_limit():
+    """Frilled Lichen drops only for characters of level 25 or lower (beta tests): a level-37 herbalist gets no
+    bonus from it; a fresh alt does."""
+    view = _view()
+    view.loc[99001] = dict(name="Frilled Lichen", mkt=3600, min=3500, qty=40, qty_med=40, chg_7d=0.0, tags=["farm_herb"],
+                           named=True, sold_day_lo=float("nan"), vendor_buy=float("nan"))
+    meta = {**META, 99001: {"name": "Frilled Lichen", "class_id": 7, "subclass_id": 9}}
+    cfg = {"scarce": [{"name": "Frilled Lichen", "profession": "Herbalism", "from": ["Peacebloom"], "rate": 0.08,
+                       "max_char_level": 25}]}
+    main = farming.Scarce(cfg, view, meta, 0.05, char_level=37)
+    alt = farming.Scarce(cfg, view, meta, 0.05, char_level=12)
+    assert main.for_herb("Peacebloom", 1) == [] and "frilled lichen" in main.names
+    assert [r["name"] for r in alt.for_herb("Peacebloom", 1)] == ["Frilled Lichen"]
+    assert farming.Scarce(cfg, view, meta, 0.05).for_herb("Peacebloom", 1)        # level unknown: keep the bonus
+
+
+def test_gathering_set_changes_one_scarce_material_by_name(tmp_path):
+    import shutil
+    from pathlib import Path
+
+    import yaml
+
+    from wowgold.research import _apply_op, patch_summary, validate_op
+
+    repo = tmp_path / "repo"
+    shutil.copytree(Path(__file__).resolve().parents[1] / "config", repo / "config")
+    op = {"op": "gathering_set", "name": "Frilled Lichen", "field": "max_char_level", "value": 25}
+    assert validate_op(op, repo) is None and patch_summary(op) == "gathering: Frilled Lichen max_char_level → 25"
+    assert validate_op(dict(op, field="profession"), repo) is not None
+    assert validate_op(dict(op, file="config/settings.yaml"), repo) is not None
+    _apply_op(repo, op)
+    sc = {r["name"]: r for r in yaml.safe_load((repo / "config" / "gathering.yaml").read_text())["scarce"]}
+    assert sc["Frilled Lichen"]["max_char_level"] == 25 and "max_char_level" not in sc["Rosecap"]

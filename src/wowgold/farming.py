@@ -227,18 +227,20 @@ def _net(view: pd.DataFrame | None, item: int | None, cut: float) -> float:
 class Scarce:
     """Forever's scarce bonus drops, priced at today's market: the bonus a node or a skin is worth on top."""
 
-    def __init__(self, cfg: dict, view, meta, cut: float = 0.05):
+    def __init__(self, cfg: dict, view, meta, cut: float = 0.05, char_level: int | None = None):
         ids = _ids_by_name(view, meta)
         self.rows = []
         for sc in cfg.get("scarce") or []:
             iid = ids.get(str(sc.get("name", "")).lower())
-            self.rows.append({**sc, "item": iid, "net": _net(view, iid, cut)})
+            # some drop only for low-level characters (max_char_level): no bonus for a character above it
+            off = bool(char_level and sc.get("max_char_level") and int(char_level) > int(sc["max_char_level"]))
+            self.rows.append({**sc, "item": iid, "net": _net(view, iid, cut), "off": off})
         self.names = {str(r.get("name", "")).lower() for r in self.rows}
 
     def for_herb(self, herb: str, skill_need: int | None) -> list[dict]:
         out = []
         for r in self.rows:
-            if r.get("profession") != "Herbalism":
+            if r.get("profession") != "Herbalism" or r.get("off"):
                 continue
             if herb in (r.get("from") or []) or (r.get("min_skill") and skill_need and skill_need >= r["min_skill"]):
                 out.append(r)
@@ -247,7 +249,7 @@ class Scarce:
     def for_mob_level(self, level: int | None) -> list[dict]:
         if level is None:
             return []
-        return [r for r in self.rows if r.get("profession") == "Skinning" and r.get("mob_levels")
+        return [r for r in self.rows if r.get("profession") == "Skinning" and r.get("mob_levels") and not r.get("off")
                 and r["mob_levels"][0] <= level <= r["mob_levels"][1]]
 
     @staticmethod
@@ -268,7 +270,7 @@ class Scarce:
 def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], products: set[int], gather: list[str],
                 events: dict[str, str], cut: float = 0.05, per_prof: int = 6,
                 reach: dict[str, dict] | None = None, cfg: dict | None = None, saving: bool = False,
-                now: datetime | None = None) -> dict[str, list[dict]]:
+                now: datetime | None = None, level: int | None = None) -> dict[str, list[dict]]:
     """The best things to gather per profession. A herb's or a skin's value includes the scarce bonus it can drop
     (config/gathering.yaml). Gather-first materials stay in even when a recipe can also make them (Thick Leather is
     skinned, whatever Leatherworking can do); junk fish and things whose requirement is unknown are left out when
@@ -278,7 +280,7 @@ def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], pro
     cfg = cfg or {}
     if view is None or view.empty or not gather:
         return out
-    scarce = Scarce(cfg, view, meta, cut)
+    scarce = Scarce(cfg, view, meta, cut, level)
     y = cfg.get("yields") or {}
     per_action = {"Herbalism": float(y.get("herbs_per_node", 1.8)), "Skinning": float(y.get("leather_per_skin", 1.2))}
     for item, r in view.iterrows():
@@ -359,7 +361,7 @@ def best_loops(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], gath
     if not cfg or view is None or view.empty:
         return []
     ids = _ids_by_name(view, meta)
-    scarce = Scarce(cfg, view, meta, cut)
+    scarce = Scarce(cfg, view, meta, cut, level)
     y = cfg.get("yields") or {}
     out = []
     for lp in cfg.get("loops") or []:
@@ -559,6 +561,8 @@ def gatherable_ids(settings, view: pd.DataFrame | None, meta: dict[int, dict], i
         prof = sc.get("profession")
         if prof not in profs["gather"] or not iid:
             continue
+        if level and sc.get("max_char_level") and level > int(sc["max_char_level"]):
+            continue        # it drops only for low-level characters: buying it is still a fair idea for him
         skill = (reach.get(prof) or {}).get("skill")
         if prof == "Herbalism":
             needs = [HERB_SKILL.get(ids.get(h.lower())) for h in sc.get("from") or []]
@@ -727,7 +731,7 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
     level = max((int(ch.get("level") or 0) for ch in ((inv or {}).get("chars") or {}).values()), default=0) or None
     products = {int(r["crafted_item"]) for r in recipes or [] if r.get("crafted_item")}
     gather = gather_list(view, fc, meta, products, profs["gather"], events, cut, int(settings.get("owner.farm_list_size", 6)),
-                         reach, cfg, saving, now)
+                         reach, cfg, saving, now, level)
     crafts = craft_list(craft, profs["craft"], int(settings.get("owner.craft_list_size", 5)), reach, known,
                         require_known=bool(known))
     cook = cook_or_sell(view, recipes or [], book, meta, profs["craft"], cut,
