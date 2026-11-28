@@ -495,8 +495,12 @@ def addon_file(data: dict) -> str:
 
 def addon_file_is_inert(text: str) -> bool:
     """True when the text is exactly the generated shape: comment lines, then one `WowGoldDataRaw = [==[...]==]` whose
-    closing bracket appears only at the end (the Mac sync can refuse anything else)."""
-    m = re.fullmatch(r"(?:--[^\n]*\n)*" + ADDON_RAW + r" = \[(=+)\[(.*)\]\1\]\n?", text, flags=re.S)
+    closing bracket appears only at the end (the Mac sync can refuse anything else). The game's Lua ends a short
+    comment at a carriage return too and reads `--[[...]]` as a long comment that code may follow, so neither a CR
+    (or NUL) anywhere nor a comment line starting `--[` passes (mac/wowgold-sync.sh `inert` is the same check)."""
+    if "\r" in text or "\x00" in text:
+        return False
+    m = re.fullmatch(r"(?:--(?!\[)[^\n]*\n)*" + ADDON_RAW + r" = \[(=+)\[(.*)\]\1\]\n?", text, flags=re.S)
     return bool(m) and f"]{m.group(1)}]" not in m.group(2)
 
 
