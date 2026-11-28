@@ -1134,7 +1134,7 @@ async function viewStatus() {
 
 // ------------------------------------------------------------------ the Gurubashi Arena
 /* histChart({ edges, series:[{name,color,counts}], marker:{x,label}, xfmt, label }) grouped bars per bin, each
-   series as its share (the two groups differ in size), a 2px gap between bars, a marker line for the murloc line */
+   series as its share (the two groups differ in size), a 2px gap between bars, a marker line for the luck line */
 function histChart(opt) {
   const wrap = h("div");
   const draw = () => {
@@ -1163,7 +1163,7 @@ function histChart(opt) {
         const on = ev => {
           const rr = svg.getBoundingClientRect();
           showTip(ev.clientX ?? rr.left + ((x + bw / 2) / W) * rr.width, ev.clientY ?? rr.top + 20,
-            `Steadiness ${opt.xfmt(opt.edges[b])} to ${opt.xfmt(opt.edges[b + 1])}`,
+            `Score ${opt.xfmt(opt.edges[b])} to ${opt.xfmt(opt.edges[b + 1])}`,
             [{ name: se.name, value: `${se.counts[b]} (${Math.round(v * 100)}%)`, color: se.color }]);
         };
         bar.addEventListener("pointermove", on); bar.addEventListener("focus", on);
@@ -1188,13 +1188,44 @@ function histChart(opt) {
 }
 
 function steadiness(x) { return x === null || x === undefined ? "-" : (Math.round(x * 100) / 100).toFixed(2); }
-function verdict(sk) {
-  if (!sk) return "The first verdict comes at the end of the first full season.";
-  const e = sk.edge, rho = sk.rank_corr;
-  const said = `Last season's elites made ${pct(Math.expm1(sk.elites), 1)} since ${dayLabel(sk.since)}; the murlocs made ${pct(Math.expm1(sk.murlocs), 1)}.`;
-  if (e > 0.01 && (rho || 0) > 0.1) return `Yes, a little: winners kept winning. ${said}`;
-  if (e < -0.01) return `Not yet: last season's winners did worse than luck. ${said}`;
-  return `Not yet: last season's winners did about as well as luck. ${said}`;
+function num(x, d = 2) { return x === null || x === undefined ? "-" : Number(x).toFixed(d); }
+const HOUSE_SHORT = { 114: "Horde Normal", 117: "Blackwater Normal", 111: "Alliance Normal", 113: "Horde PvP", 120: "Horde RP", 124: "Horde RP-PvP", 116: "Blackwater PvP" };
+const FAMILY_SHORT = { dip: "Bargain Hunter", drop: "Vulture", laggard: "Bottom Feeder", trend: "Windrider", leader: "Frontrunner", breakout: "Gatecrasher",
+  scarce: "Prospector", flood: "Tidecaller", demand: "Rumormonger", event: "Quartermaster", weekday: "Timekeeper", forecast: "Darkmoon Seer", floor: "Pawnbroker",
+  arb: "Smuggler", pairs: "Haggler", undercost: "Tinker", mats: "Supplier", squeeze: "Stormcaller", rsi: "Soothsayer", reset: "Provisioner", ridge: "Gnomish Engineer" };
+const GROUP_SHORT = { all: "anything", herbs: "herbs", leather: "leather", cloth: "cloth", metal: "ore and bars", fish: "fish", elemental: "elementals",
+  enchanting: "enchanting mats", raid: "raid consumables", leveling: "leveling mats", consumable: "consumables" };
+
+// the eight numbers of the weekly report, each next to what luck gives
+function arenaReport(lab) {
+  const sb = lab.scoreboard || {}, f = lab.skill || {}, t = lab.tests || {}, ch = lab.champion_test || {}, pb = lab.pbo || {};
+  const sh = t.shares || {}, band = t.band || {};
+  const testing = (lab.contenders || []).length, passed = (lab.gladiators || []).length;
+  const bestE = Math.max(0, ...(lab.contenders || []).map(c => c.e || 0), ...(lab.gladiators || []).map(c => c.e || 0));
+  const rows = [
+    { n: 1, what: "Does last season's ranking predict the next week?", now: f.ic === undefined || f.ic === null ? "after season 2" : `rank correlation ${num(f.ic)}${sb.ic !== null && sb.ic !== undefined ? `; all seasons ${num(sb.ic)} (t ${num(sb.ic_t, 1)})` : ""}`,
+      luck: f.ic_placebo === undefined || f.ic_placebo === null ? "about 0" : `twins: ${num(f.ic_placebo)}`, bar: "0.03 with t 2, 6 seasons, 4 houses" },
+    { n: 2, what: "Do the crowned beat their twins the week after?", now: f.elite_t === undefined || f.elite_t === null ? "after season 2" : `t ${num(f.elite_t, 1)}${sb.elite_t !== null && sb.elite_t !== undefined ? `; all seasons t ${num(sb.elite_t, 1)}` : ""}`,
+      luck: f.placebo_t === undefined || f.placebo_t === null ? "about 0" : `twins: t ${num(f.placebo_t, 1)}`, bar: "t 2" },
+    { n: 3, what: "Share of challengers with a real edge", now: sh.plus === undefined ? "after season 1" : `${pct(sh.plus)} (and ${pct(sh.minus)} reliably worse than random)`,
+      luck: band.p95 === undefined ? "-" : `twins: up to ${pct(band.p95)}`, bar: "above the twins' range" },
+    { n: 4, what: "Overfitting: does the best of the past stay good?", now: (pb.days || {}).pbo === undefined ? "after season 1" : `chance it doesn't: ${Math.round(100 * (pb.days || {}).pbo)}% over days, ${pb.markets && pb.markets.pbo !== undefined && pb.markets.pbo !== null ? Math.round(100 * pb.markets.pbo) + "%" : "-"} over markets`,
+      luck: "50% means no information", bar: "30% or less" },
+    { n: 5, what: "Does the best beat the benchmark after the search?", now: "needs 8 weeks of data", luck: "-", bar: "p under 5%" },
+    { n: 6, what: "The champion, after counting every strategy tried", now: ch.dsr_all === undefined ? "after season 1" : `deflated Sharpe ${num(ch.dsr_all)} (of ${Math.round(ch.n_all || 0)} tried); steadiness ${num(ch.t, 1)} is worth ${num(ch.t_haircut, 1)}`,
+      luck: ch.min_trl ? `about ${Math.round(ch.min_trl)} days to know` : "-", bar: "0.95" },
+    { n: 7, what: "Houses where the ranking predicted the week", now: f.houses_n ? `${f.houses_pos} of ${f.houses_n}` : "after season 2", luck: f.houses_n ? `coin: about ${Math.round(f.houses_n / 2)}` : "-", bar: "most of them" },
+    { n: 8, what: "Gladiators (e-values against 19 twins)", now: `${testing} being tested, ${passed} passed${bestE > 1 ? `; best e-value ${num(bestE, 1)}` : ""}`, luck: "luck reaches 10 at most 10% of the time", bar: "e-BH over the season's 5: 50 alone, 10 each if all pass" },
+  ];
+  return [h("div", { class: "arena-report" }, table([{ key: "n", label: "#", num: true, nosort: true }, { key: "what", label: "Question", nosort: true }, { key: "now", label: "This week", nosort: true },
+                 { key: "luck", label: "Luck gives", nosort: true }, { key: "bar", label: "Needed for yes", nosort: true }], rows, { cards: true })),
+    h("p", { class: "small muted" }, sb.rule || "")];
+}
+
+function eMeter(e) {
+  const v = Math.max(0, Math.min(1, Math.log10(Math.max(e || 1, 1)) / 1));
+  return h("span", { class: "confbar", role: "meter", "aria-valuemin": 1, "aria-valuemax": 10, "aria-valuenow": e || 1, "aria-label": "e-value toward 10" },
+    h("span", { style: `width:${Math.round(v * 100)}%` }));
 }
 
 async function viewArena() {
@@ -1203,88 +1234,145 @@ async function viewArena() {
   setFresh(sum.data_as_of, sum.data_source);
   if (!lab || lab.status !== "open") {
     paint(h("h1", { class: "hero" }, "The Gurubashi Arena opens soon"),
-      h("p", { class: "lede" }, (lab && lab.why) || "It needs about a week of full price scans first."));
+      h("p", { class: "lede" }, (lab && lab.why) || "It needs a week of Blizzard's API prices first."),
+      h("p", { class: "small muted" }, "The first arena ran on your Auctionator scans; scans measure prices differently from the API, so its results only showed scan noise. It's kept for the record."));
     return;
   }
-  const c = lab.counts || {}, luck = lab.luck || {}, beat = lab.beating || {};
-  const pctFmt = v => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
+  const c = lab.counts || {}, luck = lab.luck || {}, beat = lab.beating || {}, sb = lab.scoreboard || {};
   const t = d => new Date(d + "T12:00:00Z");
+  const pctFmt = v => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
+  const hoards = (lab.hoards || []).filter(x => x.ret !== null && x.ret !== undefined).sort((a, b) => b.ret - a.ret);
+  const bestHoard = hoards[0];
+  const lives = (lab.leaders || []).map(x => x.ret).filter(x => x !== null && x !== undefined);
+  const firstAnswer = lab.start ? dayLabel(new Date(t(lab.start).getTime() + 56 * 86400000).toISOString().slice(0, 10)) : "mid-December";
+  const plain = sb.verdict === "yes" ? "Some challengers have real edges; Gladiators can be hired below." :
+    sb.verdict === "some" ? "Some signs of skill, not proof. Nothing to act on yet." :
+    `Nothing to act on here yet. The first honest answer comes around ${firstAnswer}.`;
+  const sofar = [];
+  if (beat.of) sofar.push(`${beat.n} of ${beat.of} judged challengers score above the twins' luck line (luck alone: about ${Math.round(beat.expected)})`);
+  if (bestHoard) sofar.push(`simply holding ${GROUP_SHORT[bestHoard.group] || bestHoard.group} made ${pctFmt(bestHoard.ret)}${lives.length ? (lives.every(x => x < bestHoard.ret) ? ", more than any of the top challengers' live records" : `, more than ${Math.round(100 * lives.filter(x => x < bestHoard.ret).length / lives.length)}% of the top challengers' live records`) : ""}`);
+
+  // the luck line
+  const hist = lab.hist && (lab.hist.challengers || []).length ? histChart({ label: "Challengers' scores against their twins' (luck)", edges: lab.hist.edges, xfmt: steadiness,
+    series: [{ name: "Challengers", color: "var(--series-1)", counts: lab.hist.challengers }].concat((lab.hist.murlocs || []).length ? [{ name: "Twins (luck)", color: "var(--ink-2)", counts: lab.hist.murlocs }] : []),
+    marker: { x: luck.p95, label: "the luck line" } }) : null;
+
+  // the prediction test over seasons
+  const rows = (sb.rows || []).slice().reverse().filter(r => r.ic !== null && r.ic !== undefined);
+  const icChart = rows.length >= 2 ? lineChart({ label: "Rank correlation of each season's ranking with the next week, against the twins'", height: 170, daily: true, yfmt: v => v.toFixed(2),
+    series: [{ name: "Ranking", color: "var(--series-1)", pts: rows.map(r => [t(r.day), r.ic]) },
+             { name: "Twins (luck)", color: "var(--ink-2)", dash: true, pts: rows.filter(r => r.ic_placebo !== null && r.ic_placebo !== undefined).map(r => [t(r.day), r.ic_placebo]) }] }) : null;
+
+  // every auction house
+  const houses = Object.entries(lab.houses || {}).map(([k, v]) => ({ house: k, ...v })).sort((a, b) => (a.house === "114" ? -1 : b.house === "114" ? 1 : a.house - b.house));
+  const houseTable = houses.length ? table([
+    { key: "name", label: "House", fmt: r => [h("b", null, HOUSE_SHORT[r.house] || r.name), h("div", { class: "small muted" }, `${Math.round(r.cut * 100)}% cut, ${r.items} items`)] },
+    { key: "traded", label: "Traded", num: true },
+    { key: "median", label: "Median vs twins", num: true, fmt: r => num(r.median) },
+    { key: "above", label: "Above luck", num: true, fmt: r => r.above === null || r.above === undefined ? "-" : pct(r.above) },
+    { key: "hoard", label: "Hoard", num: true, fmt: r => r.hoard === null || r.hoard === undefined ? "-" : pctEl(r.hoard) }], houses) : h("p", { class: "empty" }, "Other houses join once they have a week of API prices.");
+
+  // Gladiators: candidates and their e-values
+  const glads = lab.gladiators || [], conts = lab.contenders || [], hired = lab.hired || [];
+  const gladBlock = [h("h2", null, "Gladiators"),
+    h("p", { class: "small muted" }, `Each season the best new elites become candidates. Each is replayed from its crowning day on every house with 19 Murloc twins; every day it beats most of its twins, a bettor staking against "no edge" grows its stake. Its wealth is an e-value: luck reaches 10 at most one time in ten, however often anyone looks. Passing needs 10 (shared across the season's list), 21 days, 10 trades and most houses won. Then a scout report asks you.`),
+    glads.length ? h("ul", { class: "list compact" }, glads.map(g => h("li", null, h("span"), h("span", { class: "what" }, h("b", null, g.name), g.hired ? h("span", { class: "adv rising" }, "hired") : null),
+      h("span", { class: "price" }, `e ${num(g.e, 1)}`),
+      h("div", { class: "why" }, `${g.desc} Passed ${dayLabel(g.passed)}: ${g.days} days, ${g.trades} trades, beat its twins on ${g.pos_houses} of ${g.houses} houses.${g.finding ? ` Scout report ${g.finding}: hire or pass in Discord or the Quest Log.` : ""}`)))) : null,
+    conts.length ? table([{ key: "name", label: "Candidate", fmt: r => [h("b", null, r.name), h("div", { class: "small muted wrap" }, r.desc)] },
+      { key: "e", label: "e-value", num: true, fmt: r => [num(r.e, 2), eMeter(r.e)] },
+      { key: "days", label: "Days", num: true }, { key: "trades", label: "Trades", num: true },
+      { key: "pos_houses", label: "Houses won", num: true, fmt: r => r.houses ? `${r.pos_houses}/${r.houses}` : "-" }], conts, { sort: "e", limit: 10 })
+      : (glads.length ? null : h("p", { class: "empty" }, "No candidates yet: the first are picked at the end of the first season.")),
+    hired.length ? table([{ key: "name", label: "Hired" }, { key: "hired", label: "Since", fmt: r => dayLabel(r.hired) },
+      { key: "ret_since", label: "Return since", num: true, fmt: r => r.ret_since === undefined ? "-" : pctEl(r.ret_since) }, { key: "status", label: "Status" }], hired) : null];
+
+  // the leaderboard (at least 5 trades; clones folded)
+  const leaders = table([
+    { key: "name", label: "Challenger", fmt: r => [h("b", null, r.name), r.clones ? h("span", { class: "small muted" }, ` +${r.clones} clone${r.clones > 1 ? "s" : ""}`) : null, h("div", { class: "small muted wrap" }, r.desc)] },
+    { key: "fit", label: "Score", num: true, fmt: r => [steadiness(r.fit), r.beats ? h("span", { class: "adv rising", title: "Above the twins' luck line" }, "above luck") : null] },
+    { key: "pedge", label: "Edge > 0", num: true, fmt: r => r.pedge === null || r.pedge === undefined ? "-" : pct(r.pedge) },
+    { key: "consistency", label: "Houses won", num: true, fmt: r => r.consistency === null || r.consistency === undefined ? "-" : pct(r.consistency) },
+    { key: "ret", label: "Live return", num: true, fmt: r => pctEl(r.ret) }, { key: "trial_trades", label: "Trades", num: true }], lab.leaders || [], { limit: 10 });
+
+  // the live record: yardsticks
   const cv = lab.curves || {};
-  const ptsOf = key => (cv.day || []).map((d, i) => [t(d), cv[key][i]]).filter(p => p[1] !== null && p[1] !== undefined);
+  const ptsOf = key => (cv.day || []).map((d, i) => [t(d), (cv[key] || [])[i]]).filter(p => p[1] !== null && p[1] !== undefined);
   const champ = lab.champion;
   const series = [];
-  if (champ && champ.day) series.push({ name: `Champion: ${champ.name}`, color: "var(--series-1)", pts: champ.day.map((d, i) => [t(d), champ.ret[i]]) });
-  if (ptsOf("tp3").length) series.push({ name: "Trade Princes (3 votes)", color: "var(--series-2)", pts: ptsOf("tp3") });
+  if (champ && champ.day) series.push({ name: `Top by score: ${champ.name}`, color: "var(--series-1)", pts: champ.day.map((d, i) => [t(d), champ.ret[i]]) });
+  if (ptsOf("th").length) series.push({ name: "Trade Prince of the Scales", color: "var(--series-2)", pts: ptsOf("th") });
   if (ptsOf("hoard").length) series.push({ name: "Hoard of everything", color: "var(--series-3)", pts: ptsOf("hoard") });
-  series.push({ name: "Median murloc", color: "var(--ink-2)", pts: ptsOf("m50"), dash: true });
-  const band = { name: "Murlocs, 5-95%", color: "var(--ink-2)", pts: (cv.day || []).map((d, i) => [t(d), cv.m05[i], cv.m95[i]]).filter(p => p[1] !== null) };
-  const curves = lineChart({ label: "Returns of the champion, the Trade Princes, the hoard and the murlocs", height: 230, daily: true, yfmt: pctFmt, series, band });
-  const hist = lab.hist ? histChart({ label: "How steady the challengers are, against the murlocs", edges: lab.hist.edges, xfmt: steadiness,
-    series: [{ name: "Challengers", color: "var(--series-1)", counts: lab.hist.challengers }, { name: "Murlocs", color: "var(--ink-2)", counts: lab.hist.murlocs }],
-    marker: { x: luck.p95, label: "the murloc line" } }) : null;
-  const leaders = table([
-    { key: "name", label: "Challenger", fmt: r => [h("b", null, r.name), h("div", { class: "small muted wrap" }, r.desc)] },
-    { key: "fit", label: "Steadiness", num: true, fmt: r => [steadiness(r.fit), r.beats ? h("span", { class: "adv rising", title: "Beats 95% of the murlocs" }, "beats luck") : null] },
-    { key: "ret", label: "Return", num: true, fmt: r => pctEl(r.ret) }, { key: "trades", label: "Trades", num: true },
-    { key: "win", label: "Won", num: true, fmt: r => r.win === null ? "-" : `${Math.round(r.win * 100)}%` },
-    { key: "days", label: "Days", num: true }], lab.leaders || []);
+  if (ptsOf("m50").length) series.push({ name: "Median murloc", color: "var(--ink-2)", pts: ptsOf("m50"), dash: true });
+  const bandPts = (cv.day || []).map((d, i) => [t(d), (cv.m05 || [])[i], (cv.m95 || [])[i]]).filter(p => p[1] !== null && p[1] !== undefined);
+  const band = { name: "Murlocs, 5-95%", color: "var(--ink-2)", pts: bandPts };
+  const curves = series.length ? lineChart({ label: "Live returns on Horde Normal: the top challenger, a Trade Prince, the hoard and the murlocs", height: 220, daily: true, yfmt: pctFmt, series, band }) : null;
+
+  // collapsed: families, princes, picks, breeding, seasons, stress, how it works
   const fams = table([
     { key: "name", label: "Family", fmt: r => [h("b", null, r.name), h("div", { class: "small muted" }, r.idea)] },
-    { key: "n", label: "Alive", num: true }, { key: "median", label: "Median steadiness", num: true, fmt: r => steadiness(r.median) },
-    { key: "beat", label: "Beat luck", num: true, fmt: r => r.beat === null ? "-" : `${Math.round(r.beat * 100)}%` },
-    { key: "trades", label: "Trades", num: true }, { key: "avg", label: "Avg a trade", num: true, fmt: r => r.avg === null ? "-" : pctEl(r.avg) }], lab.families || []);
-  const glads = lab.gladiators || [], hired = lab.hired || [];
-  const gladBlock = [h("h2", null, "Gladiators"),
-    h("p", { class: "small muted" }, `A challenger earns the title when its record since it was first crowned (days it hadn't seen when it was picked) beats 95% of the murlocs for two weeks, over at least ten trades. A scout report then asks whether to hire it; hired Gladiators get a stake of your War Chest.`),
-    glads.length ? h("ul", { class: "list compact" }, glads.map(g => h("li", null, h("span"), h("span", { class: "what" }, h("b", null, g.name), g.hired ? h("span", { class: "adv rising" }, "hired") : null),
-      h("span", { class: "price" }, pctEl(g.ret_since)),
-      h("div", { class: "why" }, `${g.desc} Since ${dayLabel(g.since)}: steadiness ${steadiness(g.fit_since)} vs ${steadiness(g.bar)} for the luckiest murlocs, ${g.trades} trades.${g.finding ? ` Scout report ${g.finding}: hire or pass in Discord or the Quest Log.` : ""}`)))) :
-      h("p", { class: "empty" }, "No Gladiators yet. The first can appear two weeks after a season crowns its elites."),
-    hired.length ? table([{ key: "name", label: "Hired" }, { key: "hired", label: "Since", fmt: r => dayLabel(r.hired) },
-      { key: "ret_since", label: "Return since", num: true, fmt: r => r.ret_since === undefined ? "-" : pctEl(r.ret_since) },
-      { key: "status", label: "Status" }], hired) : null];
+    { key: "judged", label: "Judged", num: true }, { key: "median", label: "Median score", num: true, fmt: r => steadiness(r.median) },
+    { key: "beat", label: "Above luck", num: true, fmt: r => r.beat === null ? "-" : pct(r.beat) },
+    { key: "watch", label: "Watch list", num: true }, { key: "consistency", label: "Houses won", num: true, fmt: r => r.consistency === null ? "-" : pct(r.consistency) }], lab.families || []);
   const princes = (lab.princes || []).map(pr => h("div", { class: "farm" }, h("h3", null, pr.name),
     h("p", { class: "small muted" }, `${pr.desc} Return ${pct(pr.ret, 1)} over ${pr.trades} trades.`),
-    pr.positions.length ? h("ul", { class: "list compact" }, pr.positions.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.units}`),
+    pr.experts && pr.experts.length ? h("p", { class: "small" }, "Heaviest experts: ", pr.experts.slice(0, 4).map(x => `${x.name} ${pct(x.w)}`).join(", "), ".") : null,
+    pr.positions.length ? h("ul", { class: "list compact" }, pr.positions.slice(0, 6).map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.units}`),
       h("span", { class: "price" }, money(x.px)), h("div", { class: "why" }, "Selling at ", money(x.target), x.until ? ` by ${dayLabel(x.until)}` : "", ".")))) : h("p", { class: "small muted" }, "Holding nothing right now.")));
   const picks = lab.picks || [];
+  const ev = lab.evolution || {}, sur = lab.surrogate || {}, arch = lab.archive || {};
+  const ops = Object.entries(ev.how || {}).filter(([k, v]) => v > 0).map(([k, v]) => ({ op: k, n: v, rec: ((ev.ops || {})[k] || [0, 0]) }));
+  const OP_WORDS = { mutation: "Mutations of elites", crossover: "Crossovers of two elites", tpe: "Learned from the hall of record (TPE)", eda: "Informed explorers (what elites share)",
+    explorer: "Uniform explorers", archive: "Parents from the niche archive", surrogate: "The surrogate model's picks", floor: "Refilling a family" };
+  const breeding = [h("p", { class: "small" }, `How this season's ${Object.values(ev.how || {}).reduce((a, b) => a + b, 0)} newcomers were made. A bandit shifts births toward the ways whose children do better at two weeks old (each keeps 10-50%).`),
+    ops.length ? table([{ key: "op", label: "How", fmt: r => OP_WORDS[r.op] || r.op }, { key: "n", label: "Born", num: true },
+      { key: "rec", label: "Children better than average", num: true, fmt: r => r.rec[0] + r.rec[1] ? `${r.rec[0]} of ${r.rec[0] + r.rec[1]}` : "-" }], ops) : null,
+    h("p", { class: "small muted" }, `Mutation strength adapts itself: elites change about ${num(ev.m_elite, 1)} genes per mutation (everyone: ${num(ev.m_all, 1)}). `,
+      sur.cv_rank_corr !== undefined && sur.cv_rank_corr !== null ? `The surrogate model, trained on ${sur.n} records, predicts held-out records with a rank correlation of ${num(sur.cv_rank_corr)}${sur.cv_rank_corr < 0.05 ? " (too weak to propose anyone yet)" : ""}.` : "The surrogate model needs more records."),
+    (sur.effects || []).length ? h("p", { class: "small muted" }, "Genes that matter most so far: ", sur.effects.slice(0, 5).map(x => `${x.gene.replace(/^[a-z]+:/, "")} ${x.effect > 0 ? "+" : ""}${x.effect.toFixed(3)}`).join(", "), ".") : null,
+    arch.cells ? h("p", { class: "small muted" }, `Niche archive: ${arch.cells} of ${arch.possible} kinds of trading (item group × holding time × activity) have a champion; ${arch.alive} of its ${arch.members} members are alive and protected.`) : null];
   const seasons = (lab.seasons || []).slice().reverse();
+  const st = lab.stress || {};
+  const libsNote = (lab.libs_changed || []).length ? h("p", { class: "small muted" }, `Library versions changed on ${dayLabel(lab.libs_changed[lab.libs_changed.length - 1].day)}: a replay from scratch may not match the record exactly.`) : null;
+
   paint(
-    h("h1", { class: "hero" }, beat.of ? `${beat.n} of ${beat.of} challengers beat the murlocs. Luck alone would give about ${Math.round(beat.expected)}.` : "The Gurubashi Arena"),
-    c.idle ? h("p", { class: "small muted" }, `Judged: challengers at least a week old that have traded. ${c.idle} more haven't traded yet; they retire first at the next season.`) : null,
-    h("p", { class: "lede" }, `${c.challengers} goblin challengers trade the real auction house with ${moneyText(lab.bankroll)} of imaginary gold each. Murlocs pick items at random: a strategy that can't beat them is just lucky. Every ${7} days a new season starts: the weakest half retire and the elites breed. Season ${lab.season}, day ${lab.days}${lab.epoch === "api" ? `, on Blizzard's hourly prices since ${dayLabel(lab.start)}` : ` (a warm-up on your Auctionator scans until the hourly API prices arrive)`}${lab.warmup ? "; the warm-up on your scans is archived" : ""}. ${c.ever} challengers so far.`),
-    h("p", { class: "banner" }, h("b", null, "Can it see the future yet? "), verdict(lab.skill)),
-    h("h2", null, "The murloc line"),
-    h("p", { class: "small muted" }, `Steadiness is a challenger's daily gains divided by their wobble (gains that keep coming score high, one lucky jump doesn't). The luckiest murlocs reach ${steadiness(luck.p95)}: anything to the right of that line did better than 95% of pure chance.`),
-    hist, legend([{ name: "Challengers judged so far", color: "var(--series-1)", kind: "bar" }, { name: "Murlocs", color: "var(--ink-2)", kind: "bar" }]),
-    h("h2", null, "The yardsticks"),
-    h("p", { class: "small muted" }, "Return on the imaginary gold. The hoard just holds the 20 biggest markets: it's what doing nothing clever made. The Trade Princes buy what several of the current top 10% agree on."),
-    curves, legend(series.map(se => ({ name: se.name, color: se.color, kind: se.dash ? "dash" : "" })).concat([{ name: band.name, color: band.color, kind: "band" }])),
-    h("details", { class: "table" }, h("summary", null, "The yardsticks as a table"), table([{ key: "day", label: "Day", fmt: r => dayLabel(r.day) },
-      { key: "m50", label: "Median murloc", num: true, fmt: r => r.m50 === null ? "-" : pctFmt(r.m50) },
-      { key: "hoard", label: "Hoard", num: true, fmt: r => r.hoard === null ? "-" : pctFmt(r.hoard) },
-      { key: "tp3", label: "Trade Princes", num: true, fmt: r => r.tp3 === null ? "-" : pctFmt(r.tp3) },
-      { key: "beat", label: "Beating luck", num: true, fmt: r => r.beat === null ? "-" : `${Math.round(r.beat * 100)}%` }],
-      (cv.day || []).map((d, i) => ({ day: d, m50: cv.m50[i], hoard: cv.hoard[i], tp3: cv.tp3[i], beat: cv.beat[i] })).reverse())),
-    h("h2", null, "Leaderboard"), leaders,
+    h("h1", { class: "hero" }, sb.verdict === "no" ? "Not yet." : sb.words || "The Gurubashi Arena"),
+    h("p", { class: "lede" }, plain, sofar.length ? ` So far: ${sofar.join("; ")}.` : ""),
+    h("p", { class: "small muted" }, `Season ${lab.season}, day ${lab.days}. ${c.challengers} goblin challengers trade ${c.houses > 1 ? `${c.houses} auction houses` : "the auction house"} with imaginary gold. Each has ${c.twins || 3} Murloc twins that order on the same days, with the same sizes and exits, but pick items at random among similar ones: what a challenger earns beyond its twins is the only thing that counts. Next season change: ${dayLabel(lab.next_season)}.`),
+    h("h2", null, "Can it see the future yet?"),
+    h("p", { class: "banner" }, sb.words || ""),
+    arenaReport(lab), icChart, icChart ? legend([{ name: "Ranking", color: "var(--series-1)" }, { name: "Twins (luck)", color: "var(--ink-2)", kind: "dash" }]) : null,
+    h("h2", null, "The luck line"),
+    h("p", { class: "small muted" }, `Score: how steadily a challenger beat its twins (28-day steadiness of its excess, shrunk toward its family's so a short or lucky record moves little). Twins scored against twins give the luck line: ${steadiness(luck.p95)}. About 5% of challengers would clear it with no skill at all; ${beat.watch ? `${beat.watch} also pass the false-discovery check` : "none pass the false-discovery check"}.`),
+    hist, hist ? legend([{ name: "Challengers", color: "var(--series-1)", kind: "bar" }].concat((lab.hist.murlocs || []).length ? [{ name: "Twins (luck)", color: "var(--ink-2)", kind: "bar" }] : [])) : null,
+    h("h2", null, "Every auction house"),
+    h("p", { class: "small muted" }, "The same challengers, replayed from fresh gold over the latest weeks on every house with data. A strategy that only works on one house is probably fitting its noise."),
+    houseTable,
     ...gladBlock,
-    h("h2", null, "What works where"),
-    h("p", { class: "small muted" }, "Each family of strategies, judged on challengers at least a week old. A family where far more than 5% beat the murlocs is onto something; 5% is what luck gives."),
-    fams,
-    h("h2", null, "The Trade Princes"), h("div", { class: "today" }, princes),
-    picks.length ? [h("h2", null, "Today's picks"), h("p", { class: "small muted" }, "What the top 10 challengers and the Trade Princes ordered at the last close. Imaginary gold: these aren't wagers until a Gladiator is hired."),
+    h("h2", null, "Leaderboard"),
+    h("p", { class: "small muted" }, "By score. Only challengers with at least 5 trades in their trials; identical strategies folded into one row."), leaders,
+    h("h2", null, "The live record"),
+    h("p", { class: "small muted" }, "Return on the imaginary gold on Horde Normal since the arena opened. The hoard holds the 20 biggest markets; the murlocs buy at random. A market that moves lifts everyone, which is why scores use the twins instead."),
+    curves, curves ? legend(series.map(se => ({ name: se.name, color: se.color, kind: se.dash ? "dash" : "" })).concat(bandPts.length ? [{ name: band.name, color: band.color, kind: "band" }] : [])) : null,
+    h("details", { class: "table" }, h("summary", null, "What works where (families)"), fams),
+    h("details", { class: "table" }, h("summary", null, "The Trade Princes"), h("div", { class: "today" }, princes)),
+    picks.length ? h("details", { class: "table" }, h("summary", null, `Today's picks (${picks.length})`),
+      h("p", { class: "small muted" }, "What the top 10 challengers and the Trade Princes ordered at the last close. Imaginary gold: these aren't wagers until a Gladiator is hired."),
       table([{ key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "by", label: "Who" },
              { key: "limit", label: "Buy under", num: true, fmt: r => money(r.limit) },
              { key: "tp", label: "Aims for", num: true, fmt: r => r.tp ? `+${Math.round(r.tp * 100)}%` : "-" },
-             { key: "hold", label: "Hold", num: true, fmt: r => r.hold ? `${r.hold} d` : "-" }], picks)] : null,
-    seasons.length ? [h("h2", null, "Seasons"), table([{ key: "season", label: "Season", num: true }, { key: "day", label: "Ended", fmt: r => dayLabel(r.day) },
-      { key: "champion", label: "Champion", fmt: r => r.champion ? `${r.champion.name} (${steadiness(r.champion.fit)})` : "-" },
-      { key: "beat", label: "Beat luck", num: true, fmt: r => r.beat === null || r.beat === undefined ? "-" : `${Math.round(r.beat * 100)}%` },
+             { key: "hold", label: "Hold", num: true, fmt: r => r.hold ? `${r.hold} d` : "-" }], picks)) : null,
+    h("details", { class: "table" }, h("summary", null, "How the arena breeds"), breeding),
+    seasons.length ? h("details", { class: "table" }, h("summary", null, "Seasons"), table([{ key: "season", label: "Season", num: true }, { key: "day", label: "Ended", fmt: r => dayLabel(r.day) },
+      { key: "judged", label: "Judged", num: true }, { key: "champion", label: "Top score", fmt: r => r.champion ? `${r.champion.name} (${steadiness(r.champion.score)})` : "-" },
       { key: "retired", label: "Retired", num: true }, { key: "born", label: "Born", num: true },
-      { key: "skill", label: "Last elites vs murlocs", num: true, fmt: r => r.skill ? pctEl(r.skill.edge) : "-" }], seasons)] : null,
+      { key: "forward", label: "Next-week rank correlation", num: true, fmt: r => r.forward && r.forward.ic !== null && r.forward.ic !== undefined ? num(r.forward.ic) : "-" }], seasons)) : null,
+    h("details", { class: "table" }, h("summary", null, "The stress lab"),
+      h("p", { class: "small" }, `Made-up weeks built from real ones (whole days resampled in blocks, calm and stormy spells, group crashes and listing floods). ${st.tested ? `${st.fragile} of the ${st.tested} tested strategies are flagged fragile (a deep drawdown in a bad path, or gold lost in many).` : "Runs at each season change."} Flags only: made-up markets never pick winners.`)),
     h("details", { class: "table" }, h("summary", null, "How the arena works"),
-      h("p", { class: "small" }, "Each challenger is a strategy (a family like Bargain Hunter or Quartermaster, plus its settings: what it buys, how much, when it sells). Every market day it settles yesterday's orders at that day's prices, pays the 5% cut and deposits, can always sell to a merchant at the vendor price, and places new orders. No challenger can see a later day: stepping one day at a time gives exactly the same arena as replaying the history at once (that's tested). The murlocs place the same kinds of orders at random, so the murloc line is what luck looks like under the same rules."),
-      h("p", { class: "small" }, h("a", { href: `${GH}/blob/main/docs/LAB.md` }, "The full design"), ". Nothing here touches the game or real gold.")));
+      h("p", { class: "small" }, "Each challenger is a strategy (a family like Bargain Hunter or Smuggler, plus its settings: what it buys, how much, when it sells). Every market day it trades the real Horde Normal prices with imaginary gold: orders fill on later days at the day's price, every sale pays the cut, a merchant always buys at the vendor price. At each season change every challenger is replayed with fresh gold on every house with data, over the latest three weeks and a past period, next to its Murloc twins; nothing a replay sees is later than that day, and rebuilding the arena from the data each day gives exactly the same result (that's tested)."),
+      h("p", { class: "small" }, "The score is its excess over its twins, pooled over houses and periods and shrunk toward its family's. Each week the arena checks itself: did last week's ranking predict this week? Retirement is gentle (at most a third, the long idle first); newcomers come from mutation, crossover, the hall of record of every challenger ever judged, and explorers."),
+      libsNote, h("p", { class: "small" }, h("a", { href: `${GH}/blob/main/docs/LAB.md` }, "The full design"), ". Nothing here touches the game or real gold.")));
 }
 
 // ------------------------------------------------------------------ router
