@@ -57,7 +57,12 @@ then the history scrub, the first data squash and resets). The owner's morning s
   power cost is arithmetic only (a planted-edge run with evolved candidates would take hours).
 - Tracked set: an incomplete day set (chosen by a run with no new snapshot) is chosen again by the next run with
   listings (today's was 376 curated items instead of ~1,300).
-- Tests: 298 (`pytest -q`), ruff clean; CI green on every push tonight.
+- **Flips you take yourself** (owner, Nov 28 afternoon): rule 3 now allows buttons he clicks. The AH panel's tall
+  Search flips searches the flip watch list (items most often under the merchant floor, `learn/flips/`) in
+  Auctionator capped at the merchant price; purchases under it become flip lots; a Sell flips button at a merchant
+  sells only those. Trial threshold 1s (`flips.min_profit`); the addon is installed on the Mac (a full game restart
+  loads the new file). The watch list starts empty and fills as hourly snapshots find flips.
+- Tests: 303 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
@@ -74,6 +79,8 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
 - [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
+- [ ] Flip trial: after a week or two, look at `flips` in Discord (bought, sold, profit per item) and raise
+      `flips.min_profit` from 1s to what pays for the taps.
 - [x] Arena trial lengthened to 24 weeks (`promote.expire_days` 168) and the deposit setting corrected to the game
       rule (`game.fees.deposit_fraction_24h` 0.60, which the Arena now reads; Blackwater 5x): owner in chat, Nov 28
       09:09 Phoenix, applied as research update 20261128-1613 (both accepted, logged in decisions.jsonl).

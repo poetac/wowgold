@@ -91,6 +91,20 @@ a big bargain Auctionator sees still listed: click it for the Flips page, right-
 seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
 after every Place or Skip, so a skip anywhere takes the item off it.
 
+**Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The panel's tall **Search
+flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
+listed under what a merchant pays (`learn/flips/`, ranked by gold per look), each capped at the client's merchant
+price less 5% (`MultiSearchAdvanced`, exact names), so whatever Auctionator shows is a flip. When the auction house
+sends an item's results, the status line says how many are under the cap ("Blinding Powder: 5 under 1s 18c. Buy 5.").
+You buy in Auctionator's window. A purchase under the merchant price is remembered as a flip lot (`WowGoldDB.flipLots`;
+its "buy" log row gets `flip = true` and the merchant price). The won items come by mail; at any merchant a **Sell
+flips** button appears beside the merchant window ("Sell flips: 5 for +1s 75c"), and your click sells those stacks and
+nothing else: your own stock of the same item stays, and a stack bigger than the lot is left alone. Each sale is
+logged as `flip_sold` (units, merchant price, cost), and the toolkit scores the trial (`flipwatch.results`: the AH
+panel's first line, and Discord's `flips`). Settings: `flips.min_profit` (100 = 1s to join the watch list, to raise
+once the trial shows what pays), `margin`, `watch_days`, `watch_max`. A new file in the TOC needs a full game
+restart, not just /reload.
+
 ## The merchant floor
 A merchant always pays an item's vendor price, so that is the lowest an item can really sell for.
 
@@ -200,6 +214,8 @@ everywhere; older files' 00:00 UTC days read the same):
 | `scout` | pending findings `{id, t = title, s = summary}` |
 | `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
 | `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
+| `fw` | the flip watch list `{i, n, v = merchant price, r = share of looks under the floor, g = usual profit, k = times seen, c = usual cheapest}` |
+| `fwc`, `fwr` | the watch list's settings `{mp = min profit, m = margin}`; the trial so far `{b = bought, s = sold, p = profit, d = since}` |
 | `done` | `{[target] = action or true}`: decisions the toolkit processed |
 | `doneUids` | `{[uid] = true}`: lets the client forget its own processed decisions after a day |
 

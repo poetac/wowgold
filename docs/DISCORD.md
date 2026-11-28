@@ -17,7 +17,7 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `status` | gold on your synced characters, riding progress (with a date once the pace is known), the War Chest (or "opens after riding"), how old the prices are, what's waiting on you |
 | `quests` | the whole Quest Log: the next 10 minutes, the sell batch, staked wagers, cooldowns, alerts worth 50s+ |
 | `wagers` | the wager cards, numbered: buy ≤, target by date, chance, if it hits / bad week once bought / expected, in the game's money format |
-| `flips` | merchant flips: AH listings under what a merchant pays |
+| `flips` | merchant flips: AH listings under what a merchant pays, the flip watch list (for *Search flips* in game) and the flip trial so far |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
 | `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make |
 

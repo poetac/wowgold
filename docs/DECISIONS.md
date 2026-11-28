@@ -362,3 +362,15 @@ Arena's deposit to be updated: `game.fees.deposit_fraction_24h` was an unused 0.
 (`arena.deposit_rate`, falling back to plan.DEPOSIT_RATE[24]) instead of a code constant. Both went through research
 update 20261128-1613 so the decision is logged.
 
+## 2026-11-28: rule 3 allows buttons he clicks; flips he takes himself (owner)
+He asked for a way to take merchant flips from his phone over the remote desktop he already uses for fishing, "within
+the rules": no automation, but as much as the rules allow. Rule 3 now reads: the addon may show buttons he clicks;
+every game action is one click of his and it never acts on its own. Searching and buying stay in Auctionator's
+windows (the game itself refuses a purchase without a hardware click). The addon's one action of its own is "Sell
+flips" at a merchant, on his click, selling only stacks he bought as flips (his choice over right-clicking each, like
+the junk seller he already uses). His idea shaped the search: rather than a full scan for the odd big win, search
+only the items often listed under value and take every small win. The watch list is ranked by gold per look from
+every hourly snapshot (`learn/flips/`); the threshold starts at 1s a flip as an experiment (`flips.min_profit`), to
+be raised once the trial's results (bought, sold, profit, per item) show what pays. Phone pings stay at 20s+.
+Not done: anything that searches or buys without his click, and polling the AH from the addon.
+
