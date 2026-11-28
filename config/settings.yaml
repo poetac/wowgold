@@ -113,12 +113,28 @@ forecast:
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,
-  # auction, profession, raid...). They are prompts to read, not patches. A dead feed shows up as one low finding.
+  # auction, profession, raid...). They are prompts to read, not patches. A feed that can't be read, or answers with
+  # no posts at all, shows up as one low finding (state/news_feeds.json keeps each feed's status).
+  # Options per feed: forever_only (a Forever tag feed: "Forever" needn't be in the title), all_posts (every post
+  # matters: the hotfix thread), match_summary (look in the post text too: the mixed blue tracker), words (replace the
+  # economy words). Feeds tested Nov 28, 2026 (research/history/sources.md); Blizzard has no news RSS, so the official
+  # ones are forum RSS.
   news_feeds:
-    - https://www.wowhead.com/news/rss/all
-    - https://www.warcrafttavern.com/feed/
-    - https://blizzardwatch.com/feed/
-    - https://massivelyop.com/feed/
+    - {url: "https://www.wowhead.com/news/rss/forever", forever_only: true}
+    - {url: "https://www.warcrafttavern.com/forever/feed/", forever_only: true}   # the site-wide /feed/ lists 0 posts
+    - {url: "https://blizzardwatch.com/tag/world-of-warcraft-forever/feed/", forever_only: true}
+    - {url: "https://massivelyop.com/tag/world-of-warcraft-forever/feed/", forever_only: true}
+    - {url: "https://us.forums.blizzard.com/en/wow/t/x/2403040.rss", forever_only: true, all_posts: true}  # Forever hotfix thread
+    - {url: "https://us.forums.blizzard.com/en/wow/groups/blizzard-tracker/posts.rss", match_summary: true}  # blue posts
+    - {url: "https://us.forums.blizzard.com/en/blizzard/c/api-discussion/18.rss", match_summary: true,
+       words: [api, endpoint, namespace, auction, deprecat, breaking, outage, rate limit]}   # API changes that break collect
   news_must_mention: [forever]
   min_items_for_tag_finding: 4
   min_confidence_to_propose: 0.3
+
+# Data sources beyond the Blizzard API and the owner's addon (docs/DATA.md "Sources"; terms checked Nov 28, 2026).
+sources:
+  # Forever's own client tables from wago.tools' public exports (robots.txt allows /api/ and /db2/*/csv only):
+  # merchant prices by build (the floor), names for Forever's new items, cooldowns. One small call per check; tables
+  # are downloaded once per new build. The first run reads every build since launch so changes carry their dates.
+  wago: {enabled: true, backfill_since: "2026-11-04", min_interval_minutes: 30}
