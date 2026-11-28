@@ -494,6 +494,9 @@ local function bagRows()
 	for id, e in pairs(by) do
 		local pr = d.prices and d.prices[id]
 		local each = pr and pr.m
+		-- what posting it today would fetch: the lowest listing when it's under the typical price, like the
+		-- dashboard's Bags page (80 Small Eggs read 2s 64c each here while they would post at 1s 50c)
+		if pr and type(pr.n) == "number" and pr.n > 0 and (not each or pr.n < each) then each = pr.n end
 		if not each then each = WG.AuctionatorPrice(id) end
 		local v = WG.Merchant and WG.Merchant.VendorPrice(id)
 		e.each, e.vendor = each, v
