@@ -281,7 +281,7 @@ def paper_log(store, bets: list[dict], now: datetime) -> int:
 
 
 def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFrame | None = None, cut: float = 0.05,
-                   days_back: int = 60) -> pd.DataFrame:
+                   days_back: int = 60, daily: pd.DataFrame | None = None) -> pd.DataFrame:
     """Mark every paper trade: hit (target reached), expired (closed at market), or open.
 
     The peak since a trade opened comes from the hourly history (stateless, so nothing volatile is committed).
@@ -306,6 +306,12 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         sub = h[(h["item"] == item) & (h["ts"] > opened) & (h["ts"] <= closes)] if not h.empty else h
         # a target counts as reached when the lowest buyout got there (you could have sold at it)
         peak = float(sub["min"].max()) if not sub.empty else (0.0 if math.isnan(mkt) else mkt)
+        if sub.empty and daily is not None and not daily.empty:
+            # no hourly data (Auctionator backfill): the day's typical lowest, from the day after opening
+            dsub = daily[(daily["item"] == item) & (daily["day"].astype(str) > opened.strftime("%Y-%m-%d"))
+                         & (daily["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
+            if not dsub.empty:
+                peak = max(peak, float(pd.to_numeric(dsub["mkt_avg"], errors="coerce").max()))
         status, exit_px = "open", None
         if peak >= r["target"]:
             status, exit_px = "hit", r["target"]
