@@ -4,16 +4,27 @@
 
 arena:
   enabled: true
-  population: 720        # strategy challengers, constant from season to season (60 per family at the start)
-  murlocs: 96            # random-entry controls: the luck line every challenger is judged against
+  population: 720        # strategy challengers, constant from season to season (about 34 per family at the start)
+  murlocs: 96            # random-entry yardsticks for the live record (the luck line itself comes from the twins)
   bankroll_gold: 100     # imaginary starting gold per challenger (sizing is in shares of it)
-  season_days: 7         # a new season every week: the bottom half retires, the elites breed
-  fitness_window: 28     # days of record that count for fitness (steady daily gains, not one lucky jump)
-  start_min_items: 150   # the arena opened on the first day with this many tradable items
-  promote:               # when a challenger is proposed as a Gladiator (a scout report finding you accept or ignore)
-    min_days: 14         # days of record since it was first crowned an elite
-    min_trades: 10       # closed trades since then
-    quantile: 95         # its record since then beats this percentile of the murlocs over the same days
+  season_days: 7         # a season every week: trials, scores, the forward test, retirements, births
+  cull_frac: 0.33        # at most a third of the judged retire each season: a week of data is mostly noise
+  min_trades: 8          # closed trades over a season's trials before a challenger is judged (red team Q05)
+  min_exposure: 0.02     # ...and at least 2% of its gold invested on average
+  min_api_days: 7        # the arena opens on a week of Blizzard API prices (scans measure prices differently)
+  history_days: 150      # trials draw past periods from this far back
+  trials:
+    days: 21             # each trial cell: three weeks from fresh imaginary gold
+    past: 1              # past periods per season, each on every house that has it (plus the latest weeks)
+    twins: 3             # Murloc twins per challenger: same days, sizes and exits, random items (two are the
+                         # reference, the third is the placebo built exactly like the real statistic)
+  promote:               # Gladiators: anytime-valid e-values against 19 twins, e-BH per season list
+    twins: 19
+    alpha: 0.10          # false discovery rate of hires; an e-value of 1/alpha = 10 clears a lone candidate
+    per_season: 10       # candidates per season (the top new elites by score)
+    min_days: 21         # days since crowning before it can pass
+    min_trades: 10       # closed trades in its forward replays
+    expire_days: 42      # a candidate that hasn't passed after six weeks stops being tested
 
 # Gladiators you hired (filled in by accepting a scout report finding; each gets a stake of the War Chest).
 promoted: []

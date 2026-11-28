@@ -40,10 +40,30 @@ FAMILIES: dict[str, dict[str, list]] = {
     "forecast": {"f": [0.03, 0.06, 0.1, 0.15, 0.25], "h": [3, 7]},
     # the merchant floor: the price is within f of what a vendor pays (under it when f < 0): little left to lose
     "floor": {"f": [-0.2, -0.1, 0.0, 0.1, 0.25, 0.5]},
+    # arbitrage: selling at home (after its cut) beats buying on the goblin auction house by g
+    "arb": {"g": [0.03, 0.06, 0.1, 0.2, 0.35]},
+    # matched pairs: the price ratio of an ore and its bar (convert) or two same-tier items (subst) sits z
+    # deviations off its n-day median: buy the cheap side
+    "pairs": {"n": [7, 10, 14, 21], "z": [1.5, 2.0, 2.5, 3.0], "pk": ["convert", "subst", "both"]},
+    # a crafted good selling at m or more under (m < 0) or within m of what its materials cost
+    "undercost": {"m": [-0.3, -0.2, -0.1, 0.0, 0.1]},
+    # the materials of goods that sold at least m over their material cost on each of the last n days
+    "mats": {"m": [0.25, 0.5, 1.0, 2.0], "n": [1, 3, 7]},
+    # volatility squeeze: the ns-day wobble is under s of the nl-day wobble and the price clears its ns-day high by b
+    "squeeze": {"ns": [3, 5], "nl": [14, 21], "s": [0.3, 0.5, 0.7], "b": [0.0, 0.03, 0.08]},
+    # oscillator: n-day relative strength under lo (oversold)
+    "rsi": {"n": [5, 7, 14], "lo": [15, 20, 25, 30, 35]},
+    # the weekly reset: bd days from reset day (negative = before), when listings are under s of a week earlier;
+    # sells sd days after the reset
+    "reset": {"bd": [-3, -2, -1, 0, 1], "sd": [0, 1, 2, 3], "s": [0.6, 0.8, 1.0, 1.5]},
+    # learned: a ridge regression over the 17 learned features, fitted each Monday on the last L days with
+    # outcomes h days later (penalty lam per sample); buys predictions of at least thr over the market
+    "ridge": {"h": [1, 3, 5, 7], "L": [14, 21, 28, 42], "lam": [0.1, 1.0, 10.0], "thr": [0.0, 0.01, 0.03, 0.06]},
 }
 STRATEGY_FAMILIES = tuple(FAMILIES)
+LEARNED_FAMILIES = ("ridge",)
 CONTROL_FAMILIES = ("random", "index")
-META_FAMILIES = ("council",)
+META_FAMILIES = ("council", "hedge")
 RANDOM_PARAMS = {"p": [0.3, 0.6, 1.0]}
 COUNCIL_VOTES = (2, 3, 5)
 INDEX_GROUPS = ("all", "herbs", "leather", "cloth", "metal", "raid", "enchanting", "consumable")
@@ -65,6 +85,7 @@ COMMON: dict[str, list] = {
     "patience": [1, 2, 3],                                 # days an unfilled order waits
     "pick": ["strong", "busy", "cheap", "random"],         # which candidates first
     "target": ["fixed", "median"],                         # sell at +tp, or back at the median (if higher)
+    "regime": ["any", "any", "any", "up", "down", "calm"],  # trade only in this market mood ("any" most often)
 }
 GENE_ORDER = ["family"] + sorted({k for f in FAMILIES.values() for k in f} | set(RANDOM_PARAMS) | {"v"}) + list(COMMON)
 
@@ -77,14 +98,19 @@ def _valid(g: dict) -> dict:
     """Fix combinations that make no sense (a ceiling under the floor, an event window that ends before it starts)."""
     if g.get("pmax") and g.get("pmin", 0) and g["pmax"] <= g["pmin"]:
         g["pmax"] = 0
-    if g.get("family") == "event" and g["d2"] <= g["d1"]:
+    fam = g.get("family")
+    if fam == "event" and g["d2"] <= g["d1"]:
         g["d2"] = next(v for v in FAMILIES["event"]["d2"] if v > g["d1"])
-    if g.get("family") == "weekday" and g["ws"] == g["wb"]:
+    if fam == "weekday" and g["ws"] == g["wb"]:
         g["ws"] = (g["wb"] + 2) % 7
-    if g.get("family") == "weekday":
+    if fam in ("weekday", "reset"):
         g["hold"] = max(g["hold"], 7)            # the weekday is the exit; hold is only a backstop
-    if g.get("family") == "forecast":
+    if fam == "forecast":
         g["hold"] = max(g["hold"], int(g["h"]))
+    if fam == "ridge":
+        g["hold"] = max(g["hold"], int(g["h"]))
+        if g["L"] <= g["h"] + 7:
+            g["L"] = next(v for v in FAMILIES["ridge"]["L"] if v > g["h"] + 7)
     return g
 
 
@@ -113,6 +139,14 @@ def council_genome(v: int) -> dict:
             "sl": 0.35, "hold": 7, "target": "fixed"}
 
 
+def hedge_genome(eta: float = 0.5) -> dict:
+    """Online expert aggregation: fixed-share Hedge weights (AdaHedge step size) over the top challengers, hired
+    Gladiators and cash, from their daily drift-neutral excess returns; buys what the heaviest experts ordered."""
+    return {"family": "hedge", "eta": float(eta), "group": "all", "pmin": 0, "pmax": 0, "minq": 5, "size": 0.08,
+            "maxpos": 10, "maxnew": 3, "patience": 1, "prem": 0.03, "every": 1, "pick": "strong", "tp": 0.15,
+            "sl": 0.35, "hold": 7, "target": "fixed"}
+
+
 def _grid(fam: str, k: str) -> list | None:
     if k in COMMON:
         return COMMON[k]
@@ -121,8 +155,9 @@ def _grid(fam: str, k: str) -> list | None:
     return FAMILIES.get(fam, {}).get(k)
 
 
-def mutate(g: dict, rng: np.random.Generator, n_genes: int | None = None) -> dict:
-    """Change 1-3 genes: half the time step to a neighbouring grid value, otherwise draw a new one."""
+def mutate(g: dict, rng: np.random.Generator, n_genes: int | None = None, jump: float = 0.5) -> dict:
+    """Change some genes (1-3, or n_genes): with probability 1 - jump step to a neighbouring grid value, otherwise
+    draw a new one."""
     out = dict(g)
     fam = out["family"]
     # sorted: a genome read back from disk has its keys in another order, and the same seed must breed the same child
@@ -135,7 +170,7 @@ def mutate(g: dict, rng: np.random.Generator, n_genes: int | None = None) -> dic
             i = vals.index(cur)
         except ValueError:
             i = int(rng.integers(len(vals)))
-        if rng.random() < 0.5 and len(vals) > 1:
+        if rng.random() >= jump and len(vals) > 1:
             j = min(max(i + (1 if rng.random() < 0.5 else -1), 0), len(vals) - 1)
             if j == i:
                 j = i - 1 if i > 0 else i + 1
@@ -157,6 +192,27 @@ def crossover(a: dict, b: dict, rng: np.random.Generator) -> dict:
     return _valid(out)
 
 
+# ------------------------------------------------------------------ self-adaptive mutation (Schwefel/Beyer ES style)
+SA_DEFAULT = {"m": 1.5, "j": 0.5}
+SA_TAU = 0.3
+
+
+def sa_child(parents: list[dict], rng: np.random.Generator) -> dict:
+    """A child's own mutation strength: the parents' (geometric mean), perturbed log-normally. `m` is the expected
+    number of genes a mutation changes, `j` the chance a changed gene jumps anywhere instead of to a neighbour."""
+    ps = [p for p in parents if p] or [SA_DEFAULT]
+    m = float(np.exp(np.mean([np.log(max(0.5, float(p.get("m", 1.5)))) for p in ps])))
+    jl = float(np.mean([np.log(max(1e-3, float(p.get("j", 0.5)))) - np.log(max(1e-3, 1 - float(p.get("j", 0.5)))) for p in ps]))
+    m = float(np.clip(m * np.exp(SA_TAU * rng.normal()), 0.5, 4.0))
+    jl = jl + SA_TAU * rng.normal()
+    j = float(np.clip(1 / (1 + np.exp(-jl)), 0.05, 0.95))
+    return {"m": round(m, 3), "j": round(j, 3)}
+
+
+def sa_genes(sa: dict, rng: np.random.Generator) -> int:
+    return 1 + int(rng.poisson(max(0.0, float(sa.get("m", 1.5)) - 1.0)))
+
+
 # ------------------------------------------------------------------ plain words (for the dashboard and findings)
 GROUP_WORDS = {
     "all": "anything", "herbs": "herbs", "leather": "leather", "cloth": "cloth", "metal": "ore, bars and stone",
@@ -168,7 +224,10 @@ FAMILY_NAMES = {
     "dip": "Bargain Hunter", "drop": "Vulture", "laggard": "Bottom Feeder", "trend": "Windrider",
     "leader": "Frontrunner", "breakout": "Gatecrasher", "scarce": "Prospector", "flood": "Tidecaller",
     "demand": "Rumormonger", "event": "Quartermaster", "weekday": "Timekeeper", "forecast": "Darkmoon Seer",
-    "floor": "Pawnbroker", "random": "Murloc", "index": "Hoard Keeper", "council": "Trade Princes",
+    "floor": "Pawnbroker", "arb": "Smuggler", "pairs": "Haggler", "undercost": "Tinker", "mats": "Supplier",
+    "squeeze": "Stormcaller", "rsi": "Soothsayer", "reset": "Provisioner", "ridge": "Gnomish Engineer",
+    "random": "Murloc", "index": "Hoard Keeper", "council": "Trade Princes",
+    "hedge": "Trade Prince of the Scales",
 }
 FAMILY_IDEAS = {
     "dip": "buys dips under the recent median", "drop": "catches sharp one-to-three-day crashes",
@@ -177,10 +236,20 @@ FAMILY_IDEAS = {
     "scarce": "buys when listings dry up before the price moves", "flood": "buys after a flood of listings sinks the price",
     "demand": "buys when sales jump before the price moves", "event": "buys ahead of raids and holidays",
     "weekday": "trades the weekly cycle", "forecast": "follows the Ledger's own forecast",
-    "floor": "buys at or under what a merchant pays", "random": "flips a coin (the luck line)",
-    "index": "holds the biggest markets (the market's drift)", "council": "copies what the top 10% agree on",
+    "floor": "buys at or under what a merchant pays",
+    "arb": "buys on the goblin auction house what sells for more at home",
+    "pairs": "buys the cheap side of a matched pair (ore and bar, cloth and bolt, same-tier herbs)",
+    "undercost": "buys crafted goods selling under the cost of their materials",
+    "mats": "buys the materials of goods that sell far above their cost",
+    "squeeze": "buys the first move after a quiet spell", "rsi": "buys what has fallen day after day",
+    "reset": "trades the weekly raid reset when supply runs short",
+    "ridge": "a straight-line model of 17 signals, refitted every week",
+    "random": "flips a coin (the luck line)", "index": "holds the biggest markets (the market's drift)",
+    "council": "copies what the top 10% agree on", "hedge": "follows the elites that keep earning (exponential weights)",
 }
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+REGIME_WORDS = {"up": "only while the market is rising", "down": "only while the market is falling",
+                "calm": "only while the market is calm"}
 
 
 def _money(c: float) -> str:
@@ -204,6 +273,9 @@ def describe(g: dict) -> str:
         return f"Holds the 20 biggest markets in {what} from day one, equal weights (the market's own drift)."
     if f == "council":
         return f"Buys what at least {g['v']} of today's top 10% challengers bought; sells at their median target, stop and hold."
+    if f == "hedge":
+        return ("Weighs this season's elites by what they keep earning (exponential weights, updated daily) and buys "
+                "what the heaviest of them ordered today; sells at their median target, stop and hold.")
     when = {
         "dip": lambda: f"when the price sits {g['k']:g} deviations under its {g['n']}-day median",
         "drop": lambda: f"after the price fell {_pct(g['d'])} in {g['w']} day{'s' if g['w'] > 1 else ''}",
@@ -220,6 +292,18 @@ def describe(g: dict) -> str:
         "floor": lambda: (f"when the AH price is {_pct(-g['f'])} under what a merchant pays" if g["f"] < 0 else
                           "at or under what a merchant pays" if g["f"] == 0 else
                           f"within {_pct(g['f'])} of what a merchant pays"),
+        "arb": lambda: f"on the goblin auction house when selling it at home pays {_pct(g['g'])} more after the cut",
+        "pairs": lambda: (f"when its price against its {'bar or bolt' if g['pk'] == 'convert' else 'same-tier twin' if g['pk'] == 'subst' else 'match'}"
+                          f" is {g['z']:g} deviations cheap vs the {g['n']}-day median"),
+        "undercost": lambda: (f"when it sells {_pct(-g['m'])} under the cost of its materials" if g["m"] < 0 else
+                              "when it sells at or under the cost of its materials" if g["m"] == 0 else
+                              f"when it sells within {_pct(g['m'])} of the cost of its materials"),
+        "mats": lambda: f"(materials of goods that sold {_pct(g['m'])} over their cost for {g['n']} day{'s' if g['n'] > 1 else ''})",
+        "squeeze": lambda: f"when its {g['ns']}-day wobble is under {_pct(g['s'])} of its {g['nl']}-day wobble and the price breaks out",
+        "rsi": lambda: f"when its {g['n']}-day strength is under {g['lo']} (oversold)",
+        "reset": lambda: (f"{abs(g['bd'])} day{'s' if abs(g['bd']) != 1 else ''} {'before' if g['bd'] < 0 else 'after'} the weekly reset"
+                          if g["bd"] else "on reset day") + (f" when listings are under {_pct(g['s'])} of a week earlier" if g["s"] < 1.5 else ""),
+        "ridge": lambda: f"when a straight-line model fitted on the last {g['L']} days predicts {_pct(g['thr'])} over the market in {g['h']} days",
         "random": lambda: "at random (a control: what luck looks like)",
     }[f]()
     band = ""
@@ -228,7 +312,9 @@ def describe(g: dict) -> str:
         band = (f" priced {_money(lo)}-{_money(hi)}" if lo and hi else f" over {_money(lo)}" if lo else f" under {_money(hi)}")
     if f == "weekday":
         out = f"sells on {WEEKDAYS[g['ws']]}"
-    elif g.get("target") == "median" and f in ("dip", "drop", "laggard", "flood"):
+    elif f == "reset":
+        out = f"sells {g['sd']} day{'s' if g['sd'] != 1 else ''} after the reset" if g["sd"] else "sells on reset day"
+    elif g.get("target") == "median" and f in ("dip", "drop", "laggard", "flood", "pairs", "rsi"):
         out = "sells when the price is back at its median (at least +2% after the cut)"
     else:
         out = f"sells at +{_pct(g['tp'])}"
@@ -237,4 +323,5 @@ def describe(g: dict) -> str:
     if f == "event":
         out += f", gets out {g['x']} day{'s' if g['x'] != 1 else ''} before the event" if g["x"] else ", gets out when it starts"
     out += f", gives up after {g['hold']} days"
-    return f"Buys {what}{band} {when}; {out}."
+    mood = REGIME_WORDS.get(g.get("regime", "any"), "")
+    return f"Buys {what}{band} {when}{(', ' + mood) if mood else ''}; {out}."
