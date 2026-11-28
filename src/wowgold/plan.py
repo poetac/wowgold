@@ -414,13 +414,21 @@ def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | 
             cands.setdefault(int(b["item_id"]), []).append(
                 {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty"),
                  "target_date": b.get("target_date"), "hand": True})
+    bought = set()
     for b in auto:
         if b.get("status", "open") == "open" and b.get("item") and b.get("target"):
             cands.setdefault(int(b["item"]), []).append(
                 {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
                  "target_date": b.get("target_date")})
+            bought.add(_wager_key(b.get("suggestion")))
     for c in placed or []:
         if c.get("decision") == "placed" and c.get("item") and c.get("target"):
+            if _wager_key(c.get("id")) in bought:
+                # the same wager he already bought into: a placed decision follows the card when it is re-issued
+                # (wagers.apply_decisions), but the re-issue's target is priced from today's lowest listing, not from
+                # what he paid. The purchase keeps the target he bought for (Thorium Shells: a re-issue at 38c would
+                # have won as "the nearer target" over 1s 23c and sold 500 bought at 46c for 38c each)
+                continue
             cands.setdefault(int(c["item"]), []).append(
                 {"id": c.get("id"), "target": int(c["target"]), "qty": None, "target_date": c.get("by")})
     out = {}
@@ -435,6 +443,12 @@ def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | 
         others = [c for c in uniq if c is not best]
         out[item] = dict(best, others=others) if others else best
     return out
+
+
+def _wager_key(wid) -> str:
+    """A wager without its day: `event:15997:2026-11-28` and its re-issue `event:15997:2026-11-29` are one wager (the
+    kind and item, or the scout id, the way wagers.apply_decisions matches a decision to a re-issued card)."""
+    return ":".join(str(wid or "").split(":")[:2])
 
 
 def _when(v) -> datetime | None:

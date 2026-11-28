@@ -260,3 +260,29 @@ def test_two_wagers_on_one_item_hold_for_the_nearer_target_and_name_the_other():
     hit = P.build_plan(SETTINGS, NOW, view.assign(min=view["min"].where(view.index != 6889, 460)), pd.DataFrame(), pf,
                        [], [], [], [], auto, [], [], NOW, meta=META, level=37, placed=[card])
     assert any(x["item"] == 6889 and x["kind"] == "bet target hit" for x in hit["sell"])   # the first target reached
+
+
+def test_a_reissued_card_he_already_bought_into_keeps_the_target_he_bought_for():
+    """His 500 Thorium Shells (46c each) are linked to the event card `event:15997:2026-11-28` (1s 23c by Dec 8), and he
+    placed that card in the addon. A placed decision follows the card when it is re-issued under a new day's id; the
+    re-issue is priced from today's lowest listing (here 38c). It is the same wager, not a nearer second one: the plan
+    must not sell his 500 shells at 40c (38c after the cut, under the 46c he paid) as "target reached"."""
+    shells = dict(name="Thorium Shells", min=40, mkt=46, b25=35, band_pos=0.4, sold_day_lo=float("nan"), vendor_sell=1,
+                  vendor_buy=float("nan"))
+    view = pd.concat([_view(), pd.DataFrame.from_dict({15997: shells}, orient="index")])
+    pf = _portfolio()
+    pf["positions"].append({"item": 15997, "name": "Thorium Shells", "qty": 500})
+    auto = [{"item": 15997, "suggestion": "event:15997:2026-11-28", "target": 123, "qty": 500, "entry": 46,
+             "target_date": "2026-12-08T15:00:00+00:00"}]
+    reissued = {"id": "event:15997:2026-11-29", "item": 15997, "target": 38, "by": "2026-12-08", "decision": "placed"}
+    p = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37,
+                     placed=[reissued])
+    assert not [x for x in p["sell"] + p["small_stuff"] if x["item"] == 15997]
+    hold = next(x for x in p["hold"] if x["item"] == 15997)
+    assert hold["qty"] == 500 and hold["why"].startswith("Your wager: hold for 1s 23c by Dec 8")
+    assert "other wager" not in hold["why"]
+    # a placed card on a different wager for the same item is still a second wager (the eggs: scout + event)
+    other = dict(reissued, id="swing:15997:2026-11-29", target=150)
+    p = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37,
+                     placed=[other])
+    assert "Your other wager on it aims at 1s 50c" in next(x for x in p["hold"] if x["item"] == 15997)["why"]
