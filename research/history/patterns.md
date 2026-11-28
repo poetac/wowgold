@@ -79,3 +79,17 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
 ## 11. Bans on gold-for-loot raids don't lower raid costs
 - Evidence: GDKP bans in SoD (Feb 2024) and Anniversary; raid costs kept rising (Icy Veins). Forever bans GDKP.
 - Config: none.
+
+## 12. Resets: one seller buys the cheap supply and relists it far higher; liquid goods unwind within hours
+- Evidence: Forever's first night of hourly API snapshots on Horde Normal (Nov 28, 03:26-11:26 UTC): ten
+  buyouts-and-relists on about 500 tracked items, each one hour with the bottom of the book bought, then a book of
+  almost only new listings at a single price. Liquid goods gave most of it back within one to three hours as others
+  undercut: Wild Steelbloom 69c, 6s 80c, 2s 30c, 1s; Winterfall Firewater 32s, 1g, 30s; Stonescale Eel 1s 74c,
+  14s 80c, 7s 22c; Tender Wolf Meat 2s 44c, 5s, 2s 89c. Thin goods stayed up longer: Frostsaber Leather 10s 73c,
+  65s 48c, then down to 20s 93c over five hours; Gift of Arthas 37s 98c, 2g 4s, 99s 99c seven hours later. The
+  same night's 10:26 snapshot looked like a ban wave at first (fish, herbs, meat and bars all lost most of their
+  listings at once) but was resets: a ban wave leaves old listings behind, a reset leaves new ones at one price.
+- Strength: strong and frequent; short-lived on anything with many sellers.
+- Config: none. The spike alert names resets and never sends him farming for one (`analytics.resets`, Nov 28).
+  Worth a study once there are weeks of hourly rows: how long resets hold by item type and depth, and whether they
+  repeat on the same items (a reseller's targets).
