@@ -41,10 +41,13 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
   market drift only from hourly API days; the next research update will offer `forecast.drift_from_backfill: true`
   (half the trend: about -2.9% a week now).
 - History knowledge base: `research/history/` (every launch since 2004, patterns, Forever facts, sources, analogs).
-- Research update `research/updates/20261128-0042.yaml` waits for the owner (10 findings; see below).
+- Research update 20261128-0042 (issue #1) decided Nov 28 in a session: 7 accepted (#01 endgame part, #03-#08),
+  4 ignored (#01b leveling part, #02 Winter Veil confirm, #09/#10 2027 dates). Effects today: fire-resistance targets
+  lower (Heart of Fire 1g 62s -> 1g 29s), Small Egg is a Winter Veil buy (flagged as unconfirmed for Forever),
+  leveling herbs no longer forecast to fall. Declined tags are never re-proposed; ignored findings rest 14 days.
 
 ## Waiting on the owner
-- [ ] Decide research update 20261128-0042 (GitHub issue labelled research-update, or in a session).
+- [x] Decided research update 20261128-0042 (issue #1, Nov 28). Market drift from scans: "not yet" (owner).
 - [ ] Secrets `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`; secret `DISCORD_WEBHOOK_URL`.
 - [ ] Settings → Pages → Source: GitHub Actions (deploy fails until then; everything else runs).
 - [ ] Fine-grained token in Keychain + `bash "/Applications/World of Warcraft/_forever_/WowGoldSync/install-agent.sh"`.
@@ -66,7 +69,7 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
   Mooncloth): calibrate against API sales once hourly data exists (ROADMAP item 2).
 
 ## Next steps (in order)
-1. When the owner decides the research update: `wowgold research apply ...` (or the issue close does it).
+1. Next research update (Sunday): it will propose the scan-based market drift again; the owner said "not yet" on Nov 28.
 2. After the first Mac sync: check `static/items.jsonl` gained `source: client` rows; rerun the research update
    (curated Forever names resolve, `find_unresolved` turns back on once fewer than 25 market items are unnamed).
    Check `plan.json` farm `reach` shows the real skill ranks and the farm lists only reachable things.
