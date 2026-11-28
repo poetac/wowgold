@@ -30,6 +30,9 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
   are valued at the vendor price while sales are only estimated.
 - Cooldown crafts use Forever's cooldowns (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h, essence transmutes
   23 h): profit per day counts one craft per cooldown.
+- Backfill view drops one-off partial scans (a day priced far above its neighbours: the scan missed the cheap
+  listings) from the 7-day range, volatility and changes. It removed false "bottom of its range" swing bets and
+  brought Icecap's daily volatility from 1.09 to 0.08 (its forecast band from 5s-41s to 10s-20s a week out).
 - Market index now built from the Auctionator scans too (it was empty on backfill): Horde Normal fell 41% from
   Nov 13 to Nov 27; charted on the Market page. Forecasts still take market drift only from hourly API days; the
   next research update will offer `forecast.drift_from_backfill: true` (half the trend, capped at -5% a week).
