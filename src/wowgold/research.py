@@ -318,6 +318,43 @@ def find_track_record(paper_summary: dict, settings) -> list[dict]:
     return out
 
 
+def find_lab_promotions(lab: dict | None) -> list[dict]:
+    """The Gurubashi Arena's Gladiators: challengers whose record since they were first crowned (days they hadn't seen
+    when they were picked) beats the murlocs. Accepting hires one: its picks become wagers with a stake of the War
+    Chest. Hired ones whose record since hiring falls under the murlocs' median are proposed for release."""
+    if not lab or lab.get("status") != "open":
+        return []
+    out = []
+    hired = {int(p["id"]): p for p in lab.get("promoted") or [] if p.get("id") is not None}
+    q = 95
+    for g in lab.get("gladiators") or []:
+        if g["id"] in hired:
+            continue
+        margin = float(g["fit_since"]) - float(g["bar"])
+        conf = min(0.8, 0.4 + 0.1 * margin + 0.01 * int(g["trades"]))
+        ret = g.get("ret_since") or 0.0
+        out.append(_finding(
+            "lab_promote", f"Hire Gladiator {g['name']}: beat {q}% of the murlocs for {g['days']} days",
+            f"{g['desc']} Since it was first crowned on {g['since']} it made {ret:+.1%} of its imaginary gold in "
+            f"{g['days']} days over {g['trades']} closed trades. Its steadiness score was {g['fit_since']:.2f}; the "
+            f"luckiest murlocs (the {q}th percentile) managed {g['bar']:.2f} over the same days. Hiring it gives its "
+            "picks a stake of your War Chest, sized by its record and still inside the play-money caps. You can "
+            "release it at any time.",
+            {k: g.get(k) for k in ("id", "name", "family", "since", "days", "fit_since", "bar", "ret_since", "trades")},
+            [{"op": "lab_promote", "file": "config/lab.yaml",
+              "gladiator": {"id": int(g["id"]), "name": g["name"], "since": g["since"], "g": g["g"]}}],
+            conf, "medium"))
+    for h in lab.get("hired") or []:
+        if h.get("status") == "release":
+            out.append(_finding(
+                "lab_release", f"Release Gladiator {h['name']}: under the murlocs' median since you hired it",
+                f"Since {h.get('hired')} its steadiness score was {h.get('fit_since', 0):.2f} against the murlocs' median "
+                f"of {h.get('bar', 0):.2f}; its picks lost their edge. Releasing it stops its wagers.",
+                {k: h.get(k) for k in ("id", "name", "hired", "days", "fit_since", "bar", "ret_since")},
+                [{"op": "lab_release", "file": "config/lab.yaml", "id": int(h["id"])}], 0.6, "medium"))
+    return out
+
+
 def find_calendar_checks(calendar: Calendar, now: datetime) -> list[dict]:
     out = []
     for e in calendar.upcoming(now, days=21):
@@ -441,6 +478,7 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
                                   vendor=ctx["store"].read_json("static/vendor_prices.json", {}) or {},
                                   declined=declined_tags(ctx["paths"].research / "decisions.jsonl"))
     findings += find_cap_pressure(ctx["view"])
+    findings += find_lab_promotions(ctx.get("lab"))
     findings += find_calendar_checks(ctx["calendar"], now)
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
     # yet", and removing those curated names would throw away the Forever-specific universe.
@@ -506,6 +544,20 @@ def _pending_patches(updates_dir: Path) -> set[str]:
             if f.get("status") == "pending" and f.get("patch"):
                 keys.add(_patch_key(f))
     return keys
+
+
+def pending_by_type(research_dir: Path, kind: str | None) -> list[dict]:
+    """Findings still waiting for your decision, newest update first (all types when kind is None)."""
+    out = []
+    for p in sorted((research_dir / "updates").glob("*.yaml"), reverse=True) if (research_dir / "updates").exists() else []:
+        try:
+            doc = _yaml.load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        for f in doc.get("findings") or []:
+            if f.get("status") == "pending" and (kind is None or f.get("type") == kind):
+                out.append(_plain(dict(f)))
+    return out
 
 
 def load_update(path: Path) -> dict:
@@ -621,6 +673,25 @@ def _apply_op(repo: Path, op: dict) -> None:
         if not any(e.get("id") == op["event"]["id"] for e in data.get("events", [])):
             data["events"].append(op["event"])
         _dump_rt(p, data)
+    elif kind in ("lab_promote", "lab_release"):
+        from datetime import date as _date
+
+        from ruamel.yaml.comments import CommentedSeq
+
+        p = repo / op.get("file", "config/lab.yaml")
+        data = _load_rt(p)
+        cur = list(data.get("promoted") or [])
+        if kind == "lab_promote":
+            g = dict(op["gladiator"])
+            if not any(int(x.get("id", -1)) == int(g["id"]) for x in cur):
+                cur.append({"id": int(g["id"]), "name": g.get("name"), "since": g.get("since"),
+                            "hired": _date.today().isoformat(), "g": _flowify(dict(g.get("g") or {}))})
+        else:
+            cur = [x for x in cur if int(x.get("id", -1)) != int(op["id"])]
+        seq = CommentedSeq(cur)
+        seq.fa.set_block_style()
+        data["promoted"] = seq
+        _dump_rt(p, data)
     elif kind == "note":
         return
     else:
@@ -653,6 +724,6 @@ def issue_body(doc: dict, update_name: str) -> str:
 def parse_issue_decisions(body: str) -> tuple[list[str], list[str]]:
     import re
     accept, ignore = [], []
-    for m in re.finditer(r"- \[( |x|X)\] \*\*(R[\d-]+)\*\*", body or ""):
+    for m in re.finditer(r"- \[( |x|X)\] \*\*(R[\d-]+[a-z]?)\*\*", body or ""):
         (accept if m.group(1).lower() == "x" else ignore).append(m.group(2))
     return accept, ignore

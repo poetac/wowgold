@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site
+from . import archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
 from .alerts import Discord
 from .analytics import attach_meta, commodity_ids, index_drift_per_week, market_index, market_view
 from .blizzard import BlizzardClient
@@ -27,7 +27,7 @@ from .config import Paths, Settings, now_utc
 from .forecast import Priors, forecast_items, log_forecasts, score_forecasts
 from .lab import arena as lab_arena
 from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
-                       resolve_names_via_search, update_item_metadata)
+                       resolve_names_via_search, trusted_vendor, update_item_metadata)
 from .store import Store
 from .universe import Universe, compute_tracked, norm
 
@@ -71,6 +71,9 @@ class Context:
     plan: dict = field(default_factory=dict)
     lab: dict = field(default_factory=dict)
     flips: list = field(default_factory=list)
+    wagers: list = field(default_factory=list)
+    war_chest: dict = field(default_factory=dict)
+    arena: object = None
     data_ts: datetime | None = None
     health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
 
@@ -147,6 +150,20 @@ def analyze(ctx: Context) -> None:
         if not dv.empty:
             thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
             add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
+            # A thin hourly history still knows the market NOW better than the last Auctionator scan: keep the scan's
+            # history (bands, volatility) but take the current prices and depth from the newest API snapshot, so the
+            # forecast (which starts from the API level) and the bets (which buy at the current lowest) agree.
+            now_cols = [c for c in ("n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10")
+                        if not v.empty and c in v.columns]
+            both = add.index.intersection(v.index) if not v.empty else add.index[:0]
+            if len(both) and now_cols:
+                add = add.copy()
+                for c in now_cols:
+                    add.loc[both, c] = v.loc[both, c]
+                if {"b10", "b90", "mkt"} <= set(add.columns):
+                    width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
+                    add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
+                add.loc[both, "now_from"] = "api"
             v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
         ctx.view = attach_meta(v, ctx.meta, ctx.universe)
         vendor = store.read_json("static/vendor_prices.json", {}) or {}
@@ -202,10 +219,39 @@ def analyze(ctx: Context) -> None:
         vendor_ids = {int(k) for k in (store.read_json("static/vendor_prices.json", {}) or {})}
         ar = lab_arena.run(store, cfg, ctx.daily, ctx.meta, ctx.universe, ctx.calendar, ctx.priors,
                            today=s.market_day(ctx.now), vendor_ids=vendor_ids)
-        ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now)
+        from .research import pending_by_type
+        hire = {int(f["evidence"]["id"]): f["id"] for f in pending_by_type(ctx.paths.research, "lab_promote")
+                if (f.get("evidence") or {}).get("id") is not None}
+        ctx.arena = ar
+        ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now, findings=hire)
         if ar is not None and ar.exists:
             ctx.health["arena"] = {"day": ar.meta.get("last_day"), "season": ar.meta.get("season"),
                                    "challengers": len(ar.ids("strategy"))}
+    with ctx.step("wagers"):
+        # wager cards: chance, upside, downside and expected gold from simulated weeks; stakes from the War Chest
+        exposure = sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets if b.get("status", "open") == "open")
+        decisions = store.read_jsonl("ledger/wager_decisions.jsonl")
+        cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None, exposure)
+        records = (ctx.paper_summary or {}).get("by_kind") or {}
+        name_to_id = {k: v[0] for k, v in ctx.universe.name_to_ids.items()}
+        name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})
+        extra = wagers.scout_bets(ctx.paths.config / "scout_wagers.yaml", ctx.view, name_to_id, ctx.now)
+        extra += lab_arena.gladiator_bets(ctx.arena, ctx.meta, s.market_day(ctx.now))
+        cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
+                             trusted_vendor(ctx.meta), extra, ctx.fc_summary)
+        placed = wagers.apply_decisions(cards, decisions, ctx.now)
+        if placed:  # placed but not bought yet: their stake is spoken for, so size the rest from what's left
+            cap["play_money"]["exposure"] += sum(c["stake"] for c in placed)
+            cap["play_money"]["available"] = max(0, cap["play_money"]["available"] - sum(c["stake"] for c in placed))
+            keep = {c["id"]: c for c in placed}
+            cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
+                                 trusted_vendor(ctx.meta), extra, ctx.fc_summary)
+            wagers.apply_decisions(cards, decisions, ctx.now)
+            cards = [keep.get(c["id"], c) for c in cards]
+        ctx.wagers = cards
+        ctx.war_chest = wagers.war_chest(cards, cap, records)
+        store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
+                                               "war_chest": ctx.war_chest, "wagers": cards[:20]}, indent=None)
     with ctx.step("anomalies"):
         held = {}
         h = ledger.holdings(ctx.inv)
@@ -233,6 +279,8 @@ def analyze(ctx: Context) -> None:
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts)
         ctx.plan["flips"] = ctx.flips[:25]
+        ctx.plan["wagers"] = ctx.wagers[:12]
+        ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):
         events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
@@ -312,8 +360,13 @@ def build_site(ctx: Context) -> None:
         for item in sorted(featured)[:1200]:
             site.write_json(d / "items" / f"{int(item)}.json",
                             site.item_payload(int(item), ctx.hourly, ctx.daily, ctx.fc_points, vt.get(int(item)), ctx.bw_hourly))
+        from .research import pending_by_type
+        decided = [{"uid": d.get("uid"), "target": d.get("target"), "action": d.get("action")}
+                   for d in ctx.store.read_jsonl("inbox/decisions.jsonl")[-300:]]
         lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, ctx.plan, ctx.manual_bets, ctx.auto_bets,
-                              ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"))
+                              ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"),
+                              wagers=ctx.wagers, scout=pending_by_type(ctx.paths.research, None), lab=ctx.lab,
+                              flips=ctx.flips, decided=decided)
         (out / "addon").mkdir(parents=True, exist_ok=True)
         (out / "addon" / "WowGold_Data.lua").write_text(lua, encoding="utf-8")
 

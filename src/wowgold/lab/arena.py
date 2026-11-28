@@ -454,7 +454,8 @@ class Arena:
         strategies = [self.pop[b] for b in self.ids("strategy")]
         rng = np.random.default_rng([int(self.meta["seed"]), season])
         living = {G.key(e["g"]) for e in strategies}
-        elites, retired, children = E.next_generation(strategies, fit, age, rng, cfg, living)
+        hired = {int(x["id"]) for x in cfg.get("promoted") or [] if x.get("id") is not None}
+        elites, retired, children = E.next_generation(strategies, fit, age, rng, cfg, living, protected=hired)
         for e in elites:
             if not e.get("elite_since"):
                 e["elite_since"] = day
@@ -690,8 +691,33 @@ def gladiators(arena: Arena) -> list[dict]:
     return out
 
 
-def summary(arena: Arena | None, meta: dict, now: datetime | None = None) -> dict:
-    """lab.json for the dashboard (also read by Discord and the addon)."""
+def hired_records(arena: Arena) -> list[dict]:
+    """Each hired Gladiator's record since you hired it, against the murlocs' median over the same days."""
+    out = []
+    for h in arena.cfg.get("promoted") or []:
+        bid = int(h.get("id", -1))
+        rec = {"id": bid, "name": h.get("name"), "hired": h.get("hired"), "status": "ok"}
+        if bid not in arena.pop:
+            rec["status"] = "gone"
+            out.append(rec)
+            continue
+        series = arena._series(bid, h.get("hired"))
+        k = len(series) - 1
+        rec.update({"desc": G.describe(arena.pop[bid]["g"]), "days": max(k, 0)})
+        if k >= 3:
+            vals = [E.fitness(arena._series(b)[-(k + 1):], k) for b in arena.ids("murloc")]
+            rec["fit_since"] = round(E.fitness(series, k), 3)
+            rec["bar"] = round(float(np.median(vals)), 3) if vals else None
+            rec["ret_since"] = round(series[-1] / series[0] - 1, 4) if series[0] else None
+            if k >= int(arena.cfg["promote"]["min_days"]) and rec["bar"] is not None and rec["fit_since"] < rec["bar"]:
+                rec["status"] = "release"
+        out.append(rec)
+    return out
+
+
+def summary(arena: Arena | None, meta: dict, now: datetime | None = None, findings: dict | None = None) -> dict:
+    """lab.json for the dashboard (also read by Discord and the addon). `findings`: challenger id -> the id of a
+    pending scout report finding that proposes hiring it (so the addon and Discord can offer Hire / Pass)."""
     if arena is None or not arena.exists:
         return {"status": "waiting", "why": "The arena opens once enough days of prices exist (about a week of full scans)."}
     names = {int(i): (m or {}).get("name") or f"item {i}" for i, m in (meta or {}).items()}
@@ -708,6 +734,7 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None) -> dic
         series = arena._series(bid)
         return {"id": bid, "name": name_of(e), "kind": e["kind"], "family": e["g"]["family"],
                 "group": e["g"].get("group", "all"), "desc": G.describe(e["g"]), "fit": round(fit[bid], 3),
+                "fitness": round(fit[bid], 3),
                 "ret": round(E.total_return(series), 4), "dd": round(E.max_drawdown(series), 4), "days": arena.age(bid),
                 "trades": s["trades"], "win": round(s["wins"] / s["trades"], 3) if s["trades"] else None,
                 "avg": round(s["net"] / s["cost"], 4) if s["cost"] else None, "open": len(arena.books[bid].positions),
@@ -781,6 +808,8 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None) -> dic
     glads = gladiators(arena)
     for gd in glads:
         gd["hired"] = gd["id"] in hired_ids
+        if findings and gd["id"] in findings:
+            gd["finding"] = findings[gd["id"]]
     return {
         "status": "open", "generated": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
         "as_of": last, "start": arena.meta.get("start"), "live_from": arena.meta.get("live_from"),
@@ -796,5 +825,31 @@ def summary(arena: Arena | None, meta: dict, now: datetime | None = None) -> dic
         "hist": {"edges": edges.tolist(), "challengers": hist([fit[b] for b in judged]), "murlocs": hist([fit[b] for b in mur])},
         "curves": curves, "champion": champ_curve and {**card(champ), **champ_curve},
         "seasons": seasons, "picks": picks[:40], "princes": princes, "hoards": hoards, "recent": recent,
-        "gladiators": glads, "promoted": promoted,
+        "gladiators": glads, "promoted": promoted, "hired": hired_records(arena),
     }
+
+
+def gladiator_bets(arena: Arena | None, meta: dict, day: str) -> list[dict]:
+    """Today's orders by hired Gladiators, as bets for the wager cards (kind "arena")."""
+    if arena is None or not arena.exists:
+        return []
+    out = []
+    names = {int(i): (m or {}).get("name") for i, m in (meta or {}).items()}
+    for h in arena.cfg.get("promoted") or []:
+        bid = int(h.get("id", -1))
+        e = arena.pop.get(bid)
+        if not e:
+            continue
+        s = arena.books[bid].stats
+        rec = (f"{s['trades']} trades, {s['wins'] / s['trades']:.0%} won, {s['net'] / s['cost']:+.0%} average"
+               if s["trades"] and s["cost"] else "no closed trades yet")
+        for o in arena.today.get(bid, []):
+            limit = float(o["limit"])
+            tp = float(o.get("tp") or 0.15)
+            hold = int(o.get("hold") or 7)
+            out.append({"id": f"arena:{int(o['item'])}:{day}", "kind": "arena", "item": int(o["item"]),
+                        "name": names.get(int(o["item"])) or f"item {o['item']}", "entry_max": limit, "qty": 10_000,
+                        "target": limit * (1 + tp) / 0.95, "target_date": add_days(day, hold) + "T10:00:00+00:00",
+                        "rationale": f"Gladiator {name_of(e)} bought it: {G.describe(e['g'])} Its arena record: {rec}.",
+                        "source": name_of(e), "stop": limit * (1 - float(o["sl"])) if o.get("sl") else None})
+    return out

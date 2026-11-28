@@ -43,6 +43,7 @@ def cmd_research_run(a) -> int:
         "paths": ctx.paths, "settings": ctx.settings, "view": ctx.view, "hourly": ctx.hourly, "daily": ctx.daily,
         "calendar": ctx.calendar, "priors": ctx.priors, "universe": ctx.universe, "unresolved": ctx.unresolved,
         "recipes": ctx.recipes, "meta": ctx.meta, "paper_summary": ctx.paper_summary, "store": ctx.store,
+        "lab": ctx.lab,
         "now": ctx.now, "data_as_of": ctx.data_ts.isoformat() if ctx.data_ts else None, "external": external,
         "news": not getattr(a, "no_news", False),
     }, trigger=a.trigger)
