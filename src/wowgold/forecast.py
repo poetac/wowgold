@@ -125,6 +125,13 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
     return total, math.sqrt(var), drivers
 
 
+# The bands were measured too narrow: on real price history the 10%-90% band held 61-70% of outcomes, not 80%
+# (quant review Q08, Nov 28), so every spread is widened by this factor. The forecast scorecard keeps measuring
+# coverage; a research update proposes a new factor once enough forecasts are scored (forecast.band_scale).
+BAND_SCALE = 1.35
+VOL_SHRINK = 0.5     # weight of an item's own volatility vs the market's typical one
+
+
 def forecast_items(
     view: pd.DataFrame,
     hourly: pd.DataFrame,
@@ -134,8 +141,10 @@ def forecast_items(
     launch: datetime,
     market_drift_week: float = 0.0,
     horizons: tuple[int, ...] = DEFAULT_HORIZONS,
+    band_scale: float = BAND_SCALE,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Returns (summary per item, forecast points long table)."""
+    """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
+    that is uncertainty about the event effect, so a model that treats the event separately can take it out."""
     if view is None or view.empty:
         return pd.DataFrame(), pd.DataFrame()
     events = calendar.occurrences(now - timedelta(days=60), now + timedelta(days=max(horizons) + 30), include_recurring=False)
@@ -156,6 +165,10 @@ def forecast_items(
             if t > now:
                 targets.append((f"{e.id}{off:+g}d", t))
 
+    # each item's volatility estimate is noisy (a week or two of prices): shrink it halfway toward the market's typical
+    # volatility (empirical Bayes). On the real price history this cut the error of the chances (Brier 0.218 -> 0.210).
+    vols = pd.to_numeric(view["vol_daily"], errors="coerce") if "vol_daily" in view else pd.Series(dtype=float)
+    vol_med = float(vols.clip(0.02, 0.8).median()) if vols.notna().any() else 0.08
     rows, summ = [], []
     for item, r in view.iterrows():
         tags = set(r.get("tags") or [])
@@ -166,8 +179,11 @@ def forecast_items(
         base_now = math.log(lv) - eff_now
         drift = priors.weekly_drift(tags, weeks_since_launch) + market_drift_week
         vol = r.get("vol_daily")
-        vol = float(vol) if vol is not None and not pd.isna(vol) else 0.08
+        vol = float(vol) if vol is not None and not pd.isna(vol) else vol_med
         vol = min(max(vol, 0.02), 0.8)
+        # a volatility measured on Auctionator scans is mostly measurement noise (partial scans): trust it less
+        own = VOL_SHRINK if float(r.get("hours") or 0) >= 72 else VOL_SHRINK / 2
+        vol = math.sqrt(own * vol ** 2 + (1 - own) * vol_med ** 2)
         # Day-to-day jitter in a thin market is mostly noise around a level, not a random walk: only the first 8% a
         # day compounds with the horizon; the rest is a constant spread around whatever level the price reaches.
         rw = min(vol, 0.08)
@@ -179,7 +195,7 @@ def forecast_items(
             h_days = max((t - now).total_seconds() / DAY, 0.0)
             eff, eff_sd, drivers = item_effect(tags, events, priors, t)
             mu = base_now + drift * h_days / 7.0 + eff
-            sd = math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
+            sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
             med = math.exp(mu)
             p10 = math.exp(mu - 1.2816 * sd)
             p90 = math.exp(mu + 1.2816 * sd)
@@ -187,7 +203,7 @@ def forecast_items(
                 med, p10, p90 = min(med, cap), min(p10, cap), min(p90, cap)
             rows.append({"item": int(item), "label": label, "target": t.isoformat(), "h_days": round(h_days, 2),
                          "median": round(med), "p10": round(p10), "p90": round(p90), "effect": round(eff, 4),
-                         "drivers": ",".join(drivers)})
+                         "eff_sd": round(band_scale * eff_sd, 4), "drivers": ",".join(drivers)})
             if h_days >= 0.5 and med > best[1]:
                 best = (label, med, t, eff - eff_now, drift * h_days / 7.0, drivers)
         confs: list = []
@@ -229,11 +245,19 @@ def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] |
     return n
 
 
-def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None) -> pd.DataFrame:
+def _utc_day(t) -> str:
+    return pd.Timestamp(t).strftime("%Y-%m-%d")
+
+
+def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
+                    market_day=None) -> pd.DataFrame:
     """Score logged forecasts whose target time has passed. Appends to learn/scores.jsonl.
 
     Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
-    only) from that market day's daily row, marked `actual_from: daily`."""
+    only) from the target's MARKET day row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked
+    `actual_from: daily`. The naive forecast to beat ("the price stays put") is the price known when the forecast was
+    made: hourly snapshots at or before `made`, else the last market day that had closed by then."""
+    mday = market_day or _utc_day
     have_hourly = hourly is not None and not hourly.empty
     have_daily = daily is not None and not daily.empty
     if not have_hourly and not have_daily:
@@ -263,7 +287,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
                 if not sub.empty:
                     actual = float(sub["mkt"].median())
             if actual is None and dd is not None:
-                v = dd.get((int(r["item"]), t.strftime("%Y-%m-%d")))
+                v = dd.get((int(r["item"]), mday(t)))
                 if v is not None and not pd.isna(v):
                     src, actual = "daily", float(v)
             if actual is None:
@@ -273,11 +297,11 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             base = None
             made = pd.Timestamp(r["made"]) if r.get("made") else None
             if made is not None and have_hourly:
-                sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(made - pd.Timedelta(hours=3), made + pd.Timedelta(minutes=30)))]
+                sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(made - pd.Timedelta(hours=3), made))]
                 if not sub.empty:
                     base = float(sub["mkt"].median())
             if base is None and made is not None and dd is not None:
-                v = dd.get((int(r["item"]), made.strftime("%Y-%m-%d")))
+                v = dd.get((int(r["item"]), mday(made - pd.Timedelta(days=1))))   # the last market day already closed
                 if v is not None and not pd.isna(v):
                     base = float(v)
             row = {**r, "actual": round(actual), "actual_from": src, "log_err": round(err, 4),
@@ -291,31 +315,36 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     return pd.DataFrame(out)
 
 
-def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30) -> dict:
+def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30, min_days: int = 7) -> dict:
     """How good the forecasts have been, per horizon: the typical miss (median absolute % error), the bias, how often
     the actual landed inside the 10%-90% range (should be about 80%), and the same miss for the naive forecast
-    "the price stays put". `skill` > 0 means the forecast beat standing still."""
+    "the price stays put", measured on the same rows. `skill` > 0 means the forecast beat standing still.
+    Forecasts made on one day share that day's market move, so the verdict waits for `min_days` forecast days."""
     df = pd.DataFrame(scores) if not isinstance(scores, pd.DataFrame) else scores
     if df is None or df.empty or "log_err" not in df:
-        return {"rows": [], "verdict": "too early", "n": 0}
+        return {"rows": [], "verdict": "too early", "n": 0, "days": 0}
     rows = []
     for label, g in df.groupby("label"):
-        e = pd.to_numeric(g["log_err"], errors="coerce").dropna()
-        if e.empty:
+        e = pd.to_numeric(g["log_err"], errors="coerce")
+        if e.dropna().empty:
             continue
+        days = int(g["made"].astype(str).str[:10].nunique()) if "made" in g else 0
         r = {"label": str(label), "h_days": float(pd.to_numeric(g.get("h_days"), errors="coerce").median()) if "h_days" in g else None,
-             "n": int(len(e)), "miss": round(float(math.expm1(e.abs().median())), 4),
-             "bias": round(float(math.expm1(e.median())), 4),
+             "n": int(e.notna().sum()), "days": days, "miss": round(float(math.expm1(e.dropna().abs().median())), 4),
+             "bias": round(float(math.expm1(e.dropna().median())), 4),
              "covered": round(float(g["covered"].astype(bool).mean()), 3) if "covered" in g else None}
         if "naive_err" in g:
-            ne = pd.to_numeric(g["naive_err"], errors="coerce").dropna()
-            if len(ne) >= max(5, len(e) // 4):
-                r["naive_miss"] = round(float(math.expm1(ne.abs().median())), 4)
-                r["skill"] = round(1 - float(e.abs().median()) / max(float(ne.abs().median()), 1e-9), 3)
+            ne = pd.to_numeric(g["naive_err"], errors="coerce")
+            both = e.notna() & ne.notna()                      # the same rows for both: a fair comparison
+            if int(both.sum()) >= 5:
+                r["paired"] = int(both.sum())
+                r["naive_miss"] = round(float(math.expm1(ne[both].abs().median())), 4)
+                r["skill"] = round(1 - float(e[both].abs().median()) / max(float(ne[both].abs().median()), 1e-9), 3)
         rows.append(r)
     rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
     n = sum(r["n"] for r in rows)
-    judged = [r for r in rows if r["n"] >= min_n and r.get("skill") is not None]
+    days = max((r["days"] for r in rows), default=0)
+    judged = [r for r in rows if r.get("paired", 0) >= min_n and r["days"] >= min_days and r.get("skill") is not None]
     if not judged:
         verdict = "too early"
     elif all(r["skill"] > 0.05 for r in judged):
@@ -324,4 +353,4 @@ def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30) -> dict
         verdict = "worse than standing still"
     else:
         verdict = "mixed"
-    return {"rows": rows, "verdict": verdict, "n": n}
+    return {"rows": rows, "verdict": verdict, "n": n, "days": days}

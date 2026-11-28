@@ -76,15 +76,28 @@ def test_pipeline_runs_on_backfill_alone(datastore):
     assert 'src = "auctionator"' in lua and "252605" in lua  # the unnamed item is in the want list
 
 
-def test_addon_loads_the_generated_data_file(datastore):
+@pytest.mark.parametrize("war_chest_open", [True, False])
+def test_addon_loads_the_generated_data_file(datastore, monkeypatch, war_chest_open):
     """The file the pipeline writes for the game loads in the mocked client and drives the plan, tooltip,
-    Auctionator shopping list and name resolver without a Lua error."""
+    Auctionator shopping list and name resolver without a Lua error. While the War Chest waits for riding (the
+    owner's setting), nothing is staked, so nothing goes on the shopping list."""
     pytest.importorskip("lupa")
 
     import test_addon as A
     from test_addon import LuaRuntime
+    from wowgold import config as C
     from wowgold import pipeline as P
 
+    if war_chest_open:   # as if riding were bought: the War Chest opens
+        orig = C.Settings.get
+
+        def get(self, key, default=None):
+            v = orig(self, key, default)
+            if key == "capital.play_money" and isinstance(v, dict):
+                v = {k: x for k, x in v.items() if k != "paused_until"}
+            return v
+
+        monkeypatch.setattr(C.Settings, "get", get)
     data, site = datastore
     P.run(collect=False, alerts=False)
     lua = LuaRuntime(unpack_returned_tuples=True)
@@ -123,4 +136,7 @@ def test_addon_loads_the_generated_data_file(datastore):
     plan = A._to_py(lua.eval("WowGoldData.plan"))
     buyable = {b["n"] for b in (plan.get("buy") or []) + (plan.get("wild") or []) if b.get("q", 0) > 0}
     listed = list(A._to_py(lua.eval('AUC.lists["Goblin Ledger buys"]')) or [])
-    assert listed and set(listed) <= buyable  # today's buys went into Auctionator's shopping list
+    if war_chest_open:
+        assert listed and set(listed) <= buyable  # today's buys went into Auctionator's shopping list
+    else:
+        assert not buyable and not listed         # paused until riding: nothing to buy

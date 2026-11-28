@@ -24,7 +24,7 @@ from .blizzard import BlizzardClient
 from .calendar import Calendar
 from .collect import primary_stats, run_collection, strip_private
 from .config import Paths, Settings, now_utc
-from .forecast import Priors, forecast_items, log_forecasts, score_forecasts
+from .forecast import BAND_SCALE, Priors, forecast_items, log_forecasts, score_forecasts
 from .forecast import scorecard as forecast_scorecard
 from .lab import arena as lab_arena
 from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
@@ -149,6 +149,8 @@ def analyze(ctx: Context) -> None:
         v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)))
         # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
         dv = auctionator.daily_view(ctx.daily, ctx.now)
+        if not dv.empty and "min_b75" not in dv and "b75" in dv:
+            dv["min_b75"] = dv["b75"]            # scan rows have one price per scan: their range is the lowest's range
         if not dv.empty:
             thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
             add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
@@ -181,7 +183,8 @@ def analyze(ctx: Context) -> None:
                else market_index(ctx.daily, eligible=commodity_ids(ctx.meta)))
         drift = index_drift_per_week(src) or 0.0
         ctx.health["market_drift_week"] = round(drift, 4)
-        ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift)
+        ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
+                                                       band_scale=float(s.get("forecast.band_scale", BAND_SCALE)))
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -208,7 +211,7 @@ def analyze(ctx: Context) -> None:
                                               reach=farming.owner_reach(s, ctx.inv), known=farming.known_recipes(ctx.inv),
                                               event_conf={e.id: e.confidence for e in ctx.calendar.events})
         if s.get("bets.paper_trade_all_suggestions", True):
-            betting.paper_log(store, ctx.best + ctx.wild, ctx.now)
+            betting.paper_log(store, ctx.best + ctx.wild, ctx.now, s.market_day(ctx.now))
         reach, known = farming.owner_reach(s, ctx.inv), farming.known_recipes(ctx.inv)
         craftable = set()
         if ctx.craft is not None and not ctx.craft.empty and profs:
@@ -248,23 +251,31 @@ def analyze(ctx: Context) -> None:
         name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})
         extra = wagers.scout_bets(ctx.paths.config / "scout_wagers.yaml", ctx.view, name_to_id, ctx.now)
         extra += lab_arena.gladiator_bets(ctx.arena, ctx.meta, s.market_day(ctx.now))
+        # items you gather yourself are farm quests, not wagers to buy (farming decides what you can gather)
+        gather = None
+        if hasattr(farming, "gatherable_ids"):
+            try:
+                gather = set(farming.gatherable_ids(s, ctx.inv, ctx.view, ctx.meta))
+            except Exception as exc:  # noqa: BLE001 - a farming hiccup must not stop the wagers
+                log.warning("gatherable_ids failed: %s", type(exc).__name__)
+        out: dict = {}
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
-                             trusted_vendor(ctx.meta), extra, ctx.fc_summary)
+                             trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
         placed = wagers.apply_decisions(cards, decisions, ctx.now)
         if placed:  # placed but not bought yet: their stake is spoken for, so size the rest from what's left
             cap["play_money"]["exposure"] += sum(c["stake"] for c in placed)
             cap["play_money"]["available"] = max(0, cap["play_money"]["available"] - sum(c["stake"] for c in placed))
             keep = {c["id"]: c for c in placed}
             cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
-                                 trusted_vendor(ctx.meta), extra, ctx.fc_summary)
+                                 trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
             wagers.apply_decisions(cards, decisions, ctx.now)
             cards = [keep.get(c["id"], c) for c in cards]
         ctx.wagers = cards
-        ctx.war_chest = wagers.war_chest(cards, cap, records)
+        ctx.war_chest = wagers.war_chest(cards, cap, records, out.get("joint"))
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
-        day = ctx.now.strftime("%Y-%m-%d")
+        day = s.market_day(ctx.now)
         if s.get("bets.paper_trade_all_suggestions", True):
-            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now)
+            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now, day)
         logged = store.read_json("state/odds_logged.json", {}) or {}
         if logged.get("day") != day:
             logged = {"day": day, "ids": []}
@@ -307,6 +318,8 @@ def analyze(ctx: Context) -> None:
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts)
         ctx.plan["flips"] = ctx.flips[:25]
+        # one-off cheap listings in the latest snapshot: grab them if you're at the AH now (never multi-day wagers)
+        ctx.plan["bargains"] = betting.bargains(ctx.view, float(s.get("game.fees.faction_cut", 0.05)))
         ctx.plan["wagers"] = ctx.wagers[:12]
         ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):
@@ -504,7 +517,7 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
     analyze(ctx)
     with ctx.step("learn"):
         log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
-        sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily)
+        sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
         recent = [r for r in store.read_jsonl("learn/scores.jsonl")
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]

@@ -20,10 +20,16 @@ def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict
     safety = int(float(settings.get("capital.safety_buffer_gold", 0) or 0) * 10_000)
     g = gold_copper if gold_copper is not None else None
     free = None if g is None else max(0, g - reserve - safety - max(0, budget - exposure_play))
+    # the War Chest can wait for a goal (owner's choice): cards are still paper-traded, nothing is staked
+    until = pm.get("paused_until")
+    waiting = next((x for x in goals if x.get("id") == until and not x.get("done")), None) if until else None
+    paused = {"until": waiting["id"], "name": waiting["name"], "gold": int(float(waiting["gold"]) * 10_000)} if waiting else None
     return {
         "gold": g,
         "reserve_goal": {"name": active["name"], "gold": reserve, "progress": (None if g is None else round(min(1.0, g / reserve), 3)) if reserve else None} if active else None,
-        "play_money": {"budget": budget, "exposure": int(exposure_play), "available": max(0, budget - int(exposure_play))},
+        # never more than the gold you actually hold: a 5g War Chest with 3g in your bags is a 3g War Chest
+        "play_money": {"budget": budget, "exposure": int(exposure_play), "paused": paused,
+                       "available": 0 if paused else max(0, min(budget - int(exposure_play), g if g is not None else budget))},
         "free_for_bets": free,
         "rule": "Mount first: bets never touch the reserve. Play money is a fixed carve-out for learning.",
     }
