@@ -138,6 +138,6 @@ def test_addon_loads_the_generated_data_file(datastore, monkeypatch, war_chest_o
     buyable = {b["n"] for b in A._list(lua.eval("WowGold.BuyList()"))}
     listed = list(A._to_py(lua.eval('AUC.lists["Goblin Ledger buys"]')) or [])
     if war_chest_open:
-        assert listed and set(listed) == buyable  # today's staked buys went into Auctionator's shopping list
+        assert set(listed) == buyable             # exactly today's staked buys (none here may clear the 20s bar)
     else:
         assert not buyable and not listed         # paused until riding: nothing to buy

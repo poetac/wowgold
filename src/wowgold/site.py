@@ -395,8 +395,9 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]}
                 for b in plan.get("buy", []) if (b.get("qty") or 0) > 0],
         "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:120]} for h in plan.get("hold", [])],
-        "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty_in_budget", w.get("qty", 0)), "p": w["entry_max"], "t": w["target"], "w": w["rationale"][:120]}
-                 for w in plan.get("wild_bets", [])[:5] if (w.get("qty_in_budget", w.get("qty", 0)) or 0) > 0],
+        "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty", 0), "p": w.get("max_price", w.get("entry_max")), "t": w["target"],
+                  "w": (w.get("why") or w.get("rationale") or "")[:120]}
+                 for w in (plan.get("wild") or [])[:5] if (w.get("qty") or 0) > 0],
         "alerts": [f"{a['headline']}: {a['action']}"[:200] for a in plan.get("alerts", [])],
         "farm": [{"g": prof, "i": r["item"], "n": r["name"], "a": r["advice"],
                   "p": r.get("vendor_each") if r["advice"] == "vendor" and r.get("vendor_each") else r["net_each"],
