@@ -466,3 +466,29 @@ def test_the_weekly_intraday_profile_outlives_the_hourly_rows(tmp_path):
     assert archive_intraday(store, hourly, now, 114) is None        # once
     back = pd.read_csv(tmp_path / "data" / rel)
     assert set(back["scope"].astype(str)) >= {"1", "2", "market"}
+
+
+def test_a_purchase_and_its_auction_won_mail_count_once(tmp_path):
+    """Nov 28: Forever logs a commodity buy at the AH and mails an "Auction won" invoice for the same units; both were
+    counted, so 500 Thorium Shells and 80 Small Eggs became two wagers each and the exposure doubled."""
+    from wowgold import ledger
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    t0 = 1795848314
+    store.append_jsonl("ledger/events/2026-11.jsonl", [
+        {"c": "Main", "e": "buy", "item": 6889, "key": "b1", "qty": 80, "t": t0, "total": 14846, "unit": 185},
+        {"c": "Main", "e": "won", "item": 6889, "key": "w1", "qty": 80, "t": t0 + 411, "total": 14846, "name": "Small Egg"},
+        # a second, real purchase of the same size the next day has its own buy: its invoice is a twin of that one
+        {"c": "Main", "e": "buy", "item": 6889, "key": "b2", "qty": 80, "t": t0 + 86_400, "total": 14846, "unit": 185},
+        {"c": "Main", "e": "won", "item": 6889, "key": "w2", "qty": 80, "t": t0 + 86_500, "total": 14846},
+        # a bid won with no buy logged (or another character's) still counts
+        {"c": "Main", "e": "won", "item": 2589, "key": "w3", "qty": 20, "t": t0 + 600, "total": 200},
+        {"c": "Alt", "e": "won", "item": 6889, "key": "w4", "qty": 80, "t": t0 + 700, "total": 14846},
+    ])
+    ev = ledger.load_events(store)
+    assert sorted(ev["key"]) == ["b1", "b2", "w3", "w4"] and ev.attrs["won_twins"] == ["w1", "w2"]
+    assert ledger._realized(ev)["purchases"] == 14846 * 3 + 200
+    store.append_jsonl("ledger/autobets.jsonl", [{"event_key": k, "item": 6889, "qty": 80, "entry": 185, "target": 450}
+                                                 for k in ("b1", "w1")])
+    assert [b["event_key"] for b in ledger.load_autobets(store, ev)] == ["b1"]

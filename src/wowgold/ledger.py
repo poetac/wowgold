@@ -302,8 +302,40 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
     if not rows:
         return pd.DataFrame()
     df = normalize_events(pd.DataFrame(rows))
+    twins = df.attrs.get("won_twins", [])
     df["ts"] = pd.to_datetime(df["t"], unit="s", utc=True)
-    return df.sort_values("ts").reset_index(drop=True)
+    df = df.sort_values("ts").reset_index(drop=True)
+    df.attrs["won_twins"] = twins
+    return df
+
+
+def won_twins(df: pd.DataFrame, hours: int = 48) -> set:
+    """Keys of "Auction won" mail invoices that repeat a purchase the addon already logged at the auction house.
+    Forever's AH logs a commodity buy when you click and then mails an invoice for the same units, so counting both
+    doubled his purchases (Nov 28: 500 Thorium Shells and 80 Small Eggs became two wagers each, and the War Chest's
+    exposure 7g 56s instead of 3g 78s). A twin has the same character, item, quantity and total and arrives within
+    `hours` after the buy; each buy absorbs one invoice. An invoice with no logged buy (a bid won later) still counts."""
+    if df is None or df.empty or "e" not in df or "key" not in df:
+        return set()
+    t = pd.to_numeric(df.get("t"), errors="coerce")
+    buys: dict[tuple, list[float]] = {}
+    for i, r in df[df["e"] == "buy"].iterrows():
+        k = (r.get("c"), r.get("item"), r.get("qty"), r.get("total"))
+        buys.setdefault(k, []).append(float(t[i]))
+    out = set()
+    for i, r in df[df["e"] == "won"].sort_values("t").iterrows():
+        ts = buys.get((r.get("c"), r.get("item"), r.get("qty"), r.get("total"))) or []
+        hit = next((b for b in sorted(ts) if 0 <= float(t[i]) - b <= hours * 3600), None)
+        if hit is not None:
+            ts.remove(hit)
+            out.add(r["key"])
+    return out
+
+
+def load_autobets(store: Store, events: pd.DataFrame | None) -> list[dict]:
+    """Purchases linked to suggestions, without the ones linked from a duplicate "Auction won" invoice."""
+    twins = set((events.attrs.get("won_twins") if events is not None else None) or [])
+    return [b for b in store.read_jsonl("ledger/autobets.jsonl") if b.get("event_key") not in twins]
 
 
 _SUBJECT_QTY = re.compile(r"\((\d+)\)\s*$")
@@ -317,6 +349,11 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     if df is None or df.empty or "e" not in df:
         return df
     df = df.copy()
+    # a purchase logged twice: at the AH and again from its "Auction won" mail (won_twins)
+    twins_won = won_twins(df)
+    if twins_won:
+        df = df[~((df["e"] == "won") & df["key"].isin(twins_won))]
+    df.attrs["won_twins"] = sorted(twins_won)
     sold = df["e"] == "sold"
     if not sold.any():
         return df
@@ -347,6 +384,7 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     dep = pd.to_numeric(df["deposit"], errors="coerce").fillna(0)
     fix = sold & (net > 0) & (df.get("invoice", pd.Series("seller", index=df.index)).fillna("seller") == "seller")
     df.loc[fix, "gross"] = (net + cut - dep)[fix]
+    df.attrs["won_twins"] = sorted(twins_won)
     return df
 
 
