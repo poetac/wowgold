@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+  # also woken by the Mac sync (about every 5 minutes while it's awake) and after every collect run
+  repository_dispatch:
+    types: [nixxle-tick]
 
 # Deliberately not collect's "data-writer" group: GitHub keeps one pending run per group and cancels the older
 # one, so a 5-minute schedule there would keep cancelling the collector. Pushes rebase instead; append-only

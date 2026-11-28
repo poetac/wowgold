@@ -82,6 +82,21 @@ if [ "$SYNCED" = 1 ]; then
   fi
 fi
 
+# ---- 1c. heartbeat. GitHub's own schedule barely fires for new repositories, so while this Mac is awake it
+# starts the collector about every 15 minutes and Nixxle (the Discord bot) about every 5.
+tick() {  # tick <event_type> <min seconds between> <state file>
+  now="$(date +%s)"; last="$(cat "$STATE/$3" 2>/dev/null || echo 0)"
+  [ $((now - last)) -ge "$2" ] || return 0
+  code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+          -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
+          --data "{\"event_type\":\"$1\"}" "https://api.github.com/repos/$REPO/dispatches")"
+  if [ "$code" = "204" ]; then echo "$now" > "$STATE/$3"; else log "$1 failed: HTTP $code"; fi
+}
+if [ "${HEARTBEAT:-1}" = 1 ]; then
+  tick collect-tick 840 collect-tick.time
+  tick nixxle-tick 270 nixxle-tick.time
+fi
+
 # ---- 1b. upload Auctionator's database. It is ~4 MB and changes with every scan, so it replaces an asset on the
 # "sync-auctionator" release instead of adding commits to the data branch. Auctionator prunes prices older than
 # 21 days, so the collect workflow imports each upload into backfill/auctionator/ on the data branch.

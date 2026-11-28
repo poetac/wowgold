@@ -17,8 +17,10 @@ on:
     paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", ".github/workflows/collect.yml"]
   # The Mac sync calls this after uploading the addon's SavedVariables (a push to the data branch can't start a
   # workflow: GitHub reads workflow files from the pushed branch, and the data branch has none).
+  # The Mac sync also sends collect-tick about every 15 minutes while the Mac is awake: GitHub's own schedule hardly
+  # ever fires for a new repository.
   repository_dispatch:
-    types: [addon-sync]
+    types: [addon-sync, collect-tick]
 
 concurrency:
   group: data-writer
@@ -91,7 +93,7 @@ jobs:
         run: |
           MODE="${{ github.event.inputs.mode || 'full' }}"
           ARGS=""
-          if [ "$MODE" = "analyze" ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "repository_dispatch" ]; then ARGS="--no-collect"; fi
+          if [ "$MODE" = "analyze" ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.action }}" = "addon-sync" ]; then ARGS="--no-collect"; fi
           if [ "$MODE" = "force" ]; then ARGS="--force"; fi
           SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
           set +e
@@ -118,13 +120,16 @@ jobs:
           done
           echo "push failed" && exit 1
 
-      # Decisions from the in-game Quest Log land in the inbox during ingestion; Nixxle's workflow applies them.
-      # Start it now rather than waiting for its schedule (GitHub's cron can lag or skip).
-      - name: Hand new decisions to Nixxle
+      # Nixxle (Discord) posts new wager cards and applies decisions from the in-game Quest Log. Wake it after every
+      # run instead of waiting for its schedule (GitHub's cron can lag or skip); without the bot secrets it still
+      # applies game decisions, so it's woken whenever some arrived.
+      - name: Wake Nixxle
         continue-on-error: true
+        env:
+          BOT: ${{ secrets.DISCORD_BOT_TOKEN != '' }}
         run: |
           n=$(python3 -c "import json,os; h=json.load(open(os.path.join(os.environ['WOWGOLD_DATA'],'state','health.json'))); print(int(((h.get('ingest') or {}).get('decisions') or 0)))" 2>/dev/null || echo 0)
-          if [ "${n:-0}" -gt 0 ]; then gh workflow run discord.yml && echo "asked Nixxle to apply $n decision(s)"; fi
+          if [ "$BOT" = "true" ] || [ "${n:-0}" -gt 0 ]; then gh workflow run discord.yml && echo "woke Nixxle ($n new decision(s))"; fi
 
       - name: Save run cache
         if: steps.pipe.outputs.new_snapshot == 'true'
