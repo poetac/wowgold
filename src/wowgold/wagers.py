@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 
+from . import calibrate as _cal
 from .money import fmt
 
 N_PATHS = 2000
@@ -30,17 +31,17 @@ MAX_HORIZON = 90     # days simulated at most
 CUT = 0.05
 UNDERCUT = 0.97
 Z90 = 1.2816
-DF = 4               # Student-t shocks: fat tails
-PHI = 0.5            # a passing dip or spike in the lowest listing halves every day
+_MODEL = _cal.load()  # fitted shape parameters (config/model.yaml, docs/MODEL.md); the defaults are the shipped ones
+DF = int(_MODEL["df"])            # Student-t shocks: fat tails
+PHI = float(_MODEL["phi"])        # a passing dip or spike in the lowest listing keeps this share each day
 MARKET_SD = 0.01     # one market-wide daily move shared by every card
 KELLY = 0.25         # quarter Kelly: the edges are estimates
 EVENT_FRACTION = 0.4 # one event takes at most 40% of the War Chest
 MIN_EV = 2000        # a stake must be expected to make at least 20s, or the AH trip isn't worth his minutes
 MIN_VOTES = 10       # independent results before a source leaves its tryout
-MAX_DAILY_NOISE = 0.25  # a day's sellable level doesn't jump more than ~25% on noise alone (thin-scan volatility
-                        # is measurement noise, not prices you could sell at)
-TRANSIENT = 0.75     # the passing part of the spread, as a share of the forecast's non-growing part (fitted on the
-                     # Nov 6-27 price history: touch chances closest to what happened, Brier 0.210)
+MAX_DAILY_NOISE = float(_MODEL["max_daily_noise"])  # cap on a day's passing noise (thin-scan volatility is partly
+                                                    # measurement noise, not prices you could sell at)
+TRANSIENT = float(_MODEL["transient"])  # the passing part of the spread, as a share of the forecast's non-growing part
 
 
 def _seed(key: str) -> int:
@@ -450,6 +451,7 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
             "entry": int(round(entry)), "target": int(round(target)), "by": by.date().isoformat(), "horizon": horizon,
             "floor": int(floor) if floor else 0, "stop": int(stop) if stop else None, "max_qty": max_qty,
             "anchor": int(round(anchor)), "snipe": bool(snipe), "events": events,
+            "class": _cal.item_class(meta.get(item), r),
             "p_hit_if_right": u.get("p_hit_if_right"), "p_hit_forecast": u.get("p_hit_forecast"),
             "confidence": (th or {}).get("confidence_label"), "sources": b.get("sources") or [],
             "waiting": bool(b.get("waiting")), "weight_hint": b.get("weight"), "record_hint": b.get("record"),
@@ -486,6 +488,7 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
             continue
         c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared)
         if c and not c["snipe"]:
+            c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
             cards.append(c)
             seen.add(c["id"])
     size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap)
