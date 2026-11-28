@@ -742,3 +742,27 @@ def test_today_leads_with_the_next_ten_minutes_and_money_reads_like_the_game():
     assert "War Chest (play money): opens after riding" in status and "1 wager card" in status   # staked, undecided only
     assert "Prices are 8 h old" in status and "Mac is awake" in status
     assert signed(0) == "—" and signed(-1623) == "−16s 23c" and signed(19200) == "+1g 92s"
+
+
+def test_a_sessions_note_is_posted_once_split_under_the_cap(world):
+    from wowgold.discord_bot import deliver, note_chunks, pending_notes
+
+    w, fake = world, world["fake"]
+    warm(w)
+    notes = w["paths"].repo / "docs" / "notes"
+    notes.mkdir(parents=True)
+    body = "**Overnight**\n\n" + "\n\n".join(f"Paragraph {i}: " + "word " * 60 for i in range(12))
+    (notes / "2026-11-28-overnight.md").write_text(body)
+    (notes / "2026-11-01-old.md").write_text("an old note that must not replay")
+    assert [n for n, _ in pending_notes(w["paths"].repo, [], NOW)] == ["2026-11-28-overnight.md"]
+    chunks = note_chunks(body)
+    assert len(chunks) > 1 and all(len(c) <= 1900 for c in chunks) and chunks[0].startswith("**Overnight**")
+    assert " ".join(chunks).count("Paragraph") == 12
+    api = DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+    out = deliver(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
+                  now=NOW + timedelta(minutes=3), sync_issues=False)
+    assert out.get("notes") == 1 and "Paragraph 11" in fake.bot_said() and "old note" not in fake.bot_said()
+    n = len(fake.sent)
+    deliver(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
+            now=NOW + timedelta(minutes=8), sync_issues=False)
+    assert len(fake.sent) == n                                  # posted once
