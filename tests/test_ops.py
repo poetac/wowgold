@@ -115,6 +115,66 @@ def test_research_patches_are_validated(tmp_path):
     assert [f["title"] for f in ok] == ["Hotfix lowers Arcane Crystal cap"] and len(problems) == 2
 
 
+def test_a_patch_cannot_replace_the_section_that_holds_the_owners_rules(tmp_path):
+    """`set capital` would swap the mount reserve and the play money wholesale (and config check can't tell: the new
+    values are well-typed), so a path that holds a protected rule is refused like the rule itself."""
+    import shutil
+
+    from wowgold.research import _apply_op, validate_external, validate_op
+
+    repo = tmp_path / "repo"
+    shutil.copytree(REPO / "config", repo / "config")
+    before = (repo / "config" / "settings.yaml").read_bytes()
+    takeover = {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 0}],
+                "play_money": {"budget_gold": 1000, "max_per_bet_gold": 1000, "max_wild_fraction": 1}}
+    for value in (takeover, {}, None):
+        op = {"op": "set", "file": "config/settings.yaml", "path": "capital", "value": value}
+        assert validate_op(op, repo) and "owner's rules" in validate_op(op, repo)
+        with pytest.raises(ValueError, match="refused"):
+            _apply_op(repo, op)
+    assert (repo / "config" / "settings.yaml").read_bytes() == before
+    ok, problems = validate_external([{"title": "Bank alts change the reserve", "summary": "s", "confidence": 0.9,
+                                       "impact": "high", "patch": [{"op": "set", "file": "config/settings.yaml",
+                                                                    "path": "capital", "value": takeover}]}], repo)
+    assert ok == [] and len(problems) == 1
+    # siblings of the rules stay changeable, and the same name in another file is not the owner's rule
+    assert validate_op({"op": "set", "file": "config/settings.yaml", "path": "capitalist", "value": 1}, repo) is None
+    assert validate_op({"op": "set", "file": "config/priors.yaml", "path": "capital", "value": 1}, repo) is None
+
+
+def test_an_accepted_finding_is_all_or_nothing(tmp_path):
+    """A finding whose second op is refused leaves no trace of its first in config/ (the workflows commit config/
+    after an apply, so a half-applied finding would reach main while the owner is told it failed)."""
+    import shutil
+
+    from wowgold.research import _yaml, apply_update, load_update
+
+    repo = tmp_path / "repo"
+    shutil.copytree(REPO / "config", repo / "config")
+    (repo / "research" / "updates").mkdir(parents=True)
+    before = {p.name: p.read_bytes() for p in (repo / "config").glob("*.yaml")}
+    good = {"op": "set", "file": "config/priors.yaml", "path": "lifecycle_drift_per_week.default", "value": 0.01}
+    new_file = {"op": "scout_add", "file": "config/scout_wagers.yaml", "wager": {"id": "w1", "item": "Small Egg"}}
+    broken = {"op": "scout_set", "file": "config/scout_wagers.yaml", "id": "no-such-wager", "field": "status",
+              "value": "done"}
+    doc = {"created": "2026-11-28T16:00:00+00:00", "trigger": "manual", "findings": [
+        {"id": "R20261128-1600-01", "type": "external", "title": "Half good", "summary": "s", "evidence": {},
+         "confidence": 0.5, "impact": "low", "status": "pending", "patch": [good, new_file, broken]},
+        {"id": "R20261128-1600-02", "type": "external", "title": "Fine", "summary": "s", "evidence": {},
+         "confidence": 0.5, "impact": "low", "status": "pending", "patch": [{"op": "note", "text": "ok"}]}]}
+    upd = repo / "research" / "updates" / "20261128-1600.yaml"
+    with upd.open("w") as fh:
+        _yaml.dump(doc, fh)
+    (repo / "config" / "scout_wagers.yaml").unlink(missing_ok=True)
+    before.pop("scout_wagers.yaml", None)
+    res = apply_update(repo, upd, ["R20261128-1600-01", "R20261128-1600-02"], [])
+    assert res["applied"] == ["R20261128-1600-02"] and len(res["errors"]) == 1
+    after = {p.name: p.read_bytes() for p in (repo / "config").glob("*.yaml")}
+    assert after == before                                   # priors untouched, no scout_wagers.yaml left behind
+    status = {f["id"]: f["status"] for f in load_update(upd)["findings"]}
+    assert status == {"R20261128-1600-01": "error", "R20261128-1600-02": "accepted"}
+
+
 def test_config_check_and_site_check(tmp_path):
     import shutil
 
