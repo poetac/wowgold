@@ -1,5 +1,5 @@
 -- Goblin Ledger: the ledger window (the Quest Log). Six pages behind tabs along the bottom, like the game's own windows:
---   Quests  today's plan: the Alarm-o-Bot, what to sell, what to buy from the War Chest, what to hold, gathering, crafting
+--   Quests  today's plan: your next 10 minutes, what to sell, farming, wagers to place, holds, crafting, alerts
 --   Wagers  each wager's chance, what it makes if right, the bad case, expected gold and trust, with Place / Skip
 --   Flips   the merchant floor: AH listings under what a merchant pays, and bag items to vendor instead of posting
 --   Bags    what all your characters hold (bags, bank, mail) and what it's worth
@@ -577,7 +577,7 @@ local function scoutRows()
 		local acts, state = decision("research", f.id, { { "Accept", "accept" }, { "Ignore", "ignore" } })
 		if acts and not acts[1].undo then todo = todo + 1 end
 		table.insert(rows, { text = W.Color(W.YELLOW, f.t or f.id), sub = f.s, actions = acts, state = state,
-			detail = { f.s or "", W.Color(W.GRAY, f.id) } })
+			detail = { f.s or "", W.Color(W.LIGHT.GRAY, f.id) } })
 	end
 	if #rows == 0 then table.insert(rows, empty("No scout report findings waiting for you.")) end
 	local strip = #list > 0 and string.format("%d finding%s waiting · accepting one changes the toolkit's assumptions", todo,
@@ -676,9 +676,9 @@ local function makeTabs(f)
 			local badge = QL.Badge(self.tabKey)
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			GameTooltip:SetText(LABEL[self.tabKey])
-			local tips = { quests = "Today's plan: alarms, sells, buys, holds, gathering and crafting.",
+			local tips = { quests = "Today: your next 10 minutes, what to sell, farming, wagers to place, holds, crafting and alerts.",
 				wagers = "Each wager's odds and gold at stake. Place or Skip.",
-				flips = "Items on the auction house under what a merchant pays.",
+				flips = "Bargains to grab, and items listed under what a merchant pays.",
 				bags = "What all your characters hold, and what it's worth.",
 				arena = "The Gurubashi Arena's best strategies, and Gladiators to hire.",
 				scout = "Scout report findings waiting for your decision." }
@@ -848,6 +848,7 @@ function QL:Layout()
 	win.headline:SetWidth(w - left - 16)
 	win.chest:SetWidth(math.max(60, w - left - 230 - 12 - 120))
 	local iw, ih = w - 10 - 6, h - 60 - 26
+	win.status:SetWidth(math.max(60, w - 12 - 86 - 24 - 20))   -- never under "Send now" or the grip
 	local colsH = self.cols and COLS_H or 0
 	local stripW = math.max(60, iw - 160)
 	win.strip:SetWidth(stripW)

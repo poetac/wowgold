@@ -1,6 +1,7 @@
 -- Goblin Ledger at the auction house: a slim panel docked beside the auction house window with what to buy today
--- (your wagers and the War Chest's quests), the merchant flips and what to sell, each with a Search button that looks
--- the item up in Auctionator, and how much of the War Chest is left. A toast pops up for a big merchant flip.
+-- (the staked wagers you haven't skipped), the bargains, the merchant flips and what to sell, each with a Search button
+-- that looks the item up in Auctionator, and how much of the War Chest is left. A toast pops up for a big merchant flip
+-- or bargain.
 -- It only points: you do every purchase and every sale yourself (Auctionator's buttons, or the game's).
 
 local ADDON, ns = ...
@@ -83,8 +84,14 @@ function P.Rows()
 		end
 	end
 	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 then
-		rows = { { kind = "empty", height = 80,
-			text = "Nothing to buy, flip or sell today. The ledger (/gl) has your holds, wagers and the arena." } }
+		local empty = { kind = "empty", height = 80,
+			text = "Nothing to buy, flip or sell today. The ledger (/gl) has your holds, wagers and the arena." }
+		if WG.ChestPaused() then
+			empty.text = "Nothing to flip or sell today. The ledger (/gl) has your holds and the arena."
+			rows = { rows[1], empty }
+		else
+			rows = { empty }
+		end
 	end
 	return rows
 end

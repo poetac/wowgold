@@ -130,7 +130,7 @@ function M:GetTexture() return self.texture end
 function M:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
 function M:SetStatusBarColor(r, g, b) self.barColor = { r, g, b } end
 function M:CreateTexture(name) return new("Texture", name, self) end
-function M:CreateFontString(name) return new("FontString", name, self) end
+function M:CreateFontString(name, layer, inherits) local fs = new("FontString", name, self); fs.font = inherits; return fs end
 function M:SetMinMaxValues(a, b)
   self.minv, self.maxv = a, b
   if self.value then self.value = math.max(a, math.min(b, self.value)) end
