@@ -255,3 +255,52 @@ and `/db2/{table}/csv` paths. They reproduced every known vendor-price change wi
 the rogue poisons going to 0 on Nov 25), name 1,210 of 1,213 commodities seen on Horde Normal, and lifted trusted
 merchant floors from ~1.7k to 12,141 items. Trust order: the owner's client (addon) > client tables by build >
 Blizzard API > the Classic dataset as a soft floor only; a price of 0 means no floor.
+
+## 2026-11-28 (overnight): wave-2 red team, and what changed because of it
+Four fresh reviewers (money paths, the owner's seat, ops/security/terms, the research findings) found real bugs and
+most were fixed before morning:
+- **Money:**
+  - forecasts are moves from their own (12-hour) level, never prices beside today's;
+  - each purchase counted once (the AH buy and its "Auction won" mail are twins within the mail's 30 days);
+  - auto-linked bets close when their units are sold, so the War Chest's exposure is what's still held;
+  - paper trades cost the listing they take, not their limit;
+  - a bare number is copper everywhere;
+  - daily-row fills only on days after the suggestion;
+  - the wagers step really excludes what he gathers (an argument-order bug had disabled it silently).
+- **The plan:**
+  - an open wager is held until its target or date, and says so when today's forecast falls well short;
+  - one wager card per item;
+  - Bags values at the lowest listing;
+  - farm values are capped at 1.5x the 7-day median (a one-hour buyout priced the farm step).
+- **Security:**
+  - the Mac sync's inert() check rejects CR/NUL and `--[` comment lines (Lua runs code hidden there);
+  - `set capital` can't replace the owner's rules;
+  - findings apply all or nothing;
+  - Discord decisions say "owner";
+  - deliver() failures can't make every run repeat itself;
+  - test fixtures use made-up account folders.
+- **Not done, owner's call:** scrubbing his account folder names from git history (needs a force-push), and the
+  weekly history squash (an automated force-push of the data branch: the session's attempt to ship it was blocked as
+  destructive automation, so it waits on branch `weekly-squash` for an explicit yes).
+
+## 2026-11-28 (overnight): the wager model keeps its shipped shape until API-era cases are gradable
+The calibration harness (docs/MODEL.md) fitted df 3, a 0.4 daily-noise cap and more volatility shrink on Auctionator
+scans, and they scored better out of sample on scan-graded cases. About a third of scan variance is measurement
+noise, though, and the fitted shape lifted 60-day long shots by 20-30 points (Pyrite 44% -> 73%). So the shipped
+shape stays. Fill and doubles maps ship; they lower both log loss and Brier in both periods and apply only up to the
+5 days the backtest graded, with knots capped at the fitted range. The hit chance gets no map: its miscalibration
+flipped sign between the two weeks. Cards past 5 days say "odds untested". A refit finding appears when the live odds
+check drifts (|z| > 2, 50+ votes, 4+ weeks).
+
+## 2026-11-28 (overnight): Arena v2 opens on API prices only
+The v1 Arena ran on scans as a warm-up; scans and the API measure prices differently, so v1 is archived in
+`arena/v1/` and v2 opens after 7 full API days (about Dec 5). Every challenger trades beside three twins that copy
+its order days, count, exits and money at risk on random look-alike items. "Beats luck" means beating the twins'
+placebo 95th percentile with p < 0.05 (Efron's empirical null). Gladiators must pass a forward test on e-values
+(evidence of 10 to 1). On null markets nothing passed (2.6-4.4% "beat luck", 5% expected by chance); on planted
+edges 11 did.
+
+## 2026-11-28 (overnight): a session can leave the owner a note
+`docs/notes/YYYY-MM-DD-*.md` is posted once by Nixxle (split under Discord's cap, remembered in state/discord.json,
+only notes from the last 3 days). It is public like the rest of the repo, so notes carry no personal identifiers.
+
