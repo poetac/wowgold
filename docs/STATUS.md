@@ -3,10 +3,12 @@
 _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second half: farming reach, cooldowns, tests)._
 
 ## Live
-- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (38 pass:
-  the addon in a mocked WoW API with a mocked Auctionator, the pipeline's own generated addon file loaded in that
-  mock, the Mac sync script with stand-ins for curl/Keychain, and end-to-end runs on simulated and backfill data).
-  CI also parses `site/app.js` and the Mac scripts.
+- Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (40 pass:
+  the addon in a mocked WoW API on Lua 5.1 like the game, with a mocked Auctionator; the pipeline's own generated
+  addon file loaded in that mock; the Mac sync script with stand-ins for curl/Keychain; end-to-end runs on
+  simulated and backfill data). CI also runs ruff (`ruff check src tests`), parses `site/app.js` and the Mac scripts.
+- The 20-minute `collect` cron had not fired once by 01:55 UTC Nov 28 (only push-triggered runs, all green). A
+  session follow-up at 04:54 UTC checks again and re-registers the schedule (disable/enable) if it still hasn't.
 - `collect` no longer fails while GitHub Pages is off: it skips the deploy with a notice (it used to fail every
   20 minutes on the deploy step alone).
 - `collect` runs every 20 minutes; without Blizzard secrets it analyzes only. It now has **real data**: the owner's
