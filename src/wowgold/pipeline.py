@@ -254,7 +254,8 @@ def analyze(ctx: Context) -> None:
         hire = {int(f["evidence"]["id"]): f["id"] for f in pending_by_type(ctx.paths.research, "lab_promote")
                 if (f.get("evidence") or {}).get("id") is not None}
         ctx.arena = ar
-        ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now, findings=hire)
+        ctx.lab = lab_arena.summary(ar, ctx.meta, ctx.now, findings=hire,
+                                    api_days=_api_days(ctx.daily, s.market_day(ctx.now)))
         if ar is not None and ar.exists:
             ctx.health["arena"] = {"day": ar.meta.get("last_day"), "season": ar.meta.get("season"),
                                    "challengers": len(ar.ids("strategy")), "houses": ar.meta.get("houses"),
@@ -583,6 +584,19 @@ def _fail_early(exc: Exception) -> None:
             disc.save()
     except Exception:  # the report itself must never hide the original error
         log.exception("could not record the failure")
+
+
+def _api_days(daily: pd.DataFrame | None, today: str) -> int:
+    """Completed market days whose rows mostly come from Blizzard's API (not the Auctionator backfill)."""
+    if daily is None or daily.empty or "day" not in daily.columns or "sold_lo" not in daily.columns:
+        return 0
+    days = pd.to_datetime(daily["day"]).dt.strftime("%Y-%m-%d")
+    keep = days < str(today)
+    if not keep.any():
+        return 0
+    api = pd.to_numeric(daily.loc[keep, "sold_lo"], errors="coerce") >= 0     # the arena's own rule (lab/panel.py)
+    share = api.groupby(days[keep]).mean()
+    return int((share > 0.5).sum())
 
 
 def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url: str | None = None,

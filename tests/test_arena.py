@@ -461,3 +461,19 @@ def test_storage_stays_small(tmp_path):
     appended += (ar.root / "seasons.jsonl").stat().st_size + (ar.root / "days.csv").stat().st_size
     per_day = appended / len(days)
     assert per_day < 40_000, per_day                      # small config; see docs/LAB.md for the full-size numbers
+
+
+def test_a_waiting_arena_says_when_it_opens():
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    from wowgold.lab.arena import summary
+    from wowgold.pipeline import _api_days
+
+    daily = pd.DataFrame({"day": ["2026-11-26", "2026-11-26", "2026-11-27", "2026-11-27", "2026-11-28"],
+                          "item": [1, 2, 1, 2, 1], "sold_lo": [-1, None, 3, 0, 5]})
+    assert _api_days(daily, "2026-11-28") == 1                  # the 28th isn't complete; the 26th was scans
+    lab = summary(None, {}, datetime(2026, 11, 28, 12, tzinfo=timezone.utc), api_days=1)
+    assert lab["status"] == "waiting" and "1 so far, so about Dec 4" in lab["why"]
+    assert _api_days(pd.DataFrame(columns=["day", "item", "sold_lo"]), "2026-11-28") == 0
