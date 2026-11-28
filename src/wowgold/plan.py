@@ -199,9 +199,12 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
         fields.append({"name": "Alerts", "value": "\n".join(f"{a['headline']}: {a['action']}" for a in plan["alerts"][:3])[:1000], "inline": False})
     farm = plan.get("farm") or {}
     farm_lines = []
+    labels = {"hold": "hold", "rising": "rising", "sell": "sell now", "vendor": "vendor it"}
     for prof, rows in (farm.get("gather") or {}).items():
         if rows:
-            top = ", ".join(f"{r['name']} {fmt(r['net_each'])}" + (f" ({r['advice']})" if r["advice"] in ("hold", "rising", "sell") else "")
+            top = ", ".join(f"{r['name']} {fmt(r.get('vendor_each') if r['advice'] == 'vendor' and r.get('vendor_each') else r['net_each'])}"
+                            + (f" ({labels[r['advice']]})" if r["advice"] in labels else "")
+                            + (f" [needs {r['needs']}]" if r.get("reach") is None and r.get("needs") else "")
                             for r in rows[:2])
             farm_lines.append(f"{prof}: {top}")
     for c in (farm.get("cook_or_sell") or [])[:1]:
