@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -170,6 +170,12 @@ def finding_status(w, fid):
     return next(f["status"] for f in doc["findings"] if f["id"] == fid)
 
 
+def unpause(w):
+    """These tests are about changing the War Chest: lift the owner's pause (it waits for riding in the real config)."""
+    p = w["paths"].config / "settings.yaml"
+    p.write_text("\n".join(l for l in p.read_text().splitlines() if "paused_until:" not in l) + "\n")
+
+
 def warm(w):
     """First poll: sets the cursor, greets, posts cards. Returns after clearing what was sent."""
     run(w)
@@ -225,7 +231,7 @@ def test_status_without_the_dashboard(world, tmp_path):
     fake.say(OWNER, "status")
     run(w)
     said = fake.bot_said()
-    assert "didn't answer" in said and "War Chest: 5g, at most 1.0g a wager" in said and "no character" not in said
+    assert "didn't answer" in said and "War Chest (play money): 5g, at most 1.0g a wager" in said and "no character" not in said
 
 
 def test_read_only_commands_answer_anyone(world):
@@ -236,8 +242,8 @@ def test_read_only_commands_answer_anyone(world):
     rep = run(w)
     assert rep["commands"] == 7
     said = fake.bot_said()
-    assert "Gold on your characters: 11g 98s" in said and "War Chest: 3g 20s free of 5g" in said
-    assert "Sell Light Leather ×40" in said
+    assert "Gold on your characters: 11g 98s" in said and "War Chest (play money): 3g 20s free of 5g" in said
+    assert "Light Leather ×40" in said and "Quest Log: your next 10 minutes" in said
     assert "1. Peacebloom ×20" in said and "62%" in said
     assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
     assert "Bargain Hunter #12" in said and "Murloc line: 1.70" in said
@@ -304,6 +310,7 @@ def test_place_and_skip_wagers(world):
 
 def test_warchest_and_goals(world):
     w, fake = world, world["fake"]
+    unpause(w)
     warm(w)
     fake.say(OWNER, "warchest 5000")
     fake.say(OWNER, "war chest 10")
@@ -376,7 +383,7 @@ def test_inbox_dedupes_and_processes_once(world):
     assert inbox.append(w["store"], [d]) == 0
     r1 = inbox.process(w["paths"], w["store"], now=NOW, sync_issues=False)
     r2 = inbox.process(w["paths"], w["store"], now=NOW, sync_issues=False)
-    assert len(r1["applied"]) == 1 and r2 == {"applied": [], "failed": [], "skipped": []}
+    assert len(r1["applied"]) == 1 and r2 == {"applied": [], "failed": [], "skipped": [], "decided": []}
     # a second decision on an already-decided finding is a no-op
     inbox.append(w["store"], [inbox.make("discord", OWNER, "research", "R20261128-1600-01", "ignore", at=NOW, n="m2")])
     r3 = inbox.process(w["paths"], w["store"], now=NOW, sync_issues=False)
@@ -399,7 +406,7 @@ def test_inbox_rejects_bad_decisions(world):
 
 
 def test_setting_validation():
-    raw = {"capital": {"reserve_goals": [{"id": "riding40"}]}}
+    raw = {"capital": {"reserve_goals": [{"id": "riding40"}], "play_money": {"budget_gold": 5, "max_per_bet_gold": 1}}}
     assert inbox.check_setting("capital.play_money.budget_gold", "7.5g", raw) == 7.5
     assert inbox.check_setting("capital.play_money.max_per_bet_gold", "2", raw) == 2
     assert inbox.check_setting("capital.reserve_goals.riding40.done", "done", raw) is True
@@ -408,6 +415,16 @@ def test_setting_validation():
                      ("capital.reserve_goals.riding40.done", "maybe"), ("bets.best_bets_count", 3)):
         with pytest.raises(inbox.DecisionError):
             inbox.check_setting(key, val, raw)
+    # the War Chest is play money: never more than the gold you have, and a big change must be said twice
+    with pytest.raises(inbox.DecisionError, match="14.01g on your characters"):
+        inbox.check_setting("capital.play_money.budget_gold", "20", raw, gold_copper=140_081)
+    with pytest.raises(inbox.NeedsConfirmation, match="confirm warchest 12"):
+        inbox.check_setting("capital.play_money.budget_gold", "12", raw, gold_copper=140_081)
+    assert inbox.check_setting("capital.play_money.budget_gold", "12", raw, gold_copper=140_081, confirmed=True) == 12
+    with pytest.raises(inbox.NeedsConfirmation):
+        inbox.check_setting("capital.play_money.budget_gold", "2", raw)            # less than half: also confirm
+    with pytest.raises(inbox.DecisionError, match="bigger than the War Chest"):
+        inbox.check_setting("capital.play_money.max_per_bet_gold", "6", raw)
 
 
 # ----------------------------------------------------------------------------- REST client
@@ -541,6 +558,7 @@ def test_wager_cards_follow_reissued_wagers_and_are_not_reposted_after_placing(w
 
 def test_maxwager_and_short_help(world):
     w, fake = world, world["fake"]
+    unpause(w)
     warm(w)
     fake.say(OWNER, "maxwager 2")
     fake.say(OWNER, "!juggle")
@@ -596,3 +614,131 @@ def test_only_staked_undecided_wagers_get_cards():
                           {"id": "swing:2:2026-11-28", "kind": "swing", "item": 2, "name": "B", "qty": 5, "decision": "placed"},
                           {"id": "swing:3:2026-11-28", "kind": "swing", "item": 3, "name": "C", "qty": 7}]
     assert bot.post_cards() == 1 and bot.api.sent[0].startswith("Wager: C")
+
+
+def test_a_big_war_chest_change_needs_confirming(world):
+    w, fake = world, world["fake"]
+    unpause(w)
+    warm(w)
+    fake.say(OWNER, "warchest 40")
+    run(w)
+    said = fake.bot_said()
+    assert "confirm warchest 40" in said
+    cfg = (w["paths"].config / "settings.yaml").read_text()
+    assert "budget_gold: 40" not in cfg
+    fake.say(OWNER, "confirm warchest 40", at=NOW + timedelta(minutes=5))
+    run(w, now=NOW + timedelta(minutes=6))
+    cfg = (w["paths"].config / "settings.yaml").read_text()
+    gold = inbox.owner_gold(w["store"])
+    if gold is not None and gold < 400_000:
+        assert "budget_gold: 40" not in cfg and "on your characters" in fake.bot_said()
+    else:
+        assert "budget_gold: 40" in cfg
+
+
+def test_deferred_poll_says_nothing_until_delivered(world):
+    from wowgold.discord_bot import deliver
+
+    w, fake = world, world["fake"]
+    warm(w)
+    fake.say(OWNER, "accept 01", at=NOW + timedelta(minutes=1))
+    api = DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+    rep = poll(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
+               now=NOW + timedelta(minutes=2), sync_issues=False, defer=True)
+    assert rep["inbox"]["applied"] and finding_status(w, "R20261128-1600-01") == "accepted"
+    assert not fake.sent                                   # nothing said before the pushes
+    st = w["store"].read_json("state/discord.json")
+    assert st["outbox"]["replies"] and st["outbox"]["decided"]
+    out = deliver(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
+                  now=NOW + timedelta(minutes=3), sync_issues=False)
+    assert out["replies"] == 1 and "Accepted" in fake.bot_said()
+    st = w["store"].read_json("state/discord.json")
+    assert "outbox" not in st or not st["outbox"].get("replies")
+
+
+def test_reapply_restores_main_after_a_reset(world):
+    from wowgold.research import _yaml, load_update
+
+    w, fake = world, world["fake"]
+    warm(w)
+    fake.say(OWNER, "accept 01", at=NOW + timedelta(minutes=1))
+    rep = run(w, now=NOW + timedelta(minutes=2))
+    uid = rep["inbox"]["applied"][0]["uid"]
+    # main was reset to the remote (push conflict): the finding is pending again, the done map still says applied
+    upd = w["paths"].research / "updates" / "20261128-1600.yaml"
+    doc = load_update(upd)
+    for f in doc["findings"]:
+        f["status"] = "pending"
+    with upd.open("w") as fh:
+        _yaml.dump(doc, fh)
+    res = inbox.reapply(w["paths"], w["store"], [uid])
+    assert [r["uid"] for r in res["applied"]] == [uid] and finding_status(w, "R20261128-1600-01") == "accepted"
+    assert inbox.reapply(w["paths"], w["store"], [uid])["skipped"]      # idempotent
+
+
+def test_the_war_chest_waits_for_riding():
+    raw = {"capital": {"reserve_goals": [{"id": "riding40", "name": "Apprentice riding", "done": False}],
+                       "play_money": {"budget_gold": 5, "max_per_bet_gold": 1, "paused_until": "riding40"}}}
+    for key in ("capital.play_money.budget_gold", "capital.play_money.max_per_bet_gold"):
+        with pytest.raises(inbox.DecisionError, match="mount done"):
+            inbox.check_setting(key, "3", raw)
+    raw["capital"]["reserve_goals"][0]["done"] = True
+    assert inbox.check_setting("capital.play_money.budget_gold", "6", raw) == 6
+
+
+def test_warchest_while_paused_points_to_mount_done(world):
+    w, fake = world, world["fake"]
+    warm(w)
+    fake.say(OWNER, "warchest 10", at=NOW + timedelta(minutes=1))
+    run(w, now=NOW + timedelta(minutes=2))
+    assert "mount done" in fake.bot_said() and "waits for" in fake.bot_said()
+    assert "paused_until: riding40" in (w["paths"].config / "settings.yaml").read_text()
+
+
+def test_a_crash_mid_poll_reads_the_commands_again(world, monkeypatch):
+    from wowgold import discord_bot
+
+    w, fake = world, world["fake"]
+    warm(w)
+    before = w["store"].read_json("state/discord.json")["cursor"]
+    fake.say(OWNER, "accept 01", at=NOW + timedelta(minutes=1))
+
+    def boom(*a, **k):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(discord_bot.inbox, "append", boom)
+    rep = run(w, now=NOW + timedelta(minutes=2))
+    assert rep["errors"] and w["store"].read_json("state/discord.json")["cursor"] == before
+    monkeypatch.undo()
+    rep = run(w, now=NOW + timedelta(minutes=3))
+    assert rep["inbox"]["applied"] and finding_status(w, "R20261128-1600-01") == "accepted"
+
+def test_today_leads_with_the_next_ten_minutes_and_money_reads_like_the_game():
+    from wowgold.discord_bot import Bot, signed
+
+    class Site:
+        def get(self, name):
+            if name == "plan.json":
+                return {"next10": {"minutes": 9, "steps": [
+                    {"kind": "ah", "title": "Post your Thick Armor Kit", "detail": "×1 at 14s 86c.", "minutes": 1, "gold": 1412},
+                    {"kind": "farm", "title": "Herb Grave Moss in Desolace", "detail": "From Shadowprey Village.", "minutes": 8, "gold": 3803},
+                    {"kind": "riding", "title": "Riding: 14g of 90g", "detail": "75g 99s to go.", "minutes": 0, "gold": None}],
+                    "riding": {"goal": 900000, "have": 140081, "eta_days": 30, "pace_day": 25000}},
+                    "capital": {"gold": 140081, "play_money": {"paused": {"until": "riding40"}, "available": 0, "budget": 50000}},
+                    "data_as_of": "2026-11-28T04:26:00+00:00"}
+            return {"data_source": "api", "data_as_of": "2026-11-28T04:26:00+00:00"}
+
+    class Store:
+        def read_json(self, path, default=None):
+            return {"wagers": [{"name": "A", "qty": 3}, {"name": "B", "qty": 0}, {"name": "C", "qty": 2, "decision": "placed"}]} \
+                if path == "state/wagers.json" else default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store, b.now, b._findings, b._settings = Site(), Store(), datetime(2026, 11, 28, 12, tzinfo=timezone.utc), [], {}
+    today = b.cmd_today([])
+    assert today.startswith("**Your next 10 minutes**") and "1. **Post your Thick Armor Kit**" in today and "≈ 38s 3c" in today
+    status = b.cmd_status([])
+    assert "Riding: 14g of 90g (16%), about 30 days" in status
+    assert "War Chest (play money): opens after riding" in status and "1 wager card" in status   # staked, undecided only
+    assert "Prices are 8 h old" in status and "Mac is awake" in status
+    assert signed(0) == "—" and signed(-1623) == "−16s 23c" and signed(19200) == "+1g 92s"

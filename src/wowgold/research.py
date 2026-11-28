@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -247,7 +249,7 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
 
 
 def find_forecast_bias(store, min_n: int = 30) -> list[dict]:
-    scores = store.read_jsonl("learn/scores.jsonl")
+    scores = store.read_scores(months=3)
     if len(scores) < min_n:
         return []
     df = pd.DataFrame(scores)
@@ -537,6 +539,7 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_cap_pressure(ctx["view"])
     findings += find_lab_promotions(ctx.get("lab"))
     findings += find_calendar_checks(ctx["calendar"], now)
+    findings += __import__("wowgold.research_costpush", fromlist=["find_cost_push"]).find_cost_push(ctx)
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
     # yet", and removing those curated names would throw away the Forever-specific universe.
     view = ctx.get("view")
@@ -679,7 +682,175 @@ def _dump_rt(path: Path, data) -> None:
         _cfg_yaml.dump(data, fh)
 
 
+# ------------------------------------------------------------------------- what a patch may touch (F05)
+# A finding's patch is applied when the owner taps accept on a phone or in the game, where only its title shows,
+# and external findings come from web research that can be prompt-injected. So every op is checked: only these
+# files, only paths inside config/, values of a sane type, and never the two rules that only the owner's own
+# commands change (Rule 1 mount-first reserves, Rule 2 play money).
+OPS = {"set", "universe_add", "universe_remove", "universe_tag", "calendar_set", "calendar_add", "lab_promote",
+       "lab_release", "scout_add", "scout_set", "note"}
+SET_FILES = {"config/priors.yaml", "config/calendar.yaml", "config/universe.yaml", "config/lab.yaml",
+             "config/settings.yaml", "config/scout_wagers.yaml"}
+OP_FILES = {"lab_promote": {"config/lab.yaml"}, "lab_release": {"config/lab.yaml"},
+            "scout_add": {"config/scout_wagers.yaml"}, "scout_set": {"config/scout_wagers.yaml"}}
+PROTECTED_SETTINGS = ("capital.reserve_goals", "capital.play_money")
+CALENDAR_FIELDS = {"confidence", "start", "end", "window_days", "notes", "name", "short", "type", "tags"}
+SCOUT_FIELDS = {"status", "buy_below_gold", "target_gold", "expected_gold", "peak", "by", "confidence", "max_qty", "why"}
+_DOTTED = re.compile(r"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$")
+_IDENT = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def _scalar(v: Any) -> bool:
+    return v is None or isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= 500)
+
+
+def _small(v: Any, depth: int = 0) -> bool:
+    """Scalars, or small lists/maps of them (a tag profile), nothing deeper than three levels."""
+    if _scalar(v):
+        return True
+    if depth >= 3:
+        return False
+    if isinstance(v, list):
+        return len(v) <= 200 and all(_small(x, depth + 1) for x in v)
+    if isinstance(v, dict):
+        return len(v) <= 50 and all(isinstance(k, str) and _small(x, depth + 1) for k, x in v.items())
+    return False
+
+
+def validate_op(op: Any, repo: Path | None = None) -> str | None:
+    """Why a patch op may not be applied, or None."""
+    if not isinstance(op, dict):
+        return "a patch op must be a mapping"
+    kind = op.get("op")
+    if kind not in OPS:
+        return f"unknown op {kind!r}"
+    f = op.get("file")
+    allowed = SET_FILES if kind == "set" else OP_FILES.get(kind)
+    if kind == "set" or f is not None:
+        if allowed is None:
+            return f"{kind} takes no file"
+        if f not in allowed:
+            return f"{kind} may only change {', '.join(sorted(allowed))}, not {f!r}"
+        if repo is not None:
+            target = (Path(repo) / f).resolve()
+            if not str(target).startswith(str((Path(repo) / "config").resolve()) + os.sep):
+                return f"{f!r} is outside config/"
+    if kind == "set":
+        path = op.get("path")
+        if not isinstance(path, str) or not _DOTTED.match(path):
+            return f"bad settings path {path!r}"
+        if f == "config/settings.yaml" and any(path == k or path.startswith(k + ".") for k in PROTECTED_SETTINGS):
+            return (f"{path} is one of the owner's rules (mount first, play money): only `warchest`, `maxwager` and "
+                    "`goal` commands change it")
+        if "value" not in op or not _small(op["value"]):
+            return "the value must be a number, text or a small list/map"
+    elif kind in ("universe_add", "universe_remove", "universe_tag"):
+        if kind == "universe_add":
+            if not isinstance(op.get("line"), str) or not 0 < len(op["line"]) <= 300 or not _IDENT.match(str(op.get("group", ""))):
+                return "universe_add needs a group id and an item line"
+        elif not isinstance(op.get("name"), str) or not 0 < len(op["name"]) <= 120:
+            return f"{kind} needs an item name"
+        if kind == "universe_tag" and (not isinstance(op.get("add"), list) or not all(isinstance(t, str) and _IDENT.match(t) for t in op["add"])):
+            return "universe_tag adds a list of tag names"
+    elif kind == "calendar_set":
+        if not _IDENT.match(str(op.get("id", ""))) or op.get("field") not in CALENDAR_FIELDS or not _small(op.get("value")):
+            return f"calendar_set may change {', '.join(sorted(CALENDAR_FIELDS))} of an event"
+    elif kind == "calendar_add":
+        ev = op.get("event")
+        if not isinstance(ev, dict) or not _IDENT.match(str(ev.get("id", ""))) or not ev.get("start") or not _small(ev):
+            return "calendar_add needs an event with an id and a start"
+    elif kind == "lab_promote":
+        g = op.get("gladiator")
+        if not isinstance(g, dict) or not isinstance(g.get("id"), int) or not _small(g):
+            return "lab_promote needs a gladiator with a numeric id"
+    elif kind == "lab_release":
+        if not isinstance(op.get("id"), int):
+            return "lab_release needs a numeric id"
+    elif kind == "scout_add":
+        w = op.get("wager")
+        if not isinstance(w, dict) or not _IDENT.match(str(w.get("id", ""))) or not w.get("item") or not _small(w):
+            return "scout_add needs a wager with an id and an item"
+    elif kind == "scout_set":
+        if not _IDENT.match(str(op.get("id", ""))) or op.get("field") not in SCOUT_FIELDS or not _scalar(op.get("value")):
+            return f"scout_set may change {', '.join(sorted(SCOUT_FIELDS))}"
+    elif kind == "note":
+        if op.get("text") is not None and (not isinstance(op["text"], str) or len(op["text"]) > 500):
+            return "a note is up to 500 characters of text"
+    return None
+
+
+EXTERNAL_IMPACTS = {"low", "medium", "high", "review"}
+
+
+def validate_external(findings: Any, repo: Path | None = None) -> tuple[list[dict], list[str]]:
+    """External findings (from a Claude session's web research) that are well-formed, and why the others aren't."""
+    ok, problems = [], []
+    if not isinstance(findings, list):
+        return [], ["external findings must be a YAML list"]
+    for i, f in enumerate(findings):
+        where = f"#{i + 1}"
+        if not isinstance(f, dict):
+            problems.append(f"{where}: not a mapping")
+            continue
+        title, summary = f.get("title"), f.get("summary")
+        if not isinstance(title, str) or not 0 < len(title) <= 200 or not isinstance(summary, str) or len(summary) > 4000:
+            problems.append(f"{where}: needs a title (up to 200 characters) and a summary")
+            continue
+        conf = f.get("confidence")
+        if not isinstance(conf, (int, float)) or isinstance(conf, bool) or not 0 <= conf <= 1:
+            problems.append(f"{where} {title!r}: confidence must be between 0 and 1")
+            continue
+        if f.get("impact") not in EXTERNAL_IMPACTS:
+            problems.append(f"{where} {title!r}: impact must be one of {', '.join(sorted(EXTERNAL_IMPACTS))}")
+            continue
+        patch = f.get("patch") or []
+        bad = [r for r in (validate_op(op, repo) for op in (patch if isinstance(patch, list) else [None])) if r]
+        if bad:
+            problems.append(f"{where} {title!r}: " + "; ".join(bad))
+            continue
+        ok.append({"title": title, "summary": summary, "evidence": f.get("evidence") if _small(f.get("evidence")) else {},
+                   "confidence": float(conf), "impact": f["impact"], "patch": patch})
+    return ok, problems
+
+
+def patch_summary(op: dict) -> str:
+    """One plain line for a patch op, for every place the owner approves a finding (GitHub, Discord, the game)."""
+    kind = op.get("op")
+    short = lambda f: str(f or "").replace("config/", "").replace(".yaml", "")  # noqa: E731
+    if kind == "set":
+        old = op.get("old")
+        return f"{short(op.get('file'))} {op.get('path')}: {'(unset)' if old is None else old} → {op.get('value')}"
+    if kind == "universe_tag":
+        return f"tag {op.get('name')}: + {', '.join(op.get('add') or [])}"
+    if kind == "universe_add":
+        return f"track {str(op.get('line', '')).split('|')[0].strip()} ({op.get('group')})"
+    if kind == "universe_remove":
+        return f"stop tracking {op.get('name')}"
+    if kind == "calendar_set":
+        return f"calendar {op.get('id')}: {op.get('field')} → {op.get('value')}"
+    if kind == "calendar_add":
+        ev = op.get("event") or {}
+        return f"calendar: add {ev.get('name') or ev.get('id')} ({ev.get('start')})"
+    if kind == "lab_promote":
+        g = op.get("gladiator") or {}
+        return f"hire Gladiator #{g.get('id')} {g.get('name') or ''}".rstrip()
+    if kind == "lab_release":
+        return f"release Gladiator #{op.get('id')}"
+    if kind == "scout_add":
+        w = op.get("wager") or {}
+        return (f"scout wager {w.get('item')}: buy under {w.get('buy_below_gold')}g, sell at {w.get('target_gold')}g "
+                f"by {w.get('by')} ({w.get('confidence') or 'medium'} confidence)")
+    if kind == "scout_set":
+        return f"scout wager {op.get('id')}: {op.get('field')} → {op.get('value')}"
+    if kind == "note":
+        return f"note: {str(op.get('text', ''))[:120]}"
+    return str(kind)
+
+
 def _apply_op(repo: Path, op: dict) -> None:
+    why = validate_op(op, repo)
+    if why:
+        raise ValueError(f"refused: {why}")
     kind = op["op"]
     if kind == "set":
         p = repo / op["file"]
@@ -690,7 +861,14 @@ def _apply_op(repo: Path, op: dict) -> None:
             if k not in cur or cur[k] is None:
                 cur[k] = {}
             cur = cur[k]
-        cur[keys[-1]] = _flowify(op["value"])
+            if not hasattr(cur, "keys"):
+                raise ValueError(f"refused: {op['path']} runs through a value that isn't a mapping")
+        old = cur.get(keys[-1]) if hasattr(cur, "get") else None
+        new = op["value"]
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+        if old is not None and new is not None and (num(old) != num(new) or isinstance(old, bool) != isinstance(new, bool)):
+            raise ValueError(f"refused: {op['path']} is {type(old).__name__} ({old!r}), not {type(new).__name__} ({new!r})")
+        cur[keys[-1]] = _flowify(new)
         _dump_rt(p, data)
     elif kind in ("universe_add", "universe_remove", "universe_tag"):
         p = repo / "config" / "universe.yaml"
@@ -723,6 +901,15 @@ def _apply_op(repo: Path, op: dict) -> None:
         for e in data.get("events", []):
             if e.get("id") == op["id"]:
                 e[op["field"]] = op["value"]
+        _dump_rt(p, data)
+    elif kind == "calendar_set_recurring":
+        p = repo / "config" / "calendar.yaml"
+        data = _load_rt(p)
+        hit = [r for r in (data.get("recurring") or []) if r.get("id") == op["id"]]
+        if not hit:
+            raise ValueError(f"no recurring calendar entry {op['id']}")
+        for r in hit:
+            r[op["field"]] = op["value"]
         _dump_rt(p, data)
     elif kind == "calendar_add":
         p = repo / "config" / "calendar.yaml"
@@ -809,14 +996,8 @@ def issue_body(doc: dict, update_name: str) -> str:
         lines.append(f"- [ ] **{f['id']}** ({f['impact']}, confidence {f['confidence']:.0%}) {f['title']}")
         lines.append(f"  {f['summary']}")
         for op in f.get("patch") or []:
-            if op["op"] == "set":
-                lines.append(f"  `{op['file']}: {op['path']}` {op.get('old')} -> {op['value']}")
-            elif op["op"] == "scout_add":
-                w = op.get("wager") or {}
-                lines.append(f"  scout wager `{w.get('id')}`: {w.get('item')}, buy under {w.get('buy_below_gold')}g, "
-                             f"sell at {w.get('target_gold')}g by {w.get('by')} ({w.get('confidence')} confidence)")
-            else:
-                lines.append(f"  `{op['op']}` {json.dumps(_plain({k: v for k, v in op.items() if k != 'op'}))}")
+            why = validate_op(op)
+            lines.append(f"  `{patch_summary(op)}`" + (f" (will be refused: {why})" if why else ""))
     if not doc["findings"]:
         lines.append("No findings this time: the assumptions match the data.")
     return "\n".join(lines)

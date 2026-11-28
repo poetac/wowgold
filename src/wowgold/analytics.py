@@ -28,15 +28,22 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     hours = g["ts"].nunique().rename("hours")
     span_days = ((g["ts"].max() - g["ts"].min()).dt.total_seconds() / 86400.0).rename("span_days")
     qty_med = g["qty"].median().rename("qty_med")
+    d25_med = g["d25"].median().rename("d25_med") if "d25" in win else pd.Series(dtype="float64", name="d25_med")
 
+    # sales per day = sales over the hours they were measured in: a row's sales cover its gap since the snapshot it
+    # was diffed against (gap_h; rows from before gap_h existed covered about an hour). Counting rows instead
+    # overstated liquidity up to 6x after gaps (F10/Q14). Under 3 measured hours, the rate is unknown.
     sales = win[win["sold_lo"] >= 0]
+    gap = pd.to_numeric(sales["gap_h"], errors="coerce") if "gap_h" in sales else pd.Series(np.nan, index=sales.index)
+    sales = sales.assign(_h=gap.where(gap > 0, 1.0).fillna(1.0))
     sg = sales.groupby("item")
     sold_lo = sg["sold_lo"].sum()
     sold_hi = sg["sold_hi"].sum()
-    sale_hours = sg["ts"].nunique()
-    per_day_lo = (sold_lo / sale_hours.clip(lower=1) * 24).rename("sold_day_lo")
-    per_day_hi = (sold_hi / sale_hours.clip(lower=1) * 24).rename("sold_day_hi")
-    new_day = (sg["new_qty"].sum() / sale_hours.clip(lower=1) * 24).rename("new_day")
+    covered = sg["_h"].sum()
+    hrs = covered.where(covered >= 3)
+    per_day_lo = (sold_lo / hrs * 24).rename("sold_day_lo")
+    per_day_hi = (sold_hi / hrs * 24).rename("sold_day_hi")
+    new_day = (sg["new_qty"].sum() / hrs * 24).rename("new_day")
 
     def ago(hours_back: float) -> pd.Series:
         target = last_ts - pd.Timedelta(hours=hours_back)
@@ -56,7 +63,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
 
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
-    v = v.join([q, qmin, hours, span_days, qty_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol], how="left")
+    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol], how="left")
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2

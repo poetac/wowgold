@@ -1,0 +1,44 @@
+name: backup
+
+# Once a month (and by hand: Actions -> backup -> Run workflow): the data branch's whole history as one git bundle,
+# attached to a release. A mistaken force-push, the yearly squash or a deleted branch can then be undone
+# (docs/RUNBOOK.md#restore-the-data-branch). Keeps the last 6.
+on:
+  schedule:
+    - cron: "37 7 2 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: data
+          fetch-depth: 0
+          path: datastore
+
+      - name: Bundle the data branch and attach it to a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          M="$(date -u +%Y-%m)"
+          git -C datastore bundle create "$PWD/data-$M.bundle" HEAD
+          git -C datastore bundle verify "$PWD/data-$M.bundle"
+          if ! gh release view "backup-$M" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "backup-$M" --repo "$GITHUB_REPOSITORY" --prerelease --title "Data branch backup $M" \
+              --notes "git clone data-$M.bundle restores the data branch's whole history (docs/RUNBOOK.md)."
+          fi
+          gh release upload "backup-$M" "data-$M.bundle" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' \
+            | grep '^backup-' | sort | head -n -6 | while read -r t; do
+              gh release delete "$t" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            done

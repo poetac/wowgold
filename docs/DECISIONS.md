@@ -210,3 +210,48 @@ GitHub never fired a scheduled run on this repository (all workflows active; new
 priority in its cron queue). The Mac sync already holds a repo token, so it sends `collect-tick` (~15 min, a full
 collection) and `nixxle-tick` while the Mac is awake, and collect wakes Nixxle after each run. The GitHub schedule
 stays as a backup.
+
+## 2026-11-28 (night): red team, and what changed because of it
+Three fresh-eyed reviews (quant, engineering/security, product) and four research memos (storage and alts, launch
+history into wagers, every data source, state-of-the-art strategy selection) ran overnight; their reports live in
+the session's scratch space and their findings are folded into the decisions below. The rule we hold ourselves to:
+a number shown to the owner must be the one a real order would have produced.
+
+## 2026-11-28: the training dummy only counts what a real order would have done
+Paper trades assumed every entry filled and called a target "hit" the first hour the lowest listing touched it; half
+the trades "bought" below the market and crafts the owner can't make "hit" at a lone 60g Mooncloth listing, giving
+crafts a +1963% record that would have earned them the biggest stakes. Now: a trade fills only when the lowest
+listing reaches its entry after the suggestion; a hit needs the lowest listing at the target in consecutive snapshots
+and units sold (someone paid that much); expiries close at the lowest listing around their date and are frozen
+(`learn/paper_closed/`); one paper trade per idea until it resolves; crafts outside the synced skills are void;
+averages cap one trade at +200%. A source's record counts independent results (one per item and week).
+
+## 2026-11-28: wagers live in lowest listings, with calibrated, fat-tailed odds
+The cards simulated the typical price (the cheapest 15% of units) while the owner buys at the single lowest listing,
+so the gap was booked as instant profit ("100% any profit, 100% doubles" on Thorium Shells, 35c real vs 90c
+typical). Now entries, targets and exits are all lowest listings: a robust anchor (median of today's lowest, the
+week's median lowest and the typical price), forecast targets scaled into that space, one-off cheap listings routed
+to a "bargains" list (never multi-day wagers). The path is a random walk plus a passing deviation that halves daily
+plus daily noise, with Student-t shocks, a Black Market cap, a market move and event outcomes shared by all cards;
+the parameters were fitted on the Nov 6-27 history (touch chances' Brier 0.229 -> 0.213), forecast bands are 1.35x
+wider (they held 61-70% of outcomes, not 80%), and event uncertainty is no longer counted twice. Stakes: quarter
+Kelly on the simulated edge x source weight, 40% of the chest per event at most, tryouts until 10 independent
+results with a confidently positive average, nothing under 20s expected (not worth his minutes). The odds check
+grades every due card (an unfilled one is a miss) with a calibration z-test, after 50 votes over 4+ weeks.
+
+## 2026-11-28: owner decisions
+Riding goal 90g (Forever: 100g with the first mount included, 90g at Honored with Undercity). The War Chest waits
+for riding (`capital.play_money.paused_until: riding40`): no real stakes, every card still paper-traded, so the
+record builds and the War Chest opens with `mount done`. The repo stays public, game data and play times included;
+laptop and personal identifiers (the owner's name and email on Mac sync commits, the reversible account alias, Mac
+paths) are removed. The research update of Nov 28 06:30 was accepted in full: the Darkmoon Faire (+55% on days 2-3,
+dates = the Monday after the first Friday, turn-in list fixed), Winter Veil eggs peak on day 2, crafted tier
+materials rise slowly after the Dec 9 raids, six scout wagers (paper-traded for now), the scans' market drift, 13
+raid reagents tagged, and the Blackmaw gold faucet and dungeon cap recorded as market events.
+
+## 2026-11-28: Forever's own client tables are the merchant floor's second source
+wago.tools publishes Forever's client tables (product `wowf`) per build, and its robots/llms.txt allow the `/api/`
+and `/db2/{table}/csv` paths. They reproduced every known vendor-price change with its date (Iron Grenade Nov 13,
+the rogue poisons going to 0 on Nov 25), name 1,210 of 1,213 commodities seen on Horde Normal, and lifted trusted
+merchant floors from ~1.7k to 12,141 items. Trust order: the owner's client (addon) > client tables by build >
+Blizzard API > the Classic dataset as a soft floor only; a price of 0 means no floor.

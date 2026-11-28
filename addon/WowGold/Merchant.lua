@@ -69,8 +69,18 @@ local function itemName(id, fallback)
 end
 
 -- Every flip right now: the toolkit's candidates (items the Blizzard API saw listed under the floor) plus
--- everything in your bags. Sorted by gold per unit, biggest first.
+-- everything in your bags. Sorted by gold per unit, biggest first. One redraw asks several times (the page, its tab
+-- badge, the panel), so the answer is kept for half a second.
+local cache, cacheAt = nil, nil
 function M.Find()
+	local nowT = GetTime and GetTime()
+	if cache and nowT and cacheAt and nowT - cacheAt < 0.5 then return cache end
+	local out = M.FindNow()
+	cache, cacheAt = out, nowT
+	return out
+end
+
+function M.FindNow()
 	local out, seen = {}, {}
 	local held = bagCounts()
 	local function add(id, hint, name, units)

@@ -5,7 +5,7 @@ Model (log prices):  observed(t) = baseline(t) + effect(t) + noise
   effect(t)   = sum over upcoming/recent events of the strongest matching tag profile (priors.yaml)
   baseline(now) is backed out of the current level: log(level_now) - effect(now)
 
-Every forecast is logged (learn/forecasts.jsonl) and scored when its date passes (learn/scores.jsonl),
+Every forecast is logged (learn/forecasts/YYYY-MM.jsonl) and scored when its date passes (learn/scores/YYYY-MM.jsonl),
 so the priors can be revised by research updates with evidence instead of opinion.
 """
 
@@ -142,6 +142,7 @@ def forecast_items(
     market_drift_week: float = 0.0,
     horizons: tuple[int, ...] = DEFAULT_HORIZONS,
     band_scale: float = BAND_SCALE,
+    catch_up: dict[int, tuple[float, float]] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out."""
@@ -195,6 +196,11 @@ def forecast_items(
             h_days = max((t - now).total_seconds() / DAY, 0.0)
             eff, eff_sd, drivers = item_effect(tags, events, priors, t)
             mu = base_now + drift * h_days / 7.0 + eff
+            # cost push (costpush.py, only when the owner accepted it: forecast.cost_push): an item whose reagents
+            # got dearer while it lagged is expected to catch up by `total` (log) over `days`, linearly
+            cu = (catch_up or {}).get(int(item))
+            if cu:
+                mu += cu[0] * min(h_days / max(cu[1], 1.0), 1.0)
             sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
             med = math.exp(mu)
             p10 = math.exp(mu - 1.2816 * sd)
@@ -251,7 +257,7 @@ def _utc_day(t) -> str:
 
 def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
                     market_day=None) -> pd.DataFrame:
-    """Score logged forecasts whose target time has passed. Appends to learn/scores.jsonl.
+    """Score logged forecasts whose target time has passed. Appends to learn/scores/YYYY-MM.jsonl.
 
     Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
     only) from the target's MARKET day row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked
@@ -310,7 +316,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
                 row["naive_err"] = round(math.log(max(actual, 1)) - math.log(max(base, 1)), 4)
             out.append(row)
     if out:
-        store.append_jsonl("learn/scores.jsonl", out)
+        store.append_scores(out)
     store.write_json("state/scored_until.json", {"until": hi.isoformat()})
     return pd.DataFrame(out)
 

@@ -48,6 +48,11 @@ tracking:
   top_listed_value_items: 300 # auto-tracked by gold listed (useful before sales history exists)
   metadata_fetch_per_run: 600 # new item ids looked up in the static API per run
   history_days_for_signals: 21
+  # Blizzard's API terms ask that API data be refreshed or deleted within 30 days. Owner, Nov 28: keep raw
+  # snapshots (hourly rows, the release archive) on a rolling 30 days; keep for good only what we compute from them
+  # (daily summaries, forecasts and scores, the paper record, the Arena, research findings).
+  hourly_keep_days: 30
+  archive_keep_days: 30
 
 capital:
   # Mount first: bets never use gold that belongs to the next reserved goal.
@@ -113,7 +118,7 @@ alerts:
 forecast:
   # Market-wide drift (half the market index's trend, capped at -5%..+3% a week) comes from hourly API days. Until
   # those exist the index is built from Auctionator scans; set true to let that index drive the drift too.
-  drift_from_backfill: false
+  drift_from_backfill: true
 
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
@@ -131,8 +136,7 @@ research:
     - {url: "https://massivelyop.com/tag/world-of-warcraft-forever/feed/", forever_only: true}
     - {url: "https://us.forums.blizzard.com/en/wow/t/x/2403040.rss", forever_only: true, all_posts: true}  # Forever hotfix thread
     - {url: "https://us.forums.blizzard.com/en/wow/groups/blizzard-tracker/posts.rss", match_summary: true}  # blue posts
-    - {url: "https://us.forums.blizzard.com/en/blizzard/c/api-discussion/18.rss", match_summary: true,
-       words: [api, endpoint, namespace, auction, deprecat, breaking, outage, rate limit]}   # API changes that break collect
+    - {url: "https://us.forums.blizzard.com/en/blizzard/c/api-discussion/18.rss", match_summary: true, words: [api, endpoint, namespace, auction, deprecat, breaking, outage, rate limit]} # API changes that break collect
   news_must_mention: [forever]
   min_items_for_tag_finding: 4
   min_confidence_to_propose: 0.3

@@ -1,0 +1,178 @@
+# The farm planner's map: where to gather at your skill and level, what a node or a skin is worth INCLUDING Forever's
+# scarce bonus drops, and where to fish on a walk. Facts carry a source. Numbers marked "estimate" are rough yields,
+# kept honest by saying so on every surface ("about"), to be replaced as your own gathering gets measured.
+#
+# Scarce materials have no nodes of their own: any gathering node or skin can also drop one (Icy Veins). They are
+# priced from today's auction house, so a scarce material that falls in price falls in the plan too.
+#   https://www.icy-veins.com/wow-forever/news/every-gathering-node-in-wow-forever-can-drop-a-scarce-material-youll-want/
+
+yields:
+  herbs_per_node: 1.8        # estimate: Classic nodes give 1-3 herbs
+  leather_per_skin: 1.2      # estimate: one leather, sometimes two
+  nodes_per_10min: 5         # estimate: on foot, no mount yet
+  skins_per_10min: 8         # estimate: killing beasts at your level (about a minute each with the skin)
+  casts_per_10min: 30        # estimate: about 20 seconds a cast
+
+scarce:
+  - name: Frilled Lichen
+    profession: Herbalism
+    from: [Peacebloom, Silverleaf, Earthroot, Mageroyal, Briarthorn, Stranglekelp, Bruiseweed, Wild Steelbloom, Grave Moss, Kingsblood]
+    rate: 0.08               # estimate inside the published 4-20% a node "depending on the herb"
+    rate_range: [0.04, 0.20]
+    sources:
+      - https://gamewave.fr/world-of-warcraft-forever/wow-forever-lichen-a-volants-comment-en-obtenir/
+      - https://outof.games/forever/item/249399-frilled-lichen/
+  - name: Rosecap
+    profession: Herbalism
+    from: [Liferoot, Fadeleaf, Goldthorn, Khadgar's Whisker, Wintersbite, Firebloom, Purple Lotus, Arthas' Tears]
+    rate: 0.08               # estimate: no published rate; assumed like Frilled Lichen
+    rate_range: [0.04, 0.20]
+    sources:
+      - https://warcraft.wiki.gg/wiki/Rosecap
+      - https://outof.games/forever/item/249424-rosecap/
+  - name: Stranglevine
+    profession: Herbalism
+    min_skill: 230           # high-level herb nodes (zones 45-60); the herbs aren't listed
+    rate: 0.08               # estimate
+    sources:
+      - https://outof.games/forever/item/249274-stranglevine/
+  - name: Pristine Leather
+    profession: Skinning
+    mob_levels: [10, 26]
+    rate: 0.05               # estimate: no published rate
+    sources:
+      - https://outof.games/forever/item/249427-pristine-leather/
+  - name: Pristine Hide
+    profession: Skinning
+    mob_levels: [26, 45]     # listed sources are level 26-32 beasts; item level 45
+    rate: 0.05               # estimate
+    sources:
+      - https://outof.games/forever/item/249428-pristine-hide/
+  - name: Pristine Scale
+    profession: Skinning
+    mob_levels: [46, 61]
+    rate: 0.05               # estimate
+    sources:
+      - https://outof.games/forever/item/249429-pristine-scale/
+
+# A Legacy talent (Professions): more scarce materials from Mining, Herbalism and Skinning, 20/40/60/80/100% by rank.
+bountiful_harvest:
+  text: "Bountiful Harvest (a Legacy talent) adds 20-100% more scarce materials from herbs, ore and skins."
+  source: https://www.warcrafttavern.com/forever/guides/skinning/
+
+# Trainer ranks: the next rank needs this character level and skill. Forever's levels from Icy Veins' fishing guide.
+ranks:
+  - {name: Journeyman, cap: 150, level: 10, skill: 50}
+  - {name: Expert, cap: 225, level: 20, skill: 125}
+  - {name: Artisan, cap: 300, level: 35, skill: 200}
+ranks_source: https://www.icy-veins.com/wow-forever/fishing
+
+# Farming loops. levels = the zone's (or the mobs') level range; base = a Horde town to start from.
+loops:
+  - profession: Herbalism
+    zone: Desolace
+    base: Shadowprey Village
+    levels: [30, 40]
+    herbs: [Grave Moss]
+    sources: [https://outof.games/forever/item/249399-frilled-lichen/]
+  - profession: Herbalism
+    zone: Stranglethorn Vale
+    base: Grom'gol Base Camp
+    levels: [30, 45]
+    herbs: [Kingsblood, Stranglekelp]
+    sources: [https://outof.games/forever/item/249399-frilled-lichen/]
+  - profession: Herbalism
+    zone: Arathi Highlands
+    base: Hammerfall
+    levels: [30, 40]
+    herbs: [Wild Steelbloom]
+    sources: [https://outof.games/forever/item/249399-frilled-lichen/]
+  - profession: Herbalism
+    zone: Thousand Needles
+    base: Freewind Post
+    levels: [25, 35]
+    herbs: [Wild Steelbloom]
+    sources: [https://outof.games/forever/item/249399-frilled-lichen/]
+  - profession: Herbalism
+    zone: Stonetalon Mountains
+    base: Sun Rock Retreat
+    levels: [15, 27]
+    herbs: [Kingsblood, Bruiseweed]
+    sources: [https://outof.games/forever/item/249399-frilled-lichen/]
+  - profession: Herbalism
+    zone: The Barrens
+    base: The Crossroads
+    levels: [10, 25]
+    herbs: [Stranglekelp, Bruiseweed, Briarthorn, Mageroyal, Earthroot]
+    sources: [https://outof.games/forever/item/249399-frilled-lichen/]
+  - profession: Skinning
+    zone: Alterac Mountains
+    base: Tarren Mill
+    levels: [32, 34]
+    mobs: Mountain Yetis and Giant Yetis
+    leather: {Heavy Leather: 1.0}
+    sources: [https://www.wow-professions.com/classic/farming/heavy-leather-farming-wow-classic]
+  - profession: Skinning
+    zone: Stranglethorn Vale
+    base: Grom'gol Base Camp
+    levels: [40, 41]
+    mobs: Jungle Stalkers
+    leather: {Heavy Leather: 0.8}
+    sources: [https://www.wow-professions.com/classic/farming/heavy-leather-farming-wow-classic]
+  - profession: Skinning
+    zone: Dustwallow Marsh
+    base: Brackenwall Village
+    levels: [40, 44]
+    mobs: beasts around Stonemaul Ruins (often two leathers)
+    leather: {Thick Leather: 1.0, Heavy Leather: 0.5}
+    sources: [https://www.wow-professions.com/classic/farming//thick-leather-farming-wow-classic]
+  - profession: Skinning
+    zone: Stranglethorn Vale
+    base: Grom'gol Base Camp
+    levels: [41, 44]
+    mobs: Ironjaw and Thrashtail Basilisks (the cave)
+    leather: {Thick Leather: 1.0}
+    sources: [https://www.wow-professions.com/classic/farming//thick-leather-farming-wow-classic]
+
+# Fishing on a walk. min_skill / clean_skill: fewer fish get away above the second number (Blizzard Watch, Classic).
+fishing:
+  source: https://blizzardwatch.com/2019/10/02/make-gold-fishing-wow-classic/
+  spots:
+    - zone: Hillsbrad Foothills
+      base: Tarren Mill
+      levels: [20, 30]
+      fish: [Firefin Snapper]
+      min_skill: 55
+      clean_skill: 150
+      note: Firefin Snapper schools along the coast (the best Firefin water).
+    - zone: Desolace
+      base: Shadowprey Village
+      levels: [30, 40]
+      fish: [Firefin Snapper, Oily Blackmouth]
+      min_skill: 55
+      clean_skill: 150
+      note: Coastal Firefin schools a short walk from a Horde town.
+    - zone: Stranglethorn Vale
+      base: Grom'gol Base Camp
+      levels: [30, 45]
+      fish: [Raw Glossy Mightfish, Winter Squid, Firefin Snapper]
+      min_skill: 205
+      clean_skill: 300
+      note: Jaguero Isle for Glossy Mightfish (and Winter Squid from Dec 21).
+    - zone: Tanaris
+      base: Steamwheedle Port
+      levels: [40, 50]
+      fish: [Stonescale Eel, Raw Glossy Mightfish]
+      min_skill: 205
+      clean_skill: 300
+      night: true
+      note: Stonescale Eel at night from the port's docks.
+  # fish worth keeping for a raid: what they make (sold to raiders), from Blizzard Watch
+  raid_fish:
+    - {name: Firefin Snapper, makes: "Fire Oil: Fire Protection Potions and Elixirs of Firepower"}
+    - {name: Stonescale Eel, makes: "Stonescale Oil: Flasks of the Titans and Greater Stoneshield Potions"}
+    - {name: Oily Blackmouth, makes: "Blackmouth Oil: Free Action and Swim Speed Potions"}
+  seasonal:
+    - {name: Winter Squid, from: "12-21", to: "03-18", makes: "Grilled Squid (Agility food)"}
+  rack: "The Fishing Rack (a Forever camp item, Fishing 140) gives uncommon catches for an hour: worth placing on a long walk."
+  rack_source: https://www.icy-veins.com/wow-forever/fishing

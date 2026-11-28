@@ -77,6 +77,21 @@ events:
     also_types: [profession_update]
     source: https://warcraft.wiki.gg/wiki/WoW_Forever
 
+  - id: blackmaw-faucet
+    name: Blackmaw Hold elite-loot exploit (gold faucet)
+    short: Blackmaw faucet
+    type: market_rule
+    start: '2026-11-14T00:00:00Z'
+    end: '2026-11-17T18:00:00Z'
+    confidence: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/actions-for-blackmaw-hold-abuse-november-17/2419757/1
+  - id: dungeon-cap-5
+    name: Dungeons capped at 5 entries an hour (was 10)
+    short: dungeon cap
+    type: market_rule
+    start: '2026-11-20T18:00:00Z'
+    confidence: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-november-25-2026/2403040/14
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)
@@ -89,7 +104,7 @@ recurring:
   - id: darkmoon-faire
     name: Darkmoon Faire
     type: darkmoon_faire
-    rule: first_full_week_monday   # Monday of the first full week of the month, runs 7 days
+    rule: monday_after_first_friday   # Forever: the Monday after the month's first Friday, runs 7 days
     days: 7
-    confidence: unconfirmed
-    notes: Classic schedule; turn-in items (paws, pelts, tails, gizmos) usually rise during the faire week.
+    confidence: confirmed
+    notes: Forever's schedule (Nov 9-16 confirmed; Dec 7 in Mulgore). Turn-ins peak on days 2-3 with no run-up before.

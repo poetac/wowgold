@@ -383,3 +383,14 @@ def test_forecast_scorecard_compares_with_standing_still():
     assert scorecard(one_day)["verdict"] == "too early"          # one day's forecasts share one market move
     assert 0.0 < sc["rows"][0]["miss"] < sc["rows"][0]["naive_miss"]
     assert scorecard([])["verdict"] == "too early"
+
+
+def test_darkmoon_faire_follows_forevers_schedule():
+    from datetime import datetime, timezone
+
+    from wowgold.calendar import Calendar
+
+    cal = Calendar([], [{"id": "darkmoon-faire", "type": "darkmoon_faire", "rule": "monday_after_first_friday", "days": 7}])
+    occ = cal.occurrences(datetime(2026, 11, 1, tzinfo=timezone.utc), datetime(2027, 3, 31, tzinfo=timezone.utc))
+    starts = sorted(e.start.date().isoformat() for e in occ if e.type == "darkmoon_faire")
+    assert starts[:2] == ["2026-11-09", "2026-12-07"] and "2027-02-08" in starts and "2027-03-08" in starts

@@ -28,21 +28,23 @@ def available() -> bool:
     return bool(os.environ.get("GITHUB_TOKEN") and os.environ.get("GITHUB_REPOSITORY"))
 
 
-def _release_for(month: str) -> dict:
+def _release_for(month: str, raw: bool = False) -> dict:
     repo = os.environ["GITHUB_REPOSITORY"]
-    tag = f"archive-{month}"
-    r = requests.get(f"{API}/repos/{repo}/releases/tags/{tag}", headers=_headers(), timeout=30)
+    tag = f"{'raw' if raw else 'archive'}-{month}"
+    r = requests.get(f"{API}/repos/{repo}/releases/tags/{tag}", headers=_headers(), timeout=(10, 30))
     if r.status_code == 200:
         return r.json()
     body = {
         "tag_name": tag,
-        "name": f"Market archive {month}",
-        "body": "Hourly snapshots of every item on every collected house, one gzip CSV per house per market day. "
-        "Columns: see docs/DATA.md (hourly schema).",
+        "name": f"{'Raw snapshots' if raw else 'Market archive'} {month}",
+        "body": ("The first snapshot of each market day on the primary house, every auction as listed (for repairs: "
+                 "`wowgold rebuild-daily`)." if raw else
+                 "Hourly snapshots of every item on every collected house, one gzip CSV per house per market day. "
+                 "Columns: see docs/DATA.md (hourly schema)."),
         "draft": False,
         "prerelease": False,
     }
-    r = requests.post(f"{API}/repos/{repo}/releases", headers=_headers(), json=body, timeout=30)
+    r = requests.post(f"{API}/repos/{repo}/releases", headers=_headers(), json=body, timeout=(10, 30))
     r.raise_for_status()
     return r.json()
 
@@ -52,21 +54,67 @@ def upload_closed_days(cache_dir: Path, current_days: dict[int, str]) -> list[st
     if not available():
         return []
     uploaded = []
-    for p in sorted(Path(cache_dir).glob("archive_*_*.csv.gz")):
-        _, house, day = p.name[: -len(".csv.gz")].split("_", 2)
+    files = sorted(Path(cache_dir).glob("archive_*_*.csv.gz")) + sorted(Path(cache_dir).glob("raw_*_*.csv.gz"))
+    for p in files:
+        kind, house, day = p.name[: -len(".csv.gz")].split("_", 2)
         if current_days.get(int(house)) == day:
             continue  # still accumulating
         try:
-            rel = _release_for(day[:7])
-            name = f"h{house}_{day}.csv.gz"
+            rel = _release_for(day[:7], raw=kind == "raw")
+            name = f"{'raw' if kind == 'raw' else 'h'}{house}_{day}.csv.gz"
             existing = {a["name"] for a in rel.get("assets", [])}
             if name not in existing:
                 url = rel["upload_url"].split("{")[0] + f"?name={name}"
                 with p.open("rb") as f:
-                    r = requests.post(url, headers={**_headers(), "Content-Type": "application/gzip"}, data=f, timeout=300)
+                    r = requests.post(url, headers={**_headers(), "Content-Type": "application/gzip"}, data=f, timeout=(10, 120))
                 r.raise_for_status()
             uploaded.append(name)
             p.unlink()
         except Exception as exc:
-            log.warning("archive upload failed for %s: %s", p.name, exc)
+            log.warning("archive upload failed for %s: %s", p.name, type(exc).__name__)
     return uploaded
+
+
+def prune_old(today: str, keep_days: int = 30) -> list[str]:
+    """Delete archive assets (hourly all-items files and raw snapshots) older than `keep_days`, and releases left
+    empty. Blizzard's API terms ask that data from the API be refreshed or deleted within 30 days; the owner chose
+    (Nov 28) to keep the raw snapshots on a rolling 30 days and keep for good only what we compute from them (daily
+    summaries, forecasts and their scores, the paper record, the Arena, research findings)."""
+    if not available():
+        return []
+    from datetime import date as _date, timedelta as _td
+
+    cutoff = (_date.fromisoformat(today) - _td(days=keep_days)).isoformat()
+    repo = os.environ["GITHUB_REPOSITORY"]
+    deleted: list[str] = []
+    try:
+        r = requests.get(f"{API}/repos/{repo}/releases?per_page=100", headers=_headers(), timeout=(10, 30))
+        r.raise_for_status()
+        releases = r.json()
+    except Exception as exc:
+        log.warning("archive prune: listing releases failed: %s", type(exc).__name__)
+        return deleted
+    for rel in releases:
+        tag = str(rel.get("tag_name") or "")
+        if not (tag.startswith("archive-") or tag.startswith("raw-")):
+            continue    # only our own archives (never the owner's Auctionator uploads)
+        left = 0
+        for a in rel.get("assets") or []:
+            name = str(a.get("name") or "")
+            day = name.rsplit("_", 1)[-1][:10]
+            if len(day) == 10 and day < cutoff:
+                try:
+                    d = requests.delete(f"{API}/repos/{repo}/releases/assets/{a['id']}", headers=_headers(), timeout=(10, 30))
+                    if d.status_code in (204, 404):
+                        deleted.append(name)
+                        continue
+                except Exception as exc:
+                    log.warning("archive prune: deleting %s failed: %s", name, type(exc).__name__)
+            left += 1
+        if left == 0 and tag[-7:] < today[:7]:      # an empty release of a closed month
+            try:
+                requests.delete(f"{API}/repos/{repo}/releases/{rel['id']}", headers=_headers(), timeout=(10, 30))
+                requests.delete(f"{API}/repos/{repo}/git/refs/tags/{tag}", headers=_headers(), timeout=(10, 30))
+            except Exception as exc:
+                log.warning("archive prune: deleting release %s failed: %s", tag, type(exc).__name__)
+    return deleted

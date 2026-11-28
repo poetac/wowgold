@@ -222,9 +222,11 @@ def build_panel(daily: pd.DataFrame, meta: dict[int, dict], tags: dict[int, set[
         return empty
     d["api"] = d["sold_lo"] >= 0
     # sales count only when the API watched enough of the day
+    # (the hours whose sales were measured when the rollup says so; older rollups: the number of snapshots)
+    by_obs = (d["obs"] >= MIN_OBS) if "obs" in d else pd.Series(True, index=d.index)
     hours = next((c for c in HOURS_COLS if c in d), None)
-    enough = (d[hours] >= 12) if hours else (d["obs"] >= MIN_OBS) if "obs" in d else pd.Series(True, index=d.index)
-    d.loc[d["api"] & ~enough.fillna(False), "sold_lo"] = np.nan
+    enough = (d[hours] >= 12).where(d[hours].notna(), by_obs) if hours else by_obs
+    d.loc[d["api"] & ~enough.astype(bool), "sold_lo"] = np.nan
     # blank scan days that only caught expensive listings (judged on earlier days only)
     scan = ~d["api"]
     if scan.any():
@@ -248,6 +250,10 @@ def build_panel(daily: pd.DataFrame, meta: dict[int, dict], tags: dict[int, set[
     low = np.where(np.isnan(low), typ, np.fmin(low, typ))
     dcol = next((c for c in DEPTH_COLS if c in d and d[c].notna().any()), None)
     depth = grid(dcol) if dcol else None
+    if depth is not None:
+        # days whose rollups predate the near-the-lowest supply column count all listings (never mixed within a day)
+        none = np.isnan(depth).all(axis=0)
+        depth[:, none] = qty[:, none]
     api = grid("api")
     api = np.where(np.isnan(api), False, api > 0.5)
     n_api = api.sum(axis=0)
