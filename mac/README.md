@@ -12,7 +12,7 @@ Files live in `_forever_/WowGoldSync/` (script, config, `sync.log`, `state/`).
 The account folder name is hashed before upload; character names inside the file are public (the repo is).
 
 **Token**: a fine-grained GitHub token with Contents read/write on `poetac/wowgold`, stored in the login
-Keychain (`security add-generic-password -U -s wowgold-sync -a github -w 'TOKEN'`). Nothing else is needed:
+Keychain (`security add-generic-password -U -s wowgold-sync -a github -w`). Nothing else is needed:
 the script uses only macOS built-ins.
 
 **Check**: `tail "/Applications/World of Warcraft/_forever_/WowGoldSync/sync.log"` ·

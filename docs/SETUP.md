@@ -29,11 +29,11 @@ https://poetac.github.io/wowgold/ (public, like the repo).
    Generate new token**.
 2. Name `wowgold-sync`, expiration 1 year, **Repository access: Only select repositories → poetac/wowgold**,
    **Permissions → Repository → Contents: Read and write**. Generate and copy it.
-3. On your Mac, open Terminal and run (paste the token where shown; it goes into your login Keychain,
-   not into any file):
+3. On your Mac, open Terminal and run this, then paste the token when it asks (twice; nothing shows as you paste).
+   It goes into your login Keychain, not into any file or your shell history:
 
    ```bash
-   security add-generic-password -U -s wowgold-sync -a github -w 'PASTE_TOKEN_HERE'
+   security add-generic-password -U -s wowgold-sync -a github -w
    ```
 
 ## 5. Addon + sync
@@ -48,9 +48,10 @@ by hand: see `mac/README.md`). Two steps left:
    ```
 
    It says whether it found the token from step 4.
-2. In game: enable **WowGold** on the AddOns screen at character select (Auctionator stays on), log in, visit the
-   auction house once, stay logged in about a minute (WowGold asks the game for the names of Forever's new items),
-   then log out or `/reload` so the game saves. The sync uploads within seconds.
+2. In game: enable **WowGold** on the AddOns screen at character select (Auctionator stays on). On the Priest:
+   visit the auction house once, open Cooking once, stay logged in about a minute (WowGold asks the game for the
+   names of Forever's new items), then `/reload`. On the Mage: open Tailoring once, then log out. Opening a
+   profession window is what syncs its known recipes; the sync uploads within seconds.
 
 ## Check it works
 

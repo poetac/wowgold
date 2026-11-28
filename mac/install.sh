@@ -71,6 +71,6 @@ if security find-generic-password -s wowgold-sync -a github >/dev/null 2>&1; the
   echo "GitHub token found in Keychain."
 else
   echo "Next: store your GitHub token (docs/SETUP.md step 4):"
-  echo "  security add-generic-password -U -s wowgold-sync -a github -w 'PASTE_TOKEN_HERE'"
+  echo "  security add-generic-password -U -s wowgold-sync -a github -w"
 fi
 echo "Logs: $SYNC_DIR/sync.log"
