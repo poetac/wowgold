@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -106,9 +106,154 @@ def item_payload(item: int, hourly: pd.DataFrame, daily: pd.DataFrame, points: p
     }
 
 
+# ------------------------------------------------------------------------- addon data: Quest Log pages
+def _num(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(f) or math.isinf(f) else f
+
+
+def _int(v) -> int | None:
+    f = _num(v)
+    return None if f is None else int(round(f))
+
+
+def _epoch_utc(v) -> int:
+    """Unix seconds for a date or datetime (naive values are UTC); 0 when unknown."""
+    if v is None or v == "":
+        return 0
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return int(v)
+    if isinstance(v, datetime):
+        dt = v
+    else:
+        try:
+            dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        except ValueError:
+            return 0
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp())
+
+
+def addon_wagers(cards, limit: int = 12) -> list[dict]:
+    """Wager cards (copper ints, p_hit 0..1) in the addon's compact keys. The bad case is always <= 0."""
+    if isinstance(cards, dict):
+        cards = cards.get("wagers")
+    out = []
+    for c in cards or []:
+        if not isinstance(c, dict) or not c.get("id") or _int(c.get("item")) is None:
+            continue
+        item = _int(c["item"])
+        w = {"id": str(c["id"]), "k": str(c.get("kind") or ""), "i": item, "n": str(c.get("name") or f"item {item}")[:60],
+             "q": _int(c.get("qty")) or 0, "e": _int(c.get("entry")) or 0, "c": _int(c.get("cost")) or 0,
+             "t": _int(c.get("target")) or 0, "by": _epoch_utc(c.get("by")), "up": _int(c.get("upside")) or 0,
+             "dn": -abs(_int(c.get("downside")) or 0), "ev": _int(c.get("ev")) or 0,
+             "w": str(c.get("why") or "")[:220], "src": str(c.get("source") or "")[:60]}
+        for key, src in (("f", "floor"), ("st", "stop")):
+            v = _int(c.get(src))
+            if v:
+                w[key] = v
+        ph = _num(c.get("p_hit"))
+        if ph is not None:
+            w["ph"] = round(min(1.0, max(0.0, ph)), 3)
+        if c.get("risk"):
+            w["r"] = str(c["risk"])
+        out.append(w)
+    return out[:limit]
+
+
+def addon_scout(findings, limit: int = 10) -> list[dict]:
+    """Scout report findings still waiting for a decision: {id, t: title, s: summary}."""
+    if isinstance(findings, dict):
+        findings = findings.get("findings")
+    out = []
+    for f in findings or []:
+        if not isinstance(f, dict) or not f.get("id") or f.get("status") not in (None, "pending"):
+            continue
+        out.append({"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": " ".join(str(f.get("summary") or "").split())[:300]})
+    return out[:limit]
+
+
+def addon_arena(lab) -> dict:
+    """The Gurubashi Arena for the addon: top 5 challengers, Gladiators awaiting hire, the murloc line, the season."""
+    if not isinstance(lab, dict) or not lab:
+        return {}
+    def desc(e):
+        return str(e.get("desc") or e.get("describe") or e.get("description") or "")[:200]
+    top = []
+    for e in (lab.get("leaders") or lab.get("top") or [])[:5]:
+        if not isinstance(e, dict):
+            continue
+        t = {"n": str(e.get("name") or e.get("id") or "?")[:60], "d": desc(e)}
+        fit, ret = _num(e.get("fitness")), _num(e.get("ret") if e.get("ret") is not None else e.get("return"))
+        if fit is not None:
+            t["f"] = round(fit, 3)
+        if ret is not None:
+            t["r"] = round(ret, 4)
+        top.append(t)
+    glad = []
+    for e in (lab.get("gladiators") or lab.get("promotable") or [])[:5]:
+        if not isinstance(e, dict):
+            continue
+        g = {"n": str(e.get("name") or e.get("id") or "?")[:60], "d": desc(e)}
+        fid = e.get("finding") or e.get("finding_id")
+        if fid:
+            g["id"] = str(fid)
+        glad.append(g)
+    out = {"top": top, "glad": glad}
+    luck = lab.get("luck") if isinstance(lab.get("luck"), dict) else {}
+    murloc = _num(lab.get("murloc") if lab.get("murloc") is not None else luck.get("p95"))
+    if murloc is not None:
+        out["murloc"] = round(murloc, 3)
+    season = lab.get("season") if lab.get("season") is not None else lab.get("generation")
+    if _int(season) is not None:
+        out["season"] = _int(season)
+    return out
+
+
+def addon_flips(flips, limit: int = 40) -> list[dict]:
+    """Merchant flips seen by the API: {i, n, v: vendor price, b: buy under, u: units seen, p: profit}."""
+    if isinstance(flips, dict):
+        flips = flips.get("flips")
+    out = []
+    for f in flips or []:
+        if not isinstance(f, dict) or _int(f.get("item")) is None:
+            continue
+        v = _int(f.get("vendor"))
+        if not v or v <= 0:
+            continue
+        out.append({"i": _int(f["item"]), "n": str(f.get("name") or "")[:60], "v": v, "b": _int(f.get("buy_under")) or v,
+                    "u": _int(f.get("units")) or 0, "p": _int(f.get("profit")) or 0})
+    out.sort(key=lambda x: -x["p"])
+    return out[:limit]
+
+
+def addon_done(decided, limit: int = 300) -> tuple[dict, dict]:
+    """Decisions the toolkit already processed: ({target: action}, {uid: true}), newest kept."""
+    done, uids = {}, {}
+    if isinstance(decided, dict):
+        rows = [{"target": k, "action": v if isinstance(v, str) else None} for k, v in decided.items()]
+    else:
+        rows = [d if isinstance(d, dict) else {"target": d} for d in (decided or [])]
+    for d in rows[-limit:]:
+        t = d.get("target")
+        if t:
+            done[str(t)] = str(d["action"]) if d.get("action") else True
+        if d.get("uid"):
+            uids[str(d["uid"])] = True
+    return done, uids
+
+
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
                manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
-               source: str | None = None) -> str:
+               source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None) -> str:
+    """The addon's WowGold_Data.lua. Quest Log pages (all optional): `wagers` wager cards (list, or {"wagers": [...]}),
+    `scout` pending research findings (list, or an update dict with "findings"), `lab` the Arena summary dict,
+    `flips` merchant flips (list, or {"flips": [...]}), `decided` processed decisions ({target: action} or a list of
+    {"uid", "target", "action"})."""
     def epoch(dt) -> int:
         if dt is None:
             return 0
@@ -162,6 +307,13 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "craft": [{"i": c["item"], "n": c["name"], "pn": c["product_name"], "r": c["raw_each"], "c": c["crafted_each"], "pr": c["profession"]}
                   for c in ((plan.get("farm") or {}).get("cook_or_sell") or [])[:3]],
     }
+    cap = plan.get("capital") or {}
+    pm = cap.get("play_money") or {}
+    if pm.get("budget") is not None:
+        p["wc"] = {"b": _int(pm.get("budget")) or 0, "x": _int(pm.get("exposure")) or 0, "a": _int(pm.get("available")) or 0}
+    goal = cap.get("reserve_goal") or {}
+    if goal.get("name"):
+        p["goal"] = {"n": str(goal["name"])[:60], "g": _int(goal.get("gold")) or 0, "pr": _num(goal.get("progress")) or 0.0}
     # items on the market we can't name yet (new in Forever): the addon asks the game client for them
     want = []
     if view is not None and not view.empty and "named" in view:
@@ -180,5 +332,10 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "targets": targets,
         "inventory": inv,
         "plan": p,
+        "wagers": addon_wagers(wagers),
+        "scout": addon_scout(scout),
+        "arena": addon_arena(lab),
+        "flips": addon_flips(flips),
     }
+    data["done"], data["doneUids"] = addon_done(decided)
     return "-- Generated by wowgold (github.com/poetac/wowgold). Do not edit: the Mac sync replaces it.\nWowGoldData = " + to_lua(data) + "\n"

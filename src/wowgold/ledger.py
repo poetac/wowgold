@@ -5,13 +5,18 @@ Sources:
   data branch  ledger/inventory.json         merged latest inventory per character and container
   data branch  ledger/events/YYYY-MM.jsonl   de-duplicated AH/mail events logged by the addon
   data branch  ledger/autobets.jsonl         purchases that matched a suggestion (auto-linked bets)
+  data branch  inbox/decisions.jsonl         decisions clicked in the addon's Quest Log (and sent from Discord)
+  data branch  static/vendor_sell_client.json  merchant prices as the game client reports them (the ground truth)
   main branch  ledger/bets.yaml              bets you record by hand (thesis, target, play money flag)
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
+import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,6 +29,11 @@ from .store import Store
 
 log = logging.getLogger(__name__)
 CONTAINERS = ("bags", "bank", "mail", "auctions")
+INBOX = "inbox/decisions.jsonl"
+DECISION_ACTIONS = {"research": {"accept", "ignore"}, "wager": {"place", "skip"}}
+_ADDON_UID = re.compile(r"^addon:[^:]+:\d+:\d+$")
+VENDOR_CLIENT = "static/vendor_sell_client.json"
+VENDOR_RESEEN_DAYS = 7  # an unchanged price only refreshes "seen" weekly, so the file doesn't churn on every sync
 
 
 # ----------------------------------------------------------------------------- ingestion
@@ -64,11 +74,114 @@ def ingest_sync(store: Store) -> dict:
             report["chars"] += 1
         report["new_events"] += _merge_events(store, db.get("log") or [], account)
         report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
+        report["decisions"] = report.get("decisions", 0) + _merge_decisions(store, db.get("decisions"))
+        new, changed = _merge_vendor(store, db.get("vendor"))
+        report["vendor_new"] = report.get("vendor_new", 0) + new
+        report["vendor_changed"] = report.get("vendor_changed", 0) + changed
         state[rel] = sha
     inv["updated"] = datetime.now(timezone.utc).isoformat()
     store.write_json("ledger/inventory.json", inv)
     store.write_json("state/ingest.json", state)
     return report
+
+
+def _append_inbox(store: Store, rows: list[dict]) -> int:
+    """Append decisions to the shared inbox (data branch inbox/decisions.jsonl), skipping uids already there."""
+    if not rows:
+        return 0
+    known = {r.get("uid") for r in store.read_jsonl(INBOX)}
+    fresh, seen = [], set()
+    for r in rows:
+        if r["uid"] in known or r["uid"] in seen:
+            continue
+        seen.add(r["uid"])
+        fresh.append(r)
+    return store.append_jsonl(INBOX, fresh) if fresh else 0
+
+
+def _merge_decisions(store: Store, decisions) -> int:
+    """Quest Log clicks from the addon (WowGoldDB.decisions) -> inbox rows. Unknown kinds/actions are dropped."""
+    if isinstance(decisions, dict):  # a Lua array with holes parses as a dict
+        decisions = [decisions[k] for k in sorted(decisions, key=lambda k: float(k) if str(k).lstrip("-").isdigit() else 0)]
+    if not isinstance(decisions, list):
+        return 0
+    rows = []
+    for n, d in enumerate(decisions, 1):
+        if not isinstance(d, dict):
+            continue
+        kind, action, target = d.get("kind"), d.get("action"), d.get("target")
+        if kind not in DECISION_ACTIONS or action not in DECISION_ACTIONS[kind] or not target:
+            continue
+        try:
+            at = int(float(d.get("at") or 0))
+        except (TypeError, ValueError):
+            continue
+        if at <= 0:
+            continue
+        by = str(d.get("by") or "?")
+        uid = str(d.get("uid") or "")
+        if not _ADDON_UID.match(uid):
+            uid = f"addon:{by}:{at}:{n}"
+        rows.append({"uid": uid, "source": "addon", "at": datetime.fromtimestamp(at, tz=timezone.utc).isoformat(),
+                     "kind": kind, "target": str(target), "action": action, "by": by})
+    return _append_inbox(store, rows)
+
+
+def _iso_seconds(v) -> float:
+    try:
+        dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return 0.0
+    return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).timestamp()
+
+
+def _merge_vendor(store: Store, vendor) -> tuple[int, int]:
+    """Merchant prices the game client reported (WowGoldDB.vendor[id] = {p, t, c}) -> static/vendor_sell_client.json
+    as {"<id>": {"sell", "seen", "by"}} (+ "was" when the price changed). Newest wins. Returns (new, changed)."""
+    if not isinstance(vendor, dict) or not vendor:
+        return 0, 0
+    cur = store.read_json(VENDOR_CLIENT, {}) or {}
+    new = changed = touched = 0
+    for k, e in vendor.items():
+        if not isinstance(e, dict):
+            continue
+        try:
+            item, price, t = int(k), int(e.get("p")), int(float(e.get("t")))
+        except (TypeError, ValueError):
+            continue
+        if item <= 0 or price < 0 or t <= 0:
+            continue
+        key = str(item)
+        row = {"sell": price, "seen": datetime.fromtimestamp(t, tz=timezone.utc).isoformat(timespec="seconds"),
+               "by": str(e.get("c") or "?")}
+        old = cur.get(key)
+        if not isinstance(old, dict):
+            cur[key] = row
+            new += 1
+            continue
+        old_t = _iso_seconds(old.get("seen"))
+        if t <= old_t:
+            continue
+        if old.get("sell") != price:
+            cur[key] = {**row, "was": old.get("sell")}
+            changed += 1
+        elif t - old_t >= VENDOR_RESEEN_DAYS * 86400:
+            cur[key] = {**row, **({"was": old["was"]} if "was" in old else {})}
+            touched += 1
+    if new or changed or touched:
+        _write_vendor_client(store, cur)
+    return new, changed
+
+
+def _write_vendor_client(store: Store, data: dict) -> None:
+    """One item per line (sorted by id) so the data branch diffs stay small."""
+    p = store.root / VENDOR_CLIENT
+    p.parent.mkdir(parents=True, exist_ok=True)
+    keys = sorted(data, key=lambda k: int(k) if str(k).isdigit() else 0)
+    body = ",\n".join(f"{json.dumps(str(k))}: {json.dumps(data[k], sort_keys=True, separators=(',', ':'))}" for k in keys)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text("{\n" + body + "\n}\n" if keys else "{}\n", encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def _merge_client_items(store: Store, items) -> int:
