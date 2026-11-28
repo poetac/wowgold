@@ -22,22 +22,22 @@ event_types:
       slowly replaced by raid loot.
     tags:
       raid_consumable: {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_melee:      {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_caster:     {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_healer:     {runup: 0.28, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_tank:       {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_hunter:     {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.35}
-      resist_fire:     {runup: 0.45, lead_days: 14, peak_days: -1, persist: 0.40, decay_days: 21, sd: 0.35, confidence: 0.35}
-      resist_frost:    {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      resist_nature:   {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      resist_shadow:   {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      resist_arcane:   {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      hyjal_raid:      {runup: 0.55, lead_days: 10, peak_days: 0, persist: 0.55, decay_days: 21, sd: 0.45, confidence: 0.3}
-      enchanting_mat:  {runup: 0.15, lead_days: 10, peak_days: 2, persist: 0.70, decay_days: 28, sd: 0.15, confidence: 0.35}
+      raid_melee: {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
+      raid_caster: {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
+      raid_healer: {runup: 0.28, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
+      raid_tank: {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.4}
+      raid_hunter: {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.35}
+      resist_fire: {runup: 0.45, lead_days: 14, peak_days: -1, persist: 0.40, decay_days: 21, sd: 0.35, confidence: 0.35}
+      resist_frost: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
+      resist_nature: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
+      resist_shadow: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
+      resist_arcane: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
+      hyjal_raid: {runup: 0.55, lead_days: 10, peak_days: 0, persist: 0.55, decay_days: 21, sd: 0.45, confidence: 0.3}
+      enchanting_mat: {runup: 0.15, lead_days: 10, peak_days: 2, persist: 0.70, decay_days: 28, sd: 0.15, confidence: 0.35}
       endgame_crafting: {runup: 0.08, lead_days: 10, peak_days: 0, persist: 0.60, decay_days: 21, sd: 0.15, confidence: 0.3}
-      pre_raid_bis:    {runup: 0.06, lead_days: 10, peak_days: -2, persist: -1.5, decay_days: 45, sd: 0.20, confidence: 0.3}
-      farm_herb:       {runup: 0.08, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.15, confidence: 0.3}
-      farm_elemental:  {runup: 0.10, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
+      pre_raid_bis: {runup: 0.06, lead_days: 10, peak_days: -2, persist: -1.5, decay_days: 45, sd: 0.20, confidence: 0.3}
+      farm_herb: {runup: 0.08, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.15, confidence: 0.3}
+      farm_elemental: {runup: 0.10, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
   content_patch:
     rationale: New raids repeat the raid_unlock pattern at a smaller scale; new resistances unknown until datamined.
     inherit: raid_unlock
@@ -46,20 +46,20 @@ event_types:
     rationale: New recipes create demand for leveling and endgame mats; old recipe outputs can lose value.
     tags:
       profession_leveling: {runup: 0.20, lead_days: 7, peak_days: 3, persist: 0.30, decay_days: 21, sd: 0.30, confidence: 0.25}
-      endgame_crafting:    {runup: 0.15, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 28, sd: 0.30, confidence: 0.25}
-      recipe:              {runup: -0.10, lead_days: 0, peak_days: 7, persist: 1.0, decay_days: 14, sd: 0.30, confidence: 0.2}
+      endgame_crafting: {runup: 0.15, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 28, sd: 0.30, confidence: 0.25}
+      recipe: {runup: -0.10, lead_days: 0, peak_days: 7, persist: 1.0, decay_days: 14, sd: 0.30, confidence: 0.2}
   pvp_season:
     tags:
       pvp_consumable: {runup: 0.20, lead_days: 5, peak_days: 2, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
   hardcore_launch:
     rationale: A new ruleset pulls some players off Normal; leveling goods soften slightly.
     tags:
-      leveling:            {runup: -0.05, lead_days: 0, peak_days: 14, persist: 1.0, decay_days: 30, sd: 0.10, confidence: 0.2}
+      leveling: {runup: -0.05, lead_days: 0, peak_days: 14, persist: 1.0, decay_days: 30, sd: 0.10, confidence: 0.2}
       profession_leveling: {runup: -0.04, lead_days: 0, peak_days: 14, persist: 1.0, decay_days: 30, sd: 0.10, confidence: 0.2}
   holiday:
     tags:
       holiday_winter_veil: {runup: 0.30, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
-      raid_consumable:     {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
+      raid_consumable: {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
   darkmoon_faire:
     tags:
       dmf_turnin: {runup: 0.30, lead_days: 3, peak_days: 2, persist: 0.0, decay_days: 7, sd: 0.25, confidence: 0.2}

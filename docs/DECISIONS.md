@@ -55,3 +55,36 @@ to run once.
 Static GitHub Pages, no build step. Night-indigo surfaces, parchment ink, coin-colored money units (the one bold
 element), Atkinson Hyperlegible for reading on a phone outdoors. Charts follow the dataviz method; series colors
 validated (blue/orange, both modes). See docs/DESIGN.md.
+
+## 2026-11-28: use Auctionator, don't rebuild it (owner's request)
+Auctionator already scans, keeps prices, searches, sells and runs shopping lists. WowGold keeps only what
+Auctionator doesn't do: the ledger (sales, purchases, cancels from hooks and mail), cross-character holdings,
+forecasts, bets and the plan. Integration points: (1) its price database and posting history are imported as a
+backfill (`wowgold auctionator import`, `src/wowgold/auctionator.py`); (2) the addon uses only Auctionator's public
+`Auctionator.API.v1` (prices, exact searches, shopping lists with max price and quantity), never its internals;
+(3) the Mac sync uploads Auctionator.lua to a replaced release asset at most every 6 hours, because it is ~4 MB,
+changes on every scan, and would bloat git history. Auctionator prunes prices after 21 days, so these imports are
+the only record of the weeks before the API collector runs. Auctionator's "min" sits a little below our cheapest-15%
+"mkt"; overlapping days rescale the backfill per item (clipped 0.8-1.5).
+
+## 2026-11-28: names without the Blizzard API
+Old items: the open `wow-classic-items` dataset (npm, MIT, Nakroma 2019-22) for names, classes, vendor prices and
+Classic recipes. Forever's new items (ids 200000+): the addon asks the game client (`GetItemInfo`, read-only) for
+the ids the toolkit lists as unnamed. Precedence in `static/items.jsonl` (newest line wins): Blizzard API > client >
+dataset. The dataset's vendor price only exists for NPC-sold items, so it doubles as "an NPC sells this": such items
+are never bets and never inherit demand tags (vials, threads, dyes).
+
+## 2026-11-28: bets and alerts on daily backfill data
+Swing trades now need a real range (b75/b15 <= 2.5), 3+ days of data, 20+ listed (50+ when sales are only
+estimated), no gear or recipes, and no falling knife (7-day change > -25% and model drift > -6%/wk). Event holds keep
+4 of the 10 best-bet seats (they lost every tie to short swings because of the horizon penalty). Spikes alert only
+for held or curated items; supply alerts need a real market. Elixirs are no longer auto-tagged raid consumables
+(most are utility); raid use comes from the curated universe.
+
+## 2026-11-28: history knowledge base and the news watcher
+`research/history/` records every fresh WoW economy since 2004 with sources, the cross-launch patterns, Forever's
+facts and its first three weeks measured from the backfill. Assumption changes from it went into research update
+20261128-0042 for the owner to decide (rule 5), not into config directly. Research updates now include new posts from
+four news feeds that mention Forever and an economy word (prompts only, no patches). Config files were normalized
+once to the round-trip format (indent 2/4/2, no wrapping) so accepted findings change only their own lines.
+Gold-seller prices are recorded only as a historical measure of gold scarcity; nothing tracks or recommends them.

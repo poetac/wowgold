@@ -3,10 +3,7 @@
 Ordered by expected value. Move items to STATUS.md when started.
 
 ## Next (high value, ready to build)
-1. **Import Auctionator's price history** from the owner's `WTF/Account/POETAC15/SavedVariables/Auctionator.lua`
-   (4 MB; `AUCTIONATOR_PRICE_DATABASE["PvE Horde"]` is a LibSerialize-encoded string with per-item daily history from
-   ~Nov 8, Auctionator day numbers ≈ days since 2020-01-01, e.g. 2522 = Nov 27). Gives a pre-raid baseline for the
-   Dec 9 event study. Also `AUCTIONATOR_POSTING_HISTORY` (the owner's own posts) to seed the ledger.
+1. ~~Import Auctionator's price history~~ Done 2026-11-28 (`wowgold auctionator import`, Mac sync every 6h).
 2. **First real run checks** (once secrets exist): confirm item-auction field names (`buyout` vs `unit_price`), recipe
    crawl coverage, curated names that don't resolve (fix names in universe.yaml), sales estimates vs Auctionator.
 3. **Dec 9 event study** (automatic via research update ~Dec 16+): measure run-up/peak/persistence per tag, accept

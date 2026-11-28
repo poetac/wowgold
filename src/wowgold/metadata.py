@@ -245,6 +245,10 @@ def import_classic_items(store: Store, path: Path | str, market_ids: set[int] | 
     new = [_classic_item(by_id[i]) for i in sorted(keep) if i not in have]
     if new:
         store.append_jsonl("static/items.jsonl", new)
+    # vendor-sold items (the dataset only gives a vendor price when an NPC sells the item): a vendor caps the price
+    vendor = {str(i): int(r["vendorPrice"]) for i, r in by_id.items() if r.get("vendorPrice")}
+    old_vendor = store.read_json("static/vendor_prices.json", {}) or {}
+    store.write_json("static/vendor_prices.json", {**vendor, **old_vendor}, indent=None)
     # recipes, with synthetic negative ids so they never collide with Blizzard recipe ids
     known = {(r.get("crafted_item"), r.get("profession")) for r in store.read_jsonl("static/recipes.jsonl")}
     rows = []

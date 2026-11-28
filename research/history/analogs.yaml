@@ -1,0 +1,488 @@
+# Machine-readable analogs. Generated in the 2026-11-27 session from launches.md, forever.md and
+# research/history/scripts; append new points by hand or from event studies.
+about: Quantitative data points from past launches and from Forever. Prices in copper unless the unit says gold. Each 
+  point has a source; see launches.md and forever.md for context. Append, never rewrite.
+history:
+- launch: classic-2019
+  date: 2019-09
+  item: Black Lotus
+  metric: price_gold
+  value:
+  - 35
+  - 40
+  scope: one US realm
+  source: us.forums.blizzard.com/t/432203
+- launch: classic-2019
+  date: 2019-11
+  item: Black Lotus
+  metric: price_gold
+  value:
+  - 55
+  - 60
+  scope: one US realm
+  source: us.forums.blizzard.com/t/432203
+- launch: classic-2019
+  date: 2020-01
+  item: Black Lotus
+  metric: price_gold
+  value:
+  - 120
+  - 125
+  scope: after the BWL date announcement
+  source: us.forums.blizzard.com/t/432203
+- launch: classic-2019
+  date: 2020-01
+  item:
+  - Dreamfoil
+  - Elemental Fire
+  metric: price_ratio
+  value: 2.0
+  scope: days after the BWL announcement
+  source: us.forums.blizzard.com/t/420889
+- launch: classic-2019
+  date: 2019-11
+  item: Greater Fire Protection Potion
+  metric: price_gold
+  value: 8.5
+  scope: one realm, before Ragnaros on farm
+  source: icy-veins.com/forums/topic/45418
+- launch: classic-2019
+  date: '2020-05-28'
+  item: Black Lotus
+  metric: price_change
+  value: -0.87
+  scope: spawn-rate hotfix; ~300g to <=40g, then rose for 4 weeks
+  source: thegamer.com black lotus mafia takedown
+- launch: classic-2019
+  date: '2020-07-29'
+  event: aq_war_effort
+  metric: hours_to_complete
+  value: 14
+  scope: Sulfuras US, stockpiled in advance
+  source: wowhead news 317172
+- launch: classic-2019
+  date: 2019-08
+  item: gold (seller index)
+  metric: usd_per_1000g
+  value: 18394
+  source: mmogah.com wow-gold-price-history
+- launch: sod
+  date: 2024-04
+  event: phase3_nightmare_incursions
+  metric: price_ratio
+  value: 3.0
+  scope: crafting mats relisted ~3x; raid buff ~75g
+  source: escapistmagazine; dotesports
+- launch: sod
+  date: 2023-12
+  item: gold (seller index)
+  metric: value_left_after_2_weeks
+  value: 0.05
+  source: mmogah.com
+- launch: anniversary-2024
+  date: '2025'
+  item: Black Lotus
+  metric: price_gold
+  value:
+  - 250
+  - 350
+  scope: EU forum reports
+  source: eu.forums.blizzard.com t/121855, t/568724
+- launch: anniversary-2024
+  date: '2025'
+  item: Black Lotus
+  metric: price_change
+  value: -0.57
+  scope: 350g to 150g on a vague Blizzard statement, then back above 200g
+  source: eu.forums.blizzard.com t/568724
+- launch: anniversary-2024
+  date: 2025-08
+  item: Black Lotus
+  metric: price_gold
+  value: 80
+  scope: average after regulation
+  source: sportskeeda
+- launch: anniversary-2024
+  date: 2025-08
+  item:
+  - Greater Arcane Protection Potion
+  - Greater Frost Protection Potion
+  metric: price_gold
+  value: 33
+  source: sportskeeda
+- launch: anniversary-2024
+  date: '2025'
+  item: Black Lotus
+  metric: faction_gap
+  value:
+  - 83
+  - 129
+  scope: one US realm, Horde 83-84g vs Alliance 99-129g
+  source: us.forums.blizzard.com t/2082810
+- launch: anniversary-2024
+  date: 2025-09/2026-01
+  item: gold (seller index)
+  metric: usd_per_1000g
+  value:
+  - 14.9
+  - 38.9
+  scope: rose before the TBC launch
+  source: mmogah.com
+- launch: all-classic
+  event: winter_veil
+  item: Small Egg
+  metric: price_ratio
+  value: 10x-100x (copper to silver+)
+  source: dotesports SoD 2023; wowpedia Winter Veil Gourmet
+forever:
+  gold_seller_index:
+    day1_usd_per_gold: 7.98
+    week2_usd_per_gold: 1.25
+    source: mmogah.com
+  ruleset_price_ratio_vs_normal_nov7:
+    pvp: 1.0
+    rp: 1.63
+    rp_pvp: 1.88
+    source: timesaver.gg week-1 (AH Ledger)
+  week1_us_median_vs_horde_normal:
+  - item: Linen Cloth
+    us_median_nov7: 30
+    h_normal_nov6_8: 22
+    h_normal_nov25_27: 25
+    chg_vs_nov7: -0.17
+  - item: Wool Cloth
+    us_median_nov7: 161
+    h_normal_nov6_8: 95
+    h_normal_nov25_27: 187
+    chg_vs_nov7: 0.16
+  - item: Silk Cloth
+    us_median_nov7: 390
+    h_normal_nov6_8: 194
+    h_normal_nov25_27: 198
+    chg_vs_nov7: -0.49
+  - item: Mageweave Cloth
+    us_median_nov7: 1301
+    h_normal_nov6_8: 739
+    h_normal_nov25_27: 458
+    chg_vs_nov7: -0.65
+  - item: Bolt of Silk Cloth
+    us_median_nov7: 1450
+    h_normal_nov6_8: 878
+    h_normal_nov25_27: 848
+    chg_vs_nov7: -0.42
+  - item: Bolt of Mageweave
+    us_median_nov7: 3349
+    h_normal_nov6_8: 3798
+    h_normal_nov25_27: 2424
+    chg_vs_nov7: -0.28
+  - item: Copper Ore
+    us_median_nov7: 86
+    h_normal_nov6_8: 100
+    h_normal_nov25_27: 140
+    chg_vs_nov7: 0.63
+  - item: Tin Ore
+    us_median_nov7: 313
+    h_normal_nov6_8: 199
+    h_normal_nov25_27: 190
+    chg_vs_nov7: -0.39
+  - item: Iron Ore
+    us_median_nov7: 894
+    h_normal_nov6_8: 475
+    h_normal_nov25_27: 288
+    chg_vs_nov7: -0.68
+  - item: Mithril Ore
+    us_median_nov7: 2000
+    h_normal_nov6_8: 688
+    h_normal_nov25_27: 1038
+    chg_vs_nov7: -0.48
+  - item: Copper Bar
+    us_median_nov7: 69
+    h_normal_nov6_8: 94
+    h_normal_nov25_27: 149
+    chg_vs_nov7: 1.16
+  - item: Iron Bar
+    us_median_nov7: 769
+    h_normal_nov6_8: 570
+    h_normal_nov25_27: 326
+    chg_vs_nov7: -0.58
+  - item: Mithril Bar
+    us_median_nov7: 3300
+    h_normal_nov6_8: 1000
+    h_normal_nov25_27: 1122
+    chg_vs_nov7: -0.66
+  - item: Heavy Stone
+    us_median_nov7: 732
+    h_normal_nov6_8: 374
+    h_normal_nov25_27: 336
+    chg_vs_nov7: -0.54
+  - item: Light Leather
+    us_median_nov7: 38
+    h_normal_nov6_8: 23
+    h_normal_nov25_27: 42
+    chg_vs_nov7: 0.11
+  - item: Medium Leather
+    us_median_nov7: 150
+    h_normal_nov6_8: 98
+    h_normal_nov25_27: 100
+    chg_vs_nov7: -0.33
+  - item: Heavy Leather
+    us_median_nov7: 558
+    h_normal_nov6_8: 251
+    h_normal_nov25_27: 211
+    chg_vs_nov7: -0.62
+  - item: Thick Leather
+    us_median_nov7: 686
+    h_normal_nov6_8: 529
+    h_normal_nov25_27: 637
+    chg_vs_nov7: -0.07
+  - item: Peacebloom
+    us_median_nov7: 32
+    h_normal_nov6_8: 26
+    h_normal_nov25_27: 77
+    chg_vs_nov7: 1.41
+  - item: Silverleaf
+    us_median_nov7: 18
+    h_normal_nov6_8: 16
+    h_normal_nov25_27: 23
+    chg_vs_nov7: 0.28
+  - item: Briarthorn
+    us_median_nov7: 140
+    h_normal_nov6_8: 103
+    h_normal_nov25_27: 270
+    chg_vs_nov7: 0.93
+  - item: Bruiseweed
+    us_median_nov7: 184
+    h_normal_nov6_8: 119
+    h_normal_nov25_27: 74
+    chg_vs_nov7: -0.6
+  - item: Kingsblood
+    us_median_nov7: 410
+    h_normal_nov6_8: 187
+    h_normal_nov25_27: 165
+    chg_vs_nov7: -0.6
+  - item: Liferoot
+    us_median_nov7: 686
+    h_normal_nov6_8: 219
+    h_normal_nov25_27: 263
+    chg_vs_nov7: -0.62
+  - item: Goldthorn
+    us_median_nov7: 2228
+    h_normal_nov6_8: 958
+    h_normal_nov25_27: 445
+    chg_vs_nov7: -0.8
+  - item: Fadeleaf
+    us_median_nov7: 1447
+    h_normal_nov6_8: 500
+    h_normal_nov25_27: 452
+    chg_vs_nov7: -0.69
+  - item: Strange Dust
+    us_median_nov7: 98
+    h_normal_nov6_8: 89
+    h_normal_nov25_27: 110
+    chg_vs_nov7: 0.12
+  - item: Lesser Magic Essence
+    us_median_nov7: 158
+    h_normal_nov6_8: 95
+    h_normal_nov25_27: 152
+    chg_vs_nov7: -0.04
+  - item: Greater Magic Essence
+    us_median_nov7: 335
+    h_normal_nov6_8: 262
+    h_normal_nov25_27: 412
+    chg_vs_nov7: 0.23
+  - item: Soul Dust
+    us_median_nov7: 857
+    h_normal_nov6_8: 469
+    h_normal_nov25_27: 426
+    chg_vs_nov7: -0.5
+  - item: Vision Dust
+    us_median_nov7: 2390
+    h_normal_nov6_8: 950
+    h_normal_nov25_27: 820
+    chg_vs_nov7: -0.66
+  - item: Healing Potion
+    us_median_nov7: 334
+    h_normal_nov6_8: 217
+    h_normal_nov25_27: 80
+    chg_vs_nov7: -0.76
+  - item: Greater Healing Potion
+    us_median_nov7: 925
+    h_normal_nov6_8: 645
+    h_normal_nov25_27: 299
+    chg_vs_nov7: -0.68
+  - item: Mana Potion
+    us_median_nov7: 664
+    h_normal_nov6_8: 400
+    h_normal_nov25_27: 341
+    chg_vs_nov7: -0.49
+  - item: Heavy Linen Bandage
+    us_median_nov7: 20
+    h_normal_nov6_8: 20
+    h_normal_nov25_27: 20
+    chg_vs_nov7: 0.0
+  - item: Heavy Silk Bandage
+    us_median_nov7: 700
+    h_normal_nov6_8: 416
+    h_normal_nov25_27: 401
+    chg_vs_nov7: -0.43
+  - item: Small Silk Pack
+    us_median_nov7: 6500
+    h_normal_nov6_8: 3450
+    h_normal_nov25_27: 2070
+    chg_vs_nov7: -0.68
+  - item: Mageweave Bag
+    us_median_nov7: 28300
+    h_normal_nov6_8: 17450
+    h_normal_nov25_27: 6364
+    chg_vs_nov7: -0.78
+  drift_by_group_nov14_to_nov25:
+  - group: farm_leather:lvl50+
+    n: 16
+    median_log_per_week: -0.091
+    q25: -0.346
+    q75: 0.038
+    supply_log_per_week: 0.672
+  - group: raid_consumable
+    n: 62
+    median_log_per_week: -0.087
+    q25: -0.453
+    q75: 0.064
+    supply_log_per_week: 0.409
+  - group: farm_fish:lvl35-49
+    n: 19
+    median_log_per_week: -0.047
+    q25: -0.186
+    q75: 0.19
+    supply_log_per_week: 0.139
+  - group: food
+    n: 133
+    median_log_per_week: -0.045
+    q25: -0.243
+    q75: 0.061
+    supply_log_per_week: 0.172
+  - group: resist_fire
+    n: 14
+    median_log_per_week: -0.012
+    q25: -0.415
+    q75: 0.068
+    supply_log_per_week: 0.247
+  - group: forever_new_item
+    n: 457
+    median_log_per_week: 0.0
+    q25: -0.265
+    q75: 0.206
+    supply_log_per_week: 0.171
+  - group: bandage
+    n: 10
+    median_log_per_week: 0.0
+    q25: -0.019
+    q75: 0.0
+    supply_log_per_week: -0.003
+  - group: potion
+    n: 38
+    median_log_per_week: 0.0
+    q25: -0.136
+    q75: 0.195
+    supply_log_per_week: 0.029
+  - group: unnamed
+    n: 459
+    median_log_per_week: 0.0
+    q25: -0.264
+    q75: 0.209
+    supply_log_per_week: 0.171
+  - group: farm_leather:lvl35-49
+    n: 9
+    median_log_per_week: 0.001
+    q25: -0.117
+    q75: 0.091
+    supply_log_per_week: 0.006
+  - group: farm_elemental:lvl50+
+    n: 8
+    median_log_per_week: 0.011
+    q25: -0.09
+    q75: 0.12
+    supply_log_per_week: 0.428
+  - group: elixir
+    n: 37
+    median_log_per_week: 0.013
+    q25: -0.209
+    q75: 0.215
+    supply_log_per_week: -0.027
+  - group: curated
+    n: 247
+    median_log_per_week: 0.014
+    q25: -0.185
+    q75: 0.137
+    supply_log_per_week: 0.194
+  - group: gear
+    n: 993
+    median_log_per_week: 0.014
+    q25: -0.008
+    q75: 0.093
+    supply_log_per_week: 0.36
+  - group: endgame_crafting
+    n: 101
+    median_log_per_week: 0.017
+    q25: -0.071
+    q75: 0.125
+    supply_log_per_week: 0.225
+  - group: farm_leather:lvl<35
+    n: 22
+    median_log_per_week: 0.019
+    q25: -0.04
+    q75: 0.107
+    supply_log_per_week: -0.069
+  - group: farm_ore:lvl35-49
+    n: 13
+    median_log_per_week: 0.036
+    q25: 0.007
+    q75: 0.091
+    supply_log_per_week: 0.073
+  - group: farm_ore:lvl50+
+    n: 15
+    median_log_per_week: 0.052
+    q25: -0.236
+    q75: 0.1
+    supply_log_per_week: 0.349
+  - group: farm_ore:lvl<35
+    n: 19
+    median_log_per_week: 0.056
+    q25: 0.041
+    q75: 0.186
+    supply_log_per_week: -0.369
+  - group: recipe
+    n: 160
+    median_log_per_week: 0.072
+    q25: -0.051
+    q75: 0.302
+    supply_log_per_week: -0.03
+  - group: enchanting_mat
+    n: 27
+    median_log_per_week: 0.082
+    q25: -0.093
+    q75: 0.168
+    supply_log_per_week: 0.172
+  - group: farm_cloth:lvl<35
+    n: 9
+    median_log_per_week: 0.093
+    q25: -0.004
+    q75: 0.149
+    supply_log_per_week: 0.053
+  - group: farm_fish:lvl<35
+    n: 50
+    median_log_per_week: 0.117
+    q25: 0.026
+    q75: 0.249
+    supply_log_per_week: -0.242
+  - group: farm_herb:lvl35-49
+    n: 9
+    median_log_per_week: 0.134
+    q25: 0.09
+    q75: 0.276
+    supply_log_per_week: 0.075
+  - group: farm_herb:lvl<35
+    n: 14
+    median_log_per_week: 0.182
+    q25: 0.116
+    q75: 0.292
+    supply_log_per_week: -0.08

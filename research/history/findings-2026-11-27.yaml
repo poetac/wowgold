@@ -1,0 +1,116 @@
+# External findings from the 2026-11-27 history pass (research/history/). Fed to
+# `wowgold research run --trigger session --external research/history/findings-2026-11-27.yaml`.
+- title: Raid consumables are falling into the raid, not rising yet
+  summary: >
+    On Horde Normal the median raid consumable fell about 8% a week from Nov 14 to Nov 25 while listed supply grew
+    about 50% a week, two weeks before the Dec 9 unlock. In Classic 2019 protection potions and raid mats sold at a
+    premium only until guilds had bosses on farm, then faded. Model the run-up on top of an early supply-driven
+    decay instead of a flat baseline: forecasts for Dec 8 peaks drop by a few percent and swing bets on falling
+    consumables stop looking cheap.
+  evidence:
+    forever_drift: "raid_consumable n=62, median -8%/wk, middle half -36% to +7%, supply +51%/wk (research/history/forever.md)"
+    history: "almarsguides Classic phase 1-3 AH guides; Icy Veins alchemy thread (GFPP ~8.5g before Ragnaros on farm)"
+  confidence: 0.5
+  impact: medium
+  patch:
+    - {op: set, file: config/priors.yaml, path: lifecycle_drift_per_week.raid_consumable,
+       value: {early: -0.04, late: -0.01, switch_weeks_after_launch: 8}}
+- title: Leveling materials crashed in weeks 1-2 and are now rising
+  summary: >
+    Mid-level goods fell 35-65% between Nov 6-8 and Nov 25-27 (Mageweave -38%, Goldthorn -54%, Healing Potion -63%),
+    but almost all of that fall came in the first two weeks: from Nov 14 to 25, herbs of item level 35-49 rose 14% a
+    week and the lowest-level materials rose faster (Peacebloom x3, Briarthorn x2.6, Wool x2 over the three weeks;
+    low herbs +20% a week, with listed supply falling). Gatherers moved on while profession leveling keeps buying.
+    Today the curated leveling herbs carry early_premium (-4%/wk for 12 weeks) plus profession_leveling (-1.5%/wk),
+    so the model expects them to keep falling. Change: early_premium decays only for the first 3 weeks, the
+    profession_leveling drift goes to zero, and the new `lowlevel_mat` tag (trade goods under item level 35, added
+    in code) gets +3% a week for 12 weeks (the model caps any item at +3%).
+  evidence:
+    forever_drift: "farm_herb <35 +20%/wk (n=14), farm_fish <35 +12% (n=50), farm_cloth <35 +10% (n=9), farm_ore <35 +6% (n=19), farm_herb 35-49 +14% (n=9)"
+    week1_comparison: research/history/analogs.yaml forever.week1_us_median_vs_horde_normal
+  confidence: 0.5
+  impact: medium
+  patch:
+    - {op: set, file: config/priors.yaml, path: lifecycle_drift_per_week.lowlevel_mat,
+       value: {early: 0.03, late: 0.0, switch_weeks_after_launch: 12}}
+    - {op: set, file: config/priors.yaml, path: lifecycle_drift_per_week.early_premium,
+       value: {early: -0.04, late: 0.0, switch_weeks_after_launch: 3}}
+    - {op: set, file: config/priors.yaml, path: lifecycle_drift_per_week.profession_leveling, value: 0.0, old: -0.015}
+- title: Smaller fire resistance run-up for Onyxia
+  summary: >
+    Fire resistance mattered in Classic for tanks and a few bosses and lost value as soon as they were on farm; in
+    Forever only Onyxia carries a fire resistance hint, and resist-fire goods were flat to falling with supply up 28%
+    a week. Cut the run-up from +57% (0.45) to +35% (0.30). Small Flame Sac and Fire Protection Potion bets keep
+    their thesis with a lower target.
+  evidence:
+    history: "almarsguides phase 2-3 (fire resistance value fades once Ragnaros and BWL are farmed); warcrafttavern FR guide"
+    forever: "Onyxia is the only Dec 9 raid with a published prep hint (fire resistance); resist_fire n=14 median -1%/wk"
+  confidence: 0.4
+  impact: medium
+  patch:
+    - {op: set, file: config/priors.yaml, path: event_types.raid_unlock.tags.resist_fire.runup, value: 0.30, old: 0.45}
+- title: Scarce materials fall while supply ramps, then climb with raid tiers
+  summary: >
+    Black Lotus tripled in Classic 2019's first five months and reached 250-350g on Anniversary realms; in Forever it
+    is ~7g and fell ~40% last week as more herbalists reached 60. Mister Graphed caps it at 50g. Replace the flat
+    -2%/week drift with -2% for the first 8 weeks and +1% after, so the long-hold wild bets reflect history.
+  evidence:
+    history: "Classic 2019: 35-40g Sep, 55-60g Nov, 120-125g Jan (Blizzard forums t/432203); Anniversary 250-350g"
+    forever: "Black Lotus 72,200c on Nov 27, 7-day change -39%; cap 50g (Black Market)"
+  confidence: 0.35
+  impact: low
+  patch:
+    - {op: set, file: config/priors.yaml, path: lifecycle_drift_per_week.scarce_material,
+       value: {early: -0.02, late: 0.01, switch_weeks_after_launch: 8}}
+- title: Add a respawn-change event type for spawn-rate hotfixes
+  summary: >
+    Twice a spawn change crashed Black Lotus: -87% when Blizzard raised spawn rates in May 2020 (then four weeks of
+    recovery), and 350g to 150g on a mere statement on Anniversary realms. Having the profile ready means the next
+    spawn hotfix only needs a calendar entry (type respawn_change) for forecasts and alerts to react. No effect until
+    such an event is added.
+  evidence:
+    history: "thegamer.com (May 28, 2020 hotfix); eu.forums.blizzard.com t/568724 (Anniversary statement)"
+  confidence: 0.35
+  impact: low
+  patch:
+    - op: set
+      file: config/priors.yaml
+      path: event_types.respawn_change
+      value:
+        rationale: Spawn-rate buffs crash the herb or ore they touch within days; about half the drop recovers over a month.
+        tags:
+          scarce_material: {runup: -1.2, lead_days: 1, peak_days: 1, persist: 0.4, decay_days: 28, sd: 0.4, confidence: 0.35}
+          farm_herb: {runup: -0.4, lead_days: 1, peak_days: 1, persist: 0.5, decay_days: 21, sd: 0.3, confidence: 0.3}
+- title: Small Eggs spike far more than other Winter Veil goods
+  summary: >
+    In every Classic version Small Eggs (for Gingerbread Cookies and Egg Nog) go from a few copper to several silver
+    during Winter Veil. The generic holiday profile (+35%) undersells that. Add a winter_veil_cooking profile (about
+    3x at the peak, wide uncertainty) and tag Small Egg with it. Only matters if Forever runs Winter Veil (the
+    calendar entry is unconfirmed).
+  evidence:
+    history: "dotesports SoD Winter Veil 2023; wowpedia The Winter Veil Gourmet; engadget Gold Capped 2011"
+  confidence: 0.35
+  impact: low
+  patch:
+    - {op: set, file: config/priors.yaml, path: event_types.holiday.tags.winter_veil_cooking,
+       value: {runup: 1.2, lead_days: 1, peak_days: 7, persist: 0.0, decay_days: 12, sd: 0.6, confidence: 0.3}}
+    - {op: universe_tag, name: Small Egg, add: [winter_veil_cooking]}
+- title: Spring 2027 update may land in early March
+  summary: >
+    Blizzard has only said "spring". Blizzard Watch, using past Classic cadence, expects early March rather than
+    April. Move the estimate to Mar 10 (the 45-day window stays), so lead-in demand isn't modelled a month late.
+  evidence:
+    source: "blizzardwatch.com 2026-09-13 roadmap article; roadmap graphic (Icy Veins transcription)"
+  confidence: 0.3
+  impact: low
+  patch:
+    - {op: calendar_set, id: spring-2027, field: start, value: "2027-03-10T15:00:00Z"}
+- title: Summer 2027 update may land in early June
+  summary: >
+    Same reasoning: Blizzard Watch expects late May or early June. Move the estimate from Jul 14 to Jun 9.
+  evidence:
+    source: "blizzardwatch.com 2026-09-13 roadmap article"
+  confidence: 0.3
+  impact: low
+  patch:
+    - {op: calendar_set, id: summer-2027, field: start, value: "2027-06-09T15:00:00Z"}

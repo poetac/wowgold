@@ -31,13 +31,28 @@ Hourly rows (hourly schema) for **every** item on every collected house. The lon
 
 ### `static/items.jsonl`, `static/recipes.jsonl` (newest line per id wins)
 Items: `id, name, quality, level, req_level, class_id, class, subclass_id, subclass, inv_type, buy, sell, binding,
-equippable, stackable` (`missing: true` if the API has no such item).
+equippable, stackable` (`missing: true` if the API has no such item). `source`: absent = Blizzard API,
+`client` = named by the addon from the game client, `wow-classic-items` = the open dataset (also `stack`, `phase`).
+Precedence by line order: dataset lines were imported first; client and API lines appended later win.
 Recipes: `id, name, profession, profession_id, tier, category, crafted_item, crafted_name, crafted_qty, reagents [[id, qty]]`.
+Dataset recipes have negative ids (`-(crafted_item*10 + n)`), `skill`, `recipe_items`, `source: wow-classic-items`.
+
+### `static/vendor_prices.json`
+`{item_id: copper}` for items an NPC sells (from the dataset). Such items are never bets and never inherit tags.
+
+### `backfill/auctionator/<realm-key>/<YYYY-MM-DD>.csv` (from Auctionator, one file per day)
+`item, min_low, min_high, qty, last`: the day's lowest and highest observed minimum price, the most units seen
+listed, and Auctionator's latest minimum (last day only). Realm key `pve-horde` = Horde Normal. Closed days only
+gain items another account saw; today and yesterday are replaced by newer imports. In analysis these become daily
+rows with `mkt_avg` = midpoint, sales unknown (-1), rescaled to our level where our own days overlap.
+Source files: the owner's `Auctionator.lua`, uploaded by the Mac sync to the `sync-auctionator` release
+(`Auctionator-acct-<hash>.lua`, replaced each time) and fetched by `collect` into the run cache.
 
 ### `state/`
 `last_modified.json` (per house), `tracked.json` (ordered tracked ids + market day), `health.json` (last run),
 `alerts_sent.json` (de-dupe, 14 days), `ingest.json` (sha per synced file), `unresolved_names.json`,
-`recipes.json`, `forecast_log_day.json`, `scored_until.json`, `paper_logged.json`.
+`recipes.json`, `forecast_log_day.json`, `scored_until.json`, `paper_logged.json`, `auctionator.json` (last
+Auctionator scan time and day), `auctionator_files.json` (sha per imported file), `news_seen.json` (news watcher).
 
 ### `sync/acct-<hash>/WowGold.lua`
 Raw addon SavedVariables (see "Addon database" below). The account folder name is hashed by the Mac sync.

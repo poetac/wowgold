@@ -1,0 +1,81 @@
+# Patterns that repeat, and what they mean for Forever
+
+Each pattern lists the evidence (see launches.md / forever.md), how strongly it held, and the config it feeds.
+"Status" says whether the current config already reflects it, or which research finding proposes the change.
+
+## 1. The leveling wave: each level band's materials peak while the crowd is in that band, then fall
+- Evidence: Forever's first weeks on Horde Normal (forever.md): mid-level goods fell 35-65% between Nov 6-8 and
+  Nov 25-27 (Mageweave -38%, Iron Ore -39%, Goldthorn -54%, Healing Potion -63%, Mageweave Bag -64%); AH Ledger's
+  week-1 note had Mageweave already down 64% from its launch-week median by Nov 7. SoD showed the same shape per
+  level cap (phase 2 made Mageweave/Silk endgame inputs).
+- Strength: strong in direction, fast (most of the fall happens in the first two weeks after the crowd passes).
+- Config: `lifecycle_drift_per_week` (early_premium, profession_leveling). Status: direction matches; no change.
+
+## 2. ...but the lowest-level gathering materials come back
+- Evidence: same Forever comparison: Peacebloom x3, Briarthorn x2.6, Wool Cloth x2, Copper Bar +59%, Light Leather
+  +83%; across 14 low-level herbs the median drift was +18% a week from Nov 14 to Nov 25, with listed supply falling.
+  Starter zones empty out while profession leveling (alts, late starters, Forever's more useful professions) keeps
+  buying.
+- Strength: medium (three weeks, one house), consistent across herbs, cloth, ore and fish.
+- Config: new auto tag `lowlevel_mat` (trade goods under item level 35) and a positive early drift.
+  Status: proposed in this session's research update.
+
+## 3. Raid consumables: supply builds faster than demand until raiders arrive in numbers
+- Evidence: Forever Nov 14-25: the median raid consumable fell about 9% a week while listed supply grew about
+  40% a week; resist-fire goods were flat to down. Classic 2019: protection potions sold at a premium until guilds
+  had the boss on farm, then faded.
+- Strength: medium. The run-up into an unlock (pattern 4) sits on top of this decay, it doesn't replace it.
+- Config: `lifecycle_drift_per_week.raid_consumable`. Status: proposed (early decay, then small).
+
+## 4. Run-ups into raid releases are real but are front-run, and announcements move prices more than dates
+- Evidence: BWL's announcement doubled Dreamfoil and Elemental Fire within days and took Black Lotus from 55-60g to
+  120-125g (Classic 2019); realms stockpiled the whole AQ war effort before it opened and finished it in 14 hours.
+  Forever's raid date was announced on Sep 12, so the announcement shock is long past; by Nov 25 there was no
+  run-up yet on Horde Normal.
+- Strength: strong that demand rises; weak on timing (stockpilers sell into the last days, so the peak can come
+  before the unlock and be smaller than the announcement move).
+- Config: `event_types.raid_unlock` (runup, lead_days, peak_days). Status: kept; resist_fire runup proposed
+  lower (pattern 5).
+
+## 5. Resistance gear and potions matter only where a boss demands them, and only until it's on farm
+- Evidence: Classic 2019 fire resistance: tanks and Ragnaros, value gone once MC/BWL were farmed; Naxx frost
+  resistance: Frozen Runes saturated after one or two weeks, strong guilds skipped resistance gear; Anniversary
+  protection potions cheap to make yet ~33g (demand from many mid guilds). Forever: only Onyxia has a published
+  fire resistance hint.
+- Config: `raid_unlock.tags.resist_fire` runup 0.45 -> proposed 0.30.
+
+## 6. Scarce raid materials climb with each tier and with gold supply; supply shocks crash them for weeks
+- Evidence: Black Lotus tripled over Classic 2019's first five months; reached 250-350g on Anniversary mega
+  realms. Spawn changes: -87% (Classic, May 2020) and 350g -> 150g on a mere statement (Anniversary), with
+  recovery over about four weeks both times.
+- Forever twist: Mister Graphed sells Black Lotus and Arcane Crystal at 50g with no limit, so 50g is a ceiling.
+  Black Lotus was ~7g and falling on Nov 27, i.e. far from the ceiling.
+- Config: `lifecycle_drift_per_week.scarce_material` (now -0.02) -> proposed early -0.02, late +0.01; new event
+  type `respawn_change` ready for the next spawn hotfix. The wild-cap bet already encodes the bounded upside.
+
+## 7. New gold faucets inflate everything for a while; new sinks and bans do the reverse
+- Evidence: SoD phase 3 Nightmare Incursions (gold and XP) -> raid buffs ~75g, mats relisted at 3x. Forever added
+  gold to most level 48+ quests on Nov 10. Seller index: Forever's gold lost 84% of its day-one value in two weeks
+  versus about 95% for SoD and Anniversary, i.e. gold is staying scarce longer in Forever.
+- Config: `lifecycle_drift_per_week.default` (0). Status: no change; watch the market index after each faucet
+  hotfix (the news watcher flags them).
+
+## 8. Holidays and turn-in events price items that were worthless
+- Evidence: Winter Veil Small Eggs from copper to silver+; holiday recipes several times vendor price; Darkmoon
+  Faire turn-ins (Classic phase 3) and the AQ war effort materials.
+- Config: `event_types.holiday`, `darkmoon_faire`, universe groups `winter_veil`, `darkmoon_turnins`.
+  Status: proposed a much larger run-up for Small Egg (`winter_veil_cooking`).
+
+## 9. New rulesets and seasons pull players, and their spending, away from the old houses
+- Evidence: Hardcore (Aug 2023) lifted Era; SoD (Nov 2023) then drained Hardcore and Era; Anniversary drew from
+  Era. Forever's Hardcore ruleset (winter, undated) will open separate houses (Horde 115).
+- Config: `event_types.hardcore_launch` (small negatives on leveling goods). Status: kept, low confidence.
+
+## 10. Thin markets cost more: smaller rulesets carry a premium
+- Evidence: AH Ledger, Nov 7: across 45 items PvP ~1.00x Normal, RP ~1.63x, RP-PvP ~1.88x; Horde vs Alliance can
+  differ (Mageweave 8s vs 18s on PvP US). Anniversary Black Lotus differed 20-50% between factions on one realm.
+- Config: none (cross-house arbitrage wasn't chosen). Useful if an alt plays on RP.
+
+## 11. Bans on gold-for-loot raids don't lower raid costs
+- Evidence: GDKP bans in SoD (Feb 2024) and Anniversary; raid costs kept rising (Icy Veins). Forever bans GDKP.
+- Config: none.

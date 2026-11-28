@@ -45,4 +45,9 @@ hand: see `mac/README.md`. After installing, enable **WowGold** on the AddOns sc
 
 - **Actions** tab: the `collect` workflow runs every 20 minutes and should turn green within an hour.
 - Discord gets a morning plan at 7:00 Phoenix time and alerts when something unusual happens.
-- In game: `/wg` opens the plan; item tooltips show market value, forecast and your bet targets.
+- In game: `/wg` opens the plan; item tooltips show forecast and your bet targets (and how Auctionator's latest scan
+  compares with the market). At the auction house, Auctionator's Shopping tab has a list **WowGold buys** with
+  today's buys and max prices; WowGold replaces that list on every visit, so keep your own items in other lists.
+  `/wg list` rebuilds it by hand.
+- Keep scanning with Auctionator as you do now: its history is the toolkit's data until the Blizzard API secrets
+  exist, and the sync uploads it every 6 hours (Auctionator itself forgets prices after 21 days).

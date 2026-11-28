@@ -139,6 +139,9 @@ def analyze(ctx: Context) -> None:
             add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
             v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
         ctx.view = attach_meta(v, ctx.meta, ctx.universe)
+        vendor = store.read_json("static/vendor_prices.json", {}) or {}
+        if not ctx.view.empty:
+            ctx.view["vendor_buy"] = [float(vendor.get(str(int(i)), np.nan)) for i in ctx.view.index]
         if not ctx.bw_hourly.empty:
             ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7)
         ctx.index = market_index(ctx.daily)
