@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 05:20 UTC by the betters-lab session (Arena, wager cards, merchant floor, Discord, addon)._
+_Last updated: 2026-11-28 05:45 UTC by the betters-lab session (Arena, wager cards, merchant floor, Discord, addon)._
 
 ## Live (Goblin Ledger)
 - **Data:** Blizzard API live for Horde Normal (114) and the other houses; hourly rows for tracked items, daily
@@ -12,7 +12,9 @@ _Last updated: 2026-11-28 05:20 UTC by the betters-lab session (Arena, wager car
   runs every 900 s (the repo's plist says 300; re-running `install-agent.sh` applies it).
 - **Gurubashi Arena** (`src/wowgold/lab/`, docs/LAB.md, `config/lab.yaml`): 720 challengers in 13 families, 96
   murlocs, 8 hoards, 3 Trade Princes; steps once per completed market day inside `collect`; storage under
-  `arena/` on the data branch; Arena page on the dashboard. Opened Nov 16 on the scans (warm-up), live from Nov 27.
+  `arena/` on the data branch; Arena page on the dashboard. Opened Nov 16 on the scans as a warm-up; when the first
+  API day arrives (market day Nov 27, after 10:00 UTC Nov 28) the warm-up is archived to `arena/warmup/` and a fresh
+  arena opens on API prices (scans and the API measure prices differently; mixing them faked a -23% day).
   Early read: hoards of herbs (+40%) and raid consumables (+38%) beat nearly every challenger; Windrider (trend) and
   Gatecrasher (breakout) families had the most challengers above the murloc line. First real verdict ("can it see
   the future?") at the end of season 2 (Nov 30); first Gladiators possible two weeks after a crowning.
@@ -26,24 +28,26 @@ _Last updated: 2026-11-28 05:20 UTC by the betters-lab session (Arena, wager car
   dataset. Vendor prices re-read after each weekly reset; changes logged (`static/vendor_changes.jsonl`) and alerted.
   Forever changed many crafted items' vendor prices (Iron Grenade), so dataset floors are suspect.
 - **Nixxle (Discord, `wowgold.discord_bot`, docs/DISCORD.md):** commands + ✅/❌ cards, decisions through the shared
-  inbox (`inbox/decisions.jsonl`, `wowgold.inbox`). All three secrets are set, but the bot was never invited to the
-  server (Discord: 403 Missing Access; the bot's diagnosis: in no server). Status page shows it.
+  inbox (`inbox/decisions.jsonl`, `wowgold.inbox`). Working since 05:15 UTC Nov 28 (the owner finished the invite
+  after the bot's own diagnosis said it was in no server). Posts cards only for staked, undecided wagers.
 - **Addon 0.2.0 (installed):** Quest Log frame (`/gl`): quests, wager cards with Place/Skip, scout reports
   Accept/Ignore, Arena, Gladiator Hire/Pass; merchant flips at the AH from Auctionator's scan; tooltip merchant
   floor; records the client's vendor prices (`WowGoldDB.vendor` -> `static/vendor_sell_client.json`).
 - Tests: 109 (`pytest -q`), ruff clean. Arena tests prove no look-ahead (day-by-day == whole history).
 
 ## Waiting on the owner
-- [ ] Invite Nixxle: Developer Portal > OAuth2 > URL Generator > bot + 5 permissions > open the link > server >
-      Authorize (and add it to the channel if private). Then `!status` after its hello.
+- [x] Invite Nixxle (done Nov 28 05:15 UTC). Try `!status`.
 - [ ] Next login: `/gl`, hover items / visit a vendor (records true vendor prices), an Auctionator scan at the AH,
       then `/reload` or log out.
-- [ ] Optional: re-run `install-agent.sh` so the heartbeat runs every 5 minutes instead of 15.
+- [ ] Optional: run `install-agent.sh` once in Terminal so the heartbeat runs every 5 minutes instead of 15 (the
+      plist copy in WowGoldSync already says 300 s).
 
 ## Next
 - Scout wagers from the launch-history research (`config/scout_wagers.yaml`, mixture with the forecast).
 - Bank alt / storage / third-character profession advice (research report).
-- Addon: show trust and milestone odds on its wager cards (the data file has p_hit/up/down/ev only).
+- Watch the first API-day arena step after 10:00 UTC Nov 28 (warm-up archived, fresh arena on API prices).
+- Swing bets compare API prices with scan-based ranges until items have 24 h of hourly history (Peacebloom looks
+  "cheap" today for that reason; the card's 8% chance is honest about it).
 - After 2 seasons: check selection skill; if elites don't beat the murlocs, widen families or features (hourly
   intraday features, cross-house prices), not the selection rules.
 
