@@ -36,6 +36,9 @@
   does not convert XP to gold at level 60 (Blizzard forums; patchbot; IGGM on the delay).
 - Nov 11: some Tailoring bags made cheaper/larger; Nov 16: Fishing Rack lures for everyone and better Bloated Fish
   loot (Warcraft Tavern).
+- Nov 17: Spectral Iron Ore (new in Forever) spawns more often and can be tracked; a few creatures that shouldn't
+  be skinnable no longer are; no auction house, Fishing, Cooking or Tailoring changes (Warcraft Tavern). No later
+  hotfix posts found as of Nov 28.
 
 ## Profession cooldowns (Wowhead's Forever data, via timesaver.gg, Nov 12)
 - About an hour shorter than Classic: Transmute: Arcanite 47 h, Mooncloth 95 h, Salt Shaker 71 h, the essence
