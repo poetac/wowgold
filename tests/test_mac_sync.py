@@ -56,6 +56,8 @@ elif "/releases/assets/" in url and method == "DELETE":
     code, body = 204, ""
     aid = int(url.rsplit("/", 1)[1]) - 100
     if 0 <= aid < len(st["assets"]): st["assets"].pop(aid)
+elif url.endswith("/dispatches") and method == "POST":
+    code, body = 204, ""
 elif "uploads.github.com" in url:
     name = url.split("name=")[1]
     st["assets"].append(name); code, body = 201, json.dumps({"id": 7, "name": name})
@@ -142,6 +144,9 @@ def test_sync_uploads_then_skips_unchanged(env):
     assert any(c["method"] == "POST" and c["url"].endswith("/releases") for c in calls)  # release created once
     data = wow / "Interface" / "AddOns" / "WowGold" / "WowGold_Data.lua"
     assert data.exists() and "WowGoldData" in data.read_text()
+    # the upload asks GitHub to analyze it (pushes to the data branch can't start a workflow)
+    assert [c for c in calls if c["url"].endswith("/dispatches")] and \
+        sum(1 for c in calls if c["url"].endswith("/dispatches")) == 1
     log.unlink()
 
     # nothing changed: no uploads (the data download still runs)
@@ -155,6 +160,7 @@ def test_sync_uploads_then_skips_unchanged(env):
     calls = _run(sync, e)
     assert len([c for c in calls if c["method"] == "PUT"]) == 1
     assert not [c for c in calls if "uploads.github.com" in c["url"]]
+    assert not [c for c in calls if c["url"].endswith("/dispatches")]  # asked less than 10 minutes ago
 
     # after the throttle window the new Auctionator file replaces the old asset
     for f in (sync / "state").glob("*.auctionator.time"):

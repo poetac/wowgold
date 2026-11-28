@@ -28,7 +28,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - `config/`: settings, universe (curated items + tags), calendar (events), priors (event responses). The "why" is in comments.
 - `ledger/bets.yaml`: bets recorded by hand. `research/`: updates + decision log.
 - `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
-- `.github/workflows/`: collect (every 20 min), ingest (addon sync), research (weekly/on demand), research-apply, ci.
+- `.github/workflows/`: collect (every 20 min; also when the Mac sync sends an `addon-sync` repository_dispatch),
+  research (weekly/on demand), research-apply, ci.
 - **`data` branch**: all collected history and synced addon data (never edit by hand). See `docs/DATA.md`.
 
 ## How to work

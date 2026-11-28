@@ -50,6 +50,7 @@ upload() {  # $1 local file, $2 path in repo
 }
 
 # ---- 1. upload changed SavedVariables
+SYNCED=0
 if [ -z "$TOKEN" ]; then
   log "no GitHub token in Keychain (service wowgold-sync); skipping upload"
 else
@@ -62,9 +63,23 @@ else
     if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
     if upload "$sv" "sync/$alias/WowGold.lua"; then
       echo "$sum" > "$stamp"
+      SYNCED=1
       log "uploaded $alias ($(wc -c < "$sv" | tr -d ' ') bytes)"
     fi
   done
+fi
+
+# ---- 1a. ask GitHub to re-run the pipeline on the new upload (a push to the data branch doesn't start one).
+# At most once every 10 minutes: a /reload burst writes the file several times.
+if [ "$SYNCED" = 1 ]; then
+  now="$(date +%s)"; last="$(cat "$STATE/dispatch.time" 2>/dev/null || echo 0)"
+  if [ $((now - last)) -ge 600 ]; then
+    code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
+            --data '{"event_type":"addon-sync"}' "https://api.github.com/repos/$REPO/dispatches")"
+    if [ "$code" = "204" ]; then echo "$now" > "$STATE/dispatch.time"; log "asked GitHub to analyze the sync"
+    else log "dispatch failed: HTTP $code"; fi
+  fi
 fi
 
 # ---- 1b. upload Auctionator's database. It is ~4 MB and changes with every scan, so it replaces an asset on the

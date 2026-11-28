@@ -15,6 +15,10 @@ on:
   push:
     branches: [main]
     paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", ".github/workflows/collect.yml"]
+  # The Mac sync calls this after uploading the addon's SavedVariables (a push to the data branch can't start a
+  # workflow: GitHub reads workflow files from the pushed branch, and the data branch has none).
+  repository_dispatch:
+    types: [addon-sync]
 
 concurrency:
   group: data-writer
@@ -87,7 +91,7 @@ jobs:
         run: |
           MODE="${{ github.event.inputs.mode || 'full' }}"
           ARGS=""
-          if [ "$MODE" = "analyze" ] || [ "${{ github.event_name }}" = "push" ]; then ARGS="--no-collect"; fi
+          if [ "$MODE" = "analyze" ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "repository_dispatch" ]; then ARGS="--no-collect"; fi
           if [ "$MODE" = "force" ]; then ARGS="--force"; fi
           SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
           set +e
