@@ -1,0 +1,129 @@
+name: discord
+
+# Nixxle, the two-way Discord bot (docs/DISCORD.md). Every ~5 minutes: read new commands and the owner's ✅/❌
+# reactions, apply every decision waiting in the inbox (from Discord and from the in-game addon), answer, and post
+# cards for new wagers and scout report findings. Without the bot secrets it still applies the addon's decisions.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+# Deliberately not collect's "data-writer" group: GitHub keeps one pending run per group and cancels the older
+# one, so a 5-minute schedule there would keep cancelling the collector. Pushes rebase instead; append-only
+# .jsonl files merge by union (.gitattributes on both branches), and only this workflow writes the bot's state.
+concurrency:
+  group: discord
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write   # to ask collect for a fresh analysis after a decision (pushes made with this token start nothing)
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      WOWGOLD_DATA: ${{ github.workspace }}/datastore
+      WOWGOLD_CACHE: ${{ github.workspace }}/.cache/state
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+      DISCORD_OWNER_ID: ${{ secrets.DISCORD_OWNER_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the data branch
+        id: data
+        run: |
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git worktree add -B data datastore origin/data
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No data branch yet (the collect workflow creates it)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Cheap check before installing anything: is the bot configured, or is a game decision waiting?
+      - name: Anything to do?
+        id: todo
+        if: steps.data.outputs.ok == 'true'
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          root = os.environ["WOWGOLD_DATA"]
+          def uids(path):
+              try:
+                  return [json.loads(line).get("uid") for line in open(path) if line.strip()]
+              except Exception:
+                  return []
+          try:
+              done = json.load(open(os.path.join(root, "state", "inbox.json"))).get("done", {})
+          except Exception:
+              done = {}
+          waiting = [u for u in uids(os.path.join(root, "inbox", "decisions.jsonl")) if u and u not in done]
+          bot = bool(os.environ.get("DISCORD_BOT_TOKEN")) and bool(os.environ.get("DISCORD_CHANNEL_ID"))
+          print(f"bot={'true' if bot else 'false'}")
+          print(f"run={'true' if bot or waiting else 'false'}")
+          EOF
+
+      - name: Bot not set up
+        if: steps.todo.outputs.bot == 'false'
+        run: echo "::notice title=Nixxle is off::Add the DISCORD_BOT_TOKEN and DISCORD_CHANNEL_ID secrets (docs/SETUP.md) to talk in Discord. Decisions from the game are still applied."
+
+      - uses: actions/setup-python@v5
+        if: steps.todo.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.todo.outputs.run == 'true'
+        run: pip install -q -e .
+
+      - name: Poll Discord and apply decisions
+        id: poll
+        if: steps.todo.outputs.run == 'true'
+        run: |
+          python -m wowgold discord poll | tee poll.json
+          python3 -c 'import json; r = json.load(open("poll.json")); print("applied=" + ("true" if (r.get("inbox") or {}).get("applied") else "false"))' >> "$GITHUB_OUTPUT"
+
+      - name: Commit data
+        if: steps.todo.outputs.run == 'true'
+        run: |
+          cd datastore
+          git config user.name "wowgold-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          grep -qs 'merge=union' .gitattributes || printf '*.jsonl merge=union\n' >> .gitattributes
+          git add -A
+          if git diff --cached --quiet; then echo "no data changes"; exit 0; fi
+          git commit -qm "discord: $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            git push -q origin HEAD:data && exit 0
+            git pull -q --rebase origin data || { git rebase --abort 2>/dev/null || true; git pull -q --rebase -X theirs origin data || true; }
+            sleep $((i * 2))
+          done
+          echo "push failed" && exit 1
+
+      - name: Commit decisions to main
+        if: steps.todo.outputs.run == 'true'
+        run: |
+          git config user.name "wowgold-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/ research/
+          if git diff --cached --quiet; then echo "no config changes"; exit 0; fi
+          git commit -qm "decisions: applied from Discord / the game"
+          for i in 1 2 3 4; do
+            git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin main || { git rebase --abort 2>/dev/null || true; git pull -q --rebase -X theirs origin main || true; }
+            sleep $((i * 2))
+          done
+          echo "push failed" && exit 1
+
+      # A push made with GITHUB_TOKEN doesn't start other workflows, so ask collect directly: the dashboard, the
+      # wager list and the addon's data file then reflect the decision within minutes instead of at the next run.
+      - name: Refresh the dashboard
+        if: steps.poll.outputs.applied == 'true'
+        continue-on-error: true
+        run: gh workflow run collect.yml -f mode=analyze
