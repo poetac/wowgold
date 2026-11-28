@@ -578,8 +578,8 @@ def test_the_future_never_changes_past_decisions_or_scores(tmp_path):
         for h in sorted(w.houses):
             hx = w.houses[h]
             t = hx.panel.day_index(D)
-            by_item = lambda v: {int(i): float(x) for i, x in zip(hx.panel.items, np.nan_to_num(v, nan=-1.0))
-                                 if int(i) in w_now.houses[h].rowmap}
+            by_item = lambda v, hx=hx, h=h: {int(i): float(x) for i, x in zip(hx.panel.items, np.nan_to_num(v, nan=-1.0))
+                                             if int(i) in w_now.houses[h].rowmap}
             src = hx.src_bar(t)
             out[name] += ({"idx": hx.index_returns()[: t + 1].tolist(), "craft": by_item(hx.craft_cost(t)),
                            "src": None if src is None else by_item(src[0])},)
