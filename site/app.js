@@ -597,6 +597,10 @@ function wagerCard(c) {
     (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks.`
       + (c.p_hit_given_fill != null ? ` Once bought, it hit ${Math.round(c.p_hit_given_fill * 100)}% of the time.` : "")) : null,
     c.untested ? h("p", { class: "small muted untested" }, `Odds untested past ${c.graded_horizon || 5} days: the backtest only graded shorter wagers.`) : null,
+    (c.also || []).length ? h("p", { class: "small muted" }, "Also seen for this item: ",
+      ...c.also.map((a, i) => [i ? "; " : "", `${KIND_WORDS[a.kind] || a.kind || "another card"} `,
+        Math.round((a.p_hit || 0) * 100) + "% for ", money(a.target), a.by ? ` by ${dayLabel(a.by)}` : ""]).flat(),
+      ". This card is the one to go by.") : null,
     h("div", { class: "odds" }, chanceMeter(c.p_hit),
       h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
     h("ul", { class: "milestones" },
@@ -898,7 +902,7 @@ async function viewHoldings() {
     pos.length ? table([
       { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) }, { key: "qty", label: "Qty", num: true },
       { key: "where", label: "Where", fmt: r => Object.entries(r.where || {}).map(([k, n]) => `${k.replace(":", " ")} ${n}`).join(", ") },
-      { key: "mkt", label: "Market", num: true, fmt: r => money(r.mkt) }, { key: "value", label: "Value", num: true, fmt: r => money(r.value) },
+      { key: "price", label: "Lowest", num: true, fmt: r => money(r.price ?? r.mkt) }, { key: "value", label: "Value", num: true, fmt: r => money(r.value) },
       { key: "basis_unit", label: "You paid (avg)", num: true, fmt: r => r.basis_unit ? money(r.basis_unit) : "-" },
       { key: "unrealized", label: "Gain", num: true, fmt: r => r.unrealized === null || r.unrealized === undefined ? "-" : signedMoney(r.unrealized) }], pos, { sort: "value", cards: true }) : null,
     supplies.length ? h("details", { class: "quiet" }, h("summary", null, `Your supplies and tools (${supplies.length}): not counted as goods`),

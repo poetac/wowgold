@@ -250,3 +250,18 @@ def test_the_war_chest_waits_for_riding_but_cards_are_still_simulated():
     assert cap["play_money"]["available"] == 50_000 and cap["play_money"]["paused"] is None
     poor = capital_state(s, 30_000, 0)
     assert poor["play_money"]["available"] == 30_000          # never more than the gold you hold
+
+
+def test_one_card_per_item_keeps_the_placed_or_researched_card():
+    from wowgold.wagers import one_card_per_item
+
+    cards = [{"id": "event:6889", "item": 6889, "kind": "event", "target": 551, "p_hit": 0.15, "by": "2026-12-17", "ev": 900},
+             {"id": "swing:2447", "item": 2447, "kind": "swing", "target": 60, "p_hit": 0.5, "by": "2026-12-02", "ev": 100},
+             {"id": "scout:egg", "item": 6889, "kind": "scout", "target": 450, "p_hit": 0.83, "by": "2026-12-23", "ev": 400}]
+    shown = one_card_per_item(cards)
+    assert [c["id"] for c in shown] == ["scout:egg", "swing:2447"] or [c["id"] for c in shown] == ["swing:2447", "scout:egg"]
+    egg = next(c for c in shown if c["item"] == 6889)
+    assert egg["id"] == "scout:egg" and egg["also"] == [{"kind": "event", "target": 551, "p_hit": 0.15, "by": "2026-12-17"}]
+    placed = one_card_per_item([dict(cards[0], decision="placed"), cards[2]])
+    assert [c["id"] for c in placed] == ["event:6889"]                     # the one he placed wins
+    assert one_card_per_item([cards[1]]) == [cards[1]]                      # alone: untouched
