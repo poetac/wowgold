@@ -357,6 +357,7 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     v["ts"] = last_day
     v = v.join(q, how="left")
     v["min_b15"] = v["b15"]
+    v["min_b25"] = v["b25"]
     v["min_b50"] = v["b50"]
     v["qty_med"] = g["qty_avg"].median()
     v["hours"] = g["day"].nunique() * 24

@@ -351,14 +351,28 @@ def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False)
     return loud[:MAX_ALERTS], quiet[:8]
 
 
+def _pos(v) -> float | None:
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) or v <= 0 else v
+
+
 def _post_price(r: pd.Series) -> float:
     """Match the lowest price, never undercut: Forever sells commodities cheapest first and, at an equal price, the
-    newest listing first (selling research, Nov 28; the owner's Auctionator undercuts by 0). A small dump 15% or
-    more below the normal low is ignored: match the normal low instead."""
+    newest listing first (selling research, Nov 28; the owner's Auctionator undercuts by 0). A small dump (a few
+    units: betting.is_snipe's rule) 15% or more below the normal low is ignored: match the normal low instead.
+    The normal low is the week's 25th percentile of the LOWEST listing. (It was the typical price's band, the cheapest
+    15% of units, which sits above the lowest: ordinary walls read as dumps, and 80 Small Eggs would have gone up at
+    2s 75c over 35 listed at 1s 90c.) Without a count of units at the low there is no telling a dump: match it."""
     mn = float(r.get("min") or 0)
-    b25 = r.get("b25")
-    if b25 is not None and not pd.isna(b25) and mn < float(b25) * 0.85:
-        return float(b25)
+    low = _pos(r.get("min_b25")) or _pos(r.get("min_b15"))
+    if low and mn < low * 0.85:
+        d5 = _pos(r.get("d5"))
+        sold = _pos(r.get("sold_day_lo")) or 0.0
+        if d5 is not None and d5 < max(5.0, 0.1 * sold):
+            return low
     return mn
 
 
