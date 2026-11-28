@@ -60,6 +60,10 @@ equippable, stackable` (`missing: true` if the API has no such item). `source`: 
 Precedence by line order: dataset lines were imported first; client and API lines appended later win.
 Recipes: `id, name, profession, profession_id, tier, category, crafted_item, crafted_name, crafted_qty, reagents [[id, qty]]`.
 Dataset recipes have negative ids (`-(crafted_item*10 + n)`), `skill`, `recipe_items`, `source: wow-classic-items`.
+API lines (items and recipes) carry `fetched` (the UTC day; lines from before Nov 28 count as 2026-11-27): an item
+still traded is fetched again after 25 days (`metadata.update_item_metadata`), API recipes are re-crawled after 25,
+and `metadata.compact_static` (once a market day) keeps one line per id plus the newest client or dataset line under
+an API line, and drops API lines older than 30 days (the client or dataset line takes over). Blizzard's 30-day rule.
 
 ### `static/vendor_prices.json`
 `{item_id: copper}` for items an NPC sells (from the dataset). Such items are never bets and never inherit tags.
