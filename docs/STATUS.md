@@ -28,6 +28,9 @@ _Last updated: 2026-11-28 (UTC) by the Auctionator + history session (second hal
   are valued at the vendor price while sales are only estimated.
 - Cooldown crafts use Forever's cooldowns (Mooncloth 95 h, Arcanite 47 h, Salt Shaker 71 h, essence transmutes
   23 h): profit per day counts one craft per cooldown.
+- Market index now built from the Auctionator scans too (it was empty on backfill): Horde Normal fell 41% from
+  Nov 13 to Nov 27; charted on the Market page. Forecasts still take market drift only from hourly API days; the
+  next research update will offer `forecast.drift_from_backfill: true` (half the trend, capped at -5% a week).
 - History knowledge base: `research/history/` (every launch since 2004, patterns, Forever facts, sources, analogs).
 - Research update `research/updates/20261128-0042.yaml` waits for the owner (10 findings; see below).
 
