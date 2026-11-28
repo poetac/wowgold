@@ -240,14 +240,17 @@ Too little data, and too easy to overfit.
    the last year (LOND's reward; Javanmard and Montanari; e-LOND, Xu and Ramdas). With no edge anywhere, the chance
    of any false Gladiator in a year stays under 10% however many seasons run (a per-season alpha of 0.1 alone would
    allow about five a year). The price: one candidate of five passes at e of about 2,600 (50 at a per-season 0.1),
-   so only a strong edge clears it within the 12 weeks. Lists drawn before the budget keep the season's alpha.
+   about twice the log-evidence, so the test runs 24 weeks instead of 12 (owner, Nov 28; `expire_days` 168).
+   Lists drawn before the budget keep the season's alpha.
 5. A strategy is listed once: every id ever listed is kept (`tested` in `gladiators.json`) and never listed again.
 
 **To pass**, a candidate also needs at least 21 days, at least 10 closed trades, and a positive record on more than
 half the houses.
 
-**Expiry and survivorship.** Candidates are tested for up to 12 weeks. A longer test costs time, never validity, and
-a real edge of a few percent a week needs 6-12 weeks. Culled candidates keep being tested, so there is no
+**Expiry and survivorship.** Candidates are tested for up to 24 weeks (`expire_days` 168 since Nov 28; it was 12). A
+longer test costs time, never validity. Evidence grows roughly evenly in log terms, so 24 weeks at the yearly budget's
+bar of about 2,600 asks the same daily evidence as 12 weeks did at the old bar of 50; raising the budget to 0.5
+instead would have shortened the wait only about 20%. Culled candidates keep being tested, so there is no
 survivorship.
 
 **The memo's plan, and what changed.** The memo planned 10 candidates per season and 6 weeks. On a market with a

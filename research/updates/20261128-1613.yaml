@@ -1,0 +1,52 @@
+created: '2026-11-28T16:13:11.916629+00:00'
+trigger: session
+data_as_of: '2026-11-28T15:26:00+00:00'
+findings:
+  - title: 'Arena: give a challenger 24 weeks, not 12, to prove itself'
+    summary: Since Nov 28 each season's list of challengers is tested at a level spent from a yearly budget for false 
+      hires (at most 0.1 false Gladiators a year when nothing has an edge), so a lone pass of five needs evidence of 
+      about 2,600 to 1 instead of 50. Evidence grows roughly evenly in log terms, so that takes about twice as long. A 
+      24-week test asks the same daily evidence as the old bar did in 12 weeks; raising the budget to 0.5 would shorten 
+      the wait only about 20%. The owner chose the longer test in chat on Nov 28 ("Let's lengthen the arena trial as 
+      suggested").
+    evidence:
+      review: 'Independent Arena review, round 3 (docs/LAB.md): bar 2,607 against 50; ln 2,607 / ln 50 = 7.87 / 3.91, about
+        2x'
+      needed_growth: 'log-evidence per day needed: 0.094 by 84 days and 0.047 by 168 days at the yearly budget; the old bar
+        needed 0.047 by 84 days'
+      decision: owner, chat, 2026-11-28 09:09 Phoenix
+    confidence: 0.85
+    impact: medium
+    patch:
+      - op: set
+        file: config/lab.yaml
+        path: arena.promote.expire_days
+        old: 84
+        value: 168
+    type: external
+    status: accepted
+    id: R20261128-1613-01
+    decided_at: '2026-11-28T16:13:42.656137+00:00'
+  - title: 'Deposits: an unsold day costs 60% of the vendor price (the game rule), not 15%'
+    summary: Settings said an expired 24-hour listing loses about 15% of the vendor price, a guess from before the API. 
+      Forever's deposit is 5% / 20% / 60% of the vendor price for a 2 / 8 / 24 hour listing, five times that on 
+      Blackwater, and it is lost when the listing expires. The Arena now reads this setting for what an unsold day costs
+      its strategies (Blackwater still five times it). The owner asked for it in chat on Nov 28 ("Update the arena 
+      deposit").
+    evidence:
+      mails: "plan.DEPOSIT_RATE {2: 0.05, 8: 0.20, 24: 0.60} matched all 9 of the owner's deposit mails on Nov 27"
+      blackwater: 'docs/API_NOTES.md, AH rules: Blackwater charges 5x the deposit'
+      arena: 'Arena review, round 1: deposits were 4x too low, 20x on Blackwater'
+      decision: owner, chat, 2026-11-28 09:09 Phoenix
+    confidence: 0.9
+    impact: medium
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: game.fees.deposit_fraction_24h
+        old: 0.15
+        value: 0.6
+    type: external
+    status: accepted
+    id: R20261128-1613-02
+    decided_at: '2026-11-28T16:13:42.656137+00:00'

@@ -649,6 +649,25 @@ def test_deposits_follow_the_game_rule():
         np.testing.assert_allclose(m.dep, 10.0 * DEPOSIT_RATE[24] * mult)
 
 
+def test_the_arena_charges_the_deposit_the_settings_say():
+    """game.fees.deposit_fraction_24h is the owner's setting (0.60, the game rule, since Nov 28): the world the Arena
+    trades in carries it, replays and truncated copies keep it, and a missing or broken value falls back to the
+    game rule."""
+    from wowgold.config import Settings
+    from wowgold.lab.world import make_world
+
+    assert A.deposit_rate(Settings({"game": {"fees": {"deposit_fraction_24h": 0.6}}})) == 0.6
+    assert A.deposit_rate(Settings({"game": {"fees": {"deposit_fraction_24h": 0.3}}})) == 0.3
+    assert A.deposit_rate(Settings({"game": {"fees": {"deposit_fraction_24h": "x"}}})) == A.DEPOSIT
+    assert A.deposit_rate(Settings({"game": {"fees": {"deposit_fraction_24h": 7}}})) == A.DEPOSIT
+    assert A.deposit_rate(None) == A.DEPOSIT == 0.6
+    data, meta, days = synth_market(houses=(114, 117), n_days=12)
+    houses = {h: make_house(h, by_source(build_panel(data[h], meta), "api"), 0.05) for h in (114, 117)}
+    w = make_world(114, houses, deposit=0.3)
+    assert w.deposit == 0.3 and w.truncated(w.home.panel.days[5]).deposit == 0.3
+    assert make_world(114, houses).deposit == 0.6
+
+
 def test_a_passed_gladiator_reports_the_bar_it_cleared(tmp_path, monkeypatch):
     """e-BH over a season's list of five at alpha 0.1: a lone pass needs e >= 50, not 1/alpha = 10. The scout
     report's "it needed N to 1" (research.find_lab_promotions) must say the bar that was cleared."""

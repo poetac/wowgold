@@ -27,8 +27,9 @@ arena:
     per_season: 5        # candidates per season (the top new elites by score); fewer per list, less to clear
     min_days: 21         # days since crowning before it can pass
     min_trades: 10       # closed trades in its forward replays
-    expire_days: 84      # twelve weeks: an e-value stays valid however long it runs, so a longer test costs time,
-                         # not false hires (with the yearly budget only a strong edge clears ~2,600 in twelve weeks)
+    expire_days: 168     # 24 weeks (owner, Nov 28): an e-value stays valid however long it runs, so a longer test
+                         # costs time, not false hires. Under the yearly budget a lone pass needs ~2,600; 24 weeks asks
+                         # the same daily evidence as the old bar of 50 did in 12
 
 # Gladiators you hired (filled in by accepting a scout report finding; each gets a stake of the War Chest).
 promoted: []

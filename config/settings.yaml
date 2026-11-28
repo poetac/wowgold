@@ -20,7 +20,9 @@ game:
   fees:
     faction_cut: 0.05         # Horde/Alliance AH keep 5% of a sale
     neutral_cut: 0.15         # Blackwater keeps 15%
-    deposit_fraction_24h: 0.15  # rough share of vendor price lost if a 24h listing expires (refined from data)
+    deposit_fraction_24h: 0.6   # share of the vendor price an expired 24 h listing loses: the game rule (5% / 20% /
+                                # 60% for 2 / 8 / 24 h, plan.DEPOSIT_RATE; Blackwater 5x). The Arena charges it for
+                                # each unsold day (owner, Nov 28)
 
 owner:
   # Used until the addon syncs real professions and skill levels (then the synced ones win).

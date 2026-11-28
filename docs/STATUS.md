@@ -57,7 +57,7 @@ then the history scrub, the first data squash and resets). The owner's morning s
   power cost is arithmetic only (a planted-edge run with evolved candidates would take hours).
 - Tracked set: an incomplete day set (chosen by a run with no new snapshot) is chosen again by the next run with
   listings (today's was 376 curated items instead of ~1,300).
-- Tests: 297 (`pytest -q`), ruff clean; CI green on every push tonight.
+- Tests: 298 (`pytest -q`), ruff clean; CI green on every push tonight.
 
 ## Waiting on the owner
 - [ ] Decide research update 20261128-0757 (issue #9 / `report` / `/gl` Scout). Suggested: ignore #03. #14 changes
@@ -74,10 +74,9 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
 - [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
-- [ ] Arena (no rush, before about Dec 26 when the first Gladiator could pass): keep the strict yearly budget for
-      false hires (at most 0.1 a year with no edge; a lone pass needs e of about 2,600, twice the log-evidence of
-      the old 50). The reviewer's arithmetic: `expire_days` 168 (24 weeks) asks the same daily evidence as the old
-      bar did in 12 weeks, while raising the budget to 0.5 shortens the wait only ~20%. Suggested: expire_days 168.
+- [x] Arena trial lengthened to 24 weeks (`promote.expire_days` 168) and the deposit setting corrected to the game
+      rule (`game.fees.deposit_fraction_24h` 0.60, which the Arena now reads; Blackwater 5x): owner in chat, Nov 28
+      09:09 Phoenix, applied as research update 20261128-1613 (both accepted, logged in decisions.jsonl).
 
 ## Next
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
@@ -94,9 +93,6 @@ then the history scrub, the first data squash and resets). The owner's morning s
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
 - Arena opens about Dec 5: watch the first season; Discord/addon words assume the v2 score ("edge over twins").
-- Next research update: `game.fees.deposit_fraction_24h` says 0.15 but the game rule is 0.60 (plan.DEPOSIT_RATE,
-  all 9 of his deposit mails; Blackwater 5x). Nothing reads it, so it is a correction of the record, not a change
-  in behavior.
 
 ## Earlier (Nov 27-28)
 - Repo `poetac/wowgold`: pipeline, research loop, addon, Mac sync, dashboard; CI green; `pytest -q` (53 pass:

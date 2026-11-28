@@ -353,3 +353,12 @@ guarantee back for power (a larger year_alpha, or a longer expire_days). Not cha
 day's typical price when that is under the vendor price (real data: 3 of 1,086 items on Nov 27); on random walks
 that is a real merchant arbitrage, so Pawnbrokers pass there, and on the real market it is the vendor-flip alert.
 
+## 2026-11-28: a 24-week Arena trial, and the deposit setting drives the Arena (owner)
+The yearly false-hire budget roughly doubled the log-evidence a Gladiator needs (e of about 2,600, was 50). The owner
+chose the reviewer's suggestion: test candidates for 24 weeks instead of 12 (`arena.promote.expire_days` 168), which
+asks the same daily evidence as the old bar did in 12 weeks, rather than loosening the budget. He also asked for the
+Arena's deposit to be updated: `game.fees.deposit_fraction_24h` was an unused 0.15 guess; it is now the game rule,
+0.60 of the vendor price for an unsold day (five times on Blackwater), and the Arena reads it from settings
+(`arena.deposit_rate`, falling back to plan.DEPOSIT_RATE[24]) instead of a code constant. Both went through research
+update 20261128-1613 so the decision is logged.
+

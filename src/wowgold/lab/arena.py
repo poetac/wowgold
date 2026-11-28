@@ -72,7 +72,8 @@ VERSION = 2
 ROOT = "arena"
 # share of the vendor price a listing up for a day loses when it doesn't sell: Forever keeps Classic's rule, 5% / 20% /
 # 60% for 2 / 8 / 24 h (plan.DEPOSIT_RATE, matched to the owner's deposit mails), so a full day costs the 24 h rate
-# whichever duration is used; Blackwater charges five times as much (world.NEUTRAL_DEPOSIT, docs/API_NOTES.md)
+# whichever duration is used; Blackwater charges five times as much (world.NEUTRAL_DEPOSIT, docs/API_NOTES.md).
+# The day's rate comes from settings game.fees.deposit_fraction_24h (world.deposit); this is the default without it.
 DEPOSIT = DEPOSIT_RATE[24]
 KINDS = ("strategy", "murloc", "hoard", "council")
 DEFAULTS = {
@@ -503,7 +504,7 @@ class Arena:
         hx = world.home
         p = hx.panel
         day = p.days[t]
-        m = hx.market(t, DEPOSIT)
+        m = hx.market(t, world.deposit)
         trades: list[dict] = []
         for bid in sorted(self.pop):
             e = self.pop[bid]
@@ -665,7 +666,7 @@ class Arena:
                            past=int(tc["past"]), horizon=int(cfg["history_days"]))
         hoard_all = next((b for b in self.ids("hoard") if self.pop[b]["g"].get("group") == "all"), None)
         entrants = [(b, self.pop[b]["g"]) for b in strat] + ([(hoard_all, self.pop[hoard_all]["g"])] if hoard_all else [])
-        runs = run_cells(world, entrants, cells, seed=seed * 1000 + season, bankroll=self.bankroll, deposit=DEPOSIT,
+        runs = run_cells(world, entrants, cells, seed=seed * 1000 + season, bankroll=self.bankroll, deposit=world.deposit,
                          reset_weekday=self.reset_weekday, twins=K)
         pairs = paired(runs, cells, K)
         ev, pl = evidence(cells, pairs)
@@ -822,7 +823,7 @@ class Arena:
         cand += [int(c) for c, v in (glad.get("cands") or {}).items() if v.get("status") in ("testing", "passed")
                  and int(c) in self.pop and int(c) not in cand]
         cand += [b for b in sorted(hired) if b in self.pop and b not in cand]
-        st = stress_test(world, t, [(b, self.pop[b]["g"]) for b in cand], seed, season, self.bankroll, DEPOSIT,
+        st = stress_test(world, t, [(b, self.pop[b]["g"]) for b in cand], seed, season, self.bankroll, world.deposit,
                          paths=int(st_cfg["paths"]), days=int(st_cfg["days"]), reset_weekday=self.reset_weekday) if cand else {}
         n_frag = 0
         for b in self.ids("strategy"):
@@ -945,7 +946,7 @@ class Arena:
         K = int(self.cfg["trials"]["twins"])
         ents = [(int(r["id"]), r["g"]) for r in ranked]
         runs = run_cells(world, ents, cells, seed=int(self.meta["seed"]) * 1000 + 500 + int(prev.get("season", 0)),
-                         bankroll=self.bankroll, deposit=DEPOSIT, reset_weekday=self.reset_weekday, twins=K)
+                         bankroll=self.bankroll, deposit=world.deposit, reset_weekday=self.reset_weekday, twins=K)
         pairs = paired(runs, cells, K)
         th = {int(r["id"]): float(r["theta"]) for r in ranked}
         elites = set(int(x) for x in prev.get("elites") or [])
@@ -1100,7 +1101,7 @@ class Arena:
                 continue
             ents = [(int(v["id"]), v["g"]) for v in group.values()]
             runs = run_cells(world, ents, cells, seed=seed * 1000 + 700 + int(next(iter(group.values()))["season"]),
-                             bankroll=self.bankroll, deposit=DEPOSIT, reset_weekday=self.reset_weekday, twins=K)
+                             bankroll=self.bankroll, deposit=world.deposit, reset_weekday=self.reset_weekday, twins=K)
             for k, v in group.items():
                 gid = int(v["id"])
                 us: dict[int, list[float]] = defaultdict(list)
@@ -1305,9 +1306,20 @@ def build_world(store, cfg: dict, primary_daily: pd.DataFrame, meta: dict, unive
         houses[h] = make_house(h, api, cut_of(h), meta, recipes, vendor_cost)
     if primary not in houses:
         return None
-    w = make_world(primary, houses, scan=scan)
+    w = make_world(primary, houses, scan=scan, deposit=deposit_rate(settings))
     w.fc = forecast_matrix(load_forecasts(store), houses[primary].panel)
     return w
+
+
+def deposit_rate(settings=None) -> float:
+    """The share of the vendor price an unsold day costs: settings game.fees.deposit_fraction_24h (the owner's
+    setting, the game rule 0.60 since Nov 28), else plan.DEPOSIT_RATE[24]. Blackwater pays five times it."""
+    v = settings.get("game.fees.deposit_fraction_24h", None) if settings is not None else None
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return DEPOSIT
+    return v if 0.0 <= v <= 1.0 else DEPOSIT
 
 
 def run(store, cfg: dict, daily: pd.DataFrame, meta: dict, universe=None, calendar=None, priors=None,

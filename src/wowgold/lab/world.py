@@ -20,6 +20,8 @@ from .signals import ffill
 
 NEUTRAL = {116, 117, 118, 121, 125}
 NEUTRAL_DEPOSIT = 5.0    # Blackwater's deposit is five times a faction house's (docs/API_NOTES.md, "AH rules")
+DAY_DEPOSIT = 0.60       # share of the vendor price an unsold day costs (plan.DEPOSIT_RATE[24]); the Arena takes it
+                         # from settings game.fees.deposit_fraction_24h (arena.build_world)
 # Where an arbitrage buys for a home house: the goblin house of the same ruleset (a Horde or Alliance player can use
 # it), and for a goblin house the Horde house of its ruleset.
 ARB_SOURCE = {114: 117, 111: 117, 113: 116, 110: 116, 120: 121, 119: 121, 124: 125, 123: 125, 117: 114, 116: 113,
@@ -263,6 +265,7 @@ class World:
     houses: dict[int, House]
     fc: dict = field(default_factory=dict)      # forecast matrices for the primary house (signals.forecast_matrix)
     scan: House | None = None                   # the primary's Auctionator scan days (the warm-up's market)
+    deposit: float = DAY_DEPOSIT                # an unsold day's deposit, share of vendor price (5x on Blackwater)
 
     @property
     def home(self) -> House:
@@ -285,7 +288,7 @@ class World:
         if self.scan is not None:
             ks = [k for k, d in enumerate(self.scan.panel.days) if d <= day]
             scan = _truncate_house(self.scan, ks[-1]) if ks else None
-        return World(self.primary, out, fc, scan)
+        return World(self.primary, out, fc, scan, self.deposit)
 
 
 def _truncate_house(hx: House, t: int) -> House:
@@ -407,9 +410,10 @@ def make_house(house: int, panel: Panel, cut: float, meta: dict | None = None, r
     return hx
 
 
-def make_world(primary: int, houses: dict[int, House], fc: dict | None = None, scan: House | None = None) -> World:
+def make_world(primary: int, houses: dict[int, House], fc: dict | None = None, scan: House | None = None,
+               deposit: float | None = None) -> World:
     for h, hx in houses.items():
         src = ARB_SOURCE.get(h)
         if src is not None and src in houses:
             _link_source(hx, houses[src])
-    return World(primary, houses, fc or {}, scan)
+    return World(primary, houses, fc or {}, scan, DAY_DEPOSIT if deposit is None else float(deposit))
