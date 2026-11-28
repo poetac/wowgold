@@ -758,9 +758,12 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)
-        wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
-        if wrote:
-            ctx.health["intraday"] = wrote
+        try:        # a derived extra: never fails the run
+            wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
+            if wrote:
+                ctx.health["intraday"] = wrote
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"intraday archive: {type(exc).__name__}")
     storage_guard(ctx)
     if alerts:
         send_alerts(ctx, site_url)
