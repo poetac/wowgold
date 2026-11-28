@@ -1,0 +1,601 @@
+created: '2026-11-28T06:30:36.187221+00:00'
+trigger: session
+data_as_of: '2026-11-28T04:26:00+00:00'
+findings:
+  - type: derived_tag
+    title: 12 reagents should inherit their consumables' demand tags
+    summary: Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should move with 
+      it. Accepting tags them all; ask a session to accept only some.
+    evidence:
+      reagents:
+        Death Lotus:
+          - hyjal_raid
+          - raid_consumable
+        Elemental Air:
+          - raid_consumable
+        Essence of Water:
+          - resist_fire
+        Fadeleaf:
+          - resist_shadow
+        Icecap:
+          - hyjal_raid
+        Marefoil:
+          - hyjal_raid
+          - raid_consumable
+        Meaty Bat Wing:
+          - raid_consumable
+        Mithril Bar:
+          - raid_consumable
+        Raptor Flesh:
+          - raid_consumable
+        Stonescale Eel:
+          - raid_consumable
+        Tiger Meat:
+          - raid_consumable
+        Turtle Meat:
+          - raid_consumable
+    patch:
+      - op: universe_tag
+        name: Death Lotus
+        add:
+          - hyjal_raid
+          - raid_consumable
+      - op: universe_tag
+        name: Elemental Air
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Essence of Water
+        add:
+          - resist_fire
+      - op: universe_tag
+        name: Fadeleaf
+        add:
+          - resist_shadow
+      - op: universe_tag
+        name: Icecap
+        add:
+          - hyjal_raid
+      - op: universe_add
+        group: derived_reagents
+        line: Marefoil | hyjal_raid raid_consumable | reagent of a tagged consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Meaty Bat Wing | raid_consumable | reagent of a tagged consumable
+      - op: universe_tag
+        name: Mithril Bar
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Raptor Flesh | raid_consumable | reagent of a tagged consumable
+      - op: universe_tag
+        name: Stonescale Eel
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Tiger Meat | raid_consumable | reagent of a tagged consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Turtle Meat | raid_consumable | reagent of a tagged consumable
+    confidence: 0.45
+    impact: low
+    status: ignored
+    id: R20261128-0630-01
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: 'News to review: Alterac Valley Reputation Increased Again in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383999/alterac-valley-reputation-increased-again-in-wow-forever
+      published: Wed, 25 Nov 2026 17:11:07 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Blizzard has increased Alterac Valley reputation again in WoW: Forever! With additional hotfixes that are now live,
+          we have further increased the amount of reputation gained from defeating Lieutenants'
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383999/alterac-valley-reputation-increased-again-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-02
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: 'News to review: Alterac Valley Zerg Strat Nerfed in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383997/alterac-valley-zerg-strat-nerfed-in-wow-forever
+      published: Wed, 25 Nov 2026 13:44:07 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - The Alterac Valley zerg strat is dead, as the generals now have Tower Buffs. Blizzard has buffed reputation in
+          Alterac Valley again in more hotfixes. Many players have commented on the state of Altera
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383997/alterac-valley-zerg-strat-nerfed-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-03
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: 'News to review: Buy 365 Days of Game Time for $120 USD - New Limited Time Shop Offer'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383991/new-limited-time-shop-offer-buy-365-days-of-game-time-for-120-usd
+      published: Wed, 25 Nov 2026 12:17:35 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'To celebrate the launch of WoW: Forever, Blizzard is offering a discount for purchasing 365 Days of Game Time!
+          Buy WoW: Celebration Pass For players who are looking for a full year of game time, Blizz'
+        - 'To thank you for making the launch of World of Warcraft: Forever so incredible, we’re celebrating with an exceptional
+          price on 365 days of WoW Game Time. Already playing? Add 365 days of WoW access to'
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383991/new-limited-time-shop-offer-buy-365-days-of-game-time-for-120-usd
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-04
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: "News to review: Night Watchman's Torch Can Be Used While Mounted Again in WoW: Forever"
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383988/players-can-once-again-use-night-watchmans-torch-while-mounted-in-wow-forever
+      published: Wed, 25 Nov 2026 11:04:57 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - "With a recent hotfix, the Night Watchman's Torch has been fixed, allowing it to be used while mounted again! Night
+          Watchman's Torch Guide According to Johnny Cash on X (Twitter), the Night Watchman's "
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383988/players-can-once-again-use-night-watchmans-torch-while-mounted-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-05
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: 'News to review: Revelation Enchant Nerfed in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383986/revelation-enchant-nerfed-in-wow-forever
+      published: Wed, 25 Nov 2026 10:08:26 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'A recent hotfix has stealth nerfed the popular Revelation enchant, which reduces the endgame AoE damage of Mages,
+          Warlocks, and Druids. Azeroth Commerce Authority Guide One of the new enchants in WoW:'
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383986/revelation-enchant-nerfed-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-06
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: 'News to review: Dawn Waker Secret Brings Players to a Cataclysm Boss Cameo in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=383812/dawn-waker-secret-brings-players-to-a-cataclysm-boss-cameo-in-wow-forever
+      published: Wed, 25 Nov 2026 09:00:00 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - Players trying to solve the Dawn Waker secret have been led to Zephras Isle, where a "world boss" in the 
+          Skyborne starting zone might hold the keys to the next step. WoW veterans also noticed this NPC
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=383812/dawn-waker-secret-brings-players-to-a-cataclysm-boss-cameo-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-07
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - type: news
+    title: 'News to review: All Tier 3 Blueprint Sources for Crafting in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=383961/all-tier-3-blueprint-sources-for-crafting-in-wow-forever
+      published: Tue, 24 Nov 2026 09:00:00 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Professions have many a twist in World of Warcraft: Forever, and one of those is that you need particular Work
+          Stations to craft certain high-level items. To keep things simple for this article, we wi'
+        - 'Source AlchemyBlueprint: Alchemy Laboratory: Places an Alchemy Laboratory for recipes that require one, plus Mana
+          regenerationRas Frostwhisper Scholomance'
+        - 'BlacksmithingBlueprint: Master Forge: Places a Master Forge for recipes that require a Forge, plus increased StrengthGolem
+          Lord Argelmach Blackrock Depths'
+        - 'EnchantingBlueprint: Arcane Forge: Places an Arcane Forge for recipes that require one, plus increased Armor, All
+          Stats and ResistancesNanaya Shapers Terrace'
+        - "EngineeringBlueprint: Anarchist's Workbench: Places an Anarchist's Workbench for recipes that require oneEzra Grimm
+          Stratholme"
+        - 'HerbalismBlueprint: Seed Hybridizer: Places a Seed Hybridizer that multiplies or combines seeds into rarer tiers,
+          plus increased IntellectTendris Warpwood Dire Maul'
+        - 'LeatherworkingBlueprint: Sewing Machine: Places a Sewing Machine for recipes that require one, plus the Camp Tent
+          Rested XP benefitVectus Scholomance'
+        - 'MiningBlueprint: Molten Foundry: Places a Molten Foundry for recipes that require one, plus increased melee Attack
+          PowerAmbassador Flamelash Blackrock Depths'
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=383961/all-tier-3-blueprint-sources-for-crafting-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: ignored
+    id: R20261128-0630-08
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: 'Darkmoon Faire: turn-ins spike on days 2-3, with no run-up before'
+    summary: At Forever's first Faire (Nov 9-16) turn-in items traded at 1.84x their vendor price on day 3, against 
+      1.09x for 570 other items at vendor price; nothing rose before the Faire, and prices were back at the vendor price
+      by the last day. The 50-ticket Darkmoon Storage Box resells for 6-15g, which drives the demand. Changes the 
+      turn-ins' assumed response from +30% with a 3-day run-up to +55% peaking on day 2, gone within 5 days.
+    evidence:
+      study: launch research Nov 28 (our Nov 9-16 Auctionator scans)
+      turnin_vs_vendor_day3: 1.84
+      control: 1.09
+      sources:
+        - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+        - https://www.method.gg/wow-forever/the-darkmoon-faire-in-wow-forever-when-where-and-all-items
+    confidence: 0.6
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.darkmoon_faire.tags.dmf_turnin
+        value:
+          runup: 0.55
+          lead_days: 0
+          peak_days: 2
+          persist: 0.0
+          decay_days: 5
+          sd: 0.3
+          confidence: 0.35
+        old:
+          runup: 0.3
+          lead_days: 3
+          peak_days: 2
+          persist: 0.0
+          decay_days: 7
+          sd: 0.25
+          confidence: 0.2
+    type: external
+    status: accepted
+    id: R20261128-0630-09
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: "Darkmoon Faire dates: the Monday after the month's first Friday (confirmed by November's Faire)"
+    summary: "Our calendar put the Faire on the first Monday of the month: Nov 2 instead of the real Nov 9, and a week early
+      in February and March. Forever's guides and November's Faire agree on the Monday after the first Friday, for a week:
+      Dec 7 (Mulgore), Jan 4, Feb 8, Mar 8."
+    evidence:
+      november_actual: 2026-11-09 to 2026-11-16
+      sources:
+        - https://www.gfinityesports.com/article/world-of-warcraft-forever-darkmoon-faire-start-date-first-details
+        - https://www.method.gg/wow-forever/the-darkmoon-faire-in-wow-forever-when-where-and-all-items
+    confidence: 0.8
+    impact: medium
+    patch:
+      - op: calendar_set_recurring
+        id: darkmoon-faire
+        field: rule
+        value: monday_after_first_friday
+      - op: calendar_set_recurring
+        id: darkmoon-faire
+        field: confidence
+        value: confirmed
+    type: external
+    status: accepted
+    id: R20261128-0630-10
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: Fix the Faire turn-in list (two wrong names, five missing items)
+    summary: "'Green Fireworks' is called Green Firework, and Rugged Leather Pants isn't a Forever turn-in (Rugged Armor Kit
+      is). Five Forever turn-ins were missing: Coarse Weightstone, Heavy Grinding Stone, Green Iron Bracers, Big Black Mace,
+      Dense Grinding Stone."
+    evidence:
+      sources:
+        - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+        - https://www.method.gg/wow-forever/the-darkmoon-faire-in-wow-forever-when-where-and-all-items
+    confidence: 0.75
+    impact: low
+    patch:
+      - op: universe_remove
+        name: Green Fireworks
+      - op: universe_remove
+        name: Rugged Leather Pants
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Green Firework
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Rugged Armor Kit
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Coarse Weightstone
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Heavy Grinding Stone
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Green Iron Bracers
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Big Black Mace
+      - op: universe_add
+        group: darkmoon_turnins
+        line: Dense Grinding Stone
+    type: external
+    status: accepted
+    id: R20261128-0630-11
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: "Winter Veil: Small Eggs peak on the event's second day, not the seventh"
+    summary: 'In Season of Discovery the egg spike started on the first night, was at 6-8s on day 2 and still above 4s on
+      day 4. Refines the accepted Nov 28 finding (eggs spike far more than other Winter Veil goods): same size, earlier peak,
+      a slightly faster fade. The Dec 15-16 start is still unconfirmed for Forever, though its recipe data lists Winter Veil
+      Treats.'
+    evidence:
+      sources:
+        - https://www.mtmmo.com/news/1816--wow-sod-winter-veil-gold-making-top-10-ways-to-make-bulk-gold-from-winter-veil-in-season-of-discovery
+        - https://warcraft.wiki.gg/wiki/Treats_for_Great-father_Winter
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.holiday.tags.winter_veil_cooking
+        value:
+          runup: 1.2
+          lead_days: 1
+          peak_days: 2
+          persist: 0.0
+          decay_days: 10
+          sd: 0.6
+          confidence: 0.3
+        old:
+          runup: 1.2
+          lead_days: 1
+          peak_days: 7
+          persist: 0.0
+          decay_days: 12
+          sd: 0.6
+          confidence: 0.3
+    type: external
+    status: accepted
+    id: R20261128-0630-12
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: 'Crafted tier sets: their materials should rise slowly after the Dec 9 raids, peaking about three weeks in'
+    summary: 97 Forever recipes (42 Leatherworking, 27 Blacksmithing, 21 Tailoring) need an essence that only comes from
+      disenchanting Dec 9 raid loot, so demand for their materials builds as raid loot gets disenchanted rather than on 
+      unlock night. Adds a 'crafted tier material' response (+20%, peak 21 days after the raids, 60% sticks) for 
+      Runecloth, Bolt of Runecloth, Mooncloth, Cured Rugged Hide, Arcanite Bar and Fel Leather.
+    evidence:
+      recipes_using_essence: 97
+      essence_item: 274030
+      sources:
+        - https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/
+        - https://www.wowhead.com/news=383946/itemization-of-crafted-tier-sets-revealed-in-wow-forevers-first-raid-tier
+    confidence: 0.45
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.crafted_tier_mat
+        value:
+          runup: 0.2
+          lead_days: 0
+          peak_days: 21
+          persist: 0.6
+          decay_days: 30
+          sd: 0.3
+          confidence: 0.3
+        old:
+      - op: universe_tag
+        name: Runecloth
+        add:
+          - crafted_tier_mat
+      - op: universe_tag
+        name: Bolt of Runecloth
+        add:
+          - crafted_tier_mat
+      - op: universe_tag
+        name: Mooncloth
+        add:
+          - crafted_tier_mat
+      - op: universe_tag
+        name: Cured Rugged Hide
+        add:
+          - crafted_tier_mat
+      - op: universe_tag
+        name: Arcanite Bar
+        add:
+          - crafted_tier_mat
+      - op: universe_add
+        group: crafted_tier
+        line: 'Fel Leather | crafted_tier_mat endgame_crafting | Forever: crafted leather and mail tier pieces need 12-24'
+    type: external
+    status: accepted
+    id: R20261128-0630-13
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: 'Scout wagers for the Dec 7 Darkmoon Faire: Vibrant Plume, Torn Bear Pelt, Dense Stone'
+    summary: 'Buy turn-ins near their vendor price now, sell on Faire days 2-3 (Dec 8-9). While the War Chest waits for riding
+      these are paper-traded only: the training dummy learns whether the Faire pattern repeats.'
+    evidence:
+      sources:
+        - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+        - https://www.method.gg/wow-forever/the-darkmoon-faire-in-wow-forever-when-where-and-all-items
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: scout_add
+        wager:
+          id: dmf-dec-vibrant-plume
+          item: Vibrant Plume
+          buy_below_gold: 0.086
+          target_gold: 0.12
+          expected_gold: 0.14
+          peak: '2026-12-08'
+          by: '2026-12-12'
+          confidence: medium
+          max_qty: 11
+          why: At Forever's first Darkmoon Faire plumes went from their 8s25c vendor price to 17s40c on day 3, then fell
+            back within a week. The Dec 7 Faire (Mulgore) should repeat it, and the vendor price caps the loss.
+          sources:
+            - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+      - op: scout_add
+        wager:
+          id: dmf-dec-torn-bear-pelt
+          item: Torn Bear Pelt
+          buy_below_gold: 0.0115
+          target_gold: 0.026
+          expected_gold: 0.035
+          peak: '2026-12-08'
+          by: '2026-12-12'
+          confidence: medium
+          max_qty: 80
+          why: At their 1s8c vendor price these are the cheapest Faire tickets on the AH; on day 3 of November's Faire 
+            they hit 4s20c before sliding back. The vendor price limits the loss to a few copper a pelt.
+          sources:
+            - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+      - op: scout_add
+        wager:
+          id: faire-raid-dense-stone
+          item: Dense Stone
+          buy_below_gold: 0.031
+          target_gold: 0.042
+          expected_gold: 0.045
+          peak: '2026-12-09'
+          by: '2026-12-20'
+          confidence: low
+          max_qty: 30
+          why: 32 Dense Stone make the Dense Grinding Stones that buy the cheapest top-tier Faire tickets, and the Dec 9
+            raids add demand for weapon stones; it traded near 12s during November's Faire. Now about 3s with a 2s50c 
+            vendor price under it.
+          sources:
+            - https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+    type: external
+    status: accepted
+    id: R20261128-0630-14
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: 'Scout wager for Winter Veil: Small Eggs'
+    summary: Every character doing Treats for Great-father Winter needs 5 Small Eggs; in Season of Discovery eggs went 
+      from a few copper to 4-8s in the event's first days. Buy under 2s40c, sell at 4s50c by Dec 23. Paper-traded only 
+      while the War Chest waits for riding. Don't stake it next to the older 12s egg target, which is above anything 
+      Classic saw.
+    evidence:
+      sources:
+        - https://warcraft.wiki.gg/wiki/Treats_for_Great-father_Winter
+        - https://www.mtmmo.com/news/1816--wow-sod-winter-veil-gold-making-top-10-ways-to-make-bulk-gold-from-winter-veil-in-season-of-discovery
+    confidence: 0.45
+    impact: low
+    patch:
+      - op: scout_add
+        wager:
+          id: winter-veil-small-egg
+          item: Small Egg
+          buy_below_gold: 0.024
+          target_gold: 0.045
+          expected_gold: 0.06
+          peak: '2026-12-17'
+          by: '2026-12-23'
+          confidence: medium
+          max_qty: 30
+          why: Every character doing Treats for Great-father Winter needs 5 Small Eggs, and in Season of Discovery eggs 
+            went from a few copper to 4-8s in the event's first days. Forever's date (Dec 15-16) is unconfirmed.
+          sources:
+            - https://warcraft.wiki.gg/wiki/Treats_for_Great-father_Winter
+    type: external
+    status: accepted
+    id: R20261128-0630-15
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: 'Scout wagers for the crafted tier: Runecloth and Fel Leather'
+    summary: Crafted tier pieces need 80-110 Runecloth or 12-24 Fel Leather plus a raid-only essence, so demand should 
+      build through December; dungeon farming was also halved (5 runs an hour). Runecloth has an effective 5s floor 
+      (half a Heavy Runecloth Bandage's vendor price). Paper-traded only while the War Chest waits for riding.
+    evidence:
+      sources:
+        - https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/
+        - https://www.wowhead.com/news=383950/maximum-dungeons-per-hour-reduced-in-wow-forever-hotfix-solo-gold-farming-nerf
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: scout_add
+        wager:
+          id: crafted-tier-runecloth
+          item: Runecloth
+          buy_below_gold: 0.053
+          target_gold: 0.07
+          expected_gold: 0.075
+          peak: '2027-01-03'
+          by: '2027-01-12'
+          confidence: medium
+          max_qty: 18
+          why: Each crafted Tailoring tier piece takes 80-110 Runecloth plus an essence from disenchanting Dec 9 raid 
+            loot, and dungeon farming was halved. Half a Heavy Runecloth Bandage's 10s vendor price is an effective 
+            floor.
+          sources:
+            - https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/
+      - op: scout_add
+        wager:
+          id: crafted-tier-fel-leather
+          item: Fel Leather
+          buy_below_gold: 0.095
+          target_gold: 0.13
+          expected_gold: 0.14
+          peak: '2027-01-03'
+          by: '2027-01-12'
+          confidence: low
+          max_qty: 10
+          why: 'Crafted leather and mail tier pieces need 12-24 Fel Leather plus a raid-only essence; it trades only about
+            1.2x its 7s50c vendor price. Low confidence: listed supply is still growing fast.'
+          sources:
+            - https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/
+    type: external
+    status: accepted
+    id: R20261128-0630-16
+    decided_at: '2026-11-28T06:35:53.261541+00:00'
+  - title: "Record November's economy events for the event studies: the Blackmaw Hold gold faucet and the dungeon cap"
+    summary: Blackmaw Hold non-elites dropped elite loot Nov 14-16 (hotfixed Nov 16; exploit gold removed Nov 17), and 
+      dungeons were capped at 5 entries an hour on Nov 20. Endgame materials that doubled on Nov 16-17 have given much 
+      of it back (Arcanite 41g to 34g, Black Lotus 11.8g to 7.1g). Recording them as market events lets the event 
+      studies measure faucets and sinks; they don't change any forecast.
+    evidence:
+      sources:
+        - https://us.forums.blizzard.com/en/wow/t/actions-for-blackmaw-hold-abuse-november-17/2419757/1
+        - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-november-25-2026/2403040/14
+    confidence: 0.7
+    impact: low
+    patch:
+      - op: calendar_add
+        event:
+          id: blackmaw-faucet
+          name: Blackmaw Hold elite-loot exploit (gold faucet)
+          short: Blackmaw faucet
+          type: market_rule
+          start: '2026-11-14T00:00:00Z'
+          end: '2026-11-17T18:00:00Z'
+          confidence: confirmed
+          source: https://us.forums.blizzard.com/en/wow/t/actions-for-blackmaw-hold-abuse-november-17/2419757/1
+      - op: calendar_add
+        event:
+          id: dungeon-cap-5
+          name: Dungeons capped at 5 entries an hour (was 10)
+          short: dungeon cap
+          type: market_rule
+          start: '2026-11-20T18:00:00Z'
+          confidence: confirmed
+          source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-november-25-2026/2403040/14
+    type: external
+    status: accepted
+    id: R20261128-0630-17
+    decided_at: '2026-11-28T06:35:53.261541+00:00'

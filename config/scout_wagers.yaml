@@ -1,0 +1,78 @@
+# Scout wagers: early bets argued from past launches (research/history/), believed with the confidence given.
+# Added, changed or retired only through research updates you decide (CLAUDE.md rule 5); each becomes a wager card
+# with its own odds, and is paper-traded on the training dummy whether or not you place it.
+# Fields: id, item (exact name), buy_below_gold, target_gold, expected_gold (where the pattern says the price goes
+# by `peak`), peak, by, confidence (low | medium | high), max_qty, why, sources, status (open | done | retired).
+wagers:
+  - id: dmf-dec-vibrant-plume
+    item: Vibrant Plume
+    buy_below_gold: 0.086
+    target_gold: 0.12
+    expected_gold: 0.14
+    peak: '2026-12-08'
+    by: '2026-12-12'
+    confidence: medium
+    max_qty: 11
+    why: At Forever's first Darkmoon Faire plumes went from their 8s25c vendor price to 17s40c on day 3, then fell back within a week. The Dec 7 Faire (Mulgore) should repeat it, and the vendor price caps the loss.
+    sources: [https://www.warcrafttavern.com/forever/guides/darkmoon-faire/]
+    status: open
+  - id: dmf-dec-torn-bear-pelt
+    item: Torn Bear Pelt
+    buy_below_gold: 0.0115
+    target_gold: 0.026
+    expected_gold: 0.035
+    peak: '2026-12-08'
+    by: '2026-12-12'
+    confidence: medium
+    max_qty: 80
+    why: At their 1s8c vendor price these are the cheapest Faire tickets on the AH; on day 3 of November's Faire they hit 4s20c before sliding back. The vendor price limits the loss to a few copper a pelt.
+    sources: [https://www.warcrafttavern.com/forever/guides/darkmoon-faire/]
+    status: open
+  - id: faire-raid-dense-stone
+    item: Dense Stone
+    buy_below_gold: 0.031
+    target_gold: 0.042
+    expected_gold: 0.045
+    peak: '2026-12-09'
+    by: '2026-12-20'
+    confidence: low
+    max_qty: 30
+    why: 32 Dense Stone make the Dense Grinding Stones that buy the cheapest top-tier Faire tickets, and the Dec 9 raids add demand for weapon stones; it traded near 12s during November's Faire. Now about 3s with a 2s50c vendor price under it.
+    sources: [https://www.warcrafttavern.com/forever/guides/darkmoon-faire/]
+    status: open
+  - id: winter-veil-small-egg
+    item: Small Egg
+    buy_below_gold: 0.024
+    target_gold: 0.045
+    expected_gold: 0.06
+    peak: '2026-12-17'
+    by: '2026-12-23'
+    confidence: medium
+    max_qty: 30
+    why: Every character doing Treats for Great-father Winter needs 5 Small Eggs, and in Season of Discovery eggs went from a few copper to 4-8s in the event's first days. Forever's date (Dec 15-16) is unconfirmed.
+    sources: [https://warcraft.wiki.gg/wiki/Treats_for_Great-father_Winter]
+    status: open
+  - id: crafted-tier-runecloth
+    item: Runecloth
+    buy_below_gold: 0.053
+    target_gold: 0.07
+    expected_gold: 0.075
+    peak: '2027-01-03'
+    by: '2027-01-12'
+    confidence: medium
+    max_qty: 18
+    why: Each crafted Tailoring tier piece takes 80-110 Runecloth plus an essence from disenchanting Dec 9 raid loot, and dungeon farming was halved. Half a Heavy Runecloth Bandage's 10s vendor price is an effective floor.
+    sources: [https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/]
+    status: open
+  - id: crafted-tier-fel-leather
+    item: Fel Leather
+    buy_below_gold: 0.095
+    target_gold: 0.13
+    expected_gold: 0.14
+    peak: '2027-01-03'
+    by: '2027-01-12'
+    confidence: low
+    max_qty: 10
+    why: 'Crafted leather and mail tier pieces need 12-24 Fel Leather plus a raid-only essence; it trades only about 1.2x its 7s50c vendor price. Low confidence: listed supply is still growing fast.'
+    sources: [https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/]
+    status: open

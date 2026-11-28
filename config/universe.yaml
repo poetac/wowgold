@@ -44,7 +44,6 @@ groups:
       - "Flask of Chromatic Resistance | resist_fire resist_frost resist_nature resist_shadow resist_arcane | replaces Titans on magic fights"
       - "Flask of Petrification | raid_tank"
       - "Flask of Natural Swiftness | hyjal_raid | Forever: +2% bonus only in Mount Hyjal, Hyjal Summit and Barrow Deeps"
-
   - id: elixirs
     tags: [raid_consumable, event_driven, sticky_demand]
     items:
@@ -74,7 +73,6 @@ groups:
       - "Gift of Arthas | raid_tank"
       - "Distilled Firewater | raid_melee | Forever new (+35 AP)"
       - "Winterfall Firewater | raid_melee world_drop"
-
   - id: potions
     tags: [raid_consumable, event_driven]
     items:
@@ -91,7 +89,6 @@ groups:
       - "Major Frenzy Potion | raid_melee | Forever new, Merchant's Favor recipe"
       - "Major Spellblasting Potion | raid_caster | Forever new"
       - "Major Mender's Potion | raid_healer | Forever new"
-
   - id: leveling_potions
     tags: [leveling, pvp_consumable]
     items:
@@ -101,7 +98,6 @@ groups:
       - "Greater Mana Potion"
       - "Swiftness Potion | | your first swing trade (Nov 2026)"
       - "Discolored Healing Potion | | Forever new"
-
   - id: protection_potions
     tags: [raid_consumable, event_driven]
     items:
@@ -116,7 +112,6 @@ groups:
       - "Greater Arcane Protection Potion | resist_arcane"
       - "Holy Protection Potion"
       - "Greater Holy Protection Potion"
-
   - id: food
     tags: [raid_consumable, sticky_demand]
     items:
@@ -133,7 +128,6 @@ groups:
       - "Mightfish Steak | leveling"
       - "Raptor Rouladen | leveling | Forever new (+15 Int)"
       - "Bat Hachee | raid_consumable | Forever new"
-
   - id: weapon_enhancements
     tags: [raid_consumable, sticky_demand]
     items:
@@ -146,7 +140,6 @@ groups:
       - "Lesser Mana Oil | raid_healer leveling"
       - "Shadow Oil | leveling resist_shadow"
       - "Frost Oil | leveling"
-
   - id: bandages_explosives
     tags: [pvp_consumable]
     items:
@@ -158,7 +151,6 @@ groups:
       - "Iron Grenade"
       - "Thorium Headed Arrow | raid_hunter"
       - "Thorium Shells | raid_hunter"
-
   - id: herbs_endgame
     tags: [farm_herb, bot_heavy, endgame_crafting]
     items:
@@ -166,7 +158,7 @@ groups:
       - "Dreamfoil | raid_consumable resist_arcane resist_fire resist_frost resist_nature resist_shadow | Greater Fire Protection, Supreme Power, Alchemy Lab"
       - "Mountain Silversage | raid_consumable"
       - "Plaguebloom | raid_consumable"
-      - "Icecap | raid_consumable resist_frost"
+      - "Icecap | hyjal_raid raid_consumable resist_frost"
       - "Golden Sansam | raid_consumable"
       - "Gromsblood | raid_consumable"
       - "Sungrass | raid_consumable resist_fire"
@@ -177,7 +169,6 @@ groups:
       - "Firebloom | profession_leveling raid_consumable resist_fire"
       - "Khadgar's Whisker | profession_leveling"
       - "Wildvine | profession_leveling"
-
   - id: herbs_leveling
     tags: [farm_herb, profession_leveling, early_premium]
     items:
@@ -193,17 +184,16 @@ groups:
       - "Wild Steelbloom"
       - "Kingsblood | resist_shadow"
       - "Liferoot | resist_nature"
-      - "Fadeleaf"
+      - "Fadeleaf | resist_shadow"
       - "Goldthorn | resist_frost"
       - "Wintersbite | resist_frost"
-
   - id: scarce_materials
     tags: [scarce_material, endgame_crafting, early_premium]
     items:
       - "Frilled Lichen | farm_herb | Forever scarce (level ~25); Mister Graphed 5g"
       - "Rosecap | farm_herb | Forever scarce (level ~45); Mister Graphed 20g"
       - "Stranglevine | farm_herb | Forever scarce (60); Mister Graphed 50g"
-      - "Death Lotus | farm_herb | Forever scarce (60); Mister Graphed 50g"
+      - "Death Lotus | farm_herb hyjal_raid raid_consumable | Forever scarce (60); Mister Graphed 50g"
       - "Pyrite | farm_ore | Forever scarce (25); Mister Graphed 5g"
       - "Bauxite | farm_ore | Forever scarce (45); Mister Graphed 20g"
       - "Pitchblende | farm_ore | Forever scarce (60); Mister Graphed 50g"
@@ -212,16 +202,15 @@ groups:
       - "Pristine Leather | farm_leather | Forever scarce (25); Mister Graphed 5g"
       - "Pristine Hide | farm_leather | Forever scarce (45); Mister Graphed 20g"
       - "Pristine Scale | farm_leather | Forever scarce (60); Mister Graphed 50g"
-
   - id: elementals
     tags: [farm_elemental, endgame_crafting]
     items:
       - "Elemental Fire | resist_fire raid_consumable | Greater Fire Protection Potion"
       - "Elemental Earth | raid_consumable resist_nature"
       - "Elemental Water | raid_consumable resist_frost"
-      - "Elemental Air"
+      - "Elemental Air | raid_consumable"
       - "Essence of Fire | resist_fire"
-      - "Essence of Water"
+      - "Essence of Water | resist_fire"
       - "Essence of Earth"
       - "Essence of Air | resist_fire"
       - "Essence of Undeath"
@@ -235,7 +224,6 @@ groups:
       - "Righteous Orb | dungeon_drop"
       - "Demonic Rune | raid_consumable world_drop"
       - "Dark Rune | raid_consumable dungeon_drop"
-
   - id: alchemy_reagents
     tags: [endgame_crafting]
     items:
@@ -244,7 +232,7 @@ groups:
       - "Firefin Snapper | resist_fire farm_fish | Fire Oil; your Dec 9 bet"
       - "Oily Blackmouth | farm_fish"
       - "Blackmouth Oil"
-      - "Stonescale Eel | farm_fish | Stonescale Oil -> Greater Stoneshield"
+      - "Stonescale Eel | farm_fish raid_consumable | Stonescale Oil -> Greater Stoneshield"
       - "Stonescale Oil | raid_consumable raid_tank"
       - "Large Venom Sac"
       - "Crystal Vial | vendor_reagent"
@@ -252,13 +240,12 @@ groups:
       - "Leaded Vial | vendor_reagent"
       - "Deeprock Salt"
       - "Refined Deeprock Salt | cooldown_product | Salt Shaker cooldown"
-
   - id: metals
     tags: [farm_ore, bot_heavy]
     items:
       - "Thorium Ore | endgame_crafting raid_consumable"
       - "Thorium Bar | endgame_crafting raid_consumable"
-      - "Arcanite Bar | cooldown_product endgame_crafting early_premium | transmute cooldown"
+      - "Arcanite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | transmute cooldown"
       - "Arcane Crystal | endgame_crafting scarce_material | capped by Mister Graphed at 50g"
       - "Enchanted Thorium Bar | endgame_crafting"
       - "Dark Iron Ore | endgame_crafting"
@@ -266,7 +253,7 @@ groups:
       - "Truesilver Ore | endgame_crafting"
       - "Truesilver Bar | endgame_crafting"
       - "Mithril Ore | profession_leveling"
-      - "Mithril Bar | profession_leveling"
+      - "Mithril Bar | profession_leveling raid_consumable"
       - "Gold Ore | profession_leveling"
       - "Gold Bar | profession_leveling"
       - "Iron Ore | profession_leveling"
@@ -298,14 +285,13 @@ groups:
       - "Gyrochronatom"
       - "Dense Blasting Powder | raid_consumable"
       - "Solid Blasting Powder"
-
   - id: cloth
     tags: [farm_cloth, bot_heavy]
     items:
-      - "Runecloth | endgame_crafting raid_consumable rep_grind | also cloth turn-ins"
-      - "Bolt of Runecloth | endgame_crafting"
+      - "Runecloth | crafted_tier_mat endgame_crafting raid_consumable rep_grind | also cloth turn-ins"
+      - "Bolt of Runecloth | crafted_tier_mat endgame_crafting"
       - "Felcloth | endgame_crafting"
-      - "Mooncloth | cooldown_product endgame_crafting early_premium | Tailoring cooldown; Mooncloth reagent bag (18 slots)"
+      - "Mooncloth | cooldown_product crafted_tier_mat early_premium endgame_crafting | Tailoring cooldown; Mooncloth reagent bag (18 slots)"
       - "Mageweave Cloth | profession_leveling"
       - "Bolt of Mageweave | profession_leveling"
       - "Silk Cloth | profession_leveling"
@@ -319,13 +305,12 @@ groups:
       - "Thick Spider's Silk | profession_leveling"
       - "Shadow Silk | profession_leveling"
       - "Spider's Silk | profession_leveling"
-
   - id: leather
     tags: [farm_leather, bot_heavy]
     items:
       - "Rugged Leather | endgame_crafting"
       - "Rugged Hide | endgame_crafting"
-      - "Cured Rugged Hide | cooldown_product endgame_crafting early_premium | Leatherworking cooldown"
+      - "Cured Rugged Hide | cooldown_product crafted_tier_mat early_premium endgame_crafting | Leatherworking cooldown"
       - "Enchanted Leather | endgame_crafting"
       - "Devilsaur Leather | endgame_crafting"
       - "Black Dragonscale | endgame_crafting resist_fire"
@@ -347,7 +332,6 @@ groups:
       - "Medium Hide | profession_leveling early_premium"
       - "Light Leather | profession_leveling early_premium"
       - "Light Hide | profession_leveling early_premium"
-
   - id: enchanting
     tags: [enchanting_mat, sticky_demand]
     items:
@@ -375,7 +359,6 @@ groups:
       - "Strange Dust | profession_leveling early_premium"
       - "Greater Magic Essence | profession_leveling early_premium"
       - "Lesser Magic Essence | profession_leveling early_premium"
-
   - id: fish_cooking
     tags: [farm_fish]
     items:
@@ -392,7 +375,6 @@ groups:
       - "Large Raw Mightfish | raid_consumable"
       - "Raw Greater Sagefish"
       - "Deviate Fish | leveling"
-
   - id: pre_raid_gear
     tags: [pre_raid_bis, world_drop]
     items:
@@ -413,7 +395,6 @@ groups:
       - "Truestrike Shoulders"
       - "Hide of the Wild"
       - "Mooncloth Robe"
-
   - id: enchant_formulas
     tags: [recipe, world_drop]
     items:
@@ -430,14 +411,12 @@ groups:
       - "Recipe: Flask of the Titans"
       - "Recipe: Elixir of the Mongoose"
       - "Recipe: Greater Arcane Elixir"
-
   - id: forever_reputation
     tags: [rep_grind]
     items:
       - "Sealed Journeyman's Writ | Forever: random crafting order for Durotar Supply and Logistics rep"
       - "Sealed Expert's Writ"
       - "Sealed Artisan's Writ"
-
   - id: darkmoon_turnins
     tags: [dmf_turnin, event_driven]
     items:
@@ -449,14 +428,18 @@ groups:
       - "Glowing Scorpid Blood"
       - "Copper Modulator"
       - "Whirring Bronze Gizmo"
-      - "Green Fireworks"
       - "Mechanical Repair Kit"
       - "Embossed Leather Boots"
       - "Toughened Leather Armor"
       - "Barbaric Harness"
-      - "Rugged Leather Pants"
       - "Turtle Scale Leggings"
-
+      - Green Firework
+      - Rugged Armor Kit
+      - Coarse Weightstone
+      - Heavy Grinding Stone
+      - Green Iron Bracers
+      - Big Black Mace
+      - Dense Grinding Stone
   - id: winter_veil
     tags: [holiday_winter_veil, event_driven]
     items:
@@ -469,3 +452,13 @@ groups:
       - Darkclaw Lobster | raid_consumable | reagent of a tagged consumable
       - Giant Egg | raid_consumable | reagent of a tagged consumable
       - Tender Wolf Meat | raid_consumable | reagent of a tagged consumable
+      - Marefoil | hyjal_raid raid_consumable | reagent of a tagged consumable
+      - Meaty Bat Wing | raid_consumable | reagent of a tagged consumable
+      - Raptor Flesh | raid_consumable | reagent of a tagged consumable
+      - Raw Winter Squid | raid_consumable | reagent of a tagged consumable
+      - Tiger Meat | raid_consumable | reagent of a tagged consumable
+      - Turtle Meat | raid_consumable | reagent of a tagged consumable
+  - id: crafted_tier
+    tags: []
+    items:
+      - 'Fel Leather | crafted_tier_mat endgame_crafting | Forever: crafted leather and mail tier pieces need 12-24'
