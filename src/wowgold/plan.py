@@ -163,9 +163,16 @@ def build_plan(
             # Small Eggs bought at 1s 85c for Winter Veil were "Post all 80 at 1s 90c", 1s 80c each after the cut)
             keep = min(qty, int(tgt.get("qty") or qty))
             by = _when(tgt.get("target_date"))
+            why = (f"Your wager: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
+                   + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there.")
+            peak = _forecast_peak(f, mn)
+            if peak is not None and peak < 0.8 * float(tgt["target"]):
+                # say so when today's forecast falls well short of the bet's target (the Thorium Shells target of
+                # 1s 23c came from a suggestion that read a stale forecast level as today's price, fixed Nov 28)
+                why += (f" Today's forecast only reaches about {fmt(peak)}: that target looks out of reach, so post "
+                        "them at the lowest listing in its last days rather than hold past it.")
             holds.append({"item": int(item), "name": p["name"], "qty": keep, "until": by.isoformat() if by else None,
-                          "why": f"Your wager: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
-                                 + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there."})
+                          "why": why, "short": peak is not None and peak < 0.8 * float(tgt["target"])})
             qty -= keep
             if qty <= 0:
                 continue
@@ -266,6 +273,18 @@ def riding_fund(cap: dict) -> int:
     g = int((cap or {}).get("gold") or 0)
     pm = (cap or {}).get("play_money") or {}
     return max(0, g - int(pm.get("available") or 0))
+
+
+def _forecast_peak(f, price: float) -> float | None:
+    """The forecast's best point in today's prices: its medians are moves from its own level (a 12-hour median), so
+    the move is applied to today's lowest listing. None without a forecast."""
+    if f is None or price <= 0 or not f.get("best_median"):
+        return None
+    lvl = f.get("level")
+    lvl = float(lvl) if lvl is not None and not pd.isna(lvl) and float(lvl) > 0 else None
+    if lvl is None:
+        return None
+    return price * float(f["best_median"]) / lvl
 
 
 def _hold_call(f, mkt: float, now: datetime, saving: bool) -> dict | None:
