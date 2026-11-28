@@ -74,3 +74,52 @@ def test_pipeline_runs_on_backfill_alone(datastore):
     assert (site / "data" / "items" / "13467.json").exists()
     lua = (site / "addon" / "WowGold_Data.lua").read_text()
     assert 'src = "auctionator"' in lua and "252605" in lua  # the unnamed item is in the want list
+
+
+def test_addon_loads_the_generated_data_file(datastore):
+    """The file the pipeline writes for the game loads in the mocked client and drives the plan, tooltip,
+    Auctionator shopping list and name resolver without a Lua error."""
+    pytest.importorskip("lupa")
+    from lupa import LuaRuntime
+
+    import test_addon as A
+    from wowgold import pipeline as P
+
+    data, site = datastore
+    P.run(collect=False, alerts=False)
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(A.MOCK)
+    lua.execute("""
+      AUC = { lists = {} }
+      Auctionator = { API = { v1 = {
+        GetAuctionPriceByItemID = function(caller, id) return nil end, GetAuctionAgeByItemID = function() return nil end,
+        ConvertToSearchString = function(caller, t) return t.searchString end,
+        CreateShoppingList = function(caller, name, terms) AUC.lists[name] = terms end, MultiSearchExact = function() end } } }
+      ASKED = {}
+      TICKERS = {}
+      C_Timer.NewTicker = function(d, fn) local t = { fn = fn, Cancel = function(self) self.cancelled = true end }; table.insert(TICKERS, t); return t end
+      GetItemInfo = function(id) ASKED[id] = true; return "Thing " .. id, "link", 2, 60, 55, "Trade Goods", "Herb", 20, "", 0, 100, 7, 9, 0 end
+    """)
+    ns = lua.table()
+    generated = site / "addon" / "WowGold_Data.lua"
+    lua.eval("function(src, name) return assert(load(src, name)) end")(generated.read_text(encoding="utf-8"), generated.name)()
+    for f in ("WowGold.lua", "UI.lua"):
+        A._load(lua, A.ADDON / f, ns)
+    g = lua.globals()
+    assert lua.eval("WowGoldData.src") == "auctionator"
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    g.SlashCmdList["WOWGOLD"]("")
+    for _ in range(3):
+        lua.execute("for _, t in ipairs(TICKERS) do if not t.cancelled then t.fn() end end")
+    assert "Type /wg" in (g.PRINTED or "")
+    lua.execute("TOOLTIP_CB(GameTooltip, { id = 13467 })")  # Icecap
+    lines = list(A._to_py(lua.eval("GameTooltip.lines")) or [])
+    assert any("market" in l for l in lines), lines
+    assert lua.eval("ASKED[252605]")  # the unnamed Forever item was looked up in the client
+    assert A._to_py(lua.eval("WowGoldDB.items"))[252605]["n"] == "Thing 252605"
+    plan = A._to_py(lua.eval("WowGoldData.plan"))
+    buyable = {b["n"] for b in (plan.get("buy") or []) + (plan.get("wild") or []) if b.get("q", 0) > 0}
+    listed = list(A._to_py(lua.eval('AUC.lists["WowGold buys"]')) or [])
+    assert listed and set(listed) <= buyable  # today's buys went into Auctionator's shopping list
