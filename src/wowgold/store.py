@@ -392,9 +392,10 @@ class Store:
             f.write(buf.getvalue())
         return p
 
-    def close_days(self, house: int, current_day: str) -> list[pd.DataFrame]:
+    def close_days(self, house: int, current_day: str, book_items: set[int] | None = None) -> list[pd.DataFrame]:
         """Daily rows for every archived day of this house before `current_day` not closed yet (normally just
-        yesterday). The archive file stays in the cache until archive.upload_closed_days() has uploaded it."""
+        yesterday). The archive file stays in the cache until archive.upload_closed_days() has uploaded it. With
+        `book_items`, that day's order-book shape for those items goes to learn/book/<house>/<day>.csv.gz too."""
         rec_p = self.cache / f"closed_{house}.json"
         try:
             closed = set(json.loads(rec_p.read_text()))
@@ -408,6 +409,14 @@ class Store:
             rows = daily_from_archive(p, day)
             if rows is not None and not rows.empty:
                 out.append(rows)
+            if book_items:
+                book = book_from_archive(p, day, book_items)
+                if book is not None and not book.empty:
+                    dest = self.root / "learn" / "book" / str(house) / f"{day}.csv.gz"
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    tmp = dest.with_name(dest.name + ".tmp")
+                    book.to_csv(tmp, index=False, compression="gzip")
+                    os.replace(tmp, dest)
             closed.add(day)
         if out or closed:
             keep = sorted(closed)[-60:]
@@ -448,6 +457,39 @@ def hourly_rows(stats: pd.DataFrame, sales: pd.DataFrame | None, ts: datetime, g
     df = df.reset_index()
     df.insert(0, "ts", ts.strftime("%Y-%m-%dT%H:%MZ"))
     return df.reindex(columns=HOURLY_COLUMNS)
+
+
+BOOK_COLUMNS = ["day", "item", "obs", "min_high", "n_avg", "p10_avg", "p25_avg", "p50_avg", "d5_avg", "d10_avg",
+                "d25_avg", "cost10_avg"]
+
+
+def book_from_archive(path: Path | str, day: str, items: set[int] | None = None) -> pd.DataFrame | None:
+    """One market day's order-book shape per item, from that day's archive of every snapshot: derived data, kept for
+    good after the hourly rows (raw, 30 days) are gone. The day's highest lowest buyout (with min_low/min_med in the
+    daily rows: the intraday range), and the averages of the listings count, the quantity-weighted 10th/25th/50th
+    percentile prices, the units within 5/10/25% of the lowest and the cost of those within 10%."""
+    try:
+        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
+    except (OSError, EOFError, pd.errors.EmptyDataError):
+        return None
+    if a.empty or "item" not in a:
+        return None
+    for c in ("qty", "min", "n", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"):
+        a[c] = pd.to_numeric(a[c], errors="coerce") if c in a else np.nan
+    listed = a[a["qty"].fillna(0) > 0]
+    if items is not None:
+        listed = listed[listed["item"].isin(list(items))]
+    if listed.empty:
+        return None
+    g = listed.groupby("item")
+    out = pd.DataFrame({"obs": g["ts"].nunique(), "min_high": g["min"].max()})
+    for c in ("n", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"):
+        out[f"{c}_avg"] = g[c].mean()
+    out = out.round(1)
+    out["obs"] = out["obs"].astype(np.int64)
+    out["day"] = day
+    out.index.name = "item"
+    return out.reset_index().reindex(columns=BOOK_COLUMNS)
 
 
 def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
