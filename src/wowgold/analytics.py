@@ -84,18 +84,32 @@ def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFra
     return h.groupby(["item", "how"])["dev"].median().unstack()
 
 
-def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150) -> pd.DataFrame:
-    """Chained turnover-weighted index of liquid items (base 100 on the first day)."""
+def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150, include_backfill: bool = False,
+                 min_items: int = 5) -> pd.DataFrame:
+    """Chained turnover-weighted index of liquid items (base 100 on the first day).
+
+    Hourly-derived days need `min_obs` snapshots. With `include_backfill`, daily rows imported from Auctionator scans
+    (one observation, sales unknown: sold_lo == -1) count too, but only on days whose scan covered at least half
+    the usual basket: a partial scan of a few items would move the index on composition alone."""
+    empty = pd.DataFrame(columns=["day", "index", "n_items"])
     if daily is None or daily.empty:
-        return pd.DataFrame(columns=["day", "index", "n_items"])
-    d = daily[(daily["obs"] >= min_obs) & (daily["mkt_avg"] > 0)].copy()
+        return empty
+    keep = daily["obs"] >= min_obs
+    if include_backfill:
+        keep |= daily["sold_lo"] == -1
+    d = daily[keep & (daily["mkt_avg"] > 0)].copy()
     if d.empty:
-        return pd.DataFrame(columns=["day", "index", "n_items"])
+        return empty
     turnover = (d["mkt_avg"] * d["sold_lo"].clip(lower=0)).groupby(d["item"]).sum()
     if turnover.sum() <= 0:
         turnover = (d["mkt_avg"] * d["qty_avg"].fillna(0)).groupby(d["item"]).sum()
     basket = set(turnover.sort_values(ascending=False).head(top_n).index)
-    d = d[d["item"].isin(basket)].sort_values(["item", "day"])
+    d = d[d["item"].isin(basket)]
+    if include_backfill:
+        per_day = d.groupby("day")["item"].nunique()
+        full = per_day[per_day >= max(min_items, 0.5 * float(per_day.median()))].index
+        d = d[d["day"].isin(full)]
+    d = d.sort_values(["item", "day"])
     d["lr"] = d.groupby("item")["mkt_avg"].transform(lambda s: np.log(s).diff())
     d["w"] = d["item"].map(turnover).fillna(0)
     rows = []
@@ -110,6 +124,20 @@ def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150) -> pd
             level *= float(np.exp(med))
         rows.append({"day": day, "index": round(level, 3), "n_items": int(len(g))})
     return pd.DataFrame(rows)
+
+
+def index_drift_per_week(index: pd.DataFrame, days: int = 15) -> float | None:
+    """Half the index's log change per week over its last `days` calendar days (the forecast's market drift),
+    capped at -5%..+3% a week; None with fewer than 8 index days."""
+    if index is None or len(index) < 8:
+        return None
+    ix = index.copy()
+    ix["day"] = pd.to_datetime(ix["day"])
+    last = ix[ix["day"] >= ix["day"].max() - pd.Timedelta(days=days - 1)]
+    if len(last) < 2:
+        return None
+    weeks = max(1.0, (last["day"].iloc[-1] - last["day"].iloc[0]).days / 7)
+    return float(np.clip(0.5 * np.log(last["index"].iloc[-1] / last["index"].iloc[0]) / weeks, -0.05, 0.03))
 
 
 def load_primary_history(store: Store, house: int, days: int) -> pd.DataFrame:

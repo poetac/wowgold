@@ -63,6 +63,13 @@ function money(c) {
   else part(cc, "c");
   return span;
 }
+function moneyBig(c) {  // whole gold, thousands as "6.1k": for columns of large totals on small screens
+  if (c === null || c === undefined || Number.isNaN(c) || Math.abs(c) < 1e7) return money(c >= 1e4 ? Math.round(c / 1e4) * 1e4 : c);
+  const span = h("span", { class: "money" });
+  span.appendChild(document.createTextNode(`${(c / 1e7).toFixed(c >= 1e8 ? 0 : 1)}k`));
+  span.appendChild(h("i", { class: "g" }, "g"));
+  return span;
+}
 function pct(x, digits = 0) {
   if (x === null || x === undefined || Number.isNaN(x)) return "-";
   const v = (x * 100).toFixed(digits);
@@ -128,7 +135,7 @@ function niceTicks(lo, hi, n = 4) {
 }
 
 /* lineChart({ height, series:[{name,color,pts:[[t,v]],dash,endLabel}], band:{name,color,pts:[[t,lo,hi]]},
-              markers:[{t,label}], yfmt, yZero }) */
+              markers:[{t,label}], yfmt, yZero, daily }) (daily: tooltips show the date without an hour) */
 function lineChart(opt) {
   const wrap = h("div");
   const draw = () => {
@@ -217,7 +224,7 @@ function lineChart(opt) {
     const nearestVal = (se, t) => {
       let best = null, bd = Infinity;
       for (const p of se.pts) { const dd = Math.abs(+p[0] - t); if (dd < bd) { bd = dd; best = p; } }
-      return best && bd <= 3 * 3.6e6 ? best : null;
+      return best && bd <= (opt.daily ? 12 : 3) * 3.6e6 ? best : null;
     };
     const showAt = (i, cx, cy) => {
       idx = Math.max(0, Math.min(times.length - 1, i));
@@ -231,11 +238,12 @@ function lineChart(opt) {
         else dots[k].setAttribute("visibility", "hidden");
       });
       if (opt.band) {
-        const b = opt.band.pts.find(p => Math.abs(+p[0] - t) < 3 * 3.6e6);
+        const b = opt.band.pts.find(p => Math.abs(+p[0] - t) < (opt.daily ? 12 : 3) * 3.6e6);
         if (b) rows.push({ name: opt.band.name, value: `${opt.yfmt(b[1])} - ${opt.yfmt(b[2])}`, color: opt.band.color });
       }
       const r = svg.getBoundingClientRect();
-      const title = new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric" });
+      const title = opt.daily ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+        : new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric" });
       showTip(cx ?? r.left + (X(t) / W) * r.width, cy ?? r.top + 20, title, rows);
     };
     svg.addEventListener("pointermove", ev => {
@@ -505,8 +513,24 @@ async function viewBets() {
         { key: "return", label: "Return", num: true, fmt: r => r.return === null ? "-" : pctEl(r.return) }], pf.paper, { sort: "opened" })) : null));
 }
 
+function indexBlock(sum) {
+  const ix = (sum.index || []).filter(r => r.index != null);
+  if (ix.length < 4) return null;
+  const pts = ix.map(r => [new Date(r.day + "T12:00:00Z"), r.index]);
+  const first = ix[0], last = ix[ix.length - 1];
+  const chg = last.index / first.index - 1;
+  const drift = sum.health && sum.health.market_drift_week;
+  return h("div", { class: "index" },
+    h("h2", null, `Market index: ${chg >= 0 ? "up" : "down"} ${Math.round(Math.abs(chg) * 100)}% since ${dayLabel(first.day)}`),
+    h("p", { class: "small muted" }, `How the ${last.n_items} most-listed goods moved together (the middle of their day-to-day changes, chained; ${dayLabel(first.day)} = 100).`,
+      sum.data_source === "auctionator" ? " Built from your Auctionator scans; days that scanned only part of the market are left out." : "",
+      drift ? ` Forecasts include ${(drift * 100).toFixed(1)}% a week of market drift.` : " Forecasts don't add market drift yet."),
+    lineChart({ label: "Market index", height: 160, daily: true, yfmt: v => Math.round(v), series: [{ name: "Index", color: "var(--series-1)", pts }] }));
+}
+
 async function viewMarket() {
   const mk = await load("market");
+  const sum = await load("summary").catch(() => ({}));
   setFresh(mk.data_as_of, mk.data_source);
   const rows = mk.rows || [];
   const tags = [...new Set(rows.flatMap(r => r.tags || []))].filter(t => !["curated"].includes(t)).sort();
@@ -527,7 +551,7 @@ async function viewMarket() {
       h("span", { class: "bandpos", title: `${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}% up its 7-day range` }, h("span", { style: `left:${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}%` })) },
     { key: "exp_return_best", label: "Forecast", num: true, fmt: r => r.best_median ? h("span", null, money(r.best_median), " ", h("span", { class: "muted small" }, r.best_target ? dayLabel(r.best_target) : "")) : "-" },
     mk.data_source === "auctionator"
-      ? { key: "value", label: "Gold listed", num: true, sort: r => (r.mkt || 0) * (r.qty || 0), fmt: r => { const v = (r.mkt || 0) * (r.qty || 0); return money(v >= 1e6 ? Math.round(v / 1e4) * 1e4 : v); } }
+      ? { key: "value", label: "Gold listed", num: true, sort: r => (r.mkt || 0) * (r.qty || 0), fmt: r => moneyBig((r.mkt || 0) * (r.qty || 0)) }
       : { key: "turnover_day", label: "Traded/day", num: true, fmt: r => money(r.turnover_day) },
   ].filter(c => !(mk.data_source === "auctionator" && ["sold_day_lo", "chg_24h"].includes(c.key)));
   const render = () => {
@@ -548,7 +572,7 @@ async function viewMarket() {
   const lede = mk.data_source === "auctionator"
     ? "The Horde Normal auction house from your Auctionator scans: the day's lowest listing and how many were up. Sales and depth arrive once the Blizzard API collector runs. Biggest markets (gold listed) first."
     : "Every tracked item on the Horde Normal auction house. Market value is the average of the cheapest 15% of units; sales are estimated from what leaves the book between hourly snapshots.";
-  paint(h("h1", { class: "hero" }, "Market"), h("p", { class: "lede" }, lede), tools, out);
+  paint(h("h1", { class: "hero" }, "Market"), h("p", { class: "lede" }, lede), indexBlock(sum), h("h2", null, "Items"), tools, out);
 }
 
 async function viewItem(id) {
@@ -587,11 +611,11 @@ async function viewItem(id) {
   const markers = (cal.events || []).filter(e => !e.recurring && !["market_rule", "launch"].includes(e.type))
     .map(e => ({ t: new Date(e.start), label: cap1((e.short || e.name.split(" - ")[0]).replace(/^the /, "")) }));
   const yfmt = c => moneyText(c);
-  const priceChart = lineChart({ label: `${v.name} price history and forecast`, height: 240, yfmt, markers,
+  const priceChart = lineChart({ label: `${v.name} price history and forecast`, height: 240, yfmt, markers, daily: !hourly,
     series: [{ name: "Market value", color: "var(--series-1)", pts: mkt }, { name: "Lowest buyout", color: "var(--series-2)", pts: mn },
              ...(fcLine.length ? [{ name: "Forecast", color: "var(--series-1)", pts: fcLine, dash: true }] : [])], band });
   const qty = ts.map((t, i) => [t, hourly ? hr.qty[i] : dy.qty_avg[i]]);
-  const supplyChart = lineChart({ label: `${v.name} quantity listed`, height: 150, yZero: true, yfmt: n => Math.round(n).toLocaleString(),
+  const supplyChart = lineChart({ label: `${v.name} quantity listed`, height: 150, yZero: true, daily: !hourly, yfmt: n => Math.round(n).toLocaleString(),
     series: [{ name: "Listed", color: "var(--series-1)", pts: qty }] });
   const days = (dy.day || []).map((t, i) => [new Date(t + "T12:00:00Z"), dy.sold_lo[i], dy.sold_hi[i]]).filter(p => p[1] >= 0).slice(-30);
   const salesChart = barChart({ name: "Sold (low estimate)", color: "var(--series-1)", pts: days, yfmt: n => Math.round(n).toLocaleString(),
