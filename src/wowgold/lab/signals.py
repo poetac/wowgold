@@ -36,10 +36,12 @@ class DayFeatures:
         self.sold = panel.sold[:, t]
         self.ff = ff_typ[:, : t + 1]
         self.fc = fc or {}
+        self.floor = panel.floor[:, t] if panel.floor is not None else np.zeros(len(self.typ))
         self._c: dict = {}
         lo = max(0, t - 6)
         seen = np.sum(~np.isnan(panel.typ[:, lo: t + 1]), axis=1)
-        self.eligible = (~np.isnan(self.typ)) & (self.typ >= 5) & (seen >= min(4, t - lo + 1))
+        # tradable: seen today and on at least 4 of the last 7 days, at 5c or more
+        self.eligible = (~np.isnan(self.typ)) & (self.typ >= 5) & (seen >= 4)
         self.weekday = datetime.fromisoformat(panel.days[t]).weekday()
 
     def _win(self, a: np.ndarray, n: int) -> np.ndarray:
@@ -168,6 +170,10 @@ def family_score(g: dict, f: DayFeatures, group_mask: np.ndarray) -> np.ndarray:
         if fam == "forecast":
             er = f.forecast_return(g["h"])
             return np.where(er >= g["f"], er, np.nan)
+        if fam == "floor":
+            fl = f.floor
+            ok = (fl > 0) & (f.typ <= fl * (1 + g["f"]))
+            return np.where(ok, fl / f.typ, np.nan)
     return nan
 
 

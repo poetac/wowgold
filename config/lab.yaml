@@ -1,0 +1,19 @@
+# The Gurubashi Arena (docs/LAB.md): simulated goblin challengers trading the real market with imaginary gold.
+# Nothing here touches the game or real gold. Defaults live in src/wowgold/lab/arena.py (DEFAULTS); anything set
+# under `arena:` overrides them. Changing the arena's rules changes what it learns, so keep a note of why here.
+
+arena:
+  enabled: true
+  population: 720        # strategy challengers, constant from season to season (60 per family at the start)
+  murlocs: 96            # random-entry controls: the luck line every challenger is judged against
+  bankroll_gold: 100     # imaginary starting gold per challenger (sizing is in shares of it)
+  season_days: 7         # a new season every week: the bottom half retires, the elites breed
+  fitness_window: 28     # days of record that count for fitness (steady daily gains, not one lucky jump)
+  start_min_items: 150   # the arena opened on the first day with this many tradable items
+  promote:               # when a challenger is proposed as a Gladiator (a scout report finding you accept or ignore)
+    min_days: 14         # days of record since it was first crowned an elite
+    min_trades: 10       # closed trades since then
+    quantile: 95         # its record since then beats this percentile of the murlocs over the same days
+
+# Gladiators you hired (filled in by accepting a scout report finding; each gets a stake of the War Chest).
+promoted: []

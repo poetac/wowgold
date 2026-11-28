@@ -39,6 +39,8 @@ class Panel:
     groups: dict[str, np.ndarray] = field(default_factory=dict)   # group -> bool mask over items
     event_days: np.ndarray | None = None   # items x days: days until the next event that moves the item (NaN none)
     names: dict[int, str] = field(default_factory=dict)
+    floor: np.ndarray | None = None        # items x days: the merchant floor (vendor sell price per unit, 0 = unknown
+                                           # or not trusted that day)
 
     @property
     def n_days(self) -> int:
@@ -55,7 +57,7 @@ class Panel:
         k = upto + 1
         return Panel(self.days[:k], self.items, self.low[:, :k], self.typ[:, :k], self.qty[:, :k], self.sold[:, :k],
                      self.source[:k], self.groups, None if self.event_days is None else self.event_days[:, :k],
-                     self.names)
+                     self.names, None if self.floor is None else self.floor[:, :k])
 
 
 def _groups_for(items: np.ndarray, meta: dict[int, dict], tags: dict[int, set[str]]) -> dict:
@@ -129,6 +131,38 @@ def _event_days(items: np.ndarray, tags: dict[int, set[str]], days: list[str], c
     return out
 
 
+VERIFIED_SOURCES = (None, "api", "addon")   # Blizzard's item API (no source tag) or the game client via the addon
+
+
+def merchant_floor(items: np.ndarray, meta: dict[int, dict], typ: np.ndarray, tolerance: float = 0.9,
+                   max_share: float = 0.25) -> np.ndarray:
+    """items x days: what a vendor pays per unit, where we trust it that day.
+
+    Prices from Blizzard's API or the game client are trusted. Prices from the Classic-era dataset are trusted on a
+    day only while the AH hasn't sat under them on more than a quarter of the days seen so far (Forever changed
+    vendor prices of many crafted items, and a real gap under a vendor price gets bought out fast)."""
+    n, m = typ.shape
+    out = np.zeros((n, m))
+    for k, i in enumerate(items):
+        row = meta.get(int(i)) or {}
+        sell = float(row.get("sell") or 0)
+        if sell <= 0:
+            continue
+        if row.get("source") in VERIFIED_SOURCES:
+            out[k, :] = sell
+            continue
+        seen = ~np.isnan(typ[k])
+        under = seen & (typ[k] < tolerance * sell)
+        n_seen = np.cumsum(seen)
+        n_under = np.cumsum(under)
+        # judged on the days before today (today's gap may be the very opportunity)
+        prev_seen = np.concatenate([[0], n_seen[:-1]])
+        prev_under = np.concatenate([[0], n_under[:-1]])
+        ok = (prev_seen >= 2) & (prev_under <= max_share * prev_seen)
+        out[k, ok] = sell
+    return out
+
+
 def build_panel(daily: pd.DataFrame, meta: dict[int, dict], tags: dict[int, set[str]] | None = None,
                 calendar=None, priors=None, vendor_ids: set[int] | None = None, must_include: set[int] | None = None,
                 min_days: int = 3, min_price: float = 5.0) -> Panel:
@@ -169,13 +203,14 @@ def build_panel(daily: pd.DataFrame, meta: dict[int, dict], tags: dict[int, set[
 
     def grid(col: str) -> np.ndarray:
         p = d.pivot_table(index="item", columns="day", values=col, aggfunc="last")
-        return p.reindex(index=items, columns=days).to_numpy(dtype=float)
+        return p.reindex(index=items, columns=days).to_numpy(dtype=float, copy=True)
 
     low, typ, qty, sold = grid("min_low"), grid("mkt_avg"), grid("qty_avg"), grid("sold_lo")
     sold[sold < 0] = np.nan
     low = np.where(np.isnan(low), typ, np.fmin(low, typ))
     api = d.assign(api=d["sold_lo"] >= 0).groupby("day")["api"].mean()
     source = [("api" if api[x] > 0.5 else "scan") if x in api.index else "none" for x in days]
+    floor = merchant_floor(items, meta, typ)
     return Panel(days, items, low, typ, qty, sold, source, _groups_for(items, meta, tags),
                  _event_days(items, tags, days, calendar, priors),
-                 {int(i): (meta.get(int(i)) or {}).get("name") or f"item {int(i)}" for i in items})
+                 {int(i): (meta.get(int(i)) or {}).get("name") or f"item {int(i)}" for i in items}, floor)

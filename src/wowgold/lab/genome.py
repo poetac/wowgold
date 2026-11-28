@@ -38,6 +38,8 @@ FAMILIES: dict[str, dict[str, list]] = {
     "weekday": {"wb": [0, 1, 2, 3, 4, 5, 6], "ws": [0, 1, 2, 3, 4, 5, 6]},
     # the toolkit's own forecast promises more than f over h days (only where a forecast was logged)
     "forecast": {"f": [0.03, 0.06, 0.1, 0.15, 0.25], "h": [3, 7]},
+    # the merchant floor: the price is within f of what a vendor pays (under it when f < 0): little left to lose
+    "floor": {"f": [-0.2, -0.1, 0.0, 0.1, 0.25, 0.5]},
 }
 STRATEGY_FAMILIES = tuple(FAMILIES)
 CONTROL_FAMILIES = ("random", "index")
@@ -123,7 +125,8 @@ def mutate(g: dict, rng: np.random.Generator, n_genes: int | None = None) -> dic
     """Change 1-3 genes: half the time step to a neighbouring grid value, otherwise draw a new one."""
     out = dict(g)
     fam = out["family"]
-    genes = [k for k in out if k != "family" and _grid(fam, k)]
+    # sorted: a genome read back from disk has its keys in another order, and the same seed must breed the same child
+    genes = sorted(k for k in out if k != "family" and _grid(fam, k))
     n = n_genes or int(rng.integers(1, 4))
     for k in rng.choice(genes, size=min(n, len(genes)), replace=False):
         vals = _grid(fam, str(k))
@@ -147,7 +150,7 @@ def crossover(a: dict, b: dict, rng: np.random.Generator) -> dict:
     if a["family"] != b["family"]:
         return dict(a)
     out = {"family": a["family"]}
-    for k in a:
+    for k in sorted(a):
         if k == "family":
             continue
         out[k] = a[k] if (k not in b or rng.random() < 0.5) else b[k]
@@ -160,11 +163,22 @@ GROUP_WORDS = {
     "fish": "fish and meat", "elemental": "elementals", "enchanting": "enchanting materials",
     "raid": "raid consumables", "leveling": "leveling materials", "consumable": "consumables",
 }
+# The Gurubashi Arena's cast (docs/LAB.md). Plain-words descriptions come from describe().
 FAMILY_NAMES = {
-    "dip": "Dip buyer", "drop": "Crash catcher", "laggard": "Laggard picker", "trend": "Trend rider",
-    "leader": "Leader chaser", "breakout": "Breakout buyer", "scarce": "Scarcity spotter", "flood": "Flood buyer",
-    "demand": "Demand watcher", "event": "Event runner", "weekday": "Weekday trader", "forecast": "Forecast follower",
-    "random": "Coin flipper", "index": "Basket holder", "council": "The council",
+    "dip": "Bargain Hunter", "drop": "Vulture", "laggard": "Bottom Feeder", "trend": "Windrider",
+    "leader": "Frontrunner", "breakout": "Gatecrasher", "scarce": "Prospector", "flood": "Tidecaller",
+    "demand": "Rumormonger", "event": "Quartermaster", "weekday": "Timekeeper", "forecast": "Darkmoon Seer",
+    "floor": "Pawnbroker", "random": "Murloc", "index": "Hoard Keeper", "council": "Trade Princes",
+}
+FAMILY_IDEAS = {
+    "dip": "buys dips under the recent median", "drop": "catches sharp one-to-three-day crashes",
+    "laggard": "backs the group's worst performers", "trend": "rides prices that are rising",
+    "leader": "chases the group's best performers", "breakout": "buys new highs",
+    "scarce": "buys when listings dry up before the price moves", "flood": "buys after a flood of listings sinks the price",
+    "demand": "buys when sales jump before the price moves", "event": "buys ahead of raids and holidays",
+    "weekday": "trades the weekly cycle", "forecast": "follows the Ledger's own forecast",
+    "floor": "buys at or under what a merchant pays", "random": "flips a coin (the luck line)",
+    "index": "holds the biggest markets (the market's drift)", "council": "copies what the top 10% agree on",
 }
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -193,9 +207,9 @@ def describe(g: dict) -> str:
     when = {
         "dip": lambda: f"when the price sits {g['k']:g} deviations under its {g['n']}-day median",
         "drop": lambda: f"after the price fell {_pct(g['d'])} in {g['w']} day{'s' if g['w'] > 1 else ''}",
-        "laggard": lambda: f"the worst {_pct(g['q'])} of its group over {g['n']} days",
+        "laggard": lambda: f"(the worst {_pct(g['q'])} over {g['n']} days)",
         "trend": lambda: f"after the price rose {_pct(g['m'])} in {g['n']} days",
-        "leader": lambda: f"the best {_pct(g['q'])} of its group over {g['n']} days",
+        "leader": lambda: f"(the best {_pct(g['q'])} over {g['n']} days)",
         "breakout": lambda: f"when the price clears its {g['n']}-day high" + (f" by {_pct(g['b'])}" if g['b'] else ""),
         "scarce": lambda: f"when listings drop under {_pct(g['s'])} of their {g['n']}-day median and the price hasn't moved {_pct(g['mv'])}",
         "flood": lambda: f"when listings jump {g['f']:g}x and the price falls {_pct(g['d'])}",
@@ -203,6 +217,9 @@ def describe(g: dict) -> str:
         "event": lambda: f"{g['d1']}-{g['d2']} days before an event that lifts it",
         "weekday": lambda: f"at the close of {WEEKDAYS[g['wb']]}",
         "forecast": lambda: f"when our forecast promises {_pct(g['f'])} in {g['h']} days",
+        "floor": lambda: (f"when the AH price is {_pct(-g['f'])} under what a merchant pays" if g["f"] < 0 else
+                          "at or under what a merchant pays" if g["f"] == 0 else
+                          f"within {_pct(g['f'])} of what a merchant pays"),
         "random": lambda: "at random (a control: what luck looks like)",
     }[f]()
     band = ""
@@ -212,7 +229,7 @@ def describe(g: dict) -> str:
     if f == "weekday":
         out = f"sells on {WEEKDAYS[g['ws']]}"
     elif g.get("target") == "median" and f in ("dip", "drop", "laggard", "flood"):
-        out = f"sells back at the median (at least +2%) or +{_pct(g['tp'])}"
+        out = "sells when the price is back at its median (at least +2% after the cut)"
     else:
         out = f"sells at +{_pct(g['tp'])}"
     if g.get("sl"):
