@@ -3,16 +3,21 @@
 The rules (docs/LAB.md, "Market and fills"):
   * an order placed at the close of day t fills on a later day d (until it expires) when d's typical price is at or
     under its limit, at d's typical price (+3% on Auctionator scan days, whose prices are the lowest listings seen);
-    it takes at most 10% of what's listed
+    it takes at most 10% of the units near the lowest price (of the listings when depth isn't known)
   * a position bought on day d can sell from d+1: at its target when the day's typical price reaches it; at 97% of
     the typical price once its stop or its last day is hit (then it keeps selling until it's gone); at most a quarter
-    of the day's sales (10% of listings when sales are unknown) per day
+    of the day's measured sales. A day the API saw no sale sells nothing on the AH (a merchant still buys); when the
+    day's sales weren't measured, a quarter of the item's recent measured sales, or 10% of what sits near the lowest
+    price on scan days
   * a listing that doesn't sell loses its deposit (15% of the vendor price); you only list when the market is within
     10% of your target or while selling out; every AH sale pays the 5% cut
   * the merchant floor: a vendor always pays the item's sell price, with no cut and no deposit, so a forced sale and
     the mark never go under it (an item bought under its vendor price is profit the moment it's bought)
   * a day without data for an item does nothing for it; a position with no data a week past its last day is
     written down to 85% of its last price (or the merchant floor)
+  * every house has its own cut (5% on the faction houses, 15% on the goblin houses); an arbitrage order buys on the
+    source house at its price (at most 10% of its listings) and the goods can be sold at home from the second day
+    after (the trip to the goblin auctioneer and the mail)
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ SELL_SHARE_SOLD = 0.25
 SELL_SHARE_LISTED = 0.10
 STALE_DAYS = 7
 STALE_HAIRCUT = 0.85
-MEDIAN_FAMILIES = ("dip", "drop", "laggard", "flood")
+MEDIAN_FAMILIES = ("dip", "drop", "laggard", "flood", "pairs", "rsi")
 
 
 def add_days(day: str, n: int) -> str:
@@ -40,6 +45,9 @@ def add_days(day: str, n: int) -> str:
 
 def days_between(a: str, b: str) -> int:
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
+
+
+TRANSFER_DAYS = 2
 
 
 @dataclass
@@ -54,6 +62,11 @@ class Market:
     row: dict                 # item id -> panel row
     scan: bool = False
     floor: np.ndarray | None = None   # vendor sell price per unit (copper, 0 = unknown)
+    cut: float = CUT                  # this house's cut of every sale
+    alt_typ: np.ndarray | None = None  # the arbitrage source house's typical price, aligned to these rows
+    alt_qty: np.ndarray | None = None
+    depth: np.ndarray | None = None    # units near the lowest price (None: listings)
+    sold_ref: np.ndarray | None = None  # recent median of measured daily sales (for days whose sales weren't measured)
 
     def floor_of(self, r: int | None) -> float:
         if r is None or self.floor is None:
@@ -66,12 +79,30 @@ class Market:
         return float(self.typ[r]) if r is not None else math.nan
 
     def sell_cap(self, r: int) -> int:
-        s, q = self.sold[r], self.qty[r]
-        if not math.isnan(s) and s > 0:
-            return max(1, int(SELL_SHARE_SOLD * s))
+        """Units the AH absorbs from one seller today. Measured sales: a quarter of them (none sold, none sells).
+        Unmeasured: a quarter of the recent measured sales, else 10% of the supply near the lowest price."""
+        s = self.sold[r]
+        if not math.isnan(s):
+            return max(1, int(SELL_SHARE_SOLD * s)) if s >= 1 else 0
+        ref = self.sold_ref[r] if self.sold_ref is not None else math.nan
+        if not math.isnan(ref) and ref >= 1:
+            return max(1, int(SELL_SHARE_SOLD * ref))
+        q = self.supply(r)
         if not math.isnan(q) and q > 0:
             return max(1, int(SELL_SHARE_LISTED * q))
         return 1
+
+    def supply(self, r: int, alt: bool = False) -> float:
+        if alt:
+            return float(self.alt_qty[r]) if self.alt_qty is not None else math.nan
+        if self.depth is not None and not math.isnan(self.depth[r]):
+            return float(self.depth[r])
+        return float(self.qty[r])
+
+
+def new_stats() -> dict:
+    return {"trades": 0, "wins": 0, "net": 0.0, "cost": 0.0, "dep": 0.0, "best": None, "worst": None,
+            "held_days": 0, "bought": 0}
 
 
 @dataclass
@@ -79,8 +110,8 @@ class Book:
     cash: float
     positions: list = field(default_factory=list)   # dicts: item, units, px, cost, buy, target, stop, until, sold, proceeds, closing
     orders: list = field(default_factory=list)      # dicts: item, limit, budget, placed, expires, tp, sl, hold, med, until
-    stats: dict = field(default_factory=lambda: {"trades": 0, "wins": 0, "net": 0.0, "cost": 0.0, "dep": 0.0,
-                                                 "best": None, "worst": None, "held_days": 0, "bought": 0})
+    stats: dict = field(default_factory=new_stats)
+    cut: float = CUT
 
     def holding(self) -> set[int]:
         return {int(p["item"]) for p in self.positions} | {int(o["item"]) for o in self.orders}
@@ -100,7 +131,7 @@ class Book:
     def _exits(self, m: Market, trades: list, who: dict) -> None:
         keep = []
         for p in self.positions:
-            if p["buy"] >= m.day:          # bought today: can't sell until tomorrow
+            if p["buy"] >= m.day or (p.get("ready") and m.day < p["ready"]):   # bought today, or still on its way
                 keep.append(p)
                 continue
             r = m.row.get(int(p["item"]))
@@ -125,11 +156,11 @@ class Book:
                     p["closing"] = "stop"
                 elif p["until"] and m.day >= p["until"]:
                     p["closing"] = "time"
-                elif floor and float(p["px"]) < floor and typ * UNDERCUT * (1 - CUT) <= floor and p["target"]:
+                elif floor and float(p["px"]) < floor and typ * UNDERCUT * (1 - self.cut) <= floor and p["target"]:
                     p["closing"] = "merchant"      # bought under what a vendor pays, and the AH still pays less: flip it
             if p.get("closing"):
                 # a vendor takes any number of units at once; the AH takes what the day's buyers absorb
-                n = rem if floor and typ * UNDERCUT * (1 - CUT) <= floor else min(rem, cap)
+                n = rem if floor and typ * UNDERCUT * (1 - self.cut) <= floor else min(rem, cap)
                 sold_now = n
                 self._sell(p, n, typ * UNDERCUT, p["closing"], floor)
             # a listing costs its deposit when it doesn't sell; you list when the market is near your price (or
@@ -152,7 +183,7 @@ class Book:
         """Sell n units on the AH at `price` (pays the cut), or to a merchant at the floor when that pays more."""
         if n <= 0:
             return
-        each = float(price) * (1 - CUT)
+        each = float(price) * (1 - self.cut)
         if floor and floor > each:
             each, reason = floor, ("merchant" if reason != "merchant" else reason)
         got = n * each
@@ -186,33 +217,42 @@ class Book:
             if m.day > o["expires"]:
                 continue
             r = m.row.get(int(o["item"]))
-            typ = m.typ[r] if r is not None else math.nan
+            src = bool(o.get("src"))
+            if src:
+                typ = m.alt_typ[r] if (r is not None and m.alt_typ is not None) else math.nan
+            else:
+                typ = m.typ[r] if r is not None else math.nan
             if math.isnan(typ) or typ <= 0:
                 keep.append(o)
                 continue
-            price = typ * (1 + SCAN_PREMIUM) if m.scan else typ
+            price = typ * (1 + SCAN_PREMIUM) if (m.scan and not src) else typ
             if price > o["limit"]:
                 keep.append(o)
                 continue
-            q = m.qty[r]
+            q = m.supply(r, alt=src)
             cap = max(1, int(BUY_SHARE * q)) if not math.isnan(q) else 1
             units = min(int(min(o["budget"], self.cash) // price), cap)
             if units < 1:
                 continue
             cost = units * price
             self.cash -= cost
-            self.positions.append(self._position(o, int(o["item"]), units, price, cost, m.day))
+            pos = self._position(o, int(o["item"]), units, price, cost, m.day, self.cut)
+            if src:
+                pos["ready"] = add_days(m.day, TRANSFER_DAYS)
+                if pos["until"]:
+                    pos["until"] = max(pos["until"], pos["ready"])
+            self.positions.append(pos)
         self.orders = keep
 
     @staticmethod
-    def _position(o: dict, item: int, units: int, price: float, cost: float, day: str) -> dict:
+    def _position(o: dict, item: int, units: int, price: float, cost: float, day: str, cut: float = CUT) -> dict:
         tp, sl = float(o.get("tp") or 0), float(o.get("sl") or 0)
         if o.get("index"):
             target = 0.0
         elif o.get("med"):
-            target = max(price * 1.02 / (1 - CUT), float(o["med"]))
+            target = max(price * 1.02 / (1 - cut), float(o["med"]))
         else:
-            target = price * (1 + tp) / (1 - CUT)
+            target = price * (1 + tp) / (1 - cut)
         until = add_days(day, int(o["hold"])) if o.get("hold") else ""
         if o.get("until"):
             until = min(until, o["until"]) if until else o["until"]
@@ -221,19 +261,23 @@ class Book:
                 "target": round(target, 2), "stop": round(price * (1 - sl), 2) if sl else 0.0, "until": until,
                 "sold": 0, "proceeds": 0.0, "dep": 0.0, "closing": ""}
 
-    def mark(self, m: Market) -> float:
-        """Equity at the close: cash plus open positions at 97% of the carried-forward typical price after the cut,
-        never under the merchant floor."""
-        eq = self.cash
+    def invested(self, m: Market) -> float:
+        """Open positions at the close: 97% of the carried-forward typical price after the cut, never under the
+        merchant floor."""
+        v = 0.0
         for p in self.positions:
             r = m.row.get(int(p["item"]))
             px = m.ff[r] if r is not None and not math.isnan(m.ff[r]) else p["px"]
-            each = max(float(px) * UNDERCUT * (1 - CUT), m.floor_of(r))
-            eq += (int(p["units"]) - int(p["sold"])) * each
-        return float(eq)
+            each = max(float(px) * UNDERCUT * (1 - self.cut), m.floor_of(r))
+            v += (int(p["units"]) - int(p["sold"])) * each
+        return float(v)
+
+    def mark(self, m: Market) -> float:
+        """Equity at the close: cash plus open positions (invested)."""
+        return float(self.cash + self.invested(m))
 
     def place(self, item: int, limit: float, budget: float, day: str, g: dict, med: float | None = None,
-              until: str | None = None, index: bool = False) -> bool:
+              until: str | None = None, index: bool = False, src: bool = False) -> bool:
         """Queue a buy order; False when the cash isn't there."""
         free = self.cash - self.reserved()
         budget = min(budget, free)
@@ -248,6 +292,8 @@ class Book:
             o["until"] = until
         if index:
             o["index"] = 1
+        if src:
+            o["src"] = 1
         self.orders.append(o)
         return True
 
