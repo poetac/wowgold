@@ -226,7 +226,6 @@ def causal_view(h: History, t: int, universe=None, lookback: int = 7, min_days: 
     A day is dropped as a partial look when its quantity is under a quarter of the item's PREVIOUS median quantity."""
     rows = {}
     lo = h.low.iloc[:, : t + 1].to_numpy(float)
-    hi = h.high.iloc[:, : t + 1].to_numpy(float)
     q = h.qty.iloc[:, : t + 1].to_numpy(float)
     md = h.mid.iloc[:, : t + 1].to_numpy(float)
     items = h.low.index.to_numpy()
@@ -574,34 +573,6 @@ def robust_maps(df: pd.DataFrame, split: str, metrics=("hit", "fill", "profit", 
 
 
 # ---------------------------------------------------------------------------------------------- fitting
-def run_backtest(data_dir: Path | str, params: dict, cases: list[Case] | None = None, h: History | None = None,
-                 views: dict | None = None, universe=None, priors=None, calendar=None, seed: int = 7,
-                 per_item_day: int = 1, start: int = 5, max_items: int | None = None) -> tuple[pd.DataFrame, list[Case], History, dict]:
-    h = h or load_history(data_dir)
-    if views is None:
-        items = h.low.index
-        if max_items:
-            rng0 = np.random.default_rng(seed)
-            keep = rng0.choice(items, size=min(max_items, len(items)), replace=False)
-            h = History(h.days, h.low.loc[keep], h.high.loc[keep], h.qty.loc[keep], h.mid.loc[keep],
-                        h.partial.loc[keep], h.meta)
-        views = {t: causal_view(h, t, universe) for t in range(start, len(h.days) - 1)}
-    rng = np.random.default_rng(seed)
-    if cases is None:
-        cases = make_cases(h, views, rng, per_item_day=per_item_day)
-    fcs = forecasts(h, views, params, priors, calendar)
-    pr = predict(cases, h, views, fcs, params)
-    rows = []
-    for c, (_, pp) in zip(cases, pr.iterrows()):
-        if pp.isna().all() or pp.get("snipe"):
-            continue
-        r = realize(h, c)
-        rows.append({"item": c.item, "t": c.t, "day": h.days[c.t], "h": c.h, "kind": c.kind, "cls": c.cls,
-                     "entry": c.entry, "target": c.target, **{f"p_{k}": pp[f"p_{k}"] for k in ("hit", "fill", "profit", "double")},
-                     "y_hit": r["hit"], "y_fill": r["fill"], "y_profit": r["profit"], "y_double": r["double"]})
-    return pd.DataFrame(rows), cases, h, views
-
-
 def evaluate(df: pd.DataFrame, maps: dict | None = None) -> dict:
     """Scores per chance; the chance of filling only on limits under the market (at-market entries fill for sure)."""
     out = {}
@@ -612,15 +583,6 @@ def evaluate(df: pd.DataFrame, maps: dict | None = None) -> dict:
             p = np.array([apply_map(x, (maps.get(c) or maps.get("all") or {}).get(f"p_{m}")) for x, c in zip(p, g["cls"])])
         out[m] = score(p, g[f"y_{m}"].to_numpy(float))
     return out
-
-
-def fit_maps(df: pd.DataFrame, min_class: int = 600) -> dict:
-    """Per-class maps where a class has enough cases, the pooled map otherwise."""
-    maps: dict[str, dict] = {"all": {f"p_{m}": fit_map(df[f"p_{m}"].to_numpy(), df[f"y_{m}"].to_numpy()) for m in ("hit", "fill", "profit")}}
-    for c, g in df.groupby("cls"):
-        if len(g) >= min_class:
-            maps[str(c)] = {f"p_{m}": fit_map(g[f"p_{m}"].to_numpy(), g[f"y_{m}"].to_numpy()) for m in ("hit", "fill", "profit")}
-    return maps
 
 
 def write_model(path: Path, params: dict, provenance: dict) -> None:
