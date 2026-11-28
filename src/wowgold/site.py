@@ -215,6 +215,10 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
             w["tr"] = _int(c["trust"])
         if c.get("decision") in ("placed", "skipped"):  # decided anywhere (Discord, the addon), even under an older id
             w["dc"] = "place" if c["decision"] == "placed" else "skip"
+        held = c.get("held")
+        if isinstance(held, dict) and (_int(held.get("qty")) or 0) > 0:
+            # he already holds a wager on this item: the card is today's estimate for it, not one to place again
+            w["hq"], w["hc"] = _int(held["qty"]), _int(held.get("cost")) or 0
         for key, src in (("pp", "p_profit"), ("pd", "p_double"), ("pv", "p_half"), ("pf", "p_fill"), ("pg", "p_hit_given_fill")):
             v = _num(c.get(src))
             if v is not None:
@@ -235,6 +239,33 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
         if evs:
             w["evs"] = evs
         out.append(w)
+    return out[:limit]
+
+
+def addon_mine(book, limit: int = 12) -> list[dict]:
+    """The owner's real wagers (ledger.bet_book rows) in the addon's compact keys: i item, n name, q held, qb bought,
+    c cost of what is held, o 1 open / 0 settled, now lowest listing, g gain if sold now, be break-even, t/by/ph the
+    card's target, day and chance, tm "p" (the card he placed, terms at the click) or "l" (linked to a suggestion),
+    sq/sn/rz units sold, their net and the result, un units gone unsold, im/mb units in the mail and its last day."""
+    out = []
+    for r in book or []:
+        if not isinstance(r, dict) or _int(r.get("item")) is None:
+            continue
+        m = {"i": _int(r["item"]), "n": str(r.get("name") or "")[:60], "q": _int(r.get("qty")) or 0,
+             "qb": _int(r.get("qty_bought")) or 0, "c": _int(r.get("cost")) or 0, "o": 1 if r.get("open") else 0,
+             "tm": "p" if r.get("terms") == "placed" else "l"}
+        for key, src in (("now", "now"), ("g", "gain"), ("be", "breakeven"), ("t", "target"), ("sq", "sold_qty"),
+                         ("sn", "sold_net"), ("rz", "realized"), ("un", "unaccounted"), ("im", "in_mail")):
+            v = _int(r.get(src))
+            if v is not None:
+                m[key] = v
+        ph = _num(r.get("p_hit"))
+        if ph is not None:
+            m["ph"] = round(min(1.0, max(0.0, ph)), 3)
+        for key, src in (("by", "by"), ("mb", "mail_by")):
+            if r.get(src) and _day_epoch(r[src]):
+                m[key] = _day_epoch(r[src])
+        out.append(m)
     return out[:limit]
 
 
@@ -534,6 +565,7 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "inventory": inv,
         "plan": p,
         "wagers": addon_wagers(wagers),
+        "mine": addon_mine(plan.get("my_wagers")),
         "scout": addon_scout(scout),
         "arena": addon_arena(lab),
         "flips": addon_flips(flips),

@@ -221,6 +221,7 @@ function WG.BuyList()
 	end
 	local function add(e, long, src)
 		if type(e) ~= "table" or not e.i or seen[e.i] or (e.q or 0) <= 0 then return end
+		if (e.hq or 0) > 0 then seen[e.i] = true; return end   -- a wager on it is already yours: nothing more to buy
 		local action = decided(e.id, e.dc)
 		seen[e.i] = true
 		if action == "skip" then return end
@@ -299,11 +300,14 @@ local function next10Lines(n10)
 		table.insert(parts, "riding " .. fmt(r.have) .. " / " .. fmt(r.goal) .. eta)
 	end
 	local steps = {}
-	for i, st in ipairs(n10.steps or {}) do
-		if i > 2 then break end
-		local t = (st.t or ""):gsub("^%u", string.lower)
-		if st.g and st.g ~= 0 then t = t .. " (~" .. fmt(st.g) .. ")" end
-		table.insert(steps, t)
+	for _, st in ipairs(n10.steps or {}) do
+		if #steps >= 2 then break end
+		-- the riding step is the line's own first part (live gold): not said twice ("riding 10g / 90g ... riding: 10g of 90g")
+		if st.k ~= "riding" then
+			local t = (st.t or ""):gsub("^%u", string.lower)
+			if st.g and st.g ~= 0 then t = t .. " (~" .. fmt(st.g) .. ")" end
+			table.insert(steps, t)
+		end
 	end
 	if #steps > 0 then table.insert(parts, "today: " .. table.concat(steps, ", ")) end
 	if #parts == 0 then return nil end

@@ -59,8 +59,12 @@ Lists build only the rows that fit and scroll with the wheel or the bar.
   *Sell*, *Farm today*, *Wagers to place* and *Long shots* (the staked wager cards you haven't skipped, with the card's
   quantity and max price, and Auctionator's last price when it's in range), then *Hold*, *Workshop* and *Alerts* (the
   last three folded until you open them).
-- **Wagers**: the odds check (how honest the cards' chances have been), then *Wagers to place*, *Long shots* and
-  *Watching* (no stake). Each card is two lines, numbers first: `trust 38 · 44% · +1g 92s / bad week — · expected
+- **Wagers**: *Your wagers* first (what you bought for a card you placed: paid to the copper as the auction mail
+  says, the lowest listing and the gain if sold now, break-even, "you placed 44% of 88c by Dec 8", and an orange "in
+  the mail until Dec 27" while the units sit in auction mail; the plan's advice is in the tooltip), then *Settled*
+  (sold wagers with their result), the odds check (how honest the cards' chances have been), then *Wagers to place*,
+  *Long shots* and *Watching* (no stake). A card on an item you already hold a wager on reads "yours x80" and
+  "today's estimate": it is never offered again. Place records the numbers the card showed (they change every run). Each card is two lines, numbers first: `trust 38 · 44% · +1g 92s / bad week — · expected
   +1g 47s`, then `Thorium Shells x256  buy max 36c, sell 1s 17c by Dec 8` (and "not on offer now (35%)" when the
   price rarely comes down to yours). The chance is coloured (green likely, amber a coin flip, orange a long shot); the
   bad week is the one once you've bought. **Place** / **Skip**; **Undo** for this session's clicks; a decision made in

@@ -265,7 +265,7 @@ end
 function WG:ScanMail()
 	if not CHAR or not GetInboxNumItems then return end
 	local n = GetInboxNumItems() or 0
-	local items, money = {}, 0
+	local items, money, expires = {}, 0, {}
 	local maxAttach = ATTACHMENTS_MAX_RECEIVE or 16
 	local soldPat = mailPattern(AUCTION_SOLD_MAIL_SUBJECT)
 	local wonPat = mailPattern(AUCTION_WON_MAIL_SUBJECT)
@@ -274,6 +274,8 @@ function WG:ScanMail()
 	for i = 1, n do
 		local _, _, sender, subject, mMoney, _, daysLeft, hasItem = GetInboxHeaderInfo(i)
 		money = money + (mMoney or 0)
+		-- when this mail runs out: an auction's mail is deleted then, with what is still attached to it
+		local dies = (type(daysLeft) == "number" and daysLeft > 0) and math.floor(now() + daysLeft * 86400) or nil
 		if hasItem then
 			for a = 1, maxAttach do
 				local link = GetInboxItemLink and GetInboxItemLink(i, a)
@@ -282,6 +284,7 @@ function WG:ScanMail()
 					itemID = itemID or itemIDFromLink(link)
 					if itemID then
 						items[itemID] = (items[itemID] or 0) + (count or 1)
+						if dies and (not expires[itemID] or dies < expires[itemID]) then expires[itemID] = dies end
 						remember(itemID, link)
 						if WG.RecordVendor then WG.RecordVendor(itemID) end
 					end
@@ -322,7 +325,7 @@ function WG:ScanMail()
 			end
 		end
 	end
-	CHAR.mail = { at = now(), items = items, money = money }
+	CHAR.mail = { at = now(), items = items, money = money, expires = expires }
 	-- cap the seen-mail memory
 	local count = 0
 	for _ in pairs(DB.mailSeen) do count = count + 1 end
@@ -466,7 +469,9 @@ end
 local ACTIONS = { research = { accept = true, ignore = true }, wager = { place = true, skip = true } }
 local sessionUids = {}
 
-function WG:Decide(kind, target, action)
+-- `terms` (a placed wager only): what its card showed at the click, { e = buy max, t = target, by = day, ph = chance,
+-- q = size }. Cards are re-issued with new numbers every run, so the click keeps the ones he agreed to.
+function WG:Decide(kind, target, action, terms)
 	if not DB then return nil end
 	if not (ACTIONS[kind] and ACTIONS[kind][action]) or type(target) ~= "string" or target == "" then return nil end
 	DB.decisionSeq = (DB.decisionSeq or 0) + 1
@@ -474,6 +479,13 @@ function WG:Decide(kind, target, action)
 	local by = (CHAR and CHAR.name) or UnitName("player") or "?"
 	local entry = { uid = string.format("addon:%s:%d:%d", by, at, DB.decisionSeq), kind = kind, target = target,
 		action = action, at = at, by = by }
+	if type(terms) == "table" then
+		local t = {}
+		for _, k in ipairs({ "e", "t", "by", "ph", "q" }) do
+			if type(terms[k]) == "number" then t[k] = terms[k] end
+		end
+		if t.t then entry.terms = t end
+	end
 	table.insert(DB.decisions, entry)
 	sessionUids[entry.uid] = true
 	while #DB.decisions > DECISION_CAP do table.remove(DB.decisions, 1) end

@@ -841,6 +841,49 @@ def test_wagers_while_paused_say_no_quantity_mark_your_decision_and_round_like_t
     assert [pct(p) for p in (0.845, 0.835, 0.62, 0.004, 1)] == ["85%", "84%", "62%", "0%", "100%"]
 
 
+def test_wagers_lead_with_what_he_holds_and_paid():
+    """Nov 28: `wagers` said "paper only until riding: nothing is staked" while 3g 78s 46c sat in two wagers of his,
+    and marked today's egg card "(placed)" beside numbers he never clicked."""
+    from wowgold.discord_bot import Bot
+
+    book = [
+        {"item": 15997, "name": "Thorium Shells", "qty": 500, "qty_bought": 500, "cost": 23000, "each": 46.0, "open": True,
+         "target": 88, "by": "2026-12-08", "p_hit": 0.443, "terms": "placed", "now": 42, "gain": -3050, "breakeven": 49},
+        {"item": 6889, "name": "Small Egg", "qty": 80, "qty_bought": 80, "cost": 14846, "each": 185.6, "open": True,
+         "target": 1066, "by": "2026-12-22", "p_hit": 0.154, "terms": "placed", "now": 254, "gain": 4458, "breakeven": 196,
+         "in_mail": 80, "mail_by": "2026-12-27"}]
+    plan = {"capital": {"gold": 101834, "play_money": {"paused": {"until": "riding40"}, "exposure": 37846}}, "my_wagers": book}
+
+    class Site:
+        def get(self, name):
+            return plan if name == "plan.json" else {}
+
+    cards = [{"name": "Small Egg", "qty": 0, "entry": 259, "target": 917, "by": "2026-12-17", "p_hit": 0.168, "upside": 612,
+              "downside_if_bought": -85, "ev": 173, "decision": "placed", "held": {"qty": 80, "cost": 14846}}]
+
+    class Store:
+        def read_json(self, path, default=None):
+            return {"wagers": cards} if path == "state/wagers.json" else default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store, b.now, b._findings, b._settings = Site(), Store(), datetime(2026, 11, 28, 21, tzinfo=timezone.utc), [], {}
+    lines = b.cmd_wagers([]).splitlines()
+    assert lines[0] == "**Your wagers**"
+    assert lines[1] == ("• Thorium Shells ×500: paid 2g 30s (46c each). Lowest listing 42c: −30s 50c if sold now. "
+                        "Break-even 49c. You placed: 44% chance of 88c by Dec 8.")
+    assert lines[2] == ("• Small Egg ×80: paid 1g 48s 46c (1s 86c each). Lowest listing 2s 54c: +44s 58c if sold now. "
+                        "Break-even 1s 96c. You placed: 15% chance of 10s 66c by Dec 22. In your mail until Dec 27: take "
+                        "them out before then.")
+    assert lines[3] == "**Wager cards** (paper only until riding: no new stakes)"
+    assert lines[4].startswith("**1. Small Egg** (yours ×80: today's estimate): ")
+    assert "3g 78s is in 2 wagers of yours: `wagers`" in b.cmd_status([])
+    # no cards today: his wagers still answer
+    cards.clear()
+    assert b.cmd_wagers([]).splitlines()[0] == "**Your wagers**"
+    plan["my_wagers"] = []
+    assert b.cmd_wagers([]).startswith("No wager cards right now")
+
+
 def test_a_bad_note_or_a_bug_in_deliver_never_repeats_what_was_said(world, monkeypatch):
     """deliver() runs after the decisions are pushed. If anything but Discord itself failed in it (a note that isn't
     UTF-8, a bug), nothing was saved and every run sent the same replies and cards again, every five minutes."""

@@ -62,7 +62,9 @@ branch, and are applied by the same code (`src/wowgold/inbox.py`, `wowgold inbox
 - scout report findings → `research.apply_update` (the finding's patch, `research/decisions.jsonl`, the update file),
   then the research-update issue on GitHub is ticked (accepted) or struck through (ignored), and closed when
   nothing in it is pending;
-- wagers → `ledger/wager_decisions.jsonl` on the data branch (the pipeline reads it);
+- wagers → `ledger/wager_decisions.jsonl` on the data branch (the pipeline reads it); a Place keeps the card's
+  terms as they stood (`terms`), so the purchase it leads to is scored against what you agreed to. `wagers` leads
+  with *Your wagers*: held, paid, where it stands, the card you placed;
 - War Chest, per-wager cap and reserve goals → `config/settings.yaml` (comments kept), logged in
   `research/decisions.jsonl` with the old and new value. Rule 2 says play money changes only when you say so:
   typing the command is you saying so.

@@ -264,7 +264,8 @@ def test_an_open_wager_on_what_you_hold_is_held_for_its_target_not_sold():
     assert all(x["item"] != 6889 for x in p["sell"] + p["small_stuff"])
     hold = next(x for x in p["hold"] if x["item"] == 6889)
     assert hold["qty"] == 80 and hold["until"].startswith("2026-12-23")
-    assert hold["why"] == "Your wager: hold for 4s 50c by Dec 23 (the lowest listing is 1s 90c now). Post them when it gets there."
+    assert hold["why"] == ("Your wager (80, paid 1s 85c each): hold for 4s 50c by Dec 23 (the lowest listing is 1s 90c "
+                           "now). Post them when it gets there.")
     assert "Small Egg" not in str(P.next10(p)["steps"])
     # a wager you placed in the addon or Discord counts too (eggs you already had)
     card = {"id": "event:6889:2026-11-27", "item": 6889, "target": 624, "by": "2026-12-17", "decision": "placed"}
@@ -274,6 +275,41 @@ def test_an_open_wager_on_what_you_hold_is_held_for_its_target_not_sold():
     assert any(x["item"] == 6889 for x in plan([dict(auto[0], target_date="2026-11-27T23:59:00+00:00")])["sell"])
     hit = next(x for x in plan([dict(auto[0], target=180)])["sell"] if x["item"] == 6889)
     assert hit["kind"] == "bet target hit"
+
+
+def test_a_wager_is_held_for_the_nearest_estimate_above_what_he_paid_and_says_the_card_he_placed():
+    """Nov 28 reevaluation: he placed the egg card at "15% chance of 10s 66c by Dec 22" and bought 80 for 1g 48s 46c.
+    Today's cards for the same thesis say 17% of 9s 17c by Dec 17 and 55% of 4s 50c by Dec 23. The plan holds for the
+    nearest of them that pays, says its chance, and says what the card he placed aimed at."""
+    egg = dict(name="Small Egg", min=254, mkt=282, b25=200, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=4,
+               vendor_buy=float("nan"))
+    view = pd.concat([_view(), pd.DataFrame.from_dict({6889: egg}, orient="index")])
+    pf = _portfolio()
+    pf["positions"].append({"item": 6889, "name": "Small Egg", "qty": 80})
+    bet = {"item": 6889, "name": "Small Egg", "suggestion": "event:6889:2026-11-28", "kind": "event", "target": 1066,
+           "qty": 80, "qty_bought": 80, "entry": 186, "cost": 14846, "target_date": "2026-12-22", "p_hit": 0.154,
+           "terms": "placed", "status": "open"}
+    est = [{"id": "event:6889:2026-11-28", "item": 6889, "kind": "event", "target": 917, "by": "2026-12-17", "p_hit": 0.168},
+           {"id": "scout:6889", "item": 6889, "kind": "scout", "target": 450, "by": "2026-12-23", "p_hit": 0.548}]
+
+    def hold(estimates):
+        p = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], [bet], [], [], NOW, meta=META, level=37,
+                         estimates=estimates)
+        assert p["capital"]["play_money"]["exposure"] in (0, 14846)       # never 80 x a rounded unit price
+        return next(x for x in p["hold"] if x["item"] == 6889)
+
+    h = hold(est)
+    assert h["why"] == ("Your wager (80, paid 1s 86c each): hold for 4s 50c by Dec 23, today's estimate (55%) (the lowest "
+                        "listing is 2s 54c now). Post them when it gets there. The card you placed aimed at 10s 66c by "
+                        "Dec 22, a 15% chance then. Today's other estimate: 9s 17c by Dec 17 (17%).")
+    assert h["until"].startswith("2026-12-23")
+    # an estimate under what he paid after the cut is no target (1s 90c nets 1s 80c against 1s 86c paid)
+    low = hold([dict(est[1], target=190)])
+    assert low["why"].startswith("Your wager (80, paid 1s 86c each): hold for 10s 66c by Dec 22 (the lowest listing")
+    # nor is a card of another kind (a swing on the same item is another thesis)
+    assert "hold for 10s 66c by Dec 22" in hold([dict(est[1], kind="swing")])["why"]
+    # with no estimates today the card he placed stands
+    assert "hold for 10s 66c by Dec 22" in hold(None)["why"]
 
 
 def test_the_headline_counts_what_the_page_shows():
@@ -311,7 +347,7 @@ def test_two_wagers_on_one_item_hold_for_the_nearer_target_and_name_the_other():
     p = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], auto, [], [], NOW, meta=META, level=37,
                      placed=[card])
     hold = next(x for x in p["hold"] if x["item"] == 6889)
-    assert hold["why"].startswith("Your wager: hold for 4s 50c by Dec 23")
+    assert hold["why"].startswith("Your wager (80, paid 1s 85c each): hold for 4s 50c by Dec 23")
     assert "Your other wager on it aims at 5s 51c by Dec 17" in hold["why"]
     hit = P.build_plan(SETTINGS, NOW, view.assign(min=view["min"].where(view.index != 6889, 460)), pd.DataFrame(), pf,
                        [], [], [], [], auto, [], [], NOW, meta=META, level=37, placed=[card])
@@ -335,7 +371,7 @@ def test_a_reissued_card_he_already_bought_into_keeps_the_target_he_bought_for()
                      placed=[reissued])
     assert not [x for x in p["sell"] + p["small_stuff"] if x["item"] == 15997]
     hold = next(x for x in p["hold"] if x["item"] == 15997)
-    assert hold["qty"] == 500 and hold["why"].startswith("Your wager: hold for 1s 23c by Dec 8")
+    assert hold["qty"] == 500 and hold["why"].startswith("Your wager (500, paid 46c each): hold for 1s 23c by Dec 8")
     assert "other wager" not in hold["why"]
     # a placed card on a different wager for the same item is still a second wager (the eggs: scout + event)
     other = dict(reissued, id="swing:15997:2026-11-29", target=150)

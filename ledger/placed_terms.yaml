@@ -1,0 +1,12 @@
+# The terms of wager cards as they stood when the owner placed them, for decisions made before the click carried its
+# own terms (since Nov 28, 2026 the addon sends what the card showed, and Nixxle stamps a Discord decision from the
+# card). A purchase is scored against the card he placed, not against whichever suggestion was logged last.
+#
+# Source for the two below: the data branch's state/wagers.json as generated at 06:29 and 06:37 UTC on Nov 28 (the
+# file his game had loaded when he clicked Place at 06:45 and 06:46 UTC), read from a clone made before that branch's
+# history was squashed. Prices in copper.
+placed:
+  "event:6889:2026-11-28":      # Small Egg: "15% chance of 10s 66c by Dec 22"; he bought 80 for 1g 48s 46c
+    {entry: 194, target: 1066, by: "2026-12-22", p_hit: 0.154}
+  "event:15997:2026-11-28":     # Thorium Shells: "44% chance of 88c by Dec 8"; he bought 500 for 2g 30s
+    {entry: 47, target: 88, by: "2026-12-08", p_hit: 0.443}

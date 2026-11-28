@@ -38,5 +38,18 @@ def fmt(c: float | int | None, short: bool = True) -> str:
     return sign + " ".join(parts)
 
 
+def exact(c: float | int | None) -> str:
+    """Copper with every part that isn't zero (1g 48s 46c, 2g 30s, 2g 5c): for an amount the owner checks against the
+    game to the copper, like the Amount Paid on an auction mail. `fmt` drops the coppers above 1g."""
+    if c is None or (isinstance(c, float) and math.isnan(c)):
+        return "-"
+    c = int(round(c))
+    sign = "-" if c < 0 else ""
+    g, rem = divmod(abs(c), COPPER_PER_GOLD)
+    s, cc = divmod(rem, COPPER_PER_SILVER)
+    parts = [f"{n:,}{u}" for n, u in ((g, "g"), (s, "s"), (cc, "c")) if n]
+    return sign + (" ".join(parts) or "0c")
+
+
 def net_after_cut(price: float, cut: float = 0.05) -> float:
     return price * (1.0 - cut)

@@ -51,14 +51,16 @@ function moneyText(c) {
   let out = g ? (sv ? `${g.toLocaleString()}g ${sv}s` : `${g.toLocaleString()}g`) : sv ? (cc ? `${sv}s ${cc}c` : `${sv}s`) : `${cc}c`;
   return (neg ? "-" : "") + out;
 }
-function money(c) {
+// `exact` keeps every part that isn't zero (1g 48s 46c): for an amount he checks against the game to the copper
+function money(c, exact = false) {
   const span = h("span", { class: "money" });
   if (c === null || c === undefined || Number.isNaN(c)) { span.textContent = "-"; return span; }
   c = Math.round(c);
   if (c < 0) { span.appendChild(document.createTextNode("-")); c = -c; }
   const g = Math.floor(c / 10000), sv = Math.floor((c % 10000) / 100), cc = c % 100;
   const part = (n, u) => { span.appendChild(document.createTextNode(n.toLocaleString())); span.appendChild(h("i", { class: u }, u)); };
-  if (g) { part(g, "g"); if (sv) part(sv, "s"); }
+  if (exact && c > 0) { if (g) part(g, "g"); if (sv) part(sv, "s"); if (cc) part(cc, "c"); }
+  else if (g) { part(g, "g"); if (sv) part(sv, "s"); }
   else if (sv) { part(sv, "s"); if (cc) part(cc, "c"); }
   else part(cc, "c");
   return span;
@@ -573,6 +575,8 @@ function chanceMeter(p, label) {
       h("div", { class: "fill", style: `width:${v}%` })));
 }
 function decisionLine(c) {
+  // he already holds a wager on this item: the card is today's estimate for it, not the one he placed
+  if (c.held && c.held.qty) return h("p", { class: "decided skipped" }, `You hold ${c.held.qty} as a wager (paid `, money(c.held.cost, true), "): see Your wagers. This card is today's estimate for them.");
   if (c.decision === "placed") return h("p", { class: "decided placed" }, "✓ Placed. Buy it next time you're at the auction house.");
   if (c.decision === "skipped") return h("p", { class: "decided skipped" }, "Skipped.");
   return null;
@@ -617,11 +621,53 @@ function wagerCard(c) {
     (c.sources || []).length ? h("p", { class: "small" }, "Sources: ", c.sources.map((u, i) => [i ? ", " : "", h("a", { href: u }, new URL(u).hostname.replace(/^www\./, ""))])) : null,
     decisionLine(c));
 }
-function warChestBlock(wc, pm) {
+// His real wagers (plan.my_wagers, ledger.bet_book): what he bought for a card he placed, at what the mail says he
+// paid, where it stands at today's lowest listing after the cut, and the terms the card showed when he clicked.
+function myWagerCard(r, holdWhy) {
+  const each = r.each ? [" (", money(Math.round(r.each)), " each)"] : null;
+  const card = r.target ? [r.terms === "placed" ? "The card you placed: " : "Linked to a suggestion: ",
+    r.p_hit != null ? `${Math.round(r.p_hit * 100)}% chance of ` : "", money(r.target), r.by ? ` by ${dayLabel(r.by)}` : "", "."] : null;
+  if (r.open === false) {
+    return h("article", { class: "bet wager mine settled" },
+      h("div", { class: "top" }, h("h3", null, itemLink(r.item, r.name)), h("span", { class: "kind" }, "settled")),
+      h("p", { class: "plan-line" }, `Bought ${r.qty_bought} for `, money(r.cost, true), each, `, sold ${r.sold_qty || 0} for `, money(r.sold_net || 0), " after the cut.",
+        r.unaccounted ? ` ${r.unaccounted} left your bags with no sale logged.` : ""),
+      h("div", { class: "outcomes" },
+        h("div", null, h("span", { class: "k" }, "Result"), h("span", { class: "v" }, signedMoney(r.realized || 0)))),
+      card ? h("p", { class: "reason" }, card) : null);
+  }
+  return h("article", { class: "bet wager mine" },
+    h("div", { class: "top" }, h("h3", null, itemLink(r.item, r.name)), h("span", { class: "kind" }, "your wager")),
+    h("p", { class: "plan-line" }, `${r.qty} held, paid `, money(r.cost, true), each, "."),
+    h("div", { class: "outcomes" },
+      h("div", null, h("span", { class: "k" }, "If sold now"), h("span", { class: "v" }, r.gain != null ? signedMoney(r.gain) : "-")),
+      h("div", null, h("span", { class: "k" }, "Lowest listing"), h("span", { class: "v" }, r.now != null ? money(r.now) : "-")),
+      h("div", null, h("span", { class: "k" }, "Break-even"), h("span", { class: "v" }, r.breakeven ? money(r.breakeven) : "-"))),
+    card ? h("p", { class: "reason" }, card) : null,
+    r.sold_qty ? h("p", { class: "small" }, `Sold ${r.sold_qty} so far: `, signedMoney(r.realized || 0), ".") : null,
+    holdWhy ? h("p", { class: "small muted" }, holdWhy.replace(/^Your wager[^:]*: /, "Plan: ")) : null,
+    r.mail_by ? h("p", { class: "banner small" }, `In your mail until ${dayLabel(r.mail_by)}. An auction's mail is deleted when it runs out: take them out before then.`) : null);
+}
+function myWagersBlock(plan) {
+  const rows = plan.my_wagers || [];
+  if (!rows.length) return null;
+  const open = rows.filter(r => r.open !== false), settled = rows.filter(r => r.open === false);
+  const holds = Object.fromEntries((plan.hold || []).map(x => [x.item, x.why]));
+  const cost = open.reduce((a, r) => a + (r.cost || 0), 0);
+  const known = open.filter(r => r.gain != null);
+  const gain = known.reduce((a, r) => a + r.gain, 0);
+  return [h("h2", null, "Your wagers"),
+    open.length ? h("p", { class: "small muted" }, "What you bought for a card you placed, at the Amount Paid on its auction mail. ",
+      money(cost, true), " in.", known.length ? [" Sold at today's lowest listings, after the 5% cut: ", signedMoney(gain), "."] : null) : null,
+    h("div", { class: "bets" }, open.map(r => myWagerCard(r, holds[r.item])), settled.map(r => myWagerCard(r)))];
+}
+function warChestBlock(wc, pm, mine) {
   if (!wc) return null;
   if (pm && pm.paused) {
     return h("div", { class: "warchest" },
-      h("p", { class: "banner" }, "War Chest (play money) opens after riding. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."),
+      h("p", { class: "banner" }, mine
+        ? "War Chest (play money) opens after riding. Until then no new stake: the cards below are paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."
+        : "War Chest (play money) opens after riding. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."),
       oddsCheck(wc.odds_check));
   }
   const used = (wc.staked || 0) + (wc.exposure || 0);
@@ -693,17 +739,24 @@ async function viewBets() {
   const solid = staked.filter(c => !c.kind.startsWith("wild")), longs = staked.filter(c => c.kind.startsWith("wild"));
   const ps = pf.paper_summary || {};
   const kinds = Object.entries(ps.by_kind || {}).map(([k, v]) => ({ kind: k, ...v }));
-  const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" })).concat((pf.auto_bets || []).map(b => ({ ...b, item_id: b.item, item: b.name, source: "auto-linked" })));
+  const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" }));
+  const book = (plan.my_wagers || []).filter(r => r.open !== false);
+  const bookCost = book.reduce((a, r) => a + (r.cost || 0), 0);
   const ev = staked.reduce((a, c) => a + (c.ev || 0), 0);
   const hero = pm.paused
-    ? h("h1", { class: "hero" }, "Paper wagers only until riding")
+    ? (book.length
+        ? h("h1", { class: "hero" }, `${book.length} wager${book.length > 1 ? "s" : ""} of yours open, `, money(bookCost, true), " in. No new stakes until riding.")
+        : h("h1", { class: "hero" }, "Paper wagers only until riding"))
     : h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
         staked.length ? money(ev) : null, staked.length ? " expected." : null);
+  // his own wagers come first; the cards (today's suggestions) follow under their own heading
+  const lede = h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of lowest listings that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result once you've bought, and trust says how much those numbers deserve belief. ",
+    pm.paused ? (book.length ? "No new stake while the War Chest waits for riding." : "Nothing is staked while the War Chest waits for riding.")
+      : "To place one: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy (paper record) either way.");
   paint(
     hero,
-    h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of lowest listings that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result once you've bought, and trust says how much those numbers deserve belief. ",
-      pm.paused ? "Nothing is staked while the War Chest waits for riding." : "To place one: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy (paper record) either way."),
-    warChestBlock(plan.war_chest, pm),
+    (plan.my_wagers || []).length ? [myWagersBlock(plan), h("h2", null, "Today's cards"), lede] : lede,
+    warChestBlock(plan.war_chest, pm, book.length > 0),
     solid.length ? h("div", { class: "bets" }, solid.map(wagerCard)) : pm.paused ? null : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
     longs.length ? [h("h2", null, "Long shots"),
       h("p", { class: "lede" }, "Small stakes on big moves that rarely happen: together they get at most a quarter of the War Chest. Read the upside and the chance together. Black Market caps: Forever caps the price of scarce raid materials; materials far under their cap tend to climb as raid tiers open, but slowly."),
@@ -717,13 +770,13 @@ async function viewBets() {
              { key: "entry", label: "Buy at", num: true, fmt: r => money(r.entry) }, { key: "target", label: "Target", num: true, fmt: r => money(r.target) },
              { key: "by", label: "By", fmt: r => dayLabel(r.by) }, { key: "p_hit", label: "Chance", num: true, fmt: r => `${Math.round(r.p_hit * 100)}%` },
              { key: "trust", label: "Trust", num: true }], watching.slice(6), { cards: true }) : null] : null,
-    ...section("Your wagers", mine.length ? table([
+    ...(mine.length ? section("Wagers recorded by hand", table([
       { key: "item", label: "Item", fmt: r => r.item_id ? itemLink(r.item_id, r.item) : r.item },
       { key: "kind", label: "Kind" }, { key: "status", label: "Status" },
       { key: "entry_copper", label: "Entry", num: true, fmt: r => r.entry_copper !== undefined ? money(r.entry_copper) : r.entry !== undefined ? money(r.entry) : "-" },
       { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
       { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
-      { key: "source", label: "Source" }], mine, { cards: true }) : h("p", { class: "empty" }, "No wagers recorded yet. Buying a suggested item links it here by itself.")),
+      { key: "source", label: "Source" }], mine, { cards: true })) : (plan.my_wagers || []).length ? [] : section("Your wagers", h("p", { class: "empty" }, "No wagers yet. Buying what a card you placed names links it here by itself."))),
     ...section("The training dummy (paper record)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}${ps.closed && ps.closed < 20 ? ": too early to tell" : ""}.` : "Starts filling in after the first day of suggestions."),
       ps.count ? h("p", { class: "small muted" }, "A paper trade buys only once the lowest listing reaches its price, and counts as a hit only when units actually sold at the target or above. Averages count any one trade at most +200%.") : null,
       kinds.length ? table([{ key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },

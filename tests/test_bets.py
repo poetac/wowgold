@@ -1,0 +1,216 @@
+"""The owner's real wagers, recorded as he made them (the Nov 28 reevaluation).
+
+His first two wagers were checked against the game's mail: 80 Small Eggs for 1g 48s 46c and 500 Thorium Shells for
+2g 30s. The log had both purchases to the copper; the books built on it did not: the egg cost was rounded down to a
+per-unit price, both bets carried targets he never clicked (the latest suggestion logged for the item, not the card he
+placed), and no screen showed what he held, paid, or stood to gain."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from wowgold import inbox, ledger, pipeline, site
+from wowgold.money import fmt
+from wowgold.store import Store
+
+REPO = Path(__file__).resolve().parents[1]
+NOW = datetime(2026, 11, 28, 21, 0, tzinfo=timezone.utc)
+T_EGGS, T_SHELLS = 1795848314, 1795848398          # 06:45:14 and 06:46:38 UTC on Nov 28
+EVENTS = [
+    {"c": "Main", "e": "buy", "item": 6889, "key": "b-eggs", "qty": 80, "t": T_EGGS, "total": 14846, "unit": 185},
+    {"c": "Main", "e": "buy", "item": 15997, "key": "b-shells", "qty": 500, "t": T_SHELLS, "total": 23000, "unit": 46},
+]
+# what autolink wrote on Nov 28: the latest suggestion logged for each item, at the rounded per-unit price
+AUTOBETS = [
+    {"event_key": "b-eggs", "item": 6889, "name": "Small Egg", "qty": 80, "entry": 185, "target": 450,
+     "target_date": "2026-12-23T15:00:00+00:00", "suggestion": "scout:winter-veil-eggs", "kind": "scout",
+     "opened": "2026-11-28T06:45:14+00:00", "status": "open"},
+    {"event_key": "b-shells", "item": 15997, "name": "Thorium Shells", "qty": 500, "entry": 46, "target": 123,
+     "target_date": "2026-12-08T15:00:00+00:00", "suggestion": "event:15997:2026-11-27", "kind": "event",
+     "opened": "2026-11-28T06:46:38+00:00", "status": "open"},
+]
+# his two Place clicks, a few seconds after each purchase (no terms: the addon didn't send them yet)
+DECISIONS = [
+    {"wager": "event:6889:2026-11-28", "action": "place", "at": "2026-11-28T06:45:40+00:00", "source": "addon", "uid": "u1"},
+    {"wager": "event:15997:2026-11-28", "action": "place", "at": "2026-11-28T06:46:50+00:00", "source": "addon", "uid": "u2"},
+    {"wager": "event:8838:2026-11-28", "action": "skip", "at": "2026-11-28T06:47:00+00:00", "source": "addon", "uid": "u3"},
+]
+INV = {"chars": {"Main": {"name": "Main", "mail": {"items": {"6889": 80, "15997": 500}}}}}
+VIEW = pd.DataFrame.from_dict({6889: dict(name="Small Egg", min=254, mkt=282),
+                               15997: dict(name="Thorium Shells", min=42, mkt=44)}, orient="index")
+
+
+def _store(tmp_path, events=EVENTS, autobets=AUTOBETS):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    store.append_jsonl("ledger/events/2026-11.jsonl", events)
+    store.append_jsonl("ledger/autobets.jsonl", autobets)
+    return store
+
+
+def _bets(tmp_path, inv=INV, decisions=DECISIONS, **kw):
+    store = _store(tmp_path, **kw)
+    ev = ledger.load_events(store)
+    legacy = ledger.load_placed_terms(REPO / "ledger" / "placed_terms.yaml")
+    return ledger.open_auto_bets(ledger.load_autobets(store, ev, decisions, legacy), inv), ev
+
+
+def test_a_bet_costs_what_the_mail_says_and_carries_the_card_he_placed(tmp_path):
+    bets, _ = _bets(tmp_path)
+    eggs, shells = (next(b for b in bets if b["item"] == i) for i in (6889, 15997))
+    # the mail's Amount Paid, not 80 x the rounded 1s 85c (46c short)
+    assert ledger.bet_cost(eggs) == 14846 and ledger.bet_cost(shells) == 23000
+    assert ledger.exposure(bets) == 37846
+    # the card he clicked, with the terms it showed then (ledger/placed_terms.yaml for these first two)
+    assert (eggs["suggestion"], eggs["kind"], eggs["target"], eggs["target_date"], eggs["p_hit"]) == \
+        ("event:6889:2026-11-28", "event", 1066, "2026-12-22", 0.154)
+    assert (shells["suggestion"], shells["target"], shells["target_date"], shells["p_hit"]) == \
+        ("event:15997:2026-11-28", 88, "2026-12-08", 0.443)
+    assert eggs["terms"] == shells["terms"] == "placed" and eggs["card_entry"] == 194
+    # with half the shells sold, the half still held costs half
+    half, _ = _bets(tmp_path / "half", inv={"chars": {"Main": {"name": "Main", "bags": {"items": {"6889": 80, "15997": 250}}}}})
+    assert ledger.exposure(half) == 14846 + 11500
+
+
+def test_without_a_placed_card_a_purchase_stays_linked_to_its_suggestion(tmp_path):
+    bets, _ = _bets(tmp_path, decisions=[])
+    eggs = next(b for b in bets if b["item"] == 6889)
+    assert eggs["suggestion"] == "scout:winter-veil-eggs" and eggs["target"] == 450 and "terms" not in eggs
+    assert ledger.bet_cost(eggs) == 14846          # the real cost needs no decision
+    # a Place a week earlier, or on another item, is not this purchase's card
+    far = [{"wager": "event:6889:2026-11-20", "action": "place", "at": "2026-11-20T06:45:40+00:00"},
+           {"wager": "event:15997:2026-11-28", "action": "place", "at": "2026-11-28T06:45:40+00:00"}]
+    assert ledger.placed_decision(eggs, far) is None
+    # a skip is never the card he placed
+    assert ledger.placed_decision(eggs, [dict(DECISIONS[0], action="skip")]) is None
+
+
+def test_terms_sent_with_the_click_win_and_only_sane_numbers_pass():
+    bet = dict(AUTOBETS[0])
+    d = [dict(DECISIONS[0], terms={"entry": 200, "target": 900, "by": "2026-12-20", "p_hit": 0.2, "qty": 40})]
+    got = ledger._with_placed(bet, d, {"event:6889:2026-11-28": {"target": 1066}})
+    assert (got["target"], got["target_date"], got["p_hit"], got["card_qty"]) == (900, "2026-12-20", 0.2, 40)
+    # the addon sends the day as an epoch; junk in a SavedVariables file is dropped
+    assert ledger.clean_terms({"target": 88, "by": 1796731200, "p_hit": 0.443, "entry": 47}) == \
+        {"entry": 47, "target": 88, "p_hit": 0.443, "by": "2026-12-08"}
+    assert ledger.clean_terms({"target": "88"}) is None and ledger.clean_terms({"entry": 5}) is None
+    assert ledger.clean_terms({"target": 88, "p_hit": 7, "qty": -3, "by": "soon"}) == {"target": 88}
+    assert ledger.clean_terms("target=88") is None
+
+
+def test_the_bet_book_shows_paid_now_and_break_even(tmp_path):
+    bets, ev = _bets(tmp_path)
+    book = ledger.bet_book(bets, VIEW, 0.05, INV, ev, NOW, ZoneInfo("America/Phoenix"))
+    shells, eggs = book
+    assert (shells["name"], shells["qty"], shells["cost"], shells["each"]) == ("Thorium Shells", 500, 23000, 46.0)
+    assert (eggs["cost"], eggs["each"]) == (14846, 185.6)
+    # sold at the lowest listing, after the 5% cut
+    assert eggs["value"] == round(254 * 80 * 0.95) and eggs["gain"] == eggs["value"] - 14846 > 0
+    assert shells["gain"] == round(42 * 500 * 0.95) - 23000 < 0
+    # the first price that pays back the cost after the cut
+    assert eggs["breakeven"] == 196 and shells["breakeven"] == 49
+    assert 196 * 80 * 0.95 >= 14846 > 195 * 80 * 0.95
+    assert (eggs["target"], eggs["by"], eggs["p_hit"], eggs["terms"]) == (1066, "2026-12-22", 0.154, "placed")
+    # still in the mailbox: auction mail runs out 30 days after the purchase, on the owner's calendar (06:45 UTC on
+    # Dec 28 is the evening of Dec 27 in Phoenix)
+    assert (eggs["in_mail"], eggs["mail_by"]) == (80, "2026-12-27")
+    # the addon's own reading of the mail wins when it has one
+    inv = {"chars": {"Main": {"name": "Main", "mail": {"items": {"6889": 80}, "expires": {"6889": 1798000000}},
+                              "bags": {"items": {"15997": 500}}}}}
+    b2 = ledger.bet_book(ledger.open_auto_bets(bets, inv), VIEW, 0.05, inv, ev, NOW, ZoneInfo("America/Phoenix"))
+    assert next(r for r in b2 if r["item"] == 6889)["mail_by"] == "2026-12-22"
+    assert "mail_by" not in next(r for r in b2 if r["item"] == 15997)          # out of the mail: nothing to warn about
+
+
+def test_a_sold_wager_settles_with_what_it_brought(tmp_path):
+    sold = [
+        # 300 shells sold in two lots after the purchase; a sale from before it is not this wager's
+        {"c": "Main", "e": "sold", "item": 15997, "key": "s0", "qty": 100, "t": T_SHELLS - 3600, "net": 9000, "name": "Thorium Shells"},
+        {"c": "Main", "e": "sold", "item": 15997, "key": "s1", "qty": 200, "t": T_SHELLS + 86400, "net": 10000, "name": "Thorium Shells"},
+        # read from its mail with no item id: matched by name
+        {"c": "Main", "e": "sold", "key": "s2", "qty": 100, "t": T_SHELLS + 2 * 86400, "net": 5500, "name": "Thorium Shells"},
+    ]
+    inv = {"chars": {"Main": {"name": "Main", "bags": {"items": {"6889": 80, "15997": 200}}}}}
+    bets, ev = _bets(tmp_path, inv=inv, events=EVENTS + sold)
+    shells = next(b for b in ledger.bet_results(bets, ev) if b["item"] == 15997)
+    assert (shells["qty"], shells["sold_qty"], shells["sold_net"], shells["unaccounted"]) == (200, 300, 15500, 0)
+    assert shells["realized"] == 15500 - 300 * 46          # +17s on the 300 sold
+    row = next(r for r in ledger.bet_book(bets, VIEW, 0.05, inv, ev, NOW) if r["item"] == 15997)
+    assert row["open"] and row["cost"] == 200 * 46 and row["sold_qty"] == 300 and row["realized"] == 1700
+    # all gone: 300 sold, 200 with no sale logged (used, or sold to a merchant)
+    gone = {"chars": {"Main": {"name": "Main", "bags": {"items": {"6889": 80}}}}}
+    bets, ev = _bets(tmp_path / "gone", inv=gone, events=EVENTS + sold)
+    row = next(r for r in ledger.bet_book(bets, VIEW, 0.05, gone, ev, NOW) if r["item"] == 15997)
+    assert not row["open"] and (row["cost"], row["sold_qty"], row["unaccounted"], row["realized"]) == (23000, 300, 200, 1700)
+    assert ledger.exposure(bets) == 14846
+    words = ledger.bet_words(row, fmt)
+    assert "settled" in words and "sold 300 for 1g 55s" in words and "+17s" in words and "200 left your bags unsold" in words
+    # a settled wager leaves the book after a while
+    late = datetime(2027, 2, 1, tzinfo=timezone.utc)
+    assert [r["item"] for r in ledger.bet_book(bets, VIEW, 0.05, gone, ev, late)] == [6889]
+
+
+def test_one_line_says_a_wager_the_same_way_everywhere(tmp_path):
+    bets, ev = _bets(tmp_path)
+    eggs = next(r for r in ledger.bet_book(bets, VIEW, 0.05, INV, ev, NOW, ZoneInfo("America/Phoenix")) if r["item"] == 6889)
+    assert ledger.bet_words(eggs, fmt) == (
+        "Small Egg ×80: paid 1g 48s 46c (1s 86c each). Lowest listing 2s 54c: +44s 58c if sold now. Break-even 1s 96c. "
+        "You placed: 15% chance of 10s 66c by Dec 22. In your mail until Dec 27: take them out before then.")
+
+
+def test_a_place_click_keeps_the_terms_its_card_showed(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    store.write_json("state/wagers.json", {"wagers": [
+        {"id": "event:15997:2026-11-28", "item": 15997, "entry": 47, "target": 88, "by": "2026-12-08", "p_hit": 0.443, "qty": 213},
+        {"id": "event:6889:2026-11-28", "item": 6889, "entry": 194, "target": 1066, "by": "2026-12-22", "p_hit": 0.154, "qty": 51}]})
+    # from the addon: the click's own numbers (the card on file may already be a newer issue)
+    n = ledger._merge_decisions(store, [{"uid": "addon:Main:1795848400:1", "kind": "wager", "target": "event:6889:2026-11-28",
+                                         "action": "place", "at": 1795848400, "by": "Main",
+                                         "terms": {"e": 190, "t": 1000, "by": 1797940800, "ph": 0.2, "q": 40}}])
+    assert n == 1 and inbox.load(store)[0]["terms"] == {"entry": 190, "target": 1000, "qty": 40, "p_hit": 0.2, "by": "2026-12-22"}
+    # from Discord: no terms on the tick, so the card as it stands is stamped on it
+    inbox.append(store, [{"uid": "discord:1", "source": "discord", "kind": "wager", "target": "event:15997:2026-11-28",
+                          "action": "place", "at": "2026-11-28T06:46:50+00:00", "by": "owner"},
+                         {"uid": "discord:2", "source": "discord", "kind": "wager", "target": "event:15997:2026-11-28",
+                          "action": "skip", "at": "2026-11-28T07:00:00+00:00", "by": "owner"}])
+    for d in inbox.pending(store):
+        inbox._wager(store, d, NOW)
+    log = {r["uid"]: r for r in store.read_jsonl(inbox.WAGER_LOG)}
+    assert log["addon:Main:1795848400:1"]["terms"]["target"] == 1000 and log["addon:Main:1795848400:1"]["terms_from"] == "click"
+    assert log["discord:1"]["terms"] == {"entry": 47, "target": 88, "qty": 213, "p_hit": 0.443, "by": "2026-12-08"}
+    assert log["discord:1"]["terms_from"] == "card"
+    assert "terms" not in log["discord:2"]                 # a skip has nothing to keep
+    # and the ledger scores the purchase against those, with no terms file
+    store.append_jsonl("ledger/events/2026-11.jsonl", EVENTS)
+    store.append_jsonl("ledger/autobets.jsonl", AUTOBETS)
+    bets = ledger.load_autobets(store, ledger.load_events(store), store.read_jsonl(inbox.WAGER_LOG), {})
+    assert {b["item"]: (b["target"], b.get("terms")) for b in bets} == {6889: (1000, "placed"), 15997: (88, "placed")}
+
+
+def test_todays_estimates_come_from_the_cards_and_their_folded_twins():
+    cards = [{"id": "event:6889:2026-11-28", "item": 6889, "kind": "event", "target": 917, "by": "2026-12-17", "p_hit": 0.168,
+              "also": [{"kind": "scout", "target": 450, "p_hit": 0.548, "by": "2026-12-23"}]},
+             {"id": "swing:2589:2026-11-28", "item": 2589, "kind": "swing", "target": 30, "by": "2026-12-01"}]
+    est = pipeline.card_estimates(cards)
+    assert [(e["item"], e["kind"], e["target"], e["p_hit"]) for e in est] == [(6889, "event", 917, 0.168), (6889, "scout", 450, 0.548)]
+
+
+def test_the_addon_file_carries_his_wagers_and_marks_the_cards_he_holds(tmp_path):
+    bets, ev = _bets(tmp_path)
+    book = ledger.bet_book(bets, VIEW, 0.05, INV, ev, NOW, ZoneInfo("America/Phoenix"))
+    mine = site.addon_mine(book)
+    eggs = next(m for m in mine if m["i"] == 6889)
+    assert (eggs["q"], eggs["c"], eggs["o"], eggs["tm"], eggs["now"], eggs["be"], eggs["t"], eggs["ph"], eggs["im"]) == \
+        (80, 14846, 1, "p", 254, 196, 1066, 0.154, 80)
+    assert eggs["g"] == book[1]["gain"]
+    # days are 12:00 UTC, so the game shows the same day everywhere
+    assert eggs["by"] % 86400 == 43200 and datetime.fromtimestamp(eggs["mb"], tz=timezone.utc).strftime("%m-%d") == "12-27"
+    assert site.addon_mine(None) == [] and site.addon_mine([{"name": "no item"}]) == []
+    # a card on an item he holds carries what he holds (the addon shows "yours", not Place)
+    card = {"id": "event:6889:2026-11-29", "kind": "event", "item": 6889, "name": "Small Egg", "qty": 0, "entry": 259,
+            "target": 917, "by": "2026-12-17", "p_hit": 0.168, "decision": "placed", "held": {"qty": 80, "cost": 14846}}
+    w = site.addon_wagers([card, dict(card, id="event:1:2026-11-29", item=1, held=None)])
+    assert (w[0]["hq"], w[0]["hc"]) == (80, 14846) and "hq" not in w[1]

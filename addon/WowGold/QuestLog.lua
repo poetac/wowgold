@@ -270,6 +270,9 @@ local function wagerDetail(w)
 	if w.sm then table.insert(t, "No stake: too little gold to be worth a trip to the auction house.") end
 	if w.pu then table.insert(t, "The gold numbers are for one unit (no stake today).") end
 	if WG.ChestPaused() then table.insert(t, WG.PausedText() .. ".") end
+	if (w.hq or 0) > 0 then
+		table.insert(t, "You hold " .. w.hq .. " as a wager (paid " .. W.Coins(w.hc, false, true) .. "): this card is today's estimate for them, not the one you placed. See Your wagers.")
+	end
 	if (w.q or 0) > 0 and w.c and w.c > 0 then table.insert(t, "Stake: " .. coins(w.c) .. " of the War Chest for " .. w.q .. ".") end
 	if (w.q or 0) <= 0 then table.insert(t, "Watching only: no stake today (the War Chest can't fit one, or the edge is too thin).") end
 	if w.f and w.f > 0 then table.insert(t, "Merchant floor: " .. coins(w.f) .. " each, so the most you can lose per unit is down to that.") end
@@ -291,6 +294,9 @@ function QL.WagerRow(w)
 	local acts, state = decision("wager", w.id, { { "Place", "place" }, { "Skip", "skip" } }, nil, w.dc)
 	local staked = (w.q or 0) > 0 and not WG.ChestPaused()
 	if not staked then acts = nil; state = state or W.Color(W.GRAY, "watching") end
+	-- you already hold a wager on this item: the card is today's estimate for it (your own row is under Your wagers)
+	local held = (w.hq or 0) > 0
+	if held then acts = nil; state = W.Color(W.GRAY, "yours x" .. w.hq) end
 	local by = (w.by and w.by > 0) and (" by " .. W.When(w.by)) or ""
 	local nums = {}
 	if w.tr then table.insert(nums, "trust " .. w.tr) end
@@ -299,7 +305,8 @@ function QL.WagerRow(w)
 	local badText = (bad == nil or math.floor((bad or 0) + 0.5) ~= 0) and W.Gain(bad) or W.Color(W.GREEN, "no loss")
 	table.insert(nums, (w.pu and "per unit " or "") .. W.Gain(w.up) .. " / bad week " .. badText)
 	table.insert(nums, "expected " .. W.Gain(w.ev))
-	local plan = name(w.i, w.n) .. (staked and (" x" .. w.q) or "") .. "  buy max " .. coins(w.e) .. ", sell " .. coins(w.t) .. by
+	local plan = name(w.i, w.n) .. ((staked and not held) and (" x" .. w.q) or "") .. "  buy max " .. coins(w.e) .. ", sell " .. coins(w.t) .. by
+	if held then plan = name(w.i, w.n) .. "  today's estimate: " .. coins(w.t) .. by end
 	if w.pf and w.pf < 0.9 then plan = plan .. " · " .. W.Color(W.ORANGE, "not on offer now (" .. W.Pct(w.pf) .. ")") end
 	if w.ut then plan = plan .. " · " .. W.Color(W.GRAY, "odds untested past " .. w.ut .. " days") end
 	return { item = w.i, text = table.concat(nums, " · "), sub = plan, actions = acts, state = state,
@@ -323,17 +330,77 @@ function QL.OddsLine()
 	return W.Color(ODDS[v] or W.GRAY, txt)
 end
 
+-- One of your own wagers (what you bought for a card you placed): paid, where it stands, the card's terms.
+function QL.MineRow(m)
+	local hold
+	for _, h in ipairs((WG.Data().plan or {}).hold or {}) do
+		if h.i == m.i then hold = h.w end
+	end
+	local paid = W.Coins(m.c, false, true)   -- to the copper, as the mail's Amount Paid says it
+	if m.o ~= 1 then   -- settled: every unit is gone
+		local sub = "paid " .. paid .. " · sold " .. (m.sq or 0) .. " for " .. coins(m.sn or 0) .. " after the cut"
+		if (m.un or 0) > 0 then sub = sub .. " · " .. m.un .. " left your bags unsold" end
+		return { item = m.i, text = name(m.i, m.n) .. " x" .. (m.qb or 0) .. W.Color(W.GRAY, "  settled"),
+			right = W.Gain(m.rz or 0), sub = sub, search = m.n,
+			detail = { "What the sold units brought after the cut, less what they cost.",
+				(m.un or 0) > 0 and (m.un .. " left your bags with no sale logged (used, sold to a merchant, mailed away): what they brought isn't known.") or "" } }
+	end
+	local parts = {}
+	if m.now then table.insert(parts, "lowest " .. coins(m.now)) end
+	if m.be then table.insert(parts, "break even " .. coins(m.be)) end
+	if m.t then
+		local card = (m.tm == "p") and "you placed " or "linked to "
+		local by = (m.by and m.by > 0) and (" by " .. W.When(m.by)) or ""
+		table.insert(parts, card .. (m.ph and (W.Pct(m.ph) .. " of ") or "") .. coins(m.t) .. by)
+	end
+	if m.mb then table.insert(parts, W.Color(W.ORANGE, "in the mail until " .. W.When(m.mb))) end
+	local each = (m.q or 0) > 0 and math.floor((m.c or 0) / m.q + 0.5) or 0
+	local detail = {}
+	if hold then table.insert(detail, hold) end
+	table.insert(detail, "Paid " .. paid .. " for " .. (m.q or 0) .. " (" .. coins(each) .. " each): the Amount Paid on its auction mail.")
+	if m.g then
+		table.insert(detail, "Sold at today's lowest listing they bring " .. coins((m.c or 0) + m.g) .. " after the auction house's cut: " .. W.Plain(W.Coins(m.g, true)) .. ".")
+	end
+	if (m.sq or 0) > 0 then table.insert(detail, "Sold " .. m.sq .. " so far for " .. coins(m.sn or 0) .. " after the cut.") end
+	if m.mb then
+		table.insert(detail, (m.im or m.q or 0) .. " are in your mail. An auction's mail is deleted when it runs out (" .. W.When(m.mb) .. "), with what is still in it: take them out before then.")
+	end
+	return { item = m.i, text = name(m.i, m.n) .. " x" .. (m.q or 0) .. W.Color(W.GRAY, "  paid ") .. paid,
+		right = m.g and (W.Gain(m.g) .. W.Color(W.GRAY, " now")) or nil, sub = table.concat(parts, " · "),
+		detail = detail, search = m.n }
+end
+
+-- Your own wagers first: "Your wagers" (open) and "Settled". Returns how many are open, their cost and gain now.
+function QL.MineRows(rows)
+	local open, settled = {}, {}
+	for _, m in ipairs(WG.Data().mine or {}) do
+		if m.o == 1 then table.insert(open, m) else table.insert(settled, m) end
+	end
+	local cost, gain = 0, 0
+	for _, m in ipairs(open) do cost, gain = cost + (m.c or 0), gain + (m.g or 0) end
+	if #open > 0 and header(rows, "w_mine", "Your wagers", #open) then
+		for _, m in ipairs(open) do table.insert(rows, QL.MineRow(m)) end
+	end
+	if #settled > 0 and header(rows, "w_settled", "Settled", #settled) then
+		for _, m in ipairs(settled) do table.insert(rows, QL.MineRow(m)) end
+	end
+	return #open, cost, gain
+end
+
 local function wagerRows()
 	local d = WG.Data()
 	local list = d.wagers or {}
 	local rows = {}
+	local mine, mineCost, mineGain = QL.MineRows(rows)
+	local mineStrip = mine > 0 and string.format("%d of yours open: %s in, %s now", mine, W.Plain(W.Coins(mineCost, false, true)),
+		W.Plain(W.Coins(mineGain, true))) or nil
 	if #list == 0 then
-		table.insert(rows, empty("No wagers today. The bookkeeper only offers one when the odds are worth it."))
-		return rows, { strip = "Wagers" }
+		if #rows == 0 then table.insert(rows, empty("No wagers today. The bookkeeper only offers one when the odds are worth it.")) end
+		return rows, { strip = mineStrip or "Wagers" }
 	end
 	if WG.ChestPaused() then
 		table.insert(rows, { kind = "note", text = W.Color(W.YELLOW, WG.PausedText() .. "."),
-			detail = "The owner's choice: every card is still tracked on the training dummy (the paper record), so the odds keep getting graded; nothing is staked until then." })
+			detail = "The owner's choice: every card is still tracked on the training dummy (the paper record), so the odds keep getting graded; nothing new is staked until then." })
 	end
 	local odds = QL.OddsLine()
 	if odds then table.insert(rows, { kind = "note", text = odds, detail = "How honest the cards' chances have been: closed paper trades graded against the chance their card showed." }) end
@@ -368,6 +435,9 @@ local function wagerRows()
 	local strip = string.format("%d staked for %s · expected %s", staked, W.Plain(coins(cost)), W.Plain(W.Coins(ev, true)))
 	if todo > 0 then strip = strip .. " · " .. W.Color(W.YELLOW, todo .. " to decide") end
 	if paused then strip = string.format("%d cards on the training dummy · nothing staked: the War Chest is waiting", #list) end
+	if mineStrip then
+		strip = mineStrip .. " · " .. (paused and string.format("%d cards on the training dummy", #list) or strip)
+	end
 	return rows, { strip = strip }
 end
 
@@ -655,7 +725,9 @@ local function onAction(a, d)
 	if a.undo then
 		if WG:Undo(a.target) then setStatus("Undone. Nothing was sent.") end
 	else
-		local e = WG:Decide(a.kind, a.target, a.action)
+		-- a placed wager keeps the numbers its card showed at the click
+		local w = (a.kind == "wager" and a.action == "place" and type(d) == "table") and d.wager or nil
+		local e = WG:Decide(a.kind, a.target, a.action, w and { e = w.e, t = w.t, by = w.by, ph = w.ph, q = w.q } or nil)
 		if e then setStatus(SAVED_MSG); W.Sound("IG_QUEST_LIST_SELECT") end
 	end
 	-- a skip takes it off Auctionator's list right away (a place puts it back)

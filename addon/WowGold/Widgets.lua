@@ -75,8 +75,9 @@ local COIN = { g = "Interface\\MoneyFrame\\UI-GoldIcon", s = "Interface\\MoneyFr
 local function coin(n, k) return n .. "|T" .. COIN[k] .. ":0:0:2:0|t" end
 
 -- Copper as coins, game style and like the dashboard: the two biggest parts, zero parts dropped (14g 5s, 5s 20c,
--- 7c). Zero is "—" and never signed; unknown is "-".
-function W.Coins(c, signed)
+-- 7c). Zero is "—" and never signed; unknown is "-". `exact` keeps every part that isn't zero (1g 48s 46c): for an
+-- amount you check against the game to the copper, like the Amount Paid on an auction mail.
+function W.Coins(c, signed, exact)
 	if c == nil then return "-" end
 	c = tonumber(c) or 0
 	if math.floor(math.abs(c) + 0.5) == 0 then return WG.ZERO end
@@ -85,7 +86,13 @@ function W.Coins(c, signed)
 	c = math.floor(c + 0.5)
 	local g, s, cc = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
 	local out
-	if g > 0 then
+	if exact then
+		local parts = {}
+		if g > 0 then table.insert(parts, coin(g, "g")) end
+		if s > 0 then table.insert(parts, coin(s, "s")) end
+		if cc > 0 then table.insert(parts, coin(cc, "c")) end
+		out = table.concat(parts, " ")
+	elseif g > 0 then
 		out = coin(g, "g") .. (s > 0 and (" " .. coin(s, "s")) or "")
 	elseif s > 0 then
 		out = coin(s, "s") .. (cc > 0 and (" " .. coin(cc, "c")) or "")

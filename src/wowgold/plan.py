@@ -13,6 +13,9 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
+from .ledger import bet_cost as ledger_bet_cost
+from .ledger import exposure as ledger_exposure
+from .ledger import wager_key as ledger_wager_key
 from .money import fmt
 
 MAX_SELLS, MAX_BUYS, MAX_ALERTS = 6, 4, 4
@@ -116,13 +119,16 @@ def build_plan(
     meta: dict[int, dict] | None = None,
     level: int | None = None,
     placed: list[dict] | None = None,
+    estimates: list[dict] | None = None,
 ) -> dict:
+    """`placed`: wager cards he placed; `estimates`: today's event and scout cards as {id, item, kind, target, by,
+    p_hit}, today's view of the wagers he bought into (see _targets_by_item)."""
     cut = float(settings.get("game.fees.faction_cut", 0.05))
-    exposure = sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in auto_bets if b.get("status", "open") == "open")
+    exposure = ledger_exposure(auto_bets)
     exposure += sum(int(b.get("entry_copper", 0) or 0) * int(b.get("qty", 0) or 0) for b in manual_bets
                     if b.get("status", "open") == "open" and b.get("play_money"))
     cap = capital_state(settings, portfolio.get("gold") if portfolio.get("positions") or portfolio.get("gold") else None, exposure)
-    targets = _targets_by_item(manual_bets, auto_bets, placed)
+    targets = _targets_by_item(manual_bets, auto_bets, placed, estimates, cut)
     meta = meta or {}
     saving = bool(cap.get("reserve_goal"))
     to_go = _riding_to_go(cap)
@@ -163,18 +169,15 @@ def build_plan(
             # Small Eggs bought at 1s 85c for Winter Veil were "Post all 80 at 1s 90c", 1s 80c each after the cut)
             keep = min(qty, int(tgt.get("qty") or qty))
             by = _when(tgt.get("target_date"))
-            why = (f"Your wager: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
-                   + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there.")
-            for o in tgt.get("others") or []:
-                ob = _when(o.get("target_date"))
-                why += (f" Your other wager on it aims at {fmt(o['target'])}" + (f" by {ob:%b} {ob.day}" if ob else "")
-                        + ": this one comes first.")
+            why = _hold_words(tgt, keep, mn, cut)
             peak = _forecast_peak(f, mn)
             if peak is not None and peak < 0.8 * float(tgt["target"]):
                 # say so when today's forecast falls well short of the bet's target (the Thorium Shells target of
                 # 1s 23c came from a suggestion that read a stale forecast level as today's price, fixed Nov 28)
                 why += (f" Today's forecast only reaches about {fmt(peak)}: that target looks out of reach, so post "
                         "them at the lowest listing in its last days rather than hold past it.")
+                if tgt.get("each"):
+                    why += f" You break even at {fmt(math.ceil(float(tgt['each']) / (1 - cut)))}."
             holds.append({"item": int(item), "name": p["name"], "qty": keep, "until": by.isoformat() if by else None,
                           "why": why, "short": peak is not None and peak < 0.8 * float(tgt["target"])})
             qty -= keep
@@ -403,24 +406,41 @@ def _line(item, name, qty, price, kind, why, priority) -> dict:
     return {"item": int(item), "name": name, "qty": int(qty), "price": int(round(price)), "kind": kind, "why": why, "priority": priority}
 
 
-def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | None = None) -> dict[int, dict]:
+def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | None = None,
+                     estimates: list[dict] | None = None, cut: float = 0.05) -> dict[int, dict]:
     """Open bets by item: recorded by hand, linked from a purchase, or a wager card you placed (Discord or the addon).
-    When one item has several (Nov 28: his eggs were linked to the scout report, 4s 50c by Dec 23, and he had placed
-    the event card, 5s 51c by Dec 17), the one he wrote down by hand wins; otherwise the nearest target, so the plan
-    says "sell" at the first target a thesis reaches. The others ride along in `others`."""
+    A purchase carries the card he placed with its terms at the click (ledger.load_autobets). `estimates` are today's
+    event and scout cards: for an item he bought into they are today's view of the same thesis, so when one aims
+    lower than the card he placed and above what he paid after the cut, the plan holds for that nearer target and
+    says what the placed card aimed at (his eggs: placed at "15% for 10s 66c by Dec 22"; today's scout card says
+    4s 50c by Dec 23). The one he wrote down by hand wins; otherwise the nearest target, so the plan says "sell" at
+    the first target a thesis reaches. The others ride along in `others`."""
     cands: dict[int, list[dict]] = {}
     for b in manual:
         if b.get("status", "open") == "open" and b.get("item_id") and b.get("target_copper"):
             cands.setdefault(int(b["item_id"]), []).append(
                 {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty"),
                  "target_date": b.get("target_date"), "hand": True})
-    bought = set()
+    bought: set[str] = set()
+    bets: dict[int, dict] = {}
     for b in auto:
         if b.get("status", "open") == "open" and b.get("item") and b.get("target"):
-            cands.setdefault(int(b["item"]), []).append(
-                {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
-                 "target_date": b.get("target_date")})
+            qty = int(b.get("qty") or 0)
+            each = ledger_bet_cost(b) / qty if qty > 0 else None
+            c = {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
+                 "target_date": b.get("target_date"), "bought": True, "each": each, "p_hit": b.get("p_hit")}
+            cands.setdefault(int(b["item"]), []).append(c)
             bought.add(_wager_key(b.get("suggestion")))
+            if str(b.get("kind") or "").split("-")[0] in ("event", "scout"):
+                bets.setdefault(int(b["item"]), c)
+    for e in estimates or []:
+        bet = bets.get(int(e.get("item") or 0))
+        if bet is None or not e.get("target") or str(e.get("kind")) not in ("event", "scout"):
+            continue
+        if bet["each"] and float(e["target"]) * (1 - cut) < bet["each"]:
+            continue    # an estimate under what he paid is a warning (the forecast note says it), not a target
+        cands[int(e["item"])].append({"id": e.get("id"), "target": int(e["target"]), "qty": bet["qty"],
+                                      "target_date": e.get("by"), "today": True, "each": bet["each"], "p_hit": e.get("p_hit")})
     for c in placed or []:
         if c.get("decision") == "placed" and c.get("item") and c.get("target"):
             if _wager_key(c.get("id")) in bought:
@@ -446,9 +466,34 @@ def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | 
 
 
 def _wager_key(wid) -> str:
-    """A wager without its day: `event:15997:2026-11-28` and its re-issue `event:15997:2026-11-29` are one wager (the
-    kind and item, or the scout id, the way wagers.apply_decisions matches a decision to a re-issued card)."""
-    return ":".join(str(wid or "").split(":")[:2])
+    """A wager without its day (ledger.wager_key)."""
+    return ledger_wager_key(wid)
+
+
+def _hold_words(tgt: dict, keep: int, mn: float, cut: float) -> str:
+    """The hold line of an open wager: what he holds and paid, the target the plan holds for, and what else is known
+    (the card he placed when today's estimate is nearer, another estimate, another wager)."""
+    by = _when(tgt.get("target_date"))
+    each = tgt.get("each")
+    paid = f" ({keep}, paid {fmt(each)} each)" if each else ""
+    p0 = tgt.get("p_hit")
+    odds = f"{round(100 * float(p0))}%" if isinstance(p0, (int, float)) and 0 <= p0 <= 1 else ""
+    why = (f"Your wager{paid}: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
+           + ((", today's estimate" + (f" ({odds})" if odds else "")) if tgt.get("today") else "")
+           + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there.")
+    for o in tgt.get("others") or []:
+        ob = _when(o.get("target_date"))
+        when = f" by {ob:%b} {ob.day}" if ob else ""
+        p = o.get("p_hit")
+        shot = f", a {round(100 * float(p))}% chance then" if isinstance(p, (int, float)) and 0 <= p <= 1 else ""
+        if o.get("bought"):
+            why += f" The card you placed aimed at {fmt(o['target'])}{when}{shot}."
+        elif o.get("today"):
+            now_p = f" ({round(100 * float(p))}%)" if isinstance(p, (int, float)) and 0 <= p <= 1 else ""
+            why += f" Today's other estimate: {fmt(o['target'])}{when}{now_p}."
+        else:
+            why += f" Your other wager on it aims at {fmt(o['target'])}{when}: this one comes first."
+    return why
 
 
 def _when(v) -> datetime | None:

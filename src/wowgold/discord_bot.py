@@ -493,7 +493,10 @@ class Bot:
                 lines.append(ride)
         pm = cap.get("play_money") or {}
         if pm.get("paused"):
-            lines.append("War Chest (play money): opens after riding. Every wager is paper-traded meanwhile.")
+            book = [r for r in plan.get("my_wagers") or [] if r.get("open", True)]
+            lines.append("War Chest (play money): opens after riding. Every wager is paper-traded meanwhile."
+                         + (f" {fmt(pm.get('exposure'))} is in {len(book)} wager{'s' if len(book) != 1 else ''} of yours: `wagers`"
+                            if book and pm.get("exposure") else ""))
         elif pm:
             lines.append(f"War Chest (play money): {fmt(pm.get('available'))} free of {fmt(pm.get('budget'))}"
                          + (f" ({fmt(pm.get('exposure'))} riding on wagers)" if pm.get("exposure") else ""))
@@ -541,16 +544,24 @@ class Bot:
 
     def cmd_wagers(self, args) -> str:
         ws = self.wagers()
-        if not ws:
-            return "No wager cards right now. I'll post one when the numbers are worth it."
         plan = self.site.get("plan.json")
+        # his real wagers first: what he holds, what the mail says he paid, where it stands, the card he placed
+        from .ledger import bet_words
+
+        book = list((plan or {}).get("my_wagers") or [])
+        mine = ["**Your wagers**"] + [f"• {bet_words(r, fmt, signed)}" for r in book[:6]] if book else []
+        if not ws:
+            return "\n".join(mine)[:1900] if mine else "No wager cards right now. I'll post one when the numbers are worth it."
         paused = (((plan.get("capital") or {}).get("play_money") or {}).get("paused")) if plan else None
-        lines = ["**Wager cards**" + (" (paper only until riding: nothing is staked)" if paused else "")]
+        staked = "no new stakes" if any(r.get("open", True) for r in book) else "nothing is staked"
+        lines = mine + ["**Wager cards**" + (f" (paper only until riding: {staked})" if paused else "")]
         for i, c in enumerate(ws[:8], 1):
             bad = c.get("downside_if_bought", c.get("downside"))
             # no stake (the War Chest waits): no "×0", which reads as "buy none"; your decision shows like in the addon
             qty = f" ×{c['qty']}" if int(c.get("qty") or 0) > 0 else ""
             mark = {"placed": " (placed)", "skipped": " (skipped)"}.get(c.get("decision") or "", "")
+            if (c.get("held") or {}).get("qty"):     # a wager on it is already his: the card is today's estimate
+                mark = f" (yours ×{c['held']['qty']}: today's estimate)"
             lines.append(f"**{i}. {c.get('name')}{qty}**{mark}: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
                          f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} chance · if it hits {signed(c.get('upside'))} · "
                          f"bad week {loss(bad)} · expected {signed(c.get('ev'))}")

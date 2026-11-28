@@ -193,11 +193,22 @@ def _research(paths, d: dict) -> tuple[str, dict | None]:
 def _wager(store, d: dict, now: datetime) -> str:
     wid = str(d["target"]).strip()
     already = [r for r in store.read_jsonl(WAGER_LOG) if r.get("uid") == d["uid"]]
-    if not already:
-        store.append_jsonl(WAGER_LOG, [{"wager": wid, "action": d["action"], "at": d.get("at") or now_iso(now),
-                                        "source": d.get("source"), "by": d.get("by"), "uid": d["uid"]}])
     cards = (store.read_json("state/wagers.json", {}) or {}).get("wagers") or []
     card = next((c for c in cards if str(c.get("id")) == wid), None)
+    if not already:
+        from .ledger import clean_terms
+
+        row = {"wager": wid, "action": d["action"], "at": d.get("at") or now_iso(now),
+               "source": d.get("source"), "by": d.get("by"), "uid": d["uid"]}
+        # a placed wager keeps the terms of the card as he saw it: the click's own (the addon sends them), else the
+        # card as it stands now (a Discord tick lands within minutes). Cards are re-issued with new numbers every
+        # run, so without this a bet could only be scored against whatever the card says later.
+        terms, origin = clean_terms(d.get("terms")), "click"
+        if terms is None and card is not None:
+            terms, origin = clean_terms({k: card.get(k) for k in ("entry", "target", "by", "p_hit", "qty")}), "card"
+        if d["action"] == "place" and terms:
+            row["terms"], row["terms_from"] = terms, origin
+        store.append_jsonl(WAGER_LOG, [row])
     name = f"{card.get('name')} ×{card.get('qty')}" if card else wid
     return f"{'Placed' if d['action'] == 'place' else 'Skipped'} wager {name}"
 

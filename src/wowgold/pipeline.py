@@ -224,11 +224,10 @@ def analyze(ctx: Context) -> None:
         ctx.manual_bets = ledger.load_manual_bets(ctx.paths.ledger / "bets.yaml", name_to_id)
         # what is still in each auto-linked bet: selling its units closes it (they never closed before, so every
         # purchase stayed War Chest exposure forever); a purchase and its "Auction won" mail count once
-        ctx.auto_bets = ledger.open_auto_bets(ledger.load_autobets(store, ctx.events), ctx.inv)
+        ctx.auto_bets = load_bets(ctx)
     with ctx.step("bets"):
         cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None,
-                                     sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets
-                                         if b.get("status", "open") == "open"))
+                                     ledger.exposure(ctx.auto_bets))
         owner = farming.owner_professions(s, ledger.profession_names(ctx.inv))
         profs = set(owner["gather"]) | set(owner["craft"]) or None
         names = {e.id: (e.short or e.name) for e in ctx.calendar.events}
@@ -252,7 +251,7 @@ def analyze(ctx: Context) -> None:
         ctx.paper_summary = betting.paper_summary(ctx.paper)
         if not ctx.events.empty:
             ledger.autolink_purchases(store, ctx.events, ctx.paper.to_dict("records") if not ctx.paper.empty else [])
-            ctx.auto_bets = ledger.open_auto_bets(ledger.load_autobets(store, ctx.events), ctx.inv)
+            ctx.auto_bets = load_bets(ctx)
     with ctx.step("arena"):
         # the Gurubashi Arena steps once per completed market day (cheap otherwise: it just loads its state)
         cfg = lab_arena.load_config(ctx.paths.config / "lab.yaml")
@@ -271,7 +270,7 @@ def analyze(ctx: Context) -> None:
                                    "timing": ar.meta.get("timing")}
     with ctx.step("wagers"):
         # wager cards: chance, upside, downside and expected gold from simulated weeks; stakes from the War Chest
-        exposure = sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets if b.get("status", "open") == "open")
+        exposure = ledger.exposure(ctx.auto_bets)
         decisions = store.read_jsonl("ledger/wager_decisions.jsonl")
         cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None, exposure)
         # wagers already running count against capital.play_money.max_open_bets
@@ -308,6 +307,17 @@ def analyze(ctx: Context) -> None:
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
         ctx.wagers = wagers.one_card_per_item(cards)
+        # a card on something he already holds a wager on is today's estimate for it, not a card to place again:
+        # every screen says what he holds instead of "Placed" beside numbers he never clicked
+        mine: dict[int, dict] = {}
+        for b in ctx.auto_bets:
+            if b.get("status", "open") == "open" and b.get("item") and int(b.get("qty") or 0) > 0:
+                h = mine.setdefault(int(b["item"]), {"qty": 0, "cost": 0})
+                h["qty"] += int(b["qty"])
+                h["cost"] += ledger.bet_cost(b)
+        for c in ctx.wagers:
+            if int(c.get("item") or 0) in mine:
+                c["held"] = mine[int(c["item"])]
         shown = {c["id"] for c in ctx.wagers}
         for c in cards:
             if c["id"] not in shown and c.get("qty"):
@@ -367,7 +377,11 @@ def analyze(ctx: Context) -> None:
         placed = [c for c in ctx.wagers or [] if c.get("decision") == "placed"]
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
-                                       placed=placed)
+                                       placed=placed, estimates=card_estimates(ctx.wagers))
+        # his real wagers, the same rows on every screen: held, paid (the mail's Amount Paid), the card he placed, now
+        ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
+                                                ctx.inv, ctx.events, ctx.now,
+                                                ZoneInfo(s.get("time.timezone", "America/Phoenix")))
         ctx.plan["flips"] = ctx.flips[:25]
         from . import flipwatch
         ctx.plan["flip_watch"] = {"items": ctx.flip_watch, "min_profit": int(s.get("flips.min_profit", 100)),
@@ -665,6 +679,30 @@ def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: i
     df.to_csv(tmp, index=False, compression="gzip")
     os.replace(tmp, path)
     return rel
+
+
+def load_bets(ctx) -> list[dict]:
+    """The owner's purchase-linked bets, each with its real cost and the card he placed for it (the terms at the
+    click: from the decision itself, or ledger/placed_terms.yaml for the first two), and what is still held."""
+    store = ctx.store
+    bets = ledger.load_autobets(store, ctx.events, store.read_jsonl("ledger/wager_decisions.jsonl"),
+                                ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"))
+    return ledger.open_auto_bets(bets, ctx.inv)
+
+
+def card_estimates(cards: list[dict] | None) -> list[dict]:
+    """Today's event and scout cards as estimates {id, item, kind, target, by, p_hit}, including the ones folded
+    under another card of the same item (`also`)."""
+    out = []
+    for c in cards or []:
+        if not c.get("item"):
+            continue
+        rows = [c] + [dict(a, id=f"{a.get('kind')}:{c['item']}", item=c["item"]) for a in c.get("also") or []]
+        for r in rows:
+            if str(r.get("kind")) in ("event", "scout") and r.get("target"):
+                out.append({"id": r.get("id"), "item": int(c["item"]), "kind": r.get("kind"), "target": r.get("target"),
+                            "by": r.get("by"), "p_hit": r.get("p_hit")})
+    return out
 
 
 def tracked_needs_choosing(state: dict, day: str, stats_now: pd.DataFrame | None) -> bool:

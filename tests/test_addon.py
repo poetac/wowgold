@@ -301,8 +301,16 @@ MAIL = { { sender = "Orgrimmar Auction House", subject = "Auction successful: Sm
            invoice = { "seller", "Small Flame Sac", nil, 0, 9000, 100, 450, 0, 0, 0, 10, true } } }
 function GetInboxNumItems() return #MAIL end
 function GetInboxHeaderInfo(i) local m = MAIL[i]; return nil, nil, m.sender, m.subject, m.money, 0, m.daysLeft, m.hasItem end
-function GetInboxItemLink() return nil end
-function GetInboxItem() return nil end
+-- attachments: MAIL[i].items = { { id = 6889, count = 80, name = "Small Egg" } } (GetInboxItem: name, itemID, texture, count)
+function GetInboxItemLink(i, a)
+  local it = MAIL[i] and MAIL[i].items and MAIL[i].items[a]
+  return it and ("|cffffffff|Hitem:" .. it.id .. "::::::::|h[" .. (it.name or "x") .. "]|h|r") or nil
+end
+function GetInboxItem(i, a)
+  local it = MAIL[i] and MAIL[i].items and MAIL[i].items[a]
+  if it then return it.name, it.id, nil, it.count end
+  return nil
+end
 function GetInboxInvoiceInfo(i) return (unpack or table.unpack)(MAIL[i].invoice) end
 function GetProfessions() return 1, 2, nil, 3, 4 end
 PROFS = { {"Herbalism", nil, 150, 225}, {"Skinning", nil, 228, 300}, {"Fishing", nil, 226, 300}, {"Cooking", nil, 228, 300} }
@@ -781,6 +789,20 @@ def test_quests_page_order_and_the_next_ten_minutes(wow):
     assert len(lines) == 2 and lines[1] == "Also: 2 wagers to decide, 2 scout findings. /gl"
     printed = (g.PRINTED or "").strip().splitlines()
     assert len(printed) == 2 and "riding 14g / 100g" in printed[0]
+    # the riding step isn't repeated after the line's own riding part (Nov 28: "riding 10g 18s / 90g · today: herb
+    # Grave Moss, riding: 10g 18s of 90g")
+    wow.execute("""
+      WowGoldData.plan.n10.steps = { WowGoldData.plan.n10.steps[2],
+        { k = "riding", t = "Riding: 14g of 100g", d = "86g to go.", m = 0 } }
+    """)
+    one = [PLAIN(wow, l) for l in _list(wow.eval("WowGold.SummaryLines()"))][0]
+    assert one.count("iding") == 1 and one.startswith("riding 14g / 100g (~13 days) · today: skin Thick Leather in Desolace (~42s)"), one
+    wow.execute("""
+      WowGoldData.plan.n10.steps = {
+          { k = "ah", t = "Post 6 items at the auction house", d = "Thick Armor Kit, Swiftness Potion and 4 more.", m = 2, g = 2900,
+            items = { { i = 8173, n = "Thick Armor Kit", q = 1, p = 1486 }, { i = 2459, n = "Swiftness Potion", q = 1, p = 450 } } },
+          { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } }
+    """)
     rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
     heads = [r for r in rows if r.startswith("## ")]
     assert [h.split(" | ")[0] for h in heads] == ["## Your next 10 minutes", "## Sell", "## Farm today", "## Wagers to place",
@@ -1176,6 +1198,99 @@ def test_paused_war_chest_offers_no_wagers_but_keeps_the_cards(wow):
     assert _list(wow.eval("PANEL()"))[0] == "War Chest opens after riding; the training dummy keeps learning."
     assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest opens after riding"
     assert wow.eval('AUC.lists["Goblin Ledger buys"]') is None   # nothing went into Auctionator's list
+
+
+def test_your_own_wagers_lead_the_wagers_page_with_what_you_paid(wow):
+    """Nov 28: he had bought 80 Small Eggs and 500 Thorium Shells for two cards he placed, and the Wagers page showed
+    neither: only today's re-issued egg card marked "Placed" beside numbers he never clicked."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      WowGoldData.plan.wc = { b = 50000, x = 37846, a = 0, p = { u = "riding40", n = "Apprentice riding + first mount (level 40)", g = 900000, s = "riding" } }
+      WowGoldData.plan.hold = { { i = 6889, n = "Small Egg", q = 80, w = "Your wager (80, paid 1s 86c each): hold for 4s 50c by Dec 23, today's estimate (55%)." } }
+      WowGoldData.mine = {
+        { i = 15997, n = "Thorium Shells", q = 500, qb = 500, c = 23000, o = 1, tm = "p", now = 42, g = -3050, be = 49, t = 88,
+          by = 1796731200, ph = 0.443, im = 500, mb = 1798372800 },
+        { i = 6889, n = "Small Egg", q = 80, qb = 80, c = 14846, o = 1, tm = "p", now = 254, g = 4458, be = 196, t = 1066,
+          by = 1797940800, ph = 0.154 },
+        { i = 3173, n = "Bear Meat", q = 0, qb = 40, c = 400, o = 0, tm = "l", sq = 30, sn = 510, rz = 210, un = 10 } }
+      table.insert(WowGoldData.wagers, { id = "event:6889:2026-11-29", k = "event", i = 6889, n = "Small Egg", q = 0, e = 259,
+        t = 917, by = 1797508800, ph = 0.168, up = 612, dn = -85, ev = 173, tr = 40, dc = "place", hq = 80, hc = 14846 })
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "## Your wagers | 2"
+    # paid to the copper (the mail's Amount Paid), the gain at today's lowest listing, the card as he placed it
+    assert rows[1] == ("Thorium Shells x500  paid 2g 30s | lowest 42c · break even 49c · you placed 44% of 88c by Dec 8"
+                       " · in the mail until Dec 27 | -30s 50c now")
+    assert rows[2] == "Small Egg x80  paid 1g 48s 46c | lowest 2s 54c · break even 1s 96c · you placed 15% of 10s 66c by Dec 22 | +44s 58c now"
+    assert rows[3] == "## Settled | 1"
+    assert rows[4] == "Bear Meat x40  settled | paid 4s · sold 30 for 5s 10c after the cut · 10 left your bags unsold | +2s 10c"
+    # the plan's advice and the mail's deadline are a hover away
+    tip = [PLAIN(wow, t) for t in _list(wow.eval('ROW(WowGold.QuestLog.list, "Small Egg x80").data.detail'))]
+    assert tip[0].startswith("Your wager (80, paid 1s 86c each): hold for 4s 50c by Dec 23")
+    assert "Paid 1g 48s 46c for 80 (1s 86c each): the Amount Paid on its auction mail." in tip
+    shells = [PLAIN(wow, t) for t in _list(wow.eval('ROW(WowGold.QuestLog.list, "Thorium Shells x500").data.detail'))]
+    assert any(t.startswith("500 are in your mail. An auction's mail is deleted when it runs out (Dec 27)") for t in shells)
+    # today's card for the eggs is an estimate for what he holds: no "Placed", no buttons, not on the buy list
+    egg = next(r for r in rows if r.startswith("trust 40"))
+    assert "Small Egg  today's estimate: 9s 17c by Dec 17" in egg and egg.endswith("| yours x80") and "Placed" not in egg
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "2 of yours open: 3g 78s 46c in, +14s 8c now · 5 cards on the training dummy"
+    # with no cards at all his wagers still show
+    wow.execute("WowGoldData.wagers = {}; WowGold.QuestLog:Render(true)")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "## Your wagers | 2" and not any(r.startswith("(empty)") for r in rows)
+
+
+def test_a_card_you_hold_is_never_offered_again(wow):
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      WowGoldData.wagers[1].hq = 20; WowGoldData.wagers[1].hc = 24000
+    """)
+    login(wow)
+    assert not any(b["i"] == 2447 for b in _list(wow.eval("WowGold.BuyList()")))
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    pb = next(r for r in _list(wow.eval("LEDGER()")) if "Peacebloom" in r)
+    assert pb.endswith("| yours x20") and "[Place]" not in pb
+
+
+def test_placing_a_wager_keeps_the_numbers_its_card_showed(wow):
+    """Cards are re-issued with new numbers every run: the click records the ones he agreed to."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    assert wow.eval('CLICK("place", "swing:2447:2026-11-28")')
+    d = _list(wow.eval("WowGoldDB.decisions"))[0]
+    t = wow.eval("T")
+    assert d["terms"] == {"e": 1200, "t": 1500, "by": t + 6 * 86400, "ph": 0.62, "q": 20}
+    assert wow.eval('CLICK("undo", "swing:2447:2026-11-28")') and wow.eval('CLICK("skip", "swing:2447:2026-11-28")')
+    assert "terms" not in _list(wow.eval("WowGoldDB.decisions"))[0]          # a skip has no terms to keep
+    # junk is never stored
+    wow.execute('WowGold:Decide("wager", "x:1:2026-11-28", "place", { e = "12", t = 5, by = {}, ph = 0.5 })')
+    assert _list(wow.eval("WowGoldDB.decisions"))[-1]["terms"] == {"t": 5, "ph": 0.5}
+    wow.execute('WowGold:Decide("wager", "x:2:2026-11-28", "place", { e = 12 })')
+    assert "terms" not in _list(wow.eval("WowGoldDB.decisions"))[-1]
+
+
+def test_the_mail_scan_notes_when_each_items_mail_runs_out(wow):
+    g = wow.globals()
+    wow.execute("""
+      MAIL = {
+        { sender = "Orgrimmar Auction House", subject = "Auction won: Small Egg (80)", money = 0, daysLeft = 29.4, hasItem = true,
+          items = { { id = 6889, count = 80, name = "Small Egg" } }, invoice = { "buyer", "Small Egg", nil, 0, 14846, 0, 0, 0, 0, 0, 80, true } },
+        { sender = "Glas", subject = "eggs", money = 0, daysLeft = 3.5, hasItem = true,
+          items = { { id = 6889, count = 5, name = "Small Egg" }, { id = 2589, count = 20, name = "Linen Cloth" } }, invoice = {} } }
+    """)
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("MAIL_SHOW")
+    mail = _to_py(wow.eval("WowGoldDB.chars")) 
+    mail = next(iter(mail.values()))["mail"]
+    t = wow.eval("T")
+    assert mail["items"] == {6889: 85, 2589: 20}
+    # the earliest of the mails that hold it
+    assert mail["expires"] == {6889: t + int(3.5 * 86400), 2589: t + int(3.5 * 86400)}
 
 
 def test_bargains_sit_next_to_the_merchant_flips(wow):

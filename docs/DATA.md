@@ -112,12 +112,25 @@ authored "Goblin Ledger sync", not by the GitHub account.
 
 ### `ledger/`
 - `inventory.json`: `{chars: {<key>: {name, realm, faction, class, race, level, money, moneyAt, professions[], recipes{},
-  cooldowns{recipe: readyEpoch}, bags{at, items{id: qty}}, bank{...}, mail{at, items, money}, auctions{at, list[]}}}}`
+  cooldowns{recipe: readyEpoch}, bags{at, items{id: qty}}, bank{...}, mail{at, items, money, expires{id: epoch}},
+  auctions{at, list[]}}}}` (`mail.expires`: when the earliest mail holding that item runs out; an auction's mail is
+  deleted then, with what is still attached)
 - `events/<YYYY-MM>.jsonl`: de-duplicated addon events (`t, c, e, item, qty, unit, total, net, ...`, `key`).
   `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled. The log is append-only;
   `ledger.normalize_events` repairs older addon versions' sale rows when they're read (the net-0 duplicate of each
   sale dropped, quantity from the mail subject, gross = net + cut - deposit).
-- `autobets.jsonl`: purchases matched to a suggestion within 72h (play-money bets).
+- `autobets.jsonl`: purchases matched to a suggestion within 72h (play-money bets): `event_key, item, name, qty,
+  entry, cost` (the purchase's total: the Amount Paid on its auction mail), `target, target_date, suggestion, kind`.
+  Read through `ledger.load_autobets`, which adds the cost to older rows from the event log and replaces the linked
+  suggestion by **the card the owner placed** for that purchase, with the terms that card showed at the click.
+- `wager_decisions.jsonl`: every Place / Skip (`wager, action, at, source, by, uid`); a Place carries `terms`
+  `{entry, target, by, p_hit, qty}` as the card showed them (`terms_from`: `click` when the addon sent them, `card`
+  when Nixxle stamped them from the card on file). Cards are re-issued with new numbers every run, so a bet is scored
+  against these, never against today's card.
+- On main, `ledger/placed_terms.yaml` holds the terms of the two cards placed on Nov 28 before clicks carried them.
+- `ledger.bet_book` turns all of it into the rows every screen shows under *Your wagers* (`plan.json: my_wagers`):
+  held, paid, the lowest listing now, the gain if sold now after the cut, break-even, the placed card, units sold and
+  what they brought, and the last day of the mail the units sit in.
 
 ### `learn/`
 - `forecasts/<YYYY-MM>.jsonl`: one set per market day for curated + suggested items: `item, label (+1d...), target,
