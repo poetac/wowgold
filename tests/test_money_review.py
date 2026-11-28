@@ -165,3 +165,32 @@ def test_war_chest_exposure_is_what_is_still_held_and_counts_each_purchase_once(
     assert cap["play_money"]["available"] == 50_000 - 37_800
     # no synced inventory: nothing can be said, the bets stay as logged
     assert ledger.open_auto_bets(AUTOBETS, {"chars": {}}) == AUTOBETS
+
+
+def test_the_plan_never_sells_an_open_wagers_units_under_its_thesis():
+    from wowgold import ledger, plan
+
+    s = Nested({"game": {"fees": {"faction_cut": 0.05}},
+                "capital": {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "reserve": True, "done": False}],
+                            "play_money": {"budget_gold": 5, "paused_until": "riding40"}}})
+    view = pd.DataFrame.from_dict({
+        6889: dict(name="Small Egg", min=190, mkt=280, b25=190, band_pos=0.6, sold_day_lo=float("nan"), vendor_sell=4,
+                   vendor_buy=float("nan")),
+        15997: dict(name="Thorium Shells", min=46, mkt=46, b25=35, band_pos=0.43, sold_day_lo=float("nan"), vendor_sell=10,
+                    vendor_buy=float("nan")),
+    }, orient="index")
+    portfolio = {"gold": 101834, "positions": [{"item": 6889, "name": "Small Egg", "qty": 100},
+                                              {"item": 15997, "name": "Thorium Shells", "qty": 500}]}
+    autos = ledger.open_auto_bets(AUTOBETS, {"chars": {"Edgarr": {"name": "Edgarr", "mail": {"items": {"6889": 100, "15997": 500}}}}})
+    p = plan.build_plan(s, NOW, view, pd.DataFrame(), portfolio, [], [], [], [], autos, [], [], NOW, meta={}, level=37)
+    holds = {(h["item"], h["qty"]): h for h in p["hold"]}
+    # the Winter Veil wager (80 eggs at 1s 85c, target 4s 50c by Dec 23) is held; it used to be "Post all 80 at 1s
+    # 90c", 1s 80c each after the cut: under what he paid
+    assert (6889, 80) in holds and "4s 50c" in holds[(6889, 80)]["why"] and "Dec 23" in holds[(6889, 80)]["why"]
+    assert (15997, 500) in holds
+    # the 20 eggs outside the wager are still his to sell
+    assert [(x["item"], x["qty"]) for x in p["sell"] + p["small_stuff"] if x["item"] == 6889] == [(6889, 20)]
+    # after the wager's date the units are ordinary goods again
+    late = plan.build_plan(s, datetime(2026, 12, 24, 12, tzinfo=timezone.utc), view, pd.DataFrame(), portfolio, [], [], [],
+                           [], autos, [], [], NOW, meta={}, level=37)
+    assert not [h for h in late["hold"] if h["item"] == 6889 and h["qty"] == 80]

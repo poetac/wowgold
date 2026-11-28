@@ -151,13 +151,6 @@ def build_plan(
         tgt = targets.get(item)
         post = _post_price(r)
         net = post * (1 - cut)
-        chunk = qty if not sold_day else max(1, int(min(qty, max(1, sold_day * 0.5))))
-        all_or_some = f"Post all {qty}." if chunk >= qty else f"Post {chunk} at a time so you don't flood the book."
-        # a merchant pays: the AH has to beat him clearly (and by 5c) to be worth a listing that might not sell
-        if vendor and (post < vendor * vendor_x or net < vendor + 5):
-            line = _line(item, p["name"], qty, vendor, "vendor", f"A merchant pays {fmt(vendor)} each; the AH would net about {fmt(net)}.", 3)
-            (sells if qty * vendor >= MIN_LINE_VALUE else small).append(line)
-            continue
         if tgt and mn >= tgt["target"]:
             q, price = min(qty, tgt.get("qty") or qty), max(post, tgt["target"])
             hours, dep, how = duration_note(q, price, vendor)
@@ -165,7 +158,25 @@ def build_plan(
                                     f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}", 1),
                               hours=hours, deposit=dep))
             continue
-        hold = _hold_call(f, mkt, now, saving) or _wager_hold(tgt, mn, now)
+        if tgt and _bet_running(tgt, now):
+            # an open wager keeps its units until its target or its date: selling them today undoes the bet (the 80
+            # Small Eggs bought at 1s 85c for Winter Veil were "Post all 80 at 1s 90c", 1s 80c each after the cut)
+            keep = min(qty, int(tgt.get("qty") or qty))
+            by = _when(tgt.get("target_date"))
+            holds.append({"item": int(item), "name": p["name"], "qty": keep, "until": by.isoformat() if by else None,
+                          "why": f"Your wager: hold for {fmt(tgt['target'])}" + (f" by {by:%b} {by.day}" if by else "")
+                                 + f" (the lowest listing is {fmt(mn)} now). Post them when it gets there."})
+            qty -= keep
+            if qty <= 0:
+                continue
+        chunk = qty if not sold_day else max(1, int(min(qty, max(1, sold_day * 0.5))))
+        all_or_some = f"Post all {qty}." if chunk >= qty else f"Post {chunk} at a time so you don't flood the book."
+        # a merchant pays: the AH has to beat him clearly (and by 5c) to be worth a listing that might not sell
+        if vendor and (post < vendor * vendor_x or net < vendor + 5):
+            line = _line(item, p["name"], qty, vendor, "vendor", f"A merchant pays {fmt(vendor)} each; the AH would net about {fmt(net)}.", 3)
+            (sells if qty * vendor >= MIN_LINE_VALUE else small).append(line)
+            continue
+        hold = _hold_call(f, mkt, now, saving)
         if hold:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": hold["until"], "why": hold["why"]})
             continue
@@ -361,37 +372,35 @@ def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | 
     for b in manual:
         if b.get("status", "open") == "open" and b.get("item_id") and b.get("target_copper"):
             out[int(b["item_id"])] = {"id": b.get("id"), "target": int(b["target_copper"]), "qty": b.get("qty"),
-                                      "by": b.get("target_date")}
+                                      "target_date": b.get("target_date")}
     for b in auto:
         if b.get("status", "open") == "open" and b.get("item") and b.get("target"):
             out.setdefault(int(b["item"]), {"id": b.get("suggestion"), "target": int(b["target"]), "qty": b.get("qty"),
-                                            "by": b.get("target_date")})
+                                            "target_date": b.get("target_date")})
     for c in placed or []:
         if c.get("decision") == "placed" and c.get("item") and c.get("target"):
-            out.setdefault(int(c["item"]), {"id": c.get("id"), "target": int(c["target"]), "qty": None, "by": c.get("by")})
+            out.setdefault(int(c["item"]), {"id": c.get("id"), "target": int(c["target"]), "qty": None,
+                                            "target_date": c.get("by")})
     return out
 
 
-def _wager_hold(tgt: dict | None, mn: float, now: datetime) -> dict | None:
-    """An open wager on something he holds is held for its target until its date: the plan never tells him to sell a
-    bet early (Nov 28: it said "post your 80 Small Eggs at 1s 90c", below the 1s 85c he had just paid, while the
-    egg wager he placed aimed at 4s 50c for Winter Veil). Past its date the bet is over and the usual sell logic runs."""
-    if not tgt or not tgt.get("target"):
+def _when(v) -> datetime | None:
+    """A bet's date (ISO text or a YAML date) as an aware UTC datetime; a bare date means the end of that day."""
+    if v is None or v == "":
         return None
-    by = None
-    if tgt.get("by"):
-        try:
-            by = datetime.fromisoformat(str(tgt["by"]).replace("Z", "+00:00"))
-        except ValueError:
-            by = None
-        if by is not None and by.tzinfo is None:
-            by = by.replace(hour=23, minute=59, tzinfo=now.tzinfo)
-        if by is not None and by <= now:
-            return None
-    when = f" by {by:%b} {by.day}" if by else ""
-    return {"until": by.isoformat() if by else None,
-            "why": f"Your wager: hold for {fmt(tgt['target'])}{when} (the lowest listing is {fmt(mn)} now). "
-                   "Post them when it gets there."}
+    try:
+        t = pd.Timestamp(str(v))
+    except (TypeError, ValueError):
+        return None
+    if len(str(v)) <= 10:
+        t = t + pd.Timedelta(hours=23, minutes=59)
+    return (t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")).to_pydatetime()
+
+
+def _bet_running(tgt: dict, now: datetime) -> bool:
+    """An open bet is still running until its date (a bet without a date runs until it's closed)."""
+    by = _when(tgt.get("target_date"))
+    return by is None or now <= by
 
 
 def _prep_note(e, days: float) -> str:
