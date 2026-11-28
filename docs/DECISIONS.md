@@ -123,3 +123,10 @@ With Pages off, every collect run (every 20 minutes) ended "failed" on the deplo
 owner. The workflow now checks Pages first and skips the deploy with a notice; a run fails only for real pipeline
 errors.
 
+## 2026-11-28: market index from scans; drift from scans only if the owner accepts
+The market index needed hourly days, so with only Auctionator data it was empty and the dashboard had no market
+context. Scan days now count when the scan covered at least half the usual basket (partial scans of a few items
+moved the index on composition alone). Using that index for the forecasts' market drift would change every
+forecast, so it stays a choice: `forecast.drift_from_backfill` is false, and the research loop proposes turning it
+on with the index as evidence (rule 5: assumptions change through research updates).
+
