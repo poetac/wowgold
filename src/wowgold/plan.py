@@ -100,18 +100,20 @@ def build_plan(
     sells, holds, kept, small = [], [], [], []
     for p in portfolio.get("positions", []):
         item = p["item"]
-        if item not in view.index:
+        qty = int(p["qty"])
+        r = view.loc[item] if item in view.index else None
+        why_kept = is_supply(int(item), p["name"], meta.get(int(item)), None if r is None else r.get("vendor_buy"), level)
+        if why_kept:
+            mk = 0.0 if r is None else float(r.get("mkt") or 0)
+            kept.append({"item": int(item), "name": p["name"], "qty": qty, "value": int(round(qty * mk * (1 - cut))), "why": why_kept})
             continue
-        r = view.loc[item]
+        if r is None:
+            continue
         mn, mkt = float(r.get("min") or 0), float(r.get("mkt") or 0)
         if mn <= 0:
             continue
-        qty = int(p["qty"])
-        why_kept = is_supply(int(item), p["name"], meta.get(int(item)), r.get("vendor_buy"), level)
-        if why_kept:
-            kept.append({"item": int(item), "name": p["name"], "qty": qty, "value": int(round(qty * mkt * (1 - cut))), "why": why_kept})
-            continue
-        sold_day = float(r.get("sold_day_lo") or 0)
+        sold_day = r.get("sold_day_lo")
+        sold_day = 0.0 if sold_day is None or pd.isna(sold_day) else float(sold_day)
         vendor = float(r.get("vendor_sell") or 0)
         f = fc_summary.loc[item] if (fc_summary is not None and not fc_summary.empty and item in fc_summary.index) else None
         tgt = targets.get(item)
@@ -138,7 +140,8 @@ def build_plan(
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": (now + timedelta(days=3)).isoformat(),
                           "why": "Near the bottom of its 7-day range: wait a few days for a better price."})
             continue
-        why = (f"Upper half of its 7-day range; about {sold_day:.0f} sell a day. {all_or_some}" if bp is not None and not pd.isna(bp) and float(bp) >= 0.55
+        sells_a_day = f" about {sold_day:.0f} sell a day." if sold_day else ""
+        why = (f"Upper half of its 7-day range;{sells_a_day or ' a good price.'} {all_or_some}" if bp is not None and not pd.isna(bp) and float(bp) >= 0.55
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
         line = _line(item, p["name"], chunk, post, "sell", why, 2)
@@ -158,7 +161,7 @@ def build_plan(
             break
 
     crafts = [c for c in cooldowns if c.get("ready")][:4]
-    alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds})
+    alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")))
     events = []
     for e in upcoming[:5]:
         days = (e.start - now).total_seconds() / 86400
@@ -269,12 +272,15 @@ def alert_worth(a: dict) -> int:
     return int(a.get("worth") or 0)
 
 
-def split_alerts(anomalies: list[dict], planned: set[int]) -> tuple[list[dict], list[dict]]:
+def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False) -> tuple[list[dict], list[dict]]:
     """(headline alerts worth at least 50s to him, quiet one-liners). An item already in the sell or hold list gets
-    one call: the alert keeps its numbers but points at the list instead of giving a second, different instruction."""
+    one call: the alert keeps its numbers but points at the list instead of giving a second, different instruction.
+    While the War Chest waits for riding, buy-and-relist ideas (crashes, Blackwater) are quiet lines."""
     loud, quiet = [], []
     for a in anomalies:
         a = dict(a)
+        if paused and a.get("type") in ("crash", "cross_house", "cap_arb"):
+            a["quiet"] = True
         if "worth" not in a or a.get("worth") is None:
             a["worth"] = alert_worth(a)
         if a.get("item") in planned and a.get("type") in ("spike", "supply_drop", "supply_surge"):
@@ -365,6 +371,22 @@ def buys_from_cards(cards: list[dict]) -> tuple[list[dict], list[dict]]:
     return solid, wild
 
 
+def selling_record(events) -> dict | None:
+    """His own record at the auction house: posts, sales and what sold best (the best teacher for pricing)."""
+    if events is None or getattr(events, "empty", True) or "e" not in events:
+        return None
+    ev = events
+    posts = int((ev["e"] == "post").sum())
+    sold = ev[(ev["e"] == "sold") & (pd.to_numeric(ev.get("net"), errors="coerce").fillna(0) > 0)] if "net" in ev else ev.iloc[0:0]
+    expired = int((ev["e"] == "expired").sum())
+    best = None
+    if not sold.empty and "name" in sold:
+        g = sold.groupby("name")["net"].sum().sort_values(ascending=False)
+        best = {"name": str(g.index[0]), "net": int(g.iloc[0])}
+    return {"posts": posts, "sold": int(len(sold)), "expired": expired,
+            "earned": int(pd.to_numeric(sold.get("net"), errors="coerce").fillna(0).sum()) if not sold.empty else 0, "best": best}
+
+
 # ------------------------------------------------------------------------------------------- riding pace
 GOLD_HISTORY = "state/gold_history.json"
 
@@ -435,7 +457,15 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
         if flips:
             bits.append(f"Merchant flips: buy {', '.join(f['name'] for f in flips)} under their merchant price and "
                         f"sell to any vendor (+{fmt(sum(int(f.get('profit') or 0) for f in flips))}).")
-        title = "At the auction house" + (f": post {batch['posts']}" if batch and batch.get("posts") else "")
+        sells = plan.get("sell") or []
+        if batch and len(sells) == 1:
+            title = f"{'Vendor' if sells[0].get('kind') == 'vendor' else 'Post'} your {sells[0]['name']}"
+            bits[0] = f"×{sells[0]['qty']} at {fmt(sells[0]['price'])}: about {fmt(batch['gold'])} after the cut."
+        elif batch:
+            title = f"Post {batch['count']} items at the auction house"
+            bits[0] = ", ".join(f"{x['name']} ×{x['qty']}" for x in sells[:6]) + f": about {fmt(batch['gold'])}."
+        else:
+            title = "Merchant flips at the auction house"
         cands.append({"kind": "ah", "title": title, "detail": " ".join(bits), "minutes": minutes, "gold": gold, "items": items})
     loops = farm.get("loops") or []
     loop = next((lp for lp in loops if lp.get("safe")), loops[0] if loops else None)
@@ -494,8 +524,9 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
                 continue
         steps.append(c)
         used += c["minutes"]
+    paused = ((cap.get("play_money") or {}).get("paused"))
     staked = [w for w in (plan.get("wagers") or []) if int(w.get("qty") or 0) > 0 and w.get("decision") not in ("skipped", "placed")]
-    if len(steps) < 2 and staked and used < budget:
+    if len(steps) < 2 and staked and used < budget and not paused:     # never a wager while the War Chest waits
         w = max(staked, key=lambda w: int(w.get("ev") or 0))
         steps.append({"kind": "wager", "title": f"Optional wager: {w.get('name')} ×{w.get('qty')}",
                       "detail": f"Buy at {fmt(w.get('entry'))} or less, sell at {fmt(w.get('target'))}: "
