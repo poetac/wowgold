@@ -534,6 +534,43 @@ def test_archive_keeps_raw_snapshots_on_a_rolling_30_days(monkeypatch):
     assert not any(u.endswith("/releases/1") for u in calls)  # archive-2026-10 still holds Oct 31
 
 
+def test_an_archive_whose_tag_was_deleted_is_published_again_on_the_default_branch(monkeypatch):
+    """After a history rewrite the owner deletes the old tags; GitHub then hides each release as a draft. The next
+    upload (or the prune that runs every collect) publishes it again, files and all, with the tag on current main."""
+    from wowgold import archive
+
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    draft = {"id": 7, "tag_name": "archive-2026-11", "draft": True, "upload_url": "u{?name}",
+             "assets": [{"id": 71, "name": "h114_2026-11-27.csv.gz"}]}
+    patched = []
+
+    class R:
+        def __init__(self, code, data=None):
+            self.status_code, self._d = code, data
+
+        def json(self):
+            return self._d
+
+        def raise_for_status(self):
+            assert self.status_code < 400
+
+    def get(url, **k):
+        return R(404, {}) if "/releases/tags/" in url else R(200, [draft])
+
+    monkeypatch.setattr(archive.requests, "get", get)
+    monkeypatch.setattr(archive.requests, "patch", lambda url, json=None, **k: patched.append((url, json)) or R(200, {**draft, "draft": False}))
+    monkeypatch.setattr(archive.requests, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no new release")))
+    rel = archive._release_for("2026-11")
+    assert rel["id"] == 7 and not rel["draft"]                       # the same release: its files come back with it
+    assert patched == [("https://api.github.com/repos/o/r/releases/7",
+                        {"tag_name": "archive-2026-11", "target_commitish": "main", "draft": False})]
+    patched.clear()
+    monkeypatch.setattr(archive.requests, "delete", lambda *a, **k: R(204))
+    archive.prune_old("2026-11-28", keep_days=30)
+    assert [u for u, _ in patched] == ["https://api.github.com/repos/o/r/releases/7"]
+
+
 def test_the_tracked_items_order_book_shape_is_kept_as_derived_data(tmp_path):
     from wowgold.store import hourly_rows
 

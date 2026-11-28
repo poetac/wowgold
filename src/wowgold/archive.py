@@ -14,6 +14,7 @@ import requests
 
 log = logging.getLogger(__name__)
 API = "https://api.github.com"
+DEFAULT_BRANCH = "main"     # where a re-published archive's tag is recreated
 
 
 def _headers() -> dict:
@@ -28,12 +29,27 @@ def available() -> bool:
     return bool(os.environ.get("GITHUB_TOKEN") and os.environ.get("GITHUB_REPOSITORY"))
 
 
+def _republish(repo: str, rel: dict) -> dict:
+    """GitHub turns a release into a hidden draft when its tag is deleted (the owner deletes tags after a history
+    rewrite), and keeps its files. Publishing it again recreates the tag on the default branch's current head."""
+    r = requests.patch(f"{API}/repos/{repo}/releases/{rel['id']}", headers=_headers(), timeout=(10, 30),
+                       json={"tag_name": rel["tag_name"], "target_commitish": DEFAULT_BRANCH, "draft": False})
+    r.raise_for_status()
+    log.info("archive: re-published %s (its tag had been deleted)", rel["tag_name"])
+    return r.json()
+
+
 def _release_for(month: str, raw: bool = False) -> dict:
     repo = os.environ["GITHUB_REPOSITORY"]
     tag = f"{'raw' if raw else 'archive'}-{month}"
     r = requests.get(f"{API}/repos/{repo}/releases/tags/{tag}", headers=_headers(), timeout=(10, 30))
     if r.status_code == 200:
         return r.json()
+    listed = requests.get(f"{API}/repos/{repo}/releases?per_page=100", headers=_headers(), timeout=(10, 30))
+    if listed.status_code == 200:   # drafts are listed only here (the token can push)
+        for rel in listed.json():
+            if rel.get("draft") and rel.get("tag_name") == tag:
+                return _republish(repo, rel)
     body = {
         "tag_name": tag,
         "name": f"{'Raw snapshots' if raw else 'Market archive'} {month}",
@@ -117,4 +133,9 @@ def prune_old(today: str, keep_days: int = 30) -> list[str]:
                 requests.delete(f"{API}/repos/{repo}/git/refs/tags/{tag}", headers=_headers(), timeout=(10, 30))
             except Exception as exc:
                 log.warning("archive prune: deleting release %s failed: %s", tag, type(exc).__name__)
+        elif left and rel.get("draft"):              # its tag was deleted: bring the files back into view
+            try:
+                _republish(repo, rel)
+            except Exception as exc:
+                log.warning("archive prune: re-publishing %s failed: %s", tag, type(exc).__name__)
     return deleted
