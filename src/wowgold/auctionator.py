@@ -281,6 +281,10 @@ def as_daily(backfill: pd.DataFrame, ours: pd.DataFrame | None = None) -> pd.Dat
     b["item"] = b["item"].astype(int)
     b["day"] = b["day"].astype(str)
     b["mid"] = (b["min_low"].astype(float) + b["min_high"].astype(float)) / 2
+    # Days where only a sliver of the usual quantity was seen are partial looks (a quick search after a buyout,
+    # a scan cut short): their minimum says little about the market, so they are dropped.
+    qmed = b.groupby("item")["qty"].transform("median")
+    b = b[~((qmed >= 8) & (b["qty"] < 0.25 * qmed))]
     scale = pd.Series(dtype="float64")
     if ours is not None and not ours.empty:
         o = ours[["day", "item", "mkt_avg"]].copy()
@@ -347,8 +351,17 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
 
     v["mkt_24h"] = ago(1)
     v["mkt_7d"] = ago(7)
-    lr = d.sort_values("day").groupby("item")["mkt_avg"].apply(lambda s: np.log(s.clip(lower=1)).diff().std())
-    v["vol_daily"] = lr
+    def robust_vol(g: pd.DataFrame) -> float:
+        # per-day log change, scaled for gaps between scanned days; MAD so one odd day can't dominate
+        g = g.sort_values("day")
+        lp = np.log(g["mkt_avg"].clip(lower=1).to_numpy(dtype=float))
+        gaps = np.diff(g["day"].to_numpy()).astype("timedelta64[D]").astype(float)
+        if len(lp) < 3:
+            return np.nan
+        r = np.diff(lp) / np.sqrt(np.clip(gaps, 1, None))
+        return float(1.4826 * np.median(np.abs(r - np.median(r))))
+
+    v["vol_daily"] = d.groupby("item")[["day", "mkt_avg"]].apply(robust_vol)
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
     v["sold_day"] = np.nan
