@@ -45,6 +45,39 @@ def copy_static(src: Path, out: Path) -> None:
             shutil.copy2(p, dest)
 
 
+def resets_table(root, house: int, now, view: pd.DataFrame | None, meta: dict | None, days: int = 7) -> list[dict]:
+    """The last `days` of buyouts-and-relists (learn/resets/, analytics.reset_events) for the Market page, newest
+    first, each with today's lowest listing beside it."""
+    from pathlib import Path
+
+    base = Path(root) / "learn" / "resets" / str(house)
+    if not base.exists():
+        return []
+    frames = [pd.read_csv(f) for f in sorted(base.glob("*.csv"))[-2:]]
+    ev = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if ev.empty:
+        return []
+    ts = pd.to_datetime(ev["ts"], utc=True, errors="coerce")
+    ev = ev.assign(when=ts)[ts >= pd.Timestamp(now).tz_convert("UTC") - pd.Timedelta(days=days)]
+    out = []
+    for r in ev.sort_values("when", ascending=False).itertuples(index=False):
+        item = int(r.item)
+        name = None
+        if view is not None and not view.empty and item in view.index:
+            name = view.at[item, "name"] if "name" in view.columns else None
+            low = view.at[item, "min"]
+        else:
+            low = None
+        name = name or (meta or {}).get(item, {}).get("name") or f"item {item}"
+        row = {"ts": r.when.strftime("%Y-%m-%dT%H:%MZ"), "item": item, "name": name, "before": int(r.before),
+               "relist": int(r.relist), "bought": int(r.bought), "now": None if low is None or pd.isna(low) else int(low)}
+        for k in ("hours_to_half", "hours_to_normal"):
+            v = getattr(r, k)
+            row[k] = None if v is None or pd.isna(v) else float(v)
+        out.append(row)
+    return out
+
+
 def market_table(view: pd.DataFrame, fc_summary: pd.DataFrame) -> list[dict]:
     if view is None or view.empty:
         return []

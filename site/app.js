@@ -798,7 +798,26 @@ async function viewMarket() {
     ? "The Horde Normal auction house from your Auctionator scans: the day's lowest listing and how many were up. Sales and depth arrive once the Blizzard API collector runs. Biggest markets (gold listed) first."
     : "Every tracked item on the Horde Normal auction house. Market value is the average of the cheapest 15% of units; sales are estimated from what leaves the book between hourly snapshots.";
   paint(h("h1", { class: "hero" }, "Auction House"), h("p", { class: "lede" }, lede, !sales && mk.data_source !== "auctionator" ? " Sales show up once a day of hourly snapshots has been collected." : ""),
-    indexBlock(sum), h("h2", null, "Items"), tools, out);
+    indexBlock(sum), resetsBlock(mk.resets || []), h("h2", null, "Items"), tools, out);
+}
+
+// buyouts-and-relists (learn/resets/): one seller's price, usually undercut within hours
+function resetsBlock(rows) {
+  if (!rows.length) return null;
+  const hours = x => x === null || x === undefined ? null : x < 1 ? "under 1 h" : `${Math.round(x)} h`;
+  const when = iso => new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return section("Bought out and relisted", h("p", { class: "small muted" },
+    "Someone bought the cheap listings and put them back up at one much higher price. Most are undercut within hours: ",
+    "don't buy into one, and if you hold some, sell into it at the lowest listing."),
+    table([
+      { key: "ts", label: "When", fmt: r => when(r.ts) },
+      { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
+      { key: "before", label: "Before", num: true, fmt: r => money(r.before) },
+      { key: "relist", label: "Relisted at", num: true, fmt: r => money(r.relist) },
+      { key: "bought", label: "Bought", num: true, fmt: r => (r.bought || 0).toLocaleString() },
+      { key: "now", label: "Lowest now", num: true, fmt: r => r.now === null || r.now === undefined ? "-" : money(r.now) },
+      { key: "hours_to_half", label: "Half undone in", num: true, fmt: r => hours(r.hours_to_half) || "not yet" },
+    ], rows, { sort: "ts", limit: 12, cards: true }));
 }
 
 async function viewItem(id) {

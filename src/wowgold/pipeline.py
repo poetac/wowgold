@@ -452,8 +452,14 @@ def build_site(ctx: Context) -> None:
         site.copy_static(ctx.paths.repo / "site", out)
         d = out / "data"
         site.write_json(d / "plan.json", {**(ctx.plan or {}), "degraded": degraded(ctx)})
+        try:        # a derived extra: never fails the site
+            resets = site.resets_table(ctx.store.root, ctx.settings.primary_house, ctx.now, ctx.view, ctx.meta)
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"resets table: {type(exc).__name__}")
+            resets = []
         site.write_json(d / "market.json", {"generated": ctx.now, "data_as_of": ctx.data_ts, "data_source": ctx.health.get("data_source"),
-                                             "rows": site.compact_rows(site.market_table(ctx.view, ctx.fc_summary))})
+                                             "rows": site.compact_rows(site.market_table(ctx.view, ctx.fc_summary)),
+                                             "resets": resets})
         site.write_json(d / "portfolio.json", {
             "generated": ctx.now, "portfolio": ctx.portfolio, "manual_bets": ctx.manual_bets, "auto_bets": ctx.auto_bets,
             "paper_summary": ctx.paper_summary,

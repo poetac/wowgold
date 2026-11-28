@@ -610,6 +610,23 @@ def test_resets_and_how_fast_they_unwound_are_kept_as_derived_data(tmp_path):
     assert (r["before"], r["relist"], r["bought"], r["min_1h"], r["hours_to_normal"], r["min_6h"]) == (69, 680, 1413, 230, 2.0, 94)
 
 
+def test_the_market_page_lists_the_last_weeks_resets_newest_first(tmp_path):
+    from wowgold import site
+
+    f = tmp_path / "learn" / "resets" / "114" / "2026-11.csv"
+    f.parent.mkdir(parents=True)
+    f.write_text("ts,item,before,relist,bought,listed_before,listed,min_1h,min_6h,min_24h,hours_to_half,hours_to_normal\n"
+                 "2026-11-18T06:26Z,3355,69,680,1413,1831,1188,230,94,,1,2\n"           # older than a week
+                 "2026-11-28T06:26Z,3355,69,680,1413,1831,1188,230,94,,1,2\n"
+                 "2026-11-28T10:26Z,13422,174,1480,2329,5263,1174,722,,,,\n")
+    view = pd.DataFrame({"name": ["Stonescale Eel"], "min": [722.0]}, index=[13422])
+    rows = site.resets_table(tmp_path, 114, pd.Timestamp("2026-11-28T12:00Z"), view, {3355: {"name": "Wild Steelbloom"}})
+    assert [(r["name"], r["ts"]) for r in rows] == [("Stonescale Eel", "2026-11-28T10:26Z"), ("Wild Steelbloom", "2026-11-28T06:26Z")]
+    assert rows[0]["now"] == 722 and rows[0]["hours_to_half"] is None and rows[1]["now"] is None
+    assert rows[1]["hours_to_half"] == 1.0 and rows[1]["relist"] == 680
+    assert site.resets_table(tmp_path, 117, pd.Timestamp("2026-11-28T12:00Z"), view, {}) == []
+
+
 def test_the_tracked_items_order_book_shape_is_kept_as_derived_data(tmp_path):
     from wowgold.store import hourly_rows
 
