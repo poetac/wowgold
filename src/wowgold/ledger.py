@@ -309,12 +309,13 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
     return df
 
 
-def won_twins(df: pd.DataFrame, hours: int = 48) -> set:
+def won_twins(df: pd.DataFrame, hours: int = 30 * 24) -> set:
     """Keys of "Auction won" mail invoices that repeat a purchase the addon already logged at the auction house.
     Forever's AH logs a commodity buy when you click and then mails an invoice for the same units, so counting both
     doubled his purchases (Nov 28: 500 Thorium Shells and 80 Small Eggs became two wagers each, and the War Chest's
-    exposure 7g 56s instead of 3g 78s). A twin has the same character, item, quantity and total and arrives within
-    `hours` after the buy; each buy absorbs one invoice. An invoice with no logged buy (a bid won later) still counts."""
+    exposure 7g 56s instead of 3g 78s). A twin has the same character, item, quantity and total and is read within
+    `hours` after the buy (an "Auction won" mail can wait 30 days in the mailbox); each buy absorbs one invoice. An
+    invoice with no logged buy (a bid won later) still counts."""
     if df is None or df.empty or "e" not in df or "key" not in df:
         return set()
     t = pd.to_numeric(df.get("t"), errors="coerce")
@@ -339,13 +340,15 @@ def load_autobets(store: Store, events: pd.DataFrame | None) -> list[dict]:
 
 
 _SUBJECT_QTY = re.compile(r"\((\d+)\)\s*$")
+MAIL_DAYS = 30   # an "Auction won" mail can be opened up to 30 days after the purchase
 
 
 def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     """Repair what older addon versions logged wrong (F11), at read time (the log itself is append-only):
     * a sale was logged twice: once with its money, again with net 0 after the money was taken
     * its quantity was 0 (the stack size is in the subject: "Auction successful: Kingsblood (2)")
-    * its "gross" was the stack size; the real gross is net + cut - deposit (what the buyer paid)"""
+    * its "gross" was the stack size; the real gross is net + cut - deposit (what the buyer paid)
+    * a purchase was logged twice: once by the buy hook ("buy") and again by its "Auction won" mail ("won")"""
     if df is None or df.empty or "e" not in df:
         return df
     df = df.copy()
@@ -473,6 +476,32 @@ def parse_price(v) -> int:
     if matched:
         return int(round(total))
     return to_copper(float(s))
+
+
+def open_auto_bets(auto_bets: list[dict], inv: dict | None) -> list[dict]:
+    """Auto-linked bets with what is still in them. A bet is open while its units are still held (bags, bank, mail or
+    listed on the AH); selling them closes it and frees its War Chest money. Held units go to an item's oldest bet
+    first, so a purchase logged twice can't be counted twice. `qty` becomes the units still held (`qty_bought` keeps
+    the purchase). Without a synced inventory nothing can be said, so every bet stays as it was."""
+    if not (inv or {}).get("chars"):
+        return [dict(b) for b in auto_bets]
+    h = holdings(inv)
+    left = {int(k): int(v) for k, v in h.groupby("item")["qty"].sum().items()} if not h.empty else {}
+    out = []
+    for b in sorted(auto_bets, key=lambda b: str(b.get("opened") or "")):
+        b = dict(b)
+        try:
+            item, bought = int(b.get("item") or 0), int(b.get("qty") or 0)
+        except (TypeError, ValueError):
+            out.append(b)
+            continue
+        take = min(bought, max(0, left.get(item, 0)))
+        left[item] = left.get(item, 0) - take
+        b["qty_bought"], b["qty"] = bought, take
+        if b.get("status", "open") == "open":
+            b["status"] = "open" if take > 0 else "closed"
+        out.append(b)
+    return out
 
 
 def autolink_purchases(store: Store, events: pd.DataFrame, suggestions_log: list[dict], window_hours: int = 72) -> int:
