@@ -11,6 +11,7 @@ import os
 import traceback
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -19,7 +20,7 @@ import pandas as pd
 from . import anomalies as anomalies_mod
 from . import archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
 from .alerts import Discord
-from .analytics import attach_meta, commodity_ids, index_drift_per_week, market_index, market_view
+from .analytics import attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index, market_view
 from .blizzard import BlizzardClient
 from .calendar import Calendar
 from .collect import primary_stats, run_collection, strip_private
@@ -586,6 +587,27 @@ def _fail_early(exc: Exception) -> None:
         log.exception("could not record the failure")
 
 
+def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: int, day_hour: int = 10) -> str | None:
+    """Once a week, the last complete ISO week's intraday profile (analytics.intraday_week) into
+    learn/intraday/<house>/<YYYY>-W<ww>.csv.gz: derived data, kept for good, so hour-of-day patterns outlive the
+    hourly rows (raw, 30 days). Returns the file written, or None."""
+    monday = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    start, end = monday - timedelta(days=7), monday
+    iso = start.isocalendar()
+    rel = f"learn/intraday/{house}/{iso[0]}-W{iso[1]:02d}.csv.gz"
+    path = Path(store.root) / rel
+    if path.exists() or now < end + timedelta(hours=1):
+        return None
+    df = intraday_week(hourly, start, end, day_hour)
+    if df.empty:
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    df.to_csv(tmp, index=False, compression="gzip")
+    os.replace(tmp, path)
+    return rel
+
+
 def _api_days(daily: pd.DataFrame | None, today: str) -> int:
     """Completed market days whose rows mostly come from Blizzard's API (not the Auctionator backfill)."""
     if daily is None or daily.empty or "day" not in daily.columns or "sold_lo" not in daily.columns:
@@ -705,6 +727,9 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)
+        wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
+        if wrote:
+            ctx.health["intraday"] = wrote
     storage_guard(ctx)
     if alerts:
         send_alerts(ctx, site_url)

@@ -91,6 +91,61 @@ def hour_of_week_profile(hourly: pd.DataFrame, min_days: int = 14) -> pd.DataFra
     return h.groupby(["item", "how"])["dev"].median().unstack()
 
 
+INTRADAY_COLUMNS = ["scope", "key", "dev", "sold", "new", "n"]
+
+
+def intraday_week(hourly: pd.DataFrame, start: datetime, end: datetime, day_hour: int = 10,
+                  top_items: int = 300, min_obs: int = 24) -> pd.DataFrame:
+    """One week's intraday profile, kept for good after the hourly rows (raw, 30 days) are gone.
+
+    Per liquid item (the `top_items` most sold, each seen at least `min_obs` times) and UTC hour of day: `dev`, the
+    median log distance of the lowest buyout from that item's median lowest buyout of the same market day (below 0:
+    a cheaper hour to buy, above: a better hour to sell); `sold` and `new`, units sold and newly listed per hour
+    (sales only where a diff was measured); `n`, snapshots. The market as a whole ("market") by hour of week
+    (dow*24 + hour, Monday 0): the same median deviation pooled over liquid items, and units sold and listed per
+    hour summed over them. Keys: "h00".."h23" for items, "w000".."w167" for the market."""
+    empty = pd.DataFrame(columns=INTRADAY_COLUMNS)
+    if hourly is None or hourly.empty:
+        return empty
+    h = hourly[["ts", "item", "min", "sold_lo", "new_qty", "gap_h"]].copy()
+    h["ts"] = pd.to_datetime(h["ts"], utc=True)
+    h = h[(h["ts"] >= pd.Timestamp(start)) & (h["ts"] < pd.Timestamp(end))]
+    h["min"] = pd.to_numeric(h["min"], errors="coerce")
+    h = h[h["min"] > 0]
+    if h.empty:
+        return empty
+    h["mday"] = (h["ts"] - pd.Timedelta(hours=day_hour)).dt.floor("D")
+    h["lmin"] = np.log(h["min"])
+    h["dev"] = h["lmin"] - h.groupby(["item", "mday"])["lmin"].transform("median")
+    gap = pd.to_numeric(h["gap_h"], errors="coerce")
+    sold = pd.to_numeric(h["sold_lo"], errors="coerce")
+    new = pd.to_numeric(h["new_qty"], errors="coerce")
+    ok = (gap > 0) & (sold >= 0)
+    h["sold"] = np.where(ok, sold / gap.where(gap > 0), np.nan)
+    h["new"] = np.where((gap > 0) & (new >= 0), new / gap.where(gap > 0), np.nan)
+    obs = h.groupby("item").size()
+    rate = h.groupby("item")["sold"].mean().fillna(0)
+    liquid = rate[obs.reindex(rate.index).fillna(0) >= min_obs].sort_values(ascending=False).head(top_items).index
+    h = h[h["item"].isin(liquid)]
+    if h.empty:
+        return empty
+    h["hour"] = h["ts"].dt.hour
+    per = h.groupby(["item", "hour"]).agg(dev=("dev", "median"), sold=("sold", "mean"), new=("new", "mean"),
+                                         n=("dev", "size")).reset_index()
+    per["scope"] = per["item"].astype(int).astype(str)
+    per["key"] = per["hour"].map(lambda x: f"h{int(x):02d}")
+    h["how"] = h["ts"].dt.dayofweek * 24 + h["hour"]
+    snap = h.groupby("ts").agg(sold=("sold", "sum"), new=("new", "sum"), how=("how", "first"))
+    mk = h.groupby("how").agg(dev=("dev", "median")).join(
+        snap.groupby("how").agg(sold=("sold", "mean"), new=("new", "mean"), n=("sold", "size"))).reset_index()
+    mk["scope"] = "market"
+    mk["key"] = mk["how"].map(lambda x: f"w{int(x):03d}")
+    out = pd.concat([per[INTRADAY_COLUMNS], mk[INTRADAY_COLUMNS]], ignore_index=True)
+    for c in ("dev", "sold", "new"):
+        out[c] = out[c].astype(float).round(4)
+    return out
+
+
 COMMODITY_CLASSES = {0, 3, 5, 7}  # consumables, gems, reagents, trade goods: what the index tracks
 
 
