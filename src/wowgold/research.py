@@ -724,6 +724,15 @@ def _apply_op(repo: Path, op: dict) -> None:
             if e.get("id") == op["id"]:
                 e[op["field"]] = op["value"]
         _dump_rt(p, data)
+    elif kind == "calendar_set_recurring":
+        p = repo / "config" / "calendar.yaml"
+        data = _load_rt(p)
+        hit = [r for r in (data.get("recurring") or []) if r.get("id") == op["id"]]
+        if not hit:
+            raise ValueError(f"no recurring calendar entry {op['id']}")
+        for r in hit:
+            r[op["field"]] = op["value"]
+        _dump_rt(p, data)
     elif kind == "calendar_add":
         p = repo / "config" / "calendar.yaml"
         data = _load_rt(p)

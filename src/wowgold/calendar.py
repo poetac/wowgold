@@ -96,7 +96,12 @@ class Calendar:
             y, m = start.year, start.month
             while datetime(y, m, 1, tzinfo=timezone.utc) <= end:
                 first = date(y, m, 1)
-                monday = first + timedelta(days=(0 - first.weekday()) % 7)
+                if r.get("rule") == "monday_after_first_friday":
+                    # Forever's schedule (it ran Nov 9-16): the Monday after the month's first Friday
+                    friday = first + timedelta(days=(4 - first.weekday()) % 7)
+                    monday = friday + timedelta(days=3)
+                else:   # the old Classic guess: the month's first Monday
+                    monday = first + timedelta(days=(0 - first.weekday()) % 7)
                 s = datetime(monday.year, monday.month, monday.day, 10, tzinfo=timezone.utc)
                 e = s + timedelta(days=int(r.get("days", 7)))
                 if e >= start and s <= end:

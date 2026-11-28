@@ -52,8 +52,9 @@ findings:
         old: false
     confidence: 0.7
     impact: medium
-    status: pending
+    status: accepted
     id: R20261128-0619-01
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: derived_tag
     title: 13 reagents should inherit their consumables' demand tags
     summary: Each is a reagent of a consumable with a demand driver (raid use or a resistance), so it should move with 
@@ -138,8 +139,9 @@ findings:
         line: Turtle Meat | raid_consumable | reagent of a tagged consumable
     confidence: 0.45
     impact: low
-    status: pending
+    status: accepted
     id: R20261128-0619-02
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: Fixes for Legacy Points, Classes, and Quests - WoW: Forever Hotfixes for November 25th'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -155,8 +157,9 @@ findings:
           https://www.wowhead.com/news=384000/fixes-for-legacy-points-classes-and-quests-wow-forever-hotfixes-for-november
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-03
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: Take Advantage of Profession Cooldowns for Goldmaking in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -170,8 +173,9 @@ findings:
         text: https://www.wowhead.com/news=383979/take-advantage-of-profession-cooldowns-for-goldmaking-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-04
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: Class and Profession Bug Fixes - WoW: Forever Hotfixes for November 23, 2026'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -186,8 +190,9 @@ findings:
           https://www.wowhead.com/news=383972/class-and-profession-bug-fixes-wow-forever-hotfixes-for-november-23-2026
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-05
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: World Buffs Now Persist Through Loading Screen & Nerf to Dire Maul Tribute Buff - World Buff Hotfixes
       in WoW: '
@@ -204,8 +209,9 @@ findings:
           https://www.wowhead.com/news=383967/world-buffs-now-persist-through-loading-screen-and-nerf-to-dire-maul-tribute
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-06
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: The Weekly Reset with Taliesin and Evitel: Gold in Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -219,8 +225,9 @@ findings:
         text: https://www.wowhead.com/news=383947/the-weekly-reset-with-taliesin-and-evitel-gold-in-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-07
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: Maximum Dungeons Per Hour Reduced in WoW: Forever Hotfix - Solo Gold Farming Nerf?'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -236,8 +243,9 @@ findings:
           https://www.wowhead.com/news=383950/maximum-dungeons-per-hour-reduced-in-wow-forever-hotfix-solo-gold-farming-nerf
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-08
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: LFG Bug Fix Causes Players to See More Groups - WoW: Forever Hotfixes for November 20, 2026'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -253,8 +261,9 @@ findings:
           https://www.wowhead.com/news=383949/lfg-bug-fix-causes-players-to-see-more-groups-wow-forever-hotfixes-for-november
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-09
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: "News to review: Itemization of Crafted Tier Sets Revealed in WoW: Forever's First Raid Tier"
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -270,8 +279,9 @@ findings:
           https://www.wowhead.com/news=383946/itemization-of-crafted-tier-sets-revealed-in-wow-forevers-first-raid-tier
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-10
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: Ret Paladin Bug Fix and Seed Hybridizer Available Again - WoW: Forever Hotfixes for November 19th'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -287,8 +297,9 @@ findings:
           https://www.wowhead.com/news=383939/ret-paladin-bug-fix-and-seed-hybridizer-available-again-wow-forever-hotfixes-for
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-11
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
   - type: news
     title: 'News to review: Official WoW Forever Podcast episode 8 discusses class changes, PVP, and economy'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -304,5 +315,6 @@ findings:
           https://blizzardwatch.com/2026/11/24/official-wow-forever-podcast-episode-8-discusses-class-changes-pvp-and-economy/
     confidence: 0.3
     impact: review
-    status: pending
+    status: ignored
     id: R20261128-0619-12
+    decided_at: '2026-11-28T06:35:54.460941+00:00'
