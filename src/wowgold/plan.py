@@ -262,7 +262,10 @@ def _hold_call(f, mkt: float, now: datetime, saving: bool) -> dict | None:
     riding only when it is near (14 days) and big (+25%); otherwise sell as you go."""
     if f is None or not f.get("best_median") or not f.get("best_target") or mkt <= 0:
         return None
-    gain = float(f["best_median"]) / mkt - 1
+    # the forecast's medians are moves from its own level (a 12-hour median), not from today's price
+    lvl = f.get("level")
+    lvl = float(lvl) if lvl is not None and not pd.isna(lvl) and float(lvl) > 0 else mkt
+    gain = float(f["best_median"]) / lvl - 1
     try:
         when = datetime.fromisoformat(str(f["best_target"]))
     except ValueError:
@@ -277,7 +280,7 @@ def _hold_call(f, mkt: float, now: datetime, saving: bool) -> dict | None:
     need_gain, max_days = (SAVING_HOLD_GAIN, SAVING_HOLD_DAYS) if saving else (0.12, 90)
     if gain < need_gain or days > max_days:
         return None
-    return {"until": when.isoformat(), "why": f"Forecast {fmt(f['best_median'])} by {when:%b} {when.day} ({gain:+.0%}) "
+    return {"until": when.isoformat(), "why": f"Forecast {fmt(mkt * (1 + gain))} by {when:%b} {when.day} ({gain:+.0%}) "
                                               f"on an event; start selling a day or two before."}
 
 

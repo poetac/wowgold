@@ -134,6 +134,10 @@ def generate(
         entry = low * 1.02  # allow paying a hair above the current lowest
         to_low = min(1.5, max(0.2, anchor / mkt))
         f = fcs.loc[item] if (not fcs.empty and item in fcs.index) else None
+        # forecast medians are moves from the forecast's own level (a 12-hour median), not from today's price: after
+        # a drop (Thorium Shells 99c -> 46c in four hours: level 71c) the absolute peak would book the gap as profit
+        fc_level = _num(f.get("level")) if f is not None else None
+        fc_to_low = to_low * (mkt / fc_level if fc_level and fc_level > 0 else 1.0)
         vbuy = r.get("vendor_buy")
         if vbuy is not None and not pd.isna(vbuy) and float(vbuy) > 0:
             continue  # an NPC sells it: the vendor price caps any rise, so there is no bet
@@ -170,7 +174,7 @@ def generate(
 
         # ---- event hold: forecast says it's worth more around an upcoming event
         if f is not None and f.get("best_median") and f.get("exp_return_best") is not None:
-            best_low = float(f["best_median"]) * to_low      # the forecast peak, as a lowest listing
+            best_low = float(f["best_median"]) * fc_to_low   # the forecast peak, as a lowest listing from today's
             exp_ret = best_low * (1 - cut) / entry - 1
             drivers = str(f.get("best_drivers") or f.get("drivers") or "")
             b50 = r.get("min_b50") if r.get("min_b50") is not None and not pd.isna(r.get("min_b50")) else r.get("b50")
@@ -192,8 +196,8 @@ def generate(
                                   "Wrong if the price is lower in four weeks than today.", tags))
             if exp_ret >= min_ret and drivers and sold >= 1 and bool(r.get("named", True)) and not chasing and event_driven:
                 pts = fc_points[(fc_points["item"] == item) & (fc_points["label"] == f["best_label"])] if not fc_points.empty else pd.DataFrame()
-                p90 = (float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3) * to_low
-                p10 = (float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8) * to_low
+                p90 = (float(pts["p90"].iloc[0]) if not pts.empty else float(f["best_median"]) * 1.3) * fc_to_low
+                p10 = (float(pts["p10"].iloc[0]) if not pts.empty else float(f["best_median"]) * 0.8) * fc_to_low
                 prior_conf = f.get("prior_conf")
                 prior_conf = 0.3 if prior_conf is None or pd.isna(prior_conf) else float(prior_conf)
                 conf = round(min(0.85, 0.15 + 0.25 * conf_data + 0.5 * prior_conf + (0.05 if "curated" in tags else 0)), 2)
