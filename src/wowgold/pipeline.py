@@ -269,6 +269,11 @@ def analyze(ctx: Context) -> None:
         exposure = sum(int(b.get("entry", 0)) * int(b.get("qty", 0)) for b in ctx.auto_bets if b.get("status", "open") == "open")
         decisions = store.read_jsonl("ledger/wager_decisions.jsonl")
         cap = plan_mod.capital_state(s, ctx.portfolio.get("gold") if ctx.inv.get("chars") else None, exposure)
+        # wagers already running count against capital.play_money.max_open_bets
+        running = {int(b.get("item") or 0) for b in ctx.auto_bets if b.get("status", "open") == "open"}
+        running |= {int(b.get("item_id") or 0) for b in ctx.manual_bets
+                    if b.get("status", "open") == "open" and b.get("play_money")}
+        cap.setdefault("play_money", {})["open_bets"] = len(running - {0})
         records = (ctx.paper_summary or {}).get("by_kind") or {}
         name_to_id = {k: v[0] for k, v in ctx.universe.name_to_ids.items()}
         name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})

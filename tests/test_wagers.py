@@ -265,3 +265,21 @@ def test_one_card_per_item_keeps_the_placed_or_researched_card():
     placed = one_card_per_item([dict(cards[0], decision="placed"), cards[2]])
     assert [c["id"] for c in placed] == ["event:6889"]                     # the one he placed wins
     assert one_card_per_item([cards[1]]) == [cards[1]]                      # alone: untouched
+
+
+def test_max_open_bets_caps_how_many_wagers_get_a_stake():
+    from wowgold.wagers import size_stakes
+
+    def card(i, mean):
+        return {"id": f"c{i}", "kind": "swing", "entry": 100, "target": 150, "floor": 10,
+                "_unit": {"mean": mean, "var": 400.0, "p10": -20, "p01": -40, "p_hit": 0.5, "p_loss": 0.3,
+                          "median_exit_day": 3, "p_profit": 0.6, "p_double": 0.05, "p_half": 0.02, "p_fill": 1.0}}
+
+    rec = {"swing": {"votes": 40, "vote_mean": 0.1, "vote_sd": 0.2}}
+    cards = [card(i, 10.0 + i) for i in range(6)]
+    size_stakes(cards, 50_000, 10_000, 12_500, rec, min_ev=0, max_open=2)
+    staked = [c["id"] for c in cards if c["qty"] > 0]
+    assert staked == ["c4", "c5"] or sorted(staked) == ["c4", "c5"]          # the two that buy the most expected gold
+    cards = [card(i, 10.0 + i) for i in range(6)]
+    size_stakes(cards, 50_000, 10_000, 12_500, rec, min_ev=0, max_open=0)     # already at the limit
+    assert not any(c["qty"] for c in cards)
