@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-11-30 ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,28 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 29, 4:15 to 5:30 pm Phoenix: the swarm (owner: "a swarm of different models, each testing their theories")
+- **His idea, refined with him in two rounds of questions** (design: `research/swarm/README.md`): small statistical
+  models built and attacked by AI agents, run by the pipeline for nothing; three schools scored on the same days
+  (Forever only, trained with earlier WoW markets, history that fades); a shadow board from day one, real gold only
+  after riding and the Arena's 24-week test; houses 114 and 124 locked as the exam; agents in two waves (now on
+  hour-scale ideas, the main wave from about Dec 5 with seven clean days, again after Dec 16).
+- **Built**: `research/swarm/harness.py` (the one scorer: a model sees every row up to a decision hour and nothing
+  later; ic, what it adds beyond the two known effects, and whether its top tenth beats the cut) and `board.py`
+  (freeze by hash, the exam once, every later day). The known gap to other houses ranks six-hour moves at 0.31 on
+  the open houses and 0.27 on house 114, and its top tenth still beats the cut in only 29% to 32% of cases.
+- **Wave 1 launched** (his choice: six builders, a red team, a scout): builders for the house gap, the order-book
+  shape, supply flow and the tide, jumps and dumps, recipe links at 1 to 12 hours, and specialists against one
+  pooled model (his question, tested directly). Scratch folders in /tmp/swarm/work; nothing is on the board until
+  the red team has been at it and the exam is run. The scout works licences, open datasets and other live WoW
+  versions, and drafts the requests he would send.
+- **Old data on his Mac**: the Classic-era client holds one Auctionator file: a Hardcore realm (Doomhowl,
+  Alliance), 13 full scans from Aug 22 to Sep 2026. Enough to check price levels in another market (the recipe
+  builder does), not to train over time. His account folder name stays out of the repository.
+- **His Windows desktop (96 GB, RTX 5070) is offered.** Best uses: the collection heartbeat while the Mac sleeps,
+  and heavy replays; not local language models. Open: can it stay on, and a scheduled job there that pulls and
+  pushes by itself (a self-hosted runner on a public repository is a risk).
 
 ## Nov 29 evening: reagents and products, the agenda, daily sessions (owner: "Finding an edge is the game")
 - **His idea**: the price and listed quantity of reagents should say where the crafted goods go, and the other way

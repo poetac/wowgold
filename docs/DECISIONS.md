@@ -606,3 +606,28 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   day apart): on one day a falling market looks exactly like "cheap in the evening".
 - Spike alerts skip a good when a merchant sells it for no more than the listing, recipes excepted: many recipes
   are sold by one merchant in one place and do trade above his price.
+
+
+## 2026-11-29: the swarm is small models built by agents, with a locked exam (owner's decisions)
+- **A model is a few lines of statistics, not an AI agent trading every day** (his pick): agents do the research,
+  the pipeline runs the survivors for nothing, and every result can be replayed.
+- **Old data by three routes he approved**: his own old addon files, licences asked or paid for, other live WoW
+  versions from now on. Until a licence exists the rule stands: outside price sites are references, AH Ledger's
+  data is not imported.
+- **Winners go on a shadow board from day one, marked unproven** (his pick); gold after riding and the 24-week test.
+- **Houses 114 and 124 are locked on the first clean day** (his pick: "your house plus one"). 124 was chosen as the
+  second because it is another realm; house 111, the other faction of his own realm, stays open so the models have
+  two large houses to learn on. Exam results are reported for 114 and 124 apart: a model much better on 114 than on
+  124 would point at the shared realm, not at skill.
+- **Both timings** (his words: "plan for Dec 5 but also start a swarm now"): wave 1 is limited to what one day can
+  fairly show (hours, and one market against another); day-scale families wait for seven clean days.
+- **One scorer for everyone.** A private backtest is a note. A model must add to the two known effects (the gap to
+  other houses, its own last move) or it is those effects again; and ranking moves is reported apart from beating
+  the cut, because the known gap does the first and mostly not the second.
+- **Tries are counted and at most two models per family are frozen**, because six agents searching one day will
+  find luck. The forward days are the real test; the exam is the first filter.
+- **Specialists have to earn their split**: one builder tests his question directly (pooled, kind as an input, one
+  model per kind, specialists pulled toward the pooled model, split by liquidity).
+- **Compute**: the desktop is for the heartbeat and heavy replays, not for local language models; a 12 GB card
+  runs models far weaker than the agents, and the limit is days of data.
+\n
