@@ -1,0 +1,443 @@
+{
+ "known": {
+  "gap": {
+   "dev": {
+    "1": {
+     "any_row_net": {
+      "median": -0.05,
+      "won": 0.095
+     },
+     "by_house": {
+      "111": 0.1284,
+      "113": 0.1557,
+      "116": 0.191,
+      "117": 0.1808,
+      "120": 0.1863
+     },
+     "hours": 20,
+     "ic": 0.1684,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 39.35,
+     "known": {
+      "gap": 0.1684,
+      "rev": 0.0423
+     },
+     "rows": 98101,
+     "top_net": {
+      "median": -0.05,
+      "rows": 9861,
+      "won": 0.146
+     }
+    },
+    "12": {
+     "any_row_net": {
+      "median": -0.0679,
+      "won": 0.242
+     },
+     "by_house": {
+      "111": 0.2018,
+      "113": 0.242,
+      "116": 0.4635,
+      "117": 0.5251,
+      "120": 0.4125
+     },
+     "hours": 9,
+     "ic": 0.369,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 115.89,
+     "known": {
+      "gap": 0.369,
+      "rev": 0.0438
+     },
+     "rows": 39838,
+     "top_net": {
+      "median": -0.05,
+      "rows": 4008,
+      "won": 0.373
+     }
+    },
+    "3": {
+     "any_row_net": {
+      "median": -0.0539,
+      "won": 0.146
+     },
+     "by_house": {
+      "111": 0.1495,
+      "113": 0.1898,
+      "116": 0.3208,
+      "117": 0.3185,
+      "120": 0.2744
+     },
+     "hours": 18,
+     "ic": 0.2506,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 72.37,
+     "known": {
+      "gap": 0.2506,
+      "rev": 0.0498
+     },
+     "rows": 87192,
+     "top_net": {
+      "median": -0.05,
+      "rows": 8763,
+      "won": 0.233
+     }
+    },
+    "6": {
+     "any_row_net": {
+      "median": -0.0627,
+      "won": 0.185
+     },
+     "by_house": {
+      "111": 0.1785,
+      "113": 0.2195,
+      "116": 0.401,
+      "117": 0.4266,
+      "120": 0.3441
+     },
+     "hours": 15,
+     "ic": 0.3139,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 79.4,
+     "known": {
+      "gap": 0.3139,
+      "rev": 0.0493
+     },
+     "rows": 70698,
+     "top_net": {
+      "median": -0.0506,
+      "rows": 7109,
+      "won": 0.293
+     }
+    }
+   },
+   "exam": {
+    "1": {
+     "any_row_net": {
+      "median": -0.05,
+      "won": 0.096
+     },
+     "by_house": {
+      "114": 0.185,
+      "124": 0.2469
+     },
+     "hours": 20,
+     "ic": 0.2159,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 39.4,
+     "known": {
+      "gap": 0.2159,
+      "rev": 0.0233
+     },
+     "rows": 49274,
+     "top_net": {
+      "median": -0.05,
+      "rows": 4953,
+      "won": 0.17
+     }
+    },
+    "12": {
+     "any_row_net": {
+      "median": -0.0777,
+      "won": 0.223
+     },
+     "by_house": {
+      "114": 0.2907,
+      "124": 0.5726
+     },
+     "hours": 9,
+     "ic": 0.4316,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 63.68,
+     "known": {
+      "gap": 0.4316,
+      "rev": 0.0379
+     },
+     "rows": 19705,
+     "top_net": {
+      "median": -0.05,
+      "rows": 1979,
+      "won": 0.396
+     }
+    },
+    "3": {
+     "any_row_net": {
+      "median": -0.0559,
+      "won": 0.14
+     },
+     "by_house": {
+      "114": 0.2334,
+      "124": 0.3917
+     },
+     "hours": 18,
+     "ic": 0.3125,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 53.77,
+     "known": {
+      "gap": 0.3125,
+      "rev": 0.0264
+     },
+     "rows": 43716,
+     "top_net": {
+      "median": -0.05,
+      "rows": 4394,
+      "won": 0.254
+     }
+    },
+    "6": {
+     "any_row_net": {
+      "median": -0.068,
+      "won": 0.176
+     },
+     "by_house": {
+      "114": 0.2696,
+      "124": 0.4912
+     },
+     "hours": 15,
+     "ic": 0.3804,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 74.35,
+     "known": {
+      "gap": 0.3804,
+      "rev": 0.0349
+     },
+     "rows": 35340,
+     "top_net": {
+      "median": -0.0503,
+      "rows": 3555,
+      "won": 0.324
+     }
+    }
+   },
+   "forward": {}
+  },
+  "rev": {
+   "dev": {
+    "1": {
+     "any_row_net": {
+      "median": -0.05,
+      "won": 0.094
+     },
+     "by_house": {
+      "111": 0.0685,
+      "113": 0.0367,
+      "116": 0.035,
+      "117": 0.0159,
+      "120": 0.0506
+     },
+     "hours": 20,
+     "ic": 0.0413,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 5.54,
+     "known": {
+      "gap": 0.168,
+      "rev": 0.0413
+     },
+     "rows": 99572,
+     "top_net": {
+      "median": -0.0564,
+      "rows": 10016,
+      "won": 0.155
+     }
+    },
+    "12": {
+     "any_row_net": {
+      "median": -0.0679,
+      "won": 0.241
+     },
+     "by_house": {
+      "111": 0.066,
+      "113": 0.0229,
+      "116": 0.0668,
+      "117": -0.0084,
+      "120": 0.0619
+     },
+     "hours": 9,
+     "ic": 0.0418,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 6.68,
+     "known": {
+      "gap": 0.3684,
+      "rev": 0.0418
+     },
+     "rows": 40471,
+     "top_net": {
+      "median": -0.1591,
+      "rows": 4077,
+      "won": 0.279
+     }
+    },
+    "3": {
+     "any_row_net": {
+      "median": -0.0538,
+      "won": 0.145
+     },
+     "by_house": {
+      "111": 0.055,
+      "113": 0.0303,
+      "116": 0.0717,
+      "117": 0.0175,
+      "120": 0.0677
+     },
+     "hours": 18,
+     "ic": 0.0485,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 6.93,
+     "known": {
+      "gap": 0.2499,
+      "rev": 0.0485
+     },
+     "rows": 88491,
+     "top_net": {
+      "median": -0.0844,
+      "rows": 8901,
+      "won": 0.216
+     }
+    },
+    "6": {
+     "any_row_net": {
+      "median": -0.0625,
+      "won": 0.184
+     },
+     "by_house": {
+      "111": 0.047,
+      "113": 0.0338,
+      "116": 0.0855,
+      "117": 0.0002,
+      "120": 0.0723
+     },
+     "hours": 15,
+     "ic": 0.0477,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 9.33,
+     "known": {
+      "gap": 0.3133,
+      "rev": 0.0477
+     },
+     "rows": 71752,
+     "top_net": {
+      "median": -0.1231,
+      "rows": 7219,
+      "won": 0.232
+     }
+    }
+   },
+   "exam": {
+    "1": {
+     "any_row_net": {
+      "median": -0.05,
+      "won": 0.096
+     },
+     "by_house": {
+      "114": 0.0354,
+      "124": 0.0111
+     },
+     "hours": 20,
+     "ic": 0.0233,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 2.63,
+     "known": {
+      "gap": 0.2156,
+      "rev": 0.0233
+     },
+     "rows": 49172,
+     "top_net": {
+      "median": -0.0616,
+      "rows": 4941,
+      "won": 0.146
+     }
+    },
+    "12": {
+     "any_row_net": {
+      "median": -0.0775,
+      "won": 0.223
+     },
+     "by_house": {
+      "114": 0.046,
+      "124": 0.0299
+     },
+     "hours": 9,
+     "ic": 0.0379,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 3.67,
+     "known": {
+      "gap": 0.4303,
+      "rev": 0.0379
+     },
+     "rows": 19657,
+     "top_net": {
+      "median": -0.1776,
+      "rows": 1975,
+      "won": 0.276
+     }
+    },
+    "3": {
+     "any_row_net": {
+      "median": -0.0559,
+      "won": 0.14
+     },
+     "by_house": {
+      "114": 0.0251,
+      "124": 0.0277
+     },
+     "hours": 18,
+     "ic": 0.0264,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 3.09,
+     "known": {
+      "gap": 0.3119,
+      "rev": 0.0264
+     },
+     "rows": 43621,
+     "top_net": {
+      "median": -0.1028,
+      "rows": 4383,
+      "won": 0.196
+     }
+    },
+    "6": {
+     "any_row_net": {
+      "median": -0.0679,
+      "won": 0.177
+     },
+     "by_house": {
+      "114": 0.0332,
+      "124": 0.0365
+     },
+     "hours": 15,
+     "ic": 0.0348,
+     "ic_resid": null,
+     "ic_resid_t": null,
+     "ic_t": 4.11,
+     "known": {
+      "gap": 0.3791,
+      "rev": 0.0348
+     },
+     "rows": 35257,
+     "top_net": {
+      "median": -0.1522,
+      "rows": 3544,
+      "won": 0.232
+     }
+    }
+   },
+   "forward": {}
+  }
+ },
+ "models": {}
+}
