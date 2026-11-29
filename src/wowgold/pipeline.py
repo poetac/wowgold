@@ -736,7 +736,7 @@ def close_finished_days(store, houses: list[int], today: str, primary: int, trac
     book = {int(i) for i in tracked or []}
     for h in houses:
         for rows in store.close_days(int(h), today, book_items=(book or None) if int(h) == int(primary) else None):
-            store.replace_daily(int(h), rows)        # replaces the day's rows: closing a day twice changes nothing
+            store.put_daily(int(h), rows)            # appended; replaced when the day is there: never doubled
             out.setdefault(str(h), []).append(str(rows["day"].iloc[0]))
     return out
 

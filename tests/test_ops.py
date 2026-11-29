@@ -891,6 +891,16 @@ def test_a_finished_day_is_closed_before_its_archive_is_uploaded_and_a_lost_clos
     (st.cache / "closed_113.json").write_text(json.dumps(["2026-11-27"]))
     close_finished_days(st, [113], "2026-11-29", 114, [7])
     assert len(st.load_daily(113, months=1)) == 1
+    # the normal close is an append: the file's other lines are not rewritten; a second close of a day replaces it
+    p = st.root / "daily" / "113" / "2026-11.csv"
+    before = p.read_bytes()
+    nxt = st.load_daily(113, months=1).assign(day="2026-11-29", sold_lo=9)
+    assert st.put_daily(113, nxt) == 1 and p.read_bytes().startswith(before)
+    assert st.daily_days(113, "2026-11") == {"2026-11-28", "2026-11-29"} and st.daily_days(113, "2026-12") == set()
+    assert st.put_daily(113, nxt.assign(sold_lo=11)) == 1
+    d = st.load_daily(113, months=1)
+    assert len(d) == 2 and sorted(d["sold_lo"].astype(int)) == [5, 11]
+    assert st.put_daily(113, d.iloc[0:0]) == 0
     # nothing missing: the API is not asked at all
     calls.clear()
     assert archive.restore_unclosed(st.cache, [113, 114], "2026-11-29", days_back=1) == [] and calls == []

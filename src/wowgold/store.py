@@ -233,6 +233,32 @@ class Store:
             n += len(g)
         return n
 
+    def daily_days(self, house: int, month: str) -> set[str]:
+        """The market days that have rows in this house's daily file for `month` (YYYY-MM)."""
+        p = self.root / "daily" / str(house) / f"{month}.csv"
+        gz = p.with_suffix(".csv.gz")
+        src = gz if gz.exists() else p
+        if not src.exists():
+            return set()
+        try:
+            return set(pd.read_csv(src, usecols=["day"])["day"].dropna().astype(str))
+        except Exception:  # noqa: BLE001  (a torn line, an old header: read it the forgiving way)
+            old = self._read_csv(src, DAILY_COLUMNS)
+            return set() if old is None or old.empty else set(old["day"].dropna().astype(str))
+
+    def put_daily(self, house: int, rows: pd.DataFrame) -> int:
+        """A closed day's rows. Appended, which is the normal close and leaves the file's other lines alone; put in
+        place of the day's rows when the file already has that day (a day closed a second time, a repair from the
+        release). Closing a day twice never doubles it."""
+        if rows is None or rows.empty:
+            return 0
+        day = rows["day"].astype(str)
+        have: set[str] = set()
+        for month in sorted(set(day.str.slice(0, 7))):
+            have |= self.daily_days(house, month)
+        again = day.isin(have)
+        return self.replace_daily(house, rows[again]) + self.append_daily(house, rows[~again])
+
     def replace_daily(self, house: int, rows: pd.DataFrame) -> int:
         """Replace the rows of these days (a rebuild from the archive), keeping every other day."""
         if rows is None or rows.empty:

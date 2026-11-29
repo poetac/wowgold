@@ -131,7 +131,7 @@ def collect_house(
     # yesterday's archive -> its daily rows (F13); on the primary house also the tracked items' order-book shape
     book = {int(i) for i in tracked} if (tracked and house == settings.primary_house) else None
     for rows in store.close_days(house, day, book_items=book):
-        store.append_daily(house, rows)
+        store.put_daily(house, rows)             # appended; replaced when the day is there (a repair): never doubled
         closed_day = str(rows["day"].iloc[0])
 
     hourly_rows = 0
