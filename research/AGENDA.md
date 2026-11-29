@@ -50,6 +50,7 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 | H2 | A fat or thin crafting margin closes, and the product does the closing | L2 | Margin 10% fatter than elsewhere: product -2.2% (1.8% to 2.5%), reagents +0.7% (0.3% to 1.0%). Fattest tenth: product -14%, fell in 72%. Thinnest tenth: product +5%, rose in 57%. It is each side coming back to its own norm (H7), not one side pulling the other | supported for one day |
 | H1 | Reagent cost sets the level of the product | L1 | Across houses a recipe 10% dearer shows as 3.4% in the product (2.8% to 4.1%), 6.5% once hour-to-hour noise in the cost is corrected (5.2% to 7.8%). 53% of crafted goods sell under their reagents | supported; a level, not a signal |
 | H8 | Goods named by a Craftsman's Writ have demand of their own | W1 | The 135 named goods sell twice as much as the other goods of their professions (1.7x to 2.5x) at margins 10% fatter (4% to 17%). On houses where the writ is listed more, the good sells more but is cheaper: busy professions, not proof that writs cause it | connection real, cause open |
+| B1 | The two factions of his realm: a move on one house comes before a move on the other | B1 | 1,259 items liquid on both, 27 hours, 6-hour steps. House 114 (Horde) followed house 111 (Alliance): 5% of the Alliance house's last 6-hour move showed up on his house in the next 6 (2% to 10%), while a house of another realm (113) said nothing (-1%, range -5% to +2%). The reverse did not show (111 after 114: -1%, range -4% to +2%). The gap between the two closes from both sides, his house moving more (22% of it in 6 hours against 13%) | a small lead on one day; open |
 | H10 | Goods used to power-level professions rise once players reach the level cap | research/studies/power_leveling_goods.py | Nov 8 to 28: they held their price (+2%) while raid consumables fell 32%; no rise yet | open: rerun Dec 16 (scheduled) |
 
 ## Next tests (stated now, not yet run)
@@ -63,7 +64,8 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
   tide there on weekdays, and does it survive taking out each day's drift without the straight-line shortcut?
 - **B1 The two factions of his realm.** Houses 111 (Alliance) and 114 (Horde) share players through 117. Does a
   move on one lead the other by hours? Test: the other house's change over the last 6 hours against this house's
-  next 6, items priced on both, each hour of the day.
+  next 6, items priced on both, each hour of the day. (First run Nov 29, in the table. Next: the same over 5+
+  days, by kind of item, and at 3 and 12 hours; then whether house 117's listings say which goods are crossing.)
 - **B2 Goods that move together without a shared tag.** Cluster the daily moves of liquid items over 14+ days;
   list pairs that move together and share neither a recipe nor a tag.
 - **B3 What follows a "supply fell" alert.** The plan raises them; score each against the price 1 and 3 days on.
@@ -80,3 +82,5 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 ## Log
 - 2026-11-29: first run of `reagents_and_products.py` (7 houses, market day Nov 28; write-up in
   `research/studies/2026-11-29-reagents-and-products.md`). Readings in the table above.
+- 2026-11-29, later: B1 run as stated (test `B1_factions` in the script). The Alliance house led his by a little;
+  the reverse and a foreign realm's house did not. Row B1 added to the table.

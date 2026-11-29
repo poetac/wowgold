@@ -114,7 +114,7 @@ to product over 3 days: -0.18 (-0.44 to +0.09); over 7 days +0.24 (-0.06 to +0.5
 jump, 3 days: +1.4% (-0.1% to +3.3%), down from the +2.0% of the first reading (docs/STRATEGY.md). The scans are the limit: about half of a
 3-day move in them is noise. Changes in listed quantity added nothing consistent.
 
-## Two connections found on the way
+## Three connections found on the way
 - **Goods named by a Craftsman's Writ are the busy goods.** The 135 named goods sell twice as much as the other
   809 goods of their professions (1.7 to 2.5 times) at margins 10% fatter (4% to 17%). On houses where the writ is
   listed more, the good sells more and is cheaper, which points to busy professions as much as to writs creating
@@ -123,6 +123,11 @@ jump, 3 days: +1.4% (-0.1% to +3.3%), down from the +2.0% of the first reading (
   (05:00 UTC), 43% apart, and the seven houses agree (0.93). An hour sees about 3% of the day's sales from 4 to 8 am
   Phoenix and about 5% in the evening. Prices looked about 5.5% higher from 9 am to noon than at 10 pm once the
   day's drift is taken out, but the houses agree only loosely on that (0.47) and it is one Saturday.
+
+- **The Alliance house of his realm leads his own, a little.** For 1,259 items liquid on both, 5% of the Alliance
+  house's move over the last six hours showed up on the Horde house over the next six (2% to 10%). A house of
+  another realm said nothing (-1%, range -5% to +2%), and the Horde house did not lead the Alliance one (-1%,
+  range -4% to +2%). Small, one day, and the kind of link the neutral house would explain.
 
 ## What this does not show
 - Anything beyond 15 hours on clean data. One day cannot tell a habit of the market from that Saturday.

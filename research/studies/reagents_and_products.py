@@ -26,6 +26,7 @@ The tests (stated in research/AGENDA.md before they were run)
   X1  houses    any liquid item, crafted or not: a price out of line with the other houses comes back
   W1  writs     goods named by a Craftsman's Writ against the other goods of their profession
   C1  clock     the hour-of-day shape of prices, listed quantity and sales, and whether the houses agree on it
+  B1  factions  the Alliance and Horde houses of one realm: does a move on one come before a move on the other
   D1  days      house 114's daily history (the existing cost study in costpush.py, rerun), with quantity changes
 
 Usage:  python research/studies/reagents_and_products.py --archives /tmp/arch --data /tmp/ds --out /tmp/rp.json
@@ -453,6 +454,56 @@ def test_clock(directory: str) -> dict:
     return out
 
 
+def test_factions(directory: str, home: int = HOME, other: int = 111, far: int = 113, lag: int = 6) -> dict:
+    """B1: the two factions of one realm share players through the neutral house. Does a move on one come before
+    a move on the other? Per item priced on both and hour t: this house's change over the next `lag` hours against
+    its own and the other house's change over the last `lag` hours, each hour's common move taken out. A house of
+    another realm (`far`) is the yardstick: what it "predicts" is the market at large, not the link. Then the gap
+    between the two houses against its level in the first `lag` hours: when it widens, which side closes it?"""
+    wide = {}
+    for h in (home, other, far):
+        parts = []
+        for path in sorted(glob.glob(os.path.join(directory, f"h{h}_*.csv.gz"))):
+            d = pd.read_csv(path, usecols=["ts", "item", "n", "qty", "mkt"])
+            d["t"] = (pd.to_datetime(d["ts"], utc=True).dt.tz_localize(None) - pd.Timestamp("2026-11-01")).dt.total_seconds() // 3600
+            parts.append(d[d["mkt"] > 0])
+        if not parts:
+            return {}
+        d = pd.concat(parts, ignore_index=True)
+        g = d.groupby("item")
+        d = d[(g["n"].transform("median") >= LIQ_N) & (g["qty"].transform("median") >= LIQ_QTY)]
+        wide[h] = np.log(d.pivot_table(index="item", columns="t", values="mkt", aggfunc="last"))
+    items = wide[home].index.intersection(wide[other].index).intersection(wide[far].index)
+    seen = sorted(set(wide[home].columns) & set(wide[other].columns) & set(wide[far].columns))
+    if len(items) < 50 or len(seen) < 3 * lag:
+        return {"items": int(len(items)), "hours": len(seen)}
+    hours = np.arange(int(seen[0]), int(seen[-1]) + 1)            # every hour in a row, so a shift is a time step
+    lp = {h: wide[h].reindex(index=items, columns=hours).to_numpy() for h in wide}
+
+    def past(m: np.ndarray) -> np.ndarray:
+        out = np.full_like(m, np.nan)
+        out[:, lag:] = m[:, lag:] - m[:, :-lag]
+        return out
+
+    def stack(me: int, them: int) -> pd.DataFrame:
+        a = lp[me]
+        ahead = np.full_like(a, np.nan)
+        ahead[:, :-lag] = a[:, lag:] - a[:, :-lag]
+        gap = a - lp[them]
+        gap = gap - np.nanmean(gap[:, :lag], axis=1, keepdims=True)
+        gap[:, :lag] = np.nan                                     # the hours that set the usual gap don't count
+        return pd.DataFrame({"item": np.repeat(items.to_numpy(), len(hours)), "day": np.tile(hours, len(items)),
+                             "house": me, "y": ahead.ravel(), "own": past(a).ravel(), "other": past(lp[them]).ravel(),
+                             "far": past(lp[far]).ravel(), "gap": gap.ravel()})      # "day" holds the hour
+
+    out = {"items": int(len(items)), "hours": len(seen), "lag_hours": lag}
+    for me, them, label in ((home, other, f"{home} after {other}"), (other, home, f"{other} after {home}")):
+        f = stack(me, them)
+        out[label] = {"moves": ols(f, "y", ["own", "other", "far"], cluster="item"),
+                      "gap": ols(f, "y", ["gap"], cluster="item")}
+    return out
+
+
 def test_days(store, recipes: list[dict], vendor: dict, meta: dict, house: int = 114) -> dict:
     """House 114's daily history: the cost study that already exists (costpush.py), rerun, plus quantity changes."""
     from wowgold import auctionator, costpush
@@ -520,7 +571,8 @@ def main() -> None:
                     "by_profession": {str(k): int(v) for k, v in R.groupby("profession")["product"].nunique().items()},
                     "sell_under_cost": round(float((np.log(R["pS"] * (1 - CUT)) < np.log(R["cS"])).mean()), 3)},
            "L1_level": test_levels(R), "L2_L3_L4_spread": test_spread(R), "L3_reagents": test_reagents(R, F),
-           "X1_houses": test_realms(F), "W1_writs": test_writs(R, F, meta), "C1_clock": test_clock(a.archives)}
+           "X1_houses": test_realms(F), "W1_writs": test_writs(R, F, meta), "C1_clock": test_clock(a.archives),
+           "B1_factions": test_factions(a.archives)}
     if not a.skip_days:
         res["D1_days"] = test_days(store, recipes, vendor, meta)
     text = json.dumps(res, indent=1, default=str)

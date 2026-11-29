@@ -36,6 +36,12 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **The last six findings were decided by him** (Nov 29 15:20 Phoenix, commit 59a614d): the four fishing findings
   (eight waters, Winter Squid's season, his Gadgetzan flight path, hour-long walks), #13 (vendor under 1.3x the
   merchant) and #16 (a spring 2027 update on Mar 3: "Apply it"). Nothing is pending.
+- **The first of the agenda's next tests was run the same evening** (B1): house 111 (Alliance, his realm) led
+  house 114 a little (5% of its last 6-hour move, 2% to 10%); the reverse and a foreign realm's house did not.
+- **Seen in the live alerts, not fixed:** one absurd listing on a thin piece of gear makes two headlines (Magefist
+  Gloves "relisted at 98.3x" at 69g and "6396% cheaper on Blackwater"); and "Small Egg supply fell ... the price
+  usually follows supply up" says more than the first measurement supports (after a 30%+ fall in listed quantity
+  the price rose in 51% of cases against 41%). Both are on the agenda (B3) before any wording changes.
 - **Spike alerts skip goods a merchant sells for less** (not recipes): "Skinning Knife spiked to 400.0x ... You
   hold 1: list some now" led his plan while a merchant sells the knife for 10c (`anomalies.detect(merchant=)`).
 
