@@ -103,15 +103,23 @@ def _days_ago(day: str, n: int) -> str:
     return (date.fromisoformat(day) - timedelta(days=n)).isoformat()
 
 
+def api_said_missing(row: dict, since: str) -> bool:
+    """The API was asked for this item after `since` and had none (Store.load_items_meta keeps the older row and
+    marks it `api_missing`). Asking again before the refresh is due would add a line a run for nothing."""
+    return "api_missing" in row and (str(row["api_missing"])[:10] or API_START) > since
+
+
 def update_item_metadata(client: BlizzardClient, store: Store, seen_ids: Iterable[int], limit: int = 600,
                          today: str | None = None) -> int:
     meta = store.load_items_meta()
     seen_ids = [int(i) for i in seen_ids]
     due = _days_ago(today or _today(), REFRESH_DAYS)
-    # unknown items first; then items only described by offline sources (Forever may have changed them); then API
-    # facts about to pass 30 days (refreshed while the item is still traded)
+    # unknown items first; then items only described by offline sources (Forever may have changed them), unless the
+    # API said in the last REFRESH_DAYS that it has no such item; then API facts about to pass 30 days (refreshed
+    # while the item is still traded)
     todo = [i for i in seen_ids if i not in meta]
-    todo += [i for i in seen_ids if i in meta and meta[i].get("source") in ("wow-classic-items", "client")]
+    todo += [i for i in seen_ids if i in meta and meta[i].get("source") in ("wow-classic-items", "client")
+             and not api_said_missing(meta[i], due)]
     todo += [i for i in seen_ids if i in meta and is_api_row(meta[i]) and fetched_day(meta[i]) <= due]
     todo = list(dict.fromkeys(todo))[:limit]
     if not todo:
@@ -526,7 +534,8 @@ def refresh_vendor_prices(client: BlizzardClient, store: Store, now: datetime, l
         st = {"reset": reset.isoformat(), "pos": 0, "changed": 0}
     meta = store.load_items_meta()
     ids = sorted(i for i, m in meta.items()
-                 if m.get("class_id") in COMMODITY_CLASSES and (m.get("sell") or 0) > 0 and not m.get("missing"))
+                 if m.get("class_id") in COMMODITY_CLASSES and (m.get("sell") or 0) > 0 and not m.get("missing")
+                 and "api_missing" not in m)
     pos = int(st.get("pos", 0))
     todo = ids[pos: pos + limit]
     if not todo:

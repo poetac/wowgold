@@ -524,3 +524,15 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   morning; no key was asked for or stored. The extra markets are the six other houses the collector already keeps.
 - Before proposing an outside source, read `research/history/sources.md` to the end of its entry: the terms are
   there.
+
+
+## 2026-11-29: "the API has no such item" is not "nobody knows the item"
+- `static/items.jsonl` keeps one line per source and the newest wins, so that Forever's own facts replace the
+  Classic dataset's. A lookup that finds nothing writes a line too, so the item is not asked for again every run.
+  That line also won, and hid the dataset's and the game client's rows for every item the item API does not serve:
+  2,932 of them, nearly all armor and weapons, 1,266 on the Market page.
+- The loader now treats a "missing" line as a note on the row beneath it (`api_missing`: the day asked) when that
+  row has a name. Nothing in the file changes; the daily compaction already kept both lines. The lookup skips an
+  item the API said it lacks until the 25-day refresh, and the weekly merchant-price check skips it.
+- Seen only because a morning report quoted the plan's own lines and two of six read "item N". The dashboard's
+  count of unresolved names had been read as "waiting for the Mac sync" since Nov 28.

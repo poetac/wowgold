@@ -469,12 +469,23 @@ class Store:
 
     # --------------------------------------------------------- static metadata
     def load_items_meta(self) -> dict[int, dict]:
+        """One row per id, the newest line winning, with one exception: a line that only says Blizzard's API has no
+        such item ("missing") does not hide what another source knows about it. The older row stays and carries
+        `api_missing`, the day the API was asked ("" before lines carried a day). Until Nov 29 the marker won, and
+        2,932 items listed on the auction house, nearly all gear the item API does not serve, lost their names: 1,266
+        of the Market page's 3,000 rows read "item N" and the owner's Magefist Gloves were "item 12977" on his sell
+        list."""
         meta: dict[int, dict] = {}
         for r in self.read_jsonl("static/items.jsonl"):
             try:
-                meta[int(r["id"])] = r
-            except (KeyError, ValueError):
+                i = int(r["id"])
+            except (KeyError, TypeError, ValueError):
                 continue
+            old = meta.get(i)
+            if r.get("missing") and old is not None and old.get("name") and not old.get("missing"):
+                meta[i] = {**{k: v for k, v in old.items() if k != "api_missing"}, "api_missing": str(r.get("fetched") or "")}
+                continue
+            meta[i] = r
         return meta
 
     def add_items_meta(self, rows: list[dict]) -> int:

@@ -31,6 +31,14 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   time or more, and the lowest listing typically ended near 5s 40c. This may sit; a lower price did no better."
   Dumps: 20% to 35% under made about nothing, 35% and deeper paid, and the ones with the most on the table made
   nothing more than half the time. One day, estimates: read its "What this cannot say" before leaning on it.
+- **Names were missing for 2,932 items, 1,266 of the Market page's 3,000 rows; fixed.** His sell list read
+  "item 12977" for Magefist Gloves and "item 1929" for Silk-threaded Trousers. Cause: an item listed on the house
+  and known only from the open dataset or the game client is looked up in Blizzard's item API; for most gear the
+  API has no such item, and the line recording that ("missing") was the newest line for the id and replaced
+  everything known about it (since Nov 27). `Store.load_items_meta` now keeps the older row and marks it
+  `api_missing` with the day asked; the lookup is not repeated until the 25-day refresh. Checked on a scratch copy
+  of the data, before and after: unnamed Market rows 1,350 to 84, unresolved curated names 16 to 8, and the same
+  tracked items, cards, plan lines, paper record and farm plan. The 84 left are items no source describes.
 - **Withdrawn: AH Ledger as "more markets"** (said to the owner at 00:44 Phoenix). Its terms need a paid licence
   for datasets and models built from its data, and DECISIONS (Nov 28) already says it is never imported. No key is
   wanted. The other six houses we collect are the extra markets.

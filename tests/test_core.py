@@ -565,6 +565,55 @@ def test_api_item_and_recipe_facts_are_refreshed_within_25_days_and_expire_after
     assert calls == [[7]]
 
 
+def test_an_item_the_api_does_not_know_keeps_what_another_source_knows(tmp_path):
+    """Nov 29: "item 12977 x1 at 97s 90c" on the owner's sell list. The open dataset knows Magefist Gloves; the item
+    API was asked because the gloves were listed, had no such item, and the line saying so ("missing") was the
+    newest and won. 2,932 items had lost their names that way, 1,266 of the Market page's 3,000 rows. The older row
+    now stays, marked with the day the API was asked, and the API is not asked again until the refresh is due."""
+    from wowgold import metadata
+    from wowgold.store import Store
+    from wowgold.universe import Entry, Universe, norm
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    gloves = {"id": 12977, "name": "Magefist Gloves", "class": "Armor", "sell": 355, "source": "wow-classic-items"}
+    store.append_jsonl("static/items.jsonl", [
+        gloves, {"id": 12977, "missing": True, "fetched": "2026-11-28"},
+        {"id": 1929, "name": "Silk-threaded Trousers", "source": "client"}, {"id": 1929, "missing": True},   # no day yet
+        {"id": 5, "missing": True, "fetched": "2026-11-28"},                                  # nobody knows it
+        {"id": 6, "name": "Old Name", "source": "wow-classic-items"}, {"id": 6, "missing": True, "fetched": "2026-11-28"},
+        {"id": 6, "name": "Forever Name", "sell": 9, "fetched": "2026-11-29"},                 # the API has it after all
+        {"id": 7, "missing": True, "fetched": "2026-11-28"}, {"id": 7, "name": "Late Row", "source": "wow-classic-items"},
+    ])
+    meta = store.load_items_meta()
+    assert meta[12977] == {**gloves, "api_missing": "2026-11-28"} and meta[1929]["name"] == "Silk-threaded Trousers"
+    assert meta[1929]["api_missing"] == "" and meta[5] == {"id": 5, "missing": True, "fetched": "2026-11-28"}
+    assert meta[6]["name"] == "Forever Name" and "api_missing" not in meta[6]             # a real answer wins
+    assert meta[7]["name"] == "Late Row" and "api_missing" not in meta[7]
+    assert metadata.vendor_trust(meta[12977]) is not None and metadata.vendor_trust(meta[5]) is None
+    uni = Universe()                                                                       # curated names resolve again
+    uni.by_name = {norm(n): Entry(n, {"gear"}) for n in ("Magefist Gloves", "Nobody Knows It")}
+    assert uni.resolve(meta) == ["Nobody Knows It"] and uni.ids() == {12977}
+
+    class Fake:
+        locale, client_id, client_secret, region, dynamic_ns, static_ns, _token_expiry = "en_US", "", "", "us", "", "", 0
+
+    calls = []
+    orig = metadata.fetch_items
+    metadata.fetch_items = lambda client, ids: calls.append(list(ids)) or []
+    try:
+        # asked on Nov 28 (and before days were recorded): not again the next day; 7's dataset row is newer than its
+        # marker, so it is asked once more; 99 is new
+        metadata.update_item_metadata(Fake(), store, [12977, 1929, 5, 6, 7, 99], today="2026-11-29")
+        # 26 days on the refresh is due for all of them
+        metadata.update_item_metadata(Fake(), store, [12977, 1929], today="2026-12-24")
+    finally:
+        metadata.fetch_items = orig
+    assert calls == [[99, 7], [12977, 1929]]
+    # the file keeps both lines through the daily compaction, and the item its name
+    rep = metadata.compact_static(store, "2026-11-30")
+    assert rep["static/items.jsonl"]["expired"] == 0 and store.load_items_meta()[12977]["name"] == "Magefist Gloves"
+
+
 def test_a_recurring_calendar_change_drops_the_comment_that_described_the_old_value(tmp_path):
     import shutil
     from pathlib import Path
