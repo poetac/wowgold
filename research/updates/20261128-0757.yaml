@@ -262,8 +262,9 @@ findings:
         line: Flask of Natural Precision | hyjal_raid | Forever flask (fewer dodges/parries), only in Hyjal and the 
           Barrow Deeps; 1 Death Lotus, 12 Marefoil, 9 Dreamfoil
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-05
+    decided_at: '2026-11-29T21:50:46.684960+00:00'
   - title: "Onyxia's fire resistance: same size, later peak (Dec 12, not Dec 8)"
     summary: Fire goods are splitting. Fire potions keep falling (Greater Fire Protection 1g to 78s, with 15 times the 
       supply) while fire materials climb (Elemental Fire +40%, Heart of Fire +37-75%), pulled by fire-resistance gear 

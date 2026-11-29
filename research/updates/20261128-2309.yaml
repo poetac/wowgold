@@ -93,8 +93,9 @@ findings:
         line: Wicked Claw | raid_consumable | reagent of a tagged consumable
     confidence: 0.45
     impact: low
-    status: pending
+    status: ignored
     id: R20261128-2309-01
+    decided_at: '2026-11-29T21:50:48.348609+00:00'
   - title: 'You have the Gadgetzan flight path: a water you can fly to is ranked by what it pays'
     summary: "The fishing waters finding (R20261128-2146-01) counts Steamwheedle Port's docks as a long run at level 37 and
       prefers an easy water unless the docks pay a quarter more. You said you have the Gadgetzan flight path, so for you it

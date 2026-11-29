@@ -1,0 +1,2659 @@
+created: '2026-11-29T21:44:49.784420+00:00'
+trigger: session
+data_as_of: '2026-11-29T21:26:00+00:00'
+findings:
+  - type: new_mover
+    title: "Traded every day and not on the list: consumables (2): Craftsman's Writ: Potion of Demonslaying, Craftsman's Writ:
+      Elixir of Defense"
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        "Craftsman's Writ: Potion of Demonslaying":
+          gold_day: 47.2
+          sold_day: 15.8
+          item: 264116
+        "Craftsman's Writ: Elixir of Defense":
+          gold_day: 20.7
+          sold_day: 16.5
+          item: 264018
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: "Craftsman's Writ: Potion of Demonslaying | consumable | promoted automatically: about 47g a day traded"
+      - op: universe_add
+        group: auto_promoted
+        line: "Craftsman's Writ: Elixir of Defense | consumable | promoted automatically: about 21g a day traded"
+    confidence: 0.55
+    impact: medium
+    status: ignored
+    id: R20261129-2144-01
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: "Raid night extras: the Blasted Lands buff parts, the Winterspring e'ko, two scrolls, the Dark Iron Bomb (15 items)"
+    summary: "The five Blasted Lands parts are handed in for hour-long +25 stat buffs. The quests are unchanged in Forever,
+      and Wowhead's Forever guides put Gizzard Gum and Cerebral Cortex Compound on the raid checklist; a Vulture Gizzard already
+      costs about 2g. Nobody can confirm them inside a raid before Dec 9. They get the raid tags, and so does the Dark Iron
+      Bomb, like Thorium Grenade and Goblin Sapper Charge today. The seven e'ko (juju buffs in Classic) and the Scrolls of
+      Agility and Strength IV go on the list without a raid tag: nothing confirms them for Forever's raids yet. (Demonsage
+      and the three other Hyjal flasks are in the pending finding R20261128-0757-05, not here.)"
+    evidence:
+      items: 15
+      gold_traded_nov28_median_house: 1263
+      gold_traded_nov28_house_114: 3427
+      largest:
+        Vulture Gizzard: 474g at the median house, 1722g on 114
+        Basilisk Brain: 406g at the median house, 482g on 114
+        Scorpok Pincer: 168g at the median house, 210g on 114
+        Dark Iron Bomb: 66g at the median house, 104g on 114
+        Blasted Boar Lung: 55g at the median house, 216g on 114
+        Snickerfang Jowl: 37g at the median house, 15g on 114
+        Scroll of Strength IV: 28g at the median house, 121g on 114
+        Winterfall E'ko: 12g at the median house, 217g on 114
+      sources:
+        - https://www.wowhead.com/forever/quests/eastern-kingdoms/blasted-lands
+        - https://www.wowhead.com/forever/guide/classes/druid/restoration/enchants-consumables-pve-healer
+        - https://www.theclick.gg/wow-forever-blasted-lands-buffs/
+        - https://rankedboost.com/world-of-warcraft/forever/buffs/consumables/
+        - https://warcraft.wiki.gg/wiki/E'ko
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line.
+    confidence: 0.55
+    impact: high
+    patch:
+      - op: universe_add
+        group: bandages_explosives
+        line: 'Dark Iron Bomb | raid_consumable | Engineering: 2 Thorium Widget, 1 Dark Iron Bar, 3 Dense Blasting Powder,
+          3 Runecloth, makes 3'
+      - op: universe_add
+        group: buff_extras
+        line: 'Vulture Gizzard | raid_consumable raid_healer raid_caster | Blasted Lands hand-in: 10 per Gizzard Gum (+25
+          Spirit for an hour), 2 per Cerebral Cortex Compound and per Ground Scorpok Assay'
+      - op: universe_add
+        group: buff_extras
+        line: 'Basilisk Brain | raid_consumable raid_caster raid_healer | Blasted Lands hand-in: 10 per Cerebral Cortex Compound
+          (+25 Intellect for an hour), 1 per Lung Juice Cocktail'
+      - op: universe_add
+        group: buff_extras
+        line: 'Scorpok Pincer | raid_consumable raid_melee raid_hunter | Blasted Lands hand-in: 3 per Ground Scorpok Assay
+          (+25 Agility for an hour), 2 per Lung Juice Cocktail, 1 per R.O.I.D.S.'
+      - op: universe_add
+        group: buff_extras
+        line: 'Blasted Boar Lung | raid_consumable raid_tank | Blasted Lands hand-in: 3 per Lung Juice Cocktail (+25 Stamina
+          for an hour), 2 per R.O.I.D.S., 1 per Ground Scorpok Assay'
+      - op: universe_add
+        group: buff_extras
+        line: 'Snickerfang Jowl | raid_consumable raid_melee | Blasted Lands hand-in: 3 per R.O.I.D.S. (+25 Strength for an
+          hour), 2 per Gizzard Gum'
+      - op: universe_add
+        group: buff_extras
+        line: Scroll of Strength IV | | a drop (Forever has no Inscription); whether raiders stack it with elixirs in 
+          Forever was not checked, so no raid tag
+      - op: universe_add
+        group: buff_extras
+        line: "Winterfall E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Power (+30 Strength for
+          30 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - op: universe_add
+        group: buff_extras
+        line: "Frostsaber E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Flurry (attack speed for
+          20 seconds); the hand-in is not confirmed for Forever, so no raid tag"
+      - op: universe_add
+        group: buff_extras
+        line: "Ice Thistle E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Escape (dodge for 10
+          seconds); the hand-in is not confirmed for Forever, so no raid tag"
+      - op: universe_add
+        group: buff_extras
+        line: Scroll of Agility IV | | a drop (Forever has no Inscription); whether raiders stack it with elixirs in 
+          Forever was not checked, so no raid tag
+      - op: universe_add
+        group: buff_extras
+        line: "Chillwind E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Chill (+15 frost resistance
+          for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - op: universe_add
+        group: buff_extras
+        line: "Wildkin E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Guile (+30 Intellect for
+          30 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - op: universe_add
+        group: buff_extras
+        line: "Shardtooth E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Ember (+15 fire resistance
+          for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - op: universe_add
+        group: buff_extras
+        line: "Frostmaul E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Might (+40 attack power
+          for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+    type: external
+    status: accepted
+    id: R20261129-2144-02
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Forever's camp objects and what goes into them (41 items)
+    summary: 'Every profession crafts camp objects, consumables placed at a campfire. The third tier are the workstations
+      that 300-skill recipes need (the alchemy lab for flasks, the foundry that smelts Heavy Thorium, the forge, loom, sewing
+      machine and oven), and six of them take one rare part that sells to a merchant for 2g 50c. None of this is on the list.
+      Stations and their parts get endgame_crafting; the buff objects get leveling only: their buffs last an hour after you
+      leave the fire, but whether they work in raids is not confirmed.'
+    evidence:
+      items: 41
+      gold_traded_nov28_median_house: 2214
+      gold_traded_nov28_house_114: 8034
+      largest:
+        Sewing Machine: 598g at the median house, 778g on 114
+        Iron Oven: 194g at the median house, 257g on 114
+        Fishing Hut: 171g at the median house, 295g on 114
+        Bottled Screams: 148g at the median house, 785g on 114
+        Undeath Engine: 144g at the median house, 755g on 114
+        Fishing Rack: 88g at the median house, 88g on 114
+        Tanning Rack: 83g at the median house, 176g on 114
+        Spinning Wheel: 68g at the median house, 243g on 114
+      sources:
+        - https://www.wow-professions.com/forever/camping-guide
+        - https://www.warcrafttavern.com/forever/guides/camping/
+        - https://rankedboost.com/world-of-warcraft/forever/camping/
+        - https://warcraft.wiki.gg/wiki/Heavy_Thorium_Bar
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line. Every camp object that traded 5g or more is in, as one system.
+    confidence: 0.6
+    impact: medium
+    patch:
+      - op: universe_add
+        group: camp_objects
+        line: 'Sewing Machine | endgame_crafting | Forever camp object (Leatherworking 300): the station many Leatherworking
+          patterns need; Leatherworking: 1 Undeath Engine, 5 Rugged Leather, 1 Rune Thread'
+      - op: universe_add
+        group: camp_objects
+        line: 'Iron Oven | endgame_crafting | Forever camp object (Cooking 300): the oven the most advanced Cooking recipes
+          need, made from merchant goods; Cooking: 10 Simple Flour, 5 Refreshing Spring Water, 4 Soothing Spices'
+      - op: universe_add
+        group: camp_objects
+        line: 'Fishing Hut | | Forever camp object (Fishing 300): rare fish for an hour, and lures; Fishing: 5 Simple Wood,
+          2 Bolt of Runecloth, 1 Seasonal Fish Steaks'
+      - op: universe_add
+        group: camp_objects
+        line: 'Fishing Rack | | Forever camp object (Fishing 140): uncommon fish for an hour, and lures; Fishing: 2 Simple
+          Wood, 1 Crystal Vial, 2 Raw Mithril Head Trout'
+      - op: universe_add
+        group: camp_objects
+        line: 'Tanning Rack | profession_leveling | Forever camp object (Leatherworking 125): the station many Leatherworking
+          patterns need; Leatherworking: 5 Medium Leather, 3 Fine Thread, 2 Simple Wood'
+      - op: universe_add
+        group: camp_objects
+        line: 'Spinning Wheel | profession_leveling | Forever camp object (Tailoring 140): the station many Tailoring patterns
+          need; Tailoring: 2 Simple Wood, 5 Bolt of Silk Cloth, 3 Fine Thread'
+      - op: universe_add
+        group: camp_objects
+        line: 'Loom | endgame_crafting | Forever camp object (Tailoring 300): the station many Tailoring patterns need; Tailoring:
+          1 Bottled Screams, 4 Bolt of Runecloth, 4 Simple Wood'
+      - op: universe_add
+        group: camp_objects
+        line: 'Arcane Salvager | profession_leveling | Forever camp object (Enchanting 140): better disenchanting; Enchanting:
+          2 Vision Dust, 1 Lesser Nether Essence'
+      - op: universe_add
+        group: camp_objects
+        line: 'Master Forge | endgame_crafting | Forever camp object (Blacksmithing 300): the forge many Blacksmithing plans
+          need; Blacksmithing: 1 Golem Heart, 5 Thorium Bar, 2 Rugged Leather'
+      - op: universe_add
+        group: camp_objects
+        line: 'Journeyman Campfire Kit | leveling | Forever campfire (Cooking 90), used once, holds 5 camp objects; Cooking:
+          1 Star Wood'
+      - op: universe_add
+        group: camp_objects
+        line: 'Molten Foundry | endgame_crafting | Forever camp object (Mining 300): needed to smelt Heavy Thorium anywhere
+          but at a dungeon forge; Mining: 5 Thorium Bar, 2 Dense Stone, 1 Truesilver Bar'
+      - op: universe_add
+        group: camp_objects
+        line: "Anarchist's Workbench | endgame_crafting | Forever camp object (Engineering 300): the station some Engineering
+          schematics need; Engineering: 1 Essence of Anarchy, 2 Thorium Widget"
+      - op: universe_add
+        group: camp_objects
+        line: "Alchemy Laboratory | endgame_crafting | Forever camp object (Alchemy 300): a portable alchemy lab for the recipes
+          that need one, flasks among them; Alchemy: 1 Lich's Index Finger, 1 Crystal Vial, 2 Dreamfoil"
+      - op: universe_add
+        group: camp_objects
+        line: 'Camp Chair | leveling | Forever camp object (Skinning 20): +2% crit for an hour for everyone who sits at the
+          fire; Skinning: 3 Light Leather, 2 Simple Wood'
+      - op: universe_add
+        group: camp_objects
+        line: 'Camp Tent | leveling | Forever camp object (Leatherworking 20): rested experience up to 5% of a level, once
+          an hour; Leatherworking: 5 Light Leather'
+      - op: universe_add
+        group: camp_objects
+        line: 'Fish Bowl | leveling | Forever camp object (Fishing 20): +8% to all stats for an hour for everyone who sits
+          at the fire, a weaker Blessing of Kings; not confirmed to work in raids; Fishing: 1 Raw Brilliant Smallfish, 1 Empty
+          Vial'
+      - op: universe_add
+        group: camp_objects
+        line: 'Fermenter | profession_leveling | Forever camp object (Alchemy 140): the station a few Alchemy recipes need;
+          Alchemy: 1 Leaded Vial, 1 Kingsblood, 1 Swiftthistle'
+      - op: universe_add
+        group: camp_objects
+        line: 'Basic Campfire Kit | leveling | Forever campfire, used once, holds 3 camp objects; Cooking: 1 Simple Wood'
+      - op: universe_add
+        group: camp_objects
+        line: "Greenhouse | | Forever camp object (Herbalism 140): grows herbs from seeds; Herbalism: 2 Simple Wood, 1 Arthas'
+          Tears, 1 Purple Lotus"
+      - op: universe_add
+        group: camp_objects
+        line: 'Repair Bot | | Forever camp object (Engineering 140): repairs for everyone at the camp; Engineering: 2 Whirring
+          Bronze Gizmo, 1 Bronze Tube, 1 Heavy Leather'
+      - op: universe_add
+        group: camp_objects
+        line: "Enchanted Lute | leveling | Forever camp object (Enchanting 20): an hour's armor, stats and resistance buff,
+          a weaker Mark of the Wild; Enchanting: 1 Simple Wood, 1 Strange Dust"
+      - op: universe_add
+        group: camp_objects
+        line: "Lodestone | leveling | Forever camp object (Mining 20): an hour's melee attack power buff, a weaker Blessing
+          of Might; Mining: 1 Rough Stone, 1 Copper Bar"
+      - op: universe_add
+        group: camp_objects
+        line: "Sharpening Wheel | leveling | Forever camp object (Blacksmithing 20): an hour's Strength buff; Blacksmithing:
+          1 Rough Stone, 1 Copper Bar"
+      - op: universe_add
+        group: camp_objects
+        line: 'Rock Garden | | Forever camp object (Mining 140): spawns a common mining node over time; Mining: 2 Heavy Stone,
+          1 Iron Ore, 1 Silver Bar'
+      - op: universe_add
+        group: camp_objects
+        line: "Mana Well | leveling | Forever camp object (Alchemy 20): an hour's mana regeneration buff, a weaker Blessing
+          of Wisdom; Alchemy: 1 Peacebloom, 1 Empty Vial"
+      - op: universe_add
+        group: camp_objects
+        line: "First Aid Kit | leveling | Forever camp object (First Aid 20): an hour's Stamina buff, a weaker Fortitude;
+          First Aid: 3 Linen Bandage, 1 Refreshing Spring Water"
+      - op: universe_add
+        group: camp_objects
+        line: 'Seed Hybridizer | | Forever camp object (Herbalism 300): multiplies seeds or combines them into rarer ones;
+          Herbalism: 4 Mountain Silversage, 1 Crystal Vial, 2 Runecloth'
+      - op: universe_add
+        group: camp_objects
+        line: 'Field Guide | | Forever camp object (Skinning 140): a book anyone can read to learn Track Beasts; Skinning:
+          3 Medium Leather, 2 Slimy Murloc Scale, 1 Fine Thread'
+      - op: universe_add
+        group: camp_objects
+        line: 'Anvil | profession_leveling | Forever camp object (Blacksmithing 140): an anvil at the camp; Blacksmithing:
+          5 Bronze Bar, 2 Coarse Grinding Stone, 2 Medium Leather'
+      - op: universe_add
+        group: camp_objects
+        line: 'Expert Campfire Kit | | Forever campfire (Cooking 200), used once, holds 10 camp objects; Cooking: 1 Thick
+          Logs'
+      - op: universe_add
+        group: camp_objects
+        line: "Arcane Forge | endgame_crafting | Forever camp object (Enchanting 300): the station some Enchanting formulas
+          need; Enchanting: 1 Maker's Spark, 2 Large Brilliant Shard, 4 Greater Eternal Essence"
+      - op: universe_add
+        group: camp_objects
+        line: "Trapper's Workbench | | Forever camp object (Skinning 300): a workbench with a trap; Skinning: 2 Simple Wood,
+          4 Heavy Leather, 1 Iron Bar"
+      - op: universe_add
+        group: camp_objects
+        line: 'Toxin Study | | Forever camp object (First Aid 140): healing potions and anti-venom; First Aid: 1 Anti-Venom,
+          2 Mageweave Bandage, 2 Simple Wood'
+      - op: universe_add
+        group: camp_parts
+        line: Bottled Screams | endgame_crafting | one per Loom; sells to a merchant for 2g 50c, and the auction house 
+          sits just above that
+      - op: universe_add
+        group: camp_parts
+        line: Undeath Engine | endgame_crafting | one per Sewing Machine; sells to a merchant for 2g 50c, and the 
+          auction house sits just above that
+      - op: universe_add
+        group: camp_parts
+        line: Golem Heart | endgame_crafting | one per Master Forge; sells to a merchant for 2g 50c, and the auction 
+          house sits just above that
+      - op: universe_add
+        group: camp_parts
+        line: Maker's Spark | endgame_crafting | one per Arcane Forge; sells to a merchant for 2g 50c, and the auction 
+          house sits just above that
+      - op: universe_add
+        group: camp_parts
+        line: Essence of Anarchy | endgame_crafting | one per Anarchist's Workbench; sells to a merchant for 2g 50c, and
+          the auction house sits just above that
+      - op: universe_add
+        group: camp_parts
+        line: Lich's Index Finger | endgame_crafting | one per Alchemy Laboratory; sells to a merchant for 2g 50c, and 
+          the auction house sits just above that
+      - op: universe_add
+        group: camp_parts
+        line: Seasonal Fish Steaks | | one per Fishing Hut
+      - op: universe_add
+        group: camp_parts
+        line: Thick Logs | | one per Expert Campfire Kit; sells to a merchant for 5g; its buy price in the item data is 
+          20g, which caps it if a merchant sells it like the lesser woods
+    type: external
+    status: accepted
+    id: R20261129-2144-03
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: "Forever's new materials: Legionite, Azerothium, the three dyes (12 items)"
+    summary: 'Legionite Bar is the new 47-hour transmute: tagged like Arcanite Bar, and 10 to 20 go into each crafted epic.
+      The dyes, Sulfuric Acid and Sandpaper are made from the scarce materials Mister Graphed caps, and feed hundreds of recipes
+      (Cerulean Dye: 129).'
+    evidence:
+      items: 12
+      gold_traded_nov28_median_house: 816
+      gold_traded_nov28_house_114: 4483
+      largest:
+        Viridian Dye: 248g at the median house, 471g on 114
+        Cerulean Dye: 177g at the median house, 1005g on 114
+        Legionite Bar: 91g at the median house, 2086g on 114
+        Magenta Dye: 75g at the median house, 328g on 114
+        Sulfuric Acid: 67g at the median house, 89g on 114
+        Whimsyfin: 48g at the median house, 63g on 114
+        Azerothium Bar: 46g at the median house, 192g on 114
+        Sandpaper: 25g at the median house, 31g on 114
+      sources:
+        - https://warcraft.wiki.gg/wiki/Legionite_Bar
+        - https://warcraft.wiki.gg/wiki/Azerothium_Bar
+        - https://conquestcapped.com/guides/wow-forever/wow-forever-cerulean-dye/
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line.
+    confidence: 0.65
+    impact: medium
+    patch:
+      - op: universe_add
+        group: forever_materials
+        line: 'Viridian Dye | endgame_crafting | Forever dye (Alchemy): 2 Stranglevine (capped at 50g) + 1 Crystal Vial; 15
+          recipes; 10 per Mooncloth Bag, and the epic robes'
+      - op: universe_add
+        group: forever_materials
+        line: 'Cerulean Dye | profession_leveling endgame_crafting | Forever dye (Alchemy): 2 Frilled Lichen (capped at 5g)
+          + 1 Empty Vial; 129 recipes (108 in Tailoring); 3 per Silk Reagent Bag, 2 per Runecloth Bag'
+      - op: universe_add
+        group: forever_materials
+        line: 'Legionite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | Forever transmute (47 h
+          cooldown): 1 Heavy Thorium Bar + 1 Fel Crystal (capped at 50g); 22 recipes, 10 to 20 in each crafted epic (Stalwart
+          Helm 12, Stormcarver 20), 1 in the Azerothium Legplates'
+      - op: universe_add
+        group: forever_materials
+        line: 'Magenta Dye | profession_leveling endgame_crafting | Forever dye (Alchemy): 2 Rosecap (capped at 20g) + 1 Leaded
+          Vial; 63 recipes (52 in Tailoring); 4 per Runecloth Bag'
+      - op: universe_add
+        group: forever_materials
+        line: 'Sulfuric Acid | profession_leveling | Forever (Alchemy): 2 Pyrite (capped at 5g) + 1 Empty Vial; 43 recipes
+          (30 in Blacksmithing, 9 in Leatherworking)'
+      - op: universe_add
+        group: forever_materials
+        line: Whimsyfin | farm_fish profession_leveling | Forever fish; Savory Whimsyfin Delight
+      - op: universe_add
+        group: forever_materials
+        line: "Azerothium Bar | endgame_crafting profession_leveling | Forever bar (Mining): 2 Pitchblende (capped at 50g)
+          + 1 Coal; 14 recipes, 10 in each new weapon (Bagh Nakh, Stormcarver), and the SAF-T Tube; Wowhead's leveling route:
+          290 per blacksmith"
+      - op: universe_add
+        group: forever_materials
+        line: 'Sandpaper | profession_leveling endgame_crafting | Forever (Engineering): 2 Bauxite (capped at 20g) + 1 Bolt
+          of Linen Cloth; 27 recipes (25 in Blacksmithing)'
+      - op: universe_add
+        group: forever_materials
+        line: 'Powerful Poultice | | Forever; First Aid: 1 Essence of Water, 1 Hot Spices, 1 Flagon of Dwarven Honeymead,
+          makes 3; what it does was not checked'
+      - op: universe_add
+        group: forever_materials
+        line: 'EZ-Thro Tru-Trigger | endgame_crafting | Forever engineering part: 1 Truesilver Bar + 1 Viridian Dye; Tru-Trigger
+          Frag Bomb'
+      - op: universe_add
+        group: forever_materials
+        line: 'Swollen Venom Sac | profession_leveling | Forever: Potent Anti-Venom (First Aid)'
+      - op: universe_add
+        group: forever_materials
+        line: 'SAF-T Tube | endgame_crafting | Forever engineering part: 1 Thorium Bar + 1 Azerothium Bar; 5 recipes, the
+          SAF-T explosives and transporters'
+    type: external
+    status: accepted
+    id: R20261129-2144-04
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Bags (22 items)
+    summary: "No bag is on the list, though `bag` is in its tag vocabulary and the owner's alt is a tailor: crafted bags,
+      Forever's reagent bags and the four world-drop packs. A bag is one auction each, so the sales estimate can count a relisting
+      as a sale."
+    evidence:
+      items: 22
+      gold_traded_nov28_median_house: 1945
+      gold_traded_nov28_house_114: 6634
+      largest:
+        Mooncloth Bag: 461g at the median house, 1246g on 114
+        Traveler's Backpack: 262g at the median house, 1043g on 114
+        Red Mageweave Bag: 201g at the median house, 799g on 114
+        Runecloth Reagent Bag: 154g at the median house, 474g on 114
+        Runecloth Bag: 121g at the median house, 621g on 114
+        Mooncloth Reagent Bag: 120g at the median house, 782g on 114
+        Journeyman's Backpack: 92g at the median house, 198g on 114
+        Green Silk Pack: 70g at the median house, 134g on 114
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line.
+    confidence: 0.55
+    impact: medium
+    patch:
+      - op: universe_add
+        group: bags
+        line: 'Mooncloth Bag | bag sticky_demand endgame_crafting | Tailoring: 4 Bolt of Runecloth, 1 Mooncloth, 1 Rune Thread,
+          10 Viridian Dye, 2 Magenta Dye, 4 Cerulean Dye'
+      - op: universe_add
+        group: bags
+        line: Traveler's Backpack | bag sticky_demand | a world drop
+      - op: universe_add
+        group: bags
+        line: 'Red Mageweave Bag | bag sticky_demand leveling | Tailoring: 5 Bolt of Mageweave, 2 Red Dye, 2 Heavy Silken
+          Thread'
+      - op: universe_add
+        group: bags
+        line: 'Runecloth Reagent Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Rugged Leather, 1 Rune Thread,
+          1 Viridian Dye'
+      - op: universe_add
+        group: bags
+        line: 'Runecloth Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Rugged Leather, 1 Rune Thread, 4 Magenta
+          Dye, 2 Cerulean Dye'
+      - op: universe_add
+        group: bags
+        line: 'Mooncloth Reagent Bag | bag sticky_demand endgame_crafting | Tailoring: 4 Bolt of Runecloth, 1 Mooncloth, 1
+          Rune Thread, 10 Viridian Dye, 1 Magenta Dye, 1 Cerulean Dye'
+      - op: universe_add
+        group: bags
+        line: Journeyman's Backpack | bag sticky_demand leveling | a world drop
+      - op: universe_add
+        group: bags
+        line: 'Green Silk Pack | bag sticky_demand leveling | Tailoring: 5 Bolt of Silk Cloth, 3 Heavy Leather, 3 Fine Thread,
+          1 Green Dye'
+      - op: universe_add
+        group: bags
+        line: 'Mageweave Bag | bag sticky_demand leveling | Tailoring: 4 Bolt of Mageweave, 2 Silken Thread'
+      - op: universe_add
+        group: bags
+        line: 'Mageweave Reagent Bag | bag sticky_demand leveling | Tailoring: 4 Bolt of Mageweave, 2 Heavy Silken Thread,
+          1 Magenta Dye, 1 Cerulean Dye'
+      - op: universe_add
+        group: bags
+        line: 'Black Silk Pack | bag sticky_demand leveling | Tailoring: 6 Bolt of Silk Cloth, 1 Black Dye, 4 Fine Thread'
+      - op: universe_add
+        group: bags
+        line: 'Felcloth Bag | bag sticky_demand | Tailoring: 12 Felcloth, 6 Enchanted Leather, 2 Dark Rune, 4 Ironweb Spider
+          Silk'
+      - op: universe_add
+        group: bags
+        line: 'Soul Pouch | bag sticky_demand | Tailoring: 6 Bolt of Runecloth, 4 Rugged Leather, 2 Ichor of Undeath, 1 Rune
+          Thread'
+      - op: universe_add
+        group: bags
+        line: 'Silk Reagent Bag | bag sticky_demand leveling | Tailoring: 3 Bolt of Silk Cloth, 2 Heavy Leather, 3 Fine Thread,
+          3 Cerulean Dye'
+      - op: universe_add
+        group: bags
+        line: 'Small Silk Pack | bag sticky_demand leveling | Tailoring: 3 Bolt of Silk Cloth, 2 Heavy Leather, 3 Fine Thread'
+      - op: universe_add
+        group: bags
+        line: Troll-hide Bag | bag sticky_demand leveling | a world drop
+      - op: universe_add
+        group: bags
+        line: Large Knapsack | bag sticky_demand leveling | a world drop
+      - op: universe_add
+        group: bags
+        line: 'Enchanted Mageweave Pouch | bag sticky_demand leveling | Tailoring: 4 Bolt of Mageweave, 4 Vision Dust, 2 Heavy
+          Silken Thread'
+      - op: universe_add
+        group: bags
+        line: 'Quickdraw Quiver | leveling | a quiver; Leatherworking: 12 Thick Leather, 1 Cured Thick Hide, 1 Elixir of Agility,
+          4 Silken Thread'
+      - op: universe_add
+        group: bags
+        line: 'Red Woolen Bag | bag sticky_demand leveling | Tailoring: 5 Bolt of Woolen Cloth, 1 Red Dye, 1 Fine Thread'
+      - op: universe_add
+        group: bags
+        line: 'Enchanted Runecloth Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Greater Eternal Essence, 2
+          Rune Thread'
+      - op: universe_add
+        group: bags
+        line: 'Woolen Reagent Bag | bag sticky_demand leveling | Tailoring: 3 Bolt of Woolen Cloth, 1 Fine Thread, 1 Cerulean
+          Dye'
+    type: external
+    status: accepted
+    id: R20261129-2144-05
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: 'Everyday crafting materials: meats, cured hides, engineering parts, stones, gems (67 items)'
+    summary: Materials that trade every day and carry no curated tag (Arcanite Rod, Guardian Stone, Golden Pearl, 
+      Mithril Casing, Raptor Hide). Tagged profession_leveling below item level 45 and endgame_crafting above, with the 
+      recipes they go into on each line.
+    evidence:
+      items: 67
+      gold_traded_nov28_median_house: 3746
+      gold_traded_nov28_house_114: 12399
+      largest:
+        Arcanite Rod: 673g at the median house, 1395g on 114
+        Guardian Stone: 311g at the median house, 592g on 114
+        Mithril Casing: 184g at the median house, 98g on 114
+        Goblin Rocket Fuel: 153g at the median house, 153g on 114
+        Golden Pearl: 134g at the median house, 500g on 114
+        Powerful Mojo: 107g at the median house, 1930g on 114
+        Solid Grinding Stone: 94g at the median house, 94g on 114
+        Coyote Meat: 87g at the median house, 210g on 114
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line.
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: universe_add
+        group: cooking_mats
+        line: Coyote Meat | profession_leveling | Coyote Steak
+      - op: universe_add
+        group: cooking_mats
+        line: "Murloc Eye | profession_leveling | 8 recipes: Briny Seafood Stew and the Discolored Healing Potions; Wowhead's
+          leveling route: 31 per alchemist"
+      - op: universe_add
+        group: cooking_mats
+        line: Chunk of Boar Meat | profession_leveling | Roasted Boar Meat, Plain Ol' Paletusk
+      - op: universe_add
+        group: cooking_mats
+        line: Tender Crab Meat | profession_leveling | Briny Seafood Stew, Spiced Chili Crab
+      - op: universe_add
+        group: cooking_mats
+        line: White Spider Meat | profession_leveling | Spider Sausage
+      - op: universe_add
+        group: cooking_mats
+        line: Lion Meat | profession_leveling | Hot Lion Chops, Tasty Lion Steak
+      - op: universe_add
+        group: cooking_mats
+        line: Raptor Egg | profession_leveling | Tasty Raptor Bites, Curiously Tasty Omelet
+      - op: universe_add
+        group: cooking_mats
+        line: Tender Crocolisk Meat | profession_leveling | Crocolisk Gumbo, Heavy Crocolisk Stew
+      - op: universe_add
+        group: cooking_mats
+        line: Crawler Meat | profession_leveling | Crab Cake
+      - op: universe_add
+        group: cooking_mats
+        line: Boar Ribs | profession_leveling | Dry Pork Ribs, Succulent Pork Ribs
+      - op: universe_add
+        group: cooking_mats
+        line: Lean Wolf Flank | profession_leveling | Seasoned Wolf Kabob, Lean Wolf Steak
+      - op: universe_add
+        group: cooking_mats
+        line: Stringy Wolf Meat | profession_leveling | Charred Wolf Meat, Spiced Wolf Meat
+      - op: universe_add
+        group: cooking_mats
+        line: Clam Meat | profession_leveling | Clam Chowder, Boiled Clams
+      - op: universe_add
+        group: cooking_mats
+        line: Thunder Lizard Tail | profession_leveling | Crispy Lizard Tail
+      - op: universe_add
+        group: cooking_mats
+        line: Giant Clam Meat | profession_leveling | Giant Clam Scorcho
+      - op: universe_add
+        group: cooking_mats
+        line: Raw Spinefin Halibut | farm_fish | Spinefin Halibut (Cooking)
+      - op: universe_add
+        group: engineering_parts
+        line: 'Mithril Casing | profession_leveling | Engineering: 3 Mithril Bar'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Goblin Rocket Fuel | profession_leveling | Alchemy: 1 Firebloom, 1 Volatile Rum, 1 Leaded Vial, makes 2'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Thorium Tube | endgame_crafting | Engineering: 6 Thorium Bar; 11 recipes: Dark Iron Rifle, Flawless Arcanite
+          Rifle, Core Marksman Rifle among them'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Bronze Framework | profession_leveling | Engineering: 2 Bronze Bar, 1 Medium Leather, 1 Wool Cloth'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Mithril Tube | profession_leveling | Engineering: 3 Mithril Bar'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Handful of Copper Bolts | profession_leveling | Engineering: 1 Copper Bar'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Truesilver Transformer | endgame_crafting | Engineering: 2 Truesilver Bar, 2 Elemental Earth, 1 Elemental Air'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Iron Strut | profession_leveling | Engineering: 2 Iron Bar'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Inlaid Mithril Cylinder | profession_leveling | Blacksmithing: 5 Mithril Bar, 1 Gold Bar, 1 Truesilver Bar'
+      - op: universe_add
+        group: engineering_parts
+        line: Volatile Rum | profession_leveling | a drop; Goblin Rocket Fuel
+      - op: universe_add
+        group: engineering_parts
+        line: 'Heavy Blasting Powder | profession_leveling | Engineering: 1 Heavy Stone'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Bronze Tube | profession_leveling | Engineering: 2 Bronze Bar, 1 Weak Flux'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Copper Tube | profession_leveling | Engineering: 2 Copper Bar, 1 Weak Flux'
+      - op: universe_add
+        group: engineering_parts
+        line: 'Coarse Blasting Powder | profession_leveling | Engineering: 1 Coarse Stone'
+      - op: universe_add
+        group: engineering_parts
+        line: "Fused Wiring | endgame_crafting | a drop: no Forever recipe makes it; 8 recipes: Mechanical Dragonling, Lil'
+          Smoky, Pet Bombling among them"
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Golden Pearl | endgame_crafting world_drop | 24 recipes: Runed Arcanite Rod, Truefaith Vestments, Mooncloth
+          Robe'
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Powerful Mojo | endgame_crafting | 15 recipes: the Timbermaw and Bloodvine crafts'
+      - op: universe_add
+        group: gems_and_oddments
+        line: Long Elegant Feather | profession_leveling | Admiral's Hat
+      - op: universe_add
+        group: gems_and_oddments
+        line: Blue Pearl | profession_leveling | Flash Bomb
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Moss Agate | profession_leveling | 12 recipes: Barbaric Leggings, Shining Silver Breastplate, Green Iron Hauberk
+          among them; Wowhead's leveling route: 10 per engineer"
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Iridescent Pearl | profession_leveling | 22 recipes: Spidersilk Boots, Phoenix Gloves, Phoenix Pants among
+          them; Wowhead's leveling route: 54 per leatherworker"
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Shadowgem | profession_leveling | 43 recipes: Filigreed Shadow Gown, Shadow Gown, Shadow Boots among them;
+          Wowhead's leveling route: 48 per blacksmith"
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Ghost Dye | endgame_crafting | Alchemy: 2 Ghost Mushroom, 1 Purple Dye, 1 Crystal Vial, makes 2'
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Jade | profession_leveling | 33 recipes: Dreamweave Circlet, Prowler's Leather Boots, Prowler's Leather Shoes
+          among them; Wowhead's leveling route: 54 per leatherworker"
+      - op: universe_add
+        group: gems_and_oddments
+        line: Coarse Gorilla Hair | profession_leveling | Barbaric Belt
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Larval Acid | endgame_crafting | 8 recipes: Hide of the Wild, the Sandstalker set'
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Lucky Charm | profession_leveling | Forever: Dark Leather Gloves, Pilferer's Gloves"
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Tigerseye | profession_leveling | 19 recipes: Protector's Chain Belt, Protector's Chain Leggings, Protector's
+          Silvered Chain Leggings among them"
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Lesser Moonstone | profession_leveling | 15 recipes: Shining Silver Breastplate, Silvered Bronze Breastplate,
+          Mighty Iron Hammer among them'
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Flask of Mojo | profession_leveling | 5 recipes: Big Voodoo Robe, Big Voodoo Mask, Magnificent Trollshine among
+          them'
+      - op: universe_add
+        group: gems_and_oddments
+        line: Flask of Big Mojo | profession_leveling | Big Voodoo Pants, Big Voodoo Cloak, Magnificent Trollshine
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Small Lustrous Pearl | profession_leveling | 36 recipes: Heavy Woolen Cloak, Pearl-clasped Cloak, Filigreed
+          Pearly Gown among them'
+      - op: universe_add
+        group: gems_and_oddments
+        line: 'Large Fang | profession_leveling | 8 recipes: Calcified Smoothie, Barbaric Gloves, Barbaric Bracers among them'
+      - op: universe_add
+        group: leather_extra
+        line: Raptor Hide | farm_leather profession_leveling | Raptor Hide Harness, Raptor Hide Belt, Barbaric Bracers
+      - op: universe_add
+        group: leather_extra
+        line: 'Cured Heavy Hide | farm_leather profession_leveling | Leatherworking: 1 Heavy Hide, 3 Salt'
+      - op: universe_add
+        group: leather_extra
+        line: Brilliant Chromatic Scale | endgame_crafting dungeon_drop | Chromatic Cloak, Chromatic Gauntlets, 
+          Brilliant Chromatic Cloak
+      - op: universe_add
+        group: leather_extra
+        line: 'Cured Thick Hide | farm_leather profession_leveling | Leatherworking: 1 Thick Hide, 1 Deeprock Salt'
+      - op: universe_add
+        group: leather_extra
+        line: 'Cured Medium Hide | farm_leather profession_leveling | Leatherworking: 1 Medium Hide, 1 Salt'
+      - op: universe_add
+        group: leather_extra
+        line: 'Ironfeather | farm_leather endgame_crafting | 5 recipes: Ironfeather Leggings, Ironfeather Breastplate, Ironfeather
+          Shoulders among them'
+      - op: universe_add
+        group: leather_extra
+        line: Perfect Deviate Scale | farm_leather profession_leveling | Deviate Scale Gloves, Deviate Scale Belt
+      - op: universe_add
+        group: leather_extra
+        line: Red Whelp Scale | farm_leather profession_leveling | Red Whelp Gloves
+      - op: universe_add
+        group: leather_extra
+        line: 'Cured Light Hide | farm_leather profession_leveling | Leatherworking: 1 Light Hide, 1 Salt'
+      - op: universe_add
+        group: leather_extra
+        line: "Deviate Scale | farm_leather profession_leveling | 12 recipes: Trapper's Leather Boots, Trapper's Leather Legguards,
+          Trapper's Leather Pants among them"
+      - op: universe_add
+        group: leather_extra
+        line: "Ruined Leather Scraps | farm_leather profession_leveling | Light Leather; Wowhead's leveling route: 96 per
+          leatherworker"
+      - op: universe_add
+        group: leather_extra
+        line: Thick Murloc Scale | farm_leather profession_leveling | Thick Murloc Armor, Murloc Scale Bracers, Glowing 
+          Hyperconductive Scale Coif
+      - op: universe_add
+        group: leather_extra
+        line: Thick Wolfhide | farm_leather endgame_crafting | Wolfshead Helm
+      - op: universe_add
+        group: smithing_mats
+        line: 'Arcanite Rod | endgame_crafting | Blacksmithing: 3 Arcanite Bar, 1 Dense Grinding Stone; follows the Arcanite
+          transmute; made into the Runed Arcanite Rod'
+      - op: universe_add
+        group: smithing_mats
+        line: Guardian Stone | endgame_crafting | 12 recipes, the Argent Dawn crafts among them (Dawn Treaders, Argent 
+          Boots)
+      - op: universe_add
+        group: smithing_mats
+        line: 'Solid Grinding Stone | profession_leveling | Blacksmithing: 4 Solid Stone; 52 recipes, Big Black Mace (a Darkmoon
+          hand-in) among them'
+      - op: universe_add
+        group: smithing_mats
+        line: 'Coarse Grinding Stone | profession_leveling | Blacksmithing: 2 Coarse Stone'
+      - op: universe_add
+        group: smithing_mats
+        line: 'Truesilver Rod | profession_leveling | Blacksmithing: 1 Truesilver Bar, 1 Heavy Grinding Stone'
+    type: external
+    status: accepted
+    id: R20261129-2144-06
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Leveling consumables, food, explosives, item enhancements and undeciphered scrolls (93 items)
+    summary: Elixirs, potions, food, bombs, scopes, ammunition, armor kits and shield spikes below raid level, and the 
+      thirteen undeciphered scrolls that trade. Tagged leveling or pvp_consumable; none gets a raid tag (the Potion of 
+      Demon Slaying and the Major Discolored Healing Potion say why on their lines).
+    evidence:
+      items: 93
+      gold_traded_nov28_median_house: 3987
+      gold_traded_nov28_house_114: 8981
+      largest:
+        Thorium Shield Spike: 344g at the median house, 344g on 114
+        Draught of Water Walking: 194g at the median house, 134g on 114
+        Forceful Thick Armor Kit: 160g at the median house, 514g on 114
+        Briny Seafood Stew: 152g at the median house, 616g on 114
+        Mystic Thick Armor Kit: 128g at the median house, 420g on 114
+        Steel Weapon Chain: 117g at the median house, 174g on 114
+        Arcane Elixir: 110g at the median house, 235g on 114
+        Mithril Shield Spike: 102g at the median house, 245g on 114
+      sources:
+        - https://warcraft.wiki.gg/wiki/Elixir_of_Demonslaying
+        - https://warcraft.wiki.gg/wiki/Lesser_Discolored_Healing_Potion
+        - https://mobalytics.gg/wow-forever/guides/alchemy-profession-guide
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line. The undeciphered scrolls that traded 5g or more are in, as a set.
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: universe_add
+        group: explosives_devices
+        line: 'Sniper Scope | endgame_crafting | Engineering: 1 Mithril Tube, 1 Star Ruby, 2 Truesilver Bar'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Masterwork Target Dummy | pvp_consumable endgame_crafting | Engineering: 1 Mithril Casing, 1 Thorium Tube,
+          2 Thorium Widget, 1 Truesilver Bar, 2 Rugged Leather, 4 Runecloth'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Hi-Explosive Bomb | pvp_consumable | Engineering: 2 Mithril Casing, 1 Unstable Trigger, 2 Solid Blasting Powder,
+          makes 4'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Salt Shaker | endgame_crafting | the tool for Refined Deeprock Salt (a cooldown product); Engineering: 1 Mithril
+          Casing, 6 Thorium Bar, 1 Gold Power Core, 4 Unstable Trigger'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Goblin Land Mine | pvp_consumable leveling | Engineering: 3 Heavy Blasting Powder, 2 Iron Bar, 1 Gyrochronatom'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Mithril Gyro-Shot | leveling | Engineering: 2 Mithril Bar, 2 Solid Blasting Powder, makes 200'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Advanced Target Dummy | leveling | Engineering: 1 Iron Strut, 1 Bronze Framework, 1 Gyrochronatom, 4 Heavy
+          Leather'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Deadly Scope | leveling | Engineering: 1 Mithril Tube, 2 Aquamarine, 2 Thick Leather'
+      - op: universe_add
+        group: explosives_devices
+        line: Exploding Shot | leveling | ammunition, not crafted
+      - op: universe_add
+        group: explosives_devices
+        line: Feathered Arrow | leveling | ammunition, not crafted
+      - op: universe_add
+        group: explosives_devices
+        line: 'Big Iron Bomb | pvp_consumable leveling | Engineering: 3 Iron Bar, 3 Heavy Blasting Powder, 1 Silver Contact,
+          makes 2'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Solid Dynamite | pvp_consumable leveling | Engineering: 1 Solid Blasting Powder, 1 Silk Cloth, makes 2'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Ez-Thro Dynamite II | pvp_consumable leveling | Engineering: 1 Solid Blasting Powder, 1 Silk Cloth, 1 EZ-Thro
+          Fireproof Fuse'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Accurate Scope | leveling | Engineering: 1 Bronze Tube, 1 Jade, 1 Citrine'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Aquadynamic Fish Attractor | profession_leveling | a fishing lure; Engineering: 2 Bronze Bar, 1 Nightcrawlers,
+          1 Coarse Blasting Powder, makes 3'
+      - op: universe_add
+        group: explosives_devices
+        line: Rockshard Pellets | leveling | ammunition, not crafted
+      - op: universe_add
+        group: explosives_devices
+        line: Precision Arrow | leveling | ammunition, not crafted
+      - op: universe_add
+        group: explosives_devices
+        line: 'Hi-Impact Mithril Slugs | leveling | Engineering: 1 Mithril Bar, 1 Solid Blasting Powder, makes 200'
+      - op: universe_add
+        group: explosives_devices
+        line: 'The Big One | pvp_consumable | Engineering: 1 Mithril Casing, 1 Goblin Rocket Fuel, 6 Solid Dynamite, 1 Unstable
+          Trigger, makes 2'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Mithril Frag Bomb | pvp_consumable leveling | Engineering: 1 Mithril Casing, 1 Unstable Trigger, 1 Solid Blasting
+          Powder, makes 3'
+      - op: universe_add
+        group: explosives_devices
+        line: 'Crafted Solid Shot | leveling | Engineering: 1 Heavy Blasting Powder, 1 Bronze Bar, makes 200'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Thorium Shield Spike | endgame_crafting | Blacksmithing: 4 Thorium Bar, 4 Dense Grinding Stone, 2 Essence of
+          Earth'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Forceful Thick Armor Kit | leveling | Leatherworking: 1 Thick Armor Kit, 2 Vision Dust, 2 Elixir of Ogre Strength'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Mystic Thick Armor Kit | leveling | Leatherworking: 1 Thick Armor Kit, 2 Vision Dust, 2 Mana Potion'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Steel Weapon Chain | leveling | Blacksmithing: 8 Steel Bar, 2 Heavy Grinding Stone, 4 Heavy Leather'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Mithril Shield Spike | leveling | Blacksmithing: 4 Mithril Bar, 2 Truesilver Bar, 4 Solid Grinding Stone'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Thick Armor Kit | leveling | Leatherworking: 5 Thick Leather, 1 Silken Thread'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Forceful Heavy Armor Kit | leveling | Leatherworking: 1 Heavy Armor Kit, 2 Soul Dust, 2 Elixir of Giant Growth'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Heavy Weightstone | leveling | Blacksmithing: 1 Heavy Stone'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Solid Sharpening Stone | leveling | Blacksmithing: 1 Solid Stone'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Mystic Medium Armor Kit | leveling | Leatherworking: 1 Medium Armor Kit, 2 Strange Dust, 2 Minor Mana Potion'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Forceful Medium Armor Kit | leveling | Leatherworking: 1 Medium Armor Kit, 2 Strange Dust, 2 Elixir of Minor
+          Strength'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Mystic Heavy Armor Kit | leveling | Leatherworking: 1 Heavy Armor Kit, 2 Soul Dust, 2 Lesser Mana Potion'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Iron Shield Spike | leveling | Blacksmithing: 6 Iron Bar, 4 Coarse Grinding Stone'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Heavy Armor Kit | leveling | Leatherworking: 5 Heavy Leather, 1 Fine Thread'
+      - op: universe_add
+        group: item_enhancements
+        line: 'Truesilver Skeleton Key | leveling | opens lockboxes; Blacksmithing: 1 Truesilver Bar, 1 Solid Grinding Stone,
+          makes 2'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Draught of Water Walking | leveling | Alchemy: 1 Blackmouth Oil, 1 Liferoot, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Arcane Elixir | leveling | Alchemy: 1 Blindweed, 1 Goldthorn, 1 Crystal Vial; the cheaper caster elixir under
+          Greater Arcane Elixir'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Lesser Arcane Elixir | leveling | Alchemy: 4 Kingsblood, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: Scroll of Liminal Passage | leveling | Forever scroll, not made by a profession; what it does was not 
+          checked
+      - op: universe_add
+        group: leveling_consumables
+        line: "Troll's Blood Elixir | leveling | Alchemy: 1 Liferoot, 1 Bruiseweed, 1 Leaded Vial"
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Draught of Water Breathing | leveling | Alchemy: 1 Stranglekelp, 2 Blackmouth Oil, 1 Empty Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Strength | leveling | Alchemy: 3 Wild Steelbloom, 1 Goldthorn, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Minor Agility | leveling | Alchemy: 1 Swiftthistle, 1 Silverleaf, 1 Empty Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Draught of Greater Water Breathing | leveling | Alchemy: 1 Ichor of Undeath, 2 Purple Lotus, 1 Crystal Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Agility | leveling | Alchemy: 1 Stranglekelp, 1 Goldthorn, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Giant Growth | leveling | Alchemy: 1 Deviate Fish, 1 Earthroot, 1 Empty Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Lesser Agility | leveling | Alchemy: 1 Wild Steelbloom, 1 Swiftthistle, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Invisibility Potion | pvp_consumable leveling | Alchemy: 1 Ghost Mushroom, 1 Sungrass, 1 Crystal Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Great Rage Potion | leveling | Alchemy: 1 Large Fang, 1 Kingsblood, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Superior Discolored Healing Potion | leveling pvp_consumable | Forever: heals at once, then takes part of it
+          back over time; Alchemy: 1 Crystal Vial, 1 Sungrass, 1 Murloc Eye'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Ogre Strength | leveling | Alchemy: 1 Earthroot, 1 Kingsblood, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: "Major Discolored Healing Potion | pvp_consumable | Forever (requires level 60): heals at once, then takes part
+          of it back over time; the Alchemy 270-300 skill-up on Wowhead's route, so alchemists make it in bulk; Alchemy: 1
+          Crystal Vial, 1 Plaguebloom, 1 Murloc Eye"
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Elixir of Lesser Fortitude | leveling | Alchemy: 1 Wild Steelbloom, 1 Goldthorn, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: "Cleric's Elixir | leveling | Forever: +30 healing for 30 minutes, a tier under Greater Cleric's Elixir; Alchemy:
+          2 Wintersbite, 2 Firebloom, 1 Leaded Vial"
+      - op: universe_add
+        group: leveling_consumables
+        line: Magic Dust | pvp_consumable leveling | puts a target to sleep; a drop (Westfall and the Deadmines in 
+          Classic)
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Heavy Silk Bandage | leveling pvp_consumable | First Aid: 2 Silk Cloth'
+      - op: universe_add
+        group: leveling_consumables
+        line: "Elixir of Intellect | leveling | Alchemy: 3 Khadgar's Whisker, 1 Leaded Vial"
+      - op: universe_add
+        group: leveling_consumables
+        line: "Lesser Cleric's Elixir | leveling | Alchemy: 2 Kingsblood, 2 Liferoot, 1 Leaded Vial"
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Greater Spellblasting Potion | leveling | Forever potion below the Major Spellblasting Potion; Alchemy: 2 Kingsblood,
+          1 Fadeleaf, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Greater Frenzy Potion | leveling | Forever potion below the Major Frenzy Potion; Alchemy: 3 Firebloom, 2 Fadeleaf,
+          1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: Scroll of Cat Familiar | leveling | Forever scroll, not made by a profession; what it does was not checked
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Wildvine Potion | leveling | Alchemy: 1 Wildvine, 1 Purple Lotus, 1 Crystal Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Mana Potion | leveling | Alchemy: 1 Stranglekelp, 1 Kingsblood, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: "Potion of Demon Slaying | | Forever's name for the Elixir of Demonslaying: +180 attack power against demons
+          for 5 minutes; whether the Dec 9 raids have demon bosses is not known, so no raid tag; Alchemy: 1 Gromsblood, 1
+          Ghost Mushroom, 1 Crystal Vial"
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Catseye Draught | leveling | Alchemy: 1 Goldthorn, 1 Fadeleaf, 1 Leaded Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: 'Superior Frenzy Potion | leveling | Forever potion below the Major Frenzy Potion; Alchemy: 3 Blindweed, 2 Firebloom,
+          1 Crystal Vial'
+      - op: universe_add
+        group: leveling_consumables
+        line: "Elixir of Spirit | leveling | Alchemy: 3 Khadgar's Whisker, 1 Kingsblood, 1 Leaded Vial"
+      - op: universe_add
+        group: leveling_food
+        line: 'Briny Seafood Stew | leveling | Forever food, a trainer recipe at Cooking 200; Cooking: 2 Murloc Eye, 1 Tender
+          Crab Meat, 1 Hot Spices'
+      - op: universe_add
+        group: leveling_food
+        line: 'Dragonbreath Chili | leveling | Cooking: 1 Mystery Meat, 1 Small Flame Sac, 1 Hot Spices; takes a Small Flame
+          Sac, which the Fire Protection Potion also needs'
+      - op: universe_add
+        group: leveling_food
+        line: 'Savory Whimsyfin Delight | leveling | Forever food; Cooking: 1 Whimsyfin, 1 Mild Spices'
+      - op: universe_add
+        group: leveling_food
+        line: 'Savory Stag Sliders | leveling | Cooking: 2 Stag Meat, 3 Hot Spices'
+      - op: universe_add
+        group: leveling_food
+        line: 'Jungle Stew | leveling | Cooking: 1 Tiger Meat, 1 Refreshing Spring Water, 2 Shiny Red Apple, makes 2'
+      - op: universe_add
+        group: leveling_food
+        line: 'Barbecued Buzzard Wing | leveling | Cooking: 1 Buzzard Wing, 1 Hot Spices'
+      - op: universe_add
+        group: leveling_food
+        line: 'Cooked Glossy Mightfish | leveling | Cooking: 1 Raw Glossy Mightfish, 1 Soothing Spices'
+      - op: universe_add
+        group: leveling_food
+        line: 'Thistle Tea | leveling pvp_consumable | rogue energy; Cooking: 1 Swiftthistle, 1 Refreshing Spring Water'
+      - op: universe_add
+        group: leveling_food
+        line: 'Savory Deviate Delight | leveling | Cooking: 1 Deviate Fish, 1 Mild Spices'
+      - op: universe_add
+        group: leveling_food
+        line: 'Triage Tea | leveling | Cooking: 1 Sweet Nectar, 2 Fadeleaf'
+      - op: universe_add
+        group: leveling_food
+        line: 'Sweetpaw Jam | | Forever food (requires level 55): movement speed in Mount Hyjal; whether it works inside the
+          raids was not checked'
+      - op: universe_add
+        group: leveling_food
+        line: 'Calcified Smoothie | leveling | Cooking: 1 Sweet Nectar, 3 Hot Spices, 1 Large Fang'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: DOST OREM | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: WUBBA WUBBA | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: FORGOT HOOF THUD | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: SHOOBEEDOOP | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: OMIT KESA | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: VOCE WELL | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: UPDOG | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: RARE SERVICHI RADAR | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: KEEP CLEF FOCI | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: STHENIC LUNATE | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: PEATCHY ATTAX | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: TOPAZ YORAK | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - op: universe_add
+        group: undeciphered_scrolls
+        line: 'Scroll: THAW WORDS | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+    type: external
+    status: accepted
+    id: R20261129-2144-07
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: 'Hand-ins: Waylaid Crates and other reputation items, Dire Maul books, quest items (49 items)'
+    summary: Waylaid Crates (filled and handed in for Durotar Supply and Logistics reputation and Merchant's Favor), 
+      Blackmaw Pouches and Carved Centaur Totems are Forever's reputation markets. Nostro's Compendium starts the 
+      Quel'Serrar quest, whose last step needs Onyxia's Lair (Dec 9); the class books and Pristine Black Diamonds feed 
+      the Dire Maul trinkets.
+    evidence:
+      items: 49
+      gold_traded_nov28_median_house: 3609
+      gold_traded_nov28_house_114: 13371
+      largest:
+        Nostro's Compendium of Dragon Slaying: 516g at the median house, 2562g on 114
+        The Emerald Dream: 247g at the median house, 744g on 114
+        Pristine Black Diamond: 239g at the median house, 979g on 114
+        Fractured Insignia: 230g at the median house, 471g on 114
+        Blackmaw Pouch: 163g at the median house, 857g on 114
+        Imperfect Draenethyst Fragment: 149g at the median house, 238g on 114
+        'Waylaid Crate: Artisan Fabrics': 146g at the median house, 655g on 114
+        "Holy Bologna: What the Light Won't Tell You": 130g at the median house, 397g on 114
+      sources:
+        - https://www.method.gg/wow-forever/how-to-get-waylaid-crates-and-merchants-favor-in-wow-forever
+        - https://conquestcapped.com/guides/wow-forever/wow-forever-gelkis-magram-reputation/
+        - https://metaforge.app/wow-forever/database/miscellaneous/blackmaw-pouch
+        - https://warcraft.wiki.gg/wiki/Document_Box
+        - https://warcraft.wiki.gg/wiki/World_of_Warcraft_endgame_and_patch_storylines
+      rule: Not on the list, not gear, not a recipe, not sold by a merchant; traded 20g or more on market day Nov 28 at 
+        the median of the seven houses, or 30g on house 114 with 8g at the median, by the hourly sales estimate; or 
+        named for a reason given on its line.
+    confidence: 0.5
+    impact: medium
+    patch:
+      - op: universe_add
+        group: collectibles
+        line: 'Fractured Insignia | collectible | Forever secret quest: six make the Alcaz Operative Insignia toy; tradable'
+      - op: universe_add
+        group: collectibles
+        line: 'Document Box | collectible | Forever secret quest: exchanged for a Fractured Insignia; sells to a merchant
+          for 25g'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Nostro's Compendium of Dragon Slaying | pre_raid_bis dungeon_drop | epic Dire Maul book (Classic's Foror's
+          Compendium): starts the Quel'Serrar quest, whose last step needs Onyxia's Lair"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'The Emerald Dream | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic
+          with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'Pristine Black Diamond | pre_raid_bis dungeon_drop | Dire Maul drop: in Classic each class book and each libram
+          enchant takes one'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Imperfect Draenethyst Fragment | | Blasted Lands: handed to Kum'isha the Collector for a random item"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Holy Bologna: What the Light Won't Tell You | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for
+          the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'Harnessing Shadows | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in
+          Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'Frost Shock and You | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in
+          Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'Codex of Defense | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic
+          with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: Relic Coffer Key | dungeon_drop | opens the Relic Coffers in Blackrock Depths
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Red Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Leggings and Thorium Belt"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Green Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Boots"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Yellow Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Helm and Thorium Armor"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Blue Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Bracers"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'Garona: A Study on Stealth and Treachery | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for
+          the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "Flawless Draenethyst Sphere | | Blasted Lands: handed to Kum'isha the Collector for a better item"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: "The Arcanist's Cookbook | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket
+          (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)"
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'The Greatest Race of Hunters | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket
+          (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'Gordok Ogre Suit | endgame_crafting | worn for the Dire Maul North tribute run (Classic); Tailoring: 2 Bolt
+          of Runecloth, 4 Rugged Leather, 1 Ogre Tannin, 1 Rune Thread'
+      - op: universe_add
+        group: dungeon_quest_items
+        line: 'The Light and How to Swing It | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket
+          (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - op: universe_add
+        group: forever_reputation
+        line: 'Blackmaw Pouch | | Forever: handed in to the Blackmaw furbolgs in Ursolan for reputation'
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Artisan Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Expert Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Expert Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Journeyman Ingots | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Journeyman Herbs | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Apprentice Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Journeyman Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Expert Parts | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Journeyman Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: 'Carved Centaur Totem | | Forever: 5 for 750 Gelkis or Magram reputation in Desolace; their recipes cost 15
+          to 60 totems'
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Apprentice Parts | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Journeyman Parts | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Apprentice Herbs | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Earthly Expert Herbs | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Expert Ingots | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Artisan Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Apprentice Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: forever_reputation
+        line: "Waylaid Crate: Apprentice Ingots | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation
+          and Merchant's Favor"
+      - op: universe_add
+        group: leveling_turnins
+        line: 'Wastewander Water Pouch | leveling | Tanaris: 5 for the repeatable Water Pouch Bounty'
+      - op: universe_add
+        group: leveling_turnins
+        line: 'Cresting Charm | leveling | Arathi elementals: a quest hand-in while leveling'
+      - op: universe_add
+        group: leveling_turnins
+        line: 'Thundering Charm | leveling | Arathi elementals: a quest hand-in while leveling'
+      - op: universe_add
+        group: leveling_turnins
+        line: 'Burning Charm | leveling | Arathi elementals: a quest hand-in while leveling'
+      - op: universe_add
+        group: leveling_turnins
+        line: Fel-Tainted Flesh | | Forever quest item; what it is for was not checked
+      - op: universe_add
+        group: reputation_turnins
+        line: Morrowgrain | rep_grind | the Thunder Bluff reputation hand-in in Classic; 8 per Cenarion Herb Bag
+      - op: universe_add
+        group: reputation_turnins
+        line: Encrypted Twilight Text | rep_grind | the Cenarion Circle reputation hand-in in Classic (Silithus)
+      - op: universe_add
+        group: reputation_turnins
+        line: Un'Goro Soil | rep_grind | used to grow Morrowgrain
+      - op: universe_add
+        group: reputation_turnins
+        line: Dark Iron Residue | rep_grind | the Thorium Brotherhood reputation hand-in in Classic
+    type: external
+    status: accepted
+    id: R20261129-2144-08
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Darkmoon cards and decks, and pets (46 items)
+    summary: 'All 32 cards and 4 decks are listed on five or more houses; decks are handed in at the Faire (next: Dec 7).
+      They get event_driven and no price assumption, so the Dec 7 Faire can be measured first. Ten pets as collectibles.'
+    evidence:
+      items: 46
+      gold_traded_nov28_median_house: 959
+      gold_traded_nov28_house_114: 2623
+      largest:
+        Tiny Emerald Whelpling: 109g at the median house, 191g on 114
+        Ace of Beasts: 88g at the median house, 203g on 114
+        Parrot Cage (Hyacinth Macaw): 72g at the median house, 72g on 114
+        Tiny Crimson Whelpling: 61g at the median house, 94g on 114
+        Seven of Elementals: 55g at the median house, 77g on 114
+        Five of Elementals: 55g at the median house, 84g on 114
+        Tiny Azure Whelpling: 53g at the median house, 124g on 114
+        Dark Whelpling: 50g at the median house, 127g on 114
+      rule: Every Darkmoon card and deck on the auction house; pets above the line.
+    confidence: 0.45
+    impact: low
+    patch:
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Ace of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price
+          assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Seven of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Five of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Eight of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Six of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Ace of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Ace of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Six of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price
+          assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Seven of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Two of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Three of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Four of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Two of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price
+          assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Five of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Three of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Six of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Eight of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Eight of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Three of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Five of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Six of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Four of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Four of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Two of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Three of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Warlords Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption
+          until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Elementals Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption
+          until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Portals Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption
+          until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Four of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Five of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Seven of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Eight of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket;
+          no price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Ace of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Two of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Seven of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no
+          price assumption until a Faire is measured'
+      - op: universe_add
+        group: darkmoon_cards
+        line: 'Beasts Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption
+          until a Faire is measured'
+      - op: universe_add
+        group: pets
+        line: Tiny Emerald Whelpling | collectible world_drop | pet, a world drop
+      - op: universe_add
+        group: pets
+        line: Parrot Cage (Hyacinth Macaw) | collectible world_drop | pet, a world drop
+      - op: universe_add
+        group: pets
+        line: Tiny Crimson Whelpling | collectible world_drop | pet, a world drop
+      - op: universe_add
+        group: pets
+        line: Tiny Azure Whelpling | collectible world_drop | pet, a world drop
+      - op: universe_add
+        group: pets
+        line: Dark Whelpling | collectible world_drop | pet, a world drop
+      - op: universe_add
+        group: pets
+        line: Cat Carrier (Corrupted Kitten) | collectible | pet
+      - op: universe_add
+        group: pets
+        line: 'Lifelike Mechanical Toad | collectible | pet; Engineering: 1 Living Essence, 4 Thorium Widget, 1 Gold Power
+          Core, 1 Rugged Leather'
+      - op: universe_add
+        group: pets
+        line: 'Wood Frog Box | collectible event_driven | pet from the Darkmoon Faire: new supply comes with each Faire'
+      - op: universe_add
+        group: pets
+        line: "A Jubling's Tiny Home | collectible event_driven | pet from the Darkmoon Faire: new supply comes with each
+          Faire"
+      - op: universe_add
+        group: pets
+        line: 'Tranquil Mechanical Yeti | collectible | pet; Engineering: 1 Cured Rugged Hide, 4 Thorium Widget, 2 Globe of
+          Water, 2 Truesilver Transformer, 1 Gold Power Core'
+    type: external
+    status: accepted
+    id: R20261129-2144-09
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Eight names on the list match no item
+    summary: 'Six were renamed by Forever, one formula binds when picked up, and Truestrike Shoulders is not in the game data.
+      Three get their new name (Elixir of Greater Defense, Mageblood Elixir, Formula: Enchant Weapon - Spellpower); three
+      are already on the list under the new name; two are dropped. After this every name on the list matches an item.'
+    evidence:
+      names:
+        Elixir of Giants: item 9206 is Elixir of Greater Strength, already on the list
+        Elixir of Superior Defense: item 13445 is Elixir of Greater Defense
+        Mageblood Potion: item 20007 is Mageblood Elixir (Greater Mageblood Elixir is already on the list)
+        Major Troll's Blood Potion: item 20004 is Major Troll's Blood Elixir, already on the list
+        Winter Squid: item 13755 is Raw Winter Squid, already on the list
+        'Formula: Enchant Weapon - Spell Power': item 18259 is spelled Spellpower
+        'Formula: Enchant Bracer - Healing': 'item 19447 is Formula: Enchant Bracer - Healing Power and binds when picked
+          up: it cannot be auctioned'
+        Truestrike Shoulders: no item by that name in the game data or on any auction house (in Classic it binds when 
+          picked up)
+    confidence: 0.7
+    impact: medium
+    patch:
+      - op: universe_remove
+        name: Elixir of Giants
+      - op: universe_remove
+        name: Elixir of Superior Defense
+      - op: universe_remove
+        name: Mageblood Potion
+      - op: universe_remove
+        name: Major Troll's Blood Potion
+      - op: universe_remove
+        name: Winter Squid
+      - op: universe_remove
+        name: 'Formula: Enchant Weapon - Spell Power'
+      - op: universe_remove
+        name: 'Formula: Enchant Bracer - Healing'
+      - op: universe_remove
+        name: Truestrike Shoulders
+      - op: universe_add
+        group: elixirs
+        line: "Elixir of Greater Defense | raid_tank | Forever's name for item 13445 (Classic's Elixir of Superior Defense);
+          Alchemy: 2 Stonescale Oil, 1 Sungrass, 1 Crystal Vial"
+      - op: universe_add
+        group: elixirs
+        line: Mageblood Elixir | raid_healer | Forever's name for item 20007 (Classic's Mageblood Potion); on no auction
+          house yet
+      - op: universe_add
+        group: enchant_formulas
+        line: "Formula: Enchant Weapon - Spellpower | raid_caster | Forever's spelling of item 18259 (Spell Power in Classic)"
+    type: external
+    status: accepted
+    id: R20261129-2144-10
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Nine reagents inherit their consumables' raid tags (R20261128-2309-01 without the four meats)
+    summary: "Yesterday's finding tagged 14 reagents in one piece. This is the same finding without the four low-level meats
+      (Big Bear Meat, Buzzard Wing, Red Wolf Meat, Stag Meat), and with Light Feather as a merchant-priced reagent instead
+      of a raid consumable: it sits at about 20c."
+    evidence:
+      replaces: R20261128-2309-01
+      left_out:
+        - Big Bear Meat
+        - Buzzard Wing
+        - Red Wolf Meat
+        - Stag Meat
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: universe_tag
+        name: Fel Leather
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Heavy Thorium Bar
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Living Essence
+        add:
+          - resist_fire
+      - op: universe_tag
+        name: Pristine Scale
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Raw Spotted Yellowtail
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Raw Sunscale Salmon
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Raw Whitescale Salmon
+        add:
+          - raid_consumable
+      - op: universe_tag
+        name: Rugged Armor Kit
+        add:
+          - raid_consumable
+      - op: universe_add
+        group: derived_reagents
+        line: Wicked Claw | raid_consumable | reagent of Wicked Smoothie (the +20 Spirit raid food); also Lionheart Helm
+          and Wolfshead Helm
+      - op: universe_add
+        group: derived_reagents
+        line: 'Light Feather | vendor_reagent | 5 per 200 Swiftfeather Arrow; sits at about 20c on the auction house, under
+          the 30c buy price in the item data: no raid tag'
+    type: external
+    status: accepted
+    id: R20261129-2144-11
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: 'Power-leveling goods: what the profession guides buy, and the 23 goods two or more professions level on'
+    summary: "The owner's idea: players at 60 with gold will level alts' professions, so the goods the leveling guides buy
+      should hold up, most of all those several professions need. Wowhead's Forever guides for eight professions and metabot's
+      computed routes for four were turned into shopping lists: 107 goods a merchant does not sell. Rugged Leather and Mageweave
+      Cloth are on four professions' routes; Runecloth, Wool, Linen and Medium Leather on three; the bars, the stones and
+      Thick Leather on two. First check, house 114, Nov 8-15 against Nov 22-28: these goods held their price (+2% at the median,
+      where everything else fell 5% and raid consumables 32%) and swung half as much from day to day (0.28 against 0.41 to
+      0.58; other goods just as deep: 0.59). That is three weeks of a launch, so no price assumption changes here. The route
+      goods get `profession_leveling` where they lacked it, the 23 get a new tag `multi_profession` so the group can be scored
+      (the study is rerun in mid December), and 9 route goods join the list: the six fish of the cooking route, two rods,
+      two reagents of the 23, and the elixir leatherworkers buy by the fifty."
+    evidence:
+      items: 9
+      gold_traded_nov28_median_house: 154
+      gold_traded_nov28_house_114: 475
+      largest:
+        Black Pearl: 54g at the median house, 292g on 114
+        Raw Mithril Head Trout: 22g at the median house, 22g on 114
+        Raw Brilliant Smallfish: 19g at the median house, 40g on 114
+        Elixir of Lesser Defense: 14g at the median house, 24g on 114
+        Raw Bristle Whisker Catfish: 14g at the median house, 19g on 114
+        Golden Rod: 13g at the median house, 24g on 114
+        Iron Buckle: 8g at the median house, 38g on 114
+        Silver Rod: 6g at the median house, 12g on 114
+      goods_on_two_or_more_routes:
+        Rugged Leather: Leatherworking 593, Blacksmithing 132, Tailoring 80, Engineering 11
+        Mageweave Cloth: Tailoring 495, Blacksmithing 168, First Aid 89, Engineering 18
+        Runecloth: Tailoring 2370, First Aid 62, Engineering 25
+        Wool Cloth: Tailoring 762, First Aid 144, Engineering 68
+        Linen Cloth: Tailoring 236, First Aid 151, Engineering 49
+        Medium Leather: Leatherworking 308, Engineering 34, Blacksmithing 12
+        Silk Cloth: Tailoring 1268, First Aid 123
+        Mithril Bar: Blacksmithing 1154, Engineering 175
+        Thorium Bar: Blacksmithing 950, Engineering 165
+        Steel Bar: Blacksmithing 821, Engineering 208
+        Solid Stone: Blacksmithing 402, Engineering 364
+        Thick Leather: Leatherworking 590, Blacksmithing 132
+        Copper Bar: Blacksmithing 290, Engineering 278
+        Bronze Bar: Blacksmithing 408, Engineering 126
+        Rough Stone: Blacksmithing 332, Engineering 97
+        Heavy Leather: Leatherworking 391, Tailoring 10
+        Heavy Stone: Blacksmithing 286, Engineering 30
+        Coarse Stone: Blacksmithing 172, Engineering 82
+        Essence of Air: Blacksmithing 116, Tailoring 60
+        Dense Stone: Blacksmithing 87, Engineering 82
+        Spider's Silk: Leatherworking 50, Tailoring 16
+        Iron Buckle: Leatherworking 27, Tailoring 22
+        Black Pearl: Tailoring 20, Blacksmithing 12
+      first_three_weeks_house_114:
+        several professions level on it: +2% early to late, 43% fell, daily swing 0.28, worst fall from a peak -52% (23 
+          goods)
+        one profession levels on it: +2% early to late, 45% fell, daily swing 0.41, worst fall from a peak -67% (66 
+          goods)
+        raid consumables and their parts (on the list): -32% early to late, 79% fell, daily swing 0.58, worst fall from 
+          a peak -83% (73 goods)
+        other goods on the list: -7% early to late, 62% fell, daily swing 0.43, worst fall from a peak -71% (136 goods)
+        everything else: -5% early to late, 65% fell, daily swing 0.44, worst fall from a peak -67% (2615 goods)
+        other goods as deep as these (2,866 or more listed): -3% early to late, daily swing 0.59 (86 goods)
+        how: the lowest listing per day on full-scan days (Auctionator, and the API's Nov 28), goods seen on nearly 
+          every scan with 20 or more listed; medians per group
+      counted: a good counts for a profession when either guide's route for it uses 10 or more; quantities are the 
+        larger of the two routes
+      study: 'research/studies/2026-11-29-leveling-goods-and-quest-sets.md (script: power_leveling_goods.py)'
+      sources:
+        - https://www.wowhead.com/forever/profession-leveling-guides/tailoring
+        - https://www.wowhead.com/forever/profession-leveling-guides/leatherworking
+        - https://www.wowhead.com/forever/profession-leveling-guides/blacksmithing
+        - https://www.wowhead.com/forever/profession-leveling-guides/engineering
+        - https://www.wowhead.com/forever/profession-leveling-guides/alchemy
+        - https://www.wowhead.com/forever/profession-leveling-guides/enchanting
+        - https://www.wowhead.com/forever/profession-leveling-guides/cooking
+        - https://www.wowhead.com/forever/profession-leveling-guides/first-aid
+        - https://metabot.gg/en/wow-forever/professions/tailoring
+        - https://metabot.gg/en/wow-forever/professions/leatherworking
+        - https://metabot.gg/en/wow-forever/professions/blacksmithing
+        - https://metabot.gg/en/wow-forever/professions/engineering
+    confidence: 0.5
+    impact: medium
+    patch:
+      - op: universe_add
+        group: cooking_mats
+        line: "Raw Mithril Head Trout | profession_leveling farm_fish | Mithril Head Trout, Fishing Rack; Wowhead's leveling
+          route: 51 per cook"
+      - op: universe_add
+        group: cooking_mats
+        line: "Raw Brilliant Smallfish | profession_leveling farm_fish | Brilliant Smallfish, Fish Bowl; Wowhead's leveling
+          route: 49 per cook"
+      - op: universe_add
+        group: cooking_mats
+        line: "Raw Bristle Whisker Catfish | farm_fish profession_leveling | Wowhead's leveling route: 120 per cook"
+      - op: universe_add
+        group: cooking_mats
+        line: "Raw Longjaw Mud Snapper | farm_fish profession_leveling | Wowhead's leveling route: 51 per cook"
+      - op: universe_add
+        group: engineering_parts
+        line: 'Iron Buckle | profession_leveling multi_profession | Blacksmithing: 1 Iron Bar, makes 2'
+      - op: universe_add
+        group: gems_and_oddments
+        line: "Black Pearl | profession_leveling multi_profession | 26 recipes: Mooncloth Boots, Black Slippers, Black Sandals
+          among them; Wowhead's leveling route: 12 per blacksmith"
+      - op: universe_add
+        group: leveling_consumables
+        line: "Elixir of Lesser Defense | leveling profession_leveling | Alchemy: 1 Wild Steelbloom, 1 Stranglekelp, 1 Leaded
+          Vial; Wowhead's leveling route: 50 per leatherworker"
+      - op: universe_add
+        group: smithing_mats
+        line: 'Golden Rod | profession_leveling | Blacksmithing: 1 Gold Bar, 2 Coarse Grinding Stone; one per enchanter (Runed
+          Golden Rod)'
+      - op: universe_add
+        group: smithing_mats
+        line: 'Silver Rod | profession_leveling | Blacksmithing: 1 Silver Bar, 2 Rough Grinding Stone; one per enchanter (Runed
+          Silver Rod)'
+      - op: universe_tag
+        name: Arthas' Tears
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Blindweed
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Bronze Bar
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Citrine
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Coarse Stone
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Copper Bar
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Dense Stone
+        add:
+          - profession_leveling
+          - multi_profession
+      - op: universe_tag
+        name: Elemental Air
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Elemental Earth
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Elemental Fire
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Elemental Water
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Essence of Air
+        add:
+          - profession_leveling
+          - multi_profession
+      - op: universe_tag
+        name: Essence of Earth
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Heavy Leather
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Heavy Scorpid Scale
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Heavy Stone
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Illusion Dust
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Ironweb Spider Silk
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Large Raw Mightfish
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Linen Cloth
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Living Essence
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Mageweave Cloth
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Medium Leather
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Mithril Bar
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Plaguebloom
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Raw Spotted Yellowtail
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Rough Stone
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Rugged Leather
+        add:
+          - profession_leveling
+          - multi_profession
+      - op: universe_tag
+        name: Runecloth
+        add:
+          - profession_leveling
+          - multi_profession
+      - op: universe_tag
+        name: Silk Cloth
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Small Brilliant Shard
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Solid Stone
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Spider's Silk
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Star Ruby
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Steel Bar
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Sungrass
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Thick Leather
+        add:
+          - multi_profession
+      - op: universe_tag
+        name: Thorium Bar
+        add:
+          - profession_leveling
+          - multi_profession
+      - op: universe_tag
+        name: Truesilver Bar
+        add:
+          - profession_leveling
+      - op: universe_tag
+        name: Wool Cloth
+        add:
+          - multi_profession
+    type: external
+    status: accepted
+    id: R20261129-2144-12
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: "Quest sets: Green Hills of Stranglethorn, the Shredder Operating Manual, the Advanced Armorsmithing halves, Cuergo's
+      map (36 items)"
+    summary: "The owner's idea: track the loose pieces of quest sets, because the scarce piece decides what a whole set costs.
+      On house 114 today no page is scarce: each Green Hills page has 108 to 311 copies listed at about 4s and sells 65 to
+      194 a day, so buying every copy of the thinnest page (Page 20) would cost about 4g and be refilled within a day. The
+      Armorsmithing volumes already show the shape he means: the top half of Volume I has 5 listings at 8g, the bottom half
+      40 at 12s. On the list the pieces are tracked hourly, so the day a page runs thin can be seen. No price assumption."
+    evidence:
+      items: 36
+      gold_traded_nov28_median_house: 212
+      gold_traded_nov28_house_114: 406
+      largest:
+        Lower Map Fragment: 43g at the median house, 53g on 114
+        Upper Map Fragment: 39g at the median house, 31g on 114
+        Middle Map Fragment: 36g at the median house, 36g on 114
+        'Top Half of Advanced Armorsmithing: Volume I': 21g at the median house, 106g on 114
+        Green Hills of Stranglethorn - Page 18: 8g at the median house, 8g on 114
+        Green Hills of Stranglethorn - Page 8: 6g at the median house, 10g on 114
+        'Top Half of Advanced Armorsmithing: Volume III': 5g at the median house, 16g on 114
+        Green Hills of Stranglethorn - Page 25: 4g at the median house, 5g on 114
+      rule: Every piece of the four sets that is on the auction house.
+      green_hills_house_114:
+        copies listed per page: 108 (Page 20) to 311 (Page 1)
+        lowest listing: 3s 80c to 4s 68c
+        sold a day per page (estimate): 65 to 194
+        a full set at the lowest listings: 60s
+        all fifteen pages, gold traded a day: 133g (52g at the median house)
+        to buy every listed copy of Page 20: about 4g, against about 160 sold and relisted a day
+      shredder_manual_house_114:
+        copies listed per page: 133 to 237
+        a full set at the lowest listings: 21s
+        all twelve pages, gold traded a day: 28g
+      cuergos_map_house_114:
+        copies listed: Upper 66, Middle 85, Lower 126
+        lowest listing: 19s, 25s, 32s
+        sold a day per fragment (estimate): 127 to 154
+        all three, gold traded a day: 121g (118g at the median house)
+      armorsmithing_house_114:
+        Top Half, Volume I: 5 listings, 8g
+        Bottom Half, Volume I: 40 listings, 12s
+        Top Half, Volume III: 19 listings, 2g 87s
+        Bottom Half, Volume III: 23 listings, 8s
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 1 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 10 | leveling | Ashenvale quest set: twelve loose pages make the manual's
+          three chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 11 | leveling | Ashenvale quest set: twelve loose pages make the manual's
+          three chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 12 | leveling | Ashenvale quest set: twelve loose pages make the manual's
+          three chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 2 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 3 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 4 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 5 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 6 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 7 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 8 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: "Shredder Operating Manual - Page 9 | leveling | Ashenvale quest set: twelve loose pages make the manual's three
+          chapters"
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 1 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 10 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 11 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 14 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 16 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 18 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 20 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 21 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 24 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 25 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 26 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 27 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 4 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 6 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: 'Green Hills of Stranglethorn - Page 8 | leveling | Stranglethorn quest set: fifteen loose pages make the four
+          chapters'
+      - op: universe_add
+        group: quest_sets
+        line: "Lower Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo's treasure map"
+      - op: universe_add
+        group: quest_sets
+        line: "Middle Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo's treasure map"
+      - op: universe_add
+        group: quest_sets
+        line: "Upper Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo's treasure map"
+      - op: universe_add
+        group: quest_sets
+        line: "Bottom Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest set for an armorsmith's plans (Classic):
+          top and bottom half make the volume, and the bottom half is the common one"
+      - op: universe_add
+        group: quest_sets
+        line: "Bottom Half of Advanced Armorsmithing: Volume II | dungeon_drop | quest set for an armorsmith's plans (Classic):
+          top and bottom half make the volume, and the bottom half is the common one"
+      - op: universe_add
+        group: quest_sets
+        line: "Bottom Half of Advanced Armorsmithing: Volume III | dungeon_drop | quest set for an armorsmith's plans (Classic):
+          top and bottom half make the volume, and the bottom half is the common one"
+      - op: universe_add
+        group: quest_sets
+        line: "Top Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest set for an armorsmith's plans (Classic):
+          top and bottom half make the volume, and the top half is the scarce one"
+      - op: universe_add
+        group: quest_sets
+        line: "Top Half of Advanced Armorsmithing: Volume II | dungeon_drop | quest set for an armorsmith's plans (Classic):
+          top and bottom half make the volume, and the top half is the scarce one"
+      - op: universe_add
+        group: quest_sets
+        line: "Top Half of Advanced Armorsmithing: Volume III | dungeon_drop | quest set for an armorsmith's plans (Classic):
+          top and bottom half make the volume, and the top half is the scarce one"
+    type: external
+    status: accepted
+    id: R20261129-2144-13
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Keep the named Craftsman's Writs out of the weekly scouting report
+    summary: '150 named writs are on the auction house, about 800g a day between them at the median house, and each one is
+      thin (the largest: 24g a day). They are the random orders that the three Sealed Writs open into, and the sealed writs
+      are on the list already. Without this the weekly report proposes whichever named writs crossed 20g that week (two today).
+      A new setting; nothing else reads it.'
+    evidence:
+      named_writs_on_the_auction_house: 150
+      gold_traded_nov28_median_house: 799
+      gold_traded_nov28_house_114: 1441
+      largest_at_the_median_house: 23.8
+      sealed_writs_already_on_the_list:
+        - Sealed Journeyman's Writ
+        - Sealed Expert's Writ
+        - Sealed Artisan's Writ
+      sources:
+        - https://conquestcapped.com/guides/wow-forever/wow-forever-craftsmans-writs/
+        - https://mobalytics.gg/wow-forever/profile/stoyven-enbj16/guides/merchant-s-favor
+    confidence: 0.6
+    impact: low
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: research.scout_skip_prefixes
+        value:
+          - "Craftsman's Writ:"
+    type: external
+    status: accepted
+    id: R20261129-2144-14
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: 'Gear: 55 tradable epics, 26 dungeon-set pieces, 13 blues over 50g (94 items)'
+    summary: "The gear the scouting reports keep naming (Brain Hacker, Krol Blade, Sageblade, the Lightforge and Wildheart
+      pieces). Gear is listed one piece at a time, and the hourly estimate counts a listing that leaves as sold, so 'gold
+      traded' for gear is not reliable; prices and the number of listings are. Chosen by what is real: every bind-on-equip
+      epic listed on three or more houses, the tradable dungeon-set bracers, belts and gloves, and blues at 50g or more on
+      five houses. Being on the list also raises forecast confidence, which gear's numbers have not earned: the session's
+      advice is to leave gear out until a sale can be told from a relisting."
+    evidence:
+      items: 94
+      median_price_gold:
+        Blade of Hanna: 800
+        Persuader: 790
+        The Lion Horn of Stormwind: 789
+        Sageblade: 731
+        Belt of the Archmage: 672
+        Martyr's Legplates: 587
+        Stalwart Helm: 560
+        Alcor's Sunrazor: 489
+        Lady Maye's Pendant: 354
+        Sword of Zeal: 341
+      listings_per_item_median: 4.8
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: universe_add
+        group: boe_epics
+        line: Blade of Hanna | world_drop | epic, bind on equip, requires level 59
+      - op: universe_add
+        group: boe_epics
+        line: 'Persuader | endgame_crafting | crafted epic, requires level 58; Blacksmithing: 15 Arcanite Bar, 10 Dark Iron
+          Bar, 20 Essence of Undeath, 20 Dark Rune, 10 Devilsaur Leather and 1 more'
+      - op: universe_add
+        group: boe_epics
+        line: The Lion Horn of Stormwind | world_drop | epic, bind on equip, requires level 58
+      - op: universe_add
+        group: boe_epics
+        line: 'Sageblade | endgame_crafting | crafted epic, requires level 59; Blacksmithing: 12 Arcanite Bar, 2 Nexus Crystal,
+          2 Flask of Supreme Power, 4 Enchanted Leather'
+      - op: universe_add
+        group: boe_epics
+        line: 'Belt of the Archmage | endgame_crafting | crafted epic, requires level 57; Tailoring: 16 Bolt of Runecloth,
+          8 Ghost Dye, 8 Mooncloth, 10 Essence of Water, 10 Essence of Fire and 3 more'
+      - op: universe_add
+        group: boe_epics
+        line: "Martyr's Legplates | endgame_crafting | crafted epic, requires level 56; Blacksmithing: 12 Legionite Bar, 20
+          Heavy Thorium Bar, 10 Essence of Fire, 2 Flask of Distilled Wisdom"
+      - op: universe_add
+        group: boe_epics
+        line: 'Stalwart Helm | endgame_crafting | crafted epic, requires level 56; Blacksmithing: 12 Legionite Bar, 80 Thorium
+          Bar, 10 Star Ruby, 4 Azerothian Diamond, 20 Black Pearl'
+      - op: universe_add
+        group: boe_epics
+        line: Alcor's Sunrazor | world_drop | epic, bind on equip, requires level 58
+      - op: universe_add
+        group: boe_epics
+        line: Lady Maye's Pendant | world_drop | epic, bind on equip, requires level 59
+      - op: universe_add
+        group: boe_epics
+        line: 'Living Crown | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 20 Living
+          Essence, 20 Essence of Water, 10 Pristine Scale, 4 Cured Rugged Hide and 2 more'
+      - op: universe_add
+        group: boe_epics
+        line: Brain Hacker | world_drop | epic, bind on equip, requires level 55
+      - op: universe_add
+        group: boe_epics
+        line: Cloudkeeper Legplates | world_drop | epic, bind on equip, requires level 57
+      - op: universe_add
+        group: boe_epics
+        line: 'Blue Dragonscale Helm | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather,
+          40 Blue Dragonscale, 12 Enchanted Leather, 6 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - op: universe_add
+        group: boe_epics
+        line: 'Black Dragonscale Helm | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather,
+          40 Black Dragonscale, 12 Enchanted Leather, 4 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - op: universe_add
+        group: boe_epics
+        line: 'Pristine Scorpid Leggings | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather,
+          40 Heavy Scorpid Scale, 12 Enchanted Leather, 4 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - op: universe_add
+        group: boe_epics
+        line: Stockade Pauldrons | world_drop | epic, bind on equip, requires level 50
+      - op: universe_add
+        group: boe_epics
+        line: Krol Blade | world_drop | epic, bind on equip, requires level 51
+      - op: universe_add
+        group: boe_epics
+        line: 'Red Dragonscale Leggings | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather,
+          40 Red Dragonscale, 12 Enchanted Leather, 4 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - op: universe_add
+        group: boe_epics
+        line: 'Warbear Helm | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 20 Warbear
+          Leather, 4 Rune Thread, 2 Cured Rugged Hide, 10 Pristine Scale and 1 more'
+      - op: universe_add
+        group: boe_epics
+        line: Taran Icebreaker | world_drop | epic, bind on equip, requires level 47
+      - op: universe_add
+        group: boe_epics
+        line: Staff of Jordan | world_drop | epic, bind on equip, requires level 35
+      - op: universe_add
+        group: boe_epics
+        line: Myrmidon's Signet | world_drop | epic, bind on equip, requires level 53
+      - op: universe_add
+        group: boe_epics
+        line: 'Invulnerable Mail | endgame_crafting | crafted epic, requires level 57; Leatherworking: 20 Pristine Leather,
+          30 Enchanted Leather, 6 Huge Emerald, 6 Azerothian Diamond, 10 Pristine Scale and 1 more'
+      - op: universe_add
+        group: boe_epics
+        line: Shadowblade | world_drop | epic, bind on equip, requires level 48
+      - op: universe_add
+        group: boe_epics
+        line: Axe of the Deep Woods | world_drop | epic, bind on equip, requires level 52
+      - op: universe_add
+        group: boe_epics
+        line: 'Ironfeather Leggings | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather,
+          120 Ironfeather, 4 Jade, 2 Cured Rugged Hide, 4 Rune Thread, 10 Pristine Scale and 1 more'
+      - op: universe_add
+        group: boe_epics
+        line: Dwarven Hand Cannon | world_drop | epic, bind on equip, requires level 53
+      - op: universe_add
+        group: boe_epics
+        line: Helm of Narv | world_drop | epic, bind on equip, requires level 54
+      - op: universe_add
+        group: boe_epics
+        line: Warden Staff | world_drop | epic, bind on equip, requires level 43
+      - op: universe_add
+        group: boe_epics
+        line: Hurricane | world_drop | epic, bind on equip, requires level 48
+      - op: universe_add
+        group: boe_epics
+        line: Kang the Decapitator | world_drop | epic, bind on equip, requires level 44
+      - op: universe_add
+        group: boe_epics
+        line: Bloodrazor | world_drop | epic, bind on equip, requires level 45
+      - op: universe_add
+        group: boe_epics
+        line: Precisely Calibrated Boomstick | world_drop | epic, bind on equip, requires level 43
+      - op: universe_add
+        group: boe_epics
+        line: Lifestone | world_drop | epic, bind on equip, requires level 51
+      - op: universe_add
+        group: boe_epics
+        line: Stonerender Gauntlets | world_drop | epic, bind on equip, requires level 46
+      - op: universe_add
+        group: boe_epics
+        line: Robes of Insight | world_drop | epic, bind on equip, requires level 42
+      - op: universe_add
+        group: boe_epics
+        line: Fiery War Axe | world_drop | epic, bind on equip, requires level 35
+      - op: universe_add
+        group: boe_epics
+        line: Icemail Jerkin | world_drop | epic, bind on equip, requires level 39
+      - op: universe_add
+        group: boe_epics
+        line: Wall of the Dead | world_drop | epic, bind on equip, requires level 45
+      - op: universe_add
+        group: boe_epics
+        line: Blackskull Shield | world_drop | epic, bind on equip, requires level 41
+      - op: universe_add
+        group: boe_epics
+        line: Bow of Searing Arrows | world_drop | epic, bind on equip, requires level 37
+      - op: universe_add
+        group: boe_epics
+        line: Underworld Band | world_drop | epic, bind on equip, requires level 38
+      - op: universe_add
+        group: boe_epics
+        line: Gut Ripper | world_drop | epic, bind on equip, requires level 40
+      - op: universe_add
+        group: boe_epics
+        line: Nightblade | world_drop | epic, bind on equip, requires level 39
+      - op: universe_add
+        group: boe_epics
+        line: Gloves of Holy Might | world_drop | epic, bind on equip, requires level 37
+      - op: universe_add
+        group: boe_epics
+        line: Boots of Avoidance | world_drop | epic, bind on equip, requires level 40
+      - op: universe_add
+        group: boe_epics
+        line: Edgemaster's Handguards | world_drop | epic, bind on equip, requires level 44
+      - op: universe_add
+        group: boe_epics
+        line: Freezing Band | world_drop | epic, bind on equip, requires level 47
+      - op: universe_add
+        group: boe_epics
+        line: Dazzling Longsword | world_drop | epic, bind on equip, requires level 36
+      - op: universe_add
+        group: boe_epics
+        line: Hammer of the Northern Wind | world_drop | epic, bind on equip, requires level 49
+      - op: universe_add
+        group: boe_epics
+        line: Ring of Saviors | world_drop | epic, bind on equip, requires level 41
+      - op: universe_add
+        group: boe_epics
+        line: The Green Tower | world_drop | epic, bind on equip, requires level 36
+      - op: universe_add
+        group: boe_epics
+        line: Eye of Flame | world_drop | epic, bind on equip, requires level 49
+      - op: universe_add
+        group: boe_epics
+        line: Lei of Lilies | world_drop | epic, bind on equip, requires level 46
+      - op: universe_add
+        group: boe_epics
+        line: Ardent Custodian | world_drop | epic, bind on equip, requires level 38
+      - op: universe_add
+        group: boe_rares
+        line: Sword of Zeal | | rare, bind on equip, requires level 58
+      - op: universe_add
+        group: boe_rares
+        line: Stormshroud Gloves | | rare, bind on equip, requires level 57
+      - op: universe_add
+        group: boe_rares
+        line: Libram of Fervor | | rare, bind on equip, requires level 60
+      - op: universe_add
+        group: boe_rares
+        line: Totem of the Storm | | rare, bind on equip, requires level 60
+      - op: universe_add
+        group: boe_rares
+        line: Stratholme Militia Shoulderguard | | rare, bind on equip, requires level 55
+      - op: universe_add
+        group: boe_rares
+        line: Uther's Strength | | rare, bind on equip, requires level 47
+      - op: universe_add
+        group: boe_rares
+        line: Maiden's Circle | | rare, bind on equip, requires level 55
+      - op: universe_add
+        group: boe_rares
+        line: Ginn-su Sword | | rare, bind on equip, requires level 36
+      - op: universe_add
+        group: boe_rares
+        line: Felcloth Gloves | | rare, bind on equip, requires level 57
+      - op: universe_add
+        group: boe_rares
+        line: Battlechaser's Greaves | | rare, bind on equip, requires level 50
+      - op: universe_add
+        group: boe_rares
+        line: Robe of Winter Night | | rare, bind on equip, requires level 52
+      - op: universe_add
+        group: boe_rares
+        line: Orb of Deception | | rare, bind on equip, requires level 54
+      - op: universe_add
+        group: boe_rares
+        line: Scarlet Chestpiece | | rare, bind on equip, requires level 34
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Lightforge Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Gauntlets of Elements | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Lightforge Gauntlets | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Wildheart Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Shadowcraft Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Gauntlets of Valor | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Devout Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Beaststalker's Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Bindings of Elements | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Cord of Elements | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Wildheart Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Magister's Bindings | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Shadowcraft Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Wildheart Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Bracers of Valor | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Lightforge Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Beaststalker's Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Dreadmist Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Devout Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Belt of Valor | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Dreadmist Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Devout Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Magister's Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Shadowcraft Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Beaststalker's Bindings | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - op: universe_add
+        group: dungeon_set_boe
+        line: Magister's Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+    type: external
+    status: accepted
+    id: R20261129-2144-15
+    decided_at: '2026-11-29T21:49:35.021888+00:00'
+  - title: Recipes and blueprints for curated crafts (65 items)
+    summary: "Recipe scrolls at 5g or more that teach something on the list after this update, and the blueprints for the
+      camp objects. Tagged recipe, which every recipe scroll gets automatically anyway. Thin like gear: prices and listings
+      are real, the sales estimate is not; the session's advice is the same as for gear."
+    evidence:
+      items: 65
+      median_price_gold:
+        'Plans: Lionheart Helm': 623
+        'Pattern: Hide of the Wild': 389
+        'Pattern: Belt of the Archmage': 260
+        'Pattern: Warbear Helm': 212
+        'Plans: Sageblade': 198
+        'Pattern: Timbermaw Tunic': 152
+        'Pattern: Stormshroud Gloves': 147
+        'Recipe: Flask of Supreme Power': 135
+        'Plans: Thorium Shield Spike': 131
+        'Blueprint: Iron Oven': 129
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Lionheart Helm | recipe | teaches Lionheart Helm'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Hide of the Wild | recipe | teaches Hide of the Wild'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Belt of the Archmage | recipe | teaches Belt of the Archmage'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Warbear Helm | recipe | teaches Warbear Helm'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Sageblade | recipe | teaches Sageblade'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Timbermaw Tunic | recipe | teaches Timbermaw Tunic'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Stormshroud Gloves | recipe | teaches Stormshroud Gloves'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Flask of Supreme Power | recipe | teaches Flask of Supreme Power'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Thorium Shield Spike | recipe | teaches Thorium Shield Spike'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Iron Oven | recipe | teaches the camp object Iron Oven'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Fishing Hut | recipe | teaches the camp object Fishing Hut'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Sewing Machine | recipe | teaches the camp object Sewing Machine'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Persuader | recipe | teaches Persuader'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Dawn Armor | recipe | teaches Dawn Armor'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Flask of Distilled Wisdom | recipe | teaches Flask of Distilled Wisdom'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Alchemy Laboratory | recipe | teaches the camp object Alchemy Laboratory'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Black Dragonscale Helm | recipe | teaches Black Dragonscale Helm'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Steel Weapon Chain | recipe | teaches Steel Weapon Chain'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Devilsaur Gauntlets | recipe | teaches Devilsaur Gauntlets'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Living Crown | recipe | teaches Living Crown'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Pristine Scorpid Leggings | recipe | teaches Pristine Scorpid Leggings'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Master Forge | recipe | teaches the camp object Master Forge'
+      - op: universe_add
+        group: recipes_for_curated
+        line: "Blueprint: Anarchist's Workbench | recipe | teaches the camp object Anarchist's Workbench"
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Arcane Forge | recipe | teaches the camp object Arcane Forge'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Seed Hybridizer | recipe | teaches the camp object Seed Hybridizer'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Blue Dragonscale Helm | recipe | teaches Blue Dragonscale Helm'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Molten Foundry | recipe | teaches the camp object Molten Foundry'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Expert Campfire | recipe | teaches the camp object Expert Campfire'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Flask of Petrification | recipe | teaches Flask of Petrification'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Elixir of Brute Force | recipe | teaches Elixir of Brute Force'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Loom | recipe | teaches the camp object Loom'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Greater Nature Protection Potion | recipe | teaches Greater Nature Protection Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Ironfeather Leggings | recipe | teaches Ironfeather Leggings'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Flask of Chromatic Resistance | recipe | teaches Flask of Chromatic Resistance'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Spinning Wheel | recipe | teaches the camp object Spinning Wheel'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Greater Shadow Protection Potion | recipe | teaches Greater Shadow Protection Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Elixir of Strength | recipe | teaches Elixir of Strength'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Fishing Rack | recipe | teaches the camp object Fishing Rack'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Greater Arcane Protection Potion | recipe | teaches Greater Arcane Protection Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Red Dragonscale Leggings | recipe | teaches Red Dragonscale Leggings'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Invulnerable Mail | recipe | teaches Invulnerable Mail'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Greenhouse | recipe | teaches the camp object Greenhouse'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Elixir of the Sages | recipe | teaches Elixir of the Sages'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Journeyman Campfire | recipe | teaches the camp object Journeyman Campfire'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Schematic: Sniper Scope | recipe | teaches Sniper Scope'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Devilsaur Leggings | recipe | teaches Devilsaur Leggings'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Greater Frost Protection Potion | recipe | teaches Greater Frost Protection Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Transmute Earth to Life | recipe | teaches Living Essence'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Tanning Rack | recipe | teaches the camp object Tanning Rack'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Pattern: Mooncloth Bag | recipe | teaches Mooncloth Bag'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Transmute Legionite | recipe | teaches the Legionite transmute (47 h cooldown)'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Transmute Water to Undeath | recipe | teaches Essence of Undeath'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Arcane Salvager | recipe | teaches the camp object Arcane Salvager'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Savory Whimsyfin Delight | recipe | teaches Savory Whimsyfin Delight'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Rock Garden | recipe | teaches the camp object Rock Garden'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Fermenter | recipe | teaches the camp object Fermenter'
+      - op: universe_add
+        group: recipes_for_curated
+        line: "Blueprint: Trapper's Workbench | recipe | teaches the camp object Trapper's Workbench"
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Manual: Major Healing Potion | recipe | teaches Major Healing Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Greater Stoneshield Potion | recipe | teaches Greater Stoneshield Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Mithril Shield Spike | recipe | teaches Mithril Shield Spike'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Schematic: SAF-T Tube | recipe | teaches SAF-T Tube'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Plans: Arcanite Reaper | recipe | teaches Arcanite Reaper'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Recipe: Superior Frenzy Potion | recipe | teaches Superior Frenzy Potion'
+      - op: universe_add
+        group: recipes_for_curated
+        line: 'Blueprint: Toxin Study | recipe | teaches the camp object Toxin Study'
+      - op: universe_add
+        group: recipes_for_curated
+        line: "Recipe: Cleric's Elixir | recipe | teaches Cleric's Elixir"
+    type: external
+    status: accepted
+    id: R20261129-2144-16
+    decided_at: '2026-11-29T21:49:35.021888+00:00'

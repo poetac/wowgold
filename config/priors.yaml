@@ -32,7 +32,7 @@ event_types:
       resist_nature: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
       resist_shadow: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
       resist_arcane: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      hyjal_raid: {runup: 0.55, lead_days: 10, peak_days: 0, persist: 0.55, decay_days: 21, sd: 0.45, confidence: 0.3}
+      hyjal_raid: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 28, sd: 0.6, confidence: 0.2}
       enchanting_mat: {runup: 0.15, lead_days: 10, peak_days: 2, persist: 0.70, decay_days: 28, sd: 0.15, confidence: 0.35}
       endgame_crafting: {runup: 0.08, lead_days: 10, peak_days: 0, persist: 0.60, decay_days: 21, sd: 0.15, confidence: 0.3}
       pre_raid_bis: {runup: 0.06, lead_days: 10, peak_days: -2, persist: -1.5, decay_days: 45, sd: 0.20, confidence: 0.3}

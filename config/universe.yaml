@@ -1,7 +1,8 @@
-# The curated item universe: the few hundred items that move gold in WoW Forever, tagged by what
-# drives their demand and supply. Items are matched by exact in-game name (ids are resolved from the
-# static API and cached on the data branch). Everything else on the AH is still collected and gets
-# automatic tags from its item class (see universe.py), and high-turnover items are tracked automatically.
+# The curated item universe: the goods that move gold in WoW Forever (about 950 lines since the sweep of
+# Nov 29, 2026: research/history/findings-2026-11-29-curated.yaml), tagged by what drives their demand and
+# supply. Items are matched by exact in-game name (ids are resolved from the static API and cached on the
+# data branch). Everything else on the AH is still collected and gets automatic tags from its item class
+# (see universe.py), and high-turnover items are tracked automatically.
 #
 # Line format:  "Item Name | tag tag tag | optional note"
 # Group tags apply to every item in the group. Unknown names are reported in the research update so
@@ -15,6 +16,8 @@
 #   supply: farm_herb farm_ore farm_leather farm_cloth farm_fish farm_elemental world_drop dungeon_drop
 #           vendor_reagent cooldown_product scarce_material bot_heavy
 #   shape:  early_premium (price decays as supply catches up)  event_driven  sticky_demand
+#   study:  multi_profession (on two or more professions' leveling routes; no price assumption yet:
+#           research/studies/2026-11-29-leveling-goods-and-quest-sets.md says how the group is scored)
 
 caps:
   # Mister Graphed (Black Market, Powderfuse Port, Riverglades) sells these at fixed prices with no
@@ -44,6 +47,9 @@ groups:
       - "Flask of Chromatic Resistance | resist_fire resist_frost resist_nature resist_shadow resist_arcane | replaces Titans on magic fights"
       - "Flask of Petrification | raid_tank"
       - "Flask of Natural Swiftness | hyjal_raid | Forever: +2% bonus only in Mount Hyjal, Hyjal Summit and Barrow Deeps"
+      - Flask of Natural Accuracy | hyjal_raid | Forever flask (hit), only in Mount Hyjal, Hyjal Summit, Barrow Deeps; 1 Death Lotus, 12 Demonsage, 9 Golden Sansam
+      - Flask of Natural Aggression | hyjal_raid | Forever flask (crit), only in Hyjal and the Barrow Deeps; 1 Death Lotus, 18 Demonsage, 6 Mountain Silversage
+      - Flask of Natural Precision | hyjal_raid | Forever flask (fewer dodges/parries), only in Hyjal and the Barrow Deeps; 1 Death Lotus, 12 Marefoil, 9 Dreamfoil
   - id: elixirs
     tags: [raid_consumable, event_driven, sticky_demand]
     items:
@@ -51,11 +57,9 @@ groups:
       - "Elixir of the Grizzly | raid_melee | Forever: Merchant's Favor recipe"
       - "Elixir of Ferocity | raid_melee"
       - "Elixir of Cunning | raid_hunter"
-      - "Elixir of Giants | raid_melee"
       - "Elixir of Brute Force | raid_tank"
       - "Elixir of the Phalanx | raid_tank | Forever new"
       - "Elixir of Greater Fortitude | raid_tank | Forever new"
-      - "Elixir of Superior Defense | raid_tank"
       - "Elixir of Fortitude | raid_tank leveling"
       - "Greater Arcane Elixir | raid_caster | Forever: recipe is a world drop"
       - "Elixir of Shadow Power | raid_caster"
@@ -64,10 +68,8 @@ groups:
       - "Greater Cleric's Elixir | raid_healer | Forever new"
       - "Greater Mageblood Elixir | raid_healer | Forever new"
       - "Lesser Mageblood Elixir | raid_healer leveling | Forever new"
-      - "Mageblood Potion | raid_healer"
       - "Elixir of the Sages | raid_caster raid_healer | Forever: recipe is a world drop"
       - "Elixir of Wicked Regeneration | raid_tank | Forever new"
-      - "Major Troll's Blood Potion | raid_tank"
       - "Major Troll's Blood Elixir | raid_tank | possible Forever name"
       - "Gift of Arthas | raid_tank"
       - "Distilled Firewater | raid_melee | Forever new (+35 AP)"
@@ -80,6 +82,8 @@ groups:
       - Elixir of Greater Strength | raid_melee | budget strength elixir; 2 per Forceful Rugged Armor Kit
       - Elixir of Greater Agility | raid_hunter raid_melee | budget agility elixir
       - Elixir of Greater Intellect | raid_caster raid_healer | budget intellect elixir
+      - "Elixir of Greater Defense | raid_tank | Forever's name for item 13445 (Classic's Elixir of Superior Defense); Alchemy: 2 Stonescale Oil, 1 Sungrass, 1 Crystal Vial"
+      - Mageblood Elixir | raid_healer | Forever's name for item 20007 (Classic's Mageblood Potion); on no auction house yet
   - id: potions
     tags: [raid_consumable, event_driven]
     items:
@@ -175,24 +179,26 @@ groups:
       - "Iron Grenade"
       - "Thorium Headed Arrow | raid_hunter"
       - "Thorium Shells | raid_hunter"
+      - 'Dark Iron Bomb | raid_consumable | Engineering: 2 Thorium Widget, 1 Dark Iron Bar, 3 Dense Blasting Powder, 3 Runecloth, makes 3'
   - id: herbs_endgame
     tags: [farm_herb, bot_heavy, endgame_crafting]
     items:
       - "Black Lotus | raid_consumable scarce_material | every flask; capped by Mister Graphed at 50g"
       - "Dreamfoil | raid_consumable resist_arcane resist_fire resist_frost resist_nature resist_shadow | Greater Fire Protection, Supreme Power, Alchemy Lab"
       - "Mountain Silversage | raid_consumable"
-      - "Plaguebloom | raid_consumable"
+      - "Plaguebloom | profession_leveling raid_consumable"
       - "Icecap | hyjal_raid raid_consumable resist_frost"
       - "Golden Sansam | raid_consumable"
       - "Gromsblood | raid_consumable"
-      - "Sungrass | raid_consumable resist_fire"
-      - "Arthas' Tears | raid_consumable"
+      - "Sungrass | profession_leveling raid_consumable resist_fire"
+      - "Arthas' Tears | profession_leveling raid_consumable"
       - "Ghost Mushroom | raid_consumable"
-      - "Blindweed | leveling raid_consumable"
+      - "Blindweed | leveling profession_leveling raid_consumable"
       - "Purple Lotus | profession_leveling"
       - "Firebloom | profession_leveling raid_consumable resist_fire"
       - "Khadgar's Whisker | profession_leveling"
       - "Wildvine | profession_leveling"
+      - Demonsage | hyjal_raid raid_consumable | Forever herb (Mount Hyjal); 12-18 per Natural flask of Accuracy or Aggression; Death Lotus grows in its nodes
   - id: herbs_leveling
     tags: [farm_herb, profession_leveling, early_premium]
     items:
@@ -225,20 +231,20 @@ groups:
       - "Fel Crystal | Forever scarce (60); Mister Graphed 50g"
       - "Pristine Leather | farm_leather | Forever scarce (25); Mister Graphed 5g"
       - "Pristine Hide | farm_leather | Forever scarce (45); Mister Graphed 20g"
-      - "Pristine Scale | farm_leather | Forever scarce (60); Mister Graphed 50g"
+      - "Pristine Scale | farm_leather raid_consumable | Forever scarce (60); Mister Graphed 50g"
   - id: elementals
     tags: [farm_elemental, endgame_crafting]
     items:
-      - "Elemental Fire | resist_fire raid_consumable | Greater Fire Protection Potion"
-      - "Elemental Earth | raid_consumable resist_nature"
-      - "Elemental Water | raid_consumable resist_frost"
-      - "Elemental Air | raid_consumable"
+      - "Elemental Fire | profession_leveling raid_consumable resist_fire | Greater Fire Protection Potion"
+      - "Elemental Earth | profession_leveling raid_consumable resist_nature"
+      - "Elemental Water | profession_leveling raid_consumable resist_frost"
+      - "Elemental Air | profession_leveling raid_consumable"
       - "Essence of Fire | resist_fire"
       - "Essence of Water | resist_fire"
-      - "Essence of Earth | resist_fire"
-      - "Essence of Air | resist_fire"
+      - "Essence of Earth | profession_leveling resist_fire"
+      - "Essence of Air | multi_profession profession_leveling resist_fire"
       - "Essence of Undeath | resist_fire"
-      - "Living Essence"
+      - "Living Essence | profession_leveling resist_fire"
       - "Heart of Fire | raid_consumable resist_fire"
       - "Core of Earth"
       - "Globe of Water"
@@ -268,40 +274,40 @@ groups:
     tags: [farm_ore, bot_heavy]
     items:
       - "Thorium Ore | endgame_crafting raid_consumable"
-      - "Thorium Bar | endgame_crafting raid_consumable"
+      - "Thorium Bar | endgame_crafting multi_profession profession_leveling raid_consumable"
       - "Arcanite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | transmute cooldown"
       - "Arcane Crystal | endgame_crafting scarce_material | capped by Mister Graphed at 50g"
       - "Enchanted Thorium Bar | endgame_crafting"
       - "Dark Iron Ore | endgame_crafting"
       - "Dark Iron Bar | endgame_crafting"
       - "Truesilver Ore | endgame_crafting"
-      - "Truesilver Bar | endgame_crafting"
+      - "Truesilver Bar | endgame_crafting profession_leveling"
       - "Mithril Ore | profession_leveling"
-      - "Mithril Bar | profession_leveling raid_consumable"
+      - "Mithril Bar | multi_profession profession_leveling raid_consumable"
       - "Gold Ore | profession_leveling"
       - "Gold Bar | profession_leveling"
       - "Iron Ore | profession_leveling"
       - "Iron Bar | profession_leveling"
-      - "Steel Bar | profession_leveling"
+      - "Steel Bar | multi_profession profession_leveling"
       - "Silver Ore | profession_leveling"
       - "Silver Bar | profession_leveling"
       - "Tin Ore | profession_leveling early_premium"
       - "Tin Bar | profession_leveling early_premium"
-      - "Bronze Bar | profession_leveling early_premium"
+      - "Bronze Bar | early_premium multi_profession profession_leveling"
       - "Copper Ore | profession_leveling early_premium"
-      - "Copper Bar | profession_leveling early_premium"
-      - "Dense Stone | endgame_crafting raid_consumable"
-      - "Solid Stone | profession_leveling"
-      - "Heavy Stone | profession_leveling"
-      - "Coarse Stone | profession_leveling"
-      - "Rough Stone | profession_leveling"
-      - "Star Ruby"
+      - "Copper Bar | early_premium multi_profession profession_leveling"
+      - "Dense Stone | endgame_crafting multi_profession profession_leveling raid_consumable"
+      - "Solid Stone | multi_profession profession_leveling"
+      - "Heavy Stone | multi_profession profession_leveling"
+      - "Coarse Stone | multi_profession profession_leveling"
+      - "Rough Stone | multi_profession profession_leveling"
+      - "Star Ruby | profession_leveling"
       - "Azerothian Diamond"
       - "Huge Emerald"
       - "Large Opal"
       - "Blue Sapphire"
       - "Black Diamond"
-      - "Citrine"
+      - "Citrine | profession_leveling"
       - "Aquamarine"
       - "Thorium Widget | dmf_turnin raid_consumable"
       - "Unstable Trigger | raid_consumable"
@@ -309,32 +315,32 @@ groups:
       - "Gyrochronatom"
       - "Dense Blasting Powder | raid_consumable"
       - "Solid Blasting Powder"
-      - 'Heavy Thorium Bar | crafted_tier_mat endgame_crafting | Forever bar: 384 in 28 crafted-tier recipes; 8 per 200 raid ammo'
+      - 'Heavy Thorium Bar | crafted_tier_mat endgame_crafting raid_consumable | Forever bar: 384 in 28 crafted-tier recipes; 8 per 200 raid ammo'
       - Heavy Thorium Ore | crafted_tier_mat endgame_crafting | Forever ore; smelts into Heavy Thorium Bar
   - id: cloth
     tags: [farm_cloth, bot_heavy]
     items:
-      - "Runecloth | crafted_tier_mat endgame_crafting raid_consumable rep_grind | also cloth turn-ins"
+      - "Runecloth | crafted_tier_mat endgame_crafting multi_profession profession_leveling raid_consumable rep_grind | also cloth turn-ins"
       - "Bolt of Runecloth | crafted_tier_mat endgame_crafting"
       - "Felcloth | endgame_crafting"
       - "Mooncloth | cooldown_product crafted_tier_mat early_premium endgame_crafting | Tailoring cooldown; Mooncloth reagent bag (18 slots)"
-      - "Mageweave Cloth | profession_leveling"
+      - "Mageweave Cloth | multi_profession profession_leveling"
       - "Bolt of Mageweave | profession_leveling"
-      - "Silk Cloth | profession_leveling"
+      - "Silk Cloth | multi_profession profession_leveling"
       - "Bolt of Silk Cloth | profession_leveling"
-      - "Wool Cloth | profession_leveling early_premium"
+      - "Wool Cloth | early_premium multi_profession profession_leveling"
       - "Bolt of Woolen Cloth | profession_leveling early_premium"
-      - "Linen Cloth | profession_leveling early_premium"
+      - "Linen Cloth | early_premium multi_profession profession_leveling"
       - "Bolt of Linen Cloth | profession_leveling early_premium"
       - "Rune Thread | vendor_reagent"
-      - "Ironweb Spider Silk | endgame_crafting"
+      - "Ironweb Spider Silk | endgame_crafting profession_leveling"
       - "Thick Spider's Silk | profession_leveling"
       - "Shadow Silk | profession_leveling"
-      - "Spider's Silk | profession_leveling"
+      - "Spider's Silk | multi_profession profession_leveling"
   - id: leather
     tags: [farm_leather, bot_heavy]
     items:
-      - "Rugged Leather | endgame_crafting"
+      - "Rugged Leather | endgame_crafting multi_profession profession_leveling"
       - "Rugged Hide | endgame_crafting"
       - "Cured Rugged Hide | cooldown_product crafted_tier_mat early_premium endgame_crafting | Leatherworking cooldown"
       - "Enchanted Leather | endgame_crafting"
@@ -347,14 +353,14 @@ groups:
       - "Warbear Leather | endgame_crafting"
       - "Chimera Leather | endgame_crafting"
       - "Frostsaber Leather | endgame_crafting"
-      - "Heavy Scorpid Scale | endgame_crafting"
+      - "Heavy Scorpid Scale | endgame_crafting profession_leveling"
       - "Scorpid Scale | profession_leveling"
       - "Turtle Scale | profession_leveling"
-      - "Thick Leather | profession_leveling"
+      - "Thick Leather | multi_profession profession_leveling"
       - "Thick Hide | profession_leveling"
-      - "Heavy Leather | profession_leveling"
+      - "Heavy Leather | multi_profession profession_leveling"
       - "Heavy Hide | profession_leveling"
-      - "Medium Leather | profession_leveling early_premium"
+      - "Medium Leather | early_premium multi_profession profession_leveling"
       - "Medium Hide | profession_leveling early_premium"
       - "Light Leather | profession_leveling early_premium"
       - "Light Hide | profession_leveling early_premium"
@@ -363,8 +369,8 @@ groups:
     tags: [enchanting_mat, sticky_demand]
     items:
       - "Large Brilliant Shard | endgame_crafting raid_consumable"
-      - "Small Brilliant Shard"
-      - "Illusion Dust | endgame_crafting raid_consumable"
+      - "Small Brilliant Shard | profession_leveling"
+      - "Illusion Dust | endgame_crafting profession_leveling raid_consumable"
       - "Greater Eternal Essence | endgame_crafting"
       - "Lesser Eternal Essence"
       - "Nexus Crystal | endgame_crafting"
@@ -390,16 +396,15 @@ groups:
     tags: [farm_fish]
     items:
       - "Raw Nightfin Snapper | raid_consumable | Nightfin Soup"
-      - "Winter Squid | raid_consumable | Grilled Squid"
       - "Sandworm Meat | raid_consumable | Smoked Desert Dumplings"
       - "Runn Tum Tuber | raid_consumable"
-      - "Raw Sunscale Salmon"
-      - "Raw Whitescale Salmon"
-      - "Raw Spotted Yellowtail"
+      - "Raw Sunscale Salmon | raid_consumable"
+      - "Raw Whitescale Salmon | raid_consumable"
+      - "Raw Spotted Yellowtail | profession_leveling raid_consumable"
       - "Raw Glossy Mightfish"
       - "Raw Redgill"
       - "Lightning Eel"
-      - "Large Raw Mightfish | raid_consumable"
+      - "Large Raw Mightfish | profession_leveling raid_consumable"
       - "Raw Greater Sagefish"
       - "Deviate Fish | leveling"
   - id: pre_raid_gear
@@ -419,7 +424,6 @@ groups:
       - "Elemental Mage Staff"
       - "Glowing Brightwood Staff"
       - "Arcanite Reaper"
-      - "Truestrike Shoulders"
       - "Hide of the Wild"
       - "Mooncloth Robe"
   - id: enchant_formulas
@@ -428,22 +432,40 @@ groups:
       - "Formula: Enchant Weapon - Crusader | raid_melee"
       - "Formula: Enchant Chest - Greater Stats"
       - "Formula: Enchant Weapon - Agility | raid_melee"
-      - "Formula: Enchant Weapon - Spell Power | raid_caster"
       - "Formula: Enchant Weapon - Healing Power | raid_healer"
       - "Formula: Enchant Bracer - Superior Strength | raid_melee"
-      - "Formula: Enchant Bracer - Healing | raid_healer"
       - "Formula: Enchant Boots - Greater Agility"
       - "Formula: Enchant Cloak - Greater Fire Resistance | resist_fire"
       - "Recipe: Greater Fire Protection Potion | resist_fire"
       - "Recipe: Flask of the Titans"
       - "Recipe: Elixir of the Mongoose"
       - "Recipe: Greater Arcane Elixir"
+      - "Formula: Enchant Weapon - Spellpower | raid_caster | Forever's spelling of item 18259 (Spell Power in Classic)"
   - id: forever_reputation
     tags: [rep_grind]
     items:
       - "Sealed Journeyman's Writ | Forever: random crafting order for Durotar Supply and Logistics rep"
       - "Sealed Expert's Writ"
       - "Sealed Artisan's Writ"
+      - 'Blackmaw Pouch | | Forever: handed in to the Blackmaw furbolgs in Ursolan for reputation'
+      - "Waylaid Crate: Artisan Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Expert Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Expert Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Journeyman Ingots | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Journeyman Herbs | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Apprentice Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Journeyman Fabrics | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Expert Parts | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Journeyman Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - 'Carved Centaur Totem | | Forever: 5 for 750 Gelkis or Magram reputation in Desolace; their recipes cost 15 to 60 totems'
+      - "Waylaid Crate: Apprentice Parts | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Journeyman Parts | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Apprentice Herbs | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Earthly Expert Herbs | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Expert Ingots | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Artisan Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Apprentice Textiles | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
+      - "Waylaid Crate: Apprentice Ingots | | Forever: fill it and hand it in for Durotar Supply and Logistics reputation and Merchant's Favor"
   - id: darkmoon_turnins
     tags: [dmf_turnin, event_driven]
     items:
@@ -461,7 +483,7 @@ groups:
       - "Barbaric Harness"
       - "Turtle Scale Leggings"
       - Green Firework
-      - Rugged Armor Kit
+      - Rugged Armor Kit | raid_consumable
       - Coarse Weightstone
       - Heavy Grinding Stone
       - Green Iron Bracers
@@ -490,10 +512,12 @@ groups:
       - Red Wolf Meat | | reagent of Flank au Poivre (+20 Agi); low-level meat, no raid tag (keeps its leveling rise)
       - Stag Meat | | reagent of Steaming Stag Steak (+20 Str); low-level meat, no raid tag (keeps its leveling rise)
       - 'Buzzard Wing | | reagent of Soaring Pamplona (+20 Int), a food never listed yet: no raid tag until it sells'
+      - Wicked Claw | raid_consumable | reagent of Wicked Smoothie (the +20 Spirit raid food); also Lionheart Helm and Wolfshead Helm
+      - 'Light Feather | vendor_reagent | 5 per 200 Swiftfeather Arrow; sits at about 20c on the auction house, under the 30c buy price in the item data: no raid tag'
   - id: crafted_tier
     tags: []
     items:
-      - 'Fel Leather | crafted_tier_mat endgame_crafting | Forever: crafted leather and mail tier pieces need 12-24'
+      - 'Fel Leather | crafted_tier_mat endgame_crafting raid_consumable | Forever: crafted leather and mail tier pieces need 12-24'
       - Malleable Essence of Nature | crafted_tier_mat enchanting_mat | only from disenchanting Hyjal Summit or Barrow Deeps loot; buys the crafted tier recipes and goes into each piece
   - id: raid_ammo
     tags: []
@@ -513,3 +537,610 @@ groups:
       - "Formula: Enchant Weapon - Winter's Might | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)"
       - 'Recipe: Elixir of Frost Power | collectible recipe event_driven | Special Gift; the elixir has no AH supply until this recipe is out'
       - 'Plans: Edge of Winter | collectible recipe event_driven | Smokywood Pastures Special Gift (Classic loot table)'
+  - id: buff_extras
+    tags: []
+    items:
+      - 'Vulture Gizzard | raid_consumable raid_healer raid_caster | Blasted Lands hand-in: 10 per Gizzard Gum (+25 Spirit for an hour), 2 per Cerebral Cortex Compound and per Ground Scorpok Assay'
+      - 'Basilisk Brain | raid_consumable raid_caster raid_healer | Blasted Lands hand-in: 10 per Cerebral Cortex Compound (+25 Intellect for an hour), 1 per Lung Juice Cocktail'
+      - 'Scorpok Pincer | raid_consumable raid_melee raid_hunter | Blasted Lands hand-in: 3 per Ground Scorpok Assay (+25 Agility for an hour), 2 per Lung Juice Cocktail, 1 per R.O.I.D.S.'
+      - 'Blasted Boar Lung | raid_consumable raid_tank | Blasted Lands hand-in: 3 per Lung Juice Cocktail (+25 Stamina for an hour), 2 per R.O.I.D.S., 1 per Ground Scorpok Assay'
+      - 'Snickerfang Jowl | raid_consumable raid_melee | Blasted Lands hand-in: 3 per R.O.I.D.S. (+25 Strength for an hour), 2 per Gizzard Gum'
+      - Scroll of Strength IV | | a drop (Forever has no Inscription); whether raiders stack it with elixirs in Forever was not checked, so no raid tag
+      - "Winterfall E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Power (+30 Strength for 30 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - "Frostsaber E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Flurry (attack speed for 20 seconds); the hand-in is not confirmed for Forever, so no raid tag"
+      - "Ice Thistle E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Escape (dodge for 10 seconds); the hand-in is not confirmed for Forever, so no raid tag"
+      - Scroll of Agility IV | | a drop (Forever has no Inscription); whether raiders stack it with elixirs in Forever was not checked, so no raid tag
+      - "Chillwind E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Chill (+15 frost resistance for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - "Wildkin E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Guile (+30 Intellect for 30 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - "Shardtooth E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Ember (+15 fire resistance for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+      - "Frostmaul E'ko | | Winterspring e'ko: in Classic three are handed in for three Juju Might (+40 attack power for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag"
+  - id: camp_objects
+    tags: []
+    items:
+      - 'Sewing Machine | endgame_crafting | Forever camp object (Leatherworking 300): the station many Leatherworking patterns need; Leatherworking: 1 Undeath Engine, 5 Rugged Leather, 1 Rune Thread'
+      - 'Iron Oven | endgame_crafting | Forever camp object (Cooking 300): the oven the most advanced Cooking recipes need, made from merchant goods; Cooking: 10 Simple Flour, 5 Refreshing Spring Water, 4 Soothing Spices'
+      - 'Fishing Hut | | Forever camp object (Fishing 300): rare fish for an hour, and lures; Fishing: 5 Simple Wood, 2 Bolt of Runecloth, 1 Seasonal Fish Steaks'
+      - 'Fishing Rack | | Forever camp object (Fishing 140): uncommon fish for an hour, and lures; Fishing: 2 Simple Wood, 1 Crystal Vial, 2 Raw Mithril Head Trout'
+      - 'Tanning Rack | profession_leveling | Forever camp object (Leatherworking 125): the station many Leatherworking patterns need; Leatherworking: 5 Medium Leather, 3 Fine Thread, 2 Simple Wood'
+      - 'Spinning Wheel | profession_leveling | Forever camp object (Tailoring 140): the station many Tailoring patterns need; Tailoring: 2 Simple Wood, 5 Bolt of Silk Cloth, 3 Fine Thread'
+      - 'Loom | endgame_crafting | Forever camp object (Tailoring 300): the station many Tailoring patterns need; Tailoring: 1 Bottled Screams, 4 Bolt of Runecloth, 4 Simple Wood'
+      - 'Arcane Salvager | profession_leveling | Forever camp object (Enchanting 140): better disenchanting; Enchanting: 2 Vision Dust, 1 Lesser Nether Essence'
+      - 'Master Forge | endgame_crafting | Forever camp object (Blacksmithing 300): the forge many Blacksmithing plans need; Blacksmithing: 1 Golem Heart, 5 Thorium Bar, 2 Rugged Leather'
+      - 'Journeyman Campfire Kit | leveling | Forever campfire (Cooking 90), used once, holds 5 camp objects; Cooking: 1 Star Wood'
+      - 'Molten Foundry | endgame_crafting | Forever camp object (Mining 300): needed to smelt Heavy Thorium anywhere but at a dungeon forge; Mining: 5 Thorium Bar, 2 Dense Stone, 1 Truesilver Bar'
+      - "Anarchist's Workbench | endgame_crafting | Forever camp object (Engineering 300): the station some Engineering schematics need; Engineering: 1 Essence of Anarchy, 2 Thorium Widget"
+      - "Alchemy Laboratory | endgame_crafting | Forever camp object (Alchemy 300): a portable alchemy lab for the recipes that need one, flasks among them; Alchemy: 1 Lich's Index Finger, 1 Crystal Vial, 2 Dreamfoil"
+      - 'Camp Chair | leveling | Forever camp object (Skinning 20): +2% crit for an hour for everyone who sits at the fire; Skinning: 3 Light Leather, 2 Simple Wood'
+      - 'Camp Tent | leveling | Forever camp object (Leatherworking 20): rested experience up to 5% of a level, once an hour; Leatherworking: 5 Light Leather'
+      - 'Fish Bowl | leveling | Forever camp object (Fishing 20): +8% to all stats for an hour for everyone who sits at the fire, a weaker Blessing of Kings; not confirmed to work in raids; Fishing: 1 Raw Brilliant Smallfish, 1 Empty Vial'
+      - 'Fermenter | profession_leveling | Forever camp object (Alchemy 140): the station a few Alchemy recipes need; Alchemy: 1 Leaded Vial, 1 Kingsblood, 1 Swiftthistle'
+      - 'Basic Campfire Kit | leveling | Forever campfire, used once, holds 3 camp objects; Cooking: 1 Simple Wood'
+      - "Greenhouse | | Forever camp object (Herbalism 140): grows herbs from seeds; Herbalism: 2 Simple Wood, 1 Arthas' Tears, 1 Purple Lotus"
+      - 'Repair Bot | | Forever camp object (Engineering 140): repairs for everyone at the camp; Engineering: 2 Whirring Bronze Gizmo, 1 Bronze Tube, 1 Heavy Leather'
+      - "Enchanted Lute | leveling | Forever camp object (Enchanting 20): an hour's armor, stats and resistance buff, a weaker Mark of the Wild; Enchanting: 1 Simple Wood, 1 Strange Dust"
+      - "Lodestone | leveling | Forever camp object (Mining 20): an hour's melee attack power buff, a weaker Blessing of Might; Mining: 1 Rough Stone, 1 Copper Bar"
+      - "Sharpening Wheel | leveling | Forever camp object (Blacksmithing 20): an hour's Strength buff; Blacksmithing: 1 Rough Stone, 1 Copper Bar"
+      - 'Rock Garden | | Forever camp object (Mining 140): spawns a common mining node over time; Mining: 2 Heavy Stone, 1 Iron Ore, 1 Silver Bar'
+      - "Mana Well | leveling | Forever camp object (Alchemy 20): an hour's mana regeneration buff, a weaker Blessing of Wisdom; Alchemy: 1 Peacebloom, 1 Empty Vial"
+      - "First Aid Kit | leveling | Forever camp object (First Aid 20): an hour's Stamina buff, a weaker Fortitude; First Aid: 3 Linen Bandage, 1 Refreshing Spring Water"
+      - 'Seed Hybridizer | | Forever camp object (Herbalism 300): multiplies seeds or combines them into rarer ones; Herbalism: 4 Mountain Silversage, 1 Crystal Vial, 2 Runecloth'
+      - 'Field Guide | | Forever camp object (Skinning 140): a book anyone can read to learn Track Beasts; Skinning: 3 Medium Leather, 2 Slimy Murloc Scale, 1 Fine Thread'
+      - 'Anvil | profession_leveling | Forever camp object (Blacksmithing 140): an anvil at the camp; Blacksmithing: 5 Bronze Bar, 2 Coarse Grinding Stone, 2 Medium Leather'
+      - 'Expert Campfire Kit | | Forever campfire (Cooking 200), used once, holds 10 camp objects; Cooking: 1 Thick Logs'
+      - "Arcane Forge | endgame_crafting | Forever camp object (Enchanting 300): the station some Enchanting formulas need; Enchanting: 1 Maker's Spark, 2 Large Brilliant Shard, 4 Greater Eternal Essence"
+      - "Trapper's Workbench | | Forever camp object (Skinning 300): a workbench with a trap; Skinning: 2 Simple Wood, 4 Heavy Leather, 1 Iron Bar"
+      - 'Toxin Study | | Forever camp object (First Aid 140): healing potions and anti-venom; First Aid: 1 Anti-Venom, 2 Mageweave Bandage, 2 Simple Wood'
+  - id: camp_parts
+    tags: []
+    items:
+      - Bottled Screams | endgame_crafting | one per Loom; sells to a merchant for 2g 50c, and the auction house sits just above that
+      - Undeath Engine | endgame_crafting | one per Sewing Machine; sells to a merchant for 2g 50c, and the auction house sits just above that
+      - Golem Heart | endgame_crafting | one per Master Forge; sells to a merchant for 2g 50c, and the auction house sits just above that
+      - Maker's Spark | endgame_crafting | one per Arcane Forge; sells to a merchant for 2g 50c, and the auction house sits just above that
+      - Essence of Anarchy | endgame_crafting | one per Anarchist's Workbench; sells to a merchant for 2g 50c, and the auction house sits just above that
+      - Lich's Index Finger | endgame_crafting | one per Alchemy Laboratory; sells to a merchant for 2g 50c, and the auction house sits just above that
+      - Seasonal Fish Steaks | | one per Fishing Hut
+      - Thick Logs | | one per Expert Campfire Kit; sells to a merchant for 5g; its buy price in the item data is 20g, which caps it if a merchant sells it like the lesser woods
+  - id: forever_materials
+    tags: []
+    items:
+      - 'Viridian Dye | endgame_crafting | Forever dye (Alchemy): 2 Stranglevine (capped at 50g) + 1 Crystal Vial; 15 recipes; 10 per Mooncloth Bag, and the epic robes'
+      - 'Cerulean Dye | profession_leveling endgame_crafting | Forever dye (Alchemy): 2 Frilled Lichen (capped at 5g) + 1 Empty Vial; 129 recipes (108 in Tailoring); 3 per Silk Reagent Bag, 2 per Runecloth Bag'
+      - 'Legionite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | Forever transmute (47 h cooldown): 1 Heavy Thorium Bar + 1 Fel Crystal (capped at 50g); 22 recipes, 10 to 20 in each crafted epic (Stalwart Helm 12, Stormcarver 20), 1 in the Azerothium Legplates'
+      - 'Magenta Dye | profession_leveling endgame_crafting | Forever dye (Alchemy): 2 Rosecap (capped at 20g) + 1 Leaded Vial; 63 recipes (52 in Tailoring); 4 per Runecloth Bag'
+      - 'Sulfuric Acid | profession_leveling | Forever (Alchemy): 2 Pyrite (capped at 5g) + 1 Empty Vial; 43 recipes (30 in Blacksmithing, 9 in Leatherworking)'
+      - Whimsyfin | farm_fish profession_leveling | Forever fish; Savory Whimsyfin Delight
+      - "Azerothium Bar | endgame_crafting profession_leveling | Forever bar (Mining): 2 Pitchblende (capped at 50g) + 1 Coal; 14 recipes, 10 in each new weapon (Bagh Nakh, Stormcarver), and the SAF-T Tube; Wowhead's leveling route: 290 per blacksmith"
+      - 'Sandpaper | profession_leveling endgame_crafting | Forever (Engineering): 2 Bauxite (capped at 20g) + 1 Bolt of Linen Cloth; 27 recipes (25 in Blacksmithing)'
+      - 'Powerful Poultice | | Forever; First Aid: 1 Essence of Water, 1 Hot Spices, 1 Flagon of Dwarven Honeymead, makes 3; what it does was not checked'
+      - 'EZ-Thro Tru-Trigger | endgame_crafting | Forever engineering part: 1 Truesilver Bar + 1 Viridian Dye; Tru-Trigger Frag Bomb'
+      - 'Swollen Venom Sac | profession_leveling | Forever: Potent Anti-Venom (First Aid)'
+      - 'SAF-T Tube | endgame_crafting | Forever engineering part: 1 Thorium Bar + 1 Azerothium Bar; 5 recipes, the SAF-T explosives and transporters'
+  - id: bags
+    tags: []
+    items:
+      - 'Mooncloth Bag | bag sticky_demand endgame_crafting | Tailoring: 4 Bolt of Runecloth, 1 Mooncloth, 1 Rune Thread, 10 Viridian Dye, 2 Magenta Dye, 4 Cerulean Dye'
+      - Traveler's Backpack | bag sticky_demand | a world drop
+      - 'Red Mageweave Bag | bag sticky_demand leveling | Tailoring: 5 Bolt of Mageweave, 2 Red Dye, 2 Heavy Silken Thread'
+      - 'Runecloth Reagent Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Rugged Leather, 1 Rune Thread, 1 Viridian Dye'
+      - 'Runecloth Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Rugged Leather, 1 Rune Thread, 4 Magenta Dye, 2 Cerulean Dye'
+      - 'Mooncloth Reagent Bag | bag sticky_demand endgame_crafting | Tailoring: 4 Bolt of Runecloth, 1 Mooncloth, 1 Rune Thread, 10 Viridian Dye, 1 Magenta Dye, 1 Cerulean Dye'
+      - Journeyman's Backpack | bag sticky_demand leveling | a world drop
+      - 'Green Silk Pack | bag sticky_demand leveling | Tailoring: 5 Bolt of Silk Cloth, 3 Heavy Leather, 3 Fine Thread, 1 Green Dye'
+      - 'Mageweave Bag | bag sticky_demand leveling | Tailoring: 4 Bolt of Mageweave, 2 Silken Thread'
+      - 'Mageweave Reagent Bag | bag sticky_demand leveling | Tailoring: 4 Bolt of Mageweave, 2 Heavy Silken Thread, 1 Magenta Dye, 1 Cerulean Dye'
+      - 'Black Silk Pack | bag sticky_demand leveling | Tailoring: 6 Bolt of Silk Cloth, 1 Black Dye, 4 Fine Thread'
+      - 'Felcloth Bag | bag sticky_demand | Tailoring: 12 Felcloth, 6 Enchanted Leather, 2 Dark Rune, 4 Ironweb Spider Silk'
+      - 'Soul Pouch | bag sticky_demand | Tailoring: 6 Bolt of Runecloth, 4 Rugged Leather, 2 Ichor of Undeath, 1 Rune Thread'
+      - 'Silk Reagent Bag | bag sticky_demand leveling | Tailoring: 3 Bolt of Silk Cloth, 2 Heavy Leather, 3 Fine Thread, 3 Cerulean Dye'
+      - 'Small Silk Pack | bag sticky_demand leveling | Tailoring: 3 Bolt of Silk Cloth, 2 Heavy Leather, 3 Fine Thread'
+      - Troll-hide Bag | bag sticky_demand leveling | a world drop
+      - Large Knapsack | bag sticky_demand leveling | a world drop
+      - 'Enchanted Mageweave Pouch | bag sticky_demand leveling | Tailoring: 4 Bolt of Mageweave, 4 Vision Dust, 2 Heavy Silken Thread'
+      - 'Quickdraw Quiver | leveling | a quiver; Leatherworking: 12 Thick Leather, 1 Cured Thick Hide, 1 Elixir of Agility, 4 Silken Thread'
+      - 'Red Woolen Bag | bag sticky_demand leveling | Tailoring: 5 Bolt of Woolen Cloth, 1 Red Dye, 1 Fine Thread'
+      - 'Enchanted Runecloth Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Greater Eternal Essence, 2 Rune Thread'
+      - 'Woolen Reagent Bag | bag sticky_demand leveling | Tailoring: 3 Bolt of Woolen Cloth, 1 Fine Thread, 1 Cerulean Dye'
+  - id: cooking_mats
+    tags: []
+    items:
+      - Coyote Meat | profession_leveling | Coyote Steak
+      - "Murloc Eye | profession_leveling | 8 recipes: Briny Seafood Stew and the Discolored Healing Potions; Wowhead's leveling route: 31 per alchemist"
+      - Chunk of Boar Meat | profession_leveling | Roasted Boar Meat, Plain Ol' Paletusk
+      - Tender Crab Meat | profession_leveling | Briny Seafood Stew, Spiced Chili Crab
+      - White Spider Meat | profession_leveling | Spider Sausage
+      - Lion Meat | profession_leveling | Hot Lion Chops, Tasty Lion Steak
+      - Raptor Egg | profession_leveling | Tasty Raptor Bites, Curiously Tasty Omelet
+      - Tender Crocolisk Meat | profession_leveling | Crocolisk Gumbo, Heavy Crocolisk Stew
+      - Crawler Meat | profession_leveling | Crab Cake
+      - Boar Ribs | profession_leveling | Dry Pork Ribs, Succulent Pork Ribs
+      - Lean Wolf Flank | profession_leveling | Seasoned Wolf Kabob, Lean Wolf Steak
+      - Stringy Wolf Meat | profession_leveling | Charred Wolf Meat, Spiced Wolf Meat
+      - Clam Meat | profession_leveling | Clam Chowder, Boiled Clams
+      - Thunder Lizard Tail | profession_leveling | Crispy Lizard Tail
+      - Giant Clam Meat | profession_leveling | Giant Clam Scorcho
+      - Raw Spinefin Halibut | farm_fish | Spinefin Halibut (Cooking)
+      - "Raw Mithril Head Trout | profession_leveling farm_fish | Mithril Head Trout, Fishing Rack; Wowhead's leveling route: 51 per cook"
+      - "Raw Brilliant Smallfish | profession_leveling farm_fish | Brilliant Smallfish, Fish Bowl; Wowhead's leveling route: 49 per cook"
+      - "Raw Bristle Whisker Catfish | farm_fish profession_leveling | Wowhead's leveling route: 120 per cook"
+      - "Raw Longjaw Mud Snapper | farm_fish profession_leveling | Wowhead's leveling route: 51 per cook"
+  - id: engineering_parts
+    tags: []
+    items:
+      - 'Mithril Casing | profession_leveling | Engineering: 3 Mithril Bar'
+      - 'Goblin Rocket Fuel | profession_leveling | Alchemy: 1 Firebloom, 1 Volatile Rum, 1 Leaded Vial, makes 2'
+      - 'Thorium Tube | endgame_crafting | Engineering: 6 Thorium Bar; 11 recipes: Dark Iron Rifle, Flawless Arcanite Rifle, Core Marksman Rifle among them'
+      - 'Bronze Framework | profession_leveling | Engineering: 2 Bronze Bar, 1 Medium Leather, 1 Wool Cloth'
+      - 'Mithril Tube | profession_leveling | Engineering: 3 Mithril Bar'
+      - 'Handful of Copper Bolts | profession_leveling | Engineering: 1 Copper Bar'
+      - 'Truesilver Transformer | endgame_crafting | Engineering: 2 Truesilver Bar, 2 Elemental Earth, 1 Elemental Air'
+      - 'Iron Strut | profession_leveling | Engineering: 2 Iron Bar'
+      - 'Inlaid Mithril Cylinder | profession_leveling | Blacksmithing: 5 Mithril Bar, 1 Gold Bar, 1 Truesilver Bar'
+      - Volatile Rum | profession_leveling | a drop; Goblin Rocket Fuel
+      - 'Heavy Blasting Powder | profession_leveling | Engineering: 1 Heavy Stone'
+      - 'Bronze Tube | profession_leveling | Engineering: 2 Bronze Bar, 1 Weak Flux'
+      - 'Copper Tube | profession_leveling | Engineering: 2 Copper Bar, 1 Weak Flux'
+      - 'Coarse Blasting Powder | profession_leveling | Engineering: 1 Coarse Stone'
+      - "Fused Wiring | endgame_crafting | a drop: no Forever recipe makes it; 8 recipes: Mechanical Dragonling, Lil' Smoky, Pet Bombling among them"
+      - 'Iron Buckle | profession_leveling multi_profession | Blacksmithing: 1 Iron Bar, makes 2'
+  - id: gems_and_oddments
+    tags: []
+    items:
+      - 'Golden Pearl | endgame_crafting world_drop | 24 recipes: Runed Arcanite Rod, Truefaith Vestments, Mooncloth Robe'
+      - 'Powerful Mojo | endgame_crafting | 15 recipes: the Timbermaw and Bloodvine crafts'
+      - Long Elegant Feather | profession_leveling | Admiral's Hat
+      - Blue Pearl | profession_leveling | Flash Bomb
+      - "Moss Agate | profession_leveling | 12 recipes: Barbaric Leggings, Shining Silver Breastplate, Green Iron Hauberk among them; Wowhead's leveling route: 10 per engineer"
+      - "Iridescent Pearl | profession_leveling | 22 recipes: Spidersilk Boots, Phoenix Gloves, Phoenix Pants among them; Wowhead's leveling route: 54 per leatherworker"
+      - "Shadowgem | profession_leveling | 43 recipes: Filigreed Shadow Gown, Shadow Gown, Shadow Boots among them; Wowhead's leveling route: 48 per blacksmith"
+      - 'Ghost Dye | endgame_crafting | Alchemy: 2 Ghost Mushroom, 1 Purple Dye, 1 Crystal Vial, makes 2'
+      - "Jade | profession_leveling | 33 recipes: Dreamweave Circlet, Prowler's Leather Boots, Prowler's Leather Shoes among them; Wowhead's leveling route: 54 per leatherworker"
+      - Coarse Gorilla Hair | profession_leveling | Barbaric Belt
+      - 'Larval Acid | endgame_crafting | 8 recipes: Hide of the Wild, the Sandstalker set'
+      - "Lucky Charm | profession_leveling | Forever: Dark Leather Gloves, Pilferer's Gloves"
+      - "Tigerseye | profession_leveling | 19 recipes: Protector's Chain Belt, Protector's Chain Leggings, Protector's Silvered Chain Leggings among them"
+      - 'Lesser Moonstone | profession_leveling | 15 recipes: Shining Silver Breastplate, Silvered Bronze Breastplate, Mighty Iron Hammer among them'
+      - 'Flask of Mojo | profession_leveling | 5 recipes: Big Voodoo Robe, Big Voodoo Mask, Magnificent Trollshine among them'
+      - Flask of Big Mojo | profession_leveling | Big Voodoo Pants, Big Voodoo Cloak, Magnificent Trollshine
+      - 'Small Lustrous Pearl | profession_leveling | 36 recipes: Heavy Woolen Cloak, Pearl-clasped Cloak, Filigreed Pearly Gown among them'
+      - 'Large Fang | profession_leveling | 8 recipes: Calcified Smoothie, Barbaric Gloves, Barbaric Bracers among them'
+      - "Black Pearl | profession_leveling multi_profession | 26 recipes: Mooncloth Boots, Black Slippers, Black Sandals among them; Wowhead's leveling route: 12 per blacksmith"
+  - id: leather_extra
+    tags: []
+    items:
+      - Raptor Hide | farm_leather profession_leveling | Raptor Hide Harness, Raptor Hide Belt, Barbaric Bracers
+      - 'Cured Heavy Hide | farm_leather profession_leveling | Leatherworking: 1 Heavy Hide, 3 Salt'
+      - Brilliant Chromatic Scale | endgame_crafting dungeon_drop | Chromatic Cloak, Chromatic Gauntlets, Brilliant Chromatic Cloak
+      - 'Cured Thick Hide | farm_leather profession_leveling | Leatherworking: 1 Thick Hide, 1 Deeprock Salt'
+      - 'Cured Medium Hide | farm_leather profession_leveling | Leatherworking: 1 Medium Hide, 1 Salt'
+      - 'Ironfeather | farm_leather endgame_crafting | 5 recipes: Ironfeather Leggings, Ironfeather Breastplate, Ironfeather Shoulders among them'
+      - Perfect Deviate Scale | farm_leather profession_leveling | Deviate Scale Gloves, Deviate Scale Belt
+      - Red Whelp Scale | farm_leather profession_leveling | Red Whelp Gloves
+      - 'Cured Light Hide | farm_leather profession_leveling | Leatherworking: 1 Light Hide, 1 Salt'
+      - "Deviate Scale | farm_leather profession_leveling | 12 recipes: Trapper's Leather Boots, Trapper's Leather Legguards, Trapper's Leather Pants among them"
+      - "Ruined Leather Scraps | farm_leather profession_leveling | Light Leather; Wowhead's leveling route: 96 per leatherworker"
+      - Thick Murloc Scale | farm_leather profession_leveling | Thick Murloc Armor, Murloc Scale Bracers, Glowing Hyperconductive Scale Coif
+      - Thick Wolfhide | farm_leather endgame_crafting | Wolfshead Helm
+  - id: smithing_mats
+    tags: []
+    items:
+      - 'Arcanite Rod | endgame_crafting | Blacksmithing: 3 Arcanite Bar, 1 Dense Grinding Stone; follows the Arcanite transmute; made into the Runed Arcanite Rod'
+      - Guardian Stone | endgame_crafting | 12 recipes, the Argent Dawn crafts among them (Dawn Treaders, Argent Boots)
+      - 'Solid Grinding Stone | profession_leveling | Blacksmithing: 4 Solid Stone; 52 recipes, Big Black Mace (a Darkmoon hand-in) among them'
+      - 'Coarse Grinding Stone | profession_leveling | Blacksmithing: 2 Coarse Stone'
+      - 'Truesilver Rod | profession_leveling | Blacksmithing: 1 Truesilver Bar, 1 Heavy Grinding Stone'
+      - 'Golden Rod | profession_leveling | Blacksmithing: 1 Gold Bar, 2 Coarse Grinding Stone; one per enchanter (Runed Golden Rod)'
+      - 'Silver Rod | profession_leveling | Blacksmithing: 1 Silver Bar, 2 Rough Grinding Stone; one per enchanter (Runed Silver Rod)'
+  - id: explosives_devices
+    tags: []
+    items:
+      - 'Sniper Scope | endgame_crafting | Engineering: 1 Mithril Tube, 1 Star Ruby, 2 Truesilver Bar'
+      - 'Masterwork Target Dummy | pvp_consumable endgame_crafting | Engineering: 1 Mithril Casing, 1 Thorium Tube, 2 Thorium Widget, 1 Truesilver Bar, 2 Rugged Leather, 4 Runecloth'
+      - 'Hi-Explosive Bomb | pvp_consumable | Engineering: 2 Mithril Casing, 1 Unstable Trigger, 2 Solid Blasting Powder, makes 4'
+      - 'Salt Shaker | endgame_crafting | the tool for Refined Deeprock Salt (a cooldown product); Engineering: 1 Mithril Casing, 6 Thorium Bar, 1 Gold Power Core, 4 Unstable Trigger'
+      - 'Goblin Land Mine | pvp_consumable leveling | Engineering: 3 Heavy Blasting Powder, 2 Iron Bar, 1 Gyrochronatom'
+      - 'Mithril Gyro-Shot | leveling | Engineering: 2 Mithril Bar, 2 Solid Blasting Powder, makes 200'
+      - 'Advanced Target Dummy | leveling | Engineering: 1 Iron Strut, 1 Bronze Framework, 1 Gyrochronatom, 4 Heavy Leather'
+      - 'Deadly Scope | leveling | Engineering: 1 Mithril Tube, 2 Aquamarine, 2 Thick Leather'
+      - Exploding Shot | leveling | ammunition, not crafted
+      - Feathered Arrow | leveling | ammunition, not crafted
+      - 'Big Iron Bomb | pvp_consumable leveling | Engineering: 3 Iron Bar, 3 Heavy Blasting Powder, 1 Silver Contact, makes 2'
+      - 'Solid Dynamite | pvp_consumable leveling | Engineering: 1 Solid Blasting Powder, 1 Silk Cloth, makes 2'
+      - 'Ez-Thro Dynamite II | pvp_consumable leveling | Engineering: 1 Solid Blasting Powder, 1 Silk Cloth, 1 EZ-Thro Fireproof Fuse'
+      - 'Accurate Scope | leveling | Engineering: 1 Bronze Tube, 1 Jade, 1 Citrine'
+      - 'Aquadynamic Fish Attractor | profession_leveling | a fishing lure; Engineering: 2 Bronze Bar, 1 Nightcrawlers, 1 Coarse Blasting Powder, makes 3'
+      - Rockshard Pellets | leveling | ammunition, not crafted
+      - Precision Arrow | leveling | ammunition, not crafted
+      - 'Hi-Impact Mithril Slugs | leveling | Engineering: 1 Mithril Bar, 1 Solid Blasting Powder, makes 200'
+      - 'The Big One | pvp_consumable | Engineering: 1 Mithril Casing, 1 Goblin Rocket Fuel, 6 Solid Dynamite, 1 Unstable Trigger, makes 2'
+      - 'Mithril Frag Bomb | pvp_consumable leveling | Engineering: 1 Mithril Casing, 1 Unstable Trigger, 1 Solid Blasting Powder, makes 3'
+      - 'Crafted Solid Shot | leveling | Engineering: 1 Heavy Blasting Powder, 1 Bronze Bar, makes 200'
+  - id: item_enhancements
+    tags: []
+    items:
+      - 'Thorium Shield Spike | endgame_crafting | Blacksmithing: 4 Thorium Bar, 4 Dense Grinding Stone, 2 Essence of Earth'
+      - 'Forceful Thick Armor Kit | leveling | Leatherworking: 1 Thick Armor Kit, 2 Vision Dust, 2 Elixir of Ogre Strength'
+      - 'Mystic Thick Armor Kit | leveling | Leatherworking: 1 Thick Armor Kit, 2 Vision Dust, 2 Mana Potion'
+      - 'Steel Weapon Chain | leveling | Blacksmithing: 8 Steel Bar, 2 Heavy Grinding Stone, 4 Heavy Leather'
+      - 'Mithril Shield Spike | leveling | Blacksmithing: 4 Mithril Bar, 2 Truesilver Bar, 4 Solid Grinding Stone'
+      - 'Thick Armor Kit | leveling | Leatherworking: 5 Thick Leather, 1 Silken Thread'
+      - 'Forceful Heavy Armor Kit | leveling | Leatherworking: 1 Heavy Armor Kit, 2 Soul Dust, 2 Elixir of Giant Growth'
+      - 'Heavy Weightstone | leveling | Blacksmithing: 1 Heavy Stone'
+      - 'Solid Sharpening Stone | leveling | Blacksmithing: 1 Solid Stone'
+      - 'Mystic Medium Armor Kit | leveling | Leatherworking: 1 Medium Armor Kit, 2 Strange Dust, 2 Minor Mana Potion'
+      - 'Forceful Medium Armor Kit | leveling | Leatherworking: 1 Medium Armor Kit, 2 Strange Dust, 2 Elixir of Minor Strength'
+      - 'Mystic Heavy Armor Kit | leveling | Leatherworking: 1 Heavy Armor Kit, 2 Soul Dust, 2 Lesser Mana Potion'
+      - 'Iron Shield Spike | leveling | Blacksmithing: 6 Iron Bar, 4 Coarse Grinding Stone'
+      - 'Heavy Armor Kit | leveling | Leatherworking: 5 Heavy Leather, 1 Fine Thread'
+      - 'Truesilver Skeleton Key | leveling | opens lockboxes; Blacksmithing: 1 Truesilver Bar, 1 Solid Grinding Stone, makes 2'
+  - id: leveling_consumables
+    tags: []
+    items:
+      - 'Draught of Water Walking | leveling | Alchemy: 1 Blackmouth Oil, 1 Liferoot, 1 Leaded Vial'
+      - 'Arcane Elixir | leveling | Alchemy: 1 Blindweed, 1 Goldthorn, 1 Crystal Vial; the cheaper caster elixir under Greater Arcane Elixir'
+      - 'Lesser Arcane Elixir | leveling | Alchemy: 4 Kingsblood, 1 Leaded Vial'
+      - Scroll of Liminal Passage | leveling | Forever scroll, not made by a profession; what it does was not checked
+      - "Troll's Blood Elixir | leveling | Alchemy: 1 Liferoot, 1 Bruiseweed, 1 Leaded Vial"
+      - 'Draught of Water Breathing | leveling | Alchemy: 1 Stranglekelp, 2 Blackmouth Oil, 1 Empty Vial'
+      - 'Elixir of Strength | leveling | Alchemy: 3 Wild Steelbloom, 1 Goldthorn, 1 Leaded Vial'
+      - 'Elixir of Minor Agility | leveling | Alchemy: 1 Swiftthistle, 1 Silverleaf, 1 Empty Vial'
+      - 'Draught of Greater Water Breathing | leveling | Alchemy: 1 Ichor of Undeath, 2 Purple Lotus, 1 Crystal Vial'
+      - 'Elixir of Agility | leveling | Alchemy: 1 Stranglekelp, 1 Goldthorn, 1 Leaded Vial'
+      - 'Elixir of Giant Growth | leveling | Alchemy: 1 Deviate Fish, 1 Earthroot, 1 Empty Vial'
+      - 'Elixir of Lesser Agility | leveling | Alchemy: 1 Wild Steelbloom, 1 Swiftthistle, 1 Leaded Vial'
+      - 'Invisibility Potion | pvp_consumable leveling | Alchemy: 1 Ghost Mushroom, 1 Sungrass, 1 Crystal Vial'
+      - 'Great Rage Potion | leveling | Alchemy: 1 Large Fang, 1 Kingsblood, 1 Leaded Vial'
+      - 'Superior Discolored Healing Potion | leveling pvp_consumable | Forever: heals at once, then takes part of it back over time; Alchemy: 1 Crystal Vial, 1 Sungrass, 1 Murloc Eye'
+      - 'Elixir of Ogre Strength | leveling | Alchemy: 1 Earthroot, 1 Kingsblood, 1 Leaded Vial'
+      - "Major Discolored Healing Potion | pvp_consumable | Forever (requires level 60): heals at once, then takes part of it back over time; the Alchemy 270-300 skill-up on Wowhead's route, so alchemists make it in bulk; Alchemy: 1 Crystal Vial, 1 Plaguebloom, 1 Murloc Eye"
+      - 'Elixir of Lesser Fortitude | leveling | Alchemy: 1 Wild Steelbloom, 1 Goldthorn, 1 Leaded Vial'
+      - "Cleric's Elixir | leveling | Forever: +30 healing for 30 minutes, a tier under Greater Cleric's Elixir; Alchemy: 2 Wintersbite, 2 Firebloom, 1 Leaded Vial"
+      - Magic Dust | pvp_consumable leveling | puts a target to sleep; a drop (Westfall and the Deadmines in Classic)
+      - 'Heavy Silk Bandage | leveling pvp_consumable | First Aid: 2 Silk Cloth'
+      - "Elixir of Intellect | leveling | Alchemy: 3 Khadgar's Whisker, 1 Leaded Vial"
+      - "Lesser Cleric's Elixir | leveling | Alchemy: 2 Kingsblood, 2 Liferoot, 1 Leaded Vial"
+      - 'Greater Spellblasting Potion | leveling | Forever potion below the Major Spellblasting Potion; Alchemy: 2 Kingsblood, 1 Fadeleaf, 1 Leaded Vial'
+      - 'Greater Frenzy Potion | leveling | Forever potion below the Major Frenzy Potion; Alchemy: 3 Firebloom, 2 Fadeleaf, 1 Leaded Vial'
+      - Scroll of Cat Familiar | leveling | Forever scroll, not made by a profession; what it does was not checked
+      - 'Wildvine Potion | leveling | Alchemy: 1 Wildvine, 1 Purple Lotus, 1 Crystal Vial'
+      - 'Mana Potion | leveling | Alchemy: 1 Stranglekelp, 1 Kingsblood, 1 Leaded Vial'
+      - "Potion of Demon Slaying | | Forever's name for the Elixir of Demonslaying: +180 attack power against demons for 5 minutes; whether the Dec 9 raids have demon bosses is not known, so no raid tag; Alchemy: 1 Gromsblood, 1 Ghost Mushroom, 1 Crystal Vial"
+      - 'Catseye Draught | leveling | Alchemy: 1 Goldthorn, 1 Fadeleaf, 1 Leaded Vial'
+      - 'Superior Frenzy Potion | leveling | Forever potion below the Major Frenzy Potion; Alchemy: 3 Blindweed, 2 Firebloom, 1 Crystal Vial'
+      - "Elixir of Spirit | leveling | Alchemy: 3 Khadgar's Whisker, 1 Kingsblood, 1 Leaded Vial"
+      - "Elixir of Lesser Defense | leveling profession_leveling | Alchemy: 1 Wild Steelbloom, 1 Stranglekelp, 1 Leaded Vial; Wowhead's leveling route: 50 per leatherworker"
+  - id: leveling_food
+    tags: []
+    items:
+      - 'Briny Seafood Stew | leveling | Forever food, a trainer recipe at Cooking 200; Cooking: 2 Murloc Eye, 1 Tender Crab Meat, 1 Hot Spices'
+      - 'Dragonbreath Chili | leveling | Cooking: 1 Mystery Meat, 1 Small Flame Sac, 1 Hot Spices; takes a Small Flame Sac, which the Fire Protection Potion also needs'
+      - 'Savory Whimsyfin Delight | leveling | Forever food; Cooking: 1 Whimsyfin, 1 Mild Spices'
+      - 'Savory Stag Sliders | leveling | Cooking: 2 Stag Meat, 3 Hot Spices'
+      - 'Jungle Stew | leveling | Cooking: 1 Tiger Meat, 1 Refreshing Spring Water, 2 Shiny Red Apple, makes 2'
+      - 'Barbecued Buzzard Wing | leveling | Cooking: 1 Buzzard Wing, 1 Hot Spices'
+      - 'Cooked Glossy Mightfish | leveling | Cooking: 1 Raw Glossy Mightfish, 1 Soothing Spices'
+      - 'Thistle Tea | leveling pvp_consumable | rogue energy; Cooking: 1 Swiftthistle, 1 Refreshing Spring Water'
+      - 'Savory Deviate Delight | leveling | Cooking: 1 Deviate Fish, 1 Mild Spices'
+      - 'Triage Tea | leveling | Cooking: 1 Sweet Nectar, 2 Fadeleaf'
+      - 'Sweetpaw Jam | | Forever food (requires level 55): movement speed in Mount Hyjal; whether it works inside the raids was not checked'
+      - 'Calcified Smoothie | leveling | Cooking: 1 Sweet Nectar, 3 Hot Spices, 1 Large Fang'
+  - id: undeciphered_scrolls
+    tags: []
+    items:
+      - 'Scroll: DOST OREM | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: WUBBA WUBBA | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: FORGOT HOOF THUD | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: SHOOBEEDOOP | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: OMIT KESA | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: VOCE WELL | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: UPDOG | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: RARE SERVICHI RADAR | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: KEEP CLEF FOCI | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: STHENIC LUNATE | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: PEATCHY ATTAX | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: TOPAZ YORAK | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+      - 'Scroll: THAW WORDS | | Forever: an undeciphered scroll; what it deciphers into was not checked'
+  - id: collectibles
+    tags: []
+    items:
+      - 'Fractured Insignia | collectible | Forever secret quest: six make the Alcaz Operative Insignia toy; tradable'
+      - 'Document Box | collectible | Forever secret quest: exchanged for a Fractured Insignia; sells to a merchant for 25g'
+  - id: dungeon_quest_items
+    tags: []
+    items:
+      - "Nostro's Compendium of Dragon Slaying | pre_raid_bis dungeon_drop | epic Dire Maul book (Classic's Foror's Compendium): starts the Quel'Serrar quest, whose last step needs Onyxia's Lair"
+      - 'The Emerald Dream | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - 'Pristine Black Diamond | pre_raid_bis dungeon_drop | Dire Maul drop: in Classic each class book and each libram enchant takes one'
+      - "Imperfect Draenethyst Fragment | | Blasted Lands: handed to Kum'isha the Collector for a random item"
+      - "Holy Bologna: What the Light Won't Tell You | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)"
+      - 'Harnessing Shadows | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - 'Frost Shock and You | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - 'Codex of Defense | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - Relic Coffer Key | dungeon_drop | opens the Relic Coffers in Blackrock Depths
+      - "Red Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Leggings and Thorium Belt"
+      - "Green Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Boots"
+      - "Yellow Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Helm and Thorium Armor"
+      - "Blue Power Crystal | endgame_crafting | Un'Goro crystal: the pylon buffs, Thorium Bracers"
+      - 'Garona: A Study on Stealth and Treachery | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - "Flawless Draenethyst Sphere | | Blasted Lands: handed to Kum'isha the Collector for a better item"
+      - "The Arcanist's Cookbook | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)"
+      - 'The Greatest Race of Hunters | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - 'Gordok Ogre Suit | endgame_crafting | worn for the Dire Maul North tribute run (Classic); Tailoring: 2 Bolt of Runecloth, 4 Rugged Leather, 1 Ogre Tannin, 1 Rune Thread'
+      - 'The Light and How to Swing It | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+  - id: leveling_turnins
+    tags: []
+    items:
+      - 'Wastewander Water Pouch | leveling | Tanaris: 5 for the repeatable Water Pouch Bounty'
+      - 'Cresting Charm | leveling | Arathi elementals: a quest hand-in while leveling'
+      - 'Thundering Charm | leveling | Arathi elementals: a quest hand-in while leveling'
+      - 'Burning Charm | leveling | Arathi elementals: a quest hand-in while leveling'
+      - Fel-Tainted Flesh | | Forever quest item; what it is for was not checked
+  - id: reputation_turnins
+    tags: []
+    items:
+      - Morrowgrain | rep_grind | the Thunder Bluff reputation hand-in in Classic; 8 per Cenarion Herb Bag
+      - Encrypted Twilight Text | rep_grind | the Cenarion Circle reputation hand-in in Classic (Silithus)
+      - Un'Goro Soil | rep_grind | used to grow Morrowgrain
+      - Dark Iron Residue | rep_grind | the Thorium Brotherhood reputation hand-in in Classic
+  - id: darkmoon_cards
+    tags: []
+    items:
+      - 'Ace of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Seven of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Five of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Eight of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Six of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Ace of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Ace of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Six of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Seven of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Two of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Three of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Four of Elementals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Two of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Five of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Three of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Six of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Eight of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Eight of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Three of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Five of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Six of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Four of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Four of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Two of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Three of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Warlords Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption until a Faire is measured'
+      - 'Elementals Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption until a Faire is measured'
+      - 'Portals Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption until a Faire is measured'
+      - 'Four of Beasts | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Five of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Seven of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Eight of Warlords | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Ace of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Two of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Seven of Portals | event_driven | Darkmoon card: eight make a deck, handed in at the Faire for a trinket; no price assumption until a Faire is measured'
+      - 'Beasts Deck | event_driven | Darkmoon deck: handed in at the Faire for an epic trinket; no price assumption until a Faire is measured'
+  - id: pets
+    tags: []
+    items:
+      - Tiny Emerald Whelpling | collectible world_drop | pet, a world drop
+      - Parrot Cage (Hyacinth Macaw) | collectible world_drop | pet, a world drop
+      - Tiny Crimson Whelpling | collectible world_drop | pet, a world drop
+      - Tiny Azure Whelpling | collectible world_drop | pet, a world drop
+      - Dark Whelpling | collectible world_drop | pet, a world drop
+      - Cat Carrier (Corrupted Kitten) | collectible | pet
+      - 'Lifelike Mechanical Toad | collectible | pet; Engineering: 1 Living Essence, 4 Thorium Widget, 1 Gold Power Core, 1 Rugged Leather'
+      - 'Wood Frog Box | collectible event_driven | pet from the Darkmoon Faire: new supply comes with each Faire'
+      - "A Jubling's Tiny Home | collectible event_driven | pet from the Darkmoon Faire: new supply comes with each Faire"
+      - 'Tranquil Mechanical Yeti | collectible | pet; Engineering: 1 Cured Rugged Hide, 4 Thorium Widget, 2 Globe of Water, 2 Truesilver Transformer, 1 Gold Power Core'
+  - id: quest_sets
+    tags: []
+    items:
+      - "Shredder Operating Manual - Page 1 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 10 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 11 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 12 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 2 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 3 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 4 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 5 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 6 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 7 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 8 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - "Shredder Operating Manual - Page 9 | leveling | Ashenvale quest set: twelve loose pages make the manual's three chapters"
+      - 'Green Hills of Stranglethorn - Page 1 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 10 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 11 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 14 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 16 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 18 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 20 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 21 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 24 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 25 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 26 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 27 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 4 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 6 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - 'Green Hills of Stranglethorn - Page 8 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+      - "Lower Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo's treasure map"
+      - "Middle Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo's treasure map"
+      - "Upper Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo's treasure map"
+      - "Bottom Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest set for an armorsmith's plans (Classic): top and bottom half make the volume, and the bottom half is the common one"
+      - "Bottom Half of Advanced Armorsmithing: Volume II | dungeon_drop | quest set for an armorsmith's plans (Classic): top and bottom half make the volume, and the bottom half is the common one"
+      - "Bottom Half of Advanced Armorsmithing: Volume III | dungeon_drop | quest set for an armorsmith's plans (Classic): top and bottom half make the volume, and the bottom half is the common one"
+      - "Top Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest set for an armorsmith's plans (Classic): top and bottom half make the volume, and the top half is the scarce one"
+      - "Top Half of Advanced Armorsmithing: Volume II | dungeon_drop | quest set for an armorsmith's plans (Classic): top and bottom half make the volume, and the top half is the scarce one"
+      - "Top Half of Advanced Armorsmithing: Volume III | dungeon_drop | quest set for an armorsmith's plans (Classic): top and bottom half make the volume, and the top half is the scarce one"
+  - id: boe_epics
+    tags: []
+    items:
+      - Blade of Hanna | world_drop | epic, bind on equip, requires level 59
+      - 'Persuader | endgame_crafting | crafted epic, requires level 58; Blacksmithing: 15 Arcanite Bar, 10 Dark Iron Bar, 20 Essence of Undeath, 20 Dark Rune, 10 Devilsaur Leather and 1 more'
+      - The Lion Horn of Stormwind | world_drop | epic, bind on equip, requires level 58
+      - 'Sageblade | endgame_crafting | crafted epic, requires level 59; Blacksmithing: 12 Arcanite Bar, 2 Nexus Crystal, 2 Flask of Supreme Power, 4 Enchanted Leather'
+      - 'Belt of the Archmage | endgame_crafting | crafted epic, requires level 57; Tailoring: 16 Bolt of Runecloth, 8 Ghost Dye, 8 Mooncloth, 10 Essence of Water, 10 Essence of Fire and 3 more'
+      - "Martyr's Legplates | endgame_crafting | crafted epic, requires level 56; Blacksmithing: 12 Legionite Bar, 20 Heavy Thorium Bar, 10 Essence of Fire, 2 Flask of Distilled Wisdom"
+      - 'Stalwart Helm | endgame_crafting | crafted epic, requires level 56; Blacksmithing: 12 Legionite Bar, 80 Thorium Bar, 10 Star Ruby, 4 Azerothian Diamond, 20 Black Pearl'
+      - Alcor's Sunrazor | world_drop | epic, bind on equip, requires level 58
+      - Lady Maye's Pendant | world_drop | epic, bind on equip, requires level 59
+      - 'Living Crown | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 20 Living Essence, 20 Essence of Water, 10 Pristine Scale, 4 Cured Rugged Hide and 2 more'
+      - Brain Hacker | world_drop | epic, bind on equip, requires level 55
+      - Cloudkeeper Legplates | world_drop | epic, bind on equip, requires level 57
+      - 'Blue Dragonscale Helm | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 40 Blue Dragonscale, 12 Enchanted Leather, 6 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - 'Black Dragonscale Helm | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 40 Black Dragonscale, 12 Enchanted Leather, 4 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - 'Pristine Scorpid Leggings | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 40 Heavy Scorpid Scale, 12 Enchanted Leather, 4 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - Stockade Pauldrons | world_drop | epic, bind on equip, requires level 50
+      - Krol Blade | world_drop | epic, bind on equip, requires level 51
+      - 'Red Dragonscale Leggings | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 40 Red Dragonscale, 12 Enchanted Leather, 4 Cured Rugged Hide, 10 Pristine Scale and 2 more'
+      - 'Warbear Helm | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 20 Warbear Leather, 4 Rune Thread, 2 Cured Rugged Hide, 10 Pristine Scale and 1 more'
+      - Taran Icebreaker | world_drop | epic, bind on equip, requires level 47
+      - Staff of Jordan | world_drop | epic, bind on equip, requires level 35
+      - Myrmidon's Signet | world_drop | epic, bind on equip, requires level 53
+      - 'Invulnerable Mail | endgame_crafting | crafted epic, requires level 57; Leatherworking: 20 Pristine Leather, 30 Enchanted Leather, 6 Huge Emerald, 6 Azerothian Diamond, 10 Pristine Scale and 1 more'
+      - Shadowblade | world_drop | epic, bind on equip, requires level 48
+      - Axe of the Deep Woods | world_drop | epic, bind on equip, requires level 52
+      - 'Ironfeather Leggings | endgame_crafting | crafted epic, requires level 56; Leatherworking: 20 Rugged Leather, 120 Ironfeather, 4 Jade, 2 Cured Rugged Hide, 4 Rune Thread, 10 Pristine Scale and 1 more'
+      - Dwarven Hand Cannon | world_drop | epic, bind on equip, requires level 53
+      - Helm of Narv | world_drop | epic, bind on equip, requires level 54
+      - Warden Staff | world_drop | epic, bind on equip, requires level 43
+      - Hurricane | world_drop | epic, bind on equip, requires level 48
+      - Kang the Decapitator | world_drop | epic, bind on equip, requires level 44
+      - Bloodrazor | world_drop | epic, bind on equip, requires level 45
+      - Precisely Calibrated Boomstick | world_drop | epic, bind on equip, requires level 43
+      - Lifestone | world_drop | epic, bind on equip, requires level 51
+      - Stonerender Gauntlets | world_drop | epic, bind on equip, requires level 46
+      - Robes of Insight | world_drop | epic, bind on equip, requires level 42
+      - Fiery War Axe | world_drop | epic, bind on equip, requires level 35
+      - Icemail Jerkin | world_drop | epic, bind on equip, requires level 39
+      - Wall of the Dead | world_drop | epic, bind on equip, requires level 45
+      - Blackskull Shield | world_drop | epic, bind on equip, requires level 41
+      - Bow of Searing Arrows | world_drop | epic, bind on equip, requires level 37
+      - Underworld Band | world_drop | epic, bind on equip, requires level 38
+      - Gut Ripper | world_drop | epic, bind on equip, requires level 40
+      - Nightblade | world_drop | epic, bind on equip, requires level 39
+      - Gloves of Holy Might | world_drop | epic, bind on equip, requires level 37
+      - Boots of Avoidance | world_drop | epic, bind on equip, requires level 40
+      - Edgemaster's Handguards | world_drop | epic, bind on equip, requires level 44
+      - Freezing Band | world_drop | epic, bind on equip, requires level 47
+      - Dazzling Longsword | world_drop | epic, bind on equip, requires level 36
+      - Hammer of the Northern Wind | world_drop | epic, bind on equip, requires level 49
+      - Ring of Saviors | world_drop | epic, bind on equip, requires level 41
+      - The Green Tower | world_drop | epic, bind on equip, requires level 36
+      - Eye of Flame | world_drop | epic, bind on equip, requires level 49
+      - Lei of Lilies | world_drop | epic, bind on equip, requires level 46
+      - Ardent Custodian | world_drop | epic, bind on equip, requires level 38
+  - id: boe_rares
+    tags: []
+    items:
+      - Sword of Zeal | | rare, bind on equip, requires level 58
+      - Stormshroud Gloves | | rare, bind on equip, requires level 57
+      - Libram of Fervor | | rare, bind on equip, requires level 60
+      - Totem of the Storm | | rare, bind on equip, requires level 60
+      - Stratholme Militia Shoulderguard | | rare, bind on equip, requires level 55
+      - Uther's Strength | | rare, bind on equip, requires level 47
+      - Maiden's Circle | | rare, bind on equip, requires level 55
+      - Ginn-su Sword | | rare, bind on equip, requires level 36
+      - Felcloth Gloves | | rare, bind on equip, requires level 57
+      - Battlechaser's Greaves | | rare, bind on equip, requires level 50
+      - Robe of Winter Night | | rare, bind on equip, requires level 52
+      - Orb of Deception | | rare, bind on equip, requires level 54
+      - Scarlet Chestpiece | | rare, bind on equip, requires level 34
+  - id: dungeon_set_boe
+    tags: []
+    items:
+      - Lightforge Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Gauntlets of Elements | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Lightforge Gauntlets | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Wildheart Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Shadowcraft Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Gauntlets of Valor | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Devout Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Beaststalker's Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Bindings of Elements | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Cord of Elements | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Wildheart Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Magister's Bindings | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Shadowcraft Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Wildheart Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Bracers of Valor | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Lightforge Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Beaststalker's Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Dreadmist Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Devout Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Belt of Valor | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Dreadmist Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Devout Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Magister's Gloves | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Shadowcraft Bracers | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Beaststalker's Bindings | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+      - Magister's Belt | pre_raid_bis dungeon_drop | dungeon set piece that can be traded
+  - id: recipes_for_curated
+    tags: []
+    items:
+      - 'Plans: Lionheart Helm | recipe | teaches Lionheart Helm'
+      - 'Pattern: Hide of the Wild | recipe | teaches Hide of the Wild'
+      - 'Pattern: Belt of the Archmage | recipe | teaches Belt of the Archmage'
+      - 'Pattern: Warbear Helm | recipe | teaches Warbear Helm'
+      - 'Plans: Sageblade | recipe | teaches Sageblade'
+      - 'Pattern: Timbermaw Tunic | recipe | teaches Timbermaw Tunic'
+      - 'Pattern: Stormshroud Gloves | recipe | teaches Stormshroud Gloves'
+      - 'Recipe: Flask of Supreme Power | recipe | teaches Flask of Supreme Power'
+      - 'Plans: Thorium Shield Spike | recipe | teaches Thorium Shield Spike'
+      - 'Blueprint: Iron Oven | recipe | teaches the camp object Iron Oven'
+      - 'Blueprint: Fishing Hut | recipe | teaches the camp object Fishing Hut'
+      - 'Blueprint: Sewing Machine | recipe | teaches the camp object Sewing Machine'
+      - 'Plans: Persuader | recipe | teaches Persuader'
+      - 'Pattern: Dawn Armor | recipe | teaches Dawn Armor'
+      - 'Recipe: Flask of Distilled Wisdom | recipe | teaches Flask of Distilled Wisdom'
+      - 'Blueprint: Alchemy Laboratory | recipe | teaches the camp object Alchemy Laboratory'
+      - 'Pattern: Black Dragonscale Helm | recipe | teaches Black Dragonscale Helm'
+      - 'Plans: Steel Weapon Chain | recipe | teaches Steel Weapon Chain'
+      - 'Pattern: Devilsaur Gauntlets | recipe | teaches Devilsaur Gauntlets'
+      - 'Pattern: Living Crown | recipe | teaches Living Crown'
+      - 'Pattern: Pristine Scorpid Leggings | recipe | teaches Pristine Scorpid Leggings'
+      - 'Blueprint: Master Forge | recipe | teaches the camp object Master Forge'
+      - "Blueprint: Anarchist's Workbench | recipe | teaches the camp object Anarchist's Workbench"
+      - 'Blueprint: Arcane Forge | recipe | teaches the camp object Arcane Forge'
+      - 'Blueprint: Seed Hybridizer | recipe | teaches the camp object Seed Hybridizer'
+      - 'Pattern: Blue Dragonscale Helm | recipe | teaches Blue Dragonscale Helm'
+      - 'Blueprint: Molten Foundry | recipe | teaches the camp object Molten Foundry'
+      - 'Blueprint: Expert Campfire | recipe | teaches the camp object Expert Campfire'
+      - 'Recipe: Flask of Petrification | recipe | teaches Flask of Petrification'
+      - 'Recipe: Elixir of Brute Force | recipe | teaches Elixir of Brute Force'
+      - 'Blueprint: Loom | recipe | teaches the camp object Loom'
+      - 'Recipe: Greater Nature Protection Potion | recipe | teaches Greater Nature Protection Potion'
+      - 'Pattern: Ironfeather Leggings | recipe | teaches Ironfeather Leggings'
+      - 'Recipe: Flask of Chromatic Resistance | recipe | teaches Flask of Chromatic Resistance'
+      - 'Blueprint: Spinning Wheel | recipe | teaches the camp object Spinning Wheel'
+      - 'Recipe: Greater Shadow Protection Potion | recipe | teaches Greater Shadow Protection Potion'
+      - 'Recipe: Elixir of Strength | recipe | teaches Elixir of Strength'
+      - 'Blueprint: Fishing Rack | recipe | teaches the camp object Fishing Rack'
+      - 'Recipe: Greater Arcane Protection Potion | recipe | teaches Greater Arcane Protection Potion'
+      - 'Pattern: Red Dragonscale Leggings | recipe | teaches Red Dragonscale Leggings'
+      - 'Pattern: Invulnerable Mail | recipe | teaches Invulnerable Mail'
+      - 'Blueprint: Greenhouse | recipe | teaches the camp object Greenhouse'
+      - 'Recipe: Elixir of the Sages | recipe | teaches Elixir of the Sages'
+      - 'Blueprint: Journeyman Campfire | recipe | teaches the camp object Journeyman Campfire'
+      - 'Schematic: Sniper Scope | recipe | teaches Sniper Scope'
+      - 'Pattern: Devilsaur Leggings | recipe | teaches Devilsaur Leggings'
+      - 'Recipe: Greater Frost Protection Potion | recipe | teaches Greater Frost Protection Potion'
+      - 'Recipe: Transmute Earth to Life | recipe | teaches Living Essence'
+      - 'Blueprint: Tanning Rack | recipe | teaches the camp object Tanning Rack'
+      - 'Pattern: Mooncloth Bag | recipe | teaches Mooncloth Bag'
+      - 'Recipe: Transmute Legionite | recipe | teaches the Legionite transmute (47 h cooldown)'
+      - 'Recipe: Transmute Water to Undeath | recipe | teaches Essence of Undeath'
+      - 'Blueprint: Arcane Salvager | recipe | teaches the camp object Arcane Salvager'
+      - 'Recipe: Savory Whimsyfin Delight | recipe | teaches Savory Whimsyfin Delight'
+      - 'Blueprint: Rock Garden | recipe | teaches the camp object Rock Garden'
+      - 'Blueprint: Fermenter | recipe | teaches the camp object Fermenter'
+      - "Blueprint: Trapper's Workbench | recipe | teaches the camp object Trapper's Workbench"
+      - 'Manual: Major Healing Potion | recipe | teaches Major Healing Potion'
+      - 'Recipe: Greater Stoneshield Potion | recipe | teaches Greater Stoneshield Potion'
+      - 'Plans: Mithril Shield Spike | recipe | teaches Mithril Shield Spike'
+      - 'Schematic: SAF-T Tube | recipe | teaches SAF-T Tube'
+      - 'Plans: Arcanite Reaper | recipe | teaches Arcanite Reaper'
+      - 'Recipe: Superior Frenzy Potion | recipe | teaches Superior Frenzy Potion'
+      - 'Blueprint: Toxin Study | recipe | teaches the camp object Toxin Study'
+      - "Recipe: Cleric's Elixir | recipe | teaches Cleric's Elixir"
