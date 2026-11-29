@@ -809,3 +809,93 @@ def test_the_first_two_snapshots_of_a_day_are_kept_raw(tmp_path, monkeypatch):
     assert all(u.startswith("https://u/raw-2026-11?name=raw") for u in posted)
     assert [p.name for p in store.cache.glob("raw*")] == ["raw_114_2026-11-30.csv.gz"]      # the open day stays
     assert "rawb114_2026-11-29.csv.gz".rsplit("_", 1)[-1][:10] == "2026-11-29"              # what prune_old reads
+
+
+def test_a_finished_day_is_closed_before_its_archive_is_uploaded_and_a_lost_close_is_repaired(tmp_path, monkeypatch):
+    """Nov 29, 2026: the first run after 10:00 UTC found no new snapshot on houses 111, 113 and 114 (theirs arrive at
+    :26) and uploaded, then deleted, all seven houses' Nov 28 archives. A house's day was only closed into daily rows
+    when its first snapshot of the next day arrived, and by then the file was gone: Nov 28 has no daily rows on three
+    houses, the owner's among them. A day ends by the clock: it is closed before the upload, an archive not closed
+    yet is never deleted, and one uploaded too early is fetched back."""
+    import gzip
+    import json
+
+    from wowgold import archive
+    from wowgold.pipeline import close_finished_days
+    from wowgold.store import hourly_rows
+
+    st = _store(tmp_path)
+    stats = pd.DataFrame({"n": [3], "qty": [100], "min": [90], "mkt": [100], "p10": [95], "p25": [97], "p50": [100],
+                          "d5": [10], "d10": [20], "d25": [40], "cost10": [900]}, index=pd.Index([7], name="item"))
+    sales = pd.DataFrame({"sold_lo": [5], "sold_hi": [6], "new_qty": [1], "cancel_qty": [0], "sold_sure": [2]},
+                         index=pd.Index([7], name="item"))
+    t0 = datetime(2026, 11, 28, 10, 26, tzinfo=timezone.utc)
+    for house in (114, 117):
+        for i in range(3):
+            st.append_archive_rows(house, "2026-11-28", hourly_rows(stats, sales, t0 + pd.Timedelta(hours=i), 1.0, sold_out=True))
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(archive, "_release_for", lambda month, raw=False: {"upload_url": "https://u/archive{?name}", "assets": []})
+    posted = []
+
+    class R:
+        status_code = 200
+
+        def __init__(self, data=None, content=b""):
+            self._d, self.content = data, content
+
+        def json(self):
+            return self._d
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(archive.requests, "post", lambda url, **k: posted.append(url) or R())
+    # not closed yet: nothing is uploaded, nothing is deleted
+    assert archive.upload_closed_days(st.cache, {114: "2026-11-29", 117: "2026-11-29"}) == [] and posted == []
+    assert len(list(st.cache.glob("archive_*_2026-11-28.csv.gz"))) == 2
+    # the day is over by the clock: both houses close, with no new snapshot from either; the primary keeps its book
+    done = close_finished_days(st, [114, 117], "2026-11-29", 114, [7])
+    assert done == {"114": ["2026-11-28"], "117": ["2026-11-28"]}
+    for house in (114, 117):
+        d = st.load_daily(house, months=1)
+        assert len(d) == 1 and int(d["obs"].iloc[0]) == 3 and int(d["sold_lo"].iloc[0]) == 15 and int(d["sold_sure"].iloc[0]) == 6
+    assert (st.root / "learn" / "book" / "114" / "2026-11-28.csv.gz").exists()
+    assert not (st.root / "learn" / "book" / "117").exists()
+    assert close_finished_days(st, [114, 117], "2026-11-29", 114, [7]) == {}          # closed once
+    assert archive.closed_days(st.cache, 114) == {"2026-11-28"}
+    # now the upload goes through and the files leave the cache
+    up = archive.upload_closed_days(st.cache, {114: "2026-11-29", 117: "2026-11-29"})
+    assert sorted(up) == ["h114_2026-11-28.csv.gz", "h117_2026-11-28.csv.gz"] and not list(st.cache.glob("archive_*"))
+
+    # the repair: house 113's Nov 28 was uploaded before it was closed (no record, no file, no daily rows)
+    body = gzip.compress(hourly_rows(stats, sales, t0, 1.0, sold_out=True).to_csv(index=False).encode())
+    calls = []
+
+    def get(url, **k):
+        calls.append(url)
+        if url.endswith("/releases/tags/archive-2026-11"):
+            return R({"assets": [{"id": 9, "name": "h113_2026-11-28.csv.gz"}, {"id": 8, "name": "h114_2026-11-28.csv.gz"}]})
+        if url.endswith("/releases/assets/9"):
+            return R(content=body)
+        raise AssertionError(url)
+
+    monkeypatch.setattr(archive.requests, "get", get)
+    (st.cache / "closed_113.json").write_text(json.dumps(["2026-11-27"]))
+    (st.cache / "closed_114.json").write_text(json.dumps(["2026-11-27", "2026-11-28"]))
+    back = archive.restore_unclosed(st.cache, [113, 114], "2026-11-29", days_back=1)
+    assert back == ["archive_113_2026-11-28.csv.gz"] and len(calls) == 2            # 114 is closed: not fetched
+    assert close_finished_days(st, [113, 114], "2026-11-29", 114, [7]) == {"113": ["2026-11-28"]}
+    assert int(st.load_daily(113, months=1)["sold_lo"].iloc[0]) == 5
+    # closing it again from a second restore would not double the rows
+    (st.cache / "closed_113.json").write_text(json.dumps(["2026-11-27"]))
+    close_finished_days(st, [113], "2026-11-29", 114, [7])
+    assert len(st.load_daily(113, months=1)) == 1
+    # nothing missing: the API is not asked at all
+    calls.clear()
+    assert archive.restore_unclosed(st.cache, [113, 114], "2026-11-29", days_back=1) == [] and calls == []
+    # a day that was never archived (before the API): asked, nothing to fetch, nothing breaks
+    (st.cache / "closed_113.json").write_text(json.dumps([]))
+    (st.cache / "archive_113_2026-11-28.csv.gz").unlink(missing_ok=True)
+    monkeypatch.setattr(archive.requests, "get", lambda url, **k: R({"assets": []}))
+    assert archive.restore_unclosed(st.cache, [113], "2026-11-29", days_back=1) == []

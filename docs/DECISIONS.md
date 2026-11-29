@@ -481,3 +481,16 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   of that day's snapshots from the daily rows. Appends now use the header the file was started with.
 - **The seven-house hourly record needed no change.** The archive releases already hold it for 30 days. The work is
   in deriving and keeping what a study learns before the raw rows age out.
+
+
+## 2026-11-29: a market day ends by the clock
+- A day's daily rows are made from its archive file in the run cache. Two steps touched that file on different
+  clocks: closing waited for the house's next snapshot, uploading (and deleting) went by the time of day. The first
+  run after 10:00 UTC that found no new snapshot on a house uploaded its finished day before anything had closed
+  it. Houses whose snapshots arrive at :26 lost the day's rows; the others did not, which is why it looked fine.
+- The close now happens where the upload happens, in that order, for every house, and replaces a day's rows rather
+  than appending them, so closing twice changes nothing. The upload refuses a file whose day is not recorded as
+  closed. A day uploaded too early is repaired by the pipeline itself from the release: the data branch is still
+  written only by the collector, never by a session.
+- Found only because the night's work ended with "check that the day closed". A schema change is a reason to look
+  at the next day boundary even when its own tests pass.

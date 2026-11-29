@@ -65,8 +65,63 @@ def _release_for(month: str, raw: bool = False) -> dict:
     return r.json()
 
 
+def closed_days(cache_dir: Path, house: int) -> set[str]:
+    """The market days Store.close_days has turned into daily rows for this house (its record in the run cache)."""
+    import json
+
+    try:
+        return set(json.loads((Path(cache_dir) / f"closed_{house}.json").read_text()))
+    except (OSError, ValueError):
+        return set()
+
+
+def restore_unclosed(cache_dir: Path, houses: list[int], today: str, days_back: int = 2) -> list[str]:
+    """Bring a finished day's archive back from its release when it was uploaded (and deleted here) before the house's
+    day was closed into daily rows, so the close can still happen. Nov 29, 2026: the first run after 10:00 UTC
+    uploaded all seven Nov 28 archives while houses 111, 113 and 114 had no snapshot of the new day yet; their Nov 28
+    never got daily rows. Looks back `days_back` finished days and calls the API only when one of them is missing."""
+    if not available():
+        return []
+    from datetime import date as _date, timedelta as _td
+
+    cache_dir = Path(cache_dir)
+    want = []
+    for back in range(1, days_back + 1):
+        day = (_date.fromisoformat(today) - _td(days=back)).isoformat()
+        for h in houses:
+            if day not in closed_days(cache_dir, h) and not (cache_dir / f"archive_{h}_{day}.csv.gz").exists():
+                want.append((int(h), day))
+    if not want:
+        return []
+    repo, restored, assets = os.environ["GITHUB_REPOSITORY"], [], {}
+    for month in sorted({d[:7] for _, d in want}):
+        try:
+            r = requests.get(f"{API}/repos/{repo}/releases/tags/archive-{month}", headers=_headers(), timeout=(10, 30))
+            if r.status_code == 200:
+                assets.update({a["name"]: a for a in r.json().get("assets", [])})
+        except Exception as exc:
+            log.warning("archive restore: listing %s failed: %s", month, type(exc).__name__)
+    for h, day in want:
+        a = assets.get(f"h{h}_{day}.csv.gz")
+        if not a:
+            continue        # never archived (a day before the API, or a house that was not collected)
+        dest = cache_dir / f"archive_{h}_{day}.csv.gz"
+        try:
+            r = requests.get(f"{API}/repos/{repo}/releases/assets/{a['id']}", timeout=(10, 120),
+                             headers={**_headers(), "Accept": "application/octet-stream"})
+            r.raise_for_status()
+            tmp = dest.with_name(dest.name + ".tmp")
+            tmp.write_bytes(r.content)
+            os.replace(tmp, dest)
+            restored.append(dest.name)
+        except Exception as exc:
+            log.warning("archive restore failed for h%s_%s: %s", h, day, type(exc).__name__)
+    return restored
+
+
 def upload_closed_days(cache_dir: Path, current_days: dict[int, str]) -> list[str]:
-    """Upload archive files for days that are no longer current, then delete them locally."""
+    """Upload archive files for days that are no longer current, then delete them locally. An all-items archive
+    whose day has not been closed into daily rows yet stays where it is: the daily rows come from it."""
     if not available():
         return []
     uploaded = []
@@ -77,6 +132,9 @@ def upload_closed_days(cache_dir: Path, current_days: dict[int, str]) -> list[st
         kind, house, day = p.name[: -len(".csv.gz")].split("_", 2)
         if current_days.get(int(house)) == day:
             continue  # still accumulating
+        if kind == "archive" and day not in closed_days(cache_dir, int(house)):
+            log.warning("archive: %s is not closed into daily rows yet; kept", p.name)
+            continue
         try:
             rel = _release_for(day[:7], raw=kind != "archive")
             name = f"{prefix[kind]}{house}_{day}.csv.gz"

@@ -727,6 +727,20 @@ def tracked_needs_choosing(state: dict, day: str, stats_now: pd.DataFrame | None
     return not state.get("complete") and stats_now is not None and not stats_now.empty
 
 
+def close_finished_days(store, houses: list[int], today: str, primary: int, tracked: list[int] | None) -> dict[str, list[str]]:
+    """Daily rows for every archived market day before `today` that a house has not closed yet (Store.close_days),
+    whatever the house's snapshots are doing. collect_house closes a day when the house's first snapshot of the next
+    day arrives; that is too late when the archive step, which goes by the clock, has already uploaded and deleted
+    the file. Returns {house: [days closed]} for the health report."""
+    out: dict[str, list[str]] = {}
+    book = {int(i) for i in tracked or []}
+    for h in houses:
+        for rows in store.close_days(int(h), today, book_items=(book or None) if int(h) == int(primary) else None):
+            store.replace_daily(int(h), rows)        # replaces the day's rows: closing a day twice changes nothing
+            out.setdefault(str(h), []).append(str(rows["day"].iloc[0]))
+    return out
+
+
 def archive_resets(store, hourly: pd.DataFrame | None, house: int) -> int:
     """Every buyout-and-relist seen in the loaded hourly rows, with how fast it unwound (analytics.reset_events),
     into learn/resets/<house>/<YYYY-MM>.csv: derived data, kept for good, for the study of which items get reset and
@@ -849,7 +863,17 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
                 store.write_json("state/recipes.json", {"crawled": ctx.now.isoformat(), "added": n})
                 ctx.health["recipes_added"] = n
         with ctx.step("archive"):
-            current = {h: s.market_day(ctx.now) for h in s.all_houses}
+            today = s.market_day(ctx.now)
+            # A market day ends by the clock, not when a house's next snapshot happens to arrive. Close every
+            # house's finished days into daily rows here, after this run's snapshots and BEFORE the archives are
+            # uploaded and deleted; and fetch back an archive that was uploaded before its day was closed.
+            restored = archive.restore_unclosed(ctx.paths.cache, list(s.all_houses), today)
+            if restored:
+                ctx.health["archive_restored"] = restored
+            closed_now = close_finished_days(store, list(s.all_houses), today, s.primary_house, tracked)
+            if closed_now:
+                ctx.health["days_closed"] = closed_now
+            current = {h: today for h in s.all_houses}
             ctx.health["archived"] = archive.upload_closed_days(ctx.paths.cache, current)
             pruned = archive.prune_old(s.market_day(ctx.now), int(s.get("tracking.archive_keep_days", 30)))
             if pruned:

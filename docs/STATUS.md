@@ -7,6 +7,16 @@ and ends with what he decided). Before that: the overnight revamp session
 summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Nov 29, after midnight Phoenix
+- **Saturday's market day (Nov 28) had no daily rows on houses 111, 113 and 114 (his); found at 10:41 UTC, fixed
+  and set to repair itself.** A house's day was closed into daily rows only when its first snapshot of the next day
+  arrived, while the archive step goes by the clock: the first run after 10:00 UTC uploaded and deleted all seven
+  Nov 28 archives before those three houses (snapshots at :26) had one. Not caused by the night's schema change;
+  the same order was there on Nov 28 (how Nov 27 closed then is not established). Now a finished day is closed by
+  the clock, after the run's snapshots and before the upload (`pipeline.close_finished_days`); an archive not yet
+  closed is never deleted; and one uploaded too early is fetched back from its release and closed
+  (`archive.restore_unclosed`, two days back). The archives themselves were complete (24 snapshots a house), so
+  nothing was lost. Check after the next collector run: `daily/114/2026-11.csv` has 2026-11-28 with obs up to 24,
+  `learn/book/114/2026-11-28.csv.gz` exists, and summary.json's health lists `archive_restored` and `days_closed`.
 - **First hour of certain sales in production** (07:26 to 08:26 UTC, checked on the data branch: both hourly files
   upgraded in place, no warnings): on 114, 6,261 of the 73,540 units in `sold_lo` were certain (9%; of 379 items with
   sales, all of it certain for 80 and none of it for 184); on 117, 1,713 of 9,881 (17%). One hour, but it says the
