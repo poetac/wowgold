@@ -7,6 +7,16 @@ and ends with what he decided). Before that: the overnight revamp session
 summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Nov 29, after midnight Phoenix
+- **Certain sales.** The hourly estimate now keeps `sold_sure` (units taken from a listing still there) inside
+  `sold_lo`; hourly and daily rows carry it from Nov 29 (older rows: unknown). A paper trade's row says how much of
+  what sold at its target was certain. `wowgold sales-check` reports what the estimate between a day's two raw
+  snapshots rests on (RUNBOOK "Maintenance"); the first pair is the market day that starts Nov 29, 10:00 UTC, in the
+  `raw-2026-11` release a day later. A day's archive file now takes rows under the header it was started with (a
+  new column mid-day would have made the reader skip every later row).
+- **The hourly record for all seven houses already exists:** the `archive-YYYY-MM` releases hold every item's
+  hourly rows for every collected house for 30 days (about 0.2 to 0.4 MB a house for Nov 27's seven snapshots). The
+  data branch's `hourly/` is only the working set (tracked items on 114 and 117). No settings change is needed to
+  study short horizons across houses; what a study learns has to be kept as derived data before the 30 days run out.
 - **The paper record's second rules** (docs/MODEL.md, last section). A paper trade now buys only what was listed
   within 10% of the lowest listing under its limit, and is a hit only when the units that sold at the target cover
   what it bought; a partial sale counts at the target and the rest at the going price. `touched` (the price got
@@ -188,10 +198,13 @@ summary is `docs/notes/2026-11-28-overnight.md`._
      Still open from it: the holder's chance is not graded by the odds check, and a "hit" is the lowest listing
      touching the target for one hourly look, not his 80 units selling there (item 2 is the same question).
   2. ~~Paper trades: fills and hits~~ Done Nov 29 (rules 2, above). Still open from it: a hit leans on the hourly
-     sales estimate (item 3), and a card's simulated chance knows nothing about size.
-  3. The hourly sales estimate split into certain (units taken out of a listing that is still there) and probable
-     (whole listings gone from the bottom), checked against the raw snapshot pairs kept from Nov 29
-     (`snapshot.diff_snapshots`).
+     sales estimate (item 3), and a card's simulated chance knows nothing about size. An OPEN trade is still marked
+     at the lowest listing of the moment, which a buyout and relist inflates: 279 Lightning Eel bought near 12c
+     read +14,498% on Nov 29 with 27 units listed at 19s 80c (the averages cap any trade at +200%).
+  3. ~~The hourly sales estimate split into certain and the rest~~ Done Nov 29 (`sold_sure`, `wowgold sales-check`).
+     Next from it, once pairs exist (Nov 30): run the check on several days, see what share of `sold_lo` is certain
+     and how much of the rest leaves in walls or comes back repriced, then decide whether a hit should need certain
+     sales, and whether reprices leave `sold_lo`.
   4. "Costs N to make" on a crafted item's card.
   5. The addon says when a purchase is bigger than its card.
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7

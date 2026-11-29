@@ -49,12 +49,14 @@ data in another form.
 | sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = unknown: no diff) |
 | new_qty | units newly listed since the previous snapshot |
 | gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`) |
+| sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff |
 
 Houses: 114 Horde Normal (primary, up to 1,500 items), 117 Blackwater Normal (top 300).
 
 ### `daily/<house>/<YYYY-MM>.csv` (every item; one row per item per market day; `.csv.gz` once the month is over)
 `day, item, obs, min_low, mkt_avg, mkt_last, p50_avg, qty_avg, qty_max, n_avg, sold_lo, sold_hi, new_qty, min_med,
-d25_avg, hours_covered`. Computed when the market day closes from that day's archive of every snapshot (run cache):
+d25_avg, hours_covered, sold_sure` (`sold_sure`: the day's certain sales, -1 where no snapshot of the day measured
+them: days before Nov 29, 2026 and scan days). Computed when the market day closes from that day's archive of every snapshot (run cache):
 `obs` = snapshots the item was listed in, `min_med` = median of the day's lowest buyouts (the robust "price you could
 sell at"), `d25_avg` = average units within 25% of the lowest (real supply: totals include listings parked at 99g),
 `hours_covered` = hours whose sales were measured (sales sums are over those hours; under 12 means a partial day,

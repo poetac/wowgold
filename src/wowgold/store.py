@@ -29,6 +29,8 @@ HOURLY_COLUMNS = [
     "ts", "item", "n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10",
     "sold_lo", "sold_hi", "new_qty",
     "gap_h",        # hours since the snapshot the sales were diffed against (-1: no diff, sales unknown)
+    "sold_sure",    # the part of sold_lo no cancel can explain: units taken from a listing still there (from Nov 29,
+                    # 2026; blank in older rows, -1 without a diff)
 ]
 DAILY_COLUMNS = [
     "day", "item", "obs", "min_low", "mkt_avg", "mkt_last", "p50_avg", "qty_avg", "qty_max", "n_avg",
@@ -36,6 +38,8 @@ DAILY_COLUMNS = [
     "min_med",        # median of the day's lowest buyouts: the robust price you could sell at
     "d25_avg",        # average units within 25% of the lowest: real supply (totals include parked 99g listings)
     "hours_covered",  # hours of the day whose sales were measured (snapshot gaps <= 6 h); sales are per these hours
+    "sold_sure",      # the day's certain sales (units taken from listings still there); -1 where no snapshot of the
+                      # day measured them (days before Nov 29, 2026, and scan days)
 ]
 # what a scored forecast keeps (learn/scores/YYYY-MM.jsonl): enough to grade by horizon and to find biases
 SCORE_FIELDS = ("item", "label", "h_days", "made", "target", "median", "p10", "p90", "effect", "actual", "actual_from",
@@ -386,8 +390,19 @@ class Store:
         """All-items rows of one snapshot (prices and sales), for the long-term archive (uploaded to a release when
         the day closes) and for the day's daily rows, which are computed from it at the close."""
         p = self.archive_path(house, day)
+        cols = list(HOURLY_COLUMNS)
+        if p.exists():
+            # rows go under the header the day's file was started with: a column added to the schema mid-day would
+            # give later rows one field more than the header, and the reader skips such lines (a day's sales lost)
+            try:
+                with gzip.open(p, "rt", encoding="utf-8") as f:
+                    head = f.readline().rstrip("\r\n").split(",")
+                if "ts" in head and "item" in head:
+                    cols = head
+            except (OSError, EOFError):
+                pass
         buf = io.StringIO()
-        rows.reindex(columns=HOURLY_COLUMNS).to_csv(buf, header=not p.exists(), index=False)
+        rows.reindex(columns=cols).to_csv(buf, header=not p.exists(), index=False)
         with gzip.open(p, "at", encoding="utf-8") as f:
             f.write(buf.getvalue())
         return p
@@ -448,9 +463,10 @@ def hourly_rows(stats: pd.DataFrame, sales: pd.DataFrame | None, ts: datetime, g
     df = stats.copy()
     has_sales = sales is not None and gap_h is not None and gap_h > 0
     if has_sales and not sales.empty:
-        df = df.join(sales[["sold_lo", "sold_hi", "new_qty"]], how="outer" if sold_out else "left")
-    for c in ("sold_lo", "sold_hi", "new_qty"):
-        if not has_sales:
+        have = [c for c in ("sold_lo", "sold_hi", "new_qty", "sold_sure") if c in sales.columns]
+        df = df.join(sales[have], how="outer" if sold_out else "left")
+    for c in ("sold_lo", "sold_hi", "new_qty", "sold_sure"):
+        if not has_sales or (c == "sold_sure" and c not in sales.columns):   # an estimate without the certain part
             df[c] = -1
         elif c not in df.columns:
             df[c] = 0
@@ -506,7 +522,7 @@ def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
         return None
     if "gap_h" not in a:   # archived before gap_h existed: each measured snapshot covered about an hour
         a["gap_h"] = np.where(pd.to_numeric(a["sold_lo"], errors="coerce").fillna(-1) >= 0, 1.0, -1.0)
-    for c in ("min", "mkt", "p50", "qty", "n", "d25", "sold_lo", "sold_hi", "new_qty", "gap_h"):
+    for c in ("min", "mkt", "p50", "qty", "n", "d25", "sold_lo", "sold_hi", "new_qty", "gap_h", "sold_sure"):
         a[c] = pd.to_numeric(a[c], errors="coerce") if c in a else np.nan
     snaps = a.drop_duplicates("ts")[["ts", "gap_h"]]
     hours = float(snaps.loc[snaps["gap_h"] > 0, "gap_h"].sum())
@@ -532,12 +548,18 @@ def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
         out[["sold_lo", "sold_hi", "new_qty"]] = -1
     else:
         out[["sold_lo", "sold_hi", "new_qty"]] = out[["sold_lo", "sold_hi", "new_qty"]].fillna(0)
+    # certain sales: summed over the snapshots that measured them (a day archived before the column existed has none)
+    sure = known[known["sold_sure"] >= 0]
+    if hours > 0 and len(sure):
+        out["sold_sure"] = sure.groupby("item")["sold_sure"].sum().reindex(out.index).fillna(0)
+    else:
+        out["sold_sure"] = -1
     out["obs"] = out["obs"].fillna(0)
     out["hours_covered"] = round(hours, 2)
     for c in ("min_low", "mkt_avg", "mkt_last", "p50_avg", "qty_avg", "qty_max", "min_med", "d25_avg"):
         out[c] = out[c].round()
     out["n_avg"] = out["n_avg"].round(1)
-    for c in ("obs", "sold_lo", "sold_hi", "new_qty"):
+    for c in ("obs", "sold_lo", "sold_hi", "new_qty", "sold_sure"):
         out[c] = out[c].astype(np.int64)
     out["day"] = day
     out.index.name = "item"

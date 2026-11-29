@@ -214,3 +214,16 @@ which at least one unit sold: 377 Firefin Snapper counted as sold at 44c in an h
 - **Still soft:** "units sold" is the conservative hourly estimate, which counts a whole listing gone from the bottom
   of the book as sold. Splitting it into certain and probable is the next step. The simulation behind a card's chance
   still knows nothing about size: it claims the price, and the screens now say which claim is which.
+
+## 2026-11-29: certain sales (`sold_sure`)
+The hourly sales estimate is a range. Inside its lower bound, `sold_sure` now counts the part no cancel can explain:
+units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings that left the
+bottom of the book with time left: sold, or cancelled by their seller (the shells' "19,474 sold in an hour" was one
+wall leaving). Gear is one per auction, so nothing about a gear sale is ever certain.
+- The hourly and daily rows keep the column from Nov 29; older rows say unknown, never zero.
+- A paper trade's row keeps `sure_at_target` beside `sold_at_target`, and the record counts the hits that stand on
+  certain sales alone. A hit still needs only `sold_lo` to cover its size: how much weight the uncertain part deserves
+  is a question for data, not a guess.
+- `wowgold sales-check` reads a market day's two raw snapshots and reports what an estimate rests on: the certain
+  share, the whole listings by size, and those whose exact quantity came back the same hour at another price (a
+  cancel and repost, the most likely overcount). The first pair is the market day that starts Nov 29, 10:00 UTC.

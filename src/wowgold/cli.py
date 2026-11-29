@@ -153,6 +153,41 @@ def cmd_rebuild_daily(a) -> int:
     return 0 if done else 1
 
 
+def cmd_sales_check(a) -> int:
+    """What the sales estimate between a market day's two raw snapshots rests on (snapshot.pair_report)."""
+    import json
+
+    import pandas as pd
+
+    from .snapshot import pair_report
+
+    first, second = pd.read_csv(a.first), pd.read_csv(a.second)
+    gap = 1.0
+    if "ts" in first and "ts" in second and len(first) and len(second):
+        gap = (pd.Timestamp(second["ts"].iloc[0]) - pd.Timestamp(first["ts"].iloc[0])).total_seconds() / 3600.0
+    if gap <= 0:
+        print("the second file is not later than the first")
+        return 2
+    rep = pair_report(first, second, gap, top=a.top)
+    if a.json:
+        print(json.dumps(rep, indent=1))
+        return 0
+    lo = rep["sold_lo"] or 0
+    print(f"{rep['gap_hours']} h between the snapshots, {rep['items']} items with listings that changed")
+    print(f"counted as sold: {lo:,} units (upper bound {rep['sold_hi']:,})")
+    print(f"  certain (taken from a listing still there): {rep['sold_sure']:,}"
+          + (f" = {rep['sure_share']:.0%}" if rep["sure_share"] is not None else ""))
+    g = rep["gone_whole"]
+    print(f"  whole listings gone from the bottom (sold or cancelled): {g['units']:,} units in {g['listings']:,} listings")
+    for b in g["by_size"]:
+        size = f"{b['from']}-{b['to']}" if b["to"] else f"{b['from']}+"
+        print(f"    {size:>9} units a listing: {b['units']:>10,} units in {b['listings']:>6,}"
+              f"  reprice suspects: {b['suspect_units']:,} in {b['reprice_suspects']}")
+    for m in rep.get("most_unsure") or []:
+        print(f"  item {m['item']}: {m['sold_lo'] - m['sold_sure']:,} of {m['sold_lo']:,} not certain")
+    return 0
+
+
 def cmd_bet_add(a) -> int:
     from .config import Paths
     from ruamel.yaml import YAML
@@ -335,6 +370,13 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("--from", dest="from_dir", required=True, help="folder with h<house>_<day>.csv.gz archive files")
     rd.add_argument("--days", default="", help="only these days (comma-separated YYYY-MM-DD)")
     rd.set_defaults(fn=cmd_rebuild_daily)
+
+    sk = sub.add_parser("sales-check", help="what the sales estimate between a day's two raw snapshots rests on")
+    sk.add_argument("--first", required=True, help="raw<house>_<day>.csv.gz (the day's first snapshot)")
+    sk.add_argument("--second", required=True, help="rawb<house>_<day>.csv.gz (the next one)")
+    sk.add_argument("--top", type=int, default=10)
+    sk.add_argument("--json", action="store_true")
+    sk.set_defaults(fn=cmd_sales_check)
 
     b = sub.add_parser("bet", help="record a bet by hand in ledger/bets.yaml")
     bsub = b.add_subparsers(dest="bcmd", required=True)

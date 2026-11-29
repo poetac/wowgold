@@ -8,7 +8,11 @@ between two snapshots. Forever's auction house is retail-style:
   * gear is listed one per auction; a vanished listing with time left is a sale unless a cheaper
     identical listing survived (buyers take the cheapest), in which case it was probably cancelled, or a new
     listing of the same item appeared (a cancel and repost to change the price), in which case it may be either.
-Every estimate is a range [sold_lo, sold_hi].
+Every estimate is a range [sold_lo, sold_hi]. Inside sold_lo, `sold_sure` is the part no cancel can explain: units
+taken out of a commodity listing that is still there (its quantity only ever drops by a purchase). The rest of
+sold_lo is whole listings gone from the bottom of the book with time left: sold, or cancelled by their seller,
+and the API cannot say which (a 20,000-unit wall that vanishes counts as 20,000 sold). `pair_report` measures how
+much of an estimate rests on which, from two raw snapshots in a row.
 """
 
 from __future__ import annotations
@@ -134,13 +138,15 @@ def aggregate(df: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------- sales
 @dataclass
 class DiffResult:
-    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty
+    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty, sold_sure
     gap_hours: float
 
 
-def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0) -> DiffResult:
-    """Estimate per-item sales between two snapshots (see module docstring)."""
-    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty"]
+def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, detail: list | None = None) -> DiffResult:
+    """Estimate per-item sales between two snapshots (see module docstring). `detail`, when given, receives one
+    (item, qty, unit, time left, how) per listing counted into sold_lo: how is "partial" (still listed with fewer
+    units: certain) or "gone" (the whole listing left the bottom of the book: sold or cancelled)."""
+    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty", "sold_sure"]
     if prev is None or prev.empty or curr is None or curr.empty:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
 
@@ -163,7 +169,7 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
     book = p[p["item"].isin(touched_items)].sort_values(["item", "unit"], kind="mergesort")
     for item, full in book.groupby("item", sort=False):
         kind = str(full["kind"].iloc[0])
-        lo = hi = cancel = 0
+        lo = hi = cancel = sure = 0
         if kind == "c":
             # walk the book from the bottom; consumption is contiguous until the first untouched listing
             filling = True
@@ -186,12 +192,18 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                     else:
                         lo += consumed
                         hi += consumed
+                        if detail is not None:
+                            detail.append((int(item), consumed, int(row.unit), str(row.tl), "gone" if row.gone else "partial"))
                         if not row.gone:
+                            sure += consumed  # still listed with fewer units: only a purchase does that
                             filling = False  # a partial fill ends the walk
                 else:
                     if consumed and not row.gone:
                         lo += consumed  # partial decrease above the line: unusual but real
                         hi += consumed
+                        sure += consumed
+                        if detail is not None:
+                            detail.append((int(item), consumed, int(row.unit), str(row.tl), "partial"))
                     elif consumed:
                         cancel += consumed
         else:
@@ -217,16 +229,65 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                 else:
                     lo += int(row.qty)
                     hi += int(row.qty)
-        acc[int(item)] = [lo, hi, 0, cancel]
+                    if detail is not None:
+                        detail.append((int(item), int(row.qty), int(row.unit), str(row.tl), "gone"))
+        acc[int(item)] = [lo, hi, 0, cancel, sure]   # gear is one per auction: nothing about it is ever certain
 
     for item, q in new_qty.items():
-        acc.setdefault(int(item), [0, 0, 0, 0])[2] = int(q)
+        acc.setdefault(int(item), [0, 0, 0, 0, 0])[2] = int(q)
 
     if not acc:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
     res = pd.DataFrame.from_dict(acc, orient="index", columns=cols).astype(np.int64)
     res.index.name = "item"
     return DiffResult(res, gap_hours)
+
+
+SIZE_BUCKETS = ((1, 19), (20, 199), (200, 1999), (2000, 10**12))
+
+
+def pair_report(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, top: int = 10) -> dict:
+    """What a sales estimate rests on, from two raw snapshots in a row (the two kept each market day).
+
+    Per pair: the units counted as sold for sure (taken from a listing still there), the rest of sold_lo (whole
+    listings gone from the bottom), and how much of that rest left in big pieces. A whole listing that vanishes and
+    whose exact quantity comes back in the same hour as the item's only new listing of that size, at another
+    price, looks like a cancel and repost: those are the "reprice suspects", the estimate's most likely overcount.
+    Nothing here knows the truth (the API never reports a sale); it shows how much of the number is beyond doubt."""
+    detail: list = []
+    res = diff_snapshots(prev, curr, gap_hours, detail).per_item
+    out = {"gap_hours": round(float(gap_hours), 2), "items": int(len(res)),
+           "sold_sure": int(res["sold_sure"].sum()) if len(res) else 0,
+           "sold_lo": int(res["sold_lo"].sum()) if len(res) else 0,
+           "sold_hi": int(res["sold_hi"].sum()) if len(res) else 0}
+    out["sure_share"] = round(out["sold_sure"] / out["sold_lo"], 3) if out["sold_lo"] else None
+    d = pd.DataFrame(detail, columns=["item", "qty", "unit", "tl", "how"])
+    gone = d[d["how"] == "gone"]
+    new = curr[~curr["id"].isin(prev["id"])] if len(curr) and len(prev) else curr.iloc[0:0]
+    # one vanished listing and one new listing of the same item with the same quantity (2 or more), at another price
+    suspects = gone.iloc[0:0]
+    if len(gone) and len(new):
+        g1 = gone.groupby(["item", "qty"]).size()
+        n1 = new.groupby(["item", "qty"]).size()
+        once = g1[g1 == 1].index.intersection(n1[n1 == 1].index)
+        if len(once):
+            cand = gone.set_index(["item", "qty"]).loc[once].reset_index()
+            nu = new.set_index(["item", "qty"])["unit"]
+            cand = cand[[int(nu.loc[(i, q)]) != int(u) for i, q, u in zip(cand["item"], cand["qty"], cand["unit"])]]
+            suspects = cand[cand["qty"] >= 2]
+    buckets = []
+    for lo, hi in SIZE_BUCKETS:
+        g = gone[(gone["qty"] >= lo) & (gone["qty"] <= hi)]
+        s = suspects[(suspects["qty"] >= lo) & (suspects["qty"] <= hi)]
+        buckets.append({"from": lo, "to": None if hi >= 10**12 else hi, "listings": int(len(g)), "units": int(g["qty"].sum()),
+                        "reprice_suspects": int(len(s)), "suspect_units": int(s["qty"].sum())})
+    out["gone_whole"] = {"listings": int(len(gone)), "units": int(gone["qty"].sum()), "by_size": buckets,
+                         "reprice_suspect_units": int(suspects["qty"].sum())}
+    if len(res):
+        r = res.assign(unsure=res["sold_lo"] - res["sold_sure"]).sort_values("unsure", ascending=False).head(top)
+        out["most_unsure"] = [{"item": int(i), "sold_sure": int(x.sold_sure), "sold_lo": int(x.sold_lo), "sold_hi": int(x.sold_hi)}
+                              for i, x in r.iterrows() if x.unsure > 0]
+    return out
 
 
 def slim(df: pd.DataFrame) -> pd.DataFrame:

@@ -405,6 +405,41 @@ def test_daily_rows_come_from_the_archive_with_coverage(tmp_path):
     assert rows.loc[7, "min_low"] == 90 and rows.loc[7, "min_med"] == 92 and rows.loc[7, "d25_avg"] == 40
     assert rows.loc[8, "sold_lo"] == 9 and rows.loc[8, "obs"] == 0              # sold out: its sales still count
     assert st.close_days(114, "2026-11-29") == []              # closed once
+    # these sales carried no "certain" part (an estimate from before the column): the day says unknown, not zero
+    assert rows.loc[7, "sold_sure"] == -1
+
+
+def test_certain_sales_reach_the_hourly_and_daily_rows_and_an_older_archive_stays_readable(tmp_path):
+    """sold_sure joined the hourly schema on Nov 29, 2026. A day's archive is appended to without its header, so
+    rows written under the new schema into a file started under the old one would have one field too many and the
+    reader would skip them: a day's sales lost. Rows go under the header the file was started with."""
+    import gzip
+
+    from wowgold.store import HOURLY_COLUMNS, hourly_rows
+
+    st = _store(tmp_path)
+    stats = pd.DataFrame({"n": [3], "qty": [100], "min": [90], "mkt": [100], "p10": [95], "p25": [97], "p50": [100],
+                          "d5": [10], "d10": [20], "d25": [40], "cost10": [900]}, index=pd.Index([7], name="item"))
+    sales = pd.DataFrame({"sold_lo": [5], "sold_hi": [6], "new_qty": [1], "cancel_qty": [0], "sold_sure": [2]},
+                         index=pd.Index([7], name="item"))
+    t0 = datetime(2026, 11, 29, 11, 0, tzinfo=timezone.utc)
+    h = hourly_rows(stats, sales, t0, 1.0)
+    assert list(h.columns) == HOURLY_COLUMNS and HOURLY_COLUMNS[-1] == "sold_sure" and h.loc[0, "sold_sure"] == 2
+    assert hourly_rows(stats, None, t0, None).loc[0, "sold_sure"] == -1          # no diff: unknown
+    # a new day: the certain sales add up into the daily row
+    for i in range(3):
+        st.append_archive_rows(114, "2026-11-29", hourly_rows(stats, sales, t0 + pd.Timedelta(hours=i), 1.0, sold_out=True))
+    day = st.close_days(114, "2026-11-30")[0].set_index("item")
+    assert (day.loc[7, "sold_lo"], day.loc[7, "sold_sure"]) == (15, 6)
+    # a day whose archive was started before the column existed: later rows keep its 17 fields, none is skipped
+    old = st.archive_path(114, "2026-11-30")
+    with gzip.open(old, "wt", encoding="utf-8") as f:
+        f.write(",".join(HOURLY_COLUMNS[:-1]) + "\n" + "2026-11-30T10:26Z,7,3,100,90,100,95,97,100,10,20,40,900,4,4,0,1.0\n")
+    st.append_archive_rows(114, "2026-11-30", hourly_rows(stats, sales, t0 + pd.Timedelta(days=1), 1.0, sold_out=True))
+    back = pd.read_csv(old, compression="gzip", on_bad_lines="skip")
+    assert len(back) == 2 and "sold_sure" not in back and list(back["sold_lo"]) == [4, 5]
+    late = st.close_days(114, "2026-12-01")[0].set_index("item")
+    assert (late.loc[7, "sold_lo"], late.loc[7, "sold_sure"]) == (9, -1)
 
 
 def test_old_double_logged_sales_are_repaired_when_read():

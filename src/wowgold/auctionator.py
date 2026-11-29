@@ -305,7 +305,7 @@ def as_daily(backfill: pd.DataFrame, ours: pd.DataFrame | None = None) -> pd.Dat
         "mkt_avg": (b["mid"] * k).round(), "mkt_last": (last * k).round(), "p50_avg": np.nan,
         "qty_avg": b["qty"], "qty_max": b["qty"], "n_avg": np.nan, "sold_lo": -1, "sold_hi": -1, "new_qty": -1,
         # a scan day's lowest buyouts range over [min_low, min_high]: their midpoint stands in for the median
-        "min_med": (b["mid"] * k).round(), "d25_avg": np.nan, "hours_covered": 0.0,
+        "min_med": (b["mid"] * k).round(), "d25_avg": np.nan, "hours_covered": 0.0, "sold_sure": -1,
     })
     return out.reindex(columns=DAILY_COLUMNS).reset_index(drop=True)
 

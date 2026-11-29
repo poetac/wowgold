@@ -623,6 +623,9 @@ def test_a_paper_trade_buys_what_was_listed_and_sells_what_was_bought(tmp_path):
         sold = [0, 0] + sold_at_target + [50] * 56           # sales in the two hours that began and ended at 46c
         return pd.DataFrame({"item": item, "ts": ts, "min": mins, "mkt": mins, "d10": d10, "cost10": cost10, "sold_lo": sold})
     hourly = pd.concat([book(1, 400, 8400, [5, 3]), book(2, 400, 8400, [7, 5]), book(3, 15, 300, [9, 9])], ignore_index=True)
+    # how much of each hour's sales is certain (units taken from a listing still there): item 2's all are, item 3's
+    # 18 came from whole listings that left the book, which a cancel would explain too
+    hourly["sold_sure"] = [s if i == 2 else 0 for i, s in zip(hourly["item"], hourly["sold_lo"])]
     view = pd.DataFrame({"mkt": [26.0] * 4, "min": [26.0] * 4}, index=[1, 2, 3, 4])
     now = datetime(2026, 11, 23, tzinfo=timezone.utc)
     p = paper_evaluate(store, view, now, hourly).set_index("id")
@@ -653,9 +656,62 @@ def test_a_paper_trade_buys_what_was_listed_and_sells_what_was_bought(tmp_path):
     ev = s["by_kind"]["event"]
     assert (ev["count"], ev["old_rules"], ev["closed"], ev["hit_rate"], ev["votes"]) == (4, 1, 3, round(2 / 3, 3), 3)
     assert s["set_aside"] == {"closed": 1, "hits": 1, "avg_return": 1.2}
-    assert s["touched"] == {"n": 4, "sold_size": 2}            # big, small, thin and the one still running
+    # big, small, thin and the one still running got there; two sold their size, one of them on certain sales alone
+    assert s["touched"] == {"n": 4, "sold_size": 2, "sure": 1}
+    assert (p.loc["small", "sure_at_target"], p.loc["thin", "sure_at_target"]) == (11, 0)
     # the odds check grades what a card claims, the price getting there: 4 of 4 (old and new), though 2 of the 3
     # settled under the new rules sold their size
     odds = [{"id": i, "p_hit": 0.5, "p_fill": 1.0} for i in ("big", "small", "thin", "old")]
     oc = odds_check(p.reset_index(), odds, min_votes=1, min_weeks=1)
     assert oc["happened"] == 1.0 and oc["size_sold"] == {"got_there": 3, "sold": 2}
+
+
+def test_certain_sales_are_units_taken_from_a_listing_that_is_still_there():
+    """The review's "Thorium Shells: 19,474 sold in an hour" was one wall leaving the bottom of the book: sold, or
+    cancelled by its seller, and the API cannot say. A listing that is still there with fewer units can only have been
+    bought from. `sold_sure` counts only that; the rest of sold_lo is whole listings gone with time left."""
+    from wowgold.snapshot import pair_report
+
+    prev = comm([(1, 7, 19474, 44, "VERY_LONG"), (2, 7, 500, 45, "LONG"), (3, 7, 800, 46, "LONG"),      # shells
+                 (4, 8, 100, 300, "LONG"), (5, 8, 60, 310, "LONG"),                                    # eggs
+                 (6, 9, 37, 50, "LONG"), (7, 9, 200, 60, "LONG")])                                     # a repriced lot
+    # shells: the wall is gone and 120 of the 500 behind it were bought; eggs: 40 taken from the cheapest, still listed;
+    # item 9: the 37 at 50c are gone and exactly 37 are new at 58c (a cancel and repost at another price?)
+    curr = comm([(2, 7, 380, 45, "LONG"), (3, 7, 800, 46, "LONG"), (4, 8, 60, 300, "LONG"), (5, 8, 60, 310, "LONG"),
+                 (7, 9, 200, 60, "LONG"), (30, 9, 37, 58, "VERY_LONG"), (31, 7, 2000, 47, "VERY_LONG")])
+    d = diff_snapshots(prev, curr).per_item
+    assert (d.loc[7, "sold_sure"], d.loc[7, "sold_lo"], d.loc[7, "sold_hi"]) == (120, 19594, 19594)
+    assert (d.loc[8, "sold_sure"], d.loc[8, "sold_lo"]) == (40, 40)
+    assert (d.loc[9, "sold_sure"], d.loc[9, "sold_lo"]) == (0, 37)
+    assert (d["sold_sure"] <= d["sold_lo"]).all() and (d["sold_lo"] <= d["sold_hi"]).all()
+    # gear is one per auction: nothing about it is ever certain
+    g = diff_snapshots(gear([(1, 12640, 170_000, "LONG")]), gear([(2, 22383, 5, "LONG")])).per_item
+    assert (g.loc[12640, "sold_lo"], g.loc[12640, "sold_sure"]) == (1, 0)
+    # the report on a pair: what is beyond doubt, what left whole and in what sizes, and what looks like a reprice
+    rep = pair_report(prev, curr, 1.0)
+    assert (rep["sold_sure"], rep["sold_lo"], rep["sure_share"]) == (160, 19671, round(160 / 19671, 3))
+    gone = rep["gone_whole"]
+    assert (gone["listings"], gone["units"], gone["reprice_suspect_units"]) == (2, 19511, 37)
+    sizes = {(b["from"], b["to"]): (b["listings"], b["units"], b["suspect_units"]) for b in gone["by_size"]}
+    assert sizes[(20, 199)] == (1, 37, 37) and sizes[(2000, None)] == (1, 19474, 0) and sizes[(1, 19)] == (0, 0, 0)
+    assert rep["most_unsure"][0] == {"item": 7, "sold_sure": 120, "sold_lo": 19594, "sold_hi": 19594}
+    # empty or first snapshots: an empty report, no error
+    empty = pair_report(prev.iloc[0:0], curr, 1.0)
+    assert empty["sold_lo"] == 0 and empty["sure_share"] is None and empty["gone_whole"]["units"] == 0
+
+
+def test_the_sales_check_command_reads_a_days_two_raw_files(tmp_path, capsys):
+    from wowgold.cli import main
+
+    a = comm([(1, 7, 19474, 44, "VERY_LONG"), (2, 7, 500, 45, "LONG")]).assign(ts="2026-11-29T10:26Z")
+    b = comm([(2, 7, 380, 45, "LONG")]).assign(ts="2026-11-29T11:26Z")
+    a.to_csv(tmp_path / "raw114_2026-11-29.csv.gz", index=False, compression="gzip")
+    b.to_csv(tmp_path / "rawb114_2026-11-29.csv.gz", index=False, compression="gzip")
+    assert main(["sales-check", "--first", str(tmp_path / "raw114_2026-11-29.csv.gz"),
+                 "--second", str(tmp_path / "rawb114_2026-11-29.csv.gz")]) == 0
+    out = capsys.readouterr().out
+    assert "1.0 h between the snapshots" in out and "counted as sold: 19,594 units" in out
+    assert "certain (taken from a listing still there): 120 = 1%" in out
+    assert "whole listings gone from the bottom (sold or cancelled): 19,474 units in 1 listings" in out
+    assert main(["sales-check", "--first", str(tmp_path / "rawb114_2026-11-29.csv.gz"),
+                 "--second", str(tmp_path / "raw114_2026-11-29.csv.gz")]) == 2      # the wrong way round

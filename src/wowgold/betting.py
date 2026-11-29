@@ -508,7 +508,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         if str(r.get("id")) in closed:
             c = closed[str(r["id"])]
             out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak", "cost_unit",
-                                                      "rules", "filled_qty", "sold_at_target", "touched")}})
+                                                      "rules", "filled_qty", "sold_at_target", "sure_at_target", "touched")}})
             continue
         item = int(r["item"])
         entry, target = float(r["entry"]), float(r["target"])
@@ -556,7 +556,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
             if status == "unfilled" and now_ts >= due + pd.Timedelta(hours=6):
                 settle.append(row)
             continue
-        hit, weak, touched, sold_t = False, False, False, 0
+        hit, weak, touched, sold_t, sure_t = False, False, False, 0, 0
         if sub is not None and not sub.empty:
             after = sub[sub["ts"] > fill_at]
             if not after.empty:
@@ -567,6 +567,8 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
                     touched = bool((at_target & (sold >= 1)).any())
                     sold_t = int(sold[at_target].sum())          # all of it sold at the target or above
                     hit = touched and sold_t >= units
+                    if "sold_sure" in after:                     # the part of those sales no cancel can explain
+                        sure_t = int(pd.to_numeric(after["sold_sure"], errors="coerce").fillna(0).clip(lower=0)[at_target].sum())
                 else:                                            # rows without a sales estimate: the price is all
                     touched = hit = bool(at_target.any())        # that can be checked (a weaker grade)
                     weak, sold_t = True, (units if hit else 0)
@@ -605,7 +607,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
                "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4),
                "exit": None if exit_px is None else round(exit_px), "cost_unit": round(cost),
                "rules": PAPER_RULES, "filled_qty": int(units), "sold_at_target": int(min(sold_t, units)),
-               "touched": bool(touched)}
+               "sure_at_target": int(min(sure_t, units)), "touched": bool(touched)}
         out.append(row)
         if status == "hit" or (status == "expired" and now_ts >= due + pd.Timedelta(hours=6)):
             settle.append(row)
@@ -614,7 +616,8 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         store.append_jsonl(f"learn/paper_closed/{month}.jsonl",
                            [{k: x.get(k) for k in ("id", "kind", "item", "status", "filled", "mark", "return", "exit", "weak",
                                                    "cost_unit")}
-                            | {k: x[k] for k in ("rules", "filled_qty", "sold_at_target", "touched") if x.get(k) is not None}
+                            | {k: x[k] for k in ("rules", "filled_qty", "sold_at_target", "sure_at_target", "touched")
+                               if x.get(k) is not None}
                             | {"settled": pd.Timestamp(now).isoformat()} for x in settle])
     return pd.DataFrame(out)
 
@@ -675,4 +678,8 @@ def paper_summary(paper: pd.DataFrame) -> dict:
         t = paper[paper["touched"].fillna(False).astype(bool) & ~old_rules(paper)]
         if len(t):
             out["touched"] = {"n": int(len(t)), "sold_size": int((t["status"] == "hit").sum())}
+            if "sure_at_target" in t and "filled_qty" in t:   # hits that stand on certain sales alone
+                hits = t[t["status"] == "hit"]
+                out["touched"]["sure"] = int((pd.to_numeric(hits["sure_at_target"], errors="coerce").fillna(0)
+                                              >= pd.to_numeric(hits["filled_qty"], errors="coerce").fillna(1)).sum())
     return out

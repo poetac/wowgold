@@ -105,6 +105,12 @@ current one, so those hours are gone), no Discord answers.
   https://github.com/poetac/wowgold HEAD:data` (only after checking with the owner: it replaces the branch). The
   bundle has no hourly rows; they refill from new snapshots (the last 30 days of every item's hourly rows are in the
   `archive-YYYY-MM` releases if a study needs them).
+- **Check what the sales estimate rests on**: each market day's first two raw snapshots are in the `raw-YYYY-MM`
+  release (from the day that starts Nov 29, 2026 10:00 UTC). `gh release download raw-2026-11 --pattern '*114_2026-11-29*'
+  -D raw`, then `wowgold sales-check --first raw/raw114_2026-11-29.csv.gz --second raw/rawb114_2026-11-29.csv.gz`:
+  the units counted as sold, how many are certain (taken from a listing still there), how many left as whole
+  listings and in what sizes, and how many of those look like a cancel and repost at another price. Nothing in it
+  knows the truth (the API reports no sale); it shows how much of the number is beyond doubt. `--json` for a study.
 - **Repair daily rows** (a bug, a schema change): `gh release download archive-2026-11 --pattern 'h114_*' -D arch`,
   then `wowgold rebuild-daily --house 114 --from arch [--days 2026-11-27]` on a checkout of the data branch; commit.
 - **Dependencies**: Dependabot opens PRs. By hand: `uv pip compile requirements/base.in --python-version 3.12

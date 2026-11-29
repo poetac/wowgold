@@ -466,3 +466,18 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   reopens, and those votes must come from rules a real order could meet.
 - **What it did to the ten:** eight would still be hits, one would not, one would still be open. The first rules
   flattered, but less than the review feared for small sizes: the two that fail are the two largest.
+
+
+## 2026-11-29: certain sales are kept beside the estimate, and nothing is thrown away on a guess
+- **`sold_sure` is a third number, not a new lower bound.** A commodity listing that is still there with fewer units
+  was bought from; a whole listing gone from the bottom was sold or cancelled, and the API will never say which.
+  The estimate keeps both, and every consumer stays on `sold_lo` until pairs of raw snapshots show how much of it is
+  certain. Changing what a "sale" is before measuring would only swap one unexamined number for another.
+- **Reprices are measured, not removed.** A vanished listing whose exact quantity returns the same hour as the item's
+  only new listing of that size, at another price, is probably a cancel and repost. `pair_report` counts those by
+  size; whether they leave `sold_lo` waits for what the counts say.
+- **Rows go under their file's own header.** The per-day archive is appended to without re-reading it, and its
+  reader skips lines with a field too many, so a schema change deployed mid-day would have silently dropped the rest
+  of that day's snapshots from the daily rows. Appends now use the header the file was started with.
+- **The seven-house hourly record needed no change.** The archive releases already hold it for 30 days. The work is
+  in deriving and keeping what a study learns before the raw rows age out.
