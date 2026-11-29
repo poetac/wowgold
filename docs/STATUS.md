@@ -380,6 +380,11 @@ summary is `docs/notes/2026-11-28-overnight.md`._
      The lines carry no raid tag where nothing confirms it.
   6. The undeciphered scrolls ("Scroll: ...", 13 on the list): what they decipher into and who can do it was not
      checked. His alt is a mage.
+  7. A spike alert on a good a merchant sells is noise: on Nov 29 the plan's headline alert was "Skinning Knife
+     spiked to 400.0x" (one listing at 99s 99c against a 25c median; he holds 2). Nobody pays that with the
+     merchant next door: make such alerts quiet, or drop them.
+  8. GitHub issue #10 was left open (a session does not close his issues); every finding in it is decided, so
+     closing it runs `research-apply` with nothing to do.
 - From the Nov 29 research session (code, for a session; nothing here changes config):
   1. ~~`analytics.market_view`: `turnover_day` multiplies the estimated sales by the latest snapshot's price~~
      Done Nov 29 afternoon: the window's median price, or the latest when lower.
