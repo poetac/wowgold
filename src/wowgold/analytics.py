@@ -64,7 +64,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
     v = v.join([q, qmin, hours, span_days, qty_med, d25_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol,
-                resets(h, last_ts)], how="left")
+                resets(h, last_ts), jumps(h, last_ts)], how="left")
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
@@ -102,6 +102,45 @@ def resets(hourly: pd.DataFrame, last_ts, hours: float = 24) -> pd.DataFrame:
 
 
 _RESET_NEED = ["ts", "item", "n", "qty", "min", "p50", "sold_lo", "new_qty"]
+
+JUMP_COLUMNS = ["jump_ts", "jump_min", "jump_from", "jump_age_h"]
+JUMP_UP, JUMP_HELD, JUMP_HOURS = 1.8, 1.5, 6.0
+
+
+def jumps(hourly: pd.DataFrame | None, last_ts, hours: float = JUMP_HOURS) -> pd.DataFrame:
+    """The latest jump of the lowest listing per item in the last `hours` that the newest snapshot still shows.
+
+    A jump: the lowest listing 1.8x or more its level of the three hourly snapshots before (their median,
+    `jump_from`), on an item that had 5+ listings and 20+ units the hour before and sold 20+ units in a usual hour
+    (the median of up to six hourly snapshots before, at least three of them measured). Looser than a reset on
+    purpose: a bottom layer bought over two hours is no reset (Small Eggs, three times on Nov 28-29) and looks the
+    same to a seller. It is the definition research/studies/relists_and_dumps.py measured (plan._jump_words says
+    what followed). Only where those four snapshots are hourly: after a night without snapshots a jump can't be told
+    from a day's drift. Not when the newest lowest listing is back under 1.5x `jump_from`."""
+    need = ["ts", "item", "n", "qty", "min", "sold_lo"]
+    empty = pd.DataFrame(columns=JUMP_COLUMNS)
+    if hourly is None or hourly.empty or not set(need) <= set(hourly.columns):
+        return empty
+    h = hourly.loc[hourly["ts"] > last_ts - pd.Timedelta(hours=hours + 8), need].sort_values(["item", "ts"]).reset_index(drop=True)
+    if h.empty:
+        return empty
+    for c in ("n", "qty", "min", "sold_lo"):
+        h[c] = pd.to_numeric(h[c], errors="coerce")
+    by = h.groupby("item")
+    base = by["min"].transform(lambda s: s.shift(1).rolling(3, min_periods=3).median())
+    usual = h["sold_lo"].where(h["sold_lo"] >= 0).groupby(h["item"]).transform(lambda s: s.shift(1).rolling(6, min_periods=3).median())
+    span = (h["ts"] - by["ts"].shift(3)).dt.total_seconds() / 3600           # this snapshot and the three before it
+    hit = ((h["min"] >= JUMP_UP * base) & (by["min"].shift(1) < JUMP_HELD * base) & (by["n"].shift(1) >= 5)
+           & (by["qty"].shift(1) >= 20) & (base > 0) & (usual >= 20) & (span <= 4.5)
+           & (h["ts"] > last_ts - pd.Timedelta(hours=hours)))
+    ev = h.assign(jump_from=base)[hit.fillna(False).astype(bool)]
+    if ev.empty:
+        return empty
+    ev = ev.groupby("item").tail(1).set_index("item").rename(columns={"ts": "jump_ts", "min": "jump_min"})
+    newest = h[h["ts"] == last_ts].set_index("item")["min"]
+    ev = ev[(newest.reindex(ev.index) >= JUMP_HELD * ev["jump_from"]).fillna(False)]
+    ev["jump_age_h"] = (last_ts - ev["jump_ts"]).dt.total_seconds() / 3600      # hours before the newest snapshot
+    return ev[JUMP_COLUMNS]
 
 
 def _reset_frame(hourly: pd.DataFrame | None) -> pd.DataFrame | None:

@@ -816,6 +816,12 @@ def test_a_hold_reaches_the_game_with_its_warning(wow):
     assert hold[1]["w"] == eggs and "other wager on it aims at 5s 51c" in hold[1]["w"]
     sell = _to_py(wow.eval("WowGold.Data()"))["plan"]["sell"]
     assert len(leaving) > 160 and sell[0]["w"] == leaving and sell[0]["h"] == 8
+    # a line longer than a row holds ends with its last whole sentence, never mid-word
+    long = leaving + " The lowest listing was about 44c 3 hours ago. After such a jump (seven houses, Nov 28) nothing sold at " \
+                     "the new price in six hours half the time or more, and the lowest listing typically ended near 57c."
+    assert len(long) > 480 and site.whole_sentences(long, 480) == leaving + " The lowest listing was about 44c 3 hours ago."
+    assert site.whole_sentences("short.", 480) == "short." and site.whole_sentences(None, 480) == ""
+    assert site.whole_sentences("x" * 500, 480) == "x" * 480 and site.whole_sentences("One. " + "y" * 500, 480) == "One."
 
 
 def test_quests_page_order_and_the_next_ten_minutes(wow):

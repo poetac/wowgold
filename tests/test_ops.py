@@ -620,6 +620,47 @@ def test_a_tracked_set_chosen_without_listings_is_chosen_again_by_the_next_full_
     assert not tracked_needs_choosing({**old, "complete": True}, "2026-11-28", stats)           # chosen once a day
 
 
+def test_a_fresh_jump_of_the_lowest_listing_is_seen_the_way_the_study_measured_it():
+    """Small Eggs, Nov 29: 4s 15c, 4s 25c, 3s 94c, then 8s at 07:26 UTC (the bottom layer bought), 9s 45c three hours
+    later. No reset by production's definition, and the plan said "sell 80 at 9s 45c" with no word that a post at a
+    just-jumped price mostly sits (research/studies/2026-11-29-relists-and-dumps.md). The market view now carries
+    the jump, by the study's definition, while the newest lowest listing is still up."""
+    from wowgold.analytics import JUMP_COLUMNS, jumps, market_view
+
+    t0 = pd.Timestamp("2026-11-29T01:26Z")
+
+    def rows(lows, sold=170, item=6889, step=1.0, n=150, qty=5700):
+        return [{"ts": t0 + pd.Timedelta(hours=k * step), "item": item, "n": n, "qty": qty, "min": m, "mkt": m, "p10": m, "p25": m,
+                 "p50": m * 1.2, "d5": 40, "d10": 80, "d25": 300, "cost10": m * 80, "sold_lo": sold, "sold_hi": sold,
+                 "new_qty": 100, "gap_h": step} for k, m in enumerate(lows)]
+
+    eggs = [449, 600, 425, 415, 425, 394, 800, 750, 774, 945]
+    h = pd.DataFrame(rows(eggs))
+    last = h["ts"].max()
+    j = jumps(h, last)
+    assert list(j.columns) == JUMP_COLUMNS and list(j.index) == [6889]
+    assert (j.loc[6889, "jump_from"], j.loc[6889, "jump_min"], j.loc[6889, "jump_age_h"]) == (415, 800, 3.0)
+    v = market_view(h)
+    assert v.loc[6889, "jump_from"] == 415 and v.loc[6889, "jump_age_h"] == 3.0
+    # not a jump any more once the lowest listing is back under 1.5x the old level
+    assert jumps(pd.DataFrame(rows(eggs[:-1] + [600])), last).empty
+    # an item that sells 2 an hour: what follows a jump was not measured for it
+    assert jumps(pd.DataFrame(rows(eggs, sold=2)), last).empty
+    # a thin book before the jump (4 listings): one seller's price, not a level
+    assert jumps(pd.DataFrame(rows(eggs, n=4)), last).empty
+    # snapshots four hours apart (the Mac slept): a jump can't be told from a day's drift
+    sparse = pd.DataFrame(rows(eggs, step=4.0))
+    assert jumps(sparse, sparse["ts"].max()).empty
+    # seven hours on, the six hours the study followed are over
+    late = pd.DataFrame(rows(eggs + [945, 945, 945, 945]))
+    assert jumps(late, late["ts"].max()).empty
+    # the newest of two jumps is the one reported, from the level just before it
+    two = pd.DataFrame(rows([100, 100, 100, 200, 200, 200, 420, 420]))
+    j2 = jumps(two, two["ts"].max())
+    assert (j2.loc[6889, "jump_from"], j2.loc[6889, "jump_min"], j2.loc[6889, "jump_age_h"]) == (200, 420, 1.0)
+    assert jumps(None, last).empty and jumps(h.drop(columns=["sold_lo"]), last).empty
+
+
 def test_resets_and_how_fast_they_unwound_are_kept_as_derived_data(tmp_path):
     """Wild Steelbloom, Nov 28: 69c, then about 1,400 bought and relisted at 6s 80c, then 2s 30c, 1s, 94c. The event
     goes to learn/resets with its outcome, and a later run with more hours fills the outcome in without a duplicate."""

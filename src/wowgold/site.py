@@ -445,6 +445,17 @@ def addon_done(decided, limit: int = 300) -> tuple[dict, dict]:
     return done, uids
 
 
+def whole_sentences(text, n: int) -> str:
+    """`text` when it fits in n characters, otherwise the whole sentences of it that do: the addon's rows have a size
+    limit, and half a sentence reads as a bug in the game ("... back when it s"). A first sentence longer than n is
+    cut at n."""
+    text = str(text or "")
+    if len(text) <= n:
+        return text
+    end = text.rfind(". ", 0, n + 1)
+    return text[: end + 1] if end > 0 else text[:n]
+
+
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
                manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
                source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None,
@@ -496,13 +507,13 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "minutes": plan.get("minutes", 0),
         # a sell line ends with how long to list and the deposit, and a wager he is closing says what it nets: 160
         # characters cut both mid-word in the game ("... back when it s")
-        "sell": [dict({"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": s["why"][:480]},
+        "sell": [dict({"i": s["item"], "n": s["name"], "q": s["qty"], "p": s["price"], "w": whole_sentences(s["why"], 480)},
                       **({"h": int(s["hours"])} if s.get("hours") else {})) for s in plan.get("sell", [])],
         "buy": [{"i": b["item"], "n": b["name"], "q": b["qty"], "p": b["max_price"], "t": b["target"], "w": b["why"][:120]}
                 for b in plan.get("buy", []) if (b.get("qty") or 0) > 0],
         # a hold's warning comes after its target (the Thorium Shells line says its 1s 23c target looks out of reach
         # at character 123; the eggs name their other wager at 104): 120 characters cut both off in the game
-        "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": h["why"][:480]} for h in plan.get("hold", [])],
+        "hold": [{"i": h["item"], "n": h["name"], "q": h["qty"], "w": whole_sentences(h["why"], 480)} for h in plan.get("hold", [])],
         "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty", 0), "p": w.get("max_price", w.get("entry_max")), "t": w["target"],
                   "w": (w.get("why") or w.get("rationale") or "")[:120]}
                  for w in (plan.get("wild") or [])[:5] if (w.get("qty") or 0) > 0],

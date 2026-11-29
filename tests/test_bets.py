@@ -340,6 +340,24 @@ def test_a_wager_he_decided_to_sell_is_sold_not_held(tmp_path):
     assert line["price"] == 35 and "at 35c it nets 13c less each (-63s 75c in all). Post all 500." in line["why"]
     assert line["why"].endswith("The lowest listing has been 44c or more half the time this week: if this is a dip, "
                                 "posting once it passes nets about 42s 75c more.")
+    # the price to match is a fresh jump (analytics.jumps): the line says what followed such jumps where it was
+    # measured, and the price stays the lowest listing. Nov 29: "Small Egg x80 at 9s 45c", three hours after the
+    # lowest listing stood at 4s 15c, with nothing on the line to say that such a post mostly sits.
+    up = view.copy()
+    up.loc[15997, "min"], up.loc[15997, "mkt"] = 90, 90
+    up["jump_from"], up["jump_age_h"] = [float("nan"), 44.0], [float("nan"), 3.0]
+    pu = P.build_plan(s, NOW, up, pd.DataFrame(), ledger.portfolio(INV, up, ev, {}, 0.05), [], [], [], [], bets, [], [], NOW,
+                      meta={}, level=37)
+    line = next(x for x in pu["sell"] if x["item"] == 15997)
+    assert line["price"] == 90 and line["why"].endswith(
+        " The lowest listing was about 44c 3 hours ago. After such a jump (seven houses, Nov 28) nothing sold at the new "
+        "price in six hours half the time or more, and the lowest listing typically ended near 57c. This may sit; a "
+        "lower price did no better.")
+    assert len(line["why"]) <= 480 and len(P._jump_words(up.loc[15997], 90.0)) < 250     # the addon's rows carry 480
+    assert P._jump_words(up.loc[15997], 60.0) == ""             # the price to post is back under 1.5x the old level
+    assert P._jump_words(up.loc[6889], 200.0) == "" and P._jump_words(view.loc[15997], 90.0) == ""
+    assert "was about 44c within the last hour." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 0.0}), 90.0)
+    assert "was about 44c an hour ago." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 1.0}), 90.0)
     row = next(r for r in ledger.bet_book(bets, view, 0.05, INV, ev, NOW) if r["item"] == 15997)
     assert row["exit"] == "2026-11-28" and "You decided to sell (Nov 28): it is on today's sell list." in ledger.bet_words(row, fmt)
     # without the exit the same plan holds them

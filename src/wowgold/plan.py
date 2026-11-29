@@ -26,6 +26,12 @@ SAVING_HOLD_DAYS, SAVING_HOLD_GAIN = 14, 0.25   # while saving for riding: hold 
 # 9 of the owner's deposit mails, Nov 27; 1c minimum since Nov 17). It comes back with a sale and is lost on expiry.
 DEPOSIT_RATE = {2: 0.05, 8: 0.20, 24: 0.60}
 PEAK_HOURS = "between 4 and 8 pm"   # the owner's evening (Phoenix): the busiest AH hours in published studies
+# What followed a jump of the lowest listing on items that sell steadily: research/studies/2026-11-29-relists-and-
+# dumps.md (seven houses, market day Nov 28; 389 jumps followed for six hours). A post at the jumped price sold
+# nothing in those six hours in 51% to 87% of them (the estimate can't say more exactly), the lowest listing six
+# hours on was a median 1.32x the level before, and a post at 1.3x that level earned less per unit than one at the
+# jumped price on every house. Rerun the study on more days before changing these words.
+JUMP_STUDY = {"where": "seven houses, Nov 28", "level_6h": 1.3}
 
 
 def listing_hours(price: float, vendor: float) -> int:
@@ -184,7 +190,8 @@ def build_plan(
             q, price = min(qty, tgt.get("qty") or qty), max(post, tgt["target"])
             hours, dep, how = duration_note(q, price, vendor)
             sells.append(dict(_line(item, p["name"], q, price, "bet target hit",
-                                    f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}", 1),
+                                    f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}"
+                                    + _jump_words(r, post), 1),
                               hours=hours, deposit=dep))
             continue
         if tgt and _bet_running(tgt, now):
@@ -232,6 +239,7 @@ def build_plan(
             if usual and post < 0.9 * usual:
                 why += (f" The lowest listing has been {fmt(usual)} or more half the time this week: if this is a dip, "
                         f"posting once it passes nets about {fmt((usual - post) * (1 - cut) * units)} more.")
+            why += _jump_words(r, post)
             sells.append(dict(_line(item, p["name"], units, post, "wager exit", why, 1), hours=hours, deposit=dep))
             qty -= units
             if qty <= 0:
@@ -251,7 +259,7 @@ def build_plan(
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
         hours, dep, how = duration_note(chunk, post, vendor)
-        line = dict(_line(item, p["name"], chunk, post, "sell", f"{why} {how}", 2), hours=hours, deposit=dep)
+        line = dict(_line(item, p["name"], chunk, post, "sell", f"{why} {how}" + _jump_words(r, post), 2), hours=hours, deposit=dep)
         (sells if chunk * post >= MIN_LINE_VALUE else small).append(line)
 
     sells.sort(key=lambda x: (x["priority"], -(x["qty"] * x["price"])))
@@ -446,6 +454,19 @@ def _post_price(r: pd.Series) -> float:
         if d5 is not None and d5 < max(5.0, 0.1 * sold):
             return low
     return mn
+
+
+def _jump_words(r: pd.Series, post: float) -> str:
+    """One more sentence for a sell line whose price to match is a fresh jump (analytics.jumps): what followed such
+    jumps where it was measured (JUMP_STUDY). It is there so he doesn't count on a sale that mostly doesn't come
+    the same day. The posting price stays the lowest listing: in the study a lower price did no better."""
+    before, age = _pos(r.get("jump_from")), r.get("jump_age_h")
+    if not before or age is None or pd.isna(age) or post < 1.5 * before:
+        return ""
+    ago = "within the last hour" if age < 0.75 else "an hour ago" if age < 1.5 else f"{age:.0f} hours ago"
+    return (f" The lowest listing was about {fmt(before)} {ago}. After such a jump ({JUMP_STUDY['where']}) nothing sold "
+            f"at the new price in six hours half the time or more, and the lowest listing typically ended near "
+            f"{fmt(before * JUMP_STUDY['level_6h'])}. This may sit; a lower price did no better.")
 
 
 def _line(item, name, qty, price, kind, why, priority) -> dict:
