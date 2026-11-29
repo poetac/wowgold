@@ -620,6 +620,25 @@ def test_a_tracked_set_chosen_without_listings_is_chosen_again_by_the_next_full_
     assert not tracked_needs_choosing({**old, "complete": True}, "2026-11-28", stats)           # chosen once a day
 
 
+def test_gold_traded_a_day_is_the_sales_at_a_steady_price():
+    """Fused Wiring, Nov 29: the listings were bought out and one came back at 152g, and "gold traded a day" (the sales
+    times the latest price) read 3,792g against 32g the day before, which made it the week's top scouting report. The
+    figure now prices the sales at the window's median, or at the latest price when that is lower."""
+    from wowgold.analytics import market_view
+
+    t0 = pd.Timestamp("2026-11-28T01:26Z")
+
+    def rows(prices, sold=2, item=7191):
+        return [{"ts": t0 + pd.Timedelta(hours=k), "item": item, "n": 12, "qty": 60, "min": m, "mkt": m, "p10": m, "p25": m, "p50": m,
+                 "d5": 5, "d10": 10, "d25": 25, "cost10": m * 10, "sold_lo": sold, "sold_hi": sold, "new_qty": 2, "gap_h": 1.0}
+                for k, m in enumerate(prices)]
+
+    v = market_view(pd.DataFrame(rows([1300] * 30 + [1_520_000])))
+    assert v.loc[7191, "sold_day_lo"] == 48.0 and v.loc[7191, "turnover_day"] == 48.0 * 1300
+    fell = market_view(pd.DataFrame(rows([1300] * 30 + [650])))
+    assert fell.loc[7191, "turnover_day"] == 48.0 * 650
+
+
 def test_a_fresh_jump_of_the_lowest_listing_is_seen_the_way_the_study_measured_it():
     """Small Eggs, Nov 29: 4s 15c, 4s 25c, 3s 94c, then 8s at 07:26 UTC (the bottom layer bought), 9s 45c three hours
     later. No reset by production's definition, and the plan said "sell 80 at 9s 45c" with no word that a post at a

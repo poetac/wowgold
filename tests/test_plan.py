@@ -110,6 +110,19 @@ def test_alerts_worth_under_fifty_silver_are_quiet_lines():
     assert [a["headline"] for a in loud_p] == ["Flip"]
 
 
+def test_quiet_alerts_show_what_he_holds_before_spikes_on_goods_he_does_not():
+    """With the curated list at 750 lines, eight spikes on thin goods he did not hold (Darkmoon cards, gloves), each at
+    the top severity, filled the eight quiet lines and pushed out "Thorium Shells supply fell to 33%" (500 held)."""
+    spikes = [{"type": "spike", "item": 19000 + k, "name": f"Card {k}", "severity": 1.0, "quiet": True,
+               "numbers": {"held": 0, "min": 60000, "median": 10000}} for k in range(9)]
+    shells = {"type": "supply_drop", "item": 15997, "name": "Thorium Shells", "severity": 0.65, "quiet": True, "worth": 2750,
+              "numbers": {"held": 500, "held_value": 15000}}
+    rum = {"type": "supply_drop", "item": 21151, "name": "Rumsey Rum Black Label", "severity": 0.65, "quiet": True, "worth": 25,
+           "numbers": {"held": 1, "held_value": 250}}
+    _, quiet = P.split_alerts(spikes + [rum, shells], set())
+    assert [a["name"] for a in quiet[:2]] == ["Thorium Shells", "Rumsey Rum Black Label"] and len(quiet) == 8
+
+
 def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines():
     view = pd.DataFrame.from_dict({
         19933: dict(name="Glowing Scorpid Blood", min=1188, mkt=1200, d5=298, qty=300, qty_med=300, vendor_sell=2080,

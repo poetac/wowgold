@@ -71,23 +71,96 @@ def find_unresolved(unresolved: list[str]) -> list[dict]:
         {"names": unresolved[:60]}, [{"op": "universe_remove", "name": n} for n in unresolved[:60]], 0.6, "low")]
 
 
-def find_new_movers(view: pd.DataFrame, universe: Universe, top: int = 15) -> list[dict]:
+NEW_MOVER_GOLD = 20      # gold traded a day before an item is worth a line on the list
+NEW_MOVER_HOURS = 24     # hourly snapshots behind the estimate before it is believed
+NEW_MOVER_KINDS = (
+    ("consumables", {"potion", "elixir", "flask", "food", "item_enhancement", "bandage", "device", "consumable"}),
+    ("bags", {"bag"}),
+    ("crafting materials", {"trade_goods", "endgame_crafting", "enchanting_mat", "lowlevel_mat", "farm_cloth", "farm_leather",
+                            "farm_ore", "farm_fish", "farm_herb", "farm_elemental"}),
+)
+
+
+def find_new_movers(view: pd.DataFrame, universe: Universe, vendor: dict | None = None, known: set[str] | None = None,
+                    skip_prefixes: list[str] | None = None, top: int = 40) -> list[dict]:
+    """Goods that trade every day and are not on the curated list: one finding per kind of item, not one per item.
+
+    Gear and recipe scrolls are left out. Each is its own auction, and the hourly estimate counts a listing that leaves
+    as sold, so their "gold traded" is mostly relisting (Brain Hacker, Nov 29: nine "sold" a day at 254g). Goods a
+    merchant sells are left out too: demand cannot move their price. `known` holds the names a finding already
+    proposed and the owner has not decided, or turned down: they are not asked about again (the old key was the
+    whole line, which carried the day's figure, so every run asked again). `skip_prefixes` (settings:
+    research.scout_skip_prefixes) names families the owner keeps off the list, such as "Craftsman's Writ:"."""
     if view is None or view.empty or "turnover_day" not in view:
         return []
-    v = view[~view["tags"].apply(lambda t: "curated" in t)].copy()
-    v = v[v["turnover_day"] > 0].sort_values("turnover_day", ascending=False).head(top)
-    out = []
-    for item, r in v.iterrows():
-        if r["turnover_day"] < 5 * 10_000:  # under 5g/day of trade isn't worth curating
+    known, vendor = known or set(), vendor or {}
+    skip = tuple(str(x) for x in skip_prefixes or [] if x)
+    found = []
+    for item, r in view.iterrows():
+        tags = set(r["tags"] if isinstance(r["tags"], (list, set, tuple)) else [])
+        name = r.get("name")
+        if "curated" in tags or tags & {"gear", "recipe"} or not isinstance(name, str) or not name:
             continue
-        auto = [t for t in r["tags"] if t not in ("curated",)]
-        line = f"{r['name']} | {' '.join(auto)} | promoted automatically: ~{r['turnover_day'] / 10_000:.0f}g/day traded"
+        if ("named" in r and not r["named"]) or norm(name) in known or str(int(item)) in vendor or name.startswith(skip):
+            continue
+        gold, hours = (pd.to_numeric(pd.Series([r["turnover_day"], r.get("hours")]), errors="coerce").fillna(0)).tolist()
+        gold /= 10_000
+        if gold < NEW_MOVER_GOLD or hours < NEW_MOVER_HOURS:
+            continue
+        kind = next((k for k, kt in NEW_MOVER_KINDS if tags & kt), "other goods")
+        found.append((gold, int(item), name, sorted(tags), kind, float(r.get("sold_day_lo") or 0)))
+    found.sort(key=lambda x: (-x[0], x[1]))
+    out = []
+    for kind in [k for k, _ in NEW_MOVER_KINDS] + ["other goods"]:
+        rows = [x for x in found[:top] if x[4] == kind]
+        if not rows:
+            continue
+        names = [x[2] for x in rows]
+        lead = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        patch = [{"op": "universe_add", "group": "auto_promoted",
+                  "line": f"{n} | {' '.join(tags)} | promoted automatically: about {g:.0f}g a day traded".replace("|  |", "| |")}
+                 for g, _, n, tags, _, _ in rows]
         out.append(_finding(
-            "new_mover", f"Track {r['name']} (~{r['turnover_day'] / 10_000:.0f}g/day traded)",
-            "High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.",
-            {"item": int(item), "turnover_gold_day": round(r["turnover_day"] / 10_000, 1), "sold_day": round(float(r.get("sold_day_lo") or 0), 1)},
-            [{"op": "universe_add", "group": "auto_promoted", "line": line}], 0.55, "medium"))
+            "new_mover", f"Traded every day and not on the list: {kind} ({len(rows)}): {lead}",
+            f"Goods that traded {NEW_MOVER_GOLD}g a day or more over the last week (sales at the week's median price, or at "
+            "the latest price when that is lower) and are not on the curated list. Accepting adds them with their "
+            "automatic tags only; a session can give them real tags. Gear and recipes are not proposed: their sales "
+            "estimate counts relistings.",
+            {"items": {n: {"gold_day": round(g, 1), "sold_day": round(sold, 1), "item": i} for g, i, n, _, _, sold in rows}},
+            patch, 0.55, "medium" if kind != "other goods" else "low"))
     return out
+
+
+def added_names(findings: list[dict]) -> set[str]:
+    """Item names (normalised) that the findings' `universe_add` lines would put on the list."""
+    out: set[str] = set()
+    for f in findings or []:
+        for op in f.get("patch") or []:
+            if isinstance(op, dict) and op.get("op") == "universe_add":
+                out.add(norm(str(op.get("line") or "").split("|")[0]))
+    return out - {""}
+
+
+def asked_adds(updates_dir: Path, decisions_path: Path | None = None) -> set[str]:
+    """Names a `universe_add` already proposed: in a finding that still waits for a decision, or in one the owner
+    turned down (research/decisions.jsonl, like `declined_tags`). The scouting report does not ask about them
+    again; a session can still bring a name back with a reason."""
+    asked: list[dict] = []
+    for p in sorted(updates_dir.glob("*.yaml")) if updates_dir.exists() else []:
+        try:
+            doc = _yaml.load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        asked += [f for f in doc.get("findings") or [] if f.get("status") == "pending"]
+    if decisions_path is not None and decisions_path.exists():
+        for line in decisions_path.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(rec, dict) and rec.get("status") == "ignored":
+                asked.append(rec)
+    return added_names(asked)
 
 
 def declined_tags(decisions_path: Path) -> set[tuple[str, str]]:
@@ -555,9 +628,13 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_forecast_bias(ctx["store"])
     findings += find_market_drift(ctx.get("daily"), ctx["settings"], ctx.get("meta"))
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])
-    findings += find_new_movers(ctx["view"], ctx["universe"])
-    findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"],
-                                  vendor=ctx["store"].read_json("static/vendor_prices.json", {}) or {},
+    vendor = ctx["store"].read_json("static/vendor_prices.json", {}) or {}
+    cooldown = int(ctx["settings"].get("research.ignored_cooldown_days", 14))
+    findings += find_new_movers(ctx["view"], ctx["universe"], vendor=vendor,
+                                known=asked_adds(ctx["paths"].research / "updates", ctx["paths"].research / "decisions.jsonl")
+                                | added_names(ctx.get("external") or []),
+                                skip_prefixes=ctx["settings"].get("research.scout_skip_prefixes", []) or [])
+    findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"], vendor=vendor,
                                   declined=declined_tags(ctx["paths"].research / "decisions.jsonl"))
     findings += find_cap_pressure(ctx["view"])
     findings += find_lab_promotions(ctx.get("lab"))
@@ -580,8 +657,7 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings = [f for f in findings if f["confidence"] >= min_conf]
     # don't ask again about a change that is still waiting for a decision in an earlier update
     pending = _pending_patches(ctx["paths"].research / "updates")
-    recent = _recently_ignored(ctx["paths"].research / "updates", now, days=int(ctx["settings"].get(
-        "research.ignored_cooldown_days", 14)))
+    recent = _recently_ignored(ctx["paths"].research / "updates", now, days=cooldown)
     findings = [f for f in findings if f.get("type") == "external" or _patch_key(f) not in pending | recent]
     stamp = now.strftime("%Y%m%d-%H%M")
     for i, f in enumerate(findings, 1):

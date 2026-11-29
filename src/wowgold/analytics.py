@@ -68,7 +68,10 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
-    v["turnover_day"] = v["sold_day_lo"].fillna(0) * v["mkt"]
+    # gold traded a day: the sales at the window's median price, or at the latest price when that is lower. The latest
+    # price alone turned a buyout and relist into trade (Fused Wiring: "3,792g a day" on Nov 29, 32g the day before).
+    steady = v["b50"].where(v["b50"] > 0, v["mkt"])
+    v["turnover_day"] = v["sold_day_lo"].fillna(0) * np.minimum(steady, v["mkt"])
     # where are we in the band? 0 = at the 10th percentile, 1 = at the 90th
     width = (v["b90"] - v["b10"]).replace(0, np.nan)
     v["band_pos"] = ((v["mkt"] - v["b10"]) / width).clip(-1, 2)

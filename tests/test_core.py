@@ -354,6 +354,64 @@ def test_ignored_findings_rest_for_two_weeks(tmp_path):
     assert not _recently_ignored(d, datetime(2026, 12, 13, tzinfo=timezone.utc))  # 15 days on: ask again
 
 
+def test_scouting_reports_are_goods_only_grouped_and_asked_once(tmp_path):
+    """Nov 29: the weekly update asked "Track X?" fifteen times, one item each. Seven were gear and two were recipe
+    scrolls whose "gold traded" was relisting (every one its own auction), and the same items came back each run
+    because the memory of what was asked keyed on a line that carried the day's figure. Now: goods only, not what a
+    merchant sells, a day of snapshots behind the figure, one finding per kind, and a name asked once."""
+    import json
+
+    from wowgold.research import added_names, asked_adds, find_new_movers
+    from wowgold.universe import Universe
+
+    def row(name, gold, tags, hours=120, named=True):
+        return {"name": name, "turnover_day": gold * 10_000, "sold_day_lo": 10.0, "hours": hours, "tags": tags, "named": named}
+
+    view = pd.DataFrame.from_dict({
+        1: row("Brain Hacker", 2707, ["epic", "gear", "pre_raid_bis"]),
+        2: row("Plans: Lionheart Helm", 1440, ["epic", "recipe"]),
+        3: row("Golem Heart", 52, []),
+        4: row("Arcanite Rod", 673, ["enchanting_mat"]),
+        5: row("Sewing Machine", 598, ["consumable"]),
+        6: row("Crystal Vial", 900, ["trade_goods"]),            # a merchant sells it
+        7: row("Dreamfoil", 5000, ["curated", "farm_herb"]),
+        8: row("Mithril Casing", 12, ["endgame_crafting"]),       # under 20g a day
+        9: row("Viridian Dye", 248, ["trade_goods"], hours=6),     # six hours of snapshots
+        10: row("Cerulean Dye", 177, ["trade_goods"]),            # asked before, not decided yet
+        11: row("item 279999", 400, [], named=False),
+        12: row("Runecloth Bag", 121, ["bag"]),
+        13: row("Guardian Stone", 311, ["farm_ore"]),
+    }, orient="index")
+    found = find_new_movers(view, Universe(), vendor={"6": 20}, known={"cerulean dye"})
+    assert [f["title"] for f in found] == [
+        "Traded every day and not on the list: consumables (1): Sewing Machine",
+        "Traded every day and not on the list: bags (1): Runecloth Bag",
+        "Traded every day and not on the list: crafting materials (2): Arcanite Rod, Guardian Stone",
+        "Traded every day and not on the list: other goods (1): Golem Heart"]
+    lines = [op["line"] for f in found for op in f["patch"]]
+    assert all(op["op"] == "universe_add" and op["group"] == "auto_promoted" for f in found for op in f["patch"])
+    assert "Arcanite Rod | enchanting_mat | promoted automatically: about 673g a day traded" in lines
+    assert "Golem Heart | | promoted automatically: about 52g a day traded" in lines
+    assert added_names(found) == {"sewing machine", "runecloth bag", "arcanite rod", "guardian stone", "golem heart"}
+    # what a finding asked about is not asked again while it waits, nor after a no
+    d = tmp_path / "updates"
+    d.mkdir()
+    (d / "a.yaml").write_text(
+        "findings:\n"
+        "  - {id: R1, status: pending, patch: [{op: universe_add, group: auto_promoted, line: 'Fused Wiring | endgame_crafting | promoted automatically: ~3792g/day traded'}]}\n"
+        "  - {id: R4, status: accepted, patch: [{op: universe_add, group: x, line: 'Golem Heart | endgame_crafting'}]}\n")
+    dec = tmp_path / "decisions.jsonl"
+    dec.write_text(json.dumps({"id": "R2", "status": "ignored", "patch": [{"op": "universe_add", "group": "boe_epics", "line": "Krol Blade | world_drop"}]}) + "\n"
+                   + json.dumps({"id": "R4", "status": "accepted", "patch": [{"op": "universe_add", "group": "x", "line": "Golem Heart | endgame_crafting"}]}) + "\n")
+    assert asked_adds(d) == {"fused wiring"}
+    assert asked_adds(d, dec) == {"fused wiring", "krol blade"}
+    assert find_new_movers(view, Universe(), vendor={"6": 20}, known=added_names(found) | {"cerulean dye"}) == []
+    # a family the owner keeps off the list (settings: research.scout_skip_prefixes)
+    writs = pd.DataFrame.from_dict({1: row("Craftsman's Writ: Mithril Spurs", 143, ["consumable"]), 2: row("Sewing Machine", 598, ["consumable"])},
+                                   orient="index")
+    assert [op["line"].split(" |")[0] for f in find_new_movers(writs, Universe(), skip_prefixes=["Craftsman's Writ:"]) for op in f["patch"]] == ["Sewing Machine"]
+
+
 def test_a_rise_from_the_trend_is_not_called_an_event_bet():
     """Peacebloom's forecast rises to Feb because low-level mats trend up, not because of the Dec 9 raids."""
     from datetime import datetime, timezone

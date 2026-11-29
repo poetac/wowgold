@@ -428,6 +428,9 @@ def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False)
         else:
             quiet.append(a)
     loud.sort(key=lambda x: (-x["worth"], -x.get("severity", 0)))
+    # quiet lines: what he holds first, then what is worth most to him. In the order they were found (by severity),
+    # spikes on thin goods he does not hold pushed "Thorium Shells supply fell to 33%" (500 held) off the eight shown.
+    quiet.sort(key=lambda x: (not (x.get("numbers") or {}).get("held"), -x["worth"], -x.get("severity", 0)))
     return loud[:MAX_ALERTS], quiet[:8]
 
 

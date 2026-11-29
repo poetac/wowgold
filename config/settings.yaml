@@ -156,6 +156,9 @@ research:
   news_must_mention: [forever]
   min_items_for_tag_finding: 4
   min_confidence_to_propose: 0.3
+  # Families the weekly scouting report ("traded every day and not on the list") never proposes, by the start of the
+  # item's name. Filled through a research finding, e.g. ["Craftsman's Writ:"]: 150 named orders, each thin.
+  scout_skip_prefixes: []
 
 # Data sources beyond the Blizzard API and the owner's addon (docs/DATA.md "Sources"; terms checked Nov 28, 2026).
 sources:
