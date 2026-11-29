@@ -74,6 +74,44 @@ def recipe_cost(r: dict, book: PriceBook, by_product: dict[int, list[dict]], dep
     return total
 
 
+def make_cost(item: int, book: PriceBook, by_product: dict[int, list[dict]], names: dict[int, str] | None = None) -> dict | None:
+    """What one unit costs to make at today's reagent prices: {cost, recipe, profession, skill, makes, reagents,
+    cooldown}, or None when nothing makes it or a reagent has no price. The cheapest recipe wins, and Forever's own
+    recipes (Blizzard's API) are taken before Classic's dataset, which Forever changed in places. A wager on a
+    crafted item is a wager against everyone who can make it: 500 Thorium Shells were bought at 46c for a card that
+    aimed at 88c while two Thorium Bars and a Dense Blasting Powder made 200 of them for about 27c each."""
+    rs = by_product.get(int(item)) or []
+    own = [r for r in rs if (r.get("source") or "blizzard") != "wow-classic-items"]
+    best = None
+    for r in own or rs:
+        c = recipe_cost(r, book, by_product, 1, frozenset({int(item)}))
+        if c is None or c <= 0:
+            continue
+        per = c / max(1.0, float(r.get("crafted_qty") or 1))
+        if best is None or per < best[0]:
+            best = (per, r)
+    if best is None:
+        return None
+    per, r = best
+    parts = [f"{int(q) if float(q).is_integer() else q} {(names or {}).get(int(i)) or f'item {int(i)}'}" for i, q in r.get("reagents", [])]
+    return {"cost": int(round(per)), "recipe": r.get("name"), "profession": r.get("profession"), "skill": r.get("skill"),
+            "makes": int(float(r.get("crafted_qty") or 1)), "reagents": ", ".join(parts), "cooldown": is_cooldown_recipe(r)}
+
+
+def make_words(m: dict | None, fmt, target: float | None = None) -> str:
+    """One sentence for a card or a wager: what it costs to make, from what, and how far the target sits above it."""
+    if not m or not m.get("cost"):
+        return ""
+    how = f"{m['reagents']} make {m['makes']}" if m.get("makes", 1) > 1 else str(m.get("reagents") or "")
+    who = ", ".join(x for x in (str(m.get("profession") or ""), how) if x)
+    out = f"Costs about {fmt(m['cost'])} to make" + (f" ({who})" if who else "") + "."
+    if m.get("cooldown"):
+        return out + " The recipe has a cooldown, so more can't be made at will."
+    if target and target >= 1.5 * m["cost"]:
+        out += f" The target is {target / m['cost']:.1f}x that."
+    return out
+
+
 def margins(recipes: list[dict], book: PriceBook, cut: float = 0.05, names: dict[int, str] | None = None) -> pd.DataFrame:
     by_product = index_recipes(recipes)
     rows = []

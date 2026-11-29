@@ -7,6 +7,11 @@ and ends with what he decided). Before that: the overnight revamp session
 summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Nov 29, after midnight Phoenix
+- **What a crafted item costs to make** is on its card and on his wager (dashboard, Discord): the cheapest recipe at
+  today's reagent prices, Forever's own recipes before Classic's (`crafting.make_cost`). His shells read "Costs
+  about 24c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting Powder make 200)"; a card adds "the target is
+  N x that" from 1.5x up. It informs and blocks nothing (the craft-cost guard tested on Nov 28 stays unshipped). The
+  game's wager rows don't show it yet: that needs an addon update.
 - **Certain sales.** The hourly estimate now keeps `sold_sure` (units taken from a listing still there) inside
   `sold_lo`; hourly and daily rows carry it from Nov 29 (older rows: unknown). A paper trade's row says how much of
   what sold at its target was certain. `wowgold sales-check` reports what the estimate between a day's two raw
@@ -205,7 +210,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
      Next from it, once pairs exist (Nov 30): run the check on several days, see what share of `sold_lo` is certain
      and how much of the rest leaves in walls or comes back repriced, then decide whether a hit should need certain
      sales, and whether reprices leave `sold_lo`.
-  4. "Costs N to make" on a crafted item's card.
+  4. ~~"Costs N to make" on a crafted item's card~~ Done Nov 29 for the dashboard and Discord; the game's rows with
+     the next addon update.
   5. The addon says when a purchase is bigger than its card.
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
   houses (4,490-7,217 items a day; 0.37-0.61 MB a house-day, so about 19 MB for the biggest month file, well under

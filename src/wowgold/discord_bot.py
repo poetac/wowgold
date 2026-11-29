@@ -27,6 +27,7 @@ from urllib.parse import quote
 import requests
 
 from . import inbox
+from .crafting import make_words
 from .money import fmt
 
 log = logging.getLogger(__name__)
@@ -278,6 +279,9 @@ def wager_line(c: dict) -> str:
         line += f"\nAlso seen for this item: {other}. Every one is paper-traded."
     if c.get("untested"):
         line += f"\nOdds untested past {c.get('graded_horizon') or 5} days"
+    made = make_words(c.get("make"), fmt, c.get("target"))
+    if made:
+        line += f"\n{made}"
     return line
 
 

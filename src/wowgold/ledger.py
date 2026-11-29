@@ -708,6 +708,8 @@ def bet_words(r: dict, fmt, signed=None) -> str:
         shot = f"{round(100 * float(p))}% chance of " if isinstance(p, (int, float)) and 0 <= p <= 1 else ""
         card = "You placed" if r.get("terms") == "placed" else "Linked to"
         out += f" {card}: {shot}{fmt(r['target'])}" + (f" by {day(r['by'])}" if r.get("by") else "") + "."
+    if (r.get("make") or {}).get("cost"):
+        out += f" Costs about {fmt(r['make']['cost'])} to make."
     if r.get("exit"):
         out += " You decided to sell" + (f" ({day(r['exit'])})" if isinstance(r["exit"], str) else "") + ": it is on today's sell list."
     if r.get("sold_qty"):

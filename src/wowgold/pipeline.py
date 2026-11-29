@@ -383,6 +383,15 @@ def analyze(ctx: Context) -> None:
         ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
                                                 ctx.inv, ctx.events, ctx.now,
                                                 ZoneInfo(s.get("time.timezone", "America/Phoenix")))
+        # a crafted item's card and wager say what it costs to make today: makers answer a high price with supply
+        if ctx.recipes and ctx.book is not None:
+            by_product = crafting.index_recipes(ctx.recipes)
+            names = {int(i): m.get("name") for i, m in ctx.meta.items() if m.get("name")}
+            for row in list(ctx.wagers or []) + list(ctx.plan["my_wagers"]):
+                if row.get("item") and int(row["item"]) in by_product:
+                    made = crafting.make_cost(int(row["item"]), ctx.book, by_product, names)
+                    if made:
+                        row["make"] = made
         ctx.plan["flips"] = ctx.flips[:25]
         from . import flipwatch
         ctx.plan["flip_watch"] = {"items": ctx.flip_watch, "min_profit": int(s.get("flips.min_profit", 100)),

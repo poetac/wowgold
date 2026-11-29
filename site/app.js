@@ -597,6 +597,15 @@ function chanceMeter(p, label) {
     h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": v, "aria-label": label || "Chance it hits" },
       h("div", { class: "fill", style: `width:${v}%` })));
 }
+// what a crafted item costs to make today (crafting.make_cost): makers answer a high price with supply
+function makeLine(m, target) {
+  if (!m || !m.cost) return null;
+  const how = m.makes > 1 ? `${m.reagents} make ${m.makes}` : (m.reagents || "");
+  const who = [m.profession, how].filter(Boolean).join(", ");
+  return h("p", { class: "small muted" }, "Costs about ", money(m.cost), " to make", who ? ` (${who})` : "", ".",
+    m.cooldown ? " The recipe has a cooldown, so more can't be made at will."
+      : (target && target >= 1.5 * m.cost ? ` The target is ${(target / m.cost).toFixed(1)}x that.` : ""));
+}
 function decisionLine(c) {
   // he already holds a wager on this item: the card is today's estimate for it, not the one he placed
   if (c.held && c.held.qty) return h("p", { class: "decided skipped" }, `You hold ${c.held.qty} as a wager (paid `, money(c.held.cost, true), "): see Your wagers. This card is today's estimate for them.");
@@ -626,6 +635,7 @@ function wagerCard(c) {
       : h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
       ` by ${dayLabel(c.by)}.`, stakeWords),
     c.anchor ? h("p", { class: "small muted" }, "Usual lowest listing: ", money(c.anchor), ".") : null,
+    makeLine(c.make, c.target),
     !mine && (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks.`
       + (c.p_hit_given_fill != null ? ` Once bought, it hit ${Math.round(c.p_hit_given_fill * 100)}% of the time.` : "")) : null,
     c.untested ? h("p", { class: "small muted untested" }, `Odds untested past ${c.graded_horizon || 5} days: the backtest only graded shorter wagers.`) : null,
@@ -673,6 +683,7 @@ function myWagerCard(r, holdWhy) {
       h("div", null, h("span", { class: "k" }, "Lowest listing"), h("span", { class: "v" }, r.now != null ? money(r.now) : "-")),
       h("div", null, h("span", { class: "k" }, "Break-even"), h("span", { class: "v" }, r.breakeven ? money(r.breakeven) : "-"))),
     card ? h("p", { class: "reason" }, card) : null,
+    makeLine(r.make, r.target),
     r.sold_qty ? h("p", { class: "small" }, `Sold ${r.sold_qty} so far: `, signedMoney(r.realized || 0), ".") : null,
     r.exit ? h("p", { class: "small" }, `You decided to sell${typeof r.exit === "string" ? ` on ${dayLabel(r.exit)}` : ""}: it is on today's sell list.`) : null,
     holdWhy ? h("p", { class: "small muted" }, holdWhy.replace(/^Your wager[^:]*: /, "Plan: ")) : null,

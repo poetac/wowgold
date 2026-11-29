@@ -346,3 +346,42 @@ def test_a_wager_he_decided_to_sell_is_sold_not_held(tmp_path):
     held = ledger.open_auto_bets(ledger.load_autobets(store, ev, DECISIONS, legacy, {}), INV)
     p2 = P.build_plan(s, NOW, view, pd.DataFrame(), pf, [], [], [], [], held, [], [], NOW, meta={}, level=37)
     assert sorted(h["item"] for h in p2["hold"]) == [6889, 15997] and not [x for x in p2["sell"] if x["item"] == 15997]
+
+
+def test_a_crafted_items_wager_says_what_it_costs_to_make():
+    """He bought 500 Thorium Shells at 46c for a card that aimed at 88c. Two Thorium Bars and a Dense Blasting Powder
+    made 200 of them for about 27c each, and no screen said so: a wager on a crafted item is a wager against everyone
+    who can make it."""
+    from wowgold import crafting
+    from wowgold.discord_bot import wager_line
+
+    view = pd.DataFrame({"mkt": [2439.0, 549.0, 40.0, 300.0], "min": [2400.0, 540.0, 38.0, 290.0]}, index=[12359, 15992, 15997, 3577])
+    book = crafting.PriceBook(view, {}, [], {})
+    forever = {"id": 11239, "name": "Thorium Shells", "profession": "Engineering", "crafted_item": 15997, "crafted_qty": 200.0,
+               "reagents": [[12359, 2], [15992, 1]], "skill": 285}
+    classic = dict(forever, id=-159970, source="wow-classic-items", reagents=[[12359, 1]])       # Classic's, cheaper: not used
+    transmute = {"id": 5, "name": "Transmute: Iron to Gold", "profession": "Alchemy", "crafted_item": 3577, "crafted_qty": 1.0,
+                 "reagents": [[12359, 1]]}
+    unpriced = {"id": 6, "name": "Mystery", "profession": "Alchemy", "crafted_item": 99, "crafted_qty": 1.0, "reagents": [[98, 1]]}
+    by = crafting.index_recipes([forever, classic, transmute, unpriced])
+    names = {12359: "Thorium Bar", 15992: "Dense Blasting Powder"}
+    made = crafting.make_cost(15997, book, by, names)
+    assert made == {"cost": 27, "recipe": "Thorium Shells", "profession": "Engineering", "skill": 285, "makes": 200,
+                    "reagents": "2 Thorium Bar, 1 Dense Blasting Powder", "cooldown": False}        # (2 x 2439 + 549) / 200
+    assert crafting.make_cost(99, book, by, names) is None and crafting.make_cost(6889, book, by, names) is None
+    assert crafting.make_cost(3577, book, by, names)["cooldown"] is True
+    assert crafting.make_words(made, fmt, 88) == ("Costs about 27c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting "
+                                                  "Powder make 200). The target is 3.3x that.")
+    assert crafting.make_words(made, fmt, 35) == "Costs about 27c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting Powder make 200)."
+    assert crafting.make_words(crafting.make_cost(3577, book, by, names), fmt, 9999).endswith(
+        "The recipe has a cooldown, so more can't be made at will.")
+    assert crafting.make_words(None, fmt) == ""
+    # his wager's line and a card's say it
+    row = {"item": 15997, "name": "Thorium Shells", "qty": 500, "qty_bought": 500, "cost": 23000, "each": 46.0, "open": True,
+           "target": 88, "by": "2026-12-08", "p_hit": 0.443, "terms": "placed", "now": 34, "gain": -6850, "breakeven": 49,
+           "make": made}
+    assert "Break-even 49c. You placed: 44% chance of 88c by Dec 8. Costs about 27c to make." in ledger.bet_words(row, fmt)
+    card = {"name": "Thorium Shells", "entry": 47, "target": 88, "by": "2026-12-08", "p_hit": 0.443, "upside": 37,
+            "downside": -12, "ev": 3, "make": made}
+    assert wager_line(card).endswith("Costs about 27c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting Powder make 200). "
+                                     "The target is 3.3x that.")
