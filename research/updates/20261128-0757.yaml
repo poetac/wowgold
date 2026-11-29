@@ -690,8 +690,9 @@ findings:
         old: 1.16
         value: 1.3
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-13
+    decided_at: '2026-11-29T22:20:25.851361+00:00'
   - title: Frilled Lichen (and probably Pristine Leather) drop only up to character level 25
     summary: A beta tester on Blizzard's forum got Frilled Lichen within about 10 Earthroot nodes at level 25 and none 
       in about 150 after reaching 26; the thread says only character level matters for Pristine Leather too. 
@@ -806,8 +807,9 @@ findings:
             four months apart and each new season resets ranks, so rank grinding restarts here. New dungeon drops and 
             materials are unknown until the update is datamined.
     type: external
-    status: pending
+    status: accepted
     id: R20261128-0757-16
+    decided_at: '2026-11-29T22:20:25.851361+00:00'
   - title: Add four 2027 holidays to the calendar (no price effect expected)
     summary: "Forever's client calendar has the Lunar Festival (Feb 2-16), Love is in the Air (Feb 11-16), Noblegarden (from
       Easter Monday, Mar 29; the table gives no length, a week is assumed) and the Midsummer Fire Festival (Jun 21 - Jul 5).

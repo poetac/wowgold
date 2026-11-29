@@ -57,8 +57,8 @@ events:
     notes: 'Blizzard: "sometime after launch", winter slot, no date (checked Nov 28). Parts of each update unlock 1-3 months in (Zierhut to IGN), so Jan-Feb fits. Separate economy (houses 112/115/118); on Normal it may pull players away at first, while dead Hardcore characters can transfer to other rulesets (PvP named; Normal not confirmed).'
 
   - id: spring-2027
-    name: Spring 2027 update - 2 raids, 2 dungeons, legendary questline, PvP season refresh
-    short: the spring 2027 update
+    name: Spring 2027 raids - a 10- and a 20-player raid (estimated four months after the Dec 9 raids)
+    short: the spring raids
     type: content_patch
     start: 2027-04-07T15:00:00Z
     window_days: 45
@@ -66,6 +66,7 @@ events:
     tier: 2
     source: https://warcraft.wiki.gg/wiki/WoW_Forever
 
+    notes: 'Blizzard (Zierhut to IGN, Oct 2026): updates about every 17 weeks, at least four months between raid tiers, parts of an update unlock 1-3 months in. Dec 9 + 17 weeks = Wed Apr 7. The update itself (zone, dungeons, legendary questline, PvP season 2) is the separate spring-2027-update event, about Mar 3.'
   - id: summer-2027
     name: Summer 2027 update - revamped iconic raid, new raid, 2 dungeons, PvP refresh, professions and Legacy updates
     short: the summer 2027 update
@@ -137,6 +138,15 @@ events:
     confidence: estimated
     source: https://wowfdb.com/events/
     notes: 'Forever client calendar (Holidays row 341): Jun 21 04:00 server time for 336 h; a US Fireworks Spectacular on Jul 4. Classic version, rewards soulbound. No price assumption.'
+  - id: spring-2027-update
+    name: Spring 2027 update opens - new zone and quests, 2 dungeons, legendary questline, PvP season 2
+    short: the spring update
+    type: pvp_season
+    start: '2027-03-03T15:00:00Z'
+    window_days: 30
+    confidence: estimated
+    source: https://www.pcgamer.com/games/world-of-warcraft/wow-forevers-update-schedule-will-be-a-little-more-laid-back-than-the-main-mmo/
+    notes: Estimated from Blizzard's 17-week cadence counted from the Nov 4 launch (Wed Mar 3); PvP seasons are four months apart and each new season resets ranks, so rank grinding restarts here. New dungeon drops and materials are unknown until the update is datamined.
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)

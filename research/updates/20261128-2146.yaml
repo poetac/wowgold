@@ -188,8 +188,9 @@ findings:
           sources:
             - https://forevermastery.com/en/professions/fishing
     type: external
-    status: pending
+    status: accepted
     id: R20261128-2146-01
+    decided_at: '2026-11-29T22:20:24.520676+00:00'
   - title: Winter Squid is in season from late September, not from Dec 21
     summary: "The fishing config held Winter Squid back until Dec 21. It bites through the colder half of the year, from the
       autumn equinox to the spring one, and it is on your auction house now: 4,395 listed on Nov 28 at about 4s, and a tenth
@@ -213,5 +214,6 @@ findings:
             to: 03-19
             makes: Grilled Squid (Agility food)
     type: external
-    status: pending
+    status: accepted
     id: R20261128-2146-02
+    decided_at: '2026-11-29T22:20:24.520676+00:00'

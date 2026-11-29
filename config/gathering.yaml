@@ -175,6 +175,84 @@ fishing:
     - {name: Stonescale Eel, makes: "Stonescale Oil: Flasks of the Titans and Greater Stoneshield Potions"}
     - {name: Oily Blackmouth, makes: "Blackmouth Oil: Free Action and Swim Speed Potions"}
   seasonal:
-    - {name: Winter Squid, from: "12-21", to: "03-18", makes: "Grilled Squid (Agility food)"}
+    - {name: Raw Winter Squid, from: 09-23, to: 03-19, makes: Grilled Squid (Agility food)}
   rack: "The Fishing Rack (a Forever camp item, Fishing 140) gives uncommon catches for an hour: worth placing on a long walk."
   rack_source: https://www.icy-veins.com/wow-forever/fishing
+  lures:
+    - {name: Bright Baubles, bonus: 75, min_skill: 100, minutes: 10, price: 250}
+  waters:
+    - id: barrens-oases
+      zone: The Barrens
+      where: the oases
+      base: The Crossroads
+      levels: [10, 25]
+      min_skill: 1
+      clean_skill: 75
+      catch: {Deviate Fish: 0.3, Raw Longjaw Mud Snapper: 0.4, Raw Bristle Whisker Catfish: 0.15, Raw Brilliant Smallfish: 0.13}
+      note: Lushwater Oasis, the Stagnant Oasis or the Forgotten Pools, for Deviate Fish. Players' logs put it at 59% of Barrens catches; counted at the Classic table's 30% until your own log says.
+      confidence: medium
+      sources: [https://forevermastery.com/en/professions/fishing, https://forevergold.dad/fishing/225]
+    - id: hillsbrad-coast
+      zone: Hillsbrad Foothills
+      where: the coast
+      base: Tarren Mill
+      levels: [20, 30]
+      min_skill: 55
+      clean_skill: 150
+      catch: {Raw Rainbow Fin Albacore: 0.59, Oily Blackmouth: 0.25, Firefin Snapper: 0.15}
+      confidence: low
+      sources: [https://forevermastery.com/en/professions/fishing]
+    - id: desolace-coast
+      zone: Desolace
+      where: the coast at Shadowprey Village
+      base: Shadowprey Village
+      levels: [30, 40]
+      min_skill: 130
+      clean_skill: 225
+      catch: {Raw Rockscale Cod: 0.55, Raw Spotted Yellowtail: 0.2, Oily Blackmouth: 0.12, Firefin Snapper: 0.12}
+      confidence: low
+      sources: [https://forevermastery.com/en/professions/fishing]
+    - id: desolace-inland
+      zone: Desolace
+      where: inland water
+      base: Shadowprey Village
+      levels: [30, 40]
+      min_skill: 130
+      clean_skill: 225
+      catch: {Raw Mithril Head Trout: 0.53, Raw Bristle Whisker Catfish: 0.3}
+      confidence: medium
+      sources: [https://forevermastery.com/en/professions/fishing]
+    - id: stv-coast
+      zone: Stranglethorn Vale
+      where: the coast
+      base: Grom'gol Base Camp
+      levels: [30, 45]
+      min_skill: 130
+      clean_skill: 225
+      catch: {Raw Rockscale Cod: 0.55, Raw Spotted Yellowtail: 0.2, Oily Blackmouth: 0.12, Firefin Snapper: 0.12}
+      confidence: low
+      sources: [https://forevermastery.com/en/professions/fishing]
+    - id: tanaris-steamwheedle
+      zone: Tanaris
+      where: the docks of Steamwheedle Port
+      base: Gadgetzan
+      levels: [40, 50]
+      guarded: the docks of Steamwheedle Port, a goblin town
+      min_skill: 205
+      clean_skill: 300
+      catch: {Raw Spotted Yellowtail: 0.25, Stonescale Eel: 0.1, Raw Winter Squid: 0.08, Raw Glossy Mightfish: 0.08, Firefin Snapper: 0.1}
+      note: Stonescale Eel, Winter Squid in season, and Glossy Mightfish, which you can cook. A trunk now and then is extra.
+      travel: A long run at 37 (through Thousand Needles to Gadgetzan, then east); a flight once you have the path.
+      confidence: medium
+      sources: [https://timesaver.gg/blog/wow-forever-fishing-gold-tanaris, https://forevermastery.com/en/professions/fishing]
+    - id: hinterlands-inland
+      zone: The Hinterlands
+      where: inland lakes and rivers
+      base: Revantusk Village
+      levels: [40, 50]
+      min_skill: 205
+      clean_skill: 300
+      catch: {Raw Redgill: 0.35, Raw Sunscale Salmon: 0.18, Raw Nightfin Snapper: 0.18, Oily Blackmouth: 0.1, Raw Mithril Head Trout: 0.1}
+      note: Sunscale Salmon by day, Nightfin Snapper at night in Classic; the mobs around the inland water are level 40-48.
+      confidence: low
+      sources: [https://forevermastery.com/en/professions/fishing]

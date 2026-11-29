@@ -470,8 +470,10 @@ def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
                      "value": [{"name": "Bright Baubles", "bonus": 75, "min_skill": 100, "minutes": 10, "price": 250}]})
     text = (repo / "config" / "gathering.yaml").read_text()
     fishing = yaml.safe_load(text)["fishing"]
-    assert [w["id"] for w in fishing["waters"]] == ["barrens-oases", "docks"]
-    assert fishing["waters"][0]["catch"] == {"Deviate Fish": 0.35} and fishing["waters"][1]["zone"] == "Tanaris"
+    ids = [w["id"] for w in fishing["waters"]]         # beside whatever waters the owner has accepted since
+    waters = {w["id"]: w for w in fishing["waters"]}
+    assert ids.count("barrens-oases") == 1 and ids.count("docks") == 1
+    assert waters["barrens-oases"]["catch"] == {"Deviate Fish": 0.35} and waters["docks"]["zone"] == "Tanaris"
     assert fishing["seasonal"] == [{"name": "Raw Winter Squid", "from": "09-23", "to": "03-19"}]
     assert fishing["lures"][0]["bonus"] == 75 and fishing["spots"]                 # the old spots are left alone
     assert "# " in text and "scarce:" in text                                      # comments and the rest survive

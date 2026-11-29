@@ -116,8 +116,9 @@ findings:
         value:
           - Gadgetzan
     type: external
-    status: pending
+    status: accepted
     id: R20261128-2309-02
+    decided_at: '2026-11-29T22:20:25.307625+00:00'
   - title: 'Your walks are an hour: say what a walk pays, not only ten minutes'
     summary: The plan priced fishing per 10 minutes. You said you typically walk for an hour, so "On your walk" and the 
       dashboard's fishing block also say what the hour pays (about 1g 27s at the Barrens oases on Nov 28's prices, once 
@@ -133,5 +134,6 @@ findings:
         path: owner.walk_minutes
         value: 60
     type: external
-    status: pending
+    status: accepted
     id: R20261128-2309-03
+    decided_at: '2026-11-29T22:20:25.307625+00:00'
