@@ -354,7 +354,8 @@ def analyze(ctx: Context) -> None:
                 idx_change = float(liquid["chg_24h"].median())
         ctx.anomalies = anomalies_mod.detect(ctx.view, s, held, ctx.bw_view, idx_change,
                                              int(float(s.get("capital.play_money.budget_gold", 5)) * 10_000),
-                                             ctx.now.strftime("%Y-%m-%d"))
+                                             ctx.now.strftime("%Y-%m-%d"),
+                                             merchant=store.read_json("static/vendor_prices.json", {}) or {})
         # the merchant floor: flips in the latest snapshot (every item) and vendor prices Blizzard just changed
         ctx.flips = anomalies_mod.fresh_flips(store.read_json("state/flips.json", {}), ctx.now)
         have = {a["item"] for a in ctx.anomalies if a["type"] == "vendor_arb"}

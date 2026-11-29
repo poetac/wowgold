@@ -123,6 +123,23 @@ def test_quiet_alerts_show_what_he_holds_before_spikes_on_goods_he_does_not():
     assert [a["name"] for a in quiet[:2]] == ["Thorium Shells", "Rumsey Rum Black Label"] and len(quiet) == 8
 
 
+def test_a_spike_above_what_a_merchant_sells_it_for_is_not_an_alert():
+    """Nov 29: "Skinning Knife spiked to 400.0x its 7-day median ... You hold 1: list some now" led his plan. A
+    merchant sells the knife for 10c, so a listing above that is nobody's price. Recipes keep their alerts (many are
+    sold by one merchant in one place), and so does a good that is still under the merchant's price."""
+    row = dict(mkt=4000, d5=3, qty=12, qty_med=40, vendor_sell=2, min_b50=10, b50=10, data_quality="good", named=True, sold_day_lo=1.0)
+    view = pd.DataFrame.from_dict({
+        7005: dict(row, name="Skinning Knife", min=4000, tags=["curated"]),
+        6325: dict(row, name="Recipe: Brilliant Smallfish", min=4000, tags=["curated", "recipe"]),
+        2320: dict(row, name="Coarse Thread", min=8, min_b50=2, b50=2, tags=["curated"]),
+    }, orient="index")
+    shop = {"7005": 10, "6325": 40, "2320": 10}
+    S_ = S({"anomalies": {"min_value_gold": 0}})
+    before = {a["item"] for a in anomalies.detect(view, S_, {7005: 1}, None, None, 0, "2026-11-29") if a["type"] == "spike"}
+    after = {a["item"] for a in anomalies.detect(view, S_, {7005: 1}, None, None, 0, "2026-11-29", merchant=shop) if a["type"] == "spike"}
+    assert before == {7005, 6325, 2320} and after == {6325, 2320}
+
+
 def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines():
     view = pd.DataFrame.from_dict({
         19933: dict(name="Glowing Scorpid Blood", min=1188, mkt=1200, d5=298, qty=300, qty_med=300, vendor_sell=2080,

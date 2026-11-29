@@ -584,3 +584,25 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - An unticked box was not read as a no where it made no sense beside the other answers (camp objects and new
   materials, left unticked while gear was ticked): asked once more, and he added both.
 
+## 2026-11-29: the reagent idea is tested before it is built, and the agenda holds the bars
+- The owner's idea (reagent prices and quantities predict the crafted goods, and the other way round) is in the
+  Arena as paper strategies already (cost push, demand pull, undercost, mats) and in costpush.py as a study. What
+  it lacked was clean data: the first full day of hourly snapshots on seven houses gave the first fair test.
+- The first reading is against it at the scale of a day (the reagents' cost improved nothing held out), so
+  **nothing in the forecasts or the plan was changed**. One day cannot carry a model change in either direction;
+  the 1 to 7 day horizons are open and the test for them is written down before the data exists.
+- **An item is compared with the same item on the other houses**, not with its own history: the API history is
+  two days old, and the other houses give seven looks at the same good at the same hour. Each house's level is
+  taken out, so a neutral house's 15% does not count as a gap.
+- **State, base and outcome come from different hours** (medians of the day's first six hours, the next three,
+  and its last four), so one odd hour cannot make a price look dear and then make it "come back".
+- **research/AGENDA.md holds every idea with its bar** (5 full days pooled, the range off zero, held out on 6 of
+  7 houses and on 114; tradeable only if the median beats the cut on days not used to choose the threshold). A
+  session may build what clears its bar when it only measures or shows something; anything the forecasts or the
+  plan would assume goes to the owner as a finding.
+- **Daily sessions until Dec 16**, his choice ("Daily"): through the raid unlock and a week after it, which is
+  when a cost push should show if there is one. Each run is a fresh session with a prompt that stands on its own.
+- The hour-of-day shape is read only after the day's own drift is taken out (measured from the same clock hours a
+  day apart): on one day a falling market looks exactly like "cheap in the evening".
+- Spike alerts skip a good when a merchant sells it for no more than the listing, recipes excepted: many recipes
+  are sold by one merchant in one place and do trade above his price.

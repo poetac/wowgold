@@ -1,6 +1,7 @@
 # Status (handoff)
 
-_Last updated: 2026-11-29 ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
+_Last updated: 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
 chance a holder is shown; before that, 2026-11-28 ~23:40 UTC, the
@@ -8,6 +9,35 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 29 evening: reagents and products, the agenda, daily sessions (owner: "Finding an edge is the game")
+- **His idea**: the price and listed quantity of reagents should say where the crafted goods go, and the other way
+  round, in every profession. **First reading, one day of hourly data on seven houses** (write-up:
+  `research/studies/2026-11-29-reagents-and-products.md`, script beside it):
+  - The level is tied, loosely: a recipe 10% dearer shows as 3.4% in the product (6.5% once cost noise is
+    corrected). 53% of crafted goods sell under their reagents.
+  - Within 15 hours the other side of the recipe did not say where a price goes: reagents 10% dearer added 0.5%
+    to the product (0.0% to 0.9%), a dearer product 0.2% to its reagents (-0.1% to +0.4%), and held out on a
+    seventh house the reagents' cost improved nothing (0.332 against 0.331).
+  - What did: the item's own gap to the same item on the other houses (28% closed in 15 hours, 25% to 32%; ranked
+    the moves on all seven houses held out, 0.30 on house 114) and its own listed quantity (up 10% in the morning:
+    0.8% lower by night). Buying what is 20%+ below the other houses beat the cut in 44% against 25% for any liquid
+    item: nearly double, still under half, so no rule to buy on yet.
+  - House 114's daily scans (the existing costpush study, rerun): still no verdict at 1, 3 or 7 days.
+  - On the way: goods named by a Craftsman's Writ sell twice as much as the other goods of their professions;
+    listed quantity has a daily tide (lowest near 7 am Phoenix, highest near 10 pm, 43% apart, houses agree 0.93).
+- **`research/AGENDA.md`** is new: every idea about connected prices with its test, its reading, the bar it has to
+  clear (5 full days pooled, range off zero, held out on 6 of 7 houses and on 114) and what gets built when it
+  does. The other houses' daily data (111, 113, 116, 120, 124) was collected and used nowhere outside the Arena:
+  the house gap is the first use, and the first thing to build if it holds at 1 to 7 days.
+- **Daily study sessions to Dec 16** (owner: "Daily"): scheduled task "wowgold daily study", 2:47 pm Phoenix, a
+  fresh cloud session each day: rerun the study on the new archives, append the readings, work the agenda's next
+  test, build what clears its bar, raise findings for anything that is his to decide, report in six lines.
+- **The last six findings were decided by him** (Nov 29 15:20 Phoenix, commit 59a614d): the four fishing findings
+  (eight waters, Winter Squid's season, his Gadgetzan flight path, hour-long walks), #13 (vendor under 1.3x the
+  merchant) and #16 (a spring 2027 update on Mar 3: "Apply it"). Nothing is pending.
+- **Spike alerts skip goods a merchant sells for less** (not recipes): "Skinning Knife spiked to 400.0x ... You
+  hold 1: list some now" led his plan while a merchant sells the knife for 10c (`anomalies.detect(merchant=)`).
 
 ## Nov 29 afternoon: the curated list sweep (owner: "finding all current examples ... get them added now")
 - **The list went from 397 lines to 947, in one research update he decided group by group** (`20261129-2144.yaml`,
@@ -285,11 +315,11 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Waiting on the owner
 - [x] Research update 20261129-2001 (issue #10): closed Nov 29 as replaced by the sweep's groups (above).
-- [ ] Fishing, four findings (one yes covers them): the waters (R20261128-2146-01: "On your walk" moves from the
+- [x] (accepted Nov 29, 59a614d) Fishing, four findings (one yes covers them): the waters (R20261128-2146-01: "On your walk" moves from the
       Desolace coast to the Barrens oases, about 21s against 8s 69c per 10 minutes), Winter Squid's season (-02),
       his Gadgetzan flight path (R20261128-2309-02) and his hour-long walks (-03). His Nov 28 answer gave the two
       facts but did not say "accept", so nothing was applied on his behalf.
-- [ ] Two judgment calls of 20261128-0757 are still open: #13 (vendor when the AH pays under 1.3x the merchant,
+- [x] (both accepted Nov 29, 59a614d) Two judgment calls of 20261128-0757 were open: #13 (vendor when the AH pays under 1.3x the merchant,
       now 1.16x) and #16 (a spring 2027 update on Mar 3). The session's lean: accept #13, ignore #16.
       (#05 accepted Nov 29; R20261128-2309-01 replaced by R20261129-2144-11 the same day.)
 - [ ] Post the shells (decided; the click is his). The eggs: the plan lists all 80 at the lowest listing, never
@@ -380,7 +410,7 @@ summary is `docs/notes/2026-11-28-overnight.md`._
      The lines carry no raid tag where nothing confirms it.
   6. The undeciphered scrolls ("Scroll: ...", 13 on the list): what they decipher into and who can do it was not
      checked. His alt is a mage.
-  7. A spike alert on a good a merchant sells is noise: on Nov 29 the plan's headline alert was "Skinning Knife
+  7. (Done Nov 29 evening: `anomalies.detect(merchant=)`.) A spike alert on a good a merchant sells is noise: on Nov 29 the plan's headline alert was "Skinning Knife
      spiked to 400.0x" (one listing at 99s 99c against a 25c median; he holds 2). Nobody pays that with the
      merchant next door: make such alerts quiet, or drop them.
   8. GitHub issue #10 was left open (a session does not close his issues); every finding in it is decided, so
@@ -494,6 +524,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   days old, validated in a scratch copy, one research-update issue, short summary to the owner. The Actions
   `research` workflow moved to Monday as a fallback and skips itself when a session update from the last 3 days exists.
 - **wowgold raid unlock study**: once, Dec 16, 2026 13:10 Phoenix: the Dec 9 unlock event study.
+- **wowgold daily study** (created Nov 29): every day 2:47 pm Phoenix, last run Dec 16 (it turns itself off after):
+  reruns `research/studies/reagents_and_products.py` on the new archives and works `research/AGENDA.md`.
 
 ## Open questions for the owner
 - None open. The owner has made no bets yet (tabula rasa, Nov 28): `ledger/bets.yaml` is empty; suggestions are

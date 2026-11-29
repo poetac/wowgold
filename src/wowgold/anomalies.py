@@ -33,6 +33,7 @@ def detect(
     index_change_24h: float | None = None,
     budget_copper: int = 0,
     day: str = "",
+    merchant: dict | None = None,
 ) -> list[dict]:
     if view is None or view.empty:
         return []
@@ -45,6 +46,8 @@ def detect(
     cut = float(settings.get("game.fees.faction_cut", 0.05))
     liq_days = float(settings.get("capital.liquidity_cap_days", 3))
     holdings = holdings or {}
+    # what a merchant sells each good for (static/vendor_prices.json): a listing at or above that is nobody's price
+    merchant = {int(k): float(v) for k, v in (merchant or {}).items() if v}
     out: list[dict] = []
 
     for item, r in view.iterrows():
@@ -119,7 +122,11 @@ def detect(
                 if not sold_day:          # nobody seen buying: a relist may never sell
                     a["quiet"] = True
                 out.append(a)
-        elif ratio >= spike_ratio and qty_med >= 10 and (held or ("curated" in tags and mn * max(qty, 1) >= min_value)):
+        elif (ratio >= spike_ratio and qty_med >= 10 and (held or ("curated" in tags and mn * max(qty, 1) >= min_value))
+              and not (merchant.get(int(item)) and mn >= merchant[int(item)] and "recipe" not in tags)):
+            # (a "spike" to what a merchant sells it for, or above, is skipped: buyers walk to the merchant, so the
+            # listing says nothing about demand and listing his own there would be a dud. Recipes keep their
+            # alerts: many are sold by one merchant, in one place or a few at a time, and do trade above his price)
             gain_held = held * max(0.0, mn - med_min) * (1 - cut)
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held and gain_held >= 5_000 else 0))
             nums = {"min": mn, "median": med_min, "ratio": ratio, "held": held}
