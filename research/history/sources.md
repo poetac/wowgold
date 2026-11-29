@@ -23,6 +23,23 @@
 - Blizzard forum threads (single-realm price reports, 2019-2025).
 - MmoGah's gold price history (order data for the price of gold by version; scarcity signal only).
 
+## Read 2026-11-29 (weekly research session), facts in forever.md
+- Blizzard: the Oct 1 post on botting and gold buying (forum thread 2368705); the living hotfix article
+  (news.blizzard.com 24315281) returned only its title to the fetcher, so its Nov 25 text was read in Wowhead's blue
+  tracker copy. The forum thread's /t/2403040/5 URL shows a single post (Nov 9), not the newest ones.
+- News sites: Wowhead (blue tracker), Warcraft Tavern (raid guide, Hardcore and gold-buying articles), Icy Veins,
+  Gfinity, Method, Playnews (a machine translation of a French article on the podcast), PC Games (German),
+  space4games (a weekly roundup), Blizzard Watch, warcraft.wiki.gg (only its first part was read). Massively OP's
+  Nov 24 article failed to load.
+- Outside market studies, read for comparison only (never imported; their data come from Blizzard's API or their own
+  scans, licences not checked): wowauctions.net's Nov 22 Blackmaw Hold study (hourly scans of four US and EU PvP
+  houses, price = mean of the cheapest 30%, methods stated: medium trust for direction); wowfah.com's live report
+  (36 houses, a snapshot; credit and date wanted when quoted); forever-economy.com (four houses, region not named:
+  low).
+- Gold sellers: ConquestCapped's auction house guide (Nov 16) was read for its rules summary only; it sells gold, so
+  nothing from it is a source on its own. MmoGah's price history page failed to load: the seller index was not
+  updated this week.
+
 ## Leads not yet followed
 - ahledger.com (checked 2026-11-28 with the owner's OK): player-scan prices for 22 of 40 Forever markets incl.
   Normal Horde US; public API at api.ahledger.com (no key: 30 req/min, 24h/7d history; free key: 300/min, 30d;
@@ -37,6 +54,9 @@
 - thewowdb.com (TheWoWDB Companion shares realm prices), Grimlight Auctions (publishes shared scans): same question.
 - Warcraft Logs for Forever (after Dec 9): consumable usage per boss and per spec, the best demand signal for raid
   consumables. Needs an API client (free key) and a script.
+- Black Market prices on live servers: a Nov 22 outside study gives 45g for Black Lotus and Arcane Crystal, the
+  beta reports 50g. A Blizzard post or an in-game look (the owner, once he flies to Powderfuse Port) would settle
+  the cap in config/universe.yaml.
 - Wowhead Forever database pages for new materials (names, sources, drop rates) when the client resolver hasn't
   run yet.
 - Wowhead "Economy Weekly Wrap-up" archive (2019-2021) for Classic and Season of Mastery price reports by phase.

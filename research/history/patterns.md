@@ -36,6 +36,10 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
   before the unlock and be smaller than the announcement move).
 - Config: `event_types.raid_unlock` (runup, lead_days, peak_days). Status: kept; resist_fire runup proposed
   lower (pattern 5).
+- Forever, Dec 9 raids, measured Nov 29 (analogs.yaml `event_studies_2026_11`): by the lowest listing raid
+  consumables sat 2% above their Nov 22-25 level against commodities with no raid tag, where the prior expected
+  +6% by then; most of it came in one day (+11% from Nov 28 to Nov 29 at the same night hours), and fire
+  resistance goods were flat. On plan within the noise; the Dec 16 study measures the unlock.
 
 ## 5. Resistance gear and potions matter only where a boss demands them, and only until it's on farm
 - Evidence: Classic 2019 fire resistance: tanks and Ragnaros, value gone once MC/BWL were farmed; Naxx frost
@@ -59,12 +63,22 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
   versus about 95% for SoD and Anniversary, i.e. gold is staying scarce longer in Forever.
 - Config: `lifecycle_drift_per_week.default` (0). Status: no change; watch the market index after each faucet
   hotfix (the news watcher flags them).
+- Counter-example, Forever Nov 14-17 (2026-11-29 study): the Blackmaw Hold exploit (reported 100g an hour or more
+  for a couple hundred players over a weekend) was hotfixed within two days, the farmers were locked out of the
+  auction house and the gold removed. No inflation followed: level-50+ trade goods were 19% lower on the farm
+  weekend than on Nov 11-13 (low-level materials +1%) and kept falling as their supply tripled. A faucet that is
+  shut and clawed back within days does not move prices; the supply wave decides.
 
 ## 8. Holidays and turn-in events price items that were worthless
 - Evidence: Winter Veil Small Eggs from copper to silver+; holiday recipes several times vendor price; Darkmoon
   Faire turn-ins (Classic phase 3) and the AQ war effort materials.
 - Config: `event_types.holiday`, `darkmoon_faire`, universe groups `winter_veil`, `darkmoon_turnins`.
   Status: proposed a much larger run-up for Small Egg (`winter_veil_cooking`).
+- Forever's first Faire (Nov 9-16, measured Nov 29): drop turn-ins rose a median 71% by day 3 against the day
+  before it opened (Torn Bear Pelt 3.9x, Vibrant Plume 2.1x) and were back at their merchant price by the last
+  day; crafted turn-ins did not move (they were still losing their launch premium). The accepted profile
+  (+73% on day 2, gone in 5 days) fits the drops; one tag for both kinds overstates the crafted ones, and no
+  patch op can take a tag away (a code change for a session).
 
 ## 9. New rulesets and seasons pull players, and their spending, away from the old houses
 - Evidence: Hardcore (Aug 2023) lifted Era; SoD (Nov 2023) then drained Hardcore and Era; Anniversary drew from
@@ -93,3 +107,13 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
 - Config: none. The spike alert names resets and never sends him farming for one (`analytics.resets`, Nov 28).
   Worth a study once there are weeks of hourly rows: how long resets hold by item type and depth, and whether they
   repeat on the same items (a reseller's targets).
+
+## 13. Fee and access rules change what gets listed more than what it costs (added 2026-11-29)
+- Evidence: Forever, Horde Normal (analogs.yaml `event_studies_2026_11`). The 1-copper minimum deposit (Nov 17):
+  the number of different items listed under 1s rose from about 310 a scan to about 505 within three to five days,
+  while the cheap goods already on the market did not get cheaper. The dungeon entry cap (10 to 5 an hour, Nov 20):
+  no measurable effect within a week on enchanting materials, cloth or BoE gear, whose supply kept rising with the
+  number of level-60 players.
+- Strength: weak (one house, one week each, a market moving fast for other reasons).
+- Config: none (market_rule events carry no price profile). Expect breadth, not price, from the next fee change;
+  re-check a dungeon or respawn rule after two weeks, not one.

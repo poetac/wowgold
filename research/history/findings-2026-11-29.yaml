@@ -1,0 +1,15 @@
+# External findings from the 2026-11-29 weekly research session (scheduled, unattended). Fed to
+# `wowgold research run --trigger session --external research/history/findings-2026-11-29.yaml --no-news`.
+#
+# None this week, on purpose: nothing found supports a change to an assumption.
+# - Web (Nov 25-29): no Blizzard hotfix after Nov 25; no date for Hardcore, the raid unlock hour or Winter Veil;
+#   no ban wave, auction house or Black Market change. Older facts read this time (RMT holds, the cross-ruleset
+#   auction house fallback, Journeyman Riding for two classes) change no number: research/history/forever.md.
+# - Event studies (research/history/scripts/november_events.py, results in analogs.yaml): the Blackmaw Hold faucet,
+#   the 1-copper deposit and the dungeon cap moved no price group beyond the supply wave; the Nov 9-16 Faire fits
+#   the accepted turn-in profile for drops (+71% on day 3 against Nov 8) while crafted turn-ins kept falling, which
+#   no patch op can split (universe_tag only adds tags). market_rule events have no profile in priors.yaml.
+# - The Dec 9 raid run-up so far: raid consumables +2% against commodities with no raid tag by the lowest listing
+#   (the prior expects +6% by now), most of it in the last day (+11% Nov 28 to Nov 29, same night hours). Within
+#   the noise of a week that changes data source; the Dec 16 session measures the unlock itself.
+[]

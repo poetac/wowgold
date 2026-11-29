@@ -1,0 +1,229 @@
+created: '2026-11-29T20:01:03.041646+00:00'
+trigger: session
+data_as_of: '2026-11-29T19:26:00+00:00'
+findings:
+  - type: new_mover
+    title: Track Fused Wiring (~3792g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 7191
+      turnover_gold_day: 3791.8
+      sold_day: 379.2
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Fused Wiring | endgame_crafting | promoted automatically: ~3792g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-01
+  - type: new_mover
+    title: Track Brain Hacker (~2707g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 1263
+      turnover_gold_day: 2707.1
+      sold_day: 9.2
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Brain Hacker | epic gear pre_raid_bis | promoted automatically: ~2707g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-02
+  - type: new_mover
+    title: Track Golem Heart (~2658g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 273127
+      turnover_gold_day: 2658.3
+      sold_day: 345.2
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Golem Heart |  | promoted automatically: ~2658g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-03
+  - type: new_mover
+    title: Track Sageblade (~2633g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 22383
+      turnover_gold_day: 2632.7
+      sold_day: 3.6
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Sageblade | epic gear pre_raid_bis | promoted automatically: ~2633g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-04
+  - type: new_mover
+    title: Track Arcanite Rod (~2551g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 16206
+      turnover_gold_day: 2550.9
+      sold_day: 21.3
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Arcanite Rod | enchanting_mat | promoted automatically: ~2551g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-05
+  - type: new_mover
+    title: Track Legionite Bar (~2263g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 251290
+      turnover_gold_day: 2263.4
+      sold_day: 62.4
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Legionite Bar | farm_ore | promoted automatically: ~2263g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-06
+  - type: new_mover
+    title: Track Gauntlets of Elements (~2165g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 16672
+      turnover_gold_day: 2165.3
+      sold_day: 22.6
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Gauntlets of Elements | gear leveling | promoted automatically: ~2165g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-07
+  - type: new_mover
+    title: Track Lightforge Bracers (~2147g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 16722
+      turnover_gold_day: 2147.2
+      sold_day: 22.6
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Lightforge Bracers | gear leveling | promoted automatically: ~2147g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-08
+  - type: new_mover
+    title: Track Krol Blade (~1950g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 2244
+      turnover_gold_day: 1950.4
+      sold_day: 13.1
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Krol Blade | epic gear leveling | promoted automatically: ~1950g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-09
+  - type: new_mover
+    title: Track Wildheart Gloves (~1793g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 16717
+      turnover_gold_day: 1793.5
+      sold_day: 29.6
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Wildheart Gloves | gear leveling | promoted automatically: ~1793g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-10
+  - type: new_mover
+    title: 'Track Pattern: Hide of the Wild (~1694g/day traded)'
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 18518
+      turnover_gold_day: 1694.1
+      sold_day: 4.2
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Pattern: Hide of the Wild | epic recipe | promoted automatically: ~1694g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-11
+  - type: new_mover
+    title: Track Stalwart Helm (~1643g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 250599
+      turnover_gold_day: 1643.0
+      sold_day: 2.7
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Stalwart Helm | epic gear pre_raid_bis | promoted automatically: ~1643g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-12
+  - type: new_mover
+    title: Track Vulture Gizzard (~1638g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 8396
+      turnover_gold_day: 1638.0
+      sold_day: 675.4
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Vulture Gizzard |  | promoted automatically: ~1638g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-13
+  - type: new_mover
+    title: Track Nostro's Compendium of Dragon Slaying (~1560g/day traded)
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 18401
+      turnover_gold_day: 1560.0
+      sold_day: 4.8
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: "Nostro's Compendium of Dragon Slaying | epic | promoted automatically: ~1560g/day traded"
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-14
+  - type: new_mover
+    title: 'Track Plans: Lionheart Helm (~1440g/day traded)'
+    summary: High-turnover item not in the curated universe. Curating it gives it demand tags, forecasts and bets.
+    evidence:
+      item: 12717
+      turnover_gold_day: 1440.0
+      sold_day: 3.4
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Plans: Lionheart Helm | epic recipe | promoted automatically: ~1440g/day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261129-2001-15

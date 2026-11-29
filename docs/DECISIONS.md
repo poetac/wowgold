@@ -536,3 +536,22 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   item the API said it lacks until the 25-day refresh, and the weekly merchant-price check skips it.
 - Seen only because a morning report quoted the plan's own lines and two of six read "item N". The dashboard's
   count of unresolved names had been read as "waiting for the Mac sync" since Nov 28.
+
+## 2026-11-29: the weekly research update proposes nothing it cannot support (research update 20261129-2001)
+- The scheduled Sunday session found no hotfix after Nov 25 and no new date for Hardcore, the raid hour or Winter
+  Veil, and measured November's market events (the first Faire, the Blackmaw Hold faucet, the 1-copper deposit, the
+  dungeon cap). None of it supports changing an assumption, so its external findings file is empty on purpose
+  (`research/history/findings-2026-11-29.yaml` says why) and the update holds only the automatic findings. The
+  studies are kept in `research/history/` (analogs.yaml `event_studies_2026_11`, forever.md, patterns.md #4, #7, #8,
+  #13) with their script, `research/history/scripts/november_events.py`.
+- A run-up measured across the switch from the owner's Auctionator scans to the API compares the lowest listing
+  with the lowest listing. The daily rows' market price (the cheapest 15% of units) is the scan's lowest listing
+  rescaled by one overlap day, clipped at 1.5x, and on deep books it overstated the raid run-up several times over
+  (raid consumables +11% that way, +2% like for like; fire resistance +27% against -3%). The automatic run-up check
+  never judges this run-up for raid consumables, the raid roles or fire resistance: their 14-day ramps start Nov
+  24, and the check's base window (the three days before) predates the hourly rows. Measured by hand instead.
+- The update's 15 "Track ..." findings are the first from hourly sales estimates. Two rest on a just-relisted price
+  (`analytics.market_view` multiplies the estimated sales by the latest snapshot's price): Fused Wiring reads 3,792g
+  a day at a 9g 99s relist against a 13s median (about 49g a day), Golem Heart 2,658g at 7g 70c against 2g 65c (about
+  915g a day, at its merchant price). For single-item listings a sale and a cancel look alike. Said so in the issue
+  rather than editing the generated file; the turnover price is a code fix for a session (STATUS, Next).

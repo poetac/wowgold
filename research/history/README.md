@@ -26,3 +26,5 @@ posts (single realm, single person: direction only); gold-seller sites (used onl
 measure of how scarce gold is, never as advice).
 
 Last full pass: 2026-11-27 (Claude session). Add to these files rather than rewriting them, and date new entries.
+Weekly passes: 2026-11-29 (scheduled session: web check, November's event studies in
+`scripts/november_events.py`, external findings `findings-2026-11-29.yaml`, none proposed).

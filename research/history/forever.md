@@ -172,3 +172,72 @@ will use.
 ## Black Lotus and Arcane Crystal now
 - Black Lotus ~7.2g (down about 40% in a week) and Arcane Crystal ~15g on Nov 27, against a 50g Black Market
   ceiling. In past launches Black Lotus tripled within five months; here the ceiling bounds that at ~7x.
+
+## Checked 2026-11-29 (weekly research session)
+- **No hotfix after Nov 25.** The newest section of Blizzard's living hotfix article (read through Wowhead's blue
+  tracker copy; Blizzard's own page returned no body) is Nov 25; a Nov 27 news roundup (space4games) cites Nov
+  19-25 only; Blizzard Watch called the Nov 24 maintenance week quiet.
+  (https://www.wowhead.com/forever/blue-tracker/news/eu/wow-forever-hotfixes-november-25-2026-world-of-warcraft-blizzard-news-24315281;
+  https://space4games.com/en/games-en/wow-forever-news-2026-11-27/)
+- Nov 25 lines not recorded above: Paladins and Warlocks now get Journeyman Riding from their class mount quests
+  (those who already finished them can claim it from their class trainers), so those two classes skip the 1,000g
+  riding cost at 60; the Revelation weapon enchant procs once per wave instead of once per target; the Legacy perk
+  Reinforce cuts durability loss by 8-40% (smaller repair bills). Nov 23: Pattern: Centaur Hoofwarmers can be
+  learned again; The Mortar: Reloaded is learnable after Goblin Mortar. (Same Wowhead copy.)
+- Rogue poisons and Blinding Powder bind on pickup (Nov 25, temporary): on our scans 12-16 poison items were listed
+  each day through Nov 23 and one from Nov 24 on.
+- Lockboxes: peeking at their contents has been switched off since Nov 22 while an exploit fix is worked on, and
+  Blizzard promised a post later (space4games citing Blizzard; ties in with the Nov 22 lockbox post above).
+- Raids (Dec 9): still no hour announced; raid lockouts are planned to reset weekly; no resistance is named for
+  Barrow Deeps or Hyjal Summit, only fire for Onyxia; Barrow Deeps has entrances in Mount Hyjal, Winterspring and
+  Blackmaw Hold (https://www.gfinityesports.com/article/getting-a-wow-forever-character-ready-for-the-december-9-raids,
+  Nov 18; https://www.warcrafttavern.com/forever/guides/raids/).
+- Hardcore: still only "winter 2026/2027" on the roadmap (https://warcraft.wiki.gg/wiki/WoW_Forever); Legacy
+  rewards are kept separate on Hardcore, and a dead Hardcore character can move to another ruleset (PvP named)
+  (https://www.warcrafttavern.com/forever/news/legacy-rewards-will-be-separate-on-the-wow-forever-hardcore-ruleset/,
+  Sep 21). Winter Veil: no Blizzard announcement found; the client calendar stays the source.
+- Gold buying (older posts, first recorded here): on Oct 1 Blizzard said it keeps closing accounts that bot for gold
+  or buy it and announced a warning in the trade window for gold from strangers
+  (https://us.forums.blizzard.com/en/wow/t/2368705/1); from Oct 14 "Temporary Economy Holds" limit trade, mail,
+  guild bank and auction house use on accounts suspected of selling or receiving such gold until a review clears
+  them (https://www.warcrafttavern.com/forever/news/blizzard-intensifies-their-battle-against-gold-buying-in-wow-forever/).
+  Icy Veins later reported nearly 4,000 accounts banned for it in a month, and some players flagged by mistake
+  (gold moved between their own characters, a group pooling gold) restored after review
+  (https://www.icy-veins.com/wow-forever/news/wow-forevers-rmt-ban-system-is-catching-innocent-players/). No ban wave
+  on gatherers or bots has been reported since launch.
+- Linked auction houses: on the official podcast in late October a senior designer said that if a ruleset grows too
+  empty, its auction house could be linked with another's (RP and RP-PvP were the example); a fallback with no plan,
+  date or threshold (https://www.playnews.gg/en/news/wow-forever-blizzard-changes-everything-and-plans-to-link-auction-houses-if-a-ruleset-dries-up,
+  Oct 30). A link would close the price gaps between rulesets (patterns.md #10).
+- Black Market (beta, Sep 23): one-day bid auctions; starting bids of 100g for pets and TCG items, 400g for Tier 0
+  pieces, 3,000g for rare mounts (https://www.icy-veins.com/wow-forever/news/wow-forever-just-landed-one-of-retails-more-controversial-systems/).
+  A Nov 22 outside analysis gives 45g, not 50g, for Black Lotus and Arcane Crystal at Mister Graphed
+  (https://www.wowauctions.net/blog/blackmaw-hold-exploit-economy): unconfirmed (a reputation discount would
+  explain it); the cap stays 50g until a primary source says otherwise. Black Lotus is about 7-8g anyway.
+- Outside snapshots from fan sites that read Blizzard's API (read once, nothing imported): wowfah.com, 03:00 UTC Nov
+  29, 36 houses: Arcanite Bar moved the most gold in a day (about 5,960 sold, about 219,000g); the Blackwater
+  houses take 1-6% of a ruleset's trade at a median price about 50% above the faction houses in the Americas
+  (https://wowfah.com/reports/state-of-the-auction-house).
+
+## November's events measured (2026-11-29, Horde Normal, house 114)
+From the owner's Auctionator scans (rescaled to the API where days overlap) and the API's first days; script
+`research/history/scripts/november_events.py`, numbers in analogs.yaml `forever.event_studies_2026_11`.
+- **Darkmoon Faire, Nov 9-16:** the four drop turn-ins priced the day before it opened rose a median 71% by day 3
+  (Torn Bear Pelt 3.9x, Vibrant Plume 2.1x, Small Furry Paw 1.4x, Soft Bushy Tail 1.2x) and were back at their
+  merchant price by the last day; six crafted turn-ins fell a median 12% (still shedding their launch premium:
+  Barbaric Harness 53s to 30s). The accepted turn-in profile (+73% on day 2) fits the drops.
+- **Blackmaw Hold faucet, Nov 14-17:** no inflation. Against Nov 11-13, level-50+ trade goods were 19% lower on the
+  farm weekend (low-level materials +1%) and 31% lower a week on, with their listed supply tripled; level-45+
+  consumables -30% then -35%. Motes of Unstable Magic sank from 14s to 8s 65c by Nov 19, then left the house
+  (soulbound). An outside study of US and EU PvP houses saw the same direction (-18% for level-60 materials).
+- **1-copper deposit, Nov 17:** the number of different items listed under 1s went from about 310 a scan (Nov 13-19)
+  to 440 on Nov 20 and about 505 from Nov 22, three to five days after the change; cheap goods already on the
+  market did not get cheaper (dearer commodities fell instead, the leveling wave).
+- **Dungeon cap, Nov 20:** no measurable effect within a week on enchanting materials (-5% against level 35+ herbs
+  and ore, interval -8% to +9%), cloth (+1%) or BoE green and blue gear (-4%); their supply kept rising like the
+  control's. Essences and shards rose (Greater Eternal Essence +51%, Large Brilliant Shard +19% by Nov 27-28) while
+  dusts and Runecloth fell (Illusion Dust -24%, Runecloth -34%).
+- **The Dec 9 raid run-up so far:** by the lowest listing, raid consumables were 2% above their Nov 22-25 level
+  against commodities with no raid tag (the prior expects +6% by now, +35% at the Dec 8 peak), healer and caster
+  consumables +12-13%, fire resistance goods -3% (a wide interval). Most of it came in one day: the same night hours
+  on Nov 28 and Nov 29 show raid consumables +11% and herbs +14%. On plan within the noise; no change proposed.

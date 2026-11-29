@@ -486,3 +486,77 @@ forever:
     q25: 0.116
     q75: 0.292
     supply_log_per_week: -0.08
+  # Added 2026-11-29 (weekly research session): event studies of November's events and the raid run-up so far.
+  # Log changes; "vs_control" is the group's median minus the control's, with a 90% interval from resampling items.
+  # Reproduce: WOWGOLD_DATA=<copy of the data branch> python research/history/scripts/november_events.py
+  event_studies_2026_11:
+    house: 114
+    made: '2026-11-29'
+    method: "median per item over full-scan days (Auctionator backfill rescaled to the API where days overlap, then
+      API market days); liquid items only (median 20+ listed before, 5+ for the Faire)"
+    darkmoon_faire_2026_11_09:
+      event: "darkmoon-faire (Elwynn, Nov 9-16)"
+      prior: "dmf_turnin runup 0.55, peak day 2, decay 5 days (accepted Nov 28)"
+      turnins_day3_vs_nov8: {n: 10, log_vs_control: 0.109, lo90: -0.138, hi90: 0.322}
+      drops_day3_vs_nov8:
+        n: 4
+        median_log: 0.537
+        ratio_by_item: {Torn Bear Pelt: 3.87, Vibrant Plume: 2.11, Small Furry Paw: 1.38, Soft Bushy Tail: 1.23}
+      crafted_day3_vs_nov8:
+        n: 6
+        median_log: -0.128
+        note: "still losing their launch premium (Barbaric Harness 0.57x, Copper Modulator 0.76x)"
+      drops_x_merchant_price: {day3: 1.76, last_day: 1.0}
+      control_x_merchant_price_day3: 1.08
+      reading: "the accepted profile fits drop turn-ins; crafted turn-ins did not respond"
+    blackmaw_faucet_2026_11_14:
+      event: "blackmaw-faucet (farm found Nov 14-15, hotfix about 10:00 UTC Nov 16, gold removed Nov 17)"
+      base: "Nov 11 and 13 scans"
+      control: "lowlevel_mat (trade goods under item level 35)"
+      level50_trade_goods: {n: 60, farm_weekend_log: -0.21, vs_control: -0.217, lo90: -0.373, hi90: -0.002,
+                            week_on_log: -0.369, week_on_supply_log: 1.147}
+      level45_consumables: {n: 88, farm_weekend_log: -0.356, vs_control: -0.362, week_on_log: -0.43}
+      rare_gear: {n: 52, farm_weekend_log: -0.037, week_on_log: 0.064}
+      level35_49_trade_goods: {n: 99, farm_weekend_log: -0.049, week_on_log: -0.161}
+      lowlevel_mat_itself: {farm_weekend_log: 0.007, week_on_log: 0.066}
+      mote_of_unstable_magic_copper: {'2026-11-15': 1399, '2026-11-18': 1150, '2026-11-19': 865}
+      mote_note: "soulbound from Nov 19 (hotfix); no listings after that"
+      reading: "no inflation; level-60 goods kept falling as their supply tripled (the same direction as an outside
+        study of US and EU PvP houses: -18% for level-60 materials on the farm weekend)"
+    deposit_1c_2026_11_17:
+      event: "ah-deposit-1c (US maintenance Nov 17)"
+      distinct_items_listed_under_1s: {'2026-11-13': 289, '2026-11-16': 313, '2026-11-18': 319, '2026-11-19': 324,
+                                       '2026-11-20': 440, '2026-11-22': 530, '2026-11-25': 508, '2026-11-27': 488}
+      share_of_items_under_1s: {before: 0.048, after: 0.072}
+      cheap_commodities_vs_5s_50s_nov22_25: {n_under_50c: 126, n_50c_1s: 97, price_log_vs_control: 0.115,
+                                             supply_log_vs_control_under_50c: -0.441, supply_log_vs_control_50c_1s: -0.334}
+      share_note: "before = the Nov 13-19 scans without Nov 17 (a thin scan); after = Nov 22-27"
+      reading: "about 60% more kinds of cheap items listed, three to five days after the change; cheap goods already
+        listed did not get cheaper (the dearer control fell instead)"
+    dungeon_cap_2026_11_20:
+      event: "dungeon-cap-5 (about 18:00 UTC Nov 20)"
+      base: "Nov 17-19 scans"
+      control: "herbs and ore of item level 35+"
+      enchanting_mat: {n: 31, log_vs_control_nov22_25: -0.053, lo90: -0.078, hi90: 0.083, supply_vs_control: -0.022}
+      cloth_ilvl35: {n: 12, log_vs_control_nov22_25: 0.014, lo90: -0.077, hi90: 0.073}
+      boe_gear_lvl40: {n: 103, log_vs_control_nov22_25: -0.041, lo90: -0.079, hi90: 0.011, supply_vs_control: 0.152}
+      items_log_nov17_19_to_nov27_28: {Greater Eternal Essence: 0.414, Greater Nether Essence: 0.228,
+                                       Large Brilliant Shard: 0.175, Illusion Dust: -0.279, Dream Dust: -0.386,
+                                       Runecloth: -0.413}
+      reading: "no group effect within a week; listed supply kept rising like the control"
+    raid_runup_2026_12_09_so_far:
+      event: "raids-dec9 (prior ramp from Nov 24 15:00, peak Dec 8)"
+      measure: "lowest listing: Auctionator scans Nov 22-25 against the median hourly lowest listing of the 24 hours
+        to Nov 29 19:26 UTC"
+      control: "commodities with no raid tag (n=151)"
+      raid_consumable: {n: 128, log_vs_control: 0.02, lo90: -0.015, hi90: 0.063, expected_by_then: 0.058}
+      raid_healer: {n: 18, log_vs_control: 0.126, lo90: 0.052, hi90: 0.174, expected_by_then: 0.054}
+      raid_caster: {n: 14, log_vs_control: 0.115, lo90: -0.024, hi90: 0.169, expected_by_then: 0.058}
+      resist_fire: {n: 18, log_vs_control: -0.03, lo90: -0.258, hi90: 0.236, expected_by_then: 0.075}
+      endgame_crafting: {n: 108, log_vs_control: -0.076, lo90: -0.111, hi90: -0.013, expected_by_then: 0.0}
+      crafted_tier_mat: {n: 9, log_vs_control: -0.133, lo90: -0.254, hi90: -0.079, expected_by_then: 0.0}
+      api_same_night_hours_nov28_to_nov29: {raid_consumable: 0.103, raid_healer: 0.203, raid_caster: 0.178,
+                                             farm_herb: 0.133, resist_fire: -0.001, expected_step: 0.018}
+      market_price_note: "the daily rows' market price (rescaled Auctionator days) read raid consumables +11% and
+        resist-fire +27% over the same window; it overstates moves on deep books, so it is not used"
+      reading: "on plan within the noise; most of the rise came on Nov 28-29"

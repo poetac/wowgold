@@ -1,11 +1,38 @@
 # Status (handoff)
 
-_Last updated: 2026-11-29 ~11:30 UTC (a lost day close repaired, the first cross-house study; ~08:30 UTC, the
+_Last updated: 2026-11-29 ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
+close repaired, the first cross-house study; ~08:30 UTC, the
 chance a holder is shown; before that, 2026-11-28 ~23:40 UTC, the
 owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first; it says where the project stands
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 29, weekly research update (scheduled session, 19:40-20:20 UTC)
+- **Research update `20261129-2001.yaml`: 15 findings, all automatic "Track ..." ones**, the first the new-mover
+  check has made from hourly sales estimates. Validated in a scratch copy: all 15 apply, `config check` passes and
+  `wowgold run --no-collect --no-alerts` on a copy of the data has no errors (the plan the same, "6 to sell"). Two
+  rest on a just-relisted price, because `analytics.market_view` multiplies the estimated sales by the latest
+  snapshot's price: Fused Wiring reads 3,792g a day at a 9g 99s relist (median 13s: about 49g a day), Golem Heart
+  2,658g at 7g 70c (median 2g 65c, its merchant price: about 915g a day). For gear and recipes a sale and a cancel
+  look alike. The issue says so; the update file is as generated.
+- **No external findings, on purpose** (`research/history/findings-2026-11-29.yaml` says why). Web, Nov 25-29: no
+  Blizzard hotfix after Nov 25; no date for Hardcore, the raid hour or Winter Veil; no ban wave, AH or Black Market
+  change. Older facts read for the first time (RMT economy holds since Oct 14, the cross-ruleset AH fallback from
+  the podcast, Journeyman Riding free for Paladins and Warlocks) are in `research/history/forever.md`; none moves a
+  number. A Nov 22 outside study gives 45g, not 50g, for Black Lotus at the Black Market (unconfirmed; a lead).
+- **Event studies of November** (`research/history/scripts/november_events.py`; analogs.yaml
+  `event_studies_2026_11`; patterns #4, #7, #8 and a new #13): the Blackmaw Hold faucet brought no inflation
+  (level-50+ trade goods -19% on the farm weekend against Nov 11-13, -31% a week on, supply x3); the 1c deposit
+  brought about 60% more kinds of items listed under 1s within 3-5 days and no cheaper prices; the dungeon cap
+  moved nothing measurable in a week; the first Faire's drop turn-ins rose a median 71% by day 3 and were back at
+  the merchant price by its last day (the accepted profile fits), crafted turn-ins did not move.
+- **The Dec 9 run-up so far, like for like:** raid consumables +2% against commodities with no raid tag by the
+  lowest listing since Nov 22-25 (the prior expects +6% by now, +35% at the Dec 8 peak); +11% from the Nov 28 to
+  the Nov 29 night hours; fire resistance flat. On plan within the noise. The daily rows' market price read +11%
+  and +27% over the same window: on deep books the rescaled Auctionator days overstate a move (DECISIONS).
+- Tests: 335 passed before the session's changes (no code changed). Older research-update issues #9 and #2 are
+  still open and were left open (named in the new issue).
 
 ## Nov 29, after midnight Phoenix
 - **Saturday's market day (Nov 28) had no daily rows on houses 111, 113 and 114 (his); found at 10:41 UTC, fixed
@@ -215,6 +242,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - Tests: 303 that night (`pytest -q`), ruff clean; CI green on every push.
 
 ## Waiting on the owner
+- [ ] Research update 20261129-2001 (the research-update issue opened Nov 29): 15 "Track ..." findings. The
+      session's lean: leave Fused Wiring and Golem Heart unticked (their turnover is a relist's price); the gear and
+      recipe ones only if he wants their forecasts, since their sales can be cancels.
 - [ ] Fishing, four findings (one yes covers them): the waters (R20261128-2146-01: "On your walk" moves from the
       Desolace coast to the Barrens oases, about 21s against 8s 69c per 10 minutes), Winter Squid's season (-02),
       his Gadgetzan flight path (R20261128-2309-02) and his hour-long walks (-03). His Nov 28 answer gave the two
@@ -296,6 +326,20 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   the listing taken since tonight.)
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
+- From the Nov 29 research session (code, for a session; nothing here changes config):
+  1. `analytics.market_view`: `turnover_day` multiplies the estimated sales by the latest snapshot's price, so a
+     buyout and relist makes a new mover (Fused Wiring 3,792g a day against about 49g). Use a robust price (the
+     window's median, or the lower of it and the latest). The tracked set is not affected: it sums each day's
+     average price times that day's sales (`universe.compute_tracked`).
+  2. `research.find_runup_checks` takes its base from hourly rows in the three days before a ramp starts, so it
+     never judges the Dec 9 run-up of raid consumables, the raid roles or fire resistance (ramps from Nov 24;
+     hourly rows from Nov 28). Fall back to the daily rows, comparing like with like (the scans' lowest listing
+     against `min_med`), and it can speak on Dec 1-8.
+  3. The Faire tag: drop turn-ins spiked at the first Faire, crafted ones did not; the tag needs a split (no patch
+     op removes a tag). Next Faire: Dec 7, Mulgore.
+  4. Small Eggs' lowest listing went from about 2s to about 4s on Nov 28-29, 16 days before Winter Veil; the prior
+     expects no rise before Dec 16 (a one-day ramp to a peak on Dec 17). Watch whether it holds through the week
+     before proposing an earlier run-up.
 - Arena opens about Dec 5: watch the first season; Discord/addon words assume the v2 score ("edge over twins").
 
 ## Earlier (Nov 27-28)
