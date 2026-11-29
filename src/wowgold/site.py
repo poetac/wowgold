@@ -206,7 +206,11 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
             v = _int(c.get(src))
             if v:
                 w[key] = v
-        ph = _num(c.get("p_hit"))
+        held = c.get("held")
+        mine = isinstance(held, dict) and (_int(held.get("qty")) or 0) > 0
+        # on a card for something he holds the chance is the holder's (the price gets to the target from today's
+        # price); the card's own "a new buy at its entry fills and hits" falls as the price climbs toward the target
+        ph = _num(c.get("p_reach")) if mine and _num(c.get("p_reach")) is not None else _num(c.get("p_hit"))
         if ph is not None:
             w["ph"] = round(min(1.0, max(0.0, ph)), 3)
         if c.get("risk"):
@@ -215,11 +219,12 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
             w["tr"] = _int(c["trust"])
         if c.get("decision") in ("placed", "skipped"):  # decided anywhere (Discord, the addon), even under an older id
             w["dc"] = "place" if c["decision"] == "placed" else "skip"
-        held = c.get("held")
-        if isinstance(held, dict) and (_int(held.get("qty")) or 0) > 0:
+        if mine:
             # he already holds a wager on this item: the card is today's estimate for it, not one to place again
             w["hq"], w["hc"] = _int(held["qty"]), _int(held.get("cost")) or 0
         for key, src in (("pp", "p_profit"), ("pd", "p_double"), ("pv", "p_half"), ("pf", "p_fill"), ("pg", "p_hit_given_fill")):
+            if mine and key in ("pf", "pg"):
+                continue                            # "not on offer now" is about a buy he has no need to make
             v = _num(c.get(src))
             if v is not None:
                 w[key] = round(min(1.0, max(0.0, v)), 3)

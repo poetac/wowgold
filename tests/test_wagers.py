@@ -297,3 +297,41 @@ def test_a_simulated_buy_pays_the_listing_it_takes_not_its_limit():
     exact = simulate("t", 80.0, 120.0, path, 0.02, 0.05, n=4000)
     assert high["p_fill"] == exact["p_fill"] == 1.0
     assert abs(high["mean"] - exact["mean"]) < 1e-6 and abs(high["p_profit"] - exact["p_profit"]) < 1e-9
+
+
+def test_a_holder_is_shown_the_chance_the_price_gets_there_not_a_new_buys():
+    """Nov 28: his 80 Small Eggs were held for 4s 50c by Dec 23. The plan's "today's estimate" read 96% with the
+    lowest listing at 2s, 55% at 2s 54c, 37% at 3s 14c and 12% at 3s 94c: the chance FELL as the price climbed toward
+    the target. It was the scout card's own chance, "a new buy at 2s 40c or less fills and then hits", and a price
+    above the entry rarely comes back down to it. Someone who holds the eggs asks the other question: does the price
+    get to 4s 50c from here. That one rises with the price."""
+    class S(dict):                                  # settings with nothing set: every default applies
+        def get(self, k, default=None):
+            return default
+
+    by = (NOW + timedelta(days=24)).isoformat()
+    bet = {"id": "scout:winter-veil-small-egg", "kind": "scout", "item": 7, "entry_max": 240, "qty": 30, "target": 450,
+           "target_date": by, "thesis": {"expected": 600, "peak": (NOW + timedelta(days=18)).isoformat(), "confidence": 0.5}}
+    cards = {}
+    for low in (200, 254, 314, 394):
+        view = view_row(min=float(low), mkt=float(low) * 1.05, min_b50=float(low), vol_daily=0.2)
+        cards[low] = W.build([bet], view, None, {}, S(), NOW, {}, {}, {})[0]
+    own = [cards[k]["p_hit"] for k in (200, 254, 314, 394)]
+    reach = [cards[k]["p_reach"] for k in (200, 254, 314, 394)]
+    assert cards[200]["p_fill"] == 1.0 and reach[0] == own[0]              # on offer today: one and the same chance
+    assert own[1] < own[0] and own[3] < own[2] < 0.6 * own[0]              # the card's own chance falls as the price climbs
+    assert all(b >= a - 0.02 for a, b in zip(reach, reach[1:])) and reach[3] > reach[0] - 0.02   # the holder's doesn't
+    assert all(r >= o for r, o in zip(reach, own)) and reach[3] > 3 * own[3]
+    assert "_reach" not in cards[394] and cards[394]["p_fill"] < 0.5
+    # at or over the target it is there now
+    there = W.build([bet], view_row(min=460.0, mkt=480.0, min_b50=460.0, vol_daily=0.2), None, {}, S(), NOW, {}, {}, {})[0]
+    assert there["p_reach"] == 1.0
+    # the simulation itself: holding skips the wait for a fill and pays today's lowest
+    path = np.full(8, 100.0)
+    wait = W.simulate("held", 60.0, 110.0, path, 0.05, 0.05)
+    mine = W.simulate("held", 60.0, 110.0, path, 0.05, 0.05, held=True)
+    assert wait["p_fill"] < 0.2 and mine["p_fill"] == 1.0 and mine["p_hit"] > wait["p_hit"] + 0.2
+    # the folded card under another keeps its holder's chance, and the model-fitting backtest skips the extra run
+    two = W.one_card_per_item([dict(cards[394], id="a", decision="placed"), dict(cards[314], id="b")])
+    assert two[0]["also"][0]["p_reach"] == cards[314]["p_reach"]
+    assert W.card_from_bet(bet, view_row(min=394.0, mkt=410.0, min_b50=394.0), None, {}, NOW, {}, holder=False)["_reach"] is None

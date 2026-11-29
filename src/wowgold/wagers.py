@@ -124,7 +124,7 @@ def _t(rng: np.random.Generator, size) -> np.ndarray:
 def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw: float, noise: float, floor: float = 0.0,
              stop: float | None = None, n: int = N_PATHS, fill_ratio: float | None = None, x0: float = 0.0,
              cap: float | None = None, shared: dict | None = None, event: str | None = None,
-             keep: bool = False) -> dict:
+             keep: bool = False, held: bool = False) -> dict:
     """Per-unit outcomes of a limit buy at `entry` that then follows the exits, in LOWEST-LISTING prices (what you pay,
     and what you must undercut to sell). Returns shares and per-unit profits.
 
@@ -139,7 +139,9 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
       never fills makes and loses nothing, so the chances are of the whole wager (it fills AND hits).
     * exits: the target (sold at the target, minus the cut); an optional stop; at the date the rest is sold at 97% of
       the lowest after the cut, never under the merchant floor (a vendor always pays its price).
-    `fill_ratio` is the old typical-price model's lowest/typical ratio (kept for callers that pass typical paths)."""
+    `fill_ratio` is the old typical-price model's lowest/typical ratio (kept for callers that pass typical paths).
+    `held`: the buy is behind you (you hold it already): every simulated day counts from today, whatever the entry,
+    so p_hit is the chance the lowest listing reaches the target by the date from today's price."""
     rng = np.random.default_rng(_seed(key))
     mix = path if isinstance(path, list) else [(path, 1.0)]
     h = len(mix[0][0]) - 1
@@ -163,9 +165,9 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     low0 = float(stack[0][0]) * ratio * math.exp(x0)
     # a buy pays the listing it takes, not its limit (as the paper trades book it): today's lowest when it's on offer
     # now, else the simulated lowest on the day it comes down to the entry
-    if low0 <= entry * 1.0001:
-        fill_day = np.full(n, -1)                              # on offer now
-        cost = np.full(n, min(low0, entry))
+    if held or low0 <= entry * 1.0001:
+        fill_day = np.full(n, -1)                              # on offer now (or already yours)
+        cost = np.full(n, low0 if held else min(low0, entry))
     else:
         can = prices <= entry
         fill_day = np.where(can.any(axis=1), can.argmax(axis=1), h)
@@ -394,10 +396,11 @@ def joint_risk(cards: list[dict]) -> dict | None:
 # ---------------------------------------------------------------------------------------------- cards
 def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, now: datetime,
                   trusted: dict[int, int], prior_conf: dict | None = None, shared: dict | None = None,
-                  levels: dict | None = None) -> dict | None:
+                  levels: dict | None = None, holder: bool = True) -> dict | None:
     """`levels`: the price each item's forecast starts from (forecast summary `level`, a 12-hour median). Its medians
     are moves from that level, so the path takes the moves, not the prices: a forecast built on 71c while the book
-    already sits at 46c must not promise 72c tomorrow."""
+    already sits at 46c must not promise 72c tomorrow. `holder`: also work out the chance for someone who already
+    holds the item (`_reach`; the backtest that fits the model has no use for it and skips it)."""
     from .betting import is_snipe, sell_anchor
 
     item = int(b["item"])
@@ -453,14 +456,29 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         days = np.arange(horizon + 1, dtype=float)
         thesis_path = anchor * (float(th["expected"]) / anchor) ** np.minimum(days / k, 1.0)
         c = float(th.get("confidence", 0.5))
-        u = simulate(key, entry, target, [(thesis_path, c), (path, 1 - c)], rw, noise, floor, stop, x0=x0, cap=cap,
+        futures, ev_key = [(thesis_path, c), (path, 1 - c)], None
+        u = simulate(key, entry, target, futures, rw, noise, floor, stop, x0=x0, cap=cap,
                      shared=shared, keep=shared is not None)
         u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     else:
+        futures, ev_key = path, (events[0] if events else None)
         u = simulate(key, entry, target, path, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
-                     event=events[0] if events else None, keep=shared is not None)
+                     event=ev_key, keep=shared is not None)
         if event_c is not None:
             u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
+    # The same weeks for someone who already holds it: the chance the lowest listing reaches the target by the date
+    # from today's price, whether or not a new buy at this card's entry would ever fill. The card's own chance is
+    # "fills AND hits", which FALLS as the price climbs past the entry toward the target: on Nov 28 his 80 eggs
+    # (target 4s 50c, entry 2s 40c) read 96% with the lowest listing at 2s, then 55% at 2s 54c, 37% at 3s 14c and
+    # 12% at 3s 94c. A holder's question is this one.
+    first = futures[0][0] if isinstance(futures, list) else futures
+    low0 = float(first[0]) * math.exp(x0)
+    reach = None                                      # None: the card fills today, so its own chance is the answer
+    if holder and low0 >= target:
+        reach = 1.0                                   # it is there now
+    elif holder and low0 > entry * 1.0001:
+        reach = simulate(key, entry, target, futures, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
+                         event=ev_key, held=True)
     listed = r.get("qty")
     max_qty = int(b.get("qty") or 0)
     if listed is not None and not pd.isna(listed) and float(listed) > 0:
@@ -478,7 +496,8 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
             "source": b.get("source") or b.get("kind", "forecast"), "tags": b.get("tags", []),
             "event_belief": event_c, "_view": r,
             "model": {"rw": round(rw, 4), "noise": round(noise, 4), "x0": round(x0, 3),
-                      "median_by": int(round((path[0][0] if isinstance(path, list) else path)[-1]))}, "_unit": u}
+                      "median_by": int(round((path[0][0] if isinstance(path, list) else path)[-1]))}, "_unit": u,
+            "_reach": reach}
 
 
 def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, settings, now: datetime,
@@ -510,6 +529,11 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
         c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared, levels)
         if c and not c["snipe"]:
             c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
+            reach = c.pop("_reach", None)                      # the holder's chance, through the same maps
+            if isinstance(reach, dict):
+                reach = _cal.calibrated_unit(reach, {k: c.get(k) for k in ("class", "horizon", "target", "entry")})["p_hit"]
+            if reach is not None:
+                c["p_reach"] = round(float(reach), 3)
             _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so
             cards.append(c)
             seen.add(c["id"])
@@ -518,6 +542,8 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     max_open = settings.get("capital.play_money.max_open_bets") if hasattr(settings, "get") else None
     size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap,
                 max_open=None if max_open is None else max(0, int(max_open) - open_now))
+    for c in cards:
+        c.setdefault("p_reach", c["p_hit"])                    # on offer today: the card's chance is the holder's too
     paused = ((capital or {}).get("play_money") or {}).get("paused")
     if paused:
         for c in cards:
@@ -682,8 +708,10 @@ def one_card_per_item(cards: list[dict]) -> list[dict]:
         best = min(cs, key=rank)
         others = [x for x in cs if x is not best]
         if others:
-            best = dict(best, also=[{"kind": x.get("kind"), "target": x.get("target"), "p_hit": x.get("p_hit"),
-                                     "by": x.get("by")} for x in others][:3])
+            best = dict(best, also=[dict({"kind": x.get("kind"), "target": x.get("target"), "p_hit": x.get("p_hit"),
+                                          "by": x.get("by")},
+                                         **({"p_reach": x["p_reach"]} if x.get("p_reach") is not None else {}))
+                                    for x in others][:3])
         keep[id(min(cs, key=rank))] = best
     return [keep[id(c)] for c in cards if id(c) in keep]
 

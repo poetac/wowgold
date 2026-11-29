@@ -196,6 +196,11 @@ def test_todays_estimates_come_from_the_cards_and_their_folded_twins():
              {"id": "swing:2589:2026-11-28", "item": 2589, "kind": "swing", "target": 30, "by": "2026-12-01"}]
     est = pipeline.card_estimates(cards)
     assert [(e["item"], e["kind"], e["target"], e["p_hit"]) for e in est] == [(6889, "event", 917, 0.168), (6889, "scout", 450, 0.548)]
+    # an estimate is read by someone who holds the item: where a card knows the holder's chance (the price gets to
+    # the target from today's price), that is the one passed on, for the card and for its folded twins
+    cards[0].update(p_reach=0.31)
+    cards[0]["also"][0].update(p_hit=0.124, p_reach=0.905)
+    assert [e["p_hit"] for e in pipeline.card_estimates(cards)] == [0.31, 0.905]
 
 
 def test_the_addon_file_carries_his_wagers_and_marks_the_cards_he_holds(tmp_path):
@@ -214,6 +219,12 @@ def test_the_addon_file_carries_his_wagers_and_marks_the_cards_he_holds(tmp_path
             "target": 917, "by": "2026-12-17", "p_hit": 0.168, "decision": "placed", "held": {"qty": 80, "cost": 14846}}
     w = site.addon_wagers([card, dict(card, id="event:1:2026-11-29", item=1, held=None)])
     assert (w[0]["hq"], w[0]["hc"]) == (80, 14846) and "hq" not in w[1]
+    # the game shows the holder's chance on that card and drops "not on offer now"; a card he doesn't hold is as before
+    scout = dict(card, id="scout:winter-veil-small-egg", kind="scout", entry=240, target=450, p_hit=0.124, p_fill=0.15,
+                 p_hit_given_fill=0.827, p_reach=0.905)
+    w = site.addon_wagers([scout, dict(scout, id="scout:other", item=1, held=None)])
+    assert w[0]["ph"] == 0.905 and "pf" not in w[0] and "pg" not in w[0]
+    assert (w[1]["ph"], w[1]["pf"], w[1]["pg"]) == (0.124, 0.15, 0.827)
 
 
 def test_what_he_just_bought_is_never_on_the_sell_list(tmp_path):

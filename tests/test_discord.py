@@ -858,8 +858,10 @@ def test_wagers_lead_with_what_he_holds_and_paid():
         def get(self, name):
             return plan if name == "plan.json" else {}
 
-    cards = [{"name": "Small Egg", "qty": 0, "entry": 259, "target": 917, "by": "2026-12-17", "p_hit": 0.168, "upside": 612,
-              "downside_if_bought": -85, "ev": 173, "decision": "placed", "held": {"qty": 80, "cost": 14846}}]
+    cards = [{"name": "Small Egg", "qty": 0, "entry": 240, "target": 450, "by": "2026-12-23", "p_hit": 0.124, "p_fill": 0.15,
+              "p_reach": 0.905, "upside": 187, "downside_if_bought": -85, "ev": 23, "decision": "placed", "trust": 52,
+              "held": {"qty": 80, "cost": 14846}, "also": [{"kind": "event", "target": 1021, "p_hit": 0.03, "p_reach": 0.165,
+                                                             "by": "2026-12-17"}]}]
 
     class Store:
         def read_json(self, path, default=None):
@@ -875,7 +877,17 @@ def test_wagers_lead_with_what_he_holds_and_paid():
                         "Break-even 1s 96c. You placed: 15% chance of 10s 66c by Dec 22. In your mail until Dec 27: take "
                         "them out before then.")
     assert lines[3] == "**Wager cards** (paper only until riding: no new stakes)"
-    assert lines[4].startswith("**1. Small Egg** (yours ×80: today's estimate): ")
+    # a card on what he holds says the holder's chance (the price gets there from today's price: 91%), never the
+    # card's own "a new buy at 2s 40c fills and hits" (12%), which falls as the price climbs toward the target
+    assert lines[4] == ("**1. Small Egg** (yours ×80): today's estimate 4s 50c by Dec 23 · 91% chance it gets there "
+                        "from today's price")
+    from wowgold.discord_bot import wager_line
+    assert wager_line(cards[0]) == ("Yours ×80: today's estimate 4s 50c by Dec 23\nChance it gets there from today's price 91%\n"
+                                    "Trust 52/100\nAlso seen for this item: event 17% for 10s 21c by Dec 17. Every one is "
+                                    "paper-traded.")
+    new = dict(cards[0], held=None)
+    assert "Chance 12%" in wager_line(new) and "Not on offer now: the price comes down to yours in 15%" in wager_line(new)
+    assert "event 3% for 10s 21c" in wager_line(new)
     assert "3g 78s is in 2 wagers of yours: `wagers`" in b.cmd_status([])
     # no cards today: his wagers still answer
     cards.clear()

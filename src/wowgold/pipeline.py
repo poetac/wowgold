@@ -694,7 +694,9 @@ def load_bets(ctx) -> list[dict]:
 
 def card_estimates(cards: list[dict] | None) -> list[dict]:
     """Today's event and scout cards as estimates {id, item, kind, target, by, p_hit}, including the ones folded
-    under another card of the same item (`also`)."""
+    under another card of the same item (`also`). Estimates are read by someone who holds the item, so their chance
+    is the holder's (`p_reach`: the price reaches the target from today's price), not the card's "a new buy at its
+    entry fills and then hits"."""
     out = []
     for c in cards or []:
         if not c.get("item"):
@@ -702,8 +704,9 @@ def card_estimates(cards: list[dict] | None) -> list[dict]:
         rows = [c] + [dict(a, id=f"{a.get('kind')}:{c['item']}", item=c["item"]) for a in c.get("also") or []]
         for r in rows:
             if str(r.get("kind")) in ("event", "scout") and r.get("target"):
+                p = r.get("p_reach") if r.get("p_reach") is not None else r.get("p_hit")
                 out.append({"id": r.get("id"), "item": int(c["item"]), "kind": r.get("kind"), "target": r.get("target"),
-                            "by": r.get("by"), "p_hit": r.get("p_hit")})
+                            "by": r.get("by"), "p_hit": p})
     return out
 
 

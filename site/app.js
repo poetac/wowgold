@@ -594,7 +594,7 @@ function chanceMeter(p, label) {
   const v = Math.round((p || 0) * 100);
   return h("div", { class: "chance" },
     h("span", { class: "big" }, `${v}%`), h("span", { class: "small" }, label || "chance it hits"),
-    h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": v, "aria-label": "Chance it hits" },
+    h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": v, "aria-label": label || "Chance it hits" },
       h("div", { class: "fill", style: `width:${v}%` })));
 }
 function decisionLine(c) {
@@ -615,26 +615,32 @@ function wagerCard(c) {
   const floor = c.floor ? [" A merchant pays ", money(c.floor), " each, so it can't lose more than ", money(Math.max(0, -(c.worst || 0))), "."] : null;
   const bad = c.downside_if_bought ?? c.downside;
   const stakeWords = c.qty ? [" Stake ", money(c.stake), "."] : c.small ? " No stake: too little gold to be worth a trip." : " No stake today.";
+  // he holds it: the buy is behind him, so the chance is the holder's (the price gets to the target from today's
+  // price), not "a new buy at this card's entry fills and then hits", which falls as the price climbs to the target
+  const mine = !!(c.held && c.held.qty);
+  const reach = x => (x.p_reach ?? x.p_hit);
   return h("article", { class: `bet wager risk-${c.risk}${c.kind.startsWith("wild") ? " wild" : ""}${c.decision ? " " + c.decision : ""}` },
     h("div", { class: "top" }, h("h3", null, itemLink(c.item, c.name)),
       h("span", { class: "kind" }, KIND_WORDS[c.kind] || c.kind), h("span", { class: `risk ${c.risk}` }, `${c.risk} risk`)),
-    h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
+    mine ? h("p", { class: "plan-line" }, "Today's estimate for what you hold: ", money(c.target), ` by ${dayLabel(c.by)}.`)
+      : h("p", { class: "plan-line" }, c.qty ? `Buy ${c.qty} at ` : "Buy at ", money(c.entry), " or less, sell at ", money(c.target),
       ` by ${dayLabel(c.by)}.`, stakeWords),
     c.anchor ? h("p", { class: "small muted" }, "Usual lowest listing: ", money(c.anchor), ".") : null,
-    (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks.`
+    !mine && (c.p_fill ?? 1) < 0.9 ? h("p", { class: "small muted" }, `Your price isn't on offer right now: it came down that far in ${Math.round(c.p_fill * 100)}% of the simulated weeks.`
       + (c.p_hit_given_fill != null ? ` Once bought, it hit ${Math.round(c.p_hit_given_fill * 100)}% of the time.` : "")) : null,
     c.untested ? h("p", { class: "small muted untested" }, `Odds untested past ${c.graded_horizon || 5} days: the backtest only graded shorter wagers.`) : null,
     (c.also || []).length ? h("p", { class: "small muted" }, "Also seen for this item: ",
       ...c.also.map((a, i) => [i ? "; " : "", `${KIND_WORDS[a.kind] || a.kind || "another card"} `,
-        Math.round((a.p_hit || 0) * 100) + "% for ", money(a.target), a.by ? ` by ${dayLabel(a.by)}` : ""]).flat(),
+        Math.round(((mine ? reach(a) : a.p_hit) || 0) * 100) + "% for ", money(a.target), a.by ? ` by ${dayLabel(a.by)}` : ""]).flat(),
       ". Every one is paper-traded.") : null,
-    h("div", { class: "odds" }, chanceMeter(c.p_hit),
+    h("div", { class: "odds" }, mine ? chanceMeter(reach(c), "chance it gets there from today's price") : chanceMeter(c.p_hit),
       h("div", { class: "trust" }, h("span", { class: "big" }, `${c.trust ?? "-"}`), h("span", { class: "small" }, "trust /100"))),
-    h("ul", { class: "milestones" },
+    // the milestones and outcomes are a new buy's, at this card's entry: his own numbers are under Your wagers
+    mine ? null : h("ul", { class: "milestones" },
       h("li", null, h("b", null, `${Math.round((c.p_profit || 0) * 100)}%`), " any profit"),
       h("li", null, h("b", null, `${Math.round((c.p_double || 0) * 100)}%`), " doubles"),
       h("li", null, h("b", null, `${Math.round((c.p_half || 0) * 100)}%`), " dips to half at some point")),
-    h("div", { class: "outcomes" },
+    mine ? null : h("div", { class: "outcomes" },
       h("div", null, h("span", { class: "k" }, "If it hits"), h("span", { class: "v" }, signedMoney(c.upside))),
       h("div", null, h("span", { class: "k" }, "If you buy, a bad week (1 in 10)"), h("span", { class: "v" }, lossMoney(bad))),
       h("div", null, h("span", { class: "k" }, "Expected"), h("span", { class: "v" }, signedMoney(c.ev)))),

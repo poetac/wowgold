@@ -363,7 +363,7 @@ def predict(cases: list[Case], h: History, views: dict[int, pd.DataFrame], fcs: 
             now = _day_end(h.days[c.t])
             bet = {"id": f"cal:{c.item}:{c.t}:{i}", "kind": "swing", "item": c.item, "entry_max": c.entry,
                    "target": c.target, "target_date": (now + timedelta(days=c.h)).isoformat(), "qty": 10}
-            card = wagers.card_from_bet(bet, views[c.t], fcs.get(c.t), h.meta, now, trusted or {}, {}, None)
+            card = wagers.card_from_bet(bet, views[c.t], fcs.get(c.t), h.meta, now, trusted or {}, {}, None, holder=False)
             if not card:
                 out.append(None)
                 continue

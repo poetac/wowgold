@@ -251,17 +251,29 @@ def _cut(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+def holder_chance(c: dict):
+    """A card's chance for someone who holds the item: the price reaches the target from today's price (`p_reach`).
+    The card's own chance is "a new buy at its entry fills and then hits"."""
+    return c.get("p_reach") if c.get("p_reach") is not None else c.get("p_hit")
+
+
 def wager_line(c: dict) -> str:
-    line = (f"Buy ≤ {fmt(c.get('entry'))} · sell at {fmt(c.get('target'))} by {short_date(c.get('by'))}\n"
-            f"Chance {pct(c.get('p_hit'))} · up {signed(c.get('upside'))} · down {loss(c.get('downside'))} · "
-            f"expected {signed(c.get('ev'))}")
+    mine = bool((c.get("held") or {}).get("qty"))
+    if mine:   # he holds it: the buy is behind him, so the card says where the price is expected and how likely
+        line = (f"Yours ×{c['held']['qty']}: today's estimate {fmt(c.get('target'))} by {short_date(c.get('by'))}\n"
+                f"Chance it gets there from today's price {pct(holder_chance(c))}")
+    else:
+        line = (f"Buy ≤ {fmt(c.get('entry'))} · sell at {fmt(c.get('target'))} by {short_date(c.get('by'))}\n"
+                f"Chance {pct(c.get('p_hit'))} · up {signed(c.get('upside'))} · down {loss(c.get('downside'))} · "
+                f"expected {signed(c.get('ev'))}")
     if c.get("trust") is not None:
-        line += (f"\nTrust {c['trust']}/100 · any profit {pct(c.get('p_profit'))} · doubles {pct(c.get('p_double'))} · "
+        line += (f"\nTrust {c['trust']}/100" if mine else
+                 f"\nTrust {c['trust']}/100 · any profit {pct(c.get('p_profit'))} · doubles {pct(c.get('p_double'))} · "
                  f"halves {pct(c.get('p_half'))}")
-    if (c.get("p_fill") if c.get("p_fill") is not None else 1.0) < 0.9:
+    if not mine and (c.get("p_fill") if c.get("p_fill") is not None else 1.0) < 0.9:
         line += f"\nNot on offer now: the price comes down to yours in {pct(c.get('p_fill'))} of simulated weeks"
     if c.get("also"):
-        other = "; ".join(f"{a.get('kind') or 'another card'} {pct(a.get('p_hit'))} for {fmt(a.get('target'))}"
+        other = "; ".join(f"{a.get('kind') or 'another card'} {pct(holder_chance(a) if mine else a.get('p_hit'))} for {fmt(a.get('target'))}"
                           + (f" by {short_date(a.get('by'))}" if a.get("by") else "") for a in c["also"])
         line += f"\nAlso seen for this item: {other}. Every one is paper-traded."
     if c.get("untested"):
@@ -561,7 +573,9 @@ class Bot:
             qty = f" ×{c['qty']}" if int(c.get("qty") or 0) > 0 else ""
             mark = {"placed": " (placed)", "skipped": " (skipped)"}.get(c.get("decision") or "", "")
             if (c.get("held") or {}).get("qty"):     # a wager on it is already his: the card is today's estimate
-                mark = f" (yours ×{c['held']['qty']}: today's estimate)"
+                lines.append(f"**{i}. {c.get('name')}** (yours ×{c['held']['qty']}): today's estimate {fmt(c.get('target'))} "
+                             f"by {short_date(c.get('by'))} · {pct(holder_chance(c))} chance it gets there from today's price")
+                continue
             lines.append(f"**{i}. {c.get('name')}{qty}**{mark}: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
                          f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} chance · if it hits {signed(c.get('upside'))} · "
                          f"bad week {loss(bad)} · expected {signed(c.get('ev'))}")

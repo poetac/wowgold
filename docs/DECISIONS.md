@@ -433,3 +433,19 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - **The first two raw snapshots of a day are kept** (he: "I assume yes"). The sales estimate compares two
   snapshots in a row and only one was kept, so no estimate could ever be re-derived. About 2 MB more a day, on
   the same 30-day window as the rest of the raw data.
+
+
+## 2026-11-29: a holder's chance is not a buyer's chance
+- The card's headline chance answers "if I place this wager now, how often does it fill and then hit". For someone
+  who already holds the item the first half is done, and showing him that number was wrong in the worst way: it
+  fell as the price rose toward his target, because a price above the card's entry rarely comes back down to it.
+  What looked like a jumpy model was a number answering somebody else's question.
+- Cards carry both. `p_hit` stays the card's own claim, which is what the paper trade under the same id tests and
+  what the odds check grades. `p_reach` is the holder's: the same simulated weeks counted from today whatever the
+  entry, and 100% when today's lowest listing is already at the target. Estimates passed to the plan, and a held
+  card on every screen, use `p_reach`.
+- A held card no longer shows a new buy's milestones and outcomes (any profit, doubles, a bad week): they are worked
+  out from the card's entry, not from what he paid. His own numbers are under "Your wagers".
+- The model-fitting backtest (`calibrate`) skips the extra simulation: it grades the card's own chance only.
+- Lesson for the review's "found, not fixed" list: before blaming the model for noise, check which question each
+  screen's number answers.

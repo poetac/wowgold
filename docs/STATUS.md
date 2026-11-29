@@ -1,9 +1,24 @@
 # Status (handoff)
 
-_Last updated: 2026-11-28 ~23:40 UTC, after the owner's decisions on the reevaluation (docs/REVIEW-2026-11-28.md:
-read it first; it says where the project stands and ends with what he decided). Before that: the overnight revamp session
+_Last updated: 2026-11-29 ~08:30 UTC (the chance a holder is shown; before that, 2026-11-28 ~23:40 UTC, the
+owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first; it says where the project stands
+and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 29, after midnight Phoenix
+- **Why a card's chance swung, found and fixed.** The plan's hold line showed a holder the card's own chance: "a
+  new buy at the card's entry fills and then hits". When the lowest listing sits above the entry that needs the
+  price to fall back first, so the number FELL as the price rose toward the target (his eggs, target 4s 50c, entry
+  2s 40c: 96% at 2s, 55% at 2s 54c, 37% at 3s 14c, 12% at 3s 94c). Cards now also carry `p_reach`, the holder's
+  chance: the lowest listing reaches the target by the date from today's price (same simulated weeks, counted from
+  today; 100% when it is already there). The hold line, "today's estimate" on a held card (dashboard, Discord, the
+  game's data file) and the folded "also" cards use it. The odds check still grades `p_hit`. docs/MODEL.md.
+- **The eggs reached their target and more:** the 07:26 UTC snapshot had the lowest listing at 8s (3s 94c an hour
+  before; 11s 50c at 02:26 UTC, back to 4s 15c two hours later: buyouts and relists). The plan lists all 80 to
+  sell, about 4g 60s over cost at 8s. Told the owner in chat at once; whether he posted is his sync to show.
+- **He asked what stops a day of simulated trading on history, and whether better methods exist.** Answered in
+  chat; the research program that came out of it is under Next.
 
 ## The owner's decisions (Nov 28, 15:48 Phoenix) and what was done
 - **"Long term edge is THE POINT."** He rejected the review's suggestion to leave the wager and Arena work alone
@@ -163,10 +178,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Next
 - **The learning loop first** (owner, Nov 28: the long-term edge is the point). In order:
-  1. Card chances that swing hour to hour. The eggs' 4s 50c estimate (the scout card) read 55%, 96% and 37%
-     within three hours on Nov 28 while the lowest listing went 2s 54c, 2s, 3s 14c: a higher start gave a lower
-     chance. Unexplained; a first guess is that the simulation starts from the single lowest listing, which is
-     noisy, against a level it expects prices to return to. Find the cause before anyone sizes a stake from them.
+  1. ~~Card chances that swing hour to hour~~ Done Nov 29: it was the newcomer's chance shown to a holder (above).
+     Still open from it: the holder's chance is not graded by the odds check, and a "hit" is the lowest listing
+     touching the target for one hourly look, not his 80 units selling there (item 2 is the same question).
   2. Paper trades fill only what is listed within 10% of the low, and a hit counts only when the units sold at the
      target cover the trade's size (`betting.paper_evaluate`; settled results in `learn/paper_closed/` stay as
      scored, new rules from a dated cut).

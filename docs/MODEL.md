@@ -5,6 +5,14 @@ Every wager card shows chances: that the price comes down to your entry (**fills
 some point, and of it **halving**. This page says where those numbers come from and how they scored against what
 actually happened.
 
+**If you already hold the item**, the buy is behind you, and every screen shows a different chance for it: that the
+lowest listing reaches the target by the date from today's price (`p_reach`: the same simulated weeks, counted from
+today whatever the card's entry is; 100% when today's lowest is already there). The card's own headline chance is
+"a new buy at its entry fills and then hits", and that one falls as the price climbs past the entry toward the
+target. Until Nov 29 the holder was shown it: his 80 Small Eggs, held for 4s 50c (the card's entry: 2s 40c), read
+96% with the lowest listing at 2s, then 55% at 2s 54c, 37% at 3s 14c and 12% at 3s 94c. The odds check still grades
+the card's own chance (`p_hit`); the holder's chance is not graded yet.
+
 ## The model (wagers.simulate, forecast.forecast_items)
 
 - Prices are **lowest listings**: what you pay, and what you have to undercut to sell. The card starts from the usual
