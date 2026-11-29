@@ -449,3 +449,20 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - The model-fitting backtest (`calibrate`) skips the extra simulation: it grades the card's own chance only.
 - Lesson for the review's "found, not fixed" list: before blaming the model for noise, check which question each
   screen's number answers.
+
+
+## 2026-11-29: the paper record restarts under rules that a real order could meet
+- **Two claims, two grades.** A card's chance says the price gets to the target. Whether a trade's whole size sold
+  there is a different claim, and the first rules graded the second with the first: one unit sold at the target
+  counted as 377 sold. The row now keeps both (`touched`, and `hit` only when the sold units cover the size). The
+  odds check grades the price claim; returns, hit rates and a source's votes use the size-sold result.
+- **Depth caps the buy.** A paper buy takes what was listed within 10% of the lowest listing under its limit, at
+  that layer's average price, read from `d10` and `cost10` in the hourly rows with prices taken to rise evenly
+  through the layer. It is an approximation: the hourly rows don't keep the book, and the raw books are kept for two
+  snapshots a day. A limit exactly at the lowest listing gets one unit, the only one that is certain.
+- **The first ten results are set aside, not rewritten.** The data branch is appended to, never edited; rewriting
+  results after the fact is how a record becomes a story. They stay as scored and out of the numbers. This matters
+  more since the owner chose riding as the War Chest's only condition: a source's votes decide its stake the day it
+  reopens, and those votes must come from rules a real order could meet.
+- **What it did to the ten:** eight would still be hits, one would not, one would still be open. The first rules
+  flattered, but less than the review feared for small sizes: the two that fail are the two largest.

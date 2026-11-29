@@ -7,6 +7,12 @@ and ends with what he decided). Before that: the overnight revamp session
 summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Nov 29, after midnight Phoenix
+- **The paper record's second rules** (docs/MODEL.md, last section). A paper trade now buys only what was listed
+  within 10% of the lowest listing under its limit, and is a hit only when the units that sold at the target cover
+  what it bought; a partial sale counts at the target and the rest at the going price. `touched` (the price got
+  there) is kept beside it and is what the odds check grades. The ten results settled before Nov 29 stay on file as
+  scored and are set aside from the hit rates, averages and votes: the record restarts at zero under honest rules.
+  Rescored for information, eight of those ten would still be hits.
 - **Why a card's chance swung, found and fixed.** The plan's hold line showed a holder the card's own chance: "a
   new buy at the card's entry fills and then hits". When the lowest listing sits above the entry that needs the
   price to fall back first, so the number FELL as the price rose toward the target (his eggs, target 4s 50c, entry
@@ -181,9 +187,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   1. ~~Card chances that swing hour to hour~~ Done Nov 29: it was the newcomer's chance shown to a holder (above).
      Still open from it: the holder's chance is not graded by the odds check, and a "hit" is the lowest listing
      touching the target for one hourly look, not his 80 units selling there (item 2 is the same question).
-  2. Paper trades fill only what is listed within 10% of the low, and a hit counts only when the units sold at the
-     target cover the trade's size (`betting.paper_evaluate`; settled results in `learn/paper_closed/` stay as
-     scored, new rules from a dated cut).
+  2. ~~Paper trades: fills and hits~~ Done Nov 29 (rules 2, above). Still open from it: a hit leans on the hourly
+     sales estimate (item 3), and a card's simulated chance knows nothing about size.
   3. The hourly sales estimate split into certain (units taken out of a listing that is still there) and probable
      (whole listings gone from the bottom), checked against the raw snapshot pairs kept from Nov 29
      (`snapshot.diff_snapshots`).

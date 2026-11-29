@@ -775,9 +775,18 @@ def odds_check(paper: pd.DataFrame | None, odds: list[dict], min_votes: int = MI
         return empty
     p = shown.loc[due["id"], "p_hit"].astype(float).values
     pf = shown.loc[due["id"], "p_fill"].astype(float).fillna(1.0).values if "p_fill" in shown else np.ones(len(due))
+    # a card's chance is a claim about the PRICE (the lowest listing gets to the target): it is graded on "touched".
+    # A paper trade is a "hit" only when its whole size sold there (rules 2), which is a claim the cards don't make;
+    # results settled under the first rules have no `touched`, and their "hit" meant exactly the touch.
+    from .betting import PAPER_RULES
+
+    got_there = (due["status"] == "hit")
+    if "touched" in due:
+        got_there = got_there | due["touched"].fillna(False).astype(bool)
+    new = (pd.to_numeric(due["rules"], errors="coerce").fillna(0) >= PAPER_RULES).values if "rules" in due else np.zeros(len(due), bool)
     g = pd.DataFrame({"kind": due["kind"].values, "item": due["item"].astype(int).values,
                       "week": pd.to_datetime(due["opened"].astype(str).str[:10]).dt.strftime("%G-%V").values,
-                      "p": p, "y": (due["status"] == "hit").astype(float).values,
+                      "p": p, "y": got_there.astype(float).values, "sold": (due["status"] == "hit").astype(float).values,
                       "filled": (due["status"] != "unfilled").values, "pf": pf})
     v = g.groupby(["kind", "item", "week"], as_index=False).agg(p=("p", "mean"), y=("y", "mean"))
     n, weeks = int(len(v)), int(v["week"].nunique())
@@ -812,4 +821,6 @@ def odds_check(paper: pd.DataFrame | None, odds: list[dict], min_votes: int = MI
             "verdict": verdict, "said": round(said, 3), "happened": round(happened, 3), "z": round(z, 2),
             "brier": round(float(((v["p"] - v["y"]) ** 2).mean()), 4),
             "brier_base": round(float(((happened - v["y"]) ** 2).mean()), 4), "bins": bins, "by_kind": by_kind,
-            "once_bought": cond}
+            "once_bought": cond,
+            # of the trades whose price got there, how many sold their whole size at the target
+            "size_sold": {"got_there": int((g["y"].values * new).sum()), "sold": int((g["sold"].values * new).sum())}}

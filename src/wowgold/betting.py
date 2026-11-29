@@ -433,20 +433,52 @@ def paper_log(store, bets: list[dict], now: datetime, day: str | None = None) ->
     return n
 
 
+PAPER_RULES = 2    # how a paper trade is filled and judged (docs/MODEL.md, "The paper record"). Results settled under the
+                   # first rules (before Nov 29, 2026) carry no `rules` field: they stay as scored and are set aside.
+FILL_BAND = 0.10   # a buy takes only what was listed within 10% of the lowest listing (the hourly rows' d10 / cost10)
+
+
+def book_fill(qty, entry: float, low: float, d10, cost10) -> tuple[int, float, bool]:
+    """(units, cost per unit, depth known) for a limit buy of `qty` at `entry` while the lowest listing is `low`.
+
+    Only units listed within 10% of the lowest listing AND at or under the limit can be bought, at their average
+    price. The hourly record keeps that layer's size (d10) and what all of it costs (cost10); inside it, prices are
+    taken to rise evenly, so a limit just over the lowest listing reaches only the bottom of the layer. Without depth
+    (Auctionator-scan days, old rows) the whole size fills at the lowest listing: the old rule, flagged by the False."""
+    qty = max(1, int(qty or 1))
+    try:
+        d, c = float(d10), float(cost10)
+    except (TypeError, ValueError):
+        d, c = float("nan"), float("nan")
+    if not (d > 0 and c > 0 and low > 0):
+        return qty, min(entry, low), False
+    spread = max(c / d, low) - low                       # the layer's average price over the lowest listing
+    room = d if spread <= 1e-9 else d * min(1.0, (entry - low) / (2 * spread))
+    units = int(max(1, min(qty, math.floor(room))))
+    return units, min(entry, low + spread * min(1.0, units / d)), True
+
+
 def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFrame | None = None, cut: float = 0.05,
                    days_back: int = 60, daily: pd.DataFrame | None = None, craftable: set[int] | None = None,
                    freeze: bool = True) -> pd.DataFrame:
-    """Mark every paper trade the way a real order would have gone:
+    """Mark every paper trade the way a real order would have gone (rules 2, from Nov 29, 2026):
 
     * filled: only once the lowest listing was at or under the entry after the suggestion (a craft's entry is its
-      mats, bought at their cost). Until then it's "waiting"; past its date without a fill it's "unfilled" (our entry
-      was never on offer), and an unfilled trade counts for nothing, win or loss.
-    * hit: after the fill, the lowest listing stood at or above the target AND units sold (estimated from consecutive
-      snapshots) in the hour that followed, so someone actually paid that much. A lone overpriced listing is not a hit.
-    * expired: past its date, closed at 97% of the lowest listing (what undercutting it would fetch), after the cut.
+      mats, bought at their cost), and only as many units as were listed within 10% of that lowest listing and under
+      the limit (`filled_qty`), at their average price (`book_fill`). Until then it's "waiting"; past its date
+      without a fill it's "unfilled" (our entry was never on offer), and an unfilled trade counts for nothing.
+    * touched: after the fill, the lowest listing stood at or above the target at the start and the end of an hour in
+      which units sold (estimated from consecutive snapshots): the PRICE got there. This is what a card's chance
+      claims, and what the odds check grades.
+    * hit: the units that sold in such hours cover what the trade bought. A listing at the target is the cheapest on
+      the house then, so those sales would have been ours first. One unit sold at the target is not 377 sold there.
+    * expired: past its date. What sold at the target counts at the target; the rest closes at 97% of the lowest
+      listing around the date (what undercutting it would fetch), after the cut.
     * void: a craft you couldn't have made (`craftable`: the products your synced skills and recipes allow).
-    The hourly history is read fresh each run (stateless, nothing volatile committed). Without hourly data
-    (Auctionator-scan days) the day's lowest and average stand in, with no sales check.
+    The hourly history is read fresh each run (stateless, nothing volatile committed), so every trade not yet
+    settled is judged by these rules for its whole life; settled results are frozen as they were scored. Without
+    hourly data (Auctionator-scan days) the day's lowest and average stand in, with no depth and no sales check
+    (`weak`).
     """
     pdir = store.root / "learn" / "paper"
     if not pdir.exists():
@@ -475,7 +507,8 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     for r in df.to_dict("records"):
         if str(r.get("id")) in closed:
             c = closed[str(r["id"])]
-            out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak", "cost_unit")}})
+            out.append({**r, **{k: c.get(k) for k in ("status", "filled", "mark", "return", "exit", "weak", "cost_unit",
+                                                      "rules", "filled_qty", "sold_at_target", "touched")}})
             continue
         item = int(r["item"])
         entry, target = float(r["entry"]), float(r["target"])
@@ -496,13 +529,16 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         # a buy pays the listing it takes, not its limit: the cost is the lowest listing at the fill, at most the entry
         # (event:15414 was booked -61% at its 92s 51c limit while the listing it would have bought was 61s 49c)
         cost = entry
+        size = max(1, int(_f(r.get("qty")) or 1))
+        units = size                                         # what the buy actually got (book_fill)
         if r.get("kind") == "craft":
             fill_at = opened
         elif sub is not None and not sub.empty:
             f = sub[sub["min"] <= entry]
             fill_at = f["ts"].iloc[0] if not f.empty else None
             if fill_at is not None and float(f["min"].iloc[0]) > 0:
-                cost = min(entry, float(f["min"].iloc[0]))
+                first = f.iloc[0]
+                units, cost, _ = book_fill(size, entry, float(first["min"]), first.get("d10"), first.get("cost10"))
         elif dg is not None:
             # only days that start after the suggestion: the opening day's lowest may have been listed (and bought)
             # hours before it was made (Auctionator days start at 00:00 UTC, market days at 10:00 UTC)
@@ -514,24 +550,33 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
                 cost = min(entry, float(lows[f.index[0]]))
         if fill_at is None:
             status = "unfilled" if now_ts >= due else "waiting"
-            row = {**r, "status": status, "mark": None if math.isnan(mkt) else round(mkt), "return": None}
+            row = {**r, "status": status, "mark": None if math.isnan(mkt) else round(mkt), "return": None,
+                   "rules": PAPER_RULES}
             out.append(row)
             if status == "unfilled" and now_ts >= due + pd.Timedelta(hours=6):
                 settle.append(row)
             continue
-        hit, weak = False, False
+        hit, weak, touched, sold_t = False, False, False, 0
         if sub is not None and not sub.empty:
             after = sub[sub["ts"] > fill_at]
             if not after.empty:
                 prev_min = sub["min"].shift(1).reindex(after.index)   # units sold in an hour were listed at its start
-                sold = (pd.to_numeric(after["sold_lo"], errors="coerce").fillna(0) if "sold_lo" in after
-                        else pd.Series(1, index=after.index))
-                hit = bool(((prev_min >= target) & (after["min"] >= target) & (sold >= 1)).any())
+                at_target = (prev_min >= target) & (after["min"] >= target)
+                if "sold_lo" in after:
+                    sold = pd.to_numeric(after["sold_lo"], errors="coerce").fillna(0)
+                    touched = bool((at_target & (sold >= 1)).any())
+                    sold_t = int(sold[at_target].sum())          # all of it sold at the target or above
+                    hit = touched and sold_t >= units
+                else:                                            # rows without a sales estimate: the price is all
+                    touched = hit = bool(at_target.any())        # that can be checked (a weaker grade)
+                    weak, sold_t = True, (units if hit else 0)
         elif dg is not None:
             # no hourly rows: the day's typical lowest (or the day's lowest) must reach the target; a weaker grade
             dd = dg[(dg["day"].astype(str) > fill_at.strftime("%Y-%m-%d")) & (dg["day"].astype(str) <= closes.strftime("%Y-%m-%d"))]
             col = "min_med" if "min_med" in dd else ("min_low" if "min_low" in dd else "mkt_avg")
             hit, weak = bool((pd.to_numeric(dd[col], errors="coerce") >= target).any()), True
+            touched, sold_t = hit, (units if hit else 0)
+        part = min(1.0, sold_t / units) if units else 0.0        # the share of the size that sold at the target
         last_low = low if not math.isnan(low) else mkt
         if hit:
             status, exit_px = "hit", target
@@ -549,15 +594,18 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
                 at_due = float(vals.iloc[0]) if len(vals) else None
             if at_due is None and not math.isnan(last_low):
                 at_due = last_low
-            status, exit_px = "expired", (None if at_due is None else at_due * 0.97)
+            # what sold at the target counts at the target; the rest goes at 97% of the lowest listing around the date
+            status, exit_px = "expired", (None if at_due is None else part * target + (1 - part) * at_due * 0.97)
         ret = None
         if exit_px:
             ret = exit_px * (1 - cut) / cost - 1
         elif not math.isnan(last_low):
-            ret = last_low * 0.97 * (1 - cut) / cost - 1
+            ret = (part * target + (1 - part) * last_low * 0.97) * (1 - cut) / cost - 1
         row = {**r, "status": status, "filled": pd.Timestamp(fill_at).isoformat(), "weak": weak,
                "mark": None if math.isnan(mkt) else round(mkt), "return": None if ret is None else round(ret, 4),
-               "exit": None if exit_px is None else round(exit_px), "cost_unit": round(cost)}
+               "exit": None if exit_px is None else round(exit_px), "cost_unit": round(cost),
+               "rules": PAPER_RULES, "filled_qty": int(units), "sold_at_target": int(min(sold_t, units)),
+               "touched": bool(touched)}
         out.append(row)
         if status == "hit" or (status == "expired" and now_ts >= due + pd.Timedelta(hours=6)):
             settle.append(row)
@@ -566,6 +614,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         store.append_jsonl(f"learn/paper_closed/{month}.jsonl",
                            [{k: x.get(k) for k in ("id", "kind", "item", "status", "filled", "mark", "return", "exit", "weak",
                                                    "cost_unit")}
+                            | {k: x[k] for k in ("rules", "filled_qty", "sold_at_target", "touched") if x.get(k) is not None}
                             | {"settled": pd.Timestamp(now).isoformat()} for x in settle])
     return pd.DataFrame(out)
 
@@ -579,7 +628,15 @@ def paper_summary(paper: pd.DataFrame) -> dict:
     if paper is None or paper.empty:
         return {"count": 0}
 
+    def old_rules(g: pd.DataFrame) -> pd.Series:
+        """Settled before the fill and hit rules changed (no `rules` stamp): a touch of the target counted as selling
+        the whole size there, and the whole size was bought at the single lowest listing."""
+        stamp = pd.to_numeric(g["rules"], errors="coerce").fillna(0) if "rules" in g else pd.Series(0, index=g.index)
+        return g["status"].isin(["hit", "expired"]) & (stamp < PAPER_RULES)
+
     def stats(g: pd.DataFrame) -> dict:
+        tracked, aside = int(len(g)), g[old_rules(g)]
+        g = g[~old_rules(g)]
         c = g[g["status"].isin(["hit", "expired"])]
         o = g[g["status"] == "open"]
         rc = c["return"].dropna().clip(upper=RETURN_CAP)
@@ -590,7 +647,8 @@ def paper_summary(paper: pd.DataFrame) -> dict:
                           _w=pd.to_datetime(c["opened"].astype(str).str[:10], errors="coerce").dt.strftime("%G-%V"))
             votes = vv.dropna(subset=["_r"]).groupby(["kind", "item", "_w"])["_r"].mean()
         return {
-            "count": int(len(g)),
+            "count": tracked,
+            "old_rules": int(len(aside)),
             "votes": int(len(votes)),
             "vote_mean": round(float(votes.mean()), 4) if len(votes) else None,
             "vote_sd": round(float(votes.std(ddof=1)), 4) if len(votes) > 1 else None,
@@ -607,4 +665,14 @@ def paper_summary(paper: pd.DataFrame) -> dict:
 
     out = stats(paper)
     out["by_kind"] = {k: stats(g) for k, g in paper.groupby("kind")}
+    aside = paper[old_rules(paper)]
+    if len(aside):
+        ra = aside["return"].dropna().clip(upper=RETURN_CAP)
+        out["set_aside"] = {"closed": int(len(aside)), "hits": int((aside["status"] == "hit").sum()),
+                            "avg_return": round(float(ra.mean()), 4) if len(ra) else None}
+    # of the trades whose price got to the target, how many sold their whole size there (the gap the old rules hid)
+    if "touched" in paper:
+        t = paper[paper["touched"].fillna(False).astype(bool) & ~old_rules(paper)]
+        if len(t):
+            out["touched"] = {"n": int(len(t)), "sold_size": int((t["status"] == "hit").sum())}
     return out

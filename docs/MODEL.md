@@ -190,3 +190,27 @@ That matches how paper trades are booked since the same night. Profit, its sprea
 bad week change; the fill and hit chances don't. Doubles and halves stay relative to the entry, as calibrated, so
 the maps in `config/model.yaml` still apply. A card whose limit sits above today's lowest at or under the merchant
 floor (Vibrant Plume, Torn Bear Pelt on Nov 28) now shows its truth: nearly no way to lose.
+
+## 2026-11-29: the paper record's second rules (what a trade could really buy and sell)
+The first ten results on the training dummy were ten hits, +97% on average. Under the first rules a trade bought
+its whole size at the single lowest listing, and "hit" when the lowest listing stood at the target for an hour in
+which at least one unit sold: 377 Firefin Snapper counted as sold at 44c in an hour in which a handful sold.
+
+`betting.paper_evaluate`, rules 2 (`PAPER_RULES`):
+- **Buying.** A buy takes only what was listed within 10% of the lowest listing and at or under its limit
+  (`book_fill`, from the hourly rows' `d10` and `cost10`), at that layer's price. The record keeps `filled_qty`.
+  Asked for 264 Peacebloom with 15 on offer, it holds 15.
+- **The price got there** (`touched`): the lowest listing stood at or above the target at the start and the end of an
+  hour in which units sold. This is the claim a card's chance makes, and the odds check grades it, under both rules.
+- **A hit** needs the units that sold in such hours to cover what the trade bought (`sold_at_target`). A listing at
+  the target is the cheapest on the house in those hours, so those sales would have been ours first.
+- **A partial sale** counts at the target; the rest closes at 97% of the lowest listing around the date, after the
+  cut. An open trade is marked the same way.
+- **The cut-over.** The hourly history is read fresh on every run, so every trade not yet settled is judged by rules
+  2 for its whole life. The ten results settled before Nov 29 stay in `learn/paper_closed/` as scored, carry no
+  `rules` stamp, and are **set aside**: they are not in the hit rates, averages or votes (a source's votes decide its
+  stake when the War Chest opens). Rescored for information, eight of the ten would still be hits; the Firefin
+  Snapper would not (8 of 377 sold at the target) and 264 Raw Mithril Head Trout would still be open (14 sold).
+- **Still soft:** "units sold" is the conservative hourly estimate, which counts a whole listing gone from the bottom
+  of the book as sold. Splitting it into certain and probable is the next step. The simulation behind a card's chance
+  still knows nothing about size: it claims the price, and the screens now say which claim is which.

@@ -581,3 +581,81 @@ def test_a_recurring_calendar_change_drops_the_comment_that_described_the_old_va
     from wowgold.calendar import Calendar  # noqa: F401  (the file still loads)
     import yaml
     assert yaml.safe_load(text)["recurring"]
+
+
+def test_a_paper_trade_buys_what_was_listed_and_sells_what_was_bought(tmp_path):
+    """Nov 28: the training dummy's first ten results were ten hits, +97% on average. One of them bought 377 Firefin
+    Snapper at the single lowest listing and "sold" all 377 at 44c because the lowest listing stood there for an hour
+    in which a few units sold. Rules 2: a buy takes only what was listed within 10% of the lowest listing and under
+    its limit, at that layer's price; a hit needs the units that sold at the target to cover what was bought; what
+    sold there counts at the target and the rest at the going price. Results settled under the first rules stay on
+    file as scored and are left out of the record."""
+    from datetime import datetime, timezone
+
+    from wowgold.betting import PAPER_RULES, book_fill, paper_evaluate, paper_summary
+    from wowgold.store import Store
+    from wowgold.wagers import odds_check
+
+    # the buy: 400 units within 10% of a 20c lowest listing cost 8,400c (21c on average)
+    assert book_fill(377, 30, 20.0, 400, 8400) == (377, 20 + 1 * 377 / 400, True)      # deep enough: most of the layer
+    units, cost, deep = book_fill(377, 21, 20.0, 400, 8400)                            # a limit 1c over the low
+    assert (units, deep) == (200, True) and cost == 20.5                               # reaches the layer's lower half
+    assert book_fill(50, 20, 20.0, 400, 8400)[0] == 1                                  # a limit AT the low: one unit is sure
+    assert book_fill(50, 25, 20.0, 400, 8000) == (50, 20.0, True)                      # the whole layer sits at the low
+    assert book_fill(377, 30, 20.0, None, None) == (377, 20.0, False)                  # no depth known: the old rule
+    assert book_fill(None, 30, 20.0, 5, 105)[0] == 1
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    base = {"kind": "event", "opened": "2026-11-20T10:00:00+00:00", "entry": 30, "target": 44}
+    store.append_jsonl("learn/paper/2026-11.jsonl", [
+        dict(base, id="big", item=1, qty=377, target_date="2026-11-22T10:00:00+00:00"),     # 8 sell at the target
+        dict(base, id="small", item=2, qty=11, target_date="2026-11-22T10:00:00+00:00"),    # 11 wanted, 12 sell there
+        dict(base, id="thin", item=3, qty=264, target_date="2026-11-22T10:00:00+00:00"),    # only 15 were on offer
+        dict(base, id="late", item=1, qty=377, target_date="2026-11-30T10:00:00+00:00", kind="swing"),   # still running
+        dict(base, id="old", item=4, qty=377, target_date="2026-11-21T10:00:00+00:00"),     # settled under rules 1
+    ])
+    store.append_jsonl("learn/paper_closed/2026-11.jsonl", [
+        {"id": "old", "kind": "event", "item": 4, "status": "hit", "filled": "2026-11-20T11:00:00+00:00", "mark": 44,
+         "return": 1.2, "exit": 44, "weak": False, "cost_unit": 19, "settled": "2026-11-21T00:00:00+00:00"}])
+    ts = pd.date_range("2026-11-20T11:00Z", periods=60, freq="h")
+    def book(item, d10, cost10, sold_at_target):
+        mins = [20.0] + [46.0] * 3 + [26.0] * 56             # bought at 20c, three hours at 46c, back to 26c
+        sold = [0, 0] + sold_at_target + [50] * 56           # sales in the two hours that began and ended at 46c
+        return pd.DataFrame({"item": item, "ts": ts, "min": mins, "mkt": mins, "d10": d10, "cost10": cost10, "sold_lo": sold})
+    hourly = pd.concat([book(1, 400, 8400, [5, 3]), book(2, 400, 8400, [7, 5]), book(3, 15, 300, [9, 9])], ignore_index=True)
+    view = pd.DataFrame({"mkt": [26.0] * 4, "min": [26.0] * 4}, index=[1, 2, 3, 4])
+    now = datetime(2026, 11, 23, tzinfo=timezone.utc)
+    p = paper_evaluate(store, view, now, hourly).set_index("id")
+    # 377 bought near 21c; the price got there, 8 sold there: not a hit. At its date the other 369 go at 97% of 26c.
+    big = p.loc["big"]
+    assert (big["status"], bool(big["touched"]), big["filled_qty"], big["sold_at_target"], big["rules"]) == ("expired", True, 377, 8, PAPER_RULES)
+    cost = 20 + 377 / 400
+    exit_px = (8 * 44 + 369 * 26 * 0.97) / 377
+    assert big["cost_unit"] == round(cost) and big["return"] == round(exit_px * 0.95 / cost - 1, 4) and big["return"] < 0.2
+    # 11 bought, 12 sold at the target: a hit at the target
+    small = p.loc["small"]
+    assert (small["status"], small["filled_qty"], small["sold_at_target"]) == ("hit", 11, 11)
+    assert small["return"] == round(44 * 0.95 / (20 + 11 / 400) - 1, 4)
+    # 264 wanted, 15 on offer: 15 bought, and 18 sold at the target: a hit, on the size it could really get
+    thin = p.loc["thin"]
+    assert (thin["status"], thin["filled_qty"], thin["sold_at_target"]) == ("hit", 15, 15)
+    # still running: marked with what sold at the target at the target and the rest at today's lowest
+    late = p.loc["late"]
+    assert late["status"] == "open" and late["return"] == round((8 * 44 + 369 * 26 * 0.97) / 377 * 0.95 / cost - 1, 4)
+    # settled under the first rules: kept as scored, with no stamp
+    assert p.loc["old", "status"] == "hit" and p.loc["old", "return"] == 1.2 and pd.isna(p.loc["old", "rules"])
+    # the new results are frozen with their stamp and what happened
+    frozen = {c["id"]: c for c in store.read_jsonl("learn/paper_closed/2026-11.jsonl")}
+    assert frozen["big"]["rules"] == PAPER_RULES and frozen["big"]["sold_at_target"] == 8 and frozen["big"]["touched"] is True
+    assert "rules" not in frozen["old"] and "late" not in frozen
+    # the record: the old result is set aside; of three whose price got there and are settled, two sold their size
+    s = paper_summary(p.reset_index())
+    ev = s["by_kind"]["event"]
+    assert (ev["count"], ev["old_rules"], ev["closed"], ev["hit_rate"], ev["votes"]) == (4, 1, 3, round(2 / 3, 3), 3)
+    assert s["set_aside"] == {"closed": 1, "hits": 1, "avg_return": 1.2}
+    assert s["touched"] == {"n": 4, "sold_size": 2}            # big, small, thin and the one still running
+    # the odds check grades what a card claims, the price getting there: 4 of 4 (old and new), though 2 of the 3
+    # settled under the new rules sold their size
+    odds = [{"id": i, "p_hit": 0.5, "p_fill": 1.0} for i in ("big", "small", "thin", "old")]
+    oc = odds_check(p.reset_index(), odds, min_votes=1, min_weeks=1)
+    assert oc["happened"] == 1.0 and oc["size_sold"] == {"got_there": 3, "sold": 2}
