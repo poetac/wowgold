@@ -8,6 +8,9 @@
 # Recipes on the lines come from the game's recipe data; effects come from the pages under `sources`, and a line says so
 # where an effect was not checked or is known from Classic only.
 #
+# Two findings are the owner's own ideas, sent while the sweep ran (Nov 29, 14:26 Phoenix): the goods the profession
+# leveling guides buy, and quest sets.
+#
 # Left out on purpose:
 # - goods a merchant sells (their price cannot move);
 # - the 150 named Craftsman's Writs (each thin; the three Sealed Writs they come from are on the list);
@@ -62,7 +65,7 @@
     line: 'Snickerfang Jowl | raid_consumable raid_melee | Blasted Lands hand-in: 3 per R.O.I.D.S. (+25 Strength for an hour), 2 per Gizzard Gum'
   - op: universe_add
     group: buff_extras
-    line: 'Scroll of Strength IV | | Inscription 220: 1 Celestial Ink, 2 Heavy Parchment, makes 2; whether raiders stack it with elixirs in Forever was not checked, so no raid tag'
+    line: Scroll of Strength IV | | a drop (Forever has no Inscription); whether raiders stack it with elixirs in Forever was not checked, so no raid tag
   - op: universe_add
     group: buff_extras
     line: 'Winterfall E''ko | | Winterspring e''ko: in Classic three are handed in for three Juju Power (+30 Strength for 30 minutes); the hand-in is not confirmed for Forever, so no raid tag'
@@ -74,7 +77,7 @@
     line: 'Ice Thistle E''ko | | Winterspring e''ko: in Classic three are handed in for three Juju Escape (dodge for 10 seconds); the hand-in is not confirmed for Forever, so no raid tag'
   - op: universe_add
     group: buff_extras
-    line: 'Scroll of Agility IV | | Inscription 225: 1 Celestial Ink, 2 Heavy Parchment, makes 2; whether raiders stack it with elixirs in Forever was not checked, so no raid tag'
+    line: Scroll of Agility IV | | a drop (Forever has no Inscription); whether raiders stack it with elixirs in Forever was not checked, so no raid tag
   - op: universe_add
     group: buff_extras
     line: 'Chillwind E''ko | | Winterspring e''ko: in Classic three are handed in for three Juju Chill (+15 frost resistance for 10 minutes); the hand-in is not confirmed for Forever, so no raid tag'
@@ -277,7 +280,7 @@
     line: Whimsyfin | farm_fish profession_leveling | Forever fish; Savory Whimsyfin Delight
   - op: universe_add
     group: forever_materials
-    line: 'Azerothium Bar | endgame_crafting | Forever bar (Mining): 2 Pitchblende (capped at 50g) + 1 Coal; 14 recipes, 10 in each new weapon (Bagh Nakh, Stormcarver), and the SAF-T Tube'
+    line: 'Azerothium Bar | endgame_crafting profession_leveling | Forever bar (Mining): 2 Pitchblende (capped at 50g) + 1 Coal; 14 recipes, 10 in each new weapon (Bagh Nakh, Stormcarver), and the SAF-T Tube; Wowhead''s leveling route: 290 per blacksmith'
   - op: universe_add
     group: forever_materials
     line: 'Sandpaper | profession_leveling endgame_crafting | Forever (Engineering): 2 Bauxite (capped at 20g) + 1 Bolt of Linen Cloth; 27 recipes (25 in Blacksmithing)'
@@ -378,12 +381,12 @@
   - op: universe_add
     group: bags
     line: 'Woolen Reagent Bag | bag sticky_demand leveling | Tailoring: 3 Bolt of Woolen Cloth, 1 Fine Thread, 1 Cerulean Dye'
-- title: 'Everyday crafting materials: meats, cured hides, engineering parts, stones, gems (71 items)'
+- title: 'Everyday crafting materials: meats, cured hides, engineering parts, stones, gems (67 items)'
   summary: Materials that trade every day and carry no curated tag (Arcanite Rod, Guardian Stone, Golden Pearl, Mithril Casing, Raptor Hide). Tagged profession_leveling below item level 45 and endgame_crafting above, with the recipes they go into on each line.
   evidence:
-    items: 71
-    gold_traded_nov28_median_house: 3849
-    gold_traded_nov28_house_114: 12791
+    items: 67
+    gold_traded_nov28_median_house: 3746
+    gold_traded_nov28_house_114: 12399
     largest:
       Arcanite Rod: 673g at the median house, 1395g on 114
       Guardian Stone: 311g at the median house, 592g on 114
@@ -402,7 +405,7 @@
     line: Coyote Meat | profession_leveling | Coyote Steak
   - op: universe_add
     group: cooking_mats
-    line: 'Murloc Eye | profession_leveling | 8 recipes: Briny Seafood Stew and the Discolored Healing Potions'
+    line: 'Murloc Eye | profession_leveling | 8 recipes: Briny Seafood Stew and the Discolored Healing Potions; Wowhead''s leveling route: 31 per alchemist'
   - op: universe_add
     group: cooking_mats
     line: Chunk of Boar Meat | profession_leveling | Roasted Boar Meat, Plain Ol' Paletusk
@@ -417,22 +420,16 @@
     line: Lion Meat | profession_leveling | Hot Lion Chops, Tasty Lion Steak
   - op: universe_add
     group: cooking_mats
-    line: Raptor Egg | profession_leveling | Curiously Tasty Omelet, Tasty Raptor Bites
+    line: Raptor Egg | profession_leveling | Tasty Raptor Bites, Curiously Tasty Omelet
   - op: universe_add
     group: cooking_mats
     line: Tender Crocolisk Meat | profession_leveling | Crocolisk Gumbo, Heavy Crocolisk Stew
   - op: universe_add
     group: cooking_mats
-    line: Raw Mithril Head Trout | profession_leveling farm_fish | Mithril Head Trout, Fishing Rack
-  - op: universe_add
-    group: cooking_mats
-    line: Raw Brilliant Smallfish | profession_leveling farm_fish | Brilliant Smallfish, Fish Bowl
-  - op: universe_add
-    group: cooking_mats
     line: Crawler Meat | profession_leveling | Crab Cake
   - op: universe_add
     group: cooking_mats
-    line: Boar Ribs | profession_leveling | Succulent Pork Ribs, Dry Pork Ribs
+    line: Boar Ribs | profession_leveling | Dry Pork Ribs, Succulent Pork Ribs
   - op: universe_add
     group: cooking_mats
     line: Lean Wolf Flank | profession_leveling | Seasoned Wolf Kabob, Lean Wolf Steak
@@ -441,7 +438,7 @@
     line: Stringy Wolf Meat | profession_leveling | Charred Wolf Meat, Spiced Wolf Meat
   - op: universe_add
     group: cooking_mats
-    line: Clam Meat | profession_leveling | Boiled Clams, Clam Chowder
+    line: Clam Meat | profession_leveling | Clam Chowder, Boiled Clams
   - op: universe_add
     group: cooking_mats
     line: Thunder Lizard Tail | profession_leveling | Crispy Lizard Tail
@@ -459,7 +456,7 @@
     line: 'Goblin Rocket Fuel | profession_leveling | Alchemy: 1 Firebloom, 1 Volatile Rum, 1 Leaded Vial, makes 2'
   - op: universe_add
     group: engineering_parts
-    line: 'Thorium Tube | endgame_crafting | Engineering: 6 Thorium Bar; 11 recipes: rifles, Masterwork Target Dummy'
+    line: 'Thorium Tube | endgame_crafting | Engineering: 6 Thorium Bar; 11 recipes: Dark Iron Rifle, Flawless Arcanite Rifle, Core Marksman Rifle among them'
   - op: universe_add
     group: engineering_parts
     line: 'Bronze Framework | profession_leveling | Engineering: 2 Bronze Bar, 1 Medium Leather, 1 Wool Cloth'
@@ -495,10 +492,7 @@
     line: 'Coarse Blasting Powder | profession_leveling | Engineering: 1 Coarse Stone'
   - op: universe_add
     group: engineering_parts
-    line: 'Iron Buckle | profession_leveling | Blacksmithing: 1 Iron Bar, makes 2'
-  - op: universe_add
-    group: engineering_parts
-    line: 'Fused Wiring | endgame_crafting | Engineering 275: 3 Delicate Copper Wire, 2 Essence of Fire, makes 5; 9 recipes, Field Repair Bot 74A among them'
+    line: 'Fused Wiring | endgame_crafting | a drop: no Forever recipe makes it; 8 recipes: Mechanical Dragonling, Lil'' Smoky, Pet Bombling among them'
   - op: universe_add
     group: gems_and_oddments
     line: 'Golden Pearl | endgame_crafting world_drop | 24 recipes: Runed Arcanite Rod, Truefaith Vestments, Mooncloth Robe'
@@ -513,22 +507,19 @@
     line: Blue Pearl | profession_leveling | Flash Bomb
   - op: universe_add
     group: gems_and_oddments
-    line: 'Moss Agate | profession_leveling | 12 recipes: Shining Silver Breastplate, Heavy Bronze Mace, Green Iron Hauberk among them'
+    line: 'Moss Agate | profession_leveling | 12 recipes: Barbaric Leggings, Shining Silver Breastplate, Green Iron Hauberk among them; Wowhead''s leveling route: 10 per engineer'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Black Pearl | profession_leveling | 26 recipes: Truesilver Breastplate, Big Black Mace, Feathered Breastplate among them'
+    line: 'Iridescent Pearl | profession_leveling | 22 recipes: Spidersilk Boots, Phoenix Gloves, Phoenix Pants among them; Wowhead''s leveling route: 54 per leatherworker'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Iridescent Pearl | profession_leveling | 22 recipes: Shining Silver Breastplate, Gem-studded Leather Belt, Phoenix Pants among them'
-  - op: universe_add
-    group: gems_and_oddments
-    line: 'Shadowgem | profession_leveling | 43 recipes: Runed Copper Breastplate, Deadly Bronze Poniard, Heavy Bronze Mace among them'
+    line: 'Shadowgem | profession_leveling | 43 recipes: Filigreed Shadow Gown, Shadow Gown, Shadow Boots among them; Wowhead''s leveling route: 48 per blacksmith'
   - op: universe_add
     group: gems_and_oddments
     line: 'Ghost Dye | endgame_crafting | Alchemy: 2 Ghost Mushroom, 1 Purple Dye, 1 Crystal Vial, makes 2'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Jade | profession_leveling | 33 recipes: Green Iron Hauberk, Jade Serpentblade, Frost Tiger Blade among them'
+    line: 'Jade | profession_leveling | 33 recipes: Dreamweave Circlet, Prowler''s Leather Boots, Prowler''s Leather Shoes among them; Wowhead''s leveling route: 54 per leatherworker'
   - op: universe_add
     group: gems_and_oddments
     line: Coarse Gorilla Hair | profession_leveling | Barbaric Belt
@@ -540,22 +531,22 @@
     line: 'Lucky Charm | profession_leveling | Forever: Dark Leather Gloves, Pilferer''s Gloves'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Tigerseye | profession_leveling | 19 recipes: Gemmed Copper Gauntlets, Heavy Copper Broadsword, Big Bronze Knife among them'
+    line: 'Tigerseye | profession_leveling | 19 recipes: Protector''s Chain Belt, Protector''s Chain Leggings, Protector''s Silvered Chain Leggings among them'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Lesser Moonstone | profession_leveling | 15 recipes: Shining Silver Breastplate, Mighty Iron Hammer, Polished Steel Boots among them'
+    line: 'Lesser Moonstone | profession_leveling | 15 recipes: Shining Silver Breastplate, Silvered Bronze Breastplate, Mighty Iron Hammer among them'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Flask of Mojo | profession_leveling | 5 recipes: Big Voodoo Robe, Big Voodoo Mask, Gnomish Shrink Ray among them'
+    line: 'Flask of Mojo | profession_leveling | 5 recipes: Big Voodoo Robe, Big Voodoo Mask, Magnificent Trollshine among them'
   - op: universe_add
     group: gems_and_oddments
     line: Flask of Big Mojo | profession_leveling | Big Voodoo Pants, Big Voodoo Cloak, Magnificent Trollshine
   - op: universe_add
     group: gems_and_oddments
-    line: 'Small Lustrous Pearl | profession_leveling | 36 recipes: Green Iron Gauntlets, Heavy Woolen Cloak, Pearl-handled Dagger among them'
+    line: 'Small Lustrous Pearl | profession_leveling | 36 recipes: Heavy Woolen Cloak, Pearl-clasped Cloak, Filigreed Pearly Gown among them'
   - op: universe_add
     group: gems_and_oddments
-    line: 'Large Fang | profession_leveling | 8 recipes: Barbaric Gloves, Great Rage Potion, Barbaric Iron Helm among them'
+    line: 'Large Fang | profession_leveling | 8 recipes: Calcified Smoothie, Barbaric Gloves, Barbaric Bracers among them'
   - op: universe_add
     group: leather_extra
     line: Raptor Hide | farm_leather profession_leveling | Raptor Hide Harness, Raptor Hide Belt, Barbaric Bracers
@@ -576,7 +567,7 @@
     line: 'Ironfeather | farm_leather endgame_crafting | 5 recipes: Ironfeather Leggings, Ironfeather Breastplate, Ironfeather Shoulders among them'
   - op: universe_add
     group: leather_extra
-    line: Perfect Deviate Scale | farm_leather profession_leveling | Deviate Scale Belt, Deviate Scale Gloves
+    line: Perfect Deviate Scale | farm_leather profession_leveling | Deviate Scale Gloves, Deviate Scale Belt
   - op: universe_add
     group: leather_extra
     line: Red Whelp Scale | farm_leather profession_leveling | Red Whelp Gloves
@@ -585,10 +576,10 @@
     line: 'Cured Light Hide | farm_leather profession_leveling | Leatherworking: 1 Light Hide, 1 Salt'
   - op: universe_add
     group: leather_extra
-    line: 'Deviate Scale | farm_leather profession_leveling | 12 recipes: Deviate Scale Cloak, Deviate Scale Gloves, Deviate Scale Belt among them'
+    line: 'Deviate Scale | farm_leather profession_leveling | 12 recipes: Trapper''s Leather Boots, Trapper''s Leather Legguards, Trapper''s Leather Pants among them'
   - op: universe_add
     group: leather_extra
-    line: Ruined Leather Scraps | farm_leather profession_leveling | Light Leather
+    line: 'Ruined Leather Scraps | farm_leather profession_leveling | Light Leather; Wowhead''s leveling route: 96 per leatherworker'
   - op: universe_add
     group: leather_extra
     line: Thick Murloc Scale | farm_leather profession_leveling | Thick Murloc Armor, Murloc Scale Bracers, Glowing Hyperconductive Scale Coif
@@ -791,7 +782,7 @@
     line: 'Elixir of Ogre Strength | leveling | Alchemy: 1 Earthroot, 1 Kingsblood, 1 Leaded Vial'
   - op: universe_add
     group: leveling_consumables
-    line: 'Major Discolored Healing Potion | pvp_consumable | Forever (requires level 60): heals at once, then takes part of it back over time; Alchemy: 1 Crystal Vial, 1 Plaguebloom, 1 Murloc Eye'
+    line: 'Major Discolored Healing Potion | pvp_consumable | Forever (requires level 60): heals at once, then takes part of it back over time; the Alchemy 270-300 skill-up on Wowhead''s route, so alchemists make it in bulk; Alchemy: 1 Crystal Vial, 1 Plaguebloom, 1 Murloc Eye'
   - op: universe_add
     group: leveling_consumables
     line: 'Elixir of Lesser Fortitude | leveling | Alchemy: 1 Wild Steelbloom, 1 Goldthorn, 1 Leaded Vial'
@@ -912,12 +903,12 @@
   - op: universe_add
     group: undeciphered_scrolls
     line: 'Scroll: THAW WORDS | | Forever: an undeciphered scroll; what it deciphers into was not checked'
-- title: 'Hand-ins: Waylaid Crates and other reputation items, Dire Maul books, quest items (53 items)'
+- title: 'Hand-ins: Waylaid Crates and other reputation items, Dire Maul books, quest items (49 items)'
   summary: Waylaid Crates (filled and handed in for Durotar Supply and Logistics reputation and Merchant's Favor), Blackmaw Pouches and Carved Centaur Totems are Forever's reputation markets. Nostro's Compendium starts the Quel'Serrar quest, whose last step needs Onyxia's Lair (Dec 9); the class books and Pristine Black Diamonds feed the Dire Maul trinkets.
   evidence:
-    items: 53
-    gold_traded_nov28_median_house: 3748
-    gold_traded_nov28_house_114: 13597
+    items: 49
+    gold_traded_nov28_median_house: 3609
+    gold_traded_nov28_house_114: 13371
     largest:
       Nostro's Compendium of Dragon Slaying: 516g at the median house, 2562g on 114
       The Emerald Dream: 247g at the median house, 744g on 114
@@ -993,9 +984,6 @@
     line: 'The Arcanist''s Cookbook | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
   - op: universe_add
     group: dungeon_quest_items
-    line: 'Top Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest item: an armorsmith''s plans in Classic'
-  - op: universe_add
-    group: dungeon_quest_items
     line: 'The Greatest Race of Hunters | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
   - op: universe_add
     group: dungeon_quest_items
@@ -1066,15 +1054,6 @@
   - op: universe_add
     group: leveling_turnins
     line: 'Cresting Charm | leveling | Arathi elementals: a quest hand-in while leveling'
-  - op: universe_add
-    group: leveling_turnins
-    line: 'Lower Map Fragment | leveling | Tanaris pirates: the three make Cuergo''s treasure map'
-  - op: universe_add
-    group: leveling_turnins
-    line: 'Upper Map Fragment | leveling | Tanaris pirates: the three make Cuergo''s treasure map'
-  - op: universe_add
-    group: leveling_turnins
-    line: 'Middle Map Fragment | leveling | Tanaris pirates: the three make Cuergo''s treasure map'
   - op: universe_add
     group: leveling_turnins
     line: 'Thundering Charm | leveling | Arathi elementals: a quest hand-in while leveling'
@@ -1343,6 +1322,411 @@
   - op: universe_add
     group: derived_reagents
     line: 'Light Feather | vendor_reagent | 5 per 200 Swiftfeather Arrow; sits at about 20c on the auction house, under the 30c buy price in the item data: no raid tag'
+- title: 'Power-leveling goods: what the profession guides buy, and the 23 goods two or more professions level on'
+  summary: 'The owner''s idea: players at 60 with gold will level alts'' professions, so the goods the leveling guides buy should hold up, most of all those several professions need. Wowhead''s Forever guides for eight professions and metabot''s computed routes for four were turned into shopping lists: 107 goods a merchant does not sell. Rugged Leather and Mageweave Cloth are on four professions'' routes; Runecloth, Wool, Linen and Medium Leather on three; the bars, the stones and Thick Leather on two. First check, house 114, Nov 8-15 against Nov 22-28: these goods held their price (+2% at the median, where everything else fell 5% and raid consumables 32%) and swung half as much from day to day (0.28 against 0.41 to 0.58; other goods just as deep: 0.59). That is three weeks of a launch, so no price assumption changes here. The route goods get `profession_leveling` where they lacked it, the 23 get a new tag `multi_profession` so the group can be scored (the study is rerun in mid December), and 9 route goods join the list: the six fish of the cooking route, two rods, two reagents of the 23, and the elixir leatherworkers buy by the fifty.'
+  evidence:
+    items: 9
+    gold_traded_nov28_median_house: 154
+    gold_traded_nov28_house_114: 475
+    largest:
+      Black Pearl: 54g at the median house, 292g on 114
+      Raw Mithril Head Trout: 22g at the median house, 22g on 114
+      Raw Brilliant Smallfish: 19g at the median house, 40g on 114
+      Elixir of Lesser Defense: 14g at the median house, 24g on 114
+      Raw Bristle Whisker Catfish: 14g at the median house, 19g on 114
+      Golden Rod: 13g at the median house, 24g on 114
+      Iron Buckle: 8g at the median house, 38g on 114
+      Silver Rod: 6g at the median house, 12g on 114
+    goods_on_two_or_more_routes:
+      Rugged Leather: Leatherworking 593, Blacksmithing 132, Tailoring 80, Engineering 11
+      Mageweave Cloth: Tailoring 495, Blacksmithing 168, First Aid 89, Engineering 18
+      Runecloth: Tailoring 2370, First Aid 62, Engineering 25
+      Wool Cloth: Tailoring 762, First Aid 144, Engineering 68
+      Linen Cloth: Tailoring 236, First Aid 151, Engineering 49
+      Medium Leather: Leatherworking 308, Engineering 34, Blacksmithing 12
+      Silk Cloth: Tailoring 1268, First Aid 123
+      Mithril Bar: Blacksmithing 1154, Engineering 175
+      Thorium Bar: Blacksmithing 950, Engineering 165
+      Steel Bar: Blacksmithing 821, Engineering 208
+      Solid Stone: Blacksmithing 402, Engineering 364
+      Thick Leather: Leatherworking 590, Blacksmithing 132
+      Copper Bar: Blacksmithing 290, Engineering 278
+      Bronze Bar: Blacksmithing 408, Engineering 126
+      Rough Stone: Blacksmithing 332, Engineering 97
+      Heavy Leather: Leatherworking 391, Tailoring 10
+      Heavy Stone: Blacksmithing 286, Engineering 30
+      Coarse Stone: Blacksmithing 172, Engineering 82
+      Essence of Air: Blacksmithing 116, Tailoring 60
+      Dense Stone: Blacksmithing 87, Engineering 82
+      Spider's Silk: Leatherworking 50, Tailoring 16
+      Iron Buckle: Leatherworking 27, Tailoring 22
+      Black Pearl: Tailoring 20, Blacksmithing 12
+    first_three_weeks_house_114:
+      several professions level on it: +2% early to late, 43% fell, daily swing 0.28, worst fall from a peak -52% (23 goods)
+      one profession levels on it: +2% early to late, 45% fell, daily swing 0.41, worst fall from a peak -67% (66 goods)
+      raid consumables and their parts (on the list): -32% early to late, 79% fell, daily swing 0.58, worst fall from a peak -83% (73 goods)
+      other goods on the list: -7% early to late, 62% fell, daily swing 0.43, worst fall from a peak -71% (136 goods)
+      everything else: -5% early to late, 65% fell, daily swing 0.44, worst fall from a peak -67% (2615 goods)
+      other goods as deep as these (2,866 or more listed): -3% early to late, daily swing 0.59 (86 goods)
+      how: the lowest listing per day on full-scan days (Auctionator, and the API's Nov 28), goods seen on nearly every scan with 20 or more listed; medians per group
+    counted: a good counts for a profession when either guide's route for it uses 10 or more; quantities are the larger of the two routes
+    study: 'research/studies/2026-11-29-leveling-goods-and-quest-sets.md (script: power_leveling_goods.py)'
+    sources:
+    - https://www.wowhead.com/forever/profession-leveling-guides/tailoring
+    - https://www.wowhead.com/forever/profession-leveling-guides/leatherworking
+    - https://www.wowhead.com/forever/profession-leveling-guides/blacksmithing
+    - https://www.wowhead.com/forever/profession-leveling-guides/engineering
+    - https://www.wowhead.com/forever/profession-leveling-guides/alchemy
+    - https://www.wowhead.com/forever/profession-leveling-guides/enchanting
+    - https://www.wowhead.com/forever/profession-leveling-guides/cooking
+    - https://www.wowhead.com/forever/profession-leveling-guides/first-aid
+    - https://metabot.gg/en/wow-forever/professions/tailoring
+    - https://metabot.gg/en/wow-forever/professions/leatherworking
+    - https://metabot.gg/en/wow-forever/professions/blacksmithing
+    - https://metabot.gg/en/wow-forever/professions/engineering
+  confidence: 0.5
+  impact: medium
+  patch:
+  - op: universe_add
+    group: cooking_mats
+    line: 'Raw Mithril Head Trout | profession_leveling farm_fish | Mithril Head Trout, Fishing Rack; Wowhead''s leveling route: 51 per cook'
+  - op: universe_add
+    group: cooking_mats
+    line: 'Raw Brilliant Smallfish | profession_leveling farm_fish | Brilliant Smallfish, Fish Bowl; Wowhead''s leveling route: 49 per cook'
+  - op: universe_add
+    group: cooking_mats
+    line: 'Raw Bristle Whisker Catfish | farm_fish profession_leveling | Wowhead''s leveling route: 120 per cook'
+  - op: universe_add
+    group: cooking_mats
+    line: 'Raw Longjaw Mud Snapper | farm_fish profession_leveling | Wowhead''s leveling route: 51 per cook'
+  - op: universe_add
+    group: engineering_parts
+    line: 'Iron Buckle | profession_leveling multi_profession | Blacksmithing: 1 Iron Bar, makes 2'
+  - op: universe_add
+    group: gems_and_oddments
+    line: 'Black Pearl | profession_leveling multi_profession | 26 recipes: Mooncloth Boots, Black Slippers, Black Sandals among them; Wowhead''s leveling route: 12 per blacksmith'
+  - op: universe_add
+    group: leveling_consumables
+    line: 'Elixir of Lesser Defense | leveling profession_leveling | Alchemy: 1 Wild Steelbloom, 1 Stranglekelp, 1 Leaded Vial; Wowhead''s leveling route: 50 per leatherworker'
+  - op: universe_add
+    group: smithing_mats
+    line: 'Golden Rod | profession_leveling | Blacksmithing: 1 Gold Bar, 2 Coarse Grinding Stone; one per enchanter (Runed Golden Rod)'
+  - op: universe_add
+    group: smithing_mats
+    line: 'Silver Rod | profession_leveling | Blacksmithing: 1 Silver Bar, 2 Rough Grinding Stone; one per enchanter (Runed Silver Rod)'
+  - op: universe_tag
+    name: Arthas' Tears
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Blindweed
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Bronze Bar
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Citrine
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Coarse Stone
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Copper Bar
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Dense Stone
+    add:
+    - profession_leveling
+    - multi_profession
+  - op: universe_tag
+    name: Elemental Air
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Elemental Earth
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Elemental Fire
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Elemental Water
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Essence of Air
+    add:
+    - profession_leveling
+    - multi_profession
+  - op: universe_tag
+    name: Essence of Earth
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Heavy Leather
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Heavy Scorpid Scale
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Heavy Stone
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Illusion Dust
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Ironweb Spider Silk
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Large Raw Mightfish
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Linen Cloth
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Living Essence
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Mageweave Cloth
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Medium Leather
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Mithril Bar
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Plaguebloom
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Raw Spotted Yellowtail
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Rough Stone
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Rugged Leather
+    add:
+    - profession_leveling
+    - multi_profession
+  - op: universe_tag
+    name: Runecloth
+    add:
+    - profession_leveling
+    - multi_profession
+  - op: universe_tag
+    name: Silk Cloth
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Small Brilliant Shard
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Solid Stone
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Spider's Silk
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Star Ruby
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Steel Bar
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Sungrass
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Thick Leather
+    add:
+    - multi_profession
+  - op: universe_tag
+    name: Thorium Bar
+    add:
+    - profession_leveling
+    - multi_profession
+  - op: universe_tag
+    name: Truesilver Bar
+    add:
+    - profession_leveling
+  - op: universe_tag
+    name: Wool Cloth
+    add:
+    - multi_profession
+- title: 'Quest sets: Green Hills of Stranglethorn, the Shredder Operating Manual, the Advanced Armorsmithing halves, Cuergo''s map (36 items)'
+  summary: 'The owner''s idea: track the loose pieces of quest sets, because the scarce piece decides what a whole set costs. On house 114 today no page is scarce: each Green Hills page has 108 to 311 copies listed at about 4s and sells 65 to 194 a day, so buying every copy of the thinnest page (Page 20) would cost about 4g and be refilled within a day. The Armorsmithing volumes already show the shape he means: the top half of Volume I has 5 listings at 8g, the bottom half 40 at 12s. On the list the pieces are tracked hourly, so the day a page runs thin can be seen. No price assumption.'
+  evidence:
+    items: 36
+    gold_traded_nov28_median_house: 212
+    gold_traded_nov28_house_114: 406
+    largest:
+      Lower Map Fragment: 43g at the median house, 53g on 114
+      Upper Map Fragment: 39g at the median house, 31g on 114
+      Middle Map Fragment: 36g at the median house, 36g on 114
+      'Top Half of Advanced Armorsmithing: Volume I': 21g at the median house, 106g on 114
+      Green Hills of Stranglethorn - Page 18: 8g at the median house, 8g on 114
+      Green Hills of Stranglethorn - Page 8: 6g at the median house, 10g on 114
+      'Top Half of Advanced Armorsmithing: Volume III': 5g at the median house, 16g on 114
+      Green Hills of Stranglethorn - Page 25: 4g at the median house, 5g on 114
+    rule: Every piece of the four sets that is on the auction house.
+    green_hills_house_114:
+      copies listed per page: 108 (Page 20) to 311 (Page 1)
+      lowest listing: 3s 80c to 4s 68c
+      sold a day per page (estimate): 65 to 194
+      a full set at the lowest listings: 60s
+      all fifteen pages, gold traded a day: 133g (52g at the median house)
+      to buy every listed copy of Page 20: about 4g, against about 160 sold and relisted a day
+    shredder_manual_house_114:
+      copies listed per page: 133 to 237
+      a full set at the lowest listings: 21s
+      all twelve pages, gold traded a day: 28g
+    cuergos_map_house_114:
+      copies listed: Upper 66, Middle 85, Lower 126
+      lowest listing: 19s, 25s, 32s
+      sold a day per fragment (estimate): 127 to 154
+      all three, gold traded a day: 121g (118g at the median house)
+    armorsmithing_house_114:
+      Top Half, Volume I: 5 listings, 8g
+      Bottom Half, Volume I: 40 listings, 12s
+      Top Half, Volume III: 19 listings, 2g 87s
+      Bottom Half, Volume III: 23 listings, 8s
+  confidence: 0.5
+  impact: low
+  patch:
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 1 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 10 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 11 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 12 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 2 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 3 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 4 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 5 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 6 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 7 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 8 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Shredder Operating Manual - Page 9 | leveling | Ashenvale quest set: twelve loose pages make the manual''s three chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 1 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 10 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 11 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 14 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 16 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 18 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 20 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 21 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 24 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 25 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 26 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 27 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 4 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 6 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Green Hills of Stranglethorn - Page 8 | leveling | Stranglethorn quest set: fifteen loose pages make the four chapters'
+  - op: universe_add
+    group: quest_sets
+    line: 'Lower Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo''s treasure map'
+  - op: universe_add
+    group: quest_sets
+    line: 'Middle Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo''s treasure map'
+  - op: universe_add
+    group: quest_sets
+    line: 'Upper Map Fragment | leveling | Tanaris quest set: the three fragments make Cuergo''s treasure map'
+  - op: universe_add
+    group: quest_sets
+    line: 'Bottom Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest set for an armorsmith''s plans (Classic): top and bottom half make the volume, and the bottom half is the common one'
+  - op: universe_add
+    group: quest_sets
+    line: 'Bottom Half of Advanced Armorsmithing: Volume II | dungeon_drop | quest set for an armorsmith''s plans (Classic): top and bottom half make the volume, and the bottom half is the common one'
+  - op: universe_add
+    group: quest_sets
+    line: 'Bottom Half of Advanced Armorsmithing: Volume III | dungeon_drop | quest set for an armorsmith''s plans (Classic): top and bottom half make the volume, and the bottom half is the common one'
+  - op: universe_add
+    group: quest_sets
+    line: 'Top Half of Advanced Armorsmithing: Volume I | dungeon_drop | quest set for an armorsmith''s plans (Classic): top and bottom half make the volume, and the top half is the scarce one'
+  - op: universe_add
+    group: quest_sets
+    line: 'Top Half of Advanced Armorsmithing: Volume II | dungeon_drop | quest set for an armorsmith''s plans (Classic): top and bottom half make the volume, and the top half is the scarce one'
+  - op: universe_add
+    group: quest_sets
+    line: 'Top Half of Advanced Armorsmithing: Volume III | dungeon_drop | quest set for an armorsmith''s plans (Classic): top and bottom half make the volume, and the top half is the scarce one'
 - title: Keep the named Craftsman's Writs out of the weekly scouting report
   summary: '150 named writs are on the auction house, about 800g a day between them at the median house, and each one is thin (the largest: 24g a day). They are the random orders that the three Sealed Writs open into, and the sealed writs are on the list already. Without this the weekly report proposes whichever named writs crossed 20g that week (two today). A new setting; nothing else reads it.'
   evidence:
