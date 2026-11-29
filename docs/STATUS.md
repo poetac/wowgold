@@ -9,13 +9,13 @@ and ends with what he decided). Before that: the overnight revamp session
 summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Nov 29, weekly research update (scheduled session, 19:40-20:20 UTC)
-- **Research update `20261129-2001.yaml`: 15 findings, all automatic "Track ..." ones**, the first the new-mover
-  check has made from hourly sales estimates. Validated in a scratch copy: all 15 apply, `config check` passes and
-  `wowgold run --no-collect --no-alerts` on a copy of the data has no errors (the plan the same, "6 to sell"). Two
-  rest on a just-relisted price, because `analytics.market_view` multiplies the estimated sales by the latest
-  snapshot's price: Fused Wiring reads 3,792g a day at a 9g 99s relist (median 13s: about 49g a day), Golem Heart
-  2,658g at 7g 70c (median 2g 65c, its merchant price: about 915g a day). For gear and recipes a sale and a cancel
-  look alike. The issue says so; the update file is as generated.
+- **Research update `20261129-2001.yaml` (issue #10): 15 findings, all automatic "Track ..." ones**, the first
+  the new-mover check has made from hourly sales estimates. Validated in a scratch copy: all 15 apply, `config
+  check` passes and `wowgold run --no-collect --no-alerts` on a copy of the data has no errors (the plan the
+  same, "6 to sell"). Two rest on a just-relisted price, because `analytics.market_view` multiplies the estimated
+  sales by the latest snapshot's price: Fused Wiring reads 3,792g a day at a 9g 99s relist (median 13s: about 49g
+  a day), Golem Heart 2,658g at 7g 70c (median 2g 65c, its merchant price: about 915g a day). For gear and
+  recipes a sale and a cancel look alike. The issue says so; the update file is as generated.
 - **No external findings, on purpose** (`research/history/findings-2026-11-29.yaml` says why). Web, Nov 25-29: no
   Blizzard hotfix after Nov 25; no date for Hardcore, the raid hour or Winter Veil; no ban wave, AH or Black Market
   change. Older facts read for the first time (RMT economy holds since Oct 14, the cross-ruleset AH fallback from
@@ -32,7 +32,7 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   the Nov 29 night hours; fire resistance flat. On plan within the noise. The daily rows' market price read +11%
   and +27% over the same window: on deep books the rescaled Auctionator days overstate a move (DECISIONS).
 - Tests: 335 passed before the session's changes (no code changed). Older research-update issues #9 and #2 are
-  still open and were left open (named in the new issue).
+  still open and were left open (named in #10).
 
 ## Nov 29, after midnight Phoenix
 - **Saturday's market day (Nov 28) had no daily rows on houses 111, 113 and 114 (his); found at 10:41 UTC, fixed
@@ -242,7 +242,7 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - Tests: 303 that night (`pytest -q`), ruff clean; CI green on every push.
 
 ## Waiting on the owner
-- [ ] Research update 20261129-2001 (the research-update issue opened Nov 29): 15 "Track ..." findings. The
+- [ ] Research update 20261129-2001 (issue #10): 15 "Track ..." findings. The
       session's lean: leave Fused Wiring and Golem Heart unticked (their turnover is a relist's price); the gear and
       recipe ones only if he wants their forecasts, since their sales can be cancels.
 - [ ] Fishing, four findings (one yes covers them): the waters (R20261128-2146-01: "On your walk" moves from the
