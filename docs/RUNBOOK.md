@@ -21,7 +21,8 @@
 
 ## Market research update
 **What it is:** a list of findings where the market disagreed with our assumptions (run-ups ahead or behind plan,
-event studies after an event, forecast bias, paper-trade hit rates, heavily traded items we don't track, reagents
+event studies after an event, forecast bias, paper-trade hit rates, goods that trade every day and are not on the
+list (the scouting report: goods only, one finding per kind of item, a name asked once), reagents
 that should inherit a demand tag, items near their Black Market cap, unconfirmed calendar dates, item names that
 don't exist in Forever). Each finding shows evidence and the exact config change. You decide.
 

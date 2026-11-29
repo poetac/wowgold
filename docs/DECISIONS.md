@@ -555,3 +555,32 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   a day at a 9g 99s relist against a 13s median (about 49g a day), Golem Heart 2,658g at 7g 70c against 2g 65c (about
   915g a day, at its merchant price). For single-item listings a sale and a cancel look alike. Said so in the issue
   rather than editing the generated file; the turnover price is a code fix for a session (STATUS, Next).
+
+## 2026-11-29: the curated list is swept in one go, and the scouting report stops asking item by item
+- The owner was getting one "Track X" card per item from the weekly update and asked for everything that belongs
+  on the list to be found and added at once. Done as one research update with a finding per group, so he decided
+  fifteen things, not five hundred (`research/history/findings-2026-11-29-curated.yaml`, update 20261129-2144).
+  He took all of them, gear and recipes too, which the session advised against: their sales figures count
+  relistings, and being on the list raises forecast confidence by 0.05. That is his call; the Next list says what
+  to check first.
+- What goes on the list: goods that trade (20g a day at the median of the seven houses, or 30g on his house with
+  8g at the median), sets in whole, and names with a known driver. Being on the list does not need a raid tag: the
+  e'ko, the IV scrolls and the camp buff objects are on it without one, because nothing confirms them for
+  Forever's raids. A note says so where an effect was not checked or comes from Classic.
+- Recipes on the lines come from Forever's own recipe list only. The Classic database rows carry professions
+  Forever does not have (Inscription, Jewelcrafting) and recipes it dropped: the first draft said the IV scrolls
+  were made by Inscription.
+- The scouting report (`research.find_new_movers`) now proposes goods only, grouped by kind, and remembers a name
+  it asked about: while the finding waits, and for good once the owner turned it down (the decisions log, the way
+  declined tags already work). Before, the memory keyed on the proposed line, which carried the day's figure, so
+  every run asked again. A family can be kept off by name (`research.scout_skip_prefixes`, set through a
+  finding): the 150 named Craftsman's Writs, whose three sealed forms are on the list.
+- "Gold traded a day" is the sales at the window's median price, or at the latest price when that is lower.
+- The owner's idea that goods several professions are leveled on are the resilient ones was measured before
+  anything was assumed: three weeks agree on resilience (half the day-to-day swing, also against goods just as
+  deep) and say nothing yet on a rise. So no drift was added; the goods got a study tag (`multi_profession`) and
+  the script that scores it is in `research/studies/`. His other idea, cornering a quest-set page, has no page
+  to corner today: every page turns over in about a day. The pieces are on the list so the day one runs thin shows.
+- An unticked box was not read as a no where it made no sense beside the other answers (camp objects and new
+  materials, left unticked while gear was ticked): asked once more, and he added both.
+

@@ -1,12 +1,54 @@
 # Status (handoff)
 
-_Last updated: 2026-11-29 ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
+_Last updated: 2026-11-29 ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
+report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
 chance a holder is shown; before that, 2026-11-28 ~23:40 UTC, the
 owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first; it says where the project stands
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 29 afternoon: the curated list sweep (owner: "finding all current examples ... get them added now")
+- **The list went from 397 lines to 947, in one research update he decided group by group** (`20261129-2144.yaml`,
+  external findings in `research/history/findings-2026-11-29-curated.yaml`). The sweep: every item on the seven
+  houses on market day Nov 28 with its gold traded per house, the recipe graph, and Forever's guides for what the
+  game added. Before it the list covered 53% of the gold traded (90% of trade goods, half the consumables, no bag,
+  none of the camp system). Rule for goods: not gear, not a recipe, not sold by a merchant, 20g a day at the median
+  house or 30g on house 114 with 8g at the median; sets came in whole. Raid tags only where a Forever source
+  supports them; a line says where an effect was not checked or is known from Classic only.
+- **What he accepted (all fifteen findings; camp objects and new materials confirmed in a second question):** raid
+  night extras (15: the five Blasted Lands buff parts and the Dark Iron Bomb with raid tags, seven e'ko and two
+  scrolls without), camp objects and parts (41), Forever's new materials (12), bags (22), everyday crafting
+  materials (67), leveling consumables and undeciphered scrolls (93), hand-ins and quest items (49), Darkmoon
+  cards and pets (46), gear (94) and recipes (65) against the session's advice, eight dead names fixed (every
+  name matches an item now), nine reagents with raid tags, and `research.scout_skip_prefixes: ["Craftsman's
+  Writ:"]`. Also yesterday's #05 (Demonsage, three Hyjal flasks, the Hyjal bump after the unlock). Closed as
+  replaced: the 15 "Track X" findings (issue #10), R20261128-2309-01, and the scout's two named writs.
+- **His two ideas, sent mid-sweep, are in it** (`research/studies/2026-11-29-leveling-goods-and-quest-sets.md`):
+  1. *Goods professions are leveled on.* Wowhead's Forever guides (eight professions) and metabot's routes (four)
+     became shopping lists (`research/studies/data/power_leveling_routes.csv`). 23 goods are on two or more
+     professions' routes: Rugged Leather and Mageweave Cloth on four; Runecloth, Wool, Linen, Medium Leather on
+     three; bars, stones, Thick Leather on two. Nov 8-28 on house 114 they were about flat (+2%) while the rest
+     fell 5% and raid consumables 32%, and swung half as much day to day (0.28 against 0.41-0.58; goods just as
+     deep: 0.59). Resilience has support; a rise is not in the data yet. No prior changed: the route goods carry
+     `profession_leveling`, the 23 a new study tag `multi_profession`, nine route goods joined the list (the
+     cooking route's six fish among them). Rerun `research/studies/power_leveling_goods.py` with later windows.
+  2. *Quest sets.* 36 pieces on the list (Green Hills pages, Shredder Manual pages, Armorsmithing halves,
+     Cuergo's map). No page is scarce today: each Green Hills page has 108-311 copies at about 4s and sells
+     65-194 a day, so clearing the thinnest page costs about 4g and lasts under a day. The Armorsmithing top
+     halves are the one naturally scarce piece (Volume I: 5 listings at 8g against 40 bottom halves at 12s).
+- **The scouting report was rebuilt** (`research.find_new_movers`): goods only (no gear, no recipes, nothing a
+  merchant sells), 20g a day with a day of hourly snapshots behind it, one finding per kind of item instead of
+  one per item, a name asked once (pending, or turned down in `research/decisions.jsonl`), and families in
+  `research.scout_skip_prefixes` never. `analytics.market_view` prices "gold traded a day" at the window's median,
+  or the latest price when lower (item 1 of the weekly session's list below: done). On today's data, after the
+  sweep, the report has nothing left to raise.
+- **Quiet alerts put what he holds first** (`plan.split_alerts`): with more thin goods on the list, spikes on
+  Darkmoon cards and gloves pushed "Thorium Shells supply fell to 33%" (500 held) off the eight shown.
+- Checked on copies of the data before and after: no failing step, the sell, hold, alert and wager lists unchanged;
+  the hourly tracked set grows from 1,074 to about 1,330 items (cap 1,500), item pages from 753 to about 1,050.
+  338 tests.
 
 ## Nov 29, weekly research update (scheduled session, 19:40-20:20 UTC)
 - **Research update `20261129-2001.yaml` (issue #10): 15 findings, all automatic "Track ..." ones**, the first
@@ -242,18 +284,14 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - Tests: 303 that night (`pytest -q`), ruff clean; CI green on every push.
 
 ## Waiting on the owner
-- [ ] Research update 20261129-2001 (issue #10): 15 "Track ..." findings. The
-      session's lean: leave Fused Wiring and Golem Heart unticked (their turnover is a relist's price); the gear and
-      recipe ones only if he wants their forecasts, since their sales can be cancels.
+- [x] Research update 20261129-2001 (issue #10): closed Nov 29 as replaced by the sweep's groups (above).
 - [ ] Fishing, four findings (one yes covers them): the waters (R20261128-2146-01: "On your walk" moves from the
       Desolace coast to the Barrens oases, about 21s against 8s 69c per 10 minutes), Winter Squid's season (-02),
       his Gadgetzan flight path (R20261128-2309-02) and his hour-long walks (-03). His Nov 28 answer gave the two
       facts but did not say "accept", so nothing was applied on his behalf.
-- [ ] The three judgment calls of 20261128-0757: #05 (Hyjal-only flasks and herbs: no bump before the unlock, a
-      slower +57% by Dec 23, four items tracked), #13 (vendor when the AH pays under 1.3x the merchant, now 1.16x),
-      #16 (a spring 2027 update on Mar 3). The session's lean: accept #05 and #13, ignore #16.
-- [ ] R20261128-2309-01 (14 reagents inherit raid tags). The session's lean: take ten, leave the four low-level
-      meats untagged as pick #07 did (a partial accept needs a session).
+- [ ] Two judgment calls of 20261128-0757 are still open: #13 (vendor when the AH pays under 1.3x the merchant,
+      now 1.16x) and #16 (a spring 2027 update on Mar 3). The session's lean: accept #13, ignore #16.
+      (#05 accepted Nov 29; R20261128-2309-01 replaced by R20261129-2144-11 the same day.)
 - [ ] Post the shells (decided; the click is his). The eggs: the plan lists all 80 at the lowest listing, never
       under their 4s 50c target (1s 92c a day in deposit, back when they sell); at a just-jumped price the line
       says it may sit. Both come out of the mail before Dec 27.
@@ -326,11 +364,25 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   the listing taken since tonight.)
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
+- **From the curated list sweep (Nov 29 afternoon):**
+  1. A set view for quest sets (the owner's idea): per set, the cost of a full set at the lowest listings, the
+     piece with the fewest days of supply (copies listed over copies sold a day), and an alert when one piece
+     falls under a day of supply while the rest hold a week. The pieces are tracked hourly from Nov 30.
+  2. Rerun `research/studies/power_leveling_goods.py` with later windows (first in the Dec 16 session). A rise of
+     10% or more in the leveling groups over three weeks while the rest stays flat is the evidence for a positive
+     `profession_leveling` drift; if the gap in day-to-day swing closes, the `multi_profession` tag goes.
+  3. Gear and recipes are on the list at the owner's choice. Their sales figures count relistings: once the raw
+     snapshot pairs can tell a sale from a relist (`wowgold sales-check`), check their paper trades first.
+  4. `universe.auto_tags` gives every "Parts" trade good `endgame_crafting` whatever its level (copper bolts).
+     Give parts under item level 45 `profession_leveling` instead, as the curated lines now do.
+  5. Not confirmed for Forever, and worth a look when the raids open: whether camp buffs (Fish Bowl: +8% stats
+     for an hour) work inside raids, whether the Blasted Lands buffs do, and whether the e'ko hand-ins exist.
+     The lines carry no raid tag where nothing confirms it.
+  6. The undeciphered scrolls ("Scroll: ...", 13 on the list): what they decipher into and who can do it was not
+     checked. His alt is a mage.
 - From the Nov 29 research session (code, for a session; nothing here changes config):
-  1. `analytics.market_view`: `turnover_day` multiplies the estimated sales by the latest snapshot's price, so a
-     buyout and relist makes a new mover (Fused Wiring 3,792g a day against about 49g). Use a robust price (the
-     window's median, or the lower of it and the latest). The tracked set is not affected: it sums each day's
-     average price times that day's sales (`universe.compute_tracked`).
+  1. ~~`analytics.market_view`: `turnover_day` multiplies the estimated sales by the latest snapshot's price~~
+     Done Nov 29 afternoon: the window's median price, or the latest when lower.
   2. `research.find_runup_checks` takes its base from hourly rows in the three days before a ramp starts, so it
      never judges the Dec 9 run-up of raid consumables, the raid roles or fire resistance (ramps from Nov 24;
      hourly rows from Nov 28). Fall back to the daily rows, comparing like with like (the scans' lowest listing
