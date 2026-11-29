@@ -368,6 +368,10 @@ summary is `docs/notes/2026-11-28-overnight.md`._
    once the API secrets exist).
 
 ## Session follow-ups (this conversation)
+- **Scheduled for 10:45 UTC Nov 30 (3:45 am Phoenix), in the same session:** the first natural day boundary under
+  the clock-based close (Nov 29 closed on all seven houses, no doubled rows, archives uploaded after the close);
+  `wowgold sales-check` on the first raw snapshot pair; the jump and dump study rerun on two days, to see whether
+  the numbers behind the plan's sentence hold (if not, the sentence comes out).
 - 04:54 UTC Nov 28: has the collect cron fired? If not, disable/enable the workflow to re-register it.
 - 06:30 UTC Nov 28: did tonight's four setup steps land (secrets, Pages, Discord, Mac sync)? Then the first-real-data
   checks (ROADMAP item 2) and a short report to the owner.
