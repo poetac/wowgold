@@ -84,6 +84,10 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   gone that hour, 30 of them certain). The plan lists all 80 to sell at the lowest listing: 7g 18s after the cut at
   9s 45c against 1g 48s paid, if they sell there. Told the owner in chat at once; his last sync (21:32 UTC Nov 28)
   has the eggs and the shells in the mail.
+- **What that jump did next (the sentence's first live case):** 9s 30c at 11:26 UTC with 2 sold, both certain;
+  9s 24c at 12:26, none; 5s 19c at 13:26, six hours after the jump (the sentence had said "typically ended near
+  5s 40c"); 4s at 15:26 and 16:26, under the 4s 50c target, so the plan holds the eggs again and says to list them
+  at 4s 50c. One case, recorded as it happened; the two-day rerun on Nov 30 is the test.
 - **He asked what stops a day of simulated trading on history, and whether better methods exist.** Answered in
   chat; the research program that came out of it is under Next.
 
@@ -107,9 +111,10 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **A second raw snapshot a day: yes.** The first two snapshots of each market day are kept raw (`raw114_<day>` and
   `rawb114_<day>` in the `raw-YYYY-MM` release, each row with its snapshot time), so the sales estimate between
   them can be checked. First pair: the market day that starts Nov 29, 10:00 UTC.
-- **The heartbeat:** he asked for a reminder (RUNBOOK "Scheduling"). A reminder in this session is scheduled for
-  Sun Nov 29, 10:00 Phoenix; the phone's Reminders app could not be reached that late in the turn, so add the
-  phone reminder at his next message if it is still before then.
+- **The heartbeat:** he asked for a reminder (RUNBOOK "Scheduling"). Sent in chat on Sun Nov 29, 10:00 Phoenix,
+  with the steps. Not done as of then: both cron lines unchanged; GitHub's own schedule had run 8 times since the
+  morning of Nov 28 (4 collect, 4 Nixxle). Nov 29 had no gap over 40 minutes from 08:00 to 17:00 UTC only because
+  the Mac stayed awake (36 of 45 collect runs were the Mac's).
 - The applied picks produced one more finding, R20261128-2309-01: 14 reagents to inherit raid tags. Four of them
   (Big Bear Meat, Red Wolf Meat, Stag Meat, Buzzard Wing) are the meats pick #07 left untagged on purpose.
 - Tests: 326, ruff clean.
@@ -223,7 +228,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
       under their 4s 50c target (1s 92c a day in deposit, back when they sell); at a just-jumped price the line
       says it may sit. Both come out of the mail before Dec 27.
 - [ ] `/reload` (the addon files were replaced at 23:15 UTC; the catch log starts with the next cast after it).
-- [ ] The heartbeat: he asked to be reminded; the session reminds him on Sun Nov 29, 10:00 Phoenix.
+- [ ] The heartbeat: reminded with the steps on Sun Nov 29, 10:00 Phoenix (his commit is what registers the
+      schedule, so a session must not edit the two workflow files for him).
 - [x] Research update 20261128-0757: his picks applied ("Apply your picks", Nov 28): #14 lowers the Grave Moss
       estimate from about 34s to about 25s per 8 minutes.
 - [x] Keep the day's first two raw snapshots: yes (Nov 28).
@@ -271,6 +277,12 @@ summary is `docs/notes/2026-11-28-overnight.md`._
      `analytics.jumps` shows a jump, and see what the averages do.
   4. `wowgold sales-check` on the first raw pairs (Nov 30 on): how much of the sales estimate is real decides how
      far any of these numbers can be trusted.
+  5. A listing that rests above the market until a buyout takes it. The plan already says to keep the eggs listed
+     at their target "to catch a spike while you're away", and on Nov 28-29 three buyouts in one day would each
+     have taken a listing at 1.5x the usual low. For a seller who is at the house once a day this may be the edge
+     the jump study points at: measure, per item, how often a jump reaches 1.3x, 1.5x and 2x the usual low within
+     24 hours (the archives have every house), against the deposit a day costs. Nothing changes in the plan until
+     that is measured.
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
   houses (4,490-7,217 items a day; 0.37-0.61 MB a house-day, so about 19 MB for the biggest month file, well under
   the 40 MB warning), `learn/book/114/2026-11-27.csv.gz` (9 KB), the `archive-2026-11` release (7 hourly files,
