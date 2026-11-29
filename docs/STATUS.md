@@ -7,6 +7,15 @@ and ends with what he decided). Before that: the overnight revamp session
 summary is `docs/notes/2026-11-28-overnight.md`._
 
 ## Nov 29, after midnight Phoenix
+- **First hour of certain sales in production** (07:26 to 08:26 UTC, checked on the data branch: both hourly files
+  upgraded in place, no warnings): on 114, 6,261 of the 73,540 units in `sold_lo` were certain (9%; of 379 items with
+  sales, all of it certain for 80 and none of it for 184); on 117, 1,713 of 9,881 (17%). One hour, but it says the
+  "conservative" estimate rests mostly on whole listings leaving the book. Still to verify after 10:00 UTC: the Nov
+  28 market day closes into daily rows with all its snapshots (the archive file was started under the old header).
+- **A relist price does not sell.** Small Eggs were bought out and relisted twice on Nov 28-29 (lowest 11s 50c at
+  02:26 UTC, 8s at 07:26 UTC). In the first hour after each, 54 and 0 units sold; buyers came back near 4s 25c (300 to
+  450 an hour). The plan's sell line still says to match the lowest listing (7s 50c at 08:26 UTC) once a target is
+  reached. To fix: a sell line during a relist should price where units were selling, or split the lot.
 - **What a crafted item costs to make** is on its card and on his wager (dashboard, Discord): the cheapest recipe at
   today's reagent prices, Forever's own recipes before Classic's (`crafting.make_cost`). His shells read "Costs
   about 24c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting Powder make 200)"; a card adds "the target is
