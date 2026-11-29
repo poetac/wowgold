@@ -350,14 +350,14 @@ def test_a_wager_he_decided_to_sell_is_sold_not_held(tmp_path):
                       meta={}, level=37)
     line = next(x for x in pu["sell"] if x["item"] == 15997)
     assert line["price"] == 90 and line["why"].endswith(
-        " The lowest listing was about 44c 3 hours ago. After such a jump (seven houses, Nov 28) nothing sold at the new "
-        "price in six hours half the time or more, and the lowest listing typically ended near 57c. This may sit; a "
+        " The lowest listing jumped from about 44c 3 hours ago. After such a jump (seven houses, Nov 28) nothing sold at the new "
+        "price in six hours half the time or more, and the price typically ended near 57c. This may sit; a "
         "lower price did no better.")
     assert len(line["why"]) <= 480 and len(P._jump_words(up.loc[15997], 90.0)) < 250     # the addon's rows carry 480
     assert P._jump_words(up.loc[15997], 60.0) == ""             # the price to post is back under 1.5x the old level
     assert P._jump_words(up.loc[6889], 200.0) == "" and P._jump_words(view.loc[15997], 90.0) == ""
-    assert "was about 44c within the last hour." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 0.0}), 90.0)
-    assert "was about 44c an hour ago." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 1.0}), 90.0)
+    assert "jumped from about 44c within the last hour." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 0.0}), 90.0)
+    assert "jumped from about 44c an hour ago." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 1.0}), 90.0)
     row = next(r for r in ledger.bet_book(bets, view, 0.05, INV, ev, NOW) if r["item"] == 15997)
     assert row["exit"] == "2026-11-28" and "You decided to sell (Nov 28): it is on today's sell list." in ledger.bet_words(row, fmt)
     # without the exit the same plan holds them

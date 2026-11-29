@@ -34,8 +34,8 @@ measured: what a seller can expect right after the lowest listing jumps, and whe
   definition below, seen in the last six hourly snapshots and still 1.5x the old level or more), the line says
   what followed such jumps here, so that a post that mostly sits is not counted as gold in hand. First case, the
   morning this was written: "Small Egg x80 at 9s 45c, bet target hit", three hours after the lowest listing stood
-  at 4s 15c. The sentence: "The lowest listing was about 4s 15c 3 hours ago. After such a jump (seven houses,
-  Nov 28) nothing sold at the new price in six hours half the time or more, and the lowest listing typically ended
+  at 4s 15c. The sentence: "The lowest listing jumped from about 4s 15c 3 hours ago. After such a jump (seven houses,
+  Nov 28) nothing sold at the new price in six hours half the time or more, and the price typically ended
   near 5s 40c. This may sit; a lower price did no better."
 - **The bargain rule: nothing yet.** `betting.is_snipe` asks for a lowest listing under 70% of the usual lowest
   with few units at it, and `bargains` for 5s or more to make. Result 5 agrees with the floor and warns about the

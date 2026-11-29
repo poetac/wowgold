@@ -464,8 +464,9 @@ def _jump_words(r: pd.Series, post: float) -> str:
     if not before or age is None or pd.isna(age) or post < 1.5 * before:
         return ""
     ago = "within the last hour" if age < 0.75 else "an hour ago" if age < 1.5 else f"{age:.0f} hours ago"
-    return (f" The lowest listing was about {fmt(before)} {ago}. After such a jump ({JUMP_STUDY['where']}) nothing sold "
-            f"at the new price in six hours half the time or more, and the lowest listing typically ended near "
+    # "jumped from X, N hours ago": N counts from the snapshot that showed the jump, where the old level was already gone
+    return (f" The lowest listing jumped from about {fmt(before)} {ago}. After such a jump ({JUMP_STUDY['where']}) nothing sold "
+            f"at the new price in six hours half the time or more, and the price typically ended near "
             f"{fmt(before * JUMP_STUDY['level_6h'])}. This may sit; a lower price did no better.")
 
 

@@ -26,9 +26,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   that sell steadily a post at a just-jumped price sold nothing in the next six hours in 51% to 87% of 389 jumps,
   the lowest listing six hours on was a median 1.32x the level before, and pricing under the jump earned less on
   every house. So the plan's posting price is unchanged, and a sell line at a fresh jump now says so
-  (`analytics.jumps`, `plan._jump_words`): today's "Small Egg x80 at 9s 45c" adds "The lowest listing was about
+  (`analytics.jumps`, `plan._jump_words`): today's "Small Egg x80 at 9s 45c" adds "The lowest listing jumped from about
   4s 15c 3 hours ago. After such a jump (seven houses, Nov 28) nothing sold at the new price in six hours half the
-  time or more, and the lowest listing typically ended near 5s 40c. This may sit; a lower price did no better."
+  time or more, and the price typically ended near 5s 40c. This may sit; a lower price did no better."
   Dumps: 20% to 35% under made about nothing, 35% and deeper paid, and the ones with the most on the table made
   nothing more than half the time. One day, estimates: read its "What this cannot say" before leaning on it.
 - **Names were missing for 2,932 items, 1,266 of the Market page's 3,000 rows; fixed.** His sell list read
