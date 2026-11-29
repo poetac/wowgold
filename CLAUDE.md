@@ -39,7 +39,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - `ledger/bets.yaml`: bets recorded by hand; `ledger/placed_terms.yaml`: the terms of cards placed before clicks
   carried them; `ledger/exits.yaml`: wagers he decided to close early (the plan lists them to sell and stops holding
   them). A real wager is a purchase (its cost: the mail's Amount Paid) plus the card he placed (its terms at the
-  click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log.
+  click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log;
+  `research/studies/`: studies of the collected houses (a script and its write-up; derived numbers only, the
+  archives are read from a directory outside the repo).
 - `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
 - `.github/workflows/`: collect, research (weekly/on demand), research-apply, ci, discord (Nixxle + the decision
   inbox, docs/DISCORD.md). GitHub's own schedule almost never fires for this repository: the Mac sync is the

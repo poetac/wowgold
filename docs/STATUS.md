@@ -1,6 +1,7 @@
 # Status (handoff)
 
-_Last updated: 2026-11-29 ~08:30 UTC (the chance a holder is shown; before that, 2026-11-28 ~23:40 UTC, the
+_Last updated: 2026-11-29 ~11:30 UTC (a lost day close repaired, the first cross-house study; ~08:30 UTC, the
+chance a holder is shown; before that, 2026-11-28 ~23:40 UTC, the
 owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first; it says where the project stands
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
@@ -15,17 +16,33 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   the clock, after the run's snapshots and before the upload (`pipeline.close_finished_days`); an archive not yet
   closed is never deleted; and one uploaded too early is fetched back from its release and closed
   (`archive.restore_unclosed`, two days back). The archives themselves were complete (24 snapshots a house), so
-  nothing was lost. Check after the next collector run: `daily/114/2026-11.csv` has 2026-11-28 with obs up to 24,
-  `learn/book/114/2026-11-28.csv.gz` exists, and summary.json's health lists `archive_restored` and `days_closed`.
+  nothing was lost. **Repaired by the 10:45 UTC collector run**, checked on the data branch: all seven houses have
+  2026-11-28 daily rows with 24 snapshots and no doubled rows (114: 7,342 items; Small Egg 4,880 sold, the
+  archive's own sum), `learn/book/114/2026-11-28.csv.gz` exists (1,009 items), and `state/health.json` listed the
+  three restores and closes. A close now appends and replaces only when the day is already in the file
+  (`Store.put_daily`), at both places a day is closed.
+- **The first cross-house study: what follows a jump of the lowest listing, and a dump**
+  (`research/studies/2026-11-29-relists-and-dumps.md`, with its script; seven houses, market day Nov 28). On items
+  that sell steadily a post at a just-jumped price sold nothing in the next six hours in 51% to 87% of 389 jumps,
+  the lowest listing six hours on was a median 1.32x the level before, and pricing under the jump earned less on
+  every house. So the plan's posting price is unchanged, and a sell line at a fresh jump now says so
+  (`analytics.jumps`, `plan._jump_words`): today's "Small Egg x80 at 9s 45c" adds "The lowest listing was about
+  4s 15c 3 hours ago. After such a jump (seven houses, Nov 28) nothing sold at the new price in six hours half the
+  time or more, and the lowest listing typically ended near 5s 40c. This may sit; a lower price did no better."
+  Dumps: 20% to 35% under made about nothing, 35% and deeper paid, and the ones with the most on the table made
+  nothing more than half the time. One day, estimates: read its "What this cannot say" before leaning on it.
+- **Withdrawn: AH Ledger as "more markets"** (said to the owner at 00:44 Phoenix). Its terms need a paid licence
+  for datasets and models built from its data, and DECISIONS (Nov 28) already says it is never imported. No key is
+  wanted. The other six houses we collect are the extra markets.
 - **First hour of certain sales in production** (07:26 to 08:26 UTC, checked on the data branch: both hourly files
   upgraded in place, no warnings): on 114, 6,261 of the 73,540 units in `sold_lo` were certain (9%; of 379 items with
   sales, all of it certain for 80 and none of it for 184); on 117, 1,713 of 9,881 (17%). One hour, but it says the
-  "conservative" estimate rests mostly on whole listings leaving the book. Still to verify after 10:00 UTC: the Nov
-  28 market day closes into daily rows with all its snapshots (the archive file was started under the old header).
-- **A relist price does not sell.** Small Eggs were bought out and relisted twice on Nov 28-29 (lowest 11s 50c at
-  02:26 UTC, 8s at 07:26 UTC). In the first hour after each, 54 and 0 units sold; buyers came back near 4s 25c (300 to
-  450 an hour). The plan's sell line still says to match the lowest listing (7s 50c at 08:26 UTC) once a target is
-  reached. To fix: a sell line during a relist should price where units were selling, or split the lot.
+  "conservative" estimate rests mostly on whole listings leaving the book. The Nov 28 archives, started under the
+  old header, kept all 24 snapshots through the schema change (the day's close failed for another reason, above).
+- **A just-jumped price mostly does not sell.** Small Eggs' lowest listing jumped three times in the Nov 28 market
+  day (4s 12c at 16:26 UTC, 11s 50c at 02:26, 8s at 07:26). In the hour after each, nothing sold (corrected: this
+  said "54 and 0 units"; the 54 were the buyout's own hour); buyers came back near 4s 25c (300 to 450 an hour), and
+  51 sold in the second hour after the third. The study above followed up: the price rule stays, the line says so.
 - **What a crafted item costs to make** is on its card and on his wager (dashboard, Discord): the cheapest recipe at
   today's reagent prices, Forever's own recipes before Classic's (`crafting.make_cost`). His shells read "Costs
   about 24c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting Powder make 200)"; a card adds "the target is
@@ -55,8 +72,10 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   today; 100% when it is already there). The hold line, "today's estimate" on a held card (dashboard, Discord, the
   game's data file) and the folded "also" cards use it. The odds check still grades `p_hit`. docs/MODEL.md.
 - **The eggs reached their target and more:** the 07:26 UTC snapshot had the lowest listing at 8s (3s 94c an hour
-  before; 11s 50c at 02:26 UTC, back to 4s 15c two hours later: buyouts and relists). The plan lists all 80 to
-  sell, about 4g 60s over cost at 8s. Told the owner in chat at once; whether he posted is his sync to show.
+  before; 11s 50c at 02:26 UTC, back to 4s 15c two hours later: buyouts and relists), 9s 45c at 10:26 UTC (224
+  gone that hour, 30 of them certain). The plan lists all 80 to sell at the lowest listing: 7g 18s after the cut at
+  9s 45c against 1g 48s paid, if they sell there. Told the owner in chat at once; his last sync (21:32 UTC Nov 28)
+  has the eggs and the shells in the mail.
 - **He asked what stops a day of simulated trading on history, and whether better methods exist.** Answered in
   chat; the research program that came out of it is under Next.
 
@@ -192,8 +211,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
       #16 (a spring 2027 update on Mar 3). The session's lean: accept #05 and #13, ignore #16.
 - [ ] R20261128-2309-01 (14 reagents inherit raid tags). The session's lean: take ten, leave the four low-level
       meats untagged as pick #07 did (a partial accept needs a session).
-- [ ] Post the shells (decided; the click is his). The eggs: keep a listing at 4s 50c (1s 92c a day in deposit,
-      back when they sell). Both come out of the mail before Dec 27.
+- [ ] Post the shells (decided; the click is his). The eggs: the plan lists all 80 at the lowest listing, never
+      under their 4s 50c target (1s 92c a day in deposit, back when they sell); at a just-jumped price the line
+      says it may sit. Both come out of the mail before Dec 27.
 - [ ] `/reload` (the addon files were replaced at 23:15 UTC; the catch log starts with the next cast after it).
 - [ ] The heartbeat: he asked to be reminded; the session reminds him on Sun Nov 29, 10:00 Phoenix.
 - [x] Research update 20261128-0757: his picks applied ("Apply your picks", Nov 28): #14 lowers the Grave Moss
@@ -232,6 +252,17 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   4. ~~"Costs N to make" on a crafted item's card~~ Done Nov 29 for the dashboard and Discord; the game's rows with
      the next addon update.
   5. The addon says when a purchase is bigger than its card.
+- **Research on the seven houses** (owner, Nov 29: "what is stopping you from ... simulating trades on historical
+  markets"; the answer was that history is short, so use the other houses and short horizons). Started with
+  `research/studies/2026-11-29-relists-and-dumps.md`. Next, in order:
+  1. The same study over a full week (Nov 28 to Dec 4, archives are kept 30 days), split by hour of day; then
+     refresh the numbers in `plan.JUMP_STUDY` or drop the sentence if they do not hold.
+  2. The bargain rule on its own definitions (`betting.is_snipe`, a week's anchor): the study's dumps with the
+     most on the table made nothing more than half the time, and `bargains` ranks by profit.
+  3. An open paper trade marked at a just-jumped lowest listing (item 2 above): mark it at `jump_from` while
+     `analytics.jumps` shows a jump, and see what the averages do.
+  4. `wowgold sales-check` on the first raw pairs (Nov 30 on): how much of the sales estimate is real decides how
+     far any of these numbers can be trusted.
 - Done (10:28 UTC Nov 28): the first API market day (Nov 27) closed cleanly. `daily/<house>/2026-11.csv` for all 7
   houses (4,490-7,217 items a day; 0.37-0.61 MB a house-day, so about 19 MB for the biggest month file, well under
   the 40 MB warning), `learn/book/114/2026-11-27.csv.gz` (9 KB), the `archive-2026-11` release (7 hourly files,

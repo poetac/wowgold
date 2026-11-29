@@ -488,9 +488,39 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   clocks: closing waited for the house's next snapshot, uploading (and deleting) went by the time of day. The first
   run after 10:00 UTC that found no new snapshot on a house uploaded its finished day before anything had closed
   it. Houses whose snapshots arrive at :26 lost the day's rows; the others did not, which is why it looked fine.
-- The close now happens where the upload happens, in that order, for every house, and replaces a day's rows rather
-  than appending them, so closing twice changes nothing. The upload refuses a file whose day is not recorded as
+- The close now happens where the upload happens, in that order, for every house. It appends, and replaces a
+  day's rows only when the file already has that day (`Store.put_daily`), so closing twice changes nothing and an
+  ordinary close leaves the file's other lines alone. The upload refuses a file whose day is not recorded as
   closed. A day uploaded too early is repaired by the pipeline itself from the release: the data branch is still
   written only by the collector, never by a session.
 - Found only because the night's work ended with "check that the day closed". A schema change is a reason to look
   at the next day boundary even when its own tests pass.
+
+
+## 2026-11-29: after a jump the plan keeps its price and says what followed
+- The first study on all seven houses (`research/studies/2026-11-29-relists-and-dumps.md`) asked what a seller can
+  expect when the lowest listing has just jumped. The night's note had already drawn a conclusion from Small Eggs
+  ("price where units were selling, or split the lot"). The study did not support it: a post at 1.3x the old level
+  earned less per unit than a post at the jumped price on every house, because six hours on the lowest listing
+  was still a median 1.32x the level before, not back at it. So `plan._post_price` is unchanged.
+- What the study does support is that the post mostly sits: nothing sold at the jumped price in the six hours
+  after in 51% to 87% of 389 jumps on steady sellers. The plan counted such a line as gold on the way (80 eggs at
+  9s 45c is 7g 18s, nearly what he owns). A sentence on the line says what followed such jumps and that a lower
+  price did no better. It informs; it moves no price, size or forecast, so it is not a research finding to
+  accept. Its numbers live in one place (`plan.JUMP_STUDY`) with the study's name beside them.
+- The range 51% to 87% is the result, not a hedge. The hourly estimate counts units gone from the book an hour
+  started with, and counts a cancelled listing as sold; "the price stood all hour and something sold" and "the hour
+  started with nothing cheaper and something left the book" bracket what a post can have sold. The sentence uses
+  the floor ("half the time or more").
+- One Saturday is thin. The study is to be rerun on a week by hour of day (STATUS, Next); if the numbers do not
+  hold, the sentence goes.
+- The addon's rows hold 480 characters and used to cut mid-word; they now end at a whole sentence
+  (`site.whole_sentences`).
+
+## 2026-11-29: AH Ledger stays out (a slip corrected)
+- Asked what better methods exist than simulating trades on our short history, the session offered AH Ledger's 22
+  Forever markets with a free key. That contradicted the Nov 28 decision above ("AH Ledger is a reference, not a
+  data source": its terms need a paid licence for datasets and models built from its data). Withdrawn the same
+  morning; no key was asked for or stored. The extra markets are the six other houses the collector already keeps.
+- Before proposing an outside source, read `research/history/sources.md` to the end of its entry: the terms are
+  there.
