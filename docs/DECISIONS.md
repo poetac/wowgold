@@ -630,4 +630,3 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   model per kind, specialists pulled toward the pooled model, split by liquidity).
 - **Compute**: the desktop is for the heartbeat and heavy replays, not for local language models; a 12 GB card
   runs models far weaker than the agents, and the limit is days of data.
-\n
