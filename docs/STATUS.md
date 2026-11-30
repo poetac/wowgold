@@ -28,6 +28,12 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **Old data on his Mac**: the Classic-era client holds one Auctionator file: a Hardcore realm (Doomhowl,
   Alliance), 13 full scans from Aug 22 to Sep 2026. Enough to check price levels in another market (the recipe
   builder does), not to train over time. His account folder name stays out of the repository.
+- **Flips** (his idea, 5:25 pm: buy out a good's whole stock, relist much higher, in a fast dedicated session): the
+  Nov 29 jump study says that flip mostly loses on goods that sell, and its mirror image (buying fresh dumps,
+  selling into others' resets) is where the gain is. He decided: a flip board in game, in the addon; on paper
+  until riding, real after; every action his click. No preference on which flips first, so by evidence: dumps,
+  then selling into resets, then thin-good resets only if the resetters on our houses made money (agenda F2, F3,
+  stated before any number was looked at). Nothing built yet.
 - **Public machine, private lab** (his choice, 5:15 pm): this repository stays public for collection and the
   dashboard (free runs, free site); the edge moves to a private repository `wowgold-lab` (the swarm's models,
   reports, board and picks, his old files, any licensed data). He creates it (the session's GitHub access cannot

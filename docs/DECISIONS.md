@@ -647,3 +647,15 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - A session cannot create the private repository (its GitHub access refuses) and does not look for another way:
   he creates it and grants access.
 
+## 2026-11-29: a flip board, on paper until riding (owner's decisions)
+- He proposed quick flips as the way to grow the bankroll: buy out a good's stock and relist it much higher, in a
+  fast session at the desktop. The session, the board and the measurement are his idea and are being built. The
+  buyout itself was answered with what the houses already showed: lifted prices on goods that sell do not hold.
+- **Paper now, real after riding** (his pick): the War Chest pause of Nov 28 stands. Merchant-floor flips stay
+  real because they cannot lose.
+- **In game, in the addon** (his pick): the competition is won on a live Auctionator scan, not on hourly API data.
+  The toolkit precomputes; the addon compares and lists; Auctionator's own windows buy and post.
+- **Every action is his click.** A session does not operate the game: Blizzard's terms and rule 3.
+- Which flips first was left to the evidence. Resets of thin goods are measured before anything is built for
+  them (agenda F2).
+

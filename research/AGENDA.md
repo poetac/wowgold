@@ -54,6 +54,16 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 | H10 | Goods used to power-level professions rise once players reach the level cap | research/studies/power_leveling_goods.py | Nov 8 to 28: they held their price (+2%) while raid consumables fell 32%; no rise yet | open: rerun Dec 16 (scheduled) |
 
 ## Next tests (stated now, not yet run)
+- **F2 What did the people who reset a market make?** (The owner's idea, Nov 29: buy out a good's whole stock and
+  relist it much higher.) For every buyout-and-relist found on the seven houses (`analytics.resets`, and the same
+  rule run over the other houses' archives): what the units bought cost, what then sold at or within 10% of the
+  relist price before the lowest listing fell back under it, after the 5% cut and a 24-hour deposit on what was
+  left. Split by how fast the good sold before (units a day) and by how thin its book was (listings). It counts
+  for resetting thin goods if, among goods selling under 20 units a day, the median reset ends above zero and more
+  than half win, on at least 30 resets. What is already known points the other way for goods that sell: a jumped
+  price sold nothing for six hours in 51% to 87% of cases and was back near 1.3x within six hours.
+- **F3 Selling into someone else's reset.** After a reset on a good, what does a holder who lists at once at the
+  lowest listing sell in the next three hours, against one who waits six? Same events as F2.
 - **H7, H5 at 1, 2, 4 and 7 days.** The same script as days are added. For H7 also the half-life of a gap, and
   whether the part that never closes belongs to the house (the neutral houses 116 and 117 keep 15%).
 - **H7 against his own house's history.** Does the gap to the other houses still rank the moves once the item's
@@ -72,6 +82,14 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 - **H8 in time.** Does a jump in a writ's listings come before a rise in the sales of its good on the same house?
 
 ## What gets built when a bar is met
+- **The flip board** (owner, Nov 29: "an interface for executing quick flips ... a fast paced desktop session").
+  His decisions: in game, in the addon; on paper until riding is bought, real stakes after (merchant-floor flips
+  stay real: they cannot lose); every buy and post his own click in Auctionator's windows (rule 3). The pipeline
+  does the homework (each good's usual price, the most to pay, how many units an hour the market takes, the
+  merchant floor) and syncs it; the addon compares that table with his live Auctionator scan, because hourly API
+  data is an hour behind the competition, and lists the flips; one click opens Auctionator's search. Every flip
+  shown is scored on paper. Order, by evidence: fresh dumps first (the swarm's jump family, once it has sat the
+  exam), selling into others' resets second, resets of thin goods only if F2 supports them.
 - H7: the other houses' price beside every item, used by the sell lines (wait when the house is cheap, sell when it
   is dear), and an Arena family that buys what is cheap against the other houses, scored against its twins.
 - H5, H9: a posting hint in the plan (when the listed quantity is at its low, how long to list).
