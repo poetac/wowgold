@@ -132,6 +132,11 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   "The price to match is 8.3x where the lowest listing stood most of the last day (60s): the total counts 78s. At
   3x the usual low or more almost nothing sold where that was measured." The same plan now reads 2g 77s. Whether
   to post at such a price at all is the posting rule's question; its clean test is market day Nov 30.
+- **The buyer's order gets its second pair tomorrow** (`research/AGENDA.md`, S1; `research/studies/buyers_order.py`).
+  The check behind the new sales count is now a script that reproduces the first pair's counts (391 goods with a
+  certain fill; 0 of 3,727 cheaper listings unchanged; 1,218 of 1,218 newer listings at the fill's price gone; 155
+  of 2,946 older long-dated ones gone) and carries its bar for any other pair. The pair of market day Nov 30 is
+  in the release `raw-2026-11` after 10:00 UTC on Dec 1; the daily study session runs it.
 - **The forecast adds an event's lift to a price that may already have run: a test is stated, not a fix**
   (`research/AGENDA.md`, E1; `research/studies/run_up_before_the_raids.py`). The eggs showed the flaw. Whether it
   holds for the Dec 9 raids is not known: since the scans of Nov 22 to 25 the raid goods whose ramp ends on Dec 8

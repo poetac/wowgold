@@ -926,3 +926,30 @@ def test_the_run_up_tests_rule_is_the_one_written_down_before_the_raids():
     assert frozen["group"].value_counts().to_dict() == {"raid": 186, "control": 139, "raid_later": 84}
     assert m.BASE_DAYS == ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"] and str(m.PEAK_END) == "2026-12-08 15:00:00+00:00"
 
+
+def test_the_buyers_order_check_counts_what_a_second_raw_pair_must_show():
+    """research/AGENDA.md, S1: the sales count walks a good cheapest first and newest first at an equal price. The
+    check behind it (0 of 3,727, 1,218 of 1,218, 155 of 2,946 on the Nov 29 pair) is a script with its bar written
+    before a second pair existed."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parent.parent / "research" / "studies" / "buyers_order.py"
+    spec = importlib.util.spec_from_file_location("buyers_order", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    row = lambda i, item, qty, unit, tl="VERY_LONG": {"id": i, "item": item, "qty": qty, "unit": unit, "tl": tl}  # noqa: E731
+    first = pd.DataFrame([row(1, 7, 20, 90), row(2, 7, 20, 100), row(3, 7, 20, 100), row(4, 7, 20, 100),
+                          row(5, 7, 20, 100, "SHORT"), row(6, 7, 20, 100), row(9, 7, 20, 120)])
+    # a buyer took the 90s, the newest two at 100 (ids 6 and 4... 4 in part), and nothing dearer or older
+    second = pd.DataFrame([row(2, 7, 20, 100), row(3, 7, 20, 100), row(4, 7, 5, 100), row(9, 7, 20, 120)])
+    r = m.check(first, second)
+    assert r["goods_with_a_certain_fill"] == 1 and (r["cheaper_listings"], r["cheaper_unchanged"]) == (1, 0)
+    assert (r["newer_at_the_fills_price"], r["newer_gone"]) == (2, 2)             # ids 5 and 6
+    assert (r["older_long_dated_at_the_fills_price"], r["older_gone"]) == (2, 0)  # ids 2 and 3 stand
+    assert r["verdict"] == "the order holds"
+    # the other way round (the oldest went, the newest stands, a cheaper one untouched): the order does not hold
+    wrong = pd.DataFrame([row(1, 7, 20, 90), row(4, 7, 5, 100), row(5, 7, 20, 100, "SHORT"), row(6, 7, 20, 100), row(9, 7, 20, 120)])
+    w = m.check(first, wrong)
+    assert w["cheaper_unchanged"] == 1 and w["newer_gone"] == 0 and w["older_gone"] == 2 and w["verdict"].startswith("the order does not hold")
+    assert m.check(first, first) == {"goods_with_a_certain_fill": 0}
+

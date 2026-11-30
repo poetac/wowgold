@@ -54,6 +54,14 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 | H10 | Goods used to power-level professions rise once players reach the level cap | research/studies/power_leveling_goods.py | Nov 8 to 28: they held their price (+2%) while raid consumables fell 32%; no rise yet | open: rerun Dec 16 (scheduled) |
 
 ## Next tests (stated now, not yet run)
+- **S1 The buyer's order on a second raw pair.** (Stated Nov 30; the pair of market day Nov 30 is in the release
+  `raw-2026-11` after 10:00 UTC on Dec 1.) The sales count walks a good cheapest first and, at an equal price,
+  newest first from market day Dec 1. That order was read off one hour (house 114, Nov 29, 10:26 to 11:26 UTC:
+  391 goods with a certain fill, 0 of 3,727 cheaper listings unchanged, 1,218 of 1,218 newer listings at the
+  fill's price gone, 155 of 2,946 older long-dated ones gone). `research/studies/buyers_order.py` is the same
+  check for any pair. The bar, written before a second pair existed: under 1% of cheaper listings unchanged, 95%
+  or more of the newer ones gone, and the older long-dated ones gone at under a third of the newer ones' rate.
+  If the first two fail, the new series is not used until the walk has been looked at again.
 - **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
   `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
   today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter
