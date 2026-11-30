@@ -175,6 +175,13 @@ def analyze(ctx: Context) -> None:
                     add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
                 add.loc[both, "now_from"] = "api"
             v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
+        if not v.empty and {"mkt", "min"} <= set(v.columns):
+            # A row without a price cannot be forecast, planned or sent to the addon. One slipping through stopped
+            # every run after the Nov 29 day close (three sold-out items). Count them, so a jump is noticed.
+            unpriced = ~(v["mkt"] > 0) | ~(v["min"] > 0)
+            if unpriced.any():
+                ctx.health["view_unpriced_dropped"] = int(unpriced.sum())
+                v = v[~unpriced]
         ctx.view = attach_meta(v, ctx.meta, ctx.universe)
         vendor = store.read_json("static/vendor_prices.json", {}) or {}
         if not ctx.view.empty:

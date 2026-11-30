@@ -345,7 +345,10 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     g = win.groupby("item")
     q = g["mkt_avg"].quantile([0.10, 0.15, 0.25, 0.50, 0.75, 0.90]).unstack()
     q.columns = ["b10", "b15", "b25", "b50", "b75", "b90"]
-    latest = full.sort_values("day").groupby("item").tail(1).set_index("item")
+    # the newest day that has a price: a day's close also writes a row for an item whose last listing sold at the
+    # day's first snapshot (a sale and no observation), and that row says nothing about what it costs
+    priced = full[full["mkt_last"].notna() & (full["mkt_last"] > 0)]
+    latest = priced.sort_values("day").groupby("item").tail(1).set_index("item")
     latest = latest[latest["day"] >= last_day - pd.Timedelta(days=2)]  # stale items drop out
     v = pd.DataFrame(index=latest.index)
     v["min"] = latest["mkt_last"].astype(float)

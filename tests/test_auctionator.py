@@ -5,6 +5,7 @@ from __future__ import annotations
 import struct
 from datetime import date, datetime, timezone
 
+import numpy as np
 import pandas as pd
 
 from wowgold import auctionator as A
@@ -189,3 +190,22 @@ def test_index_does_not_jump_where_scans_hand_over_to_hourly_days():
     hourly = hourly.assign(obs=24, sold_lo=50, sold_hi=60, new_qty=40, mkt_avg=hourly["mkt_avg"] * 1.2)  # value > lowest
     ix = market_index(pd.concat([scans, hourly], ignore_index=True), include_backfill=True)
     assert ix["index"].max() <= 100.5 and ix["index"].min() >= 99.5  # flat market, no 20% step at the switch
+
+
+def test_a_sold_out_items_day_row_without_a_price_is_not_its_price():
+    """Nov 30: the first day closed by the clock wrote rows like (Nov 29, obs 0, no price, 1 sold) for items whose
+    last listing sold at the day's first snapshot. The daily view took that row as "now", the forecast rounded a
+    NaN, and every run failed. The newest PRICED day is the item's price; an item priced only long ago drops out."""
+    rows = []
+    for day, mkt in (("2026-11-27", 800), ("2026-11-28", 820)):
+        rows.append(dict(day=day, item=2144, obs=15, min_low=mkt, mkt_avg=mkt, mkt_last=mkt, qty_avg=1, sold_lo=0))
+        rows.append(dict(day=day, item=765, obs=24, min_low=100, mkt_avg=100, mkt_last=100, qty_avg=50, sold_lo=5))
+    rows.append(dict(day="2026-11-29", item=2144, obs=0, min_low=np.nan, mkt_avg=np.nan, mkt_last=np.nan, qty_avg=np.nan, sold_lo=1))
+    rows.append(dict(day="2026-11-29", item=765, obs=24, min_low=110, mkt_avg=110, mkt_last=110, qty_avg=40, sold_lo=6))
+    rows.append(dict(day="2026-11-20", item=999, obs=10, min_low=50, mkt_avg=50, mkt_last=50, qty_avg=5, sold_lo=0))
+    rows.append(dict(day="2026-11-29", item=999, obs=0, min_low=np.nan, mkt_avg=np.nan, mkt_last=np.nan, qty_avg=np.nan, sold_lo=1))
+    v = A.daily_view(pd.DataFrame(rows), datetime(2026, 11, 30, 10, 5, tzinfo=timezone.utc))
+    assert v.loc[2144, "mkt"] == 820 and v.loc[765, "mkt"] == 110
+    assert 999 not in v.index
+    assert v["mkt"].notna().all() and v["min"].notna().all()
+
