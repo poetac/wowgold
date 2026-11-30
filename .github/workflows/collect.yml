@@ -153,6 +153,11 @@ jobs:
           c = h.get("collect") or {}
           new = isinstance(c, dict) and any(x.get("status") == "ok" for x in c.get("houses", []))
           print(f"new_snapshot={'true' if new else 'false'}")
+          # A run that closes a market day changes the cache too (the day is marked closed, its archives are uploaded
+          # and gone) and usually has no new snapshot. Unsaved, the next run closed the same day again: Nov 30, at
+          # 10:02 and 10:17 UTC, and once more from the first snapshot of the new day.
+          closed = bool(h.get("days_closed"))
+          print(f"save_cache={'true' if new or closed else 'false'}")
           EOF
 
       - name: Commit the new snapshot
@@ -210,7 +215,7 @@ jobs:
           if [ "$BOT" = "true" ] || [ "${N:-0}" -gt 0 ]; then gh workflow run discord.yml && echo "woke Nixxle (${N:-0} new decision(s))"; fi
 
       - name: Save run cache
-        if: always() && steps.collect.outputs.new_snapshot == 'true'
+        if: always() && steps.collect.outputs.save_cache == 'true'
         continue-on-error: true
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -220,7 +225,7 @@ jobs:
           key: wg-state-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Prune old caches
-        if: steps.collect.outputs.new_snapshot == 'true'
+        if: steps.collect.outputs.save_cache == 'true'
         continue-on-error: true
         run: |
           gh cache list --key wg-state- --sort created_at --order desc --limit 50 --json id --jq '.[6:][].id' | while read -r id; do

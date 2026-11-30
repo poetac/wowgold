@@ -457,7 +457,9 @@ class Store:
                         dest = self.root / "learn" / "book" / str(house) / f"{day}.csv.gz"
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         tmp = dest.with_name(dest.name + ".tmp")
-                        book.to_csv(tmp, index=False, compression="gzip")
+                        # no timestamp in the gzip header: a day closed again writes the same bytes, not a new
+                        # binary for git to keep (Nov 30: three closes of Nov 29, three copies of the file)
+                        book.to_csv(tmp, index=False, compression={"method": "gzip", "mtime": 0})
                         os.replace(tmp, dest)
                 except Exception as exc:  # noqa: BLE001
                     self.warnings.append(f"book {house} {day}: {type(exc).__name__}")

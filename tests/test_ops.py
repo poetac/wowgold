@@ -344,6 +344,33 @@ def test_workflows_pin_actions_share_the_writer_queue_and_keep_inputs_out_of_scr
     assert "environment" not in collect["jobs"]["run"]        # an approval rule on Pages can't stop collection
 
 
+def test_a_run_that_closes_a_market_day_saves_its_cache(tmp_path):
+    """Nov 30: the first run after 10:00 UTC closed Nov 29 for all seven houses and found no new snapshot, so its
+    cache was not saved; the 10:17 run closed the same day again and so did the first snapshot of the new day."""
+    import os
+    import re
+    import subprocess
+    import sys
+
+    steps = {s.get("name"): s for s in _workflows()["collect.yml"]["jobs"]["run"]["steps"]}
+    script = re.search(r"<<'EOF' >> \"\$GITHUB_OUTPUT\"\n(.*?)\nEOF", steps["Collect"]["run"], re.S).group(1)
+    (tmp_path / "state").mkdir()
+
+    def outputs(health):
+        (tmp_path / "state" / "health.json").write_text(json.dumps(health))
+        r = subprocess.run([sys.executable, "-c", script], env={**os.environ, "WOWGOLD_DATA": str(tmp_path)},
+                           capture_output=True, text=True, check=True)
+        return dict(line.split("=", 1) for line in r.stdout.split())
+
+    same = {"houses": [{"house": 114, "status": "unchanged"}]}
+    assert outputs({"collect": same}) == {"new_snapshot": "false", "save_cache": "false"}
+    assert outputs({"collect": same, "days_closed": {"114": ["2026-11-29"]}}) == {"new_snapshot": "false", "save_cache": "true"}
+    assert outputs({"collect": {"houses": [{"house": 114, "status": "ok"}]}}) == {"new_snapshot": "true", "save_cache": "true"}
+    assert outputs({"collect": "skipped: BLIZZARD_CLIENT_ID/SECRET not set"}) == {"new_snapshot": "false", "save_cache": "false"}
+    assert steps["Save run cache"]["if"] == "always() && steps.collect.outputs.save_cache == 'true'"
+    assert steps["Prune old caches"]["if"] == "steps.collect.outputs.save_cache == 'true'"
+
+
 # ----------------------------------------------------------------------------- storage schema (F09, F10, F13, F20)
 def test_sales_per_day_divide_by_the_hours_measured():
     from wowgold.analytics import market_view
@@ -735,6 +762,8 @@ def test_the_tracked_items_order_book_shape_is_kept_as_derived_data(tmp_path):
     st.close_days(114, "2026-11-29", book_items={7})
     book = pd.read_csv(tmp_path / "d" / "learn" / "book" / "114" / "2026-11-28.csv.gz")
     assert list(book["item"]) == [7]                                           # tracked items only
+    # a day closed a second time writes the same bytes (no time in the gzip header), so git keeps one copy
+    assert (tmp_path / "d" / "learn" / "book" / "114" / "2026-11-28.csv.gz").read_bytes()[4:8] == b"\x00" * 4
     r = book.iloc[0]
     assert r["obs"] == 3 and r["min_high"] == 100 and r["d10_avg"] == 20 and r["cost10_avg"] == 900
 
