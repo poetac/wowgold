@@ -159,6 +159,35 @@ def test_a_spike_above_what_a_merchant_sells_it_for_is_not_an_alert():
     assert before == {7005, 6325, 2320} and after == {6325, 2320}
 
 
+def test_a_few_units_under_the_merchants_price_are_not_a_wall_of_them():
+    """Nov 30, 17:26 UTC: "Vibrant Plume listed under its vendor price ... about 1g 1s profit, no risk". The lowest
+    listing was 8s 5c, a merchant pays 8s 25c, and 509 units stood within 5% of the lowest: the alert took all 509
+    at 8s 5c. The cheapest 15% of the units averaged 8s 28c, so about four plumes were under the merchant's price
+    and the wall behind them was above it. Only units surely under the line count, at the most they can cost."""
+    plume = dict(name="Vibrant Plume", min=805, mkt=828, p10=828, p25=829, p50=829, d5=509, d10=549, d25=632, qty=674,
+                 qty_med=500, vendor_sell=825, meta_source="api", sell_source="api", min_b50=832, b50=830,
+                 data_quality="good", tags=["dmf_drop"], named=True, sold_day_lo=40.0)
+    line = 825 * 0.98
+    assert anomalies.cheap_units(pd.Series(plume), line) == (1, 805)             # something is there; no more is known
+    s = S({"anomalies": {"min_value_gold": 2}})
+    out = anomalies.detect(pd.DataFrame.from_dict({5117: plume}, orient="index"), s, {}, None, None, 0, "2026-11-30")
+    assert not any(a["type"] == "vendor_arb" for a in out)                       # 20c is not an alert
+    # a real wall under the line: the lowest listing 5% or more under it, every unit near it counts, at the low + 5%
+    wall = dict(plume, min=700, mkt=702, p10=700, p25=705, p50=829)
+    assert anomalies.cheap_units(pd.Series(wall), line) == (509, 735.0)
+    arb = next(a for a in anomalies.detect(pd.DataFrame.from_dict({5117: wall}, orient="index"), s, {}, None, None, 0,
+                                           "2026-11-30") if a["type"] == "vendor_arb")
+    assert arb["numbers"]["units"] == 509 and arb["numbers"]["profit"] == (825 - 735) * 509
+    assert "at least 509 units under it" in arb["detail"] and "4g 58s profit or more, no risk" in arb["action"]
+    # between the two: a quarter of the units are listed under the line (their price says so), the low is not 5% under
+    quarter = dict(plume, min=790, mkt=800, p10=795, p25=806, p50=829)
+    assert anomalies.cheap_units(pd.Series(quarter), line) == (168, 806)        # a quarter of 674, at that price
+    # only the market value is under the line: of the cheapest 15% (102 units) at least 102 x (808.5 - 800) / 18.5
+    mean_only = dict(plume, min=790, mkt=800, p10=810, p25=829, p50=829)
+    assert anomalies.cheap_units(pd.Series(mean_only), line) == (46, line)
+    assert anomalies.cheap_units(pd.Series(dict(plume, min=830)), line) == (0, 0.0)
+
+
 def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines():
     view = pd.DataFrame.from_dict({
         19933: dict(name="Glowing Scorpid Blood", min=1188, mkt=1200, d5=298, qty=300, qty_med=300, vendor_sell=2080,

@@ -70,8 +70,8 @@ def detect(
 
         # vendor arbitrage: guaranteed profit, when the vendor price is Forever's own
         if vendor and mn < vendor * 0.98:
-            units = d5 if d5 else 1
-            profit = (vendor - mn) * units
+            units, each = cheap_units(r, vendor * 0.98)
+            profit = (vendor - each) * units
             # Forever changed some vendor prices; the client's own price (synced by the addon) is the ground truth.
             # A Classic-database price nobody has confirmed is a question, not 26g of free money: if hundreds of
             # units sit under it, a merchant almost certainly doesn't pay it anymore.
@@ -79,11 +79,11 @@ def detect(
             if profit >= 2_000:  # 20s+
                 a = _mk("vendor_arb", item, name, day, 0.3 if classic else 0.9,
                         f"{name} listed under {'the Classic' if classic else 'its'} vendor price",
-                        f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} ({int(units)} cheap units)."
+                        f"Lowest {fmt(mn)} vs vendor {fmt(vendor)} (at least {int(units)} unit{'s' if units != 1 else ''} under it)."
                         + (" That vendor price is from the Classic database and unconfirmed in Forever." if classic else ""),
                         (f"Hover it at a vendor first: so many units under it usually means Forever changed the price. "
                          f"Only if a merchant still pays {fmt(vendor)}, buy the units under {fmt(vendor * 0.98)}." if classic else
-                         f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: about {fmt(profit)} profit, no risk."),
+                         f"Buy the units under {fmt(vendor * 0.98)} and sell them to any vendor: {fmt(profit)} profit or more, no risk."),
                         {"min": mn, "vendor": vendor, "units": units, "profit": profit})
                 if classic:
                     a["quiet"], a["worth"] = True, 0
@@ -259,6 +259,39 @@ def fresh_flips(doc: dict | None, now: datetime, max_age_hours: float = 3.0) -> 
     if (now - ts).total_seconds() > max_age_hours * 3600:
         return []
     return [dict(f, seen=doc["ts"]) for f in doc["flips"]]
+
+
+def cheap_units(r: pd.Series, line: float) -> tuple[int, float]:
+    """(units surely listed under `line`, the most each of them can cost), read from the hourly book columns: the
+    lowest listing, the units within 5% of it, the prices a tenth, a quarter and half of the units are listed
+    under, and the market value (the mean of the cheapest 15% of units).
+
+    The alert used to take every unit within 5% of the lowest listing at the lowest price. Nov 30, 17:26 UTC:
+    Vibrant Plume, lowest 8s 5c, a merchant pays 8s 25c, 509 units within 5%: "about 1g 1s profit, no risk". The
+    cheapest 15% of the units averaged 8s 28c: about four plumes stood at 8s 5c and the wall behind them at 8s 28c,
+    above the merchant. Counted here, in this order:
+      * the lowest listing is 5% or more under the line: every unit within 5% of it, at the lowest plus 5%
+      * else the largest of half, a quarter or a tenth of the units whose price is under the line, at that price
+      * else what the market value allows: with k the cheapest 15% of the units, at least k x (line - market
+        value) / (line - lowest) of them are under the line when the market value is; priced at the line
+      * else one unit at the lowest listing: something is listed there, and nothing says how much."""
+    def num(k):
+        v = r.get(k)
+        return 0.0 if v is None or pd.isna(v) else float(v)
+
+    mn, mkt, qty, d5 = num("min"), num("mkt"), num("qty"), num("d5")
+    if mn <= 0 or mn >= line:
+        return 0, 0.0
+    if d5 and mn * 1.05 <= line:
+        return int(d5), mn * 1.05
+    for share, col in ((0.50, "p50"), (0.25, "p25"), (0.10, "p10")):
+        price = num(col)
+        if qty and 0 < price < line:
+            return max(1, int(qty * share)), price
+    if qty and 0 < mkt < line:
+        k = max(1.0, math.ceil(qty * 0.15))
+        return max(1, int(k * (line - mkt) / (line - mn))), line
+    return 1, mn
 
 
 def from_flips(flips: list[dict], day: str, have: set[int], min_profit: float = 2_000) -> list[dict]:

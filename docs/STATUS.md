@@ -131,6 +131,14 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   the slope of what it did next on what it had already done says whether the lift is anchored to the level before
   the ramp (a finding then) or comes on top (the forecast as it is). The rule for the verdict is in the agenda and
   in a test. **The Dec 16 session scores it.**
+- **"Listed under its vendor price" counts only the units that are** (`anomalies.cheap_units`). At 17:26 UTC the
+  plan's second headline was "Vibrant Plume listed under its vendor price ... about 1g 1s profit, no risk": the
+  lowest listing was 8s 5c, a merchant pays 8s 25c, and the alert took all 509 units within 5% of the lowest at
+  8s 5c. The cheapest 15% of the units averaged 8s 28c: about four plumes were under the merchant's price (80c of
+  profit) and the wall behind them stood above it. Heavy Armor Kit the same hour: "45s 15c" for about four kits.
+  The alert now counts the units the hourly book columns prove are under the line, at the most they can cost, and
+  says "at least" and "or more". Both alerts are gone from the same plan. The exact merchant flips (every listing
+  in the latest snapshot, 5% or more under the merchant) were right all along and are unchanged.
 - **Research update 20261130-1753 (this session): one finding waits for the owner.** The Winter Veil egg forecast
   multiplies today's price by 3.3 (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its Dec 17
   target went 5s 94c, 12s 55c, 20s 05c, and this morning's card said 36s 93c). The prior was written for eggs at
