@@ -894,3 +894,35 @@ def test_the_sales_check_command_reads_a_days_two_raw_files(tmp_path, capsys):
     assert "whole listings gone from the bottom (sold or cancelled): 19,474 units in 1 listings" in out
     assert main(["sales-check", "--first", str(tmp_path / "rawb114_2026-11-29.csv.gz"),
                  "--second", str(tmp_path / "raw114_2026-11-29.csv.gz")]) == 2      # the wrong way round
+
+
+def test_the_run_up_tests_rule_is_the_one_written_down_before_the_raids():
+    """research/AGENDA.md, E1 (stated Nov 30, 2026; scored after Dec 8): does a rise already made count against an
+    event's lift? The rule that turns the slopes into a verdict was fixed before any outcome existed; this keeps it
+    fixed, and checks the slope on goods made to follow each answer."""
+    import importlib.util
+
+    import numpy as np
+
+    path = Path(__file__).resolve().parent.parent / "research" / "studies" / "run_up_before_the_raids.py"
+    spec = importlib.util.spec_from_file_location("run_up_before_the_raids", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    m.REPS = 300
+    rng = np.random.default_rng(1)
+    x = rng.normal(0.05, 0.3, 200)
+    anchored = m.boot_slope(x, 0.3 - x + rng.normal(0, 0.1, 200), np.random.default_rng(2))     # what was made is gone
+    as_now = m.boot_slope(x, 0.2 + rng.normal(0, 0.1, 200), np.random.default_rng(3))           # the rest comes anyway
+    assert -1.1 < anchored["slope"] < -0.9 and anchored["slope_hi90"] < -0.25 and anchored["top_minus_bottom_third"] < -0.4
+    assert abs(as_now["slope"]) < 0.1 and -0.25 < as_now["slope_lo90"] and as_now["slope_hi90"] < 0.25
+    under = {"hi90": -0.2}
+    assert m.verdict(anchored, as_now, under).startswith("anchor")
+    assert m.verdict(anchored, anchored, {"hi90": 0.1}).startswith("every good comes back")   # raid or not: no anchor
+    assert m.verdict(as_now, as_now, {"hi90": 0.1}).startswith("dropped")
+    wide = dict(as_now, slope=-0.3, slope_lo90=-0.7, slope_hi90=0.1)
+    assert m.verdict(wide, as_now, {"hi90": 0.1}).startswith("undecided")
+    # x is frozen: 409 goods, three groups, and the file is not written twice
+    frozen = pd.read_csv(m.FROZEN, keep_default_na=False)
+    assert frozen["group"].value_counts().to_dict() == {"raid": 186, "control": 139, "raid_later": 84}
+    assert m.BASE_DAYS == ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"] and str(m.PEAK_END) == "2026-12-08 15:00:00+00:00"
+

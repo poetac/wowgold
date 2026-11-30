@@ -743,3 +743,9 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   listing" until the frozen posting rule has had its clean test; changing it on one morning's trousers would be
   the kind of hand edit the rule's test exists to prevent. What could not wait was the sum: a total that counts a
   reseller's relist at face value promises gold that the project's own study says does not come.
+- **No fix for the forecast's run-up flaw without its test.** A gate that counted any rise from a good's lowest
+  week against its lift would have cut the lift of one raid good in three on Nov 30. Measured like for like
+  (lowest listings, against goods with no raid tag) the raid goods have not run ahead as a group, and the lows the
+  gate would have used are the Blackmaw farm's. The eggs get their own finding because their prior is a level
+  that has been reached; everything else waits for E1, whose rule was written before Dec 8.
+

@@ -123,6 +123,14 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   "The price to match is 8.3x where the lowest listing stood most of the last day (60s): the total counts 78s. At
   3x the usual low or more almost nothing sold where that was measured." The same plan now reads 2g 77s. Whether
   to post at such a price at all is the posting rule's question; its clean test is market day Nov 30.
+- **The forecast adds an event's lift to a price that may already have run: a test is stated, not a fix**
+  (`research/AGENDA.md`, E1; `research/studies/run_up_before_the_raids.py`). The eggs showed the flaw. Whether it
+  holds for the Dec 9 raids is not known: since the scans of Nov 22 to 25 the raid goods whose ramp ends on Dec 8
+  stand 5% above the goods with no raid tag, where the prior says 7% by now, but 23% of them are already above
+  their whole lift and 43% are below where they started. Each good's rise is frozen today (409 goods); after Dec 8
+  the slope of what it did next on what it had already done says whether the lift is anchored to the level before
+  the ramp (a finding then) or comes on top (the forecast as it is). The rule for the verdict is in the agenda and
+  in a test. **The Dec 16 session scores it.**
 - **Research update 20261130-1753 (this session): one finding waits for the owner.** The Winter Veil egg forecast
   multiplies today's price by 3.3 (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its Dec 17
   target went 5s 94c, 12s 55c, 20s 05c, and this morning's card said 36s 93c). The prior was written for eggs at
@@ -604,6 +612,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   the listing taken since tonight.)
 - Forecast scoring on backfill-only items compares market days with Auctionator's UTC days (money review #9, low).
 - Dec 9-16: raid unlock event study (scheduled session Dec 16); compare with finding #04's smaller-bump prior.
+  In the same session: `WOWGOLD_DATA=<copy> python research/studies/run_up_before_the_raids.py --score` (agenda
+  E1) and its verdict into the agenda's table and log.
 - **From the curated list sweep (Nov 29 afternoon):**
   1. A set view for quest sets (the owner's idea): per set, the cost of a full set at the lowest listings, the
      piece with the fewest days of supply (copies listed over copies sold a day), and an alert when one piece

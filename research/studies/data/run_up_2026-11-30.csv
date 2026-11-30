@@ -1,0 +1,410 @@
+item,name,group,tags,p_base,p_a,p_b,x,made_by_prior,lift_at_peak
+118,Minor Healing Potion,control,,8,5,8,-0.5306,0.0,0.0
+159,Refreshing Spring Water,control,,11,7,7,-0.429,0.0,0.0
+730,Murloc Eye,control,,232,278,431,0.1805,0.0,0.0
+769,Chunk of Boar Meat,control,,119,160,186,0.2971,0.0,0.0
+783,Light Hide,control,,92,100,84,0.0829,0.0,0.0
+929,Healing Potion,control,,86,79,102,-0.0791,0.0,0.0
+1179,Ice Cold Milk,control,,28,27,27,-0.0364,0.0,0.0
+1206,Moss Agate,control,,914,636,800,-0.3618,0.0,0.0
+1529,Jade,control,,775,944,1152,0.1978,0.0,0.0
+1645,Moonberry Juice,control,,342,322,292,-0.0602,0.0,0.0
+1703,Crystal Basilisk Spine,control,,81,83,81,0.0244,0.0,0.0
+1710,Greater Healing Potion,control,,314,310,260,-0.0128,0.0,0.0
+2318,Light Leather,control,,42,30,40,-0.3305,0.0,0.0
+2319,Medium Leather,control,,97,88,97,-0.0943,0.0,0.0
+2457,Elixir of Minor Agility,control,,394,447,429,0.1249,0.0,0.0
+2459,Swiftness Potion,control,,450,556,622,0.2106,0.0,0.0
+2589,Linen Cloth,control,,22,20,24,-0.0819,0.0,0.0
+2592,Wool Cloth,control,,134,172,186,0.2544,0.0,0.0
+2673,Coyote Meat,control,,1122,1286,1245,0.136,0.0,0.0
+2770,Copper Ore,control,,132,146,146,0.0955,0.0,0.0
+2771,Tin Ore,control,,209,175,178,-0.1775,0.0,0.0
+2772,Iron Ore,control,,286,302,306,0.0545,0.0,0.0
+2775,Silver Ore,control,,624,699,691,0.1143,0.0,0.0
+2776,Gold Ore,control,,1025,1281,1072,0.2229,0.0,0.0
+2835,Rough Stone,control,,6,8,10,0.2877,0.0,0.0
+2836,Coarse Stone,control,,79,92,78,0.1469,0.0,0.0
+2838,Heavy Stone,control,,325,310,342,-0.0496,0.0,0.0
+2840,Copper Bar,control,,145,158,155,0.089,0.0,0.0
+2841,Bronze Bar,control,,233,198,193,-0.1653,0.0,0.0
+2842,Silver Bar,control,,492,416,517,-0.1668,0.0,0.0
+2934,Ruined Leather Scraps,control,,19,12,13,-0.4595,0.0,0.0
+2996,Bolt of Linen Cloth,control,,52,50,51,-0.0392,0.0,0.0
+2997,Bolt of Woolen Cloth,control,,576,580,572,0.0052,0.0,0.0
+3182,Spider's Silk,control,,1366,1294,1244,-0.0545,0.0,0.0
+3240,Coarse Weightstone,control,,90,70,95,-0.2513,0.0,0.0
+3385,Lesser Mana Potion,control,,47,42,39,-0.1245,0.0,0.0
+3404,Buzzard Wing,control,,334,314,310,-0.0618,0.0,0.0
+3466,Strong Flux,control,,2448,1900,2050,-0.2534,0.0,0.0
+3486,Heavy Grinding Stone,control,,946,862,950,-0.0935,0.0,0.0
+3575,Iron Bar,control,,326,348,348,0.0638,0.0,0.0
+3576,Tin Bar,control,,214,177,186,-0.1922,0.0,0.0
+3577,Gold Bar,control,,1029,1193,1115,0.1481,0.0,0.0
+3685,Raptor Egg,control,,101,102,106,0.0123,0.0,0.0
+3730,Big Bear Meat,control,,111,106,109,-0.0461,0.0,0.0
+3823,Lesser Invisibility Potion,control,,249,264,1072,0.0594,0.0,0.0
+3857,Coal,control,,530,448,445,-0.1679,0.0,0.0
+3858,Mithril Ore,control,,1018,1090,1036,0.0688,0.0,0.0
+3859,Steel Bar,control,,886,894,890,0.0079,0.0,0.0
+3864,Citrine,control,,1048,999,1178,-0.0474,0.0,0.0
+3928,Superior Healing Potion,control,,444,397,318,-0.113,0.0,0.0
+4231,Cured Light Hide,control,,156,174,140,0.1047,0.0,0.0
+4232,Medium Hide,control,,358,300,322,-0.177,0.0,0.0
+4233,Cured Medium Hide,control,,468,420,456,-0.106,0.0,0.0
+4234,Heavy Leather,control,,214,212,231,-0.0071,0.0,0.0
+4235,Heavy Hide,control,,879,912,1060,0.0363,0.0,0.0
+4236,Cured Heavy Hide,control,,1149,1209,1366,0.0509,0.0,0.0
+4304,Thick Leather,control,,704,674,664,-0.0436,0.0,0.0
+4305,Bolt of Silk Cloth,control,,817,836,880,0.0224,0.0,0.0
+4306,Silk Cloth,control,,195,182,198,-0.0662,0.0,0.0
+4337,Thick Spider's Silk,control,,750,750,750,-0.0003,0.0,0.0
+4338,Mageweave Cloth,control,,448,484,470,0.0778,0.0,0.0
+4339,Bolt of Mageweave,control,,2374,2637,2520,0.1049,0.0,0.0
+4390,Iron Grenade,control,,208,298,249,0.3636,0.0,0.0
+4461,Raptor Hide,control,,235,232,234,-0.0096,0.0,0.0
+4589,Long Elegant Feather,control,,2964,3486,2988,0.162,0.0,0.0
+4593,Bristle Whisker Catfish,control,,6,5,6,-0.2231,0.0,0.0
+4655,Giant Clam Meat,control,,395,310,397,-0.2423,0.0,0.0
+5470,Thunder Lizard Tail,control,,215,210,216,-0.0212,0.0,0.0
+5471,Stag Meat,control,,289,252,352,-0.139,0.0,0.0
+5500,Iridescent Pearl,control,,872,969,1081,0.106,0.0,0.0
+6041,Steel Weapon Chain,control,,19049,14600,13664,-0.266,0.0,0.0
+6149,Greater Mana Potion,control,,466,544,545,0.1542,0.0,0.0
+6372,Swim Speed Potion,control,,210,191,80,-0.096,0.0,0.0
+6451,Heavy Silk Bandage,control,,401,400,400,-0.0031,0.0,0.0
+6470,Deviate Scale,control,,60,36,36,-0.5191,0.0,0.0
+6522,Deviate Fish,control,,199,195,205,-0.0203,0.0,0.0
+6532,Bright Baubles,control,,304,266,260,-0.1327,0.0,0.0
+6533,Aquadynamic Fish Attractor,control,,250,244,350,-0.0222,0.0,0.0
+6889,Small Egg,control,,194,432,424,0.802,0.0,0.0
+7909,Aquamarine,control,,1174,1600,1566,0.3092,0.0,0.0
+7910,Star Ruby,control,,5939,5415,5458,-0.0924,0.0,0.0
+7912,Solid Stone,control,,179,150,168,-0.1815,0.0,0.0
+7964,Solid Sharpening Stone,control,,268,218,238,-0.2051,0.0,0.0
+8154,Scorpid Scale,control,,1778,1780,1364,0.0013,0.0,0.0
+8167,Turtle Scale,control,,990,523,567,-0.6376,0.0,0.0
+8169,Thick Hide,control,,530,514,538,-0.0307,0.0,0.0
+8173,Thick Armor Kit,control,,1337,1738,1515,0.262,0.0,0.0
+8365,Raw Mithril Head Trout,control,,60,43,42,-0.3331,0.0,0.0
+9155,Arcane Elixir,control,,2126,2650,2694,0.2204,0.0,0.0
+9260,Volatile Rum,control,,580,428,425,-0.3051,0.0,0.0
+9313,Green Firework,control,,200,498,224,0.9133,0.0,0.0
+10285,Shadow Silk,control,,1003,1000,1006,-0.0027,0.0,0.0
+10309,Scroll of Agility IV,control,,5699,3876,3500,-0.3855,0.0,0.0
+10562,Hi-Explosive Bomb,control,,3562,1298,1099,-1.0096,0.0,0.0
+11590,Mechanical Repair Kit,control,,2890,4000,3472,0.3249,0.0,0.0
+12037,Mystery Meat,control,,276,246,298,-0.113,0.0,0.0
+12203,Red Wolf Meat,control,,248,258,297,0.0376,0.0,0.0
+12205,White Spider Meat,control,,206,175,179,-0.1655,0.0,0.0
+12217,Dragonbreath Chili,control,,1186,1649,1875,0.3294,0.0,0.0
+12361,Blue Sapphire,control,,31504,38978,57186,0.2129,0.0,0.0
+12364,Huge Emerald,control,,10824,11593,10796,0.0687,0.0,0.0
+12644,Dense Grinding Stone,control,,1470,1825,1900,0.216,0.0,0.0
+12799,Large Opal,control,,10042,7939,7599,-0.235,0.0,0.0
+12800,Azerothian Diamond,control,,17048,18500,11999,0.0818,0.0,0.0
+13443,Superior Mana Potion,control,,4175,5695,4298,0.3105,0.0,0.0
+13754,Raw Glossy Mightfish,control,,46,68,54,0.3835,0.0,0.0
+13757,Lightning Eel,control,,18,26,10,0.4149,0.0,0.0
+13758,Raw Redgill,control,,11,9,9,-0.1777,0.0,0.0
+14341,Rune Thread,control,,4916,4488,4499,-0.0911,0.0,0.0
+14529,Runecloth Bandage,control,,602,505,505,-0.1765,0.0,0.0
+20744,Minor Wizard Oil,control,,258,276,500,0.0694,0.0,0.0
+21151,Rumsey Rum Black Label,control,,110,147,132,0.2877,0.0,0.0
+21153,Raw Greater Sagefish,control,,170,131,180,-0.2606,0.0,0.0
+213564,Scroll of Minor Evocation,control,,51,37,37,-0.3209,0.0,0.0
+247240,Discolored Healing Potion,control,,345,474,470,0.3177,0.0,0.0
+248682,Waylaid Crate: Apprentice Herbs,control,,880,1318,1390,0.4049,0.0,0.0
+248684,Waylaid Crate: Apprentice Textiles,control,,1016,997,1343,-0.0191,0.0,0.0
+248686,Waylaid Crate: Journeyman Herbs,control,,1920,2111,2475,0.0948,0.0,0.0
+248688,Waylaid Crate: Journeyman Textiles,control,,1158,1387,1500,0.18,0.0,0.0
+248703,Waylaid Crate: Apprentice Ingots,control,,992,1100,1668,0.1031,0.0,0.0
+248705,Waylaid Crate: Journeyman Fabrics,control,,5270,5498,6689,0.0423,0.0,0.0
+248708,Waylaid Crate: Expert Fabrics,control,,6184,7200,7910,0.1521,0.0,0.0
+248711,Waylaid Crate: Artisan Fabrics,control,,11893,12383,12548,0.0404,0.0,0.0
+249874,Calcified Smoothie,control,,650,999,999,0.4298,0.0,0.0
+250077,Twice-Spiced Raptor Slice,control,,110,92,70,-0.1733,0.0,0.0
+250339,Minor Mageblood Elixir,control,,383,483,350,0.2326,0.0,0.0
+250942,Superior Frenzy Potion,control,,6968,10035,10008,0.3648,0.0,0.0
+252436,Mystic Medium Armor Kit,control,,857,843,826,-0.0165,0.0,0.0
+252437,Forceful Medium Armor Kit,control,,1046,1084,1112,0.0352,0.0,0.0
+252452,Mystic Heavy Armor Kit,control,,1333,1248,1415,-0.0657,0.0,0.0
+252463,Forceful Thick Armor Kit,control,,5665,5650,5299,-0.0027,0.0,0.0
+260814,SAF-T Clever Dynamite,control,,30000,29967,29967,-0.0011,0.0,0.0
+262888,Sealed Journeyman's Writ,control,,4542,3747,3950,-0.1925,0.0,0.0
+262889,Sealed Expert's Writ,control,,3688,3000,3028,-0.2066,0.0,0.0
+262890,Sealed Artisan's Writ,control,,3798,2998,2568,-0.2366,0.0,0.0
+274947,Scroll of Imbue Lesser Flame,control,,75,75,75,0.0,0.0,0.0
+274971,Briny Seafood Stew,control,,1619,1419,1990,-0.1319,0.0,0.0
+275069,Scroll of Rat Familiar,control,,75,75,75,0.0,0.0,0.0
+279943,Spinning Wheel,control,,6570,5636,5100,-0.1533,0.0,0.0
+765,Silverleaf,raid,farm_herb,23,18,19,-0.2068,0.004,0.08
+785,Mageroyal,raid,farm_herb,74,87,130,0.1551,0.004,0.08
+2447,Peacebloom,raid,farm_herb,76,59,63,-0.2499,0.004,0.08
+2449,Earthroot,raid,farm_herb,125,112,118,-0.1098,0.004,0.08
+2450,Briarthorn,raid,farm_herb,154,166,159,0.0797,0.004,0.08
+2452,Swiftthistle,raid,farm_herb,302,299,337,-0.0083,0.004,0.08
+2453,Bruiseweed,raid,farm_herb,84,80,92,-0.061,0.004,0.08
+3355,Wild Steelbloom,raid,farm_herb,72,79,88,0.0893,0.004,0.08
+3356,Kingsblood,raid,farm_herb|resist_shadow,116,158,171,0.308,0.004,0.08
+3357,Liferoot,raid,farm_herb|resist_nature,264,304,300,0.1394,0.004,0.08
+3358,Khadgar's Whisker,raid,endgame_crafting|farm_herb,378,420,549,0.1079,0.004,0.08
+3369,Grave Moss,raid,farm_herb|resist_shadow,380,433,600,0.1306,0.004,0.08
+3387,Limited Invulnerability Potion,raid,raid_consumable,7750,6473,6000,-0.1801,0.0709,0.3
+3712,Turtle Meat,raid,raid_consumable,200,220,248,0.0953,0.0709,0.3
+3818,Fadeleaf,raid,farm_herb|resist_shadow,462,470,538,0.015,0.004,0.08
+3819,Wintersbite,raid,farm_herb|resist_frost,1226,1602,1289,0.2671,0.004,0.08
+3820,Stranglekelp,raid,farm_herb|resist_nature,226,246,226,0.089,0.004,0.08
+3821,Goldthorn,raid,farm_herb|resist_frost,462,504,500,0.087,0.004,0.08
+3824,Shadow Oil,raid,raid_consumable|resist_shadow,2796,2262,2675,-0.212,0.0709,0.3
+3829,Frost Oil,raid,raid_consumable,2672,2900,2950,0.082,0.0709,0.3
+3860,Mithril Bar,raid,raid_consumable,1165,1200,1198,0.0296,0.0709,0.3
+4402,Small Flame Sac,raid,endgame_crafting|raid_consumable|resist_fire,660,1262,1584,0.6486,0.0922,0.39
+4603,Raw Spotted Yellowtail,raid,raid_consumable,27,36,48,0.3015,0.0709,0.3
+4625,Firebloom,raid,endgame_crafting|farm_herb|raid_consumable|resist_fire,1138,1699,1262,0.4005,0.0922,0.39
+5634,Free Action Potion,raid,raid_consumable,530,832,824,0.4519,0.0709,0.3
+6048,Shadow Protection Potion,raid,raid_consumable|resist_shadow,505,951,884,0.6335,0.0709,0.3
+6049,Fire Protection Potion,raid,raid_consumable|resist_fire,624,1996,1650,1.1636,0.0922,0.39
+6050,Frost Protection Potion,raid,raid_consumable|resist_frost,2000,1962,1940,-0.0187,0.0709,0.3
+6051,Holy Protection Potion,raid,raid_consumable,66,62,62,-0.0701,0.0709,0.3
+6052,Nature Protection Potion,raid,raid_consumable|resist_nature,300,300,310,0.0,0.0709,0.3
+6359,Firefin Snapper,raid,endgame_crafting|resist_fire,12,22,29,0.5423,0.0922,0.39
+6371,Fire Oil,raid,endgame_crafting|raid_consumable|resist_fire,38,23,33,-0.5086,0.0922,0.39
+6887,Spotted Yellowtail,raid,raid_caster|raid_consumable,36,44,58,0.1982,0.0709,0.3
+7067,Elemental Earth,raid,endgame_crafting|farm_elemental|raid_consumable|resist_nature,2254,2628,2861,0.1539,0.0709,0.3
+7068,Elemental Fire,raid,endgame_crafting|farm_elemental|raid_consumable|resist_fire,2397,3564,3608,0.3967,0.0922,0.39
+7069,Elemental Air,raid,endgame_crafting|farm_elemental|raid_consumable,6749,7310,7334,0.0798,0.0709,0.3
+7070,Elemental Water,raid,endgame_crafting|farm_elemental|raid_consumable|resist_frost,1184,898,1240,-0.2761,0.0709,0.3
+7075,Core of Earth,raid,endgame_crafting|farm_elemental,492,509,432,0.035,0.005,0.1
+7076,Essence of Earth,raid,endgame_crafting|farm_elemental|resist_fire,57498,57174,49998,-0.0057,0.0922,0.39
+7077,Heart of Fire,raid,endgame_crafting|farm_elemental|raid_consumable|resist_fire,9500,8965,8493,-0.0579,0.0922,0.39
+7078,Essence of Fire,raid,endgame_crafting|farm_elemental|resist_fire,13148,10950,12993,-0.1829,0.0922,0.39
+7079,Globe of Water,raid,endgame_crafting|farm_elemental,514,450,430,-0.1351,0.005,0.1
+7080,Essence of Water,raid,endgame_crafting|farm_elemental|resist_fire,42595,59049,57900,0.3266,0.0922,0.39
+7081,Breath of Wind,raid,endgame_crafting|farm_elemental,806,888,672,0.0966,0.005,0.1
+7082,Essence of Air,raid,endgame_crafting|farm_elemental|resist_fire,28559,26090,25016,-0.0904,0.0922,0.39
+7972,Ichor of Undeath,raid,endgame_crafting|farm_elemental,432,400,400,-0.0794,0.005,0.1
+7974,Zesty Clam Meat,raid,raid_consumable,70,79,70,0.1245,0.0709,0.3
+8153,Wildvine,raid,endgame_crafting|farm_herb,55,40,54,-0.3185,0.004,0.08
+8170,Rugged Leather,raid,endgame_crafting|raid_consumable,1808,1911,2038,0.0557,0.0709,0.3
+8831,Purple Lotus,raid,endgame_crafting|farm_herb,598,762,600,0.2419,0.004,0.08
+8836,Arthas' Tears,raid,endgame_crafting|farm_herb|raid_consumable,4420,1998,1998,-0.7944,0.0709,0.3
+8838,Sungrass,raid,endgame_crafting|farm_herb|raid_consumable|resist_fire,1434,1594,1356,0.1058,0.0922,0.39
+8839,Blindweed,raid,endgame_crafting|farm_herb|raid_consumable,1475,1607,1797,0.0857,0.0709,0.3
+8845,Ghost Mushroom,raid,endgame_crafting|farm_herb|raid_consumable,5172,3950,4768,-0.2694,0.0709,0.3
+8846,Gromsblood,raid,endgame_crafting|farm_herb|raid_consumable,2756,3136,2998,0.129,0.0709,0.3
+9036,Magic Resistance Potion,raid,raid_consumable|resist_arcane|resist_fire|resist_frost|resist_nature|resist_shadow,434,220,175,-0.6828,0.0922,0.39
+9088,Gift of Arthas,raid,raid_consumable|raid_tank,4728,4064,7480,-0.1513,0.0709,0.3
+9179,Elixir of Greater Intellect,raid,raid_caster|raid_consumable|raid_healer,1487,1334,1122,-0.1084,0.0709,0.3
+9187,Elixir of Greater Agility,raid,raid_consumable|raid_hunter|raid_melee,1848,2591,2464,0.3379,0.0709,0.3
+9206,Elixir of Greater Strength,raid,raid_consumable|raid_melee,4858,5940,5690,0.2009,0.0709,0.3
+9264,Elixir of Shadow Power,raid,raid_caster|raid_consumable,18148,13434,16888,-0.3008,0.0709,0.3
+10286,Heart of the Wild,raid,endgame_crafting|farm_elemental|raid_consumable,400,399,410,-0.0013,0.0709,0.3
+10560,Unstable Trigger,raid,endgame_crafting|raid_consumable,2865,3072,2741,0.0698,0.0709,0.3
+10620,Thorium Ore,raid,endgame_crafting|raid_consumable,2543,2052,2008,-0.2145,0.0709,0.3
+10646,Goblin Sapper Charge,raid,raid_consumable,7624,7875,6090,0.0325,0.0709,0.3
+11176,Dream Dust,raid,enchanting_mat|raid_consumable|resist_arcane,2299,1912,1757,-0.1841,0.0709,0.3
+11371,Dark Iron Bar,raid,endgame_crafting|raid_consumable,20510,25724,25940,0.2265,0.0709,0.3
+12184,Raptor Flesh,raid,raid_consumable,254,274,281,0.0766,0.0709,0.3
+12202,Tiger Meat,raid,raid_consumable,584,598,600,0.0245,0.0709,0.3
+12207,Giant Egg,raid,raid_consumable,475,212,211,-0.8044,0.0709,0.3
+12208,Tender Wolf Meat,raid,raid_consumable,196,199,222,0.0177,0.0709,0.3
+12218,Monster Omelet,raid,raid_consumable,500,470,462,-0.0619,0.0709,0.3
+12223,Meaty Bat Wing,raid,raid_consumable,57,108,90,0.6437,0.0709,0.3
+12359,Thorium Bar,raid,endgame_crafting|raid_consumable,2868,2303,2280,-0.2196,0.0709,0.3
+12365,Dense Stone,raid,endgame_crafting|raid_consumable,616,305,340,-0.7021,0.0709,0.3
+12404,Dense Sharpening Stone,raid,raid_consumable|raid_melee,648,510,516,-0.2397,0.0709,0.3
+12643,Dense Weightstone,raid,raid_consumable|raid_melee,658,582,530,-0.1226,0.0709,0.3
+12803,Living Essence,raid,endgame_crafting|farm_elemental|resist_fire,2812,7089,7144,0.9246,0.0922,0.39
+12808,Essence of Undeath,raid,endgame_crafting|farm_elemental|resist_fire,3138,2790,1942,-0.1177,0.0922,0.39
+12811,Righteous Orb,raid,endgame_crafting|farm_elemental,101600,82198,90000,-0.2119,0.005,0.1
+12820,Winterfall Firewater,raid,raid_consumable|raid_melee,3747,4008,3500,0.0672,0.0709,0.3
+13422,Stonescale Eel,raid,endgame_crafting|raid_consumable,160,179,160,0.1107,0.0709,0.3
+13423,Stonescale Oil,raid,endgame_crafting|raid_consumable|raid_tank,155,172,155,0.1041,0.0709,0.3
+13442,Mighty Rage Potion,raid,raid_consumable|raid_melee,7000,11200,10800,0.47,0.0709,0.3
+13444,Major Mana Potion,raid,raid_caster|raid_consumable|raid_healer,9400,9400,9403,0.0001,0.0709,0.3
+13445,Elixir of Greater Defense,raid,raid_consumable|raid_tank,594,976,842,0.4979,0.0709,0.3
+13446,Major Healing Potion,raid,raid_consumable,2956,2390,2246,-0.2125,0.0709,0.3
+13447,Elixir of the Sages,raid,raid_caster|raid_consumable|raid_healer,7000,8014,6400,0.1352,0.0709,0.3
+13452,Elixir of the Mongoose,raid,raid_consumable|raid_hunter|raid_melee,7186,7768,7773,0.078,0.0709,0.3
+13453,Elixir of Brute Force,raid,raid_consumable|raid_tank,10976,11497,10998,0.0464,0.0709,0.3
+13454,Greater Arcane Elixir,raid,raid_caster|raid_consumable,8875,10999,10198,0.2146,0.0709,0.3
+13455,Greater Stoneshield Potion,raid,raid_consumable|raid_tank,4619,3000,2825,-0.4316,0.0709,0.3
+13456,Greater Frost Protection Potion,raid,raid_consumable|resist_frost,4750,4648,6599,-0.0218,0.0709,0.3
+13457,Greater Fire Protection Potion,raid,raid_consumable|resist_fire,6823,9478,7587,0.3287,0.0922,0.39
+13458,Greater Nature Protection Potion,raid,raid_consumable|resist_nature,4999,8039,8024,0.4751,0.0709,0.3
+13459,Greater Shadow Protection Potion,raid,raid_consumable|resist_shadow,11597,6596,6434,-0.5643,0.0709,0.3
+13461,Greater Arcane Protection Potion,raid,raid_consumable|resist_arcane,4500,3547,13346,-0.238,0.0709,0.3
+13463,Dreamfoil,raid,endgame_crafting|farm_herb|hyjal_raid|raid_consumable|resist_arcane|resist_fire|resist_frost|resist_nature|resist_shadow,1679,2396,2462,0.3558,0.0922,0.45
+13464,Golden Sansam,raid,endgame_crafting|farm_herb|hyjal_raid|raid_consumable,1180,1340,1130,0.1264,0.0709,0.45
+13465,Mountain Silversage,raid,endgame_crafting|farm_herb|hyjal_raid|raid_consumable,1432,1402,1305,-0.0208,0.0709,0.45
+13466,Plaguebloom,raid,endgame_crafting|farm_herb|raid_consumable,1808,1808,1832,0.0,0.0709,0.3
+13467,Icecap,raid,endgame_crafting|farm_herb|hyjal_raid|raid_consumable|resist_frost,1633,1338,1934,-0.1998,0.0709,0.45
+13468,Black Lotus,raid,endgame_crafting|farm_herb|raid_consumable,82208,86544,91939,0.0514,0.0709,0.3
+13510,Flask of the Titans,raid,raid_consumable|raid_melee|raid_tank,252548,215000,199993,-0.161,0.0709,0.3
+13512,Flask of Supreme Power,raid,raid_caster|raid_consumable,194997,199896,210996,0.0248,0.0709,0.3
+13755,Raw Winter Squid,raid,raid_consumable,151,328,424,0.7756,0.0709,0.3
+13759,Raw Nightfin Snapper,raid,raid_consumable,250,310,229,0.2147,0.0709,0.3
+13760,Raw Sunscale Salmon,raid,raid_consumable,283,210,232,-0.2983,0.0709,0.3
+13888,Darkclaw Lobster,raid,raid_consumable,485,925,994,0.6462,0.0709,0.3
+13889,Raw Whitescale Salmon,raid,raid_consumable,416,1064,996,0.9391,0.0709,0.3
+13893,Large Raw Mightfish,raid,raid_consumable,2884,3314,3220,0.139,0.0709,0.3
+13928,Grilled Squid,raid,raid_consumable|raid_melee,496,695,565,0.3368,0.0709,0.3
+13931,Nightfin Soup,raid,raid_caster|raid_consumable|raid_healer,213,342,300,0.4735,0.0709,0.3
+13932,Poached Sunscale Salmon,raid,raid_consumable|raid_hunter|raid_melee,518,357,354,-0.3732,0.0709,0.3
+13933,Lobster Stew,raid,raid_caster|raid_consumable,868,1160,1147,0.2894,0.0709,0.3
+13934,Mightfish Steak,raid,raid_consumable|raid_hunter|raid_melee,2000,2837,1998,0.3496,0.0709,0.3
+13935,Baked Salmon,raid,raid_caster|raid_consumable,698,1030,1182,0.3898,0.0709,0.3
+14047,Runecloth,raid,crafted_tier_mat|endgame_crafting|raid_consumable,558,494,499,-0.1228,0.0709,0.3
+14344,Large Brilliant Shard,raid,enchanting_mat|endgame_crafting|raid_consumable,32800,29852,28074,-0.0942,0.0709,0.3
+14530,Heavy Runecloth Bandage,raid,raid_consumable,1512,1133,1125,-0.2886,0.0709,0.3
+15414,Red Dragonscale,raid,resist_fire,2591,2038,2315,-0.2403,0.0922,0.39
+15416,Black Dragonscale,raid,endgame_crafting|resist_fire,13902,9780,10299,-0.3518,0.0922,0.39
+15564,Rugged Armor Kit,raid,raid_consumable,2588,2750,4039,0.0606,0.0709,0.3
+15992,Dense Blasting Powder,raid,endgame_crafting|raid_consumable,984,898,826,-0.0915,0.0709,0.3
+15993,Thorium Grenade,raid,raid_consumable,5444,6500,5400,0.1773,0.0709,0.3
+15994,Thorium Widget,raid,endgame_crafting|raid_consumable,7288,7121,6044,-0.0232,0.0709,0.3
+16005,Dark Iron Bomb,raid,raid_consumable,17499,21392,19998,0.2009,0.0709,0.3
+16204,Illusion Dust,raid,enchanting_mat|endgame_crafting|raid_consumable,2618,1918,1889,-0.311,0.0709,0.3
+18045,Tender Wolf Steak,raid,raid_consumable,340,344,334,0.0146,0.0709,0.3
+18253,Major Rejuvenation Potion,raid,raid_consumable,21224,15000,10995,-0.3471,0.0709,0.3
+18254,Runn Tum Tuber Surprise,raid,raid_caster|raid_consumable,1200,997,2099,-0.1853,0.0709,0.3
+18255,Runn Tum Tuber,raid,raid_consumable,968,2322,1620,0.8752,0.0709,0.3
+18641,Dense Dynamite,raid,raid_consumable,2070,2999,2475,0.3707,0.0709,0.3
+20424,Sandworm Meat,raid,raid_consumable,1698,2450,2000,0.3667,0.0709,0.3
+20452,Smoked Desert Dumplings,raid,raid_consumable|raid_melee,2218,1999,3495,-0.1037,0.0709,0.3
+20520,Dark Rune,raid,endgame_crafting|farm_elemental|raid_consumable,20449,12644,17098,-0.4808,0.0709,0.3
+20747,Lesser Mana Oil,raid,enchanting_mat|raid_consumable|raid_healer,1110,1096,1049,-0.0122,0.0709,0.3
+20750,Wizard Oil,raid,raid_caster|raid_consumable,3274,2114,2000,-0.4373,0.0709,0.3
+21546,Elixir of Holy Power,raid,raid_caster|raid_consumable|raid_healer,4584,6790,5564,0.393,0.0709,0.3
+246948,Distilled Firewater,raid,raid_consumable|raid_melee,14177,14000,12500,-0.0126,0.0709,0.3
+248815,Heavy Thorium Ore,raid,crafted_tier_mat|endgame_crafting|raid_consumable,2289,1780,2092,-0.2516,0.0709,0.3
+248821,Demonsage,raid,endgame_crafting|farm_herb|hyjal_raid|raid_consumable,3038,2667,2384,-0.1301,0.0709,0.45
+248822,Death Lotus,raid,endgame_crafting|farm_herb|hyjal_raid|raid_consumable,79195,69700,80100,-0.1277,0.0709,0.45
+248823,Marefoil,raid,farm_herb|hyjal_raid|raid_consumable,5872,5606,3884,-0.0465,0.0709,0.45
+248824,Fel Hide,raid,crafted_tier_mat|endgame_crafting|raid_consumable,30544,37596,34998,0.2077,0.0709,0.3
+248825,Fel Leather,raid,crafted_tier_mat|endgame_crafting|raid_consumable,1388,862,892,-0.476,0.0709,0.3
+249274,Stranglevine,raid,endgame_crafting|farm_herb,3449,1573,1566,-0.7851,0.004,0.08
+249399,Frilled Lichen,raid,endgame_crafting|farm_herb,3078,3432,3589,0.1087,0.004,0.08
+249424,Rosecap,raid,endgame_crafting|farm_herb,746,852,770,0.1322,0.004,0.08
+249429,Pristine Scale,raid,endgame_crafting|raid_consumable,2352,2700,1984,0.138,0.0709,0.3
+249869,Sunny Tea,raid,raid_consumable|raid_healer,2997,3135,2850,0.0451,0.0709,0.3
+249870,Sage's Tea,raid,raid_consumable|raid_healer,2699,2575,2598,-0.0469,0.0709,0.3
+249876,Wicked Smoothie,raid,raid_consumable|raid_healer,2598,1698,1678,-0.4253,0.0709,0.3
+250067,Bat Hachee,raid,raid_caster|raid_consumable|raid_healer,1199,1112,871,-0.0758,0.0709,0.3
+250068,Savory Turtle Stew,raid,raid_consumable|raid_tank,2062,1497,1448,-0.3201,0.0709,0.3
+250069,Flank au Poivre,raid,raid_consumable|raid_hunter|raid_melee,1973,1344,1290,-0.3835,0.0709,0.3
+250070,Bear Bruscitti,raid,raid_consumable|raid_melee,1468,1242,950,-0.1672,0.0709,0.3
+250071,Steaming Stag Steak,raid,raid_consumable|raid_melee,1396,1680,1492,0.1852,0.0709,0.3
+250072,Swiftstrike Steak,raid,raid_consumable|raid_hunter|raid_melee,1997,1878,1950,-0.0614,0.0709,0.3
+250075,Prehistoric Pulled Raptor,raid,raid_caster|raid_consumable|raid_healer,4925,1865,1865,-0.971,0.0709,0.3
+250076,Raptor Rouladen,raid,raid_consumable,840,1088,898,0.2593,0.0709,0.3
+250081,Clam Linguine,raid,raid_consumable|raid_tank,1897,1614,1470,-0.1612,0.0709,0.3
+250328,Elixir of Cunning,raid,raid_consumable|raid_hunter,11215,31150,21500,1.0216,0.0709,0.3
+250329,Elixir of the Phalanx,raid,raid_consumable|raid_tank,9750,10899,9999,0.1114,0.0709,0.3
+250333,Greater Cleric's Elixir,raid,raid_consumable|raid_healer,10000,8916,8897,-0.1148,0.0709,0.3
+250334,Elixir of Fortitude,raid,raid_consumable|raid_tank,2672,3020,2700,0.1224,0.0709,0.3
+250335,Elixir of Greater Fortitude,raid,raid_consumable|raid_tank,6975,9507,8500,0.3097,0.0709,0.3
+250336,Elixir of Wicked Regeneration,raid,raid_consumable|raid_tank,8577,18788,11017,0.7841,0.0709,0.3
+250337,Elixir of the Owl,raid,raid_caster|raid_consumable|raid_healer,14875,19500,19449,0.2707,0.0709,0.3
+250338,Elixir of Sages,raid,raid_consumable|raid_healer,15094,14078,20000,-0.0697,0.0709,0.3
+250340,Lesser Mageblood Elixir,raid,raid_consumable|raid_healer,640,710,698,0.1039,0.0709,0.3
+250341,Greater Mageblood Elixir,raid,raid_consumable|raid_healer,13500,11426,10999,-0.1668,0.0709,0.3
+250343,Elixir of Nature Power,raid,raid_caster|raid_consumable,9996,11542,10928,0.1438,0.0709,0.3
+250347,Elixir of Greater Spirit,raid,raid_consumable|raid_healer,7588,9800,9000,0.2558,0.0709,0.3
+250348,Elixir of the Whale,raid,raid_consumable|raid_healer,10200,12200,12100,0.179,0.0709,0.3
+250350,Elixir of Ferocity,raid,raid_consumable|raid_melee,15843,25999,22700,0.4953,0.0709,0.3
+250351,Elixir of the Grizzly,raid,raid_consumable|raid_melee,12500,12500,16787,0.0,0.0709,0.3
+250937,Major Spellblasting Potion,raid,raid_caster|raid_consumable,10000,10909,14048,0.087,0.0709,0.3
+250943,Major Frenzy Potion,raid,raid_consumable|raid_melee,15900,16997,15008,0.0667,0.0709,0.3
+250949,Major Mender's Potion,raid,raid_consumable|raid_healer,10576,12099,12099,0.1345,0.0709,0.3
+250953,Dragonfire Potion,raid,raid_caster|raid_consumable|raid_melee,7998,8850,7279,0.1012,0.0709,0.3
+250954,Potion of Elemental Purging,raid,raid_caster|raid_consumable,13810,3999,7000,-1.2393,0.0709,0.3
+250955,Potion of Beast Slaying,raid,raid_consumable|raid_hunter|raid_melee,1012,1342,2238,0.2829,0.0709,0.3
+251291,Heavy Thorium Bar,raid,crafted_tier_mat|endgame_crafting|raid_consumable,2999,2549,2546,-0.1626,0.0709,0.3
+252487,Mystic Rugged Armor Kit,raid,endgame_crafting|raid_caster|raid_consumable|raid_healer,68500,74999,72393,0.0906,0.0709,0.3
+252488,Forceful Rugged Armor Kit,raid,endgame_crafting|raid_consumable|raid_hunter|raid_melee,49170,64646,59500,0.2736,0.0709,0.3
+1288,Large Venom Sac,raid_later,endgame_crafting,186,186,186,-0.0027,0.0005,0.08
+3372,Leaded Vial,raid_later,endgame_crafting,48,48,44,0.0052,0.0005,0.08
+4359,Handful of Copper Bolts,raid_later,endgame_crafting,215,206,218,-0.0403,0.0005,0.08
+4363,Copper Modulator,raid_later,endgame_crafting,851,726,774,-0.1593,0.0005,0.08
+4375,Whirring Bronze Gizmo,raid_later,endgame_crafting,633,882,522,0.3312,0.0005,0.08
+4377,Heavy Blasting Powder,raid_later,endgame_crafting,420,386,405,-0.0856,0.0005,0.08
+4387,Iron Strut,raid_later,endgame_crafting,970,1100,994,0.1253,0.0005,0.08
+4389,Gyrochronatom,raid_later,endgame_crafting,978,814,813,-0.183,0.0005,0.08
+6037,Truesilver Bar,raid_later,endgame_crafting,1582,1600,1504,0.0116,0.0005,0.08
+6358,Oily Blackmouth,raid_later,endgame_crafting,46,89,78,0.6492,0.0005,0.08
+6370,Blackmouth Oil,raid_later,endgame_crafting,138,266,222,0.6581,0.0005,0.08
+7191,Fused Wiring,raid_later,endgame_crafting,2122,2930,1894,0.3222,0.0005,0.08
+7911,Truesilver Ore,raid_later,endgame_crafting,1394,1484,1230,0.0619,0.0005,0.08
+8150,Deeprock Salt,raid_later,endgame_crafting,358,324,312,-0.1005,0.0005,0.08
+8165,Worn Dragonscale,raid_later,endgame_crafting,600,500,500,-0.1815,0.0005,0.08
+8171,Rugged Hide,raid_later,endgame_crafting,758,500,878,-0.4164,0.0005,0.08
+8925,Crystal Vial,raid_later,endgame_crafting,547,488,489,-0.1146,0.0005,0.08
+9060,Inlaid Mithril Cylinder,raid_later,endgame_crafting,11796,7734,7450,-0.4221,0.0005,0.08
+9061,Goblin Rocket Fuel,raid_later,endgame_crafting,1074,1100,1244,0.0244,0.0005,0.08
+9210,Ghost Dye,raid_later,endgame_crafting,5434,5898,8984,0.0818,0.0005,0.08
+10505,Solid Blasting Powder,raid_later,endgame_crafting,481,424,416,-0.1273,0.0005,0.08
+10559,Mithril Tube,raid_later,endgame_crafting,2848,2298,2199,-0.2148,0.0005,0.08
+10938,Lesser Magic Essence,raid_later,enchanting_mat,222,153,188,-0.3711,0.0,0.15
+10939,Greater Magic Essence,raid_later,enchanting_mat,425,420,448,-0.013,0.0,0.15
+10940,Strange Dust,raid_later,enchanting_mat,112,98,107,-0.1335,0.0,0.15
+10978,Small Glimmering Shard,raid_later,enchanting_mat,586,409,386,-0.3588,0.0,0.15
+10998,Lesser Astral Essence,raid_later,enchanting_mat,511,574,558,0.1154,0.0,0.15
+11082,Greater Astral Essence,raid_later,enchanting_mat,1586,1698,1814,0.0684,0.0,0.15
+11083,Soul Dust,raid_later,enchanting_mat,438,438,470,-0.0023,0.0,0.15
+11084,Large Glimmering Shard,raid_later,enchanting_mat,4576,3674,3400,-0.2195,0.0,0.15
+11134,Lesser Mystic Essence,raid_later,enchanting_mat,936,850,822,-0.0964,0.0,0.15
+11135,Greater Mystic Essence,raid_later,enchanting_mat,2692,2412,2373,-0.1096,0.0,0.15
+11137,Vision Dust,raid_later,enchanting_mat,906,900,870,-0.0078,0.0,0.15
+11138,Small Glowing Shard,raid_later,enchanting_mat,1105,980,901,-0.1203,0.0,0.15
+11139,Large Glowing Shard,raid_later,enchanting_mat,3270,2832,2696,-0.1441,0.0,0.15
+11174,Lesser Nether Essence,raid_later,enchanting_mat,3980,4367,4199,0.0928,0.0,0.15
+11175,Greater Nether Essence,raid_later,enchanting_mat,12628,13300,12655,0.0518,0.0,0.15
+11177,Small Radiant Shard,raid_later,enchanting_mat,7828,8329,7888,0.0621,0.0,0.15
+11178,Large Radiant Shard,raid_later,enchanting_mat,19324,21942,19794,0.1271,0.0,0.15
+11370,Dark Iron Ore,raid_later,endgame_crafting,1603,2412,2289,0.4084,0.0005,0.08
+12360,Arcanite Bar,raid_later,crafted_tier_mat|endgame_crafting,404420,373822,359849,-0.0787,0.0005,0.2
+12363,Arcane Crystal,raid_later,endgame_crafting,147448,150248,143500,0.0188,0.0005,0.08
+12645,Thorium Shield Spike,raid_later,endgame_crafting,97900,122494,145450,0.2241,0.0005,0.08
+12655,Enchanted Thorium Bar,raid_later,endgame_crafting,10789,8390,8308,-0.2515,0.0005,0.08
+12804,Powerful Mojo,raid_later,endgame_crafting,20950,23750,21799,0.1254,0.0005,0.08
+12809,Guardian Stone,raid_later,endgame_crafting,47867,30009,27588,-0.4669,0.0005,0.08
+12810,Enchanted Leather,raid_later,endgame_crafting,14690,15300,16799,0.0407,0.0005,0.08
+13926,Golden Pearl,raid_later,endgame_crafting,11516,11165,14196,-0.031,0.0005,0.08
+14048,Bolt of Runecloth,raid_later,crafted_tier_mat|endgame_crafting,3252,3000,2890,-0.081,0.0005,0.2
+14227,Ironweb Spider Silk,raid_later,endgame_crafting,9844,7764,8854,-0.2374,0.0005,0.08
+14256,Felcloth,raid_later,endgame_crafting,6524,7144,8400,0.0908,0.0005,0.08
+14342,Mooncloth,raid_later,crafted_tier_mat|endgame_crafting,570004,654869,637200,0.1388,0.0005,0.2
+14343,Small Brilliant Shard,raid_later,enchanting_mat,7394,6990,6184,-0.0563,0.0,0.15
+15407,Cured Rugged Hide,raid_later,crafted_tier_mat|endgame_crafting,296348,228092,230000,-0.2618,0.0005,0.2
+15408,Heavy Scorpid Scale,raid_later,endgame_crafting,1359,1300,1560,-0.045,0.0005,0.08
+15409,Refined Deeprock Salt,raid_later,endgame_crafting,460000,421199,417250,-0.0881,0.0005,0.08
+15412,Green Dragonscale,raid_later,resist_nature,511,500,500,-0.0218,0.0,0.05
+15415,Blue Dragonscale,raid_later,resist_frost,1052,1002,980,-0.0492,0.0,0.05
+15417,Devilsaur Leather,raid_later,endgame_crafting,7450,6236,6099,-0.1778,0.0005,0.08
+15419,Warbear Leather,raid_later,endgame_crafting,3125,2548,2829,-0.2041,0.0005,0.08
+15422,Frostsaber Leather,raid_later,endgame_crafting,3399,1400,1587,-0.8871,0.0005,0.08
+15423,Chimera Leather,raid_later,endgame_crafting,1350,748,1100,-0.5898,0.0005,0.08
+15846,Salt Shaker,raid_later,endgame_crafting,37842,35999,33899,-0.0499,0.0005,0.08
+16006,Delicate Arcanite Converter,raid_later,endgame_crafting,479391,425547,410000,-0.1191,0.0005,0.08
+16202,Lesser Eternal Essence,raid_later,enchanting_mat,13098,11392,12198,-0.1395,0.0,0.15
+16203,Greater Eternal Essence,raid_later,enchanting_mat|endgame_crafting,30177,33398,32700,0.1014,0.0005,0.15
+18256,Imbued Vial,raid_later,endgame_crafting,5000,5000,5500,0.0,0.0005,0.08
+18631,Truesilver Transformer,raid_later,endgame_crafting,26098,23598,22195,-0.1007,0.0005,0.08
+248819,Fel Crystal,raid_later,endgame_crafting,132300,140000,132800,0.0566,0.0005,0.08
+248820,Torbernite,raid_later,endgame_crafting,28748,21938,28608,-0.2704,0.0005,0.08
+249391,Pyrite,raid_later,endgame_crafting,280,200,281,-0.3347,0.0005,0.08
+249409,Cerulean Dye,raid_later,endgame_crafting,6626,7300,7500,0.0968,0.0005,0.08
+249425,Bauxite,raid_later,endgame_crafting,459,371,880,-0.2128,0.0005,0.08
+249426,Pitchblende,raid_later,endgame_crafting,2008,1250,1224,-0.4743,0.0005,0.08
+249427,Pristine Leather,raid_later,endgame_crafting,373,176,302,-0.7539,0.0005,0.08
+249428,Pristine Hide,raid_later,endgame_crafting,258,250,254,-0.0305,0.0005,0.08
+249430,Magenta Dye,raid_later,endgame_crafting,1842,1972,1842,0.0682,0.0005,0.08
+249431,Viridian Dye,raid_later,endgame_crafting,7500,4022,4021,-0.6232,0.0005,0.08
+249726,Azerothium Bar,raid_later,endgame_crafting,5098,3520,3422,-0.3705,0.0005,0.08
+251290,Legionite Bar,raid_later,crafted_tier_mat|endgame_crafting,382050,356398,339900,-0.0695,0.0005,0.2
+279945,Sewing Machine,raid_later,endgame_crafting,84178,54500,54050,-0.4347,0.0005,0.08
+279955,Master Forge,raid_later,endgame_crafting,74899,68178,67349,-0.094,0.0005,0.08
+279982,Iron Oven,raid_later,endgame_crafting,4799,3699,2942,-0.2603,0.0005,0.08
+279990,Alchemy Laboratory,raid_later,endgame_crafting,40000,40000,39800,0.0,0.0005,0.08

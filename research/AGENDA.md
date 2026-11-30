@@ -54,6 +54,23 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 | H10 | Goods used to power-level professions rise once players reach the level cap | research/studies/power_leveling_goods.py | Nov 8 to 28: they held their price (+2%) while raid consumables fell 32%; no rise yet | open: rerun Dec 16 (scheduled) |
 
 ## Next tests (stated now, not yet run)
+- **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
+  `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
+  today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter
+  Veil target went 5s 94c, 12s 55c, 20s 05c on three mornings as the price rose. For the Dec 9 raids, on house 114,
+  commodities, lowest listings: x = a good's rise from the scans of Nov 22 to 25 to the first half of Nov 30;
+  y = its rise from the second half of Nov 30 to the 24 hours before Dec 8, 15:00 UTC (the two halves share no
+  hour, so an error in "today's price" cannot make a slope). The slope of y on x among the 186 goods whose raid
+  tag peaks the day before the unlock, against the 139 with no raid tag; 90% ranges from resampling goods. x is
+  frozen in `research/studies/data/run_up_2026-11-30.csv` and is not computed twice.
+  The rule, written before any outcome: **anchor** (count the rise against the lift, as a finding) if the raid
+  slope is -0.5 or lower with its range under -0.25 and the range of raid minus control is under zero; **every good
+  comes back** (shade every forecast's level, as a finding) if the control slope is -0.25 or lower with its range
+  under zero; **dropped** if the raid slope's range lies inside -0.25 to +0.25; anything else is undecided and the
+  same test runs at the next event that has a prior.
+  Where things stand on Nov 30: since Nov 22 to 25 the raid group is 5% above the goods with no raid tag, where
+  the prior says 7% by now; 23% of it already stands above its whole lift and 43% below where it started. The
+  lowest listing of the same good differs by 8% (median) between the two halves of one day.
 - **F2 What did the people who reset a market make?** (The owner's idea, Nov 29: buy out a good's whole stock and
   relist it much higher.) For every buyout-and-relist found on the seven houses (`analytics.resets`, and the same
   rule run over the other houses' archives): what the units bought cost, what then sold at or within 10% of the
@@ -102,3 +119,8 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
   `research/studies/2026-11-29-reagents-and-products.md`). Readings in the table above.
 - 2026-11-29, later: B1 run as stated (test `B1_factions` in the script). The Alliance house led his by a little;
   the reverse and a foreign realm's house did not. Row B1 added to the table.
+- 2026-11-30: E1 stated and its x frozen (409 goods: 186 raid, 84 raid goods that peak later, 139 with no raid
+  tag). A first idea, taking the lowest week since Nov 8 as the base, was thrown out before any outcome: mid-
+  November's lows on level-50 goods are the Blackmaw farm's (`research/history/analogs.yaml`), so the rise from
+  them is recovery as much as anything, and the daily rows' market price overstates moves on deep books.
+
