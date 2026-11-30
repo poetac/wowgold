@@ -123,6 +123,25 @@ def test_quiet_alerts_show_what_he_holds_before_spikes_on_goods_he_does_not():
     assert [a["name"] for a in quiet[:2]] == ["Thorium Shells", "Rumsey Rum Black Label"] and len(quiet) == 8
 
 
+def test_the_blackwater_alert_compares_with_a_price_people_pay_and_says_how_much_cheaper():
+    """Nov 29: "Magefist Gloves is 6396% cheaper on Blackwater" was one 69g listing on the Horde house against a
+    1g one in Gadgetzan, and the figure was the markup, not the discount. The Horde price to beat is now the lower
+    of today's and the week's usual one, the good has to be selling on the Horde house, and the headline says how
+    far under the Horde price the Blackwater listing is."""
+    row = dict(d5=3, qty=12, qty_med=12, vendor_sell=2, data_quality="good", named=True, tags=["curated"])
+    view = pd.DataFrame.from_dict({
+        1: dict(row, name="Absurd Gloves", min=690_000, mkt=690_000, min_b50=10_000, b50=10_000, sold_day_lo=5.0),
+        2: dict(row, name="Steady Recipe", min=20_000, mkt=20_000, min_b50=20_000, b50=20_000, sold_day_lo=5.0),
+        3: dict(row, name="Nobody Buys It", min=20_000, mkt=20_000, min_b50=20_000, b50=20_000, sold_day_lo=0.0),
+    }, orient="index")
+    bw = pd.DataFrame.from_dict({i: dict(min=10_000, d5=4) for i in (1, 2, 3)}, orient="index")
+    got = [a for a in anomalies.detect(view, S({"anomalies": {"min_value_gold": 0}}), {}, bw, None, 0, "2026-11-29")
+           if a["type"] == "cross_house"]
+    assert [a["item"] for a in got] == [2]
+    assert "47% under" in got[0]["headline"] or "50% under" in got[0]["headline"], got[0]["headline"]
+    assert "cheaper" not in got[0]["headline"]
+
+
 def test_a_spike_above_what_a_merchant_sells_it_for_is_not_an_alert():
     """Nov 29: "Skinning Knife spiked to 400.0x its 7-day median ... You hold 1: list some now" led his plan. A
     merchant sells the knife for 10c, so a listing above that is nobody's price. Recipes keep their alerts (many are

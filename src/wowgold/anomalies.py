@@ -191,14 +191,21 @@ def detect(
             hm, bm = float(h.get("mkt") or 0), float(b.get("min") or 0)
             if hm <= 0 or bm <= 0 or h.get("data_quality") == "thin":
                 continue
-            edge = hm * (1 - cut) - bm
+            # The Horde price to beat is the lower of today's and the week's usual one: a relist or one absurd
+            # listing on the Horde side is not a price anyone pays ("Magefist Gloves is 6396% cheaper on
+            # Blackwater", Nov 29, was one 69g listing). And the Horde house has to be buying the good at all.
+            usual = float(h.get("b50") or 0)
+            ref = min(hm, usual) if usual > 0 else hm
+            if float(h.get("sold_day_lo") or 0) < 3:
+                continue
+            edge = ref * (1 - cut) - bm
             if edge / bm >= 0.30 and edge * min(float(b.get("d5") or 1), 20) >= min_value:
                 name = h.get("name") or f"item {item}"
                 out.append(_mk("cross_house", int(item), name, day, 0.5,
-                               f"{name} is {edge / bm:.0%} cheaper on Blackwater",
-                               f"Blackwater lowest {fmt(bm)} vs Horde market {fmt(hm)}.",
-                               f"Buy at Blackwater (Booty Bay, Gadgetzan, Everlook) at {fmt(bm * 1.05)} or less and list on the Horde AH near {fmt(hm)}.",
-                               {"bw_min": bm, "horde_mkt": hm, "edge": edge}))
+                               f"{name} is listed on Blackwater {1 - bm / ref:.0%} under the Horde price",
+                               f"Blackwater lowest {fmt(bm)} vs Horde {fmt(ref)} (the lower of today's price and the week's usual).",
+                               f"Buy at Blackwater (Booty Bay, Gadgetzan, Everlook) at {fmt(bm * 1.05)} or less and list on the Horde AH near {fmt(ref)}.",
+                               {"bw_min": bm, "horde_mkt": hm, "horde_ref": ref, "edge": edge}))
 
     if index_change_24h is not None and abs(index_change_24h) >= float(a.get("index_move", 0.08)):
         direction = "up" if index_change_24h > 0 else "down"
