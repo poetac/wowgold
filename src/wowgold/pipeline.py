@@ -138,6 +138,12 @@ def analyze(ctx: Context) -> None:
     days = int(s.get("tracking.history_days_for_signals", 21))
     with ctx.step("load_history"):
         ctx.hourly = store.load_hourly(house, days=days, end=ctx.now)
+        # what he posted and the house no longer shows was bought (ledger.gone_from_the_house): before any step
+        # reads what he holds
+        try:
+            ctx.inv = ledger.gone_from_the_house(ctx.inv, ctx.hourly, ctx.now)
+        except Exception as exc:   # noqa: BLE001  a help, never a reason to lose the inventory
+            log.warning("inventory: the house's lows could not be read against his listings (%s)", type(exc).__name__)
         ctx.daily = store.load_daily(house, months=24)
         # Auctionator backfill (the owner's own scans since launch) fills days our collector didn't see
         bf = auctionator.as_daily(auctionator.load_backfill(store), ctx.daily)

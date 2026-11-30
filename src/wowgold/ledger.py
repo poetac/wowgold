@@ -550,19 +550,25 @@ def exposure(auto_bets: list[dict]) -> int:
 MAIL_DAYS = 30      # an "Auction won" mail waits this long; it is deleted then, not returned (it has no sender)
 
 
-def bet_results(auto_bets: list[dict], events: pd.DataFrame | None) -> list[dict]:
+def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[dict] | None = None,
+                cut: float = 0.05) -> list[dict]:
     """Each bet with what its sold units brought: `sold_qty`, `sold_net` (after the cut), `sold_last` and `realized`
     (that net less the units' share of the cost). Wants the bets from open_auto_bets (`qty` still held, `qty_bought`).
     Held units go to an item's oldest bet first, and what he gathered himself sells first, so the units gone from a
     bet are matched to the latest sales of the item since it opened, newest bet first. Units gone with no sale
-    logged (used, sold to a merchant, mailed away) are `unaccounted`: nobody knows what they brought."""
+    logged (used, sold to a merchant, mailed away) are `unaccounted`: nobody knows what they brought.
+
+    `seen` (seen_sales): listings the house's snapshots show gone before their time. Until the mail is read they
+    count as sold at the price he asked, after the cut; `sold_seen` says how many of a bet's sold units are of that
+    kind, with the snapshot's minute and its lowest listing."""
     out = [dict(b) for b in auto_bets]
-    if events is None or events.empty or "e" not in events:
+    seen = [s for s in seen or [] if s.get("item") and s.get("qty") and s.get("unit") and _ts(s.get("at")) is not None]
+    if (events is None or events.empty or "e" not in events) and not seen:
         return out
-    sold = events[events["e"] == "sold"]
-    if sold.empty:
+    sold = events[events["e"] == "sold"] if events is not None and not events.empty and "e" in events else pd.DataFrame()
+    if sold.empty and not seen:
         return out
-    sales: dict[int, list[list]] = {}     # per bet index: its item's sales, newest first: [ts, units left, net each]
+    sales: dict[int, list[list]] = {}     # per item: its sales, newest first: [ts, units left, net each, seen or None]
 
     def sales_of(b: dict) -> list[list]:
         item, name = int(b["item"]), str(b.get("name") or "")
@@ -572,12 +578,13 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None) -> list[dict
             if name and "name" in sold:       # a sale read from its mail may know only the name
                 hit = hit | (ids.isna() & (sold["name"].astype(str) == name))
             rows = []
-            for r in sold[hit].sort_values("ts", ascending=False).itertuples(index=False):
+            for r in (sold[hit].sort_values("ts", ascending=False).itertuples(index=False) if len(sold) else []):
                 q, net = getattr(r, "qty", None), getattr(r, "net", None)
                 if q is None or pd.isna(q) or q <= 0 or net is None or pd.isna(net):
                     continue
-                rows.append([r.ts, int(q), float(net) / int(q)])
-            sales[item] = rows
+                rows.append([r.ts, int(q), float(net) / int(q), None])
+            rows += [[_ts(s["at"]), int(s["qty"]), float(s["unit"]) * (1 - cut), s] for s in seen if int(s["item"]) == item]
+            sales[item] = sorted(rows, key=lambda x: x[0], reverse=True)
         return sales[item]
 
     for b in sorted(out, key=lambda b: str(b.get("opened") or ""), reverse=True):
@@ -589,7 +596,7 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None) -> list[dict
         opened = _ts(b.get("opened"))
         if not item or gone <= 0 or opened is None:
             continue
-        got, net, last = 0, 0.0, None
+        got, net, last, by_house = 0, 0.0, None, None
         for row in sales_of(b):
             if got >= gone or row[0] < opened:
                 break
@@ -599,7 +606,12 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None) -> list[dict
             row[1] -= take
             got, net = got + take, net + take * row[2]
             last = last or row[0]
+            if row[3] is not None:
+                by_house = by_house or {"qty": 0, "unit": int(row[3]["unit"]), "low": row[3].get("low"), "at": row[3]["at"]}
+                by_house["qty"] += take
         b["sold_qty"], b["sold_net"], b["unaccounted"] = got, int(round(net)), gone - got
+        if by_house:
+            b["sold_seen"] = by_house
         if last is not None:
             b["sold_last"] = last.isoformat(timespec="minutes")
         cost = b.get("cost")
@@ -638,7 +650,7 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
     after the cut, what the units already sold brought, and for units still in the mail the day that mail runs out.
     A wager whose units are all gone stays for `closed_days` as a settled row with its result."""
     rows = []
-    for b in bet_results(auto_bets, events):
+    for b in bet_results(auto_bets, events, seen_sales(inv), cut):
         if not b.get("item"):
             continue
         item, qty = int(b["item"]), int(b.get("qty") or 0)
@@ -673,6 +685,14 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
                        realized=int(b.get("realized") or 0), unaccounted=int(b.get("unaccounted") or 0))
             if b.get("sold_last"):
                 row["sold_last"] = b["sold_last"]
+            if b.get("sold_seen"):
+                # not in the mail yet: the house's snapshots show the listing gone before its time
+                sv = dict(b["sold_seen"])
+                at = _ts(sv.get("at"))
+                if at is not None:
+                    at = at.tz_convert(tz) if tz is not None else at
+                    sv["at_text"] = f"{at.hour % 12 or 12}:{at.minute:02d} {'am' if at.hour < 12 else 'pm'}"
+                row["sold_seen"] = sv
         if is_open:
             in_mail, mail_by = _mail_expiry(inv, item, b.get("opened"), tz)
             if in_mail and mail_by:
@@ -692,6 +712,18 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
         rows.append(row)
     rows.sort(key=lambda r: (not r["open"], -r["cost"]))
     return rows
+
+
+def seen_words(r: dict, fmt) -> str:
+    """The sentence for sold units nobody has taken from the mail yet (bet_book's `sold_seen`), for every screen."""
+    sv = r.get("sold_seen") or {}
+    if not sv.get("qty") or not sv.get("unit"):
+        return ""
+    some = "" if int(sv["qty"]) >= int(r.get("sold_qty") or 0) else f"{sv['qty']} of them "
+    when = f" at {sv['at_text']}" if sv.get("at_text") else ""
+    low = f" stood at {fmt(sv['low'])}," if sv.get("low") else " stood"
+    return (f" Sold {some}by the look of the auction house:{when} the lowest listing{low} above your "
+            f"{fmt(sv['unit'])}, so yours was gone. The mail will say for certain.")
 
 
 def bet_words(r: dict, fmt, signed=None, tz=None) -> str:
@@ -716,7 +748,8 @@ def bet_words(r: dict, fmt, signed=None, tz=None) -> str:
     if not r.get("open"):
         left = f"; {r['unaccounted']} left your bags unsold" if r.get("unaccounted") else ""
         return (f"{head}: settled. Paid {exact_money(r['cost'])}{each}, sold {r.get('sold_qty', 0)} for "
-                f"{exact_money(r.get('sold_net', 0))} after the cut: {gain(int(r.get('realized') or 0))}{left}.")
+                f"{exact_money(r.get('sold_net', 0))} after the cut: {gain(int(r.get('realized') or 0))}{left}."
+                + seen_words(r, fmt))
     out = f"{head}: paid {exact_money(r['cost'])}{each}."
     if r.get("now") is not None and r.get("gain") is not None:
         out += f" Lowest listing {fmt(r['now'])}: {gain(int(r['gain']))} if sold now."
@@ -737,7 +770,7 @@ def bet_words(r: dict, fmt, signed=None, tz=None) -> str:
     if r.get("exit") and up < int(r.get("qty") or 0):
         out += " You decided to sell" + (f" ({day(r['exit'])})" if isinstance(r["exit"], str) else "") + ": it is on today's sell list."
     if r.get("sold_qty"):
-        out += f" Sold {r['sold_qty']} so far: {gain(int(r.get('realized') or 0))}."
+        out += f" Sold {r['sold_qty']} so far: {gain(int(r.get('realized') or 0))}." + seen_words(r, fmt)
     if r.get("mail_by"):
         out += f" In your mail until {day(r['mail_by'])}: take them out before then."
     return out
@@ -862,7 +895,8 @@ def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: dat
                 continue                                               # ended, and the mailbox has been read since
             unit = getattr(r, "unit", None)
             rows.append({"item": item, "qty": qty, "unit": None if unit is None or pd.isna(unit) else int(unit),
-                         "until": end.isoformat(timespec="minutes"), "source": "post log"})
+                         "posted": r.ts.isoformat(timespec="seconds"), "until": end.isoformat(timespec="minutes"),
+                         "source": "post log"})
         if not rows:
             continue
         have = (ch.get("auctions") or {}).get("list") or []
@@ -879,6 +913,57 @@ def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: dat
         if add:
             ch["auctions"] = {"at": (ch.get("auctions") or {}).get("at"), "list": list(have) + add}
     return out
+
+
+GONE_WAIT_MIN = 15   # a snapshot this soon after a post may have been drawn before it
+
+
+def gone_from_the_house(inv: dict | None, lows: pd.DataFrame | None, now: datetime | None) -> dict:
+    """The inventory with the listings that are no longer on the auction house taken out of his auctions and put
+    in `sold_seen`. A snapshot holds every auction of the house, his included. So when, after he posted at a price
+    and before that listing's time was up, a snapshot shows the item's lowest listing ABOVE his price, his listing
+    was not there: it was bought (or he cancelled it away from the addon; the mail says which). Nov 30: 80 Small
+    Eggs posted at 4s 49c at 10:27 am; at 11:26 am the lowest egg stood at 4s 80c.
+
+    Only listings the post log added qualify (their price and their minute are known), only snapshots at least
+    GONE_WAIT_MIN minutes after the post and no later than the listing's end, and only an item with a row in that
+    snapshot (no row means the item is not tracked hourly, not that it is gone). A listing at the lowest price or
+    above it says nothing: part of it may be sold, none of it, or all of it and another seller stands there.
+    `lows`: hourly rows of his house with `ts`, `item`, `min`."""
+    if not (inv or {}).get("chars") or lows is None or len(lows) == 0 or now is None:
+        return inv or {"chars": {}}
+    need = {"ts", "item", "min"}
+    if not need <= set(lows.columns):
+        return inv
+    now = pd.Timestamp(now)
+    now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
+    out = dict(inv, chars={k: dict(v) for k, v in inv["chars"].items()})
+    for ch in out["chars"].values():
+        have = (ch.get("auctions") or {}).get("list") or []
+        keep, gone = [], []
+        for a in have:
+            posted, until = (_ts(a.get(k)) if isinstance(a, dict) else None for k in ("posted", "until"))
+            if not isinstance(a, dict) or a.get("source") != "post log" or not a.get("unit") or posted is None or until is None:
+                keep.append(a)
+                continue
+            w = lows[(lows["item"] == int(a["item"])) & (lows["ts"] >= posted + pd.Timedelta(minutes=GONE_WAIT_MIN))
+                     & (lows["ts"] <= min(until, now)) & (lows["min"] > int(a["unit"]))]
+            if w.empty:
+                keep.append(a)
+                continue
+            first = w.sort_values("ts").iloc[0]
+            gone.append({"item": int(a["item"]), "qty": int(a.get("qty") or 1), "unit": int(a["unit"]),
+                         "posted": a["posted"], "at": pd.Timestamp(first["ts"]).isoformat(timespec="minutes"),
+                         "low": int(first["min"])})
+        if gone:
+            ch["auctions"] = {"at": (ch.get("auctions") or {}).get("at"), "list": keep}
+            ch["sold_seen"] = list(ch.get("sold_seen") or []) + gone
+    return out
+
+
+def seen_sales(inv: dict | None) -> list[dict]:
+    """Every listing of his that the house's snapshots show gone before its time (gone_from_the_house)."""
+    return [dict(s) for ch in ((inv or {}).get("chars") or {}).values() for s in ch.get("sold_seen") or [] if isinstance(s, dict)]
 
 
 def listed_units(inv: dict | None) -> dict[int, dict]:

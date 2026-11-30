@@ -662,6 +662,16 @@ function wagerCard(c) {
 }
 // His real wagers (plan.my_wagers, ledger.bet_book): what he bought for a card he placed, at what the mail says he
 // paid, where it stands at today's lowest listing after the cut, and the terms the card showed when he clicked.
+// Sold units nobody has taken from the mail yet: the house's snapshots show his listing gone before its time
+// (ledger.gone_from_the_house). Said as what was seen, with the mail as the judge.
+function seenLine(r) {
+  const s = r.sold_seen;
+  if (!s || !s.qty || !s.unit) return null;
+  const some = s.qty >= (r.sold_qty || 0) ? "" : `${s.qty} of them `;
+  return h("p", { class: "small" }, `Sold ${some}by the look of the auction house:`, s.at_text ? ` at ${s.at_text}` : "",
+    " the lowest listing stood", s.low ? [" at ", money(s.low), ","] : "", " above your ", money(s.unit),
+    ", so yours was gone. The mail will say for certain.");
+}
 function myWagerCard(r, holdWhy) {
   const each = r.each ? [" (", money(Math.round(r.each)), " each)"] : null;
   const card = r.target ? [r.terms === "placed" ? "The card you placed: " : "Linked to a suggestion: ",
@@ -671,6 +681,7 @@ function myWagerCard(r, holdWhy) {
       h("div", { class: "top" }, h("h3", null, itemLink(r.item, r.name)), h("span", { class: "kind" }, "settled")),
       h("p", { class: "plan-line" }, `Bought ${r.qty_bought} for `, money(r.cost, true), each, `, sold ${r.sold_qty || 0} for `, money(r.sold_net || 0), " after the cut.",
         r.unaccounted ? ` ${r.unaccounted} left your bags with no sale logged.` : ""),
+      seenLine(r),
       h("div", { class: "outcomes" },
         h("div", null, h("span", { class: "k" }, "Result"), h("span", { class: "v" }, signedMoney(r.realized || 0)))),
       card ? h("p", { class: "reason" }, card) : null);
@@ -685,6 +696,7 @@ function myWagerCard(r, holdWhy) {
     card ? h("p", { class: "reason" }, card) : null,
     makeLine(r.make, r.target),
     r.sold_qty ? h("p", { class: "small" }, `Sold ${r.sold_qty} so far: `, signedMoney(r.realized || 0), ".") : null,
+    seenLine(r),
     r.listed ? h("p", { class: "small" }, `${r.listed >= r.qty ? "All" : r.listed} on the auction house`,
       r.listed_unit ? [" at ", money(r.listed_unit)] : null, r.listed_until_text ? ` until ${r.listed_until_text}` : "", ".") : null,
     r.exit && !(r.listed >= r.qty) ? h("p", { class: "small" }, `You decided to sell${typeof r.exit === "string" ? ` on ${dayLabel(r.exit)}` : ""}: it is on today's sell list.`) : null,

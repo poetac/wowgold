@@ -217,6 +217,65 @@ def test_what_he_posted_is_on_the_auction_house_not_lost(tmp_path):
     assert ledger.listed_units(ledger.with_posted_auctions(seen, ev, now))[6889]["qty"] == 80
 
 
+def test_a_listing_the_house_no_longer_shows_was_bought(tmp_path):
+    """Nov 30: he posted 80 Small Eggs at 4s 49c at 10:27 am (17:27 UTC) for eight hours. The 18:26 UTC snapshot
+    showed the lowest egg at 4s 80c. A snapshot holds every auction of the house, so his was gone: bought, an hour
+    in. The plan would have called them listed until 6:27 pm and "on the way back" after it, until he opened the
+    mailbox. The shells stand at the lowest price (30c): that says nothing, and they stay listed."""
+    t_shells, t_eggs = 1796059575, 1796059626                                   # 17:26:15 and 17:27:06 UTC
+    posts = [
+        {"c": "Main", "e": "post", "item": 15997, "key": "p1", "qty": 500, "unit": 30, "dur": 2, "t": t_shells, "commodity": True},
+        {"c": "Main", "e": "posted", "id": 9001, "key": "p1b", "t": t_shells + 1},
+        {"c": "Main", "e": "post", "item": 6889, "key": "p2", "qty": 80, "unit": 449, "dur": 2, "t": t_eggs, "commodity": True},
+        {"c": "Main", "e": "posted", "id": 9002, "key": "p2b", "t": t_eggs + 1},
+    ]
+    bare = {"chars": {"Main": {"name": "Main", "bags": {"at": t_eggs + 60, "items": {}}, "mail": {"at": t_shells - 600, "items": {}},
+                              "auctions": {"at": t_eggs + 70, "list": []}}}}
+    store = _store(tmp_path, events=EVENTS + posts)
+    ev = ledger.load_events(store)
+    now = datetime(2026, 11, 30, 18, 40, tzinfo=timezone.utc)
+    listed = ledger.with_posted_auctions(bare, ev, now)
+
+    def rows(*r):
+        return pd.DataFrame([{"ts": pd.Timestamp(ts, tz="UTC"), "item": i, "min": m} for ts, i, m in r])
+
+    lows = rows(("2026-11-30 17:26", 6889, 400), ("2026-11-30 17:26", 15997, 30),      # drawn before the posts
+                ("2026-11-30 18:26", 6889, 480), ("2026-11-30 18:26", 15997, 30))
+    inv = ledger.gone_from_the_house(listed, lows, now)
+    ch = inv["chars"]["Main"]
+    assert [(a["item"], a["qty"]) for a in ch["auctions"]["list"]] == [(15997, 500)]         # the shells: still listed
+    assert ch["sold_seen"] == [{"item": 6889, "qty": 80, "unit": 449, "posted": "2026-11-30T17:27:06+00:00",
+                                "at": "2026-11-30T18:26+00:00", "low": 480}]
+    assert len(listed["chars"]["Main"]["auctions"]["list"]) == 2 and "sold_seen" not in listed["chars"]["Main"]   # input kept
+    legacy = ledger.load_placed_terms(REPO / "ledger" / "placed_terms.yaml")
+    bets = ledger.open_auto_bets(ledger.load_autobets(store, ev, DECISIONS, legacy), inv)
+    book = {r["item"]: r for r in ledger.bet_book(bets, VIEW, 0.05, inv, ev, now, ZoneInfo("America/Phoenix"))}
+    eggs, shells = book[6889], book[15997]
+    assert shells["open"] and shells["listed"] == 500 and "sold_seen" not in shells
+    assert not eggs["open"] and eggs["sold_qty"] == 80 and eggs["unaccounted"] == 0
+    assert eggs["sold_net"] == round(80 * 449 * 0.95) == 34124 and eggs["realized"] == 34124 - 14846
+    assert eggs["sold_seen"] == {"qty": 80, "unit": 449, "low": 480, "at": "2026-11-30T18:26+00:00", "at_text": "11:26 am"}
+    words = ledger.bet_words(eggs, fmt)
+    assert "settled. Paid 1g 48s 46c (1s 86c each), sold 80 for 3g 41s 24c after the cut: +1g 92s." in words
+    assert ("Sold by the look of the auction house: at 11:26 am the lowest listing stood at 4s 80c, above your 4s 49c, "
+            "so yours was gone. The mail will say for certain.") in words
+    assert ledger.exposure(bets) == 23000                                                     # the shells only
+    # too soon after the post, after the listing's end, at his own price, or an item with no row: nothing is said
+    later = datetime(2026, 12, 1, 2, 0, tzinfo=timezone.utc)
+    for quiet in (rows(("2026-11-30 17:40", 6889, 480)), rows(("2026-12-01 01:28", 6889, 480)),
+                  rows(("2026-11-30 18:26", 6889, 449)), rows(("2026-11-30 18:26", 2589, 480))):
+        assert "sold_seen" not in ledger.gone_from_the_house(listed, quiet, later)["chars"]["Main"]
+    # once the mail has been read the sale is an event of its own: the post is used up and nothing is said twice
+    sale = [{"c": "Main", "e": "sold", "item": 6889, "key": "s9", "qty": 80, "net": 34124, "t": t_eggs + 7000}]
+    store2 = _store(tmp_path / "after", events=EVENTS + posts + sale)
+    ev2 = ledger.load_events(store2)
+    inv2 = ledger.gone_from_the_house(ledger.with_posted_auctions(bare, ev2, now), lows, now)
+    assert "sold_seen" not in inv2["chars"]["Main"]
+    bets2 = ledger.open_auto_bets(ledger.load_autobets(store2, ev2, DECISIONS, legacy), inv2)
+    eggs2 = {r["item"]: r for r in ledger.bet_book(bets2, VIEW, 0.05, inv2, ev2, now)}[6889]
+    assert eggs2["sold_qty"] == 80 and eggs2["sold_net"] == 34124 and "sold_seen" not in eggs2
+
+
 def test_one_line_says_a_wager_the_same_way_everywhere(tmp_path):
     bets, ev = _bets(tmp_path)
     eggs = next(r for r in ledger.bet_book(bets, VIEW, 0.05, INV, ev, NOW, ZoneInfo("America/Phoenix")) if r["item"] == 6889)

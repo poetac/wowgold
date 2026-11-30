@@ -114,6 +114,15 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   "Your wagers" says "All on the auction house at 4s 49c until Nov 30, 6:27 pm" (dashboard and Discord; the
   in-game page shows the wager as held), and the plan makes no sell or hold line for what is already listed.
   Still to do in the addon: ask the game for his auctions again after a post (needs an install and a `/reload`).
+- **A listing the house no longer shows was bought** (`ledger.gone_from_the_house`). A snapshot holds every auction
+  of the house, his included. He posted 80 Small Eggs at 4s 49c at 10:27 am; the 11:26 am snapshot showed the
+  lowest egg at 4s 80c, so his listing was gone an hour in, six hours before its time. Without this the plan
+  would have called the eggs listed until 6:27 pm and "on the way back" after that, until he opened the mailbox.
+  Now the wager reads: "settled ... sold 80 for 3g 41s 24c after the cut: +1g 92s. Sold by the look of the
+  auction house: at 11:26 am the lowest listing stood at 4s 80c, above your 4s 49c, so yours was gone. The mail
+  will say for certain." Counted only for listings his post log added, from snapshots at least 15 minutes after
+  the post and no later than the listing's end, and only when the lowest listing stands above his price (the
+  shells at the lowest price say nothing and stay listed). The mail's own sale replaces it when it is read.
 - **The sell total does not count a far-off price at face value** (`plan._count_on`). At 10:26 am the plan said
   "Post 6 items: about 6g 97s". 4g 71s of that was one pair of Silk-threaded Trousers at 4g 95s 99c, an hour after
   five pairs were bought near 1g and relisted (lowest listing near 60s for two days); 63s was a Greater Adept's
