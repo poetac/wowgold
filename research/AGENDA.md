@@ -122,6 +122,22 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
   - *What this cannot see.* A seller who cancels his own cheap listings and posts them again at double looks the
     same as a buyout; for him the cost is what he passed up. The count takes a cancelled listing for a sale, so
     both readings lean his way on what sold.
+- **F2b The resetter who follows the market down.** (Stated Nov 30 by the daily session, after F2's first reading
+  and before any of F2b's own numbers. Market day Nov 28 shaped it, so what it says about Nov 28 is in the fit:
+  its verdict is read on later days only.) F2 credits a resetter with what sold at his relist price and nothing
+  else, and that price almost never held: on Nov 28 somebody stood under it within 24 hours after 98% of the
+  resets of thin goods, within two hours after more than half. A resetter is not bound to his first price. He
+  can cancel and post again under whoever undercut him for as long as a sale still pays. Same resets, cost bounds,
+  24 hours, deposit and value of what is left as F2. What changes:
+  - *What sold* is the units of every hour that began with the lowest listing at or above his break-even (what he
+    paid a unit, divided by one less the cut), each paid at that lowest listing and at most his relist price, with
+    no stop when the lowest listing dips under the break-even. Kind: every such hour, all of it his. Harsh: only
+    hours that began and ended at or above the break-even, and his share. The deposit each new post costs is not
+    counted.
+  - *Merchant-floor sweeps are left out* and counted apart: resets whose units cost at most 1.05 times what a
+    merchant pays for them. A quarter of Nov 28's thin "resets" were bought at or under the merchant's price; that
+    buyer sells to the merchant, and what is listed afterwards is what he did not want.
+  - *The verdict* is F2's rule, on thin goods bought above the merchant's floor, on market days after Nov 28.
 - **F3 Selling into someone else's reset.** After a reset on a good, what does a holder who lists at once at the
   lowest listing sell in the next three hours, against one who waits six? Same events as F2.
 - **H7, H5 at 1, 2, 4 and 7 days.** The same script as days are added. For H7 also the half-life of a gap, and

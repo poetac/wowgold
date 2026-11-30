@@ -953,3 +953,110 @@ def test_the_buyers_order_check_counts_what_a_second_raw_pair_must_show():
     assert w["cheaper_unchanged"] == 1 and w["newer_gone"] == 0 and w["older_gone"] == 2 and w["verdict"].startswith("the order does not hold")
     assert m.check(first, first) == {"goods_with_a_certain_fill": 0}
 
+
+
+def test_what_resetters_made_bounds_the_cost_and_keeps_the_rule_written_before_the_numbers():
+    """research/AGENDA.md, F2 (stated in full Nov 30, 2026, before its numbers): what did the people who buy out a
+    good and relist it make? The cost of what they bought is not in the hourly rows, so the study bounds it from
+    the book's columns; the bounds must hold the true cost of any book. The accounting and the rule that turns two
+    readings into a verdict are fixed here as they were written down."""
+    import importlib.util
+    import math
+
+    import numpy as np
+
+    path = Path(__file__).resolve().parent.parent / "research" / "studies" / "what_resetters_made.py"
+    spec = importlib.util.spec_from_file_location("what_resetters_made", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert (m.LEVEL, m.HOURS, m.THIN, m.MIN_RESETS, m.MIN_HOURS_BEFORE, m.DEPOSIT_24H) == (0.9, 24, 20.0, 30, 6, 0.60)
+
+    # the bounds hold the true cost of the cheapest units of any book, and are exact where the columns are
+    rng = np.random.default_rng(3)
+    widths = []
+    for _ in range(400):
+        n = int(rng.integers(3, 30))
+        base = int(rng.integers(20, 5000))
+        unit = (base * rng.choice([1.0, 1.0, 1.03, 1.08, 1.2, 1.6, 2.5, 4.0], n) * rng.uniform(1.0, 1.04, n)).astype(int)
+        qty = rng.integers(1, 40, n)
+        stats = aggregate(pd.DataFrame({"item": 7, "unit": unit, "qty": qty})).loc[7]
+        total = int(stats["qty"])
+        bought = int(rng.integers(max(1, total // 4), total + 1))
+        left, true, dearest = bought, 0, 0
+        for i in np.argsort(unit, kind="stable"):
+            take = min(left, int(qty[i]))
+            if take:
+                true, left, dearest = true + take * int(unit[i]), left - take, int(unit[i])
+        low, high = m.cost_bounds(stats.to_dict(), bought, max(2 * int(unit.min()), dearest))
+        assert low - 1 <= true <= high + 1, (low, true, high)
+        widths.append(high / low)
+    assert np.median(widths) < 1.5                                            # tight enough to be worth having
+    flat = aggregate(pd.DataFrame({"item": 7, "unit": [100, 100, 104, 300], "qty": [5, 5, 10, 20]})).loc[7].to_dict()
+    assert m.cost_bounds(flat, 20, 300) == (2040.0, 2040.0)                    # all within 10% of the lowest: exact
+    assert m.cost_bounds(flat, 0, 300) == (0.0, 0.0)
+    # ten more: all that is known of them is that they stood over the 25% band and cost no more than he relisted at
+    assert m.cost_bounds(flat, 30, 300) == (2040.0 + 10 * 125, 2040.0 + 10 * 300)
+
+    # what sold: bought 10 and relisted at 100. Four go in the next hour; in the one after three more go and
+    # somebody is under 90, which ends it: the hour began at his level (kind) and did not end there (harsh)
+    snaps = {k: 1.0 for k in range(30)} | {0: 0.0}
+    rows = {5: (100.0, 10.0), 6: (100.0, 4.0), 7: (80.0, 3.0), 8: (100.0, 50.0)}
+    f = m.follow(rows, snaps, 5, 100.0, 10.0, 0.5, 24)
+    assert (f["kind_units"], f["kind_paid"], f["harsh_units"], f["harsh_paid"], f["fell"]) == (7.0, 700.0, 2.0, 200.0, 2)
+    assert math.isnan(f["final"]) and f["blind"] == 0
+    assert m.follow(rows, {k: 1.0 for k in range(20)}, 5, 100.0, 10.0, 1.0, 24) is None       # not seen to the end
+    assert m.follow(rows, snaps, 5, 100.0, 10.0, 1.0, 6)["harsh_units"] == 4.0
+    sold_out = m.follow({5: (100.0, 10.0), 6: (math.nan, 25.0)}, snaps, 5, 100.0, 10.0, 1.0, 24)   # the book emptied
+    assert (sold_out["kind_units"], sold_out["harsh_units"], sold_out["fell"]) == (10.0, 10.0, None)
+    blind = m.follow(rows, snaps | {6: 0.0}, 5, 100.0, 10.0, 1.0, 24)                # an hour whose sales were not counted
+    assert (blind["kind_units"], blind["blind"]) == (3.0, 1)
+    # what it ended at: seven sold at 100 less the cut, three left at the 50 he paid (less the cut) and a deposit
+    assert m.result(700.0, 7.0, 500.0, 10.0, math.nan, 0.05, 6.0) == pytest.approx(665 + 142.5 - 18 - 500)
+    assert m.result(700.0, 7.0, 500.0, 10.0, 30.0, 0.05, 6.0) == pytest.approx(665 + 85.5 - 18 - 500)   # the market is lower
+    assert m.result(700.0, 7.0, 500.0, 10.0, 400.0, 0.05, 6.0) == pytest.approx(665 + 142.5 - 18 - 500)  # never his own price
+    assert m.result(0.0, 0.0, 500.0, 10.0, math.nan, 0.05, 6.0) == pytest.approx(-25 - 60)     # nothing sold: cut and deposit
+    assert m.speed_before({1: (50.0, 2.0), 3: (50.0, 4.0)}, snaps, 7) == pytest.approx(24.0)   # 6 units in 6 measured hours
+    assert m.speed_before({1: (50.0, 2.0)}, snaps, 6) is None                                 # five hours say too little
+
+    # the rule for the verdict
+    def day(n, kind, kind_won, harsh, harsh_won):
+        return {"resets": n, "kind": {"median": kind, "won": kind_won}, "harsh": {"median": harsh, "won": harsh_won}}
+
+    good, bad, between = day(40, 0.3, 0.7, 0.1, 0.6), day(40, -0.05, 0.3, -0.2, 0.2), day(40, 0.3, 0.7, -0.1, 0.4)
+    houses = {111: 0.1, 113: 0.1, 114: 0.1, 116: 0.1, 117: 0.1, 120: 0.1, 124: -0.1}
+    assert m.verdict({"a": good, "b": good}, good, houses) == "it pays"
+    assert m.verdict({"a": good, "b": good}, good, houses | {114: -0.1}) == "undecided"        # his own house has to agree
+    assert m.verdict({"a": good, "b": good}, good, houses | {111: -0.1}) == "undecided"        # and six of the seven
+    assert m.verdict({"a": bad, "b": bad}, bad, houses) == "it does not pay"
+    assert m.verdict({"a": good, "b": bad}, between, houses) == "undecided"
+    assert m.verdict({"a": between, "b": between}, between, houses) == "undecided"             # kind above zero, harsh under
+    assert m.verdict({"a": bad}, bad, houses) == "a first reading on one market day of resets, leaning: it does not pay"
+    assert m.verdict({"a": good, "b": day(12, 0.3, 0.7, 0.1, 0.6)}, good, houses).startswith("a first reading")
+    assert m.verdict({"a": day(12, 0.3, 0.7, 0.1, 0.6)}, {"resets": 0}, {}) == "too few resets of thin goods to say"
+
+    # end to end on a made-up house: a good that sells one unit every other hour is bought out at hour 8 and relisted at 2.4x
+    def snap(k, low, sold, new, book=((50, 10), (52, 10), (60, 10), (100, 10))):
+        s = aggregate(pd.DataFrame({"item": 7, "unit": [u for u, _ in book], "qty": [q for _, q in book]})).loc[7].to_dict()
+        s.update(ts=f"2026-11-28T{10 + k:02d}:26Z" if k < 14 else f"2026-11-29T{k - 14:02d}:26Z", item=7, sold_lo=sold, new_qty=new,
+                 gap_h=1.0 if k else -1.0)
+        assert s["min"] == low
+        return s
+
+    frame = pd.DataFrame([snap(k, 50, k % 2, 0) for k in range(8)]
+                         + [snap(8, 120, 30, 30, ((120, 30), (125, 10)))]
+                         + [snap(k, 120, 2 if k < 12 else 0, 0, ((120, 30), (125, 10))) for k in range(9, 34)])
+    frame["ts"] = pd.to_datetime(frame["ts"], utc=True)
+    frame["k"] = ((frame["ts"] - frame["ts"].min()).dt.total_seconds() / 3600).round().astype(int)
+    events, seen = m.house_events(frame, 114, {7: 10.0})
+    assert seen == {"snapshots": 34, "resets": 1, "no_book_the_hour_before": 0} and len(events) == 1
+    e = events[0]
+    assert (e["day"], e["bought"], e["listings_before"], e["jump"]) == ("2026-11-28", 30.0, 4.0, 2.4)
+    assert e["speed"] == pytest.approx(24 * 4 / 7)                               # four units in seven measured hours
+    # he paid 500 + 520 + 600 = 1,620: the two layers within 10% are known (1,020), the third only as 55 to 62.5 a unit
+    assert (e["cost_low"], e["cost_high"]) == (1020 + 10 * 55, 1020 + 10 * 62.5)
+    assert (e["kind_units_24"], e["harsh_units_24"]) == (6.0, 6 * 0.75)          # 30 of the 40 listed afterwards were his
+    kind = (6 * 120 * 0.95 + 24 * (1570 / 30) * 0.95 - math.floor(24 * 0.6 * 10) - 1570) / 1570
+    harsh = (4.5 * 120 * 0.95 + 25.5 * (1645 / 30) * 0.95 - math.floor(25.5 * 0.6 * 10) - 1645) / 1645
+    assert e["kind_24"] == pytest.approx(kind) and e["harsh_24"] == pytest.approx(harsh) and math.isnan(e["fell_24"])
+    assert e["kind_6"] == pytest.approx(kind)                                    # all six sold in the first three hours
+    assert m.study(pd.DataFrame(events))["thin_goods_24h"]["verdict"] == "too few resets of thin goods to say"
