@@ -2,17 +2,20 @@
 
 Why this matters: the API gives listings, never sales. Sales are inferred from what leaves the book
 between two snapshots. Forever's auction house is retail-style:
-  * commodities (herbs, ore, cloth, potions...) are bought by quantity, always from the cheapest unit up,
-    so units consumed contiguously from the bottom of the book are sales; anything that vanished while
-    a cheaper listing survived must have been cancelled (or expired).
+  * commodities (herbs, ore, cloth, potions...) are bought by quantity, always from the cheapest unit up and,
+    at an equal price, from the newest listing first, so units consumed contiguously from the front of the
+    book in that order are sales; anything that vanished while a listing ahead of it survived untouched (a
+    cheaper one, or a newer one at the same price) must have been cancelled (or expired).
   * gear is listed one per auction; a vanished listing with time left is a sale unless a cheaper
     identical listing survived (buyers take the cheapest), in which case it was probably cancelled, or a new
     listing of the same item appeared (a cancel and repost to change the price), in which case it may be either.
 Every estimate is a range [sold_lo, sold_hi]. Inside sold_lo, `sold_sure` is the part no cancel can explain: units
 taken out of a commodity listing that is still there (its quantity only ever drops by a purchase). The rest of
-sold_lo is whole listings gone from the bottom of the book with time left: sold, or cancelled by their seller,
-and the API cannot say which (a 20,000-unit wall that vanishes counts as 20,000 sold). `pair_report` measures how
-much of an estimate rests on which, from two raw snapshots in a row.
+sold_lo is whole listings gone from the front of the book with time left: sold, or cancelled by their seller,
+and the API cannot say which (a 20,000-unit wall that vanishes from the front counts as 20,000 sold). Part of that
+rest is `sold_chain`: whole listings gone AHEAD of a certain fill, which the buyer of that fill went through first
+unless their sellers cancelled them inside the hour. `pair_report` measures how much of an estimate rests on
+which, from two raw snapshots in a row.
 """
 
 from __future__ import annotations
@@ -138,15 +141,20 @@ def aggregate(df: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------- sales
 @dataclass
 class DiffResult:
-    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty, sold_sure
+    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty, sold_sure, sold_chain
     gap_hours: float
 
 
-def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, detail: list | None = None) -> DiffResult:
+def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, detail: list | None = None,
+                   newest_first: bool = True) -> DiffResult:
     """Estimate per-item sales between two snapshots (see module docstring). `detail`, when given, receives one
     (item, qty, unit, time left, how) per listing counted into sold_lo: how is "partial" (still listed with fewer
-    units: certain) or "gone" (the whole listing left the bottom of the book: sold or cancelled)."""
-    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty", "sold_sure"]
+    units: certain) or "gone" (the whole listing left the front of the book: sold or cancelled).
+
+    `newest_first=False` counts a commodity the way every hourly row before market day Dec 1, 2026 was counted (a
+    price level in the order the snapshot gave it, an untouched listing at the fill's price stepped over): kept so
+    that an old pair can be recounted as its hourly rows were, and to be removed once nothing needs that."""
+    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty", "sold_sure", "sold_chain"]
     if prev is None or prev.empty or curr is None or curr.empty:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
 
@@ -166,37 +174,58 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
     acc: dict[int, list[int]] = {}
 
     touched_items = p.loc[p["consumed"] > 0, "item"].unique()
-    book = p[p["item"].isin(touched_items)].sort_values(["item", "unit"], kind="mergesort")
+    # The order a buyer meets the listings in: cheapest first and, at an equal price, the newest first (the highest
+    # listing id). Until Nov 30, 2026 a price level was walked in the order the snapshot gave it and an untouched
+    # listing at the fill's price was stepped over, so an old listing that vanished behind newer untouched ones
+    # counted as sold (28,541 one-copper Sharp Arrows in one hour on Nov 29: all cancelled), and the walk stopped
+    # at once where an older listing stayed at the lowest price while newer ones sold (18,872 units missed in that
+    # hour). On that hour's raw pair the order held without exception: none of 3,727 listings cheaper than a
+    # certain fill survived, all 1,218 newer listings at a fill's price were gone, and 5% of the older ones.
+    order = (dict(by=["item", "unit", "id"], ascending=[True, True, False]) if newest_first
+             else dict(by=["item", "unit"]))
+    book = p[p["item"].isin(touched_items)].sort_values(kind="mergesort", **order)
     for item, full in book.groupby("item", sort=False):
         kind = str(full["kind"].iloc[0])
-        lo = hi = cancel = sure = 0
-        if kind == "c":
-            # walk the book from the bottom; consumption is contiguous until the first untouched listing
+        lo = hi = cancel = sure = chain = 0
+        if kind == "c" and not newest_first:
+            lo, hi, cancel, sure = _walk_as_before_dec_2026(item, full, new_keys, detail)
+        elif kind == "c":
+            # walk the book in that order; consumption is contiguous until the first untouched listing
             filling = True
-            fill_price = None
+            ahead = 0       # whole listings gone so far, counted into lo: sales once a certain fill follows them
+            again: list = []  # gone, and the same quantity at the same price is among the new listings: in hi so far
             for row in full.itertuples(index=False):
                 consumed = int(row.consumed)
                 # SHORT (<30m) and MEDIUM (30m-2h) listings can expire before the next hourly snapshot
                 may_expire = str(row.tl) in ("SHORT", "MEDIUM")
                 if filling:
                     if consumed == 0:
-                        if fill_price is not None and row.unit == fill_price:
-                            continue  # same price level as the fill line: newest sells first, keep walking
-                        filling = False
+                        filling = False  # a buyer would have taken this one before anything behind it
                         continue
-                    fill_price = row.unit
                     if row.gone and may_expire:
                         hi += consumed  # sold or expired: only the upper bound
                     elif row.gone and (item, int(row.qty), int(row.unit)) in new_keys:
-                        hi += consumed  # likely cancelled and relisted at the same price
+                        # maybe cancelled and posted again as it was: the upper bound, unless a certain fill
+                        # follows. (The mark is weak: on the Nov 29 pair 40% of UNCHANGED listings at a fill's price
+                        # had such a twin among the new listings. Stacks of 20 at the going price are common.)
+                        hi += consumed
+                        again.append((consumed, int(row.unit), str(row.tl)))
                     else:
                         lo += consumed
                         hi += consumed
                         if detail is not None:
                             detail.append((int(item), consumed, int(row.unit), str(row.tl), "gone" if row.gone else "partial"))
-                        if not row.gone:
+                        if row.gone:
+                            ahead += consumed
+                        else:
                             sure += consumed  # still listed with fewer units: only a purchase does that
-                            filling = False  # a partial fill ends the walk
+                            # and its buyer went through everything ahead of it first, the twins included
+                            for units, unit, tl in again:
+                                lo += units
+                                if detail is not None:
+                                    detail.append((int(item), units, unit, tl, "gone"))
+                            chain += ahead + sum(u for u, _, _ in again)
+                            filling = False   # a partial fill ends the walk
                 else:
                     if consumed and not row.gone:
                         lo += consumed  # partial decrease above the line: unusual but real
@@ -231,16 +260,57 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                     hi += int(row.qty)
                     if detail is not None:
                         detail.append((int(item), int(row.qty), int(row.unit), str(row.tl), "gone"))
-        acc[int(item)] = [lo, hi, 0, cancel, sure]   # gear is one per auction: nothing about it is ever certain
+        acc[int(item)] = [lo, hi, 0, cancel, sure, chain]   # gear is one per auction: nothing about it is ever certain
 
     for item, q in new_qty.items():
-        acc.setdefault(int(item), [0, 0, 0, 0, 0])[2] = int(q)
+        acc.setdefault(int(item), [0, 0, 0, 0, 0, 0])[2] = int(q)
 
     if not acc:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
     res = pd.DataFrame.from_dict(acc, orient="index", columns=cols).astype(np.int64)
     res.index.name = "item"
     return DiffResult(res, gap_hours)
+
+
+def _walk_as_before_dec_2026(item, full: pd.DataFrame, new_keys: set, detail: list | None) -> tuple[int, int, int, int]:
+    """(sold_lo, sold_hi, cancel, sold_sure) of one commodity as counted until market day Nov 30, 2026: a price level
+    in the order the snapshot gave it, and an untouched listing at the fill's price stepped over. Wrong both ways
+    (see diff_snapshots); kept to recount an old pair as its hourly rows were counted."""
+    lo = hi = cancel = sure = 0
+    filling = True
+    fill_price = None
+    for row in full.itertuples(index=False):
+        consumed = int(row.consumed)
+        may_expire = str(row.tl) in ("SHORT", "MEDIUM")
+        if filling:
+            if consumed == 0:
+                if fill_price is not None and row.unit == fill_price:
+                    continue
+                filling = False
+                continue
+            fill_price = row.unit
+            if row.gone and may_expire:
+                hi += consumed
+            elif row.gone and (item, int(row.qty), int(row.unit)) in new_keys:
+                hi += consumed
+            else:
+                lo += consumed
+                hi += consumed
+                if detail is not None:
+                    detail.append((int(item), consumed, int(row.unit), str(row.tl), "gone" if row.gone else "partial"))
+                if not row.gone:
+                    sure += consumed
+                    filling = False
+        else:
+            if consumed and not row.gone:
+                lo += consumed
+                hi += consumed
+                sure += consumed
+                if detail is not None:
+                    detail.append((int(item), consumed, int(row.unit), str(row.tl), "partial"))
+            elif consumed:
+                cancel += consumed
+    return lo, hi, cancel, sure
 
 
 SIZE_BUCKETS = ((1, 19), (20, 199), (200, 1999), (2000, 10**12))
@@ -258,6 +328,7 @@ def pair_report(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, 
     res = diff_snapshots(prev, curr, gap_hours, detail).per_item
     out = {"gap_hours": round(float(gap_hours), 2), "items": int(len(res)),
            "sold_sure": int(res["sold_sure"].sum()) if len(res) else 0,
+           "sold_chain": int(res["sold_chain"].sum()) if len(res) else 0,
            "sold_lo": int(res["sold_lo"].sum()) if len(res) else 0,
            "sold_hi": int(res["sold_hi"].sum()) if len(res) else 0}
     out["sure_share"] = round(out["sold_sure"] / out["sold_lo"], 3) if out["sold_lo"] else None

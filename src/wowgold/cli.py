@@ -177,6 +177,9 @@ def cmd_sales_check(a) -> int:
     print(f"counted as sold: {lo:,} units (upper bound {rep['sold_hi']:,})")
     print(f"  certain (taken from a listing still there): {rep['sold_sure']:,}"
           + (f" = {rep['sure_share']:.0%}" if rep["sure_share"] is not None else ""))
+    if rep.get("sold_chain"):
+        print(f"  whole listings gone ahead of a certain fill (sold unless cancelled first): {rep['sold_chain']:,}"
+              + (f" = {rep['sold_chain'] / lo:.0%}" if lo else ""))
     g = rep["gone_whole"]
     print(f"  whole listings gone from the bottom (sold or cancelled): {g['units']:,} units in {g['listings']:,} listings")
     for b in g["by_size"]:

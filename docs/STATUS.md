@@ -90,6 +90,21 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   The jump sentence covers only goods that sell steadily; a relist on any other good now gets its own, from the
   same study on both days (1,597 relists: nothing sold at the new price in the first hour after 82%, a third back
   near the old price within six hours). The price to post is unchanged.
+- **The sales count follows the buyer, from market day Dec 1** (`snapshot.diff_snapshots`; found by the third
+  round's digger on the raw pair, confirmed by the session's own code and by the red team). A buyer of a stackable
+  good takes the cheapest listing first and, at an equal price, the newest first. On the Nov 29 pair that order held
+  without one exception: none of 3,727 listings cheaper than a certain fill survived, all 1,218 newer listings at a
+  fill's price were gone, and 5% of the older ones. The count walked a price level in listing order and stepped
+  over untouched listings at the fill's price, so it was wrong both ways: 28,541 one-copper Sharp Arrows "sold" in
+  that hour were old listings cancelled behind newer untouched ones, and sales were missed wherever an older
+  listing stayed at the lowest price (Strange Dust 0 instead of 2,359). Recounted: 108,947 stackable units, not
+  123,193 (56 goods down 36,902, 266 up 18,872); the upper bound 133,220, not 199,809; the certain part the same
+  on every good. `wowgold sales-check` now also shows the whole listings gone ahead of a certain fill (55,125:
+  sold unless cancelled inside the hour, which the red team puts at 5% to 9%). **`sold_lo` is a new series from
+  the first snapshot of Dec 1** (`collect.NEWEST_FIRST_FROM`), so every market day is counted one way; the old
+  count stays callable (`newest_first=False`) to recount an old pair as its rows were. Not done yet: storing the
+  ahead-of-a-fill part as its own column, and the check on the second raw pair (Nov 30's, in the release after
+  10:00 UTC on Dec 1).
 - **The private lab repository** `poetac/wowgold-lab` was created by the owner at 9:36 am and holds the lab from
   its first commit: both waves' write-ups, the twelve frozen models and their hashes, the board with its first
   later day, both red teams' files and the frozen posting rule. Checked private through the API before anything

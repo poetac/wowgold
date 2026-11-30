@@ -46,10 +46,10 @@ data in another form.
 | p10, p25, p50 | unit price at 10/25/50% of listed quantity |
 | d5, d10, d25 | units priced within 5/10/25% of `min` |
 | cost10 | copper to buy every unit within 10% of `min` |
-| sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = unknown: no diff) |
+| sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = unknown: no diff). A stackable good is counted the way a buyer meets its listings: cheapest first and, at an equal price, the newest listing first, up to the first listing that is still whole; whatever vanished behind that one was cancelled. **A new series from market day Dec 1, 2026.** Until then a price level was walked in listing order, which counted cancelled walls as sold and missed sales beside an older listing at the lowest price: on the raw pair of Nov 29 (house 114, one hour) 36,902 units too many on 56 goods and 18,872 too few on 266, the total 123,193 against 108,947 |
 | new_qty | units newly listed since the previous snapshot |
 | gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`) |
-| sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff |
+| sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff. The same under both counts. `wowgold sales-check` also reports `sold_chain`, the whole listings gone ahead of a certain fill (sold unless cancelled inside the hour; about half of `sold_lo` on that pair): computed, not stored yet |
 
 Houses: 114 Horde Normal (primary, up to 1,500 items), 117 Blackwater Normal (top 300).
 

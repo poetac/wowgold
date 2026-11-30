@@ -63,6 +63,48 @@ def test_diff_commodity_fill_line():
     assert d["cancel_qty"] == 10
 
 
+def test_buyers_take_the_cheapest_first_and_the_newest_first_at_an_equal_price():
+    """Nov 29, the first raw pair: 28,541 one-copper Sharp Arrows "sold" in an hour were old listings that vanished
+    behind newer untouched ones at the same price (cancelled: no buyer could have reached them), and 18,872 units
+    were missed where an older listing stayed at the lowest price while newer ones at that price sold. The walk now
+    follows the buyer: cheapest first, then the highest listing id."""
+    # an old wall at 1c vanishes; two newer listings at 1c are untouched: a cancel, not a sale
+    prev = comm([(1, 7, 9000, 1, "LONG"), (5, 7, 500, 1, "LONG"), (9, 7, 800, 1, "VERY_LONG"), (3, 7, 50, 2, "LONG")])
+    walls = comm([(5, 7, 500, 1, "LONG"), (9, 7, 800, 1, "VERY_LONG"), (3, 7, 50, 2, "LONG")])
+    d = diff_snapshots(prev, walls).per_item.loc[7]
+    assert (d["sold_lo"], d["sold_hi"], d["sold_sure"], d["cancel_qty"]) == (0, 0, 0, 9000)
+    # the hours before market day Dec 1, 2026 were counted the old way and can be recounted so
+    before = diff_snapshots(prev, walls, newest_first=False).per_item.loc[7]
+    assert (before["sold_lo"], before["cancel_qty"], before["sold_chain"]) == (9000, 0, 0)
+    from wowgold.collect import counts_newest_first
+    assert not counts_newest_first(datetime(2026, 12, 1, 9, 26, tzinfo=timezone.utc))      # Nov 30's last snapshot
+    assert counts_newest_first(datetime(2026, 12, 1, 10, 26, tzinfo=timezone.utc)) and counts_newest_first(datetime(2026, 12, 1, 10, 26))
+    # the newest at 1c is bought into (certain), the old wall behind it vanishes: still a cancel
+    d = diff_snapshots(prev, comm([(5, 7, 500, 1, "LONG"), (9, 7, 300, 1, "VERY_LONG"), (3, 7, 50, 2, "LONG")])).per_item.loc[7]
+    assert (d["sold_lo"], d["sold_sure"], d["sold_chain"], d["cancel_qty"]) == (500, 500, 0, 9000)
+    # the two newer listings at the lowest price sell and the oldest one stays: 1,300 left the front (missed before)
+    d = diff_snapshots(prev, comm([(1, 7, 9000, 1, "LONG"), (3, 7, 50, 2, "LONG")])).per_item.loc[7]
+    assert (d["sold_lo"], d["sold_hi"], d["sold_sure"], d["sold_chain"], d["cancel_qty"]) == (1300, 1300, 0, 0, 0)
+    # whole listings gone ahead of a certain fill: the buyer of that fill went through them first
+    prev = comm([(1, 8, 10, 100, "LONG"), (2, 8, 10, 105, "LONG"), (4, 8, 10, 105, "LONG"), (3, 8, 10, 110, "LONG")])
+    d = diff_snapshots(prev, comm([(2, 8, 4, 105, "LONG"), (3, 8, 10, 110, "LONG")])).per_item.loc[8]
+    assert (d["sold_lo"], d["sold_sure"], d["sold_chain"]) == (26, 6, 20)     # 10 at 100, the newer 10 at 105, 6 of the older
+    # no fill in sight: gone from the front is still "sold or cancelled", and nothing of it is chain
+    d = diff_snapshots(prev, comm([(2, 8, 10, 105, "LONG"), (3, 8, 10, 110, "LONG")])).per_item.loc[8]
+    assert (d["sold_lo"], d["sold_sure"], d["sold_chain"]) == (20, 0, 0)
+    # a gone listing whose quantity and price show up again among the new listings is only "maybe sold", unless a
+    # certain fill follows it: then its buyer went through it too (stacks of 10 at the going price are common)
+    twin = comm([(2, 8, 4, 105, "LONG"), (3, 8, 10, 110, "LONG"), (20, 8, 10, 100, "VERY_LONG")])
+    d = diff_snapshots(prev, twin).per_item.loc[8]
+    assert (d["sold_lo"], d["sold_hi"], d["sold_sure"], d["sold_chain"]) == (26, 26, 6, 20)
+    d = diff_snapshots(prev, comm([(2, 8, 10, 105, "LONG"), (3, 8, 10, 110, "LONG"), (20, 8, 10, 100, "VERY_LONG")])).per_item.loc[8]
+    assert (d["sold_lo"], d["sold_hi"], d["sold_chain"]) == (10, 20, 0)          # no fill: the twin stays in the upper bound
+    # a listing that could have expired is never more than "maybe", fill or no fill, and the walk goes on past it
+    short = comm([(1, 8, 10, 100, "SHORT"), (2, 8, 10, 105, "LONG"), (4, 8, 10, 105, "LONG"), (3, 8, 10, 110, "LONG")])
+    d = diff_snapshots(short, comm([(2, 8, 4, 105, "LONG"), (3, 8, 10, 110, "LONG")])).per_item.loc[8]
+    assert (d["sold_lo"], d["sold_hi"], d["sold_sure"], d["sold_chain"]) == (16, 26, 6, 10)
+
+
 def test_diff_expiry_is_ambiguous():
     prev = comm([(1, 7, 10, 100, "SHORT"), (2, 7, 10, 105, "LONG")])
     curr = comm([(2, 7, 10, 105, "LONG")])

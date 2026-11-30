@@ -727,3 +727,9 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   repository keeps the scorer, the rules and the decisions; models, the board, leads and picks live there.
 - The session's answer on the morning's two real-gold tests was to leave them to him: his pause allows only
   purchases that cannot lose, and an exception is his to make, not the plan's.
+- **The sales count is corrected at a day boundary, not mid-day, and not retroactively.** The old order was a bug
+  against the project's own rule (cheapest first, newest first), so the fix did not wait for a second raw pair;
+  what waits for one is any weight on the uncertain part. The stored hours before Dec 1 are left as counted: the
+  raw snapshots behind them are gone except for one pair a day, and a recount of part of the history would be a
+  third series. `sold_sure` keeps its strict meaning (units taken from a listing still there); the larger,
+  near-certain part (gone ahead of a certain fill) is reported beside it and never folded into it.

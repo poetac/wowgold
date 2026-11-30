@@ -17,6 +17,17 @@ from .store import hourly_rows as hourly_store_rows
 log = logging.getLogger(__name__)
 
 MAX_DIFF_GAP_HOURS = 6.0
+# Sales of stackable goods are counted the way a buyer meets the listings (cheapest first, newest first at an equal
+# price: snapshot.diff_snapshots) from the first snapshot of market day Dec 1, 2026. The hours before were counted
+# the old way, and Nov 30's stay so: a market day is counted one way from end to end.
+NEWEST_FIRST_FROM = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+
+
+def counts_newest_first(snap_ts: datetime) -> bool:
+    """Whether a snapshot's sales are counted the corrected way (see NEWEST_FIRST_FROM)."""
+    if snap_ts.tzinfo is None:
+        snap_ts = snap_ts.replace(tzinfo=timezone.utc)
+    return snap_ts >= NEWEST_FIRST_FROM
 SUSPECT_SHARE = 0.5     # a half with fewer than half of its previous auctions is suspect...
 SUSPECT_RUNS = 3        # ...until it stays that way for this many snapshots (then it's the new normal)
 
@@ -123,7 +134,7 @@ def collect_house(
     if prev is not None and prev_ts is not None:
         gap = (snap_ts - prev_ts).total_seconds() / 3600.0
         if 0 < gap <= MAX_DIFF_GAP_HOURS:
-            sales = diff_snapshots(prev, df, gap).per_item
+            sales = diff_snapshots(prev, df, gap, newest_first=counts_newest_first(snap_ts)).per_item
     diff_gap = gap if sales is not None else None
 
     day = settings.market_day(snap_ts)
