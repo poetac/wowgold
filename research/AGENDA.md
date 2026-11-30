@@ -41,16 +41,16 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 
 | id | idea | test | first reading (one day: Nov 28, seven houses) | status |
 |---|---|---|---|---|
-| H7 | A price out of line with the same item on the other houses comes back | X1 | 28% of the gap closed in about 15 hours (25% to 32%); held out it ranked the moves on all 7 houses (0.33; house 114: 0.30). Buying what is 20%+ below the other houses beat the cut in 44% against 25% for any liquid item, with the median exactly at the cut (the price had not moved yet) | supported for one day; not yet tradeable |
-| H5 | An item's own listed quantity says where its price goes | L3, X1 | Quantity up 10% during the morning: 0.8% lower by night (0.6% to 1.1%). Up 30%+: the price rose in 35% against 41% when the quantity held. Quantities alone ranked the held-out moves at 0.18 on all 7 houses; with the price gap 0.33 becomes 0.34 (house 114: 0.30 becomes 0.33) | supported for one day, small |
-| H9 | Supply and prices have a daily tide | C1 | Listed quantity: lowest near 14:00 UTC (7 am Phoenix), highest near 05:00 UTC (10 pm), 43% apart; the houses agree (0.93). Sales an hour: about 3% of the day at 11:00 to 15:00 UTC, about 5% at 01:00 to 06:00 and 20:00 UTC. Prices, with the day's drift taken out: about 5.5% higher at 16:00 to 19:00 UTC than at 05:00 UTC, and the houses agree only loosely (0.47) | quantity: supported; price: one day, open |
-| H3 | Cost push: reagents got dearer, the product follows | L2, D1 | Where the reagents are 10% dearer than elsewhere the product gained 0.5% in 15 hours beyond its own move (0.0% to 0.9%); held out it added nothing (0.332 against 0.331). House 114's daily scans: no verdict (3 days: -0.18, range -0.44 to +0.09) | not shown at 15 hours; open at 1 to 7 days |
-| H4 | Demand pull: the product got dear, its reagents follow | L2, L3, D1 | Product 10% dearer: reagents +0.2% in 15 hours (-0.1% to +0.4%). Per reagent, the state of its products added nothing held out (0.24 fell to 0.20). The hint from the scans (reagents +2.0% in 3 days after a 15% product jump) is now +1.4% (-0.1% to +3.3%) | not shown at 15 hours; open at 1 to 7 days |
-| H6 | The reagent's listed quantity says where the product goes | L3 | Twice the reagent listed: product 1.4% lower (0.0% to 2.7%) | weak; open |
-| H2 | A fat or thin crafting margin closes, and the product does the closing | L2 | Margin 10% fatter than elsewhere: product -2.2% (1.8% to 2.5%), reagents +0.7% (0.3% to 1.0%). Fattest tenth: product -14%, fell in 72%. Thinnest tenth: product +5%, rose in 57%. It is each side coming back to its own norm (H7), not one side pulling the other | supported for one day |
-| H1 | Reagent cost sets the level of the product | L1 | Across houses a recipe 10% dearer shows as 3.4% in the product (2.8% to 4.1%), 6.5% once hour-to-hour noise in the cost is corrected (5.2% to 7.8%). 53% of crafted goods sell under their reagents | supported; a level, not a signal |
-| H8 | Goods named by a Craftsman's Writ have demand of their own | W1 | The 135 named goods sell twice as much as the other goods of their professions (1.7x to 2.5x) at margins 10% fatter (4% to 17%). On houses where the writ is listed more, the good sells more but is cheaper: busy professions, not proof that writs cause it | connection real, cause open |
-| B1 | The two factions of his realm: a move on one house comes before a move on the other | B1 | 1,259 items liquid on both, 27 hours, 6-hour steps. House 114 (Horde) followed house 111 (Alliance): 5% of the Alliance house's last 6-hour move showed up on his house in the next 6 (2% to 10%), while a house of another realm (113) said nothing (-1%, range -5% to +2%). The reverse did not show (111 after 114: -1%, range -4% to +2%). The gap between the two closes from both sides, his house moving more (22% of it in 6 hours against 13%) | a small lead on one day; open |
+| H7 | A price out of line with the same item on the other houses comes back | X1 | 28% of the gap closed in about 15 hours (25% to 32%); held out it ranked the moves on all 7 houses (0.33; house 114: 0.30). Buying what is 20%+ below the other houses beat the cut in 44% against 25% for any liquid item, with the median exactly at the cut (the price had not moved yet) | two days: holds (31%, held out on 7 of 7). One day later 37% closed and the purchase reached the line of its bar, both ranges across it (one pair of days). Supported needs 5 days; not yet tradeable |
+| H5 | An item's own listed quantity says where its price goes | L3, X1 | Quantity up 10% during the morning: 0.8% lower by night (0.6% to 1.1%). Up 30%+: the price rose in 35% against 41% when the quantity held. Quantities alone ranked the held-out moves at 0.18 on all 7 houses; with the price gap 0.33 becomes 0.34 (house 114: 0.30 becomes 0.33) | two days: holds on its own, small; adds nothing to H7 held out (better by 0.02 on 0 of 7 houses); fades a day later |
+| H9 | Supply and prices have a daily tide | C1 | Listed quantity: lowest near 14:00 UTC (7 am Phoenix), highest near 05:00 UTC (10 pm), 43% apart; the houses agree (0.93). Sales an hour: about 3% of the day at 11:00 to 15:00 UTC, about 5% at 01:00 to 06:00 and 20:00 UTC. Prices, with the day's drift taken out: about 5.5% higher at 16:00 to 19:00 UTC than at 05:00 UTC, and the houses agree only loosely (0.47) | quantity: repeats over 51 hours (47% apart, houses agree 0.96); price: 4.5%, houses still loose (0.51), open |
+| H3 | Cost push: reagents got dearer, the product follows | L2, D1 | Where the reagents are 10% dearer than elsewhere the product gained 0.5% in 15 hours beyond its own move (0.0% to 0.9%); held out it added nothing (0.332 against 0.331). House 114's daily scans: no verdict (3 days: -0.18, range -0.44 to +0.09) | in the fit on two days (+0.5% at 15 hours, +1.5% a day later, ranges clear of zero); held out it adds nothing at either, so the bar for an added predictor is not met; open at 2 to 7 days |
+| H4 | Demand pull: the product got dear, its reagents follow | L2, L3, D1 | Product 10% dearer: reagents +0.2% in 15 hours (-0.1% to +0.4%). Per reagent, the state of its products added nothing held out (0.24 fell to 0.20). The hint from the scans (reagents +2.0% in 3 days after a 15% product jump) is now +1.4% (-0.1% to +3.3%) | not shown at 15 hours on two days, nor a day later (one pair of days); open at 2 to 7 days |
+| H6 | The reagent's listed quantity says where the product goes | L3 | Twice the reagent listed: product 1.4% lower (0.0% to 2.7%) | weaker: on two days the range includes zero; open |
+| H2 | A fat or thin crafting margin closes, and the product does the closing | L2 | Margin 10% fatter than elsewhere: product -2.2% (1.8% to 2.5%), reagents +0.7% (0.3% to 1.0%). Fattest tenth: product -14%, fell in 72%. Thinnest tenth: product +5%, rose in 57%. It is each side coming back to its own norm (H7), not one side pulling the other | holds on two days and grows with the day (product -3.7% a day later) |
+| H1 | Reagent cost sets the level of the product | L1 | Across houses a recipe 10% dearer shows as 3.4% in the product (2.8% to 4.1%), 6.5% once hour-to-hour noise in the cost is corrected (5.2% to 7.8%). 53% of crafted goods sell under their reagents | supported; a level, not a signal. The noise-corrected figure is the steady one (6.5% and 6.8% on the two days; the plain one 3.4% and 5.3%) |
+| H8 | Goods named by a Craftsman's Writ have demand of their own | W1 | The 135 named goods sell twice as much as the other goods of their professions (1.7x to 2.5x) at margins 10% fatter (4% to 17%). On houses where the writ is listed more, the good sells more but is cheaper: busy professions, not proof that writs cause it | connection repeats on the second day; cause open |
+| B1 | The two factions of his realm: a move on one house comes before a move on the other | B1 | 1,259 items liquid on both, 27 hours, 6-hour steps. House 114 (Horde) followed house 111 (Alliance): 5% of the Alliance house's last 6-hour move showed up on his house in the next 6 (2% to 10%), while a house of another realm (113) said nothing (-1%, range -5% to +2%). The reverse did not show (111 after 114: -1%, range -4% to +2%). The gap between the two closes from both sides, his house moving more (22% of it in 6 hours against 13%) | 5% over 51 hours in a row (2% to 8%); the middle of the second day alone shows nothing (1%, -3% to +4%); open |
 | H10 | Goods used to power-level professions rise once players reach the level cap | research/studies/power_leveling_goods.py | Nov 8 to 28: they held their price (+2%) while raid consumables fell 32%; no rise yet | open: rerun Dec 16 (scheduled) |
 
 ## Next tests (stated now, not yet run)
@@ -87,6 +87,41 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
   for resetting thin goods if, among goods selling under 20 units a day, the median reset ends above zero and more
   than half win, on at least 30 resets. What is already known points the other way for goods that sell: a jumped
   price sold nothing for six hours in 51% to 87% of cases and was back near 1.3x within six hours.
+  **Stated in full on Nov 30 by the daily session, before any of its numbers was looked at**
+  (`research/studies/what_resetters_made.py`):
+  - *A reset* is production's (`analytics.reset_events`) on each of the seven houses, kept where the snapshot an
+    hour before exists: that is the book he bought from. *What he bought* is the units the hourly count says left
+    the bottom of that book in the hour.
+  - *What they cost* is not in the hourly rows. It is bounded from the book's columns the hour before: the cheapest
+    layer costs exactly what `cost10` or `mkt` say, every further unit lies between the percentile prices on either
+    side of it (and the 5%, 10% and 25% bands above the lowest), and none cost more than his own relist price. That
+    gives a low cost and a high cost.
+  - *What sold*: in each of the next 24 hours, the units the count says sold while the lowest listing stood at 90%
+    of his relist price or more, until the first snapshot with a lowest listing under that, never more than he
+    bought. A unit pays the lowest listing its hour began with, at most his price, less the house's cut (5%; 15% on
+    the two neutral houses).
+  - *What was left* after the 24 hours loses a 24-hour deposit (60% of the merchant's price a unit; five times
+    that on the neutral houses) and counts at what he paid a unit, or at the lowest listing then when that is
+    lower, less the cut. A listing is never valued at its own asking price.
+  - *Two readings.* Kind: the low cost; every hour that began at his level counts and all of it is his. Harsh: the
+    high cost; only hours that began and ended at his level, and of those his share of what was listed right after
+    the reset.
+  - *Thin*, the bar's group: under 20 units a day sold over the measured hours before the reset, at least six of
+    them. The splits, fixed now: under 20, 20 to 200, 200 or more a day; 3 to 5, 6 to 15, 16 or more listings in
+    the book he bought from.
+  - *The verdict*, on resets of thin goods followed for the full 24 hours, 90% ranges from resampling whole items.
+    **It pays** if under the harsh reading the median reset ends above zero and more than half win, pooled over at
+    least two market days with 30 or more such resets each, every one of those days' medians above zero, and the
+    median above zero on at least 6 of the 7 houses taken one at a time, house 114 among them. **It does not pay**
+    if under the kind reading the median is at or under zero or half or fewer win, on each of at least two such
+    days. Anything else is undecided. One market day of resets is a first reading, whichever way it leans.
+  - *Beside it*, the same accounting cut off after six hours on every reset that can be followed that long, by
+    market day: only to see whether a second day repeats the first. And *a check on the cost bounds*: for resets
+    seen between the two raw snapshots kept each day on house 114, the true cost of the listings counted as bought
+    against the two bounds.
+  - *What this cannot see.* A seller who cancels his own cheap listings and posts them again at double looks the
+    same as a buyout; for him the cost is what he passed up. The count takes a cancelled listing for a sale, so
+    both readings lean his way on what sold.
 - **F3 Selling into someone else's reset.** After a reset on a good, what does a holder who lists at once at the
   lowest listing sell in the next three hours, against one who waits six? Same events as F2.
 - **H7, H5 at 1, 2, 4 and 7 days.** The same script as days are added. For H7 also the half-life of a gap, and
@@ -131,4 +166,48 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
   tag). A first idea, taking the lowest week since Nov 8 as the base, was thrown out before any outcome: mid-
   November's lows on level-50 goods are the Blackmaw farm's (`research/history/analogs.yaml`), so the rise from
   them is recovery as much as anything, and the daily rows' market price overstates moves on deep books.
-
+- 2026-11-30, daily session: `reagents_and_products.py` on two full market days (Nov 28 and 29, seven houses: 8,693
+  crafted rows on 1,173 goods, 7,637 liquid rows on 764 items) and, new, **one day later** (state on Nov 28,
+  outcome in the last four hours of Nov 29, about 39 hours after the base: one pair of days). Nov 28 alone gives
+  the first reading back to the digit. The script now puts 90% ranges on the purchase test and prints each
+  held-out score house by house, with the count of houses an added predictor improves by 0.02.
+  - **H7.** Both days: 31% of the gap closed in 15 hours (28% to 34%; Nov 29 alone 33%, 29% to 37%); held out it
+    ranked the moves on 7 of 7 houses (0.34; house 114: 0.32). One day later 37% had closed (33% to 41%); held out
+    0.34 on 7 of 7 (114: 0.33). The purchase, 20%+ below the other houses and sold after the cut: the same day 44%
+    beat the cut (42% to 46%) with the median at the cut, as on day one; **a day later 52% won (49% to 55%) with a
+    median of +1.6% (-0.2% to +3.8%)**, against 34% (33% to 35%) and -5.0% for any liquid item. That is the line
+    of the tradeable bar with both ranges across it, on one pair of days, deposits and unsold listings not counted.
+  - **H5.** Both days: listed quantity up 10% in the morning, the price 0.9% lower by night (0.7% to 1.1%); up 30%+
+    the price rose in 35% against 42% when the quantity held. A day later 0.6% lower (0.3% to 0.9%) and the two
+    groups no longer differ (42% against 41%). Held out, quantities alone ranked 0.18 the same day and 0.11 a day
+    later (7 of 7 both; house 114: 0.18 and 0.05). Added to the price gap they moved the ranking from 0.344 to
+    0.349 the same day and from 0.340 to 0.334 a day later, better by 0.02 on 0 of 7 houses at both. Weaker than
+    the first reading made it look: real on its own, nothing on top of H7.
+  - **H9.** 51 hours in a row (was 27). Listed quantity: lowest 14:00 UTC, highest 05:00 UTC, 47% apart, houses
+    agree 0.96. Sales an hour: about 3% of the day from 10:00 to 14:00 UTC, about 5% from 01:00 to 05:00 and at
+    20:00 and 22:00. Price, drift taken out: 4.5% higher at 17:00 than at 05:00 UTC (was 5.5%), houses agree 0.51
+    (was 0.47). Still two days of one weekend.
+  - **H3.** Both days, 15 hours: reagents 10% dearer than elsewhere, the product +0.5% beyond its own move (0.2% to
+    0.9%; the range now clears zero). A day later +1.5% (0.9% to 2.2%). Held out it adds nothing: 0.353 becomes
+    0.351 the same day and 0.388 becomes 0.389 a day later (better by 0.02 on 0 and on 1 of 7 houses). In the fit
+    and not out of it, so by rule 3 not a result yet. House 114's daily scans: unchanged, no verdict.
+  - **H4.** Both days: product 10% dearer, its reagents +0.1% in 15 hours (-0.1% to +0.3%); a day later -0.1%
+    (-0.4% to +0.2%). Per reagent, held out, the state of its products made the ranking worse at both horizons
+    (0.25 to 0.23; 0.22 to 0.21).
+  - **H6.** Weaker. Both days: twice the reagent listed, the product 0.6% lower (1.5% lower to 0.3% higher); on
+    Nov 29 alone +0.2%. A day later 1.7% lower (0.0% to 3.3%).
+  - **H2.** Both days: margin 10% fatter than elsewhere, product -2.4% (2.1% to 2.6%), reagents +0.6% (0.4% to
+    0.8%); fattest tenth: product -15%, fell in 72%; thinnest tenth +5%, rose in 60%. A day later: product -3.7%
+    (3.2% to 4.2%), reagents +0.7% (0.3% to 1.1%); fattest tenth -34%, fell in 76%; thinnest tenth +11%, rose in
+    62%. Holds, and the product keeps closing it.
+  - **H1.** Both days: a recipe 10% dearer shows as 4.3% in the product (3.8% to 4.9%), 6.6% noise-corrected (5.5%
+    to 7.8%). The plain figure differs by day (3.4%, then 5.3%); the corrected one does not (6.5%, 6.8%). 52% of
+    crafted goods sell under their reagents.
+  - **H8.** 140 named goods against 850 others: they sell 2.1 times as much (1.7x to 2.8x; Nov 29 alone 1.8x) at
+    margins 14% fatter (5% to 19%). Across houses as before: where the writ is listed more the good sells more
+    and is cheaper.
+  - **B1.** 51 hours in a row, 1,317 items: 5% of the Alliance house's last 6-hour move showed on his house in the
+    next 6 (2% to 8%); the foreign house 0% (-2% to +2%); the reverse -1% (-3% to +1%). Run on each day alone
+    (the middle 12 hours of a day): Nov 28 5% (1% to 8%), **Nov 29 1% (-3% to +4%)**. The gap closes from both
+    sides: 17% of it in 6 hours on his house, 15% on the Alliance house (was 22% and 13%).
+  - Nothing clears a bar: Supported needs five full days and the archives hold two.

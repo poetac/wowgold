@@ -55,6 +55,7 @@ HORIZONS = (0, 1, 2, 4, 7)    # outcome on the same day, and this many days late
 MIN_N, MIN_QTY, REAG_QTY = 5, 10, 20        # a product's listings and units, a reagent's units, to count as priced
 LIQ_N, LIQ_QTY = 10, 50                     # "liquid" for the all-items test
 MIN_HOUSES = 4                              # an item must be priced on this many houses to be compared
+ADDED = 0.02                                # what an added predictor must add to a held-out ranking (AGENDA, the bars)
 WRIT = "Craftsman's Writ:"
 HOME = 114                                  # the owner's house: its held-out score is reported on its own
 
@@ -232,7 +233,7 @@ def held_out(df: pd.DataFrame, y: str, models: dict[str, list[str]], cluster: st
     d, X, Y = des
     col = {x: i for i, x in enumerate(allx)}
     houses = sorted(d["house"].unique())
-    out = {}
+    out, first = {}, None
     for name, xs in models.items():
         idx = [col[x] for x in xs]
         ics = {}
@@ -246,7 +247,12 @@ def held_out(df: pd.DataFrame, y: str, models: dict[str, list[str]], cluster: st
             v = np.array(list(ics.values()))
             out[name] = {"rank_corr": round(float(v.mean()), 3), "houses_positive": int((v > 0).sum()),
                          "houses": len(v), "lowest": round(float(v.min()), 3),
-                         "home": round(ics[HOME], 3) if HOME in ics else None}
+                         "home": round(ics[HOME], 3) if HOME in ics else None,
+                         "by_house": {h: round(c, 3) for h, c in ics.items()}}
+            if first is None:
+                first = ics
+            else:       # the agenda's bar for something added to another predictor: +0.02 on at least 5 of 7 houses
+                out[name]["houses_better_by_0.02"] = int(sum(ics[h] - first[h] >= ADDED for h in ics if h in first))
     return out
 
 
@@ -369,11 +375,23 @@ def test_realms(F: pd.DataFrame) -> dict:
     return out
 
 
-def _flip(b: pd.DataFrame) -> dict:
-    """Bought at the base price, sold at the outcome price, after the cut (deposits and unsold listings not counted)."""
-    net = np.exp(b["raw"]) * (1 - CUT) - 1
-    return {"rows": int(len(b)), "items": int(b["item"].nunique()), "median_net": round(float(net.median()), 4),
-            "upper_quarter_net": round(float(net.quantile(0.75)), 4), "won": round(float((net > 0).mean()), 3)}
+def _flip(b: pd.DataFrame, reps: int = 400, seed: int = 7) -> dict:
+    """Bought at the base price, sold at the outcome price, after the cut (deposits and unsold listings not counted).
+    The 90% ranges of the share that won and of the median come from resampling whole items."""
+    net = (np.exp(b["raw"]) * (1 - CUT) - 1).to_numpy()
+    out = {"rows": int(len(b)), "items": int(b["item"].nunique()), "median_net": round(float(np.median(net)), 4),
+           "upper_quarter_net": round(float(np.quantile(net, 0.75)), 4), "won": round(float((net > 0).mean()), 3)}
+    codes, _ = pd.factorize(b["item"])
+    G = int(codes.max()) + 1
+    order = np.argsort(net, kind="mergesort")
+    w = np.random.default_rng(seed).multinomial(G, np.full(G, 1 / G), size=reps)[:, codes].astype(float)   # reps x rows
+    total = w.sum(axis=1)
+    won = (w * (net > 0)).sum(axis=1) / total
+    at = (np.cumsum(w[:, order], axis=1) >= total[:, None] / 2).argmax(axis=1)       # the weighted median of each draw
+    med = net[order][at]
+    out["won_range90"] = [round(float(x), 3) for x in np.percentile(won, [5, 95])]
+    out["median_range90"] = [round(float(x), 4) for x in np.percentile(med, [5, 95])]
+    return out
 
 
 def test_writs(R: pd.DataFrame, F: pd.DataFrame, meta: dict) -> dict:
