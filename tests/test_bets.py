@@ -153,6 +153,70 @@ def test_a_sold_wager_settles_with_what_it_brought(tmp_path):
     assert [r["item"] for r in ledger.bet_book(bets, VIEW, 0.05, gone, ev, late)] == [6889]
 
 
+def test_what_he_posted_is_on_the_auction_house_not_lost(tmp_path):
+    """Nov 30, 10:26 am: he posted 80 eggs at 4s 49c and 500 shells at 30c. The addon's list of his auctions was read
+    when the auction house opened and written again, empty, when it closed, so the next plan said both wagers were
+    settled with their units "left your bags with no sale logged". His own post log knows better."""
+    t0 = 1796059600                                              # Nov 30, 17:26:40 UTC
+    posts = [
+        {"c": "Main", "e": "post", "item": 15997, "key": "p1", "qty": 500, "unit": 30, "dur": 2, "t": t0, "commodity": True},
+        {"c": "Main", "e": "posted", "id": 9001, "key": "p1b", "t": t0 + 1},
+        {"c": "Main", "e": "post", "item": 6889, "key": "p2", "qty": 80, "unit": 449, "dur": 2, "t": t0 + 30, "commodity": True},
+        {"c": "Main", "e": "posted", "id": 9002, "key": "p2b", "t": t0 + 31},
+        # an old listing that ran out before the mailbox was last read: the mail scan is the truth about it
+        {"c": "Main", "e": "post", "item": 6889, "key": "p0", "qty": 40, "unit": 300, "dur": 1, "t": t0 - 86400},
+    ]
+    empty = {"chars": {"Main": {"name": "Main", "bags": {"at": t0 - 60, "items": {}}, "mail": {"at": t0 - 120, "items": {}},
+                               "auctions": {"at": t0 + 90, "list": []}}}}
+    store = _store(tmp_path, events=EVENTS + posts)
+    ev = ledger.load_events(store)
+    now = datetime.fromtimestamp(t0 + 3600, timezone.utc)
+    inv = ledger.with_posted_auctions(empty, ev, now)
+    assert empty["chars"]["Main"]["auctions"]["list"] == []                         # the synced file is not touched
+    up = ledger.listed_units(inv)
+    assert up[15997] == {"qty": 500, "unit": 30, "until": "2026-12-01T01:26+00:00"} and up[6889]["qty"] == 80 and up[6889]["unit"] == 449
+    legacy = ledger.load_placed_terms(REPO / "ledger" / "placed_terms.yaml")
+    bets = ledger.open_auto_bets(ledger.load_autobets(store, ev, DECISIONS, legacy), inv)
+    book = {r["item"]: r for r in ledger.bet_book(bets, VIEW, 0.05, inv, ev, now, ZoneInfo("America/Phoenix"))}
+    eggs = book[6889]
+    assert eggs["open"] and (eggs["qty"], eggs["listed"], eggs["listed_unit"]) == (80, 80, 449) and "unaccounted" not in eggs
+    assert eggs["listed_until_text"] == "Nov 30, 6:27 pm"                          # in his own time (Phoenix)
+    words = ledger.bet_words(eggs, fmt)
+    assert "All on the auction house at 4s 49c until Nov 30, 6:27 pm." in words and "sell list" not in words
+    # the plan has no line for what is already listed
+    from wowgold import plan as P
+
+    class S(dict):
+        def get(self, k, default=None):
+            cur = self
+            for part in k.split("."):
+                if not isinstance(cur, dict) or part not in cur:
+                    return default
+                cur = cur[part]
+            return cur
+
+    pf = ledger.portfolio(inv, VIEW, ev, {}, 0.05)
+    assert {p["item"]: p["listed"] for p in pf["positions"]} == {6889: 80, 15997: 500}
+    s = S({"game": {"fees": {"faction_cut": 0.05}}})
+    plan = P.build_plan(s, now, VIEW.assign(band_pos=0.5, sold_day_lo=float("nan"), vendor_sell=4, vendor_buy=float("nan")),
+                        pd.DataFrame(), pf, [], [], [], [], bets, [], [], now, meta={}, level=37)
+    assert plan["sell"] == [] and plan["hold"] == []
+    # 200 shells sell: 300 stay listed. A cancel takes its listing out.
+    more = [{"c": "Main", "e": "sold", "item": 15997, "key": "s9", "qty": 200, "t": t0 + 1800, "net": 5700, "name": "Thorium Shells"},
+            {"c": "Main", "e": "cancelled_now", "id": 9002, "key": "c9", "t": t0 + 2000}]
+    ev2 = ledger.load_events(_store(tmp_path / "b", events=EVENTS + posts + more))
+    up = ledger.listed_units(ledger.with_posted_auctions(empty, ev2, now))
+    assert up[15997]["qty"] == 300 and 6889 not in up
+    # after the eight hours: on its way back until the mailbox has been read; then the mail scan decides
+    late = datetime.fromtimestamp(t0 + 9 * 3600, timezone.utc)
+    assert ledger.listed_units(ledger.with_posted_auctions(empty, ev, late))[6889]["qty"] == 80
+    read = {"chars": {"Main": dict(empty["chars"]["Main"], mail={"at": t0 + 9 * 3600 - 60, "items": {"6889": 80}})}}
+    assert ledger.listed_units(ledger.with_posted_auctions(read, ev, late)) == {}
+    # what the addon's own list already shows is not counted twice
+    seen = {"chars": {"Main": dict(empty["chars"]["Main"], auctions={"at": t0 + 90, "list": [{"id": 9002, "item": 6889, "qty": 80, "unit": 449}]})}}
+    assert ledger.listed_units(ledger.with_posted_auctions(seen, ev, now))[6889]["qty"] == 80
+
+
 def test_one_line_says_a_wager_the_same_way_everywhere(tmp_path):
     bets, ev = _bets(tmp_path)
     eggs = next(r for r in ledger.bet_book(bets, VIEW, 0.05, INV, ev, NOW, ZoneInfo("America/Phoenix")) if r["item"] == 6889)

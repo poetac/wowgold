@@ -685,7 +685,9 @@ function myWagerCard(r, holdWhy) {
     card ? h("p", { class: "reason" }, card) : null,
     makeLine(r.make, r.target),
     r.sold_qty ? h("p", { class: "small" }, `Sold ${r.sold_qty} so far: `, signedMoney(r.realized || 0), ".") : null,
-    r.exit ? h("p", { class: "small" }, `You decided to sell${typeof r.exit === "string" ? ` on ${dayLabel(r.exit)}` : ""}: it is on today's sell list.`) : null,
+    r.listed ? h("p", { class: "small" }, `${r.listed >= r.qty ? "All" : r.listed} on the auction house`,
+      r.listed_unit ? [" at ", money(r.listed_unit)] : null, r.listed_until_text ? ` until ${r.listed_until_text}` : "", ".") : null,
+    r.exit && !(r.listed >= r.qty) ? h("p", { class: "small" }, `You decided to sell${typeof r.exit === "string" ? ` on ${dayLabel(r.exit)}` : ""}: it is on today's sell list.`) : null,
     holdWhy ? h("p", { class: "small muted" }, holdWhy.replace(/^Your wager[^:]*: /, "Plan: ")) : null,
     r.mail_by ? h("p", { class: "banner small" }, `In your mail until ${dayLabel(r.mail_by)}. An auction's mail is deleted when it runs out: take them out before then.`) : null);
 }

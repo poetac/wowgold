@@ -1,0 +1,36 @@
+created: '2026-11-30T17:53:23.736886+00:00'
+trigger: session
+data_as_of: '2026-11-30T17:26:00+00:00'
+findings:
+  - title: "Winter Veil eggs: no further lift from today's price"
+    summary: "The forecast multiplies the egg's current level by 3.3 for Dec 17. The prior behind that factor was written
+      when eggs stood at 1s to 2s (\"expect 2-4x at Winter Veil\"), which is 2s to 8s. The lowest listing's daily median has
+      been 3s67c, 4s32c and 4s40c on Nov 28, 29 and 30: the market has done what the prior describes, two weeks early. Put
+      on top of that, the factor made the Dec 17 target 5s94c, then 12s55c, then 20s05c on three days running, and 36s93c
+      on this morning's card, when the market value read double because most of the listed eggs are parked at 99s99c. Nothing
+      measured supports another 3.3x from here: about 50 eggs a day sell for certain at these prices, and the lows of 8s to
+      9s lasted hours. Change: the egg profile's lift goes to zero, so the forecast says \"about today's level\" for the holiday,
+      and the card for buying eggs under 5s30c with a 36s target goes away. This does not say eggs will not rise on Dec 15;
+      it says the project has no evidence for a number. The flaw behind it (an event's lift is put on top of a price that
+      has already run toward the event; the fire-resistance goods before Dec 9 show the same) goes on the research agenda
+      as its own piece of work.\n"
+    evidence:
+      forecast_level_by_day: "the +14d forecast's median, which is the level it starts from: 1s79c (Nov 28), 3s72c (Nov 29),
+        6s34c (Nov 30); times e^1.2 = 3.32"
+      lowest_listing_daily_median: 'house 114: 3s67c (Nov 28), 4s32c (Nov 29), 4s40c (Nov 30 so far); 1s58c on Nov 27'
+      prior_basis: "research note of Nov 28: Forever added everyday egg recipes, eggs already 1-2s, expect 2-4x at Winter
+        Veil, not Classic's 10x"
+      certain_sales: about 50 eggs in market day Nov 29 (units taken from listings still there); 3,795 of about 4,600 
+        listed eggs stand at 99s99c
+      date: Winter Veil's date is the client calendar's (Dec 15), not announced by Blizzard for Forever
+    confidence: 0.6
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.holiday.tags.winter_veil_cooking.runup
+        value: 0.0
+        old: 1.2
+    type: external
+    status: pending
+    id: R20261130-1753-01

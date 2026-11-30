@@ -156,7 +156,11 @@ def build_plan(
     sells, holds, kept, small = [], [], [], []
     for p in portfolio.get("positions", []):
         item = p["item"]
-        qty = int(p["qty"])
+        # what is already on the auction house needs no line (Nov 30: he listed 80 eggs and the plan's next run had
+        # either lost them or would have told him to post them again); "Your wagers" says where it stands
+        qty = int(p["qty"]) - int(p.get("listed") or 0)
+        if qty <= 0:
+            continue
         r = view.loc[item] if item in view.index else None
         why_kept = is_supply(int(item), p["name"], meta.get(int(item)), None if r is None else r.get("vendor_buy"), level)
         if why_kept:

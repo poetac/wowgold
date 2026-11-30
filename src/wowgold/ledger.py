@@ -677,12 +677,24 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
             in_mail, mail_by = _mail_expiry(inv, item, b.get("opened"), tz)
             if in_mail and mail_by:
                 row["in_mail"], row["mail_by"] = min(in_mail, qty), mail_by
+            up = listed_units(inv).get(item)
+            if up and up["qty"] > 0:
+                row["listed"] = min(int(up["qty"]), qty)
+                if up.get("unit"):
+                    row["listed_unit"] = int(up["unit"])
+                if up.get("until"):
+                    row["listed_until"] = up["until"]
+                    end = _ts(up["until"])
+                    if end is not None:                      # in his own time, for every screen that words the row
+                        end = end.tz_convert(tz) if tz is not None else end
+                        row["listed_until_text"] = (f"{end:%b} {end.day}, {end.hour % 12 or 12}:{end.minute:02d} "
+                                                    f"{'am' if end.hour < 12 else 'pm'}")
         rows.append(row)
     rows.sort(key=lambda r: (not r["open"], -r["cost"]))
     return rows
 
 
-def bet_words(r: dict, fmt, signed=None) -> str:
+def bet_words(r: dict, fmt, signed=None, tz=None) -> str:
     """One plain line for a bet-book row (Discord, the brief): what he holds and paid (to the copper, as the mail
     says it), where it stands, the card."""
     def day(v) -> str:
@@ -691,6 +703,13 @@ def bet_words(r: dict, fmt, signed=None) -> str:
 
     def gain(c: int) -> str:
         return signed(c) if signed else ("+" if c >= 0 else "-") + fmt(abs(c))
+
+    def when(v) -> str:                      # a listing's end, in the owner's time when the caller gave a zone
+        t = _ts(v)
+        if t is None:
+            return str(v or "")
+        t = t.tz_convert(tz) if tz is not None else t
+        return f"{t:%b} {t.day}, {t.hour % 12 or 12}:{t.minute:02d} {'am' if t.hour < 12 else 'pm'}"
 
     head = f"{r['name']} ×{r['qty'] if r.get('open') else r['qty_bought']}"
     each = f" ({fmt(round(r['each']))} each)" if r.get("each") else ""
@@ -710,7 +729,12 @@ def bet_words(r: dict, fmt, signed=None) -> str:
         out += f" {card}: {shot}{fmt(r['target'])}" + (f" by {day(r['by'])}" if r.get("by") else "") + "."
     if (r.get("make") or {}).get("cost"):
         out += f" Costs about {fmt(r['make']['cost'])} to make."
-    if r.get("exit"):
+    up = int(r.get("listed") or 0)
+    if up:
+        some = "All" if up >= int(r.get("qty") or 0) else str(up)
+        out += (f" {some} on the auction house" + (f" at {fmt(r['listed_unit'])}" if r.get("listed_unit") else "")
+                + (f" until {r.get('listed_until_text') or when(r['listed_until'])}" if r.get("listed_until") else "") + ".")
+    if r.get("exit") and up < int(r.get("qty") or 0):
         out += " You decided to sell" + (f" ({day(r['exit'])})" if isinstance(r["exit"], str) else "") + ": it is on today's sell list."
     if r.get("sold_qty"):
         out += f" Sold {r['sold_qty']} so far: {gain(int(r.get('realized') or 0))}."
@@ -766,6 +790,112 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     df.loc[fix, "gross"] = (net + cut - dep)[fix]
     df.attrs["won_twins"] = sorted(twins_won)
     return df
+
+
+# ------------------------------------------------------------------------------ his own listings
+# The addon logs the game's code for a listing's length. Forever's lengths are 2, 8 and 24 hours (Nov 30: the
+# deposits of three posts logged with code 2 matched the 8-hour rate to the copper).
+POST_HOURS = {1: 2, 2: 8, 3: 24}
+MAIL_BACK_DAYS = 30      # an unsold listing comes back by mail and waits there this long
+
+
+def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: datetime | None) -> dict:
+    """The inventory with his listings as his own post log knows them, wherever the addon's list of his auctions
+    misses them. The addon reads that list when the auction house opens and when it closes without asking the game
+    again in between, so what he posts in a visit is missing from it: on Nov 30, 80 Small Eggs and 500 Thorium Shells
+    posted at 10:26 am read "left your bags with no sale logged" and both wagers showed as settled.
+
+    A post counts as listed until its time runs out, less what was sold, expired or cancelled since. After that it
+    counts as on its way back by mail until the mailbox has been read (a mail scan newer than the listing's end
+    shows what came back, and then that scan is the truth). Each added entry carries `unit`, `until` and
+    `source: "post log"`; nothing the addon itself listed is changed or counted twice."""
+    inv = inv or {"chars": {}}
+    if events is None or events.empty or now is None or "e" not in events or not inv.get("chars"):
+        return inv
+    ev = events
+    if "ts" not in ev:
+        ev = ev.assign(ts=pd.to_datetime(ev["t"], unit="s", utc=True))
+    now = pd.Timestamp(now)
+    now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
+    posts = ev[(ev["e"] == "post") & ev["item"].notna() & (ev["ts"] > now - pd.Timedelta(days=MAIL_BACK_DAYS + 2))]
+    if posts.empty:
+        return inv
+    out = dict(inv, chars={k: dict(v) for k, v in inv["chars"].items()})
+
+    def col(df: pd.DataFrame, name: str):
+        return df[name] if name in df else pd.Series([None] * len(df), index=df.index)
+
+    for key, ch in out["chars"].items():
+        name = ch.get("name") or key
+        mine = posts[col(posts, "c") == name].sort_values("ts")
+        if mine.empty:
+            continue
+        own = ev[col(ev, "c") == name]
+        made = own[own["e"] == "posted"].sort_values("ts")           # the auction id of each post, logged right after it
+        gone_ids = {int(i) for i in col(own[own["e"] == "cancelled_now"], "id").dropna()}
+        mail_at = float(((ch.get("mail") or {}).get("at")) or 0)
+        used: set = set()
+        left: dict[int, float] = {}                                    # sold and expired units not yet set against a post
+        rows = []
+        for r in mine.itertuples(index=False):
+            item, qty = int(r.item), int(getattr(r, "qty", 0) or 0)
+            if qty <= 0:
+                continue
+            code = getattr(r, "dur", None)
+            hours = POST_HOURS.get(int(code), 24) if code is not None and not pd.isna(code) else 24
+            end = r.ts + pd.Timedelta(hours=hours)
+            after = made[(made["ts"] >= r.ts) & (made["ts"] <= r.ts + pd.Timedelta(seconds=10)) & ~made.index.isin(used)]
+            if len(after):
+                used.add(after.index[0])
+                aid = col(after, "id").iloc[0]
+                if aid is not None and not pd.isna(aid) and int(aid) in gone_ids:
+                    continue                                           # he cancelled it
+            if item not in left:
+                done = own[own["e"].isin(["sold", "expired"]) & (col(own, "item") == item) & (own["ts"] >= r.ts)]
+                left[item] = float(pd.to_numeric(col(done, "qty"), errors="coerce").fillna(0).sum())
+            take = min(qty, left[item])                                # oldest post first
+            left[item] -= take
+            qty -= int(take)
+            if qty <= 0:
+                continue
+            if now > end and mail_at >= end.timestamp():
+                continue                                               # ended, and the mailbox has been read since
+            unit = getattr(r, "unit", None)
+            rows.append({"item": item, "qty": qty, "unit": None if unit is None or pd.isna(unit) else int(unit),
+                         "until": end.isoformat(timespec="minutes"), "source": "post log"})
+        if not rows:
+            continue
+        have = (ch.get("auctions") or {}).get("list") or []
+        seen: dict[int, int] = {}
+        for a in have:
+            if isinstance(a, dict) and a.get("item"):
+                seen[int(a["item"])] = seen.get(int(a["item"]), 0) + int(a.get("qty") or 1)
+        add = []
+        for row in rows:                                               # only what the addon's own list does not show
+            cover = min(row["qty"], seen.get(row["item"], 0))
+            seen[row["item"]] = seen.get(row["item"], 0) - cover
+            if row["qty"] - cover > 0:
+                add.append(dict(row, qty=row["qty"] - cover))
+        if add:
+            ch["auctions"] = {"at": (ch.get("auctions") or {}).get("at"), "list": list(have) + add}
+    return out
+
+
+def listed_units(inv: dict | None) -> dict[int, dict]:
+    """What he has on the auction house, per item: units, and for the listings whose price is known the lowest ask
+    and the latest end."""
+    out: dict[int, dict] = {}
+    for ch in ((inv or {}).get("chars") or {}).values():
+        for a in (ch.get("auctions") or {}).get("list") or []:
+            if not isinstance(a, dict) or not a.get("item"):
+                continue
+            d = out.setdefault(int(a["item"]), {"qty": 0, "unit": None, "until": None})
+            d["qty"] += int(a.get("qty") or 1)
+            if a.get("unit"):
+                d["unit"] = int(a["unit"]) if d["unit"] is None else min(d["unit"], int(a["unit"]))
+            if a.get("until"):
+                d["until"] = max(str(d["until"] or ""), str(a["until"]))
+    return out
 
 
 # ------------------------------------------------------------------------------ holdings
@@ -941,6 +1071,7 @@ def portfolio(inv: dict, view: pd.DataFrame, events: pd.DataFrame, meta: dict[in
             value = px * qty * (1 - cut) if px else None
             positions.append({
                 "item": int(item), "name": name, "qty": int(qty), "where": where.get(item, {}),
+                "listed": sum(int(q) for k, q in (where.get(item, {}) or {}).items() if str(k).endswith(":auctions")),
                 "mkt": round(mkt) if mkt else None, "price": round(px) if px else None,
                 "value": round(value) if value else None,
                 "basis_unit": round(basis) if basis else None,

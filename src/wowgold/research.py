@@ -185,19 +185,48 @@ def declined_tags(decisions_path: Path) -> set[tuple[str, str]]:
     return out
 
 
+def inherited_tags(decisions_path: Path) -> set[tuple[str, str]]:
+    """(item name, tag) pairs an item carries because an accepted derived-tag finding gave them to it. Such a tag is
+    one step from the consumable already and is not handed on."""
+    out: set[tuple[str, str]] = set()
+    if not decisions_path.exists():
+        return out
+    for line in decisions_path.read_text(encoding="utf-8").splitlines():
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if rec.get("status") != "accepted" or rec.get("type") != "derived_tag":
+            continue
+        for op in rec.get("patch") or []:
+            if op.get("op") == "universe_tag":
+                out |= {(norm(op.get("name") or ""), t) for t in op.get("add") or []}
+            elif op.get("op") == "universe_add":
+                parts = [x.strip() for x in str(op.get("line") or "").split("|")]
+                if len(parts) > 1:
+                    out |= {(norm(parts[0]), t) for t in parts[1].split()}
+    return out
+
+
 def find_derived_tags(recipes: list[dict], universe: Universe, meta: dict[int, dict],
                       vendor: dict | None = None, group_over: int = 8,
-                      declined: set[tuple[str, str]] | None = None) -> list[dict]:
+                      declined: set[tuple[str, str]] | None = None,
+                      inherited: set[tuple[str, str]] | None = None) -> list[dict]:
     """Reagents of tagged consumables inherit demand tags (e.g. Fire Oil from Fire Protection Potion). Tags the owner
-    already turned down for an item (`declined`) are not proposed again."""
+    already turned down for an item (`declined`) are not proposed again, and a tag an item itself inherited
+    (`inherited`) is not handed on to its own reagents: one step, not the whole recipe tree. (Nov 30, 2026: hours
+    after Dark Iron Bar was accepted as a raid consumable's reagent, Dark Iron Ore was proposed as "a reagent of a
+    consumable"; accepting that would have proposed the next level the day after.)"""
     declined = declined or set()
+    inherited = inherited or set()
     inherit = {"resist_fire", "resist_frost", "resist_nature", "resist_shadow", "resist_arcane", "raid_consumable", "hyjal_raid"}
     proposals: dict[str, set[str]] = {}
     for r in recipes:
         prod = r.get("crafted_item")
         if not prod or int(prod) not in universe.id_to_entry:
             continue
-        ptags = universe.id_to_entry[int(prod)].tags & inherit
+        entry = universe.id_to_entry[int(prod)]
+        ptags = {t for t in entry.tags & inherit if (norm(entry.name), t) not in inherited}
         resists = {t for t in ptags if t.startswith("resist_")}
         if len(resists) > 2:
             ptags = ptags - resists  # chromatic flasks / all-school potions say nothing about one boss's school
@@ -635,7 +664,8 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
                                 | added_names(ctx.get("external") or []),
                                 skip_prefixes=ctx["settings"].get("research.scout_skip_prefixes", []) or [])
     findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"], vendor=vendor,
-                                  declined=declined_tags(ctx["paths"].research / "decisions.jsonl"))
+                                  declined=declined_tags(ctx["paths"].research / "decisions.jsonl"),
+                                  inherited=inherited_tags(ctx["paths"].research / "decisions.jsonl"))
     findings += find_cap_pressure(ctx["view"])
     findings += find_lab_promotions(ctx.get("lab"))
     refit = _model_refit(ctx.get("store"), now)

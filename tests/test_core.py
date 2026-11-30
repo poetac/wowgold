@@ -379,6 +379,33 @@ def test_declined_tags_are_not_proposed_again(tmp_path):
     assert "raid_consumable" in adds["Dreamfoil"]
 
 
+def test_an_inherited_tag_is_not_handed_down_the_recipe_tree(tmp_path):
+    """Nov 30: Dark Iron Bar was accepted as the reagent of a raid consumable in the morning, and the next update
+    proposed Dark Iron Ore as "a reagent of a consumable with that demand driver". One step, not the whole tree."""
+    import json
+
+    from wowgold.research import find_derived_tags, inherited_tags
+    from wowgold.universe import Universe
+
+    (tmp_path / "universe.yaml").write_text(
+        "groups:\n"
+        "  - {id: bombs, tags: [raid_consumable], items: ['Dark Iron Bomb']}\n"
+        "  - {id: metal, tags: [], items: ['Dark Iron Bar | raid_consumable', 'Dark Iron Ore']}\n")
+    u = Universe.load(tmp_path / "universe.yaml")
+    meta = {1: {"name": "Dark Iron Bomb"}, 2: {"name": "Dark Iron Bar"}, 3: {"name": "Dark Iron Ore"}}
+    u.resolve(meta)
+    recipes = [{"crafted_item": 1, "reagents": [[2, 1]]}, {"crafted_item": 2, "reagents": [[3, 8]]}]
+    assert {op["name"] for f in find_derived_tags(recipes, u, meta) for op in f["patch"]} == {"Dark Iron Ore"}   # the cascade
+    dec = tmp_path / "decisions.jsonl"
+    dec.write_text(json.dumps({"status": "accepted", "type": "derived_tag",
+                               "patch": [{"op": "universe_tag", "name": "Dark Iron Bar", "add": ["raid_consumable"]}]}) + "\n"
+                   + json.dumps({"status": "accepted", "type": "external",
+                                 "patch": [{"op": "universe_tag", "name": "Dark Iron Bomb", "add": ["raid_consumable"]}]}) + "\n")
+    got = inherited_tags(dec)
+    assert got == {("dark iron bar", "raid_consumable")}          # a tag given by hand or by another kind of finding hands on
+    assert find_derived_tags(recipes, u, meta, inherited=got) == []
+
+
 def test_ignored_findings_rest_for_two_weeks(tmp_path):
     from datetime import datetime, timezone
 

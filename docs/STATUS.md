@@ -105,6 +105,24 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   count stays callable (`newest_first=False`) to recount an old pair as its rows were. Not done yet: storing the
   ahead-of-a-fill part as its own column, and the check on the second raw pair (Nov 30's, in the release after
   10:00 UTC on Dec 1).
+- **What he posts is on the auction house, not lost** (`ledger.with_posted_auctions`). At 10:26 am he posted 80
+  Small Eggs at 4s 49c and 500 Thorium Shells at 30c (8 hours each). The next plan showed both wagers as settled,
+  their units "left your bags with no sale logged": the addon reads its list of his auctions when the auction
+  house opens and writes it again when it closes, without asking the game in between, so a visit's own posts are
+  missing from it. The pipeline now reads his post log beside that list: a post is listed until its time runs out,
+  less what was sold, expired or cancelled; after that it is on its way back until the mailbox has been read.
+  "Your wagers" says "All on the auction house at 4s 49c until Nov 30, 6:27 pm" (dashboard and Discord; the
+  in-game page shows the wager as held), and the plan makes no sell or hold line for what is already listed.
+  Still to do in the addon: ask the game for his auctions again after a post (needs an install and a `/reload`).
+- **Research update 20261130-1753 (this session): one finding waits for the owner.** The Winter Veil egg forecast
+  multiplies today's price by 3.3 (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its Dec 17
+  target went 5s 94c, 12s 55c, 20s 05c, and this morning's card said 36s 93c). The prior was written for eggs at
+  1s to 2s; the market has done that already. R20261130-1753-01 sets the egg profile's lift to zero. Validated in
+  a scratch copy: the Dec 17 forecast reads 6s 09c and the 36s card is gone.
+- **Reagent tags stop after one step** (`research.inherited_tags`): hours after Dark Iron Bar was accepted as a
+  raid consumable's reagent, the next update proposed Dark Iron Ore as "a reagent of a consumable with that demand
+  driver", and Thick Leather the same way. A tag an item itself inherited through an accepted finding is not
+  handed on to its own reagents.
 - **The private lab repository** `poetac/wowgold-lab` was created by the owner at 9:36 am and holds the lab from
   its first commit: both waves' write-ups, the twelve frozen models and their hashes, the board with its first
   later day, both red teams' files and the frozen posting rule. Checked private through the API before anything

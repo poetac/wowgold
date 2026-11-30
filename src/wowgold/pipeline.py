@@ -118,8 +118,18 @@ def load_context(paths: Paths | None = None, settings: Settings | None = None) -
     )
     ctx.meta = apply_client_vendor(store.load_items_meta(), store)
     ctx.unresolved = ctx.universe.resolve(ctx.meta)
-    ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
+    ctx.inv = _inventory(store, ctx.now)
     return ctx
+
+
+def _inventory(store, now) -> dict:
+    """The synced inventory, with his listings as his own post log knows them (ledger.with_posted_auctions)."""
+    inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
+    try:
+        return ledger.with_posted_auctions(inv, ledger.load_events(store), now)
+    except Exception as exc:   # noqa: BLE001  the post log is a help, never a reason to lose the inventory
+        log.warning("inventory: the post log could not be read into the listings (%s)", type(exc).__name__)
+        return inv
 
 
 def analyze(ctx: Context) -> None:
@@ -813,7 +823,7 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         present = {f.name + ":" + f.parent.name for f in files}
         st = {k: v for k, v in st.items() if k in present}      # retired uploads (old account aliases) are forgotten
         store.write_json("state/auctionator_files.json", st)
-        ctx.inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
+        ctx.inv = _inventory(store, ctx.now)
     client = BlizzardClient(region=s.region, locale=s.get("game.locale", "en_US"),
                             dynamic_ns=s.get("game.namespace_dynamic"), static_ns=s.get("game.namespace_static"))
     if collect and client.configured:

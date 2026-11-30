@@ -733,3 +733,9 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   raw snapshots behind them are gone except for one pair a day, and a recount of part of the history would be a
   third series. `sold_sure` keeps its strict meaning (units taken from a listing still there); the larger,
   near-certain part (gone ahead of a certain fill) is reported beside it and never folded into it.
+- **His listings are read from his own post log when the addon's list misses them.** The alternative, fixing only
+  the addon, would have left every plan between a post and the next `/reload` wrong, and needs him at the keyboard.
+  The log is his own record and the rule is conservative: listed until the listing's time is up, then "on its way
+  back" only until a mail scan newer than that says what came back.
+- **A derived tag is one step, not a tree.** Each accepted reagent tag would otherwise have produced the next
+  level's proposal the day after, with the same sentence and less truth in it each time.
