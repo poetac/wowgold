@@ -749,3 +749,12 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   gate would have used are the Blackmaw farm's. The eggs get their own finding because their prior is a level
   that has been reached; everything else waits for E1, whose rule was written before Dec 8.
 
+## 2026-11-30, midday: the owner's decisions (question card, asked 11:46 am, answered by 12:23 pm)
+- **The Winter Veil egg lift goes to zero** (R20261130-1753-01, accepted). His 80 eggs had sold an hour after he
+  listed them (4s 49c, +1g 92s); the decision is about the forecast and its cards, not about a position.
+- **The daily study session also runs the lab's daily scoring** ("Yes, add it"): the frozen models' forward day,
+  the frozen posting rule's test day and the check of the sales count, pushed to the private repository. Nothing
+  from it goes into this repository except method.
+- **The two small real-gold tests are left alone** ("Leave both"): merchant goods and campfires stay in the lab's
+  notes until riding is bought.
+

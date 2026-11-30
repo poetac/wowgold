@@ -148,11 +148,17 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   The alert now counts the units the hourly book columns prove are under the line, at the most they can cost, and
   says "at least" and "or more". Both alerts are gone from the same plan. The exact merchant flips (every listing
   in the latest snapshot, 5% or more under the merchant) were right all along and are unchanged.
-- **Research update 20261130-1753 (this session): one finding waits for the owner.** The Winter Veil egg forecast
-  multiplies today's price by 3.3 (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its Dec 17
-  target went 5s 94c, 12s 55c, 20s 05c, and this morning's card said 36s 93c). The prior was written for eggs at
-  1s to 2s; the market has done that already. R20261130-1753-01 sets the egg profile's lift to zero. Validated in
-  a scratch copy: the Dec 17 forecast reads 6s 09c and the 36s card is gone.
+- **Research update 20261130-1753: accepted by the owner** (question card, asked 11:46 am, answered by 12:23 pm).
+  R20261130-1753-01 sets the Winter Veil egg profile's lift from 1.2 (3.3x) to zero: the forecast had multiplied
+  today's price by 3.3 whatever it was (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its
+  Dec 17 target went 5s 94c, 12s 55c, 20s 05c). After it: no egg card, and the forecast for Dec 17 reads 6s 09c.
+  **What it does not do:** eggs sit in the `winter_veil` group, whose general tag still gives them the bump every
+  holiday good gets (35% on day three: 7s 44c for Dec 18). The finding's summary said "about today's level"; that
+  is true to within that bump. Taking the egg out of the general bump is a second change and his to decide (a
+  finding for the next update: remove the line from `winter_veil`, add it to `cooking_mats` with its own tag).
+- **His other two answers at the same card:** the daily study session also runs the lab's daily scoring (the
+  scheduled task's instructions were changed on his yes); the two small real-gold tests (merchant goods,
+  campfires) are left alone until riding.
 - **Reagent tags stop after one step** (`research.inherited_tags`): hours after Dark Iron Bar was accepted as a
   raid consumable's reagent, the next update proposed Dark Iron Ore as "a reagent of a consumable with that demand
   driver", and Thick Leather the same way. A tag an item itself inherited through an accepted finding is not

@@ -32,5 +32,6 @@ findings:
         value: 0.0
         old: 1.2
     type: external
-    status: pending
+    status: accepted
     id: R20261130-1753-01
+    decided_at: '2026-11-30T19:23:35.840179+00:00'

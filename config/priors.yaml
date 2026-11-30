@@ -61,7 +61,7 @@ event_types:
     tags:
       holiday_winter_veil: {runup: 0.30, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
       raid_consumable: {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
-      winter_veil_cooking: {runup: 1.2, lead_days: 1, peak_days: 2, persist: 0.0, decay_days: 10, sd: 0.6, confidence: 0.3}
+      winter_veil_cooking: {runup: 0.0, lead_days: 1, peak_days: 2, persist: 0.0, decay_days: 10, sd: 0.6, confidence: 0.3}
   darkmoon_faire:
     tags:
       dmf_turnin: {runup: 0.0, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
