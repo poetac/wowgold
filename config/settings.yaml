@@ -138,6 +138,7 @@ forecast:
   # those exist the index is built from Auctionator scans; set true to let that index drive the drift too.
   drift_from_backfill: true
 
+  recurring_events: true
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,

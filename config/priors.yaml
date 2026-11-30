@@ -64,7 +64,8 @@ event_types:
       winter_veil_cooking: {runup: 1.2, lead_days: 1, peak_days: 2, persist: 0.0, decay_days: 10, sd: 0.6, confidence: 0.3}
   darkmoon_faire:
     tags:
-      dmf_turnin: {runup: 0.55, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
+      dmf_turnin: {runup: 0.0, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
+      dmf_drop: {runup: 0.55, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
   ban_wave:
     rationale: Mass bot bans cut supply of botted goods for one to two weeks.
     tags:

@@ -184,11 +184,11 @@ groups:
     tags: [farm_herb, bot_heavy, endgame_crafting]
     items:
       - "Black Lotus | raid_consumable scarce_material | every flask; capped by Mister Graphed at 50g"
-      - "Dreamfoil | raid_consumable resist_arcane resist_fire resist_frost resist_nature resist_shadow | Greater Fire Protection, Supreme Power, Alchemy Lab"
-      - "Mountain Silversage | raid_consumable"
+      - "Dreamfoil | hyjal_raid raid_consumable resist_arcane resist_fire resist_frost resist_nature resist_shadow | Greater Fire Protection, Supreme Power, Alchemy Lab"
+      - "Mountain Silversage | hyjal_raid raid_consumable"
       - "Plaguebloom | profession_leveling raid_consumable"
       - "Icecap | hyjal_raid raid_consumable resist_frost"
-      - "Golden Sansam | raid_consumable"
+      - "Golden Sansam | hyjal_raid raid_consumable"
       - "Gromsblood | raid_consumable"
       - "Sungrass | profession_leveling raid_consumable resist_fire"
       - "Arthas' Tears | profession_leveling raid_consumable"
@@ -279,7 +279,7 @@ groups:
       - "Arcane Crystal | endgame_crafting scarce_material | capped by Mister Graphed at 50g"
       - "Enchanted Thorium Bar | endgame_crafting"
       - "Dark Iron Ore | endgame_crafting"
-      - "Dark Iron Bar | endgame_crafting"
+      - "Dark Iron Bar | endgame_crafting raid_consumable"
       - "Truesilver Ore | endgame_crafting"
       - "Truesilver Bar | endgame_crafting profession_leveling"
       - "Mithril Ore | profession_leveling"
@@ -316,7 +316,7 @@ groups:
       - "Dense Blasting Powder | raid_consumable"
       - "Solid Blasting Powder"
       - 'Heavy Thorium Bar | crafted_tier_mat endgame_crafting raid_consumable | Forever bar: 384 in 28 crafted-tier recipes; 8 per 200 raid ammo'
-      - Heavy Thorium Ore | crafted_tier_mat endgame_crafting | Forever ore; smelts into Heavy Thorium Bar
+      - Heavy Thorium Ore | crafted_tier_mat endgame_crafting raid_consumable | Forever ore; smelts into Heavy Thorium Bar
   - id: cloth
     tags: [farm_cloth, bot_heavy]
     items:
@@ -340,7 +340,7 @@ groups:
   - id: leather
     tags: [farm_leather, bot_heavy]
     items:
-      - "Rugged Leather | endgame_crafting multi_profession profession_leveling"
+      - "Rugged Leather | endgame_crafting multi_profession profession_leveling raid_consumable"
       - "Rugged Hide | endgame_crafting"
       - "Cured Rugged Hide | cooldown_product crafted_tier_mat early_premium endgame_crafting | Leatherworking cooldown"
       - "Enchanted Leather | endgame_crafting"
@@ -469,12 +469,12 @@ groups:
   - id: darkmoon_turnins
     tags: [dmf_turnin, event_driven]
     items:
-      - "Small Furry Paw | farm_leather"
-      - "Torn Bear Pelt | farm_leather"
-      - "Soft Bushy Tail | farm_leather"
-      - "Vibrant Plume"
-      - "Evil Bat Eye"
-      - "Glowing Scorpid Blood"
+      - "Small Furry Paw | dmf_drop farm_leather"
+      - "Torn Bear Pelt | dmf_drop farm_leather"
+      - "Soft Bushy Tail | dmf_drop farm_leather"
+      - "Vibrant Plume | dmf_drop"
+      - "Evil Bat Eye | dmf_drop"
+      - "Glowing Scorpid Blood | dmf_drop"
       - "Copper Modulator"
       - "Whirring Bronze Gizmo"
       - "Mechanical Repair Kit"
@@ -1144,3 +1144,8 @@ groups:
       - 'Recipe: Superior Frenzy Potion | recipe | teaches Superior Frenzy Potion'
       - 'Blueprint: Toxin Study | recipe | teaches the camp object Toxin Study'
       - "Recipe: Cleric's Elixir | recipe | teaches Cleric's Elixir"
+  - id: auto_promoted
+    tags: []
+    items:
+      - 'Minor Mageblood Elixir | elixir | promoted automatically: about 23g a day traded'
+      - 'Disgusting Oozeling | collectible | promoted automatically: about 49g a day traded'

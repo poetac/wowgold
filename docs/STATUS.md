@@ -70,12 +70,13 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   in 8 minutes, not 52s 80c (the moss was lifted to 7s 65c against a usual 4s 88c); the walk 1g 27s, not 1g 38s;
   Thick Hide goes to a merchant. Sell lines, wagers and the portfolio are untouched (they already use the lowest
   listing or are scored on the market value); goods without a day of hourly lows keep the old price and its caps.
-- **Research update 20261130-1530 (this session): nine findings wait for the owner.** The one that matters: **the
+- **Research update 20261130-1530 (this session): nine findings, all accepted by the owner at 9:35 am Phoenix**
+  (he ticked all four groups; applied with `wowgold research apply`, logged in `research/decisions.jsonl`). The one that matters: **the
   forecast has never applied the Darkmoon Faire's profile**. It leaves out every recurring calendar entry and the
   Faire is one, so the profile accepted on Nov 27 and measured on November's Faire moved no forecast (the audit
   digger's claim, confirmed in `forecast.forecast_items`). The code that lets a recurring event with a prior reach
-  the forecast is in, tested, and **off** (`forecast.recurring_events`, unset); with it on the forecast looks one
-  Faire ahead and the weekly reset stays out. Finding R20261130-1530-09 switches it on and moves the profile to a
+  the forecast went in tested and switched off (`forecast.recurring_events`); with it on the forecast looks one
+  Faire ahead and the weekly reset stays out. Finding R20261130-1530-09, now accepted, switched it on and moved the profile to a
   new tag `dmf_drop` on the six drops, because the crafted hand-ins did not move in November (his scans: the drops
   a median 1.7x on day 3, the crafted ones 1.06x) and the switch alone would put cards on Thorium Widget and
   Rugged Armor Kit. Validated in a scratch copy of the repository (apply, then the whole pipeline): off, the cards
