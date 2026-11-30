@@ -355,6 +355,18 @@ def test_a_wager_he_decided_to_sell_is_sold_not_held(tmp_path):
         "lower price did no better.")
     assert len(line["why"]) <= 480 and len(P._jump_words(up.loc[15997], 90.0)) < 250     # the addon's rows carry 480
     assert P._jump_words(up.loc[15997], 60.0) == ""             # the price to post is back under 1.5x the old level
+    # a buyout and relist on a good the jump rule does not cover (few listings, few sales): the line says what
+    # followed relists. Nov 30: a pair of trousers "at 4g 95s 99c, about 19 sell a day", an hour after the relist.
+    rel = view.copy()
+    rel["reset_from"], rel["reset_age_h"] = [float("nan"), 44.0], [float("nan"), 1.0]
+    words = P._jump_words(rel.loc[15997], 90.0)
+    assert words == (" The lowest listing is one seller's relist: it stood near 44c an hour ago. After such relists (seven "
+                     "houses, Nov 28 and 29) nothing sold at the new price in the first hour four times in five, and a third "
+                     "were back near the old price within six hours. This may sit.")
+    assert P._jump_words(rel.loc[15997], 60.0) == "" and P._jump_words(rel.loc[6889], 900.0) == ""
+    both = up.copy()
+    both["reset_from"], both["reset_age_h"] = [float("nan"), 30.0], [float("nan"), 2.0]
+    assert "jumped from about 44c" in P._jump_words(both.loc[15997], 90.0)     # a measured jump keeps its own sentence
     assert P._jump_words(up.loc[6889], 200.0) == "" and P._jump_words(view.loc[15997], 90.0) == ""
     assert "jumped from about 44c within the last hour." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 0.0}), 90.0)
     assert "jumped from about 44c an hour ago." in P._jump_words(pd.Series({"jump_from": 44.0, "jump_age_h": 1.0}), 90.0)

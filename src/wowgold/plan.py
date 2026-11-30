@@ -32,6 +32,13 @@ PEAK_HOURS = "between 4 and 8 pm"   # the owner's evening (Phoenix): the busiest
 # hours on was a median 1.32x the level before, and a post at 1.3x that level earned less per unit than one at the
 # jumped price on every house. Rerun the study on more days before changing these words.
 JUMP_STUDY = {"where": "seven houses, Nov 28", "level_6h": 1.3}
+# What followed a buyout and relist (analytics.resets, any good, not only steady sellers): the same study on both
+# days, 1,597 relists on 926 goods. Nothing sold at the new price in the first hour after 82% of them, 89% still
+# stood that high an hour later, and the lowest listing was back within 20% of the old level in 17% within three
+# hours and 33% within six. The sentence is for a sell line whose price to match is such a relist and that the jump
+# sentence does not cover (Nov 30: "Silk-threaded Trousers x1 at 4g 95s 99c, about 19 sell a day", an hour after five
+# pairs were bought from 99s up and relisted).
+RELIST_STUDY = {"where": "seven houses, Nov 28 and 29"}
 
 
 def listing_hours(price: float, vendor: float) -> int:
@@ -465,12 +472,25 @@ def _jump_words(r: pd.Series, post: float) -> str:
     the same day. The posting price stays the lowest listing: in the study a lower price did no better."""
     before, age = _pos(r.get("jump_from")), r.get("jump_age_h")
     if not before or age is None or pd.isna(age) or post < 1.5 * before:
-        return ""
+        return _relist_words(r, post)
     ago = "within the last hour" if age < 0.75 else "an hour ago" if age < 1.5 else f"{age:.0f} hours ago"
     # "jumped from X, N hours ago": N counts from the snapshot that showed the jump, where the old level was already gone
     return (f" The lowest listing jumped from about {fmt(before)} {ago}. After such a jump ({JUMP_STUDY['where']}) nothing sold "
             f"at the new price in six hours half the time or more, and the price typically ended near "
             f"{fmt(before * JUMP_STUDY['level_6h'])}. This may sit; a lower price did no better.")
+
+
+def _relist_words(r: pd.Series, post: float) -> str:
+    """The same for a price that is one seller's buyout and relist (analytics.resets) on a good the jump sentence
+    does not cover: what followed relists where it was measured (RELIST_STUDY). The posting price stays the lowest
+    listing; the line stops reading like a sale that is about to happen."""
+    before, age = _pos(r.get("reset_from")), r.get("reset_age_h")
+    if not before or age is None or pd.isna(age) or post < 1.5 * before:
+        return ""
+    ago = "within the last hour" if age < 0.75 else "an hour ago" if age < 1.5 else f"{age:.0f} hours ago"
+    return (f" The lowest listing is one seller's relist: it stood near {fmt(before)} {ago}. After such relists "
+            f"({RELIST_STUDY['where']}) nothing sold at the new price in the first hour four times in five, and a third "
+            f"were back near the old price within six hours. This may sit.")
 
 
 def _line(item, name, qty, price, kind, why, priority) -> dict:

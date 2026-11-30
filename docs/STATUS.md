@@ -85,6 +85,11 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   tags (raid_consumable on Dark Iron Bar, Heavy Thorium Ore, Rugged Leather; hyjal_raid on Dreamfoil, Golden
   Sansam, Mountain Silversage). Not filed yet, evidence too thin or no mechanism: dropping scan day Nov 24 (no
   way to exclude a scan day exists), `early_premium` (one held-out week), Tiger Meat (no kill rate).
+- **A sell line at someone's relisted price says so** (`plan._relist_words`): this morning the plan read "Silk-threaded
+  Trousers x1 at 4g 95s 99c, about 19 sell a day", an hour after five pairs were bought from 99s up and relisted.
+  The jump sentence covers only goods that sell steadily; a relist on any other good now gets its own, from the
+  same study on both days (1,597 relists: nothing sold at the new price in the first hour after 82%, a third back
+  near the old price within six hours). The price to post is unchanged.
 - **The private lab repository** `poetac/wowgold-lab` was created by the owner at 9:36 am and holds the lab from
   its first commit: both waves' write-ups, the twelve frozen models and their hashes, the board with its first
   later day, both red teams' files and the frozen posting rule. Checked private through the API before anything
