@@ -85,6 +85,17 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   tags (raid_consumable on Dark Iron Bar, Heavy Thorium Ore, Rugged Leather; hyjal_raid on Dreamfoil, Golden
   Sansam, Mountain Silversage). Not filed yet, evidence too thin or no mechanism: dropping scan day Nov 24 (no
   way to exclude a scan day exists), `early_premium` (one held-out week), Tiger Meat (no kill rate).
+- **The private lab repository** `poetac/wowgold-lab` was created by the owner at 9:36 am and holds the lab from
+  its first commit: both waves' write-ups, the twelve frozen models and their hashes, the board with its first
+  later day, both red teams' files and the frozen posting rule. Checked private through the API before anything
+  else was done with it. It has its own CLAUDE.md: nothing in it is published, frozen files stay frozen, the exam
+  is not run twice.
+- **A third round, at his word** (asked at 8:37 am with a recommendation against repeating the first two; his
+  answer at 9:35: "Three diggers now"): one agent each on Winter Veil and his 80 eggs, on the best use of his
+  three kinds of time (the walk, ten keyboard minutes, a free hour), and on which goods really sell (an estimate
+  of sales between `sold_sure` and `sold_lo`, from the raw pair and the rule that stackable goods are bought
+  cheapest first). A red team follows. Brief: the lab repository, `wave3/BRIEF3.md`. Results stay private; what
+  changes the public code arrives as code with tests, what changes an assumption as a finding.
 - **The swarm**: wave 2's eleven diggers and both red teams finished in the night; the twelve frozen wave 1
   models were scored on their first later day (Nov 29, all seven houses) with `board.py forward`. Verdicts,
   numbers and the board are private (the lab folder and the project doc). Public and method-level: the red
@@ -127,9 +138,11 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   actually make, and a sell test), and no look-ahead in any model. The scout: Blizzard's API serves no auctions
   for Classic Era, Hardcore, SoD or Anniversary, so "other live versions" is closed; seven data requests are
   drafted for the owner to send (TradeSkillMaster first).
-- **To do when the lab repository exists**: push the lab folder to it; update the "wowgold daily study" task so
-  each day it attaches the lab, rebuilds /tmp/swarm/dev/arch (the Nov 27 and 28 archives of houses 111, 113, 116,
-  117, 120), runs `board.py forward` and `render` with `SWARM_HOME` at the lab clone, and pushes the lab.
+- **The lab repository exists since Nov 30** (the owner created `poetac/wowgold-lab`, private; the lab folder was
+  pushed the same morning). Still to do, and it needs his word because it changes a scheduled task: the "wowgold
+  daily study" task attaches the lab each day, rebuilds /tmp/swarm/dev/arch (the Nov 27 and 28 archives of houses
+  111, 113, 116, 117, 120), runs `board.py forward` and `render` with `SWARM_HOME` at the lab clone, and pushes
+  the lab.
 - **Flips** (his idea, 5:25 pm: buy out a good's whole stock, relist much higher, in a fast dedicated session): the
   Nov 29 jump study says that flip mostly loses on goods that sell, and its mirror image (buying fresh dumps,
   selling into others' resets) is where the gain is. He decided: a flip board in game, in the addon; on paper
@@ -470,6 +483,7 @@ summary is `docs/notes/2026-11-28-overnight.md`._
       under their 4s 50c target (1s 92c a day in deposit, back when they sell); at a just-jumped price the line
       says it may sit. Both come out of the mail before Dec 27.
 - [ ] `/reload` (the addon files were replaced at 23:15 UTC; the catch log starts with the next cast after it).
+- [x] The private repository `poetac/wowgold-lab`: created by the owner on Nov 30; the lab is in it.
 - [ ] The heartbeat: reminded with the steps on Sun Nov 29, 10:00 Phoenix (his commit is what registers the
       schedule, so a session must not edit the two workflow files for him).
 - [x] Research update 20261128-0757: his picks applied ("Apply your picks", Nov 28): #14 lowers the Grave Moss

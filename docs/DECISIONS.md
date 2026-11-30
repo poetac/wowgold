@@ -715,3 +715,15 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   off (`forecast.recurring_events`), and one finding carries the switch together with the tag split; he accepts or
   ignores both at once. The alternative, fixing the code and filing the tags separately, would have published
   overstated cards a week before the Faire.
+
+## 2026-11-30, morning: the owner's decisions
+- **All nine findings of research update 20261130-1530 accepted** (he ticked all four groups at 9:35 am). The
+  Faire's profile now reaches the forecast for the six drops; the crafted hand-ins carry no price assumption until
+  December's Faire is measured.
+- **Three diggers now** (his pick among: three diggers, wait for Dec 5, no more agents). The session had advised
+  against repeating the first two rounds and named three questions that could change what he does this month.
+  The larger wave still waits for seven clean days (about Dec 5).
+- **`poetac/wowgold-lab` exists and is private.** He created it and gave the session access. The public
+  repository keeps the scorer, the rules and the decisions; models, the board, leads and picks live there.
+- The session's answer on the morning's two real-gold tests was to leave them to him: his pause allows only
+  purchases that cannot lose, and an exception is his to make, not the plan's.
