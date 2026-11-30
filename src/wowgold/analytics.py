@@ -29,6 +29,11 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     span_days = ((g["ts"].max() - g["ts"].min()).dt.total_seconds() / 86400.0).rename("span_days")
     qty_med = g["qty"].median().rename("qty_med")
     d25_med = g["d25"].median().rename("d25_med") if "d25" in win else pd.Series(dtype="float64", name="d25_med")
+    # the usual lowest listing of the last day: the median of its hourly lows, where six or more snapshots saw the
+    # good (fewer says little: scan days only, or a good that comes and goes). What he gets for a good is a lowest
+    # listing at some later hour, and this reads it better than the latest price does (farming._price).
+    day_lows = win[win["ts"] > last_ts - pd.Timedelta(hours=24)].groupby("item")["min"]
+    min_med_24h = day_lows.median().where(day_lows.count() >= 6).rename("min_med_24h")
 
     # sales per day = sales over the hours they were measured in: a row's sales cover its gap since the snapshot it
     # was diffed against (gap_h; rows from before gap_h existed covered about an hour). Counting rows instead
@@ -63,7 +68,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
 
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
-    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol,
+    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, min_med_24h, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol,
                 resets(h, last_ts), jumps(h, last_ts)], how="left")
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1

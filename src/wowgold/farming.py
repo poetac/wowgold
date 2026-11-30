@@ -222,14 +222,31 @@ def _ids_by_name(view: pd.DataFrame | None, meta: dict[int, dict]) -> dict[str, 
 SPIKE_CAP = 1.5   # what you pick sells over days: price it at no more than 1.5x its 7-day median
 
 
+def _price(r: pd.Series) -> float | None:
+    """What a unit he gathers is likely to fetch when he gets to the auction house: the lower of the lowest listing
+    now and the usual lowest listing of the last day (`min_med_24h`, analytics.market_view). He sells by matching the
+    lowest listing at some later hour, so that hour's low is what a price has to predict. Measured on Nov 28 against
+    the lows of the hours that followed (the swarm's second red team, Nov 30): on house 114 the latest market value,
+    which this module used, stood 25% or more above them for 40% of the goods he gathers; the latest low for 30%;
+    this price for 16%, with the median error down from 20% to 13%. The same order on the four other houses checked.
+    None without a day of hourly lows (scan days only): the caller keeps the market value and its caps."""
+    low, usual = r.get("min"), r.get("min_med_24h")
+    if low is None or usual is None or pd.isna(low) or pd.isna(usual) or float(low) <= 0 or float(usual) <= 0:
+        return None
+    return min(float(low), float(usual))
+
+
 def _net(view: pd.DataFrame | None, item: int | None, cut: float) -> float:
-    """What a gathered unit nets after the cut, at today's market value but never more than SPIKE_CAP times its
-    7-day median: a one-hour buyout (Wild Steelbloom went 69c -> 6s 80c for an hour on Nov 28) mustn't send him
-    farming for a price that is gone by the time he posts."""
+    """What a gathered unit nets after the cut, at the price it is likely to fetch (_price; today's market value
+    where a day of hourly lows is missing) but never more than SPIKE_CAP times its 7-day median: a one-hour buyout
+    (Wild Steelbloom went 69c -> 6s 80c for an hour on Nov 28) mustn't send him farming for a price that is gone by
+    the time he posts."""
     if item is None or view is None or view.empty or item not in view.index:
         return 0.0
     r = view.loc[item]
-    p = r.get("mkt")
+    p = _price(r)
+    if p is None:
+        p = r.get("mkt")
     if p is None or pd.isna(p):
         return 0.0
     med = r.get("b50")
@@ -327,7 +344,8 @@ def gather_list(view: pd.DataFrame, fc: pd.DataFrame, meta: dict[int, dict], pro
         ok = reachable(prof, skill_need, zone, rr or None)
         if ok is False:
             continue
-        net = mkt * (1 - cut)
+        price = _price(r)       # what it is likely to fetch, not the latest price (a relist's tail read as income)
+        net = (mkt if price is None else price) * (1 - cut)
         vendor = m.get("sell")
         vendor = float(vendor) if isinstance(vendor, (int, float)) and not pd.isna(vendor) else 0.0
         value = max(net, vendor)

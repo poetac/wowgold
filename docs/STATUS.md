@@ -62,6 +62,14 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   1.21x the old level, not 1.32x (1.26x pooled). The plan's sentence stands and its constant is refreshed with
   the full week. New: the mean and the median disagree (on house 114 the post at 1.3x had the better median on
   both days); the posting rule frozen in the lab gets its clean test on market day Nov 30.
+- **Gathered goods are priced at what they are likely to fetch** (`farming._price`, new column `min_med_24h` in the
+  market view): the lower of the lowest listing now and the median of the last day's hourly lows, in place of the
+  latest market value. He sells by matching the lowest listing at some later hour; measured against those hours
+  on Nov 28 (the second red team's check, five houses), the latest market value stood 25% or more too high for
+  40% of his goods on house 114, this price for 16%. On this morning's plan: the Grave Moss route reads 33s 34c
+  in 8 minutes, not 52s 80c (the moss was lifted to 7s 65c against a usual 4s 88c); the walk 1g 27s, not 1g 38s;
+  Thick Hide goes to a merchant. Sell lines, wagers and the portfolio are untouched (they already use the lowest
+  listing or are scored on the market value); goods without a day of hourly lows keep the old price and its caps.
 - **The swarm**: wave 2's eleven diggers and both red teams finished in the night; the twelve frozen wave 1
   models were scored on their first later day (Nov 29, all seven houses) with `board.py forward`. Verdicts,
   numbers and the board are private (the lab folder and the project doc). Public and method-level: the red

@@ -318,6 +318,33 @@ def test_farm_value_is_capped_at_one_and_a_half_times_the_weekly_median():
     assert farming._net(view, 3355, 0.0) == 73.0                # one seller's relist: its usual price, no uplift
 
 
+def test_a_gathered_good_is_priced_at_the_lower_of_the_latest_low_and_the_days_usual_low():
+    """Grave Moss on Nov 30: lifted to 7s 65c against a day's usual low of 4s 88c, and the plan read "52s 80c in 8
+    minutes" off the lifted price. He sells by matching the lowest listing at some later hour; the lower of the latest
+    low and the day's usual low predicts that hour best (farming._price)."""
+    from wowgold.analytics import market_view
+
+    ts = pd.date_range("2026-11-29T10:26Z", periods=30, freq="h")
+    lows = [480.0] * 24 + [500.0] * 3 + [765.0] * 3                       # lifted for the last three hours
+    rows = [{"ts": t, "item": 3369, "n": 40, "qty": 1000, "min": lo, "mkt": lo + 10, "p10": lo, "p25": lo, "p50": lo,
+             "d5": 100, "d10": 200, "d25": 300, "cost10": 0, "sold_lo": 10, "sold_hi": 10, "new_qty": 0, "gap_h": 1.0}
+            for t, lo in zip(ts, lows)]
+    rows += [{**rows[-1], "item": 785, "ts": t, "min": 200.0, "mkt": 210.0} for t in ts[-3:]]     # three looks: no usual low
+    v = market_view(pd.DataFrame(rows))
+    assert v.loc[3369, "min_med_24h"] == 480.0 and pd.isna(v.loc[785, "min_med_24h"])
+    assert farming._price(v.loc[3369]) == 480.0 and farming._price(v.loc[785]) is None
+    assert farming._net(v, 3369, 0.05) == 480.0 * 0.95                    # the usual low, not the lifted 7s 75c
+    assert farming._net(v, 785, 0.0) == 210.0                             # no day of lows: the market value, as before
+    dip = v.copy()
+    dip.loc[3369, "min"] = 300.0
+    assert farming._net(dip, 3369, 0.0) == 300.0                          # under its usual low: what it fetches now
+    # the gather table reads the same price: its own net, and so the per-node value and the route estimates
+    meta = {3369: {"name": "Grave Moss", "class_id": 7, "subclass_id": 9}}
+    table = farming.gather_list(v.assign(name="Grave Moss", tags=[["farm_herb"]] * len(v)).loc[[3369]], pd.DataFrame(), meta,
+                                set(), ["Herbalism"], {}, cut=0.05)
+    assert table["Herbalism"][0]["net_each"] == 456
+
+
 WATERS = {
     "yields": {"casts_per_10min": 30},
     "fishing": {

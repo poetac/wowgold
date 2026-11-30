@@ -704,3 +704,8 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   10:33 UTC the session started one collect run itself and tried to leave four one-time stand-in tasks for the
   morning. The session's permission check refused them; the session did not look for another way. No snapshot
   was lost. What keeps the hourly snapshots safe at night is a machine that stays on (the PC, or cron-job.org).
+- **What he gathers is valued at the lower of the latest low and the day's usual low.** A reading rule in code, not
+  an assumption in `config/`, so it went in as code with a test and this note rather than as a finding: it changes
+  no prior, no calendar entry and no list. It only lowers numbers (a lifted price no longer reads as income), and
+  the 7-day cap and the relist rule stay on top of it. Not extended to the portfolio or the wager cards: those are
+  graded on the market value, and changing what they are graded on is a separate question.
