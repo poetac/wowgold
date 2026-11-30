@@ -757,9 +757,15 @@ def _squash(cwd, *args):
                           text=True, env=env, cwd=str(REPO))
 
 
+def _utc_day():
+    """The squash script stamps the UTC day (`date -u`): a machine west of UTC is still on yesterday's date in its
+    evening, so the test must not ask the local calendar."""
+    return datetime.now(timezone.utc).date()
+
+
 def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
     import json
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     remote, a, b = _repos(tmp_path)
     (a / "hourly" / "114").mkdir(parents=True)
@@ -781,13 +787,13 @@ def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
     assert "squash schedule starts" in _git(remote, "log", "-1", "--format=%s", "data").stdout   # committed and pushed
     assert _count(remote) == 4
 
-    (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (date.today() - timedelta(days=3)).isoformat()}))
+    (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (_utc_day() - timedelta(days=3)).isoformat()}))
     _git(a, "add", "-A")
     _git(a, "commit", "-qm", "recent squash")
     _git(a, "push", "-q", "origin", "data")
     assert "not due" in _squash(a, "weekly").stdout
 
-    (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (date.today() - timedelta(days=8)).isoformat()}))
+    (a / "state" / "maintenance.json").write_text(json.dumps({"squashed": (_utc_day() - timedelta(days=8)).isoformat()}))
     _git(a, "commit", "-qam", "old squash")
     _git(a, "push", "-q", "origin", "data")
     _git(b, "pull", "-q")
@@ -815,10 +821,10 @@ def test_weekly_squash_drops_history_and_backs_up_only_derived_data(tmp_path):
     assert _git(remote, "show", "data:daily/114.csv").stdout == "derived\n"
     assert _git(remote, "show", "data:g.txt").stdout == "mac sync\n"
     m = json.loads(_git(remote, "show", "data:state/maintenance.json").stdout)
-    assert m["squashed"] == date.today().isoformat()
+    assert m["squashed"] == _utc_day().isoformat()
     assert _git(remote, "cat-file", "-e", "data~1").returncode != 0
 
-    bundle = tmp_path / f"derived-{date.today().isoformat()}.bundle"
+    bundle = tmp_path / f"derived-{_utc_day().isoformat()}.bundle"
     assert bundle.exists()
     restored = tmp_path / "restored"
     _git(tmp_path, "clone", "-q", "-b", "backup-derived", str(bundle), str(restored))
