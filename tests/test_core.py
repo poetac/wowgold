@@ -802,6 +802,9 @@ def test_certain_sales_are_units_taken_from_a_listing_that_is_still_there():
     sizes = {(b["from"], b["to"]): (b["listings"], b["units"], b["suspect_units"]) for b in gone["by_size"]}
     assert sizes[(20, 199)] == (1, 37, 37) and sizes[(2000, None)] == (1, 19474, 0) and sizes[(1, 19)] == (0, 0, 0)
     assert rep["most_unsure"][0] == {"item": 7, "sold_sure": 120, "sold_lo": 19594, "sold_hi": 19594}
+    # real snapshots repeat (item, quantity) among their new listings; the first real pair (Nov 29) stopped the report
+    more = pd.concat([curr, comm([(32, 7, 2000, 48, "VERY_LONG")])], ignore_index=True)
+    assert pair_report(prev, more, 1.0)["gone_whole"]["reprice_suspect_units"] == 37
     # empty or first snapshots: an empty report, no error
     empty = pair_report(prev.iloc[0:0], curr, 1.0)
     assert empty["sold_lo"] == 0 and empty["sure_share"] is None and empty["gone_whole"]["units"] == 0

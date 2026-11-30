@@ -272,8 +272,12 @@ def pair_report(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, 
         once = g1[g1 == 1].index.intersection(n1[n1 == 1].index)
         if len(once):
             cand = gone.set_index(["item", "qty"]).loc[once].reset_index()
-            nu = new.set_index(["item", "qty"])["unit"]
-            cand = cand[[int(nu.loc[(i, q)]) != int(u) for i, q, u in zip(cand["item"], cand["qty"], cand["unit"])]]
+            # the price of the one new listing of each such size. Looked up in a dict: the new listings as a whole
+            # repeat (item, quantity) pairs, and .loc on such an index returns a Series, not a number (the first
+            # real pair, Nov 29, stopped here)
+            nw = new[["item", "qty", "unit"]].astype("int64").set_index(["item", "qty"])["unit"]
+            unit_of = nw[nw.index.isin(once)].to_dict()
+            cand = cand[[unit_of[(int(i), int(q))] != int(u) for i, q, u in zip(cand["item"], cand["qty"], cand["unit"])]]
             suspects = cand[cand["qty"] >= 2]
     buckets = []
     for lo, hi in SIZE_BUCKETS:

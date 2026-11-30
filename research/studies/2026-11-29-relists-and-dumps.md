@@ -200,6 +200,61 @@ in the first hour after two of these; the 54 were the buyout hour. Corrected the
   sellers move several items, so the events are not independent.
 - **Which items are "steady" rests on the same estimate.**
 
+## Nov 30: the same on a second day
+
+Market day 2026-11-29 (a Sunday) closed at 10:00 UTC on Nov 30 and its seven archives went through the same script,
+alone and pooled with Nov 28. Nothing was tuned between the two days. The second day repeats the first nearly number
+for number; the one figure that moved is how far the lowest listing has come back six hours after a jump.
+
+| steady sellers, jumps followed for six hours | Nov 28 | Nov 29 | both days |
+|---|---|---|---|
+| jumps (items) | 389 (245) | 369 (236) | 758 (354) |
+| nothing sold at the jumped price in six hours | 51% to 87% | 55% to 90% | 53% to 88% |
+| under half a usual hour's units sold, at least | 76% | 79% | 78% |
+| lowest listing six hours on, against the level before (median) | 1.32x | 1.21x | 1.26x |
+| the same against the day's median low | 1.12x | 1.06x | 1.09x |
+| match minus near, lot of one usual hour (mean, standard error) | +0.45 ± 0.11 | +0.27 ± 0.05 | +0.37 ± 0.06 |
+| houses where match minus near is above zero | 7 of 7 | 7 of 7 | 7 of 7 |
+| match better / near better / the same | 46% / 16% / 38% | 38% / 21% / 40% | 43% / 18% / 39% |
+| per unit, median: match, near, wait | 1.27x, 1.24x, 1.25x | 1.17x, 1.24x, 1.15x | 1.23x, 1.24x, 1.19x |
+
+House 114 alone, both days (207 jumps): nothing sold in 46% to 85%, the lowest listing six hours on a median 1.20x the
+level before, match minus near +0.18 ± 0.03.
+
+What holds, so the plan's sentence stays as it is (`plan.JUMP_STUDY`): after a jump on a steady seller nothing sells
+at the new price in six hours half the time or more; the price ends near 1.3x the old level (1.26x over both days:
+the constant is refreshed with the full week, as planned); and a post at 1.3x the old level earned less on average
+than a post at the jumped price on every house, on both days.
+
+What the second day adds: **the average and the typical case do not agree.** The mean favours matching because
+of the jumps that hold: fewer than one matched post in ten sells out, at a median 2.6x the old level. The medians
+are level across the seven houses (matched against near: 1.27x and 1.24x on Nov 28, 1.17x and 1.24x on Nov 29). On
+house 114 the post at 1.3x the old level had the better median on both days (1.24x against 1.17x and 1.12x): it sold
+out within six hours 45% and 40% of the time, where the matched post mostly sat and what was left of it was worth
+the faded price. A seller who posts many small lots and can wait takes the mean; a seller who is at the house once a
+day and wants the gold this week is closer to the median. The plan keeps "match the lowest listing" for now. The
+posting rule frozen on Nov 30 in the private lab (five rows, one of them for a fresh jump) gets its first clean test
+on market day Nov 30, and that test, not this table, decides whether the plan's posting price changes.
+
+The other tables, same definitions:
+
+| | Nov 28 | Nov 29 | both days |
+|---|---|---|---|
+| all jumps: events, median size | 2,235, 2.7x | 2,056, 2.7x | 4,291, 2.7x |
+| steady sellers: back within 20% in three hours, in six | 44%, 66% | 43%, 67% | 43%, 67% |
+| relists (production's definition): events, back within 20% in three hours | 792, 17% | 805, 16% | 1,597, 17% |
+| units sold against a usual hour with the lowest listing at 1.1x to 1.3x the usual low (median) | 0.54 | 0.64 | 0.58 |
+| at 1.5x to 2x | 0.26 | 0.29 | 0.28 |
+| at 3x or more | 0.02 | 0.00 | 0.00 |
+| dumps 20% to 35% under the last hour's low: events, sold three hours on, median net per unit | 2,578, +0.02 | 2,574, +0.04 | 5,152, +0.03 |
+| dumps 35% to 50% under | 806, +0.22 | 792, +0.21 | 1,598, +0.21 |
+| dumps 50% or more under | 517, +0.78 | 570, +0.82 | 1,087, +0.79 |
+
+Two days of one weekend are still one kind of day. The week (Nov 28 to Dec 4) and the split by hour remain the next
+step, and the caveats above stand: the sales are estimates (the first sales check on a raw pair, Nov 29 10:26 to
+11:26 UTC on house 114: 21% of the units counted as sold were certain, 9% by value; see `docs/STATUS.md`), and the
+± is too small.
+
 ## Rerun
 
 Download the archives for the days wanted (release `archive-YYYY-MM`, assets `h<house>_<day>.csv.gz`, kept 30 days)

@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-11-30 ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-11-30 ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,64 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 30, early morning Phoenix: the first market day closed by the clock (a scheduled check)
+- **Every run failed from 10:02 to 10:52 UTC, fixed.** The clock-based close of Nov 29 wrote, as designed, a row for
+  an item whose last listing sold at the day's first snapshot: a sale, no observation, no price. Three such rows
+  on house 114 (items 252827, 2144, 2241) became "today's price" in `auctionator.daily_view`; the forecast rounded
+  a NaN and the addon data cast one, and three collect runs failed. Snapshots were collected and committed
+  throughout (the workflow commits them before it analyzes); the dashboard, the plan and the addon data stood
+  still for 50 minutes. Fix (55ff7cd): the daily view takes each item's newest priced day, and the market view
+  drops and counts any row without a price (`view_unpriced_dropped` in health). Test added.
+- **The day was closed three times, harmlessly; fixed too (7c7e07b).** The 10:02 run closed all seven houses and
+  uploaded the nine archives, but no snapshot was new (all seven arrive at :26) and the workflow saved its cache
+  only after a new snapshot. The 10:17 run started from the old cache and closed the day again, and the first
+  snapshot of Nov 30 closed it a third time. Same numbers each time: the second close rewrote the day's 7,373 lines a
+  house only because zeros in `sold_sure` were written as 0.0 (the month's older rows are blank there; from
+  December both paths write whole numbers), and the day's order-book file went into git three times because gzip
+  stamps the time. Now a run that closes a day saves its cache, and that file has no timestamp.
+- **The checks asked for**: the closing commit added 7,373 lines to house 114's file and removed none (earlier
+  days untouched); health listed `days_closed` for all seven houses, `archived` with the seven `h<house>` files and
+  the raw pair, and no `archive_restored`; both releases hold them (sizes checked on download).
+- **The heartbeat slowed while the laptop slept** (10:33 to 14:06 UTC, 3:33 to 7:06 am Phoenix): its ticks came 45
+  to 60 minutes apart instead of 15. Every hourly snapshot was still caught, the 13:26 one with twenty minutes to
+  spare. GitHub's own schedule has started collect seven times in two days, so at night the hourly snapshots rest
+  on the laptop waking now and then. The session started one run by hand at 11:13 UTC and tried to leave four
+  one-time stand-in tasks for the morning; creating them was refused by the session's permission check, no other
+  way was looked for, and the session sat on that request until 15:05 UTC. The cure is a machine that stays on:
+  the Windows heartbeat in `windows/`.
+- **The first sales check** (`wowgold sales-check`, house 114, Nov 29 10:26 to 11:26 UTC; the command failed on
+  its first real pair, a lookup that only repeated sizes among the new listings trigger; fixed, test added). Of
+  125,816 units counted as sold in the hour (upper bound 215,526), **26,593 were certain: 21% by units, 9% by
+  value** (1,118g of 12,899g; gear is never certain and was 5,405g of it). The rest, 99,223 units, were 9,598
+  whole listings gone with time left:
+
+  | units in the listing | listings | units | gold | reprice suspects |
+  |---|---|---|---|---|
+  | 1 to 19 | 8,907 | 25,532 | 9,815g | 972 units in 117 listings |
+  | 20 to 199 | 634 | 24,920 | 1,717g | 524 in 14 |
+  | 200 to 1,999 | 52 | 16,762 | 245g | none |
+  | 2,000 and more | 5 | 32,009 | 3g | none |
+
+  The five largest were arrows at one copper (four of Sharp Arrow, one of Rough Arrow) in an hour when 75,094
+  Sharp Arrows were listed anew: a quarter of the hour's units and three gold. Reprice suspects by the narrow
+  rule (the same quantity back once, at another price) are 1.5% of the whole-listing units; half of those units
+  sat in goods where at least 80% as many units were listed anew in the same hour, which the narrow rule cannot
+  tell from a cancel and a repost in other sizes. Read: unit totals are dominated by junk and by walls leaving;
+  a good's `sold_lo` is an upper reading of its sales, and `sold_sure` a floor about a fifth as high. Hit scoring
+  is unchanged, as asked. One pair is one hour: the same check on each day's pair from here on.
+- **The jump study on two days** (`research/studies/2026-11-29-relists-and-dumps.md`, new section): Nov 29 repeats
+  Nov 28 nearly number for number. Nothing sold at the jumped price in six hours in 55% to 90% of 369 jumps (Nov
+  28: 51% to 87% of 389); a post at 1.3x the old level earned less on average on all seven houses on both days
+  (+0.27 ± 0.05 against +0.45 ± 0.11). The one figure that moved: the lowest listing six hours on was a median
+  1.21x the old level, not 1.32x (1.26x pooled). The plan's sentence stands and its constant is refreshed with
+  the full week. New: the mean and the median disagree (on house 114 the post at 1.3x had the better median on
+  both days); the posting rule frozen in the lab gets its clean test on market day Nov 30.
+- **The swarm**: wave 2's eleven diggers and both red teams finished in the night; the twelve frozen wave 1
+  models were scored on their first later day (Nov 29, all seven houses) with `board.py forward`. Verdicts,
+  numbers and the board are private (the lab folder and the project doc). Public and method-level: the red
+  teams' main finding about our own instruments is the one measured above, that units leaving the book are not
+  sales.
 
 ## Nov 29, 4:15 to 5:30 pm Phoenix: the swarm (owner: "a swarm of different models, each testing their theories")
 - **His idea, refined with him in two rounds of questions** (design: `research/swarm/README.md`): small statistical
@@ -403,7 +461,10 @@ summary is `docs/notes/2026-11-28-overnight.md`._
       PR refs #3-#8 (only GitHub Support can drop those and the cached views).** Sent him a one-line Terminal
       command that moves both tags to 10a5328 and deletes the branch; deleting the tags is also safe now.
 - [ ] `/reload` in game; train Expert Herbalism; check Auctionator's selected duration (8 h vs 24 h).
-- [ ] Optional: cron-job.org dispatch (RUNBOOK) so collection runs while the Mac sleeps.
+- [ ] **A heartbeat that survives the laptop sleeping** (was "optional"; on Nov 30 the ticks came 45 to 60 minutes
+      apart from 3:33 to 7:06 am Phoenix and no snapshot was lost, once by twenty minutes): the Windows heartbeat
+      (`windows/README.md`, one line in PowerShell, the PC stays on), or the cron-job.org dispatch in the RUNBOOK.
+      An hour without a run is a snapshot lost for good.
 - [ ] Bank alt (planned today): keep it at level 25 or lower if it may farm Frilled Lichen.
 - [ ] Flip trial: after a week or two, look at `flips` in Discord (bought, sold, profit per item) and raise
       `flips.min_profit` from 1s to what pays for the taps.
@@ -436,8 +497,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
      most on the table made nothing more than half the time, and `bargains` ranks by profit.
   3. An open paper trade marked at a just-jumped lowest listing (item 2 above): mark it at `jump_from` while
      `analytics.jumps` shows a jump, and see what the averages do.
-  4. `wowgold sales-check` on the first raw pairs (Nov 30 on): how much of the sales estimate is real decides how
-     far any of these numbers can be trusted.
+  4. ~~`wowgold sales-check` on the first raw pair~~ Done Nov 30 (top section): 21% of the units counted as sold
+     were certain, 9% by value. Next: the same on every day's pair, and a per-good reading (which goods' `sold_lo`
+     is mostly walls leaving), before any number that rests on `sold_lo` is used to size a purchase.
   5. A listing that rests above the market until a buyout takes it. The plan already says to keep the eggs listed
      at their target "to catch a spike while you're away", and on Nov 28-29 three buyouts in one day would each
      have taken a listing at 1.5x the usual low. For a seller who is at the house once a day this may be the edge

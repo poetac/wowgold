@@ -684,3 +684,23 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - **Wave 1's locked houses are open to wave 2**: their exam is done. What stays locked is every later day; rules
   are chosen on data up to Nov 28 and checked once on Nov 29.
 
+
+## 2026-11-30: the first day closed by the clock
+- **A row without a price is kept in the daily file and never used as a price.** The close writes a row for a good
+  whose last listing sold at the day's first snapshot (a sale and no observation). That is information, so the row
+  stays; the readers that need a price take the newest priced day (`auctionator.daily_view`), and the market view
+  drops and counts unpriced rows instead of letting one stop a run.
+- **A run that closes a day saves its cache**, new snapshot or not. The alternative, making every write path
+  format numbers alike so a repeated close costs nothing, would have rewritten 14,715 lines of November's file for
+  a difference that ends with the month. A repeated close is still harmless (same numbers, same bytes for the
+  order-book file); it just no longer happens every morning.
+- **The plan's jump sentence stays, unchanged, after a second day.** Its three claims held on Nov 29. The level six
+  hours on moved from 1.32x to 1.21x; the constant waits for the full week, as written in STATUS on Nov 29, rather
+  than following each day.
+- **The sales check changes no scoring.** It was run to learn how much of `sold_lo` is beyond doubt (a fifth by
+  units, a tenth by value, in one hour on one house). What follows from that is a question for the owner and for
+  more pairs, not a quiet change to how hits are graded.
+- **A heartbeat is the owner's choice of machine, not a session's scheduled task.** When the ticks thinned out at
+  10:33 UTC the session started one collect run itself and tried to leave four one-time stand-in tasks for the
+  morning. The session's permission check refused them; the session did not look for another way. No snapshot
+  was lost. What keeps the hourly snapshots safe at night is a machine that stays on (the PC, or cron-job.org).
