@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-11-30 ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-11-30 ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,135 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 30, 10:30 am to 12:40 pm Phoenix: the eggs sold, his three decisions, and what the plan had wrong
+- **State at 12:40 pm**: 7g 91s 82c in his bags and about 3g 41s in the mailbox (the eggs, by the look of the
+  house). 500 Thorium Shells listed at 30c until 6:26 pm. Nothing is pending for him. 352 tests; CI and collect
+  green. The next daily study session (2:47 pm) runs with the lab's daily block for the first time.
+- **A listing the house no longer shows was bought** (`ledger.gone_from_the_house`). A snapshot holds every auction
+  of the house, his included. He posted 80 Small Eggs at 4s 49c at 10:27 am; the 11:26 am snapshot showed the
+  lowest egg at 4s 80c, so his listing was gone an hour in, six hours before its time. Without this the plan
+  would have called the eggs listed until 6:27 pm and "on the way back" after that, until he opened the mailbox.
+  Now the wager reads: "settled ... sold 80 for 3g 41s 24c after the cut: +1g 92s. Sold by the look of the
+  auction house: at 11:26 am the lowest listing stood at 4s 80c, above your 4s 49c, so yours was gone. The mail
+  will say for certain." Counted only for listings his post log added, from snapshots at least 15 minutes after
+  the post and no later than the listing's end, and only when the lowest listing stands above his price (the
+  shells at the lowest price say nothing and stay listed). The mail's own sale replaces it when it is read.
+- **What he posts is on the auction house, not lost** (`ledger.with_posted_auctions`). At 10:26 am he posted 80
+  Small Eggs at 4s 49c and 500 Thorium Shells at 30c (8 hours each). The next plan showed both wagers as settled,
+  their units "left your bags with no sale logged": the addon reads its list of his auctions when the auction
+  house opens and writes it again when it closes, without asking the game in between, so a visit's own posts are
+  missing from it. The pipeline now reads his post log beside that list: a post is listed until its time runs out,
+  less what was sold, expired or cancelled; after that it is on its way back until the mailbox has been read.
+  "Your wagers" says "All on the auction house at 4s 49c until Nov 30, 6:27 pm" (dashboard and Discord; the
+  in-game page shows the wager as held), and the plan makes no sell or hold line for what is already listed.
+  Still to do in the addon: ask the game for his auctions again after a post (needs an install and a `/reload`).
+- **The sell total does not count a far-off price at face value** (`plan._count_on`). At 10:26 am the plan said
+  "Post 6 items: about 6g 97s". 4g 71s of that was one pair of Silk-threaded Trousers at 4g 95s 99c, an hour after
+  five pairs were bought near 1g and relisted (lowest listing near 60s for two days); 63s was a Greater Adept's
+  Robe at 66s 10c (34s for two days). The line keeps the price to match. The total, the order of the lines and
+  "your next 10 minutes" count a unit at 1.3x the usual lowest listing of the last day when the price to match is
+  above that (1.3x is where the lowest listing stood six hours after a jump in the study), and the line says so:
+  "The price to match is 8.3x where the lowest listing stood most of the last day (60s): the total counts 78s. At
+  3x the usual low or more almost nothing sold where that was measured." The same plan now reads 2g 77s. Whether
+  to post at such a price at all is the posting rule's question; its clean test is market day Nov 30.
+- **"Listed under its vendor price" counts only the units that are** (`anomalies.cheap_units`). At 17:26 UTC the
+  plan's second headline was "Vibrant Plume listed under its vendor price ... about 1g 1s profit, no risk": the
+  lowest listing was 8s 5c, a merchant pays 8s 25c, and the alert took all 509 units within 5% of the lowest at
+  8s 5c. The cheapest 15% of the units averaged 8s 28c: about four plumes were under the merchant's price (80c of
+  profit) and the wall behind them stood above it. Heavy Armor Kit the same hour: "45s 15c" for about four kits.
+  The alert now counts the units the hourly book columns prove are under the line, at the most they can cost, and
+  says "at least" and "or more". Both alerts are gone from the same plan. The exact merchant flips (every listing
+  in the latest snapshot, 5% or more under the merchant) were right all along and are unchanged.
+- **Research update 20261130-1753: accepted by the owner** (question card, asked 11:46 am, answered by 12:23 pm).
+  R20261130-1753-01 sets the Winter Veil egg profile's lift from 1.2 (3.3x) to zero: the forecast had multiplied
+  today's price by 3.3 whatever it was (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its
+  Dec 17 target went 5s 94c, 12s 55c, 20s 05c). After it: no egg card, and the forecast for Dec 17 reads 6s 09c.
+  **What it does not do:** eggs sit in the `winter_veil` group, whose general tag still gives them the bump every
+  holiday good gets (35% on day three: 7s 44c for Dec 18). The finding's summary said "about today's level"; that
+  is true to within that bump. Taking the egg out of the general bump is a second change and his to decide (a
+  finding for the next update: remove the line from `winter_veil`, add it to `cooking_mats` with its own tag).
+- **His other two answers at the same card:** the daily study session also runs the lab's daily scoring (the
+  scheduled task's instructions were changed on his yes); the two small real-gold tests (merchant goods,
+  campfires) are left alone until riding.
+- **The buyer's order gets its second pair tomorrow** (`research/AGENDA.md`, S1; `research/studies/buyers_order.py`).
+  The check behind the new sales count is now a script that reproduces the first pair's counts (391 goods with a
+  certain fill; 0 of 3,727 cheaper listings unchanged; 1,218 of 1,218 newer listings at the fill's price gone; 155
+  of 2,946 older long-dated ones gone) and carries its bar for any other pair. The pair of market day Nov 30 is
+  in the release `raw-2026-11` after 10:00 UTC on Dec 1; the daily study session runs it.
+- **The forecast adds an event's lift to a price that may already have run: a test is stated, not a fix**
+  (`research/AGENDA.md`, E1; `research/studies/run_up_before_the_raids.py`). The eggs showed the flaw. Whether it
+  holds for the Dec 9 raids is not known: since the scans of Nov 22 to 25 the raid goods whose ramp ends on Dec 8
+  stand 5% above the goods with no raid tag, where the prior says 7% by now, but 23% of them are already above
+  their whole lift and 43% are below where they started. Each good's rise is frozen today (409 goods); after Dec 8
+  the slope of what it did next on what it had already done says whether the lift is anchored to the level before
+  the ramp (a finding then) or comes on top (the forecast as it is). The rule for the verdict is in the agenda and
+  in a test. **The Dec 16 session scores it.**
+- **Reagent tags stop after one step** (`research.inherited_tags`): hours after Dark Iron Bar was accepted as a
+  raid consumable's reagent, the next update proposed Dark Iron Ore as "a reagent of a consumable with that demand
+  driver", and Thick Leather the same way. A tag an item itself inherited through an accepted finding is not
+  handed on to its own reagents.
+
+## Nov 30, 8:30 to 10:30 am Phoenix: his decisions on nine findings, the lab repository, the third round
+- **Gathered goods are priced at what they are likely to fetch** (`farming._price`, new column `min_med_24h` in the
+  market view): the lower of the lowest listing now and the median of the last day's hourly lows, in place of the
+  latest market value. He sells by matching the lowest listing at some later hour; measured against those hours
+  on Nov 28 (the second red team's check, five houses), the latest market value stood 25% or more too high for
+  40% of his goods on house 114, this price for 16%. On this morning's plan: the Grave Moss route reads 33s 34c
+  in 8 minutes, not 52s 80c (the moss was lifted to 7s 65c against a usual 4s 88c); the walk 1g 27s, not 1g 38s;
+  Thick Hide goes to a merchant. Sell lines, wagers and the portfolio are untouched (they already use the lowest
+  listing or are scored on the market value); goods without a day of hourly lows keep the old price and its caps.
+- **Research update 20261130-1530 (this session): nine findings, all accepted by the owner at 9:35 am Phoenix**
+  (he ticked all four groups; applied with `wowgold research apply`, logged in `research/decisions.jsonl`). The one that matters: **the
+  forecast has never applied the Darkmoon Faire's profile**. It leaves out every recurring calendar entry and the
+  Faire is one, so the profile accepted on Nov 27 and measured on November's Faire moved no forecast (the audit
+  digger's claim, confirmed in `forecast.forecast_items`). The code that lets a recurring event with a prior reach
+  the forecast went in tested and switched off (`forecast.recurring_events`); with it on the forecast looks one
+  Faire ahead and the weekly reset stays out. Finding R20261130-1530-09, now accepted, switched it on and moved the profile to a
+  new tag `dmf_drop` on the six drops, because the crafted hand-ins did not move in November (his scans: the drops
+  a median 1.7x on day 3, the crafted ones 1.06x) and the switch alone would put cards on Thorium Widget and
+  Rugged Armor Kit. Validated in a scratch copy of the repository (apply, then the whole pipeline): off, the cards
+  are the same as before; accepted, Soft Bushy Tail gets a Dec 9 card and no crafted hand-in does. The other
+  eight are the data pass's own: two goods to track (Minor Mageblood Elixir, Disgusting Oozeling) and six reagent
+  tags (raid_consumable on Dark Iron Bar, Heavy Thorium Ore, Rugged Leather; hyjal_raid on Dreamfoil, Golden
+  Sansam, Mountain Silversage). Not filed yet, evidence too thin or no mechanism: dropping scan day Nov 24 (no
+  way to exclude a scan day exists), `early_premium` (one held-out week), Tiger Meat (no kill rate).
+- **A sell line at someone's relisted price says so** (`plan._relist_words`): this morning the plan read "Silk-threaded
+  Trousers x1 at 4g 95s 99c, about 19 sell a day", an hour after five pairs were bought from 99s up and relisted.
+  The jump sentence covers only goods that sell steadily; a relist on any other good now gets its own, from the
+  same study on both days (1,597 relists: nothing sold at the new price in the first hour after 82%, a third back
+  near the old price within six hours). The price to post is unchanged.
+- **The sales count follows the buyer, from market day Dec 1** (`snapshot.diff_snapshots`; found by the third
+  round's digger on the raw pair, confirmed by the session's own code and by the red team). A buyer of a stackable
+  good takes the cheapest listing first and, at an equal price, the newest first. On the Nov 29 pair that order held
+  without one exception: none of 3,727 listings cheaper than a certain fill survived, all 1,218 newer listings at a
+  fill's price were gone, and 5% of the older ones. The count walked a price level in listing order and stepped
+  over untouched listings at the fill's price, so it was wrong both ways: 28,541 one-copper Sharp Arrows "sold" in
+  that hour were old listings cancelled behind newer untouched ones, and sales were missed wherever an older
+  listing stayed at the lowest price (Strange Dust 0 instead of 2,359). Recounted: 108,947 stackable units, not
+  123,193 (56 goods down 36,902, 266 up 18,872); the upper bound 133,220, not 199,809; the certain part the same
+  on every good. `wowgold sales-check` now also shows the whole listings gone ahead of a certain fill (55,125:
+  sold unless cancelled inside the hour, which the red team puts at 5% to 9%). **`sold_lo` is a new series from
+  the first snapshot of Dec 1** (`collect.NEWEST_FIRST_FROM`), so every market day is counted one way; the old
+  count stays callable (`newest_first=False`) to recount an old pair as its rows were. Not done yet: storing the
+  ahead-of-a-fill part as its own column, and the check on the second raw pair (Nov 30's, in the release after
+  10:00 UTC on Dec 1).
+- **The private lab repository** `poetac/wowgold-lab` was created by the owner at 9:36 am and holds the lab from
+  its first commit: both waves' write-ups, the twelve frozen models and their hashes, the board with its first
+  later day, both red teams' files and the frozen posting rule. Checked private through the API before anything
+  else was done with it. It has its own CLAUDE.md: nothing in it is published, frozen files stay frozen, the exam
+  is not run twice.
+- **A third round, at his word** (asked at 8:37 am with a recommendation against repeating the first two; his
+  answer at 9:35: "Three diggers now"): one agent each on Winter Veil and his 80 eggs, on the best use of his
+  three kinds of time (the walk, ten keyboard minutes, a free hour), and on which goods really sell (an estimate
+  of sales between `sold_sure` and `sold_lo`, from the raw pair and the rule that stackable goods are bought
+  cheapest first). A red team follows. Brief: the lab repository, `wave3/BRIEF3.md`. Results stay private; what
+  changes the public code arrives as code with tests, what changes an assumption as a finding.
+- **The swarm**: wave 2's eleven diggers and both red teams finished in the night; the twelve frozen wave 1
+  models were scored on their first later day (Nov 29, all seven houses) with `board.py forward`. Verdicts,
+  numbers and the board are private (the lab folder and the project doc). Public and method-level: the red
+  teams' main finding about our own instruments is the one measured above, that units leaving the book are not
+  sales.
 
 ## Nov 30, early morning Phoenix: the first market day closed by the clock (a scheduled check)
 - **Every run failed from 10:02 to 10:52 UTC, fixed.** The clock-based close of Nov 29 wrote, as designed, a row for
@@ -62,128 +191,6 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   1.21x the old level, not 1.32x (1.26x pooled). The plan's sentence stands and its constant is refreshed with
   the full week. New: the mean and the median disagree (on house 114 the post at 1.3x had the better median on
   both days); the posting rule frozen in the lab gets its clean test on market day Nov 30.
-- **Gathered goods are priced at what they are likely to fetch** (`farming._price`, new column `min_med_24h` in the
-  market view): the lower of the lowest listing now and the median of the last day's hourly lows, in place of the
-  latest market value. He sells by matching the lowest listing at some later hour; measured against those hours
-  on Nov 28 (the second red team's check, five houses), the latest market value stood 25% or more too high for
-  40% of his goods on house 114, this price for 16%. On this morning's plan: the Grave Moss route reads 33s 34c
-  in 8 minutes, not 52s 80c (the moss was lifted to 7s 65c against a usual 4s 88c); the walk 1g 27s, not 1g 38s;
-  Thick Hide goes to a merchant. Sell lines, wagers and the portfolio are untouched (they already use the lowest
-  listing or are scored on the market value); goods without a day of hourly lows keep the old price and its caps.
-- **Research update 20261130-1530 (this session): nine findings, all accepted by the owner at 9:35 am Phoenix**
-  (he ticked all four groups; applied with `wowgold research apply`, logged in `research/decisions.jsonl`). The one that matters: **the
-  forecast has never applied the Darkmoon Faire's profile**. It leaves out every recurring calendar entry and the
-  Faire is one, so the profile accepted on Nov 27 and measured on November's Faire moved no forecast (the audit
-  digger's claim, confirmed in `forecast.forecast_items`). The code that lets a recurring event with a prior reach
-  the forecast went in tested and switched off (`forecast.recurring_events`); with it on the forecast looks one
-  Faire ahead and the weekly reset stays out. Finding R20261130-1530-09, now accepted, switched it on and moved the profile to a
-  new tag `dmf_drop` on the six drops, because the crafted hand-ins did not move in November (his scans: the drops
-  a median 1.7x on day 3, the crafted ones 1.06x) and the switch alone would put cards on Thorium Widget and
-  Rugged Armor Kit. Validated in a scratch copy of the repository (apply, then the whole pipeline): off, the cards
-  are the same as before; accepted, Soft Bushy Tail gets a Dec 9 card and no crafted hand-in does. The other
-  eight are the data pass's own: two goods to track (Minor Mageblood Elixir, Disgusting Oozeling) and six reagent
-  tags (raid_consumable on Dark Iron Bar, Heavy Thorium Ore, Rugged Leather; hyjal_raid on Dreamfoil, Golden
-  Sansam, Mountain Silversage). Not filed yet, evidence too thin or no mechanism: dropping scan day Nov 24 (no
-  way to exclude a scan day exists), `early_premium` (one held-out week), Tiger Meat (no kill rate).
-- **A sell line at someone's relisted price says so** (`plan._relist_words`): this morning the plan read "Silk-threaded
-  Trousers x1 at 4g 95s 99c, about 19 sell a day", an hour after five pairs were bought from 99s up and relisted.
-  The jump sentence covers only goods that sell steadily; a relist on any other good now gets its own, from the
-  same study on both days (1,597 relists: nothing sold at the new price in the first hour after 82%, a third back
-  near the old price within six hours). The price to post is unchanged.
-- **The sales count follows the buyer, from market day Dec 1** (`snapshot.diff_snapshots`; found by the third
-  round's digger on the raw pair, confirmed by the session's own code and by the red team). A buyer of a stackable
-  good takes the cheapest listing first and, at an equal price, the newest first. On the Nov 29 pair that order held
-  without one exception: none of 3,727 listings cheaper than a certain fill survived, all 1,218 newer listings at a
-  fill's price were gone, and 5% of the older ones. The count walked a price level in listing order and stepped
-  over untouched listings at the fill's price, so it was wrong both ways: 28,541 one-copper Sharp Arrows "sold" in
-  that hour were old listings cancelled behind newer untouched ones, and sales were missed wherever an older
-  listing stayed at the lowest price (Strange Dust 0 instead of 2,359). Recounted: 108,947 stackable units, not
-  123,193 (56 goods down 36,902, 266 up 18,872); the upper bound 133,220, not 199,809; the certain part the same
-  on every good. `wowgold sales-check` now also shows the whole listings gone ahead of a certain fill (55,125:
-  sold unless cancelled inside the hour, which the red team puts at 5% to 9%). **`sold_lo` is a new series from
-  the first snapshot of Dec 1** (`collect.NEWEST_FIRST_FROM`), so every market day is counted one way; the old
-  count stays callable (`newest_first=False`) to recount an old pair as its rows were. Not done yet: storing the
-  ahead-of-a-fill part as its own column, and the check on the second raw pair (Nov 30's, in the release after
-  10:00 UTC on Dec 1).
-- **What he posts is on the auction house, not lost** (`ledger.with_posted_auctions`). At 10:26 am he posted 80
-  Small Eggs at 4s 49c and 500 Thorium Shells at 30c (8 hours each). The next plan showed both wagers as settled,
-  their units "left your bags with no sale logged": the addon reads its list of his auctions when the auction
-  house opens and writes it again when it closes, without asking the game in between, so a visit's own posts are
-  missing from it. The pipeline now reads his post log beside that list: a post is listed until its time runs out,
-  less what was sold, expired or cancelled; after that it is on its way back until the mailbox has been read.
-  "Your wagers" says "All on the auction house at 4s 49c until Nov 30, 6:27 pm" (dashboard and Discord; the
-  in-game page shows the wager as held), and the plan makes no sell or hold line for what is already listed.
-  Still to do in the addon: ask the game for his auctions again after a post (needs an install and a `/reload`).
-- **A listing the house no longer shows was bought** (`ledger.gone_from_the_house`). A snapshot holds every auction
-  of the house, his included. He posted 80 Small Eggs at 4s 49c at 10:27 am; the 11:26 am snapshot showed the
-  lowest egg at 4s 80c, so his listing was gone an hour in, six hours before its time. Without this the plan
-  would have called the eggs listed until 6:27 pm and "on the way back" after that, until he opened the mailbox.
-  Now the wager reads: "settled ... sold 80 for 3g 41s 24c after the cut: +1g 92s. Sold by the look of the
-  auction house: at 11:26 am the lowest listing stood at 4s 80c, above your 4s 49c, so yours was gone. The mail
-  will say for certain." Counted only for listings his post log added, from snapshots at least 15 minutes after
-  the post and no later than the listing's end, and only when the lowest listing stands above his price (the
-  shells at the lowest price say nothing and stay listed). The mail's own sale replaces it when it is read.
-- **The sell total does not count a far-off price at face value** (`plan._count_on`). At 10:26 am the plan said
-  "Post 6 items: about 6g 97s". 4g 71s of that was one pair of Silk-threaded Trousers at 4g 95s 99c, an hour after
-  five pairs were bought near 1g and relisted (lowest listing near 60s for two days); 63s was a Greater Adept's
-  Robe at 66s 10c (34s for two days). The line keeps the price to match. The total, the order of the lines and
-  "your next 10 minutes" count a unit at 1.3x the usual lowest listing of the last day when the price to match is
-  above that (1.3x is where the lowest listing stood six hours after a jump in the study), and the line says so:
-  "The price to match is 8.3x where the lowest listing stood most of the last day (60s): the total counts 78s. At
-  3x the usual low or more almost nothing sold where that was measured." The same plan now reads 2g 77s. Whether
-  to post at such a price at all is the posting rule's question; its clean test is market day Nov 30.
-- **The buyer's order gets its second pair tomorrow** (`research/AGENDA.md`, S1; `research/studies/buyers_order.py`).
-  The check behind the new sales count is now a script that reproduces the first pair's counts (391 goods with a
-  certain fill; 0 of 3,727 cheaper listings unchanged; 1,218 of 1,218 newer listings at the fill's price gone; 155
-  of 2,946 older long-dated ones gone) and carries its bar for any other pair. The pair of market day Nov 30 is
-  in the release `raw-2026-11` after 10:00 UTC on Dec 1; the daily study session runs it.
-- **The forecast adds an event's lift to a price that may already have run: a test is stated, not a fix**
-  (`research/AGENDA.md`, E1; `research/studies/run_up_before_the_raids.py`). The eggs showed the flaw. Whether it
-  holds for the Dec 9 raids is not known: since the scans of Nov 22 to 25 the raid goods whose ramp ends on Dec 8
-  stand 5% above the goods with no raid tag, where the prior says 7% by now, but 23% of them are already above
-  their whole lift and 43% are below where they started. Each good's rise is frozen today (409 goods); after Dec 8
-  the slope of what it did next on what it had already done says whether the lift is anchored to the level before
-  the ramp (a finding then) or comes on top (the forecast as it is). The rule for the verdict is in the agenda and
-  in a test. **The Dec 16 session scores it.**
-- **"Listed under its vendor price" counts only the units that are** (`anomalies.cheap_units`). At 17:26 UTC the
-  plan's second headline was "Vibrant Plume listed under its vendor price ... about 1g 1s profit, no risk": the
-  lowest listing was 8s 5c, a merchant pays 8s 25c, and the alert took all 509 units within 5% of the lowest at
-  8s 5c. The cheapest 15% of the units averaged 8s 28c: about four plumes were under the merchant's price (80c of
-  profit) and the wall behind them stood above it. Heavy Armor Kit the same hour: "45s 15c" for about four kits.
-  The alert now counts the units the hourly book columns prove are under the line, at the most they can cost, and
-  says "at least" and "or more". Both alerts are gone from the same plan. The exact merchant flips (every listing
-  in the latest snapshot, 5% or more under the merchant) were right all along and are unchanged.
-- **Research update 20261130-1753: accepted by the owner** (question card, asked 11:46 am, answered by 12:23 pm).
-  R20261130-1753-01 sets the Winter Veil egg profile's lift from 1.2 (3.3x) to zero: the forecast had multiplied
-  today's price by 3.3 whatever it was (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its
-  Dec 17 target went 5s 94c, 12s 55c, 20s 05c). After it: no egg card, and the forecast for Dec 17 reads 6s 09c.
-  **What it does not do:** eggs sit in the `winter_veil` group, whose general tag still gives them the bump every
-  holiday good gets (35% on day three: 7s 44c for Dec 18). The finding's summary said "about today's level"; that
-  is true to within that bump. Taking the egg out of the general bump is a second change and his to decide (a
-  finding for the next update: remove the line from `winter_veil`, add it to `cooking_mats` with its own tag).
-- **His other two answers at the same card:** the daily study session also runs the lab's daily scoring (the
-  scheduled task's instructions were changed on his yes); the two small real-gold tests (merchant goods,
-  campfires) are left alone until riding.
-- **Reagent tags stop after one step** (`research.inherited_tags`): hours after Dark Iron Bar was accepted as a
-  raid consumable's reagent, the next update proposed Dark Iron Ore as "a reagent of a consumable with that demand
-  driver", and Thick Leather the same way. A tag an item itself inherited through an accepted finding is not
-  handed on to its own reagents.
-- **The private lab repository** `poetac/wowgold-lab` was created by the owner at 9:36 am and holds the lab from
-  its first commit: both waves' write-ups, the twelve frozen models and their hashes, the board with its first
-  later day, both red teams' files and the frozen posting rule. Checked private through the API before anything
-  else was done with it. It has its own CLAUDE.md: nothing in it is published, frozen files stay frozen, the exam
-  is not run twice.
-- **A third round, at his word** (asked at 8:37 am with a recommendation against repeating the first two; his
-  answer at 9:35: "Three diggers now"): one agent each on Winter Veil and his 80 eggs, on the best use of his
-  three kinds of time (the walk, ten keyboard minutes, a free hour), and on which goods really sell (an estimate
-  of sales between `sold_sure` and `sold_lo`, from the raw pair and the rule that stackable goods are bought
-  cheapest first). A red team follows. Brief: the lab repository, `wave3/BRIEF3.md`. Results stay private; what
-  changes the public code arrives as code with tests, what changes an assumption as a finding.
-- **The swarm**: wave 2's eleven diggers and both red teams finished in the night; the twelve frozen wave 1
-  models were scored on their first later day (Nov 29, all seven houses) with `board.py forward`. Verdicts,
-  numbers and the board are private (the lab folder and the project doc). Public and method-level: the red
-  teams' main finding about our own instruments is the one measured above, that units leaving the book are not
-  sales.
 
 ## Nov 29, 4:15 to 5:30 pm Phoenix: the swarm (owner: "a swarm of different models, each testing their theories")
 - **His idea, refined with him in two rounds of questions** (design: `research/swarm/README.md`): small statistical
@@ -773,7 +780,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   `research` workflow moved to Monday as a fallback and skips itself when a session update from the last 3 days exists.
 - **wowgold raid unlock study**: once, Dec 16, 2026 13:10 Phoenix: the Dec 9 unlock event study.
 - **wowgold daily study** (created Nov 29): every day 2:47 pm Phoenix, last run Dec 16 (it turns itself off after):
-  reruns `research/studies/reagents_and_products.py` on the new archives and works `research/AGENDA.md`.
+  reruns `research/studies/reagents_and_products.py` on the new archives and works `research/AGENDA.md` (S1 when
+  its raw pair exists). Since Nov 30, at the owner's word, it then runs the private lab's daily block (the board's
+  forward day, the frozen posting rule's test day) and pushes to `poetac/wowgold-lab`; nothing of that comes here.
 
 ## Open questions for the owner
 - None open. The owner has made no bets yet (tabula rasa, Nov 28): `ledger/bets.yaml` is empty; suggestions are
