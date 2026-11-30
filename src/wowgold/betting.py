@@ -334,7 +334,8 @@ TAG_WORDS = {
     "raid_melee": "melee raid buffs", "raid_caster": "caster raid buffs", "raid_healer": "healer raid buffs",
     "raid_tank": "tank raid buffs", "raid_hunter": "hunter raid buffs", "hyjal_raid": "Hyjal-only flasks",
     "enchanting_mat": "enchanting demand", "endgame_crafting": "endgame crafting", "pre_raid_bis": "pre-raid gearing",
-    "holiday_winter_veil": "holiday cooking", "dmf_turnin": "Darkmoon turn-ins", "pvp_consumable": "PvP demand",
+    "holiday_winter_veil": "holiday cooking", "dmf_turnin": "Darkmoon turn-ins", "dmf_drop": "Darkmoon hand-ins",
+    "pvp_consumable": "PvP demand",
     "bot_heavy": "bot bans", "profession_leveling": "profession leveling", "leveling": "leveling demand",
 }
 

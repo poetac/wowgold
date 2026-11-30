@@ -70,6 +70,20 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   in 8 minutes, not 52s 80c (the moss was lifted to 7s 65c against a usual 4s 88c); the walk 1g 27s, not 1g 38s;
   Thick Hide goes to a merchant. Sell lines, wagers and the portfolio are untouched (they already use the lowest
   listing or are scored on the market value); goods without a day of hourly lows keep the old price and its caps.
+- **Research update 20261130-1530 (this session): nine findings wait for the owner.** The one that matters: **the
+  forecast has never applied the Darkmoon Faire's profile**. It leaves out every recurring calendar entry and the
+  Faire is one, so the profile accepted on Nov 27 and measured on November's Faire moved no forecast (the audit
+  digger's claim, confirmed in `forecast.forecast_items`). The code that lets a recurring event with a prior reach
+  the forecast is in, tested, and **off** (`forecast.recurring_events`, unset); with it on the forecast looks one
+  Faire ahead and the weekly reset stays out. Finding R20261130-1530-09 switches it on and moves the profile to a
+  new tag `dmf_drop` on the six drops, because the crafted hand-ins did not move in November (his scans: the drops
+  a median 1.7x on day 3, the crafted ones 1.06x) and the switch alone would put cards on Thorium Widget and
+  Rugged Armor Kit. Validated in a scratch copy of the repository (apply, then the whole pipeline): off, the cards
+  are the same as before; accepted, Soft Bushy Tail gets a Dec 9 card and no crafted hand-in does. The other
+  eight are the data pass's own: two goods to track (Minor Mageblood Elixir, Disgusting Oozeling) and six reagent
+  tags (raid_consumable on Dark Iron Bar, Heavy Thorium Ore, Rugged Leather; hyjal_raid on Dreamfoil, Golden
+  Sansam, Mountain Silversage). Not filed yet, evidence too thin or no mechanism: dropping scan day Nov 24 (no
+  way to exclude a scan day exists), `early_premium` (one held-out week), Tiger Meat (no kill rate).
 - **The swarm**: wave 2's eleven diggers and both red teams finished in the night; the twelve frozen wave 1
   models were scored on their first later day (Nov 29, all seven houses) with `board.py forward`. Verdicts,
   numbers and the board are private (the lab folder and the project doc). Public and method-level: the red

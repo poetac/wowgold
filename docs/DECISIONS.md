@@ -709,3 +709,9 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   no prior, no calendar entry and no list. It only lowers numbers (a lifted price no longer reads as income), and
   the 7-day cap and the relist rule stay on top of it. Not extended to the portfolio or the wager cards: those are
   graded on the market value, and changing what they are graded on is a separate question.
+- **A fix that changes what the forecast assumes waits for the owner, behind a switch.** The forecast skipped
+  recurring events, so the Faire's accepted profile was never applied. Turning that on is not neutral: with the
+  tags as they are it would put the profile on crafted hand-ins that did not move. So the code went in switched
+  off (`forecast.recurring_events`), and one finding carries the switch together with the tag split; he accepts or
+  ignores both at once. The alternative, fixing the code and filing the tags separately, would have published
+  overstated cards a week before the Faire.

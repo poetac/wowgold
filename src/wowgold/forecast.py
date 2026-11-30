@@ -144,12 +144,29 @@ def forecast_items(
     horizons: tuple[int, ...] = DEFAULT_HORIZONS,
     band_scale: float = BAND_SCALE,
     catch_up: dict[int, tuple[float, float]] | None = None,
+    recurring: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out."""
     if view is None or view.empty:
         return pd.DataFrame(), pd.DataFrame()
-    events = calendar.occurrences(now - timedelta(days=60), now + timedelta(days=max(horizons) + 30), include_recurring=False)
+    # With `recurring` (settings: forecast.recurring_events, the owner's switch), a recurring calendar entry counts
+    # when a prior exists for its type (the Darkmoon Faire's hand-ins). Recurring entries were left out wholesale
+    # from the first commit, so the Faire's profile, accepted and then measured on the November Faire, never reached a
+    # forecast (found Nov 30, 2026). The weekly reset has no prior and stays out either way, so it cannot crowd the
+    # six events whose peaks get a forecast point of their own.
+    events, ahead = [], set()
+    for e in calendar.occurrences(now - timedelta(days=60), now + timedelta(days=max(horizons) + 30), include_recurring=recurring):
+        if e.recurring:
+            if not any(priors.tag_profiles(t) for t in event_types_of(e)):
+                continue
+            # one occurrence ahead: next month's Faire would otherwise be every hand-in's best point (the same lift
+            # plus a month of drift), and its card would say January a week before December's Faire opens
+            if (e.end or e.start) >= now:
+                if e.type in ahead:
+                    continue
+                ahead.add(e.type)
+        events.append(e)
     upcoming = [e for e in events if e.start >= now - timedelta(days=1)]
     # robust current level: median of the last 12 hours of market value
     recent = hourly[hourly["ts"] >= hourly["ts"].max() - pd.Timedelta(hours=12)] if not hourly.empty else hourly

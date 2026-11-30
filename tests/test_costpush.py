@@ -131,6 +131,40 @@ def test_the_forecast_term_is_off_unless_given_and_moves_the_median_when_given()
     assert CP.forecast_catch_up([{"item": FLASK, "expected": None}]) == {}             # unproven hints add nothing
 
 
+def test_a_recurring_event_with_a_prior_reaches_the_forecast_when_the_owner_switches_it_on():
+    """The Darkmoon Faire is a recurring calendar entry, and the forecast skipped every recurring event: the hand-ins'
+    accepted profile (+73% on day two, measured on November's Faire) never moved a forecast. The switch is his
+    (settings: forecast.recurring_events, set by a research finding); off, nothing changes."""
+    from wowgold.calendar import Calendar
+    from wowgold.forecast import Priors, forecast_items
+
+    view = pd.DataFrame({"mkt": [830.0, 100.0], "min": [825.0, 99.0], "tags": [["dmf_turnin"], ["farm_herb"]],
+                         "vol_daily": [0.05, 0.05], "hours": [200.0, 200.0], "data_quality": ["good", "good"]}, index=[5117, HERB])
+    cal = Calendar([], [{"id": "weekly-reset", "type": "weekly_reset", "weekday": "tuesday"},
+                        {"id": "darkmoon-faire", "type": "darkmoon_faire", "rule": "monday_after_first_saturday", "days": 7}])
+    pri = Priors({"event_types": {"darkmoon_faire": {"tags": {"dmf_turnin": {
+        "runup": 0.55, "lead_days": 0, "peak_days": 2, "persist": 0.0, "decay_days": 5, "sd": 0.3, "confidence": 0.35}}}}})
+    now = datetime(2026, 11, 30, 15, tzinfo=timezone.utc)
+    _, off = forecast_items(view, pd.DataFrame(columns=["ts", "item", "mkt"]), cal, pri, now, now - timedelta(days=26))
+    assert (off["effect"] == 0).all() and not off["label"].str.startswith("darkmoon").any()        # off by default
+    _, pts = forecast_items(view, pd.DataFrame(columns=["ts", "item", "mkt"]), cal, pri, now, now - timedelta(days=26),
+                            recurring=True)
+    peak = pts[(pts["item"] == 5117) & (pts["label"] == "darkmoon-faire-2026-12+2d")]
+    assert len(peak) == 1 and abs(peak["effect"].iloc[0] - 0.55) < 1e-9 and peak["drivers"].iloc[0] == "darkmoon-faire-2026-12:dmf_turnin"
+    assert pd.Timestamp(peak["target"].iloc[0]) == pd.Timestamp("2026-12-09T10:00Z")
+    assert (pts[pts["item"] == HERB]["effect"] == 0).all()                       # no hand-in tag: untouched
+    assert not pts["label"].str.startswith("weekly-reset").any()                  # no prior for the reset: it stays out
+    # one Faire ahead: January's would be the same lift plus a month of drift, and every card would point at it
+    assert not pts["label"].str.startswith("darkmoon-faire-2027").any()
+    summ, _ = forecast_items(view, pd.DataFrame(columns=["ts", "item", "mkt"]), cal, pri, now, now - timedelta(days=26),
+                             recurring=True)
+    assert summ.loc[5117, "best_label"] == "darkmoon-faire-2026-12+2d"
+    during = datetime(2026, 12, 10, 15, tzinfo=timezone.utc)                       # the Faire is running: still this one
+    _, p2 = forecast_items(view, pd.DataFrame(columns=["ts", "item", "mkt"]), cal, pri, during, during - timedelta(days=36),
+                           recurring=True)
+    assert not p2["label"].str.startswith("darkmoon-faire-2027").any() and (p2[p2["item"] == 5117]["effect"] > 0).any()
+
+
 def test_the_research_finding_proposes_only_on_proven_evidence():
     from wowgold.research_costpush import find_cost_push
 

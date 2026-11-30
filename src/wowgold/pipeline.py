@@ -205,7 +205,8 @@ def analyze(ctx: Context) -> None:
                 ctx.now, s).get("watch"), int(cp.get("horizon_days", 7)))
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
-                                                       catch_up=catch)
+                                                       catch_up=catch,
+                                                       recurring=bool(s.get("forecast.recurring_events", False)))
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
