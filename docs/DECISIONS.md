@@ -672,3 +672,15 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   text in their final messages. The orchestrating session did not write those files for them; it wrote the lab's
   summary itself.
 
+## 2026-11-29, evening: no outside data; the second wave digs into what we hold (owner's decisions)
+- **No data requests go out.** His words: "we aren't getting any of that data. lets just stick with what is
+  actually available." The rule that outside price sites are references, never data sources, stands without the
+  licence exception he had opened earlier in the day. The school of models trained on earlier markets is closed.
+- **A second, larger wave the same night**, at his word, aimed differently from the first. The first wave asked
+  "which prices will move" and found a sell signal and no purchase that pays. He has 8 gold, so the second asks
+  "what earns gold with his labour and without his capital": what to gather and craft, when and how to sell,
+  flips with a merchant floor, the calendar. His own flip idea (buy out and relist) is measured on the people who
+  already do it.
+- **Wave 1's locked houses are open to wave 2**: their exam is done. What stays locked is every later day; rules
+  are chosen on data up to Nov 28 and checked once on Nov 29.
+

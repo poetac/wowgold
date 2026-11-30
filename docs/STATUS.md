@@ -28,6 +28,15 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **Old data on his Mac**: the Classic-era client holds one Auctionator file: a Hardcore realm (Doomhowl,
   Alliance), 13 full scans from Aug 22 to Sep 2026. Enough to check price levels in another market (the recipe
   builder does), not to train over time. His account folder name stays out of the repository.
+- **Outside data: none, his decision** (8:46 pm: "im not sending any of those emails. we aren't getting any of that
+  data. lets just stick with what is actually available. dig deep"). The seven drafted requests are dropped and
+  the historian school is closed.
+- **Wave 2, the deep dig, launched 9:03 pm** (his words: "full wave tonight. bigger than you initially planned -
+  push hard for insight. we need an edge on the market or this project wont survive"): eleven digger agents on our
+  own data, aimed at what a player with 8g, ten minutes and an hour's walk can earn: gathering income, crafts that
+  pay, when to sell, how to post, merchant-floor flips, what resetters made (agenda F2, F3), the neutral house,
+  the event calendar, merchant goods and empty shelves, an audit of our own forecasts, and a free anomaly hunt.
+  Two red-team agents follow. Results are private (lab folder and the project doc).
 - **Wave 1 is done** (6:40 pm): twelve models frozen by hash, the red team rejected six before the exam, and all
   twelve sat the locked exam once (verdicts written down first). The results, the models and the board are
   private: a summary is in the claude.ai project (doc `claude/wowgold-swarm.md`) and the lab folder is a scratch

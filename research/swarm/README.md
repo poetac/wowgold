@@ -20,7 +20,7 @@ What he decided that day:
 | school | learns from | exists today |
 |---|---|---|
 | native | Forever only | yes: every wave 1 model |
-| historian | earlier WoW markets, then applied to Forever | not yet: the project holds no price history of earlier versions |
+| historian | earlier WoW markets, then applied to Forever | no: closed by the owner on Nov 29 (see Data) |
 | hybrid | starts from history and lets it fade as Forever data arrives | the forecasts' tag priors work this way, by hand |
 
 The board reports by school, so "do old markets predict this one?" is measured, not assumed.
@@ -60,10 +60,13 @@ judged against matched twins like every other strategy. Nothing reaches the plan
 the owner's decision.
 
 ## Data
-- Forever: the hourly archives of seven houses (30 days of raw rows, by Blizzard's terms; derived numbers kept).
-- His own old file: Auctionator scans of a Hardcore realm (Doomhowl, Alliance), 13 full scans from Aug 22 to Sep
-  2026. Enough to check price levels in another market, not to train anything over time.
-- Licences and other live versions: `research/swarm/data-sources.md` once the scout reports.
+- Forever: the hourly archives of seven houses (30 days of raw rows, by Blizzard's terms; derived numbers kept),
+  the 22 days of his own scans of house 114, and the project's own records. **This is all there is, by the owner's
+  decision** (Nov 29, evening: "we aren't getting any of that data. lets just stick with what is actually
+  available"). A scout found that Blizzard's API serves no auctions for Classic Era, Hardcore, Season of Discovery
+  or Anniversary, that the one published licence costs $499 a month and covers Forever only, and that everything
+  else would need a stranger's permission. No request was sent. The historian school is closed.
+- His own old file: Auctionator scans of a Hardcore realm, seven usable days. Good for one level check, used once.
 
 ## Compute
 Sessions run on a small cloud box (2 cores, 7 GB). His Windows desktop (96 GB, RTX 5070) is offered: its best
