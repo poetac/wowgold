@@ -20,9 +20,10 @@ asks the other side: what did the buyer end up with, above all on thin goods, wh
 3. **Most of that median is the deposit, and the direction does not hang on it.** These goods are bought near
    what a merchant pays, so a day's deposit on the units is a median 42% of what they cost. With no deposit
    at all the median is -5% (the cut on what is left) and 13% end ahead.
-4. **A quarter of the thin "resets" are not resets.** 32 of the 127 were bought at or under 1.05 times the
-   merchant's price (a pair of trousers at 31s 58c where a merchant pays 31s 67c, recipes a few copper under their
-   merchant price). That buyer sells to the merchant; what is listed afterwards is what he did not want.
+4. **A quarter of the thin "resets" are not resets.** 32 of the 127 took units listed at or under 1.05 times
+   the merchant's price (trousers at 31s 58c where a merchant pays 31s 67c, recipes a few copper under their
+   merchant price). Whoever buys those sells them to the merchant, and a seller taking such a listing back looks
+   the same. What is listed afterwards is what nobody wanted at that price.
 5. **The typical reset and the average reset disagree.** The mean over the 127 is +1% (-40% to +59%), and 87% of
    all gains sit in the three best. Weighted by what each reset cost: -25% (-40% to -17%).
 6. **Where it came out about even: books of a handful of listings.** With 3 to 5 listings in the book he bought
@@ -108,8 +109,10 @@ of a book and selling at the usual level.
 
 ### The check on the cost
 Each market day keeps two raw snapshots of house 114; only Nov 29's are an hour apart (10:26 and 11:26 UTC). Seven
-resets fell between them, each a real buyout by the look of its listings: every cheap listing gone and a block of
-new ones at one price. The cost of the listings counted as bought lay inside the bracket for 4 and above it for 3
+resets fell between them, most of them plain buyouts by the look of their listings: the cheap listings of many
+sellers gone at once and a block of new ones at one price. (One was a single listing of 174 units gone and 187 back
+at 2.4 times the price, which a seller can do alone.) The cost of the listings counted as bought lay inside the
+bracket for 4 and above it for 3
 (by 1%, 7% and 18%); at the median it was 2% over the low cost. The reason: the count leaves out listings with
 under two hours left, which may have been bought too and were among the cheapest, so the units it does count are
 a little dearer than "the cheapest units of the book". Both readings are that much kinder than stated.

@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-11-30 ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,39 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Nov 30, 2:47 to 3:30 pm Phoenix: the first daily study session (scheduled; nobody watching)
+- **Rerun on two days, and one day later for the first time** (`research/AGENDA.md`, the Log has every number).
+  Market days Nov 28 and 29, seven houses; Nov 28 alone gives the first reading back to the digit.
+  - The house gap (H7) holds: 31% of it closed in 15 hours (28% to 34%), 37% a day later, and held out it ranked
+    the moves on 7 of 7 houses at both horizons. Buying what stands 20%+ under the other houses and selling a day
+    later won in 52% (49% to 55%) with a median of +1.6% (-0.2% to +3.8%), against 34% for any liquid item: the
+    line of the tradeable bar, both ranges across it, one pair of days.
+  - The item's own listed quantity (H5) is real on its own and adds nothing to the gap held out. Cost push (H3)
+    shows in the fit (+1.5% a day later) and not held out. The faction lead (B1) is 5% over 51 hours and did not
+    show on the second day alone. Nothing clears a bar: Supported needs five full days, the archives hold two.
+  - The study script now puts 90% ranges on the purchase test and prints each held-out score house by house.
+- **The owner's reset idea, first reading (agenda F2)**: `research/studies/2026-11-30-what-resetters-made.md`,
+  script `what_resetters_made.py` beside it, the accounting written into the agenda before any number.
+  867 buyouts-and-relists of market day Nov 28 followed for 24 hours. Somebody stood under the relist price
+  within 24 hours after 98% of them. Of 127 resets of goods selling under 20 a day, **12% ended ahead (7% to
+  17%)** and after 84% nothing sold at the new price; with no deposit counted at all, 13%. A quarter of those
+  "resets" took units listed at the merchant's floor and are not resets. Where a reset came out about even was
+  a nearly empty book (3 to 5 listings: 51% ahead under the kind reading, 31% under the harsh). One market day is
+  a first reading; the rule needs a second (Nov 29's resets get their 24 hours with the archive of Nov 30).
+  What a resetter paid is not in the hourly rows: `cost_bounds` brackets it from the book's own columns (a median
+  0.3% wide on thin goods), tested against the true cost on 400 made-up books and checked on the one raw pair
+  that is an hour apart (7 resets: inside the bracket for 4, up to 18% over for 3, because the count leaves out
+  listings with under two hours left).
+- **F2b, stated after F2's first reading and before its own numbers**: the resetter who posts again under whoever
+  undercut him while a sale still pays, merchant-floor sweeps left out. On the day that shaped it (so: in the
+  fit) thin goods ended ahead in 30% to 25%; goods that sell came out anywhere between even and +29%, depending
+  on how many of the sales were his. Its verdict is read on market days after Nov 28 only.
+- **Not run.** S1: the raw pair of market day Nov 30 is in the release after 10:00 UTC on Dec 1. **The lab's daily
+  block: this session had no tool to attach the private repository, and no other way in was looked for.**
+- **Next daily session**: both scripts on the archive of Nov 30 (the commands are under "How to run" in the
+  agenda). That gives F2 its second day and with it a verdict, F2b its first held-out day, H7 a second one-day
+  pair and the first two-day horizon; then S1 on the Nov 30 pair. 353 tests, ruff clean. No finding is pending.
 
 ## Nov 30, 10:30 am to 12:40 pm Phoenix: the eggs sold, his three decisions, and what the plan had wrong
 - **State at 12:40 pm**: 7g 91s 82c in his bags and about 3g 41s in the mailbox (the eggs, by the look of the

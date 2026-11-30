@@ -758,3 +758,16 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - **The two small real-gold tests are left alone** ("Leave both"): merchant goods and campfires stay in the lab's
   notes until riding is bought.
 
+## 2026-11-30, afternoon: the first daily study session (nobody watching; decided by the session)
+- **A test whose accounting turns out to answer a narrower question is kept, and a second test is stated beside
+  it.** F2 credits a resetter only with what sold at his relist price. Its first reading showed that this price
+  almost never holds, so F2 answers "does the new price stick" more than "did he make money". The accounting was
+  not changed after its numbers were seen: F2 stands as written and gets its verdict from its own rule, and F2b
+  (he follows the market down) was written into the agenda before it was run, with the day that shaped it marked
+  as in the fit. F2b's harsh reading was tightened once the same day, before any later day existed, and the
+  agenda says so.
+- **A lean is not a verdict.** One market day of resets says "does not pay" for thin goods on every house. The
+  rule written beforehand asks for two days, so the table says "leans" and nothing in the plan or its words moves.
+- **No finding was raised.** Nothing measured today changes what a forecast or the plan assumes.
+- **The lab's daily block was not run.** The session had no tool to attach the private repository. The task says
+  not to look for another way in, and none was looked for.
