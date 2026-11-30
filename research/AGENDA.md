@@ -32,10 +32,12 @@ mkdir -p /tmp/arch && cd /tmp/arch        # an empty directory outside the repos
 #   https://github.com/poetac/wowgold/releases/download/archive-2026-11/h114_2026-11-28.csv.gz
 git -C <repo> fetch origin data && git -C <repo> worktree add /tmp/ds origin/data     # or refresh an existing copy
 PYTHONPATH=src python research/studies/reagents_and_products.py --archives /tmp/arch --data /tmp/ds --out /tmp/rp.json
+PYTHONPATH=src python research/studies/what_resetters_made.py --archives /tmp/arch --data /tmp/ds --out /tmp/f2.json   # F2, F2b
 ```
 A market day starts 10:00 UTC; its archive is uploaded when the day closes. The script uses every full day it
 finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the last 4 hours of the same day and
-1, 2, 4 and 7 days later. The longer horizons fill in by themselves as days are added.
+1, 2, 4 and 7 days later. The longer horizons fill in by themselves as days are added. The second script joins a
+house's days and follows every reset for 24 hours, so each new archive gives the day before its outcome.
 
 ## Open ideas, in working order
 
@@ -52,6 +54,8 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
 | H8 | Goods named by a Craftsman's Writ have demand of their own | W1 | The 135 named goods sell twice as much as the other goods of their professions (1.7x to 2.5x) at margins 10% fatter (4% to 17%). On houses where the writ is listed more, the good sells more but is cheaper: busy professions, not proof that writs cause it | connection repeats on the second day; cause open |
 | B1 | The two factions of his realm: a move on one house comes before a move on the other | B1 | 1,259 items liquid on both, 27 hours, 6-hour steps. House 114 (Horde) followed house 111 (Alliance): 5% of the Alliance house's last 6-hour move showed up on his house in the next 6 (2% to 10%), while a house of another realm (113) said nothing (-1%, range -5% to +2%). The reverse did not show (111 after 114: -1%, range -4% to +2%). The gap between the two closes from both sides, his house moving more (22% of it in 6 hours against 13%) | 5% over 51 hours in a row (2% to 8%); the middle of the second day alone shows nothing (1%, -3% to +4%); open |
 | H10 | Goods used to power-level professions rise once players reach the level cap | research/studies/power_leveling_goods.py | Nov 8 to 28: they held their price (+2%) while raid consumables fell 32%; no rise yet | open: rerun Dec 16 (scheduled) |
+| F2 | Buying out a good and relisting it much higher pays, on thin goods above all | research/studies/what_resetters_made.py | Resets of market day Nov 28 followed 24 hours. Thin goods (under 20 sold a day), 127 resets: 12% ended ahead (7% to 17%; harsh reading 9%), median 47% under what was paid (34% to 58%); nothing sold at his price after 84%, and somebody stood under it within 24 hours after 98%. With no deposit at all: 13% ahead. A quarter were bought at the merchant's floor: not resets. Books of 3 to 5 listings (109 resets, any speed): 51% ahead kind, 31% harsh | one day: leans "does not pay"; the verdict needs a second day (Nov 29's resets, tomorrow) |
+| F2b | The same, for a resetter who posts again under whoever undercut him while a sale still pays; merchant-floor sweeps left out | research/studies/what_resetters_made.py | Nov 28, the day that shaped the test (in the fit): thin goods 30% ahead kind, 25% harsh (median -15%, -17%). Goods selling 20 to 200 a day: 58% to 49% ahead (median +11% to -1%); 200 or more a day: 75% to 50% (+29% to 0%) | stated; read on market days after Nov 28 only |
 
 ## Next tests (stated now, not yet run)
 - **S1 The buyer's order on a second raw pair.** (Stated Nov 30; the pair of market day Nov 30 is in the release
@@ -122,6 +126,9 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
   - *What this cannot see.* A seller who cancels his own cheap listings and posts them again at double looks the
     same as a buyout; for him the cost is what he passed up. The count takes a cancelled listing for a sale, so
     both readings lean his way on what sold.
+  - *First run Nov 30* (the table, the Log, `research/studies/2026-11-30-what-resetters-made.md`). **Rerun it with
+    every new archive** (second line under "How to run") and log each market day that gains its 24 hours, until
+    the rule above gives a verdict.
 - **F2b The resetter who follows the market down.** (Stated Nov 30 by the daily session, after F2's first reading
   and before any of F2b's own numbers. Market day Nov 28 shaped it, so what it says about Nov 28 is in the fit:
   its verdict is read on later days only.) F2 credits a resetter with what sold at his relist price and nothing
@@ -138,6 +145,10 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
     merchant pays for them. A quarter of Nov 28's thin "resets" were bought at or under the merchant's price; that
     buyer sells to the merchant, and what is listed afterwards is what he did not want.
   - *The verdict* is F2's rule, on thin goods bought above the merchant's floor, on market days after Nov 28.
+  - *Changed once, the same day, after the first run on Nov 28 and before any later day existed:* the harsh reading
+    pays the lower of the lowest listings at an hour's two ends. A unit he cancelled to post again lower looks,
+    in the count, like a sale at the price the hour began with. (It moved Nov 28's harsh medians by under a point.)
+  - The same script prints it; its first held-out day is Nov 29, with the archive of Nov 30.
 - **F3 Selling into someone else's reset.** After a reset on a good, what does a holder who lists at once at the
   lowest listing sell in the next three hours, against one who waits six? Same events as F2.
 - **H7, H5 at 1, 2, 4 and 7 days.** The same script as days are added. For H7 also the half-life of a gap, and
@@ -227,3 +238,33 @@ finds: state in the day's first 6 hours, base in hours 6 to 8, outcome in the la
     (the middle 12 hours of a day): Nov 28 5% (1% to 8%), **Nov 29 1% (-3% to +4%)**. The gap closes from both
     sides: 17% of it in 6 hours on his house, 15% on the Alliance house (was 22% and 13%).
   - Nothing clears a bar: Supported needs five full days and the archives hold two.
+- 2026-11-30, daily session, **F2 first run** (`what_resetters_made.py`; write-up
+  `research/studies/2026-11-30-what-resetters-made.md`). 1,688 resets on the seven houses in 51 hours; 867 followed
+  for 24 hours, all of market day Nov 28 (two hours before it included), so this is one day and a first reading.
+  - Thin goods (under 20 sold a day), 127 resets on 120 goods: **12% ended ahead under the kind reading (7% to
+    17%), 9% under the harsh (5% to 13%)**; median 47% under what was paid (34% to 58%), harsh 53% (43% to 60%).
+    Nothing sold at his price in 24 hours after 84% to 87%; somebody stood under 90% of it within 24 hours after
+    98%, within two hours after 57%. The median under zero on all seven houses (house 114: 1 of 32 ahead). The
+    rule's word: "a first reading on one market day of resets, leaning: it does not pay".
+  - Beside the bar. A day's deposit is a median 42% of what these units cost (they are bought near the merchant's
+    price); with no deposit at all the median is -5% and 13% end ahead, so the direction does not hang on the
+    deposit. 32 of the 127 were bought at or under 1.05 times the merchant's price: merchant-floor sweeps, not
+    resets. The mean is +1% (-40% to +59%) with 87% of all gains in three resets; weighted by cost -25% (-40% to
+    -17%). The lowest listing 24 hours on stood a median 1.4 times what he paid: what is left may yet sell.
+  - The splits fixed beforehand. By speed: 20 to 200 a day 22% ahead (18% to 27%), 200 or more 18% (14% to 21%).
+    By book: **3 to 5 listings 51% ahead kind (44% to 59%), 31% harsh (25% to 38%)**; 6 to 15 listings 23% and 12%;
+    16 or more 11% and 5%. A nearly empty book protects a reset; thin sales do not.
+  - Six hours, by day: Nov 29's resets repeat Nov 28's (thin goods 8% ahead on both days; all resets 17% and 19%).
+  - The check on the cost: one raw pair is an hour apart (Nov 29, 10:26 and 11:26 UTC; Nov 28's first snapshot
+    carries no time and its second is 13 hours later). 7 resets in it, all real buyouts by their listings. The
+    true cost lay inside the bracket for 4 and above it for 3 (by 1%, 7%, 18%), a median 2% over the low cost:
+    the count leaves out listings with under two hours left, which were among the cheapest.
+- 2026-11-30, daily session, **F2b stated and run on the day that shaped it** (in the fit; not a result). Thin goods
+  above the merchant's floor, 95 resets: 30% ahead kind (22% to 38%), 25% harsh (18% to 33%); median -15% and
+  -17%. Goods selling 20 to 200 a day (219): 58% ahead kind (52% to 63%), 49% harsh (43% to 54%); median +11% and
+  -1%. 200 or more a day (351): 75% (71% to 79%) and 50% (45% to 55%); median +29% and 0%. The two readings are 30
+  points apart exactly where it would matter, and the kind one gives him every unit that sold above his
+  break-even. Its first held-out day is Nov 29.
+- 2026-11-30, daily session: S1 not run. The release `raw-2026-11` holds no pair for market day Nov 30 yet (it
+  closes at 10:00 UTC on Dec 1). E1 is the Dec 16 session's. Nothing cleared a bar today, so nothing was built
+  and no finding was raised.

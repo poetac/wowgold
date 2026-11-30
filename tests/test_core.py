@@ -1010,6 +1010,17 @@ def test_what_resetters_made_bounds_the_cost_and_keeps_the_rule_written_before_t
     assert (sold_out["kind_units"], sold_out["harsh_units"], sold_out["fell"]) == (10.0, 10.0, None)
     blind = m.follow(rows, snaps | {6: 0.0}, 5, 100.0, 10.0, 1.0, 24)                # an hour whose sales were not counted
     assert (blind["kind_units"], blind["blind"]) == (3.0, 1)
+    # F2b: he follows the market down while a sale still pays. With a break-even of 60 the hour that began at 80 counts
+    # too, at 80, and the walk does not stop; with a break-even of 85 that hour is under water and only the first two count
+    down = m.follow(rows, snaps, 5, 100.0, 10.0, 0.5, 24, level=60.0, stop=False)
+    assert (down["kind_units"], down["kind_paid"], down["fell"]) == (10.0, 4 * 100 + 3 * 100 + 3 * 80, None)
+    assert (down["harsh_units"], down["harsh_paid"]) == (2 + 1.5 + 6.5, 2 * 100 + 1.5 * 100 + 6.5 * 80)
+    # the harsh reading of F2b pays the lower end of the hour: what he cancelled to post again lower was no sale at 100
+    low_end = m.follow(rows, snaps, 5, 100.0, 10.0, 0.5, 24, level=60.0, stop=False, low_end=True)
+    assert (low_end["harsh_paid"], low_end["kind_paid"]) == (2 * 100 + 1.5 * 80 + 6.5 * 80, down["kind_paid"])
+    dear = m.follow(rows, snaps, 5, 100.0, 10.0, 0.5, 24, level=85.0, stop=False)
+    assert (dear["kind_units"], dear["harsh_units"], dear["fell"]) == (7.0, 2.0, 2)
+    assert (m.FLOOR_X, m.SHAPED_ON) == (1.05, "2026-11-28")
     # what it ended at: seven sold at 100 less the cut, three left at the 50 he paid (less the cut) and a deposit
     assert m.result(700.0, 7.0, 500.0, 10.0, math.nan, 0.05, 6.0) == pytest.approx(665 + 142.5 - 18 - 500)
     assert m.result(700.0, 7.0, 500.0, 10.0, 30.0, 0.05, 6.0) == pytest.approx(665 + 85.5 - 18 - 500)   # the market is lower
@@ -1059,4 +1070,6 @@ def test_what_resetters_made_bounds_the_cost_and_keeps_the_rule_written_before_t
     harsh = (4.5 * 120 * 0.95 + 25.5 * (1645 / 30) * 0.95 - math.floor(25.5 * 0.6 * 10) - 1645) / 1645
     assert e["kind_24"] == pytest.approx(kind) and e["harsh_24"] == pytest.approx(harsh) and math.isnan(e["fell_24"])
     assert e["kind_6"] == pytest.approx(kind)                                    # all six sold in the first three hours
+    assert e["floor"] is False and e["kind_down_24"] == pytest.approx(kind)       # bought at 5.2x the merchant's 10c
+    assert m.house_events(frame, 114, {7: 51.0})[0][0]["floor"] is True           # a merchant paying 51c: a floor sweep
     assert m.study(pd.DataFrame(events))["thin_goods_24h"]["verdict"] == "too few resets of thin goods to say"

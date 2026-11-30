@@ -32,9 +32,11 @@ F2b, written into the agenda on Nov 30 after F2's first reading and before any o
 follows the market down. F2 credits only what sold at his relist price, and that price almost never holds. Here
 every hour counts that began with the lowest listing at or above his break-even (what he paid a unit, divided by
 one less the cut), each unit paid at that lowest listing and at most his relist price, with no stop when the
-lowest listing dips under it. Cost, deposit, what is left and the two readings are F2's. Resets whose units cost
-at most 1.05 times what a merchant pays are left out and counted apart: their buyer sells to the merchant. Market
-day Nov 28 shaped this test, so its verdict is read on later days only.
+lowest listing dips under it. Cost, deposit, what is left and the two readings are F2's, and the harsh one pays
+the lower of the lowest listings at the hour's two ends (added the same day, after the first run on Nov 28 and
+before any later day: a unit cancelled to be posted again lower counts as sold at the old price). Resets whose
+units cost at most 1.05 times what a merchant pays are left out and counted apart: their buyer sells to the
+merchant. Market day Nov 28 shaped this test, so its verdict is read on later days only.
 
 What it cannot see: a seller who cancels his own cheap listings and posts them again at double looks the same as a
 buyout (for him the cost is what he passed up), and the hourly count takes a cancelled listing for a sale, so both
@@ -139,13 +141,15 @@ def cost_bounds(book: dict, bought: float, cap: float) -> tuple[float, float]:
 
 # ---------------------------------------------------------------------------------------------- what sold
 def follow(rows: dict[int, tuple[float, float]], snaps: dict[int, float], k0: int, relist: float, bought: float,
-           share: float, hours: int, level: float | None = None, stop: bool = True) -> dict | None:
+           share: float, hours: int, level: float | None = None, stop: bool = True, low_end: bool = False) -> dict | None:
     """The `hours` hours after a reset seen at hour `k0`. `rows[k]` is (the lowest listing at hour k, or NaN when
     nothing was listed; the units counted as sold since the snapshot before). `snaps[k]` is, for every snapshot the
     house has, the hours of sales counted there (0 when they were not counted: the stretch is blind, nothing is
     credited for it). None when the house was not seen up to the end of the window.
     F2: `level` is 90% of his relist price and the walk stops at the first lowest listing under it. F2b: `level` is
-    his break-even and the walk goes on (`stop=False`): he posts again under whoever undercut him while it pays."""
+    his break-even and the walk goes on (`stop=False`): he posts again under whoever undercut him while it pays.
+    With `low_end` the harsh reading pays the lower of the lowest listings at the hour's two ends: a unit he
+    cancelled to post again lower looks, in the count, like a sale at the price the hour began with."""
     end = k0 + hours
     if k0 not in snaps or max(snaps) < end:
         return None
@@ -164,7 +168,8 @@ def follow(rows: dict[int, tuple[float, float]], snaps: dict[int, float], k0: in
             kind_units, kind_paid = kind_units + u, kind_paid + u * price
             if stood:
                 u = min(sold * share, bought - harsh_units)
-                harsh_units, harsh_paid = harsh_units + u, harsh_paid + u * price
+                harsh_units += u
+                harsh_paid += u * (min(price, low_now) if low_end and low_now == low_now else price)
         last = k
         if not stood and fell is None:
             fell = k - k0
@@ -260,7 +265,7 @@ def house_events(df: pd.DataFrame, house: int, sell: dict[int, float]) -> tuple[
                 f"end_over_paid_{hours}": f["final"] / (low / bought)})
             # F2b: he follows the market down while a sale still pays (each reading with its own break-even)
             k = follow(rows, snaps, k0, relist, bought, share, hours, level=low / bought / (1 - cut), stop=False)
-            h = follow(rows, snaps, k0, relist, bought, share, hours, level=high / bought / (1 - cut), stop=False)
+            h = follow(rows, snaps, k0, relist, bought, share, hours, level=high / bought / (1 - cut), stop=False, low_end=True)
             row.update({
                 f"kind{DOWN}_{hours}": result(k["kind_paid"], k["kind_units"], low, bought, k["final"], cut, deposit_unit) / low,
                 f"harsh{DOWN}_{hours}": result(h["harsh_paid"], h["harsh_units"], high, bought, h["final"], cut, deposit_unit) / high,
