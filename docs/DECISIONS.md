@@ -739,3 +739,7 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   back" only until a mail scan newer than that says what came back.
 - **A derived tag is one step, not a tree.** Each accepted reagent tag would otherwise have produced the next
   level's proposal the day after, with the same sentence and less truth in it each time.
+- **A total counts what is likely, a line says what to match.** The plan's posting price stays "match the lowest
+  listing" until the frozen posting rule has had its clean test; changing it on one morning's trousers would be
+  the kind of hand edit the rule's test exists to prevent. What could not wait was the sum: a total that counts a
+  reseller's relist at face value promises gold that the project's own study says does not come.

@@ -39,6 +39,15 @@ JUMP_STUDY = {"where": "seven houses, Nov 28", "level_6h": 1.3}
 # sentence does not cover (Nov 30: "Silk-threaded Trousers x1 at 4g 95s 99c, about 19 sell a day", an hour after five
 # pairs were bought from 99s up and relisted).
 RELIST_STUDY = {"where": "seven houses, Nov 28 and 29"}
+# What the totals count for a unit whose price to match stands far above where the lowest listing has been. The line
+# keeps the price to match (the posting price changes only if the posting rule passes its test); the total counts
+# the unit at 1.3x the usual lowest listing of the last day, where the lowest listing stood six hours after a jump
+# (JUMP_STUDY). The same study, both days: with the lowest listing 1.5x to 2x an item's usual low, 28% of a usual
+# hour's units sold; at 3x or more, none (median; 2% on Nov 28, when 48% of those hours had no sale at all).
+# Nov 30: "Post 6 items: about 6g 97s", of which 4g 71s was one pair of Silk-threaded Trousers at 4g 95s 99c an hour
+# after a buyout (lowest listing near 60s for two days), and 63s a Greater Adept's Robe at 66s 10c (34s for two days).
+COUNT_ON_X = JUMP_STUDY["level_6h"]
+FEW_BUY_X = 3.0
 
 
 def listing_hours(price: float, vendor: float) -> int:
@@ -200,9 +209,9 @@ def build_plan(
         if tgt and mn >= tgt["target"]:
             q, price = min(qty, tgt.get("qty") or qty), max(post, tgt["target"])
             hours, dep, how = duration_note(q, price, vendor)
-            sells.append(dict(_line(item, p["name"], q, price, "bet target hit",
-                                    f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}"
-                                    + _jump_words(r, post), 1),
+            sells.append(dict(_counted(_line(item, p["name"], q, price, "bet target hit",
+                                             f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}", 1),
+                                       r, price, _jump_words(r, post)),
                               hours=hours, deposit=dep))
             continue
         if tgt and _bet_running(tgt, now):
@@ -250,8 +259,8 @@ def build_plan(
             if usual and post < 0.9 * usual:
                 why += (f" The lowest listing has been {fmt(usual)} or more half the time this week: if this is a dip, "
                         f"posting once it passes nets about {fmt((usual - post) * (1 - cut) * units)} more.")
-            why += _jump_words(r, post)
-            sells.append(dict(_line(item, p["name"], units, post, "wager exit", why, 1), hours=hours, deposit=dep))
+            sells.append(dict(_counted(_line(item, p["name"], units, post, "wager exit", why, 1), r, post, _jump_words(r, post)),
+                              hours=hours, deposit=dep))
             qty -= units
             if qty <= 0:
                 continue
@@ -270,10 +279,11 @@ def build_plan(
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
         hours, dep, how = duration_note(chunk, post, vendor)
-        line = dict(_line(item, p["name"], chunk, post, "sell", f"{why} {how}" + _jump_words(r, post), 2), hours=hours, deposit=dep)
-        (sells if chunk * post >= MIN_LINE_VALUE else small).append(line)
+        line = dict(_counted(_line(item, p["name"], chunk, post, "sell", f"{why} {how}", 2), r, post, _jump_words(r, post)),
+                    hours=hours, deposit=dep)
+        (sells if _worth(line) >= MIN_LINE_VALUE else small).append(line)
 
-    sells.sort(key=lambda x: (x["priority"], -(x["qty"] * x["price"])))
+    sells.sort(key=lambda x: (x["priority"], -_worth(x)))
     sells = sells[:MAX_SELLS]
     batch = sell_batch(sells, cut)
     buys = []
@@ -390,7 +400,7 @@ def sell_batch(sells: list[dict], cut: float = 0.05) -> dict | None:
     """One trip to the auction house: everything worth posting, in one line."""
     if not sells:
         return None
-    gold = sum(int(round(x["qty"] * x["price"] * (1 if x["kind"] == "vendor" else 1 - cut))) for x in sells)
+    gold = sum(int(round(_worth(x) * (1 if x["kind"] == "vendor" else 1 - cut))) for x in sells)
     posts = sum(1 for x in sells if x["kind"] != "vendor")
     vend = len(sells) - posts
     minutes = max(1, round(1 + 0.3 * posts + 0.1 * vend))
@@ -499,6 +509,40 @@ def _relist_words(r: pd.Series, post: float) -> str:
 
 def _line(item, name, qty, price, kind, why, priority) -> dict:
     return {"item": int(item), "name": name, "qty": int(qty), "price": int(round(price)), "kind": kind, "why": why, "priority": priority}
+
+
+def _count_on(r: pd.Series, post: float) -> tuple[float, float] | None:
+    """(what the totals count for a unit, the usual lowest listing) when the price to match is more than COUNT_ON_X
+    times that usual low: the median of the last day's hourly lows, or of the week's where a day of them is missing.
+    None when the price is within reach of it, or when nothing says what is usual."""
+    usual = _pos(r.get("min_med_24h")) or _pos(r.get("min_b50"))
+    if not usual or post <= COUNT_ON_X * usual:
+        return None
+    return COUNT_ON_X * usual, usual
+
+
+def _counted(line: dict, r: pd.Series, post: float, tail: str = "") -> dict:
+    """A sell line with what the totals count for it (`count`, per unit) and the sentence that says so, ahead of
+    the study's sentence about the jump or relist (`tail`): the in-game page shows whole sentences up to a length,
+    and this is the one he needs."""
+    c = _count_on(r, post)
+    if c is None:
+        line["why"] += tail
+        return line
+    count, usual = c
+    x = post / usual
+    each = " each" if line["qty"] > 1 else ""
+    line["count"] = int(round(count))
+    line["why"] += (f" The price to match is {x:.1f}x where the lowest listing stood most of the last day ({fmt(usual)}): "
+                    f"the total counts {fmt(count)}{each}."
+                    + (f" At {FEW_BUY_X:.0f}x the usual low or more almost nothing sold where that was measured "
+                       f"({RELIST_STUDY['where']})." if x >= FEW_BUY_X else "") + tail)
+    return line
+
+
+def _worth(x: dict) -> float:
+    """What a sell line is counted at: its quantity at the price the totals count (`count`), else at its price."""
+    return x["qty"] * (x.get("count") or x["price"])
 
 
 def _targets_by_item(manual: list[dict], auto: list[dict], placed: list[dict] | None = None,
@@ -779,7 +823,8 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
         sells = plan.get("sell") or []
         if batch and len(sells) == 1:
             title = f"{'Vendor' if sells[0].get('kind') == 'vendor' else 'Post'} your {sells[0]['name']}"
-            bits[0] = f"×{sells[0]['qty']} at {fmt(sells[0]['price'])}: about {fmt(batch['gold'])} after the cut."
+            counted = f", counted at {fmt(sells[0]['count'])}" if sells[0].get("count") else ""
+            bits[0] = f"×{sells[0]['qty']} at {fmt(sells[0]['price'])}{counted}: about {fmt(batch['gold'])} after the cut."
         elif batch:
             title = f"Post {batch['count']} items at the auction house"
             bits[0] = ", ".join(f"{x['name']} ×{x['qty']}" for x in sells[:6]) + f": about {fmt(batch['gold'])}."

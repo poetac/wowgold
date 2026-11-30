@@ -114,6 +114,15 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   "Your wagers" says "All on the auction house at 4s 49c until Nov 30, 6:27 pm" (dashboard and Discord; the
   in-game page shows the wager as held), and the plan makes no sell or hold line for what is already listed.
   Still to do in the addon: ask the game for his auctions again after a post (needs an install and a `/reload`).
+- **The sell total does not count a far-off price at face value** (`plan._count_on`). At 10:26 am the plan said
+  "Post 6 items: about 6g 97s". 4g 71s of that was one pair of Silk-threaded Trousers at 4g 95s 99c, an hour after
+  five pairs were bought near 1g and relisted (lowest listing near 60s for two days); 63s was a Greater Adept's
+  Robe at 66s 10c (34s for two days). The line keeps the price to match. The total, the order of the lines and
+  "your next 10 minutes" count a unit at 1.3x the usual lowest listing of the last day when the price to match is
+  above that (1.3x is where the lowest listing stood six hours after a jump in the study), and the line says so:
+  "The price to match is 8.3x where the lowest listing stood most of the last day (60s): the total counts 78s. At
+  3x the usual low or more almost nothing sold where that was measured." The same plan now reads 2g 77s. Whether
+  to post at such a price at all is the posting rule's question; its clean test is market day Nov 30.
 - **Research update 20261130-1753 (this session): one finding waits for the owner.** The Winter Veil egg forecast
   multiplies today's price by 3.3 (its level was 1s 79c, 3s 72c and 6s 34c on Nov 28, 29 and 30, so its Dec 17
   target went 5s 94c, 12s 55c, 20s 05c, and this morning's card said 36s 93c). The prior was written for eggs at
@@ -520,7 +529,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - [ ] Post the shells (decided; the click is his). The eggs: the plan lists all 80 at the lowest listing, never
       under their 4s 50c target (1s 92c a day in deposit, back when they sell); at a just-jumped price the line
       says it may sit. Both come out of the mail before Dec 27.
-- [ ] `/reload` (the addon files were replaced at 23:15 UTC; the catch log starts with the next cast after it).
+- [x] `/reload` (the addon files were replaced at 23:15 UTC on Nov 28; only existing files changed, so his login
+      on Nov 30, session start 17:25 UTC, loaded them). No catch is logged yet: he has not fished since.
 - [x] The private repository `poetac/wowgold-lab`: created by the owner on Nov 30; the lab is in it.
 - [ ] The heartbeat: reminded with the steps on Sun Nov 29, 10:00 Phoenix (his commit is what registers the
       schedule, so a session must not edit the two workflow files for him).

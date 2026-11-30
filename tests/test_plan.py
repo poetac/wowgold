@@ -282,6 +282,44 @@ def test_sell_lines_say_how_long_to_list_and_what_the_deposit_risks():
     assert "List for 2 h between 4 and 8 pm (deposit 1s); at other times 8 h (deposit 4s)." in kit["why"]
 
 
+def test_a_price_far_above_the_usual_low_is_not_counted_at_face_value():
+    """Nov 30, 10:26 am: "Post 6 items: about 6g 97s". 4g 71s of it was one pair of Silk-threaded Trousers at
+    4g 95s 99c, an hour after someone bought five pairs near 1g and relisted (lowest listing near 60s for two days),
+    and 63s a Greater Adept's Robe at 66s 10c (34s for two days). The line keeps the price to match; the total counts
+    the unit at 1.3x the usual lowest listing of the last day and the line says so, ahead of the study's sentence."""
+    view = pd.DataFrame.from_dict({
+        1929: dict(name="Silk-threaded Trousers", min=49599, mkt=49599, band_pos=0.9, sold_day_lo=19.0, vendor_sell=515,
+                   vendor_buy=float("nan"), min_med_24h=6000.0, reset_from=9900.0, reset_age_h=1.0),
+        6264: dict(name="Greater Adept's Robe", min=6610, mkt=6610, band_pos=0.9, sold_day_lo=41.0, vendor_sell=883,
+                   vendor_buy=float("nan"), min_med_24h=3400.0),
+        12977: dict(name="Magefist Gloves", min=9398, mkt=9500, band_pos=0.4, sold_day_lo=30.0, vendor_sell=355,
+                    vendor_buy=float("nan"), min_med_24h=9500.0),
+        4339: dict(name="Bolt of Mageweave", min=2724, mkt=2730, band_pos=0.7, sold_day_lo=5313.0, vendor_sell=250,
+                   vendor_buy=float("nan")),                                   # no day of hourly lows, no week's either
+    }, orient="index")
+    pf = {"gold": 79182, "positions": [{"item": i, "name": view.loc[i, "name"], "qty": 1} for i in view.index]}
+    plan = P.build_plan(SETTINGS, NOW, view, pd.DataFrame(), pf, [], [], [], [], [], [], [], NOW, meta={}, level=37)
+    line = {x["name"]: x for x in plan["sell"]}
+    trousers, robe = line["Silk-threaded Trousers"], line["Greater Adept's Robe"]
+    assert trousers["price"] == 49599 and trousers["count"] == 7800            # the price to match stays on the line
+    assert ("The price to match is 8.3x where the lowest listing stood most of the last day (60s): the total counts 78s. "
+            "At 3x the usual low or more almost nothing sold where that was measured (seven houses, Nov 28 and 29). "
+            "The lowest listing is one seller's relist: it stood near 99s an hour ago.") in trousers["why"]
+    assert robe["price"] == 6610 and robe["count"] == 4420 and "1.9x" in robe["why"] and "almost nothing sold" not in robe["why"]
+    assert "count" not in line["Magefist Gloves"] and "count" not in line["Bolt of Mageweave"]
+    assert "The price to match" not in line["Magefist Gloves"]["why"]
+    assert plan["sell_batch"]["gold"] == round((7800 + 4420 + 9398 + 2724) * 0.95)     # 2g 31s, not 6g 49s
+    assert [x["name"] for x in plan["sell"]][:2] == ["Magefist Gloves", "Silk-threaded Trousers"]   # by what it counts
+    step = P.next10(plan)["steps"][0]
+    assert step["gold"] == plan["sell_batch"]["gold"] and "about 2g 31s" in step["detail"]
+    # the week's median low stands in where a day of hourly lows is missing; within 1.3x of it nothing changes
+    assert P._count_on(pd.Series({"min_b50": 100.0}), 131.0) == (130.0, 100.0)
+    assert P._count_on(pd.Series({"min_b50": 100.0}), 130.0) is None and P._count_on(pd.Series({"min": 500}), 500.0) is None
+    one = P.build_plan(SETTINGS, NOW, view.loc[[1929]], pd.DataFrame(), {"gold": 79182, "positions": pf["positions"][:1]},
+                       [], [], [], [], [], [], [], NOW, meta={}, level=37)
+    assert "×1 at 4g 95s, counted at 78s: about 74s 10c after the cut." in P.next10(one)["steps"][0]["detail"]
+
+
 def test_the_merchant_threshold_is_a_setting_and_dumps_are_matched_not_undercut():
     s = S(dict(SETTINGS, selling={"vendor_below_x": 1.5}))
     plan = P.build_plan(s, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], [], [], [], [], [], NOW, meta=META, level=37)
