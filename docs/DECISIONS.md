@@ -659,3 +659,16 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - Which flips first was left to the evidence. Resets of thin goods are measured before anything is built for
   them (agenda F2).
 
+## 2026-11-29: what the red team changed, and how the exam was run
+- **Every model sat the exam, kept or rejected, with the red team's verdict written on the board first.** Listing
+  only the ones that did well on the exam would have been choosing by the exam.
+- **The scorer was changed before the exam, not after**: the red team showed that a bent copy of a known effect
+  passed the "beyond known" test, that the neutral houses were charged the wrong cut, and that the buy test traded
+  at prices nobody gets. The frozen model files were not touched; the instrument was.
+- **Buying, selling and ranking are scored apart.** The first wave ranked moves well and produced nothing a
+  player could buy and resell above the cut on hourly data; what held was the sell side.
+- **Model results stay out of this repository** (the private lab): this entry and STATUS carry the method only.
+- Two builders could not write their report files (the session refuses report files from subagents) and sent the
+  text in their final messages. The orchestrating session did not write those files for them; it wrote the lab's
+  summary itself.
+

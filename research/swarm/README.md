@@ -30,13 +30,16 @@ The board reports by school, so "do old markets predict this one?" is measured, 
 and an optional `fit`. At each decision hour it sees every row up to that hour and nothing later, and returns a
 score per item: higher means "will rise more than its house over the next N hours".
 - `dev`: leave one house out among the five open houses. `exam`: learn on the five, score 114 and 124. The exam
-  is run once per frozen model, by the orchestrating session only.
-- **ic**: does the score rank the moves. **ic_resid**: what is left after the two known effects are taken out (the
-  item's gap to the same item on the other houses, and its own move over the last six hours). A model that only
-  repackages those shows about zero here.
-- **top_net**: buy the top tenth at the market value, sell N hours later, after the 5% cut. Predictive and
-  tradeable are different things: the known gap ranks moves at 0.31 over six hours on the open houses, and its top
-  tenth still beats the cut in only 29% of cases (any row: 18%).
+  is run once per frozen model, by the orchestrating session only, after the red team's verdict is written down.
+- **ic**: does the score rank the moves. **Beyond known** (`ic_binned`): what is left inside fifths of the three
+  known effects (the item's gap to the same item on the other houses, its own move over the last six hours, its
+  price against its own earlier hours). A model that only repackages those shows about zero here.
+- **Buy** (`top_hard`): the top tenth bought the way a player can: one snapshot late, sold at the lowest listing,
+  only where five or more units sat near the low and the good sold about one an hour, after the house's cut (15%
+  on the neutral houses).
+- **Sell** (`bottom_fell`): how often the lowest listing of the bottom tenth fell 5% or more over the horizon.
+- Predicting, buying and selling are three different things, and the board shows all three. The first wave's
+  red team is why: a score can rank moves well and still give no purchase that beats the cut.
 
 ## Rules against fooling ourselves
 1. Only the harness counts. A private backtest is a note, not a result.
@@ -44,9 +47,11 @@ score per item: higher means "will rise more than its house over the next N hour
 3. Count the tries. Every variant a builder scored goes in its `tried.md`; at most two frozen models per family per
    wave. Thirty tries and one hit is luck until the forward days say otherwise.
 4. One day is one day. Fitting on four houses and scoring the fifth on the same day tests "does this hold on
-   another market", not "does this hold tomorrow". The forward days test that, one a day.
-5. A red-team agent attacks every frozen model before it is listed: look-ahead, thin books, a result that lives
-   in one house or one hour, a trade nobody could fill.
+   another market", not "does this hold tomorrow"; a fitted model even learns from that day's later hours. The
+   forward days test that, one a day, and a fitted model is refitted on earlier days only.
+5. A red-team agent attacks every frozen model before its exam: look-ahead, thin books, a result that lives in
+   one house or one hour, a trade nobody could fill. Its verdict goes on the board first; every model then sits the
+   exam, kept or rejected, so nothing is chosen by its exam result.
 6. numpy and pandas only, and fast (a day of data in well under a minute): the pipeline has to run it.
 
 ## What gets built from a winner

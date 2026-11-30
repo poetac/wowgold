@@ -21,10 +21,18 @@ same hours. Only liquid rows are scored (10+ listings, 50+ units at the decision
 What is reported, per horizon:
   ic            mean Spearman correlation of score and outcome across items, per house and hour
   ic_t          the same as a t statistic across decision hours (hours overlap, so read it as a screen, not a proof)
-  ic_resid      the correlation left after the two known effects are taken out of the score: the item's gap to the
-                same item on the other houses (`gap`) and its own change over the last 6 hours (`rev`)
-  top_net       a buy of the top tenth at the market value, sold `horizon` hours later after the 5% cut: median,
-                and how often it won, against the same for every scored row
+  ic_resid      the correlation left after the two first known effects are taken out of the score as straight
+                lines: the item's gap to the same item on the other houses (`gap`) and its own change over the
+                last 6 hours (`rev`). Kept for the record: the red team showed a bent version of a known effect
+                still scores here.
+  ic_binned     the stricter one: the correlation left inside fifths of each known effect, with a third added: the
+                price against the item's own earlier hours (`usual`). This is "beyond known" on the board.
+  top_net       a buy of the top tenth at the market value, sold `horizon` hours later after the house's cut (5%,
+                15% on the neutral houses): median, and how often it won, against the same for every scored row
+  top_hard      the same buy as a player could make it: one snapshot late, sold at the lowest listing, and only
+                where 5+ units sat within 5% of the low and the good sold about one an hour
+  bottom_fell   the sell side: how often the lowest listing of the bottom tenth fell 5% or more over the horizon,
+                against every scored row
   by_house      ic per house
 
 Modes
@@ -55,6 +63,9 @@ ALL_HORIZONS = (1, 3, 6, 12)
 MIN_N, MIN_QTY = 10, 50       # a row is scored only when this liquid at the decision hour
 WARMUP = 6                    # hours of history before the first decision
 CUT = 0.05
+NEUTRAL = {116, 117, 118, 121, 125}      # the neutral houses keep 15% of a sale
+NEUTRAL_CUT = 0.15
+KNOWN_EFFECTS = ("gap", "rev", "usual")
 EPOCH = pd.Timestamp("2026-11-01")
 MIN_GROUP = 30                # items in a (house, hour) for it to count
 
@@ -95,13 +106,38 @@ def load_static(data: str) -> dict:
 
 
 def outcomes(df: pd.DataFrame, h: int) -> pd.DataFrame:
-    cur = df.loc[(df["n"] >= MIN_N) & (df["qty"] >= MIN_QTY), ["house", "item", "t", "mkt"]]
-    nxt = df[["house", "item", "t", "mkt"]].rename(columns={"mkt": "fwd"})
-    nxt = nxt.assign(t=nxt["t"] - h)
-    o = cur.merge(nxt, on=["house", "item", "t"])
-    o["raw"] = np.log(o["fwd"].astype(float) / o["mkt"].astype(float))
+    """Per liquid (house, item, hour): raw and y (the market value's move over h hours, plain and against the
+    house), low (the lowest listing's own move), late (bought one snapshot later at the market value, sold at the
+    lowest listing h hours after that) and fill (5+ units within 5% of the low, and about one sold an hour)."""
+    keys = ["house", "item", "t"]
+    d = df.sort_values(keys)
+    sold6 = d.groupby(["house", "item"])["sold_lo"].rolling(6, min_periods=3).sum().reset_index(level=[0, 1], drop=True)
+    d = d.assign(sold6=sold6.reindex(d.index))
+    cur = d.loc[(d["n"] >= MIN_N) & (d["qty"] >= MIN_QTY), keys + ["mkt", "min", "d5", "sold6"]]
+
+    def at(col: str, name: str, shift: int) -> pd.DataFrame:
+        x = df[keys + [col]].rename(columns={col: name})
+        return x.assign(t=x["t"] - shift)
+
+    o = cur.merge(at("mkt", "fwd", h), on=keys).merge(at("min", "fwd_min", h), on=keys, how="left")
+    o = o.merge(at("mkt", "in1", 1), on=keys, how="left").merge(at("min", "out1", h + 1), on=keys, how="left")
+    f = lambda c: o[c].astype(float)          # noqa: E731
+    o["raw"] = np.log(f("fwd") / f("mkt"))
     o["y"] = o["raw"] - o.groupby(["house", "t"])["raw"].transform("median")
-    return o[["house", "item", "t", "raw", "y"]]
+    o["low"] = np.log(f("fwd_min") / f("min"))
+    o["late"] = np.log(f("out1") / f("in1"))
+    o["fill"] = (o["d5"] >= 5) & (o["sold6"] >= 6)
+    return o[keys + ["raw", "y", "low", "late", "fill"]]
+
+
+def usual_table(df: pd.DataFrame) -> pd.DataFrame:
+    """The third known effect: below the item's own median market value over its earlier hours on its house
+    (six or more of them): positive. Only earlier hours are used."""
+    d = df[["house", "item", "t", "mkt"]].sort_values(["house", "item", "t"])
+    d = d.assign(lp=np.log(d["mkt"].astype(float)))
+    d["prev"] = d.groupby(["house", "item"])["lp"].shift(1)
+    before = d.groupby(["house", "item"])["prev"].expanding(min_periods=6).median().reset_index(level=[0, 1], drop=True)
+    return d[["house", "item", "t"]].assign(usual=(before.reindex(d.index) - d["lp"]).to_numpy())
 
 
 # ---------------------------------------------------------------------------------------------- the two known effects
@@ -162,7 +198,8 @@ def run(model, df: pd.DataFrame, static: dict, fit_houses: list[int], score_hous
         rows.append(f[f["house"].isin(score_houses)].assign(t=t))
     if not rows:
         return pd.DataFrame()
-    return out.merge(pd.concat(rows, ignore_index=True), on=["house", "item", "t"]).dropna(subset=["s", "y"])
+    j = out.merge(pd.concat(rows, ignore_index=True), on=["house", "item", "t"]).dropna(subset=["s", "y"])
+    return j.merge(usual_table(seen), on=["house", "item", "t"], how="left")
 
 
 def _rank_corr(a: np.ndarray, b: np.ndarray) -> float:
@@ -185,17 +222,41 @@ def _resid_corr(g: pd.DataFrame) -> float:
     return float(np.corrcoef(resid, r[:, 3])[0, 1])
 
 
+def _binned_corr(g: pd.DataFrame) -> float:
+    """Correlation of score and outcome (ranks) inside fifths of each known effect: a known effect cannot pass by
+    being bent, capped or cut to one side. A missing effect is its own bin."""
+    r = g[["s", "y"]].rank().to_numpy()
+    cols = [np.ones(len(g))]
+    for k in KNOWN_EFFECTS:
+        if k not in g:
+            continue
+        v = g[k]
+        b = np.full(len(g), 5)
+        ok = v.notna().to_numpy()
+        if ok.sum() >= 10:
+            b[ok] = np.minimum((v[ok].rank(pct=True).to_numpy() * 5).astype(int), 4)
+        for q in range(1, 6):
+            if (b == q).any():
+                cols.append((b == q).astype(float))
+    x = np.column_stack(cols)
+    res = r - x @ np.linalg.lstsq(x, r, rcond=None)[0]
+    if res[:, 0].std() < 1e-9 or res[:, 1].std() < 1e-9:
+        return float("nan")
+    return float(np.corrcoef(res[:, 0], res[:, 1])[0, 1])
+
+
 def metrics(j: pd.DataFrame) -> dict:
     if j.empty:
         return {"rows": 0}
-    ics, res, base = [], [], {"gap": [], "rev": []}
+    ics, res, binned, base = [], [], [], {"gap": [], "rev": [], "usual": []}
     for (house, t), g in j.groupby(["house", "t"]):
         if len(g) < MIN_GROUP:
             continue
         ics.append((house, t, _rank_corr(g["s"].to_numpy(), g["y"].to_numpy())))
         res.append((t, _resid_corr(g)))
+        binned.append((t, _binned_corr(g)))
         for b in base:
-            d = g.dropna(subset=[b])
+            d = g.dropna(subset=[b]) if b in g else g.iloc[:0]
             if len(d) >= MIN_GROUP:
                 base[b].append((t, _rank_corr(d[b].to_numpy(), d["y"].to_numpy())))
     if not ics:
@@ -210,11 +271,26 @@ def metrics(j: pd.DataFrame) -> dict:
 
     m_ic, t_ic = summary(ic[["t", "ic"]].to_numpy().tolist())
     m_res, t_res = summary(res)
+    m_bin, t_bin = summary(binned)
     pct = j.groupby(["house", "t"])["s"].rank(pct=True)
     top, bottom = j[pct >= 0.9], j[pct <= 0.1]
-    net = lambda d: np.exp(d["raw"].astype(float)) * (1 - CUT) - 1          # noqa: E731
+    keep = lambda d: 1 - np.where(d["house"].isin(NEUTRAL), NEUTRAL_CUT, CUT)       # noqa: E731
+    net = lambda d: np.exp(d["raw"].astype(float)) * keep(d) - 1                   # noqa: E731
+
+    def hard(d: pd.DataFrame) -> dict:
+        d = d[d["fill"] & d["late"].notna()] if "late" in d else d.iloc[:0]
+        if not len(d):
+            return {"rows": 0}
+        v = np.exp(d["late"].astype(float)) * keep(d) - 1
+        return {"median": round(float(v.median()), 4), "won": round(float((v > 0).mean()), 3), "rows": int(len(d))}
+
+    def fell(d: pd.DataFrame) -> dict:
+        d = d[d["low"].notna()] if "low" in d else d.iloc[:0]
+        return {"share": round(float((d["low"] <= math.log(0.95)).mean()), 3), "rows": int(len(d))} if len(d) else {"rows": 0}
+
     out = {"rows": int(len(j)), "items": int(j["item"].nunique()), "hours": int(ic["t"].nunique()),
-           "ic": m_ic, "ic_t": t_ic, "ic_resid": m_res, "ic_resid_t": t_res,
+           "ic": m_ic, "ic_t": t_ic, "ic_resid": m_res, "ic_resid_t": t_res, "ic_binned": m_bin, "ic_binned_t": t_bin,
+           "top_hard": hard(top), "any_hard": hard(j), "bottom_fell": fell(bottom), "any_fell": fell(j),
            "known": {b: summary(v)[0] for b, v in base.items()},
            "top_minus_bottom": round(float(top["y"].mean() - bottom["y"].mean()), 4),
            "top_net": {"median": round(float(net(top).median()), 4), "won": round(float((net(top) > 0).mean()), 3),

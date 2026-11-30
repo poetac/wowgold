@@ -28,6 +28,18 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **Old data on his Mac**: the Classic-era client holds one Auctionator file: a Hardcore realm (Doomhowl,
   Alliance), 13 full scans from Aug 22 to Sep 2026. Enough to check price levels in another market (the recipe
   builder does), not to train over time. His account folder name stays out of the repository.
+- **Wave 1 is done** (6:40 pm): twelve models frozen by hash, the red team rejected six before the exam, and all
+  twelve sat the locked exam once (verdicts written down first). The results, the models and the board are
+  private: a summary is in the claude.ai project (doc `claude/wowgold-swarm.md`) and the lab folder is a scratch
+  directory in this session (/tmp/swarm/lab, also handed to the owner as an archive) until he creates
+  `poetac/wowgold-lab`. Public and method-level: the red team found three flaws in the scorer, now fixed (known
+  effects are removed in bins and a third was added; the neutral houses' 15% cut; a buy test a player could
+  actually make, and a sell test), and no look-ahead in any model. The scout: Blizzard's API serves no auctions
+  for Classic Era, Hardcore, SoD or Anniversary, so "other live versions" is closed; seven data requests are
+  drafted for the owner to send (TradeSkillMaster first).
+- **To do when the lab repository exists**: push the lab folder to it; update the "wowgold daily study" task so
+  each day it attaches the lab, rebuilds /tmp/swarm/dev/arch (the Nov 27 and 28 archives of houses 111, 113, 116,
+  117, 120), runs `board.py forward` and `render` with `SWARM_HOME` at the lab clone, and pushes the lab.
 - **Flips** (his idea, 5:25 pm: buy out a good's whole stock, relist much higher, in a fast dedicated session): the
   Nov 29 jump study says that flip mostly loses on goods that sell, and its mirror image (buying fresh dumps,
   selling into others' resets) is where the gain is. He decided: a flip board in game, in the addon; on paper

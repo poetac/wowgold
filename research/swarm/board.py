@@ -30,7 +30,8 @@ import harness as H  # noqa: E402
 # a clone of which SWARM_HOME points at. The scorer and the rules stay here, in public.
 HOME = Path(os.environ.get("SWARM_HOME", HERE))
 BOARD, MODELS = HOME / "board.json", HOME / "models"
-KEEP = ("rows", "hours", "ic", "ic_t", "ic_resid", "ic_resid_t", "top_net", "any_row_net", "by_house", "known")
+KEEP = ("rows", "hours", "ic", "ic_t", "ic_resid", "ic_binned", "ic_binned_t", "top_net", "any_row_net", "top_hard", "any_hard",
+        "bottom_fell", "any_fell", "by_house", "known")
 
 
 def _load() -> dict:
@@ -63,6 +64,7 @@ def enroll(a) -> None:
     shutil.copyfile(src, dst)
     b["models"][name] = {"family": a.family, "file": f"models/{dst.name}", "sha256": sha, "frozen": a.day,
                          "school": a.school, "tries": a.tries, "dev_houses": dev, "exam_houses": vault,
+                         "red_team": a.red_team, "note": a.note,
                          "dev": _slim(H.evaluate(model, dev_df, static, "dev", dev, [])),
                          "exam": _slim(H.evaluate(model, both, static, "exam", dev, vault)), "forward": {}}
     if not b["known"]:
@@ -101,23 +103,26 @@ def forward(a) -> None:
 def _cell(m: dict | None) -> str:
     if not m or m.get("ic") is None:
         return "n/a"
-    res = "" if m.get("ic_resid") is None else f", beyond known {m['ic_resid']:+.3f}"
-    top = m.get("top_net") or {}
-    return f"{m['ic']:+.3f}{res}; top tenth won {top.get('won', 0):.0%}"
+    beyond = "" if m.get("ic_binned") is None else f" ({m['ic_binned']:+.2f} beyond known)"
+    buy, sell = m.get("top_hard") or {}, m.get("bottom_fell") or {}
+    b = f"; buy {buy['won']:.0%}" if buy.get("rows") else ""
+    c = f"; sell {sell['share']:.0%}" if sell.get("rows") else ""
+    return f"{m['ic']:+.2f}{beyond}{b}{c}"
 
 
 def render(_a=None) -> None:
     b = _load()
     lines = ["# The swarm's board", "",
              "Every model here is **unproven**: one day to learn on, two locked houses as the exam, then one line per",
-             "later day. **ic** is how well a score ranked the moves (0 is nothing; the known gap is about +0.3 at six",
-             "hours). **Beyond known** is what is left once the two known effects are taken out. **Top tenth won** is",
-             "how often buying the model's top tenth and selling after the horizon beat the 5% cut.", ""]
+             "later day. Each cell reads: how well the score ranked the moves (0 is nothing), what is left of that inside",
+             "fifths of the three known effects, **buy**: how often its top tenth beat the cut for a player (a snapshot",
+             "late, sold at the lowest listing, on goods with depth and sales), and **sell**: how often the lowest",
+             "listing of its bottom tenth fell 5% or more. For any row at six hours: buy about 20%, sell about 36%.", ""]
     hs = sorted({h for m in b["models"].values() for h in m["dev"]} | {h for k in b["known"].values() for h in k["dev"]}, key=int)
     for h in hs:
         lines += [f"## {h} hour{'s' if h != '1' else ''}", "",
-                  "| model | family | tries | open houses (one left out) | locked exam (114, 124) | house 114 alone | later days |",
-                  "|---|---|---|---|---|---|---|"]
+                  "| model | family | tries | red team, before the exam | open houses (one left out) | locked exam (114, 124) | house 114 alone | later days |",
+                  "|---|---|---|---|---|---|---|---|"]
         rows = [(n, m) for n, m in sorted(b["models"].items()) if h in m["dev"]]
         rows += [(f"known: {k}", m) for k, m in sorted(b["known"].items()) if h in m["dev"]]
         for name, m in rows:
@@ -125,7 +130,8 @@ def render(_a=None) -> None:
             home = (ex.get("by_house") or {}).get("114")
             fw = [d[h] for d in m.get("forward", {}).values() if h in d and d[h].get("ic") is not None]
             later = "none yet" if not fw else f"{len(fw)} day{'s' if len(fw) > 1 else ''}: ic {sum(x['ic'] for x in fw) / len(fw):+.3f}"
-            lines.append(f"| {name} | {m.get('family', '')} | {m.get('tries', '')} | {_cell(m['dev'].get(h))} | {_cell(ex)} | "
+            verdict = (m.get("red_team") or "") + (f": {m['note']}" if m.get("note") else "")
+            lines.append(f"| {name} | {m.get('family', '')} | {m.get('tries') or ''} | {verdict} | {_cell(m['dev'].get(h))} | {_cell(ex)} | "
                          f"{'n/a' if home is None else f'{home:+.3f}'} | {later} |")
         lines.append("")
     (HOME / "BOARD.md").write_text("\n".join(lines))
@@ -139,6 +145,8 @@ def main() -> None:
     ap.add_argument("--model")
     ap.add_argument("--tries", type=int)
     ap.add_argument("--school", default="native")
+    ap.add_argument("--red-team", dest="red_team", default="", help="the red team's verdict, written down before the exam is run")
+    ap.add_argument("--note", default="", help="the red team's strongest reason, in a few words")
     ap.add_argument("--day", default="2026-11-28", help="the last market day the model was built on")
     ap.add_argument("--dev", default="/tmp/swarm/dev/arch")
     ap.add_argument("--vault", default="/tmp/swarm/vault/arch")
