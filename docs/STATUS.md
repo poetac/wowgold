@@ -28,9 +28,17 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **Old data on his Mac**: the Classic-era client holds one Auctionator file: a Hardcore realm (Doomhowl,
   Alliance), 13 full scans from Aug 22 to Sep 2026. Enough to check price levels in another market (the recipe
   builder does), not to train over time. His account folder name stays out of the repository.
-- **His Windows desktop (96 GB, RTX 5070) is offered.** Best uses: the collection heartbeat while the Mac sleeps,
-  and heavy replays; not local language models. Open: can it stay on, and a scheduled job there that pulls and
-  pushes by itself (a self-hosted runner on a public repository is a risk).
+- **Public machine, private lab** (his choice, 5:15 pm): this repository stays public for collection and the
+  dashboard (free runs, free site); the edge moves to a private repository `wowgold-lab` (the swarm's models,
+  reports, board and picks, his old files, any licensed data). He creates it (the session's GitHub access cannot
+  create repositories) and lets Claude's GitHub app see it; until then the lab is a scratch folder in the session.
+  `board.py` writes wherever `SWARM_HOME` points. The public dashboard still shows his wagers and plan.
+- **The Windows PC becomes the heartbeat** (it can stay on day and night): `windows/` holds a PowerShell loop and a
+  one-line installer (a scheduled task for his user, the token encrypted for his Windows account). It checks when
+  each workflow last ran before poking, so the Mac and the PC never double up. Not run anywhere yet: written
+  without a Windows machine to test on. The compute box (WSL with the project cloned and a nightly job) comes after.
+  Measured for the decision: the project uses about 51 billed minutes an hour of GitHub's machines, free while the
+  repository is public, about $200 a month if it were private.
 
 ## Nov 29 evening: reagents and products, the agenda, daily sessions (owner: "Finding an edge is the game")
 - **His idea**: the price and listed quantity of reagents should say where the crafted goods go, and the other way

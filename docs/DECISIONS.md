@@ -630,3 +630,20 @@ Asked which open issues could be settled at once, he settled eight. His words ar
   model per kind, specialists pulled toward the pooled model, split by liquidity).
 - **Compute**: the desktop is for the heartbeat and heavy replays, not for local language models; a 12 GB card
   runs models far weaker than the agents, and the limit is days of data.
+
+## 2026-11-29: public machine, private lab; the PC as heartbeat (owner's decisions)
+- He offered to make everything private. What that would cost was measured first: the collector and Nixxle use
+  about 51 billed minutes an hour of GitHub's machines, free in a public repository and about $200 a month in a
+  private one unless every run moves to his PC, which would then be the one machine everything depends on; and the
+  dashboard needs a paid plan to be served from a private repository and stays reachable by its link anyway.
+- **He chose the split**: collection and the dashboard stay public and free; the swarm's models, their board and
+  live picks, his old addon data and anything licensed live in a private repository. The scorer and the rules stay
+  public: they are method, not edge.
+- **Rule 4 ("public by design") now has that exception.** Nothing a model picks is published. His wagers and plan
+  on the public dashboard are unchanged for now.
+- **The PC sends the heartbeat by itself** (a scheduled loop that pokes GitHub), instead of being attached to the
+  public repository as a runner: a stranger's pull request must never be able to run code on his machine. A runner
+  is acceptable only for the private lab.
+- A session cannot create the private repository (its GitHub access refuses) and does not look for another way:
+  he creates it and grants access.
+

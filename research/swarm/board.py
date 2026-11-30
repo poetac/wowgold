@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import sys
 import warnings
@@ -25,7 +26,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import harness as H  # noqa: E402
 
-BOARD, MODELS = HERE / "board.json", HERE / "models"
+# Models, their reports and the board are the edge: they live in the private lab repository (owner, Nov 29, 2026),
+# a clone of which SWARM_HOME points at. The scorer and the rules stay here, in public.
+HOME = Path(os.environ.get("SWARM_HOME", HERE))
+BOARD, MODELS = HOME / "board.json", HOME / "models"
 KEEP = ("rows", "hours", "ic", "ic_t", "ic_resid", "ic_resid_t", "top_net", "any_row_net", "by_house", "known")
 
 
@@ -79,7 +83,7 @@ def forward(a) -> None:
     df = H.load(a.archives)
     df["day"] = ((df["t"] - 10) // 24).map(lambda d: (H.EPOCH + pd.Timedelta(days=int(d))).strftime("%Y-%m-%d"))
     full = df.groupby("day")["t"].nunique()
-    entries = [(n, m, H.load_model(str(HERE / m["file"]))) for n, m in b["models"].items()]
+    entries = [(n, m, H.load_model(str(HOME / m["file"]))) for n, m in b["models"].items()]
     entries += [(k, b["known"][k], H.KNOWN[k]) for k in b["known"]]
     for day in sorted(d for d, n in full.items() if n >= 22):
         block = df[df["day"] == day].drop(columns="day")
@@ -124,7 +128,7 @@ def render(_a=None) -> None:
             lines.append(f"| {name} | {m.get('family', '')} | {m.get('tries', '')} | {_cell(m['dev'].get(h))} | {_cell(ex)} | "
                          f"{'n/a' if home is None else f'{home:+.3f}'} | {later} |")
         lines.append("")
-    (HERE / "BOARD.md").write_text("\n".join(lines))
+    (HOME / "BOARD.md").write_text("\n".join(lines))
     print(f"BOARD.md: {len(b['models'])} models")
 
 

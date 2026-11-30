@@ -66,5 +66,8 @@ uses are the collection heartbeat while the Mac sleeps and heavy replays. Open i
 pulls and pushes on its own, since a self-hosted runner on a public repository is a risk.
 
 ## Where things are
-- `harness.py`: the scorer. `models/`: frozen models, one file each. `BOARD.md`: every model's dev, exam and
-  forward-day lines. `reports/`: each family's report and its list of tries.
+- Here, in public: `harness.py` (the scorer), `board.py` (freeze, exam, later days) and these rules.
+- In the private lab repository (owner, Nov 29: "public machine, private lab"): the frozen models, each family's
+  report and list of tries, the board with every model's lines, and any old or licensed market data. A winning
+  model and its live picks are the edge; publishing them would hand it to anyone trading the same houses.
+  `board.py` writes wherever `SWARM_HOME` points.
