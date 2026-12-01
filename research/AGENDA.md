@@ -149,6 +149,61 @@ house's days and follows every reset for 24 hours, so each new archive gives the
     pays the lower of the lowest listings at an hour's two ends. A unit he cancelled to post again lower looks,
     in the count, like a sale at the price the hour began with. (It moved Nov 28's harsh medians by under a point.)
   - The same script prints it; its first held-out day is Nov 29, with the archive of Nov 30.
+- **LC1 to LC4 How players' spending moves as the server ages.** (Stated Dec 1, 2026, with the base frozen the same
+  morning before any later price existed: `research/studies/server_lifecycle.py --freeze` wrote
+  `research/studies/data/lifecycle_2026-12-01.csv` and `.groups.json`; never run again.) The owner's idea, Dec 1,
+  after a gold-making video recorded Nov 27: early in a server most gold goes to what the game sells (training,
+  riding, leveling professions); once raids open it moves to what players sell each other (consumables, enchants,
+  recipes). It is an outside idea, not outside data: every number here is Forever's own. The project already
+  assumes a version of it, untested: `priors.yaml: lifecycle_drift_per_week`. Common to all four:
+  - *Baskets*, fixed in the script and the frozen file: `leveling_metal` (10 bars, ores and stones professions are
+    leveled on), `scarce_endgame` (17 rare gems, essences, elementals, Arcanite Bar, Black Lotus, the high
+    enchanting shards), `raid_goods` (14 raid potions, flasks and their herbs and fish, Free Action Potion among
+    them), `high_end_recipes` (the three flask recipes, Transmute Undeath to Water, Greater Arcane Elixir, Plans:
+    Lionheart Helm).
+  - *Prices*: the daily rows' `min_med`, the median over a window's days, API days with 12 or more hours only. Base:
+    market days Nov 28 and 29. A good counts on a house with a price on 2 or more of a window's days and a median
+    of 20 or more units listed (recipes 3).
+  - *Against the house's own level*: every change is a log change minus the median log change of every commodity
+    with a price in both windows on that house, so gold piling up in players' bags does not count as a rise. A
+    basket's figure is the median over goods of each good's mean over the houses, with a 90% range from resampling
+    goods.
+  - **LC1 Scarce endgame inputs gain on leveling metal.** Scored at M1 (market days Dec 29 to 31), M2 (Jan 28 to
+    30), M3 (Feb 26 to 28); the verdict at M2. The spread: `scarce_endgame` minus `leveling_metal`, both against
+    the control. **Supported** if the spread is +15% or more with its range above zero, and above zero on house 114
+    and on at least 5 of 7 houses. **Reversed** if its range lies under zero (the owner's H10, that leveling goods
+    rise as players at 60 level alts, is the reading that would make it so). Anything else is read again at M3,
+    and dropped if M3 is still undecided. What the priors say for M2: about -5% (scarce_material -2% a week to
+    week 8 after launch, then +1%; profession_leveling 0). Supported, it goes to the owner as a finding on those
+    two drifts.
+  - **LC2 High-end recipes rise.** Scored at M2 and M3; the verdict at M3. `high_end_recipes` against the control,
+    pooled over the houses where each is listed. **Supported** if +25% or more with its range above zero and the
+    median listings count down (fewer players farming the drops). **Dropped** if the range includes zero at M3. Six
+    thin goods: a first look, not a rule, whatever it shows. Supported, the plan learns to hold such recipes as a
+    finding; there is no drift for `recipe` today (0).
+  - **LC3 A spending index.** Each market day from Dec 1 (the new sales count) on each house: of the gold spent on
+    two groups, the share that went to endgame goods (`scarce_endgame`, `raid_goods` and every good tagged
+    `raid_consumable`) rather than to the goods the leveling routes buy 10 or more of
+    (`research/studies/data/power_leveling_routes.csv`); a good in both counts in neither. Gold = `sold_lo` times
+    `min_med`. `--index` prints it with each house's slope a week. **It rises** if the slope over Dec 1 to Jan 31
+    is above zero on at least 6 of 7 houses, house 114 among them; **it does not** if the slope is at or under zero
+    on 4 or more. It only measures, so if it rises it becomes a line on the dashboard (rule 6), and it is the
+    variable the other three can later be conditioned on. A first look on the old count, Nov 28 and 29: about 0.5
+    to 0.7 already, 114 at 0.68 and 0.71.
+  - **LC4 Raid goods stop falling once the raids are open.** From market days Dec 12 to 14 (past the unlock's own
+    days, after E1's window) to Jan 9 to 11, `raid_goods` and, beside it, every good tagged `raid_consumable`
+    (leveling metal left out), against the control. **Stopped falling** if the lower end of `raid_goods`' range is
+    at -5% or above; **still falling** if the upper end is under -5%; anything else undecided. What the priors say
+    in absolute terms over those four weeks: about -11% from the drift alone (-4% a week to Dec 30, -1% after),
+    more with the raid lift's decay. Stopped, it goes to the owner as a finding on raid_consumable's drift.
+  - *The video's named calls*, printed with every `--score` on house 114 in absolute prices, for the record and not
+    a bar: Thorium Bar and Mithril Bar down; Arcane Crystal, Blue Sapphire, Huge Emerald, Elemental Earth, Dreamfoil,
+    Black Lotus, the Flask of the Titans recipe and Lionheart Helm plans up; Free Action Potion at 25s or more.
+    Where the house stood on Nov 28 and 29: Arcane Crystal about 14g (the video said 8g; `universe.yaml` caps it
+    at 50g at the Black Market), Free Action Potion 7s and 9s, Black Lotus 80g and 89g against its 50g cap.
+  - Dates: M1 in the daily session of Jan 1, M2 of Jan 31, M3 of Mar 1; LC4 on Jan 12; LC3 each Sunday's weekly
+    session and its verdict on Feb 1. The windows are market days; their rows exist once each day has closed. The
+    scheduled daily study runs to Dec 16 today: the dates after it need a session or a task the owner agrees to.
 - **F3 Selling into someone else's reset.** After a reset on a good, what does a holder who lists at once at the
   lowest listing sell in the next three hours, against one who waits six? Same events as F2.
 - **H7, H5 at 1, 2, 4 and 7 days.** The same script as days are added. For H7 also the half-life of a gap, and
@@ -269,3 +324,6 @@ house's days and follows every reset for 24 hours, so each new archive gives the
 - 2026-11-30, daily session: S1 not run. The release `raw-2026-11` holds no pair for market day Nov 30 yet (it
   closes at 10:00 UTC on Dec 1). E1 is the Dec 16 session's. Nothing cleared a bar today, so nothing was built
   and no finding was raised.
+- 2026-12-01: LC1 to LC4 stated (the owner's idea after a video on how spending moves as a server ages) and their
+  base frozen before any later price: `server_lifecycle.py --freeze`, 329 rows (47 goods on 7 houses; 13 thin
+  rows without a base, recipes and flasks on the small houses). Nothing scored; the first reading is M1 on Jan 1.
