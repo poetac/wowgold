@@ -221,13 +221,38 @@ def analyze(ctx: Context) -> None:
             catch = costpush.forecast_catch_up(costpush.run(
                 ctx.daily, load_recipes(store), store.read_json("static/vendor_prices.json", {}) or {}, ctx.meta, {}, set(),
                 ctx.now, s).get("watch"), int(cp.get("horizon_days", 7)))
+        # forecast v2 (forecast.model, the owner's switch; "legacy" by default) and its cross-house offset
+        # (forecast.cross_house): the other houses' prices come from what the data branch keeps, hourly rows for the
+        # hourly houses and daily rows (a market day's average, known at its close) for the daily-only ones
+        fc_model = str(s.get("forecast.model", "legacy"))
+        fc_cross = s.get("forecast.cross_house", "off")
+        fc_cross = "off" if fc_cross in (None, False) else str(fc_cross)     # YAML reads a bare off as false
+        others = None
+        if fc_model == "v2" and fc_cross == "offset":
+            from .levelmodel import others_from_daily
+            others = {}
+            for h in s.all_houses:
+                if h == house:
+                    continue
+                dd = others_from_daily(store.load_daily(h, months=2), s.day_boundary_hour)
+                if h in s.hourly_houses:     # hourly rows for the items it keeps hourly, daily rows for the rest
+                    hr = store.load_hourly(h, days=days, end=ctx.now)
+                    others[h] = (hr, 3)
+                    dd = dd[~dd["item"].isin(set(hr["item"].unique()))] if not hr.empty else dd
+                    if not dd.empty:
+                        others[f"{h}-daily"] = (dd, 36)
+                else:
+                    others[h] = (dd, 36)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
                                                        catch_up=catch,
                                                        recurring=bool(s.get("forecast.recurring_events", False)),
                                                        drift_mode=str(s.get("forecast.drift_mode", "legacy")),
                                                        best_target=str(s.get("forecast.best_target", "legacy")),
-                                                       best_max_days=float(s.get("forecast.best_max_days", 14)))
+                                                       best_max_days=float(s.get("forecast.best_max_days", 14)),
+                                                       model=fc_model, cross_house=fc_cross, others=others)
+        if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
+            ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:

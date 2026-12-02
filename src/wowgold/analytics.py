@@ -38,6 +38,18 @@ def daily_vol(hourly: pd.DataFrame, last_ts, day_boundary_hour: int = 10, min_ho
     return daily.groupby("item")["lr"].std()
 
 
+def daily_vol_utc(hourly: pd.DataFrame) -> pd.Series:
+    """Per item: the std of the day-to-day log changes of each UTC calendar day's median market value, over every row
+    given, the open day included: the volatility before the Dec 2, 2026 audit. The legacy forecast keeps reading it
+    (`vol_daily_legacy`): in the backtest the audit's `daily_vol` left the legacy bands narrower (it needs three closed
+    market days) and their coverage fell from 0.67 to 0.45 at +6 h (docs/MODEL.md, "Forecast v2")."""
+    if hourly is None or hourly.empty:
+        return pd.Series(dtype="float64")
+    daily = hourly.assign(day=hourly["ts"].dt.floor("D")).groupby(["item", "day"])["mkt"].median().reset_index()
+    daily["lr"] = daily.groupby("item")["mkt"].transform(lambda s: np.log(s.clip(lower=1)).diff())
+    return daily.groupby("item")["lr"].std()
+
+
 def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days: int = 7,
                 day_boundary_hour: int = 10) -> pd.DataFrame:
     """One row per item from hourly history (copper prices)."""
@@ -91,10 +103,11 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     mkt_7d = ago(24 * 7).rename("mkt_7d")
 
     vol = daily_vol(win, last_ts, day_boundary_hour).rename("vol_daily")
+    vol_legacy = daily_vol_utc(h).rename("vol_daily_legacy")
 
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
-    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, min_med_24h, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol,
+    v = v.join([q, qmin, hours, span_days, qty_med, d25_med, min_med_24h, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol, vol_legacy,
                 resets(h, last_ts), jumps(h, last_ts)], how="left")
     v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
     v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1

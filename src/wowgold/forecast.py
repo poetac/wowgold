@@ -133,6 +133,34 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
     return total, math.sqrt(var), drivers
 
 
+def effect_change_sd(tags: set[str], events: list[Event], priors: Priors, now: datetime, t: datetime) -> float:
+    """Uncertainty (log sd) of the event effect's CHANGE from `now` to `t`, for forecast v2: per event, the driver
+    tag's sd times |effect(t) - effect(now)| / runup. item_effect's sd counts the whole effect at `t`, also the part
+    already in today's price, which the price has shown; the audit of Dec 2, 2026 found that it double counts.
+    The driver is the tag item_effect picks at `t` (at `now` when the event has no effect left at `t`)."""
+    var = 0.0
+    for e in events:
+        for et in event_types_of(e):
+            profiles = priors.tag_profiles(et)
+            picks = []
+            for when in (t, now):
+                best, best_p, best_emph = 0.0, None, 1.0
+                for tag in tags & set(profiles):
+                    p = profiles[tag]
+                    emph = float((e.emphasis or {}).get(tag, 1.0))
+                    val = profile_effect(p, (when - e.start).total_seconds() / DAY) * emph
+                    if abs(val) > abs(best):
+                        best, best_p, best_emph = val, p, emph
+                picks.append((best, best_p, best_emph))
+            p, emph = next(((bp, em) for v, bp, em in picks if bp is not None and abs(v) > 1e-4), (None, 1.0))
+            if p is None or not p.runup:
+                continue
+            d = (profile_effect(p, (t - e.start).total_seconds() / DAY)
+                 - profile_effect(p, (now - e.start).total_seconds() / DAY)) * emph
+            var += (p.sd * abs(d / p.runup)) ** 2
+    return math.sqrt(var)
+
+
 # The bands were measured too narrow: on real price history the 10%-90% band held 61-70% of outcomes, not 80%
 # (quant review Q08, Nov 28), so every spread is widened by this factor. The forecast scorecard keeps measuring
 # coverage; a research update proposes a new factor once enough forecasts are scored (forecast.band_scale).
@@ -164,6 +192,9 @@ def forecast_items(
     drift_mode: str = "legacy",
     best_target: str = "legacy",
     best_max_days: float = 14.0,
+    model: str = "legacy",
+    cross_house: str = "off",
+    others: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out.
@@ -173,7 +204,19 @@ def forecast_items(
     +5.7%/wk, so +30d was every rising item's best point); "clamped" clamps the total and, when picking the best
     target, counts a positive drift for at most 7 days, so drift alone never makes a later horizon the best.
     `best_target` "legacy" takes the highest median over every point; "risk_adjusted" takes the highest 25th
-    percentile among the +Nd horizons up to `best_max_days` and the event-peak points."""
+    percentile among the +Nd horizons up to `best_max_days` and the event-peak points.
+
+    `model` (settings forecast.model) "legacy": the level is the 12-hour median, flat over every horizon, and the band
+    comes from the item's daily volatility. "v2": the level model of levelmodel.py (fitted on `hourly` at every run:
+    the last price relaxing toward the 48-hour and, from 2-3 days on, the 7-day median) and its empirical residual
+    bands, widened by the uncertainty of the event effect's change (sd x |effect(t) - effect(now)|); items without
+    hourly prices keep the legacy level and band. Events, drift and the cost push are added the same way in both.
+    `cross_house` "offset" (v2 only; settings forecast.cross_house) adds the gap to the other houses minus its usual
+    size; `others` = {house: rows ts, item, mkt} or {house: (rows, hours to carry a price forward)}."""
+    if model not in ("legacy", "v2"):
+        raise ValueError(f"forecast.model must be legacy or v2, not {model!r}")
+    if cross_house not in ("off", "offset"):
+        raise ValueError(f"forecast.cross_house must be off or offset, not {cross_house!r}")
     if drift_mode not in ("legacy", "clamped"):
         raise ValueError(f"forecast.drift_mode must be legacy or clamped, not {drift_mode!r}")
     if best_target not in ("legacy", "risk_adjusted"):
@@ -216,12 +259,29 @@ def forecast_items(
 
     # each item's volatility estimate is noisy (a week or two of prices): shrink it halfway toward the market's typical
     # volatility (empirical Bayes). On the real price history this cut the error of the chances (Brier 0.218 -> 0.210).
+    # The legacy engine reads the volatility the way it did before the Dec 2, 2026 audit (UTC days, the open day
+    # included: `vol_daily_legacy`, analytics.market_view) where the view has it: the audit's market-day volatility is
+    # lower and narrowed bands that already held too few outcomes (docs/MODEL.md, "Forecast v2"). v2 reads `vol_daily`.
+    vcol = "vol_daily_legacy" if model == "legacy" and "vol_daily_legacy" in view else "vol_daily"
     vols = pd.to_numeric(view["vol_daily"], errors="coerce") if "vol_daily" in view else pd.Series(dtype=float)
+    if vcol != "vol_daily":
+        vols = pd.to_numeric(view[vcol], errors="coerce").combine_first(vols)
     vol_med = float(vols.clip(0.02, 0.8).median()) if vols.notna().any() else 0.08
+    lm, pre, pos = None, {}, {}
+    if model == "v2":
+        from . import levelmodel
+        lm = levelmodel.fit(hourly, others if cross_house == "offset" else None)
+        if lm is not None:
+            okm = lm.ok()
+            pos = {int(i): p for p, i in enumerate(lm.items) if okm[p]}
+            for label, t in targets:
+                k_h = max((pd.Timestamp(t) - lm.last_ts).total_seconds() / 3600.0, 0.0)
+                pre[label] = (lm.median_log(k_h), lm.band(k_h))
     rows, summ = [], []
     for item, r in view.iterrows():
         tags = set(r.get("tags") or [])
-        lv = float(level.get(item, r["mkt"]))
+        p_lm = pos.get(int(item))
+        lv = float(level.get(item, r["mkt"])) if p_lm is None else math.exp(float(lm.L[p_lm]))
         if not lv or lv <= 0:
             continue
         eff_now, _, _ = item_effect(tags, events, priors, now)
@@ -230,7 +290,7 @@ def forecast_items(
             drift = clamp_drift(priors.weekly_drift(tags, weeks_since_launch, clamp=False) + market_drift_week)
         else:
             drift = priors.weekly_drift(tags, weeks_since_launch) + market_drift_week
-        vol = r.get("vol_daily")
+        vol = vols.get(item) if vcol != "vol_daily" else r.get("vol_daily")
         vol = float(vol) if vol is not None and not pd.isna(vol) else vol_med
         vol = min(max(vol, 0.02), 0.8)
         # a volatility measured on Auctionator scans is mostly measurement noise (partial scans): trust it less until
@@ -259,11 +319,24 @@ def forecast_items(
             cu = (catch_up or {}).get(int(item))
             if cu:
                 mu += cu[0] * min(h_days / max(cu[1], 1.0), 1.0)
-            sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
-            med = math.exp(mu)
-            p10 = math.exp(mu - 1.2816 * sd)
-            p90 = math.exp(mu + 1.2816 * sd)
-            p25 = math.exp(mu - 0.6745 * sd)
+            if model == "v2":
+                eff_sd = effect_change_sd(tags, events, priors, now, t)
+                band = pre[label][1] if p_lm is not None else None
+            if model == "v2" and p_lm is not None:
+                mu += float(pre[label][0][p_lm]) - math.log(lv)
+            if model == "v2" and band is not None:
+                # the level model's empirical 10/90 residual quantiles, the event's sd added in quadrature
+                ez = (1.2816 * band_scale * eff_sd) ** 2
+                lo = -math.sqrt(float(band[0][p_lm]) ** 2 + ez)
+                hi = math.sqrt(float(band[1][p_lm]) ** 2 + ez)
+                med, p10, p90 = math.exp(mu), math.exp(mu + lo), math.exp(mu + hi)
+                p25 = math.exp(mu + lo * 0.6745 / 1.2816)
+            else:
+                sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
+                med = math.exp(mu)
+                p10 = math.exp(mu - 1.2816 * sd)
+                p90 = math.exp(mu + 1.2816 * sd)
+                p25 = math.exp(mu - 0.6745 * sd)
             if cap and not pd.isna(cap):
                 med, p10, p90, p25 = cap_band(med, p10, p90, float(cap), p25)
             rows.append({"item": int(item), "label": label, "target": t.isoformat(), "h_days": round(h_days, 2),
@@ -301,7 +374,10 @@ def forecast_items(
             "drivers": ",".join(sorted(set(drivers_14))),
             "prior_conf": round(max(confs), 3) if confs else None,
         })
-    return pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame(), pd.DataFrame(rows)
+    out = pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame()
+    if lm is not None:
+        out.attrs["levelmodel"] = dict(lm.info, items_v2=len(pos))
+    return out, pd.DataFrame(rows)
 
 
 def cap_band(med: float, p10: float, p90: float, cap: float, p25: float | None = None):

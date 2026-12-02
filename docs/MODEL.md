@@ -227,3 +227,74 @@ wall leaving). Gear is one per auction, so nothing about a gear sale is ever cer
 - `wowgold sales-check` reads a market day's two raw snapshots and reports what an estimate rests on: the certain
   share, the whole listings by size, and those whose exact quantity came back the same hour at another price (a
   cancel and repost, the most likely overcount). The first pair is the market day that starts Nov 29, 10:00 UTC.
+
+## Forecast v2 (`forecast.model: v2`; off until the owner switches it)
+Dec 2, 2026. The legacy forecast (`forecast.model: legacy`, the default) starts every horizon from the 12-hour median
+and draws its band from the item's daily volatility. In the walk-forward backtest (`wowgold.backtest`, the hourly
+archives of the five development houses 111 113 116 117 120, origins every 6 hours on market days Nov 28-30) it lost
+to "the price stays at the last snapshot" at +6 h and +12 h, tied it at +1 d, and its 10-90% band held 53-67% of
+outcomes instead of 80%. v2 (`src/wowgold/levelmodel.py`) replaces only the level and the band; events, drift and the
+cost push are added on top exactly as before.
+
+- **Level.** The last price relaxes toward the 48-hour median, at a speed fitted at every run from the house's own
+  last week of hourly prices: per liquidity bucket (share of the last 24 hours with a sale) and per sign (spikes fade
+  within a day, dips on thin items stay). Beyond the fitted lags (48 h) the gap keeps fading at a one-day pace, and from
+  2 to 3 days on the level moves halfway to the 7-day median (the drift study: a multi-day median beats both the last
+  price and the drift at 3-14 days). With under a day of history: the last price up to 12 hours, the 48-hour median
+  beyond.
+- **Band.** The 10th and 90th percentiles of the same model's own past misses, per horizon x liquidity (sales a day)
+  x the item's recent hour-to-hour volatility, each cell shrunk toward the horizon's pooled percentiles; between
+  fitted horizons interpolated, beyond them grown as a fitted power of time (at most the square root). The event part
+  is added in quadrature and counts only the change of the effect from now to the target (sd x |effect(t) - effect(now)|):
+  the part already in today's price has been seen. `band_scale` widens only that event part. Items without hourly
+  prices (Auctionator scan rows) keep the legacy level and band.
+- **Cross-house offset** (`forecast.cross_house: offset`, v2 only, default off): the item's 24-hour median minus the
+  other houses' median of theirs, minus its usual gap, fitted by least absolute deviations on v2's misses. The live
+  pipeline has hourly rows of the tracked items for 114 and 117 only, so the daily-only houses enter with their market
+  day's average, known at the day's close (up to a day old). The full version needs the collector to write the tracked
+  items' hourly rows for all seven houses to the data branch (about 1 MB a day gzipped).
+
+Backtest, tracked items (the live forecast's set), +-1 h target window; miss = median |log error|, skill vs the last
+price on the same rows, CRPS from the 10/50/90 pinball losses (lower is better):
+
+| h | forecaster | miss % | MAE | skill | coverage 10-90 | CRPS |
+|---|---|---|---|---|---|---|
+| 6 h | legacy | 10.9 | 0.230 | -0.60 | 0.67 | 0.186 |
+| 6 h | last price | 6.7 | 0.184 | | 0.81 | 0.150 |
+| 6 h | **v2** | 6.7 | 0.170 | -0.005 | 0.82 | **0.135** |
+| 12 h | legacy | 15.0 | 0.282 | -0.15 | 0.61 | 0.225 |
+| 12 h | last price | 13.0 | 0.267 | | 0.81 | 0.207 |
+| 12 h | **v2** | 11.5 | 0.235 | 0.11 | 0.82 | **0.178** |
+| 1 d | legacy | 20.1 | 0.335 | -0.004 | 0.55 | 0.266 |
+| 1 d | 24 h median | 20.0 | 0.330 | 0.004 | 0.81 | 0.242 |
+| 1 d | **v2** | 16.7 | 0.296 | 0.15 | 0.83 | **0.216** |
+| 2 d | legacy | 21.8 | 0.362 | 0.12 | 0.53 | 0.292 |
+| 2 d | 24 h median | 20.8 | 0.351 | 0.15 | 0.88 | 0.263 |
+| 2 d | **v2** | 19.7 | 0.340 | 0.19 | 0.89 | **0.258** |
+
+- Against legacy (two-way bootstrap over origin days and items, 95%): skill +0.37 / +0.22 / +0.16 / +0.09 at
+  6 h / 12 h / 1 d / 2 d, CRPS -0.051 / -0.047 / -0.051 / -0.034; every interval excludes 0. Against the last price:
+  a tie on the median miss at 6 h (-0.005, [-0.14, +0.03]) and better MAE and CRPS there; skill +0.11 / +0.15 / +0.19
+  at 12 h-2 d, intervals above 0. It matches or beats the research variants it was built from (level, the calibrated
+  bands, the cross-house blend): CRPS lower at 6 h-1 d, intervals below 0 except against the cross-house blend at
+  1 d (-0.005, [-0.011, +0.001]); a tie with all of them at 2 d.
+- Coverage per liquidity bucket at 6 h / 12 h / 1 d: under 1 sale a day 0.81 / 0.80 / 0.77, 1-10 0.82 / 0.82 / 0.81,
+  10-50 0.80 / 0.79 / 0.81, 50+ 0.82 / 0.82 / 0.85. At 2 d 0.74-0.93: no 2-day miss had matured at those origins, so
+  the band is grown from the longest lag that had.
+- Items with at least 3 sales in the first day (`--min-sold 3`): the same order; v2 skill vs the last price +0.01 /
+  0.13 / 0.18 / 0.19, coverage 0.82 / 0.82 / 0.83 / 0.90.
+- The cross-house offset adds next to nothing here (1 d miss 16.7 -> 16.6, MAE -0.0002): its usual gap needs 36 hours
+  of history, so it acted on the last origins only. With the raw gap standing in until then it hurt at 12 h-1 d (miss
+  17.7), so v2 waits for the usual gap. The other houses' daily rows did as well as their hourly rows.
+- Only three origin market days (two at +2 d), no +3 d target yet, and the structure was chosen on the same five houses.
+  The holdout houses (114, 124) are scored once, separately. The 3-day blend toward the 7-day median rests on the
+  Auctionator-scan study, not on this backtest.
+- Cost: about 4 seconds a run on 1,100 items x 21 days of hourly rows (legacy: 0.7 s); the fit is reported in the
+  run's health as `forecast_v2`.
+
+**The legacy volatility.** The Dec 2 audit moved `vol_daily` to closed market days (house 114: median 0.158 -> 0.121).
+A volatility needs three closed market days, so in the backtest it never existed and every legacy band fell back to
+0.08: coverage 0.45 / 0.44 / 0.44 / 0.52 instead of 0.67 / 0.61 / 0.55 / 0.53 with the old one, CRPS +0.018 / +0.019 /
++0.016 / +0.002 worse (`--min-sold 3`: the same). Once it exists it is lower, which narrows bands that already held too
+few outcomes. So the legacy forecast keeps the old volatility (`vol_daily_legacy`: UTC days, the open day included);
+the market-day `vol_daily` serves everything else, and v2 does not use it for items with hourly prices.

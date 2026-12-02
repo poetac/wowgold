@@ -47,6 +47,8 @@ Register one from the command line with ``--variant package.module:function`` or
 (optionally ``...:function=name``); in code, ``REGISTRY[name] = function``.
 
 Built in: ``engine`` (forecast_items with the real calendar/priors and the settings' recurring/band_scale switches),
+``engine_v2`` / ``engine_v2_x`` (the same with forecast.model v2, and with its cross-house offset from the other
+houses' hourly archive rows; ``wowgold.backtest:engine_v2_xd`` takes the other houses' daily rows instead),
 ``naive_last`` (the last snapshot's mkt), ``naive_med12`` / ``naive_med24`` (median mkt of the last 12/24 h; 12 h is the
 engine's own level). The naive bands are the 10th/90th percentiles of the house's pooled log change over the same lag
 seen in the history so far (scaled by sqrt(time) when the history is shorter than the lag).
@@ -191,6 +193,8 @@ class BacktestEnv:
     lookback_days: int = 7
     drift: float = 0.0
     cache: dict = field(default_factory=dict)
+    archives: str | None = None         # the archive directory being walked (engine_v2_x reads the other houses there)
+    data: str | None = None             # the data branch copy (engine_v2_xd reads the other houses' daily rows there)
 
     def setting(self, dotted: str, default=None):
         cur = self.settings
@@ -260,6 +264,7 @@ def live_env(house: int, data: Path | str | None = None, cache: Path | str | Non
     env.recurring = bool(env.setting("forecast.recurring_events", False))
     env.band_scale = float(env.setting("forecast.band_scale", BAND_SCALE))
     env.lookback_days = int(env.setting("bets.swing_lookback_days", 7))
+    env.data = str(data) if data is not None else None
     if data is not None and Path(data).exists():
         from .metadata import apply_client_vendor
         from .store import Store
@@ -352,6 +357,67 @@ REGISTRY["naive_med12"] = _naive_med(12)   # the engine's own level
 REGISTRY["naive_med24"] = _naive_med(24)
 
 
+ALL_HOUSES = (111, 113, 114, 116, 117, 120, 124)
+_OTHERS: dict = {}
+
+
+def _other_hourly(env: BacktestEnv, items) -> dict:
+    """{house: rows ts, item, mkt} of every other house in the archive directory (all their rows: the level model
+    reads only rows at or before the scored house's last snapshot). Reference prices only: never scored."""
+    key = ("hourly", env.archives, int(env.house), len(items))
+    if key not in _OTHERS:
+        _OTHERS.clear()
+        out = {}
+        for h in ALL_HOUSES:
+            if h == int(env.house) or not env.archives:
+                continue
+            try:
+                df = load_house(h, env.archives, None)
+            except FileNotFoundError:
+                continue
+            out[h] = df.loc[df["item"].isin(set(items)) & (df["mkt"] > 0), ["ts", "item", "mkt"]].reset_index(drop=True)
+        _OTHERS[key] = out
+    return _OTHERS[key]
+
+
+def _other_daily(env: BacktestEnv) -> dict:
+    """{house: (rows, 36)} from the data branch's daily rows of every other house, dated at their market day's close:
+    what the live pipeline has for the daily-only houses."""
+    key = ("daily", env.data, int(env.house))
+    if key not in _OTHERS:
+        _OTHERS.clear()
+        from .levelmodel import others_from_daily
+        out = {}
+        for h in ALL_HOUSES:
+            d = Path(env.data or "") / "daily" / str(h)
+            if h == int(env.house) or not d.exists():
+                continue
+            daily = pd.concat([pd.read_csv(p) for p in sorted(d.glob("*.csv"))], ignore_index=True)
+            out[h] = (others_from_daily(daily), 36)
+        _OTHERS[key] = out
+    return _OTHERS[key]
+
+
+@register("engine_v2")
+def engine_v2(hist, view, now, horizons, env):
+    """The live engine with forecast.model v2 (levelmodel.py: fitted level and empirical residual bands)."""
+    return env.engine(view, hist, now, horizons, model="v2")
+
+
+@register("engine_v2_x")
+def engine_v2_x(hist, view, now, horizons, env):
+    """engine_v2 with the cross-house offset, the other houses' HOURLY rows from the archives (the full version)."""
+    others = _other_hourly(env, sorted(int(i) for i in hist["item"].unique()))
+    return env.engine(view, hist, now, horizons, model="v2", cross_house="offset", others=others)
+
+
+def engine_v2_xd(hist, view, now, horizons, env):
+    """engine_v2 with the cross-house offset from the other houses' DAILY rows (what the live pipeline has for the
+    daily-only houses). Not built in (it reads the data branch's daily rows of every house): --variant
+    wowgold.backtest:engine_v2_xd."""
+    return env.engine(view, hist, now, horizons, model="v2", cross_house="offset", others=_other_daily(env))
+
+
 def load_variant(spec: str) -> tuple[str, Forecaster]:
     """'pkg.module:function', 'path/to/file.py:function', either with an optional '=name'."""
     spec, _, name = spec.partition("=")
@@ -423,6 +489,7 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
     del hourly
     env = env or live_env(house, data)
     env.house = int(house)
+    env.archives = str(archives)
     orgs = origins(full[full["ts"] <= a_end], warmup_h, step_h)
     last_ts = full["ts"].max()
     tmat = target_matrix(full, target)

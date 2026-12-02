@@ -113,10 +113,15 @@ def settings_errors(raw: dict) -> list[str]:
         v = g(key)
         if v is not None and (not _num(v) or not 0 <= v < 1):
             out.append(f"settings: {key} must be a fraction between 0 and 1")
-    for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted"))):
+    for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted")),
+                         ("forecast.model", ("legacy", "v2")), ("forecast.cross_house", ("off", "offset"))):
         v = g(key)
+        if key == "forecast.cross_house" and v is False:     # YAML reads a bare off as false
+            continue
         if v is not None and v not in allowed:
             out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
+    if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
+        out.append("settings: forecast.cross_house offset works with forecast.model v2 only (it is ignored on legacy)")
     v = g("forecast.best_max_days")
     if v is not None and (not _num(v) or v < 1):
         out.append(f"settings: forecast.best_max_days must be a number of days (1 or more), not {v!r}")
