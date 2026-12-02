@@ -1191,3 +1191,27 @@ def test_a_profession_that_is_not_a_table_is_left_out():
     inv = {"chars": {"A": {"name": "A", "level": 38,
                            "professions": {1: {"name": "Herbalism", "rank": 70, "max": 75}, 2: "x", 3: {"rank": 70, "max": 75}}}}}
     assert len(farming.training_prompts(inv, cfg)) == 1
+
+
+def test_a_damaged_gzipped_day_keeps_its_lines_before_the_damage(tmp_path):
+    """A gzipped closed day with a garbled byte stopped the forecast step (zlib.error from the cross-house load), and
+    one cut short cost the whole day. The lines before the damage are read; the rest of the house's days stand."""
+    import gzip as _gz
+
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    rows = [f"2026-11-30T{h:02d}:00Z,{it},30,600,611,636,644,650,679,47,297,620,193174,13,13,66,1.0,13"
+            for h in range(24) for it in range(1000, 1200)]
+    text = (",".join(HOURLY_COLUMNS) + "\n" + "\n".join(rows) + "\n").encode()
+    day = store.hourly_path(117, datetime(2026, 11, 30, tzinfo=timezone.utc))
+    day.parent.mkdir(parents=True)
+    whole = _gz.compress(text, mtime=0)
+    end = datetime(2026, 11, 30, 23, tzinfo=timezone.utc)
+    k = len(whole) * 3 // 4
+    for damaged in (whole[: len(whole) // 2], whole[:k] + bytes(b ^ 0x5A for b in whole[k:k + 3]) + whole[k + 3:]):
+        day.with_name(day.name + ".gz").write_bytes(damaged)
+        h = store.load_hourly(117, days=1, end=end, columns=["mkt"])
+        assert pd.api.types.is_numeric_dtype(h["mkt"]) and 0 < len(h) <= len(rows)
+    day.with_name(day.name + ".gz").write_bytes(whole[: len(whole) // 2])
+    assert len(store.load_hourly(117, days=1, end=end)) > 0          # a cut-off file: its first part is read
