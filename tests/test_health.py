@@ -176,7 +176,7 @@ def _src_run(i, name, minutes, event, title):
     return r
 
 
-def test_runs_say_which_trigger_started_them_and_the_tick_is_no_worker():
+def test_runs_say_which_trigger_started_them_and_a_failed_tick_is_no_sign_of_life():
     now = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
     runs = [_src_run(1, "collect", 60, "repository_dispatch", "collect (collect-tick from the Mac)"),
             _src_run(2, "collect", 100, "workflow_dispatch", "collect (external tick)"),
@@ -186,10 +186,11 @@ def test_runs_say_which_trigger_started_them_and_the_tick_is_no_worker():
     runs[2]["conclusion"] = "failure"
     s = health.summarize_runs(runs, now)
     assert s["mac_tick"]["at"].startswith("2026-11-30T11:00") and s["mac_tick"]["age_h"] == 1.0
-    assert s["external_tick"]["at"].startswith("2026-11-30T11:50")
+    assert s["external_tick"]["at"].startswith("2026-11-30T11:40")     # the run the tick started, not the failed tick
     assert s["schedule_tick"]["at"].startswith("2026-11-30T10:20")
-    assert "tick" not in s["workflows"]                           # a failed tick is not a failing worker
-    assert [health.run_source(r) for r in runs] == ["mac", "external", "external", "other", "schedule"]
+    # a failed tick started nothing: not the outside tick's sign of life, and its streak counts like any workflow's
+    assert s["workflows"]["tick"]["streak"] == 1
+    assert [health.run_source(r) for r in runs] == ["mac", "external", "other", "other", "schedule"]
 
 
 def test_a_stale_gap_names_what_is_alive_and_a_quiet_outside_tick_is_said_once(tmp_path):

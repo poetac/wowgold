@@ -128,7 +128,9 @@ while ($true) {
             if ($refused) { Write-Log "GitHub takes the token again"; $refused = $false }
         } catch {
             $status = Get-HttpStatus $_
-            if ($status -in 401, 403, 404) {
+            # a 403 is also GitHub's answer to a secondary rate limit: that one is a pause, not a refused token
+            $rateLimited = ($status -eq 403) -and (("{0} {1}" -f $_.ErrorDetails.Message, $_.Exception.Message) -match 'rate limit')
+            if (($status -in 401, 403, 404) -and -not $rateLimited) {
                 # A deleted or expired token (a fine-grained token lasts at most a year) is refused for good: asking
                 # every minute only fills the log, and GitHub can lock out an address that keeps failing to sign in.
                 if (-not $refused) {

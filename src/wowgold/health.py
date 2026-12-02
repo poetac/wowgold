@@ -120,7 +120,12 @@ def run_source(r: dict) -> str:
     """What started a run: "external" (the outside tick, or a run it started: their titles say "external tick"),
     "mac" (a repository_dispatch: only the Mac sync sends those), "schedule", or "other" (by hand, a push, a run
     started by another workflow)."""
-    if str(r.get("path") or "") == TICK_WORKFLOW or "external tick" in str(r.get("display_title") or ""):
+    if str(r.get("path") or "") == TICK_WORKFLOW:
+        # a tick that failed (its gate crashed, its dispatch refused) started nothing: it is no sign of life
+        if r.get("status") == "completed" and r.get("conclusion") != "success":
+            return "other"
+        return "external"
+    if "external tick" in str(r.get("display_title") or ""):
         return "external"
     if r.get("event") == "repository_dispatch":
         return "mac"
@@ -147,8 +152,6 @@ def summarize_runs(runs: list[dict], now: datetime) -> dict:
             t = _ts(tick.get("created_at"))
             out[f"{src}_tick"] = {"at": _iso(t), "age_h": _hours(t, now)}
     for r in rows:
-        if str(r.get("path") or "") == TICK_WORKFLOW:     # the tick itself writes nothing: a trigger, not a worker
-            continue
         name = str(r.get("name") or r.get("path") or "?")
         w = out["workflows"].setdefault(name, {"streak": 0, "streak_open": True, "last_success": None,
                                                "first_failed": None, "first_failed_at": None})

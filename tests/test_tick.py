@@ -117,3 +117,15 @@ def test_collect_and_nixxle_say_in_their_title_who_started_them():
         assert d["on"]["workflow_dispatch"]["inputs"]["source"]["default"] == ""
         assert "'external'" in d["run-name"] and "external tick" in d["run-name"]
         assert "repository_dispatch" in d["run-name"]
+
+
+def test_after_the_day_boundary_one_collect_is_enough():
+    """With a snapshot from 09:45 every tick after 10:00 saw "a market day ended" and started another collect that
+    found the same snapshot, until Blizzard's next one."""
+    snap = datetime(2026, 12, 2, 9, 45, tzinfo=UTC)
+    now = datetime(2026, 12, 2, 10, 25, tzinfo=UTC)
+    started = {"status": "completed", "created_at": "2026-12-02T10:06:00Z"}
+    before = {"status": "completed", "created_at": "2026-12-02T09:46:00Z"}
+    assert tick.decide(_lm(snap), [before], None, now=now)["collect"]
+    d = tick.decide(_lm(snap), [started, before], None, now=now)
+    assert not d["collect"] and "since the market day ended" in d["collect_why"]

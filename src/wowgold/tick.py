@@ -69,6 +69,13 @@ def decide(last_modified, collect_runs, discord_runs, now: datetime | None = Non
     waiting = [r for r in _runs(collect_runs) if r.get("status") in WAITING]
     if due and waiting:
         due, why = False, f"a collect run is already waiting ({len(waiting)}); it will take the snapshot"
+    elif due and why.startswith("a market day ended"):
+        # one collect after the boundary closes the day; until Blizzard's next snapshot every later one would only
+        # find the same snapshot and hold the writers' lock
+        start = now.replace(minute=0, second=0, microsecond=0)
+        start -= timedelta(hours=(start.hour - boundary_hour) % 24)
+        if any((t := _ts(r.get("created_at"))) and t >= start for r in _runs(collect_runs)):
+            due, why = False, "a collect run already started since the market day ended"
     out["collect"], out["collect_why"] = due, why
 
     nix = _runs(discord_runs)
