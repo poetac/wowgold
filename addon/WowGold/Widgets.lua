@@ -401,6 +401,7 @@ local function rowEnter(self)
 	GameTooltip:Show()
 end
 
+rowEnter = WG.Guard("row tooltip", rowEnter)
 local function rowLeave() if GameTooltip then GameTooltip:Hide() end end
 
 local function rowClick(self, button)
@@ -418,6 +419,9 @@ local function buttonClick(self)
 	local list = row and row.list
 	if self.act and list and list.onAction then list.onAction(self.act, row.data, self) end
 end
+-- a click is the player's: whatever breaks behind it is recorded, never thrown at the game
+rowClick = WG.Guard("click", rowClick)
+buttonClick = WG.Guard("click", buttonClick)
 
 function W.NewRow(parent, list)
 	local r = CreateFrame("Button", nil, parent)

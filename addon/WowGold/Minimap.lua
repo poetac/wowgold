@@ -97,8 +97,10 @@ function MB:Position()
 	b:SetPoint("CENTER", Minimap, "CENTER", x, y)
 end
 
--- Follow the cursor round the edge while dragging (OnUpdate only runs during a drag).
-local function dragUpdate(self)
+-- Follow the cursor round the edge while dragging (OnUpdate only runs during a drag; an error stops the drag
+-- instead of firing every frame).
+local dragUpdate
+local function dragStep(self)
 	local mx, my = Minimap:GetCenter()
 	local px, py = GetCursorPosition()
 	local scale = Minimap:GetEffectiveScale() or 1
@@ -107,6 +109,14 @@ local function dragUpdate(self)
 	local angle = math.deg(math.atan2(py - my, px - mx)) % 360
 	WG.UI().minimap.angle = math.floor(angle * 10 + 0.5) / 10
 	MB:Position()
+end
+dragUpdate = function(self)
+	local ok, err = pcall(dragStep, self)
+	if not ok then
+		self:SetScript("OnUpdate", nil)
+		self.dragging = false
+		WG:ReportError("minimap drag", err)
+	end
 end
 
 function MB:Create()
@@ -135,13 +145,13 @@ function MB:Create()
 	icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
 	icon:SetPoint("CENTER", b, "CENTER", 0, 1)
 	b.icon = icon
-	b:SetScript("OnClick", function(_, button)
+	b:SetScript("OnClick", WG.Guard("minimap", function(_, button)
 		if button == "RightButton" then
 			if WG.Options then WG.Options:Open() end
 		elseif WG.QuestLog then
 			WG.QuestLog:Toggle()
 		end
-	end)
+	end))
 	b:SetScript("OnMouseDown", function() icon:SetTexCoord(0, 1, 0, 1) end)
 	b:SetScript("OnMouseUp", function() icon:SetTexCoord(0.05, 0.95, 0.05, 0.95) end)
 	b:SetScript("OnDragStart", function(self)
@@ -173,35 +183,35 @@ end
 
 -------------------------------------------------------------------------------- addon compartment, key bindings
 -- The TOC names these for the addon compartment (the game calls them with the addon's name first).
-function GoblinLedger_OnAddonCompartmentClick(_, button)
+GoblinLedger_OnAddonCompartmentClick = WG.Guard("compartment", function(_, button)
 	if button == "RightButton" then
 		if WG.Options then WG.Options:Open() end
 	elseif WG.QuestLog then
 		WG.QuestLog:Toggle()
 	end
-end
+end)
 
-function GoblinLedger_OnAddonCompartmentEnter(_, menuButton)
+GoblinLedger_OnAddonCompartmentEnter = WG.Guard("compartment", function(_, menuButton)
 	if not GameTooltip then return end
 	GameTooltip:SetOwner(menuButton or UIParent, "ANCHOR_LEFT")
 	pcall(WG.SummaryTooltip, GameTooltip, true)
 	GameTooltip:Show()
-end
+end)
 
 function GoblinLedger_OnAddonCompartmentLeave()
 	if GameTooltip then GameTooltip:Hide() end
 end
 
 -- Bindings.xml calls these.
-function GoblinLedger_Toggle(tab)
+GoblinLedger_Toggle = WG.Guard("binding", function(tab)
 	if WG.QuestLog then WG.QuestLog:Toggle(tab) end
-end
+end)
 
-function GoblinLedger_ToggleAHPanel()
+GoblinLedger_ToggleAHPanel = WG.Guard("binding", function()
 	if WG.AHPanel then
 		if WG.atAH then WG.AHPanel:Toggle() else WG:Print("The auction house panel opens with the auction house.") end
 	end
-end
+end)
 
 BINDING_HEADER_GOBLINLEDGER = "Goblin Ledger"
 BINDING_NAME_GOBLINLEDGER_TOGGLE = "Open or close the ledger"

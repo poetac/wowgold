@@ -154,6 +154,8 @@ end
 -- them ("flip_sold": units, merchant price, what they cost) for the experiment's score.
 function F.Sell()
 	if not atMerchant() then return 0, 0 end
+	-- the game blocks an addon's selling in combat (a "blocked action" warning): wait for it to end
+	if InCombatLockdown and InCombatLockdown() then return 0, 0, "combat" end
 	local plan = F.SellPlan()
 	local sold, gain = 0, 0
 	for _, p in ipairs(plan) do
@@ -195,10 +197,11 @@ local function buildButton()
 	button = W.Button(UIParent, "Sell flips", 220, 40)
 	button:SetFrameStrata("HIGH")
 	button:Hide()
-	button:SetScript("OnClick", function()
-		local n, gain = F.Sell()
+	button:SetScript("OnClick", WG.Guard("sell flips", function()
+		local n, gain, why = F.Sell()
+		if why == "combat" then WG:Print("Not in combat: click Sell flips again once the fight is over.") return end
 		if n > 0 then WG:Print(string.format("Sold %d flip%s to the merchant: about +%s.", n, n == 1 and "" or "s", W.Plain(coins(gain)))) end
-	end)
+	end))
 	button:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")

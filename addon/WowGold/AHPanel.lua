@@ -404,7 +404,7 @@ function P:Toast(r, total)
 	if toastTimer and toastTimer.Cancel then toastTimer:Cancel() end
 	toastTimer = nil
 	if C_Timer and C_Timer.NewTimer then
-		toastTimer = C_Timer.NewTimer(P.TOAST_SECONDS, function() if toast then toast:Hide() end end)
+		toastTimer = C_Timer.NewTimer(P.TOAST_SECONDS, WG.Guard("timer:toast", function() if toast then toast:Hide() end end))
 	end
 	self.toasted = true
 end
@@ -431,7 +431,7 @@ function P:OnAuctionHouse(open)
 			end
 		end
 		-- the auction house window lays itself out in the same frame: dock on the next one
-		if C_Timer and C_Timer.After then C_Timer.After(0, show) else show() end
+		WG.After(0, "ahpanel", show)
 	else
 		self:Hide()
 	end
