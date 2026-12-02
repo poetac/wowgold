@@ -31,7 +31,9 @@ model's median), per horizon x liquidity bucket (sales a day over the last 24 ho
 0.15+), each cell shrunk toward the horizon's pooled quantiles by n_items / (n_items + 30). Horizons are fitted at
 fixed lags (BAND_LAGS_H) where pairs exist; between two fitted lags the quantiles are interpolated in log time, beyond
 the longest one they grow as (k / k_max)^beta with beta fitted on the fitted lags (clipped to 0..0.5). With no fitted
-lag at all there is no band here and forecast_items keeps the legacy formula for it.
+lag at all there is no band here and forecast_items keeps the legacy formula for it. With `band_growth: tail` beta
+is fitted only on the lags from half the longest one on, capped at 0.25 (the cap itself when only one such lag
+exists); below the first fitted lag the legacy beta still applies.
 
 Cross-house offset (optional, `others`): g = the item's 24-hour median minus the median over the other houses of
 theirs (two other houses at least), minus the item's usual g (its mean over the history up to 24 hours ago, from 12
@@ -47,6 +49,11 @@ it a run-up already in the price looks like a spike above the 48-hour median (fa
 in the 7-day median (blended away from day 2): the red team of Dec 2, 2026 measured v2 at 1.10 x the last price at a
 raid's peak where the truth was 1.22 and legacy 1.16. The cross-house gap stays on raw prices (every house has the
 same calendar, so the effect cancels in the gap).
+
+Switches (`opts`, settings forecast.v2; DEFAULT_OPTS is the model above, docs/MODEL.md "Forecast v2.1"):
+`liquidity` sold_sure | mix buckets on the certain-sale count; `band_growth` tail grows the band past the longest
+fitted lag like the lags from half of it, at most t^0.25; `short_shrink` on blends the median toward the last price up
+to 12 hours as far as the house's own past pairs say (by the median miss).
 
 Everything is computed from rows at or before the last snapshot: nothing after it is read.
 """
@@ -92,6 +99,31 @@ XH_MAX_FIT = 80_000
 XH_OFFSET_MIN = 12       # the usual gap needs this many hourly values
 XH_FFILL_H = 3           # an hourly price of another house is carried forward this long
 XH_REQUIRE_OFFSET = True    # no gap term until the item's usual gap is known (False: the raw gap meanwhile, as ch_offset)
+
+# v2.1 switches (settings forecast.v2.*; the defaults are v2 as switched on Dec 2, 2026, output unchanged)
+DEFAULT_OPTS = {"liquidity": "sold_lo", "band_growth": "legacy", "short_shrink": "off"}
+OPT_VALUES = {"liquidity": ("sold_lo", "sold_sure", "mix"), "band_growth": ("legacy", "tail"),
+              "short_shrink": ("off", "on")}
+SURE_MIN_H = 12          # liquidity sold_sure/mix: the certain-sale count is used where 12 of the last 24 hours have it
+SHRINK_LAGS_H = (1, 2, 3, 4, 6, 9, 12)   # short_shrink: the lags its blend toward the last price is fitted at
+SHRINK_END_H = 24.0      # ... and the blend falls linearly from the last fitted lag to nothing here
+SHRINK_GRID = np.linspace(0.0, 1.0, 11)
+TAIL_FROM = 0.5          # band_growth tail: beta from the fitted lags at or beyond this share of the longest one ...
+TAIL_BETA_MAX = 0.25     # ... at most this (legacy: 0.5, a random walk's square root)
+
+
+def options(opts: dict | None) -> dict:
+    """The v2 switches with their defaults filled in; an unknown key or value raises."""
+    out = dict(DEFAULT_OPTS)
+    for k, v in (opts or {}).items():
+        if isinstance(v, bool):
+            v = "on" if v else "off"                     # YAML reads a bare on/off as true/false
+        if k not in OPT_VALUES:
+            raise ValueError(f"forecast.v2: unknown switch {k!r} (known: {sorted(OPT_VALUES)})")
+        if v not in OPT_VALUES[k]:
+            raise ValueError(f"forecast.v2.{k} must be one of {OPT_VALUES[k]}, not {v!r}")
+        out[k] = v
+    return out
 
 
 def _nanquiet(fn):
@@ -159,11 +191,14 @@ class LevelModel:
     pairs: int = 0
     bands: dict = field(default_factory=dict)     # {lag_h: (q10[NLB, NVB], q90[NLB, NVB])}
     beta: float = 0.5
+    beta_short: float | None = None              # band_growth tail: the legacy beta, used below the first fitted lag
     xgap: np.ndarray | None = None                # the clipped offset gap at the last snapshot (with `others`)
     xcoef: dict = field(default_factory=dict)     # {lag_h: (c_dear, c_cheap)}
     band_pool: dict = field(default_factory=dict)  # {lag_h: (pooled q10, pooled q90)}: the floor of a cell's width
     adjusted: bool = False                         # fitted on event-adjusted prices (median_log excludes the effect)
     last_raw: np.ndarray | None = None             # the last price as it was (L is net of the event effect when adjusted)
+    shrink: dict = field(default_factory=dict)     # short_shrink: {lag_h: s} (the share of the way to the last price)
+    opts: dict = field(default_factory=lambda: dict(DEFAULT_OPTS))
     info: dict = field(default_factory=dict)
 
     def ok(self) -> np.ndarray:
@@ -224,12 +259,31 @@ def _predict(m: LevelModel, k: float, A, L, M, B, g=None, xcoef: dict | None = N
     w = LONG_W * min(max((k / 24.0 - LONG_FROM_D) / (LONG_FULL_D - LONG_FROM_D), 0.0), 1.0)
     C = A + w * np.where(np.isfinite(M), M - A, 0.0) if w > 0 else A
     out = C + np.where(np.isfinite(e), a * e, 0.0)
+    sh = _shrink_at(m.shrink, k) if m.shrink else 0.0
+    if sh > 0:
+        out = out + np.where(np.isfinite(e), sh * (L - out), 0.0)
     return out + _xterm(m.xcoef if xcoef is None else xcoef, k, g)
+
+
+def _shrink_at(shrink: dict, k: float) -> float:
+    """short_shrink: the share of the way from the model's median to the last price at k hours (the first fitted lag's
+    value below it, interpolated between the fitted lags, falling linearly to 0 at SHRINK_END_H beyond the last)."""
+    lags = sorted(shrink)
+    if k <= lags[0]:
+        return shrink[lags[0]]
+    if k >= SHRINK_END_H:
+        return 0.0
+    if k >= lags[-1]:
+        return shrink[lags[-1]] * (SHRINK_END_H - k) / (SHRINK_END_H - lags[-1])
+    hi = next(lg for lg in lags if lg >= k)
+    lo = max(lg for lg in lags if lg <= k)
+    f = 0.0 if hi == lo else (k - lo) / (hi - lo)
+    return shrink[lo] + f * (shrink[hi] - shrink[lo])
 
 
 # ------------------------------------------------------------------------------------------------ fit
 @_nanquiet
-def _states(hourly: pd.DataFrame, others: dict | None, effect=None):
+def _states(hourly: pd.DataFrame, others: dict | None, effect=None, liquidity: str = "sold_lo"):
     ts = hourly["ts"]
     last_ts = ts.max()
     grid = pd.date_range(ts.min().floor("h"), last_ts.floor("h"), freq="h")
@@ -244,14 +298,17 @@ def _states(hourly: pd.DataFrame, others: dict | None, effect=None):
     A = _roll(x, ANCHOR_H)
     M = _roll(x, LONG_H)
     L = pd.DataFrame(x).ffill(limit=ANCHOR_H - 1).to_numpy()
-    obs = np.isfinite(sold)
-    cnt = _rsum(obs.astype(float), 24)
-    rate = np.where(cnt > 0, _rsum(((sold > 0) & obs).astype(float), 24) / np.maximum(cnt, 1), 0.0)
-    B = np.searchsorted(RATE_EDGES, rate, side="left").clip(0, NB - 1)
-    hrs = np.where(obs, np.where(gaph > 0, gaph, 1.0), 0.0)
-    cov = _rsum(hrs, 24)
-    per_day = np.where(cov >= 3, _rsum(np.where(obs, sold, 0.0), 24) / np.where(cov > 0, cov, 1) * 24, np.nan)
-    lb = np.searchsorted(LIQ_EDGES, np.nan_to_num(per_day, nan=-1.0), side="right")
+    B, lb = _liquidity(sold, gaph)
+    if liquidity != "sold_lo" and {"sold_lo", "sold_sure"} <= set(hourly):
+        # the certain-sale count (units taken from listings still there): hourly sold_lo is mostly cancel-and-repost
+        # churn on busy items. Where it is missing (rows before Nov 29, 2026) the sold_lo buckets stand.
+        ok = hourly[(hourly["sold_lo"] >= 0) & (pd.to_numeric(hourly["sold_sure"], errors="coerce") >= 0)]
+        sure = _grid_matrix(ok, "sold_sure", grid, items)
+        if liquidity == "mix":
+            sure = np.sqrt(np.maximum(sure, 0.0) * np.maximum(_grid_matrix(ok, "sold_lo", grid, items), 0.0))
+        Bs, lbs = _liquidity(sure, gaph)
+        have = _rsum(np.isfinite(sure).astype(float), 24) >= SURE_MIN_H
+        B, lb = np.where(have, Bs, B), np.where(have, lbs, lb)
     d = np.vstack([np.full((1, x.shape[1]), np.nan), np.diff(x, axis=0)])
     vol = (_roll(d, 24, "quantile", 6, 0.75) - _roll(d, 24, "quantile", 6, 0.25)) / 1.349
     vb = np.searchsorted(VOL_EDGES, np.nan_to_num(vol, nan=-1.0), side="right")
@@ -260,6 +317,19 @@ def _states(hourly: pd.DataFrame, others: dict | None, effect=None):
     G = _cross_gap(x_raw, grid, items, last_ts, others) if others else None
     Lr = L if eff is None else pd.DataFrame(x_raw[-ANCHOR_H:]).ffill(limit=ANCHOR_H - 1).to_numpy()[-1]
     return dict(grid=grid, items=items, last_ts=last_ts, x=x, A=A, M=M, L=L, B=B, lb=lb, vb=vb, y=y, G=G, Lraw=Lr)
+
+
+def _liquidity(sold: np.ndarray, gaph: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(rate bucket B, sales-a-day bucket lb) per hour x item from an hourly sales count (NaN: not observed)."""
+    obs = np.isfinite(sold)
+    cnt = _rsum(obs.astype(float), 24)
+    rate = np.where(cnt > 0, _rsum(((sold > 0) & obs).astype(float), 24) / np.maximum(cnt, 1), 0.0)
+    B = np.searchsorted(RATE_EDGES, rate, side="left").clip(0, NB - 1)
+    hrs = np.where(obs, np.where(gaph > 0, gaph, 1.0), 0.0)
+    cov = _rsum(hrs, 24)
+    per_day = np.where(cov >= 3, _rsum(np.where(obs, sold, 0.0), 24) / np.where(cov > 0, cov, 1) * 24, np.nan)
+    lb = np.searchsorted(LIQ_EDGES, np.nan_to_num(per_day, nan=-1.0), side="right")
+    return B, lb
 
 
 @_nanquiet
@@ -324,6 +394,34 @@ def _fit_taus(S: dict) -> tuple[np.ndarray, int, int]:
         for b, row in enumerate(rows):
             taus[b, col] = pool_tau if cnt[row] == 0 else float(TAUS[np.argmin(loss[row] + SHRINK_N * pool / npool)])
     return taus, maxlag, pairs
+
+
+@_nanquiet
+def _fit_shrink(S: dict, m: LevelModel) -> dict:
+    """short_shrink: per short lag, the share s of the way from the model's median to the last price that minimises
+    the MEDIAN absolute error on the house's own pseudo-origins (a grid 0..1; 0 where the model was the better
+    forecast). The median, as the live scorecard's miss: on thin houses many prices do not move in 6 hours and the
+    last price hits them exactly; minimising the summed error (as the tau fit does) left s near 0 and changed nothing."""
+    out = {}
+    n = len(S["A"])
+    for j in SHRINK_LAGS_H:
+        if j > m.maxlag:
+            break
+        w = _window(n, j, FIT_ORIGINS_H)
+        if w is None:
+            break
+        lo, hi = w
+        sl = slice(lo, hi + 1)
+        p = _predict(m, float(j), S["A"][sl], S["L"][sl], S["M"][sl], S["B"][sl], None, {})
+        y = S["y"][lo + j:hi + 1 + j]
+        d = S["L"][sl] - p
+        ok = np.isfinite(y) & np.isfinite(p) & np.isfinite(d)
+        if ok.sum() < MIN_PAIRS_LAG:
+            break
+        r, d = (y - p)[ok], d[ok]
+        loss = [float(np.median(np.abs(r - sv * d))) for sv in SHRINK_GRID]
+        out[j] = float(SHRINK_GRID[int(np.argmin(loss))])
+    return out
 
 
 def _lad(X: np.ndarray, y: np.ndarray, it: int = 40) -> np.ndarray:
@@ -400,13 +498,32 @@ def _fit_bands(S: dict, m: LevelModel) -> tuple[dict, float]:
                 q90[b, v] = wt * float(np.quantile(rr, Q_HI)) + (1 - wt) * pq[1]
         out[j] = (q10, q90, pq)
     m.band_pool = {k: v[2] for k, v in out.items()}
-    beta = 0.5
+    beta_max = 0.5
     lags = sorted(out)
+    tail = m.opts.get("band_growth") == "tail" and bool(lags)
+    m.beta_short = _band_beta(out, lags, beta_max) if tail else None
+    if tail:
+        # beyond the longest fitted lag the band grows like the fitted lags near it, not like the 1-6 hour ones (it
+        # grows fastest early), and at most as t^0.25: mean-reverting prices spread slower than a random walk. A slope
+        # over every lag, capped at 0.5, carried the early growth into +2 d and over-covered (.89 for .80); once
+        # 24-48 h misses exist, their own slope is 0.2-0.3 (docs/MODEL.md, "Forecast v2.1")
+        # With a single lag at or past half the longest (e.g. fitted lags 1-6 h and 24 h) there is no slope to fit
+        # and beta is the cap, 0.25. Below the first fitted lag (sub-hour horizons only) the band keeps the legacy
+        # beta (`beta_short`): the tail's slope describes long lags, not the first minutes.
+        lags = [k for k in lags if k >= TAIL_FROM * lags[-1]]
+        beta_max = TAIL_BETA_MAX
+    return {k: (v[0], v[1]) for k, v in out.items()}, _band_beta(out, lags, beta_max)
+
+
+def _band_beta(out: dict, lags: list, beta_max: float) -> float:
+    """The slope of log pooled band width on log lag over `lags`, clipped to 0..beta_max; beta_max itself with fewer
+    than two lags or a non-positive width."""
+    beta = beta_max
     if len(lags) >= 2:
         widths = [out[k][2][1] - out[k][2][0] for k in lags]
         if all(wd > 0 for wd in widths):
-            beta = float(np.clip(np.polyfit(np.log(lags), np.log(widths), 1)[0], 0.0, 0.5))
-    return {k: (v[0], v[1]) for k, v in out.items()}, beta
+            beta = float(np.clip(np.polyfit(np.log(lags), np.log(widths), 1)[0], 0.0, beta_max))
+    return beta
 
 
 def _band_at(m: LevelModel, k: float, pooled: bool = False):
@@ -421,7 +538,7 @@ def _band_at(m: LevelModel, k: float, pooled: bool = False):
         s = (k / lags[-1]) ** m.beta
         return bands[lags[-1]][0] * s, bands[lags[-1]][1] * s
     if k < lags[0]:
-        s = (k / lags[0]) ** m.beta
+        s = (k / lags[0]) ** (m.beta if m.beta_short is None else m.beta_short)
         return bands[lags[0]][0] * s, bands[lags[0]][1] * s
     hi = next(lg for lg in lags if lg >= k)
     lo = max(lg for lg in lags if lg <= k)
@@ -429,21 +546,24 @@ def _band_at(m: LevelModel, k: float, pooled: bool = False):
     return tuple((1 - f) * a + f * b for a, b in zip(bands[lo], bands[hi]))
 
 
-def fit(hourly: pd.DataFrame, others: dict | None = None, effect=None) -> LevelModel | None:
+def fit(hourly: pd.DataFrame, others: dict | None = None, effect=None, opts: dict | None = None) -> LevelModel | None:
     """Fit the level model on an hourly frame (ts tz-aware, item, mkt; sold_lo and gap_h when there). `others`: the
     other houses' rows for the cross-house offset ({house: DataFrame ts, item, mkt} or {house: (DataFrame, ffill_h)}).
     `effect`: callable (hour grid, items) -> hour x item array of the log event effect at each hour (NaN or 0: none);
     the model is then fitted on the adjusted prices and `median_log` leaves the effect out (`adjusted`).
-    None when there is no hourly price at all."""
+    `opts`: the v2 switches (DEFAULT_OPTS; settings forecast.v2). None when there is no hourly price at all."""
+    opts = options(opts)
     t0 = time.time()
     if hourly is None or hourly.empty or "mkt" not in hourly or not (hourly["mkt"] > 0).any():
         return None
-    S = _states(hourly, others, effect)
+    S = _states(hourly, others, effect, opts["liquidity"])
     now = len(S["A"]) - 1
     taus, maxlag, pairs = _fit_taus(S)
     m = LevelModel(items=S["items"], last_ts=pd.Timestamp(S["last_ts"]), A=S["A"][now], L=S["L"][now], M=S["M"][now],
                    bucket=S["B"][now], lb=S["lb"][now], vb=S["vb"][now], taus=taus, maxlag=maxlag, pairs=pairs,
-                   adjusted=effect is not None, last_raw=S["L"][now] if effect is None else S["Lraw"])
+                   adjusted=effect is not None, last_raw=S["L"][now] if effect is None else S["Lraw"], opts=opts)
+    if opts["short_shrink"] == "on":
+        m.shrink = _fit_shrink(S, m)
     if S["G"] is not None:
         m.xcoef = _fit_cross(S, m)
         m.xgap = S["G"][now] if m.xcoef else None
@@ -451,6 +571,8 @@ def fit(hourly: pd.DataFrame, others: dict | None = None, effect=None) -> LevelM
     m.info = {"hours": len(S["A"]), "items": len(m.items), "maxlag": maxlag, "pairs": pairs,
               "band_lags": sorted(m.bands), "beta": round(m.beta, 3), "cross_house": sorted(m.xcoef),
               "event_adjusted": bool(m.adjusted),
+              **({"opts": {k: v for k, v in opts.items() if v != DEFAULT_OPTS[k]}} if opts != DEFAULT_OPTS else {}),
+              **({"shrink": m.shrink} if m.shrink else {}),
               "seconds": round(time.time() - t0, 2)}
     return m
 

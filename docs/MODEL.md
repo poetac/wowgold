@@ -41,6 +41,85 @@ the card's own chance (`p_hit`); the holder's chance is not graded yet.
 - Then a **calibration map** per chance, only where one held up across time (below), and only on cards within the
   graded horizon (`graded_horizon_days: 5`).
 
+## The hourly clock (settings `wagers.sim_clock`, Dec 2, 2026; off by default)
+
+The daily simulation looks at the price once a day; the live odds check grades a card on every hour ("touched", below).
+On the hourly archives the lowest listing often jumps 2-20x when a stack sells out and fades within hours, so a once a
+day model cannot see what the grade counts. `wagers.sim_clock: hourly` (default `daily`: today's cards, byte for byte;
+`tests/test_wagers_hourly.py` holds a golden copy) runs `wagers.simulate_hourly` instead:
+
+- **The usual lowest listing**: the same median path, hour by hour, times the same random walk (each day's Student-t
+  step spread over its 24 hours; the shared market walk too).
+- **The passing deviation**: today's, fading at the daily rate, plus an hourly AR(1) whose spread equals the daily
+  clock's daily noise and whose hourly persistence is fitted; one fat-tail scale per simulated day keeps the Student-t
+  tails. At whole days the price has the daily clock's spread (tested).
+- **Sell-out spikes and cheap-listing dips**: a jump starts in an hour with the fitted chance, its size drawn from the
+  fitted distribution (at most its 99th percentile), fading with the fitted half-life.
+- **The grade's own rule**: fills on the first hour at or under the entry; a hit needs the lowest listing at or over
+  the target at the start and the end of an hour after the fill in which units sold (a sale's chance per hour is
+  fitted, by how far the listing stands over its usual); the rest is sold at the date at 97% of the last four hours'
+  median.
+- **What `p_hit` is, and what it is not.** A card with a `stop` counts a hit only when it comes before the stop
+  triggers (the stop exits the wager). The paper record (`betting.paper_evaluate`) has no stop rule: its "touched"
+  counts a target reached at any hour, stop or not, and its "hit" also needs `sold_t >= units` (all the card's
+  units sold). So `p_hit` is the chance of the paper's "touched" only on a card without a stop, and it is never the
+  chance of the paper's "hit" for more than one unit. The daily clock counts the same way.
+- Hourly cards carry `clock: hourly` and **skip the calibration maps** (they were fitted on the daily clock's
+  chances). About 5 ms per simulated day per card (2,000 paths, float32, time-major).
+
+`config/spike_model.yaml` holds the fitted parameters per liquidity bucket (sales a day: thin < 3, mid 3-30, liquid >=
+30), with its fit date and data range. It is written by `research/forecast/fit_spikes.py` on the **development houses
+only** (111 113 116 117 120): a spike starts when the lowest listing is 1.5x its 24-hour median and 1.5x the hour
+before. Fitted Nov 28-Dec 1: a spike starts in 0.5% of thin hours, 1.0% of mid and 1.8% of liquid ones (median size
+about 2.3-2.5x), half-lives 9, 7.6 and 3.7 hours; dips are rarer in liquid goods and fade in about 2 hours.
+
+**Graded** (`research/forecast/wager_odds_clock.py`, the wager_odds replay, 35,337 cases, H = 1-2 days; the spike model
+refitted per test house on the other four houses with data before Nov 30 07:00 UTC; "out of time" = the 7,141 cases
+from that cut on). Brier, base-rate Brier in brackets:
+
+| chance (grade) | daily, legacy band | hourly, legacy band | hourly, v2 band | happened |
+|---|---|---|---|---|
+| hit (touched), all | said 7.0%, .188 [.175] | said 28.9%, **.166** | said 40.6%, .201 | 22.7% |
+| hit (touched), out of time | said 8.7%, **.164** [.161] | said 35.0%, .176 | said 37.1%, .184 | 20.1% |
+| fill (limits), out of time | said 31.6%, .295 [.244] | said 64.4%, **.224** | said 78.4%, .275 | 58.0% |
+| double, all | said 0.8%, .175 [.146] | said 17.4%, **.142** | said 23.9%, .148 | 17.8% |
+| double, out of time | said 1.8%, .146 [.129] | said 18.7%, **.128** | said 20.7%, .132 | 15.2% |
+
+- The hourly clock fixes the **level** of doubles (0.8% said vs 18% happened before) and of limit fills, and its hit
+  log loss falls from 1.05 to 0.50 (base rate 0.54). Its hit chances are ranked well (deciles 1.7% -> 2.9% happened up
+  to 76% -> 50%) but **too high near the money**: liquid goods at x1.05-1.1 targets, where the forecast band's daily
+  noise is wider than the lowest listing's real hourly wobble. Out of time its hit Brier is worse than the daily
+  clock's (difference CI [+.005, +.019]); doubles and fills are better on every cut.
+- v2's wider band makes every hourly chance higher still: worse than the legacy band on hits, profits and doubles.
+- With the wobble inherited from the band, the base rate still ties or beats every model on hits.
+
+**The fitted wobble** (`wagers.hourly_noise: fitted`, default `inherited`): the hourly clock takes the ordinary
+wobble's spread from `noise_sd_hour` in the spike model (calm hours' robust sd / 0.777, so that with the t(4) tails it
+has the archives' width; thin 0.007, mid 0.043, liquid 0.095) instead of the forecast band. One try, same replay and
+causal split (the wobble fitted with the spikes, on the other four houses before the cut). Brier (said):
+
+| chance (grade) | base rate | daily, legacy | daily, v2 (live since Dec 2) | hourly fitted, legacy | hourly fitted, v2 | happened |
+|---|---|---|---|---|---|---|
+| hit, all | .175 | .188 (7.0%) | .191 (11.1%) | **.156** (27.6%) | .164 (26.6%) | 22.7% |
+| hit, out of time | .161 | .164 (8.7%) | .176 (9.4%) | **.145** (25.4%) | .153 (24.4%) | 20.1% |
+| limit fill, all | .239 | .346 (26.4%) | .264 (43.1%) | .274 (43.4%) | **.263** (53.2%) | 60.4% |
+| limit fill, out of time | .244 | .295 (31.6%) | .260 (42.2%) | .274 (41.3%) | **.257** (53.0%) | 58.0% |
+| double, all | .146 | .175 (0.8%) | .164 (4.2%) | **.140** (16.6%) | .142 (16.6%) | 17.8% |
+| double, out of time | .129 | .146 (1.8%) | .144 (3.3%) | **.126** (14.8%) | .127 (14.9%) | 15.2% |
+| profit, all | .235 | .279 (17.9%) | .291 (23.5%) | **.230** (43.4%) | .251 (41.3%) | 37.5% |
+| profit, out of time | **.224** | .258 (20.9%) | .286 (20.6%) | .227 (41.4%) | .247 (38.8%) | 34.0% |
+
+- **Daily clock, v2 band vs legacy band** (Brier difference, 95% CI): hits tie on all origins [-.015, +.008] and are
+  worse out of time [+.009, +.015]; profit worse out of time [+.023, +.032]; limit fills better [-.043, -.029]; doubles
+  slightly better [-.003, -.001]. Both stay far too low on every chance.
+- **Hourly fitted vs daily**: better on every chance and cut (hit, v2 band: [-.028, -.018] out of time; double
+  [-.020, -.014]; profit [-.045, -.033]); legacy band likewise. The fitted hourly clock is the first model that beats
+  the base rate on hits (BSS about +0.10 out of time with the legacy band, +0.05 with v2) and on doubles. Hit
+  reliability, v2 band: deciles 1.2 -> 3.0%, 13 -> 13%, 29 -> 28%, 52 -> 43%, 77 -> 49% (still too high at the top).
+- v2's band costs the hourly clock a little on hits, doubles and profits ([+.005, +.011], [+.0005, +.003],
+  [+.016, +.025] out of time) and helps limit fills. The case for `sim_clock: hourly` + `hourly_noise: fitted` is
+  strong on these 1-2 day cases; past two days it is untested. Owner's decision.
+
 ## How it was fitted (wowgold.calibrate)
 
 `python -m wowgold.calibrate fit --data <copy of the data branch> --shape shipped --write` made the current file
@@ -319,6 +398,50 @@ price on the same rows, CRPS from the 10/50/90 pinball losses (lower is better):
   Auctionator-scan study, not on this backtest.
 - Cost: about 4 seconds a run on 1,100 items x 21 days of hourly rows (legacy: 0.7 s); the fit is reported in the
   run's health as `forecast_v2`.
+
+**The weekly re-run and the forward test** (Dec 2, 2026; `research/forecast/weekly.py`, workflow
+`forecast-backtest`). The backtest above re-runs every week on the archive releases as they grow, so +3, +5 and +7 d
+get targets as soon as the data allows (`research/forecast/weekly/<date>.md`, one line per run in `LOG.md`). Each
+origin sees the hourly history the live run loads (21 days); when a month of archives would not fit the runner's
+memory, a fixed random sample of tracked items per house keeps the scored rows under 5 million. The frozen v2
+(commit a1ec8319, `research/forecast/frozen.json`) is scored forward on houses 114 and 124 for the market days after
+Dec 2 only, with its own commit's code and config, each (house, day, horizon) once (`weekly/forward.json`): a later
+day is held out by nature, so this is the honest test of the switch, where the exam above had three days.
+### Forecast v2.1: v2's own switches (`forecast.v2`, Dec 2, 2026; every default is v2 as switched on)
+Three known weaknesses of v2, each tried behind its own switch (`levelmodel.DEFAULT_OPTS`; the defaults reproduce
+v2's output exactly, `tests/test_forecast_v21.py` against `tests/data/forecast_v2_golden.json`, written by v2 before
+the switches existed). Backtest variants: `research/forecast/variants/v21.py`. Dev houses 111 113 116 117 120 only,
+tracked items, +-1 h window, two-way bootstrap against v2 on the same rows (95%).
+
+- **`band_growth: tail`** (recommended). Past the longest lag whose misses have matured, v2 grew its band as
+  (k/k_max)^beta with beta the slope of log width over every fitted lag, capped at 0.5. Widths grow fastest in the first
+  hours, so that slope sits at the cap at every origin (0.42-0.66 uncapped at the last dev origin), while the slope
+  over the lags past 24 h is 0.14-0.30 (111 0.14, 113 0.15, 116 0.20, 117 0.17, 120 0.30). "tail" takes the slope over
+  the lags from half the longest one, at most 0.25; when only one fitted lag is that long (no slope to fit) beta is the
+  cap, 0.25. Below the first fitted lag (sub-hour horizons only) the band keeps the legacy beta. At +2 d (where the backtest's origins had 12-30 h of matured lags)
+  coverage 0.891 -> 0.821 (target 0.80; Nov 28 origins 0.894 -> 0.818, Nov 29 0.870 -> 0.844), width 1.58 -> 1.12,
+  CRPS -0.0085 [-0.0102, -0.0026]; +1 d 0.829 -> 0.818, CRPS -0.0003 [-0.0018, 0]; 6-12 h unchanged (fitted lags).
+  `--min-sold 3`: +2 d 0.899 -> 0.833, CRPS -0.0105 [-0.0125, -0.0021]. ±3 h window: 0.893 -> 0.827, CRPS -0.0091.
+  The medians do not move. Live (four-plus days of history) +2 d is a fitted lag, so what this changes there is +3 d
+  to +30 d: grown as t^0.15-0.25 instead of t^0.5 (a 30-day band from a 7-day lag: x1.3-1.4 instead of x2.1).
+  Nothing scores past 2 d yet, and the cap 0.25 was chosen after seeing the early-origin runs (the tail slopes above
+  are its causal support).
+- **`short_shrink: on`** (mixed; not recommended yet). At 6 h v2 lost to the last price on the small houses by the
+  median miss (skill -0.09 / -0.11 / -0.12 on 116 / 117 / 120) while beating it there on MAE (+3-5%) and CRPS: many
+  thin-market prices do not move in 6 hours and the last price hits them exactly. "on" fits, per house and per lag
+  up to 12 h, the share of the way from v2's median to the last price that minimises the median miss on the house's
+  own past pairs (0..1; it falls to 0 at 24 h). Fitted on the summed error instead (the tau fit's loss) it chose ~0 and
+  changed nothing (MAE -0.0001). On the median: 6 h skill vs the last price -0.002 -> +0.044 (vs v2 +0.046
+  [+0.024, +0.081]); 116 / 117 / 120 -0.00 / +0.01 / +0.00; but MAE +0.0026 [-0.0012, +0.0053] and CRPS +0.0038
+  [+0.0009, +0.0065] (worse); 12 h a wash. It buys the scorecard's number with a worse distribution.
+- **`liquidity: sold_sure | mix`** (rejected for now). Liquidity buckets from the certain-sale count (or the geometric
+  mean of it and `sold_lo`) where 12 of the last 24 hours have it, else `sold_lo`. CRPS worse at 6 h-1 d (+0.0013 /
+  +0.0024 / +0.0032, intervals at or above 0), the median miss a hair better at 12 h (+0.009 [0, +0.018]); `mix` the
+  same to three decimals. `sold_sure` exists from Nov 29 only, so the early origins fell back to `sold_lo`, and per
+  good `sold_lo` is about 2.3-3x `sold_sure`: a scale difference, so the buckets barely move. Worth a re-run with a
+  week of certain counts.
+- **Scorer window.** With the live scorer's ±3 h target window v2's ranking holds: skill vs the last price -0.017
+  [-0.097, +0.019] / +0.103 / +0.167 / +0.190 at 6 h / 12 h / 1 d / 2 d, CRPS lower at every horizon (intervals below 0).
 
 **Forecast v2 in the shadow** (`forecast.shadow`, Dec 2, 2026; default `v2`). The backtest above rests on three
 origin days, so the switch waits for live scores. While `forecast.model` is `legacy`, every run also runs v2 on the

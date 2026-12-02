@@ -1,0 +1,16 @@
+{
+ "about": "Frozen forecast models. Each sits the holdout exam (houses 114 and 124, the days before its freeze) once, then is scored forward on the market days after its freeze date with the code and config of its commit (research/forecast/weekly.py --forward). A new model is a new entry, never an edit of one. `ref` is the pull request head that keeps the commit fetchable when its branch was squash-merged; `tree` is the commit's tree id, checked before anything runs (weekly.frozen_tree).",
+ "models": [
+  {
+   "name": "v2",
+   "forecasters": ["engine_v2", "engine_v2_x"],
+   "baselines": ["engine", "naive_last", "naive_med24"],
+   "commit": "a1ec831931967114e9be20cddf0eced09aff90a9",
+   "ref": "refs/pull/17/head",
+   "tree": "a4537f57657d447088f95bd0cb1c30a7b8bb6c96",
+   "frozen": "2026-12-02",
+   "frozen_at": "2026-12-02T04:48Z",
+   "exam": "research/forecast/exam-2026-12-02.md"
+  }
+ ]
+}

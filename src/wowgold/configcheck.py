@@ -73,6 +73,8 @@ def check(paths: Paths | None = None) -> list[str]:
         guard("config/routes/", lambda: load_routes(cfg / "routes"))
     if (cfg / "scout_wagers.yaml").exists():
         errors += scout_errors(guard("config/scout_wagers.yaml", lambda: load_yaml(cfg / "scout_wagers.yaml", {}) or {}))
+    if (cfg / "spike_model.yaml").exists():
+        errors += spike_errors(guard("config/spike_model.yaml", lambda: load_yaml(cfg / "spike_model.yaml", {}) or {}))
     if (cfg / "contributors.yaml").exists():
         errors += contributors_errors(guard("config/contributors.yaml",
                                             lambda: load_yaml(cfg / "contributors.yaml", {}) or {}))
@@ -161,6 +163,18 @@ def settings_errors(raw: dict) -> list[str]:
             out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
     if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
         out.append("settings: forecast.cross_house offset works with forecast.model v2 only (it is ignored on legacy)")
+    v2 = g("forecast.v2")
+    if v2 is not None:
+        from .levelmodel import OPT_VALUES
+        if not isinstance(v2, dict):
+            out.append("settings: forecast.v2 must be a mapping of v2's switches")
+            v2 = {}
+        for k, v in v2.items():
+            v = {False: "off", True: "on"}.get(v, v) if isinstance(v, bool) else v    # YAML reads a bare off as false
+            if k not in OPT_VALUES:
+                out.append(f"settings: forecast.v2.{k} is not a switch (known: {', '.join(sorted(OPT_VALUES))})")
+            elif v not in OPT_VALUES[k]:
+                out.append(f"settings: forecast.v2.{k} must be one of {', '.join(OPT_VALUES[k])}, not {v!r}")
     v = g("forecast.best_max_days")
     if v is not None and (not _num(v) or v < 1):
         out.append(f"settings: forecast.best_max_days must be a number of days (1 or more), not {v!r}")
@@ -173,6 +187,12 @@ def settings_errors(raw: dict) -> list[str]:
             out.append(f"settings: capital.play_money.{k} must be a number of 0 or more, not {pm[k]!r}")
     if _num(pm.get("max_wild_fraction")) and pm["max_wild_fraction"] > 1:
         out.append("settings: capital.play_money.max_wild_fraction is a fraction (at most 1)")
+    clock = g("wagers.sim_clock")
+    if clock is not None and clock not in ("daily", "hourly"):
+        out.append(f"settings: wagers.sim_clock must be daily or hourly, not {clock!r}")
+    hn = g("wagers.hourly_noise")
+    if hn is not None and hn not in ("inherited", "fitted"):
+        out.append(f"settings: wagers.hourly_noise must be inherited or fitted, not {hn!r}")
     goals = g("capital.reserve_goals")
     if goals is not None:
         if not isinstance(goals, list):
@@ -216,6 +236,51 @@ def scout_errors(raw: Any) -> list[str]:
         for k in ("buy_below_gold", "target_gold", "expected_gold", "max_qty"):
             if k in w and w[k] is not None and not _num(w[k]):
                 out.append(f"scout_wagers[{i}] ({w['id']}): {k} must be a number")
+    return out
+
+
+def spike_errors(raw: Any) -> list[str]:
+    """config/spike_model.yaml (research/forecast/fit_spikes.py): q_levels increasing in [0, 1]; per bucket, chances in
+    [0, 1], positive half-lives, size quantiles (log excess, positive) as long as the levels and not decreasing.
+    wagers.load_spikes refuses a file with any of these errors (the hourly clock then falls back to the daily one)."""
+    if raw is None:
+        return []
+    where = "config/spike_model.yaml"
+    if not isinstance(raw, dict) or not isinstance(raw.get("buckets"), dict) or not raw["buckets"]:
+        return [f"{where}: needs a mapping of buckets"]
+    out = []
+    levels = raw.get("q_levels")
+    if not isinstance(levels, list) or not levels or not all(_num(x) for x in levels):
+        out.append(f"{where}: q_levels must be a list of numbers")
+        levels = []
+    elif any(not 0 <= x <= 1 for x in levels) or any(y <= x for x, y in zip(levels, levels[1:])):
+        out.append(f"{where}: q_levels must be increasing levels in [0, 1]")
+    for name, b in raw["buckets"].items():
+        if not isinstance(b, dict):
+            out.append(f"{where}: bucket {name} is not a mapping")
+            continue
+        nsd = b.get("noise_sd_hour")
+        if nsd is not None and (not _num(nsd) or nsd <= 0):
+            out.append(f"{where}: {name}.noise_sd_hour must be a positive number")
+        rho = b.get("noise_rho_hour")
+        if rho is not None and (not _num(rho) or not 0 <= rho < 1):
+            out.append(f"{where}: {name}.noise_rho_hour must be in [0, 1)")
+        for part in ("spike", "dip"):
+            j = b.get(part)
+            if j is None:
+                continue
+            if not isinstance(j, dict) or not _num(j.get("p_hour")) or not 0 <= j["p_hour"] <= 1:
+                out.append(f"{where}: {name}.{part}.p_hour must be a chance")
+                continue
+            if not _num(j.get("half_life_h")) or j["half_life_h"] <= 0:
+                out.append(f"{where}: {name}.{part}.half_life_h must be a positive number of hours")
+            q = j.get("size_q")
+            if q is not None and (not isinstance(q, list) or len(q) != len(levels) or not all(_num(x) for x in q)
+                                  or any(x <= 0 for x in q) or any(y < x for x, y in zip(q, q[1:]))):
+                out.append(f"{where}: {name}.{part}.size_q must be {len(levels)} positive, non-decreasing numbers")
+        for k, v in (b.get("p_sale_hour") or {}).items():
+            if not _num(v) or not 0 <= v <= 1:
+                out.append(f"{where}: {name}.p_sale_hour.{k} must be a chance")
     return out
 
 
