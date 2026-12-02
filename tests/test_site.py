@@ -150,3 +150,69 @@ def test_every_page_renders_without_errors(served, stale):
     # two purchases for one card read as one wager
     assert out["desk:bets"]["h1"].startswith("1 wager of yours open")
     assert out["phone:item/14047"]["h1"] == "Runecloth"              # no chart file: the market row stands in
+    assert not any(r["offline"] for r in out.values())               # online: no offline bar
+
+
+# ---------------------------------------------------------------------------------------------- offline (site/sw.js)
+def test_copy_static_names_the_shell_cache_after_its_files(tmp_path):
+    src = tmp_path / "src"
+    shutil.copytree(SITE, src)
+    site.copy_static(src, tmp_path / "a")
+    v1 = re.search(r'const VERSION = "([0-9a-f]{12})";', (tmp_path / "a" / "sw.js").read_text())
+    assert v1, "the deployed worker carries the shell's hash"
+    assert site.SW_VERSION_LINE in (src / "sw.js").read_text()           # the source keeps its placeholder
+    site.copy_static(src, tmp_path / "b")
+    assert site.shell_version(src) == v1.group(1)                         # same files, same cache
+    assert v1.group(0) in (tmp_path / "b" / "sw.js").read_text()
+    (src / "app.js").write_text((src / "app.js").read_text() + "\n// changed\n")
+    assert site.shell_version(src) != v1.group(1)                         # a changed script, a new cache
+
+
+def test_manifest_and_shell_files_exist():
+    man = json.loads((SITE / "manifest.webmanifest").read_text())
+    assert man["name"] == "Goblin Ledger" and man["display"] == "standalone" and man["start_url"].startswith("./")
+    assert man["theme_color"] == man["background_color"] == "#121726"       # the page token (docs/DESIGN.md)
+    sizes = {i["sizes"] for i in man["icons"]}
+    assert {"192x192", "512x512"} <= sizes and any(i.get("purpose") == "maskable" for i in man["icons"])
+    for i in man["icons"]:
+        p = SITE / i["src"]
+        assert p.exists() and p.stat().st_size < 12000, i["src"]          # small, committed
+    sw = (SITE / "sw.js").read_text()
+    shell = re.search(r"SHELL_FILES = \[(.*?)\]", sw, re.S).group(1)
+    for rel in re.findall(r'"([^"]+)"', shell):
+        assert rel == "./" or (SITE / rel).exists(), rel
+    # relative paths only: the site lives under /wowgold/ on GitHub Pages
+    js = (SITE / "app.js").read_text()
+    assert 'register("sw.js")' in js and '"/' not in shell
+    assert "const SW_ENABLED = true;" in js                              # the global switch, on by default
+    html = (SITE / "index.html").read_text()
+    assert 'rel="manifest"' in html and 'rel="apple-touch-icon"' in html and 'id="offline"' in html
+
+
+@pytest.mark.skipif(not _playwright(), reason="Node Playwright not installed")
+def test_offline_shows_the_saved_copy_then_the_newest(served, tmp_path):
+    """Online, then no signal (the saved copy under the blue bar), then a newer run and the signal back, then ?sw=off.
+    WOWGOLD_OFFLINE_SHOT=<path.png> saves a phone screenshot of the offline page."""
+    import os
+
+    base = served(False)
+    shot = os.environ.get("WOWGOLD_OFFLINE_SHOT", "")
+    res = subprocess.run(["node", str(ROOT / "tests" / "site_smoke.js"), base, "--offline", str(tmp_path / "fresh")]
+                         + ([shot] if shot else []), capture_output=True, text=True, timeout=240)
+    if res.returncode == 2 and "Executable doesn't exist" in res.stderr:
+        pytest.skip("Chromium for Playwright not installed")
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout.strip().splitlines()[-1])
+    for key in ("first", "online", "offline", "offlineBets", "back", "backReload"):
+        r = out[key]
+        assert not r["errors"], (key, r["errors"])
+        assert r["h1"].strip() and len(r["text"]) > 40 and not r["sideways"], (key, r["h1"])
+        assert r["offline"] is key.startswith("offline"), (key, r["offlineText"])
+        assert not r["stale"], key                                      # the blue bar, not the amber one
+    assert re.match(r"Offline: showing what was saved at \d{1,2}:\d\d [ap]m\.", out["offline"]["offlineText"]), out["offline"]
+    assert "Post 2 items" in out["offline"]["text"]
+    assert out["offlineBets"]["h1"].startswith("1 wager of yours open")
+    assert "Newer step" in out["back"]["text"] and "Newer step" in out["backReload"]["text"]
+    off = out["off"]
+    assert off["regs"] == 0 and off["caches"] == [] and off["remembered"] == "off" and "sw=" not in off["url"], off
+    assert not off["errors"], off["errors"]

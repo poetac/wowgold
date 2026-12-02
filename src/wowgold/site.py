@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -36,6 +37,18 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(_clean(data), separators=(",", ":"), default=str), encoding="utf-8")
 
 
+SW_VERSION_LINE = 'const VERSION = "dev";'
+
+
+def shell_version(src: Path) -> str:
+    """A short hash of every static file: the service worker's cache is named after it, so a deploy that changes the
+    page, its style, script or icons installs a new cache (and deletes the old one); a data-only deploy does not."""
+    h = hashlib.sha256()
+    for p in sorted(q for q in Path(src).rglob("*") if q.is_file()):
+        h.update(p.relative_to(src).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()[:12]
+
+
 def copy_static(src: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for p in src.rglob("*"):
@@ -43,6 +56,11 @@ def copy_static(src: Path, out: Path) -> None:
             dest = out / p.relative_to(src)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, dest)
+    sw = out / "sw.js"
+    if sw.exists():
+        text = sw.read_text(encoding="utf-8")
+        if SW_VERSION_LINE in text:
+            sw.write_text(text.replace(SW_VERSION_LINE, f'const VERSION = "{shell_version(src)}";', 1), encoding="utf-8")
 
 
 def resets_table(root, house: int, now, view: pd.DataFrame | None, meta: dict | None, days: int = 7) -> list[dict]:
