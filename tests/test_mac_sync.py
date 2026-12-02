@@ -361,8 +361,17 @@ def test_one_run_at_a_time_and_a_dead_runs_leftovers_are_cleared(env):
     state = sync / "state"
     state.mkdir(exist_ok=True)
     (state / "lock").mkdir()
-    (state / "lock" / "pid").write_text(f"{os.getpid()}\n")       # a live run holds the lock
-    assert _run(sync, e) == []                                     # this one leaves at once
+    holder = subprocess.Popen(["bash", "-c", "exec -a wowgold-sync.sh sleep 30"])  # a live run holds the lock
+    try:
+        (state / "lock" / "pid").write_text(f"{holder.pid}\n")
+        assert _run(sync, e) == []                                 # this one leaves at once
+    finally:
+        holder.kill()
+        holder.wait()
+    # a live process that is not the sync (its pid reused after a SIGKILL) does not hold the lock
+    (state / "lock" / "pid").write_text(f"{os.getpid()}\n")
+    assert "WowGold.lua" in _puts(_run(sync, e))
+    (state / "lock").mkdir()
     # the holder died (Mac shut down mid-run): its lock and its private folder are cleared, the run goes on
     (state / "lock" / "pid").write_text("999999\n")
     (state / "run.dead01").mkdir()

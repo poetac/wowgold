@@ -591,7 +591,12 @@ def _read_archive(path: Path | str) -> pd.DataFrame | None:
         if a is None:
             return None
     if "ts" in a and "item" in a:
-        a = a.drop_duplicates(["ts", "item"], keep="last")
+        # a forced re-collect of the same snapshot appends a second row with gap 0, so its sales are unknown (-1):
+        # where a snapshot repeats, the row that measured sales wins over one that did not
+        if "sold_lo" in a:
+            measured = pd.to_numeric(a["sold_lo"], errors="coerce").fillna(-1) >= 0
+            a = a.assign(_m=measured).sort_values("_m", kind="stable").drop(columns="_m")
+        a = a.drop_duplicates(["ts", "item"], keep="last").sort_index()
     return a
 
 

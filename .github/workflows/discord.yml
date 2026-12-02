@@ -60,6 +60,7 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
+            /.gitattributes
             /state/
             /inbox/
             /ledger/

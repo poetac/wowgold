@@ -348,3 +348,37 @@ def test_a_gap_longer_than_the_diff_limit_is_unknown_sales_not_zero(tmp_path):
     rows = Store(paths.data, paths.cache).load_hourly(114, days=2)
     last = rows[rows["ts"] == rows["ts"].max()]
     assert (last[["sold_lo", "sold_hi", "new_qty", "gap_h"]] == -1).all().all()
+
+
+def test_a_forced_recollect_never_erases_the_hours_measured_sales(tmp_path):
+    """mode=force fetches the same snapshot again with a gap of 0, so its second row has unknown sales (-1): the
+    archive's dedup kept that row and the hour's measured sales were lost."""
+    st = Store(tmp_path / "d", tmp_path / "c")
+    sales = pd.DataFrame({"sold_lo": [5], "sold_hi": [6], "new_qty": [1], "sold_sure": [2]}, index=pd.Index([7], name="item"))
+    t0 = datetime(2026, 11, 28, 11, 0, tzinfo=timezone.utc)
+    st.append_archive_rows(114, "2026-11-28", hourly_rows(_stats(), sales, t0, 1.0, sold_out=True))
+    st.append_archive_rows(114, "2026-11-28", hourly_rows(_stats(), None, t0, None, sold_out=True))
+    day = st.close_days(114, "2026-11-29")[0].set_index("item")
+    assert (day.loc[7, "sold_lo"], day.loc[7, "hours_covered"]) == (5, 1.0)
+
+
+def test_a_snapshot_the_data_branch_already_has_is_not_appended_again(tmp_path):
+    """With a stale cache, Blizzard serving the already-recorded snapshot again would append it with unknown
+    sales and hide the sales the data branch already measured for it."""
+    import shutil
+
+    from wowgold.collect import run_collection
+
+    paths, settings = _setup(tmp_path)
+    t0 = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(hours=3)
+    run_collection(_Client(t0), settings, paths, {2447})
+    saved = tmp_path / "cache_t0"
+    shutil.copytree(paths.cache, saved)
+    run_collection(_Client(t0 + timedelta(hours=1), n=35), settings, paths, {2447})
+    before = Store(paths.data, paths.cache).load_hourly(114, days=2)
+    shutil.rmtree(paths.cache)
+    shutil.copytree(saved, paths.cache)
+    rep = run_collection(_Client(t0 + timedelta(hours=1), n=35), settings, paths, {2447})["houses"][0]
+    assert rep["status"] == "same-snapshot"
+    after = Store(paths.data, paths.cache).load_hourly(114, days=2)
+    assert len(after) == len(before) and (after["sold_lo"] >= 0).any()

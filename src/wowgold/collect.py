@@ -151,6 +151,10 @@ def collect_house(
         recorded = None
     if recorded is not None and recorded.tzinfo is None:
         recorded = recorded.replace(tzinfo=timezone.utc)
+    if recorded is not None and snap_ts <= recorded and not force:
+        # the data branch already has rows for this snapshot (a stale cache, an old stamp served again): appending it
+        # again with unknown sales would hide the sales already measured for it
+        return {"house": house, "status": "same-snapshot", "ts": snap_ts.isoformat()}
     if prev_ts is not None and recorded is not None and recorded > prev_ts + timedelta(minutes=1):
         log.warning("house %s: the cached snapshot (%s) is older than the last recorded one (%s); not diffed",
                     house, prev_ts.isoformat(), recorded.isoformat())

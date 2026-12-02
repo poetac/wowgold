@@ -46,7 +46,8 @@ printf 'WOW_DIR=%q\nREPO=%q\nBRANCH=%q\nDATA_URL=%q\n' "$WOW_DIR" "poetac/wowgol
   "https://poetac.github.io/wowgold/addon/WowGold_Data.lua" > "$SYNC_DIR/config"
 
 # 3. launchd agent: run whenever SavedVariables change, and every 5 minutes
-xml() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }  # a path inside <string>
+# a path inside <string>; sed, because bash 5.2 reads & in a ${s//x/y} replacement as the matched text
+xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 WATCH=""
 mkdir -p "$WOW_DIR/WTF/Account"
 for d in "$WOW_DIR"/WTF/Account/*/SavedVariables; do
