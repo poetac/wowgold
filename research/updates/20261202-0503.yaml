@@ -39,8 +39,9 @@ findings:
         old:
     confidence: 0.8
     impact: medium
-    status: pending
+    status: ignored
     id: R20261202-0503-02
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (1): SAF-T Clever Dynamite'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -58,8 +59,9 @@ findings:
         line: 'SAF-T Clever Dynamite | device | promoted automatically: about 148g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261202-0503-03
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: bags (1): Big Bag of Enchantment'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -77,8 +79,9 @@ findings:
         line: 'Big Bag of Enchantment | bag | promoted automatically: about 87g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261202-0503-04
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
   - title: "Lifecycle drift: early_premium's early value -4%/wk -> 0 (leveling herbs and ores rose, not fell)"
     summary: "From Nov 8 to 27 the 52 items tagged early_premium (mostly leveling herbs and ores, many also tagged profession_leveling)
       rose about 7% a week (median per-item slope +7.2%/wk, 90% CI +2.0 to +11.9; +7.5%/wk after Nov 17), while the prior
@@ -138,8 +141,9 @@ findings:
         path: lifecycle_drift_per_week.early_premium.early
         value: 0.0
     type: external
-    status: pending
+    status: accepted
     id: R20261202-0503-05
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
   - title: 'Lifecycle drift: pre_raid_bis -1%/wk -> -5%/wk (pre-raid gear kept falling fast)'
     summary: 'The 94 items tagged pre_raid_bis fell about 38% a week from Nov 8 to 27 (median per-item slope -38.2%/wk, 90%
       CI -46 to -29) and still about 28% a week after Nov 17; the prior is -1%/wk. It is the one tag where the slowdown after
@@ -190,8 +194,9 @@ findings:
         path: lifecycle_drift_per_week.pre_raid_bis
         value: -0.05
     type: external
-    status: pending
+    status: accepted
     id: R20261202-0503-06
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
   - title: 'Lifecycle drift: leave raid_consumable and scarce_material as they are (bigger falls did not forecast better)'
     summary: 'Raid consumables fell about 24% a week Nov 8-27 (CI -28 to -17; -9.8% after Nov 17) and scarce materials about
       18% (CI -49 to -10; -10.4% after Nov 17) against priors of -4% and -2%. But a larger prior did not help the forecast:
@@ -232,8 +237,9 @@ findings:
         text: keep lifecycle_drift_per_week raid_consumable and scarce_material; revisit after the Dec 9 raid with 
           API-era data
     type: external
-    status: pending
+    status: accepted
     id: R20261202-0503-07
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
   - title: Wager odds run far too low; the fix is forecast v2's bands, not a bigger band_scale
     summary: "Replayed on the hourly archives of the development houses (35.8k cases, 1-2 day cards), the wager cards' chances
       are much too timid: a hit said 5.6% happened 22.7% (hourly rule) or 13.7% (daily rule); doubles said 0.2%, happened
@@ -276,5 +282,6 @@ findings:
         text: "wager odds too low: switch forecast.model to v2 (owner's call) rather than raising band_scale; hourly-clock
           simulation is a code change"
     type: external
-    status: pending
+    status: accepted
     id: R20261202-0503-08
+    decided_at: '2026-12-02T07:32:45.381295+00:00'
