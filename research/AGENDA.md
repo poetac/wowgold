@@ -108,6 +108,10 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   then each case is logged as it comes. Partial fills of his listings (sold for sure) are counted beside it.
   Known limit: the raw release keeps two snapshots a market day (about 10:26 and 11:26 UTC), so a listing of his
   must leave inside that one hour; cases will be few unless more hours are kept.
+  (Added Dec 2, before any count was read.) From Dec 2026 the hourly collection keeps every counted hour of each
+  listing of his on house 114 (only the ids his addon logged; `learn/own_listings/`, src/wowgold/own_hours.py,
+  with what the count put on that listing), and the script scores a listing from those rows first and from the
+  raw pair only where no row covers it; the bar is unchanged.
 - **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
   `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
   today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter

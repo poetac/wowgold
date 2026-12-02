@@ -27,7 +27,8 @@ ask that API data be refreshed or deleted within 30 days. So the raw rows go aft
 - backups (`backup-YYYY-MM`) hold derived data only: the tree without `hourly/`.
 What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
 (`learn/book/`), the weekly intraday profile (`learn/intraday/`), every buyout-and-relist and how fast it unwound
-(`learn/resets/`), each hour's listing fates (`learn/fates/`), forecasts and their scores, the paper record and
+(`learn/resets/`), each hour's listing fates (`learn/fates/`), the owner's own listings hour by hour
+(`learn/own_listings/`), forecasts and their scores, the paper record and
 odds log, the Arena, research findings, the decision log, state. The owner's own data (addon syncs, Auctionator
 scans) is his and is kept. Hashing or encoding the raw rows to keep them longer is not an option: it is the same
 data in another form.
@@ -73,7 +74,7 @@ Houses: 114, 117, 111, 113, 120, 124, 116.
   was kept until Nov 28; the owner said yes to the second); kept 30 days. `research/studies/own_listings.py`
   (AGENDA G1) finds his own posts in them by the auction id the addon logs ("posted": the game's id is the API's)
   and scores the estimate against how each listing really ended. The files before Nov 29 carry no `ts`: the study
-  dates them by their newest id.
+  dates them by their newest id. From Dec 2026 it reads `learn/own_listings/` first (every hour, not one a day).
 - `backup-YYYY-MM/derived-YYYY-MM-DD.bundle`: the data branch without `hourly/`, one parentless commit on the branch
   `backup-derived` (before each weekly squash, and from the `backup` workflow; the last 6 months kept).
 - `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
@@ -214,6 +215,14 @@ authored "Goblin Ledger sync", not by the GitHub account.
   and ~3.3 MB a month per house before the month is gzipped; the cache keeps `fates_<house>.json` (the highest
   listing id of the last baseline, to date the next hour's listings). An hour is written once (a forced re-collect
   adds nothing).
+- `own_listings/<YYYY-MM>.csv` (derived, kept for good; house 114 only, `game.houses.primary`; `.csv.gz` once the
+  month is over): the owner's own listings hour by hour, for research/AGENDA.md G1 (`own_hours.py`). Only auction
+  ids his addon logged ("posted" events in `ledger/events/`, the last 50 hours), never another seller's listing;
+  written from the same pair the sales count trusted (never a stale or missing baseline). One row per listing of
+  his in the earlier snapshot per counted hour: `ts` (the later snapshot), `gap_h`, `id`, `item`, `kind` (`c`, `i`),
+  `qty_before`, `qty_after` (0: gone), `unit` (copper each), `tl_before`, `tl_after` (empty when gone), and `lo, hi,
+  sure`: the units `snapshot.diff_snapshots` put on that listing in sold_lo, sold_hi and sold_sure (its
+  `per_listing` count). A few rows an hour (one per listing he has up). An hour is written once.
 
 ## main branch
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.

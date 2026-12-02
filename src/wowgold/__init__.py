@@ -6,6 +6,7 @@ Layout (see docs/ARCHITECTURE.md):
   store      the `data` branch: hourly/daily price history, state, static metadata, sync uploads
   collect    one collection run (fetch, aggregate, persist)
   fates      each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
+  own_hours  the owner's own listings (his logged auction ids) hour by hour, for the sales count's test G1
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
   analytics  history loading, market index, bands, volatility

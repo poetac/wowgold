@@ -304,7 +304,9 @@ class Store:
         zipped = 0
         ddir = self.root / "daily"
         fdir = self.root / "learn" / "fates"      # the hourly listing fates (fates.py): the same rule as daily rows
-        months = (sorted(ddir.glob("*/*.csv")) if ddir.exists() else []) + (sorted(fdir.glob("*/*.csv")) if fdir.exists() else [])
+        odir = self.root / "learn" / "own_listings"   # his own listings hour by hour (own_hours.py): the same rule
+        months = ((sorted(ddir.glob("*/*.csv")) if ddir.exists() else []) + (sorted(fdir.glob("*/*.csv")) if fdir.exists() else [])
+                  + (sorted(odir.glob("*.csv")) if odir.exists() else []))
         for p in months:
             if p.stem < this_month and t.day >= 3:      # give the month's last day two days to close
                 self._gzip(p)
