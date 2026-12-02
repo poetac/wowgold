@@ -320,6 +320,41 @@ price on the same rows, CRPS from the 10/50/90 pinball losses (lower is better):
 - Cost: about 4 seconds a run on 1,100 items x 21 days of hourly rows (legacy: 0.7 s); the fit is reported in the
   run's health as `forecast_v2`.
 
+### Forecast v2.1: v2's own switches (`forecast.v2`, Dec 2, 2026; every default is v2 as switched on)
+Three known weaknesses of v2, each tried behind its own switch (`levelmodel.DEFAULT_OPTS`; the defaults reproduce
+v2's output exactly, `tests/test_forecast_v21.py` against `tests/data/forecast_v2_golden.json`, written by v2 before
+the switches existed). Backtest variants: `research/forecast/variants/v21.py`. Dev houses 111 113 116 117 120 only,
+tracked items, +-1 h window, two-way bootstrap against v2 on the same rows (95%).
+
+- **`band_growth: tail`** (recommended). Past the longest lag whose misses have matured, v2 grew its band as
+  (k/k_max)^beta with beta the slope of log width over every fitted lag, capped at 0.5. Widths grow fastest in the first
+  hours, so that slope sits at the cap at every origin (0.42-0.66 uncapped at the last dev origin), while the slope
+  over the lags past 24 h is 0.14-0.30 (111 0.14, 113 0.15, 116 0.20, 117 0.17, 120 0.30). "tail" takes the slope over
+  the lags from half the longest one, at most 0.25. At +2 d (where the backtest's origins had 12-30 h of matured lags)
+  coverage 0.891 -> 0.821 (target 0.80; Nov 28 origins 0.894 -> 0.818, Nov 29 0.870 -> 0.844), width 1.58 -> 1.12,
+  CRPS -0.0085 [-0.0102, -0.0026]; +1 d 0.829 -> 0.818, CRPS -0.0003 [-0.0018, 0]; 6-12 h unchanged (fitted lags).
+  `--min-sold 3`: +2 d 0.899 -> 0.833, CRPS -0.0105 [-0.0125, -0.0021]. ±3 h window: 0.893 -> 0.827, CRPS -0.0091.
+  The medians do not move. Live (four-plus days of history) +2 d is a fitted lag, so what this changes there is +3 d
+  to +30 d: grown as t^0.15-0.25 instead of t^0.5 (a 30-day band from a 7-day lag: x1.3-1.4 instead of x2.1).
+  Nothing scores past 2 d yet, and the cap 0.25 was chosen after seeing the early-origin runs (the tail slopes above
+  are its causal support).
+- **`short_shrink: on`** (mixed; not recommended yet). At 6 h v2 lost to the last price on the small houses by the
+  median miss (skill -0.09 / -0.11 / -0.12 on 116 / 117 / 120) while beating it there on MAE (+3-5%) and CRPS: many
+  thin-market prices do not move in 6 hours and the last price hits them exactly. "on" fits, per house and per lag
+  up to 12 h, the share of the way from v2's median to the last price that minimises the median miss on the house's
+  own past pairs (0..1; it falls to 0 at 24 h). Fitted on the summed error instead (the tau fit's loss) it chose ~0 and
+  changed nothing (MAE -0.0001). On the median: 6 h skill vs the last price -0.002 -> +0.044 (vs v2 +0.046
+  [+0.024, +0.081]); 116 / 117 / 120 -0.00 / +0.01 / +0.00; but MAE +0.0026 [-0.0012, +0.0053] and CRPS +0.0038
+  [+0.0009, +0.0065] (worse); 12 h a wash. It buys the scorecard's number with a worse distribution.
+- **`liquidity: sold_sure | mix`** (rejected for now). Liquidity buckets from the certain-sale count (or the geometric
+  mean of it and `sold_lo`) where 12 of the last 24 hours have it, else `sold_lo`. CRPS worse at 6 h-1 d (+0.0013 /
+  +0.0024 / +0.0032, intervals at or above 0), the median miss a hair better at 12 h (+0.009 [0, +0.018]); `mix` the
+  same to three decimals. `sold_sure` exists from Nov 29 only, so the early origins fell back to `sold_lo`, and per
+  good `sold_lo` is about 2.3-3x `sold_sure`: a scale difference, so the buckets barely move. Worth a re-run with a
+  week of certain counts.
+- **Scorer window.** With the live scorer's ±3 h target window v2's ranking holds: skill vs the last price -0.017
+  [-0.097, +0.019] / +0.103 / +0.167 / +0.190 at 6 h / 12 h / 1 d / 2 d, CRPS lower at every horizon (intervals below 0).
+
 **Forecast v2 in the shadow** (`forecast.shadow`, Dec 2, 2026; default `v2`). The backtest above rests on three
 origin days, so the switch waits for live scores. While `forecast.model` is `legacy`, every run also runs v2 on the
 same inputs (same view, hourly rows, calendar, drift, cost push and cross-house setting). Its points are only logged

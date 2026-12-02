@@ -123,6 +123,18 @@ def settings_errors(raw: dict) -> list[str]:
             out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
     if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
         out.append("settings: forecast.cross_house offset works with forecast.model v2 only (it is ignored on legacy)")
+    v2 = g("forecast.v2")
+    if v2 is not None:
+        from .levelmodel import OPT_VALUES
+        if not isinstance(v2, dict):
+            out.append("settings: forecast.v2 must be a mapping of v2's switches")
+            v2 = {}
+        for k, v in v2.items():
+            v = {False: "off", True: "on"}.get(v, v) if isinstance(v, bool) else v    # YAML reads a bare off as false
+            if k not in OPT_VALUES:
+                out.append(f"settings: forecast.v2.{k} is not a switch (known: {', '.join(sorted(OPT_VALUES))})")
+            elif v not in OPT_VALUES[k]:
+                out.append(f"settings: forecast.v2.{k} must be one of {', '.join(OPT_VALUES[k])}, not {v!r}")
     v = g("forecast.best_max_days")
     if v is not None and (not _num(v) or v < 1):
         out.append(f"settings: forecast.best_max_days must be a number of days (1 or more), not {v!r}")
