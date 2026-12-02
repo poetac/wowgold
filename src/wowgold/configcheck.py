@@ -74,6 +74,13 @@ def settings_errors(raw: dict) -> list[str]:
         v = g(key)
         if v is not None and (not _num(v) or not 0 <= v < 1):
             out.append(f"settings: {key} must be a fraction between 0 and 1")
+    for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted"))):
+        v = g(key)
+        if v is not None and v not in allowed:
+            out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
+    v = g("forecast.best_max_days")
+    if v is not None and (not _num(v) or v < 1):
+        out.append(f"settings: forecast.best_max_days must be a number of days (1 or more), not {v!r}")
     pm = g("capital.play_money") or {}
     if not isinstance(pm, dict):
         out.append("settings: capital.play_money must be a mapping")

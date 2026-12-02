@@ -165,7 +165,7 @@ def analyze(ctx: Context) -> None:
                 ctx.data_ts = last.to_pydatetime()
             ctx.health["data_source"] = "auctionator"
     with ctx.step("market_view"):
-        v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)))
+        v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)), day_boundary_hour=s.day_boundary_hour)
         # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
         dv = auctionator.daily_view(ctx.daily, ctx.now)
         if not dv.empty and "min_b75" not in dv and "b75" in dv:
@@ -190,6 +190,8 @@ def analyze(ctx: Context) -> None:
                     width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
                     add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
                 add.loc[both, "now_from"] = "api"
+                if "hours" in v.columns:                  # the real hourly snapshots behind this item so far
+                    add.loc[both, "snap_hours"] = v.loc[both, "hours"].astype(float)
             v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
         if not v.empty and {"mkt", "min"} <= set(v.columns):
             # A row without a price cannot be forecast, planned or sent to the addon. One slipping through stopped
@@ -203,7 +205,7 @@ def analyze(ctx: Context) -> None:
         if not ctx.view.empty:
             ctx.view["vendor_buy"] = [float(vendor.get(str(int(i)), np.nan)) for i in ctx.view.index]
         if not ctx.bw_hourly.empty:
-            ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7)
+            ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7, day_boundary_hour=s.day_boundary_hour)
         ctx.index = market_index(ctx.daily, include_backfill=True, eligible=commodity_ids(ctx.meta))  # dashboard
     with ctx.step("forecast"):
         # the market-wide drift comes from hourly API days; Auctionator days count only if the owner accepted that
@@ -222,7 +224,10 @@ def analyze(ctx: Context) -> None:
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
                                                        catch_up=catch,
-                                                       recurring=bool(s.get("forecast.recurring_events", False)))
+                                                       recurring=bool(s.get("forecast.recurring_events", False)),
+                                                       drift_mode=str(s.get("forecast.drift_mode", "legacy")),
+                                                       best_target=str(s.get("forecast.best_target", "legacy")),
+                                                       best_max_days=float(s.get("forecast.best_max_days", 14)))
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -918,9 +923,13 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         return ctx
     analyze(ctx)
     with ctx.step("learn"):
-        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
+        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+                      market_day=s.market_day)
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
+        sst = store.read_json("state/scored_until.json", {}) or {}
+        ctx.health["scoring_pending"] = len(sst.get("pending") or [])                 # waiting for an actual
+        ctx.health["unscored_no_data"] = int((sst.get("unscored") or {}).get("total", 0))   # expired without one
         recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)

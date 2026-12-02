@@ -139,6 +139,10 @@ forecast:
   drift_from_backfill: true
 
   recurring_events: true
+  # The owner's switches from the Dec 2, 2026 forecast audit (off = "legacy", today's behaviour):
+  drift_mode: legacy          # "clamped": clamp tag + market drift together to -6%..+3%/wk; drift alone never picks a target past 7 days
+  best_target: legacy         # "risk_adjusted": best target by the 25th percentile, among +Nd horizons up to best_max_days and event peaks
+  best_max_days: 14           # the furthest +Nd horizon "risk_adjusted" may pick (event peaks count wherever they fall)
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,

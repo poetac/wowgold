@@ -10,7 +10,36 @@ import pandas as pd
 from .store import Store
 
 
-def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days: int = 7) -> pd.DataFrame:
+VOL_MIN_HOURS = 6      # a market day needs this many snapshots of an item for its median to enter the volatility
+
+
+def daily_vol(hourly: pd.DataFrame, last_ts, day_boundary_hour: int = 10, min_hours: int = VOL_MIN_HOURS) -> pd.Series:
+    """Per item: the std of the day-to-day log changes of each closed MARKET day's median market value.
+
+    Market days start at `day_boundary_hour` UTC (settings: time.day_boundary_utc_hour), like every other day in the
+    code. The market day `last_ts` falls in is still open and left out (its median is a few hours of one end of the
+    daily cycle), and so is a day where the item was seen in fewer than `min_hours` snapshots. Until Dec 2, 2026 this
+    used UTC calendar days, the open day included, over all loaded days rather than the lookback window."""
+    if hourly is None or hourly.empty:
+        return pd.Series(dtype="float64")
+    shift = pd.Timedelta(hours=day_boundary_hour)
+    day = (hourly["ts"] - shift).dt.floor("D")
+    open_day = (pd.Timestamp(last_ts) - shift).floor("D")
+    h = hourly.assign(day=day)[day < open_day]
+    if h.empty:
+        return pd.Series(dtype="float64")
+    g = h.groupby(["item", "day"])["mkt"]
+    daily = g.median().where(g.count() >= min_hours).dropna().reset_index()
+    daily = daily.sort_values(["item", "day"])
+    daily["lr"] = daily.groupby("item")["mkt"].transform(lambda s: np.log(s.clip(lower=1)).diff())
+    # a change across a missing day is two days' move: scale it like auctionator.daily_view does for scan gaps
+    gaps = daily.groupby("item")["day"].diff().dt.total_seconds() / 86400.0
+    daily["lr"] = daily["lr"] / np.sqrt(gaps.clip(lower=1))
+    return daily.groupby("item")["lr"].std()
+
+
+def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days: int = 7,
+                day_boundary_hour: int = 10) -> pd.DataFrame:
     """One row per item from hourly history (copper prices)."""
     if hourly is None or hourly.empty:
         return pd.DataFrame()
@@ -61,10 +90,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     mkt_24h = ago(24).rename("mkt_24h")
     mkt_7d = ago(24 * 7).rename("mkt_7d")
 
-    # volatility: std of daily log changes of the daily median market value
-    daily = h.assign(day=h["ts"].dt.floor("D")).groupby(["item", "day"])["mkt"].median().reset_index()
-    daily["lr"] = daily.groupby("item")["mkt"].transform(lambda s: np.log(s.clip(lower=1)).diff())
-    vol = daily.groupby("item")["lr"].std().rename("vol_daily")
+    vol = daily_vol(win, last_ts, day_boundary_hour).rename("vol_daily")
 
     v = latest[["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"]].copy()
     v["ts"] = last_ts
@@ -80,6 +106,7 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     # where are we in the band? 0 = at the 10th percentile, 1 = at the 90th
     width = (v["b90"] - v["b10"]).replace(0, np.nan)
     v["band_pos"] = ((v["mkt"] - v["b10"]) / width).clip(-1, 2)
+    v["snap_hours"] = v["hours"]     # real hourly snapshots (a scan-based view row has `hours` = scan days x 24)
     v["data_quality"] = np.select(
         [v["hours"].fillna(0) >= 96, v["hours"].fillna(0) >= 24], ["good", "fair"], default="thin"
     )
