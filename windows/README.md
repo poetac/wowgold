@@ -8,7 +8,8 @@ PC never double up. It reads nothing from the game and writes nothing outside `%
 ## Install (about 10 minutes, no administrator rights)
 1. **Make a token** on github.com: your picture (top right) > Settings > Developer settings > Personal access
    tokens > Fine-grained tokens > Generate new token. Name it `wowgold PC heartbeat`. Repository access: *Only
-   select repositories* > `poetac/wowgold`. Permissions > Repository permissions > **Contents: Read and write**.
+   select repositories* > `poetac/wowgold`. Permissions > Repository permissions > **Actions: Read and write** and nothing else (it only starts the two
+   workflows: it can't change code or reach the repository's secrets). Expiration: 90 days.
    Generate, and copy the token (it starts with `github_pat_`). It is shown once.
 2. **Open PowerShell** on the PC: press Start, type `powershell`, press Enter.
 3. **Run the installer**: paste this line and press Enter.

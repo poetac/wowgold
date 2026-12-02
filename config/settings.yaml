@@ -136,6 +136,11 @@ alerts:
   # estimate gives up on a gap over 6 hours, so 4 leaves 2 hours to wake the Mac or run collect by hand.
   stale_hours: 4
 
+discord:
+  # Nixxle: after friends' Goblin Scout uploads count, one short message in its channel (aliases only, at most one an
+  # hour) says whose landed and how many sightings they added (docs/DISCORD.md). Off when this line is missing.
+  scan_confirmations: true
+
 forecast:
   # Market-wide drift (half the market index's trend, capped at -5%..+3% a week) comes from hourly API days. Until
   # those exist the index is built from Auctionator scans; set true to let that index drive the drift too.

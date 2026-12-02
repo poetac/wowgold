@@ -50,7 +50,9 @@ DEFAULT_NEUTRAL_ZONES = ("Booty Bay", "Gadgetzan", "Everlook")
 # what a file may hold before it is refused (Goblin Scout keeps 400 snapshots, 12 of them Full Scans)
 MAX_FILE_BYTES = 12 * 2**20
 MAX_SNAPSHOTS = 1000
-MAX_ROWS_SNAPSHOT = 60000
+MAX_ROWS_SNAPSHOT = 20000     # a real Full Scan is about 6,000 items
+MAX_ROWS_DAY = 100_000        # rows one contributor may add to one house's market day (a dozen Full Scans is ~70k)
+MAX_DAY_FILE = 40 * 2**20     # a day file stops growing here (GitHub refuses a file over 100 MB: the push would wedge)
 MAX_PRICE = 10**10           # 1,000,000 gold in copper: anything above is a typo or a parked listing's noise
 MAX_QTY = 10**7
 FUTURE_SLACK = timedelta(minutes=15)   # a friend's clock a little ahead
@@ -116,9 +118,9 @@ def house_for(realm: Any, faction: Any, zone: Any, cfg: dict | None = None, rule
 def _num(v: Any) -> int | None:
     try:
         x = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
-    if x != x or x in (float("inf"), float("-inf")):
+    if x != x or not -(2**53) <= x <= 2**53:     # NaN, infinities and numbers no real field holds
         return None
     return int(x)
 
@@ -154,7 +156,9 @@ def snapshots(db: dict, who: str, now: datetime, cfg: dict | None = None) -> tup
         no("too many snapshots", len(obs) - MAX_SNAPSHOTS)
         obs = obs[-MAX_SNAPSHOTS:]
     lo, hi = now - MAX_AGE, now + FUTURE_SLACK
+    lo_t, hi_t = lo.timestamp(), hi.timestamp()
     ruleset = ruleset_for(cfg, who)
+    mine = {h for h in ((cfg or {}).get("houses") or DEFAULT_HOUSES).get(ruleset, {}).values() if isinstance(h, int)}
     for o in obs:
         if not isinstance(o, dict):
             no("not a snapshot")
@@ -164,13 +168,16 @@ def snapshots(db: dict, who: str, now: datetime, cfg: dict | None = None) -> tup
         if t is None or kind not in KINDS:
             no("not a snapshot")
             continue
-        when = datetime.fromtimestamp(t, timezone.utc)
-        if not lo <= when <= hi:
-            no("too old" if when < lo else "in the future")
+        if not lo_t <= t <= hi_t:      # compared as numbers first: a huge t can't reach fromtimestamp
+            no("too old" if t < lo_t else "in the future")
             continue
+        when = datetime.fromtimestamp(t, timezone.utc)
         house = house_for(o.get("r"), o.get("f"), o.get("z"), cfg, ruleset)
         if house is None:
-            no(f"unknown house ({str(o.get('r'))[:20]}/{str(o.get('f'))[:10]})")
+            no("unknown house")       # a fixed reason: the file's own text never becomes a key in the public state
+            continue
+        if house not in mine:         # a contributor counts on the houses of their own ruleset only
+            no("another ruleset's house")
             continue
         d = o.get("d")
         if not isinstance(d, str):
@@ -217,21 +224,35 @@ def _key(r: dict) -> tuple:
     return (str(r["ts"]), int(r["item"]), str(r["kind"]), str(r["who"]))
 
 
-def store_rows(store, rows: list[dict], boundary_hour: int = 10) -> int:
-    """Append rows not already stored (same ts, item, kind and contributor). Returns rows added."""
+def store_rows(store, rows: list[dict], boundary_hour: int = 10, refused: dict | None = None) -> int:
+    """Append rows not already stored (same ts, item, kind and contributor), within each contributor's quota for a
+    house's market day (MAX_ROWS_DAY) and the day file's size cap. Returns rows added; what the quotas turned away
+    is counted in `refused`."""
+    refused = refused if refused is not None else {}
     groups: dict[tuple[int, str], list[dict]] = {}
     for r in rows:
         groups.setdefault((r["house"], market_day(r["ts"], boundary_hour)), []).append(r)
     added = 0
     for (house, day), rs in sorted(groups.items()):
         p = obs_path(store.root, house, day)
-        have = {_key(r) for r in _read_rows(p)}
+        if p.exists() and p.stat().st_size > MAX_DAY_FILE:
+            refused["day file full"] = refused.get("day file full", 0) + len(rs)
+            continue
+        old = _read_rows(p)
+        have = {_key(r) for r in old}
+        per: dict[str, int] = {}
+        for r in old:
+            per[str(r.get("who"))] = per.get(str(r.get("who")), 0) + 1
         new = []
         for r in sorted(rs, key=lambda r: (r["ts"], r["item"], r["kind"], r["who"])):
             k = _key(r)
             if k in have:
                 continue
+            if per.get(r["who"], 0) >= MAX_ROWS_DAY:
+                refused["over the day's quota"] = refused.get("over the day's quota", 0) + 1
+                continue
             have.add(k)
+            per[r["who"]] = per.get(r["who"], 0) + 1
             new.append(r)
         if not new:
             continue
@@ -273,8 +294,10 @@ def ingest_text(store, text: str, who: str, *, now: datetime | None = None, cfg:
         return rep
     rows, refused = snapshots(db, who, now, cfg)
     rep["rows"], rep["refused"] = len(rows), refused
-    rep["added"] = store_rows(store, rows, boundary_hour)
+    rep["added"] = store_rows(store, rows, boundary_hour, refused)
     rep["snapshots"] = len({(r["ts"], r["kind"]) for r in rows})
+    if rows:
+        rep["latest"] = max(r["ts"] for r in rows)       # the newest moment the file saw the house
     rep["bugs"] = bugs.add(store, _as_list(db.get("bugs")), who=who, source=source, now=now)
     state = store.read_json(STATE, {}) or {}
     files = state.setdefault("files", {})
@@ -305,7 +328,9 @@ def _note(store, who: str, rep: dict, now: datetime) -> None:
 def ingest_synced(store, cfg: dict | None = None, now: datetime | None = None, boundary_hour: int = 10) -> dict:
     """The owner's own Goblin Scout files, uploaded by the Mac sync next to WowGold.lua."""
     rep: dict[str, Any] = {"files": 0, "added": 0, "bugs": 0, "errors": []}
-    d = Path(store.root) / "sync"
+    from .store import sync_root
+
+    d = sync_root(store)
     for f in sorted(d.glob("*/WowGoldScout.lua")) if d.exists() else []:
         r = ingest_text(store, f.read_text(encoding="utf-8", errors="replace"), "owner", now=now, cfg=cfg,
                         source="sync", boundary_hour=boundary_hour)
@@ -405,6 +430,22 @@ def summary(store, days: int = 7, now: datetime | None = None) -> dict:
         h = out["houses"].setdefault(p.parent.parent.name, {})
         h[p.stem] = {"rows": len(rows), "contributors": len({r["who"] for r in rows}),
                      "full_scans": len({(r["ts"], r["who"]) for r in rows if r["kind"] == "full"})}
+    return out
+
+
+def sightings_by_who(store, days: int = 7, now: datetime | None = None) -> dict[str, int]:
+    """Sightings stored per contributor over the last `days` market days (every house): what each friend added."""
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
+    out: dict[str, int] = {}
+    d = Path(store.root) / "contrib" / "obs"
+    for p in sorted(d.glob("*/*/*.csv")) if d.exists() else []:
+        if p.stem < since:
+            continue
+        for r in _read_rows(p):
+            w = str(r.get("who") or "")
+            if w:
+                out[w] = out.get(w, 0) + 1
     return out
 
 

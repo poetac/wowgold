@@ -118,7 +118,8 @@ def market_days(times: list[datetime], now: datetime, boundary_hour: int = 10, d
 # ------------------------------------------------------------------------------------------- workflow runs
 def run_source(r: dict) -> str:
     """What started a run: "external" (the outside tick, or a run it started: their titles say "external tick"),
-    "mac" (a repository_dispatch: only the Mac sync sends those), "schedule", or "other" (by hand, a push, a run
+    "mac" (the owner's own computers: a repository_dispatch, which only they send, or a workflow_dispatch whose
+    title says "from the Mac" / "from the PC"), "schedule", or "other" (by hand, a push, a run
     started by another workflow)."""
     if str(r.get("path") or "") == TICK_WORKFLOW:
         # a tick that failed (its gate crashed, its dispatch refused) started nothing: it is no sign of life
@@ -128,6 +129,9 @@ def run_source(r: dict) -> str:
     if "external tick" in str(r.get("display_title") or ""):
         return "external"
     if r.get("event") == "repository_dispatch":
+        return "mac"
+    title = str(r.get("display_title") or "")
+    if r.get("event") == "workflow_dispatch" and ("from the Mac)" in title or "from the PC)" in title):
         return "mac"
     if r.get("event") == "schedule":
         return "schedule"

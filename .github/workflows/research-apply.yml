@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   apply:
-    if: contains(github.event.issue.labels.*.name, 'research-update')
+    # only the owner's own close applies findings (a future collaborator or triager closing it does nothing)
+    if: contains(github.event.issue.labels.*.name, 'research-update') && github.event.sender.login == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

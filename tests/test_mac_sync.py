@@ -129,7 +129,12 @@ except Exception:
 print(cur)
 '''
 
-SECURITY = "#!/bin/sh\necho test-token\n"
+SECURITY = """#!/bin/sh
+case "$*" in
+  *wowgold-dispatch*) [ -n "$FAKE_DISPATCH" ] && echo dispatch-token || exit 44 ;;
+  *) echo test-token ;;
+esac
+"""
 SHASUM = "#!/bin/sh\n# shasum -a 1 FILE  -> sha1sum FILE;  shasum -a 1 (stdin) -> sha1sum\nshift 2\nexec sha1sum \"$@\"\n"
 
 
@@ -527,3 +532,22 @@ def test_a_failed_auctionator_upload_keeps_the_last_one_in_place(env):
     due()
     _run(sync, e)
     assert _assets(log.parent) == {name: "AUCTIONATOR_PRICE_DATABASE = { v = 3 }\n"}
+
+
+def test_a_private_sync_repository_and_an_actions_only_token(env):
+    """docs/SYNC_REPO.md: uploads go to the private repository (its main branch, its release), and a token of its
+    own (Actions: write on the public repository) starts the workflows by workflow_dispatch."""
+    sync, wow, e, log = env
+    with (sync / "config").open("a") as fh:
+        fh.write('SYNC_REPO="poetac/wowgold-sync"\n')
+    calls = _run(sync, dict(e, FAKE_DISPATCH="1"))
+    puts = [c for c in calls if c["method"] == "PUT"]
+    assert puts and all("/repos/poetac/wowgold-sync/contents/sync/" in c["url"] for c in puts)
+    assert all(c["data_file"]["branch"] == "main" for c in puts)
+    rel = [c for c in calls if "/releases" in c["url"]]
+    assert rel and all("/repos/poetac/wowgold-sync/" in c["url"] for c in rel)
+    starts = sorted(c["url"].split("/actions/workflows/")[1] for c in calls if "/actions/workflows/" in c["url"])
+    assert starts == ["collect.yml/dispatches", "collect.yml/dispatches", "discord.yml/dispatches"]
+    assert not [c for c in calls if c["url"].endswith("/repos/poetac/wowgold/dispatches")]
+    assert all("/repos/poetac/wowgold/" in c["url"] for c in calls if "/actions/workflows/" in c["url"])
+    assert not [c for c in calls if c["method"] == "PUT" and "/repos/poetac/wowgold/" in c["url"]]

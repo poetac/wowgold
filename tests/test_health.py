@@ -191,6 +191,11 @@ def test_runs_say_which_trigger_started_them_and_a_failed_tick_is_no_sign_of_lif
     # a failed tick started nothing: not the outside tick's sign of life, and its streak counts like any workflow's
     assert s["workflows"]["tick"]["streak"] == 1
     assert [health.run_source(r) for r in runs] == ["mac", "external", "other", "other", "schedule"]
+    # the Mac's and the PC's workflow_dispatch ticks (an Actions-only token) say so in their titles
+    mine = [_src_run(6, "collect", 5, "workflow_dispatch", "collect (tick from the Mac)"),
+            _src_run(7, "discord", 5, "workflow_dispatch", "discord (tick from the PC)"),
+            _src_run(8, "collect", 5, "workflow_dispatch", "collect (full)")]
+    assert [health.run_source(r) for r in mine] == ["mac", "mac", "other"]
 
 
 def test_a_stale_gap_names_what_is_alive_and_a_quiet_outside_tick_is_said_once(tmp_path):

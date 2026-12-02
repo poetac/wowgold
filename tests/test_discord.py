@@ -259,7 +259,7 @@ def test_read_only_commands_answer_anyone(world):
     assert "1. Peacebloom ×20" in said and "62%" in said
     assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
     assert "**Watch list**: 1 item for *Search flips* at the AH. Most often: Blinding Powder (60% of looks, ~2s 70c)." in said
-    assert "**Experiment** since 2026-11-28: 15 bought, 5 sold to merchants, 1s 25c profit." in said
+    assert "**Experiment** since Nov 28: 15 bought, 5 sold to merchants, 1s 25c profit." in said
     assert "Bargain Hunter #12" in said and "Murloc line: +1.70" in said
     assert "#01" in said and "Fire protection" in said
     assert all(m["reply_to"] for m in fake.sent)
@@ -1101,3 +1101,165 @@ def test_a_reply_already_in_the_channel_is_not_said_again_after_a_failed_push(wo
     assert out["replies"] == 0 and out["already_said"] == 1
     assert sum(1 for m in fake.sent if m["reply_to"]) == 1
     assert not (w["store"].read_json("state/discord.json").get("outbox") or {}).get("replies")
+
+
+# ----------------------------------------------------------------------------- what a reader sees (Dec 2 review)
+def test_long_replies_are_cut_between_lines_and_keep_what_to_type():
+    from wowgold.discord_bot import REPLY_MAX, _fit
+
+    lines = ["**Head**"] + [f"• line {i} " + "word " * 40 for i in range(30)] + ["`place 1` or `skip 1`"]
+    out = _fit(lines, more="the dashboard has the rest.", keep_last=1)
+    assert len(out) <= REPLY_MAX and out.endswith("`place 1` or `skip 1`")
+    kept = out.splitlines()
+    assert all(k in lines or k.startswith("…and ") for k in kept)        # no line is cut in the middle
+    assert any(k.startswith("…and ") and k.endswith("the dashboard has the rest.") for k in kept)
+    assert _fit(["short", "reply"]) == "short\nreply"
+    one = _fit(["x" * 5000, "tail"])
+    assert len(one) <= REPLY_MAX and one.splitlines()[-1] == "…and 1 more line."
+
+
+def test_the_same_purchase_made_twenty_times_is_one_line():
+    """Dec 2: 21 writs bought one at a time on one card filled `wagers` with the same sentence until Discord's cap
+    cut the reply mid-number ("expected +3s ") and the cards after it were lost."""
+    from wowgold.discord_bot import Bot, merge_alike
+
+    writ = {"item": 264078, "name": "Craftsman's Writ: Golden Scale Gauntlets", "qty": 1, "qty_bought": 1, "cost": 348,
+            "each": 348.0, "wager": "wild-reset:264078:2026-12-01", "target": 23750, "by": "2026-12-04", "terms": "linked",
+            "open": True, "now": 447, "value": 425, "gain": 77, "breakeven": 367, "in_mail": 1, "mail_by": "2026-12-31"}
+    cheap = dict(writ, cost=232, each=232.0, value=425, gain=193, breakeven=245)
+    book = [dict(writ, opened=f"2026-12-01T2{i % 10}:00:00+00:00") for i in range(14)] + [dict(cheap) for _ in range(7)]
+    book.append({"item": 15997, "name": "Thorium Shells", "qty": 0, "qty_bought": 500, "cost": 23000, "each": 46.0,
+                 "open": False, "sold_qty": 500, "sold_net": 15250, "realized": -7750})
+    merged = merge_alike(book)
+    assert len(merged) == 2
+    w = merged[0]
+    assert w["qty"] == 21 and w["cost"] == 14 * 348 + 7 * 232 and w["in_mail"] == 21 and w["gain"] == 14 * 77 + 7 * 193
+    assert round(w["each"], 2) == round((14 * 348 + 7 * 232) / 21, 2) and w["breakeven"] == round((14 * 367 + 7 * 245) / 21)
+    other = dict(writ, wager="other:1:2026-12-01")
+    assert merge_alike([writ, other]) == [writ, other]
+    assert book[0]["qty"] == 1                                               # the plan's own rows are left alone
+
+    cards = [{"name": f"Item {i}", "qty": 0, "entry": 3155, "target": 5515, "by": "2026-12-09", "p_hit": 0.18,
+              "upside": 2084, "downside_if_bought": -784, "ev": 524} for i in range(8)]
+    plan = {"capital": {"gold": 128500, "play_money": {"paused": {"until": "riding40"}, "exposure": 5534}}, "my_wagers": book}
+
+    class Site:
+        def get(self, name):
+            return plan if name == "plan.json" else {}
+
+    class Store:
+        def read_json(self, path, default=None):
+            return {"wagers": cards} if path == "state/wagers.json" else default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store, b.now, b._findings, b._settings = Site(), Store(), datetime(2026, 12, 2, 2, tzinfo=timezone.utc), [], {}
+    out = b.cmd_wagers([])
+    assert len(out) <= 1900 and out.count("Craftsman's Writ") == 1
+    assert "Craftsman's Writ: Golden Scale Gauntlets ×21: paid" in out
+    assert "**8. Item 7**" in out and out.endswith("keeps score of all of them.")
+    assert "is in 1 wager of yours" in b.cmd_status([])                 # one card, not 21
+
+
+def test_help_lists_every_command_and_friends_get_their_own():
+    from wowgold.discord_bot import ALIASES, FRIEND_HELP, HELP, NOT_BOSS, Bot
+
+    for cmd in set(ALIASES.values()) - {"confirm", "help"}:          # confirm is asked for when it's needed
+        assert f"`{cmd}" in HELP, cmd
+    assert "·" not in HELP and len(HELP) < 1900
+    assert "`bug" in FRIEND_HELP and "`scouts`" in FRIEND_HELP
+    assert "accept" not in FRIEND_HELP and "warchest" not in FRIEND_HELP
+    assert "alias" in FRIEND_HELP and "<https://" in FRIEND_HELP          # public issue, signed by alias; no link preview
+    assert "Nice try" not in NOT_BOSS and "`help`" in NOT_BOSS
+
+    class Site:
+        def get(self, name):
+            return {"capital": {"gold": 128500}} if name == "plan.json" else {}
+
+    class Store:
+        def read_json(self, path, default=None):
+            return default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store, b.now, b._findings, b._settings = Site(), Store(), datetime(2026, 12, 2, 2, tzinfo=timezone.utc), [], {}
+    b.owner = OWNER
+    assert b.answer("help", [], OWNER) == HELP and b.answer("help", [], STRANGER) == FRIEND_HELP
+    assert b.answer("status", [], STRANGER).startswith("*The boss's ledger, read-only:*\n**Nixxle's ledger**")
+    assert b.answer("status", [], OWNER).startswith("**Nixxle's ledger**")
+    b.owner = None                                       # no owner set yet: everyone is treated as him
+    assert b.answer("help", [], STRANGER) == HELP
+
+
+def test_friends_in_the_channel_get_friend_replies(world):
+    w, fake = world, world["fake"]
+    warm(w)
+    fake.say(STRANGER, "help")
+    fake.say(STRANGER, "place 1")
+    fake.say(OWNER, "!stauts")
+    run(w)
+    said = [m["content"] for m in fake.sent]
+    assert any(s.startswith("**I'm Nixxle, the boss's goblin bookkeeper.**") for s in said)
+    assert any(s.startswith("Only the boss can change the ledger.") for s in said)
+    assert any("Did you mean `status`?" in s for s in said)
+
+
+def test_report_labels_say_which_report_when_two_share_a_number():
+    from wowgold.discord_bot import Bot, finding_label
+
+    ids = ["R20261130-1753-01", "R20261130-1530-01", "R20261130-1530-02"]
+    assert finding_label(ids[0]) == "#01" and finding_label(ids[0], ids) == "#1753-01"
+    assert finding_label(ids[2], ids) == "#02"
+    b = Bot.__new__(Bot)
+    b._findings = [{"id": i, "title": f"t{i}", "summary": "", "impact": "low", "confidence": 0.5, "patch": []} for i in ids]
+    out = b.cmd_report([])
+    assert "**#1753-01**" in out and "**#1530-01**" in out and "**#02**" in out
+    assert out.splitlines()[-1].startswith("Type `accept ") and "accept 04" not in out
+    assert b.resolve_finding("1753-01") == ids[0] and b.resolve_finding("#1530-01") == ids[1]
+    assert b.resolve_finding("02") == ids[2] and b.resolve_finding("1200-01") is None
+
+
+def test_cards_say_what_a_tap_does_and_never_buy_none():
+    from wowgold.discord_bot import finding_embed, wager_embed
+
+    c = {"id": "event:11404:2026-12-01", "kind": "event", "name": "Evil Bat Eye", "qty": 0, "entry": 3155, "target": 5515,
+         "by": "2026-12-09", "p_hit": 0.18, "upside": 2084, "downside": -784, "ev": 524, "risk": "medium"}
+    e = wager_embed(c)
+    assert e["title"] == "Wager: Evil Bat Eye (medium risk)" and e["footer"]["text"] == "event:11404:2026-12-01"
+    assert e["description"].splitlines()[-1].startswith("Tap ✅ to place it")
+    assert wager_embed(dict(c, qty=3))["title"] == "Wager: Evil Bat Eye ×3 (medium risk)"
+    f = finding_embed({"id": "R20261130-1753-01", "title": "Eggs", "summary": "s", "impact": "medium", "confidence": 0.6})
+    assert f["description"].splitlines()[-1] == "Tap ✅ to make this change, ❌ to ignore it."
+    assert finding_embed({"id": "R20261130-1753-01", "title": "Eggs"}, "✅ Accepted.")["description"].endswith("✅ Accepted.")
+
+
+def test_flip_trial_with_nothing_sold_and_the_amount_said_once():
+    from wowgold.discord_bot import Bot
+    from wowgold.plan import next10_text
+
+    plan = {"flip_watch": {"results": {"since": "2026-12-01", "bought": 11, "sold": 0, "profit": 0}}}
+
+    class Site:
+        def get(self, name):
+            return plan if name == "plan.json" else {}
+
+    class Store:
+        def read_json(self, path, default=None):
+            return default
+
+    b = Bot.__new__(Bot)
+    b.site, b.store = Site(), Store()
+    assert "**Experiment** since Dec 1: 11 bought, 0 sold to merchants, no profit yet." in b.cmd_flips([])
+    steps = {"steps": [{"title": "Post 6 items", "detail": "Cerulean Dye ×7: about 10g 95s.", "minutes": 3, "gold": 109500},
+                       {"title": "Herb", "detail": "From the village.", "minutes": 7, "gold": 4104}]}
+    one, two = next10_text(steps)
+    assert one.count("10g 95s") == 1 and "≈" not in one and "≈ 41s 4c" in two
+
+
+def test_a_friends_bug_report_says_it_is_public_and_signed_by_alias(world):
+    from wowgold.discord_bot import Bot
+
+    w = world
+    b = Bot(w["paths"], w["store"], None, None, OWNER, site=w["site"], now=NOW)
+    said = b.bug_report({"id": "5", "content": "bug the scout file never got a tick", "author": {"id": STRANGER}})
+    assert said.startswith("Logged as a bug report.") and "signed `discord`, never your name" in said
+    mine = b.bug_report({"id": "6", "content": "bug the wagers reply was cut short", "author": {"id": OWNER}})
+    assert "signed" not in mine

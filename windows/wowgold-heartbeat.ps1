@@ -1,9 +1,10 @@
 # WowGold heartbeat for Windows: keeps the collection running while the Mac sleeps.
 #
 # About once a minute it looks at when the two workflows of the repository last started and, when one is due,
-# asks GitHub to start it, exactly as the Mac sync does:
-#   collect.yml (prices)   about every 15 minutes   event "collect-tick"
-#   discord.yml (Nixxle)   about every 5 minutes    event "nixxle-tick"
+# asks GitHub to start it (a workflow_dispatch, so its token needs only "Actions: Read and write": it can start the
+# two workflows and nothing else, and can't change code or reach the repository's secrets):
+#   collect.yml (prices)   about every 15 minutes
+#   discord.yml (Nixxle)   about every 5 minutes
 # Because it looks first, this PC and the Mac never double up.
 #
 # It reads nothing from the game and writes nothing outside its own folder (%LOCALAPPDATA%\WowGold).
@@ -64,9 +65,10 @@ function Get-SecondsSinceLastRun($Headers, [string]$Workflow) {
     return [int]((Get-Date).ToUniversalTime() - $started).TotalSeconds
 }
 
-function Send-Tick($Headers, [string]$Name) {
-    $body = '{"event_type":"' + $Name + '"}'
-    Invoke-RestMethod -Uri "$Api/repos/$Repo/dispatches" -Headers $Headers -Method Post -Body $body -ContentType "application/json" -TimeoutSec $Timeout | Out-Null
+function Send-Tick($Headers, [string]$Workflow) {
+    # (source "pc" titles the run "... from the PC": the health check counts it as one of the owner's ticks)
+    $body = '{"ref":"main","inputs":{"source":"pc"}}'
+    Invoke-RestMethod -Uri "$Api/repos/$Repo/actions/workflows/$Workflow/dispatches" -Headers $Headers -Method Post -Body $body -ContentType "application/json" -TimeoutSec $Timeout | Out-Null
 }
 
 if (-not (Test-Path $TokenFile)) { throw "No token saved in $TokenFile. Run the installer first (windows/README.md)." }
@@ -119,7 +121,7 @@ while ($true) {
                     if ($mine -ge 0 -and $mine -lt $since) { $since = $mine }
                 }
                 if ($since -ge $j.Every) {
-                    Send-Tick $h $j.Name
+                    Send-Tick $h $j.Workflow
                     $lastSent[$j.Name] = [DateTime]::UtcNow
                     Write-Log ("sent {0} (the last run started {1} s ago)" -f $j.Name, $since)
                 }
@@ -134,7 +136,7 @@ while ($true) {
                 # A deleted or expired token (a fine-grained token lasts at most a year) is refused for good: asking
                 # every minute only fills the log, and GitHub can lock out an address that keeps failing to sign in.
                 if (-not $refused) {
-                    Write-Log ("GitHub refused the token (HTTP {0}): it was deleted, has expired, or lacks 'Contents: Read and write' on {1}. Make a new one and run the installer again (windows/README.md). Trying again once an hour." -f $status, $Repo)
+                    Write-Log ("GitHub refused the token (HTTP {0}): it was deleted, has expired, or lacks 'Actions: Read and write' on {1}. Make a new one and run the installer again (windows/README.md). Trying again once an hour." -f $status, $Repo)
                 }
                 $refused = $true
                 $waitUntil = [DateTime]::UtcNow.AddHours(1)

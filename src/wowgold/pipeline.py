@@ -853,7 +853,10 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
             ctx.health["contrib"] = crep
     with ctx.step("auctionator_import"):
         st = store.read_json("state/auctionator_files.json", {}) or {}
-        files = sorted((store.root / "sync").glob("*/Auctionator.lua")) if (store.root / "sync").exists() else []
+        from .store import sync_root
+
+        sd = sync_root(store)
+        files = sorted(sd.glob("*/Auctionator.lua")) if sd.exists() else []
         files += sorted(ctx.paths.cache.glob("auctionator/*.lua")) if ctx.paths.cache.exists() else []  # release-asset downloads
         for f in files:
             sha = ledger._sha(f)

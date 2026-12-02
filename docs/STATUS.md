@@ -27,6 +27,19 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   re-download the Windows uploader; one look on a real Windows PC that nothing flashes.
 - 368 tests to 489.
 
+## Dec 1, ~7:30 pm Phoenix: a security pass (a pull request, not merged yet)
+- Bug reports scrubbed (paths, account folders, tokens, webhook links, Discord ids, his character names) and fenced
+  as untrusted text; forged markers ignored; per-stranger caps. Friends' files can no longer stall Nixxle or grow a
+  day file past GitHub's limit. The PC heartbeat works with an Actions-only token. Dashboard CSP. 381 tests.
+  The reasons are in DECISIONS.md (Dec 2, the security pass).
+- **Optional, his choice**: the private sync repository (docs/SYNC_REPO.md, about 15 minutes): his uploads leave the
+  public data branch, and no token on the Mac can push code any more. Nothing changes until he sets it up.
+- **For the owner** (GitHub settings): a ruleset on `main` (no force push, no deletion) and `data` (no deletion);
+  Actions > General: read-only default token, no PR approval by Actions; secret scanning + push protection on;
+  Settings > Emails: keep the address private; a new Actions-only token for the PC after merging; delete the
+  branch `weekly-squash` and the old tags `archive-2026-11`/`raw-2026-11` (or move them to today's history), and ask
+  GitHub Support to drop pull refs #3-#8: they still hold the account folder names the scrub removed.
+
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
 - **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction
   house between the hourly API snapshots (browsing, searches, Auctionator's Full Scan), each with its second, in its

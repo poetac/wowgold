@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "who asked: empty by hand or from collect; external = the outside tick (tick.yml, docs/ALWAYS-ON.md)"
+        description: "who asked: empty by hand or from collect; external = the outside tick (tick.yml, docs/ALWAYS-ON.md); mac / pc = the owner's heartbeat"
         type: string
         default: ""
   # also woken by the Mac sync (about every 5 minutes while it's awake), the outside tick and after every collect run
@@ -21,7 +21,7 @@ on:
     types: [nixxle-tick]
 
 # The title says what started the run (the health check reads it: Mac ticks vs the outside scheduler's).
-run-name: ${{ inputs.source == 'external' && 'discord (external tick)' || github.event_name == 'repository_dispatch' && format('discord ({0} from the Mac)', github.event.action) || 'discord' }}
+run-name: ${{ inputs.source == 'external' && 'discord (external tick)' || inputs.source == 'mac' && 'discord (tick from the Mac)' || inputs.source == 'pc' && 'discord (tick from the PC)' || github.event_name == 'repository_dispatch' && format('discord ({0} from the Mac)', github.event.action) || 'discord' }}
 
 # The data branch's writers share one group (collect, discord, research, research-apply): no two of them push at
 # once. queue: max keeps waiting runs instead of cancelling them.
@@ -45,6 +45,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Keep the webhook out of the logs
+        env:
+          W: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -n "$W" ]; then echo "::add-mask::${W#*/api/webhooks/}"; echo "::add-mask::${W##*/}"; fi
 
       # The health check counts missed snapshot hours from the primary house's hourly files: only the last four UTC
       # days (about 1.5 MB each), which cover the last two market days and today's.
