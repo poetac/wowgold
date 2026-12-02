@@ -10,6 +10,26 @@ and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
 
+## Dec 1, ~7:30 pm to 10:30 pm Phoenix: the forecast measured and rebuilt (pull request #17, not merged)
+- **A walk-forward backtest** (`wowgold.backtest`, `research/forecast/`): the forecast replayed causally on the hourly
+  archives, dev houses 111 113 116 117 120, houses 114 and 124 held out and scored once. The legacy forecast is the
+  12-hour median with a band; it loses to the last price at 6 and 12 hours, ties at a day, and its 10-90% band held
+  53-67% (every item's volatility falls back to 0.08 with under three days of history).
+- **Forecast v2** (`forecast.model`, default legacy; `levelmodel.py`): a fitted pull from the 48-hour median toward the
+  last price by liquidity and sign, bands from its own past misses, event effects taken out before the fit. Held out
+  (114 and 124, once): one-day miss 20.0% -> 16.1%, coverage 58% -> 83%; 114 alone 16.9% -> 13.7%. Red-teamed first
+  (keep with fixes; all six fixed). Three origin days only; nothing past 2 days tested.
+- **v2 runs as a shadow** (`forecast.shadow: v2`): logged and scored beside legacy (`learn/forecasts_v2`,
+  `learn/scores_v2`), a "v2 (shadow)" table on the dashboard. Nothing he sees changes.
+- **Audit fixes**: volatility on closed market days (legacy keeps the old one: the new one narrowed its band further),
+  scan-only trust, forecasts in a data gap no longer dropped from scoring, a cap no longer collapses a band, log day
+  = market day, `miss_paired`; switches `drift_mode`, `best_target` (default legacy). calibrate_fit resolves curated tags.
+- **Studies**: drift at 3-14 days adds nothing measurable; the wager cards' chances run far too low on API data (hit
+  said 5.6%, happened 22.7%); a pooled seven-house panel model gives better bands up to 12h but a worse point
+  forecast beyond (a research variant only).
+- **Waiting on him**: switch to v2 now or after a week of shadow scores (recommended: after); research update
+  20261202-0503 (recommended: accept 05, 06, 03, 04; ignore 02; hold 01 for E1 on Dec 16).
+
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
 - **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction
   house between the hourly API snapshots (browsing, searches, Auctionator's Full Scan), each with its second, in its
