@@ -105,13 +105,20 @@ def load_static(data: str) -> dict:
     return {"recipes": recipes, "vendor": vendor, "meta": store.load_items_meta()}
 
 
-def outcomes(df: pd.DataFrame, h: int) -> pd.DataFrame:
+def _sold6(df: pd.DataFrame) -> pd.Series:
+    """Units sold at the low end over an item's last six snapshots (three or more), by the rows' index."""
+    d = df.sort_values(["house", "item", "t"])
+    return d.groupby(["house", "item"])["sold_lo"].rolling(6, min_periods=3).sum().reset_index(level=[0, 1], drop=True)
+
+
+def outcomes(df: pd.DataFrame, h: int, sold6: pd.Series | None = None) -> pd.DataFrame:
     """Per liquid (house, item, hour): raw and y (the market value's move over h hours, plain and against the
     house), low (the lowest listing's own move), late (bought one snapshot later at the market value, sold at the
-    lowest listing h hours after that) and fill (5+ units within 5% of the low, and about one sold an hour)."""
+    lowest listing h hours after that) and fill (5+ units within 5% of the low, and about one sold an hour).
+    `sold6` is `_sold6(df)` when the caller has it already (it does not depend on h)."""
     keys = ["house", "item", "t"]
     d = df.sort_values(keys)
-    sold6 = d.groupby(["house", "item"])["sold_lo"].rolling(6, min_periods=3).sum().reset_index(level=[0, 1], drop=True)
+    sold6 = _sold6(df) if sold6 is None else sold6
     d = d.assign(sold6=sold6.reindex(d.index))
     cur = d.loc[(d["n"] >= MIN_N) & (d["qty"] >= MIN_QTY), keys + ["mkt", "min", "d5", "sold6"]]
 
@@ -202,6 +209,156 @@ def run(model, df: pd.DataFrame, static: dict, fit_houses: list[int], score_hous
     return j.merge(usual_table(seen), on=["house", "item", "t"], how="left")
 
 
+# ---------------------------------------------------------------------------------------------- the same, cached
+# `run` above is the definition. What follows gives the same tables for several horizons and several models at once,
+# for the board's later days: the outcomes, the known effects and the usual table depend only on the rows, so they
+# are worked out once per block of days; a model's score at an hour does not depend on the horizon, so it is asked
+# once per hour and joined to each horizon's outcomes. A model that keeps something between calls (its answer at the
+# first hour changes after it has seen the later ones) or writes into the rows it is handed is caught and run through
+# `run` instead.
+class Block:
+    """What `run` works out from the rows alone, for one block of days and the houses scored on it."""
+
+    def __init__(self, df: pd.DataFrame, fit_houses: list[int], score_houses: list[int], horizons,
+                 learned: pd.DataFrame | None = None):
+        self.df, self.fit_houses, self.score_houses, self.learned = df, list(fit_houses), list(score_houses), learned
+        keep = score_houses if learned is not None else set(fit_houses) | set(score_houses)
+        self.seen = df[df["house"].isin(keep)]
+        scored = self.seen[self.seen["house"].isin(score_houses)]
+        first = int(self.seen["t"].min()) + WARMUP
+        self.out, self.hours = {}, {}
+        sold6 = _sold6(scored) if len(horizons) else None
+        for h in sorted(set(int(x) for x in horizons)):
+            self.out[h] = outcomes(scored, h, sold6)
+            self.hours[h] = sorted(int(x) for x in self.out[h]["t"].unique() if x >= first)
+        self.all_hours = sorted(set().union(*self.hours.values())) if self.hours else []
+        self._known: dict[int, tuple[pd.Series, pd.Series]] = {}
+        self._usual: pd.DataFrame | None = None
+        self._past_t, self._past = None, None
+
+    def past(self, t: int) -> pd.DataFrame:
+        """The rows up to hour t, as `run` hands them to a model. The slice is cut once per hour and each caller gets
+        its own copy: a shallow one under pandas' copy-on-write (always on from pandas 3), where a write into it
+        copies what it touches, a full one otherwise. Whatever one model does to its copy, the next one sees the rows
+        untouched, as with a slice of its own."""
+        if self._past_t != t:
+            self._past_t, self._past = t, self.seen[self.seen["t"] <= t]
+        return self._past.copy(deep=not _COW)
+
+    def untouched(self, p: pd.DataFrame, t: int) -> bool:
+        """Whether a model left its copy of the rows up to hour t as it got it. `run` works the known effects out
+        from the very rows the model was handed, so a model that writes into them is scored by `run`."""
+        ref = self.seen[self.seen["t"] <= t] if self._past_t != t else self._past
+        if list(p.columns) != list(ref.columns) or p.shape != ref.shape or not p.index.equals(ref.index):
+            return False
+        if _COW:            # a write copies what it touches: every column must still be the shared one
+            return all(np.shares_memory(p[c].to_numpy(), ref[c].to_numpy()) for c in ref.columns)
+        return p.equals(ref) and (p.dtypes == ref.dtypes).all()
+
+    def known(self, t: int) -> tuple[pd.Series, pd.Series]:
+        if t not in self._known:
+            past = self.past(t)
+            self._known[t] = (gap_score(past), rev_score(past))
+        return self._known[t]
+
+    def usual(self) -> pd.DataFrame:
+        if self._usual is None:
+            self._usual = usual_table(self.seen)
+        return self._usual
+
+    def fit(self, model, static: dict):
+        """The model's state as `run` would fit it for this block."""
+        if not hasattr(model, "fit"):
+            return None
+        src = self.learned if self.learned is not None else self.seen
+        return model.fit(src[src["house"].isin(self.fit_houses)].copy(), static)
+
+    def table(self, scores: dict[int, pd.Series], h: int, frames: dict | None = None) -> pd.DataFrame:
+        """`run`'s table for horizon h from a model's score at each hour (`frames` keeps each hour's rows for the
+        model's next horizon)."""
+        frames = {} if frames is None else frames
+        rows = []
+        for t in self.hours[h]:
+            if t not in frames:
+                gap, rev = self.known(t)
+                cols = {"s": scores[t], "gap": gap, "rev": rev}
+                f = pd.concat(cols, axis=1).reset_index()
+                f.columns = ["house", "item", *cols]
+                frames[t] = f[f["house"].isin(self.score_houses)].assign(t=t)
+            rows.append(frames[t])
+        if not rows:
+            return pd.DataFrame()
+        j = self.out[h].merge(pd.concat(rows, ignore_index=True), on=["house", "item", "t"]).dropna(subset=["s", "y"])
+        return j.merge(self.usual(), on=["house", "item", "t"], how="left")
+
+
+def _copy_on_write() -> bool:
+    try:
+        return int(pd.__version__.split(".")[0]) >= 3 or pd.get_option("mode.copy_on_write") is True
+    except Exception:          # an option this pandas does not know: no sharing
+        return False
+
+
+_COW = _copy_on_write()
+
+
+def _same(a, b) -> bool:
+    if isinstance(a, pd.Series) and isinstance(b, pd.Series):
+        return a.dtype == b.dtype and a.index.equals(b.index) and a.equals(b)
+    return a is b
+
+
+def run_cached_many(models: list, block: Block, static: dict, horizons: list, states: list | None = None) -> list:
+    """For each model, {horizon: the table `run` gives}, each model asked once per hour (hour by hour, all models at
+    an hour in turn, so the rows up to the hour are cut once). An entry is None when that model keeps something
+    between calls (it answers the first hour differently after the later ones), writes into the rows it is handed,
+    or fails here: run it through `run` instead. `states` are the fitted states (the board fits a frozen model once per run); without them each model is
+    fitted on the block as `run` would."""
+    states = [block.fit(m, static) for m in models] if states is None else states
+    known = [{gap_score: 0, rev_score: 1}.get(m._fn) if isinstance(m, _Known) else None for m in models]
+    scores: list[dict[int, pd.Series] | None] = [{} for _ in models]
+    for t in block.all_hours:
+        for i, m in enumerate(models):
+            if scores[i] is None:
+                continue
+            if known[i] is not None:                      # a known effect's own line reads the block's copy of it
+                scores[i][t] = block.known(t)[known[i]]
+                continue
+            p = block.past(t)
+            try:
+                scores[i][t] = m.score(p, static, states[i])
+            except Exception:                             # `run` will raise it again, or show it was ours
+                scores[i] = None
+                continue
+            if not block.untouched(p, t):                 # it wrote into the rows: `run` scores it
+                scores[i] = None
+    out = []
+    for i, m in enumerate(models):
+        sc = scores[i]
+        if sc is None or (known[i] is None and block.all_hours and
+                          not _same(sc[block.all_hours[0]], m.score(block.past(block.all_hours[0]), static, states[i]))):
+            out.append(None)
+            continue
+        frames: dict = {}
+        out.append({h: block.table(sc, h, frames) for h in sorted(set(int(x) for x in horizons[i]))})
+    return out
+
+
+def run_cached(model, block: Block, static: dict, horizons, state=None, fitted: bool = False) -> dict | None:
+    """`run_cached_many` for one model."""
+    return run_cached_many([model], block, static, [horizons], [state] if fitted else None)[0]
+
+
+def run_horizons(model, df: pd.DataFrame, static: dict, fit_houses: list[int], score_houses: list[int], horizons,
+                 learned: pd.DataFrame | None = None) -> dict:
+    """{horizon: run(model, df, static, fit_houses, score_houses, horizon, learned)}, by the cached path when the
+    model allows it and by `run` itself when it does not."""
+    res = run_cached(model, Block(df, fit_houses, score_houses, horizons, learned), static, horizons)
+    if res is None:
+        res = {int(h): run(model, df, static, fit_houses, score_houses, int(h), learned=learned) for h in horizons}
+    return res
+
+
 def _rank_corr(a: np.ndarray, b: np.ndarray) -> float:
     ra, rb = pd.Series(a).rank().to_numpy(), pd.Series(b).rank().to_numpy()
     if ra.std() == 0 or rb.std() == 0:
@@ -245,9 +402,10 @@ def _binned_corr(g: pd.DataFrame) -> float:
     return float(np.corrcoef(res[:, 0], res[:, 1])[0, 1])
 
 
-def metrics(j: pd.DataFrame) -> dict:
-    if j.empty:
-        return {"rows": 0}
+def _per_hour(j: pd.DataFrame):
+    """Per (house, hour) with enough items: the score's correlation, what is left beyond the known effects (as lines
+    and inside fifths), and each known effect's own correlation. This is the definition; `_per_hour_fast` gives the
+    same numbers from plain arrays."""
     ics, res, binned, base = [], [], [], {"gap": [], "rev": [], "usual": []}
     for (house, t), g in j.groupby(["house", "t"]):
         if len(g) < MIN_GROUP:
@@ -259,6 +417,102 @@ def metrics(j: pd.DataFrame) -> dict:
             d = g.dropna(subset=[b]) if b in g else g.iloc[:0]
             if len(d) >= MIN_GROUP:
                 base[b].append((t, _rank_corr(d[b].to_numpy(), d["y"].to_numpy())))
+    return ics, res, binned, base
+
+
+def _avg_rank(v: np.ndarray) -> np.ndarray:
+    """pandas' rank() (ties take their average rank) for an array without gaps: the same numbers exactly (an
+    average of whole ranks is a whole or half number, which a float holds exactly)."""
+    n = len(v)
+    order = np.argsort(v)                            # ties share one rank, so their order does not matter
+    sv = v[order]
+    new = np.ones(n, dtype=bool)
+    new[1:] = sv[1:] != sv[:-1]
+    starts = np.flatnonzero(new)
+    ends = np.append(starts[1:], n)
+    out = np.empty(n, dtype=np.float64)
+    out[order] = np.repeat((starts + 1 + ends) / 2.0, ends - starts)
+    return out
+
+
+def _corr_of_ranks(ra: np.ndarray, rb: np.ndarray) -> float:
+    if ra.std() == 0 or rb.std() == 0:
+        return float("nan")
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def _per_hour_fast(j: pd.DataFrame):
+    """`_per_hour` on numpy arrays, a hundred times fewer pandas calls: the same rows in the same order, the same
+    ranks, the same least squares, so the same floats. None when a column is not plain numbers (then the definition
+    is used)."""
+    effects = [k for k in KNOWN_EFFECTS if k in j]
+    for c in ["s", "y", *effects]:
+        if j[c].dtype.kind not in "fiu":
+            return None
+    if j["s"].isna().any() or j["y"].isna().any() or "gap" not in effects or "rev" not in effects:
+        return None
+    house, tt = j["house"].to_numpy(), j["t"].to_numpy()
+    order = np.lexsort((tt, house))                   # stable: the rows of an hour keep their order, as groupby does
+    house, tt = house[order], tt[order]
+    col = {c: j[c].to_numpy()[order] for c in ["s", "y", *effects]}
+    cut = np.flatnonzero((house[1:] != house[:-1]) | (tt[1:] != tt[:-1])) + 1
+    starts, ends = np.r_[0, cut], np.r_[cut, len(order)]
+    ics, res, binned, base = [], [], [], {"gap": [], "rev": [], "usual": []}
+    for a, z in zip(starts, ends):
+        n = z - a
+        if n < MIN_GROUP:
+            continue
+        t = tt[a]
+        hour = {c: v[a:z] for c, v in col.items()}
+
+        def rank(c: str, ok=None, hour=hour, whole={}) -> np.ndarray:      # noqa: B006 (one dict per hour, on purpose)
+            """Ranks of column c on the rows in ok; a whole hour's ranks are worked out once."""
+            if ok is not None and not ok.all():
+                return _avg_rank(hour[c][ok])
+            if c not in whole:
+                whole[c] = _avg_rank(hour[c])
+            return whole[c]
+
+        rs, ry = rank("s"), rank("y")
+        ics.append((house[a], t, _corr_of_ranks(rs, ry)))
+        # what the two first known effects leave (as _resid_corr)
+        ok = ~(np.isnan(col["gap"][a:z]) | np.isnan(col["rev"][a:z]))
+        if ok.sum() < MIN_GROUP:
+            res.append((t, float("nan")))
+        else:
+            r = np.column_stack([rank("s", ok), rank("gap", ok), rank("rev", ok), rank("y", ok)])
+            x = np.column_stack([np.ones(len(r)), r[:, 1], r[:, 2]])
+            resid = r[:, 0] - x @ np.linalg.lstsq(x, r[:, 0], rcond=None)[0]
+            res.append((t, float("nan") if resid.std() < 1e-9 else float(np.corrcoef(resid, r[:, 3])[0, 1])))
+        # inside fifths of each known effect (as _binned_corr)
+        r = np.column_stack([rs, ry])
+        cols = [np.ones(n)]
+        for k in effects:
+            b = np.full(n, 5)
+            ok = ~np.isnan(col[k][a:z])
+            if ok.sum() >= 10:
+                b[ok] = np.minimum((rank(k, ok) / ok.sum() * 5).astype(int), 4)
+            for q in range(1, 6):
+                if (b == q).any():
+                    cols.append((b == q).astype(float))
+        x = np.column_stack(cols)
+        rr = r - x @ np.linalg.lstsq(x, r, rcond=None)[0]
+        binned.append((t, float("nan") if rr[:, 0].std() < 1e-9 or rr[:, 1].std() < 1e-9
+                       else float(np.corrcoef(rr[:, 0], rr[:, 1])[0, 1])))
+        for k in base:
+            if k not in col:
+                continue
+            ok = ~np.isnan(col[k][a:z])
+            if ok.sum() >= MIN_GROUP:
+                base[k].append((t, _corr_of_ranks(rank(k, ok), rank("y", ok))))
+    return ics, res, binned, base
+
+
+def metrics(j: pd.DataFrame, plain: bool = False) -> dict:
+    if j.empty:
+        return {"rows": 0}
+    got = None if plain else _per_hour_fast(j)
+    ics, res, binned, base = got if got is not None else _per_hour(j)
     if not ics:
         return {"rows": int(len(j)), "note": "no (house, hour) with enough items"}
     ic = pd.DataFrame(ics, columns=["house", "t", "ic"]).dropna()
@@ -303,12 +557,18 @@ def metrics(j: pd.DataFrame) -> dict:
 def evaluate(model, df: pd.DataFrame, static: dict, mode: str, dev: list[int], vault: list[int]) -> dict:
     horizons = [h for h in getattr(model, "HORIZONS", ALL_HORIZONS) if h in ALL_HORIZONS]
     res = {"name": getattr(model, "NAME", "unnamed"), "mode": mode, "horizons": {}}
+    if not horizons:
+        return res
+    if mode == "dev":
+        runs = [run_horizons(model, df, static, [x for x in dev if x != out], [out], horizons) for out in dev]
+    else:
+        runs = [run_horizons(model, df, static, dev, vault, horizons)]
     for h in horizons:
+        parts = [r[h] for r in runs]
         if mode == "dev":
-            parts = [run(model, df, static, [x for x in dev if x != out], [out], h) for out in dev]
             j = pd.concat([p for p in parts if not p.empty], ignore_index=True) if any(not p.empty for p in parts) else pd.DataFrame()
         else:
-            j = run(model, df, static, dev, vault, h)
+            j = parts[0]
         res["horizons"][str(h)] = metrics(j)
     return res
 
