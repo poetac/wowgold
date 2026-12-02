@@ -48,6 +48,9 @@ OWNER_LABEL = "owner"        # who decided, in the public logs (the owner's Disc
 USER_AGENT = "DiscordBot (https://github.com/poetac/wowgold, 1.0) GoblinLedger"
 
 
+SCANS_BUDGET_S = 150    # seconds of a run the scans channel may take (the job has 8 minutes)
+
+
 class DiscordError(Exception):
     pass
 
@@ -712,7 +715,12 @@ class Bot:
         msgs = self.api.messages_after(scans_channel, cur)
         http = session or requests.Session()
         acks = []
+        started = time.monotonic()
         for m in msgs:
+            # a run always ends in time to save: what's left waits for the next one (the cursor stays before it)
+            if time.monotonic() - started > SCANS_BUDGET_S:
+                rep["deferred"] = True
+                break
             self.state["scans_cursor"] = m["id"]
             atts = [a for a in m.get("attachments") or [] if str(a.get("filename", "")).lower().endswith((".lua", ".txt"))]
             if not atts:
@@ -729,21 +737,26 @@ class Bot:
             for a in atts[:3]:
                 url = str(a.get("url") or "")
                 host = (urlparse(url).hostname or "").lower()
-                if host not in ("cdn.discordapp.com", "media.discordapp.net") or int(a.get("size") or 0) > contrib.MAX_FILE_BYTES:
+                if urlparse(url).scheme != "https" or host not in ("cdn.discordapp.com", "media.discordapp.net") \
+                        or int(a.get("size") or 0) > contrib.MAX_FILE_BYTES:
                     rep["refused"] += 1
                     continue
                 if dry_run:
                     ok = True
                     continue
                 try:
-                    r = http.get(url, timeout=30, headers={"User-Agent": USER_AGENT})
+                    r = http.get(url, timeout=30, headers={"User-Agent": USER_AGENT}, allow_redirects=False)
                     r.raise_for_status()
                     text = r.content[:contrib.MAX_FILE_BYTES + 1].decode("utf-8", "replace")
                 except requests.RequestException as exc:
                     self.errors.append(f"scans: download failed ({type(exc).__name__})")
                     continue
-                res = contrib.ingest_text(self.store, text, who, now=self.now, cfg=cfg, source="upload",
-                                          boundary_hour=self._boundary())
+                try:
+                    res = contrib.ingest_text(self.store, text, who, now=self.now, cfg=cfg, source="upload",
+                                              boundary_hour=self._boundary())
+                except Exception as exc:   # noqa: BLE001  one bad file never stops the run (decisions wait behind it)
+                    self.errors.append(f"scans: a file from {who} could not be read ({type(exc).__name__})")
+                    res = {"error": type(exc).__name__}
                 rep["files"] += 1
                 rep["added"] += res.get("added", 0)
                 ok = ok or not res.get("error")

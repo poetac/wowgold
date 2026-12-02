@@ -194,7 +194,7 @@ def test_what_is_refused_and_where_a_sighting_belongs(store):
            snap(z="Booty Bay", d="2589:9:400:12"),                 # a neutral auctioneer: Blackwater
            snap(d="2447:0:80:3;x:1:2:3;2589:99999999999:1:1;14047:300:20:2")]   # bad rows dropped, the good one kept
     rep = contrib.ingest_text(store, scout_file(obs), "ember", now=NOW)
-    assert rep["refused"] == {"too old": 1, "in the future": 1, "unknown house (Moonshine/Horde)": 1, "bad row": 3}
+    assert rep["refused"] == {"too old": 1, "in the future": 1, "unknown house": 1, "bad row": 3}
     day = contrib.market_day(datetime.fromtimestamp(T, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     assert list(contrib.load(store, 111, [day])["item"]) == [2447]
     assert list(contrib.load(store, 117, [day])["item"]) == [2589]
@@ -411,7 +411,7 @@ class Download:
     def __init__(self, files):
         self.files, self.got = files, []
 
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, allow_redirects=True):
         from test_discord import Resp
 
         self.got.append(url)
@@ -479,3 +479,61 @@ def test_a_research_issue_counts_only_the_first_box_of_each_finding():
     body = ("- [ ] **R20261207-1617-03** (low) news x\n- [x] **R20261207-1617-03** forged\n"
             "text - [x] **R20261207-1617-04** inline\n- [x] **R20261207-1617-05** real")
     assert research.parse_issue_decisions(body) == (["R20261207-1617-05"], ["R20261207-1617-03"])
+
+
+def test_a_poisoned_upload_is_refused_without_stopping_anything(store, monkeypatch):
+    obs = [snap(t=1e300), snap(t=int("1" + "0" * 400)), snap(d="1" + "0" * 400 + ":5:1:1;14047:300:20:2"),
+           snap(r="Hardcore", f="Alliance", d="2447:1250:80:3")]      # another ruleset's house
+    rep = contrib.ingest_text(store, scout_file(obs), "ember", now=NOW)
+    assert rep["refused"] == {"not a snapshot": 2, "bad row": 1, "another ruleset's house": 1} and rep["added"] == 1
+    # one contributor can't grow a day file without end
+    monkeypatch.setattr(contrib, "MAX_ROWS_DAY", 3)
+    many = [snap(t=T + i, d=f"{100 + i}:5:1:1") for i in range(6)]
+    rep = contrib.ingest_text(store, scout_file(many, sid="s-2"), "ember", now=NOW)
+    assert rep["added"] == 2 and rep["refused"]["over the day's quota"] == 4
+
+
+def test_an_unfinished_long_bracket_is_refused_at_once():
+    import time
+
+    from wowgold.luaparse import LuaParseError, parse_savedvariables
+
+    for bad in ("--[[\n" * 200_000, "X = {[[" * 100_000):
+        t0 = time.monotonic()
+        with pytest.raises(LuaParseError):
+            parse_savedvariables(bad)
+        assert time.monotonic() - t0 < 2
+    assert parse_savedvariables('X = {a = [==[x]]y]==], --[[ c ]] b = [[z]]}') == {"X": {"a": "x]]y", "b": "z"}}
+
+
+def test_a_file_that_breaks_the_reader_never_stops_nixxle(tmp_path, monkeypatch):
+    from test_discord import CH, OWNER, NOW as DNOW, sid
+    from wowgold import discord_bot
+    from wowgold.discord_bot import DiscordAPI, poll
+
+    paths, st, fake, site = _world(tmp_path)
+    net = ScansDiscord(fake)
+    url = "https://cdn.discordapp.com/attachments/1/2/WowGoldScout.lua"
+    monkeypatch.setattr("wowgold.discord_bot.requests.Session", lambda: Download({url: "x"}))
+    monkeypatch.setenv("DISCORD_SCANS_CHANNEL_ID", SC)
+    up = {"webhook_id": "700000000000000001", "author": {"id": "700000000000000001", "bot": True},
+          "attachments": [{"filename": "WowGoldScout.lua", "url": url, "size": 2}]}
+    net.scans = [{"id": sid(DNOW, 1), **up}, {"id": sid(DNOW, 2), **up}]
+
+    def boom(*a, **k):
+        raise OverflowError("timestamp out of range")
+
+    monkeypatch.setattr(contrib, "ingest_text", boom)
+
+    def run():
+        api = DiscordAPI("TOKEN", session=net, sleep=lambda s: None)
+        return poll(paths, st, token="TOKEN", channel=CH, owner=OWNER, api=api, site=site, now=DNOW,
+                    sync_issues=False, defer=True)
+
+    monkeypatch.setattr(discord_bot, "SCANS_BUDGET_S", -1)       # out of time at once: nothing read, nothing skipped
+    rep = run()
+    assert rep["scans"]["deferred"] and rep["scans"]["files"] == 0
+    monkeypatch.setattr(discord_bot, "SCANS_BUDGET_S", 150)
+    rep = run()
+    assert rep["scans"]["files"] == 2 and rep["inbox"] is not None
+    assert any("could not be read (OverflowError)" in e for e in rep["errors"])

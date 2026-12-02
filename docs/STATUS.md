@@ -10,6 +10,17 @@ and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
 
+## Dec 1, ~7:30 pm Phoenix: a security pass (a pull request, not merged yet)
+- Bug reports scrubbed (paths, account folders, tokens, webhook links, Discord ids, his character names) and fenced
+  as untrusted text; forged markers ignored; per-stranger caps. Friends' files can no longer stall Nixxle or grow a
+  day file past GitHub's limit. The PC heartbeat works with an Actions-only token. Dashboard CSP. 377 tests.
+  The reasons are in DECISIONS.md (Dec 2, the security pass).
+- **For the owner** (GitHub settings): a ruleset on `main` (no force push, no deletion) and `data` (no deletion);
+  Actions > General: read-only default token, no PR approval by Actions; secret scanning + push protection on;
+  Settings > Emails: keep the address private; a new Actions-only token for the PC after merging; delete the
+  branch `weekly-squash` and the old tags `archive-2026-11`/`raw-2026-11` (or move them to today's history), and ask
+  GitHub Support to drop pull refs #3-#8: they still hold the account folder names the scrub removed.
+
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
 - **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction
   house between the hourly API snapshots (browsing, searches, Auctionator's Full Scan), each with its second, in its

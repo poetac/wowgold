@@ -38,12 +38,16 @@ row by row.
 1. **A scans channel.** In the Discord server, make a private text channel (e.g. `#scout-uploads`). Let Nixxle see
    it: Edit Channel > Permissions > Nixxle: View Channel, Read Message History, Add Reactions. Copy its id
    (Developer Mode on, right-click the channel > Copy Channel ID) into the GitHub secret
-   **`DISCORD_SCANS_CHANNEL_ID`** (repository Settings > Secrets and variables > Actions).
+   **`DISCORD_SCANS_CHANNEL_ID`** (repository Settings > Secrets and variables > Actions). Keep friends out of
+   this channel and give nobody but yourself **Manage Webhooks** there: whoever has it can read every friend's
+   webhook link and post as them, and members could download each other's files.
 2. **A webhook per friend.** In that channel: Edit Channel > Integrations > Webhooks > New Webhook, name it after the
    alias you'll use (e.g. `scout-ember`), Copy Webhook URL. Send the URL to the friend privately.
 3. **List them** in `config/contributors.yaml`: the alias (lower-case, no real names: the file is public) and the
    webhook's **id**, the first number in its URL (`https://discord.com/api/webhooks/<id>/<token>`). Never the token.
-   `wowgold config check` refuses a pasted URL. Optionally `discord_user` (their Discord user id) so a file they drop
+   `wowgold config check` refuses a pasted URL. If a link ever leaks, delete that webhook and make a new one.
+   Optionally `discord_user` (their Discord user id; it is public here and points at their Discord account, so
+   add it only with their yes) so a file they drop
    into the channel by hand counts too, and a `bug` they type is filed under their alias, and `ruleset` when they
    play another ruleset than `default_ruleset` (Normal): Forever's client names no realm, so the ruleset is what
    tells their Horde sightings from another ruleset's. Merge this before the friend's first upload: an upload from
