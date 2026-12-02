@@ -67,7 +67,9 @@ class Discord:
     def post(self, payload: dict) -> bool:
         if not self.enabled:
             return False
-        for attempt in range(3):
+        # Nothing Nixxle posts may ping anyone: item names, issue titles and error texts are not ours to trust.
+        payload = {**payload, "allowed_mentions": {"parse": []}}
+        for _attempt in range(3):
             try:
                 r = requests.post(self.webhook, json=payload, timeout=(10, 20))
             except requests.RequestException as exc:
@@ -79,7 +81,14 @@ class Discord:
                     wait = float((r.json() or {}).get("retry_after", 2))
                 except ValueError:
                     wait = 2.0
-                time.sleep(min(max(wait, 0.1), 30))
+                if wait > 30:      # a long block (a ban, a global limit): give up now, the next run tries again
+                    log.warning("discord rate limited for %.0fs: not waiting", wait)
+                    return False
+                time.sleep(max(wait, 0.1))
+                continue
+            if r.status_code >= 500:   # Discord down for a moment: retry, then let the next run try
+                log.warning("discord HTTP %s", r.status_code)
+                time.sleep(2)
                 continue
             if r.status_code >= 300:
                 log.warning("discord HTTP %s: %s", r.status_code, redact(r.text[:200]))
@@ -141,6 +150,15 @@ class Discord:
         """A pipeline problem, at most once per `hours` per kind (pass a stable `key` when the text has numbers)."""
         key = "health:" + (key or message[:40])
         if self._fresh(key, hours) and self.post({"username": "Nixxle", "embeds": [{"title": "Pipeline problem", "description": message[:3900], "color": COLORS["health"]}]}):
+            self._mark(key)
+            return True
+        return False
+
+    def once(self, key: str, title: str, message: str, color: int = COLORS["health"]) -> bool:
+        """A message sent at most once per key (an episode: a gap, a failing streak), however many runs see it."""
+        if key in self.state:
+            return False
+        if self.post({"username": "Nixxle", "embeds": [{"title": title[:250], "description": message[:3900], "color": color}]}):
             self._mark(key)
             return True
         return False

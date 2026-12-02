@@ -61,6 +61,8 @@ def detect(
         d5 = float(r.get("d5") or 0)
         held = int(holdings.get(int(item), 0))
         sold_day = float(r.get("sold_day_lo") or 0)
+        if not math.isfinite(sold_day):     # unmeasured (under 3 covered hours): "no sales measured yet", never "~nan"
+            sold_day = 0.0
         thin = r.get("data_quality") == "thin"
         backfill = r.get("data_quality") == "backfill"  # daily mins from Auctionator: no order book, scan coverage varies
         market_size = qty_med * (float(r.get("b50") or 0) or mkt)

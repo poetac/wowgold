@@ -132,7 +132,7 @@ def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
             v = r.get(k)
             if k == "tags" and isinstance(v, (list, tuple)):
                 v = [t for t in v if t != "curated"]          # every tracked item has it; the page hides it
-            if v is None or (isinstance(v, float) and v != v) or (isinstance(v, (list, tuple, str)) and len(v) == 0):
+            if v is None or (isinstance(v, (float, np.floating)) and not math.isfinite(v)) or (isinstance(v, (list, tuple, str)) and len(v) == 0):
                 continue
             if k in _WHOLE and isinstance(v, (int, float, np.integer, np.floating)):
                 v = int(round(float(v)))
@@ -506,7 +506,8 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     prices = {}
     if view is not None and not view.empty:
         for item, r in view.iterrows():
-            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": int(r["qty"])}
+            # an unknown quantity (a blank cell beside a price) is left out, never a reason to lose the file
+            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": _int(r.get("qty"))}
             for k, src in (("s", "sold_day_lo"), ("lo", "b10"), ("md", "b50"), ("hi", "b90")):
                 val = r.get(src)
                 if val is not None and not pd.isna(val):

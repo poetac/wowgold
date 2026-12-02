@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+import os
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import pandas as pd
@@ -30,6 +31,7 @@ def counts_newest_first(snap_ts: datetime) -> bool:
     return snap_ts >= NEWEST_FIRST_FROM
 SUSPECT_SHARE = 0.5     # a half with fewer than half of its previous auctions is suspect...
 SUSPECT_RUNS = 3        # ...until it stays that way for this many snapshots (then it's the new normal)
+FUTURE_SKEW_MIN = 10    # a Last-Modified further ahead of our clock than this is not believed (see collect_house)
 
 
 def _count(r) -> int | None:
@@ -64,11 +66,16 @@ def save_raw_snapshot(store: Store, house: int, day: str, df: pd.DataFrame, snap
     p = first if not first.exists() else second if not second.exists() else None
     if p is None:
         return
+    tmp = p.with_name(p.name + ".tmp")
     try:
         out = df.assign(ts=snap_ts.strftime("%Y-%m-%dT%H:%MZ")) if snap_ts is not None else df
-        out.to_csv(p, index=False, compression="gzip")
+        # written aside and moved into place: a run killed mid-write (the step's 10-minute cap) left a torn file
+        # that, existing, was never written again and went to the release unreadable
+        out.to_csv(tmp, index=False, compression="gzip")
+        os.replace(tmp, p)
     except Exception as exc:  # a repair aid must never stop a collection
         log.warning("raw snapshot not saved: %s", type(exc).__name__)
+        tmp.unlink(missing_ok=True)
 
 
 def _parse_http_date(value: str | None) -> datetime | None:
@@ -87,6 +94,8 @@ def collect_house(
 ) -> dict:
     key = str(house)
     prev_lm = lm_state.get(key, {}) if not force else {}
+    if not isinstance(prev_lm, dict):     # a hand-edited or damaged entry: start this house afresh, don't fail it forever
+        prev_lm = {}
     ruleset = settings.ruleset_id
 
     r_items = client.auctions(ruleset, house, if_modified_since=prev_lm.get("auctions"))
@@ -105,21 +114,52 @@ def collect_house(
     n_items, n_comm = _count(r_items), _count(r_comm)
     why = suspect_reason(n_items, n_comm, prev_lm)
     if why:
-        streak = int(prev_lm.get("suspect_n", 0)) + 1
+        try:
+            streak = int(prev_lm.get("suspect_n", 0) or 0) + 1
+        except (TypeError, ValueError):
+            streak = 1
         if streak < SUSPECT_RUNS:
             lm_state[key] = {**prev_lm, "suspect_n": streak}
             return {"house": house, "status": "suspect", "why": why, "items_half": n_items, "commodities_half": n_comm}
         log.warning("house %s: %s for %d snapshots in a row; accepting the new level", house, why, streak)
 
-    snap_ts = max(
-        [t for t in (_parse_http_date(r_items.last_modified), _parse_http_date(r_comm.last_modified)) if t] or [now_utc()]
-    ).replace(second=0, microsecond=0)
+    now = now_utc()
+    stamps = [t for t in (_parse_http_date(r_items.last_modified), _parse_http_date(r_comm.last_modified)) if t]
+    # A Last-Modified ahead of our clock (a skewed server, a garbled header) would become the house's newest
+    # snapshot time: every real snapshot after it would be "same-snapshot" and skipped until the clock caught up,
+    # and its rows would go to a future market day. Such a stamp is not believed; the snapshot is dated now.
+    stamps = [t for t in stamps if t <= now + timedelta(minutes=FUTURE_SKEW_MIN)]
+    snap_ts = max(stamps or [now]).replace(second=0, microsecond=0)
 
     prev, prev_ts = store.load_prev(house)
     if prev_ts is not None and prev_ts.tzinfo is None:
         prev_ts = prev_ts.replace(tzinfo=timezone.utc)
+    if prev_ts is not None and prev_ts > now + timedelta(minutes=FUTURE_SKEW_MIN):
+        log.warning("house %s: previous snapshot dated %s, in the future; not used as the baseline", house, prev_ts)
+        prev, prev_ts = None, None      # a cache stamped before the guard above existed heals on the next snapshot
     if prev_ts is not None and snap_ts <= prev_ts and not force:
         return {"house": house, "status": "same-snapshot", "ts": snap_ts.isoformat()}
+    # The previous snapshot lives in the Actions cache, state/last_modified.json on the data branch. When a run
+    # committed a snapshot but its cache was not saved (a failed or timed-out step, a cache service error), the next
+    # run restores an older baseline than the one the data branch already has rows for. Diffing against it would
+    # count the sales up to that newer snapshot a second time. Such a baseline is not diffed against: this snapshot's
+    # sales are unknown (-1, a gap, never zero) and it becomes the new baseline.
+    baseline = "none" if prev is None else "ok"
+    try:
+        recorded = datetime.fromisoformat(str(prev_lm.get("ts"))) if prev_lm.get("ts") else None
+    except ValueError:
+        recorded = None
+    if recorded is not None and recorded.tzinfo is None:
+        recorded = recorded.replace(tzinfo=timezone.utc)
+    if recorded is not None and snap_ts <= recorded and not force:
+        # the data branch already has rows for this snapshot (a stale cache, an old stamp served again): appending it
+        # again with unknown sales would hide the sales already measured for it
+        return {"house": house, "status": "same-snapshot", "ts": snap_ts.isoformat()}
+    if prev_ts is not None and recorded is not None and recorded > prev_ts + timedelta(minutes=1):
+        log.warning("house %s: the cached snapshot (%s) is older than the last recorded one (%s); not diffed",
+                    house, prev_ts.isoformat(), recorded.isoformat())
+        store.warnings.append(f"house {house}: stale cached baseline ({prev_ts:%Y-%m-%dT%H:%MZ}), sales unknown")
+        prev, baseline = None, "stale"
 
     df = combine(parse_auctions(r_items.data, "i"), parse_auctions(r_comm.data, "c"))
     if df.empty:
@@ -127,7 +167,11 @@ def collect_house(
     stats = aggregate(df)
     n_flips = None
     if vendor and house == settings.primary_house:
-        n_flips = write_flips(store, df, vendor, names or {}, snap_ts, house)
+        try:    # a derived extra (state/flips.json): a bug in it must never cost the primary house its snapshot
+            n_flips = write_flips(store, df, vendor, names or {}, snap_ts, house)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("flips not written: %s", type(exc).__name__)
+            store.warnings.append(f"flips {house}: {type(exc).__name__}")
 
     sales = None
     gap = None
@@ -190,6 +234,7 @@ def collect_house(
         "hourly_rows": hourly_rows,
         "closed_day": closed_day,
         "flips": n_flips,
+        "baseline": baseline,       # none (first snapshot / cache lost), stale (cache older than the data), ok
         "_stats": stats,  # in-memory only (used by the tracked-set refresh), stripped before writing
     }
 
@@ -226,6 +271,9 @@ def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tra
 
     store = Store(paths.data, paths.cache)
     lm_state = store.read_json("state/last_modified.json", {}) or {}
+    if not isinstance(lm_state, dict):   # valid JSON of the wrong shape: every run would fail at .get() (F23's cousin)
+        store.warnings.append("state/last_modified.json is not an object: starting it afresh")
+        lm_state = {}
     meta = apply_client_vendor(store.load_items_meta(), store)
     vendor = trusted_vendor(meta)
     names = {int(i): m.get("name") for i, m in meta.items() if m.get("name")}
@@ -248,6 +296,8 @@ def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tra
         results.append(res)
     store.write_json("state/last_modified.json", lm_state)
     report = {"ts": now_utc().isoformat(), "houses": results}
+    if store.warnings:      # this Store is not the pipeline's: its warnings travel in the report (health "collect")
+        report["warnings"] = store.warnings[-20:]
     store.write_json("state/collect_report.json", strip_private(report))   # the Status page between collections
     return report
 

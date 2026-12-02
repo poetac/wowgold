@@ -143,6 +143,9 @@ alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret
   max_per_run: 8
   mention_on_urgent: false
+  # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales
+  # estimate gives up on a gap over 6 hours, so 4 leaves 2 hours to wake the Mac or run collect by hand.
+  stale_hours: 4
 
 discord:
   # Nixxle: after friends' Goblin Scout uploads count, one short message in its channel (aliases only, at most one an

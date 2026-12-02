@@ -1,0 +1,131 @@
+"""The outside tick (wowgold.tick, .github/workflows/tick.yml): it starts collect only when Blizzard can have a new
+snapshot and none is waiting, and Nixxle unless one is waiting or just ran, so extra ticks never pile up a queue."""
+
+from __future__ import annotations
+
+import ast
+import json
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+import yaml
+
+from wowgold import tick
+
+UTC = timezone.utc
+ROOT = Path(__file__).resolve().parents[1]
+NOW = datetime(2026, 12, 2, 3, 8, tzinfo=UTC)
+
+
+def _lm(ts: datetime | None, house="114"):
+    return {house: {"ts": ts.isoformat()}} if ts else {}
+
+
+def _run(status="completed", minutes_ago=30):
+    return {"status": status, "created_at": (NOW - timedelta(minutes=minutes_ago)).isoformat().replace("+00:00", "Z")}
+
+
+def test_collect_is_due_an_hour_after_the_snapshot_and_not_before():
+    snap = datetime(2026, 12, 2, 2, 4, tzinfo=UTC)             # Blizzard's :04 snapshot
+    assert tick.collect_due(_lm(snap), snap + timedelta(minutes=64))[0]
+    assert tick.collect_due(_lm(snap), snap + timedelta(minutes=50))[0]
+    due, why = tick.collect_due(_lm(snap), snap + timedelta(minutes=24))
+    assert not due and "24 minutes old" in why
+    # unknown is due: no file, the wrong shape, no primary house, a broken time
+    for lm in (None, [], {}, {"111": {"ts": snap.isoformat()}}, {"114": {"ts": "soon"}}, {"114": "x"}):
+        assert tick.collect_due(lm, NOW)[0]
+
+
+def test_the_run_after_a_market_day_ends_is_due_even_with_a_fresh_snapshot():
+    snap = datetime(2026, 12, 2, 9, 45, tzinfo=UTC)            # the minute moved to :45; the day ends at 10:00 UTC
+    assert not tick.collect_due(_lm(snap), snap + timedelta(minutes=10))[0]
+    due, why = tick.collect_due(_lm(snap), snap + timedelta(minutes=20))
+    assert due and "market day" in why
+
+
+def test_a_waiting_collect_run_or_a_recent_nixxle_run_makes_the_tick_start_nothing():
+    old = _lm(NOW - timedelta(minutes=64))
+    d = tick.decide(old, {"workflow_runs": [_run()]}, {"workflow_runs": [_run(minutes_ago=6)]}, now=NOW)
+    assert d["collect"] and d["nixxle"]
+    d = tick.decide(old, {"workflow_runs": [_run("pending", 2), _run()]}, {"workflow_runs": [_run("queued", 1)]}, now=NOW)
+    assert not d["collect"] and "already waiting" in d["collect_why"]
+    assert not d["nixxle"] and "waiting" in d["nixxle_why"]
+    d = tick.decide(old, None, [_run(minutes_ago=2)], now=NOW)             # the Mac is awake and just ticked it
+    assert d["collect"] and not d["nixxle"]
+    # an in-progress collect run doesn't block: it may have fetched before the snapshot came
+    assert tick.decide(old, [_run("in_progress", 1)], None, now=NOW)["collect"]
+
+
+def test_the_command_writes_github_output_lines_and_survives_broken_files(tmp_path, capsys):
+    lm = tmp_path / "lm.json"
+    lm.write_text(json.dumps(_lm(datetime.now(UTC) - timedelta(minutes=5))))
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"message": "Not Found"')
+    assert tick.main(["--last-modified", str(lm), "--collect-runs", str(bad), "--discord-runs", str(tmp_path / "none")]) == 0
+    out = capsys.readouterr()
+    assert out.out.splitlines() == ["collect=false", "nixxle=true"] and "5 minutes old" in out.err
+    tick.main(["--last-modified", str(bad)])
+    assert capsys.readouterr().out.splitlines()[0] == "collect=true"      # fail open
+
+
+def test_tick_module_needs_only_the_standard_library():
+    # tick.yml runs it with the runner's python3 and nothing installed
+    tree = ast.parse((ROOT / "src" / "wowgold" / "tick.py").read_text())
+    mods = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    mods |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module and not n.level}
+    assert mods <= set(sys.stdlib_module_names) | {"__future__"}, mods
+
+
+def test_cloudflare_worker(tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    r = subprocess.run([node, "--test", str(ROOT / "ops" / "cloudflare" / "worker.test.mjs")], capture_output=True,
+                       text=True, timeout=120, cwd=tmp_path)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    toml = (ROOT / "ops" / "cloudflare" / "wrangler.toml").read_text()
+    assert "GITHUB_TOKEN" not in toml.split("[vars]", 1)[1]        # the token is a secret, never a var
+
+
+def _wf(name):
+    d = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
+    if True in d:
+        d["on"] = d.pop(True)
+    return d
+
+
+def test_tick_workflow_starts_runs_and_writes_nothing():
+    d = _wf("tick.yml")
+    assert set(d["on"]) == {"workflow_dispatch"}                 # the least-privileged endpoint (Actions: write)
+    assert d["permissions"] == {"contents": "read", "actions": "write"}
+    assert d["concurrency"]["group"] != "data-writer"            # it holds no lock: a tick never waits behind a run
+    runs = "\n".join(st.get("run") or "" for st in d["jobs"]["tick"]["steps"])
+    assert "gh workflow run collect.yml -f source=external" in runs
+    assert "gh workflow run discord.yml -f source=external" in runs
+    assert "git push" not in runs and "commit-push" not in runs
+    assert "external" in d["run-name"]
+
+
+def test_collect_and_nixxle_say_in_their_title_who_started_them():
+    # the health check reads `display_title` (health.run_source): the words must match
+    for name in ("collect.yml", "discord.yml"):
+        d = _wf(name)
+        assert d["on"]["workflow_dispatch"]["inputs"]["source"]["default"] == ""
+        assert "'external'" in d["run-name"] and "external tick" in d["run-name"]
+        assert "repository_dispatch" in d["run-name"]
+
+
+def test_after_the_day_boundary_one_collect_is_enough():
+    """With a snapshot from 09:45 every tick after 10:00 saw "a market day ended" and started another collect that
+    found the same snapshot, until Blizzard's next one."""
+    snap = datetime(2026, 12, 2, 9, 45, tzinfo=UTC)
+    now = datetime(2026, 12, 2, 10, 25, tzinfo=UTC)
+    started = {"status": "completed", "created_at": "2026-12-02T10:06:00Z"}
+    before = {"status": "completed", "created_at": "2026-12-02T09:46:00Z"}
+    assert tick.decide(_lm(snap), [before], None, now=now)["collect"]
+    d = tick.decide(_lm(snap), [started, before], None, now=now)
+    assert not d["collect"] and "since the market day ended" in d["collect_why"]

@@ -820,3 +820,23 @@ Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens,
 - **research-apply acts only on the owner's close**; a research issue counts only the first box of each finding.
 - **Left to him** (settings no session can change): a ruleset on `main` and `data`, Actions defaults, secret
   scanning and push protection, email privacy, the old refs the history scrub couldn't reach (see STATUS).
+
+## 2026-12-02: the robustness pass (owner's ask: "improve robustness ... work autonomously")
+- **Unknown stays unknown.** Wherever a failure touches sales (a stale cached baseline, a forced re-collect, a gap
+  past six hours, a sold-out item's forecast), the hour is marked -1 and left out of `hours_covered`, never zero
+  and never counted twice.
+- **One bad value costs that value, not the run.** A bad listing costs its entry, a bad log row its row, a torn
+  archive line its line; a damaged state file starts afresh with a warning. Core failures still stop the run and
+  go red; what was degraded is written into `health.warnings` and shown on the Status page.
+- **The always-on trigger starts a workflow that writes nothing** (`tick.yml`): the outside scheduler's token
+  needs only Actions: write (workflow_dispatch), not Contents: write (repository_dispatch, which could push code).
+  The tick starts collect only when Blizzard can have a new snapshot and none is waiting. Signing up for the
+  scheduler is the owner's step (docs/ALWAYS-ON.md).
+- **Health alerts go to Discord once per episode**: stale data at `alerts.stale_hours` (4 hours, owner Dec 2: kept),
+  "collection is back", three failures in a row of any workflow.
+- **The Windows tasks start PowerShell through `conhost --headless`**, with a JScript fallback (Microsoft is
+  removing VBScript) and the old way last; chosen at install by a probe. Not yet seen on a real PC.
+- **Merged onto the security pass** (its design wins): the uploaders' robustness (stable-file wait, deadlines, run
+  lock, private temp folder, staged Auctionator replace, said-once refusals) is re-ported onto its workflow_dispatch
+  heartbeat and private sync repository. The Mac's and PC's workflow_dispatch ticks carry `source` `mac` / `pc`, so
+  their runs are titled "... from the Mac/PC" and the health check still counts them as the owner's ticks.

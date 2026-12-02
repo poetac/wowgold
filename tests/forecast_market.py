@@ -66,9 +66,14 @@ def market() -> tuple[pd.DataFrame, pd.DataFrame, datetime]:
         store.add_items_meta(META)
         sim = SimMarket(datetime(2026, 11, 26, 0, tzinfo=timezone.utc))
         client = FakeClient(sim)
-        for _ in range(24 * 10):
-            sim.step()
-            run_collection(client, settings, paths, set(ITEMS))
+        # the collector distrusts a Last-Modified ahead of its clock: it runs on the simulated clock, as the selftest's
+        from unittest import mock
+
+        from wowgold import collect as _collect
+        with mock.patch.object(_collect, "now_utc", lambda: sim.t + timedelta(minutes=1)):
+            for _ in range(24 * 10):
+                sim.step()
+                run_collection(client, settings, paths, set(ITEMS))
         now = sim.t + timedelta(minutes=20)
         hourly = store.load_hourly(114, days=21, end=now)
     finally:

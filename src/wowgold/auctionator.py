@@ -20,6 +20,7 @@ of units); once both sources cover the same days, `as_daily` rescales the backfi
 
 from __future__ import annotations
 
+import os
 import struct
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -111,17 +112,25 @@ def read_sections(path: Path | str, names: tuple[str, ...] = ("AUCTIONATOR_SAVED
 
 
 def price_db(sections: dict, realm_key: str = DEFAULT_REALM_KEY) -> dict:
-    raw = (sections.get("AUCTIONATOR_PRICE_DATABASE") or {}).get(realm_key)
+    dbs = sections.get("AUCTIONATOR_PRICE_DATABASE")
+    raw = dbs.get(realm_key) if isinstance(dbs, dict) else None
     if raw is None:
         return {}
     if isinstance(raw, dict):  # older Auctionator versions store plain tables
         return raw
-    obj, _ = decode_cbor(raw.encode("latin-1"))
+    if not isinstance(raw, str):
+        raise ValueError(f"Auctionator's price database for {realm_key!r} is a {type(raw).__name__}, not CBOR text")
+    try:
+        obj, _ = decode_cbor(raw.encode("latin-1"))
+    except (IndexError, struct.error, RecursionError, UnicodeError) as exc:
+        # bytes cut short (a file uploaded while the game wrote it): one error the caller can name, not an IndexError
+        raise ValueError(f"Auctionator's price database for {realm_key!r} is cut short or garbled ({type(exc).__name__})") from exc
     return obj if isinstance(obj, dict) else {}
 
 
 def realm_keys(sections: dict) -> list[str]:
-    return [k for k in (sections.get("AUCTIONATOR_PRICE_DATABASE") or {}) if not str(k).startswith("__")]
+    dbs = sections.get("AUCTIONATOR_PRICE_DATABASE")
+    return [k for k in dbs if not str(k).startswith("__")] if isinstance(dbs, dict) else []
 
 
 def daily_rows(db: dict) -> pd.DataFrame:
@@ -138,14 +147,20 @@ def daily_rows(db: dict) -> pd.DataFrame:
             continue
         low = v.get("l") if isinstance(v.get("l"), dict) else {}
         avail = v.get("a") if isinstance(v.get("a"), dict) else {}
-        last_day = max((int(d) for d in h), default=None)
-        for d, hi in h.items():
-            d = int(d)
-            lo = low.get(str(d), low.get(d, hi))
-            q = avail.get(str(d), avail.get(d, 0)) or 0
+        # a day that isn't a number or a price that isn't one (a garbled entry) drops that day, not the whole file
+        days = {d: _day(d) for d in h}
+        last_day = max((d for d in days.values() if d is not None), default=None)
+        for key_d, hi in h.items():
+            d = days[key_d]
+            hi = _price(hi)
+            if d is None or hi is None:
+                continue
+            lo = _price(low.get(str(d), low.get(d, hi)))
+            lo = hi if lo is None else lo
+            q = _price(avail.get(str(d), avail.get(d, 0))) or 0
             k = (item, d)
             cur = acc.get(k)
-            last = v.get("m") if d == last_day else None
+            last = _price(v.get("m")) if d == last_day else None
             if cur is None:
                 acc[k] = [lo, hi, q, last]
             else:  # several variants of one item (gear item levels): cheapest wins, quantities add up
@@ -159,6 +174,22 @@ def daily_rows(db: dict) -> pd.DataFrame:
     rows = [(day_to_date(d).isoformat(), item, int(v[0]), int(v[1]), int(v[2]), v[3]) for (item, d), v in acc.items()]
     df = pd.DataFrame(rows, columns=["day", "item", "min_low", "min_high", "qty", "last"])
     return df.sort_values(["day", "item"]).reset_index(drop=True)
+
+
+def _day(d) -> int | None:
+    """An Auctionator day number (days since 2020-01-01), or None for anything that isn't a plausible one."""
+    try:
+        n = int(float(d))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if 0 < n < 40_000 else None
+
+
+def _price(v) -> int | None:
+    """Copper or a quantity: a finite number of 0 or more, or None."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(v) or v < 0:
+        return None
+    return int(v)
 
 
 def item_id_from_key(key) -> int | None:
@@ -175,17 +206,23 @@ def item_id_from_key(key) -> int | None:
 
 def posting_events(sections: dict) -> list[dict]:
     out = []
-    for key, posts in (sections.get("AUCTIONATOR_POSTING_HISTORY") or {}).items():
+    hist = sections.get("AUCTIONATOR_POSTING_HISTORY")
+    for key, posts in (hist.items() if isinstance(hist, dict) else []):
         item = item_id_from_key(key)
         if item is None:
             continue
         if isinstance(posts, dict):
             posts = list(posts.values())
-        for p in posts or []:
-            if not isinstance(p, dict) or "time" not in p:
+        if not isinstance(posts, list):
+            continue
+        for p in posts:
+            if not isinstance(p, dict):
                 continue
-            out.append({"t": int(p["time"]), "c": "auctionator", "e": "post", "item": item,
-                        "qty": int(p.get("quantity") or 1), "unit": int(p.get("price") or 0), "source": "auctionator"})
+            t = _price(p.get("time"))
+            if not t:                    # a post without a readable time can't be placed in the log
+                continue
+            out.append({"t": t, "c": "auctionator", "e": "post", "item": item,
+                        "qty": _price(p.get("quantity")) or 1, "unit": _price(p.get("price")) or 0, "source": "auctionator"})
     return sorted(out, key=lambda e: e["t"])
 
 
@@ -197,8 +234,12 @@ def drop_logged_by_addon(store: Store, events: list[dict], window_s: int = 180) 
     ours = []
     for m in months:
         for r in store.read_jsonl(f"ledger/events/{m}.jsonl"):
-            if r.get("e") == "post" and r.get("source") != "auctionator":
-                ours.append((int(r.get("item") or 0), int(r.get("qty") or 0), int(r.get("unit") or 0), int(r.get("t") or 0)))
+            if isinstance(r, dict) and r.get("e") == "post" and r.get("source") != "auctionator":
+                try:
+                    ours.append((int(r.get("item") or 0), int(r.get("qty") or 0), int(r.get("unit") or 0),
+                                 int(float(r.get("t") or 0))))
+                except (TypeError, ValueError, OverflowError):
+                    continue             # a row it can't compare is no reason to keep Auctionator's posts out
     if not ours:
         return events
     keep = []
@@ -220,6 +261,7 @@ def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_K
     from .ledger import _merge_events  # local import: ledger imports store
 
     sections = read_sections(path)
+    realms = realm_keys(sections)
     db = price_db(sections, realm_key)
     rows = daily_rows(db)
     out_dir = backfill_dir(store, realm_key)
@@ -230,8 +272,8 @@ def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_K
     for day, g in rows.groupby("day"):
         p = out_dir / f"{day}.csv"
         g = g.drop(columns=["day"])
-        if p.exists():
-            old = pd.read_csv(p)
+        old = _read_day(p)
+        if old is not None:
             if day < recent:
                 # a closed day only gains items another account saw; existing rows stay as they are
                 g = g[~g["item"].isin(old["item"])]
@@ -241,18 +283,46 @@ def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_K
             else:
                 # today and yesterday are still filling in: this file's rows replace its items
                 g = pd.concat([old[~old["item"].isin(g["item"])], g], ignore_index=True)
-        g.sort_values("item").to_csv(p, index=False)
+        # written whole or not at all: a run stopped mid-write left a torn file that load_backfill read as rows
+        # with no item, and every later run's history step stopped on it
+        tmp = p.with_name(p.name + ".tmp")
+        g.sort_values("item").to_csv(tmp, index=False)
+        os.replace(tmp, p)
         written += 1
     n_posts = _merge_events(store, drop_logged_by_addon(store, posting_events(sections)), "auctionator")
-    last_scan = (sections.get("AUCTIONATOR_SAVEDVARS") or {}).get("TimeOfLastBrowseScan")
+    sv = sections.get("AUCTIONATOR_SAVEDVARS")
+    last_scan = _price(sv.get("TimeOfLastBrowseScan")) if isinstance(sv, dict) else None
     st = store.read_json("state/auctionator.json", {}) or {}
-    if last_scan and int(last_scan) > int(st.get("last_scan") or 0):
-        st["last_scan"] = int(last_scan)
+    if last_scan and last_scan > int(st.get("last_scan") or 0):
+        st["last_scan"] = last_scan
     if not rows.empty:
         st["last_day"] = str(rows["day"].max())
     store.write_json("state/auctionator.json", st)
-    return {"realms": realm_keys(sections), "items": int(rows["item"].nunique()) if not rows.empty else 0,
-            "days": int(rows["day"].nunique()) if not rows.empty else 0, "files_written": written, "new_posts": n_posts}
+    out = {"realms": realms, "items": int(rows["item"].nunique()) if not rows.empty else 0,
+           "days": int(rows["day"].nunique()) if not rows.empty else 0, "files_written": written, "new_posts": n_posts}
+    if realms and realm_key not in realms:
+        # Auctionator names its realm from the game; a new name (Forever's realm reads "" at times, and a ruleset
+        # rename would do the same) means this file holds no prices for us: say so instead of importing nothing
+        out["warning"] = f"no prices for {realm_key!r} in this file (it has {', '.join(map(str, realms[:5]))})"
+    return out
+
+
+def _read_day(p: Path) -> pd.DataFrame | None:
+    """A backfill day file with its item and price columns usable, or None when there is none to keep (missing, or
+    torn: the import writes the day again from the file)."""
+    if not p.exists():
+        return None
+    try:
+        old = pd.read_csv(p)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+        return None
+    if not {"item", "min_low", "min_high"} <= set(old.columns):
+        return None
+    for c in ("item", "min_low", "min_high", "qty"):
+        old[c] = pd.to_numeric(old[c], errors="coerce") if c in old else 0
+    # a torn last line reads as a row with no price: as_daily would turn it into numbers, so it is left out
+    old = old[old["item"].notna() & old["min_low"].notna() & old["min_high"].notna()]
+    return old.assign(qty=old["qty"].fillna(0)).astype({"item": int, "min_low": int, "min_high": int, "qty": int})
 
 
 def load_backfill(store: Store, realm_key: str = DEFAULT_REALM_KEY) -> pd.DataFrame:
@@ -261,9 +331,8 @@ def load_backfill(store: Store, realm_key: str = DEFAULT_REALM_KEY) -> pd.DataFr
         return pd.DataFrame(columns=["day", "item", "min_low", "min_high", "qty", "last"])
     frames = []
     for p in sorted(d.glob("*.csv")):
-        try:
-            f = pd.read_csv(p)
-        except (pd.errors.EmptyDataError, pd.errors.ParserError):
+        f = _read_day(p)
+        if f is None or f.empty:
             continue
         f.insert(0, "day", p.stem)
         frames.append(f)
@@ -388,8 +457,8 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
         return float(1.4826 * np.median(np.abs(r - np.median(r))))
 
     v["vol_daily"] = d.groupby("item")[["day", "mkt_avg"]].apply(robust_vol)
-    v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
-    v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
+    v["chg_24h"] = v["mkt"] / v["mkt_24h"].where(v["mkt_24h"] > 0) - 1   # no price then (blank or 0): no change
+    v["chg_7d"] = v["mkt"] / v["mkt_7d"].where(v["mkt_7d"] > 0) - 1
     v["sold_day"] = np.nan
     v["turnover_day"] = 0.0
     width = (v["b90"] - v["b10"]).replace(0, np.nan)

@@ -93,16 +93,26 @@ class DiscordAPI:
             if r.status_code == 429:
                 try:
                     wait = float((r.json() or {}).get("retry_after", 1))
-                except ValueError:
-                    wait = float(r.headers.get("Retry-After", 1) or 1)
+                except (ValueError, TypeError, AttributeError):
+                    try:
+                        wait = float(r.headers.get("Retry-After", 1) or 1)
+                    except (TypeError, ValueError):
+                        wait = 1.0
                 last = f"rate limited ({wait:.1f}s)"
-                self.sleep(min(max(wait, 0.1), 30))
+                # a long block (a global limit, a temporary ban) or one past the run's budget isn't waited out: the
+                # next poll tries again, and the outbox keeps what wasn't said
+                if wait > 30 or self.clock() + wait > self.deadline:
+                    self.down = True
+                    break
+                self.sleep(max(wait, 0.1))
                 continue
             if r.status_code >= 500:
                 last = f"HTTP {r.status_code}"
                 self.sleep(min(2 ** attempt, 8))
                 continue
             self.failures = 0
+            if r.status_code == 401:
+                self.down = True     # a revoked or wrong token: every other call this run would fail the same way
             if r.status_code >= 300:
                 raise DiscordError(f"{method} {path}: HTTP {r.status_code} {str(getattr(r, 'text', ''))[:200]}")
             if r.status_code == 204 or not getattr(r, "content", b"x"):
@@ -123,14 +133,14 @@ class DiscordAPI:
         return self._req("GET", "/users/@me") or {}
 
     def latest(self, channel: str, limit: int = 1) -> list[dict]:
-        return sorted(self._req("GET", f"/channels/{channel}/messages", params={"limit": limit}) or [], key=_sid)
+        return sorted(_messages(self._req("GET", f"/channels/{channel}/messages", params={"limit": limit})), key=_sid)
 
     def messages_after(self, channel: str, after: str, pages: int = 5) -> list[dict]:
         """Messages newer than `after`, oldest first (Discord returns pages newest-first)."""
         out: list[dict] = []
         cur = str(after)
         for _ in range(pages):
-            batch = self._req("GET", f"/channels/{channel}/messages", params={"after": cur, "limit": 100}) or []
+            batch = _messages(self._req("GET", f"/channels/{channel}/messages", params={"after": cur, "limit": 100}))
             if not batch:
                 break
             batch = sorted(batch, key=_sid)
@@ -145,17 +155,30 @@ class DiscordAPI:
 
     def send(self, channel: str, content: str | None = None, embeds: list[dict] | None = None,
              reply_to: str | None = None) -> dict:
-        body: dict[str, Any] = {"allowed_mentions": {"parse": []}}
-        if content:
-            body["content"] = content[:2000]
-        if embeds:
-            body["embeds"] = embeds[:10]
-        if reply_to:
-            body["message_reference"] = {"message_id": str(reply_to), "fail_if_not_exists": False}
-        return self._req("POST", f"/channels/{channel}/messages", json=body) or {}
+        """Post a message. Nothing in it pings anyone (allowed_mentions: a command's echo or an item name could say
+        @everyone). Content over Discord's 2,000-character cap goes as several messages, split at line breaks, the
+        first one the reply; embeds are cut to Discord's limits. Each message carries a nonce from its text, so a
+        retry Discord already took (a timeout after it posted) isn't posted twice. Returns the first message."""
+        chunks = note_chunks(content) if content and len(content) > CONTENT_MAX else ([content] if content else [None])
+        first: dict = {}
+        for i, chunk in enumerate(chunks):
+            body: dict[str, Any] = {"allowed_mentions": {"parse": []}}
+            if chunk:
+                body["content"] = chunk
+            if embeds and i == len(chunks) - 1:
+                body["embeds"] = [fit_embed(e) for e in embeds[:10]]
+            if reply_to and i == 0:
+                body["message_reference"] = {"message_id": str(reply_to), "fail_if_not_exists": False}
+            if "content" not in body and "embeds" not in body:
+                continue
+            body["nonce"], body["enforce_nonce"] = _nonce(channel, reply_to, i, body), True
+            out = self._req("POST", f"/channels/{channel}/messages", json=body) or {}
+            first = first or out
+        return first
 
     def edit(self, channel: str, mid: str, embeds: list[dict]) -> None:
-        self._req("PATCH", f"/channels/{channel}/messages/{mid}", json={"embeds": embeds[:10]})
+        self._req("PATCH", f"/channels/{channel}/messages/{mid}",
+                  json={"embeds": [fit_embed(e) for e in embeds[:10]], "allowed_mentions": {"parse": []}})
 
     def react(self, channel: str, mid: str, emoji: str) -> None:
         self._req("PUT", f"/channels/{channel}/messages/{mid}/reactions/{quote(emoji)}/@me")
@@ -168,6 +191,70 @@ def _fingerprint(state: dict) -> str:
     import json
 
     return json.dumps({k: v for k, v in state.items() if k != "last_change"}, sort_keys=True, default=str)
+
+
+CONTENT_MAX = 2000
+# Discord's embed limits (a message over any of them is refused with a 400, and the card or reply is lost)
+EMBED_LIMITS = {"title": 256, "description": 4096, "footer": 2048, "author": 256, "field_name": 256, "field_value": 1024,
+                "fields": 25, "total": 6000}
+
+
+def _clip(s: str, n: int) -> str:
+    """At most n characters, line breaks kept (unlike `_cut`, which makes one line)."""
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def fit_embed(e: dict) -> dict:
+    """An embed cut to Discord's limits, the description shortened last so the total stays under 6,000."""
+    if not isinstance(e, dict):
+        return {}
+    L = EMBED_LIMITS
+    e = dict(e)
+    if e.get("title"):
+        e["title"] = _clip(str(e["title"]), L["title"])
+    if e.get("description"):
+        e["description"] = _clip(str(e["description"]), L["description"])
+    if isinstance(e.get("footer"), dict) and e["footer"].get("text"):
+        e["footer"] = {**e["footer"], "text": _clip(str(e["footer"]["text"]), L["footer"])}
+    if isinstance(e.get("author"), dict) and e["author"].get("name"):
+        e["author"] = {**e["author"], "name": _clip(str(e["author"]["name"]), L["author"])}
+    if isinstance(e.get("fields"), list):
+        e["fields"] = [{**f, "name": _clip(str(f.get("name") or "-"), L["field_name"]),
+                        "value": _clip(str(f.get("value") or "-"), L["field_value"])}
+                       for f in e["fields"][:L["fields"]] if isinstance(f, dict)]
+    size = sum(len(str(x)) for x in (e.get("title") or "", (e.get("footer") or {}).get("text") or "",
+                                       (e.get("author") or {}).get("name") or ""))
+    size += sum(len(f["name"]) + len(f["value"]) for f in e.get("fields") or [])
+    if e.get("description") and size + len(e["description"]) > L["total"]:
+        e["description"] = _clip(e["description"], max(L["total"] - size, 1))
+    return e
+
+
+def _nonce(channel: str, reply_to: str | None, part: int, body: dict) -> str:
+    """At most 25 characters, the same for the same message: Discord drops a second post with an enforced nonce it
+    saw in the last few minutes (a POST that timed out after Discord had taken it, then retried)."""
+    import hashlib
+    import json as _json
+
+    h = hashlib.sha256(_json.dumps([channel, reply_to, part, body.get("content"), body.get("embeds")],
+                                   sort_keys=True, default=str).encode()).hexdigest()
+    return h[:25]
+
+
+def _messages(batch: Any) -> list[dict]:
+    """A page of messages without what can't be one (Discord's answer is data: an error object, a message without an
+    id or author). A malformed message is skipped, never a crash that re-reads the channel every run."""
+    if not isinstance(batch, list):
+        return []
+    out = []
+    for m in batch:
+        if isinstance(m, dict) and str(m.get("id", "")).isdigit():
+            if not isinstance(m.get("author"), dict):
+                m = {**m, "author": {}}
+            if not isinstance(m.get("content"), str):
+                m = {**m, "content": ""}
+            out.append(m)
+    return out
 
 
 def _sid(m: dict) -> int:
@@ -1497,8 +1584,14 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
             bot.errors.append(f"scan reactions: {exc}")
     box["scan_acks"] = acks if (talk and scans) else []
     if talk and not getattr(bot, "locked_out", False):
-        replies = [tuple(x) for x in box.get("replies") or []]
+        replies = [tuple(x) for x in box.get("replies") or [] if isinstance(x, (list, tuple)) and len(x) == 2]
         try:
+            # A reply already in the channel isn't said again: when a run answered and then failed to push its state
+            # (or was cut off by the timeout), the outbox on the data branch still holds the reply.
+            said = answered_in_channel(api, channel, [m for m, _ in replies], bot.state.get("bot_id"))
+            if said:
+                rep["already_said"] = sum(1 for m, _ in replies if m in said)
+                replies = [(m, t) for m, t in replies if m not in said]
             while replies:
                 mid, text = replies[0]
                 api.send(channel, text, reply_to=mid or None)
@@ -1536,6 +1629,21 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
     return rep
 
 
+def answered_in_channel(api: DiscordAPI, channel: str, mids: list, bot_id: str | None) -> set[str]:
+    """The message ids among `mids` that Nixxle has already replied to (Discord itself is the record that survives a
+    failed push). One or two reads, only when replies are waiting; a failed read answers "none" (a rare repeat beats
+    a lost answer)."""
+    ids = sorted({str(m) for m in mids if m and str(m).isdigit()}, key=int)
+    if not ids or not bot_id:
+        return set()
+    try:
+        msgs = api.messages_after(channel, ids[0], pages=2)
+    except DiscordError:
+        return set()
+    return {str((m.get("message_reference") or {}).get("message_id")) for m in msgs
+            if str((m.get("author") or {}).get("id")) == str(bot_id) and isinstance(m.get("message_reference"), dict)} & set(ids)
+
+
 def _outbox_merge(bot: "Bot", replies: list, summary: list, report: dict, decided: list) -> None:
     box = bot.state.setdefault("outbox", {})
     box["replies"] = list(box.get("replies") or []) + [[m, t] for m, t in replies]
@@ -1565,7 +1673,7 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                 msgs = []
             else:
                 msgs = api.messages_after(channel, bot.state["cursor"])
-            for m in msgs:
+            for m in msgs:                      # _messages() dropped anything without an id or an author
                 bot.state["cursor"] = m["id"]
                 author = m.get("author") or {}
                 if author.get("bot") or str(author.get("id")) == bot_id:

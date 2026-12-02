@@ -1,0 +1,22 @@
+# The outside tick as a Cloudflare Worker (docs/ALWAYS-ON.md, "Option B"). Deploy from this folder:
+#   npx wrangler login
+#   npx wrangler secret put GITHUB_TOKEN     # paste the fine-grained token when asked; it is never written here
+#   npx wrangler deploy
+# No secret belongs in this file: it is public, like the rest of the repository.
+name = "wowgold-tick"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = false        # no public URL: the Worker only runs on its schedule
+
+[vars]
+REPO = "poetac/wowgold"
+WORKFLOW = "tick.yml"
+REF = "main"
+
+[triggers]
+# Every 10 minutes (UTC). Blizzard's hourly snapshot then reaches the data branch within about 12 minutes, whatever
+# minute Blizzard moves it to. "*/5 * * * *" also works: tick.yml skips what isn't due.
+crons = ["*/10 * * * *"]
+
+[observability]
+enabled = true             # keeps the Worker's log (each tick's answer from GitHub) in the dashboard

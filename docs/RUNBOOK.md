@@ -86,12 +86,21 @@ current one, so those hours are gone), no Discord answers.
   change the cron line `"4,24,44 * * * *"` to `"5,25,45 * * * *"`, commit to main. Do the same in `discord.yml`
   (`"*/5 * * * *"` → `"1-59/5 * * * *"`). If Actions then shows runs with the event "schedule" within an hour or two,
   collection no longer needs the Mac.
-- **If GitHub still never schedules:** an outside scheduler can start the runs. At cron-job.org (free) create two jobs
-  that POST to `https://api.github.com/repos/poetac/wowgold/actions/workflows/collect.yml/dispatches` (every 20 min)
-  and `.../discord.yml/dispatches` (every 5 min) with body `{"ref":"main"}` and headers
-  `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`. The token: a fine-grained token for this
-  repository only, with **Actions: read and write** and nothing else (it can start, re-run or cancel workflows, but
-  can't read secrets or change code). Rotate it yearly.
+- **The outside tick (the fix that doesn't depend on GitHub's schedule): docs/ALWAYS-ON.md.** A scheduler outside
+  GitHub (cron-job.org, or the Cloudflare Worker in `ops/cloudflare/`) starts `tick.yml` every 10 minutes with a token
+  that has only **Actions: read and write**; the tick starts `collect` when Blizzard can have a new snapshot and none
+  is waiting, and Nixxle (with its health check) unless one is waiting or just ran (`src/wowgold/tick.py`). Extra
+  ticks start nothing, so the Mac's heartbeat and the outside tick run side by side.
+- **What Nixxle watches:** every Nixxle run ends with `wowgold health` (`src/wowgold/health.py`): the newest
+  snapshot's age, missed hours per market day (from the primary house's hourly files), the last analysis, the last
+  Mac tick and outside tick (from the runs' titles), and each workflow's failing streak (from the Actions API).
+  Discord hears each problem once: "no snapshot for 4 hours" (`alerts.stale_hours`) while 2 hours remain before the
+  gap passes 6 hours and its sales are lost (saying whether runs are still being started: then the collector or
+  Blizzard is stuck, not the Mac), "collection is back" when it ends, a workflow failing 3 runs in a row, and "the
+  outside tick stopped" after an hour without one. It runs whenever Nixxle runs and the webhook is set, even with the
+  bot off. Without the outside tick, a gap while the Mac sleeps is seen only by GitHub's rare scheduled runs or by
+  the outside check below.
+  Run it by hand on a data checkout: `WOWGOLD_DATA=datastore wowgold health` (`--json`, `--strict` exits 1 on an alert).
 - **Know when it stops (optional):** create a check at healthchecks.io (free) with a 1-hour period and 1-hour grace,
   put its ping URL in the repository secret `HEALTHCHECK_URL`; every good collect run pings it, and the service emails
   you (or posts to Discord) when the pings stop.

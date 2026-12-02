@@ -298,7 +298,9 @@ def forecast_items(
         p_lm = pos.get(int(item))
         # the summary's level is the 12-hour median in both models: what betting, plan and wagers take the moves from
         lv = float(level.get(item, r["mkt"]))
-        if not lv or lv <= 0:
+        if math.isnan(lv):      # sold out for the last 12 hours (rows, no price): its level is the view's price, as
+            lv = float(r["mkt"])    # for an item with no recent rows; a NaN level stopped every forecast (round)
+        if not lv or not lv > 0:
             continue
         eff_now, _, _ = item_effect(tags, events, priors, now)
         base_now = math.log(lv) - eff_now
@@ -550,15 +552,21 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     expired: dict[str, int] = {}
     for f in files[-3:]:
         for r in store.read_jsonl(str(f.relative_to(store.root))):
-            t = pd.Timestamp(r["target"])
-            key = _fc_key(r)
+            try:    # a row without its target, item or range is no forecast; it stopped every run's scoring
+                t = pd.Timestamp(r["target"])
+                int(r["item"]), float(r["median"]), float(r["p10"]), float(r["p90"])
+                key = _fc_key(r)
+            except (KeyError, TypeError, ValueError):
+                continue
             if key in seen or not ((lo < t <= hi) or key in pending):
                 continue
             seen.add(key)
             src, actual = "hourly", None
             if have_hourly:
                 sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3)))]
-                if not sub.empty:
+                # an item sold out around its target has rows without a price: no actual (a NaN one stopped the
+                # learn step at round(), every run, since the window it retries never moved on)
+                if sub["mkt"].notna().any():
                     actual = float(sub["mkt"].median())
             if actual is None and dd is not None:
                 v = dd.get((int(r["item"]), mday(t)))
@@ -577,7 +585,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             made = pd.Timestamp(r["made"]) if r.get("made") else None
             if made is not None and have_hourly:
                 sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(made - pd.Timedelta(hours=3), made))]
-                if not sub.empty:
+                if sub["mkt"].notna().any():
                     base = float(sub["mkt"].median())
             if base is None and made is not None and dd is not None:
                 v = dd.get((int(r["item"]), mday(made - pd.Timedelta(days=1))))   # the last market day already closed
