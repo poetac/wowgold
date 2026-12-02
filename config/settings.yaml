@@ -143,7 +143,7 @@ forecast:
   drift_mode: legacy          # "clamped": clamp tag + market drift together to -6%..+3%/wk; drift alone never picks a target past 7 days
   best_target: legacy         # "risk_adjusted": best target by the 25th percentile, among +Nd horizons up to best_max_days and event peaks
   best_max_days: 14           # the furthest +Nd horizon "risk_adjusted" may pick (event peaks count wherever they fall)
-  model: legacy               # "v2": fitted level model + empirical residual bands (docs/MODEL.md "Forecast v2"); off until the owner switches it
+  model: v2                   # the owner switched it on Dec 2, 2026 (decision card); "legacy": the 12h median + daily-vol band (docs/MODEL.md "Forecast v2")
   cross_house: "off"          # "offset" (v2 only): add the item's gap to the other houses minus its usual gap (daily rows for daily-only houses)
   shadow: v2                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
 research:

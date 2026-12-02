@@ -55,7 +55,7 @@ def test_the_shadow_setting_defaults_to_v2_and_is_checked():
     from wowgold.configcheck import settings_errors
 
     raw = load_yaml(Path(__file__).resolve().parents[1] / "config" / "settings.yaml", {})
-    assert raw["forecast"]["shadow"] == "v2" and raw["forecast"]["model"] == "legacy"
+    assert raw["forecast"]["shadow"] == "v2" and raw["forecast"]["model"] in ("legacy", "v2")   # the owner switched to v2 on Dec 2
     assert not settings_errors(raw)
     assert not settings_errors({"forecast": {"shadow": False}})          # YAML reads a bare off as false
     assert len(settings_errors({"forecast": {"shadow": "v3"}})) == 1
@@ -130,6 +130,16 @@ def test_a_failing_shadow_never_breaks_the_run(tmp_path, monkeypatch):
 
 def test_the_selftest_survives_a_failing_v2(monkeypatch):
     """A v2 that raises inside the whole analysis: no step error, the live forecast stands."""
+    from wowgold.config import Settings
+
+    real_load = Settings.load
+
+    def load(*a, **k):
+        st = real_load(*a, **k)
+        st.raw.setdefault("forecast", {})["model"] = "legacy"       # the shadow only runs beside legacy
+        return st
+
+    monkeypatch.setattr(Settings, "load", staticmethod(load))
     real = pipeline.forecast_items
     seen = {}
 
@@ -178,6 +188,7 @@ def test_the_selftest_with_the_shadow_off_never_runs_v2(monkeypatch):
     def load(*a, **k):
         st = real_load(*a, **k)
         st.raw.setdefault("forecast", {})["shadow"] = False         # a bare `off` in YAML
+        st.raw["forecast"]["model"] = "legacy"                      # the shadow only runs beside legacy
         return st
 
     def fi(*a, **k):

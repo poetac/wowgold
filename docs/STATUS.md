@@ -27,7 +27,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 - **Studies**: drift at 3-14 days adds nothing measurable; the wager cards' chances run far too low on API data (hit
   said 5.6%, happened 22.7%); a pooled seven-house panel model gives better bands up to 12h but a worse point
   forecast beyond (a research variant only).
-- **Waiting on him**: switch to v2 now or after a week of shadow scores (recommended: after); research update
+- **He switched the live forecast to v2** (decision card, Dec 2, 12:14 am Phoenix): `forecast.model: v2` takes effect
+  when the pull request merges; the shadow stops by itself then, and the live scorecard scores v2 from that day.
+- **Waiting on him**: research update
   20261202-0503 (recommended: accept 05, 06, 03, 04; ignore 02; hold 01 for E1 on Dec 16).
 
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
