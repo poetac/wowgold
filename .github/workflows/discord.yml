@@ -38,6 +38,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # The health check counts missed snapshot hours from the primary house's hourly files: only the last four UTC
+      # days (about 1.5 MB each), which cover the last two market days and today's.
+      - name: Which hourly files the health check reads
+        id: days
+        run: |
+          {
+            echo "files<<EOF"
+            for k in 0 1 2 3; do d=$(date -u -d "-$k day" +%Y-%m-%d); echo "/hourly/114/${d:0:7}/$d.csv"; done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       # Only what the bot reads and writes, without the history's blobs (F08): the data branch grows by gigabytes.
       - name: Check out the data branch (bot state only)
         id: data
@@ -49,10 +60,11 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
-            state
-            inbox
-            ledger
-          sparse-checkout-cone-mode: true
+            /state/
+            /inbox/
+            /ledger/
+            ${{ steps.days.outputs.files }}
+          sparse-checkout-cone-mode: false
 
       - name: No data branch yet
         if: steps.data.outcome != 'success'
@@ -139,6 +151,20 @@ jobs:
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_OWNER_ID: ${{ secrets.DISCORD_OWNER_ID }}
         run: python -m wowgold discord deliver
+
+      # Is the machine running? Snapshot age against the 6-hour gap that loses sales, missed hours per market day,
+      # failing workflow streaks (src/wowgold/health.py). Each problem reaches Discord once (state/alerts_sent.json,
+      # pushed with the next step), never once per run. It runs only when this workflow runs: a sleeping Mac starts
+      # nothing, so only GitHub's rare scheduled runs (or an outside trigger) can see a gap while it is open.
+      - name: Health check
+        if: steps.todo.outputs.run == 'true'
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" > runs.json || true
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/runs?per_page=30" > collect-runs.json || true
+          python -m wowgold health --runs runs.json --runs collect-runs.json --notify
 
       - name: Push what was said
         if: steps.todo.outputs.run == 'true'

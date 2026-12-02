@@ -313,6 +313,39 @@ def cmd_notify(a) -> int:
     return 0
 
 
+def cmd_health(a) -> int:
+    """How fresh the data is and whether the workflows run (wowgold.health). Exit 0, or with --strict 1 when there
+    is a problem worth an alert. --notify posts each problem to Discord once (never fails the job)."""
+    from .config import Paths, Settings
+    from .health import notify, report, text
+    from .store import Store
+    p = Paths()
+    store, settings = Store(p.data, p.cache), Settings.load(p)
+    runs = None
+    for f in a.runs or []:
+        try:
+            d = json.loads(Path(f).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:     # a failed `gh api` leaves an empty file: report without the runs
+            print(f"runs file {f}: {type(exc).__name__}", file=sys.stderr)
+            continue
+        runs = (runs or []) + list((d.get("workflow_runs") if isinstance(d, dict) else d) or [])
+    rep = report(store, settings, runs=runs)
+    print(json.dumps(rep, indent=1, default=str) if a.json else text(rep))
+    if a.notify:
+        from .alerts import Discord
+        try:
+            disc = Discord(store, settings)
+            if disc.enabled:
+                sent = notify(rep, disc, tz=settings.get("time.timezone", "America/Phoenix"))
+                disc.save()
+                print(f"alerts sent: {len(sent)}")
+            else:
+                print("discord not configured")
+        except Exception as exc:  # an alert must never fail the job
+            print(f"notify failed: {type(exc).__name__}")
+    return 1 if a.strict and rep["status"] == "alert" else 0
+
+
 def cmd_selftest(a) -> int:
     from .selftest import main as st_main
     return st_main()
@@ -441,6 +474,13 @@ def main(argv: list[str] | None = None) -> int:
     nt.add_argument("--key", help="de-duplication key for health messages")
     nt.add_argument("--hours", default="6", help="send the same health message at most once per this many hours")
     nt.set_defaults(fn=cmd_notify)
+
+    he = sub.add_parser("health", help="how fresh the data is, missed snapshot hours, failing workflows")
+    he.add_argument("--runs", action="append", help="a saved Actions runs API answer (repeatable)")
+    he.add_argument("--json", action="store_true")
+    he.add_argument("--notify", action="store_true", help="post each new problem to Discord once")
+    he.add_argument("--strict", action="store_true", help="exit 1 when there is a problem worth an alert")
+    he.set_defaults(fn=cmd_health)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

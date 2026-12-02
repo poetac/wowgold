@@ -7,6 +7,12 @@ on:
     paths: ["src/**", "tests/**", "addon/**", "mac/**", "site/**", "config/**", "pyproject.toml", "requirements/**",
             ".github/**"]
 
+# A newer push to the same branch (or PR) makes the running check moot: cancel it instead of queueing behind it.
+# CI writes nothing, so cancelling is always safe (unlike the data-writer group, which queues).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -14,11 +20,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # 3.12 is what every workflow runs; 3.13 is the early warning for the day the runners or a lock bump move on.
+    # The lock (requirements/dev.txt) carries the hashes of both versions' wheels. numpy 2.5 no longer installs on
+    # 3.11, so pyproject's ">=3.11" is for hand installs with older pins only.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements/dev.txt
       - name: Install (locked, hash-checked)
@@ -29,12 +42,13 @@ jobs:
         run: ruff check src tests
       - name: config files load and type-check
         run: python -m wowgold config check --github
+      # the workflow files themselves are checked by tests/test_workflows.py (parse, timeouts, the writers' group)
       - run: pytest -q
       - name: dashboard script parses
+        if: matrix.python == '3.12'
         run: node --check site/app.js
       - name: shell scripts parse
+        if: matrix.python == '3.12'
         run: |
           for f in mac/*.sh .github/scripts/*.sh; do bash -n "$f"; done
           if command -v shellcheck >/dev/null; then shellcheck -S error mac/*.sh .github/scripts/*.sh; fi
-      - name: workflows parse
-        run: python -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]; print('ok')"

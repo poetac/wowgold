@@ -199,7 +199,12 @@ WowGoldDB = {{
     analyze(ctx)
     build_site(ctx)
     errors = list(ctx.health["errors"])
+    # the health check reads the collector's own files: ten unbroken simulated days have no missed hour and no alert
+    from . import health
+    hr = health.report(store, settings, now=ctx.now)
     checks = {
+        "health_sees_every_hour": hr["status"] != "alert" and any(d["closed"] for d in hr["market_days"])
+        and all(d["missed"] == 0 for d in hr["market_days"] if d["closed"]),
         "hourly_rows": len(ctx.hourly) > 1000,
         "view_items": len(ctx.view) >= 8,
         "sales_estimated": float(ctx.view["sold_day_lo"].fillna(0).sum()) > 0,

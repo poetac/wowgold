@@ -1,0 +1,307 @@
+"""Is the machine running? One report on how fresh everything is, and one Discord alert per problem (not per run).
+
+GitHub's own schedule almost never fires for this repository: the owner's Mac sync is the heartbeat (docs/RUNBOOK.md
+"Scheduling"). While the Mac sleeps nothing is collected, and Blizzard keeps only the current snapshot, so those hours
+are gone. Worse, the sales estimate diffs two consecutive snapshots and gives up past `collect.MAX_DIFF_GAP_HOURS`
+(6 h): one hole longer than that loses the sales of the whole hole (Dec 1: 7 of 24 snapshots, one 7-hour hole).
+
+`report()` reads only the data branch's small state files, the primary house's hourly files of the last few days
+(their `ts` column), and optionally a dump of the Actions runs API. `notify()` posts at most one message per
+episode, keyed in state/alerts_sent.json by the snapshot the episode started from, so a check every 5 minutes says
+"no snapshot for 4 hours" once, and "collection is back" once when it ends.
+
+What it can't do: run while nothing runs. It is called by Nixxle's workflow (every Mac tick, and the rare scheduled
+run); only an outside trigger (healthchecks.io, or a scheduler starting the workflows) watches a sleeping Mac.
+"""
+
+from __future__ import annotations
+
+import csv
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+try:  # the one number the gap warning is about; collect pulls in pandas, the fallback keeps this module light
+    from .collect import MAX_DIFF_GAP_HOURS
+except Exception:  # pragma: no cover
+    MAX_DIFF_GAP_HOURS = 6.0
+
+STALE_HOURS = 4.0          # warn when the newest snapshot is this old: 2 hours before the 6-hour gap loses sales
+HOUSE_LAG_HOURS = 3.0      # one house this far behind the newest is reported (Blizzard paused that house)
+FAIL_STREAK = 3            # a workflow failing this many runs in a row is alerted once
+BAD = {"failure", "timed_out", "startup_failure"}   # "cancelled" is left out: the queue cancels harmlessly
+
+
+def _ts(v) -> datetime | None:
+    if v in (None, ""):
+        return None
+    try:
+        if isinstance(v, (int, float)):
+            return datetime.fromtimestamp(float(v), tz=timezone.utc)
+        s = str(v).replace("Z", "+00:00")
+        t = datetime.fromisoformat(s)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def _hours(a: datetime | None, b: datetime) -> float | None:
+    return None if a is None else round((b - a).total_seconds() / 3600, 2)
+
+
+def _iso(t: datetime | None) -> str | None:
+    return t.isoformat(timespec="minutes") if t else None
+
+
+# ------------------------------------------------------------------------------------------- snapshots
+def snapshot_times(store, house: int, since: datetime, until: datetime, found: set | None = None) -> list[datetime]:
+    """Every distinct snapshot time of `house` in [since, until], from the hourly files' `ts` column (one file per
+    UTC day). The UTC days whose file was there go into `found`: a day without a file is unknown, not empty (Nixxle's
+    checkout holds only the last few)."""
+    out: set[datetime] = set()
+    day = since.date()
+    while day <= until.date():
+        p = store.root / "hourly" / str(house) / day.strftime("%Y-%m") / f"{day.isoformat()}.csv"
+        try:
+            with p.open(newline="", encoding="utf-8") as fh:
+                last = None
+                for row in csv.reader(fh):
+                    if not row or row[0] == last or row[0] == "ts":
+                        continue
+                    last = row[0]
+                    t = _ts(row[0])
+                    if t and since <= t <= until:
+                        out.add(t)
+            if found is not None:
+                found.add(day)
+        except (OSError, UnicodeDecodeError, csv.Error):
+            pass
+        day += timedelta(days=1)
+    return sorted(out)
+
+
+def market_days(times: list[datetime], now: datetime, boundary_hour: int = 10, days: int = 3,
+                found: set | None = None) -> list[dict]:
+    """Per market day (10:00 UTC to 10:00 UTC), newest first: snapshots seen, hours that had none, the longest hole.
+    An hour "had none" when no snapshot falls in it; the current day counts only the hours already over. With
+    `found` (the UTC days that had a file), a day missing one of its files is left out rather than called empty."""
+    out = []
+    start_today = now.replace(minute=0, second=0, microsecond=0)
+    start_today -= timedelta(hours=(start_today.hour - boundary_hour) % 24)
+    for k in range(days):
+        start = start_today - timedelta(days=k)
+        end = min(start + timedelta(days=1), now.replace(minute=0, second=0, microsecond=0))
+        if found is not None and not {start.date(), (end - timedelta(seconds=1)).date()} <= found:
+            continue
+        mine = [t for t in times if start <= t < start + timedelta(days=1)]
+        buckets = {t.replace(minute=0, second=0, microsecond=0) for t in mine}
+        hours = int((end - start).total_seconds() // 3600)
+        missed = [start + timedelta(hours=h) for h in range(hours) if start + timedelta(hours=h) not in buckets]
+        # the longest hole between consecutive snapshots, the day's edges included (a gap opened yesterday counts)
+        edges = [t for t in times if t < start][-1:] + mine
+        holes = [(b - a).total_seconds() / 3600 for a, b in zip(edges, edges[1:])]
+        if k == 0 and edges:
+            holes.append((now - edges[-1]).total_seconds() / 3600)
+        longest = round(max(holes), 1) if holes else None
+        out.append({"day": start.strftime("%Y-%m-%d"), "closed": k > 0, "snapshots": len(mine), "hours": hours,
+                    "missed": len(missed), "missed_hours": [m.strftime("%H:00") for m in missed],
+                    "longest_gap_h": longest,
+                    "sales_lost": bool(longest is not None and longest > MAX_DIFF_GAP_HOURS)})
+    return out
+
+
+# ------------------------------------------------------------------------------------------- workflow runs
+def summarize_runs(runs: list[dict], now: datetime) -> dict:
+    """From the Actions runs API (`workflow_runs` items): the Mac's last tick (the newest repository_dispatch) and,
+    per workflow, the last success and how many of its latest finished runs failed in a row."""
+    seen: dict = {}
+    wf = ".github/workflows/"
+    for r in runs or []:
+        # only this repository's workflow files (Dependabot's dynamic runs are not the machine)
+        if isinstance(r, dict) and r.get("id") is not None and str(r.get("path") or wf).startswith(wf):
+            seen[r["id"]] = r
+    rows = sorted(seen.values(), key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    out: dict = {"workflows": {}}
+    tick = next((r for r in rows if r.get("event") == "repository_dispatch"), None)
+    if tick:
+        t = _ts(tick.get("created_at"))
+        out["mac_tick"] = {"at": _iso(t), "age_h": _hours(t, now)}
+    for r in rows:
+        name = str(r.get("name") or r.get("path") or "?")
+        w = out["workflows"].setdefault(name, {"streak": 0, "streak_open": True, "last_success": None,
+                                               "first_failed": None, "first_failed_at": None})
+        if r.get("status") != "completed":
+            continue
+        c = r.get("conclusion")
+        if c == "success":
+            w["streak_open"] = False
+            if w["last_success"] is None:
+                w["last_success"] = _iso(_ts(r.get("created_at")))
+        elif c in BAD and w["streak_open"]:
+            w["streak"] += 1
+            w["first_failed"] = r.get("id")          # the oldest of the streak, since rows go newest first
+            w["first_failed_at"] = _iso(_ts(r.get("created_at")))
+            w.setdefault("url", r.get("html_url"))
+    for w in out["workflows"].values():
+        w.pop("streak_open", None)
+    return out
+
+
+# ------------------------------------------------------------------------------------------- the report
+def report(store, settings=None, now: datetime | None = None, runs: list[dict] | None = None) -> dict:
+    now = now or datetime.now(timezone.utc)
+    get = settings.get if settings is not None else (lambda k, d=None: d)
+    stale_h = float(get("alerts.stale_hours", STALE_HOURS))
+    primary = int(get("game.houses.primary", 114))
+    boundary = int(get("time.day_boundary_utc_hour", 10))
+    problems: list[dict] = []
+
+    lm = store.read_json("state/last_modified.json", {}) or {}
+    houses = {}
+    for h, v in lm.items():
+        t = _ts((v or {}).get("ts")) if isinstance(v, dict) else None
+        if t:
+            houses[str(h)] = {"ts": _iso(t), "age_h": _hours(t, now)}
+    health = store.read_json("state/health.json", {}) or {}
+    source = health.get("data_source")
+
+    found: set = set()
+    times = snapshot_times(store, primary, now - timedelta(days=4), now, found)
+    newest = max([_ts(v["ts"]) for v in houses.values()] + times[-1:], default=None)
+    prim = _ts((houses.get(str(primary)) or {}).get("ts")) or (times[-1] if times else None)
+    snap = {"newest": _iso(newest), "age_h": _hours(newest, now), "primary_age_h": _hours(prim, now),
+            "deadline": _iso(prim + timedelta(hours=MAX_DIFF_GAP_HOURS)) if prim else None}
+    days = market_days(times, now, boundary, found=found) if times else []
+
+    if prim is None:
+        if source == "api":
+            problems.append({"key": "no_snapshot", "level": "warn", "text": "No API snapshot of the primary house found."})
+    else:
+        age = (now - prim).total_seconds() / 3600
+        if age >= stale_h:
+            left = MAX_DIFF_GAP_HOURS - age
+            problems.append({"key": "stale", "level": "alert", "since": _iso(prim), "age_h": round(age, 1),
+                             "text": f"No new snapshot for {age:.1f} hours" + (
+                                 f": {left:.1f} hours left before the gap passes {MAX_DIFF_GAP_HOURS:g} hours and its sales "
+                                 "are lost." if left > 0 else f": past {MAX_DIFF_GAP_HOURS:g} hours, this gap's sales are lost.")})
+        if newest:
+            for h, v in houses.items():
+                lag = (newest - _ts(v["ts"])).total_seconds() / 3600
+                if lag >= HOUSE_LAG_HOURS:
+                    problems.append({"key": f"house_lag:{h}", "level": "warn",
+                                     "text": f"House {h} is {lag:.0f} hours behind the others."})
+    for d in days:
+        if d["closed"] and d["sales_lost"]:
+            problems.append({"key": f"day_gap:{d['day']}", "level": "info",
+                             "text": f"Market day {d['day']}: {d['missed']} of 24 hours missed, a {d['longest_gap_h']:g}-hour "
+                                     "hole (its sales are not counted)."})
+
+    finished = _ts(health.get("finished"))
+    pipe = {"finished": _iso(finished), "age_h": _hours(finished, now), "errors": list(health.get("errors") or [])[:5],
+            "data_source": source}
+    if pipe["errors"]:
+        problems.append({"key": "pipeline_errors", "level": "warn",
+                         "text": f"The last analysis had {len(health.get('errors') or [])} error(s): {pipe['errors'][0][:160]}"})
+
+    game = None
+    inv = store.read_json("ledger/inventory.json", {}) or {}
+    seen = [_ts(c.get("moneyAt")) for c in (inv.get("chars") or {}).values() if isinstance(c, dict)]
+    seen = [t for t in seen if t]
+    if seen:
+        game = {"last_seen": _iso(max(seen)), "age_h": _hours(max(seen), now)}
+
+    rs = summarize_runs(runs, now) if runs is not None else None
+    for name, w in ((rs or {}).get("workflows") or {}).items():
+        if w["streak"] >= FAIL_STREAK:
+            problems.append({"key": f"fail:{name}:{w['first_failed']}", "level": "alert", "workflow": name,
+                             "text": f"`{name}` has failed {w['streak']} runs in a row (since {w['first_failed_at']})."})
+
+    level = "ok"
+    if any(p["level"] == "alert" for p in problems):
+        level = "alert"
+    elif any(p["level"] == "warn" for p in problems):
+        level = "warn"
+    return {"now": _iso(now), "status": level, "snapshot": snap, "houses": houses, "market_days": days,
+            "pipeline": pipe, "game": game, "data_mb": (health.get("coverage") or {}).get("data_mb"),
+            "runs": rs, "problems": problems}
+
+
+def text(rep: dict) -> str:
+    """The report in a few lines (the command's default output)."""
+    s = rep["snapshot"]
+    lines = [f"status: {rep['status']}",
+             f"newest snapshot: {s['newest'] or '-'} ({s['age_h']} h ago); the 6-hour deadline: {s['deadline'] or '-'}"]
+    for d in rep["market_days"]:
+        lines.append(f"market day {d['day']}{'' if d['closed'] else ' (so far)'}: {d['snapshots']} snapshots, "
+                     f"{d['missed']}/{d['hours']} hours missed, longest gap {d['longest_gap_h']} h"
+                     + (" (sales lost)" if d["sales_lost"] else ""))
+    p = rep["pipeline"]
+    lines.append(f"last analysis: {p['finished'] or '-'} ({p['age_h']} h ago), {len(p['errors'])} error(s)")
+    if rep.get("game"):
+        lines.append(f"addon data: last seen in game {rep['game']['last_seen']}")
+    if rep.get("data_mb") is not None:
+        lines.append(f"data branch: {rep['data_mb']} MB")
+    rs = rep.get("runs") or {}
+    if rs.get("mac_tick"):
+        lines.append(f"last Mac tick: {rs['mac_tick']['at']} ({rs['mac_tick']['age_h']} h ago)")
+    for name, w in sorted((rs.get("workflows") or {}).items()):
+        lines.append(f"{name}: last success {w['last_success'] or '-'}, failing streak {w['streak']}")
+    lines += [f"{p['level']}: {p['text']}" for p in rep["problems"]]
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------------------------------------- alerts
+def _local(t: datetime, tz: str) -> str:
+    return t.astimezone(ZoneInfo(tz)).strftime("%I:%M %p").lstrip("0").lower()
+
+
+def _why_stale(rep: dict) -> str:
+    """The likely cause: a Mac that ticked within the hour is awake, so the collector or Blizzard's feed is stuck."""
+    tick = ((rep.get("runs") or {}).get("mac_tick") or {}).get("age_h")
+    if tick is not None and tick < 1:
+        return ("Your Mac is awake (it ticked in the last hour), so the collector or Blizzard's feed is stuck: "
+                "see the latest `collect` run in the Actions tab.")
+    return "Collection runs while your Mac is awake: wake it, or run `collect` from the GitHub app."
+
+
+def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = None) -> list[str]:
+    """One Discord message per episode. Keys live in state/alerts_sent.json (pruned after 14 days):
+    `watch:stale:<snapshot ts>` for a gap (its start never changes while it lasts), `watch:back:<same>` when it ends,
+    `watch:fail:<workflow>:<first failed run>` for a failing streak. The caller saves `disc`."""
+    now = now or datetime.now(timezone.utc)
+    sent: list[str] = []
+    state = disc.state
+    stale = next((p for p in rep["problems"] if p["key"] == "stale"), None)
+    if stale:
+        key = f"watch:stale:{stale['since']}"
+        since = _ts(stale["since"])
+        # the pipeline's own stale alert (pipeline.send_alerts) for this same gap counts as said
+        prior = _ts(state.get("health:stale_snapshot"))
+        if key not in state and prior and since and prior > since:
+            state[key] = state["health:stale_snapshot"]
+        if key not in state:
+            deadline = since + timedelta(hours=MAX_DIFF_GAP_HOURS)
+            msg = (f"No new auction snapshot since {_local(since, tz)} ({stale['age_h']:.1f} hours). "
+                   + (f"If none comes by {_local(deadline, tz)}, the sales of the whole gap are lost. "
+                      if deadline > now else "The gap is past 6 hours: its sales are lost. ")
+                   + _why_stale(rep))
+            if disc.once(key, "Collection has stopped", msg):
+                state["health:stale_snapshot"] = state[key]   # and the pipeline doesn't say it again
+                sent.append(key)
+    newest = _ts(rep["snapshot"].get("newest"))
+    for key in [k for k in list(state) if k.startswith("watch:stale:")]:
+        since = _ts(key.split(":", 2)[2])
+        back = "watch:back:" + key.split(":", 2)[2]
+        if stale and key == f"watch:stale:{stale['since']}" or back in state or not since or not newest or newest <= since:
+            continue
+        gap = (newest - since).total_seconds() / 3600
+        msg = (f"Collection is back: a snapshot at {_local(newest, tz)} after a {gap:.1f}-hour gap"
+               + (f" (over {MAX_DIFF_GAP_HOURS:g} hours: the sales in it are not counted)." if gap > MAX_DIFF_GAP_HOURS
+                  else " (the sales in it are still counted)."))
+        if disc.once(back, "Collection is back", msg, color=0x2ECC71):
+            sent.append(back)
+    for p in rep["problems"]:
+        if p["key"].startswith("fail:"):
+            key = "watch:" + p["key"]
+            if disc.once(key, "A workflow keeps failing", p["text"] + " Each run says why in its log (Actions tab)."):
+                sent.append(key)
+    return sent
