@@ -19,7 +19,7 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `wagers` | the wager cards, numbered: buy ≤, target by date, chance, if it hits / bad week once bought / expected, in the game's money format |
 | `flips` | merchant flips: AH listings under what a merchant pays, the flip watch list (for *Search flips* in game) and the flip trial so far |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
-| `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make |
+| `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make; `report 2` is the next page |
 
 Anyone in the channel can also:
 
@@ -27,6 +27,16 @@ Anyone in the channel can also:
 |---|---|
 | `bug <what happened>` | logs a bug report; Nixxle replies with the GitHub issue once it's filed (docs/FRIENDS.md). Named by alias only: `owner`, a contributor's alias, or `discord` |
 | `scouts` | who sent Goblin Scout sightings lately, and how many per house |
+
+**Friends share the server.** Anyone who isn't `DISCORD_OWNER_ID` gets a `help` of their own (what Nixxle is, `bug`,
+`scouts`, `flips`, `arena`, and the owner's screens as read-only), and the replies written to the owner (`today`,
+`status`, `quests`, `wagers`, `report`) start with "The boss's ledger, read-only" so nobody reads "your gold" as theirs.
+A friend's `bug` reply says the issue is public and signed with their alias. A change typed by anyone else gets
+"Only the boss can change the ledger", with a pointer to `help`.
+
+A word typed to Nixxle on purpose (`!stauts`, or a mention) that isn't a command gets the nearest one ("Did you mean
+`status`?"). Long replies are cut between whole lines, with a line saying how many more there are and where, and
+`wagers` keeps its last line (what to type). Purchases made one at a time on the same card show as one line (×21).
 
 Only you (the user id in `DISCORD_OWNER_ID`) can change anything:
 
@@ -39,13 +49,15 @@ Only you (the user id in `DISCORD_OWNER_ID`) can change anything:
 | `maxwager 2` | most gold in one wager, 0–100 |
 | `goal done riding40` / `goal open riding40` / `mount done` | mark a reserve goal reached (or not) |
 
-Number references: findings use their own number (`#01` in `report`, the last part of the id; the newest scout
-report wins if two share a number). Wagers use their position in the `wagers` list.
+Number references: findings use their own number (`#01` in `report`, the last part of the id). When two waiting
+scout reports both have a `#01`, `report` puts the report's time in front (`#1753-01`) and `accept 1753-01` takes it;
+a bare `accept 01` is refused and names both. Wagers use their position in the `wagers` list.
 
 ## Cards and reactions
 
-Each new wager and each new pending finding gets one card with ✅ and ❌ already on it. Tap ✅ to accept / place,
-❌ to ignore / skip. Tapping both means "not sure": Nixxle waits until only one is left. After the decision goes
+Each new wager and each new pending finding gets one card with ✅ and ❌ already on it, and its last line says
+what a tap does ("Tap ✅ to place it (you'll buy at the price above), ❌ to skip it", "Tap ✅ to make this change, ❌ to
+ignore it"). Tap ✅ to accept / place, ❌ to ignore / skip. Tapping both means "not sure": Nixxle waits until only one is left. After the decision goes
 through, the card is edited to say what happened. A finding decided on GitHub or in the game closes its card
 ("decided elsewhere"). A wager that comes back the next day under a new id keeps its card, updated with the new
 numbers; a wager you placed doesn't get a second card for two weeks.
