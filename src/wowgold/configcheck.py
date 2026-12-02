@@ -57,7 +57,40 @@ def check(paths: Paths | None = None) -> list[str]:
         guard("config/routes/", lambda: load_routes(cfg / "routes"))
     if (cfg / "scout_wagers.yaml").exists():
         errors += scout_errors(guard("config/scout_wagers.yaml", lambda: load_yaml(cfg / "scout_wagers.yaml", {}) or {}))
+    if (cfg / "contributors.yaml").exists():
+        errors += contributors_errors(guard("config/contributors.yaml",
+                                            lambda: load_yaml(cfg / "contributors.yaml", {}) or {}))
     return errors
+
+
+def contributors_errors(raw: Any) -> list[str]:
+    """Aliases unique and plain; a webhook is its id alone (a pasted URL would publish the token that posts)."""
+    import re
+
+    if raw is None:
+        return []
+    if not isinstance(raw, dict):
+        return ["config/contributors.yaml: not a mapping"]
+    out, seen = [], set()
+    for i, c in enumerate(raw.get("contributors") or []):
+        where = f"config/contributors.yaml: contributors[{i}]"
+        if not isinstance(c, dict) or not isinstance(c.get("alias"), str):
+            out.append(f"{where}: needs an alias")
+            continue
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,30}", c["alias"]):
+            out.append(f"{where}: alias {c['alias']!r} must be lower-case letters, digits and dashes")
+        if c["alias"] in seen:
+            out.append(f"{where}: alias {c['alias']!r} is listed twice")
+        seen.add(c["alias"])
+        for k in ("webhook", "discord_user"):
+            v = c.get(k)
+            if v is not None and not re.fullmatch(r"\d{15,22}", str(v)):
+                out.append(f"{where}: {k} must be the numeric id only (never the webhook's URL or token)")
+    houses = raw.get("houses")
+    if houses is not None and not (isinstance(houses, dict) and all(
+            isinstance(v, dict) and all(isinstance(x, int) for x in v.values()) for v in houses.values())):
+        out.append("config/contributors.yaml: houses must map a ruleset to {Alliance, Horde, neutral: house id}")
+    return out
 
 
 def settings_errors(raw: dict) -> list[str]:

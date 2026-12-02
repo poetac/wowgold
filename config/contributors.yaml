@@ -1,0 +1,27 @@
+# Who may send Goblin Scout sightings (docs/FRIENDS.md). This file is public: aliases only, never a name, a
+# character or an account. Changes here are the owner's.
+#
+# A friend's uploader posts their WowGoldScout.lua to a Discord webhook the owner made for that friend, in the scans
+# channel (secret DISCORD_SCANS_CHANNEL_ID). Nixxle reads the file only when the webhook's id is listed here: the id
+# is the first number in the webhook's URL (https://discord.com/api/webhooks/<id>/<token>). Never put the token
+# (the part after the id) here. Deleting the webhook in Discord, or `active: false`, stops a friend's uploads.
+# `discord_user` (optional): their Discord user id, so a file they drop into the scans channel by hand counts too,
+# and a `bug` they type is filed under their alias.
+contributors:
+  - alias: owner          # the owner's own Goblin Scout file, uploaded by the Mac sync (no webhook needed)
+  # - alias: scout-ember
+  #   webhook: "123456789012345678"
+  #   discord_user: "234567890123456789"
+  #   active: true
+  #   since: 2026-12-02
+
+# Where a sighting was made -> auction house id. Forever has no realms: the game's realm name is the ruleset. The
+# neutral (Blackwater) house is the one at a neutral auctioneer. A ruleset missing here is refused and counted under
+# "unknown house" in `wowgold contrib summary`: add it when that shows up.
+houses:
+  Normal: {Alliance: 111, Horde: 114, neutral: 117}
+  PvP: {Alliance: 110, Horde: 113, neutral: 116}
+  Hardcore: {Alliance: 112, Horde: 115, neutral: 118}
+  RP: {Alliance: 119, Horde: 120, neutral: 121}
+  RP-PvP: {Alliance: 123, Horde: 124, neutral: 125}
+neutral_zones: [Booty Bay, Gadgetzan, Everlook]

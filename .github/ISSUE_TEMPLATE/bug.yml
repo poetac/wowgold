@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in Goblin Ledger, Goblin Scout, the dashboard or Nixxle isn't right.
+labels: [bug-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Easier ways: in game, Goblin Ledger's settings have **Report a bug...** (or type `/gl bug`), and Goblin
+        Scout has `/scout bug ...`; in Discord, type `bug <what happened>` in Nixxle's channel. Those are filed here
+        for you. This repository is public: leave out character, account and other players' names.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: line
+    attributes:
+      label: The report line from the game (optional)
+      description: The "Report a bug" window shows one line to copy; paste it here.
+      render: text
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Goblin Ledger (in game), Goblin Scout (in game), Dashboard, Nixxle (Discord), Uploader or sync, Other]

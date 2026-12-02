@@ -220,6 +220,46 @@ def cmd_auctionator_import(a) -> int:
     return 0
 
 
+def cmd_contrib_ingest(a) -> int:
+    from . import contrib
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    rep = contrib.ingest_text(Store(p.data, p.cache), Path(a.file).read_text(encoding="utf-8", errors="replace"),
+                              a.who, cfg=contrib.load_config(p), source="upload")
+    print(json.dumps(rep, indent=1))
+    return 0 if not rep.get("error") else 1
+
+
+def cmd_contrib_summary(a) -> int:
+    from . import contrib
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    print(contrib.to_text(contrib.summary(Store(p.data, p.cache), days=a.days)), end="")
+    return 0
+
+
+def cmd_bugs_list(a) -> int:
+    from . import bugs
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    for r in bugs.pending(Store(p.data, p.cache)):
+        print(f"{r['uid']}  {r['at']}  {r['who']}: {r['text'][:100]}")
+    return 0
+
+
+def cmd_bugs_file(a) -> int:
+    from . import bugs
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    rep = bugs.file_issues(Store(p.data, p.cache))
+    print(json.dumps(rep, indent=1))
+    return 0 if not rep.get("error") else 1
+
+
 def cmd_metadata_import_classic(a) -> int:
     from .auctionator import load_backfill
     from .config import Paths
@@ -441,6 +481,21 @@ def main(argv: list[str] | None = None) -> int:
     nt.add_argument("--key", help="de-duplication key for health messages")
     nt.add_argument("--hours", default="6", help="send the same health message at most once per this many hours")
     nt.set_defaults(fn=cmd_notify)
+
+    ct = sub.add_parser("contrib", help="friends' auction house sightings (Goblin Scout, docs/FRIENDS.md)")
+    ctsub = ct.add_subparsers(dest="ctcmd", required=True)
+    ci = ctsub.add_parser("ingest", help="read one WowGoldScout.lua by hand")
+    ci.add_argument("file")
+    ci.add_argument("--who", required=True, help="the contributor's alias (config/contributors.yaml)")
+    ci.set_defaults(fn=cmd_contrib_ingest)
+    cs = ctsub.add_parser("summary", help="who sent what, and the sightings per house and day")
+    cs.add_argument("--days", type=int, default=7)
+    cs.set_defaults(fn=cmd_contrib_summary)
+
+    bg = sub.add_parser("bugs", help="bug reports from the game and Discord")
+    bgsub = bg.add_subparsers(dest="bgcmd", required=True)
+    bgsub.add_parser("list", help="reports not yet filed").set_defaults(fn=cmd_bugs_list)
+    bgsub.add_parser("file", help="file them as GitHub issues (needs GH_TOKEN, GITHUB_REPOSITORY)").set_defaults(fn=cmd_bugs_file)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

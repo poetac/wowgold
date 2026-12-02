@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: |cffc9a227Goblin Scout|r
+## Notes: Remembers the auction house prices you see (your searches, browsing and Auctionator's Full Scan) with the time you saw them, for the Goblin Ledger toolkit. Reads only: it never searches, buys, posts or clicks. /scout for its status, /scout bug to report a problem.
+## Author: poetac
+## Version: 0.1.0
+## SavedVariables: WowGoldScoutDB
+## X-Website: https://github.com/poetac/wowgold
+
+Scout.lua

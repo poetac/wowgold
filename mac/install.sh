@@ -31,6 +31,10 @@ for f in "$ROOT"/addon/WowGold/*; do
   cp "$f" "$ADDONS/WowGold/$name"
 done
 echo "Addon installed: $ADDONS/WowGold"
+# Goblin Scout: remembers the prices you see at the auction house between the hourly API snapshots
+mkdir -p "$ADDONS/WowGoldScout"
+cp "$ROOT"/addon/WowGoldScout/* "$ADDONS/WowGoldScout/"
+echo "Addon installed: $ADDONS/WowGoldScout"
 
 # 2. sync script + config, kept next to the game so it travels with it
 SYNC_DIR="${SYNC_DIR:-$WOW_DIR/WowGoldSync}"

@@ -145,12 +145,16 @@ function O:Build()
 		WG:Print("Windows back in their default places.")
 	end)
 	p.reset = reset
+	local bug = W.Button(p, "Report a bug...", 140, 22)
+	bug:SetPoint("LEFT", reset, "RIGHT", 10, 0)
+	bug:SetScript("OnClick", function() if WG.Bug then WG.Bug.Open() end end)
+	p.bug = bug
 	local keys = W.Text(p, "GameFontHighlightSmall", "LEFT")
 	keys:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -14)
 	keys:SetWidth(560)
 	if keys.SetWordWrap then keys:SetWordWrap(true) end
 	keys:SetText("Keys: Options > Keybindings > AddOns > Goblin Ledger. Chat: /gl (the ledger), /gl wagers, /gl flips, "
-		.. "/gl panel (the auction house panel), /gl debug (a report for the toolkit), /gl help.")
+		.. "/gl panel (the auction house panel), /gl debug (a report for the toolkit), /gl bug (report a problem), /gl help.")
 	self:Register()
 	return p
 end
