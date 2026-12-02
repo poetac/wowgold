@@ -79,6 +79,30 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   check for any pair. The bar, written before a second pair existed: under 1% of cheaper listings unchanged, 95%
   or more of the newer ones gone, and the older long-dated ones gone at under a third of the newer ones' rate.
   If the first two fail, the new series is not used until the walk has been looked at again.
+- **S2 Reposts inside sold_lo.** (Stated Dec 2, 2026. The raw pairs of Nov 29 and 30 were looked at while the
+  detector was built and are not part of the reading; Nov 28's first raw file is not an hour before its second.)
+  Two studies found sold_lo many times the certain sales on many goods and about twice as many units newly listed
+  each hour as counted sold; the guess was that much of sold_lo is sellers cancelling and posting again to stand
+  first in line. `snapshot.repost_twins` marks a whole listing gone whose twin was posted in the hour (same good,
+  same quantity, at its price or up to 5% under; one new listing twins one gone listing at most), and
+  `diff_snapshots` adds `repost_units`, the units of sold_lo so marked (sold_lo itself unchanged).
+  `research/studies/reposts.py` reads it on the raw pairs (house 114, commodities) with the same mark on three
+  groups whose fate is known or bounded: listings partly bought in the hour (`partial`: certain sales), untouched
+  listings at or under the dearest gone price of their good (`survivor`), and listings pulled from behind the walk
+  with long time left (`pulled`: cancels). Read on the pairs of the first 5 market days from Dec 1 (release
+  `raw-2026-12`), each day one reading; ranges per rule 7 (`day_cluster_ci`, goods and days resampled).
+  - *S2a Does the mark separate?* x = the share of gone_lo listings with a twin, y = the same share among partial
+    listings. **Separates** if x - y has its range above zero pooled and on at least 4 of 5 days: then
+    `repost_units` goes into the hourly rows as a column and sold_lo - repost_units is read as a middle count beside
+    the range (a public instrument change: method, no number). **Does not** if the range of x - y includes zero or
+    lies under it: the mark is a coincidence of stack sizes, `repost_units` stays a pair-report number only, and the
+    churn question goes to P1d (pulls from behind the walk) and to quantity-free signs. The pairs of Nov 29 and 30,
+    seen while building (not a reading): x 0.11 and 0.12, y 0.16 and 0.18, survivors 0.25 and 0.17.
+  - *S2b How much, by kind and price.* The share of sold_lo units marked, per item class/subclass with 2,000 or
+    more sold_lo units over the 5 days and per price band (under 10c, 10-99c, 1-9s, 10-99s, 1g+). A number with its
+    range, no bar.
+  - *S2c The check.* sold_lo - repost_units >= sold_sure on every good and hour (by construction: only whole
+    listings are marked). A single breach stops the reading until the count is fixed.
 - **P1 What happens to a post in its first hour.** (Stated Dec 2, before any hour was recorded. The only numbers
   seen were the totals of the raw pairs of Nov 29 and 30, run once to size the file; those two hours are not part
   of the reading.) Every posting number so far rests on one raw hour a day. From the release that ships `fates.py`,
