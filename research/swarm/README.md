@@ -88,3 +88,17 @@ pulls and pushes on its own, since a self-hosted runner on a public repository i
   report and list of tries, the board with every model's lines, and any old or licensed market data. A winning
   model and its live picks are the edge; publishing them would hand it to anyone trading the same houses.
   `board.py` writes wherever `SWARM_HOME` points.
+
+## The later days, cheaper (Dec 2, 2026)
+`board.py forward` used to call `harness.run` once per model and horizon, and each call worked out again what does
+not depend on the model (the outcomes, the known effects, the usual table, the rows up to each hour), and asked the
+model again for scores that do not depend on the horizon. Now each market day is cut once (`harness.Block`), every
+model is asked once per hour (`harness.run_cached_many`), a frozen model is fitted once per run, and the scorer's
+numbers come from plain arrays (`metrics` through `_per_hour_fast`; `_per_hour` stays the definition). On two days
+of seven houses the step went from about 4.7 minutes to 1 (`--jobs 2`: 44 s; `--jobs 4`: 33 s) on a 4-core box, and
+the board it wrote was the same file, byte for byte, as the old code's. Nothing a model could see changed: it still
+gets its own copy of the rows up to the hour. A model that keeps something between calls (its first hour answered
+differently after the later ones), writes into the rows it is handed, or fails on the shared path is scored the old
+way, and says so. `--old-path` scores everything the old way, for checks; `--jobs N` deals the models out to N forked
+workers (default 1: the small box has 2 cores and 7 GB). `tests/test_swarm_cache.py` holds the two paths to the same
+answer on a synthetic market with dummy models.
