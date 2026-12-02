@@ -170,7 +170,7 @@ def test_sync_uploads_then_skips_unchanged(env):
                 d = c["data_file"]
                 out.append((json.loads(d) if isinstance(d, str) else d)["event_type"])
         return sorted(out)
-    assert events(calls) == ["addon-sync", "collect-tick", "nixxle-tick"]
+    assert events(calls) == ["addon-sync", "collect-tick", "forecast-backtest", "nixxle-tick"]
     log.unlink()
 
     # nothing changed: no uploads (the data download still runs)
@@ -326,7 +326,7 @@ def test_a_private_sync_repository_and_an_actions_only_token(env):
     rel = [c for c in calls if "/releases" in c["url"]]
     assert rel and all("/repos/poetac/wowgold-sync/" in c["url"] for c in rel)
     starts = sorted(c["url"].split("/actions/workflows/")[1] for c in calls if "/actions/workflows/" in c["url"])
-    assert starts == ["collect.yml/dispatches", "collect.yml/dispatches", "discord.yml/dispatches"]
+    assert starts == ["collect.yml/dispatches", "collect.yml/dispatches", "discord.yml/dispatches", "forecast-backtest.yml/dispatches"]
     assert not [c for c in calls if c["url"].endswith("/repos/poetac/wowgold/dispatches")]
     assert all("/repos/poetac/wowgold/" in c["url"] for c in calls if "/actions/workflows/" in c["url"])
     assert not [c for c in calls if c["method"] == "PUT" and "/repos/poetac/wowgold/" in c["url"]]

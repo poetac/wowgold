@@ -41,9 +41,10 @@ DTOKEN="$(security find-generic-password -s wowgold-dispatch -a github -w 2>/dev
 DAUTH="$(mktemp)"; chmod 600 "$DAUTH"
 trap 'rm -f -- "${AUTH:?}" "${DAUTH:?}"' EXIT
 printf 'Authorization: Bearer %s\n' "${DTOKEN:-$TOKEN}" > "$DAUTH"
-start_workflow() {  # $1 event (addon-sync, collect-tick, nixxle-tick): prints the HTTP code (204 = started)
+start_workflow() {  # $1 event (addon-sync, collect-tick, nixxle-tick, forecast-backtest): prints the HTTP code (204 = started)
   local wf=collect.yml
   [ "$1" = nixxle-tick ] && wf=discord.yml
+  [ "$1" = forecast-backtest ] && wf=forecast-backtest.yml
   if [ -n "$DTOKEN" ]; then
     curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$DAUTH" -H "Accept: application/vnd.github+json" \
       -H "Content-Type: application/json" --data '{"ref":"main"}' \
@@ -195,7 +196,7 @@ if [ "$SYNCED" = 1 ]; then
 fi
 
 # ---- 1c. heartbeat. GitHub's own schedule barely fires for new repositories, so while this Mac is awake it
-# starts the collector about every 15 minutes and Nixxle (the Discord bot) about every 5.
+# starts the collector about every 15 minutes, Nixxle (the Discord bot) about every 5, and the forecast backtest once a day.
 tick() {  # tick <event_type> <min seconds between> <state file>
   now="$(date +%s)"; last="$(cat "$STATE/$3" 2>/dev/null || echo 0)"
   [ $((now - last)) -ge "$2" ] || return 0
@@ -205,6 +206,7 @@ tick() {  # tick <event_type> <min seconds between> <state file>
 if [ "${HEARTBEAT:-1}" = 1 ]; then
   tick collect-tick 840 collect-tick.time
   tick nixxle-tick 270 nixxle-tick.time
+  tick forecast-backtest 86400 forecast-backtest.time   # weekly in effect: the workflow skips itself within 6 days of a report
 fi
 
 # ---- 1b. upload Auctionator's database. It is ~4 MB and changes with every scan, so it replaces an asset on the

@@ -103,9 +103,9 @@ forecast-backtest -> Run workflow, mode both / dev / forward). It downloads ever
 houses (111 113 116 117 120) at +6 h to +7 d, then `--forward`, the frozen models on houses 114 and 124 for the market
 days after their freeze only (`research/forecast/frozen.json`; each day scored once, `weekly/forward.json`). It commits
 `research/forecast/weekly/` to main and nothing else. A scheduled or `repository_dispatch` (`forecast-backtest`) run
-skips itself when a dev report from the last 6 days exists; a manual run always runs. The Mac heartbeat does not send
-`forecast-backtest` yet: one more `tick forecast-backtest 86400 forecast-backtest.time` line in
-`mac/wowgold-sync.sh` would start it once a day and the skip keeps it weekly.
+skips itself when a dev report from the last 6 days exists, and so does a manual run unless "force" is ticked. The Mac
+heartbeat starts it once a day (`tick forecast-backtest`, after `mac/install.sh` is run again) and the skip keeps it
+weekly.
 - Locally: `python -I research/forecast/weekly.py --archives <dir of archive files> --data <copy of the data branch>`
   (add `--forward` for the forward test; `--download <new empty dir>` with GH_TOKEN fetches the archives first).
 - A new frozen model: a new entry in `frozen.json` (name, forecasters, commit, freeze date) after its exam; never edit

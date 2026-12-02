@@ -16,6 +16,10 @@ on:
         type: choice
         options: [both, dev, forward]
         default: both
+      force:
+        description: "run even if a report from the last 6 days exists (the Mac heartbeat dispatches without it)"
+        type: boolean
+        default: false
   repository_dispatch:
     types: [forecast-backtest]
 
@@ -49,7 +53,7 @@ jobs:
 
       - name: Skip if this week's report exists
         id: skip
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || !inputs.force
         run: |
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import glob, os, re
