@@ -71,7 +71,8 @@ once every 3 hours per workflow).
   replying; the config change is pushed to `main` (regenerated with `inbox reapply` if `main` moved), then the
   inbox state to `data`; only then `discord deliver` replies, edits cards, posts new ones and ticks the GitHub issue.
   A run that fails before the pushes is redone by the next one (every handler is idempotent). The data branch is
-  checked out sparse (`state`, `inbox`, `ledger`) and without the history's blobs.
+  checked out sparse (`state`, `inbox`, `ledger`) and without the history's blobs. The poll step alone gets
+  `ANTHROPIC_API_KEY` for the owner's `ask` (ask.py, off by default; docs/DISCORD.md "Ask Nixxle").
 - `research.yml`: weekly + manual. Analyzes a throwaway copy of the data (`research run` changes nothing but
   `research/` and the news memory), opens a `research-update` issue, pings Discord.
 - `research-apply.yml`: on closing such an issue, applies ticked findings (validated: `research.validate_op`), runs
