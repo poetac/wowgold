@@ -150,3 +150,12 @@ def test_a_drifting_odds_check_becomes_a_refit_finding(tmp_path):
         "graded": 80, "weeks": 5, "said": 0.30, "happened": 0.18, "z": -3.1, "brier": 0.2, "brier_base": 0.19}}})
     f = _model_refit(store, now)
     assert f and f["type"] == "model_refit" and "too optimistic" in f["title"] and f["status"] == "pending"
+
+
+def test_the_fit_resolves_curated_names_so_views_carry_curated_tags():
+    from wowgold import calibrate_fit as CF
+
+    h = _history({2771: [100.0] * 8})
+    h.meta[2771]["name"] = "Tin Ore"          # curated: "Tin Ore | profession_leveling early_premium"
+    tags = C.causal_view(h, 6, CF.load_universe(h.meta)).at[2771, "tags"]
+    assert {"early_premium", "curated"} <= set(tags)

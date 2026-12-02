@@ -93,6 +93,17 @@ class Settings:
         return [int(h) for h in self.get("game.houses.hourly", [114])]
 
     @property
+    def compact_hourly_houses(self) -> list[int]:
+        """Hourly houses that keep only the compact columns (store.COMPACT_HOURLY_COLUMNS); never the primary."""
+        return [int(h) for h in self.get("game.houses.hourly_compact", []) or [] if int(h) != self.primary_house]
+
+    @property
+    def gzip_hourly_houses(self) -> list[int]:
+        """Hourly houses whose closed days are gzipped (Store.apply_retention): every one but the primary, whose plain
+        daily CSVs other tools read by path."""
+        return [h for h in self.hourly_houses if h != self.primary_house]
+
+    @property
     def daily_only_houses(self) -> list[int]:
         return [int(h) for h in self.get("game.houses.daily_only", [])]
 

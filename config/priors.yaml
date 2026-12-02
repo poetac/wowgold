@@ -77,11 +77,11 @@ event_types:
       farm_herb: {runup: -0.4, lead_days: 1, peak_days: 1, persist: 0.5, decay_days: 21, sd: 0.3, confidence: 0.3}
 
 lifecycle_drift_per_week:
-  early_premium: {early: -0.04, late: 0.0, switch_weeks_after_launch: 3}
+  early_premium: {early: 0.0, late: 0.0, switch_weeks_after_launch: 3}
   cooldown_product: -0.03
   scarce_material: {early: -0.02, late: 0.01, switch_weeks_after_launch: 8}
   profession_leveling: 0.0
-  pre_raid_bis: -0.01
+  pre_raid_bis: -0.05
   collectible: 0.01
   default: 0.0
   raid_consumable: {early: -0.04, late: -0.01, switch_weeks_after_launch: 8}

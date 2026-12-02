@@ -788,6 +788,16 @@ issue. What was decided in building it (his to overrule in the pull request):
 - **Bug reports become public issues** named by alias, quoted, mentions defused, rate-limited (5 a sender a day, 25
   in all). Anyone in Nixxle's channel may file one.
 
+## 2026-12-02: the forecast rebuilt and measured (owner's ask: improve the forecasting engine, autonomously)
+- **New behaviour ships off.** Forecast v2, the cross-house offset, the drift clamp and the risk-adjusted best target
+  are switches whose defaults reproduce main byte for byte (a golden test). Only the shadow is on: it logs and scores
+  and changes nothing shown.
+- **Legacy keeps its old volatility.** The audit's market-day volatility is right but lower; under legacy it cut the
+  band's coverage from 55% to 44% at a day. Legacy reads `vol_daily_legacy`; the new column serves the rest.
+- **One exam.** Every design choice was made on the five open houses; 114 and 124 were scored once, after the red
+  team's fixes (`research/forecast/exam-2026-12-02.md`).
+- **v2's reversion never reaches a bet or plan line.** Its summary keeps the legacy level and builds the best target
+  from events and drift only, within the horizons the backtest scores (2 days and event peaks).
 ## 2026-12-02: the security pass (owner's ask, Dec 1 evening; decided by the session, his to overrule in the PR)
 Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens, history/dependencies/dashboard).
 - **Bug reports are scrubbed before they are queued, and nothing a reporter typed renders.** The queue on the data

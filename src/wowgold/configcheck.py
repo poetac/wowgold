@@ -105,7 +105,7 @@ def settings_errors(raw: dict) -> list[str]:
     for key in ("game.houses.primary", "game.ruleset_id", "time.day_boundary_utc_hour"):
         if g(key) is not None and not isinstance(g(key), int):
             out.append(f"settings: {key} must be a whole number, not {g(key)!r}")
-    for key in ("game.houses.hourly", "game.houses.daily_only"):
+    for key in ("game.houses.hourly", "game.houses.daily_only", "game.houses.hourly_compact"):
         v = g(key)
         if v is not None and (not isinstance(v, list) or not all(isinstance(x, int) for x in v)):
             out.append(f"settings: {key} must be a list of auction house ids")
@@ -113,6 +113,19 @@ def settings_errors(raw: dict) -> list[str]:
         v = g(key)
         if v is not None and (not _num(v) or not 0 <= v < 1):
             out.append(f"settings: {key} must be a fraction between 0 and 1")
+    for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted")),
+                         ("forecast.model", ("legacy", "v2")), ("forecast.cross_house", ("off", "offset")),
+                         ("forecast.shadow", ("off", "v2"))):
+        v = g(key)
+        if key in ("forecast.cross_house", "forecast.shadow") and v is False:     # YAML reads a bare off as false
+            continue
+        if v is not None and v not in allowed:
+            out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
+    if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
+        out.append("settings: forecast.cross_house offset works with forecast.model v2 only (it is ignored on legacy)")
+    v = g("forecast.best_max_days")
+    if v is not None and (not _num(v) or v < 1):
+        out.append(f"settings: forecast.best_max_days must be a number of days (1 or more), not {v!r}")
     pm = g("capital.play_money") or {}
     if not isinstance(pm, dict):
         out.append("settings: capital.play_money must be a mapping")
