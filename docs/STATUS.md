@@ -29,8 +29,9 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   forecast beyond (a research variant only).
 - **He switched the live forecast to v2** (decision card, Dec 2, 12:14 am Phoenix): `forecast.model: v2` takes effect
   when the pull request merges; the shadow stops by itself then, and the live scorecard scores v2 from that day.
-- **Waiting on him**: research update
-  20261202-0503 (recommended: accept 05, 06, 03, 04; ignore 02; hold 01 for E1 on Dec 16).
+- **Research update 20261202-0503 applied** (he left it to the session's judgement, 12:32 am Phoenix): early_premium's
+  early drift -4% -> 0, pre_raid_bis -1% -> -5%/wk, two goods tracked, the two notes accepted; the +9.6%/wk drift
+  on every item (02) ignored; the elemental farm lift (01) stays pending until E1's verdict on Dec 16.
 
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
 - **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction

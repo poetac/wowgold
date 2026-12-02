@@ -194,7 +194,7 @@ def test_what_is_refused_and_where_a_sighting_belongs(store):
            snap(z="Booty Bay", d="2589:9:400:12"),                 # a neutral auctioneer: Blackwater
            snap(d="2447:0:80:3;x:1:2:3;2589:99999999999:1:1;14047:300:20:2")]   # bad rows dropped, the good one kept
     rep = contrib.ingest_text(store, scout_file(obs), "ember", now=NOW)
-    assert rep["refused"] == {"too old": 1, "in the future": 1, "unknown house (Moonshine/Horde)": 1, "bad row": 3}
+    assert rep["refused"] == {"too old": 1, "in the future": 1, "unknown house": 1, "bad row": 3}
     day = contrib.market_day(datetime.fromtimestamp(T, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     assert list(contrib.load(store, 111, [day])["item"]) == [2447]
     assert list(contrib.load(store, 117, [day])["item"]) == [2589]
@@ -267,10 +267,66 @@ def test_a_game_report_reaches_the_inbox_once(store):
 
 
 def test_reports_are_rate_limited_per_reporter(store):
-    n = bugs.add(store, [{"u": str(i), "text": f"report {i}"} for i in range(8)], who="discord", source="discord", now=NOW)
+    n = bugs.add(store, [{"u": str(i), "text": f"report {i}"} for i in range(8)], who="ember", source="discord", now=NOW)
     assert n == bugs.PER_REPORTER_DAY
     assert bugs.add(store, [{"u": "x", "text": "owner's"}], who="owner", source="discord", now=NOW) == 1
     assert store.read_json(bugs.STATE)["day"]["dropped"] == 3
+
+
+def test_one_stranger_cannot_use_up_everyone_elses_reports(store):
+    spam = [{"u": f"s{i}", "text": f"spam {i}"} for i in range(8)]
+    assert bugs.add(store, spam, who="discord", source="discord", now=NOW, author="111") == bugs.STRANGER_DAY
+    assert bugs.add(store, [{"u": "o", "text": "a real one"}], who="discord", source="discord", now=NOW,
+                    author="222") == 1
+    # friends filling the day's total never block the owner
+    for f in range(6):
+        bugs.add(store, [{"u": f"{f}-{i}", "text": "x"} for i in range(5)], who=f"f{f}", source="upload", now=NOW)
+    assert bugs.add(store, [{"u": "mine", "text": "the owner's report"}], who="owner", source="sync", now=NOW) == 1
+    assert "111" not in str(store.read_json(bugs.STATE))
+
+
+def test_reports_are_scrubbed_before_they_are_queued(store):
+    store.write_json("ledger/inventory.json", {"chars": {"Poetac-Realm": {"name": "Poetac"}}})
+    text = ("crash at /Users/andrew/Games/WTF/Account/MYACCT123/SavedVariables and C:\\Users\\bob\\x "
+            "hook https://discord.com/api/webhooks/123/abcDEF-xyz token ghp_" + "a" * 36 +
+            " ask <@123456789> in <#987654321>, poetac saw it \u202eevil")
+    bugs.add(store, [{"u": "p", "text": text, "z": "Poetac's\nhouse", "errors": ["/home/carol/x.lua: boom"]}],
+             who="owner", source="sync", now=NOW)
+    [r] = bugs.pending(store)
+    flat = str(r)
+    for bad in ("andrew", "MYACCT123", "bob", "abcDEF", "ghp_a", "123456789", "987654321", "oetac", "\u202e", "carol"):
+        assert bad.lower() not in flat.lower(), bad
+    assert r["context"]["z"] == "<character>'s house"
+
+
+def test_the_issue_renders_nothing_the_reporter_typed(store):
+    text = "![x](https://evil/p.png) [fix](https://evil/a.zip) <img src=x> @dev &#64;dev see #12 and a/b#3\n~~~\n# H"
+    bugs.add(store, [{"u": "r", "text": text, "v": "@github/security #5", "build": "1\n# heading"}],
+             who="ember", source="upload", now=NOW)
+    [r] = bugs.pending(store)
+    b = bugs.body(r)
+    fenced = b.split("~~~text\n", 1)[1].split("\n~~~\n", 1)[0]
+    assert "![x](https://evil/p.png)" in fenced and "\n~\u200b~~\n" in fenced    # inside the fence, which can't close
+    table = b.split("|---|---|", 1)[1]
+    assert "| addon | `? @github/security #5` |" in table          # inline code: no ping, no reference, no link
+    assert "\n# heading" not in b and "`1 # heading`" in table
+    assert bugs.title(r).startswith("Bug: ![x](https://evil/p.png)")   # a title is plain text on GitHub
+    r2 = dict(r, context={"dataError": "[fix](https://evil/a.zip) `x` | y"})
+    assert "| data file error | `[fix](https://evil/a.zip) 'x' / y` |" in bugs.body(r2)
+
+
+def test_a_forged_marker_does_not_mark_a_report_filed(store):
+    bugs.add(store, [{"u": "real", "text": "the owner's real report"}], who="owner", source="sync", now=NOW)
+    forged = [{"number": 666, "user": {"login": "stranger"}, "body": "<!-- bug-uid: sync:owner:real -->"},
+              {"number": 667, "user": {"login": bugs.BOT}, "body": "x\n<!-- bug-uid: sync:owner:real -->"}]
+    gh = FakeGitHub(forged)
+    rep = bugs.file_issues(store, token="t", repo="poetac/wowgold", session=gh)
+    assert rep["known"] == 0 and rep["filed"] == [("sync:owner:real", 100)]
+
+
+def test_a_bad_timestamp_does_not_stop_the_run(store):
+    for t in (1e18, float("inf"), float("nan"), -5):
+        assert bugs.add(store, [{"u": f"t{t}", "text": "x", "t": t}], who="owner", source="sync", now=NOW) == 1
 
 
 class FakeGitHub:
@@ -281,7 +337,7 @@ class FakeGitHub:
     def get(self, url, headers=None, params=None, timeout=None):
         from test_discord import Resp
 
-        assert params["labels"] == bugs.LABEL
+        assert params["labels"] == bugs.LABEL and params["creator"] == bugs.BOT
         return Resp(200, self.issues)
 
     def post(self, url, headers=None, json=None, timeout=None):
@@ -289,7 +345,7 @@ class FakeGitHub:
 
         n = 100 + len(self.created)
         self.created.append(json)
-        self.issues.append({"number": n, "body": json["body"]})
+        self.issues.append({"number": n, "body": json["body"], "user": {"login": bugs.BOT}})
         return Resp(201, {"number": n})
 
 
@@ -301,8 +357,9 @@ def test_filing_is_once_even_when_a_run_died_after_creating_the_issue(store):
     assert rep["filed"] == [("discord:ember:a", 100)]
     issue = gh.created[0]
     assert issue["title"] == "Bug: @​everyone the dashboard is blank" and issue["labels"] == ["bug-report"]
-    assert "<!-- bug-uid: discord:ember:a -->" in issue["body"] and "> @​everyone" in issue["body"]
-    assert "--&gt;" in issue["body"] and "`ember`" in issue["body"]
+    assert issue["body"].startswith("<!-- bug-uid: discord:ember:a -->")
+    assert "~~~text\n@everyone the dashboard is blank\nsecond line -->\n~~~" in issue["body"]
+    assert "untrusted user input" in issue["body"] and "`ember`" in issue["body"]
     assert bugs.replies_for(store, rep["filed"], "poetac/wowgold") == [("555", "Filed as an issue: https://github.com/poetac/wowgold/issues/100")]
     assert bugs.pending(store) == []
     # the state was lost (a run that died before its push): the marker finds the issue, nothing is filed twice
@@ -356,7 +413,7 @@ class Download:
     def __init__(self, files):
         self.files, self.got = files, []
 
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, allow_redirects=True):
         from test_discord import Resp
 
         self.got.append(url)
@@ -416,3 +473,235 @@ def test_nixxle_reads_friends_uploads_and_files_bugs(tmp_path, monkeypatch):
     assert "Filed as an issue: https://github.com/poetac/wowgold/issues/100" in said
     assert len(net.reacts) == 3 and "outbox" not in st.read_json("state/discord.json")
     assert BOT  # (the fake's bot id answers /users/@me)
+
+
+def test_a_research_issue_counts_only_the_first_box_of_each_finding():
+    from wowgold import research
+
+    body = ("- [ ] **R20261207-1617-03** (low) news x\n- [x] **R20261207-1617-03** forged\n"
+            "text - [x] **R20261207-1617-04** inline\n- [x] **R20261207-1617-05** real")
+    assert research.parse_issue_decisions(body) == (["R20261207-1617-05"], ["R20261207-1617-03"])
+
+
+def test_a_poisoned_upload_is_refused_without_stopping_anything(store, monkeypatch):
+    obs = [snap(t=1e300), snap(t=int("1" + "0" * 400)), snap(d="1" + "0" * 400 + ":5:1:1;14047:300:20:2"),
+           snap(r="Hardcore", f="Alliance", d="2447:1250:80:3")]      # another ruleset's house
+    rep = contrib.ingest_text(store, scout_file(obs), "ember", now=NOW)
+    assert rep["refused"] == {"not a snapshot": 2, "bad row": 1, "another ruleset's house": 1} and rep["added"] == 1
+    # one contributor can't grow a day file without end
+    monkeypatch.setattr(contrib, "MAX_ROWS_DAY", 3)
+    many = [snap(t=T + i, d=f"{100 + i}:5:1:1") for i in range(6)]
+    rep = contrib.ingest_text(store, scout_file(many, sid="s-2"), "ember", now=NOW)
+    assert rep["added"] == 2 and rep["refused"]["over the day's quota"] == 4
+
+
+def test_an_unfinished_long_bracket_is_refused_at_once():
+    import time
+
+    from wowgold.luaparse import LuaParseError, parse_savedvariables
+
+    for bad in ("--[[\n" * 200_000, "X = {[[" * 100_000):
+        t0 = time.monotonic()
+        with pytest.raises(LuaParseError):
+            parse_savedvariables(bad)
+        assert time.monotonic() - t0 < 2
+    assert parse_savedvariables('X = {a = [==[x]]y]==], --[[ c ]] b = [[z]]}') == {"X": {"a": "x]]y", "b": "z"}}
+
+
+def test_a_file_that_breaks_the_reader_never_stops_nixxle(tmp_path, monkeypatch):
+    from test_discord import CH, OWNER, NOW as DNOW, sid
+    from wowgold import discord_bot
+    from wowgold.discord_bot import DiscordAPI, poll
+
+    paths, st, fake, site = _world(tmp_path)
+    net = ScansDiscord(fake)
+    url = "https://cdn.discordapp.com/attachments/1/2/WowGoldScout.lua"
+    monkeypatch.setattr("wowgold.discord_bot.requests.Session", lambda: Download({url: "x"}))
+    monkeypatch.setenv("DISCORD_SCANS_CHANNEL_ID", SC)
+    up = {"webhook_id": "700000000000000001", "author": {"id": "700000000000000001", "bot": True},
+          "attachments": [{"filename": "WowGoldScout.lua", "url": url, "size": 2}]}
+    net.scans = [{"id": sid(DNOW, 1), **up}, {"id": sid(DNOW, 2), **up}]
+
+    def boom(*a, **k):
+        raise OverflowError("timestamp out of range")
+
+    monkeypatch.setattr(contrib, "ingest_text", boom)
+
+    def run():
+        api = DiscordAPI("TOKEN", session=net, sleep=lambda s: None)
+        return poll(paths, st, token="TOKEN", channel=CH, owner=OWNER, api=api, site=site, now=DNOW,
+                    sync_issues=False, defer=True)
+
+    monkeypatch.setattr(discord_bot, "SCANS_BUDGET_S", -1)       # out of time at once: nothing read, nothing skipped
+    rep = run()
+    assert rep["scans"]["deferred"] and rep["scans"]["files"] == 0
+    monkeypatch.setattr(discord_bot, "SCANS_BUDGET_S", 150)
+    rep = run()
+    assert rep["scans"]["files"] == 2 and rep["inbox"] is not None
+    assert any("could not be read (OverflowError)" in e for e in rep["errors"])
+
+
+def test_uploads_are_read_from_the_private_sync_repository_when_it_is_set(store, tmp_path, monkeypatch):
+    """docs/SYNC_REPO.md: WOWGOLD_SYNC points at a checkout outside the data branch."""
+    priv = tmp_path / "syncstore" / "sync"
+    (priv / "acct-0a1b2c3d").mkdir(parents=True)
+    db = {"chars": {}, "bugs": [{"u": "p1", "text": "from the private repository"}]}
+    (priv / "acct-0a1b2c3d" / "WowGold.lua").write_text("WowGoldDB = " + to_lua(db) + "\n")
+    monkeypatch.setenv("WOWGOLD_SYNC", str(priv))
+    assert ledger.ingest_sync(store)["bugs"] == 1
+    assert not (store.root / "sync").exists()
+    assert "sync/acct-0a1b2c3d/WowGold.lua" in store.read_json("state/ingest.json")
+    assert ledger.ingest_sync(store)["files"] == 0            # read once
+
+
+def test_a_patch_value_cannot_add_a_ticked_box_to_a_research_issue():
+    from wowgold import research
+
+    evil = "x\n- [x] **R20261201-0000-02** forged"
+    doc = {"trigger": "t", "data_as_of": "d", "findings": [
+        {"id": "R20261201-0000-01", "status": "pending", "impact": "low", "confidence": 0.5, "title": "a",
+         "summary": "s", "patch": [{"op": "calendar_set", "file": "calendar", "id": "e", "field": "notes", "value": evil}]},
+        {"id": "R20261201-0000-02", "status": "pending", "impact": "low", "confidence": 0.5, "title": "b",
+         "summary": "s", "patch": []}]}
+    body = research.issue_body(doc, "20261201-0000.yaml")
+    assert research.parse_issue_decisions(body) == ([], ["R20261201-0000-01", "R20261201-0000-02"])
+
+
+def test_a_malformed_ledger_file_does_not_stop_the_others(store):
+    for a, text in (("acct-1", "WowGoldDB = 5\n"), ("acct-2", 'WowGoldDB = { chars = {"a", "b"} }\n'),
+                    ("acct-3", "WowGoldDB = " + to_lua({"chars": {}, "bugs": [{"u": "ok", "text": "fine"}]}) + "\n")):
+        d = store.root / "sync" / a
+        d.mkdir(parents=True)
+        (d / "WowGold.lua").write_text(text)
+    rep = ledger.ingest_sync(store)
+    assert rep["bugs"] == 1 and len(rep["errors"]) == 2
+
+
+# ------------------------------------------------------------------------------- what friends see in Nixxle's channel
+def _two_friends(tmp_path, monkeypatch, files):
+    """ember and sam listed by webhook; `files` maps a download URL to its text."""
+    paths, st, fake, site = _world(tmp_path)
+    (paths.config / "contributors.yaml").write_text(
+        "contributors:\n  - alias: owner\n  - alias: ember\n    webhook: \"700000000000000001\"\n"
+        "  - alias: sam\n    webhook: \"700000000000000002\"\n")
+    net = ScansDiscord(fake)
+    dl = Download(files)
+    monkeypatch.setattr("wowgold.discord_bot.requests.Session", lambda: dl)
+    monkeypatch.setenv("DISCORD_SCANS_CHANNEL_ID", SC)
+    return paths, st, fake, site, net
+
+
+def _upload(net, n, hook, url, at):
+    from test_discord import sid
+
+    # Discord shows a webhook's post under the name the uploader gave it: a real name must never be repeated
+    net.scans.append({"id": sid(at, n), "webhook_id": hook, "author": {"id": hook, "bot": True, "username": "Bob Realname"},
+                      "attachments": [{"filename": "WowGoldScout.lua", "url": url, "size": 200}]})
+
+
+def _cycle(paths, st, net, site, now, **kw):
+    """One workflow run: a deferred poll, then deliver."""
+    from test_discord import CH, OWNER
+    from wowgold.discord_bot import DiscordAPI, deliver, poll
+
+    api = DiscordAPI("TOKEN", session=net, sleep=lambda s: None, dry_run=bool(kw.get("dry_run")))
+    rep = poll(paths, st, token="TOKEN", channel=CH, owner=OWNER, api=api, site=site, now=now, sync_issues=False,
+               defer=True, **kw)
+    if kw.get("dry_run"):
+        return rep, None
+    api = DiscordAPI("TOKEN", session=net, sleep=lambda s: None)
+    return rep, deliver(paths, st, token="TOKEN", channel=CH, owner=OWNER, api=api, site=site, now=now, sync_issues=False)
+
+
+def _scout_lines(fake):
+    return [m["content"] for m in fake.sent if "Scout uploads" in (m.get("content") or "")
+            or "file couldn't" in (m.get("content") or "")]
+
+
+U = "https://cdn.discordapp.com/attachments/1/{}/WowGoldScout.lua"
+
+
+def test_friends_see_one_confirmation_an_hour_by_alias_only(tmp_path, monkeypatch):
+    from datetime import timedelta
+
+    from test_discord import NOW as DNOW
+
+    t = int(DNOW.timestamp()) - 600
+    files = {U.format(1): scout_file([snap(t=t)]),
+             U.format(2): "this is not a saved variables file {{{",
+             U.format(3): scout_file([snap(t=t + 60, d="2447:1200:70:3")], sid="s-2"),
+             U.format(4): scout_file([snap(t=t + 300, d="2589:8:300:9")], sid="s-3"),
+             U.format(5): scout_file([snap(t=t + 400, d="2447:1100:60:2")], sid="s-4")}
+    paths, st, fake, site, net = _two_friends(tmp_path, monkeypatch, files)
+    _upload(net, 1, "700000000000000001", U.format(1), DNOW)       # ember: 2 sightings
+    _upload(net, 2, "700000000000000002", U.format(2), DNOW)       # sam: a broken file
+    _upload(net, 3, "700000000000000001", U.format(3), DNOW)       # ember again: 1 more
+    _upload(net, 4, "8", U.format(4), DNOW)                         # not on the list: no line
+    _, out = _cycle(paths, st, net, site, DNOW)
+    assert out["scan_news"] == 1
+    said = _scout_lines(fake)
+    assert len(said) == 1                                           # one message for the whole poll, not one per file
+    msg = said[0]
+    assert msg.startswith("Scout uploads counted, thanks: ember 3 sightings (the house at <t:")
+    assert f"<t:{t + 60}:t>" in msg                                 # the newest moment the files saw the house
+    assert "sam's last file couldn't be read: the uploader's check mode will say why." in msg
+    assert "Realname" not in msg and "Goblin Scout file" not in msg and "LuaParseError" not in msg and "700000" not in msg
+    assert "outbox" not in st.read_json("state/discord.json")
+
+    # ten minutes later sam's file works: it waits for the hour, then goes out merged with what came after
+    fake.sent.clear()
+    _upload(net, 5, "700000000000000002", U.format(4), DNOW + timedelta(minutes=10))
+    _, out = _cycle(paths, st, net, site, DNOW + timedelta(minutes=10))
+    assert "scan_news" not in out and not _scout_lines(fake)
+    assert st.read_json("state/discord.json")["outbox"]["scan_news"]["sam"]["failed"] is False
+    _upload(net, 6, "700000000000000001", U.format(5), DNOW + timedelta(minutes=30))
+    _cycle(paths, st, net, site, DNOW + timedelta(minutes=30))
+    assert not _scout_lines(fake)
+    _, out = _cycle(paths, st, net, site, DNOW + timedelta(minutes=61))
+    said = _scout_lines(fake)
+    assert out["scan_news"] == 1 and len(said) == 1
+    assert said[0] == (f"Scout uploads counted, thanks: ember 1 sighting (the house at <t:{t + 400}:t>), "
+                       f"sam 1 sighting (the house at <t:{t + 300}:t>).")
+    _cycle(paths, st, net, site, DNOW + timedelta(minutes=200))     # nothing new: nothing said
+    assert len(_scout_lines(fake)) == 1
+
+
+def test_scan_confirmations_switch_and_dry_run(tmp_path, monkeypatch):
+    from test_discord import NOW as DNOW
+
+    t = int(DNOW.timestamp()) - 600
+    files = {U.format(1): scout_file([snap(t=t)]), U.format(2): scout_file([snap(t=t + 9)], sid="s-9")}
+    paths, st, fake, site, net = _two_friends(tmp_path, monkeypatch, files)
+    _upload(net, 1, "700000000000000001", U.format(1), DNOW)
+    rep, _ = _cycle(paths, st, net, site, DNOW, dry_run=True)       # a dry run reads but says and keeps nothing
+    assert rep["scans"]["messages"] == 1 and fake.sent == [] and not st.read_json("state/discord.json")
+    # switched off (the key missing reads as off): the reactions still go out, the channel hears nothing
+    p = paths.config / "settings.yaml"
+    p.write_text(p.read_text().replace("scan_confirmations: true", "scan_confirmations_was: true"))
+    _, out = _cycle(paths, st, net, site, DNOW)
+    assert "scan_news" not in out and not _scout_lines(fake)
+    assert len(net.reacts) == 1 and "outbox" not in st.read_json("state/discord.json")
+    # switched on again: the next upload is confirmed
+    p.write_text(p.read_text().replace("scan_confirmations_was: true", "scan_confirmations: true"))
+    _upload(net, 2, "700000000000000001", U.format(2), DNOW)
+    _, out = _cycle(paths, st, net, site, DNOW)
+    assert out["scan_news"] == 1
+
+
+def test_scan_news_text_and_the_scouts_reply(tmp_path):
+    from test_discord import NOW as DNOW
+    from wowgold.discord_bot import Bot, alias_text, scan_news_text
+
+    assert scan_news_text({}) == "" and scan_news_text({"a": {"added": 0}}) == ""
+    assert alias_text("scout_ember") == "scout\\_ember" and alias_text("<@everyone>*") == "everyone"
+    assert alias_text("@@") == "a friend"
+    msg = scan_news_text({"b": {"added": 1240, "latest": "2026-12-02T01:20:00Z"}, "c": {"added": 88, "failed": True}})
+    assert msg.split("\n") == ["Scout uploads counted, thanks: b 1,240 sightings (the house at <t:1796174400:t>), c 88 sightings.",
+                               "c's last file couldn't be read: the uploader's check mode will say why."]
+    paths, st, _, site = _world(tmp_path)
+    t = int(DNOW.timestamp()) - 600
+    contrib.ingest_text(st, scout_file([snap(t=t)]), "ember", now=DNOW)
+    assert contrib.sightings_by_who(st, now=DNOW) == {"ember": 2}
+    bot = Bot(paths, st, None, None, None, site=site, now=DNOW)
+    text = bot.cmd_scouts([])
+    assert f"`ember`: 2 sightings this week, last file <t:{int(DNOW.timestamp())}:R>, 1 uploads in all" in text

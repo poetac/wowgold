@@ -22,6 +22,11 @@
   --warning: #fbb315;
   --serious: #f18a59;
   --critical: #dc3c3d;
+  /* status colors as text: the same hues, at 4.5:1 or more on every surface (the fills above stay for borders and tints) */
+  --good-ink: #0aac23;
+  --warning-ink: #fbb315;
+  --serious-ink: #f18a59;
+  --critical-ink: #f06b6b;
   --up: #53c556;
   --down: #eb6263;
   --radius-s: 6px;
@@ -52,6 +57,10 @@
     --series-1: #257de0;
     --series-2: #f47230;
     --series-3: #00b894;
+    --good-ink: #0b7a1e;
+    --warning-ink: #8a5a00;
+    --serious-ink: #b4471b;
+    --critical-ink: #b5292a;
     --up: #006c10;
     --down: #c22f30;
   }
@@ -87,7 +96,7 @@ button, input, select { font: inherit; color: inherit; }
 .coin circle.inner { fill: none; stroke: color-mix(in srgb, var(--coin-g), #000 45%); stroke-width: 1.6; }
 .where { color: var(--ink-2); font-size: var(--step--1); }
 .fresh { margin-left: auto; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; text-decoration: none; padding: 0.5rem 0; }
-.fresh.stale { color: var(--warning); }
+.fresh.stale { color: var(--warning-ink); }
 
 .tabs {
   display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none;
@@ -152,7 +161,7 @@ p { margin: 0.3rem 0; max-width: 72ch; }
 .price { text-align: right; }
 .empty { color: var(--ink-2); padding: 0.8rem 0; border-top: 1px solid var(--hair); }
 
-.alert { border-left: 3px solid var(--serious); padding: 0.55rem 0 0.55rem 0.9rem; margin: 0 0 0.6rem; background: color-mix(in srgb, var(--serious) 7%, transparent); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.alert { border-left: 3px solid var(--serious); padding: 0.55rem 0.9rem; margin: 0 0 0.6rem; background: color-mix(in srgb, var(--serious) 7%, transparent); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
 .alert.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 7%, transparent); }
 .alert.warning { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 7%, transparent); }
 .alert .head { font-weight: 700; display: flex; gap: 0.5rem; align-items: baseline; }
@@ -164,7 +173,7 @@ p { margin: 0.3rem 0; max-width: 72ch; }
 .events li { padding: 0.55rem 0; border-bottom: 1px solid var(--hair); }
 .events .when { color: var(--ink-2); font-size: var(--step--1); }
 .conf { font-size: var(--step--1); color: var(--ink-2); border: 1px solid var(--hair); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.35rem; white-space: nowrap; }
-.conf.confirmed { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.conf.confirmed { color: var(--good-ink); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
 
 /* ---------------------------------------------------------------- bets */
 .bets { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -237,17 +246,17 @@ details.table .tablewrap { margin-top: 0.4rem; max-height: 320px; overflow: auto
 /* ---------------------------------------------------------------- research / status */
 .finding { padding: 0.75rem 0; border-bottom: 1px solid var(--hair); }
 .finding .st { font-size: var(--step--1); font-weight: 700; margin-right: 0.4rem; }
-.finding .st.accepted { color: var(--good); }
+.finding .st.accepted { color: var(--good-ink); }
 .finding .st.ignored { color: var(--ink-2); }
-.finding .st.pending { color: var(--warning); }
+.finding .st.pending { color: var(--warning-ink); }
 .finding code, .mono { font-size: 0.82rem; background: var(--raised); border-radius: 4px; padding: 0.05rem 0.35rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.6rem 0 1rem; }
 .btn { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; background: var(--raised); border: 1px solid var(--hair); border-radius: 999px; padding: 0.5rem 1rem; font-weight: 700; }
 .btn.primary { background: var(--accent); color: #1b1606; border-color: transparent; }
 .steps { list-style: none; padding: 0; margin: 0; }
 .steps li { padding: 0.3rem 0; border-bottom: 1px solid var(--hair); display: flex; justify-content: space-between; gap: 1rem; }
-.ok { color: var(--good); }
-.bad { color: var(--critical); }
+.ok { color: var(--good-ink); }
+.bad { color: var(--critical-ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .meter .fill { transition: width 600ms ease-out; }
@@ -273,7 +282,7 @@ details.table .tablewrap { margin-top: 0.4rem; max-height: 320px; overflow: auto
 .adv { font-size: 0.75rem; border: 1px solid var(--hair); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.45rem; color: var(--ink-2); white-space: nowrap; }
 .adv.hold { color: var(--coin-g); border-color: color-mix(in srgb, var(--coin-g) 45%, transparent); }
 .adv.rising { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); }
-.adv.sell, .adv.split { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+.adv.sell, .adv.split { color: var(--warning-ink); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
 
 /* ---------------------------------------------------------------- setup */
 .banner { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); border-radius: var(--radius-s); padding: 0.5rem 0.75rem; color: var(--ink); background: color-mix(in srgb, var(--warning) 8%, transparent); }
@@ -287,8 +296,8 @@ ul.facts li { margin: 0.2rem 0; }
 /* ---------------------------------------------------------------- wager cards */
 .wager .top { gap: 0.5rem; flex-wrap: wrap; }
 .wager .risk { font-size: var(--step--1); padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--hair); color: var(--ink-2); }
-.wager .risk.medium { color: var(--warning); border-color: currentColor; }
-.wager .risk.high { color: var(--serious); border-color: currentColor; }
+.wager .risk.medium { color: var(--warning-ink); border-color: currentColor; }
+.wager .risk.high { color: var(--serious-ink); border-color: currentColor; }
 .wager .plan-line { margin: 0.35rem 0 0.6rem; }
 .chance { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.6rem; margin: 0.2rem 0 0.7rem; }
 .chance .big { font-size: var(--step-3); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -348,13 +357,24 @@ ul.changes li { margin: 0.15rem 0; overflow-wrap: anywhere; }
   background: color-mix(in srgb, var(--warning) 14%, var(--page)); border-top: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); font-size: 0.95rem; }
 
+/* Offline: blue, not amber. Amber says the prices are old; blue says this phone has no signal and shows its last copy. */
+.offlinebar { max-width: 1180px; margin: 0 auto 0.4rem; padding: 0.55rem max(1rem, env(safe-area-inset-left)); color: var(--ink);
+  background: color-mix(in srgb, var(--series-1) 16%, var(--page)); border-top: 1px solid color-mix(in srgb, var(--series-1) 50%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--series-1) 50%, transparent); font-size: 0.95rem; }
+.offlinebar strong { font-weight: 700; }
+
 /* ---------------------------------------------------------------- tap targets */
 summary { min-height: 44px; display: list-item; padding: 0.5rem 0; }
 details.table summary, .why-trust summary { padding: 0.55rem 0; }
 th button { min-height: 36px; }
+.btn { min-height: 44px; }
+.tools input[type=search], .tools select { min-height: 44px; }
 .tools label.liquid { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
 .tools label.liquid input { width: 1.3rem; height: 1.3rem; }
-.tabs a { padding: 0.6rem 0.85rem; }
+.tabs a { padding: 0.6rem 0.85rem; min-height: 44px; display: inline-flex; align-items: center; }
+.brand, .fresh { min-height: 44px; display: inline-flex; align-items: center; }
+/* an item name in a table is the row's link: a 44px tap area without making the row taller */
+.tablewrap td a { display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; }
 
 /* ---------------------------------------------------------------- phone: bottom bar and stacked tables */
 .bottombar { display: none; }
@@ -367,7 +387,7 @@ th button { min-height: 36px; }
   }
   .bottombar a, .bottombar summary {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-height: 52px;
-    text-decoration: none; color: var(--ink-2); font-size: 0.85rem; list-style: none; cursor: pointer; padding: 0;
+    text-decoration: none; color: var(--ink-2); font-size: var(--step--1); list-style: none; cursor: pointer; padding: 0;
   }
   .bottombar summary::-webkit-details-marker { display: none; }
   .bottombar .ico { font-size: 1.1rem; line-height: 1; }

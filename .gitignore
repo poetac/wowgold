@@ -14,3 +14,10 @@ _site/
 archive_out/
 .DS_Store
 .env
+# secrets and local sync files never belong here (they live outside the clone; this is a second fence)
+*.pem
+*.key
+token.xml
+aliases.tsv
+sync.log
+WowGoldSync/

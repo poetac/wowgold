@@ -975,7 +975,8 @@ def next10_text(n10: dict | None) -> list[str]:
     out = []
     for i, st in enumerate((n10 or {}).get("steps") or [], 1):
         mins = f" ({st['minutes']} min)" if st.get("minutes") else ""
-        gold = f" ≈ {fmt(st['gold'])}" if st.get("gold") else ""
+        # the amount once: a step whose detail already says it ("...: about 10g 95s.") doesn't repeat it in front
+        gold = f" ≈ {fmt(st['gold'])}" if st.get("gold") and fmt(st["gold"]) not in str(st.get("detail") or "") else ""
         out.append(f"{i}. **{st['title']}**{mins}{gold}: {st['detail']}")
     return out
 

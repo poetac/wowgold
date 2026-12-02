@@ -8,15 +8,19 @@ from typing import Any
 _TOKEN = re.compile(
     r"""
     (?P<ws>\s+)
-  | (?P<comment>--\[(?P<eq>=*)\[.*?\](?P=eq)\]|--[^\n]*)
+  | (?P<comment>--[^\n]*)
   | (?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')
-  | (?P<longstring>\[(?P<leq>=*)\[.*?\](?P=leq)\])
   | (?P<number>-?(?:0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?))
   | (?P<name>[A-Za-z_][A-Za-z0-9_]*)
   | (?P<punct>[{}\[\]=,;])
     """,
     re.VERBOSE | re.DOTALL,
 )
+
+# Long brackets ([[...]], [==[...]==], and comments --[[...]]) are found with str.find, not a lazy regex: an
+# unterminated opener would make `.*?` scan to the end at every position (quadratic: one 1 MB upload would take
+# longer than the bot's whole run).
+_LONG_OPEN = re.compile(r"(--)?\[(=*)\[")
 
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'", "a": "\a", "b": "\b", "f": "\f", "v": "\v", "\n": "\n"}
 
@@ -57,6 +61,22 @@ def _tokens(text: str):
     pos = 0
     n = len(text)
     while pos < n:
+        if text[pos] in "-[":
+            lo = _LONG_OPEN.match(text, pos)
+            if lo:
+                close = "]" + lo.group(2) + "]"
+                end = text.find(close, lo.end())
+                if end < 0:
+                    raise LuaParseError(f"unfinished long bracket at {pos}")
+                if not lo.group(1):
+                    body = text[lo.end():end]
+                    for nl in ("\r\n", "\n\r", "\n", "\r"):     # Lua skips a newline right after the opener
+                        if body.startswith(nl):
+                            body = body[len(nl):]
+                            break
+                    yield ("str", body)
+                pos = end + len(close)
+                continue
         m = _TOKEN.match(text, pos)
         if not m:
             raise LuaParseError(f"unexpected character {text[pos]!r} at {pos}")
@@ -65,10 +85,6 @@ def _tokens(text: str):
             continue
         if m.group("string") is not None:
             yield ("str", _unescape(m.group("string")[1:-1]))
-        elif m.group("longstring") is not None:
-            body = m.group("longstring")
-            k = body.index("[", 1) + 1
-            yield ("str", body[k : -(k)])
         elif m.group("number") is not None:
             t = m.group("number")
             if t.lower().startswith(("0x", "-0x")):

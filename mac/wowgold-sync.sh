@@ -1,11 +1,15 @@
 #!/bin/bash
 # wowgold Mac sync (runs from launchd; safe to run by hand).
-#  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the repo's data branch
+#  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the sync repository (SYNC_REPO, the
+#     private poetac/wowgold-sync once it is set up: docs/SYNC_REPO.md; until then the public repo's data branch)
 #  1d. uploads WowGoldScout.lua (Goblin Scout: auction house prices seen in game, bug reports) next to it
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
-# Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk). The GitHub token lives in the
-# login Keychain: security add-generic-password -U -s wowgold-sync -a github -w 'TOKEN'
+# Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk). The GitHub tokens live in the
+# login Keychain (a bare -w asks for the token: one typed on the command line would stay in the shell history):
+#   security add-generic-password -U -s wowgold-sync -a github -w       uploads (Contents: write on SYNC_REPO)
+#   security add-generic-password -U -s wowgold-dispatch -a github -w   optional: starts the workflows (Actions:
+#     write on REPO only). Without it the uploads token also starts them, which needs Contents: write on REPO.
 
 set -uo pipefail
 
@@ -13,8 +17,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CONF="$HERE/config"
 [ -f "$CONF" ] && source "$CONF"
 WOW_DIR="${WOW_DIR:-/Applications/World of Warcraft/_forever_}"
-REPO="${REPO:-poetac/wowgold}"
-BRANCH="${BRANCH:-data}"
+REPO="${REPO:-poetac/wowgold}"            # the public repository: its workflows are started from here
+SYNC_REPO="${SYNC_REPO:-$REPO}"           # where uploads go
+if [ "$SYNC_REPO" = "$REPO" ]; then BRANCH="${BRANCH:-data}"; else BRANCH="${SYNC_BRANCH:-main}"; fi
 DATA_URL="${DATA_URL:-https://poetac.github.io/wowgold/addon/WowGold_Data.lua}"
 STATE="$HERE/state"
 LOG="$HERE/sync.log"
@@ -29,8 +34,25 @@ TOKEN="$(security find-generic-password -s wowgold-sync -a github -w 2>/dev/null
 # The token goes to curl in a file only this user can read, never on the command line (any process on the Mac can
 # read other processes' arguments with ps).
 AUTH="$(mktemp)"; chmod 600 "$AUTH"
-trap 'rm -f -- "${AUTH:?}"' EXIT
 printf 'Authorization: Bearer %s\n' "$TOKEN" > "$AUTH"
+# Starting workflows: with a token of its own (Actions: write) it is a workflow_dispatch; with the uploads token it
+# stays a repository_dispatch (which needs Contents: write on REPO).
+DTOKEN="$(security find-generic-password -s wowgold-dispatch -a github -w 2>/dev/null || true)"
+DAUTH="$(mktemp)"; chmod 600 "$DAUTH"
+trap 'rm -f -- "${AUTH:?}" "${DAUTH:?}"' EXIT
+printf 'Authorization: Bearer %s\n' "${DTOKEN:-$TOKEN}" > "$DAUTH"
+start_workflow() {  # $1 event (addon-sync, collect-tick, nixxle-tick): prints the HTTP code (204 = started)
+  local wf=collect.yml
+  [ "$1" = nixxle-tick ] && wf=discord.yml
+  if [ -n "$DTOKEN" ]; then
+    curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$DAUTH" -H "Accept: application/vnd.github+json" \
+      -H "Content-Type: application/json" --data '{"ref":"main"}' \
+      "https://api.github.com/repos/$REPO/actions/workflows/$wf/dispatches"
+  else
+    curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$DAUTH" -H "Accept: application/vnd.github+json" \
+      -H "Content-Type: application/json" --data "{\"event_type\":\"$1\"}" "https://api.github.com/repos/$REPO/dispatches"
+  fi
+}
 
 # Commits made by this script carry a neutral name instead of the GitHub account's (the repo is public).
 IDENTITY='"committer":{"name":"Goblin Ledger sync","email":"goblin-ledger-sync@users.noreply.github.com"},"author":{"name":"Goblin Ledger sync","email":"goblin-ledger-sync@users.noreply.github.com"}'
@@ -79,7 +101,7 @@ forget() {  # $1 state file name: drop one of our own state files (never anythin
 
 upload() {  # $1 local file, $2 path in repo
   local f="$1" path="$2" api tmp body sha code
-  api="https://api.github.com/repos/$REPO/contents/$path"
+  api="https://api.github.com/repos/$SYNC_REPO/contents/$path"
   tmp="$(mktemp)"; body="$(mktemp)"
   curl -sS -H @"$AUTH" -H "Accept: application/vnd.github+json" "$api?ref=$BRANCH" -o "$tmp" || true
   sha="$(plutil -extract sha raw -o - "$tmp" 2>/dev/null || true)"
@@ -102,7 +124,7 @@ upload() {  # $1 local file, $2 path in repo
 
 retire() {  # $1 path in repo: delete an upload that moved to a new alias (0 = gone or already gone)
   local path="$1" api tmp body sha code
-  api="https://api.github.com/repos/$REPO/contents/$path"
+  api="https://api.github.com/repos/$SYNC_REPO/contents/$path"
   tmp="$(mktemp)"; body="$(mktemp)"
   code="$(curl -sS -H @"$AUTH" -H "Accept: application/vnd.github+json" -o "$tmp" -w '%{http_code}' "$api?ref=$BRANCH")"
   sha="$(plutil -extract sha raw -o - "$tmp" 2>/dev/null || true)"
@@ -166,9 +188,7 @@ fi
 if [ "$SYNCED" = 1 ]; then
   now="$(date +%s)"; last="$(cat "$STATE/dispatch.time" 2>/dev/null || echo 0)"
   if [ $((now - last)) -ge 600 ]; then
-    code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
-            -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
-            --data '{"event_type":"addon-sync"}' "https://api.github.com/repos/$REPO/dispatches")"
+    code="$(start_workflow addon-sync)"
     if [ "$code" = "204" ]; then echo "$now" > "$STATE/dispatch.time"; log "asked GitHub to analyze the sync"
     else log "dispatch failed: HTTP $code"; fi
   fi
@@ -179,9 +199,7 @@ fi
 tick() {  # tick <event_type> <min seconds between> <state file>
   now="$(date +%s)"; last="$(cat "$STATE/$3" 2>/dev/null || echo 0)"
   [ $((now - last)) -ge "$2" ] || return 0
-  code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
-          -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
-          --data "{\"event_type\":\"$1\"}" "https://api.github.com/repos/$REPO/dispatches")"
+  code="$(start_workflow "$1")"
   if [ "$code" = "204" ]; then echo "$now" > "$STATE/$3"; else log "$1 failed: HTTP $code"; fi
 }
 if [ "${HEARTBEAT:-1}" = 1 ]; then
@@ -198,11 +216,11 @@ GH=(-sS -H @"$AUTH" -H "Accept: application/vnd.github+json")
 
 release_id() {  # prints the release id (creates the release once); leaves its JSON in $STATE/release.json
   local code
-  code="$(curl "${GH[@]}" -o "$STATE/release.json" -w '%{http_code}' "https://api.github.com/repos/$REPO/releases/tags/$AUC_TAG")"
+  code="$(curl "${GH[@]}" -o "$STATE/release.json" -w '%{http_code}' "https://api.github.com/repos/$SYNC_REPO/releases/tags/$AUC_TAG")"
   if [ "$code" = "404" ]; then
     curl "${GH[@]}" -o "$STATE/release.json" -X POST -H "Content-Type: application/json" \
       --data '{"tag_name":"'"$AUC_TAG"'","target_commitish":"'"$BRANCH"'","name":"Auctionator sync","prerelease":true,"body":"The latest Auctionator.lua for each WoW account, replaced by the Mac sync and imported by the collect workflow."}' \
-      "https://api.github.com/repos/$REPO/releases" > /dev/null
+      "https://api.github.com/repos/$SYNC_REPO/releases" > /dev/null
   fi
   plutil -extract id raw -o - "$STATE/release.json" 2>/dev/null
 }
@@ -221,11 +239,11 @@ upload_asset() {  # $1 local file, $2 asset name
   rid="$(release_id)"
   if [ -z "$rid" ]; then log "auctionator: could not find or create release $AUC_TAG"; return 1; fi
   if aid="$(asset_id "$2")"; then
-    curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
+    curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$SYNC_REPO/releases/assets/$aid" || true
   fi
   tmp="$(mktemp)"
   code="$(curl "${GH[@]}" -o "$tmp" -w '%{http_code}' -X POST -H "Content-Type: application/octet-stream" \
-          --data-binary @"$1" "https://uploads.github.com/repos/$REPO/releases/$rid/assets?name=$2")"
+          --data-binary @"$1" "https://uploads.github.com/repos/$SYNC_REPO/releases/$rid/assets?name=$2")"
   if [ "$code" = "201" ]; then rm -f "$tmp"; return 0; fi
   log "auctionator upload failed: HTTP $code"
   rm -f "$tmp"; return 1
@@ -251,7 +269,7 @@ if [ -n "$TOKEN" ]; then
       log "uploaded Auctionator for $alias ($(wc -c < "$av" | tr -d ' ') bytes)"
       if [ "$moved" = 1 ]; then
         if aid="$(asset_id "Auctionator-$old.lua")"; then
-          curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
+          curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$SYNC_REPO/releases/assets/$aid" || true
         fi
         forget "$old.auctionator.sha"; forget "$old.auctionator.time"
       fi

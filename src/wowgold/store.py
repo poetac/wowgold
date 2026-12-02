@@ -23,6 +23,14 @@ from typing import Any, Iterable
 import numpy as np
 import pandas as pd
 
+def sync_root(store) -> Path:
+    """Where the owner's uploads (WowGold.lua, WowGoldScout.lua, Auctionator.lua per account alias) are read from:
+    the data branch's sync/ by default, or WOWGOLD_SYNC when they come from the private sync repository
+    (docs/SYNC_REPO.md), so they never land on the public data branch."""
+    env = os.environ.get("WOWGOLD_SYNC")
+    return Path(env) if env else Path(store.root) / "sync"
+
+
 # Schemas are header-driven: files keep the header they were written with, readers align by column name, and a
 # file whose header is older than the code's is upgraded in place (rewritten with the new columns) on its next
 # append. New columns only ever go at the end. (A schema change used to make whole files unreadable: F20.)

@@ -27,7 +27,7 @@ https://poetac.github.io/wowgold/ (public, like the repo).
 
 1. GitHub → your avatar → **Settings → Developer settings → Personal access tokens → Fine-grained tokens →
    Generate new token**.
-2. Name `wowgold-sync`, expiration 1 year, **Repository access: Only select repositories → poetac/wowgold**,
+2. Name `wowgold-sync`, expiration 90 days (no "Workflows" permission, nothing but the two below), **Repository access: Only select repositories → poetac/wowgold**,
    **Permissions → Repository → Contents: Read and write**. Generate and copy it.
 3. On your Mac, open Terminal and run this, then paste the token when it asks (twice; nothing shows as you paste).
    It goes into your login Keychain, not into any file or your shell history:

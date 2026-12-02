@@ -5,17 +5,28 @@
 -- runs. This addon writes what the game already showed them into WowGoldScoutDB (its own SavedVariables file, so it
 -- carries nothing else: no characters, bags or gold), and an uploader sends that file to the toolkit.
 --
+-- What it gives back to the friend: a line on item tooltips ("Scout: lowest seen 4s 49c (2 h ago)", and the usual
+-- price once the item was seen on a few days) and /scout price, read from this install's own sightings and nothing
+-- else: no toolkit data, nothing sent anywhere.
+--
 -- It only listens. It never searches, scans, buys, posts or clicks (rule 3): every price in it is one the game sent
 -- because the player (or Auctionator, at the player's click) asked for it. Seller names are never read.
 --
 -- WowGoldScoutDB = {
---   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.1.0", paused = false,
+--   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.3.0", paused = false,
+--   tips = true (price lines on item tooltips: /scout tips off|on; files from 0.1 and 0.2 have none and start on),
 --   obs = { { t = epoch, k = "full" | "browse" | "commodity" | "item", r = realm, f = faction, z = zone, s = subzone,
 --             d = "item:minUnitBuyout:quantity:listings;..." }, ... },   -- oldest first, capped
 --   bugs = { { u = uid, t = epoch, text = "...", v = version, build = "70399", z = zone }, ... },
 -- }
+--
+-- The file stays small: at most MAX_OBS snapshots, MAX_FULL of them Full Scans, nothing older than KEEP_DAYS, and
+-- about MAX_BYTES on disk in all (oldest dropped first), so it always fits one Discord upload (10 MB).
+--
+-- GoblinScoutUpload (Upload.lua, which the uploader on the friend's computer rewrites; the game reads it at login):
+--   { t = epoch of the last try, ok = true | false, bytes = size sent, note = "sent" | "offline" | "link_off" | ... }
 
-local VERSION = "0.1.0"
+local VERSION = "0.3.0"
 local S = {}
 GoblinScout = S
 S.version = VERSION
@@ -27,10 +38,14 @@ S.BUCKET_SECONDS = 120     -- browsing and searches within two minutes go into o
 S.FULL_GAP = 300           -- a second Full Scan event within five minutes is the same scan
 S.CHUNK = 2000             -- auctions read per frame during a Full Scan (keeps the game smooth)
 S.MAX_BUGS = 20
+S.MAX_BYTES = 3000000      -- about 3 MB on disk in all: a friend's file never grows past one upload
+S.WARN_SHARE = 0.6         -- /scout mentions the file's size once it is past 60% of that
 
 local DB
 local open = {}            -- kind -> { t = first seen, rows = { [item] = { min, qty, n } } }, not yet written
 local lastFull = 0
+local session = { snaps = 0, prices = 0 }   -- what this session added (since login or the last /reload)
+S.session = session
 
 local function now() return time() end
 local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffc9a227Goblin Scout|r: " .. msg) end end
@@ -50,6 +65,10 @@ function S.InitDB()
 	if type(DB.id) ~= "string" or not DB.id:match("^s%-%x+$") then DB.id = randomId() end
 	if type(DB.obs) ~= "table" then DB.obs = {} end
 	if type(DB.bugs) ~= "table" then DB.bugs = {} end
+	if type(DB.tips) ~= "boolean" then DB.tips = true end
+	S.ResetIndex()
+	while #DB.bugs > S.MAX_BUGS do table.remove(DB.bugs, 1) end
+	S.Prune()   -- an older version's file, or caps that got smaller, are applied at once
 	return DB
 end
 
@@ -94,19 +113,38 @@ local function encode(rows)
 	return table.concat(parts, ";"), #ids
 end
 
+-- About how many bytes a snapshot takes in the saved file (its rows plus the keys around them).
+local function obsBytes(o)
+	return #(type(o.d) == "string" and o.d or "") + #tostring(o.z or "") + #tostring(o.s or "") + 90
+end
+
 local function prune()
+	if DB == nil then return end
 	local cutoff = now() - S.KEEP_DAYS * 86400
-	local kept, fulls = {}, 0
+	local newest, fulls, bytes = {}, 0, 0
 	for i = #DB.obs, 1, -1 do         -- newest first, so the caps drop the oldest
 		local o = DB.obs[i]
-		if type(o) == "table" and (tonumber(o.t) or 0) >= cutoff and #kept < S.MAX_OBS then
-			if o.k ~= "full" or fulls < S.MAX_FULL then
-				if o.k == "full" then fulls = fulls + 1 end
-				table.insert(kept, 1, o)
-			end
+		if type(o) == "table" and (tonumber(o.t) or 0) >= cutoff and #newest < S.MAX_OBS
+				and (o.k ~= "full" or fulls < S.MAX_FULL) then
+			local size = obsBytes(o)
+			if bytes + size > S.MAX_BYTES then break end   -- past the budget: this one and everything older go
+			if o.k == "full" then fulls = fulls + 1 end
+			bytes = bytes + size
+			newest[#newest + 1] = o
 		end
 	end
+	local kept = {}
+	for i = #newest, 1, -1 do kept[#kept + 1] = newest[i] end
 	DB.obs = kept
+end
+S.Prune = prune
+
+-- About how big WowGoldScout.lua is on disk.
+function S.Bytes()
+	local b = 200
+	for _, o in ipairs(DB and DB.obs or {}) do b = b + obsBytes(o) end
+	for _, r in ipairs(DB and DB.bugs or {}) do b = b + #tostring(r.text or "") + 120 end
+	return b
 end
 
 -- Write an open bucket into the saved snapshots (all of them without a kind).
@@ -121,7 +159,10 @@ function S.Flush(kind)
 			local d, n = encode(b.rows)
 			if n > 0 then
 				local realm, faction, zone, sub = where()
-				table.insert(DB.obs, { t = b.t, k = k, r = realm, f = faction, z = zone, s = sub, d = d, n = n })
+				local o = { t = b.t, k = k, r = realm, f = faction, z = zone, s = sub, d = d, n = n }
+				table.insert(DB.obs, o)
+				S.IndexAdd(o)
+				session.snaps, session.prices = session.snaps + 1, session.prices + n
 			end
 		end
 	end
@@ -188,7 +229,8 @@ function S.OnFullScan()
 	S.Flush("full")
 	local rows, i = {}, 0
 	local started = now()
-	local function step()
+	local step
+	local function read()
 		local stop = math.min(total, i + S.CHUNK)
 		while i < stop do
 			-- name, texture, count, quality, usable, level, levelType, minBid, minIncrement, buyout, bid, highBidder,
@@ -210,14 +252,25 @@ function S.OnFullScan()
 			C_Timer.After(0, step)
 			return
 		end
+		S.reading = false
 		for _, r in pairs(rows) do r[1] = math.floor(r[1]) end
 		local d, n = encode(rows)
 		if n > 0 then
 			local realm, faction, zone, sub = where()
-			table.insert(DB.obs, { t = started, k = "full", r = realm, f = faction, z = zone, s = sub, d = d, n = n, a = total })
+			local o = { t = started, k = "full", r = realm, f = faction, z = zone, s = sub, d = d, n = n, a = total }
+			table.insert(DB.obs, o)
+			S.IndexAdd(o)
+			session.snaps, session.prices = session.snaps + 1, session.prices + n
 			prune()
 		end
-		S.reading = false
+	end
+	-- an error halfway (the list changed under us, the auction house closed) must not leave the scan stuck "reading"
+	step = function()
+		local ok, err = pcall(read)
+		if not ok then
+			S.reading = false
+			if S.debug then say("|cffff5050Full Scan: " .. tostring(err) .. "|r") end
+		end
 	end
 	step()
 end
@@ -239,19 +292,300 @@ function S.Bug(text)
 end
 
 -------------------------------------------------------------------------------- status and commands
+local function ago(t)
+	local s = now() - (tonumber(t) or 0)
+	if s < 90 then return "just now" end
+	if s < 5400 then return string.format("%d min ago", math.floor(s / 60 + 0.5)) end
+	if s < 2 * 86400 then return string.format("%d h ago", math.floor(s / 3600 + 0.5)) end
+	return string.format("%d days ago", math.floor(s / 86400))
+end
+local function when(t) return date and date("%b %d %H:%M", t) or tostring(t) end
+local function kb(b)
+	if b >= 1000000 then return string.format("%.1f MB", b / 1000000) end
+	return string.format("%d KB", math.max(1, math.floor(b / 1000 + 0.5)))
+end
+local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+
+-------------------------------------------------------------------------------- what you saw: tooltips and /scout price
+-- Read from this install's own sightings only. The index (item -> its newest sighting and the lowest price of each
+-- day) is built on the first hover after a login or /reload and then grows with each sighting stored, so a hover
+-- costs a table lookup, never a pass over the saved file. Sightings the caps drop mid-session stay in it until the
+-- next /reload: they were still seen.
+S.USUAL_DAYS = 3           -- the usual price shows once an item was seen on this many days (of the last KEEP_DAYS)
+local index                -- item -> { t = newest sighting, p = its lowest price, days = { [day] = that day's lowest } }
+
+-- A day starts at 10:00 UTC, like the toolkit's market day.
+local function marketDay(t) return math.floor((t - 36000) / 86400) end
+
+local function indexObs(o)
+	if type(o) ~= "table" or type(o.d) ~= "string" then return end
+	local t = tonumber(o.t)
+	if not t then return end
+	local day = marketDay(t)
+	for id, p in o.d:gmatch("(%d+):(%d+)[^;]*") do
+		id, p = tonumber(id), tonumber(p)
+		if id and p and p > 0 then
+			local e = index[id]
+			if not e then
+				e = { t = t, p = p, days = {} }
+				index[id] = e
+			elseif t > e.t then
+				e.t, e.p = t, p
+			elseif t == e.t and p < e.p then
+				e.p = p
+			end
+			local low = e.days[day]
+			if not low or p < low then e.days[day] = p end
+		end
+	end
+end
+
+function S.ResetIndex() index = nil end
+function S.IndexAdd(o) if index then indexObs(o) end end
+local function buildIndex()
+	index = {}
+	for _, o in ipairs(DB and DB.obs or {}) do indexObs(o) end
+	S.indexBuilds = (S.indexBuilds or 0) + 1
+end
+
+-- What this install saw of an item: { t, p, usual, days } (usual only once it was seen on USUAL_DAYS days), or nil.
+function S.Seen(itemID)
+	itemID = tonumber(itemID)
+	if not itemID or DB == nil then return nil end
+	if not index then buildIndex() end
+	local e = index[itemID]
+	local t, p = e and e.t, e and e.p
+	local lows = {}
+	local first = marketDay(now()) - S.KEEP_DAYS + 1
+	if e then for day, low in pairs(e.days) do if day >= first then lows[day] = low end end end
+	-- just seen at the auction house and not stored yet (stored when it closes)
+	for _, b in pairs(open) do
+		local r = b.rows[itemID]
+		if r then
+			if not t or b.t >= t then t, p = b.t, (b.t == t and math.min(p, r[1]) or r[1]) end
+			local day = marketDay(b.t)
+			if not lows[day] or r[1] < lows[day] then lows[day] = r[1] end
+		end
+	end
+	if not t then return nil end
+	local list = {}
+	for _, low in pairs(lows) do list[#list + 1] = low end
+	local usual
+	if #list >= S.USUAL_DAYS then   -- the middle of the daily lows: one odd day doesn't move it
+		table.sort(list)
+		local m = math.floor(#list / 2)
+		usual = (#list % 2 == 1) and list[m + 1] or math.floor((list[m] + list[m + 1]) / 2)
+	end
+	return { t = t, p = p, usual = usual, days = #list }
+end
+
+-- Copper as the game writes it, the two biggest parts with coin-colored letters (4s 49c, 12g 5s); zero is a dash.
+local COIN_COLOR = { g = "ffe0b443", s = "ffc3cad6", c = "ffcf8a55" }
+local function coin(n, k) return n .. "|c" .. COIN_COLOR[k] .. k .. "|r" end
+function S.Money(c)
+	c = math.floor((tonumber(c) or 0) + 0.5)
+	if c <= 0 then return "\226\128\148" end   -- an em dash
+	local g, s, cc = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
+	if g > 0 then return coin(g, "g") .. (s > 0 and (" " .. coin(s, "s")) or "") end
+	if s > 0 then return coin(s, "s") .. (cc > 0 and (" " .. coin(cc, "c")) or "") end
+	return coin(cc, "c")
+end
+
+-- "lowest seen 4s 49c (2 h ago)" and "usual 4s 80c over 5 days" (nil when there's no usual yet); nil when never seen.
+function S.PriceText(itemID)
+	local s = S.Seen(itemID)
+	if not s then return nil end
+	local low = string.format("lowest seen %s (%s)", S.Money(s.p), ago(s.t))
+	local usual = s.usual and string.format("usual %s over %d days", S.Money(s.usual), s.days) or nil
+	return low, usual
+end
+
+local NAME = "|cffc9a227Scout|r"
+function S.TooltipLines(itemID)
+	local low, usual = S.PriceText(itemID)
+	if not low then return nil end
+	local out = { NAME .. ": " .. low }
+	if usual then out[2] = "  " .. usual end
+	return out
+end
+
+-- Tooltip hooks: the game may report one item to one tooltip more than once (and both hooks below can fire), so a
+-- tooltip carries the item it already has the line for until it is cleared.
+local tipped = setmetatable({}, { __mode = "k" })   -- tooltip -> item id it already shows
+local clearHooked = setmetatable({}, { __mode = "k" })
+local function watchClear(tooltip)
+	if clearHooked[tooltip] or not tooltip.HookScript then return end
+	clearHooked[tooltip] = true
+	pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", function(self) tipped[self] = nil end)
+end
+
+local function addTooltip(tooltip, itemID)
+	if DB == nil or DB.tips == false then return end
+	itemID = tonumber(itemID)
+	if not (itemID and tooltip and tooltip.AddLine) then return end
+	if tipped[tooltip] == itemID then return end
+	local lines = S.TooltipLines(itemID)
+	if not lines then return end
+	watchClear(tooltip)
+	tipped[tooltip] = itemID
+	for _, l in ipairs(lines) do tooltip:AddLine(l, 0.85, 0.85, 0.85) end
+end
+
+local function onTooltip(tooltip, data)
+	local itemID = type(data) == "table" and (data.id or data.itemID) or nil
+	if not itemID and tooltip and tooltip.GetItem then
+		local ok, _, link = pcall(tooltip.GetItem, tooltip)
+		itemID = ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+	end
+	local ok, err = pcall(addTooltip, tooltip, itemID)
+	if not ok and S.debug then say("|cffff5050tooltip: " .. tostring(err) .. "|r") end
+end
+S.OnTooltip = onTooltip
+
+-- Both ways in, whichever the client has; the guard above keeps it to one line set per tooltip.
+S.tooltipHooks = {}
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+	if pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, onTooltip) then
+		table.insert(S.tooltipHooks, "TooltipDataProcessor")
+	end
+end
+for _, tip in ipairs({ rawget(_G, "GameTooltip") or false, rawget(_G, "ItemRefTooltip") or false }) do
+	if tip and tip.HookScript and pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self) onTooltip(self, nil) end) then
+		table.insert(S.tooltipHooks, "OnTooltipSetItem")
+	end
+end
+
+-- An item from what was typed after /scout price: a shift-clicked link, an item id, or a name the game knows.
+local function itemInfo(x)
+	local f = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+	if not f then return nil end
+	local ok, name, link = pcall(f, x)
+	if ok then return name, link end
+	return nil
+end
+
+function S.FindItem(text)
+	text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if text == "" then return nil end
+	local id = tonumber(text:match("item:(%d+)")) or tonumber(text:match("^#?(%d+)$"))
+	local name = text:match("|h%[(.-)%]|h")
+	if not id then
+		local n, link = itemInfo(text)
+		id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+		name = n
+	end
+	if id and not name then name = itemInfo(id) end
+	return id, name
+end
+
+function S.PriceLine(text)
+	local id, name = S.FindItem(text)
+	if not id then
+		if tostring(text or ""):match("%S") then
+			return string.format("I can't find \"%s\". Shift-click the item into the line, or hover it once and try again.",
+				tostring(text):sub(1, 60))
+		end
+		return "Which item? /scout price, then shift-click an item (or type its name)."
+	end
+	local label = name or ("item " .. id)
+	local low, usual = S.PriceText(id)
+	if not low then
+		return string.format("%s: not seen at the auction house in the last %d days.", label, S.KEEP_DAYS)
+	end
+	return string.format("%s: %s%s.", label, low, usual and ("; " .. usual) or "")
+end
+
+-- What the uploader on this computer last reported (Upload.lua, read when the game loaded): nil when it never ran.
+local UPLOAD_NOTES = {
+	offline = "there was no internet connection; it tries again every 10 minutes",
+	link_off = "Discord refused the upload link (switched off or mistyped): ask the owner for a new one and run the installer again",
+	too_big = "the file was too big for Discord: tell the owner",
+	rate_limited = "Discord asked it to wait; it tries again in 10 minutes",
+}
+function S.Upload()
+	local u = rawget(_G, "GoblinScoutUpload")
+	if type(u) ~= "table" or not tonumber(u.t) then return nil end
+	local note = type(u.note) == "string" and u.note:match("^[%w_]+$") and u.note:sub(1, 24) or nil
+	return { t = tonumber(u.t), ok = u.ok == true, bytes = tonumber(u.bytes), note = note }
+end
+
+local function uploadLine()
+	local u = S.Upload()
+	if not u then
+		return "Uploads: none seen on this computer yet. The uploader reports here after its first send (then /reload)."
+	end
+	if u.ok then
+		return string.format("Last upload: %s, sent fine%s.", ago(u.t), u.bytes and (" (" .. kb(u.bytes) .. ")") or "")
+	end
+	return string.format("Last upload try %s failed: %s.", ago(u.t),
+		UPLOAD_NOTES[u.note or ""] or ((u.note or "unknown error") .. "; it tries again every 10 minutes"))
+end
+
+local function waiting()
+	local n = 0
+	for _, b in pairs(open) do for _ in pairs(b.rows) do n = n + 1 end end
+	return n
+end
+
 function S.Status()
-	local n, full, last = 0, 0, nil
+	local n, full, first, last = 0, 0, nil, nil
 	for _, o in ipairs(DB and DB.obs or {}) do
 		n = n + 1
 		if o.k == "full" then full = full + 1 end
+		first = first or o.t
 		last = o.t
 	end
-	local lines = { string.format("%d snapshots kept (%d Full Scans)%s.", n, full,
-		last and string.format(", the last %d min ago", math.floor((now() - last) / 60)) or "") }
-	if DB and DB.paused then table.insert(lines, "Paused: /scout on to record again.") end
-	table.insert(lines, "The uploader sends them after you log out or /reload. /scout off pauses, /scout bug <what happened> reports a problem.")
+	local lines = {}
+	if DB and DB.paused then
+		table.insert(lines, "Paused: nothing new is recorded. /scout on records again.")
+	else
+		table.insert(lines, string.format("Recording. This session: %s (%s).", plural(session.snaps, "sighting"),
+			plural(session.prices, "price")))
+	end
+	if n == 0 then
+		table.insert(lines, "Stored: nothing yet. Open the auction house and browse or search as you always do.")
+	else
+		table.insert(lines, string.format("Stored: %s%s, from %s to %s (the last %s).", plural(n, "sighting"),
+			full > 0 and string.format(", %s", plural(full, "Full Scan")) or "", when(first), when(last), ago(last)))
+	end
+	local w = waiting()
+	if w > 0 then
+		table.insert(lines, string.format("%s just seen are stored when you close the auction house.", plural(w, "price")))
+	end
+	local bytes = S.Bytes()
+	if bytes > S.MAX_BYTES * S.WARN_SHARE then
+		table.insert(lines, string.format("The saved file is about %s of its %s cap; the oldest sightings are dropped first.",
+			kb(bytes), kb(S.MAX_BYTES)))
+	end
+	table.insert(lines, uploadLine())
+	table.insert(lines, "/scout help lists the commands.")
 	return lines
 end
+
+-- The one line shown at login.
+function S.LoginLine()
+	local n = #(DB and DB.obs or {})
+	local line
+	if DB and DB.paused then
+		line = string.format("installed but paused (version %s, %s stored). /scout on records again.", VERSION,
+			plural(n, "sighting"))
+	else
+		line = string.format("on (version %s). It remembers the auction house prices you see: %s stored. /scout for more.",
+			VERSION, plural(n, "sighting"))
+	end
+	local u = S.Upload()
+	if u and not u.ok then line = line .. " The last upload failed: /scout says why." end
+	return line
+end
+
+S.HELP = {
+	"/scout: what it holds, and whether the last upload worked.",
+	"/scout off: pause (nothing new is recorded). /scout on: record again.",
+	"/scout price <item>: the lowest price you saw for it and its usual price. Shift-click the item or type its name.",
+	"/scout tips off: no price lines on item tooltips. /scout tips on: show them again.",
+	"/scout bug <what happened>: report a problem to the owner.",
+	"It only reads what the auction house already shows you. It never searches, buys, posts or clicks, and never reads sellers' names.",
+}
 
 local function slash(msg)
 	msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -267,8 +601,25 @@ local function slash(msg)
 		DB.paused = true; S.Flush(); say("paused: nothing new is recorded until /scout on.")
 	elseif cmd == "on" or cmd == "resume" then
 		DB.paused = false; say("recording again.")
-	else
+	elseif cmd == "price" or cmd == "p" then
+		say(S.PriceLine(rest))
+	elseif cmd == "tips" or cmd == "tooltip" or cmd == "tooltips" then
+		local arg = (rest or ""):lower()
+		if arg == "off" then
+			DB.tips = false; say("tooltips off: items show no Scout line. /scout tips on shows them again.")
+		elseif arg == "on" then
+			DB.tips = true; say("tooltips on: items you've seen at the auction house show the lowest price you saw.")
+		else
+			say(DB.tips == false and "tooltips are off. /scout tips on shows the lowest price you saw on items."
+				or "tooltips are on. /scout tips off hides the Scout line.")
+		end
+	elseif cmd == "help" or cmd == "?" then
+		for _, l in ipairs(S.HELP) do say(l) end
+	elseif cmd == "" or cmd == "status" then
 		for _, l in ipairs(S.Status()) do say(l) end
+	else
+		say("I don't know \"" .. cmd .. "\".")
+		for _, l in ipairs(S.HELP) do say(l) end
 	end
 end
 S.Slash = slash
@@ -277,9 +628,40 @@ SLASH_GOBLINSCOUT2 = "/goblinscout"
 SlashCmdList = SlashCmdList or {}
 SlashCmdList["GOBLINSCOUT"] = slash
 
+-------------------------------------------------------------------------------- addon compartment
+-- The TOC names these for the addon compartment (the game calls them with the addon's name first). A click prints
+-- the status; it does nothing in the game.
+function GoblinScout_OnAddonCompartmentClick()
+	if DB == nil then S.InitDB() end
+	for _, l in ipairs(S.Status()) do say(l) end
+end
+
+function GoblinScout_OnAddonCompartmentEnter(_, menuButton)
+	if not GameTooltip then return end
+	if DB == nil then S.InitDB() end
+	GameTooltip:SetOwner(menuButton or UIParent, "ANCHOR_LEFT")
+	GameTooltip:AddLine("Goblin Scout " .. VERSION)
+	for _, l in ipairs(S.Status()) do
+		if l:sub(1, 6) ~= "/scout" then GameTooltip:AddLine(l, 1, 1, 1, true) end
+	end
+	GameTooltip:AddLine("Click: print this in chat.", 0.6, 0.6, 0.6)
+	GameTooltip:Show()
+end
+
+function GoblinScout_OnAddonCompartmentLeave()
+	if GameTooltip then GameTooltip:Hide() end
+end
+
 -------------------------------------------------------------------------------- events
 local handlers = {}
+local greeted = false
 function handlers.ADDON_LOADED(name) if name == "WowGoldScout" then S.InitDB() end end
+function handlers.PLAYER_LOGIN()
+	if greeted then return end
+	greeted = true
+	if DB == nil then S.InitDB() end
+	say(S.LoginLine())
+end
 function handlers.AUCTION_HOUSE_BROWSE_RESULTS_UPDATED() S.OnBrowse() end
 handlers.AUCTION_HOUSE_BROWSE_RESULTS_ADDED = handlers.AUCTION_HOUSE_BROWSE_RESULTS_UPDATED
 function handlers.COMMODITY_SEARCH_RESULTS_UPDATED(itemID) S.OnCommodity(itemID) end
