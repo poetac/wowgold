@@ -183,7 +183,7 @@ forecast:
   cross_house: "off"          # "offset" (v2 only): add the item's gap to the other houses minus its usual gap (daily rows for daily-only houses)
   v2:                         # v2's own switches (docs/MODEL.md "Forecast v2.1"); each default is v2 as switched on Dec 2, 2026
     liquidity: sold_lo        # "sold_sure" / "mix": liquidity buckets from the certain-sale count (or its geometric mean with sold_lo)
-    band_growth: legacy       # "tail": past the longest fitted lag the band grows like the lags near it, at most as t^0.25
+    band_growth: tail         # on since Dec 2, 2026 (owner: "use your best judgement"); undo: legacy. "tail": past the longest fitted lag the band grows like the lags near it, at most as t^0.25
     short_shrink: "off"       # "on": up to 12 h, blend toward the last price as far as the house's own past says (median miss)
   shadow: v2                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
 research:
@@ -222,7 +222,7 @@ wagers:
   # How a card's chances are simulated: daily (one look a day: the shipped model, its maps fitted on that clock) or
   # hourly (the lowest listing hour by hour, with sell-out spikes and cheap-listing dips from config/spike_model.yaml:
   # the clock the live odds check grades on). Changing it is the owner's decision (a research update).
-  sim_clock: daily
+  sim_clock: hourly          # switched on Dec 2, 2026 (owner: "use your best judgement"); undo: daily
   # On the hourly clock, the spread of the ordinary hour-to-hour wobble: inherited (the daily clock's noise, read off the
   # forecast band) or fitted (noise_sd_hour in config/spike_model.yaml, measured on the hourly archives).
-  hourly_noise: inherited
+  hourly_noise: fitted       # switched on Dec 2, 2026 with sim_clock; undo: inherited
