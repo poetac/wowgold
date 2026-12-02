@@ -610,6 +610,66 @@ def m_cross_house(c: Case):
         m_daily_only_house(c)
 
 
+def _lua_str(s: str) -> str:
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\x00", "\\0") + '"'
+
+
+def m_odd_sync(c: Case):
+    """New uploads from the Mac sync, read by the run's ingest steps: an addon file with odd characters, log rows and
+    bag counts (strings for numbers, huge and negative numbers, holes), or a torn one; and a Goblin Scout file with
+    good sightings on this house now, odd ones (another ruleset, the future, rows of the wrong shape, prices past any
+    real one) and bug reports with odd text."""
+    t = int(c.now.timestamp())
+    who = c.rng.choice(NAMES[:6])
+    sync = c.data / "sync" / "acct-fuzz"
+    sync.mkdir(parents=True, exist_ok=True)
+    if c.rng.random() < 0.25:
+        text = c.rng.choice(['WowGoldDB = { ["chars"] = { [1] = ', "WowGoldDB = 5", "", "\x00\xff garbage",
+                             'WowGoldDB = { ["chars"] = "x", ["log"] = 7 }'])
+    else:
+        name = _lua_str(who)
+        text = f"""
+WowGoldDB = {{
+	["schema"] = 1,
+	["chars"] = {{
+		[{name}] = {{ ["name"] = {name}, ["faction"] = "Horde", ["level"] = "38", ["money"] = -5, ["moneyAt"] = {t},
+			["professions"] = {{ {{ ["name"] = {name}, ["rank"] = 1e300, ["max"] = -1, }}, "x", }},
+			["bags"] = {{ ["at"] = {t}, ["items"] = {{ [4375] = "ten", [6372] = 1e18, [-1] = 3, [0] = 0, }}, }},
+		}},
+		["Other"] = {{ ["name"] = "Other", ["level"] = 60, ["money"] = 1e18, ["moneyAt"] = "soon", ["bags"] = 5, }},
+	}},
+	["log"] = {{
+		{{ ["t"] = {t - 600}, ["c"] = {name}, ["e"] = "buy", ["item"] = 4375, ["qty"] = 1e12, ["unit"] = -3, ["total"] = "x", }},
+		{{ ["t"] = "later", ["c"] = {name}, ["e"] = "sold", ["item"] = 6372, ["qty"] = 2, ["net"] = 1e300, }},
+		{{ ["t"] = {t - 300}, ["e"] = "catch", ["item"] = "fish", ["zone"] = {name}, }},
+		{{ ["t"] = {t + 10 ** 9}, ["c"] = {name}, ["e"] = "won", ["item"] = 12784, ["qty"] = 1, ["total"] = 1, }},
+		[9] = {{ ["t"] = {t - 100}, ["c"] = {name}, ["e"] = "nothing", }},
+	}},
+	["vendor"] = {{ [4375] = 1e300, [6372] = "x", [0] = -1, }},
+}}
+"""
+    sync.joinpath("WowGold.lua").write_text(text, encoding="utf-8")
+    rows = ";".join(f"{it}:{c.rng.choice([1, 650, 10 ** 10, 10 ** 11, -5])}:{c.rng.choice([0, 20, 10 ** 8])}:3"
+                    for it in c.items()[:6]) or "4375:600:20:3"
+    obs = [
+        {"t": t - 120, "k": "full", "r": "", "f": "Horde", "z": "Orgrimmar", "d": rows},
+        {"t": t - 60, "k": "browse", "r": "", "f": "Horde", "z": "Gadgetzan", "d": "4375:700:5:1;bad;1:2:3"},
+        {"t": t + 86400 * 30, "k": "full", "r": "", "f": "Horde", "z": "Orgrimmar", "d": "4375:700:5:1"},
+        {"t": t - 30, "k": "item", "r": "PvP", "f": "Horde", "z": "Orgrimmar", "d": "4304:1:1:1"},
+        {"t": "x", "k": "nope", "d": 5},
+    ]
+    bugs = [{"text": who + " broke the " + c.rng.choice(NAMES), "u": "b1", "page": who[:20]}, {"text": ""}, "x"]
+
+    def lua_val(v):
+        if isinstance(v, dict):
+            return "{ " + " ".join(f"[{_lua_str(k)}] = {lua_val(x)}," for k, x in v.items()) + " }"
+        if isinstance(v, list):
+            return "{ " + " ".join(f"{lua_val(x)}," for x in v) + " }"
+        return _lua_str(v) if isinstance(v, str) else str(v)
+    sync.joinpath("WowGoldScout.lua").write_text(f"WowGoldScoutDB = {lua_val({'obs': obs, 'bugs': bugs})}\n",
+                                                 encoding="utf-8")
+
+
 def m_legacy_shadow(c: Case):
     """The live forecast legacy and v2 its shadow (forecast.shadow): v2's points are logged and scored apart
     (learn/forecasts_v2, learn/scores_v2) and its scorecard line compares the two."""
@@ -656,7 +716,7 @@ MUTATIONS = {f.__name__[2:]: f for f in [
     m_missing_sales, m_duplicate_rows, m_daily_only_new_day, m_drop_metadata, m_single_item, m_stale_clock,
     m_clock_behind, m_odd_ledger, m_huge_quantities, m_odd_recipes, m_other_faction, m_partial_nan,
     m_inconsistent, m_torn_files, m_earlier_runs, m_damaged_state, m_sold_out_late, m_compact_house,
-    m_daily_only_house, m_cross_house, m_legacy_shadow, m_forecast_switches, m_torn_gz]}
+    m_daily_only_house, m_cross_house, m_legacy_shadow, m_forecast_switches, m_torn_gz, m_odd_sync]}
 
 
 # -------------------------------------------------------------------------------------------------------------- runner
@@ -807,6 +867,12 @@ def _analyze(paths, settings, now: datetime):
                                       "WOWGOLD_SITE_OUT": str(paths.site_out)}):
         ctx = pipeline.load_context(paths, settings)
         ctx.now = now
+        from wowgold import contrib, ledger
+        with ctx.step("ingest_sync"):          # the run's ingest steps (pipeline.run): a crash is a step error
+            ledger.ingest_sync(ctx.store)
+        with ctx.step("contrib_ingest"):
+            contrib.ingest_synced(ctx.store, contrib.load_config(paths), now, settings.day_boundary_hour)
+            contrib.to_text(contrib.summary(ctx.store, days=3, now=now))     # what Nixxle reads back
         pipeline.analyze(ctx)
         pipeline.learn(ctx)         # the run's own learn step (scoring, the shadow model, the archives)
         pipeline.storage_guard(ctx)
@@ -903,7 +969,7 @@ long_fuzz = pytest.mark.skipif(N_RANDOM <= 0, reason="long fuzz: set WOWGOLD_FUZ
 
 # the regular run: every mutation once, in a few combined cases (the shared market plus four runs)
 QUICK = [["torn_files", "partial_nan", "inconsistent", "odd_recipes", "odd_ledger", "weird_names", "weird_name_new_items",
-          "unknown_item", "other_faction", "dst_clock", "compact_house", "daily_only_house", "cross_house", "torn_gz"],
+          "unknown_item", "other_faction", "dst_clock", "compact_house", "daily_only_house", "cross_house", "torn_gz", "odd_sync"],
          ["nan_last_hour", "all_nan_prices", "zero_quantities", "zero_prices", "single_snapshot", "vanish_return",
           "vanished_now", "huge_prices", "inf_prices", "spike", "missing_sales", "duplicate_rows", "daily_only_new_day",
           "huge_quantities", "day_boundary"],
@@ -1085,3 +1151,43 @@ def test_an_item_sold_out_for_twelve_hours_is_forecast_from_its_view_price():
     summ, pts = forecast_items(view, hourly, Calendar([], []), Priors({}), now, now - timedelta(days=28))
     assert set(pts["item"]) == {1, 2} and pts["median"].notna().all()
     assert abs(pts[(pts["item"] == 1) & (pts["label"] == "+1d")]["median"].iloc[0] - 500) < 25
+
+
+def test_a_log_row_with_a_word_for_a_number_costs_only_that_field(tmp_path):
+    """An upload whose log held "x" for a total, "fish" for an item or 1e300 for a sale stopped the portfolio, bets,
+    plan and farming steps (float("x"), "x" > 0, int("fish")). The log loader reads such a field as unknown."""
+    from wowgold import farming, ledger
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    now = datetime(2026, 12, 2, 12, tzinfo=timezone.utc)
+    t = int(now.timestamp())
+    store.append_jsonl("ledger/events/2026-12.jsonl", [
+        {"t": t - 600, "c": "A", "e": "buy", "item": 4375, "qty": 4, "unit": 500, "total": "x", "key": "k1"},
+        {"t": t - 500, "c": "A", "e": "buy", "item": 4304, "qty": 2, "unit": 100, "total": 200, "key": "k2"},
+        {"t": t - 400, "c": "A", "e": "sold", "item": 6372, "qty": 2, "net": 1e300, "key": "k3"},
+        {"t": t - 300, "c": "A", "e": "catch", "item": "fish", "zone": "Z", "key": "k4"},
+        {"t": t - 200, "c": "A", "e": "catch", "item": 6359, "qty": "two", "zone": "Z", "key": "k5"}])
+    ev = ledger.load_events(store)
+    assert len(ev) == 5 and ev.loc[ev["e"] == "sold", "net"].isna().all()
+    assert ev.loc[ev["key"] == "k1", "total"].isna().all() and ev.loc[ev["key"] == "k2", "total"].iloc[0] == 200
+    assert ev.loc[ev["key"] == "k4", "item"].isna().all() and ev.loc[ev["key"] == "k5", "item"].iloc[0] == 6359
+    view = pd.DataFrame({"mkt": [600.0, 120.0], "min": [590.0, 110.0]}, index=[4375, 4304])
+    ledger.portfolio({"chars": {}}, view, ev, {}, 0.05)
+    assert ledger.recent_purchases(ev, [], now)[4304]["cost"] == 200
+    ledger.autolink_purchases(store, ev, [])
+    farming.catch_stats(ev, now)
+
+
+def test_a_profession_that_is_not_a_table_is_left_out():
+    """An upload whose professions list held a word stopped the farming step (training_prompts read it as a table)."""
+    from wowgold import farming, ledger
+
+    merged: dict = {}
+    ledger._merge_char(merged, {"name": "A", "level": 38,
+                                "professions": [{"name": "Herbalism", "rank": 70, "max": 75}, "x", 5]})
+    assert merged["professions"] == [{"name": "Herbalism", "rank": 70, "max": 75}]
+    cfg = {"ranks": [{"cap": 75, "level": 1, "name": "Apprentice"}, {"cap": 150, "level": 10, "name": "Journeyman"}]}
+    inv = {"chars": {"A": {"name": "A", "level": 38,
+                           "professions": {1: {"name": "Herbalism", "rank": 70, "max": 75}, 2: "x", 3: {"rank": 70, "max": 75}}}}}
+    assert len(farming.training_prompts(inv, cfg)) == 1
