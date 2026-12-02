@@ -48,6 +48,16 @@ stack into two-line cards (each cell keeps its column label, empty cells disappe
 amber bar on every page when prices are over 3 hours old ("they update while your Mac is awake"). Checklist ticks
 are labeled as a checklist on this phone only: decisions are made in Discord or the addon.
 
+**Offline and on the home screen:** the dashboard installs to the phone's home screen as "Goblin Ledger" (manifest,
+coin icons, theme color = the page token) and stays readable on a walk with no signal. A service worker (`site/sw.js`)
+keeps the shell (page, style, script, icons, fonts) cache first, in a cache named after a hash of the shell files that
+`site.copy_static` writes in at deploy, so a new shell replaces the old cache and a data-only run does not. Data files
+are network first: online he always sees the newest; with no signal (or no answer in 6 seconds) the last good copy is
+shown under a blue bar, "Offline: showing what was saved at 6:20 pm" (blue says no signal; amber says old prices), and
+the page reads everything fresh by itself when the signal returns. Error answers are never stored. Switches: `?sw=off`
+in the address unregisters the worker and clears its store on that phone (remembered, `?sw=on` undoes it);
+`SW_ENABLED` in `site/app.js` turns registration off for everyone. Default on.
+
 **Words:** one glossary on every surface: Goblin Ledger, Nixxle, War Chest (play money), training dummy (paper
 record), steadiness, Long shots, Alerts. A themed word gets its plain meaning on first use. Assumption changes are
 written as sentences, never config paths.

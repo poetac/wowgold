@@ -28,6 +28,7 @@ from .collect import primary_stats, run_collection, strip_private
 from .config import Paths, Settings, now_utc
 from .forecast import BAND_SCALE, Priors, forecast_items, log_forecasts, score_forecasts
 from .forecast import scorecard as forecast_scorecard
+from .forecast import shadow_scorecard
 from .lab import arena as lab_arena
 from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
                        resolve_names_via_search, trusted_vendor, update_item_metadata)
@@ -77,6 +78,7 @@ class Context:
     flip_watch: list = field(default_factory=list)
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
+    fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
     war_chest: dict = field(default_factory=dict)
     arena: object = None
     data_ts: datetime | None = None
@@ -132,6 +134,16 @@ def _inventory(store, now) -> dict:
         return inv
 
 
+def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.DataFrame:
+    """A secondary house's hourly rows limited to the first `cap` items of the ordered tracked list: the set the
+    live advice read while those houses kept only that many (tracking.secondary_advice_items). Without a tracked
+    list (a first run) the rows are kept as they are."""
+    if hourly is None or hourly.empty or not tracked:
+        return hourly
+    head = {int(i) for i in list(tracked)[:max(int(cap), 0)]}
+    return hourly[hourly["item"].astype("int64").isin(head)].reset_index(drop=True)
+
+
 def analyze(ctx: Context) -> None:
     s, store = ctx.settings, ctx.store
     house = s.primary_house
@@ -151,7 +163,11 @@ def analyze(ctx: Context) -> None:
             ctx.daily = (bf if ctx.daily.empty else pd.concat([ctx.daily, bf], ignore_index=True)).sort_values(["item", "day"]).reset_index(drop=True)
             ctx.health["backfill_rows"] = int(len(bf))
         if 117 in s.hourly_houses:
-            ctx.bw_hourly = store.load_hourly(117, days=7, end=ctx.now)
+            # the Blackwater view (anomalies, item pages) stays on the items it had before every house went hourly
+            # (tracking.secondary_advice_items of the ordered tracked list); the rest feed only the forecast
+            ctx.bw_hourly = advice_rows(store.load_hourly(117, days=7, end=ctx.now),
+                                        (store.read_json("state/tracked.json", {}) or {}).get("items"),
+                                        int(s.get("tracking.secondary_advice_items", 300)))
         if not ctx.hourly.empty:
             ctx.data_ts = ctx.hourly["ts"].max().to_pydatetime()
             ctx.health["data_source"] = "api"
@@ -165,7 +181,7 @@ def analyze(ctx: Context) -> None:
                 ctx.data_ts = last.to_pydatetime()
             ctx.health["data_source"] = "auctionator"
     with ctx.step("market_view"):
-        v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)))
+        v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)), day_boundary_hour=s.day_boundary_hour)
         # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
         dv = auctionator.daily_view(ctx.daily, ctx.now)
         if not dv.empty and "min_b75" not in dv and "b75" in dv:
@@ -190,6 +206,8 @@ def analyze(ctx: Context) -> None:
                     width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
                     add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
                 add.loc[both, "now_from"] = "api"
+                if "hours" in v.columns:                  # the real hourly snapshots behind this item so far
+                    add.loc[both, "snap_hours"] = v.loc[both, "hours"].astype(float)
             v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
         if not v.empty and {"mkt", "min"} <= set(v.columns):
             # A row without a price cannot be forecast, planned or sent to the addon. One slipping through stopped
@@ -203,7 +221,7 @@ def analyze(ctx: Context) -> None:
         if not ctx.view.empty:
             ctx.view["vendor_buy"] = [float(vendor.get(str(int(i)), np.nan)) for i in ctx.view.index]
         if not ctx.bw_hourly.empty:
-            ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7)
+            ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7, day_boundary_hour=s.day_boundary_hour)
         ctx.index = market_index(ctx.daily, include_backfill=True, eligible=commodity_ids(ctx.meta))  # dashboard
     with ctx.step("forecast"):
         # the market-wide drift comes from hourly API days; Auctionator days count only if the owner accepted that
@@ -219,10 +237,50 @@ def analyze(ctx: Context) -> None:
             catch = costpush.forecast_catch_up(costpush.run(
                 ctx.daily, load_recipes(store), store.read_json("static/vendor_prices.json", {}) or {}, ctx.meta, {}, set(),
                 ctx.now, s).get("watch"), int(cp.get("horizon_days", 7)))
+        # forecast v2 (forecast.model, the owner's switch; "legacy" by default) and its cross-house offset
+        # (forecast.cross_house): the other houses' prices come from what the data branch keeps, hourly rows for the
+        # hourly houses and daily rows (a market day's average, known at its close) for the daily-only ones
+        fc_model = str(s.get("forecast.model", "legacy"))
+        fc_cross = s.get("forecast.cross_house", "off")
+        fc_cross = "off" if fc_cross in (None, False) else str(fc_cross)     # YAML reads a bare off as false
+        # forecast.shadow (default v2): while the live model is legacy, v2 also runs on the same inputs and its points
+        # are only logged and scored (learn/forecasts_v2, learn/scores_v2), so real scores decide the switch
+        fc_shadow = s.get("forecast.shadow", "v2")
+        fc_shadow = "off" if fc_shadow in (None, False) else str(fc_shadow)
+        shadow_on = fc_model == "legacy" and fc_shadow == "v2"
+        others = None
+        if (fc_model == "v2" or shadow_on) and fc_cross == "offset":
+            from .levelmodel import others_from_daily
+            others = {}
+            for h in s.all_houses:
+                if h == house:
+                    continue
+                dd = others_from_daily(store.load_daily(h, months=2), s.day_boundary_hour)
+                if h in s.hourly_houses:     # hourly rows for the items it keeps hourly, daily rows for the rest
+                    hr = store.load_hourly(h, days=days, end=ctx.now, columns=["mkt"])   # all the offset reads
+                    others[h] = (hr, 3)
+                    dd = dd[~dd["item"].isin(set(hr["item"].unique()))] if not hr.empty else dd
+                    if not dd.empty:
+                        others[f"{h}-daily"] = (dd, 36)
+                else:
+                    others[h] = (dd, 36)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
                                                        catch_up=catch,
-                                                       recurring=bool(s.get("forecast.recurring_events", False)))
+                                                       recurring=bool(s.get("forecast.recurring_events", False)),
+                                                       drift_mode=str(s.get("forecast.drift_mode", "legacy")),
+                                                       best_target=str(s.get("forecast.best_target", "legacy")),
+                                                       best_max_days=float(s.get("forecast.best_max_days", 14)),
+                                                       model=fc_model, cross_house=fc_cross, others=others)
+        if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
+            ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
+        if shadow_on:
+            shadow_forecast(ctx, dict(band_scale=float(s.get("forecast.band_scale", BAND_SCALE)), catch_up=catch,
+                                      recurring=bool(s.get("forecast.recurring_events", False)),
+                                      drift_mode=str(s.get("forecast.drift_mode", "legacy")),
+                                      best_target=str(s.get("forecast.best_target", "legacy")),
+                                      best_max_days=float(s.get("forecast.best_max_days", 14)),
+                                      cross_house=fc_cross, others=others), drift)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -458,6 +516,38 @@ def analyze(ctx: Context) -> None:
                                              riding_cfg=s.get("capital.riding_forecast", {}) or {})
 
 
+def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:
+    """forecast.shadow: run forecast v2 on the live forecast's inputs (`kw`: forecast_items' keyword arguments but the
+    model). Its points go to ctx.fc_points_shadow, to be logged and scored only. Never raises: a failure is recorded
+    in ctx.health["forecast_shadow"] and the live forecast stands."""
+    try:
+        _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift, model="v2", **kw)
+        ctx.fc_points_shadow = pts
+        ctx.health["forecast_shadow"] = {"model": "v2", "points": int(len(pts)) if pts is not None else 0}
+    except Exception as exc:  # noqa: BLE001
+        ctx.fc_points_shadow = None
+        ctx.health["forecast_shadow"] = {"model": "v2", "error": f"{type(exc).__name__}: {exc}"[:300]}
+
+
+def learn_shadow(ctx: Context, store, recent: list[dict]) -> None:
+    """forecast.shadow: log the shadow's points once per market day (learn/forecasts_v2), score them like the live
+    ones (learn/scores_v2) and put the paired comparison beside the forecast scorecard (`recent`: the live model's
+    scores of the last 28 days). Nothing when no shadow ran; never raises."""
+    if ctx.fc_points_shadow is None:
+        return
+    s = ctx.settings
+    try:
+        log_forecasts(store, ctx.fc_points_shadow, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+                      market_day=s.market_day, ns="_v2")
+        sv = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day, ns="_v2")
+        recent_v2 = [r for r in store.read_monthly("learn/scores_v2", 2)
+                     if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
+        ctx.forecast_card["shadow"] = shadow_scorecard(recent, recent_v2, market_day=s.market_day)
+        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["scored"] = int(len(sv))
+    except Exception as exc:  # noqa: BLE001
+        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["error"] = f"{type(exc).__name__}: {exc}"[:300]
+
+
 def setup_checklist(ctx: Context) -> list[dict]:
     """What the owner still has to do for the toolkit to run on its own (shown on the dashboard)."""
     h = ctx.health
@@ -610,7 +700,8 @@ def storage_guard(ctx: Context) -> None:
         if moved:
             ctx.health["migrated_scores"] = moved
         ctx.health["retention"] = ctx.store.apply_retention(
-            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)))
+            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)),
+            gzip_hourly=ctx.settings.gzip_hourly_houses)
         from . import contrib
 
         gone = contrib.prune(ctx.store, ctx.settings.market_day(ctx.now),
@@ -857,7 +948,10 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
             ctx.health["contrib"] = crep
     with ctx.step("auctionator_import"):
         st = store.read_json("state/auctionator_files.json", {}) or {}
-        files = sorted((store.root / "sync").glob("*/Auctionator.lua")) if (store.root / "sync").exists() else []
+        from .store import sync_root
+
+        sd = sync_root(store)
+        files = sorted(sd.glob("*/Auctionator.lua")) if sd.exists() else []
         files += sorted(ctx.paths.cache.glob("auctionator/*.lua")) if ctx.paths.cache.exists() else []  # release-asset downloads
         for f in files:
             sha = ledger._sha(f)
@@ -967,12 +1061,17 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         return ctx
     analyze(ctx)
     with ctx.step("learn"):
-        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
+        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+                      market_day=s.market_day)
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
+        sst = store.read_json("state/scored_until.json", {}) or {}
+        ctx.health["scoring_pending"] = len(sst.get("pending") or [])                 # waiting for an actual
+        ctx.health["unscored_no_data"] = int((sst.get("unscored") or {}).get("total", 0))   # expired without one
         recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)
+        learn_shadow(ctx, store, recent)
         try:        # a derived extra: never fails the run
             wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
             if wrote:

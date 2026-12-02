@@ -95,14 +95,22 @@ def report(name: str, df: pd.DataFrame, maps: dict | None = None) -> dict:
             "by_class": {c: C.score(p[(df["cls"] == c).to_numpy()], g["y_hit"].to_numpy(float)) for c, g in df.groupby("cls")}}
 
 
+def load_universe(meta: dict):
+    """The curated universe with its names resolved to ids, so causal views carry curated tags (early_premium, ...),
+    not only the automatic ones."""
+    from .universe import Universe
+
+    uni = Universe.load(REPO_ROOT / "config" / "universe.yaml")
+    uni.resolve(meta)
+    return uni
+
+
 def fit_all(data: Path, write: bool = False, max_items: int | None = None, train_n: int = 7000, seed: int = 11,
             out_json: Path | None = None, params: dict | None = None) -> int:
     """`params`: skip the search and evaluate these shape parameters (e.g. from an earlier search)."""
-    from .universe import Universe
-
     t0 = time.time()
     h = C.load_history(data)
-    uni = Universe.load(REPO_ROOT / "config" / "universe.yaml")
+    uni = load_universe(h.meta)
     views = {t: C.causal_view(h, t, uni) for t in range(5, len(h.days) - 1)}
     drift = C.market_drifts(data, h)
     rng = np.random.default_rng(seed)

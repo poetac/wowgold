@@ -433,6 +433,7 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     v["min_b50"] = v["b50"]
     v["qty_med"] = g["qty_avg"].median()
     v["hours"] = g["day"].nunique() * 24
+    v["snap_hours"] = 0.0      # real hourly snapshots: none (pipeline fills them in where the API has the item)
     v["span_days"] = g["day"].nunique()
     v["sold_day_lo"] = np.nan
     v["sold_day_hi"] = np.nan
@@ -456,8 +457,8 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
         return float(1.4826 * np.median(np.abs(r - np.median(r))))
 
     v["vol_daily"] = d.groupby("item")[["day", "mkt_avg"]].apply(robust_vol)
-    v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
-    v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
+    v["chg_24h"] = v["mkt"] / v["mkt_24h"].where(v["mkt_24h"] > 0) - 1   # no price then (blank or 0): no change
+    v["chg_7d"] = v["mkt"] / v["mkt_7d"].where(v["mkt_7d"] > 0) - 1
     v["sold_day"] = np.nan
     v["turnover_day"] = 0.0
     width = (v["b90"] - v["b10"]).replace(0, np.nan)

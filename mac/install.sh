@@ -39,11 +39,20 @@ echo "Addon installed: $ADDONS/WowGoldScout"
 # 2. sync script + config, kept next to the game so it travels with it
 SYNC_DIR="${SYNC_DIR:-$WOW_DIR/WowGoldSync}"
 mkdir -p "$SYNC_DIR/state"
+# the private sync repository (docs/SYNC_REPO.md), kept from an earlier install unless given again
+if [ -z "${SYNC_REPO:-}" ] && [ -f "$SYNC_DIR/config" ]; then
+  SYNC_REPO="$(sed -n 's/^SYNC_REPO="\([A-Za-z0-9._/-]*\)"$/\1/p' "$SYNC_DIR/config" | head -1)"
+fi
 cp "$HERE/wowgold-sync.sh" "$SYNC_DIR/wowgold-sync.sh"
 chmod +x "$SYNC_DIR/wowgold-sync.sh"
 # %q: the config is sourced by the sync, so a folder name with a quote, $ or backtick in it must stay text
 printf 'WOW_DIR=%q\nREPO=%q\nBRANCH=%q\nDATA_URL=%q\n' "$WOW_DIR" "poetac/wowgold" "data" \
   "https://poetac.github.io/wowgold/addon/WowGold_Data.lua" > "$SYNC_DIR/config"
+if [ -n "${SYNC_REPO:-}" ]; then
+  [[ "$SYNC_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "SYNC_REPO must be owner/name" >&2; exit 1; }
+  printf 'SYNC_REPO="%s"\n' "$SYNC_REPO" >> "$SYNC_DIR/config"
+  echo "Uploads go to the private repository $SYNC_REPO."
+fi
 
 # 3. launchd agent: run whenever SavedVariables change, and every 5 minutes
 # a path inside <string>; sed, because bash 5.2 reads & in a ${s//x/y} replacement as the matched text
@@ -93,5 +102,9 @@ if security find-generic-password -s wowgold-sync -a github >/dev/null 2>&1; the
 else
   echo "Next: store your GitHub token (docs/SETUP.md step 4):"
   echo "  security add-generic-password -U -s wowgold-sync -a github -w"
+fi
+if [ -n "${SYNC_REPO:-}" ] && ! security find-generic-password -s wowgold-dispatch -a github >/dev/null 2>&1; then
+  echo "Next: store the token that starts the workflows (docs/SYNC_REPO.md step 3):"
+  echo "  security add-generic-password -U -s wowgold-dispatch -a github -w"
 fi
 echo "Logs: $SYNC_DIR/sync.log"

@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: ["src/**", "tests/**", "addon/**", "mac/**", "site/**", "config/**", "pyproject.toml", "requirements/**",
-            ".github/**"]
+            ".github/**", "ops/**"]
 
 # A newer push to the same branch (or PR) makes the running check moot: cancel it instead of queueing behind it.
 # CI writes nothing, so cancelling is always safe (unlike the data-writer group, which queues).
@@ -29,6 +29,8 @@ jobs:
         python: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false   # nothing here pushes: no token left in .git/config
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}

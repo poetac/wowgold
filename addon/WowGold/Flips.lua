@@ -178,12 +178,16 @@ function F.TrialText()
 	local waiting = 0
 	for _, l in pairs(lots()) do waiting = waiting + (l.q or 0) end
 	local parts = {}
-	if (r.s or 0) > 0 or (r.b or 0) > 0 then
-		table.insert(parts, string.format("Flip trial: %s from %d sold", W.Plain(coins(r.p or 0)), r.s or 0))
+	if (r.s or 0) > 0 then
+		table.insert(parts, string.format("Flip trial: %s from %d sold.", W.Plain(W.Gain(r.p or 0)), r.s))
+	elseif (r.b or 0) > 0 then
+		table.insert(parts, string.format("Flip trial: %d bought, none sold yet.", r.b))
 	end
-	if waiting > 0 then table.insert(parts, string.format("%d bought, waiting for a merchant", waiting)) end
+	if waiting > 0 then
+		table.insert(parts, string.format("%d %s in your bags for any merchant (Sell flips).", waiting, waiting == 1 and "waits" or "wait"))
+	end
 	if #parts == 0 then return nil end
-	return table.concat(parts, "; ") .. "."
+	return table.concat(parts, " ")
 end
 
 -------------------------------------------------------------------------------- the merchant's Sell flips button

@@ -12,7 +12,7 @@ import pandas as pd
 from .blizzard import BlizzardClient
 from .config import HOUSE_NAMES, Paths, Settings, now_utc
 from .snapshot import aggregate, combine, diff_snapshots, merchant_flips, parse_auctions, slim
-from .store import Store
+from .store import COMPACT_HOURLY_COLUMNS, Store
 from .store import hourly_rows as hourly_store_rows
 
 log = logging.getLogger(__name__)
@@ -215,14 +215,20 @@ def collect_house(
 
     hourly_rows = 0
     if house in settings.hourly_houses:
+        primary = house == settings.primary_house
         if tracked:
+            # the tracked set is ordered (state/tracked.json), so a cap keeps its head; the primary keeps it whole
+            # (tracking.max_hourly_items caps the set itself), every other hourly house the first
+            # tracking.secondary_hourly_items of it
             tl = list(tracked)
-            if house != settings.primary_house:
+            if not primary:
                 tl = tl[: int(settings.get("tracking.secondary_hourly_items", 300))]
             keep = stats.index.intersection(tl)
         else:  # first run: no tracked set yet, keep the biggest markets so history starts immediately
             keep = (stats["mkt"] * stats["qty"]).sort_values(ascending=False).head(600).index
-        hourly_rows = store.append_hourly(house, snap_ts, stats.loc[keep], sales, diff_gap)
+        compact = not primary and house in settings.compact_hourly_houses
+        hourly_rows = store.append_hourly(house, snap_ts, stats.loc[keep], sales, diff_gap,
+                                          columns=COMPACT_HOURLY_COLUMNS if compact else None)
 
     # full-resolution archive (all items, every sale including sold-out items): the day's daily rows come from it at
     # the close, and it's uploaded as a release asset afterwards

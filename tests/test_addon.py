@@ -1011,7 +1011,10 @@ def test_a_hold_reaches_the_game_with_its_warning(wow):
                      "the new price in six hours half the time or more, and the lowest listing typically ended near 57c."
     assert len(long) > 480 and site.whole_sentences(long, 480) == leaving + " The lowest listing jumped from about 44c 3 hours ago."
     assert site.whole_sentences("short.", 480) == "short." and site.whole_sentences(None, 480) == ""
-    assert site.whole_sentences("x" * 500, 480) == "x" * 480 and site.whole_sentences("One. " + "y" * 500, 480) == "One."
+    cut = site.whole_sentences("the addon now looks for the lowest listing " * 10, 60)
+    assert cut == "the addon now looks for the lowest listing the addon now…" and len(cut) <= 60
+    assert len(site.addon_mine([{"item": 1, "qty": 1}] * 30)) == 30   # grouped in the addon; don't drop wagers here
+    assert site.whole_sentences("x" * 500, 480) == "x" * 479 + "…" and site.whole_sentences("One. " + "y" * 500, 480) == "One."
 
 
 def test_quests_page_order_and_the_next_ten_minutes(wow):
@@ -1068,6 +1071,117 @@ def test_quests_page_order_and_the_next_ten_minutes(wow):
       end
     """)
     assert _list(wow.eval("AUC.searches"))[-1] == "Thick Armor Kit|Swiftness Potion"
+
+
+def test_with_the_gold_in_hand_riding_comes_first_and_says_what_stands_in_the_way(wow):
+    """Mount first: once the gold is there the riding row leads "Your next 10 minutes" and says what is left to do:
+    reach the level the goal names, or get the gold onto one character."""
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.n10 = { m = 10, steps = { { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } },
+        riding = { g = 1000000, h = 990000, e = 1, p = 70000 } }
+      MONEY = 1020000
+    """)
+    login(wow)
+
+    def riding_rows():
+        rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+        return rows, [r for r in rows if r.startswith("Riding: ")]
+
+    rows, riding = riding_rows()   # the mock's character is level 38; the goal says level 40
+    assert rows[1] == riding[0] and len(riding) == 1
+    assert riding[0].startswith("Riding: 102g of 100g | you have the gold; riding opens at level 40 (Ada is 38): keep it for the trainer | 100%")
+    wow.execute("UnitLevel = function() return 40 end; WowGold.Char().level = 40")
+    _, riding = riding_rows()
+    assert "you have the gold: buy it at the riding trainer" in riding[0]
+    # the gold is on two characters: neither can pay alone
+    wow.execute("""MONEY = 600000; WowGoldDB.chars["Alt-Realm"] = { name = "Alt", level = 20, money = 500000 }""")
+    _, riding = riding_rows()
+    assert "you have the gold across your characters: mail it to the one who trains first" in riding[0]
+    # not there yet: the row stays under the steps, with the days to go
+    wow.execute("""MONEY = 300000; WowGoldDB.chars["Alt-Realm"] = nil""")
+    rows, riding = riding_rows()
+    assert rows[1].startswith("1. Skin Thick Leather") and riding[0].startswith("Riding: 30g of 100g | about 10 days")
+    # the riding outlook's range, when the sync carries one (n10.riding e10/e50/e90, lv), replaces the pace line
+    wow.execute("WowGoldData.plan.n10.riding.e10 = 5; WowGoldData.plan.n10.riding.e50 = 9; "
+                "WowGoldData.plan.n10.riding.e90 = 20; WowGoldData.plan.n10.riding.lv = 4")
+    _, riding = riding_rows()
+    day = lambda n: wow.eval(f'(function() local t = date("*t", time() + {n} * 86400); '
+                             f'return ({{"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"}})[t.month] .. " " .. t.day end)()')
+    assert f"about {day(9)} ({day(5)} to {day(20)}); level 40 in about 4 days" in riding[0]
+
+
+def test_old_data_says_so_in_the_ledger_and_at_the_auction_house(wow):
+    """A plan from three days ago reads like today's unless something says otherwise: the header's age turns orange,
+    the Quests page names the day and leads with a warning, and the auction house panel says to check the prices."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + "WowGoldData.dataAsOf = T - 3 * 86400; WowGoldData.generated = T - 3 * 86400")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "This plan is 3d old: prices have moved since. Is the Mac sync running?"
+    strip = wow.eval("WowGold.QuestLog.meta.strip")
+    assert PLAIN(wow, strip) == "Today's quests  · plan from " + wow.eval('date("%b ", T - 3 * 86400)') + \
+        str(int(wow.eval('date("%d", T - 3 * 86400)'))) + " " + wow.eval('date("%H:%M", T - 3 * 86400)')
+    assert "ff9a40" in wow.eval("GoblinLedgerQuestLog.age.text_value") and PLAIN(wow, wow.eval("GoblinLedgerQuestLog.age.text_value")) == "data 3d old"
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert _list(wow.eval("ROWS(WowGold.AHPanel.list)"))[0] == "Prices are 3d old: check Auctionator's before you buy."
+    # fresh data: none of it
+    wow.execute("WowGoldData.dataAsOf = T - 600; WowGoldData.generated = T - 600")
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert not any("old" in r for r in _list(wow.eval("ROWS(WowGold.AHPanel.list)")))
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    assert not _list(wow.eval("LEDGER()"))[0].startswith("This plan is")
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "Today's quests  · plan from " + wow.eval('date("%H:%M", T - 600)')
+
+
+def test_the_headline_drops_empty_counts_and_the_war_chest_never_reads_dash_free(wow):
+    """Dec 2, the owner's minimap tooltip: "6 to sell, 0 to buy, 0 cooldowns, 0 alerts" and "War Chest — free" while
+    the War Chest waits for riding."""
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.headline = "6 to sell, 0 to buy, 0 cooldowns, 0 alerts"
+      WowGoldData.plan.wc = { b = 50000, x = 5534, a = 0, s = 0, p = { u = "riding40", n = "Apprentice riding (level 40)", g = 900000, s = "riding" } }
+    """)
+    login(wow)
+    tip = lambda: [PLAIN(wow, x) for x in _list(wow.eval(  # noqa: E731
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerMinimapButton; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    lines = tip()
+    assert lines[1] == "6 to sell (~4 min)" and "War Chest=opens after riding" in lines
+    wow.execute("WowGoldData.plan.wc.p = nil")
+    assert "War Chest=all in use" in tip()
+    wow.globals().SlashCmdList["GOBLINLEDGER"]("")
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.chest.text_value")) == "War Chest (play money) all in use"
+    assert wow.eval("GoblinLedgerQuestLog.headline.text_value") == "6 to sell (~4 min)"
+    wow.execute('WowGoldData.plan.headline = "0 to sell, 0 to buy"')
+    assert wow.eval("WowGold.Headline()") == "Nothing to do on the market today"
+    # stale data: the tooltip asks about the sync
+    wow.execute("WowGoldData.dataAsOf = T - 2 * 86400")
+    assert "Data=2d old: is the Mac sync running?" in tip()
+
+
+def test_a_sell_line_a_merchant_beats_says_vendor_them(wow):
+    """The plan said to post Small Flame Sacs at 9s while the Flips page said a merchant pays 15s for the same 35: the
+    client's own vendor price (the ground truth; Forever changed some) now overrides "post them" on the sell line."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      table.insert(WowGoldData.plan.sell, { i = 2589, n = "Linen Cloth", q = 40, p = 14, w = "Post them." })   -- 14c, 13c at a merchant
+      table.insert(WowGoldData.plan.sell, { i = 6359, n = "Wildvine", q = 12, p = 80, w = "Post them." })      -- 80c, 40c at a merchant
+      table.insert(WowGoldData.plan.sell, { i = 3355, n = "Wild Steelbloom", q = 5, p = 900 })                 -- the client hasn't said
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    rows = _list(wow.eval("LEDGER()"))
+    sac = next(r for r in rows if r.startswith("Item 4375 x30"))
+    assert sac == ("Item 4375 x30 | A merchant pays 15s each, more than the auction house after its cut: sell them to a merchant."
+                   " Forecast peak is now; sell in chunks so you don't flood the book. | merchant 15s")
+    linen = next(r for r in rows if r.startswith("Item 2589 x40"))
+    assert "as much as the auction house after its cut" in linen and linen.endswith("| merchant 13c")   # 14c less 5% is 13c
+    assert next(r for r in rows if r.startswith("Item 6359 x12")).endswith("| 80c each")
+    assert next(r for r in rows if "x5" in r and "3355" in r or "Steelbloom" in r).endswith("| 9s each")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    panel = _list(wow.eval("PANEL()"))
+    assert "Item 4375 x30 | a merchant pays 15s: vendor them | 9s | [Search]" in panel
+    assert "Item 6359 x12 | 80c | [Search]" in panel
 
 
 def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
@@ -1189,6 +1303,20 @@ def test_no_text_is_cut_off_and_long_lists_scroll(wow):
     # buying spends the War Chest: the longer line still fits
     wow.execute("WowGoldDB.log = { { e = 'buy', item = 2447, total = 22000, t = T } }; WowGold.AHPanel:Refresh()")
     assert _list(wow.eval("CUT(WowGold.AHPanel.list, { GoblinLedgerAHPanel.chest })")) == []
+    # the long warnings fit too: old data, a sell line a merchant beats, riding with the gold in hand
+    wow.execute("""
+      WowGoldData.dataAsOf = T - 3 * 86400; WowGoldData.generated = T - 3 * 86400
+      table.insert(WowGoldData.plan.sell, 1, { i = 4375, n = "Small Flame Sac", q = 30, p = 900, w = "Post them." })
+      WowGoldData.plan.n10 = { m = 10, steps = {}, riding = { g = 100000, h = 990000 } }
+      WowGold.AHPanel:Refresh()
+    """)
+    assert _list(wow.eval("PANEL()"))[0].startswith("Prices are 3d old")
+    assert _list(wow.eval("CUT(WowGold.AHPanel.list, { GoblinLedgerAHPanel.chest })")) == []
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    lst.scroll.SetValue(lst.scroll, 0)
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0].startswith("This plan is 3d old") and rows[2].startswith("Riding: ")
+    assert _list(wow.eval("CUT(WowGold.QuestLog.list, { GoblinLedgerQuestLog.strip, GoblinLedgerQuestLog.age })")) == []
 
 
 def test_empty_pages_say_what_to_expect(wow):
@@ -1396,6 +1524,13 @@ def test_flip_lots_are_sold_with_one_click_and_nothing_else_is(wow):
     buys = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "buy"]
     assert [(e["item"], e.get("flip"), e.get("vendor")) for e in buys] == [(5530, True, 125), (6889, None, None)]
     assert _to_py(wow.eval("WowGoldDB.flipLots"))[5530]["q"] == 5
+    # the trial in plain words: what the toolkit counted, and what still waits for a merchant
+    assert wow.eval("WowGold.Flips.TrialText()") == "5 wait in your bags for any merchant (Sell flips)."
+    wow.execute("WowGoldData.fwr = { b = 11, s = 0, p = 0 }")
+    assert wow.eval("WowGold.Flips.TrialText()") == "Flip trial: 11 bought, none sold yet. 5 wait in your bags for any merchant (Sell flips)."
+    wow.execute("WowGoldData.fwr = { b = 11, s = 6, p = 420 }")
+    assert PLAIN(wow, wow.eval("WowGold.Flips.TrialText()")).startswith("Flip trial: +4s 20c from 6 sold. 5 wait")
+    wow.execute("WowGoldData.fwr = nil")
     # the mail brought them: one stack of 5; your own 12 in another slot stay (bigger than the lot)
     wow.execute(MY_BAGS)
     wow.execute("MerchantFrame:Show()")
@@ -1483,6 +1618,30 @@ def test_your_own_wagers_lead_the_wagers_page_with_what_you_paid(wow):
     wow.execute("WowGoldData.wagers = {}; WowGold.QuestLog:Render(true)")
     rows = _list(wow.eval("LEDGER()"))
     assert rows[0] == "## Your wagers | 2" and not any(r.startswith("(empty)") for r in rows)
+
+
+def test_purchases_for_the_same_card_are_one_wager(wow):
+    """Dec 2: twelve Craftsman's Writs bought one at a time filled the Wagers page with twelve identical lines."""
+    g = wow.globals()
+    lots = ",".join(f"{{ i = 264078, n = \"Craftsman's Writ\", q = 1, qb = 1, c = {c}, o = 1, tm = \"l\", now = 447,"
+                    f" g = {425 - c}, be = {be}, t = 23750, by = 1796385600, im = 1, mb = 1798718400 }}"
+                    for c, be in ((348, 367), (348, 367), (233, 246)))
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + f"""
+      WowGoldData.mine = {{ {lots},
+        {{ i = 6889, n = "Small Egg", q = 80, qb = 80, c = 14846, o = 1, tm = "p", now = 254, g = 4458, be = 196, t = 1066 }} }}
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "## Your wagers | 2"
+    assert rows[1] == ("Craftsman's Writ x3  paid 9s 29c | lowest 4s 47c · break even 3s 27c · target 2g 37s by Dec 4"
+                       " · in the mail until Dec 31 | +3s 46c now")
+    assert rows[2].startswith("Small Egg x80  paid 1g 48s 46c | lowest 2s 54c · break even 1s 96c · you placed 10s 66c")
+    tip = [PLAIN(wow, t) for t in _list(wow.eval('ROW(WowGold.QuestLog.list, "Writ x3").data.detail'))]
+    assert "Paid 9s 29c for 3 in 3 purchases (2s 33c to 3s 48c each): the Amount Paid on their auction mails." in tip
+    assert any(t.startswith("The target is the card's for this item when you bought it") for t in tip)
+    assert any(t.startswith("3 are in your mail.") for t in tip)
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")).startswith("2 of yours open: 1g 57s 75c in, +48s 4c now")
 
 
 def test_a_card_you_hold_is_never_offered_again(wow):
@@ -1844,6 +2003,7 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     assert site.addon_file_is_inert(lua_text)
     compile_chunk(wow, lua_text, "WowGold_Data.lua")()
     d = _to_py(wow.eval("WowGold.Data()"))
+    assert _list(wow.eval("WowGold.dataDropped")) == []      # every field the toolkit writes has the kind the addon expects
     w = d["wagers"][0]
     assert w["ph"] == 0.623 and w["dn"] == -3500 and w["f"] == 10 and "st" not in w and w["by"] == 1796385600  # Dec 4 12:00 UTC
     assert w["pf"] == 0.351 and w["dc"] == "skip" and w["pg"] == 0.81 and w["db"] == -4100 and w["an"] == 1190
@@ -1888,6 +2048,75 @@ def test_an_old_table_data_file_still_loads(wow):
     wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "old file", sell = {} } }')
     login(wow)
     assert wow.eval("WowGold.Data().plan.headline") == "old file"
+
+
+def every_screen(wow):
+    """Open every page, the auction house panel, the minimap tooltip, item tooltips, the merchant and the mail, and
+    return what went into WowGoldDB.uiErrors (each screen catches its own errors and logs them there)."""
+    g = wow.globals()
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    for tab in ("quests", "wagers", "flips", "bags", "arena", "scout"):
+        g.SlashCmdList["GOBLINLEDGER"](tab)
+    g.SlashCmdList["GOBLINLEDGER"]("debug")
+    wow.execute("""
+      local b = GoblinLedgerMinimapButton
+      if b and b.scripts.OnEnter then b.scripts.OnEnter(b) end
+      for _, id in ipairs({ 2447, 4375, 13463, 2772, 1 }) do GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = id }) end
+      WowGold.SummaryLines()
+    """)
+    for ev in ("AUCTION_HOUSE_CLOSED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "BAG_UPDATE_DELAYED", "PLAYER_MONEY"):
+        g.FIRE(ev)
+    return _list(wow.eval("WowGoldDB.uiErrors"))
+
+
+def test_a_data_file_with_fields_of_the_wrong_kind_breaks_no_screen(wow):
+    """A newer, older or broken generator may send a string where a number goes or a number where a list goes. The
+    addon drops such a field once, when it reads the file (every screen copes with a missing one), keeps the rest,
+    and says what it dropped in the debug report."""
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      local d = WowGoldData
+      d.done = 5; d.arena = 5; d.scout = "x"; d.fwc = 5; d.fwr = 5
+      d.wagers[1].n = {}; d.wagers[1].up = "x"; d.wagers[1].evs = "raid"; d.wagers[2].tr = {}
+      table.insert(d.wagers, "not a card")
+      d.plan.goal.s = {}; d.plan.oc.g = "x"
+      d.plan.sell = { "junk", { i = 4375, n = "Small Flame Sac", q = "x", p = 900, w = {} } }
+      d.plan.n10 = { m = 10, steps = 5, riding = { g = "a lot" } }
+      d.plan.alerts = { "Rune spiked: list some", 7 }
+      d.prices = { [2447] = "cheap", [4375] = { m = 750 } }
+      d.mine = { { i = 1, n = {}, q = 1, c = 100, o = 1, im = {} } }
+    """)
+    login(wow)
+    assert every_screen(wow) == []
+    d = _to_py(wow.eval("WowGold.Data()"))
+    assert "done" not in d and "arena" not in d and "scout" not in d and 2447 not in d["prices"]
+    assert len(d["wagers"]) == 4 and "n" not in d["wagers"][0] and d["wagers"][1]["n"] == "Dreamfoil"   # the rest kept
+    assert d["plan"]["sell"] == [{"i": 4375, "n": "Small Flame Sac", "p": 900}]
+    assert d["plan"]["alerts"] == ["Rune spiked: list some"]
+    assert d["plan"]["goal"]["n"].startswith("Apprentice riding") and "s" not in d["plan"]["goal"]
+    rep = _to_py(wow.eval("WowGoldDB.uiReport.lines"))
+    dropped = next(line for line in rep if line.startswith("data fields dropped (wrong kind): "))
+    assert "data.wagers[5] (string)" in dropped
+    assert "data.done (number)" in _list(wow.eval("WowGold.dataDropped"))
+    # the pages still show what was good
+    g = wow.globals()
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    rows = _list(wow.eval("LEDGER()"))
+    assert any(r.startswith("Item 4375 x0 | ") for r in rows) and "Dreamfoil x5" in " ".join(rows)
+    assert not any(r.startswith("## Your next 10 minutes") for r in rows)   # nothing left in it: no empty section
+
+
+def test_a_damaged_saved_variables_file_starts_that_part_afresh(wow):
+    """WowGoldDB is the addon's own file, but an older version or a hand edit can leave a part of the wrong kind."""
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      WowGoldDB = { log = "x", decisions = 5, items = 5, mailSeen = "x", flipLots = 3, vendor = "x",
+                    chars = { ["Old-Realm"] = 5, ["Alt-Realm"] = { name = 5, bags = { items = { [2447] = 3 } } } },
+                    ui = { scale = "big", minimap = 4, collapsed = "x" } }
+    """)
+    login(wow)
+    assert every_screen(wow) == []
+    for k in ("log", "decisions", "items", "mailSeen", "flipLots", "vendor"):
+        assert wow.eval(f"type(WowGoldDB.{k})") == "table", k
+    assert wow.eval('WowGoldDB.chars["Old-Realm"]') is None and wow.eval("WowGoldDB.ui.scale") == 1
 
 
 def datetime_now():

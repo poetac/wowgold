@@ -10,6 +10,59 @@ and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
 
+## Dec 1, ~7:30 pm to 10:30 pm Phoenix: the forecast measured and rebuilt (pull request #17, not merged)
+- **A walk-forward backtest** (`wowgold.backtest`, `research/forecast/`): the forecast replayed causally on the hourly
+  archives, dev houses 111 113 116 117 120, houses 114 and 124 held out and scored once. The legacy forecast is the
+  12-hour median with a band; it loses to the last price at 6 and 12 hours, ties at a day, and its 10-90% band held
+  53-67% (every item's volatility falls back to 0.08 with under three days of history).
+- **Forecast v2** (`forecast.model`, default legacy; `levelmodel.py`): a fitted pull from the 48-hour median toward the
+  last price by liquidity and sign, bands from its own past misses, event effects taken out before the fit. Held out
+  (114 and 124, once): one-day miss 20.0% -> 16.1%, coverage 58% -> 83%; 114 alone 16.9% -> 13.7%. Red-teamed first
+  (keep with fixes; all six fixed). Three origin days only; nothing past 2 days tested.
+- **v2 runs as a shadow** (`forecast.shadow: v2`): logged and scored beside legacy (`learn/forecasts_v2`,
+  `learn/scores_v2`), a "v2 (shadow)" table on the dashboard. Nothing he sees changes.
+- **Audit fixes**: volatility on closed market days (legacy keeps the old one: the new one narrowed its band further),
+  scan-only trust, forecasts in a data gap no longer dropped from scoring, a cap no longer collapses a band, log day
+  = market day, `miss_paired`; switches `drift_mode`, `best_target` (default legacy). calibrate_fit resolves curated tags.
+- **Studies**: drift at 3-14 days adds nothing measurable; the wager cards' chances run far too low on API data (hit
+  said 5.6%, happened 22.7%); a pooled seven-house panel model gives better bands up to 12h but a worse point
+  forecast beyond (a research variant only).
+- **He switched the live forecast to v2** (decision card, Dec 2, 12:14 am Phoenix): `forecast.model: v2` takes effect
+  when the pull request merges; the shadow stops by itself then, and the live scorecard scores v2 from that day.
+- **Research update 20261202-0503 applied** (he left it to the session's judgement, 12:32 am Phoenix): early_premium's
+  early drift -4% -> 0, pre_raid_bis -1% -> -5%/wk, two goods tracked, the two notes accepted; the +9.6%/wk drift
+  on every item (02) ignored; the elemental farm lift (01) stays pending until E1's verdict on Dec 16.
+
+## Dec 1, ~7:15 to 9 pm Phoenix: the robustness pass (pull request #15, not merged yet)
+- **Collection**: retries on cut-off bodies and Retry-After; odd listings cost the entry; future Last-Modified and
+  damaged state no longer freeze a house; a stale cached baseline or a forced re-collect never counts sales twice
+  or erases them; atomic archive appends with torn-file salvage; the cache is saved even on a red run.
+- **Addon uploads**: `inf`/`nan` parse; one bad row or number is dropped, not the upload; partial merges are
+  undone; an empty realm never overwrites a known one.
+- **Analysis**: a fuzz harness (`tests/test_fuzz_pipeline.py`, `WOWGOLD_FUZZ=200` for the long run) found 7
+  crashes, among them the Nov 30 NaN one step earlier and a scoring window that would have failed forever.
+- **Uploaders**: the friends' Windows uploader did not parse (fixed); every uploader waits for a complete file,
+  times out its requests, locks against overlap; the Windows tasks run hidden (`conhost --headless`).
+- **Monitoring**: `wowgold health` and its Discord alerts (stale at 4h, back, failure streaks); CI on 3.12 and
+  3.13 with workflow-shape tests.
+- **Always-on**: `tick.yml` + docs/ALWAYS-ON.md. **For the owner after merge**: a fine-grained token with only
+  Actions: read and write, one cron-job.org job (the doc has every field), `bash mac/install.sh` again; friends
+  re-download the Windows uploader; one look on a real Windows PC that nothing flashes.
+- 368 tests to 489.
+
+## Dec 1, ~7:30 pm Phoenix: a security pass (a pull request, not merged yet)
+- Bug reports scrubbed (paths, account folders, tokens, webhook links, Discord ids, his character names) and fenced
+  as untrusted text; forged markers ignored; per-stranger caps. Friends' files can no longer stall Nixxle or grow a
+  day file past GitHub's limit. The PC heartbeat works with an Actions-only token. Dashboard CSP. 381 tests.
+  The reasons are in DECISIONS.md (Dec 2, the security pass).
+- **Optional, his choice**: the private sync repository (docs/SYNC_REPO.md, about 15 minutes): his uploads leave the
+  public data branch, and no token on the Mac can push code any more. Nothing changes until he sets it up.
+- **For the owner** (GitHub settings): a ruleset on `main` (no force push, no deletion) and `data` (no deletion);
+  Actions > General: read-only default token, no PR approval by Actions; secret scanning + push protection on;
+  Settings > Emails: keep the address private; a new Actions-only token for the PC after merging; delete the
+  branch `weekly-squash` and the old tags `archive-2026-11`/`raw-2026-11` (or move them to today's history), and ask
+  GitHub Support to drop pull refs #3-#8: they still hold the account folder names the scrub removed.
+
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
 - **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction
   house between the hourly API snapshots (browsing, searches, Auctionator's Full Scan), each with its second, in its

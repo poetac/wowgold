@@ -2,7 +2,8 @@
 
 Design rules (docs/DATA.md):
   * append-only text files, so git's delta compression keeps history small
-  * hourly rows only for tracked items (<= tracking.max_hourly_items per house)
+  * hourly rows only for tracked items (<= tracking.max_hourly_items per house); the compact houses
+    (game.houses.hourly_compact) keep fewer columns, and every house but the primary gzips its closed days
   * daily rollups for every item on every collected house
   * big or volatile state (previous snapshot, today's archive of every snapshot) lives in the run cache, never in
     git; the day's daily rows are computed from that archive when the market day closes
@@ -23,6 +24,14 @@ from typing import Any, Iterable
 import numpy as np
 import pandas as pd
 
+def sync_root(store) -> Path:
+    """Where the owner's uploads (WowGold.lua, WowGoldScout.lua, Auctionator.lua per account alias) are read from:
+    the data branch's sync/ by default, or WOWGOLD_SYNC when they come from the private sync repository
+    (docs/SYNC_REPO.md), so they never land on the public data branch."""
+    env = os.environ.get("WOWGOLD_SYNC")
+    return Path(env) if env else Path(store.root) / "sync"
+
+
 # Schemas are header-driven: files keep the header they were written with, readers align by column name, and a
 # file whose header is older than the code's is upgraded in place (rewritten with the new columns) on its next
 # append. New columns only ever go at the end. (A schema change used to make whole files unreadable: F20.)
@@ -33,6 +42,11 @@ HOURLY_COLUMNS = [
     "sold_sure",    # the part of sold_lo no cancel can explain: units taken from a listing still there (from Nov 29,
                     # 2026; blank in older rows, -1 without a diff)
 ]
+# The columns a compact hourly house keeps (game.houses.hourly_compact): what the forecast reads of another house (the
+# level, the lowest buyout, supply and the sales estimate with its hours), not the order-book shape. About 60% of a
+# full row; readers align by name, so the missing columns read blank.
+COMPACT_HOURLY_COLUMNS = ["ts", "item", "n", "qty", "min", "mkt", "d25", "sold_lo", "sold_hi", "new_qty", "gap_h",
+                          "sold_sure"]
 DAILY_COLUMNS = [
     "day", "item", "obs", "min_low", "mkt_avg", "mkt_last", "p50_avg", "qty_avg", "qty_max", "n_avg",
     "sold_lo", "sold_hi", "new_qty",
@@ -86,10 +100,17 @@ class Store:
         if not p.exists():
             return default
         try:
-            return json.loads(p.read_text(encoding="utf-8"))
+            data = json.loads(p.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:   # fail open, but never quietly (F23)
             self.warnings.append(f"{rel} is unreadable ({type(exc).__name__}): using defaults")
             return default
+        # every state file is an object: one that holds a list, a number or a string (a bad merge, a hand edit) is
+        # unreadable too, or the first .get() on it stops the step that reads it
+        if isinstance(default, dict) and not isinstance(data, dict):
+            if data is not None:
+                self.warnings.append(f"{rel} is not an object ({type(data).__name__}): using defaults")
+            return default
+        return data
 
     def write_json(self, rel: str, data: Any, indent: int | None = 1) -> None:
         p = self.root / rel
@@ -166,19 +187,42 @@ class Store:
         return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts)
 
     def read_jsonl(self, rel: str) -> list[dict]:
+        """The JSON objects of a .jsonl (or .jsonl.gz) file, in order. A line that is not a JSON object (a torn
+        append, a union merge's half line, a bare `null`, `[...]` or number) is skipped and counted: callers index
+        rows by key, so one stray non-object used to crash them. The count is kept in `self.jsonl_skipped[rel]` and
+        each such file is named once in `self.warnings` (fail open, never quietly: F23)."""
         p = self.root / rel
         if not p.exists():
             return []
-        out = []
+        out: list[dict] = []
+        bad = 0
         opener = (lambda: gzip.open(p, "rt", encoding="utf-8")) if p.suffix == ".gz" else (lambda: p.open("r", encoding="utf-8"))
-        with opener() as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        out.append(json.loads(line))
-                    except json.JSONDecodeError:
+        try:
+            with opener() as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
                         continue
+                    try:
+                        row = json.loads(line)
+                    except json.JSONDecodeError:
+                        bad += 1
+                        continue
+                    if isinstance(row, dict):
+                        out.append(row)
+                    else:
+                        bad += 1
+        except (UnicodeDecodeError, EOFError, OSError, zlib.error) as exc:   # a cut-off .gz or a garbled byte
+            bad += 1
+            msg = f"{rel} ends unreadably ({type(exc).__name__}): kept the {len(out)} rows before it"
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+        if bad:
+            skipped = self.__dict__.setdefault("jsonl_skipped", {})
+            skipped[rel] = bad
+            msg = f"{rel}: skipped {bad} line(s) that are not JSON objects"
+            if not any(w.startswith(f"{rel}: skipped ") for w in self.warnings):
+                self.warnings.append(msg)
         return out
 
     # --------------------------------------------------------------------- hourly
@@ -186,27 +230,33 @@ class Store:
         return self.root / "hourly" / str(house) / ts.strftime("%Y-%m") / f"{ts.strftime('%Y-%m-%d')}.csv"
 
     def append_hourly(self, house: int, ts: datetime, stats: pd.DataFrame, sales: pd.DataFrame | None,
-                      gap_h: float | None = None) -> int:
+                      gap_h: float | None = None, columns: list[str] | None = None) -> int:
+        """Append one snapshot's rows; `columns` (COMPACT_HOURLY_COLUMNS for a compact house) keeps fewer."""
         if stats is None or stats.empty:
             return 0
         df = hourly_rows(stats, sales, ts, gap_h)
         p = self.hourly_path(house, ts)
-        self._append_csv(p, df, HOURLY_COLUMNS)
+        self._append_csv(p, df, list(columns) if columns else HOURLY_COLUMNS)
         return len(df)
 
-    def load_hourly(self, house: int, days: int = 21, items: Iterable[int] | None = None, end: datetime | None = None) -> pd.DataFrame:
+    def load_hourly(self, house: int, days: int = 21, items: Iterable[int] | None = None, end: datetime | None = None,
+                    columns: Iterable[str] | None = None) -> pd.DataFrame:
+        """The house's hourly rows of the last `days` days (a closed day may be gzipped: both forms are read). With
+        `columns` only those are read (ts and item always), which is what makes six other houses cheap to load."""
         end = end or datetime.now(timezone.utc)
+        want = None if columns is None else ["ts", "item"] + [c for c in columns if c not in ("ts", "item")]
         frames = []
         for i in range(days + 1):
             d = end - timedelta(days=i)
             p = self.hourly_path(house, d)
-            if p.exists():
-                f = self._read_csv(p, HOURLY_COLUMNS)
-                if f is not None and not f.empty:
-                    frames.append(f)
+            for q in (p.with_name(p.name + ".gz"), p):
+                if q.exists():
+                    f = self._read_csv(q, want or HOURLY_COLUMNS, usecols=want)
+                    if f is not None and not f.empty:
+                        frames.append(f)
         if not frames:
-            return pd.DataFrame(columns=HOURLY_COLUMNS)
-        df = pd.concat(frames, ignore_index=True)
+            return pd.DataFrame(columns=want or HOURLY_COLUMNS)
+        df = _numbers(pd.concat(frames, ignore_index=True), want or HOURLY_COLUMNS, "ts")
         if items is not None:
             items = set(int(i) for i in items)
             df = df[df["item"].isin(items)]
@@ -279,11 +329,14 @@ class Store:
         return n
 
     # ------------------------------------------------- retention (F08): the data branch must not grow forever
-    def apply_retention(self, today: str, hourly_keep_days: int = 60, learn_keep_months: int = 3) -> dict:
+    def apply_retention(self, today: str, hourly_keep_days: int = 60, learn_keep_months: int = 3,
+                        gzip_hourly: Iterable[int] = ()) -> dict:
         """Keep the working tree bounded:
         * hourly rows older than `hourly_keep_days` leave git (every item's hourly rows are in the release archive)
-        * a month of daily rows (and of listing fates, learn/fates/) is gzipped once it's over (closed months never
-          change; loaders read both)
+        * the hourly days of the houses in `gzip_hourly` (every hourly house but the primary) are gzipped once
+          they're over (UTC days before the market day `today`: no snapshot writes to them again; loaders read both)
+        * a month of daily rows (and of listing fates, learn/fates/, and own listings) is gzipped once it's over
+          (closed months never change; loaders read both)
         * learn/forecasts and learn/scores months older than `learn_keep_months` are gzipped (scoring reads the
           recent, uncompressed months)
         Returns what was done. Idempotent."""
@@ -293,15 +346,28 @@ class Store:
         cutoff = (t - timedelta(days=hourly_keep_days)).isoformat()
         removed = 0
         hdir = self.root / "hourly"
-        for p in sorted(hdir.glob("*/*/*.csv")) if hdir.exists() else []:
-            if p.stem[:10] < cutoff:
+        for p in sorted(hdir.glob("*/*/*.csv*")) if hdir.exists() else []:
+            if p.name[:10] < cutoff:
                 p.unlink()
                 removed += 1
         for d in sorted(hdir.glob("*/*")) if hdir.exists() else []:
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()
-        this_month = today[:7]
         zipped = 0
+        for h in sorted({int(x) for x in gzip_hourly}):
+            for p in sorted((hdir / str(h)).glob("*/*.csv")) if (hdir / str(h)).exists() else []:
+                if p.stem[:10] < today:
+                    if p.with_name(p.name + ".gz").exists():   # a late append beside a gzipped day: fold it in
+                        old = self._read_csv(p.with_name(p.name + ".gz"), HOURLY_COLUMNS)
+                        new = self._read_csv(p, HOURLY_COLUMNS)
+                        both = pd.concat([f for f in (old, new) if f is not None], ignore_index=True)
+                        cols = [c for c in both.columns if both[c].notna().any() or c in ("ts", "item")]
+                        self._write_csv(p.with_name(p.name + ".gz"), both[cols], compression="gzip")
+                        p.unlink()
+                    else:
+                        self._gzip(p)
+                    zipped += 1
+        this_month = today[:7]
         ddir = self.root / "daily"
         fdir = self.root / "learn" / "fates"      # the hourly listing fates (fates.py): the same rule as daily rows
         odir = self.root / "learn" / "own_listings"   # his own listings hour by hour (own_hours.py): the same rule
@@ -340,21 +406,26 @@ class Store:
                 frames.append(f)
         if not frames:
             return pd.DataFrame(columns=DAILY_COLUMNS)
-        df = pd.concat(frames, ignore_index=True).drop_duplicates(["day", "item"], keep="last")
+        df = _numbers(pd.concat(frames, ignore_index=True), DAILY_COLUMNS, "day")
+        day = pd.to_datetime(df["day"], format="%Y-%m-%d", errors="coerce")
+        df = df[day.notna()].drop_duplicates(["day", "item"], keep="last")
         return df.sort_values(["item", "day"]).reset_index(drop=True)
 
     # ------------------------------------------------- robust CSV (F20)
-    def _read_csv(self, p: Path, columns: list[str]) -> pd.DataFrame | None:
-        """Read by header; a bad line costs that line (recorded in self.warnings), never the whole file."""
+    def _read_csv(self, p: Path, columns: list[str], usecols: list[str] | None = None) -> pd.DataFrame | None:
+        """Read by header; a bad line costs that line (recorded in self.warnings), never the whole file. With
+        `usecols` only those columns are read (the ones a file lacks come back blank)."""
+        keep = None if usecols is None else set(usecols)
+        uc = None if keep is None else (lambda c: c in keep)
         try:
-            df = pd.read_csv(p)
+            df = pd.read_csv(p, usecols=uc)
         except (pd.errors.EmptyDataError, EOFError):
             return None
         except (pd.errors.ParserError, OSError) as exc:
             self.warnings.append(f"{p.relative_to(self.root) if p.is_relative_to(self.root) else p.name}: "
                                  f"skipped bad lines ({str(exc)[:120]})")
             try:
-                df = pd.read_csv(p, on_bad_lines="skip", engine="python")
+                df = pd.read_csv(p, usecols=uc, on_bad_lines="skip", engine="python")
             except Exception:
                 return None
         extra = [c for c in df.columns if c not in columns]
@@ -396,6 +467,9 @@ class Store:
             self.warnings.append(f"{p.name}: dropped a torn last line")
         if header == list(columns):
             df.to_csv(p, mode="a", header=False, index=False)
+            return
+        if set(columns) <= set(header):          # the file has every column and more (an older, wider schema):
+            df.reindex(columns=header).to_csv(p, mode="a", header=False, index=False)   # append under its header
             return
         old = self._read_csv(p, columns)
         merged = df if old is None or old.empty else pd.concat([old, df], ignore_index=True)
@@ -520,6 +594,27 @@ class Store:
 
     def add_items_meta(self, rows: list[dict]) -> int:
         return self.append_jsonl("static/items.jsonl", rows)
+
+
+def _numbers(df: pd.DataFrame, columns: list[str], key: str) -> pd.DataFrame:
+    """Every column of the schema but the time key read as a number, and only rows with a whole item id. A torn line
+    (a writer killed mid-append, the next append glued onto it), a merge-conflict marker or a word where a number
+    belongs made the whole column text, and the market view's median failed on it; "1e400" or "inf" read as an
+    infinite price that no step could round. Such a cell is blank now, as an unknown is everywhere else."""
+    df = df.copy()
+    for c in columns:
+        if c == key or c not in df.columns:
+            continue
+        if not pd.api.types.is_numeric_dtype(df[c]):
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+        if pd.api.types.is_float_dtype(df[c]):
+            df[c] = df[c].where(np.isfinite(df[c]))
+    item = df["item"]
+    ok = item.notna() & (item > 0) & (item % 1 == 0)
+    if not ok.all():
+        df = df[ok]
+    df["item"] = df["item"].astype("int64")
+    return df
 
 
 def hourly_rows(stats: pd.DataFrame, sales: pd.DataFrame | None, ts: datetime, gap_h: float | None,

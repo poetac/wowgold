@@ -15,8 +15,16 @@ game:
   # Blackwater (neutral) 116 PvP, 117 Normal, 118 HC, 121 RP, 125 RP-PvP
   houses:
     primary: 114              # Horde, Normal: where we trade
-    hourly: [114, 117]        # kept at hourly resolution (tracked items); 117 only for the top secondary_hourly_items
-    daily_only: [111, 113, 120, 124, 116]  # Alliance Normal + other rulesets: daily rollups for cross-market context
+    # Every house keeps the tracked items at hourly resolution (Dec 2: the forecast's cross-house offset and a pooled
+    # seven-house model need the other houses by the hour, not a day's average). The order is the fetch order.
+    # Every collected house also keeps its daily rollups of every item (daily/<house>/), as before.
+    hourly: [114, 117, 111, 113, 120, 124, 116]
+    # Hourly houses that keep only the compact columns (store.COMPACT_HOURLY_COLUMNS: level, lowest, supply, sales;
+    # not the order-book shape): about 1.3 MB a house-day as CSV, 0.3 MB gzipped. 114 (primary) and 117 (the
+    # Blackwater view, the anomaly checks and item pages) keep every column. Every hourly house but the primary
+    # gzips each closed UTC day (Store.apply_retention); the primary's days stay plain CSV.
+    hourly_compact: [111, 113, 120, 124, 116]
+    daily_only: []            # houses with daily rollups only (none since Dec 2)
   fees:
     faction_cut: 0.05         # Horde/Alliance AH keep 5% of a sale
     neutral_cut: 0.15         # Blackwater keeps 15%
@@ -47,7 +55,10 @@ time:
 
 tracking:
   max_hourly_items: 1500      # hourly rows are kept for at most this many items on the primary house
-  secondary_hourly_items: 300 # ...and this many on other hourly houses (Blackwater), to keep the data branch small
+  secondary_hourly_items: 1500 # ...and the first this many of the tracked list on every other hourly house (300 until
+                               # Dec 2; now the whole tracked list, ~1,200: see docs/DATA.md for the sizes)
+  secondary_advice_items: 300 # ...but the live advice on other houses (the Blackwater view: anomalies, item pages)
+                              # reads only the first this many, the set it read before Dec 2; the rest feed the forecast
   top_turnover_items: 700     # auto-tracked by gold traded per day
   top_listed_value_items: 300 # auto-tracked by gold listed (useful before sales history exists)
   metadata_fetch_per_run: 600 # new item ids looked up in the static API per run
@@ -154,6 +165,9 @@ discord:
   # Off until this says true AND the ANTHROPIC_API_KEY secret exists. A question costs a few US cents; the daily cap
   # is enforced in code (Phoenix days). model/effort/max_tokens are the Messages API's own settings.
   ask: {enabled: false, model: claude-opus-5-5, effort: low, max_tokens: 8000, max_questions_per_day: 20}
+  # Nixxle: after friends' Goblin Scout uploads count, one short message in its channel (aliases only, at most one an
+  # hour) says whose landed and how many sightings they added (docs/DISCORD.md). Off when this line is missing.
+  scan_confirmations: true
 
 forecast:
   # Market-wide drift (half the market index's trend, capped at -5%..+3% a week) comes from hourly API days. Until
@@ -161,6 +175,13 @@ forecast:
   drift_from_backfill: true
 
   recurring_events: true
+  # The owner's switches from the Dec 2, 2026 forecast audit (off = "legacy", today's behaviour):
+  drift_mode: legacy          # "clamped": clamp tag + market drift together to -6%..+3%/wk; drift alone never picks a target past 7 days
+  best_target: legacy         # "risk_adjusted": best target by the 25th percentile, among +Nd horizons up to best_max_days and event peaks
+  best_max_days: 14           # the furthest +Nd horizon "risk_adjusted" may pick (event peaks count wherever they fall)
+  model: v2                   # the owner switched it on Dec 2, 2026 (decision card); "legacy": the 12h median + daily-vol band (docs/MODEL.md "Forecast v2")
+  cross_house: "off"          # "offset" (v2 only): add the item's gap to the other houses minus its usual gap (daily rows for daily-only houses)
+  shadow: v2                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,

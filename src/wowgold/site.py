@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -36,6 +37,18 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(_clean(data), separators=(",", ":"), default=str), encoding="utf-8")
 
 
+SW_VERSION_LINE = 'const VERSION = "dev";'
+
+
+def shell_version(src: Path) -> str:
+    """A short hash of every static file: the service worker's cache is named after it, so a deploy that changes the
+    page, its style, script or icons installs a new cache (and deletes the old one); a data-only deploy does not."""
+    h = hashlib.sha256()
+    for p in sorted(q for q in Path(src).rglob("*") if q.is_file()):
+        h.update(p.relative_to(src).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()[:12]
+
+
 def copy_static(src: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for p in src.rglob("*"):
@@ -43,6 +56,11 @@ def copy_static(src: Path, out: Path) -> None:
             dest = out / p.relative_to(src)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, dest)
+    sw = out / "sw.js"
+    if sw.exists():
+        text = sw.read_text(encoding="utf-8")
+        if SW_VERSION_LINE in text:
+            sw.write_text(text.replace(SW_VERSION_LINE, f'const VERSION = "{shell_version(src)}";', 1), encoding="utf-8")
 
 
 def resets_table(root, house: int, now, view: pd.DataFrame | None, meta: dict | None, days: int = 7) -> list[dict]:
@@ -90,9 +108,16 @@ def market_table(view: pd.DataFrame, fc_summary: pd.DataFrame) -> list[dict]:
     return v.to_dict("records")
 
 
+# What the Market page (site/app.js viewMarket, and viewItem's fallback for items without a chart) reads from a row.
+# Everything else stays on the item pages: market.json is the one big file a phone downloads.
+MARKET_FIELDS = ("item", "name", "tags", "min", "mkt", "qty", "sold_day_lo", "turnover_day", "chg_24h", "chg_7d",
+                 "band_pos", "best_median", "best_target", "exp_return_best")
+_WHOLE = {"min", "mkt", "qty", "best_median", "turnover_day", "sold_day_lo"}
+
+
 def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
-    """The market table for the dashboard: named or valuable items only, biggest markets first, no empty fields,
-    whole copper. Keeps the file small enough for a phone."""
+    """The market table for the dashboard: named or valuable items only, biggest markets first, only the fields the
+    page shows, no empty fields, whole copper, forecast days as dates. Keeps the file small enough for a phone."""
     def value(r):
         try:
             return float(r.get("mkt") or 0) * float(r.get("qty") or 0)
@@ -103,14 +128,18 @@ def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
     out = []
     for r in keep[:limit]:
         c = {}
-        for k, v in r.items():
-            if v is None or (isinstance(v, float) and v != v) or v == [] or v == "":
+        for k in MARKET_FIELDS:
+            v = r.get(k)
+            if k == "tags" and isinstance(v, (list, tuple)):
+                v = [t for t in v if t != "curated"]          # every tracked item has it; the page hides it
+            if v is None or (isinstance(v, (float, np.floating)) and not math.isfinite(v)) or (isinstance(v, (list, tuple, str)) and len(v) == 0):
                 continue
-            if k in ("min", "mkt", "qty", "b10", "b50", "b90", "vendor_sell", "cap", "best_median", "turnover_day", "d10", "cost10",
-                     "sold_day_lo", "sold_day_hi", "n") and isinstance(v, (int, float)):
-                v = int(round(v))
-            elif isinstance(v, float):
-                v = round(v, 3)
+            if k in _WHOLE and isinstance(v, (int, float, np.integer, np.floating)):
+                v = int(round(float(v)))
+            elif k == "best_target":
+                v = str(v)[:10]                                # the page shows the day only
+            elif isinstance(v, (float, np.floating)):
+                v = round(float(v), 3)
             c[k] = v
         out.append(c)
     return out
@@ -201,7 +230,7 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
              "q": _int(c.get("qty")) or 0, "e": _int(c.get("entry")) or 0, "c": _int(c.get("cost")) or 0,
              "t": _int(c.get("target")) or 0, "by": _day_epoch(c.get("by")), "up": _int(c.get("upside")) or 0,
              "dn": -abs(_int(c.get("downside")) or 0), "ev": _int(c.get("ev")) or 0,
-             "w": str(c.get("why") or "")[:220], "src": str(c.get("source") or "")[:60]}
+             "w": whole_sentences(c.get("why"), 220), "src": str(c.get("source") or "")[:60]}
         for key, src in (("f", "floor"), ("st", "stop")):
             v = _int(c.get(src))
             if v:
@@ -247,7 +276,7 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
     return out[:limit]
 
 
-def addon_mine(book, limit: int = 12) -> list[dict]:
+def addon_mine(book, limit: int = 40) -> list[dict]:
     """The owner's real wagers (ledger.bet_book rows) in the addon's compact keys: i item, n name, q held, qb bought,
     c cost of what is held, o 1 open / 0 settled, now lowest listing, g gain if sold now, be break-even, t/by/ph the
     card's target, day and chance, tm "p" (the card he placed, terms at the click) or "l" (linked to a suggestion),
@@ -285,7 +314,7 @@ def addon_next10(n10) -> dict:
         if not isinstance(st, dict) or not st.get("title"):
             continue
         e = {"k": str(st.get("kind") or "")[:12], "t": " ".join(str(st["title"]).split())[:140],
-             "d": " ".join(str(st.get("detail") or "").split())[:320]}
+             "d": whole_sentences(" ".join(str(st.get("detail") or "").split()), 320)}
         m, g = _int(st.get("minutes")), _int(st.get("gold"))
         if m:
             e["m"] = m
@@ -336,7 +365,7 @@ def addon_scout(findings, limit: int = 20) -> list[dict]:
     for f in findings or []:
         if not isinstance(f, dict) or not f.get("id") or f.get("status") not in (None, "pending"):
             continue
-        row = {"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": " ".join(str(f.get("summary") or "").split())[:300]}
+        row = {"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": whole_sentences(" ".join(str(f.get("summary") or "").split()), 300)}
         ops = [op for op in (f.get("patch") or []) if isinstance(op, dict) and op.get("op") != "note"]
         if ops:
             lines = [patch_summary(op)[:140] for op in ops[:4]]
@@ -459,12 +488,15 @@ def addon_done(decided, limit: int = 300) -> tuple[dict, dict]:
 def whole_sentences(text, n: int) -> str:
     """`text` when it fits in n characters, otherwise the whole sentences of it that do: the addon's rows have a size
     limit, and half a sentence reads as a bug in the game ("... back when it s"). A first sentence longer than n is
-    cut at n."""
+    cut at its last whole word before n and ends in an ellipsis."""
     text = str(text or "")
     if len(text) <= n:
         return text
     end = text.rfind(". ", 0, n + 1)
-    return text[: end + 1] if end > 0 else text[:n]
+    if end > 0:
+        return text[: end + 1]
+    cut = text.rfind(" ", 0, n)                  # no sentence fits: end on a whole word, marked as cut
+    return (text[:cut] if cut > n // 2 else text[: n - 1]).rstrip(",;:") + "…"
 
 
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
@@ -485,7 +517,8 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     prices = {}
     if view is not None and not view.empty:
         for item, r in view.iterrows():
-            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": int(r["qty"])}
+            # an unknown quantity (a blank cell beside a price) is left out, never a reason to lose the file
+            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": _int(r.get("qty"))}
             for k, src in (("s", "sold_day_lo"), ("lo", "b10"), ("md", "b50"), ("hi", "b90")):
                 val = r.get(src)
                 if val is not None and not pd.isna(val):
@@ -528,7 +561,7 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty", 0), "p": w.get("max_price", w.get("entry_max")), "t": w["target"],
                   "w": (w.get("why") or w.get("rationale") or "")[:120]}
                  for w in (plan.get("wild") or [])[:5] if (w.get("qty") or 0) > 0],
-        "alerts": [f"{a['headline']}: {a['action']}"[:200] for a in plan.get("alerts", [])],
+        "alerts": [whole_sentences(f"{a['headline']}: {a['action']}", 200) for a in plan.get("alerts", [])],
         "farm": [{"g": prof, "i": r["item"], "n": r["name"], "a": r["advice"],
                   "p": r.get("vendor_each") if r["advice"] == "vendor" and r.get("vendor_each") else r["net_each"],
                   **({"nd": r["needs"]} if r.get("reach") is None and r.get("needs") else {})}

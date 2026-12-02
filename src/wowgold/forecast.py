@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import calibrate as _cal
@@ -69,7 +70,7 @@ class Priors:
             )
         return out
 
-    def weekly_drift(self, tags: set[str], weeks_since_launch: float) -> float:
+    def weekly_drift(self, tags: set[str], weeks_since_launch: float, clamp: bool = True) -> float:
         total = 0.0
         for tag in tags:
             d = self.drift.get(tag)
@@ -79,7 +80,14 @@ class Priors:
                 total += float(d.get("early", 0) if weeks_since_launch < float(d.get("switch_weeks_after_launch", 12)) else d.get("late", 0))
             else:
                 total += float(d)
-        return max(-0.06, min(0.03, total))
+        return clamp_drift(total) if clamp else total
+
+
+DRIFT_MIN, DRIFT_MAX = -0.06, 0.03      # weekly drift bounds (log): tag drift, or with drift_mode "clamped" the total
+
+
+def clamp_drift(d: float) -> float:
+    return max(DRIFT_MIN, min(DRIFT_MAX, d))
 
 
 def profile_effect(p: Profile, x_days: float) -> float:
@@ -126,11 +134,56 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
     return total, math.sqrt(var), drivers
 
 
+def effect_change_sd(tags: set[str], events: list[Event], priors: Priors, now: datetime, t: datetime) -> float:
+    """Uncertainty (log sd) of the event effect's CHANGE from `now` to `t`, for forecast v2: per event, the driver
+    tag's sd times the largest |effect(x) - effect(now)| for x on the way from `now` to `t`, over runup.
+    item_effect's sd counts the whole effect at `t`, also the part already in today's price, which the price has
+    shown; the audit of Dec 2, 2026 found that it double counts. The largest change on the path, not the change to
+    `t`: after the peak the effect comes back toward today's and the endpoint change shrinks, while whether the bump
+    came at all (and how big it was) is as uncertain as before (red team, Dec 2: +7d sd 0.22 but +30d 0.055).
+    The driver is the tag item_effect picks at `t` (at `now` when the event has no effect left at `t`)."""
+    var = 0.0
+    for e in events:
+        for et in event_types_of(e):
+            profiles = priors.tag_profiles(et)
+            picks = []
+            for when in (t, now):
+                best, best_p, best_emph = 0.0, None, 1.0
+                for tag in tags & set(profiles):
+                    p = profiles[tag]
+                    emph = float((e.emphasis or {}).get(tag, 1.0))
+                    val = profile_effect(p, (when - e.start).total_seconds() / DAY) * emph
+                    if abs(val) > abs(best):
+                        best, best_p, best_emph = val, p, emph
+                picks.append((best, best_p, best_emph))
+            p, emph = next(((bp, em) for v, bp, em in picks if bp is not None and abs(v) > 1e-4), (None, 1.0))
+            if p is None or not p.runup:
+                continue
+            x0, x1 = (now - e.start).total_seconds() / DAY, (t - e.start).total_seconds() / DAY
+            f0 = profile_effect(p, x0)
+            # the profile is monotone between its ramp start, its peak and the end of its decay: the largest change
+            # on the path is at `t` or at one of those breakpoints inside (now, t)
+            xs = [x1] + [b for b in (p.peak_days - p.lead_days, p.peak_days, p.peak_days + p.decay_days)
+                         if min(x0, x1) < b < max(x0, x1)]
+            d = max(abs(profile_effect(p, x) - f0) for x in xs) * emph
+            var += (p.sd * abs(d / p.runup)) ** 2
+    return math.sqrt(var)
+
+
 # The bands were measured too narrow: on real price history the 10%-90% band held 61-70% of outcomes, not 80%
 # (quant review Q08, Nov 28), so every spread is widened by this factor. The forecast scorecard keeps measuring
 # coverage; a research update proposes a new factor once enough forecasts are scored (forecast.band_scale).
 BAND_SCALE = float(_cal.load()["band_scale"])   # fitted (config/model.yaml); shipped 1.35
 VOL_SHRINK = float(_cal.load()["vol_shrink"])   # weight of an item's own volatility vs the market's typical one
+
+
+def _snap_hours(r) -> float:
+    """Real hourly snapshots behind a view row: `snap_hours` when the view carries it, else `hours`."""
+    for k in ("snap_hours", "hours"):
+        v = r.get(k)
+        if v is not None and not pd.isna(v):
+            return float(v)
+    return 0.0
 
 
 def forecast_items(
@@ -145,9 +198,43 @@ def forecast_items(
     band_scale: float = BAND_SCALE,
     catch_up: dict[int, tuple[float, float]] | None = None,
     recurring: bool = False,
+    drift_mode: str = "legacy",
+    best_target: str = "legacy",
+    best_max_days: float = 14.0,
+    model: str = "legacy",
+    cross_house: str = "off",
+    others: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
-    that is uncertainty about the event effect, so a model that treats the event separately can take it out."""
+    that is uncertainty about the event effect, so a model that treats the event separately can take it out.
+
+    Owner's switches (settings forecast.*, both "legacy" by default = the behaviour before Dec 2, 2026):
+    `drift_mode` "legacy" clamps the tag drift to -6%..+3% a week and adds the market drift after the clamp (up to
+    +5.7%/wk, so +30d was every rising item's best point); "clamped" clamps the total and, when picking the best
+    target, counts a positive drift for at most 7 days, so drift alone never makes a later horizon the best.
+    `best_target` "legacy" takes the highest median over every point; "risk_adjusted" takes the highest 25th
+    percentile among the +Nd horizons up to `best_max_days` and the event-peak points.
+
+    `model` (settings forecast.model) "legacy": the level is the 12-hour median, flat over every horizon, and the band
+    comes from the item's daily volatility. "v2": the level model of levelmodel.py (fitted on `hourly` at every run:
+    the last price relaxing toward the 48-hour and, from 2-3 days on, the 7-day median) and its empirical residual
+    bands, widened by the uncertainty of the event effect's change (sd x |effect(t) - effect(now)|); items without
+    hourly prices keep the legacy level and band. Events, drift and the cost push are added the same way in both; v2
+    fits the level model on event-adjusted prices (log price minus each hour's effect) and adds the effect at the target
+    back whole. v2's summary keeps legacy's meaning for its consumers: `level` is the 12-hour median and the best point
+    is ranked and priced on events + drift + cost push alone, among +Nd points up to V2_BEST_MAX_DAYS and event peaks;
+    the level model's own move to it is `best_reversion_part` (log), its median there `best_model_median`, and the last
+    price `level_last` (v2 only columns).
+    `cross_house` "offset" (v2 only; settings forecast.cross_house) adds the gap to the other houses minus its usual
+    size; `others` = {house: rows ts, item, mkt} or {house: (rows, hours to carry a price forward)}."""
+    if model not in ("legacy", "v2"):
+        raise ValueError(f"forecast.model must be legacy or v2, not {model!r}")
+    if cross_house not in ("off", "offset"):
+        raise ValueError(f"forecast.cross_house must be off or offset, not {cross_house!r}")
+    if drift_mode not in ("legacy", "clamped"):
+        raise ValueError(f"forecast.drift_mode must be legacy or clamped, not {drift_mode!r}")
+    if best_target not in ("legacy", "risk_adjusted"):
+        raise ValueError(f"forecast.best_target must be legacy or risk_adjusted, not {best_target!r}")
     if view is None or view.empty:
         return pd.DataFrame(), pd.DataFrame()
     # With `recurring` (settings: forecast.recurring_events, the owner's switch), a recurring calendar entry counts
@@ -186,30 +273,61 @@ def forecast_items(
 
     # each item's volatility estimate is noisy (a week or two of prices): shrink it halfway toward the market's typical
     # volatility (empirical Bayes). On the real price history this cut the error of the chances (Brier 0.218 -> 0.210).
+    # The legacy engine reads the volatility the way it did before the Dec 2, 2026 audit (UTC days, the open day
+    # included: `vol_daily_legacy`, analytics.market_view) where the view has it: the audit's market-day volatility is
+    # lower and narrowed bands that already held too few outcomes (docs/MODEL.md, "Forecast v2"). v2 reads `vol_daily`.
+    vcol = "vol_daily_legacy" if model == "legacy" and "vol_daily_legacy" in view else "vol_daily"
     vols = pd.to_numeric(view["vol_daily"], errors="coerce") if "vol_daily" in view else pd.Series(dtype=float)
+    if vcol != "vol_daily":
+        vols = pd.to_numeric(view[vcol], errors="coerce").combine_first(vols)
     vol_med = float(vols.clip(0.02, 0.8).median()) if vols.notna().any() else 0.08
+    lm, pre, pos = None, {}, {}
+    if model == "v2":
+        from . import levelmodel
+        lm = levelmodel.fit(hourly, others if cross_house == "offset" else None,
+                            effect=_effect_grid(view, events, priors))
+        if lm is not None:
+            okm = lm.ok()
+            pos = {int(i): p for p, i in enumerate(lm.items) if okm[p]}
+            for label, t in targets:
+                k_h = max((pd.Timestamp(t) - lm.last_ts).total_seconds() / 3600.0, 0.0)
+                pre[label] = (lm.median_log(k_h), lm.band(k_h))
     rows, summ = [], []
     for item, r in view.iterrows():
         tags = set(r.get("tags") or [])
+        p_lm = pos.get(int(item))
+        # the summary's level is the 12-hour median in both models: what betting, plan and wagers take the moves from
         lv = float(level.get(item, r["mkt"]))
-        if not lv or lv <= 0:
+        if math.isnan(lv):      # sold out for the last 12 hours (rows, no price): its level is the view's price, as
+            lv = float(r["mkt"])    # for an item with no recent rows; a NaN level stopped every forecast (round)
+        if not lv or not lv > 0:
             continue
         eff_now, _, _ = item_effect(tags, events, priors, now)
         base_now = math.log(lv) - eff_now
-        drift = priors.weekly_drift(tags, weeks_since_launch) + market_drift_week
-        vol = r.get("vol_daily")
+        if drift_mode == "clamped":
+            drift = clamp_drift(priors.weekly_drift(tags, weeks_since_launch, clamp=False) + market_drift_week)
+        else:
+            drift = priors.weekly_drift(tags, weeks_since_launch) + market_drift_week
+        vol = vols.get(item) if vcol != "vol_daily" else r.get("vol_daily")
         vol = float(vol) if vol is not None and not pd.isna(vol) else vol_med
         vol = min(max(vol, 0.02), 0.8)
-        # a volatility measured on Auctionator scans is mostly measurement noise (partial scans): trust it less
-        own = VOL_SHRINK if float(r.get("hours") or 0) >= 72 else VOL_SHRINK / 2
+        # a volatility measured on Auctionator scans is mostly measurement noise (partial scans): trust it less until
+        # 72 real hourly snapshots exist. `snap_hours` counts those snapshots; a scan row's `hours` is scan days x 24,
+        # which ended the halving after three scan days (fixed Dec 2, 2026). Views without the field keep `hours`.
+        snap = _snap_hours(r)
+        own = VOL_SHRINK if snap >= 72 else VOL_SHRINK / 2
         vol = math.sqrt(own * vol ** 2 + (1 - own) * vol_med ** 2)
         # Day-to-day jitter in a thin market is mostly noise around a level, not a random walk: only the first 8% a
         # day compounds with the horizon; the rest is a constant spread around whatever level the price reaches.
         rw = min(vol, 0.08)
         noise = math.sqrt(max(vol ** 2 - rw ** 2, 0.0))
-        thin = r.get("data_quality") == "thin"
+        # thin: under a day of hourly history. A scan-based row ("backfill") with under 24 real snapshots is no better
+        # known, and it never got the thin spread before Dec 2, 2026.
+        dq = r.get("data_quality")
+        thin = dq == "thin" or (dq == "backfill" and snap < 24)
         cap = r.get("cap")
-        best = (None, -1e9, None, 0.0, 0.0, [])
+        best = (None, -1e9, None, 0.0, 0.0, [], 0.0, None)
+        best_score = -1e9
         for label, t in targets:
             h_days = max((t - now).total_seconds() / DAY, 0.0)
             eff, eff_sd, drivers = item_effect(tags, events, priors, t)
@@ -217,23 +335,77 @@ def forecast_items(
             # cost push (costpush.py, only when the owner accepted it: forecast.cost_push): an item whose reagents
             # got dearer while it lagged is expected to catch up by `total` (log) over `days`, linearly
             cu = (catch_up or {}).get(int(item))
+            cu_part = cu[0] * min(h_days / max(cu[1], 1.0), 1.0) if cu else 0.0
             if cu:
-                mu += cu[0] * min(h_days / max(cu[1], 1.0), 1.0)
-            sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
-            med = math.exp(mu)
-            p10 = math.exp(mu - 1.2816 * sd)
-            p90 = math.exp(mu + 1.2816 * sd)
+                mu += cu_part
+            if model == "v2":
+                eff_sd = effect_change_sd(tags, events, priors, now, t)
+                band = pre[label][1] if p_lm is not None else None
+            if model == "v2" and p_lm is not None:
+                # the level model's median (on event-adjusted prices: the effect at t is added back whole) in place of
+                # the level; drift and the cost push on top as in legacy
+                mu += float(pre[label][0][p_lm]) - base_now - (0.0 if lm.adjusted else eff_now)
+            if model == "v2" and band is not None:
+                # the level model's empirical 10/90 residual quantiles, the event's sd added in quadrature
+                ez = (1.2816 * band_scale * eff_sd) ** 2
+                lo = -math.sqrt(float(band[0][p_lm]) ** 2 + ez)
+                hi = math.sqrt(float(band[1][p_lm]) ** 2 + ez)
+                med, p10, p90 = math.exp(mu), math.exp(mu + lo), math.exp(mu + hi)
+                p25 = math.exp(mu + lo * 0.6745 / 1.2816)
+            else:
+                sd = band_scale * math.sqrt((rw ** 2) * max(h_days, 0.25) + noise ** 2 + eff_sd ** 2 + (0.15 ** 2 if thin else 0.0))
+                med = math.exp(mu)
+                p10 = math.exp(mu - 1.2816 * sd)
+                p90 = math.exp(mu + 1.2816 * sd)
+                p25 = math.exp(mu - 0.6745 * sd)
+            if model == "v2":
+                # a band is at least a copper wide on each side, and the 10th percentile at least one copper (a 1-2c
+                # item's p10 rounded to 0)
+                p90 = max(p90, med + 1.0)
+                p10 = max(min(p10, med - 1.0), 1.0)
+                p25 = max(min(p25, med), p10)
             if cap and not pd.isna(cap):
-                med, p10, p90 = min(med, cap), min(p10, cap), min(p90, cap)
+                med, p10, p90, p25 = cap_band(med, p10, p90, float(cap), p25)
             rows.append({"item": int(item), "label": label, "target": t.isoformat(), "h_days": round(h_days, 2),
                          "median": round(med), "p10": round(p10), "p90": round(p90), "effect": round(eff, 4),
                          "eff_sd": round(band_scale * eff_sd, 4), "drivers": ",".join(drivers)})
-            if h_days >= 0.5 and med > best[1]:
-                best = (label, med, t, eff - eff_now, drift * h_days / 7.0, drivers)
+            if h_days >= 0.5:
+                if model == "v2":
+                    # v2's medians also hold the level model's own move (a spike fading, a dip staying): it is scored at
+                    # up to 2 days, so a +Nd point counts up to V2_BEST_MAX_DAYS and event peaks wherever they fall,
+                    # and the best point is ranked and reported on the moves legacy has (events, drift, cost push)
+                    # from the 12-hour median; the level model's part goes to best_reversion_part. Otherwise an item
+                    # whose last price sat below its median became a "+10% by +30d" opportunity with no event at all
+                    # (red team, Dec 2, 2026: 184 such items on one house).
+                    move = eff - eff_now + drift * h_days / 7.0 + cu_part
+                    m_sum = lv * math.exp(move)
+                    if cap and not pd.isna(cap):
+                        m_sum = min(m_sum, float(cap))
+                    ok = not label.startswith("+") or h_days <= min(V2_BEST_MAX_DAYS, best_max_days
+                                                                     if best_target == "risk_adjusted" else 1e9)
+                    score = m_sum * (p25 / med if best_target == "risk_adjusted" and med > 0 else 1.0)
+                    extra = (mu - math.log(lv) - move, med)
+                elif best_target == "risk_adjusted":
+                    # a +Nd point counts up to best_max_days; event peaks count wherever they fall
+                    ok = not label.startswith("+") or h_days <= best_max_days
+                    score, m_sum, extra = p25, med, (0.0, None)
+                else:
+                    ok, score, m_sum, extra = True, med, med, (0.0, None)
+                if drift_mode == "clamped" and drift > 0 and h_days > 7:
+                    score *= math.exp(-drift * (h_days - 7) / 7.0)     # drift past a week earns no rank
+                if ok and score > best_score:
+                    best_score = score
+                    best = (label, m_sum, t, eff - eff_now, drift * h_days / 7.0, drivers) + extra
         confs: list = []
         if best[2] is not None:
             item_effect(tags, events, priors, best[2], confs)
         eff_14, _, drivers_14 = item_effect(tags, events, priors, now + timedelta(days=14))
+        if model == "v2":
+            # the level model's part of the move to the best point (log, from the 12-hour median: the fitted level
+            # and the last price's fade), the model's own median there, and the last price the model starts from
+            v2x = {"best_reversion_part": round(best[6], 4) if best[0] else None,
+                   "best_model_median": round(best[7]) if best[0] and best[7] is not None else None,
+                   "level_last": round(math.exp(float(lm.last_raw[p_lm]))) if p_lm is not None else None}
         summ.append({
             "item": int(item),
             "level": round(lv),
@@ -249,23 +421,81 @@ def forecast_items(
             "best_drivers": ",".join(sorted(set(best[5]))) if best[0] else "",
             "drivers": ",".join(sorted(set(drivers_14))),
             "prior_conf": round(max(confs), 3) if confs else None,
+            **(v2x if model == "v2" else {}),
         })
-    return pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame(), pd.DataFrame(rows)
+    out = pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame()
+    if lm is not None:
+        out.attrs["levelmodel"] = dict(lm.info, items_v2=len(pos))
+    return out, pd.DataFrame(rows)
 
 
-def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] | None = None) -> int:
-    """Append forecast points for scoring (one set per market day per item)."""
+EFFECT_STEP_H = 3         # v2's event-adjusted history: the effect is computed every this many hours
+V2_BEST_MAX_DAYS = 2.0   # v2's best point: +Nd horizons up to this many days (the backtest scores up to 2) or a peak
+
+
+def _effect_grid(view: pd.DataFrame, events: list, priors: Priors):
+    """For levelmodel.fit: (hour grid, items) -> hour x item matrix of each item's event effect at each hour (log;
+    0 for items without a matching prior or not in the view). Items sharing a tag set are computed once."""
+    tags_of = {int(i): frozenset(t or []) for i, t in (view["tags"].items() if "tags" in view else [])}
+    known = set()
+    for e in events:
+        for et in event_types_of(e):
+            known |= set(priors.tag_profiles(et))
+
+    def effect(grid: pd.DatetimeIndex, items: pd.Index):
+        out = np.zeros((len(grid), len(items)))
+        groups: dict = {}
+        for j, i in enumerate(items):
+            tg = tags_of.get(int(i), frozenset())
+            if tg & known:
+                groups.setdefault(tg, []).append(j)
+        # every EFFECT_STEP_H hours and the last hour, linear in between (the profiles are smooth over days)
+        at = np.unique(np.r_[np.arange(0, len(grid), EFFECT_STEP_H), len(grid) - 1]) if len(grid) else np.array([], int)
+        times = [grid[k].to_pydatetime() for k in at]
+        for tg, cols in groups.items():
+            col = np.array([item_effect(set(tg), events, priors, t)[0] for t in times])
+            out[:, cols] = np.interp(np.arange(len(grid)), at, col)[:, None]
+        return out
+    return effect
+
+
+def cap_band(med: float, p10: float, p90: float, cap: float, p25: float | None = None):
+    """Clip a forecast to the item's price cap without collapsing the band. A median above the cap goes to the cap
+    and the lower percentiles keep their ratio to the median (so p10 stays below it); the p90 is clipped to the cap.
+    Before Dec 2, 2026 all three were clipped to the cap: a zero-width band at the cap. Returns (med, p10, p90, p25)."""
+    if p25 is None:
+        p25 = med
+    if med > cap:
+        k = cap / med
+        med, p10, p25 = cap, p10 * k, p25 * k
+    return med, min(p10, cap), min(p90, cap), min(p25, cap)
+
+
+def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] | None = None, market_day=None,
+                  ns: str = "") -> int:
+    """Append forecast points for scoring (one set per market day per item).
+
+    `market_day` (timestamp -> 'YYYY-MM-DD', days start 10:00 UTC: Settings.market_day) names the day; without it the
+    UTC date does, as before Dec 2, 2026. A stamp written by the UTC-date version (no "basis") counts as covering
+    every market day up to its date, so the switch skips at most one market day's set and never logs one twice.
+
+    `ns` names a separate log for a shadow model (forecast.shadow): "_v2" writes learn/forecasts_v2/ and keeps its own
+    day stamp in state/forecast_log_day_v2.json; the default "" is the live model's log, unchanged."""
     if points is None or points.empty:
         return 0
-    stamp = store.read_json("state/forecast_log_day.json", {}) or {}
-    day = made.strftime("%Y-%m-%d")
-    if stamp.get("day") == day:
+    stamp = store.read_json(f"state/forecast_log_day{ns}.json", {}) or {}
+    if market_day is not None:
+        day, basis = market_day(made), "market"
+    else:
+        day, basis = made.strftime("%Y-%m-%d"), "utc"
+    last, last_basis = stamp.get("day"), stamp.get("basis", "utc")
+    if last == day or (basis == "market" and last_basis == "utc" and last and str(last) >= day):
         return 0
     p = points if items is None else points[points["item"].isin(items)]
     p = p[p["label"].str.startswith("+")]
     rows = [dict(r, made=made.isoformat()) for r in p.to_dict("records")]
-    n = store.append_jsonl(f"learn/forecasts/{made.strftime('%Y-%m')}.jsonl", rows)
-    store.write_json("state/forecast_log_day.json", {"day": day})
+    n = store.append_jsonl(f"learn/forecasts{ns}/{made.strftime('%Y-%m')}.jsonl", rows)
+    store.write_json(f"state/forecast_log_day{ns}.json", {"day": day, "basis": basis})
     return n
 
 
@@ -273,14 +503,29 @@ def _utc_day(t) -> str:
     return pd.Timestamp(t).strftime("%Y-%m-%d")
 
 
+SCORE_GRACE_HOURS = 48   # a forecast whose target found no actual stays eligible this long past its target
+
+
+def _fc_key(r: dict) -> str:
+    return f"{r.get('item')}|{r.get('label')}|{r.get('made')}|{r.get('target')}"
+
+
 def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
-                    market_day=None) -> pd.DataFrame:
+                    market_day=None, grace_hours: float = SCORE_GRACE_HOURS, ns: str = "") -> pd.DataFrame:
     """Score logged forecasts whose target time has passed. Appends to learn/scores/YYYY-MM.jsonl.
 
     Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
     only) from the target's MARKET day row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked
     `actual_from: daily`. The naive forecast to beat ("the price stays put") is the price known when the forecast was
-    made: hourly snapshots at or before `made`, else the last market day that had closed by then."""
+    made: hourly snapshots at or before `made`, else the last market day that had closed by then.
+
+    A forecast whose target found no actual yet (a gap in the snapshots, or a market day not closed yet) is kept in
+    state/scored_until.json `pending` and tried again on later runs until `grace_hours` past its target; then it is
+    counted under `unscored` (reason "no data", per horizon) and dropped. Before Dec 2, 2026 such forecasts were
+    skipped for good, so the scorecard only ever saw the targets that had data (survivor bias).
+
+    `ns` scores a shadow model's log the same way: "_v2" reads learn/forecasts_v2/, appends to learn/scores_v2/ and
+    keeps its own state/scored_until_v2.json; the default "" is the live model's, unchanged."""
     mday = market_day or _utc_day
     have_hourly = hourly is not None and not hourly.empty
     have_daily = daily is not None and not daily.empty
@@ -291,30 +536,48 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
         dd = daily[["day", "item", "mkt_avg"]].copy()
         dd["day"] = dd["day"].astype(str)
         dd = dd.drop_duplicates(["item", "day"], keep="first").set_index(["item", "day"])["mkt_avg"]
-    # each forecast has one target time; score targets that fell in (until, now - 3h] exactly once
-    state = store.read_json("state/scored_until.json", {}) or {}
+    # each forecast has one target time; targets that fell in (until, now - 3h] are taken once, and the ones that
+    # found no actual are retried from `pending` (never both: a pending target is at or before `until`)
+    state = store.read_json(f"state/scored_until{ns}.json", {}) or {}
+    pending = set(state.get("pending") or [])
+    unscored = dict(state.get("unscored") or {})
     hi = pd.Timestamp(now) - pd.Timedelta(hours=3)
     lo = pd.Timestamp(state["until"]) if state.get("until") else hi - pd.Timedelta(days=7)
-    if hi <= lo:
+    if hi <= lo and not pending:
         return pd.DataFrame()
-    fdir = store.root / "learn" / "forecasts"
+    expire_before = pd.Timestamp(now) - pd.Timedelta(hours=grace_hours)
+    fdir = store.root / "learn" / f"forecasts{ns}"
     files = sorted(fdir.glob("*.jsonl")) if fdir.exists() else []
-    out = []
+    out, still, seen = [], set(), set()
+    expired: dict[str, int] = {}
     for f in files[-3:]:
         for r in store.read_jsonl(str(f.relative_to(store.root))):
-            t = pd.Timestamp(r["target"])
-            if not (lo < t <= hi):
+            try:    # a row without its target, item or range is no forecast; it stopped every run's scoring
+                t = pd.Timestamp(r["target"])
+                int(r["item"]), float(r["median"]), float(r["p10"]), float(r["p90"])
+                key = _fc_key(r)
+            except (KeyError, TypeError, ValueError):
                 continue
+            if key in seen or not ((lo < t <= hi) or key in pending):
+                continue
+            seen.add(key)
             src, actual = "hourly", None
             if have_hourly:
                 sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3)))]
-                if not sub.empty:
+                # an item sold out around its target has rows without a price: no actual (a NaN one stopped the
+                # learn step at round(), every run, since the window it retries never moved on)
+                if sub["mkt"].notna().any():
                     actual = float(sub["mkt"].median())
             if actual is None and dd is not None:
                 v = dd.get((int(r["item"]), mday(t)))
                 if v is not None and not pd.isna(v):
                     src, actual = "daily", float(v)
             if actual is None:
+                if t < expire_before:
+                    lab = str(r.get("label"))
+                    expired[lab] = expired.get(lab, 0) + 1
+                else:
+                    still.add(key)
                 continue
             err = math.log(max(actual, 1)) - math.log(max(r["median"], 1))
             # the naive forecast to beat: "the price stays where it was when the forecast was made"
@@ -322,7 +585,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             made = pd.Timestamp(r["made"]) if r.get("made") else None
             if made is not None and have_hourly:
                 sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(made - pd.Timedelta(hours=3), made))]
-                if not sub.empty:
+                if sub["mkt"].notna().any():
                     base = float(sub["mkt"].median())
             if base is None and made is not None and dd is not None:
                 v = dd.get((int(r["item"]), mday(made - pd.Timedelta(days=1))))   # the last market day already closed
@@ -333,10 +596,73 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             if base:
                 row["naive_err"] = round(math.log(max(actual, 1)) - math.log(max(base, 1)), 4)
             out.append(row)
+    # a pending forecast whose row is gone (its month file is no longer read) expires once past the grace period too
+    for key in pending - seen:
+        parts = key.split("|")
+        try:
+            t = pd.Timestamp(parts[3])
+        except (IndexError, ValueError):
+            t = expire_before - pd.Timedelta(hours=1)
+        if t < expire_before:
+            lab = parts[1] if len(parts) > 1 else "?"
+            expired[lab] = expired.get(lab, 0) + 1
+        else:
+            still.add(key)
+    if expired:
+        by = dict(unscored.get("by_label") or {})
+        for lab, n in expired.items():
+            by[lab] = int(by.get(lab, 0)) + n
+        unscored = {"reason": "no data", "total": int(unscored.get("total", 0)) + sum(expired.values()), "by_label": by}
     if out:
-        store.append_scores(out)
-    store.write_json("state/scored_until.json", {"until": hi.isoformat()})
+        if ns:
+            from .store import SCORE_FIELDS
+            store.append_monthly(f"learn/scores{ns}", [{k: r[k] for k in SCORE_FIELDS if k in r} for r in out], "target")
+        else:
+            store.append_scores(out)
+    st = {"until": max(hi, lo).isoformat(), "pending": sorted(still)}
+    if unscored:
+        st["unscored"] = unscored
+    store.write_json(f"state/scored_until{ns}.json", st)
     return pd.DataFrame(out)
+
+
+def shadow_scorecard(live: list[dict] | None, shadow: list[dict] | None, market_day=None, model: str = "v2") -> dict:
+    """The live model against its shadow (forecast.shadow), per horizon, on paired rows only: the same item, label and
+    market day the forecast was made (`market_day`: timestamp -> 'YYYY-MM-DD'; UTC date without it), both scored.
+    `miss` / `shadow_miss` are each model's median absolute % miss on those rows, `naive_miss` the stayed-put miss
+    where both have one, `covered` / `shadow_covered` how often the actual fell inside each 10%-90% band, and
+    `shadow_skill` > 0 means the shadow missed by less (1 - shadow median |log err| / live median |log err|)."""
+    mday = market_day or _utc_day
+
+    def keyed(rows):
+        out = {}
+        for r in rows or []:
+            if r.get("log_err") is None or not r.get("made"):
+                continue
+            out.setdefault((int(r["item"]), str(r.get("label")), mday(pd.Timestamp(r["made"]).to_pydatetime())), r)
+        return out
+
+    a, b = keyed(live), keyed(shadow)
+    pairs: dict[str, list] = {}
+    for k in sorted(set(a) & set(b)):
+        pairs.setdefault(k[1], []).append((a[k], b[k]))
+    rows = []
+    for label, ps in pairs.items():
+        ea = np.array([abs(float(x["log_err"])) for x, _ in ps])
+        eb = np.array([abs(float(y["log_err"])) for _, y in ps])
+        nv = [abs(float(x["naive_err"])) for x, _ in ps if x.get("naive_err") is not None]
+        hd = [float(x["h_days"]) for x, _ in ps if x.get("h_days") is not None]
+        r = {"label": label, "h_days": float(np.median(hd)) if hd else None, "n": len(ps),
+             "days": len({k[2] for k in set(a) & set(b) if k[1] == label}),
+             "miss": round(float(math.expm1(np.median(ea))), 4), "shadow_miss": round(float(math.expm1(np.median(eb))), 4),
+             "covered": round(float(np.mean([bool(x.get("covered")) for x, _ in ps])), 3),
+             "shadow_covered": round(float(np.mean([bool(y.get("covered")) for _, y in ps])), 3),
+             "shadow_skill": round(1 - float(np.median(eb)) / max(float(np.median(ea)), 1e-9), 3)}
+        if nv:
+            r["naive_miss"] = round(float(math.expm1(np.median(nv))), 4)
+        rows.append(r)
+    rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
+    return {"model": model, "rows": rows, "n": sum(r["n"] for r in rows), "days": max((r["days"] for r in rows), default=0)}
 
 
 def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30, min_days: int = 7) -> dict:
@@ -362,6 +688,9 @@ def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30, min_day
             both = e.notna() & ne.notna()                      # the same rows for both: a fair comparison
             if int(both.sum()) >= 5:
                 r["paired"] = int(both.sum())
+                # `miss` above is over every scored row; `miss_paired` is the forecast's miss on exactly the rows
+                # `naive_miss` uses, the pair `skill` compares
+                r["miss_paired"] = round(float(math.expm1(e[both].abs().median())), 4)
                 r["naive_miss"] = round(float(math.expm1(ne[both].abs().median())), 4)
                 r["skill"] = round(1 - float(e[both].abs().median()) / max(float(ne[both].abs().median()), 1e-9), 3)
         rows.append(r)
