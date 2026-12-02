@@ -327,6 +327,17 @@ function global:Read-Host { param([string]$Prompt, [switch]$AsSecureString)
     return $env:FAKE_ANSWER }
 function global:Invoke-WebRequest { Record "Invoke-WebRequest" $args
     $i = [array]::IndexOf($args, "-OutFile"); Copy-Item $env:FAKE_DOWNLOAD $args[$i + 1] }
+foreach ($n in "Stop-ScheduledTask", "Unregister-ScheduledTask") {
+    Set-Item -Path "function:global:$n" -Value ([scriptblock]::Create("Record '$n' `$args")) }
+function global:Get-ScheduledTask { Record "Get-ScheduledTask" $args; if ($env:FAKE_TASK_EXISTS) { "a task" } }
+# The launcher probe: a launcher named in FAKE_PROBE_FAIL starts but its probe never writes (blocked, or no such
+# switch); any other runs the probe script for real, as Windows would through conhost or wscript.
+function global:Start-Process { param($FilePath, $ArgumentList, $WindowStyle, [switch]$PassThru)
+    Record "Start-Process" @($FilePath, $ArgumentList)
+    $exe = ($FilePath -split '\\')[-1]
+    if ("$env:FAKE_PROBE_FAIL".Split(",") -contains $exe) { return $null }
+    if ($ArgumentList -match '"([^"]*launcher-probe\.ps1)"') { & $matches[1] }
+    return $null }
 '''
 
 
@@ -376,6 +387,155 @@ def test_windows_heartbeat_install_saves_the_trimmed_token_encrypted(tmp_path):
     assert "-AllowStartIfOnBatteries" in calls["New-ScheduledTaskSettingsSet"]
 
 
+# ----------------------------------------------------------------------------- the hidden launcher
+# What can be checked here: which launcher the installers choose, the task action they register (split the way
+# Windows splits a command line), the JScript launcher's command (run under node with a stand-in WScript), and that
+# the two installers carry the same block. What can't: whether a window flashes on a real PC (windows/README.md).
+WINROOT = "C:\\Windows"
+PS_EXE = WINROOT + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+
+
+def _win_argv(cmdline: str) -> list[str]:
+    """Split a command line as Windows' CommandLineToArgvW does (enough for these: quotes, no backslash-quote)."""
+    out, cur, quoted, any_ = [], "", False, False
+    for ch in cmdline:
+        if ch == '"':
+            quoted, any_ = not quoted, True
+        elif ch in " \t" and not quoted:
+            if cur or any_:
+                out.append(cur)
+            cur, any_ = "", False
+        else:
+            cur += ch
+    if cur or any_:
+        out.append(cur)
+    return out
+
+
+def _calls(out: Path) -> list[tuple[str, str]]:
+    return [tuple(c) for c in json.loads(out.read_text())]
+
+
+def _action(calls: list) -> tuple[str, list[str]]:
+    """The registered task action: (Execute, Argument split into argv)."""
+    (a,) = [c[1] for c in calls if c[0] == "New-ScheduledTaskAction"]
+    assert a.startswith("-Execute ") and " -Argument " in a
+    exe, arg = a[len("-Execute "):].split(" -Argument ", 1)
+    return exe, _win_argv(arg)
+
+
+def _install_friend(tmp_path: Path, **env) -> tuple[Path, list, Path]:
+    local = tmp_path / "Local AppData" / "O'Brien x"                # a space and an apostrophe in the user's folder
+    wow, _ = _wow(tmp_path)
+    out = tmp_path / "calls.json"
+    e = _clean_env(LOCALAPPDATA=str(local), USERNAME="friend", FAKE_ANSWER=str(wow), SystemRoot=WINROOT,
+                   FAKE_SECRET="https://discord.com/api/webhooks/42/abc", **env)
+    p = _pwsh(["-Command", STUBS + f"; & '{REPO / 'friends/windows/scout-upload.ps1'}' -Install" + _dump(out)], e, tmp_path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    return local / "GoblinScout", _calls(out), out
+
+
+@needs_pwsh
+def test_windows_installers_pick_conhost_headless_when_its_probe_runs(tmp_path):
+    home, calls, _ = _install_friend(tmp_path)
+    exe, argv = _action(calls)
+    script = str(home / "scout-upload.ps1")
+    assert exe == WINROOT + "\\System32\\conhost.exe"
+    assert argv == ["--headless", PS_EXE, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+                    "-ExecutionPolicy", "Bypass", "-File", script]
+    probes = [c for c in calls if c[0] == "Start-Process"]
+    assert len(probes) == 1 and probes[0][1].startswith(WINROOT + "\\System32\\conhost.exe --headless ")
+    assert sorted(f.name for f in home.iterdir()) == ["config.json", "scout-upload.ps1", "state"]   # no probe, no .js
+
+
+@needs_pwsh
+def test_windows_installers_fall_back_to_wscript_then_to_plain_powershell(tmp_path):
+    home, calls, _ = _install_friend(tmp_path / "a", FAKE_PROBE_FAIL="conhost.exe")
+    exe, argv = _action(calls)
+    js = home / "hidden-launch.js"
+    assert exe == WINROOT + "\\System32\\wscript.exe"
+    assert argv == ["//B", "//Nologo", "//E:jscript", str(js), str(home / "scout-upload.ps1")]
+    assert js.read_bytes().isascii() and "shell.Run(cmd, 0, true)" in js.read_text()
+    assert not list(home.glob("launcher-probe*"))
+
+    home, calls, _ = _install_friend(tmp_path / "b", FAKE_PROBE_FAIL="conhost.exe,wscript.exe")
+    exe, argv = _action(calls)
+    assert exe == PS_EXE and argv[-2:] == ["-File", str(home / "scout-upload.ps1")] and "Hidden" in argv
+    assert not (home / "hidden-launch.js").exists()
+
+    home, calls, _ = _install_friend(tmp_path / "c", WOWGOLD_LAUNCHER="wscript")    # picked by hand: no probe
+    assert _action(calls)[0].endswith("\\wscript.exe") and not [c for c in calls if c[0] == "Start-Process"]
+
+
+@needs_pwsh
+def test_windows_heartbeat_reinstall_stops_the_running_copy_and_uses_the_launcher(tmp_path):
+    local = tmp_path / "Local AppData"
+    out = tmp_path / "calls.json"
+    e = _clean_env(LOCALAPPDATA=str(local), FAKE_SECRET="github_pat_X", SystemRoot=WINROOT, FAKE_TASK_EXISTS="1",
+                   FAKE_DOWNLOAD=str(REPO / "windows/wowgold-heartbeat.ps1"))
+    p = _pwsh(["-Command", STUBS + f"; Get-Content -Raw '{REPO / 'windows/install.ps1'}' | Invoke-Expression" + _dump(out)],
+              e, tmp_path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    calls = _calls(out)
+    names = [c[0] for c in calls]
+    assert "Stop-ScheduledTask" in names and names.index("Stop-ScheduledTask") < names.index("Register-ScheduledTask")
+    exe, argv = _action(calls)
+    assert exe.endswith("\\conhost.exe") and argv[-1] == str(local / "WowGold" / "wowgold-heartbeat.ps1")
+
+
+@needs_pwsh
+def test_windows_friend_uninstall_stops_and_removes_the_task_and_its_launcher(tmp_path):
+    home, _, out = _install_friend(tmp_path, WOWGOLD_LAUNCHER="wscript")
+    assert (home / "hidden-launch.js").exists()
+    e = _clean_env(LOCALAPPDATA=str(home.parent), FAKE_TASK_EXISTS="1")
+    p = _pwsh(["-Command", STUBS + f"; & '{REPO / 'friends/windows/scout-upload.ps1'}' -Uninstall" + _dump(out)], e, tmp_path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    names = [c[0] for c in _calls(out)]
+    assert names.index("Stop-ScheduledTask") < names.index("Unregister-ScheduledTask")
+    assert not (home / "hidden-launch.js").exists()
+
+
+def _launcher_block(path: str) -> list[str]:
+    text = (REPO / path).read_text()
+    block = text[text.index("# >>> hidden launcher"):text.index("# <<< hidden launcher")]
+    return [line.strip() for line in block.splitlines() if line.strip()]
+
+
+def test_both_windows_installers_carry_the_same_launcher_block():
+    assert _launcher_block("windows/install.ps1") == _launcher_block("friends/windows/scout-upload.ps1")
+
+
+def test_the_jscript_launcher_starts_powershell_hidden_and_waits(tmp_path):
+    """Run hidden-launch.js under node with a stand-in for WScript: the command quotes a path with spaces and an
+    apostrophe, the window style is 0 (hidden), it waits, and PowerShell's exit code is passed on."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("needs node")
+    text = (REPO / "windows/install.ps1").read_text()
+    js = text[text.index("$LauncherJs = @'\n") + len("$LauncherJs = @'\n"):text.index("\n'@")]
+    script = "C:\\Users\\O'Brien x\\AppData\\Local\\WowGold\\wowgold-heartbeat.ps1"
+    harness = """
+const ran = [];
+const WScript = {
+  Arguments: Object.assign([process.argv[2]], { Item(i) { return this[i]; } }),
+  CreateObject(name) {
+    if (name !== "WScript.Shell") throw new Error(name);
+    return { ExpandEnvironmentStrings: s => s.replace("%SystemRoot%", "C:\\\\Windows"),
+             Run: (cmd, style, wait) => { ran.push([cmd, style, wait]); return 7; } };
+  },
+  Quit(code) { console.log(JSON.stringify({ ran, code })); process.exit(0); },
+};
+""" + js
+    (tmp_path / "launcher.js").write_text(harness)
+    p = subprocess.run([node, str(tmp_path / "launcher.js"), script], capture_output=True, text=True, timeout=30)
+    assert p.returncode == 0, p.stderr
+    got = json.loads(p.stdout)
+    (cmd, style, wait), = got["ran"]
+    assert style == 0 and wait is True and got["code"] == 7
+    assert _win_argv(cmd) == [PS_EXE, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy",
+                              "Bypass", "-File", script]
+
+
 @pytest.fixture()
 def heartbeat(tmp_path, stub):
     if PWSH is None:
@@ -421,9 +581,63 @@ def test_windows_heartbeat_falls_back_and_logs_failures_without_dying(heartbeat,
     stub.status["/repos/poetac/wowgold/actions/"] = 403              # can't read the runs: send anyway
     _beat(e, tmp_path, stub)
     assert _ticks(stub) == ["collect-tick", "nixxle-tick"]
-    stub.status["/repos/poetac/wowgold/dispatches"] = 401            # token revoked: logged, exits cleanly
+    stub.status["/repos/poetac/wowgold/dispatches"] = 401            # token revoked: said plainly, exits cleanly
+    _beat(e, tmp_path, stub)
+    assert "GitHub refused the token (HTTP 401)" in (d / "heartbeat.log").read_text()
+    del stub.status["/repos/poetac/wowgold/dispatches"]
+    stub.status["/repos/poetac/wowgold/actions/"] = 502              # anything else: an error line, as before
+    stub.status["/repos/poetac/wowgold/dispatches"] = 502
     _beat(e, tmp_path, stub)
     assert "error:" in (d / "heartbeat.log").read_text()
+
+
+def _loop(e: dict, tmp_path: Path, stub: Stub, script: Path) -> subprocess.Popen:
+    return subprocess.Popen([PWSH, "-NoProfile", "-NonInteractive", "-File", str(script), "-Api", stub.url, "-Pause", "1"],
+                            env=e, cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def _wait_for(pred, seconds: float = 30) -> bool:
+    import time
+    end = time.time() + seconds
+    while time.time() < end:
+        if pred():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+@needs_pwsh
+def test_windows_heartbeat_loop_asks_a_refused_token_once_an_hour_and_stops_when_reinstalled(heartbeat, stub, tmp_path):
+    """The running loop: a refused token is said once and not asked again every minute; a re-install (the script
+    file replaced) and an uninstall (the token removed) stop it, so the task's next start runs the new version."""
+    e, d = heartbeat
+    script = d / "wowgold-heartbeat.ps1"
+    shutil.copy(REPO / "windows/wowgold-heartbeat.ps1", script)
+    stub.status["/repos/poetac/wowgold/dispatches"] = 401
+    p = _loop(e, tmp_path, stub, script)
+    try:
+        log = d / "heartbeat.log"
+        assert _wait_for(lambda: log.exists() and "refused the token" in log.read_text())
+        n = len(stub.requests)
+        import time
+        time.sleep(4)                                                # four more loops, no new requests
+        assert len(stub.requests) == n and log.read_text().count("refused the token") == 1
+        script.write_text(script.read_text() + "\n# a new version\n")
+        assert _wait_for(lambda: p.poll() is not None), "the old loop kept running after a re-install"
+        assert p.returncode == 0 and "a new version was installed" in log.read_text()
+    finally:
+        p.kill()
+        p.wait()
+    del stub.status["/repos/poetac/wowgold/dispatches"]
+    p = _loop(e, tmp_path, stub, script)
+    try:
+        assert _wait_for(lambda: len(_ticks(stub)) >= 1)
+        (d / "token.xml").unlink()                                   # uninstalled
+        assert _wait_for(lambda: p.poll() is not None), "the loop kept running without its token"
+        assert "stopping" in (d / "heartbeat.log").read_text()
+    finally:
+        p.kill()
+        p.wait()
 
 
 # ============================================================================= PowerShell 5.1 compatibility
