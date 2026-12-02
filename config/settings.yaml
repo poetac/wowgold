@@ -66,6 +66,7 @@ capital:
       # (method.gg, warcrafttavern, games.gg). Owner set 90g on Nov 28.
       name: Apprentice Riding, first mount included (level 40)
       gold: 90
+      level: 40
       reserve: true
       done: false
     - id: dualspec40
@@ -78,6 +79,17 @@ capital:
       gold: 1100
       reserve: true
       done: false
+  # The riding outlook (wowgold/riding.py): a P10-P90 date range for the first reserve goal, the later of the day the
+  # riding fund reaches its gold and the day the character reaches its level. It only shows a range; no advice
+  # depends on it. These are stated assumptions, each replaced by his own synced history as it comes in: his gold
+  # history outweighs the income prior after `prior_weight_days` synced days, and his level history replaces
+  # `days_per_level` once it has seen him gain a level (the addon syncs his level, not his experience).
+  riding_forecast:
+    prior_income_gold_day: 0.4  # ~10g saved in his first four weeks (owner, Dec 1: "8-10g")
+    prior_income_sd_gold: 0.6   # day-to-day spread of that income
+    prior_weight_days: 7        # the prior counts as a week of synced days
+    days_per_level: 4           # a guess for 37-40 at ~10 minutes a day plus quests on walks; his levels replace it
+    level_spread: 0.4           # log-normal spread of his levelling pace (P10-P90 about x0.6 to x1.7)
   # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
   play_money:
     enabled: true

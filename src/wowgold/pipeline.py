@@ -451,7 +451,10 @@ def analyze(ctx: Context) -> None:
                                               float(s.get("game.fees.faction_cut", 0.05)))
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
-        ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, s.market_day(ctx.now)))
+        day = s.market_day(ctx.now)
+        ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
+                                             levels=plan_mod.track_level(store, ctx.inv, day),
+                                             riding_cfg=s.get("capital.riding_forecast", {}) or {})
 
 
 def setup_checklist(ctx: Context) -> list[dict]:

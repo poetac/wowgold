@@ -16,6 +16,7 @@ import pandas as pd
 from .ledger import bet_cost as ledger_bet_cost
 from .ledger import exposure as ledger_exposure
 from .ledger import wager_key as ledger_wager_key
+from . import riding as riding_mod
 from .money import fmt
 
 MAX_SELLS, MAX_BUYS, MAX_ALERTS = 6, 4, 4
@@ -75,6 +76,15 @@ def duration_note(qty: int, price: float, vendor: float) -> tuple[int, int, str]
     return hours, dep, f"List for {hours} h (deposit {fmt(dep)}, back when it sells)."
 
 
+def goal_level(goal: dict) -> int | None:
+    """The character level a goal needs: its `level`, else the number its id ends with (riding40 -> 40)."""
+    lv = (goal or {}).get("level")
+    if isinstance(lv, (int, float)) and not isinstance(lv, bool):
+        return int(lv)
+    m = re.search(r"(\d+)$", str((goal or {}).get("id") or ""))
+    return int(m.group(1)) if m else None
+
+
 def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict:
     goals = settings.get("capital.reserve_goals", []) or []
     active = next((g for g in goals if g.get("reserve") and not g.get("done")), None)
@@ -90,7 +100,8 @@ def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict
     paused = {"until": waiting["id"], "name": waiting["name"], "gold": int(float(waiting["gold"]) * 10_000)} if waiting else None
     return {
         "gold": g,
-        "reserve_goal": {"name": active["name"], "gold": reserve, "progress": (None if g is None else round(min(1.0, g / reserve), 3)) if reserve else None} if active else None,
+        "reserve_goal": {"name": active["name"], "gold": reserve, "progress": (None if g is None else round(min(1.0, g / reserve), 3)) if reserve else None,
+                         "id": active.get("id"), "level": goal_level(active)} if active else None,
         # never more than the gold you actually hold: a 5g War Chest with 3g in your bags is a 3g War Chest
         "play_money": {"budget": budget, "exposure": int(exposure_play), "paused": paused,
                        "available": 0 if paused else max(0, min(budget - int(exposure_play), g if g is not None else budget))},
@@ -768,6 +779,24 @@ def track_gold(store, inv: dict | None, day: str, keep_days: int = 90) -> list[l
     return pts
 
 
+LEVEL_HISTORY = "state/level_history.json"
+
+
+def track_level(store, inv: dict | None, day: str, keep_days: int = 90) -> list[list]:
+    """Record his highest character level once per market day (the latest sync wins) and return [[day, level], ...].
+    The riding outlook reads how fast levels come from it (the addon syncs the level, not the experience)."""
+    doc = store.read_json(LEVEL_HISTORY, {}) or {}
+    pts = [p for p in doc.get("points") or [] if isinstance(p, list) and len(p) == 2]
+    chars = (inv or {}).get("chars") or {}
+    lv = max((int(ch.get("level") or 0) for ch in chars.values() if isinstance(ch, dict)), default=0)
+    if lv > 0:
+        pts = [p for p in pts if p[0] != day] + [[day, lv]]
+        pts = sorted(pts)[-keep_days:]
+        if pts != doc.get("points"):
+            store.write_json(LEVEL_HISTORY, {"points": pts}, indent=None)
+    return pts
+
+
 def gold_pace(points: list[list], days: int = 14) -> float | None:
     """Copper a day, the least-squares slope over the last `days` market days; None with fewer than 3 days."""
     pts = sorted(points or [])[-days:]
@@ -785,7 +814,10 @@ def gold_pace(points: list[list], days: int = 14) -> float | None:
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den if den else None
 
 
-def riding_status(cap: dict, points: list[list]) -> dict | None:
+def riding_status(cap: dict, points: list[list], levels: list[list] | None = None, now: datetime | None = None,
+                  cfg: dict | None = None, sell_gold: int | None = None) -> dict | None:
+    """The riding goal, what counts toward it and the straight-line days at this week's pace; with `now`, also the
+    outlook (riding.outlook): a P10-P90 date range from his gold and level history, which gate binds, what moves it."""
     rg = (cap or {}).get("reserve_goal") or {}
     if not rg.get("gold"):
         return None
@@ -797,12 +829,19 @@ def riding_status(cap: dict, points: list[list]) -> dict | None:
         eta = 0
     elif left and pace and pace > 0:
         eta = int(math.ceil(left / pace))
-    return {"goal": int(rg["gold"]), "have": have, "name": rg.get("name"), "eta_days": eta,
-            "pace_day": None if pace is None else int(round(pace))}
+    out = {"goal": int(rg["gold"]), "have": have, "name": rg.get("name"), "eta_days": eta,
+           "pace_day": None if pace is None else int(round(pace))}
+    if now is not None and have is not None:
+        clean = [p for p in levels or [] if isinstance(p, (list, tuple)) and len(p) == 2]
+        level = int(sorted(clean)[-1][1]) if clean else None
+        out["outlook"] = riding_mod.outlook(have, int(rg["gold"]), level, rg.get("level") if level is not None else None,
+                                            points, clean, now, cfg, sell_gold)
+    return out
 
 
 # ------------------------------------------------------------------------------------- your next 10 minutes
-def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> dict:
+def next10(plan: dict, points: list[list] | None = None, budget: int = 10, levels: list[list] | None = None,
+           riding_cfg: dict | None = None) -> dict:
     """At most three steps that fit `budget` minutes: one auction house batch, one farming action with a place, and
     riding progress with a projected date. Ranked by gold per minute of his time; wagers only if minutes are left."""
     cap = plan.get("capital") or {}
@@ -901,11 +940,21 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
     walk = walk_step(farm.get("fishing"))
     if walk:
         steps.append(walk)
-    riding = riding_status(cap, points or [])
+    try:
+        now = datetime.fromisoformat(plan["generated"]) if plan.get("generated") else None
+    except (TypeError, ValueError):
+        now = None
+    riding = riding_status(cap, points or [], levels, now, riding_cfg, int((plan.get("sell_batch") or {}).get("gold") or 0))
     if riding:
         have, goal = riding["have"], riding["goal"]
+        o = riding.get("outlook") or {}
+        lv = o.get("level") or {}
         if have is None:
             detail = f"{fmt(goal)} goal; your gold shows up after the next addon sync."
+        elif riding["eta_days"] == 0 and lv.get("p50"):
+            detail = (f"You have the gold; level {lv['goal']} by about {riding_mod.describe_day(lv.get('date'))} "
+                      f"({riding_mod.describe_day(o['dates']['p10'])} to {riding_mod.describe_day(o['dates']['p90'])}), "
+                      f"then go train riding.")
         elif riding["eta_days"] == 0:
             detail = "You have it: go train riding."
         elif riding["eta_days"]:
@@ -915,9 +964,12 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10) -> di
             detail = f"{fmt(goal - have)} to go; your gold hasn't grown this week."
         else:
             detail = f"{fmt(goal - have)} to go. A projected date shows after 3 days of synced gold."
+        line = riding_mod.describe(o) if have is not None and riding["eta_days"] != 0 else None
+        if line:
+            detail += " " + line
         steps.append({"kind": "riding", "title": f"Riding: {fmt(have) if have is not None else '?'} of {fmt(goal)}",
                       "detail": detail, "minutes": 0, "gold": None, "items": []})
-    return {"minutes": int(used), "steps": steps[:4], "riding": {k: riding.get(k) for k in ("goal", "have", "eta_days", "pace_day")} if riding else None}
+    return {"minutes": int(used), "steps": steps[:4], "riding": {k: riding.get(k) for k in ("goal", "have", "eta_days", "pace_day", "outlook")} if riding else None}
 
 
 def walk_step(fishing: dict | None) -> dict | None:

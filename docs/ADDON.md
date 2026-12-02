@@ -227,7 +227,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `plan.headline`, `plan.minutes` | today's line |
 | `plan.sell`, `plan.buy`, `plan.hold`, `plan.wild` | `{i, n, q, p (price / max), t (target), w (why)}`; zero-quantity rows are dropped |
 | `plan.farm`, `plan.craft`, `plan.alerts` | as before |
-| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day}}` |
+| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day, e10/e50/e90 = P10/P50/P90 days to riding, lv = P50 days to level 40 (0 once there)}}`; the four outlook keys are integers and each is left out when unknown or later than a year |
 | `plan.wc` | War Chest `{b = budget, x = exposure, a = available, s = staked, p = paused {u = goal id, n = name, g = gold, s = "riding"}}` |
 | `plan.goal` | reserve goal `{n = name, s = short name ("Riding (40)"), g = gold, pr = progress 0..1}` |
 | `plan.oc` | odds check `{v = verdict ("too early", "honest so far", "too optimistic", "too cautious"), g = graded, n = needed, s = said, h = happened}` |
