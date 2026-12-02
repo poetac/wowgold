@@ -133,6 +133,9 @@ class Case:
         self.earlier: list[datetime] = []         # runs before the last one (their state is read by the next)
         self.between: list = []                   # damage done to that state before the last run
         self.other: pd.DataFrame | None = None     # house 117's hourly rows (the other faction), when a mutation adds them
+        self.compact: pd.DataFrame | None = None   # house 111's hourly rows, compact columns, closed days gzipped
+        self.daily_only: pd.DataFrame | None = None    # house 113's daily rows (a daily-only house)
+        self.settings: dict[str, object] = {}      # dotted settings the run overrides (the forecast switches)
         self.data = root / "data"
         self.hourly = pd.concat([pd.read_csv(p) for p in sorted((self.data / "hourly").glob("*/*/*.csv"))],
                                 ignore_index=True)
@@ -168,6 +171,24 @@ class Case:
             day = pd.to_datetime(o["ts"], utc=True, errors="coerce").dt.strftime("%Y-%m-%d").fillna("2026-11-26")
             for dd, g in o.groupby(day):
                 p = self.data / "hourly" / "117" / dd[:7] / f"{dd}.csv"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                g.to_csv(p, index=False)
+        if self.compact is not None:
+            from wowgold.store import COMPACT_HOURLY_COLUMNS
+            o = self.compact.reindex(columns=COMPACT_HOURLY_COLUMNS)
+            day = pd.to_datetime(o["ts"], utc=True, errors="coerce").dt.strftime("%Y-%m-%d").fillna("2026-11-26")
+            newest = day.max() if len(day) else None
+            for dd, g in o.groupby(day):
+                p = self.data / "hourly" / "111" / dd[:7] / f"{dd}.csv"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                if dd == newest:
+                    g.to_csv(p, index=False)
+                else:       # a closed day of a non-primary house is gzipped (Store.apply_retention)
+                    g.to_csv(p.with_name(p.name + ".gz"), index=False, compression={"method": "gzip", "mtime": 0})
+        if self.daily_only is not None:
+            o = self.daily_only.reindex(columns=DAILY_COLUMNS)
+            for m, g in o.groupby(o["day"].astype(str).str[:7]):
+                p = self.data / "daily" / "113" / f"{m}.csv"
                 p.parent.mkdir(parents=True, exist_ok=True)
                 g.to_csv(p, index=False)
         dl = self.daily.reindex(columns=DAILY_COLUMNS)
@@ -549,13 +570,93 @@ def m_damaged_state(c: Case):
     c.between.append(damage)
 
 
+def _other_rows(c: Case, df: pd.DataFrame, price_cols: list[str]) -> pd.DataFrame:
+    """Another house's copy of `df`: dearer on one item, blank on another, missing a third, one item only there."""
+    o = df.copy()
+    if len(o):
+        o.loc[o["item"] == c.pick(), price_cols] *= c.rng.choice([0.3, 1.1, 4.0])
+        o.loc[o["item"] == c.pick(), price_cols] = np.nan
+        o = o[o["item"] != c.pick()]
+        extra = o[o["item"] == c.pick()].copy()
+        extra["item"] = 987008
+        o = pd.concat([o, extra], ignore_index=True)
+    return o
+
+
+def m_compact_house(c: Case):
+    """A third hourly house that keeps only the compact columns, its closed days gzipped (Dec 2: all seven houses
+    hourly; the forecast's cross-house offset reads them)."""
+    c.compact = _other_rows(c, c.hourly, ["min", "mkt"])
+
+
+def m_daily_only_house(c: Case):
+    """A house with daily rows only (the cross-house offset reads a market day's average there), one row all NaN."""
+    o = _other_rows(c, c.daily, ["min_low", "mkt_avg", "mkt_last", "p50_avg", "min_med"])
+    if len(o):
+        nan = o.tail(1).copy()
+        nan[[x for x in DAILY_COLUMNS if x not in ("day", "item")]] = np.nan
+        o = pd.concat([o, nan], ignore_index=True)
+    c.daily_only = o
+
+
+def m_cross_house(c: Case):
+    """forecast.cross_house "offset" with the live model v2 or legacy (v2 then runs as the shadow), and other houses
+    to read: an hourly one (full or compact columns) and sometimes a daily-only one."""
+    c.settings["forecast.cross_house"] = "offset"
+    c.settings["forecast.model"] = c.rng.choice(["v2", "legacy"])
+    if c.other is None and c.compact is None:
+        m_compact_house(c) if c.rng.random() < 0.5 else m_other_faction(c)
+    if c.daily_only is None and c.rng.random() < 0.5:
+        m_daily_only_house(c)
+
+
+def m_legacy_shadow(c: Case):
+    """The live forecast legacy and v2 its shadow (forecast.shadow): v2's points are logged and scored apart
+    (learn/forecasts_v2, learn/scores_v2) and its scorecard line compares the two."""
+    c.settings["forecast.model"] = "legacy"
+    c.settings["forecast.shadow"] = "v2"
+
+
+def m_forecast_switches(c: Case):
+    """The owner's other forecast switches at odd values: the clamped drift, the risk-adjusted best target with a
+    horizon cap of zero or far past the last horizon, a band scale of zero or large, recurring events either way and
+    the reagent cost push on with a horizon of zero days."""
+    c.settings["forecast.drift_mode"] = c.rng.choice(["legacy", "clamped"])
+    c.settings["forecast.best_target"] = c.rng.choice(["legacy", "risk_adjusted"])
+    c.settings["forecast.best_max_days"] = c.rng.choice([0, 0.5, 3, 14, 400])
+    c.settings["forecast.band_scale"] = c.rng.choice([0.0, 0.3, 1.0, 5.0])
+    c.settings["forecast.recurring_events"] = c.rng.choice([True, False])
+    if c.rng.random() < 0.5:
+        c.settings["forecast.cost_push"] = {"enabled": True, "horizon_days": c.rng.choice([0, 1, 7, 30])}
+
+
+def m_torn_gz(c: Case):
+    """A gzipped closed day of a compact house cut short or with a garbled byte (a killed retention pass)."""
+    if c.compact is None:
+        m_compact_house(c)
+
+    def damage(c: Case):
+        files = sorted((c.data / "hourly" / "111").glob("*/*.csv.gz"))
+        for f in c.rng.sample(files, min(2, len(files))):
+            b = bytearray(f.read_bytes())
+            if c.rng.random() < 0.5:
+                b = b[: max(1, len(b) // c.rng.choice([2, 3, 10]))]
+            else:
+                for _ in range(3):
+                    k = c.rng.randrange(10, len(b)) if len(b) > 10 else 0
+                    b[k] ^= 0x5A
+            f.write_bytes(bytes(b))
+    c.after_save.append(damage)
+
+
 MUTATIONS = {f.__name__[2:]: f for f in [
     m_single_snapshot, m_all_nan_prices, m_nan_last_hour, m_zero_quantities, m_zero_prices, m_empty_house, m_nothing,
     m_one_hour_day, m_only_one_hour, m_vanish_return, m_vanished_now, m_huge_prices, m_inf_prices, m_spike,
     m_empty_ledger, m_day_boundary, m_dst_clock, m_unknown_item, m_weird_names, m_weird_name_new_items,
     m_missing_sales, m_duplicate_rows, m_daily_only_new_day, m_drop_metadata, m_single_item, m_stale_clock,
     m_clock_behind, m_odd_ledger, m_huge_quantities, m_odd_recipes, m_other_faction, m_partial_nan,
-    m_inconsistent, m_torn_files, m_earlier_runs, m_damaged_state, m_sold_out_late]}
+    m_inconsistent, m_torn_files, m_earlier_runs, m_damaged_state, m_sold_out_late, m_compact_house,
+    m_daily_only_house, m_cross_house, m_legacy_shadow, m_forecast_switches, m_torn_gz]}
 
 
 # -------------------------------------------------------------------------------------------------------------- runner
@@ -572,8 +673,16 @@ def run_case(base, workdir: Path, names: list[str], seed: int = 0) -> list[str]:
     c.save()
     paths = _paths(workdir)
     settings = _settings(paths)
-    if c.other is not None:
-        settings.raw["game"]["houses"]["hourly"] = [114, 117]
+    houses = settings.raw["game"]["houses"]
+    houses["hourly"] = [114] + ([117] if c.other is not None else []) + ([111] if c.compact is not None else [])
+    houses["hourly_compact"] = [111] if c.compact is not None else []
+    houses["daily_only"] = [113] if c.daily_only is not None else []
+    for k, v in c.settings.items():
+        *parents, last = k.split(".")
+        cur = settings.raw
+        for part in parents:
+            cur = cur.setdefault(part, {})
+        cur[last] = v
     if c.tz:
         settings.raw.setdefault("time", {})["timezone"] = c.tz
     problems: list[str] = []
@@ -607,21 +716,13 @@ class _Catch(logging.Handler):
 
 def _analyze(paths, settings, now: datetime):
     from wowgold import pipeline
-    from wowgold.forecast import log_forecasts, score_forecasts
-    from wowgold.forecast import scorecard as forecast_scorecard
 
     with mock.patch.dict(os.environ, {"WOWGOLD_DATA": str(paths.data), "WOWGOLD_CACHE": str(paths.cache),
                                       "WOWGOLD_SITE_OUT": str(paths.site_out)}):
         ctx = pipeline.load_context(paths, settings)
         ctx.now = now
         pipeline.analyze(ctx)
-        with ctx.step("learn"):     # the run's learn step, as pipeline.run has it
-            s, store = ctx.settings, ctx.store
-            log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
-            score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
-            ctx.forecast_card = forecast_scorecard(store.read_scores(months=2))
-            pipeline.archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
-            pipeline.archive_resets(store, ctx.hourly, s.primary_house)
+        pipeline.learn(ctx)         # the run's own learn step (scoring, the shadow model, the archives)
         pipeline.storage_guard(ctx)
         pipeline.build_site(ctx)
     return ctx
@@ -651,6 +752,21 @@ def check_outputs(ctx, site_out: Path) -> list[str]:
     problems = [f"step error: {e}" for e in ctx.health["errors"]]
     # a step that swallowed an exception says so in a warning ("flip watch: KeyError"): that is a crash too
     problems += [f"swallowed: {w}" for w in ctx.health.get("warnings") or [] if EXC_NAME.search(str(w))]
+    # the shadow forecast never raises: its failure is a note in the health record
+    fs = ctx.health.get("forecast_shadow")
+    if isinstance(fs, dict) and fs.get("error"):
+        problems.append(f"shadow forecast: {fs['error']}")
+    # every forecast point (the live model's and the shadow's) a finite positive price inside its own band
+    for name, pts in (("forecast", ctx.fc_points), ("shadow", getattr(ctx, "fc_points_shadow", None))):
+        if pts is None or not len(pts):
+            continue
+        v = pts[["p10", "median", "p90"]].astype(float)
+        bad = ~np.isfinite(v).all(axis=1) | (v["p10"] <= 0) | (v["p10"] > v["median"] * (1 + 1e-9)) \
+            | (v["median"] > v["p90"] * (1 + 1e-9))
+        if bad.any():
+            r = pts[bad].iloc[0]
+            problems.append(f"{name} point out of shape ({int(bad.sum())}): item {r.get('item')} {r.get('label')} "
+                            f"p10={r.get('p10')} median={r.get('median')} p90={r.get('p90')}")
     allowed = set(NAMES)
     lua_path = site_out / "addon" / "WowGold_Data.lua"
     if not lua_path.exists():
@@ -674,6 +790,23 @@ def check_outputs(ctx, site_out: Path) -> list[str]:
             problems.append(f"{f.name}: {type(exc).__name__}: {exc}")
             continue
         _bad_strings(data, f.relative_to(site_out).as_posix(), problems, allowed)
+    # what the run logged for later runs (forecasts and their scores, the shadow's too, state): no NaN or Infinity
+    # (a torn line a mutation wrote is skipped; only a parsed line holding a non-finite number counts)
+    root = ctx.store.root
+    for f in sorted(list((root / "learn").rglob("*.json*")) + list((root / "state").glob("*.json"))):
+        if f.suffix not in (".json", ".jsonl"):
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace")
+        for k, line in enumerate(text.splitlines() if f.suffix == ".jsonl" else [text]):
+            if not re.search(r"NaN|Infinity", line):
+                continue
+            try:
+                _strict(line)
+            except json.JSONDecodeError:
+                continue
+            except ValueError as exc:
+                problems.append(f"{f.relative_to(root).as_posix()}:{k + 1}: {exc}")
+                break
     return problems
 
 
@@ -684,13 +817,13 @@ long_fuzz = pytest.mark.skipif(N_RANDOM <= 0, reason="long fuzz: set WOWGOLD_FUZ
 
 # the regular run: every mutation once, in a few combined cases (the shared market plus four runs)
 QUICK = [["torn_files", "partial_nan", "inconsistent", "odd_recipes", "odd_ledger", "weird_names", "weird_name_new_items",
-          "unknown_item", "other_faction", "dst_clock"],
+          "unknown_item", "other_faction", "dst_clock", "compact_house", "daily_only_house", "cross_house", "torn_gz"],
          ["nan_last_hour", "all_nan_prices", "zero_quantities", "zero_prices", "single_snapshot", "vanish_return",
           "vanished_now", "huge_prices", "inf_prices", "spike", "missing_sales", "duplicate_rows", "daily_only_new_day",
           "huge_quantities", "day_boundary"],
          ["empty_house", "nothing", "empty_ledger", "drop_metadata", "stale_clock"],
          ["one_hour_day", "only_one_hour", "single_item", "clock_behind"],
-         ["earlier_runs", "sold_out_late", "damaged_state"]]
+         ["earlier_runs", "sold_out_late", "damaged_state", "legacy_shadow", "forecast_switches"]]
 
 
 @pytest.mark.parametrize("names", QUICK, ids=["damaged", "odd_market", "empty", "one_hour", "later_run"])
