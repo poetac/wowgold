@@ -43,6 +43,11 @@ and `Also: 2 wagers to decide, 1 merchant flip. /gl`. From older files: gold to 
 `Today (~14 min): sell 6, buy 4, 2 flips, decide 3 wagers, 4 alerts. /gl`. A line says so when the data is over 36 hours
 old. Settings can turn it off.
 
+**Old data.** Past 36 hours the data is stale and every screen says so: the header's "data 3d old" turns orange, the
+Quests page names the plan's day ("plan from Nov 29 02:28") and opens with "This plan is 3d old: prices have moved
+since. Is the Mac sync running?", and the auction house panel's first line is "Prices are 3d old: check Auctionator's
+before you buy."
+
 ## The ledger window
 A native window (the game's `ButtonFrameTemplate`: portrait, title, close button, inset) with a parchment page, tabs
 along the bottom like the character sheet, a resize grip, and Escape to close. It opens where the game's left-hand
@@ -55,7 +60,9 @@ never runs under a control and is never cut off: a line is as tall as its wrappe
 Lists build only the rows that fit and scroll with the wheel or the bar.
 
 - **Quests**: in this order: *Your next 10 minutes* (the toolkit's steps, each with its minutes and gold; an auction
-  house step has a Search button for all its items; then the riding goal with the days to go at this week's pace),
+  house step has a Search button for all its items; then the riding goal with the days to go at this week's pace;
+  once your gold reaches the goal, the riding row comes first and says what is left: the level the goal names
+  against your highest character, or getting the gold onto the one who trains),
   *Sell*, *Farm today*, *Wagers to place* and *Long shots* (the staked wager cards you haven't skipped, with the card's
   quantity and max price, and Auctionator's last price when it's in range), then *Hold*, *Workshop* and *Alerts* (the
   last three folded until you open them).
@@ -107,7 +114,8 @@ its "buy" log row gets `flip = true` and the merchant price). The won items come
 flips** button appears beside the merchant window ("Sell flips: 5 for +1s 75c"), and your click sells those stacks and
 nothing else: your own stock of the same item stays, and a stack bigger than the lot is left alone. Each sale is
 logged as `flip_sold` (units, merchant price, cost), and the toolkit scores the trial (`flipwatch.results`: the AH
-panel's first line, and Discord's `flips`). Settings: `flips.min_profit` (100 = 1s to join the watch list, to raise
+panel's first line, "Flip trial: 11 bought, none sold yet. 5 wait in your bags for any merchant (Sell flips).", and
+Discord's `flips`). Settings: `flips.min_profit` (100 = 1s to join the watch list, to raise
 once the trial shows what pays), `margin`, `watch_days`, `watch_max`. A new file in the TOC needs a full game
 restart, not just /reload.
 

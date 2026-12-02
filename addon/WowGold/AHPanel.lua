@@ -31,6 +31,10 @@ function P.Rows()
 	local QL = WG.QuestLog
 	local rows = {}
 	local function after() P:Refresh() end
+	if WG.DataStale() then
+		table.insert(rows, { kind = "note", text = W.Color(W.ORANGE, "Prices are " .. WG.AgeText(d.dataAsOf) .. ": check Auctionator's before you buy."),
+			detail = "The plan comes with the Mac sync; it hasn't brought a new one lately." })
+	end
 	local trial = WG.Flips and WG.Flips.TrialText()
 	if trial then table.insert(rows, { kind = "note", text = W.Color(W.GREEN, trial) }) end
 	local buys = WG.BuyList()

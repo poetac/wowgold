@@ -880,6 +880,61 @@ def test_quests_page_order_and_the_next_ten_minutes(wow):
     assert _list(wow.eval("AUC.searches"))[-1] == "Thick Armor Kit|Swiftness Potion"
 
 
+def test_with_the_gold_in_hand_riding_comes_first_and_says_what_stands_in_the_way(wow):
+    """Mount first: once the gold is there the riding row leads "Your next 10 minutes" and says what is left to do:
+    reach the level the goal names, or get the gold onto one character."""
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.n10 = { m = 10, steps = { { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } },
+        riding = { g = 1000000, h = 990000, e = 1, p = 70000 } }
+      MONEY = 1020000
+    """)
+    login(wow)
+
+    def riding_rows():
+        rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+        return rows, [r for r in rows if r.startswith("Riding: ")]
+
+    rows, riding = riding_rows()   # the mock's character is level 38; the goal says level 40
+    assert rows[1] == riding[0] and len(riding) == 1
+    assert riding[0].startswith("Riding: 102g of 100g | you have the gold; riding opens at level 40 (Ada is 38): keep it for the trainer | 100%")
+    wow.execute("UnitLevel = function() return 40 end; WowGold.Char().level = 40")
+    _, riding = riding_rows()
+    assert "you have the gold: buy it at the riding trainer" in riding[0]
+    # the gold is on two characters: neither can pay alone
+    wow.execute("""MONEY = 600000; WowGoldDB.chars["Alt-Realm"] = { name = "Alt", level = 20, money = 500000 }""")
+    _, riding = riding_rows()
+    assert "you have the gold across your characters: mail it to the one who trains first" in riding[0]
+    # not there yet: the row stays under the steps, with the days to go
+    wow.execute("""MONEY = 300000; WowGoldDB.chars["Alt-Realm"] = nil""")
+    rows, riding = riding_rows()
+    assert rows[1].startswith("1. Skin Thick Leather") and riding[0].startswith("Riding: 30g of 100g | about 10 days")
+
+
+def test_old_data_says_so_in_the_ledger_and_at_the_auction_house(wow):
+    """A plan from three days ago reads like today's unless something says otherwise: the header's age turns orange,
+    the Quests page names the day and leads with a warning, and the auction house panel says to check the prices."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + "WowGoldData.dataAsOf = T - 3 * 86400; WowGoldData.generated = T - 3 * 86400")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "This plan is 3d old: prices have moved since. Is the Mac sync running?"
+    strip = wow.eval("WowGold.QuestLog.meta.strip")
+    assert PLAIN(wow, strip) == "Today's quests  · plan from " + wow.eval('date("%b ", T - 3 * 86400)') + \
+        str(int(wow.eval('date("%d", T - 3 * 86400)'))) + " " + wow.eval('date("%H:%M", T - 3 * 86400)')
+    assert "ff9a40" in wow.eval("GoblinLedgerQuestLog.age.text_value") and PLAIN(wow, wow.eval("GoblinLedgerQuestLog.age.text_value")) == "data 3d old"
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert _list(wow.eval("ROWS(WowGold.AHPanel.list)"))[0] == "Prices are 3d old: check Auctionator's before you buy."
+    # fresh data: none of it
+    wow.execute("WowGoldData.dataAsOf = T - 600; WowGoldData.generated = T - 600")
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert not any("old" in r for r in _list(wow.eval("ROWS(WowGold.AHPanel.list)")))
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    assert not _list(wow.eval("LEDGER()"))[0].startswith("This plan is")
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "Today's quests  · plan from " + wow.eval('date("%H:%M", T - 600)')
+
+
 def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     g = wow.globals()
     wow.execute(QUEST_DATA)
@@ -1206,6 +1261,13 @@ def test_flip_lots_are_sold_with_one_click_and_nothing_else_is(wow):
     buys = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "buy"]
     assert [(e["item"], e.get("flip"), e.get("vendor")) for e in buys] == [(5530, True, 125), (6889, None, None)]
     assert _to_py(wow.eval("WowGoldDB.flipLots"))[5530]["q"] == 5
+    # the trial in plain words: what the toolkit counted, and what still waits for a merchant
+    assert wow.eval("WowGold.Flips.TrialText()") == "5 wait in your bags for any merchant (Sell flips)."
+    wow.execute("WowGoldData.fwr = { b = 11, s = 0, p = 0 }")
+    assert wow.eval("WowGold.Flips.TrialText()") == "Flip trial: 11 bought, none sold yet. 5 wait in your bags for any merchant (Sell flips)."
+    wow.execute("WowGoldData.fwr = { b = 11, s = 6, p = 420 }")
+    assert PLAIN(wow, wow.eval("WowGold.Flips.TrialText()")).startswith("Flip trial: +4s 20c from 6 sold. 5 wait")
+    wow.execute("WowGoldData.fwr = nil")
     # the mail brought them: one stack of 5; your own 12 in another slot stay (bigger than the lot)
     wow.execute(MY_BAGS)
     wow.execute("MerchantFrame:Show()")

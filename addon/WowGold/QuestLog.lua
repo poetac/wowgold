@@ -141,11 +141,54 @@ function QL.Riding()
 	return { goal = r.g, have = have, eta = eta, pace = r.p }
 end
 
+-- With the gold in hand, what still stands between you and riding: the level the goal names ("(level 40)") against
+-- your highest character, and whether one character holds enough (the trainer takes it from the one who trains).
+function QL.RidingReady(r)
+	if not r or r.have < r.goal then return nil end
+	local p = WG.Data().plan or {}
+	local named = (type(p.goal) == "table" and p.goal.n) or (type(p.wc) == "table" and type(p.wc.p) == "table" and p.wc.p.n) or ""
+	local need = tonumber(tostring(named):lower():match("level%s*(%d+)") or "")
+	local top, topName, rich, richName = 0, nil, 0, nil
+	local me = WG.Char and WG.Char()
+	for key, ch in pairs((WowGoldDB and WowGoldDB.chars) or {}) do
+		if type(ch) == "table" then
+			local nm = type(ch.name) == "string" and ch.name or tostring(key)
+			local m = ch.money
+			if ch == me and GetMoney then m = GetMoney() end
+			if type(ch.level) == "number" and ch.level > top then top, topName = ch.level, nm end
+			if type(m) == "number" and m > rich then rich, richName = m, nm end
+		end
+	end
+	if need and top > 0 and top < need then
+		return string.format("you have the gold; riding opens at level %d (%s is %d): keep it for the trainer", need, topName, top)
+	end
+	if richName and rich < r.goal then
+		return "you have the gold across your characters: mail it to the one who trains first"
+	end
+	return "you have the gold: buy it at the riding trainer"
+end
+
 function QL.Next10Rows(rows)
 	local n10 = (WG.Data().plan or {}).n10
 	if type(n10) ~= "table" or not ((n10.steps and #n10.steps > 0) or QL.Riding()) then return false end
 	local minutes = n10.m and n10.m > 0 and string.format("~%d min", n10.m) or nil
 	if not header(rows, "q_next", "Your next 10 minutes", minutes) then return true end
+	-- mount first: with the gold in hand, riding is the first thing on the page
+	local r = QL.Riding()
+	local ready = QL.RidingReady(r)
+	local function ridingRow()
+		local sub
+		if ready then
+			sub = W.Color(W.GREEN, ready)
+		else
+			sub = r.eta and string.format("about %d days at this week's pace", math.ceil(r.eta)) or "no pace yet"
+			if r.pace and r.pace > 0 then sub = sub .. " (" .. W.Plain(coins(r.pace)) .. " a day)" end
+		end
+		table.insert(rows, { icon = STEP_ICON.riding, text = "Riding: " .. coins(r.have) .. " of " .. coins(r.goal),
+			right = W.Pct(math.min(1, r.have / r.goal)), sub = sub,
+			detail = { "Your gold on every character, live, against the riding goal.", "Mount first: wagers never touch this gold." } })
+	end
+	if ready then ridingRow() end
 	local shown = 0
 	for _, st in ipairs(n10.steps or {}) do
 		-- the riding step comes from the last sync; the live riding row below shows your gold right now instead
@@ -170,15 +213,7 @@ function QL.Next10Rows(rows)
 			actions = acts, detail = detail, item = (#items == 1 and first and first.i) or nil })
 		end
 	end
-	local r = QL.Riding()
-	if r then
-		local eta = r.eta and (r.eta <= 0 and "you can afford it now" or string.format("about %d days at this week's pace", math.ceil(r.eta)))
-		local sub = eta or "no pace yet"
-		if r.pace and r.pace > 0 then sub = sub .. " (" .. W.Plain(coins(r.pace)) .. " a day)" end
-		table.insert(rows, { icon = STEP_ICON.riding, text = "Riding: " .. coins(r.have) .. " of " .. coins(r.goal),
-			right = W.Pct(math.min(1, r.have / r.goal)), sub = sub,
-			detail = { "Your gold on every character, live, against the riding goal.", "Mount first: wagers never touch this gold." } })
-	end
+	if r and not ready then ridingRow() end
 	return true
 end
 
@@ -248,7 +283,15 @@ local function questRows()
 	-- the window's header already shows today's headline: the page says how fresh the plan is instead
 	local strip = "Today's quests"
 	if type(d.generated) == "number" and d.generated > 0 then
-		strip = strip .. W.Color(W.GRAY, "  · plan from " .. date("%H:%M", d.generated))
+		-- the time alone when the plan is today's; the day too when it isn't, in orange when it is stale
+		local today = date("%Y%m%d", time()) == date("%Y%m%d", d.generated)
+		local when = today and date("%H:%M", d.generated) or (W.When(d.generated) .. " " .. date("%H:%M", d.generated))
+		strip = strip .. W.Color(WG.DataStale() and W.ORANGE or W.GRAY, "  · plan from " .. when)
+	end
+	if WG.DataStale() and #rows > 0 and rows[1].kind ~= "empty" then
+		table.insert(rows, 1, { kind = "note", text = W.Color(W.ORANGE, "This plan is " .. WG.AgeText(d.dataAsOf)
+				.. ": prices have moved since. Is the Mac sync running?"),
+			detail = "The Mac sync brings a new plan about every 15 minutes while the Mac is awake. Until then, check Auctionator's prices before you buy or post." })
 	end
 	return rows, { strip = strip }
 end
@@ -1034,7 +1077,8 @@ local function renderHeader()
 	else
 		win.chest:SetText("")
 	end
-	win.age:SetText("data " .. WG.AgeText(d.dataAsOf))
+	local age = "data " .. WG.AgeText(d.dataAsOf)
+	win.age:SetText(WG.DataStale() and W.Color("ff9a40", age) or age)
 	local head = (p.headline and p.headline ~= "") and p.headline or "No quests yet: the sync hasn't downloaded data."
 	if p.minutes and p.minutes > 0 then head = head .. string.format(" (~%d min)", p.minutes) end
 	win.headFull = head
