@@ -787,3 +787,19 @@ issue. What was decided in building it (his to overrule in the pull request):
   files, attribution and an agreement check, and enter a model only through a study (rule 5).
 - **Bug reports become public issues** named by alias, quoted, mentions defused, rate-limited (5 a sender a day, 25
   in all). Anyone in Nixxle's channel may file one.
+
+## 2026-12-02: the robustness pass (owner's ask: "improve robustness ... work autonomously")
+- **Unknown stays unknown.** Wherever a failure touches sales (a stale cached baseline, a forced re-collect, a gap
+  past six hours, a sold-out item's forecast), the hour is marked -1 and left out of `hours_covered`, never zero
+  and never counted twice.
+- **One bad value costs that value, not the run.** A bad listing costs its entry, a bad log row its row, a torn
+  archive line its line; a damaged state file starts afresh with a warning. Core failures still stop the run and
+  go red; what was degraded is written into `health.warnings` and shown on the Status page.
+- **The always-on trigger starts a workflow that writes nothing** (`tick.yml`): the outside scheduler's token
+  needs only Actions: write (workflow_dispatch), not Contents: write (repository_dispatch, which could push code).
+  The tick starts collect only when Blizzard can have a new snapshot and none is waiting. Signing up for the
+  scheduler is the owner's step (docs/ALWAYS-ON.md).
+- **Health alerts go to Discord once per episode**: stale data at `alerts.stale_hours` (4 hours, owner Dec 2: kept),
+  "collection is back", three failures in a row of any workflow.
+- **The Windows tasks start PowerShell through `conhost --headless`**, with a JScript fallback (Microsoft is
+  removing VBScript) and the old way last; chosen at install by a probe. Not yet seen on a real PC.

@@ -10,6 +10,23 @@ and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
 
+## Dec 1, ~7:15 to 9 pm Phoenix: the robustness pass (pull request #15, not merged yet)
+- **Collection**: retries on cut-off bodies and Retry-After; odd listings cost the entry; future Last-Modified and
+  damaged state no longer freeze a house; a stale cached baseline or a forced re-collect never counts sales twice
+  or erases them; atomic archive appends with torn-file salvage; the cache is saved even on a red run.
+- **Addon uploads**: `inf`/`nan` parse; one bad row or number is dropped, not the upload; partial merges are
+  undone; an empty realm never overwrites a known one.
+- **Analysis**: a fuzz harness (`tests/test_fuzz_pipeline.py`, `WOWGOLD_FUZZ=200` for the long run) found 7
+  crashes, among them the Nov 30 NaN one step earlier and a scoring window that would have failed forever.
+- **Uploaders**: the friends' Windows uploader did not parse (fixed); every uploader waits for a complete file,
+  times out its requests, locks against overlap; the Windows tasks run hidden (`conhost --headless`).
+- **Monitoring**: `wowgold health` and its Discord alerts (stale at 4h, back, failure streaks); CI on 3.12 and
+  3.13 with workflow-shape tests.
+- **Always-on**: `tick.yml` + docs/ALWAYS-ON.md. **For the owner after merge**: a fine-grained token with only
+  Actions: read and write, one cron-job.org job (the doc has every field), `bash mac/install.sh` again; friends
+  re-download the Windows uploader; one look on a real Windows PC that nothing flashes.
+- 368 tests to 489.
+
 ## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
 - **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction
   house between the hourly API snapshots (browsing, searches, Auctionator's Full Scan), each with its second, in its
