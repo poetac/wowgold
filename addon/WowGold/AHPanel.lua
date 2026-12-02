@@ -31,6 +31,10 @@ function P.Rows()
 	local QL = WG.QuestLog
 	local rows = {}
 	local function after() P:Refresh() end
+	if WG.DataStale() then
+		table.insert(rows, { kind = "note", text = W.Color(W.ORANGE, "Prices are " .. WG.AgeText(d.dataAsOf) .. ": check Auctionator's before you buy."),
+			detail = "The plan comes with the Mac sync; it hasn't brought a new one lately." })
+	end
 	local trial = WG.Flips and WG.Flips.TrialText()
 	if trial then table.insert(rows, { kind = "note", text = W.Color(W.GREEN, trial) }) end
 	local buys = WG.BuyList()
@@ -83,8 +87,14 @@ function P.Rows()
 	if #sells > 0 and QL.Header(rows, "ah_sell", "Sell today", #sells, after) then
 		for _, s in ipairs(sells) do
 			-- the panel is narrow: the reason is in the tooltip
-			table.insert(rows, { item = s.i, text = itemName(s.i, s.n) .. " x" .. (s.q or 0), right = coins(s.p),
-				search = s.n, actions = { { label = "Search", search = s.n } }, detail = s.w })
+			local row = { item = s.i, text = itemName(s.i, s.n) .. " x" .. (s.q or 0), right = coins(s.p),
+				search = s.n, actions = { { label = "Search", search = s.n } }, detail = s.w }
+			local v = QL.MerchantBeats(s)
+			if v then   -- don't post what a merchant pays as much for
+				row.sub = W.Color(W.ORANGE, "a merchant pays " .. W.Plain(coins(v)) .. ": vendor them")
+				row.detail = { "A merchant pays " .. coins(v) .. " each, as much as this price after the auction house's 5% cut.", s.w or "" }
+			end
+			table.insert(rows, row)
 		end
 	end
 	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 then
@@ -250,9 +260,9 @@ local function renderNow(keep)
 	if c and c.paused then
 		panel.chest:SetText(W.Color(W.LIGHT.YELLOW, "War Chest opens after " .. ((c.paused.s and c.paused.s ~= "") and c.paused.s or "your goal")))
 	elseif c then
-		local txt = "War Chest (play money): " .. coins(c.left) .. " left"
+		local txt = "War Chest (play money): " .. ((c.left or 0) > 0 and (coins(c.left) .. " left") or "all in use")
 		if c.spent and c.spent > 0 then
-			txt = "War Chest: " .. coins(c.left) .. " left" .. W.Color(W.LIGHT.GRAY, ", " .. W.Plain(coins(c.spent)) .. " spent")
+			txt = "War Chest: " .. ((c.left or 0) > 0 and (coins(c.left) .. " left") or "all in use") .. W.Color(W.LIGHT.GRAY, ", " .. W.Plain(coins(c.spent)) .. " spent")
 		end
 		panel.chest:SetText(txt)
 	else

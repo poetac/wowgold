@@ -575,3 +575,133 @@ def test_a_malformed_ledger_file_does_not_stop_the_others(store):
         (d / "WowGold.lua").write_text(text)
     rep = ledger.ingest_sync(store)
     assert rep["bugs"] == 1 and len(rep["errors"]) == 2
+
+
+# ------------------------------------------------------------------------------- what friends see in Nixxle's channel
+def _two_friends(tmp_path, monkeypatch, files):
+    """ember and sam listed by webhook; `files` maps a download URL to its text."""
+    paths, st, fake, site = _world(tmp_path)
+    (paths.config / "contributors.yaml").write_text(
+        "contributors:\n  - alias: owner\n  - alias: ember\n    webhook: \"700000000000000001\"\n"
+        "  - alias: sam\n    webhook: \"700000000000000002\"\n")
+    net = ScansDiscord(fake)
+    dl = Download(files)
+    monkeypatch.setattr("wowgold.discord_bot.requests.Session", lambda: dl)
+    monkeypatch.setenv("DISCORD_SCANS_CHANNEL_ID", SC)
+    return paths, st, fake, site, net
+
+
+def _upload(net, n, hook, url, at):
+    from test_discord import sid
+
+    # Discord shows a webhook's post under the name the uploader gave it: a real name must never be repeated
+    net.scans.append({"id": sid(at, n), "webhook_id": hook, "author": {"id": hook, "bot": True, "username": "Bob Realname"},
+                      "attachments": [{"filename": "WowGoldScout.lua", "url": url, "size": 200}]})
+
+
+def _cycle(paths, st, net, site, now, **kw):
+    """One workflow run: a deferred poll, then deliver."""
+    from test_discord import CH, OWNER
+    from wowgold.discord_bot import DiscordAPI, deliver, poll
+
+    api = DiscordAPI("TOKEN", session=net, sleep=lambda s: None, dry_run=bool(kw.get("dry_run")))
+    rep = poll(paths, st, token="TOKEN", channel=CH, owner=OWNER, api=api, site=site, now=now, sync_issues=False,
+               defer=True, **kw)
+    if kw.get("dry_run"):
+        return rep, None
+    api = DiscordAPI("TOKEN", session=net, sleep=lambda s: None)
+    return rep, deliver(paths, st, token="TOKEN", channel=CH, owner=OWNER, api=api, site=site, now=now, sync_issues=False)
+
+
+def _scout_lines(fake):
+    return [m["content"] for m in fake.sent if "Scout uploads" in (m.get("content") or "")
+            or "file couldn't" in (m.get("content") or "")]
+
+
+U = "https://cdn.discordapp.com/attachments/1/{}/WowGoldScout.lua"
+
+
+def test_friends_see_one_confirmation_an_hour_by_alias_only(tmp_path, monkeypatch):
+    from datetime import timedelta
+
+    from test_discord import NOW as DNOW
+
+    t = int(DNOW.timestamp()) - 600
+    files = {U.format(1): scout_file([snap(t=t)]),
+             U.format(2): "this is not a saved variables file {{{",
+             U.format(3): scout_file([snap(t=t + 60, d="2447:1200:70:3")], sid="s-2"),
+             U.format(4): scout_file([snap(t=t + 300, d="2589:8:300:9")], sid="s-3"),
+             U.format(5): scout_file([snap(t=t + 400, d="2447:1100:60:2")], sid="s-4")}
+    paths, st, fake, site, net = _two_friends(tmp_path, monkeypatch, files)
+    _upload(net, 1, "700000000000000001", U.format(1), DNOW)       # ember: 2 sightings
+    _upload(net, 2, "700000000000000002", U.format(2), DNOW)       # sam: a broken file
+    _upload(net, 3, "700000000000000001", U.format(3), DNOW)       # ember again: 1 more
+    _upload(net, 4, "8", U.format(4), DNOW)                         # not on the list: no line
+    _, out = _cycle(paths, st, net, site, DNOW)
+    assert out["scan_news"] == 1
+    said = _scout_lines(fake)
+    assert len(said) == 1                                           # one message for the whole poll, not one per file
+    msg = said[0]
+    assert msg.startswith("Scout uploads counted, thanks: ember 3 sightings (the house at <t:")
+    assert f"<t:{t + 60}:t>" in msg                                 # the newest moment the files saw the house
+    assert "sam's last file couldn't be read: the uploader's check mode will say why." in msg
+    assert "Realname" not in msg and "Goblin Scout file" not in msg and "LuaParseError" not in msg and "700000" not in msg
+    assert "outbox" not in st.read_json("state/discord.json")
+
+    # ten minutes later sam's file works: it waits for the hour, then goes out merged with what came after
+    fake.sent.clear()
+    _upload(net, 5, "700000000000000002", U.format(4), DNOW + timedelta(minutes=10))
+    _, out = _cycle(paths, st, net, site, DNOW + timedelta(minutes=10))
+    assert "scan_news" not in out and not _scout_lines(fake)
+    assert st.read_json("state/discord.json")["outbox"]["scan_news"]["sam"]["failed"] is False
+    _upload(net, 6, "700000000000000001", U.format(5), DNOW + timedelta(minutes=30))
+    _cycle(paths, st, net, site, DNOW + timedelta(minutes=30))
+    assert not _scout_lines(fake)
+    _, out = _cycle(paths, st, net, site, DNOW + timedelta(minutes=61))
+    said = _scout_lines(fake)
+    assert out["scan_news"] == 1 and len(said) == 1
+    assert said[0] == (f"Scout uploads counted, thanks: ember 1 sighting (the house at <t:{t + 400}:t>), "
+                       f"sam 1 sighting (the house at <t:{t + 300}:t>).")
+    _cycle(paths, st, net, site, DNOW + timedelta(minutes=200))     # nothing new: nothing said
+    assert len(_scout_lines(fake)) == 1
+
+
+def test_scan_confirmations_switch_and_dry_run(tmp_path, monkeypatch):
+    from test_discord import NOW as DNOW
+
+    t = int(DNOW.timestamp()) - 600
+    files = {U.format(1): scout_file([snap(t=t)]), U.format(2): scout_file([snap(t=t + 9)], sid="s-9")}
+    paths, st, fake, site, net = _two_friends(tmp_path, monkeypatch, files)
+    _upload(net, 1, "700000000000000001", U.format(1), DNOW)
+    rep, _ = _cycle(paths, st, net, site, DNOW, dry_run=True)       # a dry run reads but says and keeps nothing
+    assert rep["scans"]["messages"] == 1 and fake.sent == [] and not st.read_json("state/discord.json")
+    # switched off (the key missing reads as off): the reactions still go out, the channel hears nothing
+    p = paths.config / "settings.yaml"
+    p.write_text(p.read_text().replace("scan_confirmations: true", "scan_confirmations_was: true"))
+    _, out = _cycle(paths, st, net, site, DNOW)
+    assert "scan_news" not in out and not _scout_lines(fake)
+    assert len(net.reacts) == 1 and "outbox" not in st.read_json("state/discord.json")
+    # switched on again: the next upload is confirmed
+    p.write_text(p.read_text().replace("scan_confirmations_was: true", "scan_confirmations: true"))
+    _upload(net, 2, "700000000000000001", U.format(2), DNOW)
+    _, out = _cycle(paths, st, net, site, DNOW)
+    assert out["scan_news"] == 1
+
+
+def test_scan_news_text_and_the_scouts_reply(tmp_path):
+    from test_discord import NOW as DNOW
+    from wowgold.discord_bot import Bot, alias_text, scan_news_text
+
+    assert scan_news_text({}) == "" and scan_news_text({"a": {"added": 0}}) == ""
+    assert alias_text("scout_ember") == "scout\\_ember" and alias_text("<@everyone>*") == "everyone"
+    assert alias_text("@@") == "a friend"
+    msg = scan_news_text({"b": {"added": 1240, "latest": "2026-12-02T01:20:00Z"}, "c": {"added": 88, "failed": True}})
+    assert msg.split("\n") == ["Scout uploads counted, thanks: b 1,240 sightings (the house at <t:1796174400:t>), c 88 sightings.",
+                               "c's last file couldn't be read: the uploader's check mode will say why."]
+    paths, st, _, site = _world(tmp_path)
+    t = int(DNOW.timestamp()) - 600
+    contrib.ingest_text(st, scout_file([snap(t=t)]), "ember", now=DNOW)
+    assert contrib.sightings_by_who(st, now=DNOW) == {"ember": 2}
+    bot = Bot(paths, st, None, None, None, site=site, now=DNOW)
+    text = bot.cmd_scouts([])
+    assert f"`ember`: 2 sightings this week, last file <t:{int(DNOW.timestamp())}:R>, 1 uploads in all" in text

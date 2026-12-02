@@ -28,8 +28,9 @@ function WG.SummaryTooltip(tip, hints)
 	local d = WG.Data()
 	local p = d.plan or {}
 	tip:SetText("Goblin Ledger", 0.79, 0.64, 0.15)
-	if p.headline and p.headline ~= "" then
-		tip:AddLine(p.headline .. ((p.minutes and p.minutes > 0) and string.format(" (~%d min)", p.minutes) or ""), 1, 1, 1, true)
+	local head = WG.Headline()
+	if head ~= "" then
+		tip:AddLine(head .. ((p.minutes and p.minutes > 0) and string.format(" (~%d min)", p.minutes) or ""), 1, 1, 1, true)
 	end
 	local g = WG.GoalInfo()
 	if g then
@@ -37,14 +38,22 @@ function WG.SummaryTooltip(tip, hints)
 			1, 0.82, 0, 1, 1, 1)
 	end
 	local c = WG.ChestInfo()
-	if c then tip:AddDoubleLine("War Chest", coins(c.left) .. " free", 1, 0.82, 0, 1, 1, 1) end
+	if c and c.paused then
+		tip:AddDoubleLine("War Chest", "opens after " .. ((c.paused.s and c.paused.s ~= "") and c.paused.s or "your goal"), 1, 0.82, 0, 1, 1, 1)
+	elseif c then
+		tip:AddDoubleLine("War Chest", WG.ChestFree(c), 1, 0.82, 0, 1, 1, 1)
+	end
 	local todo = WG.TodoCounts()
 	local parts = {}
 	if todo.wagers > 0 then table.insert(parts, todo.wagers .. " wager" .. (todo.wagers == 1 and "" or "s") .. " to decide") end
 	if todo.scout > 0 then table.insert(parts, todo.scout .. " scout finding" .. (todo.scout == 1 and "" or "s")) end
 	if todo.flips > 0 then table.insert(parts, todo.flips .. " flip" .. (todo.flips == 1 and "" or "s")) end
 	if #parts > 0 then tip:AddLine(table.concat(parts, ", "), 1, 0.82, 0, true) end
-	tip:AddDoubleLine("Data", WG.AgeText(d.dataAsOf), 0.6, 0.6, 0.6, 0.6, 0.6, 0.6)
+	if WG.DataStale() then
+		tip:AddDoubleLine("Data", WG.AgeText(d.dataAsOf) .. ": is the Mac sync running?", 0.6, 0.6, 0.6, 1, 0.6, 0.25)
+	else
+		tip:AddDoubleLine("Data", WG.AgeText(d.dataAsOf), 0.6, 0.6, 0.6, 0.6, 0.6, 0.6)
+	end
 	if hints ~= false then
 		tip:AddLine(" ")
 		tip:AddLine("Click: open the ledger", 0.25, 0.85, 0.25)

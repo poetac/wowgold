@@ -39,14 +39,80 @@ function s(tag, attrs, ...kids) {
   return el;
 }
 
+// One fetch per file per visit: concurrent asks share the request, a failure is not kept (the next ask retries).
+let loadedAt = Date.now();
 async function load(name) {
   if (cache[name]) return cache[name];
   const bust = Math.floor(Date.now() / 120000);
-  const r = await fetch(`data/${name}.json?v=${bust}`);
-  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
-  cache[name] = await r.json();
-  return cache[name];
+  const p = fetch(`data/${name}.json?v=${bust}`).then(async r => {
+    if (!r.ok) { const e = new Error(`${name}: HTTP ${r.status}`); e.status = r.status; throw e; }
+    let body;
+    try { body = await r.json(); } catch (e) { throw new Error(`${name}: not readable (${e.message})`); }
+    noteCopy(name, r);
+    return body;
+  });
+  cache[name] = p;
+  p.catch(() => { if (cache[name] === p) delete cache[name]; });
+  return p;
 }
+
+// ------------------------------------------------------------------ offline (site/sw.js)
+// The service worker keeps the last good copy of every data file; with no signal it serves that copy and marks it.
+// Switch: SW_ENABLED = false stops registering it for everyone; ?sw=off on this phone unregisters it and clears its
+// store (remembered), ?sw=on brings it back.
+const SW_ENABLED = true;
+const SW_PREFIX = "goblin-ledger-";
+const copies = new Map();                            // data file -> time its copy was saved, while it shows a copy
+function noteCopy(name, r) {
+  if (r.headers.get("x-goblin-from-cache")) copies.set(name, r.headers.get("x-goblin-saved-at") || "");
+  else copies.delete(name);
+  showOffline();
+}
+function savedWhen(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  const t = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (_, x) => ` ${x.toLowerCase()}m`);
+  return d.toDateString() === new Date().toDateString() ? t : `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} at ${t}`;
+}
+function showOffline() {
+  const bar = document.getElementById("offline");
+  if (!bar) return;
+  if (!copies.size) { bar.hidden = true; bar.textContent = ""; return; }
+  const oldest = [...copies.values()].filter(Boolean).sort()[0];
+  const when = oldest ? savedWhen(oldest) : "";
+  bar.replaceChildren(h("strong", null, "Offline:"), when ? ` showing what was saved at ${when}.` : " showing the last saved copy.",
+    " It refreshes by itself when the signal comes back.");
+  bar.hidden = false;
+}
+async function swClear() {
+  try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* none */ }
+  try { for (const k of await caches.keys()) if (k.startsWith(SW_PREFIX)) await caches.delete(k); } catch (e) { /* none */ }
+}
+function swOn() {
+  let off = false;
+  try { off = localStorage.getItem("sw") === "off"; } catch (e) { /* none */ }
+  return SW_ENABLED && !off && "serviceWorker" in navigator;
+}
+function swSetup() {
+  if (!("serviceWorker" in navigator)) return;
+  const q = new URLSearchParams(location.search).get("sw");
+  if (q === "off" || q === "on") {
+    try { localStorage.setItem("sw", q); } catch (e) { /* private mode: this visit only */ }
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+  let off = q === "off";
+  try { off = off || localStorage.getItem("sw") === "off"; } catch (e) { /* keep q */ }
+  if (!SW_ENABLED || off) { swClear(); return; }
+  navigator.serviceWorker.register("sw.js").catch(() => { /* not served over https or blocked: the page works without it */ });
+}
+// back online: drop the copies and read everything fresh
+window.addEventListener("online", () => {
+  if (!copies.size && !routeFailed) return;
+  for (const k of Object.keys(cache)) delete cache[k];
+  copies.clear(); showOffline();
+  loadedAt = Date.now(); dataSource = null; freshArgs = null;
+  route();
+});
 
 function moneyText(c) {
   if (c === null || c === undefined || Number.isNaN(c)) return "-";
@@ -99,7 +165,9 @@ function itemLink(id, name) { return h("a", { href: `#item/${id}` }, name || `it
 function store(key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || "null"); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
 function section(title, ...kids) { return [h("h2", null, title), ...kids]; }
 
+let freshArgs = null;
 function setFresh(asOf, source) {
+  freshArgs = [asOf, source];
   const el = document.getElementById("fresh");
   const bar = document.getElementById("stale");
   if (!asOf) { el.textContent = "no data yet"; el.classList.add("stale"); return; }
@@ -359,7 +427,7 @@ function table(cols, rows, opts = {}) {
 // ------------------------------------------------------------------ views
 function paint(...kids) { view.replaceChildren(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false)); }
 
-async function viewToday() {
+async function viewToday(paint) {
   const plan = await load("plan");
   const sum = await load("summary").catch(() => ({}));
   setFresh(plan.data_as_of, sum.data_source);
@@ -393,7 +461,7 @@ async function viewToday() {
     h("div", { class: "stephead" }, h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)),
       h("span", { class: "title" }, st.title),
       st.kind === "riding" ? null : h("span", { class: "meta" }, st.minutes ? `${st.minutes} min` : null,
-        st.gold ? [st.minutes ? " · " : "", "≈ ", money(st.gold)] : null)),
+        st.gold ? [st.minutes ? ", " : "", "about ", money(st.gold)] : null)),
     st.kind === "riding" ? ridingMeter(n10.riding, cap) : null,
     h("p", { class: "stepwhy" }, st.detail));
   const next = steps.length ? h("ol", { class: "next10", "aria-label": "Your next 10 minutes" }, steps.map(stepEl))
@@ -583,7 +651,7 @@ function setupList(setup) {
 
 // ------------------------------------------------------------------ wagers (cards: each one is a decision)
 const KIND_WORDS = { swing: "swing", event: "event", "wild-event": "wild: event", "wild-trend": "wild: trend",
-                     "wild-cap": "wild: long shot", scout: "scout report", arena: "Gladiator" };
+                     "wild-cap": "wild: long shot", "wild-reset": "wild: thin book", scout: "scout report", arena: "Gladiator" };
 function signedMoney(c) {
   // zero is "nothing", never a signed 0c: a "+0c bad week" reads as a gain
   if (c === null || c === undefined) return h("span", { class: "muted" }, "-");
@@ -665,6 +733,28 @@ function wagerCard(c) {
     (c.sources || []).length ? h("p", { class: "small" }, "Sources: ", c.sources.map((u, i) => [i ? ", " : "", h("a", { href: u }, new URL(u).hostname.replace(/^www\./, ""))])) : null,
     decisionLine(c));
 }
+// Several purchases for the same card (21 single Writs bought one by one) read as one wager: one card with the
+// totals, not 21 copies of the same advice. Settled rows stay one per purchase (each has its own sale).
+function groupWagers(rows) {
+  const out = [], by = new Map();
+  for (const r of rows) {
+    if (r.open === false) { out.push(r); continue; }
+    const key = [r.wager || "", r.item, r.target, r.by, r.terms, r.kind].join("|");
+    const g = by.get(key);
+    if (!g) { const c = { ...r, buys: 1 }; by.set(key, c); out.push(c); continue; }
+    const add = k => { g[k] = (g[k] || 0) + (r[k] || 0); };
+    const wqty = (g.qty || 0) + (r.qty || 0);
+    if (g.breakeven != null && r.breakeven != null && wqty) g.breakeven = Math.round((g.breakeven * (g.qty || 0) + r.breakeven * (r.qty || 0)) / wqty);
+    else g.breakeven = g.breakeven ?? r.breakeven;
+    g.gain = g.gain != null && r.gain != null ? g.gain + r.gain : null;
+    ["qty", "qty_bought", "cost", "value", "in_mail", "listed", "sold_qty", "realized"].forEach(add);
+    g.each = g.qty_bought ? g.cost / g.qty_bought : g.each;
+    if (r.mail_by && (!g.mail_by || r.mail_by < g.mail_by)) g.mail_by = r.mail_by;
+    if (r.opened && (!g.opened || r.opened < g.opened)) g.opened = r.opened;
+    g.buys += 1;
+  }
+  return out;
+}
 // His real wagers (plan.my_wagers, ledger.bet_book): what he bought for a card he placed, at what the mail says he
 // paid, where it stands at today's lowest listing after the cut, and the terms the card showed when he clicked.
 // Sold units nobody has taken from the mail yet: the house's snapshots show his listing gone before its time
@@ -693,7 +783,7 @@ function myWagerCard(r, holdWhy) {
   }
   return h("article", { class: "bet wager mine" },
     h("div", { class: "top" }, h("h3", null, itemLink(r.item, r.name)), h("span", { class: "kind" }, "your wager")),
-    h("p", { class: "plan-line" }, `${r.qty} held, paid `, money(r.cost, true), each, "."),
+    h("p", { class: "plan-line" }, `${r.qty} held, paid `, money(r.cost, true), r.buys > 1 ? [` in ${r.buys} buys`, r.each ? [" (", money(Math.round(r.each)), " each on average)"] : null] : each, "."),
     h("div", { class: "outcomes" },
       h("div", null, h("span", { class: "k" }, "If sold now"), h("span", { class: "v" }, r.gain != null ? signedMoney(r.gain) : "-")),
       h("div", null, h("span", { class: "k" }, "Lowest listing"), h("span", { class: "v" }, r.now != null ? money(r.now) : "-")),
@@ -709,7 +799,7 @@ function myWagerCard(r, holdWhy) {
     r.mail_by ? h("p", { class: "banner small" }, `In your mail until ${dayLabel(r.mail_by)}. An auction's mail is deleted when it runs out: take them out before then.`) : null);
 }
 function myWagersBlock(plan) {
-  const rows = plan.my_wagers || [];
+  const rows = groupWagers(plan.my_wagers || []);
   if (!rows.length) return null;
   const open = rows.filter(r => r.open !== false), settled = rows.filter(r => r.open === false);
   const holds = Object.fromEntries((plan.hold || []).map(x => [x.item, x.why]));
@@ -791,7 +881,7 @@ function bargainsBlock(bs, max = 6, maxCost = null) {
       h("div", { class: "why" }, "Buy under ", money(b.buy_under), " (", money(b.buy_under * b.units), " for all); it usually lists at ", money(b.usual), b.seen ? `, seen ${ago(b.seen)}` : "", "."))))];
 }
 
-async function viewBets() {
+async function viewBets(paint) {
   const plan = await load("plan");
   const pf = await load("portfolio").catch(() => ({}));
   setFresh(plan.data_as_of, await source());
@@ -802,7 +892,7 @@ async function viewBets() {
   const ps = pf.paper_summary || {};
   const kinds = Object.entries(ps.by_kind || {}).map(([k, v]) => ({ kind: k, ...v }));
   const mine = (pf.manual_bets || []).map(b => ({ ...b, source: "recorded" }));
-  const book = (plan.my_wagers || []).filter(r => r.open !== false);
+  const book = groupWagers((plan.my_wagers || []).filter(r => r.open !== false));
   const bookCost = book.reduce((a, r) => a + (r.cost || 0), 0);
   const ev = staked.reduce((a, c) => a + (c.ev || 0), 0);
   const hero = pm.paused
@@ -839,7 +929,7 @@ async function viewBets() {
       { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
       { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
       { key: "source", label: "Source" }], mine, { cards: true })) : (plan.my_wagers || []).length ? [] : section("Your wagers", h("p", { class: "empty" }, "No wagers yet. Buying what a card you placed names links it here by itself."))),
-    ...section("The training dummy (paper record)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestions tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}${ps.closed && ps.closed < 20 ? ": too early to tell" : ""}.${ps.set_aside ? ` ${ps.set_aside.closed} earlier results are set aside (below).` : ""}` : "Starts filling in after the first day of suggestions."),
+    ...section("The training dummy (paper record)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestion${ps.count === 1 ? "" : "s"} tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}${ps.closed && ps.closed < 20 ? ": too early to tell" : ""}.${ps.set_aside ? ` ${ps.set_aside.closed} earlier results are set aside (below).` : ""}` : "Starts filling in after the first day of suggestions."),
       ps.count ? h("p", { class: "small muted" }, "A paper trade buys only once the lowest listing reaches its price, and only what was listed within 10% of that listing. It is a hit only when the units that sold at the target or above cover what it bought: what sold there counts at the target, the rest at the going price. Averages count any one trade at most +200%.",
         ps.touched ? ` Of ${ps.touched.n} trade${ps.touched.n === 1 ? "" : "s"} whose price got to the target, ${ps.touched.sold_size} sold the whole size there.` : "") : null,
       // results settled before the rules changed (Nov 29, 2026) stay on file as scored and out of the numbers
@@ -851,7 +941,7 @@ async function viewBets() {
         { key: "avg_return_open_mark", label: "Open, marked now", num: true, fmt: r => r.avg_return_open_mark === null || r.avg_return_open_mark === undefined ? "-" : pctEl(r.avg_return_open_mark) }], kinds, { cards: true }) : null,
       (pf.paper || []).length ? h("details", { class: "table" }, h("summary", null, "Recent training-dummy wagers"), table([
         { key: "opened", label: "Opened", fmt: r => dayLabel(r.opened) }, { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
-        { key: "kind", label: "Kind" }, { key: "entry", label: "Entry", num: true, fmt: r => money(r.entry) },
+        { key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "entry", label: "Entry", num: true, fmt: r => money(r.entry) },
         { key: "target", label: "Target", num: true, fmt: r => money(r.target) }, { key: "status", label: "Status" },
         { key: "sold_at_target", label: "Sold at target", num: true, fmt: r => r.filled_qty ? `${r.sold_at_target || 0} of ${r.filled_qty}` : "-" },
         { key: "return", label: "Return", num: true, fmt: r => r.return === null || r.return === undefined ? "-" : pctEl(r.return) }], pf.paper, { sort: "opened", cards: true })) : null));
@@ -872,7 +962,7 @@ function indexBlock(sum) {
     lineChart({ label: "Market index", height: 160, daily: true, yfmt: v => Math.round(v), series: [{ name: "Index", color: "var(--series-1)", pts }] }));
 }
 
-async function viewMarket() {
+async function viewMarket(paint) {
   const mk = await load("market");
   const sum = await load("summary").catch(() => ({}));
   setFresh(mk.data_as_of, mk.data_source);
@@ -940,7 +1030,7 @@ function resetsBlock(rows) {
     ], rows, { sort: "ts", limit: 12, cards: true }));
 }
 
-async function viewItem(id) {
+async function viewItem(id, paint) {
   const [d, cal] = await Promise.all([load(`items/${id}`).catch(() => null), load("calendar").catch(() => ({ events: [] }))]);
   if (!d) {
     const mk = await load("market").catch(() => ({ rows: [] }));
@@ -1019,7 +1109,7 @@ async function viewItem(id) {
     v.note ? h("p", { class: "small muted" }, v.note) : null);
 }
 
-async function viewHoldings() {
+async function viewHoldings(paint) {
   const pf = await load("portfolio");
   const plan = await load("plan").catch(() => ({}));
   const p = pf.portfolio || {};
@@ -1120,7 +1210,7 @@ function reagentWatch(r) {
         h("div", { class: "why" }, m.why))))) : null];
 }
 
-async function viewCrafting() {
+async function viewCrafting(paint) {
   const c = await load("crafting");
   const plan = await load("plan").catch(() => ({}));
   const rg = await load("reagents").catch(() => null);
@@ -1147,7 +1237,7 @@ async function viewCrafting() {
     learn.length ? section("Recipes to learn", h("p", { class: "small muted" }, "Profitable today, at or under your skill, and not in your recipe book yet."),
       learn.map(([prof, rows]) => h("div", { class: "farm" }, h("h3", null, prof), h("ul", { class: "list compact" }, rows.map(r => h("li", null, h("span"),
         h("span", { class: "what" }, itemLink(r.product, r.recipe)), h("span", { class: "price" }, money(r.profit)),
-        h("div", { class: "why" }, `${prof}${r.skill ? ` ${r.skill}` : ""}${r.recipe_source && r.recipe_source !== "blizzard" ? ` · recipe data: ${r.recipe_source}` : ""}.`))))))) : null,
+        h("div", { class: "why" }, `${prof}${r.skill ? ` ${r.skill}` : ""}${r.recipe_source && r.recipe_source !== "blizzard" ? `, recipe data: ${r.recipe_source}` : ""}.`))))))) : null,
     reagentWatch(rg),
     (farm.cook_or_sell || []).length ? section("Craft it or sell it raw", h("p", { class: "lede" }, "Things you gather that are worth more after one of your crafts (other reagents bought at today's prices)."), table([
       { key: "name", label: "You have", fmt: r => itemLink(r.item, r.name) }, { key: "product_name", label: "Make", fmt: r => itemLink(r.product, r.product_name) },
@@ -1198,7 +1288,7 @@ function updateLabel(name) {
   const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(name || "");
   return m ? `update of ${dayLabel(`${m[1]}-${m[2]}-${m[3]}`)}` : name || "";
 }
-async function viewResearch() {
+async function viewResearch(paint) {
   const r = await load("research");
   const latest = r.latest;
   const findings = (latest && latest.findings) || [];
@@ -1246,7 +1336,7 @@ function forecastCard(fc) {
     h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident.")];
 }
 
-async function viewCalendar() {
+async function viewCalendar(paint) {
   const c = await load("calendar");
   const now = Date.now();
   const evs = (c.events || []).filter(e => !e.recurring || e.type !== "weekly_reset");
@@ -1268,7 +1358,7 @@ async function viewCalendar() {
     past.length ? section("Recent", h("ul", { class: "events" }, past.map(e => h("li", null, h("b", null, e.name), h("div", { class: "when" }, dayLabel(e.start)))))) : null);
 }
 
-async function viewStatus() {
+async function viewStatus(paint) {
   const sm = await load("summary");
   setFresh(sm.data_as_of, sm.data_source);
   const hs = sm.health || {};
@@ -1289,7 +1379,10 @@ async function viewStatus() {
     h("details", { class: "table" }, h("summary", null, `Pipeline details (${steps.filter(([, v]) => v.ok).length} of ${steps.length} steps ok)`),
       h("ul", { class: "steps" }, steps.map(([k, v]) => h("li", null, h("span", null, k.replace(/_/g, " ")), h("span", { class: v.ok ? "ok" : "bad" }, v.ok ? `ok, ${v.seconds}s` : "failed"))))),
     (sm.unresolved_names || []).length ? section("Names not found in Forever", h("p", { class: "small muted" }, sm.unresolved_names.join(", "))) : null,
-    h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")));
+    h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")),
+    h("p", { class: "small muted", id: "swnote" }, swOn()
+      ? "This phone keeps the last copy of every page you open, to read on a walk with no signal. To stop that, open the dashboard with ?sw=off at the end of its address."
+      : "Offline copies are off on this phone. Open the dashboard with ?sw=on at the end of its address to turn them back on."));
 }
 
 // ------------------------------------------------------------------ the Gurubashi Arena
@@ -1388,7 +1481,7 @@ function eMeter(e) {
     h("span", { style: `width:${Math.round(v * 100)}%` }));
 }
 
-async function viewArena() {
+async function viewArena(paint) {
   const lab = await load("lab");
   const sum = await load("summary").catch(() => ({}));
   setFresh(sum.data_as_of, sum.data_source);
@@ -1538,20 +1631,43 @@ async function viewArena() {
 // ------------------------------------------------------------------ router
 const routes = { today: viewToday, bets: viewBets, arena: viewArena, market: viewMarket, holdings: viewHoldings,
                  crafting: viewCrafting, research: viewResearch, calendar: viewCalendar, status: viewStatus };
+let routeSeq = 0;
+let routeFailed = false;
 async function route() {
   hideTip();
+  const seq = ++routeSeq;
   const hash = (location.hash || "#today").slice(1);
   const [name, arg] = hash.split("/");
   document.querySelectorAll(".tabs a, .bottombar a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === `#${name}` ? "page" : "false"));
+  // each visit paints only while it is the latest: a slow page must not cover the one tapped after it
+  const mine = (...kids) => { if (seq === routeSeq) paint(...kids); };
   try {
-    if (name === "item" && arg) await viewItem(arg);
-    else await (routes[name] || viewToday)();
+    if (name === "item" && arg) await viewItem(decodeURIComponent(arg), mine);
+    else await (routes[name] || viewToday)(mine);
+    if (seq === routeSeq) routeFailed = false;
   } catch (err) {
-    paint(h("h1", { class: "hero" }, "This page has no data yet"),
-      h("p", { class: "lede" }, "The pipeline hasn't published it yet. Check Status; the next run comes while your Mac is awake."), h("p", { class: "small muted" }, String(err.message || err)));
+    if (seq === routeSeq) routeFailed = true;
+    const missing = err && err.status === 404;
+    mine(h("h1", { class: "hero" }, missing ? "This page has no data yet" : "Couldn't load this page"),
+      h("p", { class: "lede" }, missing ? "The pipeline hasn't published it yet. Check Status; the next run comes while your Mac is awake."
+        : "The data didn't arrive: a weak signal, or a run that was publishing at that moment. Try again in a minute."),
+      h("p", null, h("button", { class: "btn", type: "button", onclick: () => { route(); } }, "Try again")),
+      h("p", { class: "small muted" }, String((err && err.message) || err)));
   }
-  if (!cache.summary) load("summary").then(sm => setFresh(sm.data_as_of)).catch(() => setFresh(null));
+  if (seq !== routeSeq) return;
+  if (!freshArgs) load("summary").then(sm => { if (!freshArgs) setFresh(sm.data_as_of, sm.data_source); }).catch(() => { if (!freshArgs) setFresh(null); });
   view.focus({ preventScroll: true });
 }
+// A phone keeps the tab for days: keep "prices N min ago" true, and fetch fresh data when he comes back to it.
+setInterval(() => { if (freshArgs && !document.hidden) setFresh(...freshArgs); }, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (Date.now() - loadedAt > 10 * 60000) {
+    for (const k of Object.keys(cache)) delete cache[k];
+    loadedAt = Date.now(); dataSource = null; freshArgs = null;
+    route();
+  } else if (freshArgs) setFresh(...freshArgs);
+});
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); document.querySelectorAll(".bottombar details").forEach(d => { d.open = false; }); });
 route();
+swSetup();
