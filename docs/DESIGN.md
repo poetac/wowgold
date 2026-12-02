@@ -32,6 +32,17 @@ to him as cards (the rest collapse into one quiet line), and the lists behind th
 supplies kept and shown apart), Farm today (loops, fishing on a walk, training prompts), merchant flips and bargains,
 optional wagers, Hold, cooldowns; what's coming on the right.
 
+**The riding outlook** (`riding.py`, `plan.next10.riding.outlook`): riding at 40 opens when two gates are both open,
+the gold (the riding fund, never the War Chest money set aside) and the level. A seeded Monte Carlo draws his daily
+income from his own synced gold days (gaps spread over their days, one-off sales and purchases clipped to the usual,
+shrunk toward a stated 40s-a-day guess until a week is synced) and his levelling pace from his synced levels (a stated
+4 days a level until the history sees a level-up), and takes the later gate. The riding step says it in one line,
+after the straight-line pace: "Riding: about Jan 9 (Dec 30 to Jan 24); gold is the gate (80%), level 40 by about
+Dec 10." (P50 date, P10 to P90, the gate that is later in most draws). The outlook also carries how many days the
+middle date moves for 50s more a day, for selling what he holds now (the plan's sell total) and for levelling 25%
+faster. It only measures and shows: no step is ordered by it. The assumptions are `capital.riding_forecast` in
+settings; the addon gets `e10`/`e50`/`e90`/`lv` (days) beside the riding record's old keys.
+
 **Phone first:** a bottom bar (Today, Wagers, Bags, More) under 640px instead of the scrolling tab row; short tables
 stack into two-line cards (each cell keeps its column label, empty cells disappear); tap targets at least 44px; an
 amber bar on every page when prices are over 3 hours old ("they update while your Mac is awake"). Checklist ticks
