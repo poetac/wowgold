@@ -72,10 +72,15 @@ def test_v2_runs_on_the_selftest_market_with_ordered_bands():
     info = s.attrs["levelmodel"]
     assert info["maxlag"] == levelmodel.MAX_LAG_H and info["items_v2"] == len(v)
     assert info["band_lags"]                                   # ten days of history: residual bands exist
-    # the level at h=0 is the last price; the +1d median is between the last price and the 48 h median
+    # the summary's level is the 12 h median, as in legacy (what betting, plan and wagers take moves from); the last
+    # price the model starts from is level_last
     last = h[h["ts"] == h["ts"].max()].set_index("item")["mkt"]
+    med12 = h[h["ts"] >= h["ts"].max() - pd.Timedelta(hours=12)].groupby("item")["mkt"].median()
+    legacy_s, _ = forecast_items(v, h, fm.calendar(), fm.priors(), now, fm.LAUNCH, -0.02, recurring=True)
     for item in s.index:
-        assert abs(s.loc[item, "level"] - last[item]) <= 1
+        assert abs(s.loc[item, "level_last"] - last[item]) <= 1
+        assert abs(s.loc[item, "level"] - med12[item]) <= 1
+        assert s.loc[item, "level"] == legacy_s.loc[item, "level"]
 
 
 def test_v2_level_relaxes_from_the_last_price_toward_the_median():

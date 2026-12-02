@@ -135,7 +135,9 @@ def generate(
         to_low = min(1.5, max(0.2, anchor / mkt))
         f = fcs.loc[item] if (not fcs.empty and item in fcs.index) else None
         # forecast medians are moves from the forecast's own level (a 12-hour median), not from today's price: after
-        # a drop (Thorium Shells 99c -> 46c in four hours: level 71c) the absolute peak would book the gap as profit
+        # a drop (Thorium Shells 99c -> 46c in four hours: level 71c) the absolute peak would book the gap as profit.
+        # With forecast.model v2 too: its summary's best_median is the level moved by events, drift and the cost push
+        # only (the level model's own fade of a spike or a dip is in best_reversion_part, never an opportunity here)
         fc_level = _num(f.get("level")) if f is not None else None
         fc_to_low = to_low * (mkt / fc_level if fc_level and fc_level > 0 else 1.0)
         vbuy = r.get("vendor_buy")

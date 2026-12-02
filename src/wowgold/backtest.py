@@ -195,6 +195,7 @@ class BacktestEnv:
     cache: dict = field(default_factory=dict)
     archives: str | None = None         # the archive directory being walked (engine_v2_x reads the other houses there)
     data: str | None = None             # the data branch copy (engine_v2_xd reads the other houses' daily rows there)
+    no_refs: tuple = ()                 # houses never read as cross-house references (the holdout on a dev run)
 
     def setting(self, dotted: str, default=None):
         cur = self.settings
@@ -358,18 +359,24 @@ REGISTRY["naive_med24"] = _naive_med(24)
 
 
 ALL_HOUSES = (111, 113, 114, 116, 117, 120, 124)
+HOLDOUT = (114, 124)        # scored once, at the end (--exam); on a dev run they are not even reference prices
 _OTHERS: dict = {}
+
+
+def _ref_houses(env: BacktestEnv) -> list[int]:
+    return [h for h in ALL_HOUSES if h != int(env.house) and h not in set(env.no_refs or ())]
 
 
 def _other_hourly(env: BacktestEnv, items) -> dict:
     """{house: rows ts, item, mkt} of every other house in the archive directory (all their rows: the level model
     reads only rows at or before the scored house's last snapshot). Reference prices only: never scored."""
-    key = ("hourly", env.archives, int(env.house), len(items))
+    items = sorted(int(i) for i in items)
+    key = ("hourly", env.archives, int(env.house), tuple(sorted(env.no_refs or ())), hash(tuple(items)), len(items))
     if key not in _OTHERS:
         _OTHERS.clear()
         out = {}
-        for h in ALL_HOUSES:
-            if h == int(env.house) or not env.archives:
+        for h in _ref_houses(env):
+            if not env.archives:
                 continue
             try:
                 df = load_house(h, env.archives, None)
@@ -383,14 +390,14 @@ def _other_hourly(env: BacktestEnv, items) -> dict:
 def _other_daily(env: BacktestEnv) -> dict:
     """{house: (rows, 36)} from the data branch's daily rows of every other house, dated at their market day's close:
     what the live pipeline has for the daily-only houses."""
-    key = ("daily", env.data, int(env.house))
+    key = ("daily", env.data, int(env.house), tuple(sorted(env.no_refs or ())))
     if key not in _OTHERS:
         _OTHERS.clear()
         from .levelmodel import others_from_daily
         out = {}
-        for h in ALL_HOUSES:
+        for h in _ref_houses(env):
             d = Path(env.data or "") / "daily" / str(h)
-            if h == int(env.house) or not d.exists():
+            if not d.exists():
                 continue
             daily = pd.concat([pd.read_csv(p) for p in sorted(d.glob("*.csv"))], ignore_index=True)
             out[h] = (others_from_daily(daily), 36)
@@ -456,11 +463,13 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
               variants: list[str] | None = None, data: Path | str | None = None, extend: bool = True,
               step_h: float = 6.0, warmup_h: float = 24.0, min_presence: float = 0.8, max_items: int | None = None,
               seed: int = 0, window_h: float = 1.0, target: str = "mkt", env: BacktestEnv | None = None,
-              hourly: pd.DataFrame | None = None, min_sold: float = 0.0, universe: str = "liquid") -> dict:
+              hourly: pd.DataFrame | None = None, min_sold: float = 0.0, universe: str = "liquid",
+              holdout: tuple = HOLDOUT, exam: bool = False) -> dict:
     """Walk one house forward. Returns {"rows": DataFrame of scored forecasts, "info": {...}} (rows stay in memory).
     `universe`: "liquid" (select_items' filter on the warm-up hours) or "tracked" (also restricted to the data
     branch's state/tracked.json list: the items the live forecast sees, chosen on house 114 on a later day, so the
-    selection is not strictly causal; the forecasts still are)."""
+    selection is not strictly causal; the forecasts still are). `holdout` houses are not read as cross-house
+    references (engine_v2_x, engine_v2_xd) unless `exam`: the exam run that scores the holdout."""
     t0 = time.time()
     reg = dict(REGISTRY)
     vnames = []
@@ -490,6 +499,7 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
     env = env or live_env(house, data)
     env.house = int(house)
     env.archives = str(archives)
+    env.no_refs = () if exam else tuple(int(h) for h in holdout or ())
     orgs = origins(full[full["ts"] <= a_end], warmup_h, step_h)
     last_ts = full["ts"].max()
     tmat = target_matrix(full, target)
@@ -735,7 +745,8 @@ def run(houses: list[int], archives: Path | str, processes: int | None = None, r
     scores = score(rows, reps=reps, seed=int(kw.get("seed", 0)))
     cfg = {"houses": [int(h) for h in houses], "horizons": [float(h) for h in kw.get("horizons", DEFAULT_HORIZONS)],
            **{k: kw[k] for k in ("step_h", "warmup_h", "min_presence", "max_items", "seed", "window_h", "target",
-                                  "extend", "min_sold", "universe", "forecasters", "variants") if k in kw}}
+                                  "extend", "min_sold", "universe", "forecasters", "variants", "holdout", "exam")
+              if k in kw}}
     return {"config": cfg, "houses": [r["info"] for r in res], "scores": scores,
             "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "seconds": round(time.time() - t0, 1),
             "_rows": rows}

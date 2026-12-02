@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import calibrate as _cal
@@ -135,8 +136,11 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
 
 def effect_change_sd(tags: set[str], events: list[Event], priors: Priors, now: datetime, t: datetime) -> float:
     """Uncertainty (log sd) of the event effect's CHANGE from `now` to `t`, for forecast v2: per event, the driver
-    tag's sd times |effect(t) - effect(now)| / runup. item_effect's sd counts the whole effect at `t`, also the part
-    already in today's price, which the price has shown; the audit of Dec 2, 2026 found that it double counts.
+    tag's sd times the largest |effect(x) - effect(now)| for x on the way from `now` to `t`, over runup.
+    item_effect's sd counts the whole effect at `t`, also the part already in today's price, which the price has
+    shown; the audit of Dec 2, 2026 found that it double counts. The largest change on the path, not the change to
+    `t`: after the peak the effect comes back toward today's and the endpoint change shrinks, while whether the bump
+    came at all (and how big it was) is as uncertain as before (red team, Dec 2: +7d sd 0.22 but +30d 0.055).
     The driver is the tag item_effect picks at `t` (at `now` when the event has no effect left at `t`)."""
     var = 0.0
     for e in events:
@@ -155,8 +159,13 @@ def effect_change_sd(tags: set[str], events: list[Event], priors: Priors, now: d
             p, emph = next(((bp, em) for v, bp, em in picks if bp is not None and abs(v) > 1e-4), (None, 1.0))
             if p is None or not p.runup:
                 continue
-            d = (profile_effect(p, (t - e.start).total_seconds() / DAY)
-                 - profile_effect(p, (now - e.start).total_seconds() / DAY)) * emph
+            x0, x1 = (now - e.start).total_seconds() / DAY, (t - e.start).total_seconds() / DAY
+            f0 = profile_effect(p, x0)
+            # the profile is monotone between its ramp start, its peak and the end of its decay: the largest change
+            # on the path is at `t` or at one of those breakpoints inside (now, t)
+            xs = [x1] + [b for b in (p.peak_days - p.lead_days, p.peak_days, p.peak_days + p.decay_days)
+                         if min(x0, x1) < b < max(x0, x1)]
+            d = max(abs(profile_effect(p, x) - f0) for x in xs) * emph
             var += (p.sd * abs(d / p.runup)) ** 2
     return math.sqrt(var)
 
@@ -210,7 +219,12 @@ def forecast_items(
     comes from the item's daily volatility. "v2": the level model of levelmodel.py (fitted on `hourly` at every run:
     the last price relaxing toward the 48-hour and, from 2-3 days on, the 7-day median) and its empirical residual
     bands, widened by the uncertainty of the event effect's change (sd x |effect(t) - effect(now)|); items without
-    hourly prices keep the legacy level and band. Events, drift and the cost push are added the same way in both.
+    hourly prices keep the legacy level and band. Events, drift and the cost push are added the same way in both; v2
+    fits the level model on event-adjusted prices (log price minus each hour's effect) and adds the effect at the target
+    back whole. v2's summary keeps legacy's meaning for its consumers: `level` is the 12-hour median and the best point
+    is ranked and priced on events + drift + cost push alone, among +Nd points up to V2_BEST_MAX_DAYS and event peaks;
+    the level model's own move to it is `best_reversion_part` (log), its median there `best_model_median`, and the last
+    price `level_last` (v2 only columns).
     `cross_house` "offset" (v2 only; settings forecast.cross_house) adds the gap to the other houses minus its usual
     size; `others` = {house: rows ts, item, mkt} or {house: (rows, hours to carry a price forward)}."""
     if model not in ("legacy", "v2"):
@@ -270,7 +284,8 @@ def forecast_items(
     lm, pre, pos = None, {}, {}
     if model == "v2":
         from . import levelmodel
-        lm = levelmodel.fit(hourly, others if cross_house == "offset" else None)
+        lm = levelmodel.fit(hourly, others if cross_house == "offset" else None,
+                            effect=_effect_grid(view, events, priors))
         if lm is not None:
             okm = lm.ok()
             pos = {int(i): p for p, i in enumerate(lm.items) if okm[p]}
@@ -281,7 +296,8 @@ def forecast_items(
     for item, r in view.iterrows():
         tags = set(r.get("tags") or [])
         p_lm = pos.get(int(item))
-        lv = float(level.get(item, r["mkt"])) if p_lm is None else math.exp(float(lm.L[p_lm]))
+        # the summary's level is the 12-hour median in both models: what betting, plan and wagers take the moves from
+        lv = float(level.get(item, r["mkt"]))
         if not lv or lv <= 0:
             continue
         eff_now, _, _ = item_effect(tags, events, priors, now)
@@ -308,7 +324,7 @@ def forecast_items(
         dq = r.get("data_quality")
         thin = dq == "thin" or (dq == "backfill" and snap < 24)
         cap = r.get("cap")
-        best = (None, -1e9, None, 0.0, 0.0, [])
+        best = (None, -1e9, None, 0.0, 0.0, [], 0.0, None)
         best_score = -1e9
         for label, t in targets:
             h_days = max((t - now).total_seconds() / DAY, 0.0)
@@ -317,13 +333,16 @@ def forecast_items(
             # cost push (costpush.py, only when the owner accepted it: forecast.cost_push): an item whose reagents
             # got dearer while it lagged is expected to catch up by `total` (log) over `days`, linearly
             cu = (catch_up or {}).get(int(item))
+            cu_part = cu[0] * min(h_days / max(cu[1], 1.0), 1.0) if cu else 0.0
             if cu:
-                mu += cu[0] * min(h_days / max(cu[1], 1.0), 1.0)
+                mu += cu_part
             if model == "v2":
                 eff_sd = effect_change_sd(tags, events, priors, now, t)
                 band = pre[label][1] if p_lm is not None else None
             if model == "v2" and p_lm is not None:
-                mu += float(pre[label][0][p_lm]) - math.log(lv)
+                # the level model's median (on event-adjusted prices: the effect at t is added back whole) in place of
+                # the level; drift and the cost push on top as in legacy
+                mu += float(pre[label][0][p_lm]) - base_now - (0.0 if lm.adjusted else eff_now)
             if model == "v2" and band is not None:
                 # the level model's empirical 10/90 residual quantiles, the event's sd added in quadrature
                 ez = (1.2816 * band_scale * eff_sd) ** 2
@@ -337,27 +356,54 @@ def forecast_items(
                 p10 = math.exp(mu - 1.2816 * sd)
                 p90 = math.exp(mu + 1.2816 * sd)
                 p25 = math.exp(mu - 0.6745 * sd)
+            if model == "v2":
+                # a band is at least a copper wide on each side, and the 10th percentile at least one copper (a 1-2c
+                # item's p10 rounded to 0)
+                p90 = max(p90, med + 1.0)
+                p10 = max(min(p10, med - 1.0), 1.0)
+                p25 = max(min(p25, med), p10)
             if cap and not pd.isna(cap):
                 med, p10, p90, p25 = cap_band(med, p10, p90, float(cap), p25)
             rows.append({"item": int(item), "label": label, "target": t.isoformat(), "h_days": round(h_days, 2),
                          "median": round(med), "p10": round(p10), "p90": round(p90), "effect": round(eff, 4),
                          "eff_sd": round(band_scale * eff_sd, 4), "drivers": ",".join(drivers)})
             if h_days >= 0.5:
-                if best_target == "risk_adjusted":
+                if model == "v2":
+                    # v2's medians also hold the level model's own move (a spike fading, a dip staying): it is scored at
+                    # up to 2 days, so a +Nd point counts up to V2_BEST_MAX_DAYS and event peaks wherever they fall,
+                    # and the best point is ranked and reported on the moves legacy has (events, drift, cost push)
+                    # from the 12-hour median; the level model's part goes to best_reversion_part. Otherwise an item
+                    # whose last price sat below its median became a "+10% by +30d" opportunity with no event at all
+                    # (red team, Dec 2, 2026: 184 such items on one house).
+                    move = eff - eff_now + drift * h_days / 7.0 + cu_part
+                    m_sum = lv * math.exp(move)
+                    if cap and not pd.isna(cap):
+                        m_sum = min(m_sum, float(cap))
+                    ok = not label.startswith("+") or h_days <= min(V2_BEST_MAX_DAYS, best_max_days
+                                                                     if best_target == "risk_adjusted" else 1e9)
+                    score = m_sum * (p25 / med if best_target == "risk_adjusted" and med > 0 else 1.0)
+                    extra = (mu - math.log(lv) - move, med)
+                elif best_target == "risk_adjusted":
                     # a +Nd point counts up to best_max_days; event peaks count wherever they fall
                     ok = not label.startswith("+") or h_days <= best_max_days
-                    score = p25
+                    score, m_sum, extra = p25, med, (0.0, None)
                 else:
-                    ok, score = True, med
+                    ok, score, m_sum, extra = True, med, med, (0.0, None)
                 if drift_mode == "clamped" and drift > 0 and h_days > 7:
                     score *= math.exp(-drift * (h_days - 7) / 7.0)     # drift past a week earns no rank
                 if ok and score > best_score:
                     best_score = score
-                    best = (label, med, t, eff - eff_now, drift * h_days / 7.0, drivers)
+                    best = (label, m_sum, t, eff - eff_now, drift * h_days / 7.0, drivers) + extra
         confs: list = []
         if best[2] is not None:
             item_effect(tags, events, priors, best[2], confs)
         eff_14, _, drivers_14 = item_effect(tags, events, priors, now + timedelta(days=14))
+        if model == "v2":
+            # the level model's part of the move to the best point (log, from the 12-hour median: the fitted level
+            # and the last price's fade), the model's own median there, and the last price the model starts from
+            v2x = {"best_reversion_part": round(best[6], 4) if best[0] else None,
+                   "best_model_median": round(best[7]) if best[0] and best[7] is not None else None,
+                   "level_last": round(math.exp(float(lm.last_raw[p_lm]))) if p_lm is not None else None}
         summ.append({
             "item": int(item),
             "level": round(lv),
@@ -373,11 +419,42 @@ def forecast_items(
             "best_drivers": ",".join(sorted(set(best[5]))) if best[0] else "",
             "drivers": ",".join(sorted(set(drivers_14))),
             "prior_conf": round(max(confs), 3) if confs else None,
+            **(v2x if model == "v2" else {}),
         })
     out = pd.DataFrame(summ).set_index("item") if summ else pd.DataFrame()
     if lm is not None:
         out.attrs["levelmodel"] = dict(lm.info, items_v2=len(pos))
     return out, pd.DataFrame(rows)
+
+
+EFFECT_STEP_H = 3         # v2's event-adjusted history: the effect is computed every this many hours
+V2_BEST_MAX_DAYS = 2.0   # v2's best point: +Nd horizons up to this many days (the backtest scores up to 2) or a peak
+
+
+def _effect_grid(view: pd.DataFrame, events: list, priors: Priors):
+    """For levelmodel.fit: (hour grid, items) -> hour x item matrix of each item's event effect at each hour (log;
+    0 for items without a matching prior or not in the view). Items sharing a tag set are computed once."""
+    tags_of = {int(i): frozenset(t or []) for i, t in (view["tags"].items() if "tags" in view else [])}
+    known = set()
+    for e in events:
+        for et in event_types_of(e):
+            known |= set(priors.tag_profiles(et))
+
+    def effect(grid: pd.DatetimeIndex, items: pd.Index):
+        out = np.zeros((len(grid), len(items)))
+        groups: dict = {}
+        for j, i in enumerate(items):
+            tg = tags_of.get(int(i), frozenset())
+            if tg & known:
+                groups.setdefault(tg, []).append(j)
+        # every EFFECT_STEP_H hours and the last hour, linear in between (the profiles are smooth over days)
+        at = np.unique(np.r_[np.arange(0, len(grid), EFFECT_STEP_H), len(grid) - 1]) if len(grid) else np.array([], int)
+        times = [grid[k].to_pydatetime() for k in at]
+        for tg, cols in groups.items():
+            col = np.array([item_effect(set(tg), events, priors, t)[0] for t in times])
+            out[:, cols] = np.interp(np.arange(len(grid)), at, col)[:, None]
+        return out
+    return effect
 
 
 def cap_band(med: float, p10: float, p90: float, cap: float, p25: float | None = None):

@@ -41,6 +41,13 @@ level model's residuals at lags 6/12/24/48 hours (interpolated between, held bey
 and the band residuals include it. With the other houses' daily rows only (their market day's average, known at the
 day's close), the gap is up to a day old: the coarse version of what the backtest measured on hourly rows.
 
+Event-adjusted (`effect`, forecast_items passes it): the level model runs on log prices minus each row's event effect
+(the calendar and priors' item_effect at that hour), and forecast_items adds the effect at the target back. Without
+it a run-up already in the price looks like a spike above the 48-hour median (faded) and its days are under-weighted
+in the 7-day median (blended away from day 2): the red team of Dec 2, 2026 measured v2 at 1.10 x the last price at a
+raid's peak where the truth was 1.22 and legacy 1.16. The cross-house gap stays on raw prices (every house has the
+same calendar, so the effect cancels in the gap).
+
 Everything is computed from rows at or before the last snapshot: nothing after it is read.
 """
 
@@ -77,6 +84,7 @@ LIQ_EDGES = np.array([1.0, 10.0, 50.0])            # sales a day: <1 (or unknown
 VOL_EDGES = np.array([0.05, 0.15])                 # robust sd of hourly log changes: <.05 | .05-.15 | .15+
 NLB, NVB = 4, 3
 Q_LO, Q_HI = 0.1, 0.9
+BAND_FLOOR = 0.5         # a cell's side is at least this share of the horizon's pooled quantile (flat items)
 
 XH_LAGS_H = (6, 12, 24, 48)
 XH_MIN_PAIRS = 200
@@ -153,6 +161,9 @@ class LevelModel:
     beta: float = 0.5
     xgap: np.ndarray | None = None                # the clipped offset gap at the last snapshot (with `others`)
     xcoef: dict = field(default_factory=dict)     # {lag_h: (c_dear, c_cheap)}
+    band_pool: dict = field(default_factory=dict)  # {lag_h: (pooled q10, pooled q90)}: the floor of a cell's width
+    adjusted: bool = False                         # fitted on event-adjusted prices (median_log excludes the effect)
+    last_raw: np.ndarray | None = None             # the last price as it was (L is net of the event effect when adjusted)
     info: dict = field(default_factory=dict)
 
     def ok(self) -> np.ndarray:
@@ -165,12 +176,18 @@ class LevelModel:
 
     def band(self, k_h: float) -> tuple[np.ndarray, np.ndarray] | None:
         """(log q10, log q90) of the residual at k_h hours per item, with the median inside the band (q10 <= 0 <= q90);
-        None while no lag has enough residual pairs."""
+        None while no lag has enough residual pairs. A side is never narrower than BAND_FLOOR x the horizon's pooled
+        quantile: a cell of flat-priced items (all residuals 0) would otherwise give a zero-width band."""
         q = _band_at(self, float(k_h))
         if q is None:
             return None
         lo, hi = q
-        return np.minimum(lo[self.lb, self.vb], 0.0), np.maximum(hi[self.lb, self.vb], 0.0)
+        lo, hi = np.minimum(lo[self.lb, self.vb], 0.0), np.maximum(hi[self.lb, self.vb], 0.0)
+        pool = _band_at(self, float(k_h), pooled=True)
+        if pool is not None:
+            lo = np.minimum(lo, BAND_FLOOR * min(float(pool[0]), 0.0))
+            hi = np.maximum(hi, BAND_FLOOR * max(float(pool[1]), 0.0))
+        return lo, hi
 
 
 def _coef(m: LevelModel | dict, k: float, tau: np.ndarray) -> np.ndarray:
@@ -212,12 +229,14 @@ def _predict(m: LevelModel, k: float, A, L, M, B, g=None, xcoef: dict | None = N
 
 # ------------------------------------------------------------------------------------------------ fit
 @_nanquiet
-def _states(hourly: pd.DataFrame, others: dict | None):
+def _states(hourly: pd.DataFrame, others: dict | None, effect=None):
     ts = hourly["ts"]
     last_ts = ts.max()
     grid = pd.date_range(ts.min().floor("h"), last_ts.floor("h"), freq="h")
     items = pd.Index(np.sort(hourly["item"].astype("int64").unique()))
-    x = np.log(_grid_matrix(hourly, "mkt", grid, items, positive=True))
+    x_raw = np.log(_grid_matrix(hourly, "mkt", grid, items, positive=True))
+    eff = effect(grid, items) if effect is not None else None
+    x = x_raw - np.nan_to_num(np.asarray(eff, float)) if eff is not None else x_raw
     sold = _grid_matrix(hourly[hourly["sold_lo"] >= 0], "sold_lo", grid, items) if "sold_lo" in hourly else \
         np.full(x.shape, np.nan)
     gaph = _grid_matrix(hourly[hourly["sold_lo"] >= 0], "gap_h", grid, items) if {"sold_lo", "gap_h"} <= set(hourly) \
@@ -238,8 +257,9 @@ def _states(hourly: pd.DataFrame, others: dict | None):
     vb = np.searchsorted(VOL_EDGES, np.nan_to_num(vol, nan=-1.0), side="right")
     pad = np.vstack([np.full((1, x.shape[1]), np.nan), x, np.full((1, x.shape[1]), np.nan)])
     y = np.nanmedian(np.stack([pad[:-2], pad[1:-1], pad[2:]]), axis=0)     # the target: median of hours t-1, t, t+1
-    G = _cross_gap(x, grid, items, last_ts, others) if others else None
-    return dict(grid=grid, items=items, last_ts=last_ts, x=x, A=A, M=M, L=L, B=B, lb=lb, vb=vb, y=y, G=G)
+    G = _cross_gap(x_raw, grid, items, last_ts, others) if others else None
+    Lr = L if eff is None else pd.DataFrame(x_raw[-ANCHOR_H:]).ffill(limit=ANCHOR_H - 1).to_numpy()[-1]
+    return dict(grid=grid, items=items, last_ts=last_ts, x=x, A=A, M=M, L=L, B=B, lb=lb, vb=vb, y=y, G=G, Lraw=Lr)
 
 
 @_nanquiet
@@ -379,6 +399,7 @@ def _fit_bands(S: dict, m: LevelModel) -> tuple[dict, float]:
                 q10[b, v] = wt * float(np.quantile(rr, Q_LO)) + (1 - wt) * pq[0]
                 q90[b, v] = wt * float(np.quantile(rr, Q_HI)) + (1 - wt) * pq[1]
         out[j] = (q10, q90, pq)
+    m.band_pool = {k: v[2] for k, v in out.items()}
     beta = 0.5
     lags = sorted(out)
     if len(lags) >= 2:
@@ -388,43 +409,48 @@ def _fit_bands(S: dict, m: LevelModel) -> tuple[dict, float]:
     return {k: (v[0], v[1]) for k, v in out.items()}, beta
 
 
-def _band_at(m: LevelModel, k: float):
-    if not m.bands:
+def _band_at(m: LevelModel, k: float, pooled: bool = False):
+    bands = m.band_pool if pooled else m.bands
+    if not bands:
         return None
-    lags = sorted(m.bands)
+    lags = sorted(bands)
     k = max(k, 0.25)
-    if k in m.bands:
-        return m.bands[k]
+    if k in bands:
+        return bands[k]
     if k > lags[-1]:
         s = (k / lags[-1]) ** m.beta
-        return m.bands[lags[-1]][0] * s, m.bands[lags[-1]][1] * s
+        return bands[lags[-1]][0] * s, bands[lags[-1]][1] * s
     if k < lags[0]:
         s = (k / lags[0]) ** m.beta
-        return m.bands[lags[0]][0] * s, m.bands[lags[0]][1] * s
+        return bands[lags[0]][0] * s, bands[lags[0]][1] * s
     hi = next(lg for lg in lags if lg >= k)
     lo = max(lg for lg in lags if lg <= k)
     f = (math.log(k) - math.log(lo)) / (math.log(hi) - math.log(lo))
-    return tuple((1 - f) * a + f * b for a, b in zip(m.bands[lo], m.bands[hi]))
+    return tuple((1 - f) * a + f * b for a, b in zip(bands[lo], bands[hi]))
 
 
-def fit(hourly: pd.DataFrame, others: dict | None = None) -> LevelModel | None:
+def fit(hourly: pd.DataFrame, others: dict | None = None, effect=None) -> LevelModel | None:
     """Fit the level model on an hourly frame (ts tz-aware, item, mkt; sold_lo and gap_h when there). `others`: the
     other houses' rows for the cross-house offset ({house: DataFrame ts, item, mkt} or {house: (DataFrame, ffill_h)}).
+    `effect`: callable (hour grid, items) -> hour x item array of the log event effect at each hour (NaN or 0: none);
+    the model is then fitted on the adjusted prices and `median_log` leaves the effect out (`adjusted`).
     None when there is no hourly price at all."""
     t0 = time.time()
     if hourly is None or hourly.empty or "mkt" not in hourly or not (hourly["mkt"] > 0).any():
         return None
-    S = _states(hourly, others)
+    S = _states(hourly, others, effect)
     now = len(S["A"]) - 1
     taus, maxlag, pairs = _fit_taus(S)
     m = LevelModel(items=S["items"], last_ts=pd.Timestamp(S["last_ts"]), A=S["A"][now], L=S["L"][now], M=S["M"][now],
-                   bucket=S["B"][now], lb=S["lb"][now], vb=S["vb"][now], taus=taus, maxlag=maxlag, pairs=pairs)
+                   bucket=S["B"][now], lb=S["lb"][now], vb=S["vb"][now], taus=taus, maxlag=maxlag, pairs=pairs,
+                   adjusted=effect is not None, last_raw=S["L"][now] if effect is None else S["Lraw"])
     if S["G"] is not None:
         m.xcoef = _fit_cross(S, m)
         m.xgap = S["G"][now] if m.xcoef else None
     m.bands, m.beta = _fit_bands(S, m)
     m.info = {"hours": len(S["A"]), "items": len(m.items), "maxlag": maxlag, "pairs": pairs,
               "band_lags": sorted(m.bands), "beta": round(m.beta, 3), "cross_house": sorted(m.xcoef),
+              "event_adjusted": bool(m.adjusted),
               "seconds": round(time.time() - t0, 2)}
     return m
 

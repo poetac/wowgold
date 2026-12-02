@@ -248,6 +248,23 @@ cost push are added on top exactly as before.
   is added in quadrature and counts only the change of the effect from now to the target (sd x |effect(t) - effect(now)|):
   the part already in today's price has been seen. `band_scale` widens only that event part. Items without hourly
   prices (Auctionator scan rows) keep the legacy level and band.
+- **Events in the level** (red team of Dec 2). The level model is fitted on event-adjusted prices (log price minus the
+  calendar effect item_effect gives at each hour) and the effect at the target is added back whole. Fitted on raw
+  prices it read a run-up already in the price as a spike over the 48-hour median and faded it, then blended it away
+  toward the 7-day median: on a synthetic raid run-up it forecast 1.10 x the last price at the peak where the truth was
+  1.22 (legacy 1.16); adjusted it is within 5% (`tests/test_forecast_v2_fixes.py`). The cross-house gap stays on raw
+  prices (every house has the same calendar). The event's sd counts the largest change of the effect on the way from
+  now to the target, not the change to the target, so points after a peak are not more certain than the peak.
+- **What consumers read.** v2's points (the scored forecast, the item chart, the wager paths) carry the level model's
+  move. Its summary keeps legacy's meaning: `level` is the 12-hour median, and the best point is chosen and priced on
+  events + drift + cost push only, among the +Nd points up to 2 days (the horizons the backtest scores) and the event
+  peaks. The level model's own move to that point is reported apart (`best_reversion_part`, log; `best_model_median`;
+  the last price `level_last`). Otherwise a dip the model expects to recover became a "+10% by +30 d" opportunity with
+  no event behind it (house 111 at its last snapshot: 184 items, legacy 7; 151 best points at +30 d) in the bets, the
+  plan's holds, the farming notes and the addon's forecasts (|return| >= 5%: 796 items, legacy 405). After the change:
+  7, 0 and 401.
+- **Floors.** A band side is at least half the horizon's pooled 10/90 quantile (a cell of flat-priced items had zero
+  width), at least one copper, and the 10th percentile is at least one copper (1-2c items rounded it to 0).
 - **Cross-house offset** (`forecast.cross_house: offset`, v2 only, default off): the item's 24-hour median minus the
   other houses' median of theirs, minus its usual gap, fitted by least absolute deviations on v2's misses. The live
   pipeline has hourly rows of the tracked items for 114 and 117 only, so the daily-only houses enter with their market
@@ -286,8 +303,19 @@ price on the same rows, CRPS from the 10/50/90 pinball losses (lower is better):
 - The cross-house offset adds next to nothing here (1 d miss 16.7 -> 16.6, MAE -0.0002): its usual gap needs 36 hours
   of history, so it acted on the last origins only. With the raw gap standing in until then it hurt at 12 h-1 d (miss
   17.7), so v2 waits for the usual gap. The other houses' daily rows did as well as their hourly rows.
+- Per house and per day the pooled tie at 6 h is wins on the big houses and losses on the small ones: skill vs the last
+  price +0.05 / +0.05 on 111 / 113, -0.09 / -0.11 / -0.12 on 116 / 117 / 120 (`--min-sold 3`: -0.07 to -0.38 on every
+  house), and -0.15 on the origin day Nov 28. At 6 h on small houses the last price is as good or better. From 12 h on
+  v2 beats it on every house and every origin day.
+- +2 d is essentially one origin day: 4,368 of its 5,047 rows start on Nov 28 (679 on Nov 29). With 2-3 origin days the
+  bootstrap's day dimension has 3 or 10 possible draws, so its interval is about the range of the per-day results,
+  not a 95% interval. Nothing here scores the 3-day blend or the band past the last fitted lag: say nothing past 2 d.
+- After the red team's fixes (event-adjusted level, path event sd, floors, the holdout out of the references) the dev
+  numbers moved by at most 0.1 point of miss and 0.002 of coverage (the events' effects changed by about 1% over these
+  days): tracked items v2 6.7 / 11.5 / 16.7 / 19.8 % miss, coverage 0.82 / 0.82 / 0.83 / 0.89.
 - Only three origin market days (two at +2 d), no +3 d target yet, and the structure was chosen on the same five houses.
-  The holdout houses (114, 124) are scored once, separately. The 3-day blend toward the 7-day median rests on the
+  The holdout houses (114, 124) are scored once, separately (`--exam`); a dev run reads neither as a cross-house
+  reference (`--holdout`, default 114 124; before Dec 2 they were references in engine_v2_x). The 3-day blend toward the 7-day median rests on the
   Auctionator-scan study, not on this backtest.
 - Cost: about 4 seconds a run on 1,100 items x 21 days of hourly rows (legacy: 0.7 s); the fit is reported in the
   run's health as `forecast_v2`.
@@ -297,4 +325,7 @@ A volatility needs three closed market days, so in the backtest it never existed
 0.08: coverage 0.45 / 0.44 / 0.44 / 0.52 instead of 0.67 / 0.61 / 0.55 / 0.53 with the old one, CRPS +0.018 / +0.019 /
 +0.016 / +0.002 worse (`--min-sold 3`: the same). Once it exists it is lower, which narrows bands that already held too
 few outcomes. So the legacy forecast keeps the old volatility (`vol_daily_legacy`: UTC days, the open day included);
-the market-day `vol_daily` serves everything else, and v2 does not use it for items with hourly prices.
+the market-day `vol_daily` serves everything else, and v2 does not use it for items with hourly prices. This is on
+purpose and keeps the legacy output equal to main's: `tests/test_forecast_v2_fixes.py` compares legacy on the view as
+the pipeline builds it (both volatility columns) with main's output on the same market (`main_pipeline_view` in
+`tests/data/forecast_legacy_golden.json`, written by main's code).
