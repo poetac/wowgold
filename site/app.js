@@ -9,6 +9,10 @@ const view = document.getElementById("view");
 const tip = document.getElementById("tip");
 
 // ------------------------------------------------------------------ helpers
+function safeUrl(v) {
+  const t = String(v).trim();
+  return /^(https?:|#|\.?\/|data\/|assets\/)/i.test(t) || !/^[a-z][a-z0-9+.-]*:/i.test(t);
+}
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   if (props) {
@@ -17,6 +21,7 @@ function h(tag, props, ...kids) {
       if (k === "class") el.className = v;
       else if (k === "style") el.setAttribute("style", v);
       else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if ((k === "href" || k === "src") && !safeUrl(v)) continue;   // no javascript: or data: links from data
       else el.setAttribute(k, v === true ? "" : v);
     }
   }

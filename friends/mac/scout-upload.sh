@@ -40,8 +40,9 @@ case "${1:-}" in
     echo "Goblin Scout installed in $WOW_DIR/Interface/AddOns/WowGoldScout"
     echo "Paste the upload link the owner sent you (it starts with https://discord.com/api/webhooks/):"
     read -r -s URL; echo
-    case "$URL" in https://discord.com/api/webhooks/*|https://discordapp.com/api/webhooks/*) ;;
-      *) echo "That doesn't look like a Discord webhook link." >&2; exit 1 ;; esac
+    # exactly a webhook link: anything else (a quote, a space, a line break) could add options to curl's config
+    [[ "$URL" =~ ^https://(discord|discordapp)\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$ ]] \
+      || { echo "That doesn't look like a Discord webhook link." >&2; exit 1; }
     umask 077
     printf 'WOW_DIR=%q\nWEBHOOK_URL=%q\n' "$WOW_DIR" "$URL" > "$CONF"
     chmod 600 "$CONF"
