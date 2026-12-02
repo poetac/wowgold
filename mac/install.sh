@@ -41,34 +41,50 @@ SYNC_DIR="${SYNC_DIR:-$WOW_DIR/WowGoldSync}"
 mkdir -p "$SYNC_DIR/state"
 cp "$HERE/wowgold-sync.sh" "$SYNC_DIR/wowgold-sync.sh"
 chmod +x "$SYNC_DIR/wowgold-sync.sh"
-cat > "$SYNC_DIR/config" <<EOF
-WOW_DIR="$WOW_DIR"
-REPO="poetac/wowgold"
-BRANCH="data"
-DATA_URL="https://poetac.github.io/wowgold/addon/WowGold_Data.lua"
-EOF
+# %q: the config is sourced by the sync, so a folder name with a quote, $ or backtick in it must stay text
+printf 'WOW_DIR=%q\nREPO=%q\nBRANCH=%q\nDATA_URL=%q\n' "$WOW_DIR" "poetac/wowgold" "data" \
+  "https://poetac.github.io/wowgold/addon/WowGold_Data.lua" > "$SYNC_DIR/config"
 
-# 3. launchd agent: run whenever SavedVariables change, and every 15 minutes
+# 3. launchd agent: run whenever SavedVariables change, and every 5 minutes
+xml() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }  # a path inside <string>
 WATCH=""
 mkdir -p "$WOW_DIR/WTF/Account"
 for d in "$WOW_DIR"/WTF/Account/*/SavedVariables; do
-  [ -d "$d" ] && WATCH="$WATCH		<string>$d</string>
+  [ -d "$d" ] && WATCH="$WATCH		<string>$(xml "$d")</string>
 "
 done
 if [ -z "$WATCH" ]; then
-  WATCH="		<string>$WOW_DIR/WTF/Account</string>
+  WATCH="		<string>$(xml "$WOW_DIR/WTF/Account")</string>
 "
   echo "No account SavedVariables folder yet (log in once, then re-run this installer to watch it)."
 fi
 PLIST="$HOME/Library/LaunchAgents/com.poetac.wowgold.sync.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 TEMPLATE="$(cat "$HERE/com.poetac.wowgold.sync.plist")"
-TEMPLATE="${TEMPLATE//__SYNC_DIR__/$SYNC_DIR}"
-TEMPLATE="${TEMPLATE//__WATCH_PATHS__/${WATCH%$'\n'}}"
+# Not ${TEMPLATE//token/value}: in bash 5.2 an & in the value stands for the matched text, and quoting it to stop
+# that reads differently in macOS's bash 3.2. Cutting at each token works the same in both.
+fill() {  # $1 text, $2 token, $3 value -> the text with every token replaced
+  local t="$1" out=""
+  while [[ "$t" == *"$2"* ]]; do out="$out${t%%"$2"*}$3"; t="${t#*"$2"}"; done
+  printf '%s' "$out$t"
+}
+TEMPLATE="$(fill "$TEMPLATE" __SYNC_DIR__ "$(xml "$SYNC_DIR")")"
+TEMPLATE="$(fill "$TEMPLATE" __WATCH_PATHS__ "${WATCH%$'\n'}")"
 printf '%s\n' "$TEMPLATE" > "$PLIST"
 plutil -lint "$PLIST" >/dev/null
 launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+# bootout returns before the old agent is gone, and bootstrap then fails ("Bootstrap failed: 5: Input/output
+# error"), which stopped the installer halfway. Wait and try again a few times.
+loaded=0
+for _ in 1 2 3 4 5; do
+  if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then loaded=1; break; fi
+  sleep 2
+done
+if [ "$loaded" != 1 ]; then
+  echo "Could not load the sync agent. Log out and back in (it loads at login), or run:" >&2
+  echo "  launchctl bootstrap gui/$(id -u) \"$PLIST\"" >&2
+  exit 1
+fi
 echo "Sync agent loaded: $PLIST"
 
 if security find-generic-password -s wowgold-sync -a github >/dev/null 2>&1; then
