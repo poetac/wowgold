@@ -5,11 +5,16 @@
 -- runs. This addon writes what the game already showed them into WowGoldScoutDB (its own SavedVariables file, so it
 -- carries nothing else: no characters, bags or gold), and an uploader sends that file to the toolkit.
 --
+-- What it gives back to the friend: a line on item tooltips ("Scout: lowest seen 4s 49c (2 h ago)", and the usual
+-- price once the item was seen on a few days) and /scout price, read from this install's own sightings and nothing
+-- else: no toolkit data, nothing sent anywhere.
+--
 -- It only listens. It never searches, scans, buys, posts or clicks (rule 3): every price in it is one the game sent
 -- because the player (or Auctionator, at the player's click) asked for it. Seller names are never read.
 --
 -- WowGoldScoutDB = {
---   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.1.0", paused = false,
+--   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.3.0", paused = false,
+--   tips = true (price lines on item tooltips: /scout tips off|on; files from 0.1 and 0.2 have none and start on),
 --   obs = { { t = epoch, k = "full" | "browse" | "commodity" | "item", r = realm, f = faction, z = zone, s = subzone,
 --             d = "item:minUnitBuyout:quantity:listings;..." }, ... },   -- oldest first, capped
 --   bugs = { { u = uid, t = epoch, text = "...", v = version, build = "70399", z = zone }, ... },
@@ -21,7 +26,7 @@
 -- GoblinScoutUpload (Upload.lua, which the uploader on the friend's computer rewrites; the game reads it at login):
 --   { t = epoch of the last try, ok = true | false, bytes = size sent, note = "sent" | "offline" | "link_off" | ... }
 
-local VERSION = "0.2.0"
+local VERSION = "0.3.0"
 local S = {}
 GoblinScout = S
 S.version = VERSION
@@ -60,6 +65,8 @@ function S.InitDB()
 	if type(DB.id) ~= "string" or not DB.id:match("^s%-%x+$") then DB.id = randomId() end
 	if type(DB.obs) ~= "table" then DB.obs = {} end
 	if type(DB.bugs) ~= "table" then DB.bugs = {} end
+	if type(DB.tips) ~= "boolean" then DB.tips = true end
+	S.ResetIndex()
 	while #DB.bugs > S.MAX_BUGS do table.remove(DB.bugs, 1) end
 	S.Prune()   -- an older version's file, or caps that got smaller, are applied at once
 	return DB
@@ -152,7 +159,9 @@ function S.Flush(kind)
 			local d, n = encode(b.rows)
 			if n > 0 then
 				local realm, faction, zone, sub = where()
-				table.insert(DB.obs, { t = b.t, k = k, r = realm, f = faction, z = zone, s = sub, d = d, n = n })
+				local o = { t = b.t, k = k, r = realm, f = faction, z = zone, s = sub, d = d, n = n }
+				table.insert(DB.obs, o)
+				S.IndexAdd(o)
 				session.snaps, session.prices = session.snaps + 1, session.prices + n
 			end
 		end
@@ -248,7 +257,9 @@ function S.OnFullScan()
 		local d, n = encode(rows)
 		if n > 0 then
 			local realm, faction, zone, sub = where()
-			table.insert(DB.obs, { t = started, k = "full", r = realm, f = faction, z = zone, s = sub, d = d, n = n, a = total })
+			local o = { t = started, k = "full", r = realm, f = faction, z = zone, s = sub, d = d, n = n, a = total }
+			table.insert(DB.obs, o)
+			S.IndexAdd(o)
 			session.snaps, session.prices = session.snaps + 1, session.prices + n
 			prune()
 		end
@@ -294,6 +305,195 @@ local function kb(b)
 	return string.format("%d KB", math.max(1, math.floor(b / 1000 + 0.5)))
 end
 local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+
+-------------------------------------------------------------------------------- what you saw: tooltips and /scout price
+-- Read from this install's own sightings only. The index (item -> its newest sighting and the lowest price of each
+-- day) is built on the first hover after a login or /reload and then grows with each sighting stored, so a hover
+-- costs a table lookup, never a pass over the saved file. Sightings the caps drop mid-session stay in it until the
+-- next /reload: they were still seen.
+S.USUAL_DAYS = 3           -- the usual price shows once an item was seen on this many days (of the last KEEP_DAYS)
+local index                -- item -> { t = newest sighting, p = its lowest price, days = { [day] = that day's lowest } }
+
+-- A day starts at 10:00 UTC, like the toolkit's market day.
+local function marketDay(t) return math.floor((t - 36000) / 86400) end
+
+local function indexObs(o)
+	if type(o) ~= "table" or type(o.d) ~= "string" then return end
+	local t = tonumber(o.t)
+	if not t then return end
+	local day = marketDay(t)
+	for id, p in o.d:gmatch("(%d+):(%d+)[^;]*") do
+		id, p = tonumber(id), tonumber(p)
+		if id and p and p > 0 then
+			local e = index[id]
+			if not e then
+				e = { t = t, p = p, days = {} }
+				index[id] = e
+			elseif t > e.t then
+				e.t, e.p = t, p
+			elseif t == e.t and p < e.p then
+				e.p = p
+			end
+			local low = e.days[day]
+			if not low or p < low then e.days[day] = p end
+		end
+	end
+end
+
+function S.ResetIndex() index = nil end
+function S.IndexAdd(o) if index then indexObs(o) end end
+local function buildIndex()
+	index = {}
+	for _, o in ipairs(DB and DB.obs or {}) do indexObs(o) end
+	S.indexBuilds = (S.indexBuilds or 0) + 1
+end
+
+-- What this install saw of an item: { t, p, usual, days } (usual only once it was seen on USUAL_DAYS days), or nil.
+function S.Seen(itemID)
+	itemID = tonumber(itemID)
+	if not itemID or DB == nil then return nil end
+	if not index then buildIndex() end
+	local e = index[itemID]
+	local t, p = e and e.t, e and e.p
+	local lows = {}
+	local first = marketDay(now()) - S.KEEP_DAYS + 1
+	if e then for day, low in pairs(e.days) do if day >= first then lows[day] = low end end end
+	-- just seen at the auction house and not stored yet (stored when it closes)
+	for _, b in pairs(open) do
+		local r = b.rows[itemID]
+		if r then
+			if not t or b.t >= t then t, p = b.t, (b.t == t and math.min(p, r[1]) or r[1]) end
+			local day = marketDay(b.t)
+			if not lows[day] or r[1] < lows[day] then lows[day] = r[1] end
+		end
+	end
+	if not t then return nil end
+	local list = {}
+	for _, low in pairs(lows) do list[#list + 1] = low end
+	local usual
+	if #list >= S.USUAL_DAYS then   -- the middle of the daily lows: one odd day doesn't move it
+		table.sort(list)
+		local m = math.floor(#list / 2)
+		usual = (#list % 2 == 1) and list[m + 1] or math.floor((list[m] + list[m + 1]) / 2)
+	end
+	return { t = t, p = p, usual = usual, days = #list }
+end
+
+-- Copper as the game writes it, the two biggest parts with coin-colored letters (4s 49c, 12g 5s); zero is a dash.
+local COIN_COLOR = { g = "ffe0b443", s = "ffc3cad6", c = "ffcf8a55" }
+local function coin(n, k) return n .. "|c" .. COIN_COLOR[k] .. k .. "|r" end
+function S.Money(c)
+	c = math.floor((tonumber(c) or 0) + 0.5)
+	if c <= 0 then return "\226\128\148" end   -- an em dash
+	local g, s, cc = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
+	if g > 0 then return coin(g, "g") .. (s > 0 and (" " .. coin(s, "s")) or "") end
+	if s > 0 then return coin(s, "s") .. (cc > 0 and (" " .. coin(cc, "c")) or "") end
+	return coin(cc, "c")
+end
+
+-- "lowest seen 4s 49c (2 h ago)" and "usual 4s 80c over 5 days" (nil when there's no usual yet); nil when never seen.
+function S.PriceText(itemID)
+	local s = S.Seen(itemID)
+	if not s then return nil end
+	local low = string.format("lowest seen %s (%s)", S.Money(s.p), ago(s.t))
+	local usual = s.usual and string.format("usual %s over %d days", S.Money(s.usual), s.days) or nil
+	return low, usual
+end
+
+local NAME = "|cffc9a227Scout|r"
+function S.TooltipLines(itemID)
+	local low, usual = S.PriceText(itemID)
+	if not low then return nil end
+	local out = { NAME .. ": " .. low }
+	if usual then out[2] = "  " .. usual end
+	return out
+end
+
+-- Tooltip hooks: the game may report one item to one tooltip more than once (and both hooks below can fire), so a
+-- tooltip carries the item it already has the line for until it is cleared.
+local tipped = setmetatable({}, { __mode = "k" })   -- tooltip -> item id it already shows
+local clearHooked = setmetatable({}, { __mode = "k" })
+local function watchClear(tooltip)
+	if clearHooked[tooltip] or not tooltip.HookScript then return end
+	clearHooked[tooltip] = true
+	pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", function(self) tipped[self] = nil end)
+end
+
+local function addTooltip(tooltip, itemID)
+	if DB == nil or DB.tips == false then return end
+	itemID = tonumber(itemID)
+	if not (itemID and tooltip and tooltip.AddLine) then return end
+	if tipped[tooltip] == itemID then return end
+	local lines = S.TooltipLines(itemID)
+	if not lines then return end
+	watchClear(tooltip)
+	tipped[tooltip] = itemID
+	for _, l in ipairs(lines) do tooltip:AddLine(l, 0.85, 0.85, 0.85) end
+end
+
+local function onTooltip(tooltip, data)
+	local itemID = type(data) == "table" and (data.id or data.itemID) or nil
+	if not itemID and tooltip and tooltip.GetItem then
+		local ok, _, link = pcall(tooltip.GetItem, tooltip)
+		itemID = ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+	end
+	local ok, err = pcall(addTooltip, tooltip, itemID)
+	if not ok and S.debug then say("|cffff5050tooltip: " .. tostring(err) .. "|r") end
+end
+S.OnTooltip = onTooltip
+
+-- Both ways in, whichever the client has; the guard above keeps it to one line set per tooltip.
+S.tooltipHooks = {}
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+	if pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, onTooltip) then
+		table.insert(S.tooltipHooks, "TooltipDataProcessor")
+	end
+end
+for _, tip in ipairs({ rawget(_G, "GameTooltip") or false, rawget(_G, "ItemRefTooltip") or false }) do
+	if tip and tip.HookScript and pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self) onTooltip(self, nil) end) then
+		table.insert(S.tooltipHooks, "OnTooltipSetItem")
+	end
+end
+
+-- An item from what was typed after /scout price: a shift-clicked link, an item id, or a name the game knows.
+local function itemInfo(x)
+	local f = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+	if not f then return nil end
+	local ok, name, link = pcall(f, x)
+	if ok then return name, link end
+	return nil
+end
+
+function S.FindItem(text)
+	text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if text == "" then return nil end
+	local id = tonumber(text:match("item:(%d+)")) or tonumber(text:match("^#?(%d+)$"))
+	local name = text:match("|h%[(.-)%]|h")
+	if not id then
+		local n, link = itemInfo(text)
+		id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+		name = n
+	end
+	if id and not name then name = itemInfo(id) end
+	return id, name
+end
+
+function S.PriceLine(text)
+	local id, name = S.FindItem(text)
+	if not id then
+		if tostring(text or ""):match("%S") then
+			return string.format("I can't find \"%s\". Shift-click the item into the line, or hover it once and try again.",
+				tostring(text):sub(1, 60))
+		end
+		return "Which item? /scout price, then shift-click an item (or type its name)."
+	end
+	local label = name or ("item " .. id)
+	local low, usual = S.PriceText(id)
+	if not low then
+		return string.format("%s: not seen at the auction house in the last %d days.", label, S.KEEP_DAYS)
+	end
+	return string.format("%s: %s%s.", label, low, usual and ("; " .. usual) or "")
+end
 
 -- What the uploader on this computer last reported (Upload.lua, read when the game loaded): nil when it never ran.
 local UPLOAD_NOTES = {
@@ -381,6 +581,8 @@ end
 S.HELP = {
 	"/scout: what it holds, and whether the last upload worked.",
 	"/scout off: pause (nothing new is recorded). /scout on: record again.",
+	"/scout price <item>: the lowest price you saw for it and its usual price. Shift-click the item or type its name.",
+	"/scout tips off: no price lines on item tooltips. /scout tips on: show them again.",
 	"/scout bug <what happened>: report a problem to the owner.",
 	"It only reads what the auction house already shows you. It never searches, buys, posts or clicks, and never reads sellers' names.",
 }
@@ -399,6 +601,18 @@ local function slash(msg)
 		DB.paused = true; S.Flush(); say("paused: nothing new is recorded until /scout on.")
 	elseif cmd == "on" or cmd == "resume" then
 		DB.paused = false; say("recording again.")
+	elseif cmd == "price" or cmd == "p" then
+		say(S.PriceLine(rest))
+	elseif cmd == "tips" or cmd == "tooltip" or cmd == "tooltips" then
+		local arg = (rest or ""):lower()
+		if arg == "off" then
+			DB.tips = false; say("tooltips off: items show no Scout line. /scout tips on shows them again.")
+		elseif arg == "on" then
+			DB.tips = true; say("tooltips on: items you've seen at the auction house show the lowest price you saw.")
+		else
+			say(DB.tips == false and "tooltips are off. /scout tips on shows the lowest price you saw on items."
+				or "tooltips are on. /scout tips off hides the Scout line.")
+		end
 	elseif cmd == "help" or cmd == "?" then
 		for _, l in ipairs(S.HELP) do say(l) end
 	elseif cmd == "" or cmd == "status" then

@@ -18,6 +18,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 MAC = REPO / "friends" / "mac" / "scout-upload.sh"
 WIN = REPO / "friends" / "windows" / "scout-upload.ps1"
+SCOUT_VERSION = re.search(r"^## Version: *(\S+)", (REPO / "addon" / "WowGoldScout" / "WowGoldScout.toc")
+                          .read_text(encoding="utf-8"), re.M).group(1)
 URL = "https://discord.com/api/webhooks/123456789012345678/AbC-def_ghi"
 
 CURL = r"""#!/bin/bash
@@ -215,7 +217,7 @@ def test_check_says_what_is_set_up_and_sends_nothing(mac):
     mac.saved(game)
     r = mac.run("check")
     assert r.returncode == 0, r.stdout
-    assert "- Addon: installed, version 0.2.0" in r.stdout
+    assert f"- Addon: installed, version {SCOUT_VERSION}" in r.stdout
     assert "- Upload link: works" in r.stdout and "- Background upload: running every 10 minutes" in r.stdout
     assert "would be sent on the next run" in r.stdout and "All good." in r.stdout
     assert not mac.posts() and URL not in r.stdout
