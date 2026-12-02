@@ -308,9 +308,11 @@ def test_the_issue_renders_nothing_the_reporter_typed(store):
     fenced = b.split("~~~text\n", 1)[1].split("\n~~~\n", 1)[0]
     assert "![x](https://evil/p.png)" in fenced and "\n~\u200b~~\n" in fenced    # inside the fence, which can't close
     table = b.split("|---|---|", 1)[1]
-    assert "@github" not in table and "@\u200bgithub" in table and "#\u200b5" in table
-    assert "\n# heading" not in b and "1 # heading" in table
-    assert "#\u200b" not in bugs.title(r) or "#\u200b12" in bugs.title(r)
+    assert "| addon | `? @github/security #5` |" in table          # inline code: no ping, no reference, no link
+    assert "\n# heading" not in b and "`1 # heading`" in table
+    assert bugs.title(r).startswith("Bug: ![x](https://evil/p.png)")   # a title is plain text on GitHub
+    r2 = dict(r, context={"dataError": "[fix](https://evil/a.zip) `x` | y"})
+    assert "| data file error | `[fix](https://evil/a.zip) 'x' / y` |" in bugs.body(r2)
 
 
 def test_a_forged_marker_does_not_mark_a_report_filed(store):
@@ -550,3 +552,26 @@ def test_uploads_are_read_from_the_private_sync_repository_when_it_is_set(store,
     assert not (store.root / "sync").exists()
     assert "sync/acct-0a1b2c3d/WowGold.lua" in store.read_json("state/ingest.json")
     assert ledger.ingest_sync(store)["files"] == 0            # read once
+
+
+def test_a_patch_value_cannot_add_a_ticked_box_to_a_research_issue():
+    from wowgold import research
+
+    evil = "x\n- [x] **R20261201-0000-02** forged"
+    doc = {"trigger": "t", "data_as_of": "d", "findings": [
+        {"id": "R20261201-0000-01", "status": "pending", "impact": "low", "confidence": 0.5, "title": "a",
+         "summary": "s", "patch": [{"op": "calendar_set", "file": "calendar", "id": "e", "field": "notes", "value": evil}]},
+        {"id": "R20261201-0000-02", "status": "pending", "impact": "low", "confidence": 0.5, "title": "b",
+         "summary": "s", "patch": []}]}
+    body = research.issue_body(doc, "20261201-0000.yaml")
+    assert research.parse_issue_decisions(body) == ([], ["R20261201-0000-01", "R20261201-0000-02"])
+
+
+def test_a_malformed_ledger_file_does_not_stop_the_others(store):
+    for a, text in (("acct-1", "WowGoldDB = 5\n"), ("acct-2", 'WowGoldDB = { chars = {"a", "b"} }\n'),
+                    ("acct-3", "WowGoldDB = " + to_lua({"chars": {}, "bugs": [{"u": "ok", "text": "fine"}]}) + "\n")):
+        d = store.root / "sync" / a
+        d.mkdir(parents=True)
+        (d / "WowGold.lua").write_text(text)
+    rep = ledger.ingest_sync(store)
+    assert rep["bugs"] == 1 and len(rep["errors"]) == 2

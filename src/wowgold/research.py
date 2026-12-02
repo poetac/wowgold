@@ -1256,7 +1256,7 @@ def issue_body(doc: dict, update_name: str) -> str:
         lines.append(f"  {one(f['summary'])}")
         for op in f.get("patch") or []:
             why = validate_op(op)
-            lines.append(f"  `{patch_summary(op)}`" + (f" (will be refused: {why})" if why else ""))
+            lines.append(f"  `{one(patch_summary(op)).replace('`', chr(39))}`" + (f" (will be refused: {why})" if why else ""))
     if not doc["findings"]:
         lines.append("No findings this time: the assumptions match the data.")
     return "\n".join(lines)

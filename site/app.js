@@ -10,7 +10,7 @@ const tip = document.getElementById("tip");
 
 // ------------------------------------------------------------------ helpers
 function safeUrl(v) {
-  const t = String(v).trim();
+  const t = String(v).replace(/[\x00-\x20\x7f]/g, "");   // browsers drop these before reading a scheme
   return /^(https?:|#|\.?\/|data\/|assets\/)/i.test(t) || !/^[a-z][a-z0-9+.-]*:/i.test(t);
 }
 function h(tag, props, ...kids) {

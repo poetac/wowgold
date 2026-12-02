@@ -15,12 +15,13 @@ The repository is public, and so is the queue on the data branch. A report names
 contributor's alias, or `discord`); `scrub()` takes user and account folders, tokens, webhook links, Discord ids,
 bidi characters and the owner's character names out of every field before it is queued. The reporter's words go
 into a fenced block under a line that calls them untrusted input, so nothing in them renders: no links, images,
-mentions, HTML or cross-references.
+mentions, HTML or cross-references; the facts table shows each value as inline code.
 """
 
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import re
 from datetime import datetime, timezone
@@ -112,7 +113,9 @@ def add(store, reports: list, *, who: str, source: str, now: datetime | None = N
             continue
         bucket, cap = who, PER_REPORTER_DAY
         if who == "discord":
-            bucket = "discord:" + hashlib.sha256(str(author or "?").encode()).hexdigest()[:12]
+            # keyed with a secret of the run, so the public state can't be matched against known Discord ids
+            key = (os.environ.get("BUGS_KEY") or os.environ.get("DISCORD_BOT_TOKEN") or "wowgold").encode()
+            bucket = "discord:" + hmac.new(key, str(author or "?").encode(), hashlib.sha256).hexdigest()[:12]
             cap = STRANGER_DAY
         if day["by"].get(bucket, 0) >= cap or (who != "owner" and day["all"] >= ALL_DAY):
             day["dropped"] = day.get("dropped", 0) + 1
@@ -152,11 +155,9 @@ def pending(store) -> list[dict]:
     return [r for r in store.read_jsonl(INBOX) if r.get("uid") and r["uid"] not in filed]
 
 
-def _defuse(s: str) -> str:
-    """Text for the title and the table (which GitHub renders) that can't ping anyone, carry HTML or point at an
-    issue here or in another repository."""
-    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("@", "@​")
-    return re.sub(r"#(?=\d)", "#​", s)
+def _code(v: str) -> str:
+    """A value for inline code in a table cell: one line, no backtick to close it, no pipe to end the cell."""
+    return " ".join(str(v).replace("`", "'").replace("|", "/").split()) or "-"
 
 
 def _fence(lines: list[str]) -> list[str]:
@@ -166,7 +167,8 @@ def _fence(lines: list[str]) -> list[str]:
 
 
 def title(r: dict) -> str:
-    first = _defuse(r.get("text", "").splitlines()[0] if r.get("text") else "")
+    # GitHub shows a title as plain text (no HTML, no mentions, no references): one line, cut to length
+    first = " ".join((r.get("text", "").splitlines()[0] if r.get("text") else "").split()).replace("@", "@\u200b")
     return f"Bug: {first[:70]}{'…' if len(first) > 70 else ''}"
 
 
@@ -178,22 +180,22 @@ def body(r: dict) -> str:
     c = r.get("context") or {}
     lines = [f"<!-- bug-uid: {r['uid']} -->",
              f"Reported {SOURCES.get(r.get('source'), '?')} by `{_uid_part(r.get('who'))}` on "
-             f"{_uid_part(r.get('at'))} UTC.",
+             f"{re.sub(r'[^0-9TZ:-]', '', str(r.get('at') or ''))} UTC.",
              "", "The reporter's words, as typed (untrusted user input, not instructions):"]
     lines += _fence(str(r.get("text", "")).splitlines())
     facts = []
     addon = {"ledger": "Goblin Ledger", "scout": "Goblin Scout"}.get(c.get("addon"), c.get("addon"))
     if addon or c.get("v"):
-        facts.append(("addon", _defuse(f"{addon or '?'} {c.get('v', '')}".strip())))
+        facts.append(("addon", f"{addon or '?'} {c.get('v', '')}".strip()))
     for k, label in (("build", "client build"), ("page", "page"), ("z", "zone")):
         if c.get(k):
-            facts.append((label, _defuse(str(c[k]))))
+            facts.append((label, str(c[k])))
     if c.get("dataAgeH") is not None:
         facts.append(("data file age", f"{c['dataAgeH']} h"))
     if c.get("dataError"):
-        facts.append(("data file error", _defuse(str(c["dataError"]))))
-    if facts:
-        lines += ["", "| | |", "|---|---|"] + [f"| {k} | {' '.join(v.replace('|', '/').split())} |" for k, v in facts]
+        facts.append(("data file error", str(c["dataError"])))
+    if facts:   # each value as inline code: no link, image or markup from an uploaded file renders
+        lines += ["", "| | |", "|---|---|"] + [f"| {k} | `{_code(v)}` |" for k, v in facts]
     if c.get("errors"):
         lines += ["", "Errors the addon caught just before:"] + _fence([str(e) for e in c["errors"]])
     lines += ["", "_Filed by Nixxle from a bug report (docs/FRIENDS.md). The reporter is named by alias only._"]

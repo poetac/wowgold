@@ -13,7 +13,7 @@ summary is `docs/notes/2026-11-28-overnight.md`._
 ## Dec 1, ~7:30 pm Phoenix: a security pass (a pull request, not merged yet)
 - Bug reports scrubbed (paths, account folders, tokens, webhook links, Discord ids, his character names) and fenced
   as untrusted text; forged markers ignored; per-stranger caps. Friends' files can no longer stall Nixxle or grow a
-  day file past GitHub's limit. The PC heartbeat works with an Actions-only token. Dashboard CSP. 379 tests.
+  day file past GitHub's limit. The PC heartbeat works with an Actions-only token. Dashboard CSP. 381 tests.
   The reasons are in DECISIONS.md (Dec 2, the security pass).
 - **Optional, his choice**: the private sync repository (docs/SYNC_REPO.md, about 15 minutes): his uploads leave the
   public data branch, and no token on the Mac can push code any more. Nothing changes until he sets it up.

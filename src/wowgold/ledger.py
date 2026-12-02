@@ -71,6 +71,9 @@ def ingest_sync(store: Store) -> dict:
         except (LuaParseError, RecursionError, ValueError) as exc:
             report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
+        if not isinstance(db, dict) or not isinstance(db.get("chars") or {}, dict):
+            report["errors"].append(f"{rel}: not a Goblin Ledger table")
+            continue
         account = f.parent.name
         report["files"] += 1
         try:
@@ -93,7 +96,7 @@ def ingest_sync(store: Store) -> dict:
             new, changed = _merge_vendor(store, db.get("vendor"))
             report["vendor_new"] = report.get("vendor_new", 0) + new
             report["vendor_changed"] = report.get("vendor_changed", 0) + changed
-        except (ValueError, TypeError, OverflowError, KeyError, RecursionError) as exc:  # one bad file can't stop the others
+        except (ValueError, TypeError, OverflowError, KeyError, RecursionError, AttributeError) as exc:  # one bad file can't stop the others
             report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
         state[rel] = sha

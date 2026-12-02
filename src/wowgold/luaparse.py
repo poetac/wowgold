@@ -69,7 +69,12 @@ def _tokens(text: str):
                 if end < 0:
                     raise LuaParseError(f"unfinished long bracket at {pos}")
                 if not lo.group(1):
-                    yield ("str", text[lo.end():end])
+                    body = text[lo.end():end]
+                    for nl in ("\r\n", "\n\r", "\n", "\r"):     # Lua skips a newline right after the opener
+                        if body.startswith(nl):
+                            body = body[len(nl):]
+                            break
+                    yield ("str", body)
                 pos = end + len(close)
                 continue
         m = _TOKEN.match(text, pos)
