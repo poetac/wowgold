@@ -180,6 +180,16 @@ def collect_house(
         if 0 < gap <= MAX_DIFF_GAP_HOURS:
             sales = diff_snapshots(prev, df, gap, newest_first=counts_newest_first(snap_ts)).per_item
     diff_gap = gap if sales is not None else None
+    n_fates = None
+    if sales is not None:
+        # listing fates (fates.py): counts only, from the same pair the sales count trusted; never from a stale or
+        # missing baseline. A derived extra: a bug in it must never cost a house its snapshot.
+        try:
+            from .fates import record as record_fates
+            n_fates = record_fates(store, house, prev, df, prev_ts, snap_ts, gap)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("listing fates not written: %s", type(exc).__name__)
+            store.warnings.append(f"fates {house}: {type(exc).__name__}")
 
     day = settings.market_day(snap_ts)
     closed_day = None
@@ -228,6 +238,7 @@ def collect_house(
         "hourly_rows": hourly_rows,
         "closed_day": closed_day,
         "flips": n_flips,
+        "fates": n_fates,           # cells of listing fates written for the hour (None: not counted)
         "baseline": baseline,       # none (first snapshot / cache lost), stale (cache older than the data), ok
         "_stats": stats,  # in-memory only (used by the tracked-set refresh), stripped before writing
     }

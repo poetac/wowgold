@@ -66,6 +66,30 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   check for any pair. The bar, written before a second pair existed: under 1% of cheaper listings unchanged, 95%
   or more of the newer ones gone, and the older long-dated ones gone at under a third of the newer ones' rate.
   If the first two fail, the new series is not used until the walk has been looked at again.
+- **P1 What happens to a post in its first hour.** (Stated Dec 2, before any hour was recorded. The only numbers
+  seen were the totals of the raw pairs of Nov 29 and 30, run once to size the file; those two hours are not part
+  of the reading.) Every posting number so far rests on one raw hour a day. From the release that ships `fates.py`,
+  every counted hour on every house goes to `learn/fates/` (docs/DATA.md): each listing taken, partly taken,
+  pulled, lapsed, passed by a newer post, or still standing, per cell of price against the lowest, place in the
+  buyers' order and age. Read after 5 full market days with at least 20 recorded hours each on house 114; commodities
+  only; 90% ranges from resampling whole market days; every share per house and pooled.
+  - *P1a The matched post goes first.* RUNBOOK's posting advice: match the lowest price, the newest sells first.
+    x = the share of listings first in line at the lowest (`band eq1, pos 1`) taken or partly taken within the
+    hour; y = the same for those second to fifth at the lowest (`eq1, 2-5`). **Holds** if x - y has its range above
+    zero pooled, on house 114, and on at least 6 of 7 houses. **Fails** if the range of x - y includes zero pooled
+    and on house 114: the advice goes back to the owner as a finding.
+  - *P1b How soon a post is passed.* Of fresh listings first in line at the lowest (`eq1, 1, fresh`), the share
+    passed within the hour (a newer post now at or under its price), and the share that kept first place. A number
+    with its range, no bar: it says how long a matched post stays first in line, for the posting hint (H5, H9).
+  - *P1c How the market posts.* Of new posts (`born`), the share under the lowest (`lt1`), at it (`eq1`), and above
+    it, per house: how many sellers undercut rather than match.
+  - *P1d How much of a whole-listing sale could be a cancel.* Long-dated listings at the lowest that left from
+    behind the walk (`pulled`) against those that left from its front (`taken`), in the same cells: if sellers
+    pull a listing at the lowest about as often from behind as the walk takes it from the front, the
+    whole-listing part of `sold_lo` carries that much doubt; if pulls are rare there, it carries little.
+  - *The recorder's own check, first.* For every market day after the release, the pair in `raw-YYYY-MM`
+    (`raw114_<day>`, `rawb114_<day>`) recounted with `fates.listing_fates` must equal that hour's stored cells
+    with `age` pooled. A difference stops the reading until the recorder is fixed.
 - **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
   `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
   today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter

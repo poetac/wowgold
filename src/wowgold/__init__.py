@@ -5,6 +5,7 @@ Layout (see docs/ARCHITECTURE.md):
   snapshot   raw auctions -> per-item order-book stats, and sales estimates from consecutive snapshots
   store      the `data` branch: hourly/daily price history, state, static metadata, sync uploads
   collect    one collection run (fetch, aggregate, persist)
+  fates      each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
   analytics  history loading, market index, bands, volatility
