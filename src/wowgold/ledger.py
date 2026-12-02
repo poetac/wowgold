@@ -53,7 +53,9 @@ def _event_key(e: dict) -> str:
 
 def ingest_sync(store: Store) -> dict:
     """Parse every changed SavedVariables upload and merge it into inventory + events."""
-    sync_dir = store.root / "sync"
+    from .store import sync_root
+
+    sync_dir = sync_root(store)
     state = store.read_json("state/ingest.json", {}) or {}
     inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
     report = {"files": 0, "chars": 0, "new_events": 0, "errors": []}
@@ -61,7 +63,7 @@ def ingest_sync(store: Store) -> dict:
         return report
     for f in sorted(sync_dir.glob("*/WowGold.lua")):
         sha = _sha(f)
-        rel = str(f.relative_to(store.root))
+        rel = f"sync/{f.parent.name}/{f.name}"      # the same key wherever the uploads are read from
         if state.get(rel) == sha:
             continue
         try:
@@ -96,7 +98,8 @@ def ingest_sync(store: Store) -> dict:
             continue
         state[rel] = sha
     # uploads that are gone (an account alias retired by the Mac sync) leave no trace in the ingest state
-    state = {k: v for k, v in state.items() if (store.root / k).exists()}
+    state = {k: v for k, v in state.items()
+             if not k.startswith("sync/") or (sync_dir / k[len("sync/"):]).exists()}
     inv["updated"] = datetime.now(timezone.utc).isoformat()
     store.write_json("ledger/inventory.json", inv)
     store.write_json("state/ingest.json", state)

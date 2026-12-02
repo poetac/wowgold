@@ -326,7 +326,9 @@ def _note(store, who: str, rep: dict, now: datetime) -> None:
 def ingest_synced(store, cfg: dict | None = None, now: datetime | None = None, boundary_hour: int = 10) -> dict:
     """The owner's own Goblin Scout files, uploaded by the Mac sync next to WowGold.lua."""
     rep: dict[str, Any] = {"files": 0, "added": 0, "bugs": 0, "errors": []}
-    d = Path(store.root) / "sync"
+    from .store import sync_root
+
+    d = sync_root(store)
     for f in sorted(d.glob("*/WowGoldScout.lua")) if d.exists() else []:
         r = ingest_text(store, f.read_text(encoding="utf-8", errors="replace"), "owner", now=now, cfg=cfg,
                         source="sync", boundary_hour=boundary_hour)

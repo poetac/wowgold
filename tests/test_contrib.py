@@ -537,3 +537,16 @@ def test_a_file_that_breaks_the_reader_never_stops_nixxle(tmp_path, monkeypatch)
     rep = run()
     assert rep["scans"]["files"] == 2 and rep["inbox"] is not None
     assert any("could not be read (OverflowError)" in e for e in rep["errors"])
+
+
+def test_uploads_are_read_from_the_private_sync_repository_when_it_is_set(store, tmp_path, monkeypatch):
+    """docs/SYNC_REPO.md: WOWGOLD_SYNC points at a checkout outside the data branch."""
+    priv = tmp_path / "syncstore" / "sync"
+    (priv / "acct-0a1b2c3d").mkdir(parents=True)
+    db = {"chars": {}, "bugs": [{"u": "p1", "text": "from the private repository"}]}
+    (priv / "acct-0a1b2c3d" / "WowGold.lua").write_text("WowGoldDB = " + to_lua(db) + "\n")
+    monkeypatch.setenv("WOWGOLD_SYNC", str(priv))
+    assert ledger.ingest_sync(store)["bugs"] == 1
+    assert not (store.root / "sync").exists()
+    assert "sync/acct-0a1b2c3d/WowGold.lua" in store.read_json("state/ingest.json")
+    assert ledger.ingest_sync(store)["files"] == 0            # read once

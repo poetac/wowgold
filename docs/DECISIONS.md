@@ -802,8 +802,11 @@ Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens,
   skipped. A contributor counts only on their own ruleset's houses; refusal reasons carry no text from the file.
 - **The PC heartbeat needs only Actions write.** It now starts the workflows with `workflow_dispatch`. A token that
   can write contents can push code that runs with every secret; the Mac's still must (it uploads to `data` and a
-  release), so it gets a 90-day expiry and no Workflows permission. Moving uploads to their own repository would
-  take that away too; not done (a bigger change, his call).
+  release), so it gets a 90-day expiry and no Workflows permission. **The private sync repository**
+  (docs/SYNC_REPO.md, built on his "keep pushing" of Dec 1 evening, opt-in): uploads to `poetac/wowgold-sync`, a
+  second Mac token that can only start workflows, a read-only token for collect. A stolen Mac token then means a bad
+  upload at worst, and his SavedVariables and Auctionator history stop being public. Nothing changes until he sets
+  the variable `SYNC_REPO`; creating the repository and the tokens is his.
 - **research-apply acts only on the owner's close**; a research issue counts only the first box of each finding.
 - **Left to him** (settings no session can change): a ruleset on `main` and `data`, Actions defaults, secret
   scanning and push protection, email privacy, the old refs the history scrub couldn't reach (see STATUS).
