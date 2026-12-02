@@ -38,6 +38,15 @@ score per item: higher means "will rise more than its house over the next N hour
   only where five or more units sat near the low and the good sold about one an hour, after the house's cut (15%
   on the neutral houses).
 - **Sell** (`bottom_fell`): how often the lowest listing of the bottom tenth fell 5% or more over the horizon.
+- **Checked on a planted market** (Dec 2, 2026; `tests/test_harness_planted.py`, synthetic rows only): each outcome
+  is the right hours' move, no score sees a later row, and a planted ic of 0.29 comes back to the third decimal. Two
+  limits measured there, both method: a known effect scored as a model keeps a few hundredths beyond known (the
+  6-hour move about +0.02, up to +0.04 with a t near 3), so a beyond-known reading that small is nothing; and the t
+  across hours counts overlapping, slow-moving hours as new, so a score that stays put and knows nothing passes the
+  beyond-known |t| > 2 about one time in three (the plain ic's t one time in seven). `harness.py --ranges` adds,
+  without changing any number the board keeps, the t's with the overlap counted, the ic and beyond-known reading
+  against the same scores handed to other items (`ic_item_swap`, `ic_binned_item_swap`: the honest null for a score
+  that stays put) and one ic per market day.
 - Predicting, buying and selling are three different things, and the board shows all three. The first wave's
   red team is why: a score can rank moves well and still give no purchase that beats the cut.
 
@@ -79,3 +88,17 @@ pulls and pushes on its own, since a self-hosted runner on a public repository i
   report and list of tries, the board with every model's lines, and any old or licensed market data. A winning
   model and its live picks are the edge; publishing them would hand it to anyone trading the same houses.
   `board.py` writes wherever `SWARM_HOME` points.
+
+## The later days, cheaper (Dec 2, 2026)
+`board.py forward` used to call `harness.run` once per model and horizon, and each call worked out again what does
+not depend on the model (the outcomes, the known effects, the usual table, the rows up to each hour), and asked the
+model again for scores that do not depend on the horizon. Now each market day is cut once (`harness.Block`), every
+model is asked once per hour (`harness.run_cached_many`), a frozen model is fitted once per run, and the scorer's
+numbers come from plain arrays (`metrics` through `_per_hour_fast`; `_per_hour` stays the definition). On two days
+of seven houses the step went from about 4.7 minutes to 1 (`--jobs 2`: 44 s; `--jobs 4`: 33 s) on a 4-core box, and
+the board it wrote was the same file, byte for byte, as the old code's. Nothing a model could see changed: it still
+gets its own copy of the rows up to the hour. A model that keeps something between calls (its first hour answered
+differently after the later ones), writes into the rows it is handed, or fails on the shared path is scored the old
+way, and says so. `--old-path` scores everything the old way, for checks; `--jobs N` deals the models out to N forked
+workers (default 1: the small box has 2 cores and 7 GB). `tests/test_swarm_cache.py` holds the two paths to the same
+answer on a synthetic market with dummy models.

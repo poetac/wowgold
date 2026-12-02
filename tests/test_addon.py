@@ -319,6 +319,28 @@ function IsFishingLoot() return FISHING_LOOT end
 function GetNumLootItems() return #LOOT end
 function GetLootSlotLink(i) local l = LOOT[i]; return l and l.id and ("|cffffffff|Hitem:" .. l.id .. "::::::::|h[" .. l.name .. "]|h|r") or nil end
 function GetLootSlotInfo(i) local l = LOOT[i]; return nil, l.name, l.qty, nil, 1, false end
+-- where loot comes from (GetLootSourceInfo: guid, quantity per source) and the spells you finish
+LOOT_SOURCE = nil
+function GetLootSourceInfo(i) if LOOT_SOURCE then return LOOT_SOURCE, 1 end end
+SPELLS = { [2366] = "Herb Gathering", [8613] = "Skinning", [2575] = "Mining", [3365] = "Opening", [9999] = "Herb Gathering",
+  [585] = "Smite" }
+function GetSpellInfo(id) return SPELLS[id] end
+-- level, XP and reputations (GetFactionInfo's Classic return order; the folded city is only known by id)
+XP, XPMAX, RESTED = 41000, 61000, 3000
+function UnitXP() return XP end
+function UnitXPMax() return XPMAX end
+function GetXPExhaustion() return RESTED end
+FACTIONS = { { name = "Horde", header = true }, { name = "Undercity", id = 68, s = 6, lo = 9000, hi = 21000, v = 12500 },
+             { name = "Orgrimmar", id = 76, s = 5, lo = 3000, hi = 9000, v = 4100 } }
+FOLDED = { [530] = { name = "Darkspear Trolls", s = 4, lo = 0, hi = 3000, v = 900 } }
+function GetNumFactions() return #FACTIONS end
+function GetFactionInfo(i) local f = FACTIONS[i]
+  return f.name, "", f.s, f.lo, f.hi, f.v, false, false, f.header or false, false, not f.header, false, false, f.id end
+function GetFactionInfoByID(id)
+  for _, f in ipairs(FACTIONS) do if f.id == id then return f.name, "", f.s, f.lo, f.hi, f.v end end
+  local f = FOLDED[id]; if f then return f.name, "", f.s, f.lo, f.hi, f.v end
+end
+C_QuestLog = { GetTitleForQuestID = function(id) return id == 1 and "Lost in Battle" or nil end }
 function GetRealZoneText() return ZONE end
 function GetSubZoneText() return SUBZONE end
 function GetProfessions() return 1, 2, nil, 3, 4 end
@@ -465,6 +487,52 @@ def test_addon_records_inventory_and_ah(wow):
     assert parsed["chars"]["Ada-Normal"]["bank"]["items"][13468] == 2
 
 
+def test_the_cancel_event_says_whether_you_clicked_cancel(wow):
+    """Nov 30: AUCTION_CANCELED came for the alt's posts a minute after posting, and their sale mails followed: the
+    game fires it when an auction leaves your list for any reason. The addon marks the ones you clicked cancel on."""
+    g = login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    g.FIRE("AUCTION_CANCELED", 501)                         # a buyer took it
+    wow.execute("C_AuctionHouse.CancelAuction(502)")
+    g.FIRE("AUCTION_CANCELED", 502)                         # you cancelled it
+    g.FIRE("AUCTION_CANCELED", 502)                         # the same id again later: not your click any more
+    wow.execute("C_AuctionHouse.CancelAuction(503)")
+    g.T = g.T + 3600
+    g.FIRE("AUCTION_CANCELED", 503)                         # an hour after a click that did nothing: not a cancel
+    db = _to_py(g.WowGoldDB)
+    rows = [(e["id"], e["asked"]) for e in db["log"] if e["e"] == "cancelled_now"]
+    assert rows == [(501, False), (502, True), (502, False), (503, False)]
+    assert [e["id"] for e in db["log"] if e["e"] == "cancel"] == [502, 503]
+
+
+def test_the_auction_house_s_notice_of_a_sale_is_logged(wow):
+    g = login(wow)
+    wow.execute("Enum.AuctionHouseNotification = { BidPlaced = 0, AuctionRemoved = 1, AuctionWon = 2, AuctionOutbid = 3, "
+                "AuctionSold = 4, AuctionExpired = 5 }")
+    g.FIRE("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", 4, "A buyer has been found for your auction of Writ.", 77)
+    g.FIRE("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", 3, "You have been outbid on Writ.")
+    db = _to_py(g.WowGoldDB)
+    notes = [e for e in db["log"] if e["e"] == "ah_notice"]
+    assert [(e["kind"], e.get("id")) for e in notes] == [("sold", 77)]
+
+
+def test_a_post_of_gear_logs_one_auction_a_piece_at_the_buyout(wow):
+    """Dec 1: 31 writs listed at 31s each were logged "unit 100, buyout 3100". Each auction is one piece at the
+    buyout; only an item that stacks makes one auction of the stack."""
+    g = login(wow)
+    wow.execute("C_Item.GetItemMaxStackSizeByID = function(id) if id == 264121 then return 1 elseif id == 555 then return 20 end end")
+    wow.execute("C_AuctionHouse.PostItem({id = 264121}, 2, 31, 3000, 3100)")
+    wow.execute("C_AuctionHouse.PostItem({id = 555}, 2, 5, 400, 500)")
+    wow.execute("C_AuctionHouse.PostItem({id = 777}, 2, 2, 400, 900)")   # the client doesn't know it yet: gear
+    wow.execute("C_AuctionHouse.PostItem({id = 888}, 2, 1, 400, 900)")
+    db = _to_py(g.WowGoldDB)
+    posts = {e["item"]: e for e in db["log"] if e["e"] == "post"}
+    assert (posts[264121]["qty"], posts[264121]["auctions"], posts[264121]["unit"], posts[264121]["buyout"]) == (31, 31, 3100, 3100)
+    assert (posts[555]["auctions"], posts[555]["unit"]) == (1, 100)
+    assert (posts[777]["auctions"], posts[777]["unit"]) == (2, 900)
+    assert (posts[888]["auctions"], posts[888]["unit"]) == (1, 900)
+
+
 def test_a_sale_is_logged_once_when_you_take_the_money(wow):
     """F11: the key used to include the mail's money, which drops to 0 once taken, so every sale logged twice. And
     Forever puts the stack size in a price field: the sale comes from money + cut - deposit, the quantity from the
@@ -521,6 +589,128 @@ def test_fishing_catches_are_logged_with_where_you_stood(wow):
     wow.execute('SUBZONE = ""; FISHING_LOOT = true; LOOT = { { id = 6522, name = "Deviate Fish", qty = 1 } }')
     g.FIRE("LOOT_OPENED", True)
     assert "sub" not in _list(wow.eval("WowGoldDB.log"))[-1]
+
+
+def test_every_loot_window_is_logged_with_where_it_came_from(wow):
+    """Land gathering was assumed (nodes per 10 minutes, herbs per node). Every loot window now goes into
+    WowGoldDB.loot with its items, zone and source: the spell just finished says herb, ore or skin; the loot's own
+    GUID says creature, container or object; fishing says so itself. The fishing catch log is unchanged."""
+    g = login(wow)
+    def loot(dt, lua_setup, spell=None):
+        wow.execute(f"T = T + {dt}")
+        if spell:
+            g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", spell)
+        wow.execute(lua_setup)
+        g.FIRE("LOOT_OPENED", True)
+        g.FIRE("LOOT_CLOSED")
+    loot(0, 'LOOT = { { id = 2447, name = "Peacebloom", qty = 3 }, { id = 249399, name = "Frilled Lichen", qty = 1 } }; '
+         'LOOT_SOURCE = "GameObject-0-1-2-3-1617-0000"', 2366)
+    loot(40, 'LOOT = { { id = 2318, name = "Light Leather", qty = 1 } }; LOOT_SOURCE = "Creature-0-1-2-3-2959-0001"', 8613)
+    # a corpse with no skinning cast: a creature's loot; a Smite (not a gathering spell) changes nothing
+    g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 585)
+    loot(20, 'LOOT = { { id = 2589, name = "Linen Cloth", qty = 2 } }; LOOT_SOURCE = "Creature-0-1-2-3-2959-0002"')
+    # a cast older than the window doesn't count; another player's cast never does
+    g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 2575)
+    g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-4", 2366)
+    loot(10, 'LOOT = { { id = 2770, name = "Copper Ore", qty = 2 } }; LOOT_SOURCE = "GameObject-0-1-2-3-1731-0003"')
+    loot(5, 'LOOT = { { id = 5523, name = "Small Barnacled Clam", qty = 1 } }; LOOT_SOURCE = "Item-0-1-2-3"')
+    loot(5, 'LOOT = { { id = 2770, name = "Copper Ore", qty = 1 } }; LOOT_SOURCE = nil', 9999)   # known by its name
+    loot(5, 'FISHING_LOOT = true; LOOT = { { id = 6522, name = "Deviate Fish", qty = 1 } }')
+    rows = _list(wow.eval("WowGoldDB.loot"))
+    assert [r["src"] for r in rows] == ["herb", "skinning", "creature", "object", "container", "herb", "fishing"]
+    assert [(i["i"], i["q"]) for i in rows[0]["items"]] == [(2447, 3), (249399, 1)]
+    assert (rows[0]["zone"], rows[0]["sub"], rows[0]["c"], rows[0]["lvl"]) == ("The Barrens", "Lushwater Oasis", "Ada", 38)
+    assert rows[1]["t"] - rows[0]["t"] == 40
+    # a corpse (looted or skinned) carries its creature's NPC id, so a boss's kills are counted with or without a drop
+    assert [r.get("npc") for r in rows] == [None, 2959, 2959, None, None, None, None]
+    # the fishing catch log still gets its own rows
+    catches = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "catch"]
+    assert [(e["item"], e["qty"]) for e in catches] == [(6522, 1)]
+
+
+def test_gold_changes_are_logged_with_a_reason_and_coin_joins_its_loot(wow):
+    """Every change of gold: how much, the balance after, and why (the window open at the time, or the quest just
+    turned in). Coin in a loot window is added to that window's row. Selling a bag at a merchant is one row."""
+    g = login(wow)
+    assert _list(wow.eval("WowGoldDB.money")) == []                      # login only sets the baseline
+    wow.execute('LOOT = { { id = 2589, name = "Linen Cloth", qty = 1 } }; LOOT_SOURCE = "Creature-0-1-2-3-4-5"')
+    g.FIRE("LOOT_OPENED", True)
+    wow.execute("MONEY = MONEY + 37")
+    g.FIRE("PLAYER_MONEY")
+    g.FIRE("LOOT_CLOSED")
+    wow.execute("T = T + 60")
+    g.FIRE("MERCHANT_SHOW")
+    for _ in range(3):
+        wow.execute("T = T + 2; MONEY = MONEY + 100")
+        g.FIRE("PLAYER_MONEY")
+    wow.execute("T = T + 2; MONEY = MONEY - 50")                          # a repair is still the merchant
+    g.FIRE("PLAYER_MONEY")
+    g.FIRE("MERCHANT_CLOSED")
+    wow.execute("T = T + 30")
+    g.FIRE("QUEST_TURNED_IN", 1, 2450, 1500)
+    wow.execute("MONEY = MONEY + 1500")
+    g.FIRE("PLAYER_MONEY")
+    wow.execute("T = T + 30")
+    g.FIRE("MAIL_SHOW")
+    wow.execute("MONEY = MONEY + 8650")
+    g.FIRE("PLAYER_MONEY")
+    g.FIRE("MAIL_CLOSED")
+    wow.execute("T = T + 30; MONEY = MONEY - 200")
+    g.FIRE("PLAYER_MONEY")
+    rows = _list(wow.eval("WowGoldDB.money"))
+    assert [(r["why"], r["d"]) for r in rows] == [("loot", 37), ("merchant", 250), ("quest", 1500), ("mail", 8650),
+                                                  ("other", -200)]
+    assert rows[1]["n"] == 4 and rows[-1]["m"] == 1234567 + 37 + 250 + 1500 + 8650 - 200
+    assert _list(wow.eval("WowGoldDB.loot"))[-1]["coin"] == 37
+    # switching characters: the client reads 0 gold while tearing down; that is no spend
+    wow.execute("T = T + 30; MONEY = 0")
+    g.FIRE("PLAYER_MONEY")
+    assert len(_list(wow.eval("WowGoldDB.money"))) == len(rows)
+    q = _list(wow.eval("WowGoldDB.quests"))
+    assert [(r["q"], r["title"], r["xp"], r["money"], r["lvl"]) for r in q] == [(1, "Lost in Battle", 2450, 1500, 38)]
+
+
+def test_level_xp_and_reputation_reach_the_character_record(wow):
+    """Riding needs level 40 and costs less at Honored with his city: the character record carries level, XP and
+    every reputation (a folded city header is read by id), and WowGoldDB.progress keeps samples for a pace."""
+    g = login(wow)
+    ch = _to_py(g.WowGoldDB)["chars"]["Ada-Normal"]
+    assert (ch["level"], ch["xp"], ch["xpMax"], ch["xpRested"]) == (38, 41000, 61000, 3000)
+    assert ch["reps"][68] == {"n": "Undercity", "s": 6, "v": 12500, "lo": 9000, "hi": 21000}
+    assert ch["reps"][530]["n"] == "Darkspear Trolls" and set(ch["reps"]) == {68, 76, 530}
+    prog = _list(wow.eval("WowGoldDB.progress"))
+    assert [r["k"] for r in prog].count("xp") == 1 and {r["f"] for r in prog if r["k"] == "rep"} == {68, 76, 530}
+    # XP from a kill five minutes later updates the record but is too soon for a sample; fifteen minutes is not
+    wow.execute("T = T + 300; XP = 41500")
+    g.FIRE("PLAYER_XP_UPDATE", "player")
+    assert _to_py(g.WowGoldDB)["chars"]["Ada-Normal"]["xp"] == 41500
+    assert [r["k"] for r in _list(wow.eval("WowGoldDB.progress"))].count("xp") == 1
+    wow.execute("T = T + 900; XP = 45000")
+    g.FIRE("PLAYER_XP_UPDATE", "player")
+    assert [r["xp"] for r in _list(wow.eval("WowGoldDB.progress")) if r["k"] == "xp"] == [41000, 45000]
+    # a reputation that moves within its standing waits half an hour; a new standing is sampled at once
+    n = len(_list(wow.eval("WowGoldDB.progress")))
+    wow.execute("FACTIONS[3].v = 4200")
+    g.FIRE("UPDATE_FACTION")
+    assert len(_list(wow.eval("WowGoldDB.progress"))) == n
+    wow.execute("FACTIONS[3].v = 9100; FACTIONS[3].s = 6")
+    g.FIRE("UPDATE_FACTION")
+    last = _list(wow.eval("WowGoldDB.progress"))[-1]
+    assert (last["k"], last["f"], last["s"], last["v"]) == ("rep", 76, 6, 9100)
+
+
+def test_income_logs_are_capped_and_a_broken_one_is_replaced(wow):
+    """Each income log keeps its newest rows only, and one that isn't a table at login (a damaged file) starts over."""
+    wow.execute('WowGoldDB = { loot = "oops", money = 5, quests = { { t = 1, q = 9 } } }')
+    g = login(wow)
+    assert _list(wow.eval("WowGoldDB.loot")) == [] and _list(wow.eval("WowGoldDB.money")) == []
+    assert len(_list(wow.eval("WowGoldDB.quests"))) == 1                 # a good table is kept
+    wow.execute('LOOT = { { id = 2589, name = "Linen Cloth", qty = 1 } }; LOOT_SOURCE = "Creature-0-1-2-3-4-5"')
+    for _ in range(2510):
+        g.FIRE("LOOT_OPENED", True)
+        wow.execute("T = T + 1")
+    rows = _list(wow.eval("WowGoldDB.loot"))
+    assert len(rows) == 2500 and rows[-1]["t"] - rows[0]["t"] == 2499
 
 
 def test_logging_out_keeps_gold_and_bags(wow):
@@ -1980,3 +2170,49 @@ def test_decisions_and_vendor_prices_reach_the_data_branch(wow, tmp_path):
     assert vend["2589"]["sell"] == 20 and vend["2589"]["was"] == 13
     # unchanged file: nothing re-ingested
     assert ledger.ingest_sync(store).get("decisions", 0) == 0
+
+
+def test_income_logs_and_progress_reach_the_data_branch(wow, tmp_path):
+    """Loot, gold, quests, XP and reputation -> SavedVariables -> ingest_sync -> ledger/<log>/YYYY-MM.jsonl (each row
+    once, however often it is uploaded) and the character record (level, XP, reputations) for the riding ETA."""
+    from wowgold import farming, ledger
+    from wowgold.store import Store
+
+    g = login(wow)
+    for i in range(3):
+        wow.execute(f'T = T + 60; LOOT = {{ {{ id = 2447, name = "Peacebloom", qty = {i + 1} }} }}; '
+                    'LOOT_SOURCE = "GameObject-0-1-2-3-1617-0000"')
+        g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 2366)
+        g.FIRE("LOOT_OPENED", True)
+        g.FIRE("LOOT_CLOSED")
+    g.FIRE("QUEST_TURNED_IN", 1, 2450, 1500)
+    wow.execute("MONEY = MONEY + 1500")
+    g.FIRE("PLAYER_MONEY")
+    g.FIRE("PLAYER_LOGOUT")
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    sv = store.root / "sync" / "acct-test" / "WowGold.lua"
+    sv.parent.mkdir(parents=True)
+    sv.write_text("WowGoldDB = " + to_lua(_to_py(g.WowGoldDB)) + "\n", encoding="utf-8")
+    rep = ledger.ingest_sync(store)
+    assert (rep["new_loot"], rep["new_money"], rep["new_quests"]) == (3, 1, 1) and rep["new_progress"] == 4
+    loot = ledger.load_income(store, "loot")
+    assert list(loot["src"]) == ["herb"] * 3 and loot["items"].iloc[2] == [{"i": 2447, "q": 3}]
+    assert ledger.load_income(store, "money")[["why", "d"]].values.tolist() == [["quest", 1500]]
+    ch = store.read_json("ledger/inventory.json")["chars"]["Ada-Normal"]
+    assert (ch["level"], ch["xp"], ch["xpMax"], ch["xpRested"]) == (38, 41000, 61000, 3000)
+    assert ch["reps"]["68"] == {"name": "Undercity", "standing": 6, "value": 12500, "min": 9000, "max": 21000}
+    # uploaded again with one more node: only the new row is added; an older upload can't take the XP back
+    wow.execute("T = T + 60; XP = 50000")
+    g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 2366)
+    g.FIRE("LOOT_OPENED", True)
+    g.FIRE("PLAYER_XP_UPDATE", "player")
+    newer = "WowGoldDB = " + to_lua(_to_py(g.WowGoldDB)) + "\n"
+    older = sv.read_text(encoding="utf-8")
+    sv.write_text(newer, encoding="utf-8")
+    assert ledger.ingest_sync(store)["new_loot"] == 1 and len(ledger.load_income(store, "loot")) == 4
+    sv.write_text(older, encoding="utf-8")
+    ledger.ingest_sync(store)
+    assert store.read_json("ledger/inventory.json")["chars"]["Ada-Normal"]["xp"] == 50000
+    # the loot log reads straight into the yield measurement
+    ys = farming.yield_stats(ledger.load_income(store, "loot"), None, {})
+    assert ys["activities"]["herb"]["nodes"] == 4 and ys["activities"]["herb"]["units_per_node"] == 2.25   # 1+2+3+3

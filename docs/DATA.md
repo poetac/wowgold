@@ -30,7 +30,8 @@ ask that API data be refreshed or deleted within 30 days. So the raw rows go aft
   and the restore: docs/RECOVERY.md.
 What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
 (`learn/book/`), the weekly intraday profile (`learn/intraday/`), every buyout-and-relist and how fast it unwound
-(`learn/resets/`), forecasts and their scores, the paper record and
+(`learn/resets/`), each hour's listing fates (`learn/fates/`), the owner's own listings hour by hour
+(`learn/own_listings/`), forecasts and their scores, the paper record and
 odds log, the Arena, research findings, the decision log, state. The owner's own data (addon syncs, Auctionator
 scans) is his and is kept. Hashing or encoding the raw rows to keep them longer is not an option: it is the same
 data in another form.
@@ -52,7 +53,7 @@ data in another form.
 | sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = unknown: no diff). A stackable good is counted the way a buyer meets its listings: cheapest first and, at an equal price, the newest listing first, up to the first listing that is still whole; whatever vanished behind that one was cancelled. **A new series from market day Dec 1, 2026.** Until then a price level was walked in listing order, which counted cancelled walls as sold and missed sales beside an older listing at the lowest price: on the raw pair of Nov 29 (house 114, one hour) 36,902 units too many on 56 goods and 18,872 too few on 266, the total 123,193 against 108,947 |
 | new_qty | units newly listed since the previous snapshot |
 | gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`) |
-| sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff. The same under both counts. `wowgold sales-check` also reports `sold_chain`, the whole listings gone ahead of a certain fill (sold unless cancelled inside the hour; about half of `sold_lo` on that pair): computed, not stored yet |
+| sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff. The same under both counts. `wowgold sales-check` also reports `sold_chain`, the whole listings gone ahead of a certain fill (sold unless cancelled inside the hour; about half of `sold_lo` on that pair): computed, not stored yet. It also reports `repost_units` (`snapshot.diff_snapshots` computes it for every pair): the units of `sold_lo` whose whole listing has a twin among the hour's new listings (same good and quantity, at its price or up to 5% under), the mark a cancel-and-repost leaves. Not stored and not subtracted: on the raw pairs of Nov 29 and 30 the mark sat on about 11% of the whole listings counted as sold and on 16-18% of listings partly bought in the same hour (certain sales), so it does not tell a repost from a sale (research/AGENDA.md S2 says what would put it in the rows) |
 
 Houses (from Dec 2, 2026; `game.houses.hourly`): all seven. 114 Horde Normal (primary) keeps the whole tracked list
 (`state/tracked.json`, up to `tracking.max_hourly_items`, ~1,200 items) with every column, as plain CSV. Every other
@@ -88,7 +89,10 @@ Houses: 114, 117, 111, 113, 120, 124, 116 (every collected house, hourly or not;
 - `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz` and `rawb<house>_<YYYY-MM-DD>.csv.gz`: the first two snapshots of
   each market day on 114, every auction as listed (`id, item, qty, unit, tl, kind, ts`: `ts` is the snapshot's
   time), for repairs and for checking the sales estimate, which is made from two snapshots in a row (only the first
-  was kept until Nov 28; the owner said yes to the second); kept 30 days.
+  was kept until Nov 28; the owner said yes to the second); kept 30 days. `research/studies/own_listings.py`
+  (AGENDA G1) finds his own posts in them by the auction id the addon logs ("posted": the game's id is the API's)
+  and scores the estimate against how each listing really ended. The files before Nov 29 carry no `ts`: the study
+  dates them by their newest id. From Dec 2026 it reads `learn/own_listings/` first (every hour, not one a day).
 - `backup-YYYY-MM/derived-YYYY-MM-DD.bundle`: the data branch without `hourly/`, one parentless commit on the branch
   `backup-derived` (before each weekly squash, and from the `backup` workflow; the last 6 months kept).
 - `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
@@ -162,12 +166,21 @@ authored "Goblin Ledger sync", not by the GitHub account.
   auctions{at, list[]}}}}` (`mail.expires`: when the earliest mail holding that item runs out; an auction's mail is
   deleted then, with what is still attached)
 - `events/<YYYY-MM>.jsonl`: de-duplicated addon events (`t, c, e, item, qty, unit, total, net, ...`, `key`).
-  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled, and from fishing
+  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, ah_notice, won, expired, cancelled, and from fishing
   `catch` (`item, qty, zone, sub`: one row per fish in a catch's loot window) and `fish_away` (`zone, sub`: a fish
   that got away). `farming.catch_stats` turns those into his own waters: casts, catches per 10 minutes, what a
   catch holds. The log is append-only;
   `ledger.normalize_events` repairs older addon versions' sale rows when they're read (the net-0 duplicate of each
-  sale dropped, quantity from the mail subject, gross = net + cut - deposit).
+  sale dropped, quantity from the mail subject, gross = net + cut - deposit), and the unit of a post of several
+  pieces of gear (each is its own auction at the buyout: the old rows' "unit" was the buyout over the pieces; rows
+  from Dec 2, 2026 carry `auctions`). `cancelled_now` is the game's AUCTION_CANCELED: an auction of his left his list,
+  sold, expired or cancelled; `asked` (from Dec 2, 2026) is true only for one he clicked cancel on, and the readers
+  (`ledger.gone_events`, `gone_end`) call an older row's early end "sold or cancelled" until a mail says which.
+- `loot/`, `money/`, `quests/`, `progress/<YYYY-MM>.jsonl`: his income logs (docs/ADDON.md "Income"), each row once
+  (`key`: a hash of the whole row), read with `ledger.load_income(store, kind)`. `farming.yield_stats` measures his
+  own gathering from `loot/` (shown in `plan.json: farm.yields` beside the assumed yields; a finding once there are
+  enough sessions). `inventory.json` also carries each character's `xp, xpMax, xpRested, xpAt` and
+  `reps {faction id: {name, standing, value, min, max}}, repsAt` (the newest reading wins).
 - `autobets.jsonl`: purchases matched to a suggestion within 72h (play-money bets): `event_key, item, name, qty,
   entry, cost` (the purchase's total: the Amount Paid on its auction mail), `target, target_date, suggestion, kind`.
   Read through `ledger.load_autobets`, which adds the cost to older rows from the event log and replaces the linked
@@ -217,6 +230,32 @@ authored "Goblin Ledger sync", not by the GitHub account.
   it unwound: `min_1h, min_6h, min_24h` (the lowest about that long after) and `hours_to_half, hours_to_normal` (until
   the lowest was back halfway, and back under 1.5x before); empty until seen. Rewritten while the event is in the
   loaded hourly window (21 days), so outcomes fill in.
+- `fates/<house>/<YYYY-MM>.csv` (derived, kept for good; every collected house, every hour whose
+  sales were counted; `.csv.gz` once the month is over): what happened to the listings between two snapshots, as
+  counts (`fates.listing_fates`), never a listing, price or item id. One row per hour per cell: `ts` (the later
+  snapshot), `gap_h`, the cell `kind` (`c` commodity, `i` item auction), `band` (price against the good's lowest
+  listing in the earlier snapshot: `lt1` under it (new posts only), `eq1`, `le1.05`, `le1.2`, `le2`, `gt2`; `none`:
+  a new post of a good that had no listing), `pos` (place in the buyers' order, cheapest first and newest first at
+  an equal price: `1`, `2-5`, `6+`), `age` (`fresh`: posted in the hour before the earlier snapshot, by listing id;
+  `old`; `?` when that snapshot was not seen); bands `le2` and `gt2` are pooled (`pos`, `age` = `*`). Counts: `n,
+  units` (the earlier snapshot's listings in the cell) and listings and units per fate, `taken_n, taken_u` (gone from
+  the front of the walk the sales count makes), `partial_n, partial_u` (still there with fewer units; the units
+  taken), `pulled_n, pulled_u` (gone from behind the walk, long-dated: cancelled), `lapsed_n, lapsed_u` (gone from
+  behind it with under 2 hours left: expired or cancelled), `passed_n, passed_u` (untouched, with a new post now
+  ahead of it in the buyers' order: matched or undercut), `stood_n, stood_u` (untouched, nothing new ahead), and
+  `born_n, born_u` (posted in the hour, in the cell their own price and place put them). Each listing has exactly
+  one fate. Size: about 48 cells, 4.5 KB an hour on house 114 (Nov 29 and 30 raw pairs), so at most ~110 KB a day
+  and ~3.3 MB a month per house before the month is gzipped; the cache keeps `fates_<house>.json` (the highest
+  listing id of the last baseline, to date the next hour's listings). An hour is written once (a forced re-collect
+  adds nothing).
+- `own_listings/<YYYY-MM>.csv` (derived, kept for good; house 114 only, `game.houses.primary`; `.csv.gz` once the
+  month is over): the owner's own listings hour by hour, for research/AGENDA.md G1 (`own_hours.py`). Only auction
+  ids his addon logged ("posted" events in `ledger/events/`, the last 50 hours), never another seller's listing;
+  written from the same pair the sales count trusted (never a stale or missing baseline). One row per listing of
+  his in the earlier snapshot per counted hour: `ts` (the later snapshot), `gap_h`, `id`, `item`, `kind` (`c`, `i`),
+  `qty_before`, `qty_after` (0: gone), `unit` (copper each), `tl_before`, `tl_after` (empty when gone), and `lo, hi,
+  sure`: the units `snapshot.diff_snapshots` put on that listing in sold_lo, sold_hi and sold_sure (its
+  `per_listing` count). A few rows an hour (one per listing he has up). An hour is written once.
 
 ## main branch
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.

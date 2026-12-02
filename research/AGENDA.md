@@ -16,6 +16,19 @@ it holds. A session that studies the market reads this first, works the top open
 6. **Assumptions are the owner's.** A supported result becomes code with tests when it only measures or shows
    something; when it would change what the forecasts or the plan assume, it goes to him as a finding
    (docs/RUNBOOK.md), and nobody applies it for him.
+7. **Sequential looks and day-level ranges** (Dec 2, 2026; for tests stated from now on, never retrofitted to a
+   test or a reading above). With a handful of market days the day is the unit that repeats least: every item on
+   a day shares its weather, so a range from resampling items can exclude zero while the number moves by its own
+   size from one day to the next. A test stated from now on writes down, before its first number, its per-day
+   reading, and reports beside rule 4's range the day-level ones of `wowgold.research_stats.day_cluster_ci`
+   (items and days resampled together, and a t-interval on the per-day readings). Its bar is met only when the
+   day-level range excludes zero too. A test that will be read every day also states a scale that bounds its
+   per-day reading and the direction that counts; `sequential_verdict` then reads it as an e-value that stays
+   valid however often it is looked at (a reason to look, not a result: the bars still decide). Before a test is
+   run on few days, `research/studies/days_needed.py` says roughly how many days its reading needs. The swarm's
+   scorer reports the same for a model with `harness.py --ranges`: the t's with the hours' overlap counted, the
+   ic and the beyond-known reading against the same scores handed to other items (`ic_item_swap`,
+   `ic_binned_item_swap`), and one ic per market day.
 
 ## The bars
 - **Supported**: on at least 5 full market days pooled, the 90% range excludes zero, and the held-out ranking is
@@ -66,6 +79,89 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   check for any pair. The bar, written before a second pair existed: under 1% of cheaper listings unchanged, 95%
   or more of the newer ones gone, and the older long-dated ones gone at under a third of the newer ones' rate.
   If the first two fail, the new series is not used until the walk has been looked at again.
+- **S2 Reposts inside sold_lo.** (Stated Dec 2, 2026. The raw pairs of Nov 29 and 30 were looked at while the
+  detector was built and are not part of the reading; Nov 28's first raw file is not an hour before its second.)
+  Two studies found sold_lo many times the certain sales on many goods and about twice as many units newly listed
+  each hour as counted sold; the guess was that much of sold_lo is sellers cancelling and posting again to stand
+  first in line. `snapshot.repost_twins` marks a whole listing gone whose twin was posted in the hour (same good,
+  same quantity, at its price or up to 5% under; one new listing twins one gone listing at most), and
+  `diff_snapshots` adds `repost_units`, the units of sold_lo so marked (sold_lo itself unchanged).
+  `research/studies/reposts.py` reads it on the raw pairs (house 114, commodities) with the same mark on three
+  groups whose fate is known or bounded: listings partly bought in the hour (`partial`: certain sales), untouched
+  listings at or under the dearest gone price of their good (`survivor`), and listings pulled from behind the walk
+  with long time left (`pulled`: cancels). Read on the pairs of the first 5 market days from Dec 1 (release
+  `raw-2026-12`), each day one reading; ranges per rule 7 (`day_cluster_ci`, goods and days resampled).
+  - *S2a Does the mark separate?* x = the share of gone_lo listings with a twin, y = the same share among partial
+    listings. **Separates** if x - y has its range above zero pooled and on at least 4 of 5 days: then
+    `repost_units` goes into the hourly rows as a column and sold_lo - repost_units is read as a middle count beside
+    the range (a public instrument change: method, no number). **Does not** if the range of x - y includes zero or
+    lies under it: the mark is a coincidence of stack sizes, `repost_units` stays a pair-report number only, and the
+    churn question goes to P1d (pulls from behind the walk) and to quantity-free signs. The pairs of Nov 29 and 30,
+    seen while building (not a reading): x 0.11 and 0.12, y 0.16 and 0.18, survivors 0.25 and 0.17.
+  - *S2b How much, by kind and price.* The share of sold_lo units marked, per item class/subclass with 2,000 or
+    more sold_lo units over the 5 days and per price band (under 10c, 10-99c, 1-9s, 10-99s, 1g+). A number with its
+    range, no bar.
+  - *S2c The check.* sold_lo - repost_units >= sold_sure on every good and hour (by construction: only whole
+    listings are marked). A single breach stops the reading until the count is fixed.
+- **P1 What happens to a post in its first hour.** (Stated Dec 2, before any hour was recorded. The only numbers
+  seen were the totals of the raw pairs of Nov 29 and 30, run once to size the file; those two hours are not part
+  of the reading.) Every posting number so far rests on one raw hour a day. From the release that ships `fates.py`,
+  every counted hour on every house goes to `learn/fates/` (docs/DATA.md): each listing taken, partly taken,
+  pulled, lapsed, passed by a newer post, or still standing, per cell of price against the lowest, place in the
+  buyers' order and age. Read after 5 full market days with at least 20 recorded hours each on house 114; commodities
+  only; 90% ranges from resampling whole market days; every share per house and pooled.
+  - *P1a The matched post goes first.* RUNBOOK's posting advice: match the lowest price, the newest sells first.
+    x = the share of listings first in line at the lowest (`band eq1, pos 1`) taken or partly taken within the
+    hour; y = the same for those second to fifth at the lowest (`eq1, 2-5`). **Holds** if x - y has its range above
+    zero pooled, on house 114, and on at least 6 of 7 houses. **Fails** if the range of x - y includes zero pooled
+    and on house 114: the advice goes back to the owner as a finding.
+  - *P1b How soon a post is passed.* Of fresh listings first in line at the lowest (`eq1, 1, fresh`), the share
+    passed within the hour (a newer post now at or under its price), and the share that kept first place. A number
+    with its range, no bar: it says how long a matched post stays first in line, for the posting hint (H5, H9).
+  - *P1c How the market posts.* Of new posts (`born`), the share under the lowest (`lt1`), at it (`eq1`), and above
+    it, per house: how many sellers undercut rather than match.
+  - *P1d How much of a whole-listing sale could be a cancel.* Long-dated listings at the lowest that left from
+    behind the walk (`pulled`) against those that left from its front (`taken`), in the same cells: if sellers
+    pull a listing at the lowest about as often from behind as the walk takes it from the front, the
+    whole-listing part of `sold_lo` carries that much doubt; if pulls are rare there, it carries little.
+  - *The recorder's own check, first.* For every market day after the release, the pair in `raw-YYYY-MM`
+    (`raw114_<day>`, `rawb114_<day>`) recounted with `fates.listing_fates` must equal that hour's stored cells
+    with `age` pooled. A difference stops the reading until the recorder is fixed.
+- **G1 His own listings as known answers for the sales count.** (Stated Dec 2, 2026, before any count was read.)
+  When a whole listing leaves the book, the sales count cannot tell a sale from a cancel or an expiry. His own
+  listings are the only ones whose seller and end are both known: the addon logs each post (item, quantity, unit
+  price, length) and the auction id the game gave it, each cancel by id, and each "sold" and "expired" mail.
+  `research/studies/own_listings.py` finds each of his posts in the raw snapshots (by its logged id; for a post
+  without one, a new listing in the next snapshot with the same item, quantity and unit price and the time left
+  its length implies, and several such listings count as ambiguous, never guessed), follows it to the snapshot
+  it is gone from, labels its end from his log (sold per mail, cancelled per the game's cancel event before its
+  time was up, expired at its end or per mail) and puts beside it what `snapshot.diff_snapshots` (the walk from
+  market day Dec 1) counted for that very listing in sold_sure, sold_lo and sold_hi.
+  The bar, for whole listings of his that left between two snapshots at most 90 minutes apart (a listing that ran
+  out in the gap is an expiry, and counting it into sold_lo is as wrong as counting a cancel): the count **holds** if a cancelled or expired listing of his is counted into sold_lo in under 25% of cases and
+  a sold one in at least 75%, and every sold unit is inside sold_hi. **It overcounts** if 50% or more of his
+  cancelled or expired listings went into sold_lo (then sold_lo is read as an upper bound wherever whole listings
+  leave and a finding goes to the owner). It is read only with 20 such listings, 5 of each kind at least; until
+  then each case is logged as it comes. Partial fills of his listings (sold for sure) are counted beside it.
+  Known limit: the raw release keeps two snapshots a market day (about 10:26 and 11:26 UTC), so a listing of his
+  must leave inside that one hour; cases will be few unless more hours are kept.
+  (Added Dec 2, before any count was read.) From Dec 2026 the hourly collection keeps every counted hour of each
+  listing of his on house 114 (only the ids his addon logged; `learn/own_listings/`, src/wowgold/own_hours.py,
+  with what the count put on that listing), and the script scores a listing from those rows first and from the
+  raw pair only where no row covers it; the bar is unchanged.
+- **P2 Listing length and how much to post at once, for someone who visits once a day.** (Stated Dec 2, 2026, after
+  `research/studies/post_timing.py` was read on market days Nov 28 to 30: those days shaped it and do not count.)
+  The plan says 2 or 8 hours (`plan.listing_hours`) and "between 4 and 8 pm" (`plan.PEAK_HOURS`). On the shaping
+  days a 24-hour listing did as well or better per unit sold than an 8-hour one in every reading and sold 2.5 to 4
+  times more per visit; posting more than about 2 hours of a good's certain sales at once lowered the value per
+  unit sold; the posting hour made no difference. Read with `post_timing.py` on the first 5 full market days from
+  Dec 3 on, house 114 and pooled over the seven houses, the goods he posted in the last 14 days, all three sales
+  readings (certain, raw-pair middle, full count), 90% ranges from resampling whole market days. **24 hours holds**
+  if 24h minus 8h value per unit sold has its range at or above zero under all three readings and the share sold
+  within the listing is higher for 24h; **the cap holds** if value per unit sold at 2 hours of sales minus at 8
+  hours has its range above zero under the certain and middle readings; **the hour stays irrelevant** if the evening
+  minus other hours range includes zero. Each that holds goes to the owner as a finding against the plan's advice;
+  none is applied by hand. Once the listing-fates recorder (P1) has those days, its cells are read beside it.
 - **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
   `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
   today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter
@@ -327,3 +423,29 @@ house's days and follows every reset for 24 hours, so each new archive gives the
 - 2026-12-01: LC1 to LC4 stated (the owner's idea after a video on how spending moves as a server ages) and their
   base frozen before any later price: `server_lifecycle.py --freeze`, 329 rows (47 goods on 7 houses; 13 thin
   rows without a base, recipes and flasks on the small houses). Nothing scored; the first reading is M1 on Jan 1.
+- 2026-12-02: G1 stated, then run on the raw files of market days Nov 27 to 30 (seven snapshots; the two without a
+  time placed by their ids) and his log: 48 posts in their window. The one with a logged id that a snapshot held
+  (Nov 28, 3 units) sat there under that id with the logged item, quantity and price: the game's id is the API's.
+  46 were never seen (Nov 27's posts were sold or expired before the next snapshot; the Nov 30 posts came after its
+  last), one was ambiguous (9 identical listings). One whole exit, an expiry across a 13-hour pair, which the count
+  left out of sold_lo and sold_hi alike: outside the bar. **Not enough cases yet** (0 of 20). His listings are
+  posted in his evening for 8 hours and the raw files are 10:26 and 11:26 UTC (3:26 am Phoenix), so they almost
+  never cross that hour: cases come only if more snapshots are kept (the hourly collector holds every hour's book
+  while it diffs; a few rows a day for his own posted ids would do).
+- 2026-12-02: method, not a reading. Rule 7 added (day-level ranges and sequential looks, for tests stated from
+  now on). `research/studies/days_needed.py` read the Log's per-day numbers: H7 (28%, 33%) already excludes zero
+  on days alone, and a range 10 points wide needs about 4 days (8 if the days scatter twice as much); H1's plain
+  figure (3.4%, 5.3%) needs 3 days to exclude zero, its noise-corrected one (6.5%, 6.8%) 2; B1 (5%, 1%) needs
+  about 5 days, 8 for a test to find it four times in five (12 and 24 if the days scatter twice as much). H5's
+  second day is not in the Log by itself (inferred from the pooled figure), so its line is the roughest. Two
+  days give one difference: these are guides, and Supported still needs five full days. On a synthetic market
+  the X1 script recovered a planted closing to within 0.02 and reported nothing on a null; when the share that
+  closes moved from day to day its item range was less than two thirds as wide as the day-level ones.
+- 2026-12-02: method, not a reading. G1's labels were wrong before this fix: `own_listings.py` took the game's
+  AUCTION_CANCELED ("cancelled_now") for a cancel and then refused the listing's sale mail, but the event fires
+  whenever an auction leaves his list (Nov 30: the alt's posts went within a minute and their sale mails followed;
+  a Thick Armor Kit on Nov 28; Dec 2: 31 writs at the minute their 8 hours ended). An early end is now a sale when
+  its sale mail follows, a cancel only when he clicked cancel (the addon's `asked`, from Dec 2) or a cancel mail
+  says so, and "sold_or_cancelled" (not scored) until then. Also repaired when read: a post of several pieces of
+  gear logged its unit as the buyout over the pieces (Dec 1: "unit 100" for writs at 31s each). No G1 case was
+  in the bar before this either (0 of 20), so the Dec 2 reading stands.

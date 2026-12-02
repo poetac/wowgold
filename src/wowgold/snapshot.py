@@ -16,6 +16,14 @@ and the API cannot say which (a 20,000-unit wall that vanishes from the front co
 rest is `sold_chain`: whole listings gone AHEAD of a certain fill, which the buyer of that fill went through first
 unless their sellers cancelled them inside the hour. `pair_report` measures how much of an estimate rests on
 which, from two raw snapshots in a row.
+
+`repost_units` is the part of sold_lo whose whole listing has a twin among the hour's new listings: the same good,
+the same quantity, at its price or up to 5% under (`repost_twins`). A seller who cancels and posts again to stand
+first in line leaves exactly that mark; so does a farmer who sells a stack of 20 and posts the next one. Measured on
+the raw pairs of Nov 29 and 30 (house 114, commodities), the mark is no better than chance: it sits on 11% and 12% of
+the whole listings counted into sold_lo, against 16% and 18% of listings partly bought in the same hour (certain
+sales) and 25% and 17% of untouched listings at the front of the book. So it is computed, never subtracted from the series, and not stored
+in the hourly rows (research/AGENDA.md, S2, says what would change that).
 """
 
 from __future__ import annotations
@@ -156,20 +164,29 @@ def aggregate(df: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------- sales
 @dataclass
 class DiffResult:
-    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty, sold_sure, sold_chain
+    per_item: pd.DataFrame  # index item: sold_lo, sold_hi, new_qty, cancel_qty, sold_sure, sold_chain, repost_units
     gap_hours: float
 
 
 def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, detail: list | None = None,
-                   newest_first: bool = True) -> DiffResult:
+                   newest_first: bool = True, per_listing: dict | None = None) -> DiffResult:
     """Estimate per-item sales between two snapshots (see module docstring). `detail`, when given, receives one
     (item, qty, unit, time left, how) per listing counted into sold_lo: how is "partial" (still listed with fewer
     units: certain) or "gone" (the whole listing left the front of the book: sold or cancelled).
 
     `newest_first=False` counts a commodity the way every hourly row before market day Dec 1, 2026 was counted (a
     price level in the order the snapshot gave it, an untouched listing at the fill's price stepped over): kept so
-    that an old pair can be recounted as its hourly rows were, and to be removed once nothing needs that."""
-    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty", "sold_sure", "sold_chain"]
+    that an old pair can be recounted as its hourly rows were, and to be removed once nothing needs that.
+
+    `per_listing`, when given, receives {listing id: [lo, hi, sure]}: the units each listing of `prev` added to
+    sold_lo, sold_hi and sold_sure (a listing that added nothing is left out). It only measures: a listing whose
+    seller and end are known (research/studies/own_listings.py) is scored against it. Not filled by the walk
+    before Dec 2026.
+
+    `repost_units` (an added column, nothing else depends on it): the units of sold_lo from whole commodity listings
+    gone with a twin among the new listings (`repost_twins`); sold_lo - repost_units is never under sold_sure. 0 in
+    the walk before Dec 2026 and for gear."""
+    cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty", "sold_sure", "sold_chain", "repost_units"]
     if prev is None or prev.empty or curr is None or curr.empty:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
 
@@ -187,6 +204,7 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
     new_keys = set(zip(new["item"].to_numpy(), new["qty"].to_numpy(), new["unit"].to_numpy()))
 
     acc: dict[int, list[int]] = {}
+    gone_lo: list[tuple[int, int, int, int]] = []   # (item, qty, unit, units counted into sold_lo): whole listings gone
 
     touched_items = p.loc[p["consumed"] > 0, "item"].unique()
     # The order a buyer meets the listings in: cheapest first and, at an equal price, the newest first (the highest
@@ -219,33 +237,40 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                         continue
                     if row.gone and may_expire:
                         hi += consumed  # sold or expired: only the upper bound
+                        _credit(per_listing, row.id, 0, consumed, 0)
                     elif row.gone and (item, int(row.qty), int(row.unit)) in new_keys:
                         # maybe cancelled and posted again as it was: the upper bound, unless a certain fill
                         # follows. (The mark is weak: on the Nov 29 pair 40% of UNCHANGED listings at a fill's price
                         # had such a twin among the new listings. Stacks of 20 at the going price are common.)
                         hi += consumed
-                        again.append((consumed, int(row.unit), str(row.tl)))
+                        again.append((consumed, int(row.unit), str(row.tl), int(row.id)))
+                        _credit(per_listing, row.id, 0, consumed, 0)
                     else:
                         lo += consumed
                         hi += consumed
+                        _credit(per_listing, row.id, consumed, consumed, 0 if row.gone else consumed)
                         if detail is not None:
                             detail.append((int(item), consumed, int(row.unit), str(row.tl), "gone" if row.gone else "partial"))
                         if row.gone:
                             ahead += consumed
+                            gone_lo.append((int(item), int(row.qty), int(row.unit), consumed))
                         else:
                             sure += consumed  # still listed with fewer units: only a purchase does that
                             # and its buyer went through everything ahead of it first, the twins included
-                            for units, unit, tl in again:
+                            for units, unit, tl, aid in again:
                                 lo += units
+                                gone_lo.append((int(item), units, unit, units))
+                                _credit(per_listing, aid, units, 0, 0)
                                 if detail is not None:
                                     detail.append((int(item), units, unit, tl, "gone"))
-                            chain += ahead + sum(u for u, _, _ in again)
+                            chain += ahead + sum(a[0] for a in again)
                             filling = False   # a partial fill ends the walk
                 else:
                     if consumed and not row.gone:
                         lo += consumed  # partial decrease above the line: unusual but real
                         hi += consumed
                         sure += consumed
+                        _credit(per_listing, row.id, consumed, consumed, consumed)
                         if detail is not None:
                             detail.append((int(item), consumed, int(row.unit), str(row.tl), "partial"))
                     elif consumed:
@@ -263,28 +288,90 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                     continue  # most likely expired
                 if str(row.tl) == "MEDIUM":
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, 0, int(row.qty), 0)
                     continue
                 if min_kept is not None and min_kept < row.unit:
                     cancel += int(row.qty)
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, 0, int(row.qty), 0)
                 elif relists > 0:
                     relists -= 1
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, 0, int(row.qty), 0)
                 else:
                     lo += int(row.qty)
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, int(row.qty), int(row.qty), 0)
                     if detail is not None:
                         detail.append((int(item), int(row.qty), int(row.unit), str(row.tl), "gone"))
-        acc[int(item)] = [lo, hi, 0, cancel, sure, chain]   # gear is one per auction: nothing about it is ever certain
+        acc[int(item)] = [lo, hi, 0, cancel, sure, chain, 0]   # gear is one per auction: nothing about it is ever certain
 
     for item, q in new_qty.items():
-        acc.setdefault(int(item), [0, 0, 0, 0, 0, 0])[2] = int(q)
+        acc.setdefault(int(item), [0, 0, 0, 0, 0, 0, 0])[2] = int(q)
+    if gone_lo:
+        g = pd.DataFrame(gone_lo, columns=["item", "qty", "unit", "units"])
+        twin = repost_twins(g, new)
+        for item, units in g.loc[twin].groupby("item")["units"].sum().items():
+            acc[int(item)][6] = int(units)
 
     if not acc:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
     res = pd.DataFrame.from_dict(acc, orient="index", columns=cols).astype(np.int64)
     res.index.name = "item"
     return DiffResult(res, gap_hours)
+
+
+REPOST_BAND = 0.95   # a twin is priced at the listing's price or up to 5% under it
+
+
+def repost_twins(gone: pd.DataFrame, new: pd.DataFrame, lower: float = REPOST_BAND) -> np.ndarray:
+    """For each row of `gone` (item, qty, unit), whether it has a twin among `new` (item, qty, unit): a listing of
+    the same item and quantity priced from `lower` times its price up to its price. One new listing is the twin of
+    at most one gone one. Within an item and quantity both are taken dearest first and each gone listing gets the
+    dearest new one still free in its window: with windows that move with the price this pairs as many as can be
+    paired. A split (40 cancelled, two 20s posted) is no twin: only the same quantity counts. Returns a bool array
+    in the order of `gone`."""
+    if gone is None or not len(gone) or new is None or not len(new):
+        return np.zeros(0 if gone is None else len(gone), dtype=bool)
+    key = ["item", "qty"]
+    g = gone[["item", "qty", "unit"]].astype("int64").reset_index(drop=True)
+    g["_row"] = np.arange(len(g))
+    n = new[["item", "qty", "unit"]].astype("int64")
+    n = n[n.set_index(key).index.isin(g.set_index(key).index)]
+    out = np.zeros(len(g), dtype=bool)
+    if not len(n):
+        return out
+    g = g.sort_values(key + ["unit"], ascending=[True, True, False], kind="mergesort")
+    n = n.sort_values(key + ["unit"], ascending=[True, True, False], kind="mergesort")
+    # both lists walked once, side by side: (item, qty) first, then the price from the dearest down
+    gk = list(zip(g["item"].to_numpy().tolist(), g["qty"].to_numpy().tolist()))
+    nk = list(zip(n["item"].to_numpy().tolist(), n["qty"].to_numpy().tolist()))
+    gu, nu, rows = g["unit"].to_numpy().tolist(), n["unit"].to_numpy().tolist(), g["_row"].to_numpy()
+    i = j = 0
+    while i < len(gk) and j < len(nk):
+        if nk[j] < gk[i]:
+            j += 1                      # a new listing of a size nothing left in
+        elif nk[j] > gk[i]:
+            i += 1
+        elif nu[j] > gu[i]:
+            j += 1                      # dearer than this one, so dearer than every one left in the group
+        elif nu[j] >= lower * gu[i]:
+            out[rows[i]] = True
+            i += 1
+            j += 1
+        else:
+            i += 1                      # nothing free in its window; a cheaper one may still pair with this new one
+    return out
+
+
+def _credit(per_listing: dict | None, aid, lo: int, hi: int, sure: int) -> None:
+    """Add one listing's share of a count to `per_listing` (diff_snapshots), when the caller asked for it."""
+    if per_listing is None:
+        return
+    c = per_listing.setdefault(int(aid), [0, 0, 0])
+    c[0] += lo
+    c[1] += hi
+    c[2] += sure
 
 
 def _walk_as_before_dec_2026(item, full: pd.DataFrame, new_keys: set, detail: list | None) -> tuple[int, int, int, int]:
@@ -331,6 +418,55 @@ def _walk_as_before_dec_2026(item, full: pd.DataFrame, new_keys: set, detail: li
 SIZE_BUCKETS = ((1, 19), (20, 199), (200, 1999), (2000, 10**12))
 
 
+def repost_groups(prev: pd.DataFrame, curr: pd.DataFrame, per_listing: dict) -> pd.DataFrame:
+    """The commodity listings of `prev` in four groups, each with its twin mark (`repost_twins`): `gone_lo` (whole
+    listings gone and counted into sold_lo), `partial` (still listed with fewer units: certain sales), `survivor`
+    (untouched, at or under the dearest gone_lo price of their good: the front of the book, neither sold nor pulled)
+    and `pulled` (gone, counted nowhere, LONG or VERY_LONG time left: cancelled). Columns item, qty, unit, units
+    (the units in sold_lo for gone_lo, else the listing's quantity), group, twin. Each group is matched against the
+    new listings on its own. `per_listing` is diff_snapshots'."""
+    cols = ["item", "qty", "unit", "units", "group", "twin"]
+    if prev is None or prev.empty or curr is None or curr.empty:
+        return pd.DataFrame(columns=cols)
+    p = prev[prev["kind"] == "c"]
+    c = curr[curr["kind"] == "c"]
+    pl = pd.DataFrame.from_dict(per_listing, orient="index", columns=["lo", "hi", "sure"]) if per_listing else \
+        pd.DataFrame(columns=["lo", "hi", "sure"], dtype="int64")
+    lo = p["id"].map(pl["lo"]).fillna(0).to_numpy()
+    hi = p["id"].map(pl["hi"]).fillna(0).to_numpy()
+    sure = p["id"].map(pl["sure"]).fillna(0).to_numpy()
+    gone = ~p["id"].isin(c["id"]).to_numpy()
+    front = p.loc[gone & (lo > 0)].groupby("item")["unit"].max()
+    under_front = (p["unit"] <= p["item"].map(front)).to_numpy()   # NaN (no gone_lo) compares False
+    group = np.select([gone & (lo > 0), ~gone & (sure > 0), ~gone & (lo == 0) & (hi == 0) & under_front,
+                       gone & (lo == 0) & (hi == 0) & p["tl"].isin(["LONG", "VERY_LONG"]).to_numpy()],
+                      ["gone_lo", "partial", "survivor", "pulled"], "")
+    keep = group != ""
+    out = p.loc[keep, ["item", "qty", "unit"]].astype("int64").reset_index(drop=True)
+    out["units"] = np.where(group[keep] == "gone_lo", lo[keep], out["qty"]).astype("int64")
+    out["group"] = group[keep]
+    new = c[~c["id"].isin(p["id"])]
+    out["twin"] = False
+    for name in ("gone_lo", "partial", "survivor", "pulled"):   # each group read alone, as if it were the one counted
+        at = (out["group"] == name).to_numpy()
+        if at.any():
+            out.loc[at, "twin"] = repost_twins(out.loc[at], new)
+    return out[cols]
+
+
+def repost_report(prev: pd.DataFrame, curr: pd.DataFrame, per_listing: dict, res: pd.DataFrame | None = None) -> dict:
+    """The twin mark of a pair (see pair_report): units of sold_lo with a twin, and the share of listings with one
+    in each group of `repost_groups`."""
+    g = repost_groups(prev, curr, per_listing)
+    out = {"repost_units": int(res["repost_units"].sum()) if res is not None and len(res) else 0,
+           "twin_rate": {}, "listings": {}}
+    for name in ("gone_lo", "partial", "survivor", "pulled"):
+        x = g[g["group"] == name]
+        out["listings"][name] = int(len(x))
+        out["twin_rate"][name] = round(float(x["twin"].mean()), 3) if len(x) else None
+    return out
+
+
 def pair_report(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, top: int = 10) -> dict:
     """What a sales estimate rests on, from two raw snapshots in a row (the two kept each market day).
 
@@ -338,15 +474,23 @@ def pair_report(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, 
     listings gone from the bottom), and how much of that rest left in big pieces. A whole listing that vanishes and
     whose exact quantity comes back in the same hour as the item's only new listing of that size, at another
     price, looks like a cancel and repost: those are the "reprice suspects", the estimate's most likely overcount.
-    Nothing here knows the truth (the API never reports a sale); it shows how much of the number is beyond doubt."""
+    Nothing here knows the truth (the API never reports a sale); it shows how much of the number is beyond doubt.
+
+    `reposts` (research/AGENDA.md, S2): the units of sold_lo whose whole listing has a twin among the new listings
+    (`repost_twins`), and how often the same mark sits on listings whose fate is known or bounded: partly bought in
+    the hour (certain sales), untouched at the front of the book (neither sold nor pulled), and pulled from behind
+    the walk with long time left (cancelled). The mark separates reposts from sales only if it is clearly more
+    common on the whole listings counted as sold than on the certain sales."""
     detail: list = []
-    res = diff_snapshots(prev, curr, gap_hours, detail).per_item
+    per_listing: dict = {}
+    res = diff_snapshots(prev, curr, gap_hours, detail, per_listing=per_listing).per_item
     out = {"gap_hours": round(float(gap_hours), 2), "items": int(len(res)),
            "sold_sure": int(res["sold_sure"].sum()) if len(res) else 0,
            "sold_chain": int(res["sold_chain"].sum()) if len(res) else 0,
            "sold_lo": int(res["sold_lo"].sum()) if len(res) else 0,
            "sold_hi": int(res["sold_hi"].sum()) if len(res) else 0}
     out["sure_share"] = round(out["sold_sure"] / out["sold_lo"], 3) if out["sold_lo"] else None
+    out["reposts"] = repost_report(prev, curr, per_listing, res)
     d = pd.DataFrame(detail, columns=["item", "qty", "unit", "tl", "how"])
     gone = d[d["how"] == "gone"]
     new = curr[~curr["id"].isin(prev["id"])] if len(curr) and len(prev) else curr.iloc[0:0]

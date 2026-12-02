@@ -197,6 +197,13 @@ def cmd_sales_check(a) -> int:
     if rep.get("sold_chain"):
         print(f"  whole listings gone ahead of a certain fill (sold unless cancelled first): {rep['sold_chain']:,}"
               + (f" = {rep['sold_chain'] / lo:.0%}" if lo else ""))
+    rp = rep.get("reposts") or {}
+    if rp.get("listings", {}).get("gone_lo"):
+        rates = rp["twin_rate"]
+        show = ", ".join(f"{k} {v:.0%}" for k, v in rates.items() if v is not None)
+        print(f"  whole listings with a twin posted (same quantity, at or up to 5% under): {rp['repost_units']:,} units"
+              + (f" = {rp['repost_units'] / lo:.0%}" if lo else "")
+              + f"; the mark on listings: {show} (a repost sign only if gone_lo is clearly above partial)")
     g = rep["gone_whole"]
     print(f"  whole listings gone from the bottom (sold or cancelled): {g['units']:,} units in {g['listings']:,} listings")
     for b in g["by_size"]:
