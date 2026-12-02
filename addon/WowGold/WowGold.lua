@@ -125,9 +125,20 @@ end
 -- into the only entry with that name and a realm (container by container, the newer read wins), as the toolkit does
 -- (ledger.fold_realmless); a name with entries on two realms is left alone.
 local CONTAINERS = { "bags", "bank", "mail", "auctions" }
+local MERGED = { bags = true, bank = true, mail = true, auctions = true, money = true, moneyAt = true }
 local function stamp(t) return type(t) == "table" and tonumber(t.at) or 0 end
 
+local function newest(c)
+	local n = tonumber(c.moneyAt) or 0
+	for _, k in ipairs(CONTAINERS) do
+		if stamp(c[k]) > n then n = stamp(c[k]) end
+	end
+	return n
+end
+
 local function mergeChar(into, from)
+	-- the other fields (cooldowns, recipes, professions) come from whichever entry was read last
+	local fromNewer = newest(from) > newest(into)
 	for _, k in ipairs(CONTAINERS) do
 		if type(from[k]) == "table" and stamp(from[k]) > stamp(into[k]) then into[k] = from[k] end
 	end
@@ -135,7 +146,9 @@ local function mergeChar(into, from)
 		into.money, into.moneyAt = from.money, from.moneyAt
 	end
 	for k, v in pairs(from) do
-		if into[k] == nil then into[k] = v end
+		if into[k] == nil or (fromNewer and not MERGED[k]) then
+			into[k] = v
+		end
 	end
 end
 

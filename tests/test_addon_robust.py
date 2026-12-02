@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (pytest fixtures imported from test_addon are parameters here by design)
 """Goblin Ledger and Goblin Scout never throw a Lua error in the game.
 
 A Lua error pops a dialog mid-play, and an error in a handler that records purchases, sales or mail loses the row the
@@ -109,8 +110,10 @@ def test_a_realm_the_game_names_only_sometimes_is_one_character(wow):
     realm, as "Ada-Normal". Twice the gold would count toward the mount. The realm-less entry is folded in."""
     wow.execute("""
       WowGoldDB = { chars = {
-        Ada = { name = "Ada", money = 500000, moneyAt = T - 50, bags = { at = T - 50, items = { [2589] = 3 } } },
-        ["Ada-Normal"] = { name = "Ada", realm = "Normal", money = 400000, moneyAt = T - 100, mail = { at = T - 100, items = {} } },
+        Ada = { name = "Ada", money = 500000, moneyAt = T - 50, bags = { at = T - 50, items = { [2589] = 3 } },
+                note = "newer" },
+        ["Ada-Normal"] = { name = "Ada", realm = "Normal", money = 400000, moneyAt = T - 100, mail = { at = T - 100, items = {} },
+                note = "older" },
         Bo = { name = "Bo", money = 7 } } }
     """)
     g = login(wow)
@@ -118,6 +121,7 @@ def test_a_realm_the_game_names_only_sometimes_is_one_character(wow):
     assert "Ada" not in chars and "Bo" in chars                 # Bo has no twin: left as he is
     ada = chars["Ada-Normal"]
     assert ada["mail"]["at"] == 1764300000 - 100              # kept from the realm entry
+    assert ada["note"] == "newer"                              # other fields from the entry read last
     assert ada["money"] == 1234567                             # live gold, once
     assert wow.eval("WowGold.TotalGold()") == 1234567 + 7
     # and a session where the realm reads "" uses the entry that has one, instead of starting a second

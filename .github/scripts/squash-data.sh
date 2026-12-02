@@ -109,15 +109,27 @@ backup() {  # a bundle of one parentless commit: the tree without hourly/ (deriv
       >/dev/null || return 1
   fi
   gh release upload "backup-$month" "$file" --repo "$repo" --clobber || return 1
+  # a tree that lost much of what is kept for good (the squash's tripwire below) keeps every older bundle: pruning
+  # then would replace the last good copies with damaged ones within a week
+  if shrunk; then
+    echo "::warning::backup: $(derived_files) derived files now, $(recorded_files) at the last squash: older bundles kept (docs/RECOVERY.md)"
+    return 0
+  fi
   prune_backups
   return 0
+}
+
+shrunk() {  # a tenth fewer derived files than at the last squash
+  local had now_n
+  had="$(recorded_files)"; now_n="$(derived_files)"
+  [ "$had" -gt 0 ] && [ $((now_n * 10)) -lt $((had * 9)) ]
 }
 
 prune_backups() {  # the last 7 days' bundles, and the newest bundle of each of the last 6 months
   local keep_from t names newest n
   keep_from="$(python3 -I -c 'import sys
 from datetime import date, timedelta
-print((date.fromisoformat(sys.argv[1]) - timedelta(days=7)).isoformat())' "$day")"
+print((date.fromisoformat(sys.argv[1]) - timedelta(days=6)).isoformat())' "$day")"   # today and the 6 days before it: 7 days
   gh release list --repo "$repo" --limit 100 --json tagName --jq '.[].tagName' \
     | grep '^backup-' | sort | head -n -6 | while read -r t; do
       gh release delete "$t" --repo "$repo" --yes --cleanup-tag || true
@@ -158,9 +170,8 @@ if [ "$since" -lt 7 ]; then echo "squash: not due (last $last, $since days ago)"
 # what is kept for good (a bug that emptied daily/, the branch pushed over by mistake) must not be squashed: a tenth
 # fewer derived files than at the last squash stops it, and history and backups stay as they are until someone looks
 # (docs/RECOVERY.md).
-had="$(recorded_files)"; now_n="$(derived_files)"
-if [ "$had" -gt 0 ] && [ $((now_n * 10)) -lt $((had * 9)) ]; then
-  echo "::error::squash refused: $now_n derived files now, $had at the last squash (docs/RECOVERY.md)"
+if shrunk; then
+  echo "::error::squash refused: $(derived_files) derived files now, $(recorded_files) at the last squash (docs/RECOVERY.md)"
   exit 3
 fi
 

@@ -155,7 +155,9 @@ def refill(store: Store, settings, archives: Path, now: datetime | None = None, 
         dates = sorted(p.stem for p in pending if int(p.parent.parent.name) == primary)
         if dates:
             first = datetime.fromisoformat(dates[0]).replace(tzinfo=timezone.utc)
-            monday = (first - timedelta(days=first.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+            # a week earlier: each step writes the week after `monday`, so the first refilled day's own week is
+            # written by the step that starts the Monday before it
+            monday = (first - timedelta(days=first.weekday() + 7)).replace(hour=0, minute=0, second=0, microsecond=0)
             while monday + timedelta(days=14) <= now:
                 at = monday + timedelta(days=14, hours=2)      # the run after the week following `monday` ended
                 hourly = store.load_hourly(primary, days=16, end=at)
