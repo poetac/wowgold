@@ -110,11 +110,11 @@ current one, so those hours are gone), no Discord answers.
   days, release-archive assets are deleted after 30, finished months are gzipped, and the collect job squashes the
   branch's history once a week (`.github/scripts/squash-data.sh weekly`, after a derived-data backup). A squash
   skips when the branch moved meanwhile (a Mac sync commit) and the next run tries again. `-n` prints what it would do.
-- **Restore the data branch**: download the newest `derived-YYYY-MM-DD.bundle` from the newest `backup-YYYY-MM`
-  release, then `git clone -b backup-derived derived-YYYY-MM-DD.bundle restored && cd restored && git push --force
-  https://github.com/poetac/wowgold HEAD:data` (only after checking with the owner: it replaces the branch). The
-  bundle has no hourly rows; they refill from new snapshots (the last 30 days of every item's hourly rows are in the
-  `archive-YYYY-MM` releases if a study needs them).
+- **Restore the data branch**: the full procedure is docs/RECOVERY.md "Restore the data branch" (only after checking
+  with the owner: it replaces the branch). In short: stop the writers, clone the newest `derived-YYYY-MM-DD.bundle`
+  (`git clone -b backup-derived <bundle> restored`), download the `archive-YYYY-MM` files and run
+  `WOWGOLD_DATA=$PWD/restored wowgold restore --archives arch` (the last 30 days of hourly rows, daily rows and
+  order-book shapes the bundle lacks), carry over the broken branch's newer log lines, then push with a lease.
 - **Check what the sales estimate rests on**: each market day's first two raw snapshots are in the `raw-YYYY-MM`
   release (from the day that starts Nov 29, 2026 10:00 UTC). `gh release download raw-2026-11 --pattern '*114_2026-11-29*'
   -D raw`, then `wowgold sales-check --first raw/raw114_2026-11-29.csv.gz --second raw/rawb114_2026-11-29.csv.gz`:
