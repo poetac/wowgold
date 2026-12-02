@@ -254,9 +254,9 @@ local function renderNow(keep)
 	if c and c.paused then
 		panel.chest:SetText(W.Color(W.LIGHT.YELLOW, "War Chest opens after " .. ((c.paused.s and c.paused.s ~= "") and c.paused.s or "your goal")))
 	elseif c then
-		local txt = "War Chest (play money): " .. coins(c.left) .. " left"
+		local txt = "War Chest (play money): " .. ((c.left or 0) > 0 and (coins(c.left) .. " left") or "all in use")
 		if c.spent and c.spent > 0 then
-			txt = "War Chest: " .. coins(c.left) .. " left" .. W.Color(W.LIGHT.GRAY, ", " .. W.Plain(coins(c.spent)) .. " spent")
+			txt = "War Chest: " .. ((c.left or 0) > 0 and (coins(c.left) .. " left") or "all in use") .. W.Color(W.LIGHT.GRAY, ", " .. W.Plain(coins(c.spent)) .. " spent")
 		end
 		panel.chest:SetText(txt)
 	else

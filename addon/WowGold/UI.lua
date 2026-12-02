@@ -115,6 +115,26 @@ local function ageText(epoch)
 end
 WG.AgeText = ageText
 
+-- Today's headline without its empty counts: "6 to sell, 0 to buy, 0 cooldowns, 0 alerts" reads "6 to sell".
+function WG.Headline()
+	local p = WG.Data().plan or {}
+	local h = type(p.headline) == "string" and p.headline or ""
+	local keep = {}
+	for part in h:gmatch("[^,]+") do
+		part = part:gsub("^%s+", ""):gsub("%s+$", "")
+		if part ~= "" and not part:match("^0 ") then table.insert(keep, part) end
+	end
+	if #keep == 0 and h ~= "" then return "Nothing to do on the market today" end
+	return table.concat(keep, ", ")
+end
+
+-- The War Chest's free gold in words: "4g free", "all in use" when nothing is left.
+function WG.ChestFree(c)
+	if not c then return "" end
+	if (c.left or 0) <= 0 then return "all in use" end
+	return W.Coins(c.left) .. " free"
+end
+
 -- Data older than this many hours is stale: the login line, the ledger's header and page, and the auction house panel
 -- say so (the Mac sync uploads and downloads about every 15 minutes while the Mac is awake).
 WG.STALE_HOURS = 36

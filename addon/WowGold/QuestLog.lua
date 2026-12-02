@@ -1069,9 +1069,9 @@ local function renderHeader()
 	if c and c.paused then
 		win.chest:SetText(W.Color(W.LIGHT.YELLOW, "War Chest opens after " .. ((c.paused.s and c.paused.s ~= "") and c.paused.s or "your goal")))
 	elseif c then
-		local txt = "War Chest (play money) " .. coins(c.left) .. " free"
+		local txt = "War Chest (play money) " .. WG.ChestFree(c)
 		if c.spent and c.spent > 0 then
-			txt = "War Chest " .. coins(c.left) .. " free" .. W.Color(W.LIGHT.GRAY, " (" .. W.Plain(coins(c.spent)) .. " spent)")
+			txt = "War Chest " .. WG.ChestFree(c) .. W.Color(W.LIGHT.GRAY, " (" .. W.Plain(coins(c.spent)) .. " spent)")
 		end
 		win.chest:SetText(txt)
 	else
@@ -1079,7 +1079,8 @@ local function renderHeader()
 	end
 	local age = "data " .. WG.AgeText(d.dataAsOf)
 	win.age:SetText(WG.DataStale() and W.Color("ff9a40", age) or age)
-	local head = (p.headline and p.headline ~= "") and p.headline or "No quests yet: the sync hasn't downloaded data."
+	local head = WG.Headline()
+	if head == "" then head = "No quests yet: the sync hasn't downloaded data." end
 	if p.minutes and p.minutes > 0 then head = head .. string.format(" (~%d min)", p.minutes) end
 	win.headFull = head
 	-- one line, never under the controls: shortened to fit, the whole text in the tooltip

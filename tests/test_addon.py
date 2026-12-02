@@ -935,6 +935,30 @@ def test_old_data_says_so_in_the_ledger_and_at_the_auction_house(wow):
     assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")) == "Today's quests  · plan from " + wow.eval('date("%H:%M", T - 600)')
 
 
+def test_the_headline_drops_empty_counts_and_the_war_chest_never_reads_dash_free(wow):
+    """Dec 2, the owner's minimap tooltip: "6 to sell, 0 to buy, 0 cooldowns, 0 alerts" and "War Chest — free" while
+    the War Chest waits for riding."""
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.headline = "6 to sell, 0 to buy, 0 cooldowns, 0 alerts"
+      WowGoldData.plan.wc = { b = 50000, x = 5534, a = 0, s = 0, p = { u = "riding40", n = "Apprentice riding (level 40)", g = 900000, s = "riding" } }
+    """)
+    login(wow)
+    tip = lambda: [PLAIN(wow, x) for x in _list(wow.eval(  # noqa: E731
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerMinimapButton; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    lines = tip()
+    assert lines[1] == "6 to sell (~4 min)" and "War Chest=opens after riding" in lines
+    wow.execute("WowGoldData.plan.wc.p = nil")
+    assert "War Chest=all in use" in tip()
+    wow.globals().SlashCmdList["GOBLINLEDGER"]("")
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.chest.text_value")) == "War Chest (play money) all in use"
+    assert wow.eval("GoblinLedgerQuestLog.headline.text_value") == "6 to sell (~4 min)"
+    wow.execute('WowGoldData.plan.headline = "0 to sell, 0 to buy"')
+    assert wow.eval("WowGold.Headline()") == "Nothing to do on the market today"
+    # stale data: the tooltip asks about the sync
+    wow.execute("WowGoldData.dataAsOf = T - 2 * 86400")
+    assert "Data=2d old: is the Mac sync running?" in tip()
+
+
 def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     g = wow.globals()
     wow.execute(QUEST_DATA)
