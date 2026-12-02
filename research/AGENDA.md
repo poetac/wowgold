@@ -125,6 +125,19 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   listing of his on house 114 (only the ids his addon logged; `learn/own_listings/`, src/wowgold/own_hours.py,
   with what the count put on that listing), and the script scores a listing from those rows first and from the
   raw pair only where no row covers it; the bar is unchanged.
+- **P2 Listing length and how much to post at once, for someone who visits once a day.** (Stated Dec 2, 2026, after
+  `research/studies/post_timing.py` was read on market days Nov 28 to 30: those days shaped it and do not count.)
+  The plan says 2 or 8 hours (`plan.listing_hours`) and "between 4 and 8 pm" (`plan.PEAK_HOURS`). On the shaping
+  days a 24-hour listing did as well or better per unit sold than an 8-hour one in every reading and sold 2.5 to 4
+  times more per visit; posting more than about 2 hours of a good's certain sales at once lowered the value per
+  unit sold; the posting hour made no difference. Read with `post_timing.py` on the first 5 full market days from
+  Dec 3 on, house 114 and pooled over the seven houses, the goods he posted in the last 14 days, all three sales
+  readings (certain, raw-pair middle, full count), 90% ranges from resampling whole market days. **24 hours holds**
+  if 24h minus 8h value per unit sold has its range at or above zero under all three readings and the share sold
+  within the listing is higher for 24h; **the cap holds** if value per unit sold at 2 hours of sales minus at 8
+  hours has its range above zero under the certain and middle readings; **the hour stays irrelevant** if the evening
+  minus other hours range includes zero. Each that holds goes to the owner as a finding against the plan's advice;
+  none is applied by hand. Once the listing-fates recorder (P1) has those days, its cells are read beside it.
 - **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
   `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
   today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter
