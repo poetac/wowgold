@@ -38,6 +38,8 @@ STAT_COLUMNS = ["n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25
 def _item_id(item: dict | int) -> int:
     if isinstance(item, dict):
         return int(item.get("id", 0))
+    if isinstance(item, bool):      # json true/false: not an id (int(True) would be item 1)
+        raise TypeError("not an item id")
     return int(item)
 
 
@@ -47,9 +49,15 @@ def parse_auctions(payload: dict | None, kind: str) -> pd.DataFrame:
     kind: "c" for the commodities endpoint, "i" for the item auctions endpoint.
     Unit price: unit_price when present, else buyout / quantity. Bid-only listings are dropped.
     """
-    rows = (payload or {}).get("auctions") or []
+    # A payload that is not an object, or whose "auctions" is not a list (a changed API, a proxy's answer), parses
+    # to no listings: collect_house then calls the half missing (suspect), instead of the house failing with a crash.
+    rows = payload.get("auctions") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        rows = []
     ids, items, qtys, units, tls = [], [], [], [], []
     for a in rows:
+        if not isinstance(a, dict):     # a null or a bare number among the listings costs that entry, not the house
+            continue
         try:
             q = int(a.get("quantity", 1) or 1)
             if "unit_price" in a and a["unit_price"]:
@@ -58,13 +66,20 @@ def parse_auctions(payload: dict | None, kind: str) -> pd.DataFrame:
                 u = int(a["buyout"]) // max(q, 1)
             else:
                 continue  # bid-only or malformed
-            if u <= 0 or q <= 0:
+            item = _item_id(a["item"])
+            # item 0 is "no id" (an item object without one). A unit price over 2**32 copper is above the game's gold
+            # cap (~214,748g) and a quantity over 2**31 is no real listing: kept, either could overflow the int64
+            # arrays below (price x quantity) and cost the whole house
+            if u <= 0 or q <= 0 or item <= 0 or u >= 2**32 or q >= 2**31:
                 continue
             ids.append(int(a["id"]))
-            items.append(_item_id(a["item"]))
+            items.append(item)
             qtys.append(q)
             units.append(u)
-            tls.append(str(a.get("time_left", "LONG")))
+            # a time_left value Blizzard adds later is "unknown" (NaN, read as not about to expire, as before); passed
+            # through as is, pandas deprecates it and a future pandas raises: every listing of the house lost
+            tl = str(a.get("time_left", "LONG"))
+            tls.append(tl if tl in TIME_LEFT_ORDER else None)
         except (KeyError, TypeError, ValueError):
             continue
     df = pd.DataFrame(
