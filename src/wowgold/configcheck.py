@@ -170,6 +170,20 @@ def settings_errors(raw: dict) -> list[str]:
                     out.append(f"settings: capital.reserve_goals[{i}] needs an id and a number of gold")
                 elif "done" in goal and not isinstance(goal["done"], bool):
                     out.append(f"settings: capital.reserve_goals[{i}].done must be true or false")
+    ask = g("discord.ask")
+    if ask is not None:
+        if not isinstance(ask, dict):
+            out.append("settings: discord.ask must be a mapping")
+        else:
+            if "enabled" in ask and not isinstance(ask["enabled"], bool):
+                out.append("settings: discord.ask.enabled must be true or false")
+            for k, lo, hi in (("max_questions_per_day", 0, 200), ("max_tokens", 1024, 64000), ("max_tool_rounds", 0, 12)):
+                if k in ask and (not isinstance(ask[k], int) or isinstance(ask[k], bool) or not lo <= ask[k] <= hi):
+                    out.append(f"settings: discord.ask.{k} must be a whole number from {lo} to {hi}")
+            if "effort" in ask and ask["effort"] not in ("low", "medium", "high", "xhigh", "max"):
+                out.append("settings: discord.ask.effort must be low, medium, high, xhigh or max")
+            if "model" in ask and not (isinstance(ask["model"], str) and ask["model"].startswith("claude-")):
+                out.append("settings: discord.ask.model must be a Claude model id (claude-...)")
     return out
 
 

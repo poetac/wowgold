@@ -129,6 +129,7 @@ jobs:
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_OWNER_ID: ${{ secrets.DISCORD_OWNER_ID }}
           DISCORD_SCANS_CHANNEL_ID: ${{ secrets.DISCORD_SCANS_CHANNEL_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # Ask Nixxle: owner creates this secret (console.anthropic.com key); unused while discord.ask.enabled is false
         run: |
           python -m wowgold discord poll --defer > poll.json
           python3 -c 'import json; r = json.load(open("poll.json")); print("applied=" + ("true" if (r.get("inbox") or {}).get("applied") else "false"))' >> "$GITHUB_OUTPUT"
