@@ -821,7 +821,10 @@ def test_a_hold_reaches_the_game_with_its_warning(wow):
                      "the new price in six hours half the time or more, and the lowest listing typically ended near 57c."
     assert len(long) > 480 and site.whole_sentences(long, 480) == leaving + " The lowest listing jumped from about 44c 3 hours ago."
     assert site.whole_sentences("short.", 480) == "short." and site.whole_sentences(None, 480) == ""
-    assert site.whole_sentences("x" * 500, 480) == "x" * 480 and site.whole_sentences("One. " + "y" * 500, 480) == "One."
+    cut = site.whole_sentences("the addon now looks for the lowest listing " * 10, 60)
+    assert cut == "the addon now looks for the lowest listing the addon now…" and len(cut) <= 60
+    assert len(site.addon_mine([{"item": 1, "qty": 1}] * 30)) == 30   # grouped in the addon; don't drop wagers here
+    assert site.whole_sentences("x" * 500, 480) == "x" * 479 + "…" and site.whole_sentences("One. " + "y" * 500, 480) == "One."
 
 
 def test_quests_page_order_and_the_next_ten_minutes(wow):

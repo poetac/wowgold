@@ -212,7 +212,7 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
              "q": _int(c.get("qty")) or 0, "e": _int(c.get("entry")) or 0, "c": _int(c.get("cost")) or 0,
              "t": _int(c.get("target")) or 0, "by": _day_epoch(c.get("by")), "up": _int(c.get("upside")) or 0,
              "dn": -abs(_int(c.get("downside")) or 0), "ev": _int(c.get("ev")) or 0,
-             "w": str(c.get("why") or "")[:220], "src": str(c.get("source") or "")[:60]}
+             "w": whole_sentences(c.get("why"), 220), "src": str(c.get("source") or "")[:60]}
         for key, src in (("f", "floor"), ("st", "stop")):
             v = _int(c.get(src))
             if v:
@@ -258,7 +258,7 @@ def addon_wagers(cards, limit: int = 12) -> list[dict]:
     return out[:limit]
 
 
-def addon_mine(book, limit: int = 12) -> list[dict]:
+def addon_mine(book, limit: int = 40) -> list[dict]:
     """The owner's real wagers (ledger.bet_book rows) in the addon's compact keys: i item, n name, q held, qb bought,
     c cost of what is held, o 1 open / 0 settled, now lowest listing, g gain if sold now, be break-even, t/by/ph the
     card's target, day and chance, tm "p" (the card he placed, terms at the click) or "l" (linked to a suggestion),
@@ -295,7 +295,7 @@ def addon_next10(n10) -> dict:
         if not isinstance(st, dict) or not st.get("title"):
             continue
         e = {"k": str(st.get("kind") or "")[:12], "t": " ".join(str(st["title"]).split())[:140],
-             "d": " ".join(str(st.get("detail") or "").split())[:320]}
+             "d": whole_sentences(" ".join(str(st.get("detail") or "").split()), 320)}
         m, g = _int(st.get("minutes")), _int(st.get("gold"))
         if m:
             e["m"] = m
@@ -336,7 +336,7 @@ def addon_scout(findings, limit: int = 20) -> list[dict]:
     for f in findings or []:
         if not isinstance(f, dict) or not f.get("id") or f.get("status") not in (None, "pending"):
             continue
-        row = {"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": " ".join(str(f.get("summary") or "").split())[:300]}
+        row = {"id": str(f["id"]), "t": str(f.get("title") or f["id"])[:120], "s": whole_sentences(" ".join(str(f.get("summary") or "").split()), 300)}
         ops = [op for op in (f.get("patch") or []) if isinstance(op, dict) and op.get("op") != "note"]
         if ops:
             lines = [patch_summary(op)[:140] for op in ops[:4]]
@@ -459,12 +459,15 @@ def addon_done(decided, limit: int = 300) -> tuple[dict, dict]:
 def whole_sentences(text, n: int) -> str:
     """`text` when it fits in n characters, otherwise the whole sentences of it that do: the addon's rows have a size
     limit, and half a sentence reads as a bug in the game ("... back when it s"). A first sentence longer than n is
-    cut at n."""
+    cut at its last whole word before n and ends in an ellipsis."""
     text = str(text or "")
     if len(text) <= n:
         return text
     end = text.rfind(". ", 0, n + 1)
-    return text[: end + 1] if end > 0 else text[:n]
+    if end > 0:
+        return text[: end + 1]
+    cut = text.rfind(" ", 0, n)                  # no sentence fits: end on a whole word, marked as cut
+    return (text[:cut] if cut > n // 2 else text[: n - 1]).rstrip(",;:") + "…"
 
 
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
@@ -528,7 +531,7 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "wild": [{"i": w["item"], "n": w["name"], "q": w.get("qty", 0), "p": w.get("max_price", w.get("entry_max")), "t": w["target"],
                   "w": (w.get("why") or w.get("rationale") or "")[:120]}
                  for w in (plan.get("wild") or [])[:5] if (w.get("qty") or 0) > 0],
-        "alerts": [f"{a['headline']}: {a['action']}"[:200] for a in plan.get("alerts", [])],
+        "alerts": [whole_sentences(f"{a['headline']}: {a['action']}", 200) for a in plan.get("alerts", [])],
         "farm": [{"g": prof, "i": r["item"], "n": r["name"], "a": r["advice"],
                   "p": r.get("vendor_each") if r["advice"] == "vendor" and r.get("vendor_each") else r["net_each"],
                   **({"nd": r["needs"]} if r.get("reach") is None and r.get("needs") else {})}
