@@ -1,0 +1,280 @@
+created: '2026-12-02T05:03:19.523595+00:00'
+trigger: session
+data_as_of: '2026-12-02T02:04:00+00:00'
+findings:
+  - type: runup_check
+    title: farm elemental is running ahead of our Raids unlock assumption
+    summary: 'Median move of 18 farm_elemental items since the run-up began: +7% vs +2% expected by now. Accepting moves the
+      assumed bump from +11% to +24% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: farm_elemental
+      items: 18
+      observed_log: 0.0702
+      expected_log: 0.0215
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_elemental.runup
+        value: 0.214
+        old: 0.1
+    confidence: 0.8
+    impact: high
+    status: pending
+    id: R20261202-0503-01
+  - type: forecast_bias
+    title: 3-day forecasts run low by 9%
+    summary: 'Median error over 278 scored forecasts; 97% landed inside the 10-90% band (target: 80%). Accepting adds a correction
+      to the default drift.'
+    evidence:
+      h_days: 3.0
+      n: 278
+      median_log_err: 0.0819
+      coverage: 0.971
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.default
+        value: 0.0956
+        old:
+    confidence: 0.8
+    impact: medium
+    status: pending
+    id: R20261202-0503-02
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (1): SAF-T Clever Dynamite'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        SAF-T Clever Dynamite:
+          gold_day: 147.5
+          sold_day: 98.4
+          item: 260814
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'SAF-T Clever Dynamite | device | promoted automatically: about 148g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261202-0503-03
+  - type: new_mover
+    title: 'Traded every day and not on the list: bags (1): Big Bag of Enchantment'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Big Bag of Enchantment:
+          gold_day: 87.2
+          sold_day: 3.8
+          item: 22249
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Big Bag of Enchantment | bag | promoted automatically: about 87g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261202-0503-04
+  - title: "Lifecycle drift: early_premium's early value -4%/wk -> 0 (leveling herbs and ores rose, not fell)"
+    summary: "From Nov 8 to 27 the 52 items tagged early_premium (mostly leveling herbs and ores, many also tagged profession_leveling)
+      rose about 7% a week (median per-item slope +7.2%/wk, 90% CI +2.0 to +11.9; +7.5%/wk after Nov 17), while the prior
+      said they fall 4% a week for the first three weeks. Replaying the forecast on house 114's scans with this one value
+      set to 0 lowers the +7d miss on those items (mean abs log miss 0.279 -> 0.262, paired difference -0.016, 90% CI -0.019
+      to -0.014 over 7 origin days) and +3d slightly (-0.001, CI touches 0); the forecast stayed too low even then (median
+      bias -0.13 -> -0.09). The proposal is the conservative 0, not the observed +7%: chasing a measured trend made forecasts
+      worse in the same study (extrapolated family drift lost 0.03 at +7d). Honest limits: in-sample (these scans calibrated
+      the wager model and the priors were written while watching these weeks), one house (114), Nov 6-27 only. Live effect
+      today is nil: the early value applies only in the first three weeks after launch (switch_weeks_after_launch 3, i.e.
+      before Nov 25) and the late value is already 0. It corrects the record and every replay or calibration of the launch
+      weeks, and it is what the next launch would use."
+    evidence:
+      source: research/forecast/longer_horizons.py replay (house 114 Auctionator scans Nov 6-27 + API daily Nov 28-30, 
+        bridged) and a one-prior-at-a-time what-if
+      observed_drift_per_week:
+        median: 0.072
+        ci90:
+          - 0.02
+          - 0.119
+        after_nov17: 0.075
+        items: 52
+      prior:
+        early: -0.04
+        late: 0.0
+        switch_weeks_after_launch: 3
+      forecast_7d:
+        n: 306
+        origin_days: 7
+        mae_live: 0.2787
+        mae_with_0: 0.2623
+        diff: -0.0164
+        ci90:
+          - -0.0187
+          - -0.0136
+      forecast_3d:
+        n: 408
+        origin_days: 9
+        mae_live: 0.2188
+        mae_with_0: 0.2176
+        diff: -0.0012
+        ci90:
+          - -0.0026
+          - 0.0004
+      after_nov17_7d:
+        n: 218
+        diff: -0.0175
+        ci90:
+          - -0.0202
+          - -0.014
+      label: in-sample, house 114 scans
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.early_premium.early
+        value: 0.0
+    type: external
+    status: pending
+    id: R20261202-0503-05
+  - title: 'Lifecycle drift: pre_raid_bis -1%/wk -> -5%/wk (pre-raid gear kept falling fast)'
+    summary: 'The 94 items tagged pre_raid_bis fell about 38% a week from Nov 8 to 27 (median per-item slope -38.2%/wk, 90%
+      CI -46 to -29) and still about 28% a week after Nov 17; the prior is -1%/wk. It is the one tag where the slowdown after
+      Nov 17 does not argue against a bigger value, and the one where a pooled empirical drift beat the engine (+7d -0.030).
+      Tag drift is clamped at -6%/wk, so the proposal stays a moderate -5% (inside the clamp), far short of the observed rate.
+      Replay with -0.05: +7d miss on these items 0.476 -> 0.466 (paired -0.0096, 90% CI -0.0154 to -0.0049, 7 origin days;
+      after Nov 17 alone -0.0085, CI -0.0141 to -0.0038); +3d -0.0023 (CI touches 0). The forecast stays too high on these
+      items (median bias +0.14 -> +0.10): per-item noise dwarfs the drift, so this is a bias fix more than an accuracy gain.
+      Tried: -0.03 (+7d -0.0052) and -0.05; nothing else. Limits: in-sample, house 114 only, gear spikes; the Dec 9 raid could
+      change demand for this gear (no event prior covers it).'
+    evidence:
+      source: research/forecast/longer_horizons.py replay (house 114 scans, in-sample) and a one-prior-at-a-time what-if
+      observed_drift_per_week:
+        median: -0.382
+        ci90:
+          - -0.46
+          - -0.29
+        after_nov17: -0.281
+        items: 94
+      prior: -0.01
+      clamp: tag drift bounded to [-0.06, +0.03] per week (forecast.DRIFT_MIN/MAX)
+      forecast_7d:
+        n: 344
+        origin_days: 7
+        mae_live: 0.4759
+        mae_with_m005: 0.4663
+        diff: -0.0096
+        ci90:
+          - -0.0154
+          - -0.0049
+      forecast_7d_m003:
+        diff: -0.0052
+        ci90:
+          - -0.0081
+          - -0.0031
+      after_nov17_7d:
+        n: 315
+        diff: -0.0085
+        ci90:
+          - -0.0141
+          - -0.0038
+      label: in-sample, house 114 scans
+    confidence: 0.45
+    impact: low
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.pre_raid_bis
+        value: -0.05
+    type: external
+    status: pending
+    id: R20261202-0503-06
+  - title: 'Lifecycle drift: leave raid_consumable and scarce_material as they are (bigger falls did not forecast better)'
+    summary: 'Raid consumables fell about 24% a week Nov 8-27 (CI -28 to -17; -9.8% after Nov 17) and scarce materials about
+      18% (CI -49 to -10; -10.4% after Nov 17) against priors of -4% and -2%. But a larger prior did not help the forecast:
+      raid_consumable early -0.06 changed the +7d miss by +0.0019 (CI -0.0017 to +0.0051) and made it worse after Nov 17 (+0.0031);
+      scarce_material early -0.04 and -0.06 made +7d worse (+0.0039 and +0.0059, CIs above 0), because the market drift (-5%/wk
+      from Nov 20) already pulls these forecasts below the outcome (median bias -0.06 to -0.09). The fall slowed after Nov
+      17, and the raid of Dec 9 is ahead for consumables. No change proposed; accepting this note changes nothing. In-sample,
+      house 114 scans.'
+    evidence:
+      raid_consumable:
+        observed: -0.24
+        after_nov17: -0.098
+        prior_early: -0.04
+        tried: -0.06
+        d7: 0.0019
+        d7_ci90:
+          - -0.0017
+          - 0.0051
+        d7_after_nov17: 0.0031
+      scarce_material:
+        observed: -0.184
+        after_nov17: -0.104
+        prior_early: -0.02
+        tried:
+          - -0.04
+          - -0.06
+        d7:
+          - 0.0039
+          - 0.0059
+        d7_ci90_m004:
+          - 0.0025
+          - 0.0056
+      label: in-sample, house 114 scans
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: note
+        text: keep lifecycle_drift_per_week raid_consumable and scarce_material; revisit after the Dec 9 raid with 
+          API-era data
+    type: external
+    status: pending
+    id: R20261202-0503-07
+  - title: Wager odds run far too low; the fix is forecast v2's bands, not a bigger band_scale
+    summary: "Replayed on the hourly archives of the development houses (35.8k cases, 1-2 day cards), the wager cards' chances
+      are much too timid: a hit said 5.6% happened 22.7% (hourly rule) or 13.7% (daily rule); doubles said 0.2%, happened
+      19%. Two causes. (1) The cards inherit the legacy forecast's band, which held only 44% at +1d because volatility falls
+      back to a flat 0.08 with under three days of history; the archive would want band_scale about 3.4 for the legacy model
+      at 1d (a direct run at 3.4 covers 80% and makes daily-rule hits nearly honest, 11.4% said vs 13.7%). That 3.4 is fitted
+      in-sample and treats the symptom. Forecast v2 (forecast.model: v2, in the shadow since today) builds its bands from
+      its own past misses and held 80-89% of outcomes held out (houses 114 and 124); wager cards read whichever model is live,
+      so switching the model is the proper fix for this cause. No band_scale patch is proposed. (2) The cards simulate one
+      price a day while the odds check looks every hour: even at 3.4, touched hits stay 11.5% said vs 22.7% happened. That
+      needs code (hourly steps or a spike term, or grading on certain sales) and an API-era refit of the maps. Until then
+      read card odds under 3 days of history, and p_double and p_profit at 1-2 days, as untested. Accepting this note changes
+      nothing; the switch is forecast.model in config/settings.yaml, the owner's call once v2's shadow scorecard has a few
+      days."
+    evidence:
+      source: research/forecast/wager_odds.py on hourly archives, dev houses 111 113 116 117 120, market days Nov 28-30
+      hit_touched:
+        n: 35337
+        said: 0.056
+        happened: 0.227
+      hit_daily:
+        n: 34237
+        said: 0.055
+        happened: 0.137
+      double:
+        said: 0.002
+        happened: 0.189
+      legacy_coverage_1d_p10_p90: 0.44
+      band_scale_wanted_legacy_1d: 3.4
+      v2_heldout_coverage:
+        h6: 0.82
+        h12: 0.81
+        d1: 0.83
+        d2: 0.89
+      label: 3 origin days; 2-day cards rest on about one day
+    confidence: 0.6
+    impact: medium
+    patch:
+      - op: note
+        text: "wager odds too low: switch forecast.model to v2 (owner's call) rather than raising band_scale; hourly-clock
+          simulation is a code change"
+    type: external
+    status: pending
+    id: R20261202-0503-08
