@@ -116,6 +116,8 @@ def calibrated_unit(u: dict, card: dict, params: dict | None = None) -> dict:
     60-day card's 46% would map to 78% (docs/MODEL.md); those cards keep the model's own chances, flagged untested."""
     params = params or load()
     maps = (params.get("maps") or {}).get(card.get("class") or "", {}) or (params.get("maps") or {}).get("all", {})
+    if card.get("clock") == "hourly":
+        return u            # the maps were fitted on the daily clock's chances (settings wagers.sim_clock)
     if not maps or int(card.get("horizon") or 0) > int(params.get("graded_horizon_days") or GRADED_HORIZON):
         return u
     out = dict(u)

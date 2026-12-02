@@ -105,6 +105,35 @@ current one, so those hours are gone), no Discord answers.
   put its ping URL in the repository secret `HEALTHCHECK_URL`; every good collect run pings it, and the service emails
   you (or posts to Discord) when the pings stop.
 
+## Weekly forecast backtest
+`.github/workflows/forecast-backtest.yml` (Wednesdays 11:47 UTC when GitHub's schedule fires; by hand: Actions ->
+forecast-backtest -> Run workflow, mode both / dev / forward). It downloads every `archive-YYYY-MM` release's
+`h<house>_<day>.csv.gz` into the runner's temp directory and runs `research/forecast/weekly.py` twice: the development
+houses (111 113 116 117 120) at +6 h to +7 d, then `--forward`, the frozen models on houses 114 and 124 for the market
+days after their freeze only (`research/forecast/frozen.json`; each day scored once, `weekly/forward.json`). It commits
+`research/forecast/weekly/` to main and nothing else. A scheduled or `repository_dispatch` (`forecast-backtest`) run
+skips itself when a dev report from the last 7 days exists (the next run lands on the same weekday), or when a run
+failed today or yesterday (`weekly/failed.json`, written by the failed run, cleared by the next dev report: the daily
+dispatch then retries every other day, not every day), and so does a manual run unless "force" is ticked. The Mac
+heartbeat starts it once a day (`tick forecast-backtest`, after `mac/install.sh` is run again) and the skip keeps it
+weekly.
+- What a run writes goes to a stage directory first (`--stage`); `weekly.py merge-stage` records it in
+  `research/forecast/weekly/` just before the push and is also the push's regenerate command (`commit-push.sh -r`)
+  when main moved, so a forward day counts as scored only once its entry is on main.
+- The token (`GH_TOKEN`) is given only to the download and push steps; the checkout keeps no credentials, and a
+  downloaded archive that decompresses past 512 MB is skipped (an archive day is ~18 MB).
+- The forward test runs the frozen commit's own code and settings (its `tracking.history_days_for_signals`, which
+  windows the market view as well as the forecasters' history), one holdout house after the other, on the archives
+  cut to the tracked items in a scratch directory (same rows; peak memory no longer grows with every item of every
+  day). The frozen commit is fetched through its pull request's head (`ref` in `frozen.json`: #17 was squash-merged,
+  so a1ec8319 is not on main) and must have the recorded `tree`; the extracted `src/` and `config/` are hashed against
+  it before anything runs.
+- Locally: `python -I research/forecast/weekly.py --archives <dir of archive files> --data <copy of the data branch>`
+  (add `--forward` for the forward test; `--download <new empty dir>` with GH_TOKEN fetches the archives first).
+- A new frozen model: a new entry in `frozen.json` (name, forecasters, commit, `ref` = the PR head that keeps it,
+  `tree` = `git rev-parse <commit>^{tree}`, freeze date) after its exam; never edit an entry's model, and never pass
+  the holdout houses to a dev run.
+
 ## Maintenance
 - **Data branch size and history**: bounded by retention (docs/DATA.md "Retention"): hourly rows leave git after 30
   days, release-archive assets are deleted after 30, finished months are gzipped, and the collect job squashes the

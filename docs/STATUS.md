@@ -10,7 +10,22 @@ and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
 
-## Dec 1, ~7:30 pm to 10:30 pm Phoenix: the forecast measured and rebuilt (pull request #17, not merged)
+## Dec 2, ~12:30 to 3 am Phoenix: forecasting, overnight (pull request #19, not merged)
+- **v2 is live** (#17 merged; his card). Every house's tracked goods are hourly from the next collection run.
+- **Wager cards on an hourly clock** (`wagers.sim_clock: hourly`, `wagers.hourly_noise: fitted`; both off): 24 steps a
+  day with sell-out spikes and dips (`config/spike_model.yaml`, fitted on the dev houses), graded with the live odds
+  check's own hit rule. Out of time on 1-2 day cards: hit Brier .153 against the base rate's .161 and the live daily
+  clock's .176 (said 24% / happened 20%, against 9% for the daily clock); doubles said 15%, happened 15%. Recommended
+  to switch on; his decision.
+- **Weekly forecast backtest** (`forecast-backtest.yml`, `research/forecast/weekly.py`): dev houses at +6h to +7d, and a
+  forward test of frozen v2 on 114 and 124 on days after Dec 2 only, each day once. The Mac heartbeat dispatches it
+  daily after `mac/install.sh` is run again; it skips itself within 7 days of a report. +5d testable from Dec 4, +7d
+  from Dec 6; forward v2 at 1d from about Dec 5.
+- **v2.1 switches** (`forecast.v2`, defaults = v2 as switched on): `band_growth: tail` takes the 2-day band from 89% to
+  82% coverage and narrows +3d to +30d bands (recommended; his decision); `short_shrink` and `liquidity` not
+  recommended. Red-teamed; findings fixed.
+
+## Dec 1, ~7:30 pm to 10:30 pm Phoenix: the forecast measured and rebuilt (pull request #17, merged Dec 2)
 - **A walk-forward backtest** (`wowgold.backtest`, `research/forecast/`): the forecast replayed causally on the hourly
   archives, dev houses 111 113 116 117 120, houses 114 and 124 held out and scored once. The legacy forecast is the
   12-hour median with a band; it loses to the last price at 6 and 12 hours, ties at a day, and its 10-90% band held

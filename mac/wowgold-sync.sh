@@ -66,9 +66,10 @@ DAUTH="$WORK/dauth"
 # good, and launchd starts no new run while one is still going, so the sync would stop until the next login.
 NET=(--connect-timeout 15 --max-time 120)
 
-start_workflow() {  # $1 event (addon-sync, collect-tick, nixxle-tick): prints the HTTP code (204 = started)
+start_workflow() {  # $1 event (addon-sync, collect-tick, nixxle-tick, forecast-backtest): prints the HTTP code (204 = started)
   local wf=collect.yml
   [ "$1" = nixxle-tick ] && wf=discord.yml
+  [ "$1" = forecast-backtest ] && wf=forecast-backtest.yml
   if [ -n "$DTOKEN" ]; then
     # (source "mac" titles the run "... from the Mac": the health check tells the Mac's ticks from the others)
     curl -sS "${NET[@]}" -o /dev/null -w '%{http_code}' -X POST -H @"$DAUTH" -H "Accept: application/vnd.github+json" \
@@ -304,7 +305,7 @@ if [ "$SYNCED" = 1 ]; then
 fi
 
 # ---- 1c. heartbeat. GitHub's own schedule barely fires for new repositories, so while this Mac is awake it
-# starts the collector about every 15 minutes and Nixxle (the Discord bot) about every 5.
+# starts the collector about every 15 minutes, Nixxle (the Discord bot) about every 5, and the forecast backtest once a day.
 tick() {  # tick <event_type> <min seconds between> <state file>
   now="$(date +%s)"
   [ "$(age "$STATE/$3")" -ge "$2" ] || return 0
@@ -324,6 +325,7 @@ tick() {  # tick <event_type> <min seconds between> <state file>
 # (without a token every tick would be refused: a 401 logged twice every 5 minutes)
 if [ "${HEARTBEAT:-1}" = 1 ] && [ -n "${DTOKEN:-$TOKEN}" ]; then
   tick collect-tick 840 collect-tick.time && tick nixxle-tick 270 nixxle-tick.time
+  tick forecast-backtest 86400 forecast-backtest.time   # weekly in effect: the workflow skips itself within 7 days of a report
 fi
 
 # ---- 1b. upload Auctionator's database. It is ~4 MB and changes with every scan, so it replaces an asset on the

@@ -264,6 +264,7 @@ def analyze(ctx: Context) -> None:
                         others[f"{h}-daily"] = (dd, 36)
                 else:
                     others[h] = (dd, 36)
+        v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
                                                        catch_up=catch,
@@ -271,7 +272,8 @@ def analyze(ctx: Context) -> None:
                                                        drift_mode=str(s.get("forecast.drift_mode", "legacy")),
                                                        best_target=str(s.get("forecast.best_target", "legacy")),
                                                        best_max_days=float(s.get("forecast.best_max_days", 14)),
-                                                       model=fc_model, cross_house=fc_cross, others=others)
+                                                       model=fc_model, cross_house=fc_cross, others=others,
+                                                       v2_opts=v2_opts)
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
         if shadow_on:
@@ -280,7 +282,7 @@ def analyze(ctx: Context) -> None:
                                       drift_mode=str(s.get("forecast.drift_mode", "legacy")),
                                       best_target=str(s.get("forecast.best_target", "legacy")),
                                       best_max_days=float(s.get("forecast.best_max_days", 14)),
-                                      cross_house=fc_cross, others=others), drift)
+                                      cross_house=fc_cross, others=others, v2_opts=v2_opts), drift)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -514,6 +516,24 @@ def analyze(ctx: Context) -> None:
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
                                              levels=plan_mod.track_level(store, ctx.inv, day),
                                              riding_cfg=s.get("capital.riding_forecast", {}) or {})
+
+
+def v2_options(raw, health: dict | None = None) -> dict:
+    """settings forecast.v2 as forecast_items takes it. A non-mapping, an unknown switch or a bad value (a hand edit
+    configcheck has not seen) never stops the run: the defaults apply and health["forecast_v2_settings"] says why."""
+    from .levelmodel import options
+
+    try:
+        if raw is not None and not isinstance(raw, dict):
+            raise ValueError(f"forecast.v2 must be a mapping of switches, not {type(raw).__name__}")
+        opts = dict(raw or {})
+        options(opts)
+        return opts
+    except ValueError as exc:
+        if health is not None:
+            health["forecast_v2_settings"] = f"{exc}; the defaults are used"[:300]
+        log.warning("forecast.v2 ignored: %s", exc)
+        return {}
 
 
 def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:
