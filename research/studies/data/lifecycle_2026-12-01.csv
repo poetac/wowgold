@@ -1,0 +1,330 @@
+house,item,name,basket,base,qty
+114,3575,Iron Bar,leveling_metal,342,6088.5
+114,3860,Mithril Bar,leveling_metal,1157,5841.5
+114,12359,Thorium Bar,leveling_metal,2334,5104.0
+114,6037,Truesilver Bar,leveling_metal,1699,1229.0
+114,2772,Iron Ore,leveling_metal,296,5485.0
+114,3858,Mithril Ore,leveling_metal,1037,5617.5
+114,10620,Thorium Ore,leveling_metal,2104,3266.5
+114,2838,Heavy Stone,leveling_metal,328,5414.0
+114,7912,Solid Stone,leveling_metal,154,6130.0
+114,12365,Dense Stone,leveling_metal,308,5952.5
+114,12363,Arcane Crystal,scarce_endgame,141346,252.0
+114,12361,Blue Sapphire,scarce_endgame,39420,134.0
+114,12364,Huge Emerald,scarce_endgame,10824,247.5
+114,7910,Star Ruby,scarce_endgame,5544,402.5
+114,12800,Azerothian Diamond,scarce_endgame,12350,213.5
+114,12799,Large Opal,scarce_endgame,7496,220.5
+114,12360,Arcanite Bar,scarce_endgame,358120,144.5
+114,13468,Black Lotus,scarce_endgame,84400,256.5
+114,7080,Essence of Water,scarce_endgame,59072,358.0
+114,7076,Essence of Earth,scarce_endgame,47182,175.0
+114,7078,Essence of Fire,scarce_endgame,11066,304.0
+114,7082,Essence of Air,scarce_endgame,24294,229.5
+114,7067,Elemental Earth,scarce_endgame,2523,969.5
+114,7068,Elemental Fire,scarce_endgame,3616,621.5
+114,14344,Large Brilliant Shard,scarce_endgame,28990,484.5
+114,16203,Greater Eternal Essence,scarce_endgame,31912,585.0
+114,16204,Illusion Dust,scarce_endgame,1933,3822.0
+114,13463,Dreamfoil,raid_goods,2276,4780.5
+114,13465,Mountain Silversage,raid_goods,1301,4722.0
+114,13466,Plaguebloom,raid_goods,1825,2855.5
+114,13464,Golden Sansam,raid_goods,1244,2205.0
+114,13467,Icecap,raid_goods,1451,2302.0
+114,13422,Stonescale Eel,raid_goods,166,6906.5
+114,6358,Oily Blackmouth,raid_goods,86,5463.0
+114,5634,Free Action Potion,raid_goods,794,1236.0
+114,13446,Major Healing Potion,raid_goods,2434,747.0
+114,13444,Major Mana Potion,raid_goods,9449,539.0
+114,13457,Greater Fire Protection Potion,raid_goods,7630,302.0
+114,13452,Elixir of the Mongoose,raid_goods,7512,835.0
+114,13510,Flask of the Titans,raid_goods,199998,48.0
+114,13512,Flask of Supreme Power,raid_goods,197448,80.5
+114,13519,Recipe: Flask of the Titans,high_end_recipes,1593974,14.5
+114,13521,Recipe: Flask of Supreme Power,high_end_recipes,1085884,16.0
+114,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,660000,17.5
+114,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1075000,7.5
+114,13493,Recipe: Greater Arcane Elixir,high_end_recipes,1497450,6.0
+114,12717,Plans: Lionheart Helm,high_end_recipes,5134233,6.0
+111,3575,Iron Bar,leveling_metal,331,4845.0
+111,3860,Mithril Bar,leveling_metal,1198,5915.5
+111,12359,Thorium Bar,leveling_metal,2339,5498.5
+111,6037,Truesilver Bar,leveling_metal,1690,1121.0
+111,2772,Iron Ore,leveling_metal,290,4942.5
+111,3858,Mithril Ore,leveling_metal,1068,4998.0
+111,10620,Thorium Ore,leveling_metal,2052,4153.0
+111,2838,Heavy Stone,leveling_metal,360,5888.5
+111,7912,Solid Stone,leveling_metal,169,5396.5
+111,12365,Dense Stone,leveling_metal,304,4308.5
+111,12363,Arcane Crystal,scarce_endgame,122399,190.5
+111,12361,Blue Sapphire,scarce_endgame,43344,178.5
+111,12364,Huge Emerald,scarce_endgame,10844,224.5
+111,7910,Star Ruby,scarce_endgame,5622,413.5
+111,12800,Azerothian Diamond,scarce_endgame,13024,189.0
+111,12799,Large Opal,scarce_endgame,7550,178.0
+111,12360,Arcanite Bar,scarce_endgame,334474,107.0
+111,13468,Black Lotus,scarce_endgame,83419,176.0
+111,7080,Essence of Water,scarce_endgame,56448,366.5
+111,7076,Essence of Earth,scarce_endgame,42842,183.0
+111,7078,Essence of Fire,scarce_endgame,11672,416.5
+111,7082,Essence of Air,scarce_endgame,26109,274.0
+111,7067,Elemental Earth,scarce_endgame,3262,797.0
+111,7068,Elemental Fire,scarce_endgame,3977,631.0
+111,14344,Large Brilliant Shard,scarce_endgame,28662,640.5
+111,16203,Greater Eternal Essence,scarce_endgame,31657,416.5
+111,16204,Illusion Dust,scarce_endgame,2275,2446.5
+111,13463,Dreamfoil,raid_goods,2178,2881.0
+111,13465,Mountain Silversage,raid_goods,1332,4401.5
+111,13466,Plaguebloom,raid_goods,1885,2650.0
+111,13464,Golden Sansam,raid_goods,1124,2196.5
+111,13467,Icecap,raid_goods,1390,2230.5
+111,13422,Stonescale Eel,raid_goods,167,4040.5
+111,6358,Oily Blackmouth,raid_goods,76,5034.5
+111,5634,Free Action Potion,raid_goods,641,1311.5
+111,13446,Major Healing Potion,raid_goods,2411,954.0
+111,13444,Major Mana Potion,raid_goods,9030,396.5
+111,13457,Greater Fire Protection Potion,raid_goods,8470,234.0
+111,13452,Elixir of the Mongoose,raid_goods,7597,671.5
+111,13510,Flask of the Titans,raid_goods,192227,40.0
+111,13512,Flask of Supreme Power,raid_goods,181495,87.0
+111,13519,Recipe: Flask of the Titans,high_end_recipes,1718383,8.5
+111,13521,Recipe: Flask of Supreme Power,high_end_recipes,984721,15.0
+111,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,912500,12.5
+111,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1699998,10.0
+111,13493,Recipe: Greater Arcane Elixir,high_end_recipes,2449374,7.0
+111,12717,Plans: Lionheart Helm,high_end_recipes,5147450,6.5
+113,3575,Iron Bar,leveling_metal,314,4069.0
+113,3860,Mithril Bar,leveling_metal,1041,6078.0
+113,12359,Thorium Bar,leveling_metal,1828,5877.5
+113,6037,Truesilver Bar,leveling_metal,1646,1238.5
+113,2772,Iron Ore,leveling_metal,284,5354.5
+113,3858,Mithril Ore,leveling_metal,924,7134.5
+113,10620,Thorium Ore,leveling_metal,1629,5136.0
+113,2838,Heavy Stone,leveling_metal,290,4891.0
+113,7912,Solid Stone,leveling_metal,162,5532.5
+113,12365,Dense Stone,leveling_metal,374,8103.0
+113,12363,Arcane Crystal,scarce_endgame,115624,245.0
+113,12361,Blue Sapphire,scarce_endgame,47116,165.5
+113,12364,Huge Emerald,scarce_endgame,10983,349.0
+113,7910,Star Ruby,scarce_endgame,5668,366.0
+113,12800,Azerothian Diamond,scarce_endgame,13700,277.5
+113,12799,Large Opal,scarce_endgame,8146,367.5
+113,12360,Arcanite Bar,scarce_endgame,371001,137.5
+113,13468,Black Lotus,scarce_endgame,102134,435.5
+113,7080,Essence of Water,scarce_endgame,61320,453.0
+113,7076,Essence of Earth,scarce_endgame,42523,179.5
+113,7078,Essence of Fire,scarce_endgame,15822,332.5
+113,7082,Essence of Air,scarce_endgame,22907,347.5
+113,7067,Elemental Earth,scarce_endgame,3308,726.0
+113,7068,Elemental Fire,scarce_endgame,5497,737.0
+113,14344,Large Brilliant Shard,scarce_endgame,30320,798.0
+113,16203,Greater Eternal Essence,scarce_endgame,35946,694.5
+113,16204,Illusion Dust,scarce_endgame,1582,4995.5
+113,13463,Dreamfoil,raid_goods,2780,3879.0
+113,13465,Mountain Silversage,raid_goods,1365,4532.0
+113,13466,Plaguebloom,raid_goods,2053,3379.5
+113,13464,Golden Sansam,raid_goods,1852,1993.5
+113,13467,Icecap,raid_goods,1397,2385.0
+113,13422,Stonescale Eel,raid_goods,180,8062.0
+113,6358,Oily Blackmouth,raid_goods,252,3510.0
+113,5634,Free Action Potion,raid_goods,1776,1279.0
+113,13446,Major Healing Potion,raid_goods,3129,1012.5
+113,13444,Major Mana Potion,raid_goods,10272,686.0
+113,13457,Greater Fire Protection Potion,raid_goods,10396,376.0
+113,13452,Elixir of the Mongoose,raid_goods,8073,614.5
+113,13510,Flask of the Titans,raid_goods,240019,39.5
+113,13512,Flask of Supreme Power,raid_goods,222570,100.5
+113,13519,Recipe: Flask of the Titans,high_end_recipes,1017500,13.0
+113,13521,Recipe: Flask of Supreme Power,high_end_recipes,849252,20.5
+113,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,595274,15.5
+113,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1446725,8.5
+113,13493,Recipe: Greater Arcane Elixir,high_end_recipes,1532500,7.5
+113,12717,Plans: Lionheart Helm,high_end_recipes,2789950,8.0
+116,3575,Iron Bar,leveling_metal,436,704.0
+116,3860,Mithril Bar,leveling_metal,1462,2155.0
+116,12359,Thorium Bar,leveling_metal,2350,1238.0
+116,6037,Truesilver Bar,leveling_metal,2398,254.0
+116,2772,Iron Ore,leveling_metal,281,1548.0
+116,3858,Mithril Ore,leveling_metal,1261,1064.0
+116,10620,Thorium Ore,leveling_metal,2420,1024.5
+116,2838,Heavy Stone,leveling_metal,314,1361.5
+116,7912,Solid Stone,leveling_metal,198,1622.0
+116,12365,Dense Stone,leveling_metal,840,1097.5
+116,12363,Arcane Crystal,scarce_endgame,137247,37.0
+116,12361,Blue Sapphire,scarce_endgame,92375,23.5
+116,12364,Huge Emerald,scarce_endgame,66700,31.0
+116,7910,Star Ruby,scarce_endgame,8723,123.0
+116,12800,Azerothian Diamond,scarce_endgame,29050,26.0
+116,12799,Large Opal,scarce_endgame,17004,24.5
+116,12360,Arcanite Bar,scarce_endgame,367726,30.0
+116,13468,Black Lotus,scarce_endgame,108450,37.5
+116,7080,Essence of Water,scarce_endgame,63273,76.5
+116,7076,Essence of Earth,scarce_endgame,49750,29.0
+116,7078,Essence of Fire,scarce_endgame,18195,84.5
+116,7082,Essence of Air,scarce_endgame,36900,38.0
+116,7067,Elemental Earth,scarce_endgame,3738,159.0
+116,7068,Elemental Fire,scarce_endgame,6590,120.0
+116,14344,Large Brilliant Shard,scarce_endgame,32248,52.0
+116,16203,Greater Eternal Essence,scarce_endgame,45398,81.5
+116,16204,Illusion Dust,scarce_endgame,2300,220.5
+116,13463,Dreamfoil,raid_goods,2908,511.5
+116,13465,Mountain Silversage,raid_goods,1424,331.0
+116,13466,Plaguebloom,raid_goods,3250,169.0
+116,13464,Golden Sansam,raid_goods,1974,225.0
+116,13467,Icecap,raid_goods,2102,278.5
+116,13422,Stonescale Eel,raid_goods,168,1628.0
+116,6358,Oily Blackmouth,raid_goods,180,1314.5
+116,5634,Free Action Potion,raid_goods,1598,225.5
+116,13446,Major Healing Potion,raid_goods,4432,284.0
+116,13444,Major Mana Potion,raid_goods,11199,69.5
+116,13457,Greater Fire Protection Potion,raid_goods,19900,6.0
+116,13452,Elixir of the Mongoose,raid_goods,10024,46.0
+116,13510,Flask of the Titans,raid_goods,,
+116,13512,Flask of Supreme Power,raid_goods,233719,1.5
+116,13519,Recipe: Flask of the Titans,high_end_recipes,,
+116,13521,Recipe: Flask of Supreme Power,high_end_recipes,1752550,1.0
+116,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,930100,1.0
+116,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1747850,1.5
+116,13493,Recipe: Greater Arcane Elixir,high_end_recipes,2153800,1.0
+116,12717,Plans: Lionheart Helm,high_end_recipes,,
+117,3575,Iron Bar,leveling_metal,360,690.5
+117,3860,Mithril Bar,leveling_metal,1486,1553.5
+117,12359,Thorium Bar,leveling_metal,3005,605.0
+117,6037,Truesilver Bar,leveling_metal,2220,234.0
+117,2772,Iron Ore,leveling_metal,294,1509.0
+117,3858,Mithril Ore,leveling_metal,1360,1382.5
+117,10620,Thorium Ore,leveling_metal,2750,850.0
+117,2838,Heavy Stone,leveling_metal,340,1250.0
+117,7912,Solid Stone,leveling_metal,191,1809.0
+117,12365,Dense Stone,leveling_metal,574,782.5
+117,12363,Arcane Crystal,scarce_endgame,158546,39.5
+117,12361,Blue Sapphire,scarce_endgame,46898,16.0
+117,12364,Huge Emerald,scarce_endgame,10830,16.0
+117,7910,Star Ruby,scarce_endgame,7145,85.5
+117,12800,Azerothian Diamond,scarce_endgame,19400,18.5
+117,12799,Large Opal,scarce_endgame,8692,20.0
+117,12360,Arcanite Bar,scarce_endgame,352925,26.5
+117,13468,Black Lotus,scarce_endgame,82885,20.5
+117,7080,Essence of Water,scarce_endgame,55409,41.5
+117,7076,Essence of Earth,scarce_endgame,68925,34.5
+117,7078,Essence of Fire,scarce_endgame,15200,77.5
+117,7082,Essence of Air,scarce_endgame,35000,38.5
+117,7067,Elemental Earth,scarce_endgame,3124,144.5
+117,7068,Elemental Fire,scarce_endgame,3994,102.0
+117,14344,Large Brilliant Shard,scarce_endgame,33064,102.0
+117,16203,Greater Eternal Essence,scarce_endgame,42150,96.0
+117,16204,Illusion Dust,scarce_endgame,3073,175.0
+117,13463,Dreamfoil,raid_goods,2284,269.0
+117,13465,Mountain Silversage,raid_goods,1682,399.0
+117,13466,Plaguebloom,raid_goods,2324,244.0
+117,13464,Golden Sansam,raid_goods,1646,352.0
+117,13467,Icecap,raid_goods,1716,260.0
+117,13422,Stonescale Eel,raid_goods,146,1300.0
+117,6358,Oily Blackmouth,raid_goods,63,1368.0
+117,5634,Free Action Potion,raid_goods,1018,114.0
+117,13446,Major Healing Potion,raid_goods,3867,110.5
+117,13444,Major Mana Potion,raid_goods,13240,58.0
+117,13457,Greater Fire Protection Potion,raid_goods,21050,6.0
+117,13452,Elixir of the Mongoose,raid_goods,8900,43.0
+117,13510,Flask of the Titans,raid_goods,,1.0
+117,13512,Flask of Supreme Power,raid_goods,232500,2.0
+117,13519,Recipe: Flask of the Titans,high_end_recipes,,1.0
+117,13521,Recipe: Flask of Supreme Power,high_end_recipes,,
+117,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,,
+117,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1702800,1.0
+117,13493,Recipe: Greater Arcane Elixir,high_end_recipes,,1.0
+117,12717,Plans: Lionheart Helm,high_end_recipes,,1.0
+120,3575,Iron Bar,leveling_metal,462,1486.0
+120,3860,Mithril Bar,leveling_metal,1474,1016.0
+120,12359,Thorium Bar,leveling_metal,3575,629.0
+120,6037,Truesilver Bar,leveling_metal,2750,305.5
+120,2772,Iron Ore,leveling_metal,425,2219.5
+120,3858,Mithril Ore,leveling_metal,1320,1304.0
+120,10620,Thorium Ore,leveling_metal,3289,867.0
+120,2838,Heavy Stone,leveling_metal,304,1669.5
+120,7912,Solid Stone,leveling_metal,149,1609.0
+120,12365,Dense Stone,leveling_metal,450,1889.0
+120,12363,Arcane Crystal,scarce_endgame,155000,42.0
+120,12361,Blue Sapphire,scarce_endgame,56750,31.0
+120,12364,Huge Emerald,scarce_endgame,17500,69.0
+120,7910,Star Ruby,scarce_endgame,6362,67.5
+120,12800,Azerothian Diamond,scarce_endgame,15350,30.5
+120,12799,Large Opal,scarce_endgame,7955,37.5
+120,12360,Arcanite Bar,scarce_endgame,319045,26.0
+120,13468,Black Lotus,scarce_endgame,77683,65.0
+120,7080,Essence of Water,scarce_endgame,48025,93.0
+120,7076,Essence of Earth,scarce_endgame,36948,35.0
+120,7078,Essence of Fire,scarce_endgame,14250,124.5
+120,7082,Essence of Air,scarce_endgame,31148,120.5
+120,7067,Elemental Earth,scarce_endgame,1708,120.0
+120,7068,Elemental Fire,scarce_endgame,2962,221.0
+120,14344,Large Brilliant Shard,scarce_endgame,33270,76.5
+120,16203,Greater Eternal Essence,scarce_endgame,37280,98.5
+120,16204,Illusion Dust,scarce_endgame,3692,324.5
+120,13463,Dreamfoil,raid_goods,1576,1038.5
+120,13465,Mountain Silversage,raid_goods,1822,632.5
+120,13466,Plaguebloom,raid_goods,1714,259.5
+120,13464,Golden Sansam,raid_goods,1196,290.0
+120,13467,Icecap,raid_goods,1505,374.5
+120,13422,Stonescale Eel,raid_goods,169,1102.5
+120,6358,Oily Blackmouth,raid_goods,42,1050.0
+120,5634,Free Action Potion,raid_goods,399,349.0
+120,13446,Major Healing Potion,raid_goods,4849,163.0
+120,13444,Major Mana Potion,raid_goods,10250,54.0
+120,13457,Greater Fire Protection Potion,raid_goods,16250,48.0
+120,13452,Elixir of the Mongoose,raid_goods,9450,136.0
+120,13510,Flask of the Titans,raid_goods,307600,4.0
+120,13512,Flask of Supreme Power,raid_goods,250000,4.5
+120,13519,Recipe: Flask of the Titans,high_end_recipes,,1.0
+120,13521,Recipe: Flask of Supreme Power,high_end_recipes,2045000,2.0
+120,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,1015404,2.0
+120,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1422584,1.0
+120,13493,Recipe: Greater Arcane Elixir,high_end_recipes,,1.0
+120,12717,Plans: Lionheart Helm,high_end_recipes,,
+124,3575,Iron Bar,leveling_metal,376,2398.5
+124,3860,Mithril Bar,leveling_metal,1188,1273.0
+124,12359,Thorium Bar,leveling_metal,2190,1072.0
+124,6037,Truesilver Bar,leveling_metal,1929,349.0
+124,2772,Iron Ore,leveling_metal,312,2278.0
+124,3858,Mithril Ore,leveling_metal,1059,2184.0
+124,10620,Thorium Ore,leveling_metal,1980,1233.0
+124,2838,Heavy Stone,leveling_metal,290,1444.0
+124,7912,Solid Stone,leveling_metal,178,2091.5
+124,12365,Dense Stone,leveling_metal,403,1322.0
+124,12363,Arcane Crystal,scarce_endgame,139966,75.5
+124,12361,Blue Sapphire,scarce_endgame,49934,59.0
+124,12364,Huge Emerald,scarce_endgame,11413,48.0
+124,7910,Star Ruby,scarce_endgame,5799,135.0
+124,12800,Azerothian Diamond,scarce_endgame,13784,63.5
+124,12799,Large Opal,scarce_endgame,9450,64.5
+124,12360,Arcanite Bar,scarce_endgame,339764,55.0
+124,13468,Black Lotus,scarce_endgame,103574,78.0
+124,7080,Essence of Water,scarce_endgame,51149,170.5
+124,7076,Essence of Earth,scarce_endgame,37474,39.0
+124,7078,Essence of Fire,scarce_endgame,17774,68.5
+124,7082,Essence of Air,scarce_endgame,36866,122.5
+124,7067,Elemental Earth,scarce_endgame,3010,311.5
+124,7068,Elemental Fire,scarce_endgame,4341,166.0
+124,14344,Large Brilliant Shard,scarce_endgame,29727,110.0
+124,16203,Greater Eternal Essence,scarce_endgame,33887,124.0
+124,16204,Illusion Dust,scarce_endgame,2170,624.5
+124,13463,Dreamfoil,raid_goods,2642,915.5
+124,13465,Mountain Silversage,raid_goods,1520,766.5
+124,13466,Plaguebloom,raid_goods,2816,866.5
+124,13464,Golden Sansam,raid_goods,1843,679.0
+124,13467,Icecap,raid_goods,1712,599.0
+124,13422,Stonescale Eel,raid_goods,172,2597.5
+124,6358,Oily Blackmouth,raid_goods,186,1707.5
+124,5634,Free Action Potion,raid_goods,1436,482.0
+124,13446,Major Healing Potion,raid_goods,3068,235.5
+124,13444,Major Mana Potion,raid_goods,10075,180.0
+124,13457,Greater Fire Protection Potion,raid_goods,12250,80.5
+124,13452,Elixir of the Mongoose,raid_goods,9777,107.0
+124,13510,Flask of the Titans,raid_goods,383000,4.5
+124,13512,Flask of Supreme Power,raid_goods,346766,30.5
+124,13519,Recipe: Flask of the Titans,high_end_recipes,2333999,3.0
+124,13521,Recipe: Flask of Supreme Power,high_end_recipes,1982500,4.5
+124,13520,Recipe: Flask of Distilled Wisdom,high_end_recipes,1224950,4.0
+124,13486,Recipe: Transmute Undeath to Water,high_end_recipes,1455974,2.5
+124,13493,Recipe: Greater Arcane Elixir,high_end_recipes,,
+124,12717,Plans: Lionheart Helm,high_end_recipes,9929999,3.0
