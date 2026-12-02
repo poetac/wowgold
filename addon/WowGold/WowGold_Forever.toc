@@ -21,3 +21,4 @@ QuestLog.lua
 AHPanel.lua
 Minimap.lua
 Options.lua
+BugReport.lua

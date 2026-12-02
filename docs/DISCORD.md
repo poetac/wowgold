@@ -21,6 +21,13 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
 | `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make |
 
+Anyone in the channel can also:
+
+| Type | Does |
+|---|---|
+| `bug <what happened>` | logs a bug report; Nixxle replies with the GitHub issue once it's filed (docs/FRIENDS.md). Named by alias only: `owner`, a contributor's alias, or `discord` |
+| `scouts` | who sent Goblin Scout sightings lately, and how many per house |
+
 Only you (the user id in `DISCORD_OWNER_ID`) can change anything:
 
 | Type | Does |
@@ -74,6 +81,14 @@ Decisions from the game are applied even when the bot isn't set up, and when it 
 
 Every decision has a uid (`discord:<you>:<time>:<message id>`), so reading a message or a reaction twice never
 decides anything twice, and a finding that's already decided stays decided.
+
+## The scans channel (friends' uploads)
+
+With the secret `DISCORD_SCANS_CHANNEL_ID` set, every run also reads that channel: a `WowGoldScout.lua` posted by a
+webhook listed in `config/contributors.yaml` (or dropped by a listed user) is downloaded from Discord's own file
+host, checked row by row and stored under the contributor's alias (`contrib/` on the data branch). Nixxle reacts ✅
+when it counted, ⚠️ when the file was broken, ❔ when the sender isn't on the list. Each message is read once.
+Setup: docs/FRIENDS.md.
 
 ## Safety
 

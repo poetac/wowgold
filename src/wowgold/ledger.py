@@ -82,6 +82,12 @@ def ingest_sync(store: Store) -> dict:
             report["new_events"] += _merge_events(store, db.get("log") or [], account)
             report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
             report["decisions"] = report.get("decisions", 0) + _merge_decisions(store, db.get("decisions"))
+            from . import bugs
+
+            reports = db.get("bugs")
+            if isinstance(reports, dict):
+                reports = [reports[k] for k in sorted(reports)]
+            report["bugs"] = report.get("bugs", 0) + bugs.add(store, reports or [], who="owner", source="sync")
             new, changed = _merge_vendor(store, db.get("vendor"))
             report["vendor_new"] = report.get("vendor_new", 0) + new
             report["vendor_changed"] = report.get("vendor_changed", 0) + changed

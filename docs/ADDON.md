@@ -33,6 +33,7 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
 | `/gl dump [page]` | print a page as plain text in chat |
+| `/gl bug`, `/gl bug <what happened>` | report a problem: a window to write it in (or saved at once); it becomes a GitHub issue after the next sync, and the window gives a line to paste into Discord when this computer has no sync |
 | `/gl scan`, `/gl help` | rescan bags and professions; the list above in chat |
 
 ## When you log in
@@ -151,6 +152,13 @@ scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPl
 - Errors in a page are caught: the page says so, and the last 12 go into `WowGoldDB.uiErrors` for the sync.
 - Globals: only `WowGold`, `WowGoldDB`, `WowGoldData` and the names the game needs (slash commands, `BINDING_*`, the
   compartment and binding functions `GoblinLedger_*`, and named frames `GoblinLedger*`); a test checks it.
+
+## Goblin Scout (`addon/WowGoldScout`)
+A second, separate addon that remembers the auction house prices you see (browsing, searches, Auctionator's Full
+Scan) with the time you saw them, in its own SavedVariables (`WowGoldScoutDB`), so its file carries nothing else.
+It only listens to what the game already sent: it never searches, scans or clicks, and never reads a seller's name.
+The owner's Mac sync uploads it; friends use the uploader in `friends/` (docs/FRIENDS.md). `/scout` says what it
+holds, `/scout off`/`on` pauses it, `/scout bug <text>` reports a problem.
 
 ## The debug report (`/gl debug`)
 Nobody can see the game from the toolkit, so `/gl debug` writes `WowGoldDB.uiReport = {at, version, lines}`: the

@@ -486,6 +486,7 @@ local HELP = {
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
+	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
 }
 
 local function slash(msg)
@@ -530,6 +531,8 @@ local function slash(msg)
 		WG:Print("scanned bags and professions; /reload to save now")
 	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
+	elseif cmd == "bug" or cmd == "bugs" then
+		if WG.Bug then WG.Bug.Command(rest) end
 	elseif cmd == "help" or cmd == "?" then
 		for _, l in ipairs(HELP) do WG:Print(l) end
 	elseif TAB_WORDS[cmd] then

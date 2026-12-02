@@ -107,6 +107,29 @@ day), `health.json` (last run; `coverage` line, `degraded` steps, `large_files`,
 `recipes.json`, `forecast_log_day.json`, `scored_until.json`, `paper_logged.json`, `auctionator.json` (last
 Auctionator scan time and day), `auctionator_files.json` (sha per imported file), `news_seen.json` (news watcher).
 
+### `contrib/obs/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (Goblin Scout sightings; one file per market day; append-only)
+`ts, item, min, qty, n, kind, who`: a price somebody saw at the auction house between the hourly snapshots
+(docs/FRIENDS.md). `ts` to the second (the player's clock), `min` the lowest unit buyout seen, `qty` the units
+listed, `n` the listings (0 when the game didn't say: browsing), `kind` `full` (Auctionator's Full Scan: the whole
+house), `browse`, `commodity` or `item` (a search), `who` the contributor's alias (`owner`, or one listed in
+`config/contributors.yaml`; never a name). The house comes from the ruleset the game names, the faction and, at a
+neutral auctioneer, the zone. A row is the same when `ts, item, kind, who` match, so a file sent twice adds nothing;
+rows of different contributors are all kept, and `contrib.view()` merges them per time bucket (lowest price,
+largest quantity, how many saw it). Raw sightings: rolling 30 days, like the hourly rows (`contrib.prune`). Nothing
+reads them into prices or forecasts yet: that waits for a study and the owner (rule 5).
+`state/contrib.json`: the shas of files already read (10 days) and per contributor uploads, rows, the last upload,
+what was refused and why.
+
+### `inbox/bugs.jsonl` and `state/bugs.json` (bug reports)
+One line per report (`uid, at, who, source, text, context, reply_to`): from the game (`WowGoldDB.bugs`,
+`WowGoldScoutDB.bugs`) and from Discord's `bug` command. Nixxle files each as a GitHub issue labelled `bug-report`
+(`bugs.file_issues`); `state/bugs.json` keeps `filed {uid: issue number}` and the day's counts (5 a reporter, 25 in
+all). The issue carries the uid in a hidden marker, so a report is never filed twice.
+
+### `sync/acct-<alias>/WowGoldScout.lua`
+The owner's own Goblin Scout file, uploaded by the Mac sync beside `WowGold.lua` (at most every 10 minutes) and read
+as contributor `owner` (pipeline step `contrib_ingest`).
+
 ### `sync/acct-<alias>/WowGold.lua`
 Raw addon SavedVariables (see "Addon database" below). The alias is random, chosen by the Mac sync and kept only on
 the Mac (`WowGoldSync/state/aliases.tsv`): the WoW account folder's name never leaves the Mac. (The first scheme

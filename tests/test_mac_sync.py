@@ -287,3 +287,22 @@ def test_the_generated_data_file_always_passes(env):
     served.write_bytes(text.encode())
     _run(sync, dict(e, FAKE_DATA_FILE=str(served)))
     assert (wow / "Interface" / "AddOns" / "WowGold" / "WowGold_Data.lua").read_bytes() == text.encode()
+
+
+def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(env):
+    sync, wow, e, log = env
+    sc = wow / "WTF/Account/TESTACCT7/SavedVariables/WowGoldScout.lua"
+    sc.write_text('WowGoldScoutDB = { v = 1, obs = {} }\n')
+    calls = _run(sync, e)
+    puts = sorted(c["url"].rsplit("/", 1)[1] for c in calls if c["method"] == "PUT" and "/contents/sync/acct-" in c["url"])
+    assert puts == ["WowGold.lua", "WowGoldScout.lua"]
+    sent = next(c for c in calls if c["method"] == "PUT" and c["url"].endswith("/WowGoldScout.lua"))["data_file"]
+    assert sent["content"] == 'WowGoldScoutDB = { v = 1, obs = {} }\n' and "TESTACCT7" not in json.dumps(sent)
+    # changed within 10 minutes: waits; after the window: sent
+    sc.write_text('WowGoldScoutDB = { v = 1, obs = { 1 } }\n')
+    log.unlink(missing_ok=True)
+    assert not [c for c in _run(sync, e) if c["method"] == "PUT"]
+    for f in (sync / "state").glob("*.scout.time"):
+        f.write_text("0\n")
+    log.unlink(missing_ok=True)
+    assert [c["url"].rsplit("/", 1)[1] for c in _run(sync, e) if c["method"] == "PUT"] == ["WowGoldScout.lua"]

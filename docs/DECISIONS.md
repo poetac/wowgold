@@ -771,3 +771,19 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - **No finding was raised.** Nothing measured today changes what a forecast or the plan assumes.
 - **The lab's daily block was not run.** The session had no tool to attach the private repository. The task says
   not to look for another way in, and none was looked for.
+
+## 2026-12-02: friends' sightings and bug reports (owner's ask, Dec 1)
+He asked to prepare for friends running the addon and sending what they scan, and for a bug button that files an
+issue. What was decided in building it (his to overrule in the pull request):
+- **A separate addon for friends, Goblin Scout**, with its own SavedVariables, instead of Goblin Ledger's file. His
+  file holds his characters, bags, gold and ledger; a friend's upload should hold prices and nothing else, and
+  `ledger.ingest_sync` would merge any `WowGold.lua` into his own inventory and wagers.
+- **Uploads through Discord webhooks, one per friend.** A WoW addon can't reach the internet, and every way into the
+  repository needs a token that could write `main`. A webhook can only post into one channel, names its sender by
+  id, and is revoked by deleting it. Nixxle already polls Discord from Actions with the repository's own token.
+  Considered: friends' own GitHub tokens and gists (most friends have no GitHub account), a hosted relay holding a
+  token (a server to run), the issue form with an attachment (a manual step every time).
+- **Sightings are stored, not used.** The API's hourly snapshot stays the price source; sightings get their own
+  files, attribution and an agreement check, and enter a model only through a study (rule 5).
+- **Bug reports become public issues** named by alias, quoted, mentions defused, rate-limited (5 a sender a day, 25
+  in all). Anyone in Nixxle's channel may file one.

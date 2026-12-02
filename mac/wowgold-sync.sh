@@ -1,6 +1,7 @@
 #!/bin/bash
 # wowgold Mac sync (runs from launchd; safe to run by hand).
 #  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the repo's data branch
+#  1d. uploads WowGoldScout.lua (Goblin Scout: auction house prices seen in game, bug reports) next to it
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
 # Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk). The GitHub token lives in the
@@ -136,6 +137,26 @@ else
       if [ "$old" != "$alias" ] && [ -f "$STATE/$old.sha" ]; then
         if retire "sync/$old/WowGold.lua"; then forget "$old.sha"; log "retired an old alias"; fi
       fi
+    fi
+  done
+fi
+
+# ---- 1d. upload Goblin Scout's sightings (its own SavedVariables: prices seen at the auction house, bug reports)
+# next to WowGold.lua. Throttled to every 10 minutes: it changes with every search.
+if [ -n "$TOKEN" ]; then
+  shopt -s nullglob
+  for sc in "$WOW_DIR"/WTF/Account/*/SavedVariables/WowGoldScout.lua; do
+    acct_dir="$(basename "$(dirname "$(dirname "$sc")")")"
+    alias="$(alias_for "$acct_dir")"
+    sum="$(shasum -a 1 "$sc" | cut -d' ' -f1)"
+    stamp="$STATE/$alias.scout.sha"; when="$STATE/$alias.scout.time"
+    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
+    now="$(date +%s)"; last="$(cat "$when" 2>/dev/null || echo 0)"
+    if [ $((now - last)) -lt "${SCOUT_EVERY:-600}" ]; then continue; fi
+    if upload "$sc" "sync/$alias/WowGoldScout.lua"; then
+      echo "$sum" > "$stamp"; echo "$now" > "$when"
+      SYNCED=1
+      log "uploaded Goblin Scout for $alias ($(wc -c < "$sc" | tr -d ' ') bytes)"
     fi
   done
 fi

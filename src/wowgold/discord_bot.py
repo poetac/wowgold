@@ -8,7 +8,9 @@ Every poll (GitHub Actions, every ~5 minutes):
   4. post a card for each new wager and each new pending scout report finding, with ✅/❌ to tap
 
 Secrets (env): DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID, DISCORD_OWNER_ID. Only the owner's user id may change
-anything; anyone in the channel may ask read-only questions. Nothing here touches the game.
+anything; anyone in the channel may ask read-only questions or report a bug (`bug ...`, filed as a GitHub issue).
+Optional: DISCORD_SCANS_CHANNEL_ID, where friends' Goblin Scout uploaders post their files (docs/FRIENDS.md); a file
+counts only from a webhook or user listed in config/contributors.yaml. Nothing here touches the game.
 State: data branch `state/discord.json`. See docs/DISCORD.md.
 """
 
@@ -22,11 +24,11 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import requests
 
-from . import inbox
+from . import bugs, contrib, inbox
 from .crafting import make_words
 from .money import fmt
 
@@ -365,6 +367,8 @@ ALIASES = {
     "maxwager": "maxwager", "maxbet": "maxwager", "perwager": "maxwager",
     "goal": "goal", "goals": "goal", "mount": "mount",
     "confirm": "confirm",
+    "bug": "bug", "bugs": "bug", "bugreport": "bug",
+    "scouts": "scouts", "contributors": "scouts", "scans": "scouts",
 }
 HELP = (
     "**Nixxle's ledger: what I answer**\n"
@@ -373,6 +377,8 @@ HELP = (
     "**Boss only:** `accept 01` / `ignore 01` (scout findings by their number in `report`; several at once is fine) · "
     "`place 2` / `skip 2` (wagers by number) · `hire <id>` (a Gladiator; the id is in `report`) · `warchest 5` · "
     "`maxwager 1` · `goal done riding40` · `mount done`\n"
+    "**Anyone:** `bug <what went wrong>` files a GitHub issue (the in-game report window gives you the line) · "
+    "`scouts` who sent auction house sightings lately\n"
     f"Or tap {YES}/{NO} on my cards. I check every few minutes while your Mac is awake."
 )
 
@@ -399,8 +405,8 @@ def parse_command(text: str, bot_id: str | None = None) -> tuple[str, list[str]]
     cmd = ALIASES.get(head)
     if cmd is None:
         return ("unknown", words) if explicit else None
-    if not explicit and len(words) > 6:
-        return None  # a chat sentence that happens to start with "status"
+    if not explicit and len(words) > 6 and cmd != "bug":
+        return None  # a chat sentence that happens to start with "status" (a bug report is long on purpose)
     return cmd, words[1:]
 
 
@@ -658,6 +664,100 @@ class Bot:
         lines.append("`accept 04 11` · `ignore 03` · full ids work too.")
         out = "\n".join(lines)
         return out if len(out) <= 1900 else out[:1880].rsplit("\n", 1)[0] + "\n…"
+
+    def cmd_scouts(self, args) -> str:
+        rep = contrib.summary(self.store, days=3, now=self.now)
+        who = rep.get("contributors") or {}
+        if not who:
+            return ("No auction house sightings yet. Friends who want to help: docs/FRIENDS.md (Goblin Scout and its "
+                    "uploader).")
+        lines = ["**Goblin Scout: who sent sightings**"]
+        for k, w in sorted(who.items(), key=lambda kv: str(kv[1].get("last", "")), reverse=True)[:15]:
+            ref = sum((w.get("refused") or {}).values())
+            lines.append(f"`{k}`: last {w.get('last', '?')} UTC, {w.get('files', 0)} uploads, {w.get('rows', 0):,} prices"
+                         + (f", {ref:,} refused" if ref else ""))
+        for house, days in sorted((rep.get("houses") or {}).items()):
+            rows = sum(d["rows"] for d in days.values())
+            full = sum(d["full_scans"] for d in days.values())
+            lines.append(f"House {house}, last 3 days: {rows:,} prices, {full} Full Scans")
+        return _cut("\n".join(lines), 1900)
+
+    def bug_report(self, msg: dict, dry_run: bool = False) -> str:
+        """`bug <text>` from anyone in the channel: queued for a GitHub issue under an alias, never a name."""
+        content = (msg.get("content") or "").strip()
+        content = re.sub(r"^<@!?\d+>\s*", "", content).lstrip("!").strip()
+        text = content.split(None, 1)[1].strip() if len(content.split(None, 1)) > 1 else ""
+        text = text.lstrip(":").strip()
+        if len(text) < 8:
+            return "Tell me what went wrong after `bug`, e.g. `bug the wagers page is empty after a reload`."
+        author = str((msg.get("author") or {}).get("id") or "")
+        if self.owner and author == str(self.owner):
+            who = OWNER_LABEL
+        else:
+            who = contrib.who_for(contrib.load_config(self.paths), user_id=author) or "discord"
+        if dry_run:
+            return "(dry run) would log a bug report"
+        n = bugs.add(self.store, [{"text": text, "u": msg.get("id")}], who=who, source="discord", now=self.now,
+                     reply_to=str(msg.get("id") or ""))
+        if not n:
+            return "I already have that one, or today's reports are full up. It's in the queue either way."
+        return "Logged as a bug report. I'll reply here with the GitHub issue once it's filed (a few minutes)."
+
+    def read_scans(self, scans_channel: str, dry_run: bool = False, session=None) -> dict:
+        """Friends' Goblin Scout files posted in the scans channel (by their uploader's webhook, or dropped by hand
+        by a listed user). Each file is read once; the message gets a reaction when it counted."""
+        rep: dict[str, Any] = {"messages": 0, "files": 0, "added": 0, "refused": 0}
+        cfg = contrib.load_config(self.paths)
+        cur = self.state.get("scans_cursor") or "0"
+        msgs = self.api.messages_after(scans_channel, cur)
+        http = session or requests.Session()
+        acks = []
+        for m in msgs:
+            self.state["scans_cursor"] = m["id"]
+            atts = [a for a in m.get("attachments") or [] if str(a.get("filename", "")).lower().endswith((".lua", ".txt"))]
+            if not atts:
+                continue
+            rep["messages"] += 1
+            author = m.get("author") or {}
+            who = contrib.who_for(cfg, webhook_id=m.get("webhook_id"),
+                                  user_id=None if m.get("webhook_id") else author.get("id"))
+            if not who:
+                rep["refused"] += 1
+                acks.append([m["id"], "❔"])          # not on the list: config/contributors.yaml
+                continue
+            ok = False
+            for a in atts[:3]:
+                url = str(a.get("url") or "")
+                host = (urlparse(url).hostname or "").lower()
+                if host not in ("cdn.discordapp.com", "media.discordapp.net") or int(a.get("size") or 0) > contrib.MAX_FILE_BYTES:
+                    rep["refused"] += 1
+                    continue
+                if dry_run:
+                    ok = True
+                    continue
+                try:
+                    r = http.get(url, timeout=30, headers={"User-Agent": USER_AGENT})
+                    r.raise_for_status()
+                    text = r.content[:contrib.MAX_FILE_BYTES + 1].decode("utf-8", "replace")
+                except requests.RequestException as exc:
+                    self.errors.append(f"scans: download failed ({type(exc).__name__})")
+                    continue
+                res = contrib.ingest_text(self.store, text, who, now=self.now, cfg=cfg, source="upload",
+                                          boundary_hour=self._boundary())
+                rep["files"] += 1
+                rep["added"] += res.get("added", 0)
+                ok = ok or not res.get("error")
+            acks.append([m["id"], YES if ok else "⚠️"])
+        if acks and not dry_run:
+            box = self.state.setdefault("outbox", {})
+            box["scan_acks"] = (list(box.get("scan_acks") or []) + acks)[-100:]
+        return rep
+
+    def _boundary(self) -> int:
+        try:
+            return int(((self.settings_raw().get("time") or {}).get("day_boundary_utc_hour")) or 10)
+        except (TypeError, ValueError):
+            return 10
 
     def cmd_unknown(self, args) -> str:
         return "Never heard of that one. Try `help`; the usual ones are `status`, `wagers`, `report` and `accept 01`."
@@ -1143,6 +1243,28 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
         except Exception as exc:  # best effort: the decisions are already applied, pushed and logged
             log.warning("issue sync failed: %s", type(exc).__name__)
             bot.errors.append(f"issue sync: {type(exc).__name__}")
+    if sync_issues:
+        try:
+            filed = bugs.file_issues(store)
+            rep["bugs"] = {k: v for k, v in filed.items() if k != "filed"} | {"filed": len(filed.get("filed") or [])}
+            if filed.get("error"):
+                bot.errors.append(f"bug issues: {filed['error']}")
+            owed = bugs.replies_for(store, filed.get("filed") or [])
+            if owed and talk:
+                box["replies"] = list(box.get("replies") or []) + [list(x) for x in owed]
+        except Exception as exc:  # best effort: the reports stay queued for the next run
+            log.warning("bug filing failed: %s", type(exc).__name__)
+            bot.errors.append(f"bug issues: {type(exc).__name__}")
+    scans = os.environ.get("DISCORD_SCANS_CHANNEL_ID", "")
+    acks = [list(x) for x in box.get("scan_acks") or []]
+    if talk and scans and acks:
+        try:
+            while acks:
+                api.react(scans, acks[0][0], acks[0][1])
+                acks.pop(0)
+        except DiscordError as exc:
+            bot.errors.append(f"scan reactions: {exc}")
+    box["scan_acks"] = acks if (talk and scans) else []
     if talk and not getattr(bot, "locked_out", False):
         replies = [tuple(x) for x in box.get("replies") or []]
         try:
@@ -1172,7 +1294,7 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
         box["replies"] = [list(x) for x in replies]
     elif not talk:
         box["replies"], box["summary"], box["report"] = [], [], {}
-    if any(box.get(k) for k in ("replies", "summary", "report", "decided")):
+    if any(box.get(k) for k in ("replies", "summary", "report", "decided", "scan_acks")):
         bot.state["outbox"] = box
     else:
         bot.state.pop("outbox", None)
@@ -1221,7 +1343,14 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                     continue
                 rep["commands"] += 1
                 cmd, args = parsed
-                if cmd not in CHANGING:
+                if cmd == "bug":
+                    try:
+                        queue.append((m["id"], "text", bot.bug_report(m, dry_run)))
+                    except Exception as exc:
+                        log.exception("bug report failed")
+                        bot.errors.append(f"bug: {type(exc).__name__}: {exc}")
+                        queue.append((m["id"], "text", "Something jammed in my gears logging that. Try again later."))
+                elif cmd not in CHANGING:
                     queue.append((m["id"], "ask", (cmd, args)))
                 elif not owner:
                     queue.append((m["id"], "text", "I only take orders from the boss, and I don't know who that is yet. "
@@ -1245,6 +1374,12 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                 bot.locked_out = True
         if not getattr(bot, "locked_out", False):
             decisions.extend(bot.reaction_decisions())
+        scans = os.environ.get("DISCORD_SCANS_CHANNEL_ID", "")
+        if scans and not getattr(bot, "locked_out", False):
+            try:
+                rep["scans"] = bot.read_scans(scans, dry_run)
+            except DiscordError as exc:
+                bot.errors.append(f"reading scans: {exc}")
 
     if decisions and not dry_run:
         inbox.append(bot.store, decisions)

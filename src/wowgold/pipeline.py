@@ -595,6 +595,12 @@ def storage_guard(ctx: Context) -> None:
             ctx.health["migrated_scores"] = moved
         ctx.health["retention"] = ctx.store.apply_retention(
             ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)))
+        from . import contrib
+
+        gone = contrib.prune(ctx.store, ctx.settings.market_day(ctx.now),
+                             int(ctx.settings.get("tracking.hourly_keep_days", 30)))
+        if gone:
+            ctx.health["retention"]["contrib_files"] = gone
         # API item and recipe facts: one line per id, nothing from the API older than 30 days (once a day)
         st = ctx.store.read_json("state/compact_static.json", {}) or {}
         day = ctx.settings.market_day(ctx.now)
@@ -817,6 +823,13 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
     with ctx.step("ingest_sync"):
         rep = ledger.ingest_sync(store)
         ctx.health["ingest"] = rep
+    with ctx.step("contrib_ingest"):   # the owner's own Goblin Scout sightings (friends' come through Nixxle)
+        from . import contrib
+
+        crep = contrib.ingest_synced(store, contrib.load_config(ctx.paths), ctx.now,
+                                     int(s.get("time.day_boundary_utc_hour", 10)))
+        if crep.get("files") or crep.get("errors"):
+            ctx.health["contrib"] = crep
     with ctx.step("auctionator_import"):
         st = store.read_json("state/auctionator_files.json", {}) or {}
         files = sorted((store.root / "sync").glob("*/Auctionator.lua")) if (store.root / "sync").exists() else []
