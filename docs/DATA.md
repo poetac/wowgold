@@ -27,7 +27,7 @@ ask that API data be refreshed or deleted within 30 days. So the raw rows go aft
 - backups (`backup-YYYY-MM`) hold derived data only: the tree without `hourly/`.
 What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
 (`learn/book/`), the weekly intraday profile (`learn/intraday/`), every buyout-and-relist and how fast it unwound
-(`learn/resets/`), forecasts and their scores, the paper record and
+(`learn/resets/`), each hour's listing fates (`learn/fates/`), forecasts and their scores, the paper record and
 odds log, the Arena, research findings, the decision log, state. The owner's own data (addon syncs, Auctionator
 scans) is his and is kept. Hashing or encoding the raw rows to keep them longer is not an option: it is the same
 data in another form.
@@ -193,6 +193,24 @@ authored "Goblin Ledger sync", not by the GitHub account.
   it unwound: `min_1h, min_6h, min_24h` (the lowest about that long after) and `hours_to_half, hours_to_normal` (until
   the lowest was back halfway, and back under 1.5x before); empty until seen. Rewritten while the event is in the
   loaded hourly window (21 days), so outcomes fill in.
+- `fates/<house>/<YYYY-MM>.csv` (derived, kept for good; every collected house, every hour whose
+  sales were counted; `.csv.gz` once the month is over): what happened to the listings between two snapshots, as
+  counts (`fates.listing_fates`), never a listing, price or item id. One row per hour per cell: `ts` (the later
+  snapshot), `gap_h`, the cell `kind` (`c` commodity, `i` item auction), `band` (price against the good's lowest
+  listing in the earlier snapshot: `lt1` under it (new posts only), `eq1`, `le1.05`, `le1.2`, `le2`, `gt2`; `none`:
+  a new post of a good that had no listing), `pos` (place in the buyers' order, cheapest first and newest first at
+  an equal price: `1`, `2-5`, `6+`), `age` (`fresh`: posted in the hour before the earlier snapshot, by listing id;
+  `old`; `?` when that snapshot was not seen); bands `le2` and `gt2` are pooled (`pos`, `age` = `*`). Counts: `n,
+  units` (the earlier snapshot's listings in the cell) and listings and units per fate, `taken_n, taken_u` (gone from
+  the front of the walk the sales count makes), `partial_n, partial_u` (still there with fewer units; the units
+  taken), `pulled_n, pulled_u` (gone from behind the walk, long-dated: cancelled), `lapsed_n, lapsed_u` (gone from
+  behind it with under 2 hours left: expired or cancelled), `passed_n, passed_u` (untouched, with a new post now
+  ahead of it in the buyers' order: matched or undercut), `stood_n, stood_u` (untouched, nothing new ahead), and
+  `born_n, born_u` (posted in the hour, in the cell their own price and place put them). Each listing has exactly
+  one fate. Size: about 48 cells, 4.5 KB an hour on house 114 (Nov 29 and 30 raw pairs), so at most ~110 KB a day
+  and ~3.3 MB a month per house before the month is gzipped; the cache keeps `fates_<house>.json` (the highest
+  listing id of the last baseline, to date the next hour's listings). An hour is written once (a forced re-collect
+  adds nothing).
 
 ## main branch
 - `research/updates/<stamp>.yaml`: findings `{id, type, title, summary, evidence, patch[], confidence, impact, status}`.

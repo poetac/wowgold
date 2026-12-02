@@ -282,7 +282,8 @@ class Store:
     def apply_retention(self, today: str, hourly_keep_days: int = 60, learn_keep_months: int = 3) -> dict:
         """Keep the working tree bounded:
         * hourly rows older than `hourly_keep_days` leave git (every item's hourly rows are in the release archive)
-        * a month of daily rows is gzipped once it's over (closed months never change; loaders read both)
+        * a month of daily rows (and of listing fates, learn/fates/) is gzipped once it's over (closed months never
+          change; loaders read both)
         * learn/forecasts and learn/scores months older than `learn_keep_months` are gzipped (scoring reads the
           recent, uncompressed months)
         Returns what was done. Idempotent."""
@@ -302,7 +303,9 @@ class Store:
         this_month = today[:7]
         zipped = 0
         ddir = self.root / "daily"
-        for p in sorted(ddir.glob("*/*.csv")) if ddir.exists() else []:
+        fdir = self.root / "learn" / "fates"      # the hourly listing fates (fates.py): the same rule as daily rows
+        months = (sorted(ddir.glob("*/*.csv")) if ddir.exists() else []) + (sorted(fdir.glob("*/*.csv")) if fdir.exists() else [])
+        for p in months:
             if p.stem < this_month and t.day >= 3:      # give the month's last day two days to close
                 self._gzip(p)
                 zipped += 1
@@ -363,6 +366,11 @@ class Store:
         else:
             df.to_csv(tmp, index=False)
         os.replace(tmp, p)
+
+    def append_rows(self, p: Path, df: pd.DataFrame, columns: list[str]) -> None:
+        """Append rows to a derived CSV on the data branch under its own header (the torn-line and old-schema care
+        of the hourly files). For modules that keep their own files, like fates.record."""
+        self._append_csv(Path(p), df, columns)
 
     def _append_csv(self, p: Path, df: pd.DataFrame, columns: list[str]) -> None:
         """Append rows under the file's own header. A file from an older schema is upgraded (rewritten with the
