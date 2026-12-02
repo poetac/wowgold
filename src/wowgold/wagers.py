@@ -211,6 +211,212 @@ def simulate(key: str, entry: float, target: float, path: np.ndarray | list, rw:
     return res
 
 
+# ---------------------------------------------------------------------------------------------- the hourly clock
+SIM_CLOCKS = ("daily", "hourly")
+SPIKE_PATH = _cal.MODEL_PATH.parent / "spike_model.yaml"
+_SPIKES: dict[str, dict | None] = {}
+HOURLY_RHO = 0.8     # the ordinary hourly deviation's persistence when no spike model is fitted
+
+
+def load_spikes(path=None, refresh: bool = False) -> dict | None:
+    """config/spike_model.yaml (research/forecast/fit_spikes.py), or None when there is none. WOWGOLD_SPIKES points
+    at another file (experiments: a causal fit for a backtest)."""
+    import os
+
+    from .config import load_yaml
+
+    p = str(path or os.environ.get("WOWGOLD_SPIKES") or SPIKE_PATH)
+    if p not in _SPIKES or refresh:
+        try:
+            raw = load_yaml(p, {}) or {}
+        except Exception:  # noqa: BLE001  a broken file means no spikes, never a crashed run (configcheck reports it)
+            raw = {}
+        _SPIKES[p] = raw if isinstance(raw.get("buckets"), dict) and raw["buckets"] else None
+    return _SPIKES[p]
+
+
+def spike_bucket(spikes: dict | None, view_row: dict | None) -> dict | None:
+    """The fitted spike parameters for an item's liquidity (sales a day, the view's `sold_day_lo`)."""
+    if not spikes:
+        return None
+    try:
+        sd = float((view_row or {}).get("sold_day_lo"))
+    except (TypeError, ValueError):
+        sd = float("nan")
+    sd = 0.0 if math.isnan(sd) else sd
+    best = None
+    for b in spikes["buckets"].values():
+        lo, hi = (list(b.get("sales_per_day") or [0, None]) + [None])[:2]
+        if sd >= float(lo or 0) and (hi is None or sd < float(hi)):
+            best = b
+    best = best or next(iter(spikes["buckets"].values()))
+    return {**best, "q_levels": spikes.get("q_levels"), "sale_bands": spikes.get("sale_bands")}
+
+
+def _ar(e: np.ndarray, rho: float) -> np.ndarray:
+    """x_t = rho * x_{t-1} + e_t along axis 0 (time-major, x_{-1} = 0), in place on `e`, which is returned."""
+    if rho > 1e-6:
+        r = e.dtype.type(rho)
+        for t in range(1, e.shape[0]):
+            e[t] += r * e[t - 1]
+    return e
+
+
+def _jumps(rng: np.random.Generator, n: int, T: int, part: dict | None, q_levels, cap_q: float = 0.99):
+    """A jump process on the log price: each hour a jump starts with `p_hour`, its size drawn from the fitted
+    quantiles (at most the 99th), and it fades with the fitted half-life. Returns the (T, n) log excess, or None."""
+    if not part or not part.get("size_q") or float(part.get("p_hour") or 0) <= 0:
+        return None
+    k = rng.binomial(T, float(part["p_hour"]), n)
+    tot = int(k.sum())
+    J = np.zeros((T, n), dtype=np.float32)
+    if tot:
+        cols = np.repeat(np.arange(n), k)
+        rows = rng.integers(0, T, tot)
+        size = np.interp(rng.random(tot) * cap_q, np.asarray(q_levels, float), np.asarray(part["size_q"], float))
+        np.add.at(J, (rows, cols), size.astype(np.float32))
+    return _ar(J, 0.5 ** (1.0 / max(float(part.get("half_life_h") or 6.0), 0.25)))
+
+
+def hourly_prices(rng: np.random.Generator, path: np.ndarray | list, rw: float, noise: float, n: int = N_PATHS,
+                  fill_ratio: float | None = None, x0: float = 0.0, cap: float | None = None, shared: dict | None = None,
+                  event: str | None = None, spike: dict | None = None) -> dict:
+    """The simulated hourly lowest listings of `simulate_hourly`: {"prices": (T, n) float32, "dev": the log excess
+    over the usual listing (None without a sales model), "low0": today's lowest, "which": each path's future}."""
+    mix = path if isinstance(path, list) else [(path, 1.0)]
+    h = len(mix[0][0]) - 1
+    T = 24 * h
+    w = np.array([max(float(x[1]), 0.0) for x in mix])
+    w = w / w.sum() if w.sum() > 0 else np.full(len(mix), 1 / len(mix))
+    u = event_draw(shared, event, n) if len(mix) > 1 else None
+    if u is None:
+        u = rng.random(n)
+    which = np.minimum(np.searchsorted(np.cumsum(w), u, side="right"), len(mix) - 1)
+    stack = np.stack([np.asarray(x[0], dtype=float) for x in mix])
+    hours = np.arange(1, T + 1, dtype=float) / 24.0
+    days = np.arange(h + 1, dtype=float)
+    ratio = float(min(max(fill_ratio, 0.3), 1.0)) if fill_ratio and fill_ratio > 0 else 1.0
+    lmed = np.stack([np.interp(hours, days, np.log(np.maximum(s, 1e-9))) for s in stack], axis=1) + math.log(ratio)
+    steps = _t(rng, (n, h)) * rw
+    if shared is not None and "market" in shared and shared["market"].shape[1] >= h and shared["market"].shape[0] == n:
+        steps = steps + np.diff(shared["market"][:, :h], axis=1, prepend=0.0)
+    sp = spike or {}
+    rho = float(sp.get("noise_rho_hour", HOURLY_RHO))
+    sd = min(noise * TRANSIENT, MAX_DAILY_NOISE)
+    # fat tails like the daily clock's Student-t: each simulated day draws one scale for its hours' shocks (a normal
+    # scale mixture with DF degrees of freedom and unit variance)
+    scale = np.sqrt((DF - 2) / rng.chisquare(DF, (h, n))) * (sd * math.sqrt(max(1 - rho * rho, 1e-6)))
+    logp = rng.standard_normal((T, n), dtype=np.float32)
+    logp.reshape(h, 24, n)[:] *= scale.astype(np.float32)[:, None, :]
+    _ar(logp, rho)
+    q = sp.get("q_levels")
+    for part, sign in ((sp.get("spike"), 1), (sp.get("dip"), -1)):
+        j = _jumps(rng, n, T, part, q)
+        if j is not None:
+            logp += j if sign > 0 else -j
+    logp += ((PHI ** hours) * x0).astype(np.float32)[:, None]
+    dev = logp.copy() if sp.get("p_sale_hour") else None     # the excess over the usual, for the chance of a sale
+    # the walk: each day's step spread evenly over its 24 hours (whole days land where the daily clock's walk does)
+    st = steps.T.astype(np.float32)
+    frac = (np.arange(1, 25, dtype=np.float32) / 24)[None, :, None]
+    logp.reshape(h, 24, n)[:] += (np.cumsum(st, axis=0) - st)[:, None, :] + st[:, None, :] * frac
+    logp += (lmed[:, which] if len(mix) > 1 else lmed).astype(np.float32)
+    prices = np.exp(logp, out=logp)
+    if cap and cap > 0:
+        np.minimum(prices, np.float32(cap), out=prices)
+    low0 = float(stack[0][0]) * ratio * math.exp(x0)
+    return {"prices": prices, "dev": dev, "low0": low0, "which": which, "h": h}
+
+
+def simulate_hourly(key: str, entry: float, target: float, path: np.ndarray | list, rw: float, noise: float,
+                    floor: float = 0.0, stop: float | None = None, n: int = N_PATHS, fill_ratio: float | None = None,
+                    x0: float = 0.0, cap: float | None = None, shared: dict | None = None, event: str | None = None,
+                    keep: bool = False, held: bool = False, spike: dict | None = None) -> dict:
+    """`simulate` on the live odds check's clock: the lowest listing hour by hour (24 a day), so a chance means what
+    the paper record grades (betting.paper_evaluate). Settings `wagers.sim_clock: hourly`; docs/MODEL.md.
+
+    * the usual lowest listing: the same median path (log-interpolated through the hours) x the same random walk
+      (each day's Student-t step spread evenly over its hours, plus the shared market walk) as the daily clock;
+    * the passing deviation: today's (`x0`) fading at the daily clock's rate (PHI a day), plus an hourly AR(1) whose
+      stationary sd is the daily clock's daily noise and whose hourly persistence is fitted (`noise_rho_hour`), its
+      shocks scaled by one fat-tail draw per day (a normal scale mixture: Student t with DF degrees of freedom): at a
+      whole day the price has the daily clock's spread, between days it moves hour by hour;
+    * sell-out spikes and cheap-listing dips (`spike`: one liquidity bucket of config/spike_model.yaml): a jump starts
+      in an hour with the fitted chance, its size drawn from the fitted distribution, fading with the fitted
+      half-life (research/forecast/fit_spikes.py);
+    * fill: the first hour the lowest listing is at or under the entry (at once when today's is); hit (the odds
+      check's "touched"): after the fill, the lowest listing stands at or above the target at the start and the end of
+      an hour in which units sold (the chance of a sale in an hour from the fitted `p_sale_hour`, by how far the
+      listing stands over its usual); stop: an hour at or under it; at the date the rest is sold at 97% of the median
+      of the last four hours' lowest listing after the cut, never under the merchant floor.
+    Arrays are time-major (hours x paths) and float32: 2,000 paths x 24 h x H days stay fast."""
+    rng = np.random.default_rng(_seed(key + ":hourly"))
+    sim = hourly_prices(rng, path, rw, noise, n, fill_ratio, x0, cap, shared, event, spike)
+    prices, dev, low0, which, h = sim["prices"], sim["dev"], sim["low0"], sim["which"], sim["h"]
+    T = 24 * h
+    mix = path if isinstance(path, list) else [(path, 1.0)]
+    sp = spike or {}
+    cols = np.arange(n)
+    if held or low0 <= entry * 1.0001:
+        fill_h = np.full(n, -1)
+        cost = np.full(n, low0 if held else min(low0, entry))
+    else:
+        can = prices <= entry
+        fill_h = np.where(can.any(axis=0), can.argmax(axis=0), T)
+        cost = np.minimum(prices[np.minimum(fill_h, T - 1), cols].astype(float), entry)
+    filled = fill_h < T
+    live = np.arange(T)[:, None] > fill_h[None, :]
+    up = prices >= target
+    cand = np.empty_like(up)
+    cand[0] = up[0] & (low0 >= target)
+    cand[1:] = up[1:] & up[:-1]
+    cand &= live
+    if dev is not None and cand.any():
+        # units sold in the hour: the fitted chance by the listing's excess over its usual (log)
+        bands = sp.get("sale_bands") or [math.log(1.1), math.log(1.5)]
+        ps = sp.get("p_sale_hour") or {}
+        pl, pm, ph = (float(ps.get(k, 1.0)) for k in ("low", "mid", "high"))
+        z = dev[cand]
+        p = np.where(z < bands[0], pl, np.where(z < bands[1], pm, ph))
+        cand[cand] = rng.random(int(cand.sum())) < p
+    hit_h = np.where(cand.any(axis=0), cand.argmax(axis=0), T)
+    if stop:
+        stop_m = (prices <= stop) & live
+        stop_h = np.where(stop_m.any(axis=0), stop_m.argmax(axis=0), T)
+    else:
+        stop_h = np.full(n, T)
+    hit = filled & (hit_h < T) & (hit_h <= stop_h)
+    at_date = np.median(prices[-4:], axis=0).astype(float)
+    px_exit = np.where(stop_h < T, prices[np.minimum(stop_h, T - 1), cols].astype(float), at_date)
+    forced = np.maximum(px_exit * UNDERCUT * (1 - CUT), floor)
+    out = np.where(hit, target * (1 - CUT), forced)
+    profit = np.where(filled, out - cost, 0.0)
+    exit_h = np.minimum(np.minimum(hit_h, stop_h), T - 1)
+    any_live = live.any(axis=0)
+    if (fill_h < 0).all():
+        hi, lo = prices.max(axis=0), prices.min(axis=0)
+    else:
+        hi, lo = np.where(live, prices, -np.inf).max(axis=0), np.where(live, prices, np.inf).min(axis=0)
+    best = np.where(any_live, hi.astype(float), entry) * (1 - CUT)
+    worst = np.maximum(np.where(any_live, lo.astype(float), entry) * UNDERCUT * (1 - CUT), floor)
+    pf = profit[filled]
+    res = {"p_fill": float(filled.mean()), "p_hit": float(hit.mean()), "p_loss": float((profit < 0).mean()),
+           "mean": float(profit.mean()), "var": float(profit.var()),
+           "p10": float(np.percentile(profit, 10)), "p01": float(np.percentile(profit, 1)),
+           "p90": float(np.percentile(profit, 90)),
+           "p10_filled": float(np.percentile(pf, 10)) if pf.size else 0.0,
+           "p01_filled": float(np.percentile(pf, 1)) if pf.size else 0.0,
+           "p_hit_given_fill": float(hit[filled].mean()) if filled.any() else 0.0,
+           "median_exit_day": int(np.median(exit_h[filled]) // 24) + 1 if filled.any() else h,
+           "p_profit": float((profit > 0).mean()), "p_double": float((filled & (best >= 2 * entry)).mean()),
+           "p_half": float((filled & (worst <= 0.5 * entry)).mean()), "clock": "hourly"}
+    if len(mix) > 1:
+        res["p_hit_each"] = [float(hit[which == k].mean()) if (which == k).any() else None for k in range(len(mix))]
+    if keep:
+        res["_profits"] = profit.astype(np.float32)
+    return res
+
+
 PRIOR_WORDS = {"scout": "launch pattern", "event": "event prior", "wild-event": "event prior", "wild-cap": "Black Market cap thesis",
                "wild-trend": "slow-trend thesis", "swing": "7-day range", "arena": "Gladiator's record"}
 
@@ -396,8 +602,10 @@ def joint_risk(cards: list[dict]) -> dict | None:
 # ---------------------------------------------------------------------------------------------- cards
 def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, now: datetime,
                   trusted: dict[int, int], prior_conf: dict | None = None, shared: dict | None = None,
-                  levels: dict | None = None, holder: bool = True) -> dict | None:
-    """`levels`: the price each item's forecast starts from (forecast summary `level`, a 12-hour median). Its medians
+                  levels: dict | None = None, holder: bool = True, clock: str = "daily",
+                  spikes: dict | None = None) -> dict | None:
+    """`clock`: "daily" (wagers.simulate, one look a day) or "hourly" (simulate_hourly with the liquidity bucket of
+    `spikes`, config/spike_model.yaml: the odds check's clock; settings wagers.sim_clock). `levels`: the price each item's forecast starts from (forecast summary `level`, a 12-hour median). Its medians
     are moves from that level, so the path takes the moves, not the prices: a forecast built on 71c while the book
     already sits at 46c must not promise 72c tomorrow. `holder`: also work out the chance for someone who already
     holds the item (`_reach`; the backtest that fits the model has no use for it and skips it)."""
@@ -444,6 +652,12 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         _, rw, noise, _ = price_model(item, lvl, fc_points, r, now, horizon, strip_event_sd=True)
         path = [(path, event_c), (flat, 1 - event_c)]
     key = str(b["id"])
+    if clock == "hourly":
+        from functools import partial
+
+        sim = partial(simulate_hourly, spike=spike_bucket(spikes, r))
+    else:
+        sim = simulate
     if th and th.get("expected"):
         # the scout's thesis: the price heads to `expected` by its peak date (log-linear), believed with `confidence`
         try:
@@ -457,13 +671,13 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
         thesis_path = anchor * (float(th["expected"]) / anchor) ** np.minimum(days / k, 1.0)
         c = float(th.get("confidence", 0.5))
         futures, ev_key = [(thesis_path, c), (path, 1 - c)], None
-        u = simulate(key, entry, target, futures, rw, noise, floor, stop, x0=x0, cap=cap,
-                     shared=shared, keep=shared is not None)
+        u = sim(key, entry, target, futures, rw, noise, floor, stop, x0=x0, cap=cap,
+                shared=shared, keep=shared is not None)
         u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     else:
         futures, ev_key = path, (events[0] if events else None)
-        u = simulate(key, entry, target, path, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
-                     event=ev_key, keep=shared is not None)
+        u = sim(key, entry, target, path, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
+                event=ev_key, keep=shared is not None)
         if event_c is not None:
             u["p_hit_if_right"], u["p_hit_forecast"] = (u.get("p_hit_each") or [None, None])[:2]
     # The same weeks for someone who already holds it: the chance the lowest listing reaches the target by the date
@@ -477,14 +691,14 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
     if holder and low0 >= target:
         reach = 1.0                                   # it is there now
     elif holder and low0 > entry * 1.0001:
-        reach = simulate(key, entry, target, futures, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
-                         event=ev_key, held=True)
+        reach = sim(key, entry, target, futures, rw, noise, floor, stop, x0=x0, cap=cap, shared=shared,
+                    event=ev_key, held=True)
     listed = r.get("qty")
     max_qty = int(b.get("qty") or 0)
     if listed is not None and not pd.isna(listed) and float(listed) > 0:
         max_qty = min(max_qty or 10**9, max(1, int(0.1 * float(listed))))   # at most a tenth of what's listed
     why = b.get("rationale") or b.get("why") or ""
-    return {"id": key, "kind": b.get("kind", "bet"), "item": item, "name": b.get("name") or f"item {item}",
+    card = {"id": key, "kind": b.get("kind", "bet"), "item": item, "name": b.get("name") or f"item {item}",
             "entry": int(round(entry)), "target": int(round(target)), "by": by.date().isoformat(), "horizon": horizon,
             "floor": int(floor) if floor else 0, "stop": int(stop) if stop else None, "max_qty": max_qty,
             "anchor": int(round(anchor)), "snipe": bool(snipe), "events": events,
@@ -498,6 +712,9 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
             "model": {"rw": round(rw, 4), "noise": round(noise, 4), "x0": round(x0, 3),
                       "median_by": int(round((path[0][0] if isinstance(path, list) else path)[-1]))}, "_unit": u,
             "_reach": reach}
+    if clock == "hourly":
+        card["clock"] = "hourly"           # the calibration maps were fitted on the daily clock: not applied
+    return card
 
 
 def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, settings, now: datetime,
@@ -521,17 +738,20 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
         levels = {int(i): float(v) for i, v in fc_summary["level"].dropna().items() if float(v) > 0}
     day = settings.market_day(now) if hasattr(settings, "market_day") else now.strftime("%Y-%m-%d")
     shared = shared_draws(day)
+    clock = str(settings.get("wagers.sim_clock", "daily") if hasattr(settings, "get") else "daily")
+    clock = clock if clock in SIM_CLOCKS else "daily"
+    spikes = load_spikes() if clock == "hourly" else None
     cards = []
     seen = set()
     for b in list(bets) + list(extra or []):
         if str(b.get("id")) in seen or (exclude and int(b.get("item", 0)) in exclude and b.get("kind") != "arena"):
             continue
-        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared, levels)
+        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared, levels, clock=clock, spikes=spikes)
         if c and not c["snipe"]:
             c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
             reach = c.pop("_reach", None)                      # the holder's chance, through the same maps
             if isinstance(reach, dict):
-                reach = _cal.calibrated_unit(reach, {k: c.get(k) for k in ("class", "horizon", "target", "entry")})["p_hit"]
+                reach = _cal.calibrated_unit(reach, {k: c.get(k) for k in ("class", "horizon", "target", "entry", "clock")})["p_hit"]
             if reach is not None:
                 c["p_reach"] = round(float(reach), 3)
             _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so

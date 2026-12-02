@@ -57,6 +57,8 @@ def check(paths: Paths | None = None) -> list[str]:
         guard("config/routes/", lambda: load_routes(cfg / "routes"))
     if (cfg / "scout_wagers.yaml").exists():
         errors += scout_errors(guard("config/scout_wagers.yaml", lambda: load_yaml(cfg / "scout_wagers.yaml", {}) or {}))
+    if (cfg / "spike_model.yaml").exists():
+        errors += spike_errors(guard("config/spike_model.yaml", lambda: load_yaml(cfg / "spike_model.yaml", {}) or {}))
     return errors
 
 
@@ -83,6 +85,9 @@ def settings_errors(raw: dict) -> list[str]:
             out.append(f"settings: capital.play_money.{k} must be a number of 0 or more, not {pm[k]!r}")
     if _num(pm.get("max_wild_fraction")) and pm["max_wild_fraction"] > 1:
         out.append("settings: capital.play_money.max_wild_fraction is a fraction (at most 1)")
+    clock = g("wagers.sim_clock")
+    if clock is not None and clock not in ("daily", "hourly"):
+        out.append(f"settings: wagers.sim_clock must be daily or hourly, not {clock!r}")
     goals = g("capital.reserve_goals")
     if goals is not None:
         if not isinstance(goals, list):
@@ -112,6 +117,45 @@ def scout_errors(raw: Any) -> list[str]:
         for k in ("buy_below_gold", "target_gold", "expected_gold", "max_qty"):
             if k in w and w[k] is not None and not _num(w[k]):
                 out.append(f"scout_wagers[{i}] ({w['id']}): {k} must be a number")
+    return out
+
+
+def spike_errors(raw: Any) -> list[str]:
+    """config/spike_model.yaml (research/forecast/fit_spikes.py): per bucket, chances in [0, 1], positive half-lives,
+    size quantiles as long as the levels and not decreasing."""
+    if raw is None:
+        return []
+    where = "config/spike_model.yaml"
+    if not isinstance(raw, dict) or not isinstance(raw.get("buckets"), dict) or not raw["buckets"]:
+        return [f"{where}: needs a mapping of buckets"]
+    out = []
+    levels = raw.get("q_levels")
+    if not isinstance(levels, list) or not all(_num(x) for x in levels):
+        out.append(f"{where}: q_levels must be a list of numbers")
+        levels = []
+    for name, b in raw["buckets"].items():
+        if not isinstance(b, dict):
+            out.append(f"{where}: bucket {name} is not a mapping")
+            continue
+        rho = b.get("noise_rho_hour")
+        if rho is not None and (not _num(rho) or not 0 <= rho < 1):
+            out.append(f"{where}: {name}.noise_rho_hour must be in [0, 1)")
+        for part in ("spike", "dip"):
+            j = b.get(part)
+            if j is None:
+                continue
+            if not isinstance(j, dict) or not _num(j.get("p_hour")) or not 0 <= j["p_hour"] <= 1:
+                out.append(f"{where}: {name}.{part}.p_hour must be a chance")
+                continue
+            if not _num(j.get("half_life_h")) or j["half_life_h"] <= 0:
+                out.append(f"{where}: {name}.{part}.half_life_h must be a positive number of hours")
+            q = j.get("size_q")
+            if q is not None and (not isinstance(q, list) or len(q) != len(levels) or not all(_num(x) for x in q)
+                                  or any(y < x for x, y in zip(q, q[1:]))):
+                out.append(f"{where}: {name}.{part}.size_q must be {len(levels)} non-decreasing numbers")
+        for k, v in (b.get("p_sale_hour") or {}).items():
+            if not _num(v) or not 0 <= v <= 1:
+                out.append(f"{where}: {name}.p_sale_hour.{k} must be a chance")
     return out
 
 

@@ -169,3 +169,10 @@ sources:
   # merchant prices by build (the floor), names for Forever's new items, cooldowns. One small call per check; tables
   # are downloaded once per new build. The first run reads every build since launch so changes carry their dates.
   wago: {enabled: true, backfill_since: "2026-11-04", min_interval_minutes: 30}
+
+# Wager cards (docs/MODEL.md "The hourly clock").
+wagers:
+  # How a card's chances are simulated: daily (one look a day: the shipped model, its maps fitted on that clock) or
+  # hourly (the lowest listing hour by hour, with sell-out spikes and cheap-listing dips from config/spike_model.yaml:
+  # the clock the live odds check grades on). Changing it is the owner's decision (a research update).
+  sim_clock: daily

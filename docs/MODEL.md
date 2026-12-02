@@ -41,6 +41,54 @@ the card's own chance (`p_hit`); the holder's chance is not graded yet.
 - Then a **calibration map** per chance, only where one held up across time (below), and only on cards within the
   graded horizon (`graded_horizon_days: 5`).
 
+## The hourly clock (settings `wagers.sim_clock`, Dec 2, 2026; off by default)
+
+The daily simulation looks at the price once a day; the live odds check grades a card on every hour ("touched", below).
+On the hourly archives the lowest listing often jumps 2-20x when a stack sells out and fades within hours, so a once a
+day model cannot see what the grade counts. `wagers.sim_clock: hourly` (default `daily`: today's cards, byte for byte;
+`tests/test_wagers_hourly.py` holds a golden copy) runs `wagers.simulate_hourly` instead:
+
+- **The usual lowest listing**: the same median path, hour by hour, times the same random walk (each day's Student-t
+  step spread over its 24 hours; the shared market walk too).
+- **The passing deviation**: today's, fading at the daily rate, plus an hourly AR(1) whose spread equals the daily
+  clock's daily noise and whose hourly persistence is fitted; one fat-tail scale per simulated day keeps the Student-t
+  tails. At whole days the price has the daily clock's spread (tested).
+- **Sell-out spikes and cheap-listing dips**: a jump starts in an hour with the fitted chance, its size drawn from the
+  fitted distribution (at most its 99th percentile), fading with the fitted half-life.
+- **The grade's own rule**: fills on the first hour at or under the entry; a hit needs the lowest listing at or over
+  the target at the start and the end of an hour after the fill in which units sold (a sale's chance per hour is
+  fitted, by how far the listing stands over its usual); the rest is sold at the date at 97% of the last four hours'
+  median.
+- Hourly cards carry `clock: hourly` and **skip the calibration maps** (they were fitted on the daily clock's
+  chances). About 5 ms per simulated day per card (2,000 paths, float32, time-major).
+
+`config/spike_model.yaml` holds the fitted parameters per liquidity bucket (sales a day: thin < 3, mid 3-30, liquid >=
+30), with its fit date and data range. It is written by `research/forecast/fit_spikes.py` on the **development houses
+only** (111 113 116 117 120): a spike starts when the lowest listing is 1.5x its 24-hour median and 1.5x the hour
+before. Fitted Nov 28-Dec 1: a spike starts in 0.5% of thin hours, 1.0% of mid and 1.8% of liquid ones (median size
+about 2.3-2.5x), half-lives 9, 7.6 and 3.7 hours; dips are rarer in liquid goods and fade in about 2 hours.
+
+**Graded** (`research/forecast/wager_odds_clock.py`, the wager_odds replay, 35,337 cases, H = 1-2 days; the spike model
+refitted per test house on the other four houses with data before Nov 30 07:00 UTC; "out of time" = the 7,141 cases
+from that cut on). Brier, base-rate Brier in brackets:
+
+| chance (grade) | daily, legacy band | hourly, legacy band | hourly, v2 band | happened |
+|---|---|---|---|---|
+| hit (touched), all | said 7.0%, .188 [.175] | said 28.9%, **.166** | said 40.6%, .201 | 22.7% |
+| hit (touched), out of time | said 8.7%, **.164** [.161] | said 35.0%, .176 | said 37.1%, .184 | 20.1% |
+| fill (limits), out of time | said 31.6%, .295 [.244] | said 64.4%, **.224** | said 78.4%, .275 | 58.0% |
+| double, all | said 0.8%, .175 [.146] | said 17.4%, **.142** | said 23.9%, .148 | 17.8% |
+| double, out of time | said 1.8%, .146 [.129] | said 18.7%, **.128** | said 20.7%, .132 | 15.2% |
+
+- The hourly clock fixes the **level** of doubles (0.8% said vs 18% happened before) and of limit fills, and its hit
+  log loss falls from 1.05 to 0.50 (base rate 0.54). Its hit chances are ranked well (deciles 1.7% -> 2.9% happened up
+  to 76% -> 50%) but **too high near the money**: liquid goods at x1.05-1.1 targets, where the forecast band's daily
+  noise is wider than the lowest listing's real hourly wobble. Out of time its hit Brier is worse than the daily
+  clock's (difference CI [+.005, +.019]); doubles and fills are better on every cut.
+- v2's wider band makes every hourly chance higher still: worse than the legacy band on hits, profits and doubles.
+- Not yet a case for switching: the base rate still ties or beats every model on hits. The next step is fitting the
+  hourly deviation's spread from the archives instead of the forecast band. Owner's decision either way.
+
 ## How it was fitted (wowgold.calibrate)
 
 `python -m wowgold.calibrate fit --data <copy of the data branch> --shape shipped --write` made the current file

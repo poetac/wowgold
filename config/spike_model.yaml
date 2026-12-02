@@ -1,0 +1,62 @@
+# Sell-out spike model of the hourly lowest listing: read by wowgold.wagers when settings wagers.sim_clock is hourly
+# (docs/MODEL.md "The hourly clock"). Produced by research/forecast/fit_spikes.py on the development houses only.
+# Do not edit by hand: refit. Sizes are log excess over the usual lowest listing (median of the previous 24 h).
+fitted: '2026-12-02'
+houses: [111, 113, 116, 117, 120]
+data_from: 2026-11-28T07:26Z
+data_to: 2026-12-01T07:26Z
+q_levels: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99, 1.0]
+spike_ratio: 1.5
+sale_bands: [0.0953, 0.4055]
+buckets:
+  thin:
+    sales_per_day: [0.0, 3.0]
+    hours: 717620
+    spike:
+      p_hour: 0.0047
+      onsets: 3205
+      size_q: [0.4055, 0.47, 0.5452, 0.6405, 0.7103, 0.8222, 0.9661, 1.1429, 1.4536, 1.9694, 2.5161, 5.2087, 13.9209]
+      half_life_h: 9.09
+      left_after_k_hours: [1.0, 1.0, 0.939, 0.837, 0.72, 0.642, 0.562, 0.476, 0.39, 0.317, 0.236, 0.105]
+    dip:
+      p_hour: 0.00619
+      onsets: 4095
+      size_q: [0.4055, 0.4615, 0.5108, 0.5766, 0.6502, 0.6931, 0.7619, 0.8731, 1.0647, 1.3863, 1.7513, 2.9445, 6.2146]
+      half_life_h: 25.49
+      left_after_k_hours: [1.0, 1.0, 1.0, 0.976, 0.946, 0.904, 0.866, 0.672, 0.595, 0.555, 0.48, 0.335]
+    noise_rho_hour: 0.887
+    p_sale_hour: {low: 0.0453, mid: 0.0548, high: 0.0461}
+  mid:
+    sales_per_day: [3.0, 30.0]
+    hours: 482961
+    spike:
+      p_hour: 0.01
+      onsets: 4392
+      size_q: [0.4055, 0.4833, 0.568, 0.6767, 0.7645, 0.9163, 1.0986, 1.3218, 1.6714, 2.3611, 3.1012, 5.2984, 19.3623]
+      half_life_h: 7.59
+      left_after_k_hours: [0.996, 0.9, 0.81, 0.717, 0.632, 0.57, 0.514, 0.465, 0.415, 0.365, 0.306, 0.136]
+    dip:
+      p_hour: 0.00552
+      onsets: 2536
+      size_q: [0.4055, 0.4463, 0.4909, 0.5317, 0.5888, 0.6663, 0.6931, 0.7942, 0.9165, 1.2225, 1.5754, 3.6367, 8.9872]
+      half_life_h: 3.57
+      left_after_k_hours: [1.0, 0.722, 0.481, 0.41, 0.331, 0.305, 0.272, 0.241, 0.217, 0.187, 0.17, 0.139]
+    noise_rho_hour: 0.844
+    p_sale_hour: {low: 0.1524, mid: 0.1495, high: 0.0948}
+  liquid:
+    sales_per_day: [30.0, null]
+    hours: 274273
+    spike:
+      p_hour: 0.01833
+      onsets: 4484
+      size_q: [0.4055, 0.4759, 0.5545, 0.6415, 0.731, 0.8567, 1.0089, 1.2409, 1.6277, 2.3137, 2.9914, 4.6633, 9.8754]
+      half_life_h: 3.72
+      left_after_k_hours: [0.849, 0.662, 0.553, 0.446, 0.381, 0.328, 0.276, 0.238, 0.2, 0.156, 0.115, 0.046]
+    dip:
+      p_hour: 0.00885
+      onsets: 2298
+      size_q: [0.4055, 0.4447, 0.4959, 0.5416, 0.6016, 0.6716, 0.694, 0.7948, 0.9177, 1.1805, 1.4353, 2.3028, 7.1796]
+      half_life_h: 1.91
+      left_after_k_hours: [0.396, 0.235, 0.166, 0.135, 0.129, 0.134, 0.114, 0.089, 0.071, 0.051, 0.042, 0.034]
+    noise_rho_hour: 0.741
+    p_sale_hour: {low: 0.474, mid: 0.5298, high: 0.3796}
