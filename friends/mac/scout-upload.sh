@@ -86,6 +86,18 @@ esac
 
 [ -n "${WEBHOOK_URL:-}" ] || { log "no upload link: run 'bash scout-upload.sh install'"; exit 0; }
 
+# A link Discord no longer knows (the owner deleted the webhook, or it was copied wrong) answers 404 or 401 to every
+# upload for good: say so once, plainly, and then try only once a day instead of every 10 minutes. A new link (run
+# install again) is tried at once.
+URLKEY="$(printf '%s' "$WEBHOOK_URL" | shasum -a 1 | cut -c1-12)"
+REFUSED="$STATE/refused.$URLKEY"
+if [ -f "$REFUSED" ]; then
+  since="$(cat "$REFUSED" 2>/dev/null)"; now="$(date +%s)"
+  case "$since" in ''|*[!0-9]*) since=0 ;; esac
+  # (a stamp ahead of the clock, after the clock was set back, doesn't hold longer than a day)
+  if [ "$since" -le "$now" ] && [ $((now - since)) -lt "${RECHECK:-86400}" ]; then exit 0; fi
+fi
+
 # One run at a time (a run by hand can meet the background one: the same file would be posted twice). mkdir is
 # atomic; a lock left by a run that died is taken over.
 LOCK="$STATE/lock"
@@ -145,6 +157,11 @@ for f in "$WOW_DIR"/WTF/Account/*/SavedVariables/WowGoldScout.lua; do
           -F "files[0]=@$snap;filename=WowGoldScout.lua;type=text/plain")"
   if [ "$code" = "200" ] || [ "$code" = "204" ]; then
     echo "$sum" > "$STATE/$key.sha"; log "sent ($size bytes)"
+    rm -f -- "$STATE"/refused.*
+  elif [ "$code" = "401" ] || [ "$code" = "404" ]; then
+    date +%s > "$REFUSED"
+    log "upload failed: HTTP $code. Discord doesn't know this upload link any more: the owner switched it off, or it was copied wrong. Ask the owner for a new link and run 'bash scout-upload.sh install' again. Until then this tries once a day."
+    break
   else
     log "upload failed: HTTP $code"
   fi

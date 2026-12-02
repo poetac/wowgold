@@ -24,6 +24,8 @@ $Log = Join-Path $Home_ "upload.log"
 $Task = "Goblin Scout upload"
 $Settle = 2
 if ($env:SETTLE) { $Settle = [int]$env:SETTLE }
+$Recheck = 86400   # seconds between tries of a link Discord refused
+if ($env:RECHECK) { $Recheck = [int]$env:RECHECK }
 New-Item -ItemType Directory -Force -Path $State | Out-Null
 
 # A log that can't be written (an editor or antivirus holding it) must not stop the upload.
@@ -130,7 +132,19 @@ if (-not $mine) { exit 0 }
 $cfg = $null
 try {
   $cfg = Get-Content $Conf -Raw | ConvertFrom-Json
-  $files = Get-ChildItem -Path (Join-Path $cfg.wow_dir "WTF\Account\*\SavedVariables\WowGoldScout.lua") -ErrorAction SilentlyContinue
+  # A link Discord no longer knows (the owner deleted the webhook, or it was copied wrong) answers 404 or 401 to
+  # every upload for good: say so once, plainly, and then try only once a day instead of every 10 minutes. A new
+  # link (run -Install again) is tried at once.
+  $urlKey = (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes([string]$cfg.webhook_url))) -Algorithm SHA1).Hash.Substring(0, 12)
+  $refused = Join-Path $State "refused.$urlKey"
+  $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+  $files = @()
+  $since = -1
+  if (Test-Path -LiteralPath $refused) { [long]::TryParse(([string](Get-Content -LiteralPath $refused -Raw)).Trim(), [ref]$since) | Out-Null }
+  # (a stamp ahead of the clock, after the clock was set back, doesn't hold longer than a day)
+  if (-not ($since -ge 0 -and $since -le $now -and ($now - $since) -lt $Recheck)) {
+    $files = Get-ChildItem -Path (Join-Path $cfg.wow_dir "WTF\Account\*\SavedVariables\WowGoldScout.lua") -ErrorAction SilentlyContinue
+  }
   foreach ($f in $files) {
     $key = (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($f.FullName))) -Algorithm SHA1).Hash.Substring(0, 12)
     $stamp = Join-Path $State "$key.sha"
@@ -147,6 +161,12 @@ try {
     if ($code -eq 200 -or $code -eq 204) {
       Set-Content -LiteralPath $stamp -Value (Get-FileHash -LiteralPath $snap -Algorithm SHA1).Hash
       Log "sent ($size bytes)"
+      Remove-Item -Path (Join-Path $State "refused.*") -Force -ErrorAction SilentlyContinue
+    } elseif ($code -eq 401 -or $code -eq 404) {
+      Set-Content -LiteralPath $refused -Value $now
+      Log "upload failed: HTTP $code. Discord doesn't know this upload link any more: the owner switched it off, or it was copied wrong. Ask the owner for a new link and run scout-upload.ps1 -Install again. Until then this tries once a day."
+      Remove-Item -LiteralPath $snap -Force -ErrorAction SilentlyContinue
+      break
     } elseif ($code -eq 0) {
       Log ("upload failed: no answer (" + $script:SendError.Replace([string]$cfg.webhook_url, "<link>") + ")")
     } else {

@@ -51,6 +51,7 @@ TOKEN="$(security find-generic-password -s wowgold-sync -a github -w 2>/dev/null
 # read other processes' arguments with ps).
 AUTH="$WORK/auth"
 ( umask 077; printf 'Authorization: Bearer %s\n' "$TOKEN" > "$AUTH" )
+GH_STATUS=000   # what GitHub answered online()'s check: 401 means it refuses the token
 
 # Every request has a time limit: without one a half-up network (hotel wifi, the Mac waking) can hang a run for
 # good, and launchd starts no new run while one is still going, so the sync would stop until the next login.
@@ -94,6 +95,7 @@ online() {
   local code
   code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 20 -H @"$AUTH" \
           -H "Accept: application/vnd.github+json" "https://api.github.com/rate_limit" 2>/dev/null)"
+  GH_STATUS="${code:-000}"
   if [ "${code:-000}" = "000" ]; then
     [ -f "$STATE/offline" ] || log "offline; skipping until the network is back"
     touch "$STATE/offline"; return 1
@@ -147,6 +149,15 @@ forget() {  # $1 state file name: drop one of our own state files (never anythin
   [ -n "$1" ] && [ -f "${STATE:?}/$1" ] && rm -f -- "${STATE:?}/${1:?}"
   return 0
 }
+# Seconds since the time stamped in file $1. Missing or garbled (a run cut off while writing it), or ahead of the
+# clock (the clock was set back, or was wrong when it was written): a very long time ago. A throttle used to hold
+# until the clock caught up with such a stamp, and a garbled one stopped the run (set -u reads a word as a name).
+age() {
+  local now last
+  now="$(date +%s)"; last="$(cat "$1" 2>/dev/null)"
+  case "$last" in ''|*[!0-9]*) echo 999999999; return 0 ;; esac
+  if [ "$last" -gt "$now" ]; then echo 999999999; else echo $((now - last)); fi
+}
 
 upload() {  # $1 local file, $2 path in repo
   local f="$1" path="$2" api tmp body sha code
@@ -189,11 +200,30 @@ retire() {  # $1 path in repo: delete an upload that moved to a new alias (0 = g
 
 online || exit 0
 
+# A token GitHub refuses (deleted, or expired: a fine-grained token lasts at most a year) used to fail every upload
+# and tick of every run, a dozen 401s and log lines every 5 minutes, and GitHub can lock out an address that keeps
+# failing to sign in. Now: one clear line, no further GitHub calls while it is refused (the one check above per run),
+# and the public data file still comes. A new token in the Keychain is taken at the next run.
+if [ -n "$TOKEN" ] && [ "$GH_STATUS" = "401" ]; then
+  if [ ! -f "$STATE/token-refused" ]; then
+    log "GitHub refused the token (HTTP 401): it was deleted or has expired. Make a new one (docs/SETUP.md step 4) and store it with: security add-generic-password -U -s wowgold-sync -a github -w   Until then nothing is uploaded; the addon data file still comes."
+    touch "$STATE/token-refused"
+  fi
+  TOKEN=""
+elif [ -n "$TOKEN" ] && [ -f "$STATE/token-refused" ]; then
+  rm -f -- "$STATE/token-refused"; log "GitHub takes the token again"
+fi
+
 # ---- 1. upload changed SavedVariables
 SYNCED=0
 if [ -z "$TOKEN" ]; then
-  log "no GitHub token in Keychain (service wowgold-sync); skipping upload"
+  # (once, not every 5 minutes)
+  if [ ! -f "$STATE/token-refused" ] && [ ! -f "$STATE/no-token" ]; then
+    log "no GitHub token in Keychain (service wowgold-sync); skipping uploads until there is one"
+    touch "$STATE/no-token"
+  fi
 else
+  forget no-token
   shopt -s nullglob
   for sv in "$WOW_DIR"/WTF/Account/*/SavedVariables/WowGold.lua; do
     acct_dir="$(basename "$(dirname "$(dirname "$sv")")")"
@@ -226,8 +256,8 @@ if [ -n "$TOKEN" ]; then
     sum="$(shasum -a 1 "$sc" | cut -d' ' -f1)"
     stamp="$STATE/$alias.scout.sha"; when="$STATE/$alias.scout.time"
     if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
-    now="$(date +%s)"; last="$(cat "$when" 2>/dev/null || echo 0)"
-    if [ $((now - last)) -lt "${SCOUT_EVERY:-600}" ]; then continue; fi
+    now="$(date +%s)"
+    if [ "$(age "$when")" -lt "${SCOUT_EVERY:-600}" ]; then continue; fi
     snap="$(snapshot "$sc")" || continue
     sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
     if upload "$snap" "sync/$alias/WowGoldScout.lua"; then
@@ -241,8 +271,8 @@ fi
 # ---- 1a. ask GitHub to re-run the pipeline on the new upload (a push to the data branch doesn't start one).
 # At most once every 10 minutes: a /reload burst writes the file several times.
 if [ "$SYNCED" = 1 ]; then
-  now="$(date +%s)"; last="$(cat "$STATE/dispatch.time" 2>/dev/null || echo 0)"
-  if [ $((now - last)) -ge 600 ]; then
+  now="$(date +%s)"
+  if [ "$(age "$STATE/dispatch.time")" -ge 600 ]; then
     code="$(curl -sS "${NET[@]}" -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
             -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
             --data '{"event_type":"addon-sync"}' "https://api.github.com/repos/$REPO/dispatches")"
@@ -254,8 +284,8 @@ fi
 # ---- 1c. heartbeat. GitHub's own schedule barely fires for new repositories, so while this Mac is awake it
 # starts the collector about every 15 minutes and Nixxle (the Discord bot) about every 5.
 tick() {  # tick <event_type> <min seconds between> <state file>
-  now="$(date +%s)"; last="$(cat "$STATE/$3" 2>/dev/null || echo 0)"
-  [ $((now - last)) -ge "$2" ] || return 0
+  now="$(date +%s)"
+  [ "$(age "$STATE/$3")" -ge "$2" ] || return 0
   code="$(curl -sS "${NET[@]}" -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
           -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
           --data "{\"event_type\":\"$1\"}" "https://api.github.com/repos/$REPO/dispatches")"
@@ -294,20 +324,38 @@ asset_id() {  # $1 asset name
   return 1
 }
 
+# Replaces the account's asset without a gap: the new file goes up under a staging name first (one the collect
+# workflow's 'Auctionator-*.lua' doesn't fetch), and only once it is there is the old asset deleted and the new one
+# renamed into its place. Deleting first, as this used to, left no file at all when the upload then failed (a slow
+# uplink, the Mac sleeping), and collect went without Auctionator's history until the next upload.
 upload_asset() {  # $1 local file, $2 asset name
-  local rid aid code tmp
+  local rid aid nid code tmp stage="incoming-$2"
   rid="$(release_id)"
   if [ -z "$rid" ]; then log "auctionator: could not find or create release $AUC_TAG"; return 1; fi
-  if aid="$(asset_id "$2")"; then
-    curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
+  # a staging copy left by a run that stopped halfway: GitHub refuses a second asset of the same name
+  if nid="$(asset_id "$stage")"; then
+    curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$nid" || true
   fi
   tmp="$(mktemp)"
   # (~4 MB over a slow uplink can take minutes: a longer ceiling than the other calls; curl keeps the last one)
   code="$(curl "${GH[@]}" --max-time 600 -o "$tmp" -w '%{http_code}' -X POST -H "Content-Type: application/octet-stream" \
-          --data-binary @"$1" "https://uploads.github.com/repos/$REPO/releases/$rid/assets?name=$2")"
-  if [ "$code" = "201" ]; then rm -f "$tmp"; return 0; fi
-  log "auctionator upload failed: HTTP $code"
-  rm -f "$tmp"; return 1
+          --data-binary @"$1" "https://uploads.github.com/repos/$REPO/releases/$rid/assets?name=$stage")"
+  nid="$(plutil -extract id raw -o - "$tmp" 2>/dev/null || true)"
+  rm -f "$tmp"
+  if [ "$code" != "201" ] || [ -z "$nid" ]; then
+    log "auctionator upload failed: HTTP $code (the last upload stays in place)"; return 1
+  fi
+  if aid="$(asset_id "$2")"; then
+    code="$(curl "${GH[@]}" -o /dev/null -w '%{http_code}' -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid")"
+    if [ "$code" != "204" ] && [ "$code" != "404" ]; then
+      log "auctionator: could not replace the old upload (HTTP $code); it stays in place, the next run tries again"
+      return 1
+    fi
+  fi
+  code="$(curl "${GH[@]}" -o /dev/null -w '%{http_code}' -X PATCH -H "Content-Type: application/json" \
+          --data '{"name":"'"$2"'"}' "https://api.github.com/repos/$REPO/releases/assets/$nid")"
+  if [ "$code" != "200" ]; then log "auctionator: could not rename the new upload (HTTP $code); the next run tries again"; return 1; fi
+  return 0
 }
 
 if [ -n "$TOKEN" ]; then
@@ -323,8 +371,7 @@ if [ -n "$TOKEN" ]; then
     if [ "$old" != "$alias" ] && [ -f "$STATE/$old.auctionator.sha" ]; then moved=1; fi
     if [ "$moved" = 0 ] && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
     now="$(date +%s)"
-    last="$(cat "$when" 2>/dev/null || echo 0)"
-    if [ "$moved" = 0 ] && [ $((now - last)) -lt "$AUC_EVERY" ]; then continue; fi
+    if [ "$moved" = 0 ] && [ "$(age "$when")" -lt "$AUC_EVERY" ]; then continue; fi
     snap="$(snapshot "$av")" || continue
     sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
     if upload_asset "$snap" "Auctionator-$alias.lua"; then

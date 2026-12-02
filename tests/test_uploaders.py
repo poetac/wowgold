@@ -179,6 +179,27 @@ def test_mac_friend_offline_logs_and_exits_cleanly(mac_friend, stub):
     assert "upload failed: HTTP 000" in (conf_dir / "upload.log").read_text()
 
 
+def test_mac_friend_with_a_revoked_link_is_told_once_and_stops_knocking(mac_friend, stub):
+    """The owner deleted the webhook: Discord answers 404 for good. One clear line, then one try a day (not one
+    every 10 minutes); a new link (install again) is tried at once."""
+    e, scout, conf_dir, argv = mac_friend
+    scout.write_text(SCOUT)
+    stub.status["/api/webhooks/"] = 404
+    for _ in range(3):
+        _run_mac(e)
+    assert len(_uploads(stub)) == 1
+    log = (conf_dir / "upload.log").read_text()
+    assert log.count("Ask the owner for a new link") == 1
+    _run_mac(dict(e, RECHECK="0"))                                   # a day later: one more try
+    assert len(_uploads(stub)) == 2
+    del stub.status["/api/webhooks/"]
+    conf = conf_dir / "config"
+    conf.write_text(conf.read_text().replace("sekret-token_x", "new-token"))   # the owner sent a new link
+    _run_mac(e)
+    assert len(_uploads(stub)) == 3 and _uploads(stub)[-1]["path"].startswith("/api/webhooks/123456/new-token")
+    assert not list((conf_dir / "state").glob("refused.*"))
+
+
 def test_mac_friend_install_takes_a_folder_dragged_into_terminal(tmp_path, stub):
     """Dragging a folder into Terminal types it with backslashes before the spaces and a space after it."""
     if shutil.which("bash") is None:
@@ -272,6 +293,24 @@ def test_windows_friend_offline_never_logs_the_link(win_friend, stub, tmp_path):
     _run_win_scout(e, tmp_path)
     log = (home / "upload.log").read_text()
     assert "upload failed: no answer" in log and "sekret-token" not in log
+
+
+@needs_pwsh
+def test_windows_friend_with_a_revoked_link_is_told_once_and_stops_knocking(win_friend, stub, tmp_path):
+    e, scout, home = win_friend
+    scout.write_text(SCOUT)
+    stub.status["/api/webhooks/"] = 404
+    for _ in range(2):
+        _run_win_scout(e, tmp_path)
+    assert len(_uploads(stub)) == 1
+    assert (home / "upload.log").read_text().count("Ask the owner for a new link") == 1
+    _run_win_scout(dict(e, RECHECK="0"), tmp_path)                   # a day later: one more try
+    assert len(_uploads(stub)) == 2
+    del stub.status["/api/webhooks/"]
+    conf = home / "config.json"
+    conf.write_text(conf.read_text().replace("sekret-token_x", "new-token"))
+    _run_win_scout(e, tmp_path)
+    assert len(_uploads(stub)) == 3 and not list((home / "state").glob("refused.*"))
 
 
 # Stand-ins for the Windows-only commands the installers call; each records its arguments.

@@ -166,19 +166,42 @@ class Store:
         return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts)
 
     def read_jsonl(self, rel: str) -> list[dict]:
+        """The JSON objects of a .jsonl (or .jsonl.gz) file, in order. A line that is not a JSON object (a torn
+        append, a union merge's half line, a bare `null`, `[...]` or number) is skipped and counted: callers index
+        rows by key, so one stray non-object used to crash them. The count is kept in `self.jsonl_skipped[rel]` and
+        each such file is named once in `self.warnings` (fail open, never quietly: F23)."""
         p = self.root / rel
         if not p.exists():
             return []
-        out = []
+        out: list[dict] = []
+        bad = 0
         opener = (lambda: gzip.open(p, "rt", encoding="utf-8")) if p.suffix == ".gz" else (lambda: p.open("r", encoding="utf-8"))
-        with opener() as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        out.append(json.loads(line))
-                    except json.JSONDecodeError:
+        try:
+            with opener() as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
                         continue
+                    try:
+                        row = json.loads(line)
+                    except json.JSONDecodeError:
+                        bad += 1
+                        continue
+                    if isinstance(row, dict):
+                        out.append(row)
+                    else:
+                        bad += 1
+        except (UnicodeDecodeError, EOFError, OSError, zlib.error) as exc:   # a cut-off .gz or a garbled byte
+            bad += 1
+            msg = f"{rel} ends unreadably ({type(exc).__name__}): kept the {len(out)} rows before it"
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+        if bad:
+            skipped = self.__dict__.setdefault("jsonl_skipped", {})
+            skipped[rel] = bad
+            msg = f"{rel}: skipped {bad} line(s) that are not JSON objects"
+            if not any(w.startswith(f"{rel}: skipped ") for w in self.warnings):
+                self.warnings.append(msg)
         return out
 
     # --------------------------------------------------------------------- hourly
