@@ -544,6 +544,49 @@ def test_retention_keeps_the_tree_bounded_and_loaders_still_read_it(tmp_path):
     assert st.apply_retention("2026-11-28") == {"hourly_removed": 0, "gzipped": 0}
 
 
+def test_a_closed_month_of_forecasts_is_gzipped_and_still_scored_and_read_the_same(tmp_path):
+    """learn/forecasts/YYYY-MM.jsonl (~34 MB a month) is gzipped once the month is over (the 3rd, like daily rows):
+    scoring, the Arena's forecast matrix and read_monthly see the same rows before and after, and a late append
+    beside the .gz is folded in, never written over."""
+    from wowgold.forecast import score_forecasts
+    from wowgold.lab.arena import load_forecasts
+
+    def build(root):
+        st = _store(root)
+        st.append_jsonl("learn/forecasts/2026-11.jsonl", [
+            {"item": 1, "target": "2026-12-01T12:00:00+00:00", "median": 100, "p10": 80, "p90": 130, "label": "+3d",
+             "made": "2026-11-28T12:00:00+00:00"},
+            {"item": 2, "target": "2026-12-01T12:00:00+00:00", "median": 50, "p10": 40, "p90": 60, "label": "+3d",
+             "made": "2026-11-28T12:00:00+00:00"}])
+        st.append_jsonl("learn/forecasts/2026-12.jsonl", [
+            {"item": 1, "target": "2026-12-02T12:00:00+00:00", "median": 105, "p10": 85, "p90": 125, "label": "+1d",
+             "made": "2026-12-01T12:00:00+00:00"}])
+        st.append_jsonl("learn/forecasts_v2/2026-11.jsonl", [{"item": 3}])
+        st.write_json("state/scored_until.json", {"until": "2026-11-30T00:00:00+00:00"})
+        return st
+
+    plain, rolled = build(tmp_path / "a"), build(tmp_path / "b")
+    assert rolled.apply_retention("2026-12-02")["gzipped"] == 0      # the 2nd: the month's last day may still close
+    assert rolled.apply_retention("2026-12-03")["gzipped"] == 2
+    f = rolled.root / "learn" / "forecasts"
+    assert sorted(p.name for p in f.iterdir()) == ["2026-11.jsonl.gz", "2026-12.jsonl"]
+    assert (rolled.root / "learn" / "forecasts_v2" / "2026-11.jsonl.gz").exists()
+    assert rolled.read_monthly("learn/forecasts") == plain.read_monthly("learn/forecasts")
+    assert load_forecasts(rolled) == load_forecasts(plain) and len(load_forecasts(rolled)) == 3
+    hourly = pd.DataFrame({"ts": pd.to_datetime(["2026-12-01T12:00Z", "2026-12-01T12:00Z", "2026-12-02T12:00Z"]),
+                           "item": [1, 2, 1], "mkt": [110.0, 70.0, 100.0]})
+    now = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
+    a, b = score_forecasts(plain, hourly, now), score_forecasts(rolled, hourly, now)
+    assert len(a) == 3 and a.equals(b)
+    assert plain.read_scores() == rolled.read_scores()
+    # a late line beside the .gz (a union merge, a run cut off) is read with it and folded in, not lost
+    rolled.append_jsonl("learn/forecasts/2026-11.jsonl", [{"item": 9}])
+    assert [r["item"] for r in rolled.read_monthly("learn/forecasts", 1 + 1)][:3] == [1, 2, 9]
+    assert rolled.apply_retention("2026-12-03")["gzipped"] == 1
+    assert [r["item"] for r in rolled.read_jsonl("learn/forecasts/2026-11.jsonl.gz")] == [1, 2, 9]
+    assert not (f / "2026-11.jsonl").exists()
+
+
 def test_rebuild_daily_from_the_archive(tmp_path, monkeypatch):
     import gzip as _gz
 

@@ -5,7 +5,9 @@
 #  1d. uploads WowGoldScout.lua (Goblin Scout: auction house prices seen in game, bug reports) next to it
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
-# Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk). The GitHub tokens live in the
+#  3. once a week, keeps a copy of the newest data backup bundle (derived-*.bundle) in backups/ beside this script
+# Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk; git, if installed, checks the
+# backup copy). The GitHub tokens live in the
 # login Keychain (a bare -w asks for the token: one typed on the command line would stay in the shell history):
 #   security add-generic-password -U -s wowgold-sync -a github -w       uploads (Contents: write on SYNC_REPO)
 #   security add-generic-password -U -s wowgold-dispatch -a github -w   optional: starts the workflows (Actions:
@@ -434,5 +436,84 @@ if [ -d "$ADDON_DIR" ]; then
   else
     rm -f "$tmp"
   fi
+fi
+
+# ---- 3. a copy of the newest data backup on this Mac, at most once a week (docs/RECOVERY.md "The Mac's copy").
+# Every other copy of the derived data (the data branch, its backup bundles) lives on GitHub; this one survives
+# losing it. The repository is public, so the release listing and the download need no token. The bundle comes into
+# the run's private folder, is checked (its size as GitHub reports it, a git bundle's header, and `git bundle verify`
+# where git is installed), and only then renamed into BACKUP_DIR, which keeps the newest BACKUP_KEEP. A failure is
+# logged and tried again an hour later; it never holds up the rest of the sync (it runs last).
+BACKUP_DIR="${BACKUP_DIR:-$HERE/backups}"
+BACKUP_EVERY="${BACKUP_EVERY:-604800}"
+BACKUP_KEEP="${BACKUP_KEEP:-4}"
+have_git() {  # on a Mac without the command line tools /usr/bin/git only offers to install them (a dialog): not used
+  command -v git >/dev/null 2>&1 || return 1
+  [ "$(uname -s)" != Darwin ] || xcode-select -p >/dev/null 2>&1
+}
+backup_copy() {
+  local rel="$WORK/releases.json" i=0 j tag name newest="" url="" size="" u z code got f head
+  code="$(curl -sS "${NET[@]}" -o "$rel" -w '%{http_code}' -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/$REPO/releases?per_page=100")"
+  if [ "$code" != 200 ]; then log "backup copy: could not list the releases (HTTP $code); trying again later"; return 1; fi
+  while tag="$(plutil -extract "$i.tag_name" raw -o - "$rel" 2>/dev/null)"; do
+    case "$tag" in
+      backup-*)
+        j=0
+        while name="$(plutil -extract "$i.assets.$j.name" raw -o - "$rel" 2>/dev/null)"; do
+          case "$name" in
+            derived-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].bundle)
+              if [ -z "$newest" ] || [[ "$name" > "$newest" ]]; then
+                u="$(plutil -extract "$i.assets.$j.browser_download_url" raw -o - "$rel" 2>/dev/null)"
+                z="$(plutil -extract "$i.assets.$j.size" raw -o - "$rel" 2>/dev/null)"
+                # only a download from this repository's releases, of a size GitHub states
+                case "$u" in "https://github.com/$REPO/releases/download/$tag/$name") ;; *) u="" ;; esac
+                case "$z" in ''|*[!0-9]*) z="" ;; esac
+                if [ -n "$u" ] && [ -n "$z" ] && [ "$z" -gt 0 ]; then newest="$name"; url="$u"; size="$z"; fi
+              fi ;;
+          esac
+          j=$((j + 1))
+        done ;;
+    esac
+    i=$((i + 1))
+  done
+  if [ -z "$newest" ]; then log "backup copy: no backup bundle on the releases yet; trying again later"; return 1; fi
+  f="$BACKUP_DIR/$newest"
+  if [ -f "$f" ] && [ "$(wc -c < "$f" | tr -d ' ')" = "$size" ]; then return 0; fi   # the newest is already here
+  mkdir -p "$BACKUP_DIR" || { log "backup copy: cannot create $BACKUP_DIR"; return 1; }
+  # (a few MB now, half a gigabyte in a year: a longer ceiling than the other calls; curl keeps the last one)
+  if ! curl -sSfL "${NET[@]}" --max-time 900 -o "$WORK/$newest" "$url"; then
+    log "backup copy: the download of $newest failed; trying again later"; return 1
+  fi
+  got="$(wc -c < "$WORK/$newest" | tr -d ' ')"
+  if [ "$got" != "$size" ]; then log "backup copy: $newest came with $got bytes, GitHub says $size; not kept"; return 1; fi
+  head="$(head -c 16 "$WORK/$newest" | tr -d '\000')"
+  case "$head" in "# v2 git bundle"*|"# v3 git bundle"*) ;; *) log "backup copy: $newest is not a git bundle; not kept"; return 1 ;; esac
+  # (`git bundle verify` reads only the header; fetching the bundle into a scratch repository checks every object)
+  if have_git; then
+    if ! { git init -q --bare "$WORK/verify.git" >/dev/null 2>&1 \
+           && git -C "$WORK/verify.git" bundle verify -q "$WORK/$newest" >/dev/null 2>&1 \
+           && git -C "$WORK/verify.git" -c transfer.fsckObjects=true fetch -q "$WORK/$newest" '+refs/*:refs/*' >/dev/null 2>&1; }; then
+      log "backup copy: git refused $newest (bundle verify and fetch); not kept"; return 1
+    fi
+    rm -rf -- "${WORK:?}/verify.git"
+  fi
+  # into the folder under a hidden name first, then renamed: a folder on another disk (BACKUP_DIR) never shows a
+  # half-copied bundle under its real name
+  rm -f -- "$BACKUP_DIR"/.incoming-*
+  if ! { mv "$WORK/$newest" "$BACKUP_DIR/.incoming-$newest" && mv "$BACKUP_DIR/.incoming-$newest" "$f"; }; then
+    rm -f -- "$BACKUP_DIR/.incoming-$newest"; log "backup copy: could not move $newest into $BACKUP_DIR"; return 1
+  fi
+  # the newest BACKUP_KEEP stay (a glob sorts by name, which is by date here)
+  local have=() b k
+  for b in "$BACKUP_DIR"/derived-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].bundle; do [ -f "$b" ] && have+=("$b"); done
+  k=$((${#have[@]} - BACKUP_KEEP)); i=0
+  while [ "$i" -lt "$k" ]; do rm -f -- "${have[$i]}"; i=$((i + 1)); done
+  log "backup copy: saved $newest ($size bytes) in $BACKUP_DIR (the newest $BACKUP_KEEP kept)"
+  return 0
+}
+if [ "${BACKUP_COPY:-1}" = 1 ] && [ "$(age "$STATE/backup.time")" -ge "$BACKUP_EVERY" ] \
+   && [ "$(age "$STATE/backup.try")" -ge "${BACKUP_RETRY:-3600}" ]; then
+  if backup_copy; then date +%s > "$STATE/backup.time"; forget backup.try; else date +%s > "$STATE/backup.try"; fi
 fi
 exit 0

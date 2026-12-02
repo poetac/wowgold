@@ -13,8 +13,9 @@ itself (reported in `health.json: storage_warnings`), never the whole file.
 large_files`, `block_commit`). Retention keeps the working tree bounded (`Store.apply_retention`, every run):
 hourly rows leave git after `tracking.hourly_keep_days` (30), a closed UTC day of hourly rows is gzipped
 (`<YYYY-MM-DD>.csv.gz`) on every hourly house but the primary, a finished month of daily rows is gzipped
-(`<YYYY-MM>.csv.gz`) on the 3rd of the next month, and forecast and score months older than 3 months are gzipped;
-loaders read both forms.
+(`<YYYY-MM>.csv.gz`) on the 3rd of the next month, so is a finished month of forecasts (`learn/forecasts/` and
+`learn/forecasts_v2/`, `<YYYY-MM>.jsonl.gz`: a month is ~34 MB plain, near the 40 MB warning; since Dec 2, 2026), and
+score months older than 3 months are gzipped; loaders read both forms (`Store.monthly_files`, `read_monthly`).
 
 **Retention: raw rows on a rolling 30 days, everything derived kept** (owner, Nov 28). Blizzard's API terms (§2.18)
 ask that API data be refreshed or deleted within 30 days. So the raw rows go after 30 days everywhere:
@@ -206,8 +207,9 @@ authored "Goblin Ledger sync", not by the GitHub account.
 - `forecasts_v2/<YYYY-MM>.jsonl` and `scores_v2/<YYYY-MM>.jsonl` (from Dec 2, 2026; `forecast.shadow: v2`, the
   default, while `forecast.model` is legacy): forecast v2 run beside the live model on the same inputs, logged once per
   market day for the same items and horizons and scored the same way, with the same columns. Nothing reads them but
-  the shadow scorecard (`research.json` `forecasts.shadow`, docs/MODEL.md "Forecast v2 in the shadow"). Not gzipped by
-  the monthly compaction (a few MB a month).
+  the shadow scorecard (`research.json` `forecasts.shadow`, docs/MODEL.md "Forecast v2 in the shadow"). A finished
+  month of either forecast log is gzipped on the 3rd of the next month (`<YYYY-MM>.jsonl.gz`); read them with
+  `Store.read_monthly` / `monthly_files`, not by the `.jsonl` name.
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
 - `book/<house>/<YYYY-MM-DD>.csv.gz` (derived, kept for good; primary house, tracked items): one market day's

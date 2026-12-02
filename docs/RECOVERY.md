@@ -36,6 +36,26 @@ forecasts said before the outcome was known, and nothing else holds them.
 
 Kept: the last 7 days' bundles and the newest bundle of each of the last 6 months.
 
+## The Mac's copy
+
+Every copy above lives on GitHub. Since Dec 2 the Mac sync (`mac/wowgold-sync.sh`, step 3) also keeps the newest
+bundle on the owner's Mac, so the derived data survives losing the repository or the account:
+- **Where:** `backups/` beside the sync, that is `<World of Warcraft>/_forever_/WowGoldSync/backups/` (the folder
+  `install.sh` reports; a `BACKUP_DIR="..."` line in `WowGoldSync/config` moves it, and `BACKUP_KEEP=` changes the
+  count: a re-run of `install.sh` rewrites that file, so add them again after one). It holds the newest 4
+  `derived-YYYY-MM-DD.bundle` files, a few MB each now.
+- **When:** at most once a week (`state/backup.time`), while the Mac is awake and online. It lists the public
+  repository's releases without a token, picks the newest `derived-*.bundle` across the `backup-*` releases, and
+  downloads it into the run's private folder. It is kept only if its size is the one GitHub states, it starts like a
+  git bundle, and, where git is installed (the command line tools), `git bundle verify` and a fetch into a scratch
+  repository accept every object. Then it is renamed into the folder and the oldest beyond four are removed. One log
+  line (`sync.log`, "backup copy: ..."). A failure is logged and tried again an hour later; it runs after
+  everything else, so it never holds up the uploads or the data file.
+- **Restore from it:** in step 3 below, use the Mac's newest file instead of the release:
+  `git clone -b backup-derived "<...>/WowGoldSync/backups/derived-YYYY-MM-DD.bundle" restored`. If GitHub itself is
+  gone, the archives of step 4 are gone with it: skip steps 4 and 5 (the restored tree has no hourly rows; the
+  collector refills them from its next snapshot) and push the restored branch to the new repository.
+
 What was found on Dec 2:
 - One backup existed: `derived-2026-11-28.bundle` (2.7 MB), made by the first squash on Nov 28. The next squash was
   due Dec 5, so a loss on Dec 4 would have cost six days of decisions, forecasts and paper record.
@@ -83,15 +103,17 @@ Measured Dec 2, 07:00 UTC, four days after the first squash:
 - GitHub reports the repository at 21 MB (its figure lags).
 
 Projection at today's rate: the tree peaks near 300 to 350 MB at a month's end (a month of plain daily rows, 30 days
-of hourly rows, three months of plain forecasts) and drops when the month is gzipped on the 3rd. What stays for good
+of hourly rows, a month of plain forecasts) and drops when the month is gzipped on the 3rd. What stays for good
 grows about 40 MB a month (gzipped daily rows of seven houses, about 35 MB; forecasts and scores a few MB), so about
 half a gigabyte a year. GitHub asks repositories to stay under 1 GB and strongly under 5 GB: at this rate 1 GB comes
 in roughly two years, before then the old daily months may move to releases.
 
 Guards: `storage_guard` warns at 40 MB for one file and refuses to commit at 90 MB (GitHub refuses 100 MB). Since
 Dec 2 it also warns (Discord, once a week) when the whole tree passes 600 MB. One file to watch: a month of forecasts
-(`learn/forecasts/YYYY-MM.jsonl`) reaches about 34 MB at the current 4,600 rows a day, close to the 40 MB warning; if
-the forecast set grows, that file should rotate twice a month.
+(`learn/forecasts/YYYY-MM.jsonl`) reaches about 34 MB at the current 4,600 rows a day, close to the 40 MB warning.
+Since Dec 2 a finished month is gzipped on the 3rd of the next (`YYYY-MM.jsonl.gz`, like daily rows; every reader
+takes both forms), so only the current month is plain. That month alone still nears the warning by its 31st: if the
+forecast set grows by about a sixth (5,400 rows a day), the current month should rotate twice a month.
 
 ## Restore the data branch
 
@@ -116,7 +138,8 @@ Do this only with the owner's OK: step 7 replaces the branch.
 6. **Carry over the append-only logs from the broken branch.** For each of `ledger/events/*.jsonl`,
    `ledger/wager_decisions.jsonl`, `ledger/autobets.jsonl`, `inbox/*.jsonl`, `learn/*/*.jsonl` that `broken` has, add
    the lines the restored file lacks (`git show broken:<path>` and keep the restored file's lines first; these files
-   merge by union on the branch anyway). Skip anything that looks damaged: that is what went wrong.
+   merge by union on the branch anyway). A closed month of forecasts is `learn/forecasts*/YYYY-MM.jsonl.gz`: compare
+   it decompressed (`git show broken:<path> | gunzip`) and write it back gzipped. Skip anything that looks damaged: that is what went wrong.
 7. **Put it back.** In `restored`: `git add -A && git commit -m "data: restored from derived-YYYY-MM-DD and the
    archives"`, then `git push --force-with-lease=data:<sha of broken> <repo url> HEAD:data`.
 8. **Re-enable the workflows**, then let the Mac upload once: play and `/reload` (the sync uploads only when
@@ -131,9 +154,7 @@ this procedure.
 
 ## For the owner to decide
 
-- **A copy outside GitHub.** Every copy above lives on GitHub: the branch, its releases and its backups. A deleted or
-  suspended repository (or an Actions token gone wrong) would take them all, and only the Mac's SavedVariables would
-  remain. The smallest fix: the Mac sync downloads the newest `derived-*.bundle` once a week into a folder of the
-  owner's choosing (a few MB now, about half a gigabyte in a year). Not built: it puts files on the Mac.
+- **A copy outside GitHub.** Decided and built Dec 2: "The Mac's copy" above. Four bundles is about 10 MB now and
+  grows with the derived data (up to about 2 GB for four bundles a year from now).
 - **The kept-for-good order-book and intraday data cover only the primary house's tracked items.** Widening it
   (another house, more items) costs space and needs a research update; once 30 days pass, what was not kept is gone.
