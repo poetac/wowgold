@@ -168,3 +168,54 @@ def test_webhook_posts_never_ping_and_give_up_on_a_long_rate_limit(tmp_path, mon
     d = alerts.Discord(_store(tmp_path), S(), webhook="https://example.invalid/hook")
     assert d.post({"content": "@everyone look"}) is False       # 503 retried, then an hour-long 429: not waited for
     assert len(calls) == 2 and all(c["allowed_mentions"] == {"parse": []} for c in calls)
+
+
+def _src_run(i, name, minutes, event, title):
+    r = _run(i, name, "success", minutes, event=event)
+    r["display_title"] = title
+    return r
+
+
+def test_runs_say_which_trigger_started_them_and_the_tick_is_no_worker():
+    now = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+    runs = [_src_run(1, "collect", 60, "repository_dispatch", "collect (collect-tick from the Mac)"),
+            _src_run(2, "collect", 100, "workflow_dispatch", "collect (external tick)"),
+            _src_run(3, "tick", 110, "workflow_dispatch", "tick (external)"),
+            _src_run(4, "discord", 115, "workflow_dispatch", "discord"),              # woken by collect: not a trigger
+            _src_run(5, "collect", 20, "schedule", "collect (schedule)")]
+    runs[2]["conclusion"] = "failure"
+    s = health.summarize_runs(runs, now)
+    assert s["mac_tick"]["at"].startswith("2026-11-30T11:00") and s["mac_tick"]["age_h"] == 1.0
+    assert s["external_tick"]["at"].startswith("2026-11-30T11:50")
+    assert s["schedule_tick"]["at"].startswith("2026-11-30T10:20")
+    assert "tick" not in s["workflows"]                           # a failed tick is not a failing worker
+    assert [health.run_source(r) for r in runs] == ["mac", "external", "external", "other", "schedule"]
+
+
+def test_a_stale_gap_names_what_is_alive_and_a_quiet_outside_tick_is_said_once(tmp_path):
+    rep = {"runs": {"mac_tick": {"age_h": 7.0}, "external_tick": {"age_h": 0.2}}}
+    msg = health._why_stale(rep)
+    assert "the outside tick in the last hour" in msg and "stuck" in msg and "your Mac" not in msg
+    rep = {"runs": {"mac_tick": {"age_h": 7.0}, "external_tick": {"age_h": 6.5}}}
+    assert "outside tick has been quiet for 6.5 hours" in health._why_stale(rep)
+    assert "ALWAYS-ON" in health._why_stale({"runs": {}})          # never set up: say how
+
+    st = _store(tmp_path)
+    times = _dec1(hole=())[:5]
+    disc = FakeDiscord(st)
+    last = times[-1] - timedelta(minutes=30)
+    ticks = [_src_run(1, "tick", 0, "workflow_dispatch", "tick (external)")]
+    ticks[0]["created_at"] = last.isoformat().replace("+00:00", "Z")
+    _snapshots(st, times)
+    early = health.report(st, now=times[-1] + timedelta(minutes=20), runs=ticks)
+    assert not any(p["key"].startswith("tick_quiet") for p in early["problems"])
+    for minutes in (40, 45, 90):                   # snapshots keep coming (the Mac is awake): only the tick is quiet
+        now = last + timedelta(minutes=minutes + 60)
+        _snapshots(st, times + [now - timedelta(minutes=10)])
+        rep = health.report(st, now=now, runs=ticks)
+        assert rep["status"] == "warn"
+        health.notify(rep, disc, now=now)
+    assert len(disc.sent) == 1 and "The outside tick stopped" in disc.sent[0]["embeds"][0]["title"]
+    assert "outside tick" in health.text(rep)
+    gone = health.report(st, now=last + timedelta(hours=49), runs=ticks)     # turned off on purpose: not a problem
+    assert not any(p["key"].startswith("tick_quiet") for p in gone["problems"])

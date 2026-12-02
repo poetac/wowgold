@@ -2,7 +2,8 @@ name: collect
 
 # The heartbeat: fetch Blizzard's hourly snapshot (cheap when unchanged), update history on the `data` branch,
 # rebuild plan/bets/alerts, deploy the dashboard. Started by the Mac sync (collect-tick ~15 min, addon-sync after an
-# upload), by pushes to main, by hand, and by GitHub's schedule when it fires (docs/RUNBOOK.md#scheduling).
+# upload), by the outside tick (tick.yml, docs/ALWAYS-ON.md), by pushes to main, by hand, and by GitHub's schedule
+# when it fires (docs/RUNBOOK.md#scheduling).
 on:
   schedule:
     - cron: "4,24,44 * * * *"
@@ -13,6 +14,10 @@ on:
         type: choice
         options: [full, analyze, force]
         default: full
+      source:
+        description: "who asked: empty by hand; external = the outside tick (tick.yml, docs/ALWAYS-ON.md)"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", "requirements/**",
@@ -20,6 +25,10 @@ on:
   # The Mac sync: addon-sync after uploading SavedVariables, collect-tick as the heartbeat while it's awake.
   repository_dispatch:
     types: [addon-sync, collect-tick]
+
+# The run's title says what started it, so the health check (src/wowgold/health.py) can tell the Mac's ticks from the
+# outside scheduler's in the Actions API (its `display_title`): "Mac asleep, outside tick alive" vs "nothing runs".
+run-name: ${{ inputs.source == 'external' && 'collect (external tick)' || github.event_name == 'repository_dispatch' && format('collect ({0} from the Mac)', github.event.action) || github.event_name == 'push' && github.event.head_commit.message || github.event_name == 'workflow_dispatch' && format('collect ({0})', inputs.mode) || format('collect ({0})', github.event_name) }}
 
 # Every workflow that writes the data branch (collect, discord, research, research-apply) shares this group, so they
 # never push at the same time. `queue: max` keeps up to 100 runs waiting instead of the default single pending slot,

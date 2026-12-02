@@ -1,0 +1,120 @@
+# Always on: an outside tick that keeps collecting while the Mac sleeps
+
+## Why
+Blizzard keeps only the current auction snapshot and replaces it once an hour, at a fixed minute (:26 until Dec 1,
+:04 since; it can move again). An hour nobody fetches is gone for good. The sales estimate compares two snapshots in a
+row and gives up when they are more than 6 hours apart, so one long hole also loses the sales of the whole hole.
+
+Something has to start the `collect` workflow every hour. GitHub's own schedule almost never fires for this repository
+(docs/RUNBOOK.md "Scheduling"), so the owner's Mac does it while it is awake. While it sleeps nothing runs: on Dec 1 a
+7-hour night lost 7 of the market day's 24 snapshots and their sales.
+
+The fix is a scheduler outside GitHub that knocks every 10 minutes. Everything on GitHub's side is built; what is left
+is one token and one scheduler job, about 10 minutes of clicking.
+
+## How it works
+1. The scheduler calls GitHub's API: "start the workflow `tick.yml` on main" (a `workflow_dispatch`).
+2. `tick` (`.github/workflows/tick.yml`, about 15 seconds) writes nothing and holds no lock. It reads the newest
+   snapshot time from the data branch and the waiting runs, and decides (`src/wowgold/tick.py`):
+   - start **collect** when Blizzard can have a new snapshot (the newest one is 50 minutes old or more, or a market
+     day ended since it) and no collect run is already waiting in the queue;
+   - wake **Nixxle** (`discord.yml`: decisions, Discord answers and the health check) unless one is waiting or one
+     started in the last 4 minutes.
+3. The runs it starts are titled `collect (external tick)` and `discord (external tick)`; the Mac's are titled
+   `collect (collect-tick from the Mac)`. The health check reads those titles, so it can tell "the Mac is asleep but
+   the outside tick is alive" from "nothing is starting anything".
+
+So extra ticks are cheap and safe: a tick that finds nothing due starts nothing, and however many arrive, at most one
+collect run and one Nixxle run wait in the data branch's queue. The Mac's sync keeps working as before; while it is
+awake most outside ticks find the work already done. Actions minutes cost nothing on a public repository.
+
+Why the tick doesn't ask Blizzard directly whether the snapshot changed: that question needs the Blizzard client
+secret, and the tick is meant to hold no secret at all. The snapshot's own time (Blizzard's Last-Modified, saved on
+the data branch by every collection) answers it well enough: a new one cannot exist until an hour after the last.
+
+## Step 1: the token (GitHub, 3 minutes)
+The scheduler needs a token that can start a workflow and nothing more. Of GitHub's two "start something" endpoints,
+`workflow_dispatch` needs **Actions: write**, while `repository_dispatch` (what the Mac uses) needs **Contents:
+write**, which could also push code. So the outside tick uses `workflow_dispatch`, with a token that has only Actions.
+
+On github.com (desktop site): your picture > **Settings** > **Developer settings** > **Personal access tokens** >
+**Fine-grained tokens** > **Generate new token**.
+- **Token name:** `wowgold outside tick`. **Description:** "cron-job.org starts tick.yml".
+- **Resource owner:** poetac. **Expiration:** a custom date a year out (GitHub emails you before it runs out).
+- **Repository access:** *Only select repositories* > `poetac/wowgold`.
+- **Permissions** > Repository permissions > **Actions: Read and write**. Leave everything else at "No access"
+  (GitHub adds *Metadata: Read* by itself; it can't be removed). Contents is not needed.
+- **Generate token**, and copy it (it starts with `github_pat_`). GitHub shows it once.
+
+What someone holding this token could do: start, re-run or cancel this repository's workflows (only as they are
+written), delete run logs and caches, turn workflows on or off. It can't read secrets, change code or the data branch,
+or touch any other repository. If it leaks: delete it on the same page (that stops it at once) and make a new one.
+
+Rotation: when GitHub's expiry email comes (or once a year), generate a new token the same way, paste it into the
+scheduler where the old one was, run the job once by hand, and delete the old token.
+
+## Step 2, option A: cron-job.org (recommended, 5 minutes)
+Free, nothing to install, and it emails you when calls fail. Sign up at cron-job.org, then **Console** >
+**Cronjobs** > **Create cronjob**. (The labels may move a little; the values are what matter.)
+- **Common** tab
+  - **Title:** `wowgold tick`
+  - **URL:** `https://api.github.com/repos/poetac/wowgold/actions/workflows/tick.yml/dispatches`
+  - **Execution schedule:** every 10 minutes (*Every 10 minutes*, or custom: minutes `0,10,20,30,40,50`, every hour,
+    every day). Blizzard's snapshot then reaches the data branch within about 12 minutes, whatever minute Blizzard
+    moves it to. Every 5 minutes also works (Nixxle answers sooner); fewer than every 20 delays snapshots.
+- **Advanced** tab
+  - **Request method:** `POST`
+  - **Headers** (add three):
+    `Authorization` = `Bearer github_pat_...` (your token after `Bearer `),
+    `Accept` = `application/vnd.github+json`,
+    `X-GitHub-Api-Version` = `2022-11-28`
+  - **Request body:** `{"ref":"main"}` (exactly this: tick.yml takes no inputs, and any other field is refused with
+    422)
+  - **Timeout:** 30 seconds is plenty.
+- **Notifications** tab: turn on *execution of the cronjob fails* (or "fails N times in a row": 3 is a good number)
+  and *the cronjob will be disabled because of too many failures*. cron-job.org disables a job that keeps failing;
+  this way you hear about it.
+- **Save**, then **Test run**: the answer should be `204` or `200`. A 401 means a wrong or expired token, 403 a token
+  without Actions: write, 404 a token that can't see the repository (or tick.yml isn't on main yet), 422 a body
+  other than `{"ref":"main"}`.
+
+## Step 2, option B: a Cloudflare Worker (for those who already use Cloudflare)
+Also free, runs on Cloudflare's cron, and keeps a log of every call. The code is in `ops/cloudflare/`:
+`worker.js` (one POST, the same as above, with one retry when GitHub has a blip) and `wrangler.toml` (the schedule,
+every 10 minutes). The token is a Worker secret, never in a file. From a clone, with Node installed:
+```
+cd ops/cloudflare
+npx wrangler login
+npx wrangler secret put GITHUB_TOKEN     # paste the token when asked
+npx wrangler deploy
+```
+The Worker has no public URL (`workers_dev = false`) and answers 404 to any web request, so nobody can make it spend
+the token. A failed call (an expired token, say) shows as a failed invocation, with the likely cause, under
+Workers & Pages > `wowgold-tick` > Logs. Cloudflare doesn't email about failed crons, so the health check below is
+the alarm. Test locally: `node --test ops/cloudflare/worker.test.mjs` (pytest runs it too).
+
+## Step 3: check that it works (5 minutes, then the first night)
+- **Actions tab:** within 10 minutes the `tick` workflow shows a run titled `tick (external)`. Open it: a notice
+  says what was due ("collect: the newest snapshot is 54 minutes old; Nixxle: Nixxle is due"). After a snapshot is
+  due, `collect (external tick)` runs follow.
+- **The health check** (every Nixxle run, and by hand) now has a line `last outside tick: ... (0.1 h ago)`. By hand,
+  on a data checkout:
+  ```
+  gh api "repos/poetac/wowgold/actions/runs?per_page=100" > runs.json
+  gh api "repos/poetac/wowgold/actions/workflows/tick.yml/runs?per_page=5" > tick.json
+  WOWGOLD_DATA=datastore wowgold health --runs runs.json --runs tick.json
+  ```
+- **The real test:** the morning after the Mac slept all night, `wowgold health` (or the Status page) shows the
+  market day with 0 hours missed.
+- **What Discord says from now on:** if collection stops while the outside tick is alive, the alert says the collector
+  or Blizzard's feed is stuck (not "wake your Mac"). If the outside tick itself goes quiet for an hour (an expired
+  token, a job the scheduler disabled), you hear it once: "The outside tick stopped". After two days of silence it is
+  taken as turned off on purpose and no longer reported.
+
+## Turning it off
+- For a while: switch the job off in cron-job.org (the toggle in the job list), or in Cloudflare remove the trigger
+  (Workers & Pages > `wowgold-tick` > Settings > Triggers) or run `npx wrangler delete` in `ops/cloudflare`.
+- At once, from GitHub alone: Actions > `tick` > `...` > **Disable workflow**. The scheduler's calls are then refused
+  (cron-job.org will email that they fail; switch the job off there too).
+- For good: also delete the token (Settings > Developer settings > Fine-grained tokens). The Mac's heartbeat goes on
+  as before. Discord says "The outside tick stopped" once, about an hour after the last tick.

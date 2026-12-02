@@ -1,0 +1,55 @@
+name: tick
+
+# The outside heartbeat (docs/ALWAYS-ON.md). GitHub's own schedule almost never fires for this repository and the Mac
+# starts nothing while it sleeps, so a scheduler outside GitHub (cron-job.org, or the Cloudflare Worker in
+# ops/cloudflare/) starts this workflow every few minutes with a token that can do nothing but run workflows.
+#
+# It writes nothing and holds no lock: it reads the newest snapshot time and the waiting runs, then starts collect
+# only when Blizzard can have a new snapshot and none is already waiting, and Nixxle (which runs the health check)
+# unless one is waiting or just ran (src/wowgold/tick.py). Extra or overlapping ticks cost one small job each.
+on:
+  workflow_dispatch:
+
+run-name: tick (external)
+
+# One tick at a time; a tick arriving meanwhile waits, and a third replaces the waiting one (the default single slot):
+# they all ask the same question, so dropping one loses nothing.
+concurrency:
+  group: tick
+  cancel-in-progress: false
+
+permissions:
+  contents: read   # the data branch's state/last_modified.json
+  actions: write   # start collect and discord
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: src/wowgold/tick.py
+          sparse-checkout-cone-mode: false
+
+      # Each read may fail (a GitHub blip, no data branch yet): tick.py then decides without it and starts collect.
+      - name: What is due?
+        id: gate
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" "repos/$GH_REPO/contents/state/last_modified.json?ref=data" > lm.json || true
+          gh api "repos/$GH_REPO/actions/workflows/collect.yml/runs?per_page=20" > collect-runs.json || true
+          gh api "repos/$GH_REPO/actions/workflows/discord.yml/runs?per_page=20" > discord-runs.json || true
+          PYTHONPATH=src python3 -m wowgold.tick --last-modified lm.json --collect-runs collect-runs.json \
+            --discord-runs discord-runs.json >> "$GITHUB_OUTPUT" 2> why.txt
+          echo "::notice title=Tick::$(cat why.txt)"
+
+      - name: Start collect
+        if: steps.gate.outputs.collect == 'true'
+        run: gh workflow run collect.yml -f source=external
+
+      - name: Wake Nixxle
+        if: steps.gate.outputs.nixxle == 'true'
+        run: gh workflow run discord.yml -f source=external

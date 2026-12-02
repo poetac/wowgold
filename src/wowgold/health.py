@@ -10,8 +10,11 @@ are gone. Worse, the sales estimate diffs two consecutive snapshots and gives up
 episode, keyed in state/alerts_sent.json by the snapshot the episode started from, so a check every 5 minutes says
 "no snapshot for 4 hours" once, and "collection is back" once when it ends.
 
-What it can't do: run while nothing runs. It is called by Nixxle's workflow (every Mac tick, and the rare scheduled
-run); only an outside trigger (healthchecks.io, or a scheduler starting the workflows) watches a sleeping Mac.
+What it can't do: run while nothing runs. It is called by Nixxle's workflow, which three things start: the Mac's
+ticks while it's awake, the outside tick (`tick.yml`, started by a scheduler outside GitHub: docs/ALWAYS-ON.md), and
+GitHub's rare scheduled runs. The runs' titles say which (`collect (external tick)`, `discord (nixxle-tick from the
+Mac)`), so the report tells "the Mac is asleep but the outside tick is alive" from "nothing starts anything", and
+says once when the outside tick goes quiet (its token expired, the scheduler disabled the job).
 """
 
 from __future__ import annotations
@@ -29,6 +32,9 @@ STALE_HOURS = 4.0          # warn when the newest snapshot is this old: 2 hours 
 HOUSE_LAG_HOURS = 3.0      # one house this far behind the newest is reported (Blizzard paused that house)
 FAIL_STREAK = 3            # a workflow failing this many runs in a row is alerted once
 BAD = {"failure", "timed_out", "startup_failure"}   # "cancelled" is left out: the queue cancels harmlessly
+TICK_QUIET_HOURS = 1.0     # the outside tick comes every 5 to 20 minutes: an hour without one means it has stopped
+TICK_FORGET_HOURS = 48.0   # after two days a silent tick is taken as turned off, not broken
+TICK_WORKFLOW =".github/workflows/tick.yml"
 
 
 def _ts(v) -> datetime | None:
@@ -110,9 +116,23 @@ def market_days(times: list[datetime], now: datetime, boundary_hour: int = 10, d
 
 
 # ------------------------------------------------------------------------------------------- workflow runs
+def run_source(r: dict) -> str:
+    """What started a run: "external" (the outside tick, or a run it started: their titles say "external tick"),
+    "mac" (a repository_dispatch: only the Mac sync sends those), "schedule", or "other" (by hand, a push, a run
+    started by another workflow)."""
+    if str(r.get("path") or "") == TICK_WORKFLOW or "external tick" in str(r.get("display_title") or ""):
+        return "external"
+    if r.get("event") == "repository_dispatch":
+        return "mac"
+    if r.get("event") == "schedule":
+        return "schedule"
+    return "other"
+
+
 def summarize_runs(runs: list[dict], now: datetime) -> dict:
-    """From the Actions runs API (`workflow_runs` items): the Mac's last tick (the newest repository_dispatch) and,
-    per workflow, the last success and how many of its latest finished runs failed in a row."""
+    """From the Actions runs API (`workflow_runs` items): the last run each trigger started (`mac_tick`,
+    `external_tick`, `schedule_tick`: see run_source) and, per workflow, the last success and how many of its latest
+    finished runs failed in a row."""
     seen: dict = {}
     wf = ".github/workflows/"
     for r in runs or []:
@@ -121,11 +141,14 @@ def summarize_runs(runs: list[dict], now: datetime) -> dict:
             seen[r["id"]] = r
     rows = sorted(seen.values(), key=lambda r: str(r.get("created_at") or ""), reverse=True)
     out: dict = {"workflows": {}}
-    tick = next((r for r in rows if r.get("event") == "repository_dispatch"), None)
-    if tick:
-        t = _ts(tick.get("created_at"))
-        out["mac_tick"] = {"at": _iso(t), "age_h": _hours(t, now)}
+    for src in ("mac", "external", "schedule"):
+        tick = next((r for r in rows if run_source(r) == src), None)
+        if tick:
+            t = _ts(tick.get("created_at"))
+            out[f"{src}_tick"] = {"at": _iso(t), "age_h": _hours(t, now)}
     for r in rows:
+        if str(r.get("path") or "") == TICK_WORKFLOW:     # the tick itself writes nothing: a trigger, not a worker
+            continue
         name = str(r.get("name") or r.get("path") or "?")
         w = out["workflows"].setdefault(name, {"streak": 0, "streak_open": True, "last_success": None,
                                                "first_failed": None, "first_failed_at": None})
@@ -215,6 +238,15 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
             problems.append({"key": f"fail:{name}:{w['first_failed']}", "level": "alert", "workflow": name,
                              "text": f"`{name}` has failed {w['streak']} runs in a row (since {w['first_failed_at']})."})
 
+    # The outside tick, once seen, should keep coming: one that stops (an expired token, a job the scheduler disabled
+    # after failures) is said once per silence, keyed by its last tick. Never seen: not set up, nothing to say; quiet
+    # for over TICK_FORGET_HOURS: turned off on purpose, or said long ago.
+    ext = (rs or {}).get("external_tick")
+    if ext and ext.get("age_h") is not None and TICK_QUIET_HOURS <= ext["age_h"] < TICK_FORGET_HOURS:
+        problems.append({"key": f"tick_quiet:{ext['at']}", "level": "warn", "since": ext["at"],
+                         "text": f"The outside tick last started a run {ext['age_h']:.1f} hours ago: check the scheduler "
+                                 "and its token (docs/ALWAYS-ON.md)."})
+
     level = "ok"
     if any(p["level"] == "alert" for p in problems):
         level = "alert"
@@ -241,8 +273,12 @@ def text(rep: dict) -> str:
     if rep.get("data_mb") is not None:
         lines.append(f"data branch: {rep['data_mb']} MB")
     rs = rep.get("runs") or {}
-    if rs.get("mac_tick"):
-        lines.append(f"last Mac tick: {rs['mac_tick']['at']} ({rs['mac_tick']['age_h']} h ago)")
+    for src, label in (("mac", "Mac tick"), ("external", "outside tick"), ("schedule", "GitHub schedule")):
+        t = rs.get(f"{src}_tick")
+        if t:
+            lines.append(f"last {label}: {t['at']} ({t['age_h']} h ago)")
+    if rs and not rs.get("external_tick"):
+        lines.append("outside tick: none seen (docs/ALWAYS-ON.md)")
     for name, w in sorted((rs.get("workflows") or {}).items()):
         lines.append(f"{name}: last success {w['last_success'] or '-'}, failing streak {w['streak']}")
     lines += [f"{p['level']}: {p['text']}" for p in rep["problems"]]
@@ -255,18 +291,27 @@ def _local(t: datetime, tz: str) -> str:
 
 
 def _why_stale(rep: dict) -> str:
-    """The likely cause: a Mac that ticked within the hour is awake, so the collector or Blizzard's feed is stuck."""
-    tick = ((rep.get("runs") or {}).get("mac_tick") or {}).get("age_h")
-    if tick is not None and tick < 1:
-        return ("Your Mac is awake (it ticked in the last hour), so the collector or Blizzard's feed is stuck: "
-                "see the latest `collect` run in the Actions tab.")
-    return "Collection runs while your Mac is awake: wake it, or run `collect` from the GitHub app."
+    """The likely cause. A trigger that started a run within the hour (the Mac's or the outside tick) means runs are
+    being started, so the collector or Blizzard's feed is stuck; otherwise nothing is starting them."""
+    rs = rep.get("runs") or {}
+    mac = (rs.get("mac_tick") or {}).get("age_h")
+    ext = (rs.get("external_tick") or {}).get("age_h")
+    alive = [name for name, age in (("your Mac", mac), ("the outside tick", ext)) if age is not None and age < 1]
+    if alive:
+        return (f"Runs are being started ({' and '.join(alive)} in the last hour), so the collector or Blizzard's feed "
+                "is stuck: see the latest `collect` run in the Actions tab.")
+    if ext is not None:
+        return (f"Nothing is starting runs: your Mac is asleep and the outside tick has been quiet for {ext:.1f} hours "
+                "(check the scheduler and its token: docs/ALWAYS-ON.md). Run `collect` from the GitHub app meanwhile.")
+    return ("Collection runs while your Mac is awake: wake it, or run `collect` from the GitHub app. "
+            "An outside tick (docs/ALWAYS-ON.md) keeps it running while the Mac sleeps.")
 
 
 def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = None) -> list[str]:
     """One Discord message per episode. Keys live in state/alerts_sent.json (pruned after 14 days):
     `watch:stale:<snapshot ts>` for a gap (its start never changes while it lasts), `watch:back:<same>` when it ends,
-    `watch:fail:<workflow>:<first failed run>` for a failing streak. The caller saves `disc`."""
+    `watch:fail:<workflow>:<first failed run>` for a failing streak, `watch:tick_quiet:<last tick>` for an outside
+    tick that stopped. The caller saves `disc`."""
     now = now or datetime.now(timezone.utc)
     sent: list[str] = []
     state = disc.state
@@ -300,6 +345,12 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
         if disc.once(back, "Collection is back", msg, color=0x2ECC71):
             sent.append(back)
     for p in rep["problems"]:
+        if p["key"].startswith("tick_quiet:"):
+            key = "watch:" + p["key"]
+            msg = (p["text"] + " Collection still runs while your Mac is awake; while it sleeps, nothing does. A "
+                   "fine-grained token that expired is the usual cause: make a new one and paste it into the scheduler.")
+            if disc.once(key, "The outside tick stopped", msg):
+                sent.append(key)
         if p["key"].startswith("fail:"):
             key = "watch:" + p["key"]
             if disc.once(key, "A workflow keeps failing", p["text"] + " Each run says why in its log (Actions tab)."):

@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: ["src/**", "tests/**", "addon/**", "mac/**", "site/**", "config/**", "pyproject.toml", "requirements/**",
-            ".github/**"]
+            ".github/**", "ops/**"]
 
 # A newer push to the same branch (or PR) makes the running check moot: cancel it instead of queueing behind it.
 # CI writes nothing, so cancelling is always safe (unlike the data-writer group, which queues).
