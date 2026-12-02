@@ -204,6 +204,7 @@ def forecast_items(
     model: str = "legacy",
     cross_house: str = "off",
     others: dict | None = None,
+    v2_opts: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out.
@@ -226,7 +227,9 @@ def forecast_items(
     the level model's own move to it is `best_reversion_part` (log), its median there `best_model_median`, and the last
     price `level_last` (v2 only columns).
     `cross_house` "offset" (v2 only; settings forecast.cross_house) adds the gap to the other houses minus its usual
-    size; `others` = {house: rows ts, item, mkt} or {house: (rows, hours to carry a price forward)}."""
+    size; `others` = {house: rows ts, item, mkt} or {house: (rows, hours to carry a price forward)}.
+    `v2_opts` (settings forecast.v2: liquidity, band_growth, short_shrink; levelmodel.DEFAULT_OPTS when left out) are
+    v2's own switches, each default today's v2."""
     if model not in ("legacy", "v2"):
         raise ValueError(f"forecast.model must be legacy or v2, not {model!r}")
     if cross_house not in ("off", "offset"):
@@ -285,7 +288,7 @@ def forecast_items(
     if model == "v2":
         from . import levelmodel
         lm = levelmodel.fit(hourly, others if cross_house == "offset" else None,
-                            effect=_effect_grid(view, events, priors))
+                            effect=_effect_grid(view, events, priors), opts=v2_opts)
         if lm is not None:
             okm = lm.ok()
             pos = {int(i): p for p, i in enumerate(lm.items) if okm[p]}

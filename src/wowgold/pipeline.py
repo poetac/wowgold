@@ -264,6 +264,7 @@ def analyze(ctx: Context) -> None:
                         others[f"{h}-daily"] = (dd, 36)
                 else:
                     others[h] = (dd, 36)
+        v2_opts = dict(s.get("forecast.v2") or {})     # v2's own switches (forecast.v2: defaults = v2 as of Dec 2)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
                                                        catch_up=catch,
@@ -271,7 +272,8 @@ def analyze(ctx: Context) -> None:
                                                        drift_mode=str(s.get("forecast.drift_mode", "legacy")),
                                                        best_target=str(s.get("forecast.best_target", "legacy")),
                                                        best_max_days=float(s.get("forecast.best_max_days", 14)),
-                                                       model=fc_model, cross_house=fc_cross, others=others)
+                                                       model=fc_model, cross_house=fc_cross, others=others,
+                                                       v2_opts=v2_opts)
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
         if shadow_on:
@@ -280,7 +282,7 @@ def analyze(ctx: Context) -> None:
                                       drift_mode=str(s.get("forecast.drift_mode", "legacy")),
                                       best_target=str(s.get("forecast.best_target", "legacy")),
                                       best_max_days=float(s.get("forecast.best_max_days", 14)),
-                                      cross_house=fc_cross, others=others), drift)
+                                      cross_house=fc_cross, others=others, v2_opts=v2_opts), drift)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
