@@ -549,11 +549,11 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     if hi <= lo and not pending:
         return pd.DataFrame()
     expire_before = pd.Timestamp(now) - pd.Timedelta(hours=grace_hours)
-    fdir = store.root / "learn" / f"forecasts{ns}"
-    files = sorted(fdir.glob("*.jsonl")) if fdir.exists() else []
+    # the last three months, plain or gzipped (a month is gzipped once it's over: Store.apply_retention)
+    files = store.monthly_files(f"learn/forecasts{ns}", 3)
     out, still, seen = [], set(), set()
     expired: dict[str, int] = {}
-    for f in files[-3:]:
+    for f in files:
         for r in store.read_jsonl(str(f.relative_to(store.root))):
             try:    # a row without its target, item or range is no forecast; it stopped every run's scoring
                 t = pd.Timestamp(r["target"])

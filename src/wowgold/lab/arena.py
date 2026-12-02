@@ -1225,11 +1225,8 @@ def start_index(panel: Panel, min_items: int, min_api_days: int = 1) -> int | No
 
 
 def load_forecasts(store) -> list[dict]:
-    d = Path(store.root) / "learn" / "forecasts"
-    rows: list[dict] = []
-    for f in sorted(d.glob("*.jsonl"))[-3:] if d.exists() else []:
-        rows += store.read_jsonl(str(f.relative_to(store.root)))
-    return rows
+    # the last three months, plain or gzipped (a month is gzipped once it's over: Store.apply_retention)
+    return store.read_monthly("learn/forecasts", 3)
 
 
 def _house_list(cfg: dict, settings, primary: int) -> list[int]:

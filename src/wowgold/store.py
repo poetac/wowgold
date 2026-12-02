@@ -151,10 +151,24 @@ class Store:
         if not d.is_dir():
             return []
         out: list[dict] = []
-        files = sorted(list(d.glob("*.jsonl")) + list(d.glob("*.jsonl.gz")), key=lambda p: p.name.split(".")[0])
-        for p in files[-months:]:
+        for p in self.monthly_files(prefix, months):
             out.extend(self.read_jsonl(str(p.relative_to(self.root))))
         return out
+
+    def monthly_files(self, prefix: str, months: int | None = None) -> list[Path]:
+        """The monthly .jsonl files under `prefix`, in either form (a closed month is gzipped to YYYY-MM.jsonl.gz by
+        apply_retention), oldest month first; `months` keeps the last N months. A month found in both forms (a late
+        append beside its .gz, folded in at the next retention) gives both files, the .gz first."""
+        d = self.root / prefix
+        if not d.is_dir():
+            return []
+        files = list(d.glob("*.jsonl")) + list(d.glob("*.jsonl.gz"))
+        files.sort(key=lambda p: (p.name.split(".")[0], p.suffix != ".gz"))
+        keep = sorted({p.name.split(".")[0] for p in files})
+        if months is not None:
+            keep = keep[-months:] if months > 0 else []
+        keep_set = set(keep)
+        return [p for p in files if p.name.split(".")[0] in keep_set]
 
     def append_scores(self, rows: Iterable[dict]) -> int:
         """Scored forecasts, compact (no driver strings), one file per target month: learn/scores/YYYY-MM.jsonl."""
@@ -341,8 +355,9 @@ class Store:
           they're over (UTC days before the market day `today`: no snapshot writes to them again; loaders read both)
         * a month of daily rows (and of listing fates, learn/fates/, and own listings) is gzipped once it's over
           (closed months never change; loaders read both)
-        * learn/forecasts and learn/scores months older than `learn_keep_months` are gzipped (scoring reads the
-          recent, uncompressed months)
+        * a month of forecasts (learn/forecasts, learn/forecasts_v2: ~34 MB a month, near the 40 MB file warning)
+          is gzipped once it's over, like daily rows; learn/scores months older than `learn_keep_months` are gzipped.
+          Every reader takes both forms (Store.monthly_files / read_monthly)
         Returns what was done. Idempotent."""
         from datetime import date as _date
 
@@ -382,12 +397,33 @@ class Store:
                 self._gzip(p)
                 zipped += 1
         old_month = (t.replace(day=1) - timedelta(days=31 * (learn_keep_months - 1))).strftime("%Y-%m")
-        for sub in ("learn/forecasts", "learn/scores"):
+        # forecasts are logged under the month they were made in, so a month is never written again once it's over
+        # (the 3rd: as for daily rows, a run still finishing the month's last day can't meet its file gone)
+        closed = this_month if t.day >= 3 else (t.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+        for sub, before in (("learn/forecasts", closed), ("learn/forecasts_v2", closed), ("learn/scores", old_month)):
             for p in sorted((self.root / sub).glob("*.jsonl")) if (self.root / sub).exists() else []:
-                if p.stem < old_month:
-                    self._gzip(p)
+                if p.stem < before:
+                    self._gzip_jsonl(p)
                     zipped += 1
         return {"hourly_removed": removed, "gzipped": zipped}
+
+    @classmethod
+    def _gzip_jsonl(cls, p: Path) -> None:
+        """_gzip for an append-only .jsonl: a .gz already beside it (a late append to a closed month) keeps its lines
+        and gets the plain file's after them, instead of being overwritten."""
+        gz = p.with_name(p.name + ".gz")
+        if not gz.exists():
+            cls._gzip(p)
+            return
+        with gzip.open(gz, "rb") as f:
+            old = f.read()
+        if old and not old.endswith(b"\n"):
+            old += b"\n"
+        tmp = gz.with_name(gz.name + ".tmp")
+        with tmp.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as dst:
+            dst.write(old + p.read_bytes())
+        os.replace(tmp, gz)
+        p.unlink()
 
     @staticmethod
     def _gzip(p: Path) -> None:
