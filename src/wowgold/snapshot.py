@@ -146,14 +146,19 @@ class DiffResult:
 
 
 def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.0, detail: list | None = None,
-                   newest_first: bool = True) -> DiffResult:
+                   newest_first: bool = True, per_listing: dict | None = None) -> DiffResult:
     """Estimate per-item sales between two snapshots (see module docstring). `detail`, when given, receives one
     (item, qty, unit, time left, how) per listing counted into sold_lo: how is "partial" (still listed with fewer
     units: certain) or "gone" (the whole listing left the front of the book: sold or cancelled).
 
     `newest_first=False` counts a commodity the way every hourly row before market day Dec 1, 2026 was counted (a
     price level in the order the snapshot gave it, an untouched listing at the fill's price stepped over): kept so
-    that an old pair can be recounted as its hourly rows were, and to be removed once nothing needs that."""
+    that an old pair can be recounted as its hourly rows were, and to be removed once nothing needs that.
+
+    `per_listing`, when given, receives {listing id: [lo, hi, sure]}: the units each listing of `prev` added to
+    sold_lo, sold_hi and sold_sure (a listing that added nothing is left out). It only measures: a listing whose
+    seller and end are known (research/studies/own_listings.py) is scored against it. Not filled by the walk
+    before Dec 2026."""
     cols = ["sold_lo", "sold_hi", "new_qty", "cancel_qty", "sold_sure", "sold_chain"]
     if prev is None or prev.empty or curr is None or curr.empty:
         return DiffResult(pd.DataFrame(columns=cols, dtype="int64"), gap_hours)
@@ -204,15 +209,18 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                         continue
                     if row.gone and may_expire:
                         hi += consumed  # sold or expired: only the upper bound
+                        _credit(per_listing, row.id, 0, consumed, 0)
                     elif row.gone and (item, int(row.qty), int(row.unit)) in new_keys:
                         # maybe cancelled and posted again as it was: the upper bound, unless a certain fill
                         # follows. (The mark is weak: on the Nov 29 pair 40% of UNCHANGED listings at a fill's price
                         # had such a twin among the new listings. Stacks of 20 at the going price are common.)
                         hi += consumed
-                        again.append((consumed, int(row.unit), str(row.tl)))
+                        again.append((consumed, int(row.unit), str(row.tl), int(row.id)))
+                        _credit(per_listing, row.id, 0, consumed, 0)
                     else:
                         lo += consumed
                         hi += consumed
+                        _credit(per_listing, row.id, consumed, consumed, 0 if row.gone else consumed)
                         if detail is not None:
                             detail.append((int(item), consumed, int(row.unit), str(row.tl), "gone" if row.gone else "partial"))
                         if row.gone:
@@ -220,17 +228,19 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                         else:
                             sure += consumed  # still listed with fewer units: only a purchase does that
                             # and its buyer went through everything ahead of it first, the twins included
-                            for units, unit, tl in again:
+                            for units, unit, tl, aid in again:
                                 lo += units
+                                _credit(per_listing, aid, units, 0, 0)
                                 if detail is not None:
                                     detail.append((int(item), units, unit, tl, "gone"))
-                            chain += ahead + sum(u for u, _, _ in again)
+                            chain += ahead + sum(a[0] for a in again)
                             filling = False   # a partial fill ends the walk
                 else:
                     if consumed and not row.gone:
                         lo += consumed  # partial decrease above the line: unusual but real
                         hi += consumed
                         sure += consumed
+                        _credit(per_listing, row.id, consumed, consumed, consumed)
                         if detail is not None:
                             detail.append((int(item), consumed, int(row.unit), str(row.tl), "partial"))
                     elif consumed:
@@ -248,16 +258,20 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
                     continue  # most likely expired
                 if str(row.tl) == "MEDIUM":
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, 0, int(row.qty), 0)
                     continue
                 if min_kept is not None and min_kept < row.unit:
                     cancel += int(row.qty)
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, 0, int(row.qty), 0)
                 elif relists > 0:
                     relists -= 1
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, 0, int(row.qty), 0)
                 else:
                     lo += int(row.qty)
                     hi += int(row.qty)
+                    _credit(per_listing, row.id, int(row.qty), int(row.qty), 0)
                     if detail is not None:
                         detail.append((int(item), int(row.qty), int(row.unit), str(row.tl), "gone"))
         acc[int(item)] = [lo, hi, 0, cancel, sure, chain]   # gear is one per auction: nothing about it is ever certain
@@ -270,6 +284,16 @@ def diff_snapshots(prev: pd.DataFrame, curr: pd.DataFrame, gap_hours: float = 1.
     res = pd.DataFrame.from_dict(acc, orient="index", columns=cols).astype(np.int64)
     res.index.name = "item"
     return DiffResult(res, gap_hours)
+
+
+def _credit(per_listing: dict | None, aid, lo: int, hi: int, sure: int) -> None:
+    """Add one listing's share of a count to `per_listing` (diff_snapshots), when the caller asked for it."""
+    if per_listing is None:
+        return
+    c = per_listing.setdefault(int(aid), [0, 0, 0])
+    c[0] += lo
+    c[1] += hi
+    c[2] += sure
 
 
 def _walk_as_before_dec_2026(item, full: pd.DataFrame, new_keys: set, detail: list | None) -> tuple[int, int, int, int]:

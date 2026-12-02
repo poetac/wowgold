@@ -66,6 +66,24 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   check for any pair. The bar, written before a second pair existed: under 1% of cheaper listings unchanged, 95%
   or more of the newer ones gone, and the older long-dated ones gone at under a third of the newer ones' rate.
   If the first two fail, the new series is not used until the walk has been looked at again.
+- **G1 His own listings as known answers for the sales count.** (Stated Dec 2, 2026, before any count was read.)
+  When a whole listing leaves the book, the sales count cannot tell a sale from a cancel or an expiry. His own
+  listings are the only ones whose seller and end are both known: the addon logs each post (item, quantity, unit
+  price, length) and the auction id the game gave it, each cancel by id, and each "sold" and "expired" mail.
+  `research/studies/own_listings.py` finds each of his posts in the raw snapshots (by its logged id; for a post
+  without one, a new listing in the next snapshot with the same item, quantity and unit price and the time left
+  its length implies, and several such listings count as ambiguous, never guessed), follows it to the snapshot
+  it is gone from, labels its end from his log (sold per mail, cancelled per the game's cancel event before its
+  time was up, expired at its end or per mail) and puts beside it what `snapshot.diff_snapshots` (the walk from
+  market day Dec 1) counted for that very listing in sold_sure, sold_lo and sold_hi.
+  The bar, for whole listings of his that left between two snapshots at most 90 minutes apart (a listing that ran
+  out in the gap is an expiry, and counting it into sold_lo is as wrong as counting a cancel): the count **holds** if a cancelled or expired listing of his is counted into sold_lo in under 25% of cases and
+  a sold one in at least 75%, and every sold unit is inside sold_hi. **It overcounts** if 50% or more of his
+  cancelled or expired listings went into sold_lo (then sold_lo is read as an upper bound wherever whole listings
+  leave and a finding goes to the owner). It is read only with 20 such listings, 5 of each kind at least; until
+  then each case is logged as it comes. Partial fills of his listings (sold for sure) are counted beside it.
+  Known limit: the raw release keeps two snapshots a market day (about 10:26 and 11:26 UTC), so a listing of his
+  must leave inside that one hour; cases will be few unless more hours are kept.
 - **E1 Does a rise already made count against an event's lift?** (Stated Nov 30; scored on or after Dec 9 with
   `research/studies/run_up_before_the_raids.py --score`.) The forecast puts the rest of an event's ramp on top of
   today's level, whatever the good has done since the ramp began. Small Eggs showed what that can do: the Winter
@@ -327,3 +345,12 @@ house's days and follows every reset for 24 hours, so each new archive gives the
 - 2026-12-01: LC1 to LC4 stated (the owner's idea after a video on how spending moves as a server ages) and their
   base frozen before any later price: `server_lifecycle.py --freeze`, 329 rows (47 goods on 7 houses; 13 thin
   rows without a base, recipes and flasks on the small houses). Nothing scored; the first reading is M1 on Jan 1.
+- 2026-12-02: G1 stated, then run on the raw files of market days Nov 27 to 30 (seven snapshots; the two without a
+  time placed by their ids) and his log: 48 posts in their window. The one with a logged id that a snapshot held
+  (Nov 28, 3 units) sat there under that id with the logged item, quantity and price: the game's id is the API's.
+  46 were never seen (Nov 27's posts were sold or expired before the next snapshot; the Nov 30 posts came after its
+  last), one was ambiguous (9 identical listings). One whole exit, an expiry across a 13-hour pair, which the count
+  left out of sold_lo and sold_hi alike: outside the bar. **Not enough cases yet** (0 of 20). His listings are
+  posted in his evening for 8 hours and the raw files are 10:26 and 11:26 UTC (3:26 am Phoenix), so they almost
+  never cross that hour: cases come only if more snapshots are kept (the hourly collector holds every hour's book
+  while it diffs; a few rows a day for his own posted ids would do).

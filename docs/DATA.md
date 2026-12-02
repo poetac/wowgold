@@ -70,7 +70,10 @@ Houses: 114, 117, 111, 113, 120, 124, 116.
 - `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz` and `rawb<house>_<YYYY-MM-DD>.csv.gz`: the first two snapshots of
   each market day on 114, every auction as listed (`id, item, qty, unit, tl, kind, ts`: `ts` is the snapshot's
   time), for repairs and for checking the sales estimate, which is made from two snapshots in a row (only the first
-  was kept until Nov 28; the owner said yes to the second); kept 30 days.
+  was kept until Nov 28; the owner said yes to the second); kept 30 days. `research/studies/own_listings.py`
+  (AGENDA G1) finds his own posts in them by the auction id the addon logs ("posted": the game's id is the API's)
+  and scores the estimate against how each listing really ended. The files before Nov 29 carry no `ts`: the study
+  dates them by their newest id.
 - `backup-YYYY-MM/derived-YYYY-MM-DD.bundle`: the data branch without `hourly/`, one parentless commit on the branch
   `backup-derived` (before each weekly squash, and from the `backup` workflow; the last 6 months kept).
 - `sync-auctionator`: the latest `Auctionator-<alias>.lua` per WoW account (replaced by the Mac sync).
