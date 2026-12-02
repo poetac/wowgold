@@ -192,7 +192,8 @@ def test_a_failed_send_is_retried_and_explained(mac, code, note, words):
     assert words in mac.log()
     status = (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text()
     assert f'ok = false, bytes = 0, note = "{note}"' in status
-    assert mac.run().returncode == 0                       # the next run sends it
+    # the next run sends it (a link Discord refused is tried again a day later: RECHECK=0 is that day)
+    assert mac.run(RECHECK="0").returncode == 0
     assert len(mac.posts()) == 2
 
 

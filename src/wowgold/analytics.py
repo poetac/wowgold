@@ -109,8 +109,8 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     v["ts"] = last_ts
     v = v.join([q, qmin, hours, span_days, qty_med, d25_med, min_med_24h, per_day_lo, per_day_hi, new_day, mkt_24h, mkt_7d, vol, vol_legacy,
                 resets(h, last_ts), jumps(h, last_ts)], how="left")
-    v["chg_24h"] = v["mkt"] / v["mkt_24h"] - 1
-    v["chg_7d"] = v["mkt"] / v["mkt_7d"] - 1
+    v["chg_24h"] = v["mkt"] / v["mkt_24h"].where(v["mkt_24h"] > 0) - 1   # no price then (blank or 0): no change
+    v["chg_7d"] = v["mkt"] / v["mkt_7d"].where(v["mkt_7d"] > 0) - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
     # gold traded a day: the sales at the window's median price, or at the latest price when that is lower. The latest
     # price alone turned a buyout and relist into trade (Fused Wiring: "3,792g a day" on Nov 29, 32g the day before).

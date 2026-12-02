@@ -48,10 +48,52 @@ Only you (the user id in `DISCORD_OWNER_ID`) can change anything:
 | `warchest 10` | War Chest (play money) budget in gold, 0–1000 |
 | `maxwager 2` | most gold in one wager, 0–100 |
 | `goal done riding40` / `goal open riding40` / `mount done` | mark a reserve goal reached (or not) |
+| `ask <question>` | a plain-English question, answered by Claude from the dashboard's data (off until you switch it on: [Ask Nixxle](#ask-nixxle)) |
 
 Number references: findings use their own number (`#01` in `report`, the last part of the id). When two waiting
 scout reports both have a `#01`, `report` puts the report's time in front (`#1753-01`) and `accept 1753-01` takes it;
 a bare `accept 01` is refused and names both. Wagers use their position in the `wagers` list.
+
+## Ask Nixxle
+
+`ask is Peacebloom cheap today?`, `ask how long until riding?`, `ask which finding matters most?`: Nixxle hands the
+question to Claude (Anthropic's model, `claude-opus-5-5` by default) with five **read-only** lookups over what the
+public dashboard already shows: the plan (`get_plan`: next 10 minutes, sell batch, gold, riding, War Chest), one item
+(`get_item`: price, band, sales, the last days and the forecast), your wagers (`get_wagers`), the waiting scout
+findings (`get_findings`) and riding (`riding_eta`). The answer is short, in Nixxle's voice and the game's money format.
+Code: `src/wowgold/ask.py`.
+
+**Switching it on** (it's off by default):
+1. Create an API key at console.anthropic.com and add it as the GitHub secret `ANTHROPIC_API_KEY` (Settings →
+   Secrets and variables → Actions). Only the `discord` workflow's poll step receives it; no workflow started by a
+   pull request does.
+2. Set `discord.ask.enabled: true` in `config/settings.yaml`. `model`, `effort` (`low` by default: a chat answer),
+   `max_tokens` and `max_questions_per_day` sit next to it.
+
+Without the key, or while `enabled` is false, `ask` answers one line saying so and links here.
+
+**Cost.** A typical question takes two or three calls (a lookup or two, then the answer): roughly 3,000-10,000 input
+tokens and a few hundred to 1,500 output tokens, about **2-7 US cents** at Opus 5.5's $4 / $20 per million tokens.
+The system prompt and tool list are marked for prompt caching, which only pays once the prompt passes the model's
+minimum cacheable length (a few thousand tokens), so short questions may not use it; it doesn't change the order of
+magnitude. Hard bounds per question: 7 calls at most (the last one may not look anything up), 8,000 output tokens a
+call, 150 seconds; and at most 2 questions per run. Every answer's token counts (never its text) are kept in
+`state/discord.json` under `ask.usage`, and the workflow log prints them.
+
+**The cap.** `max_questions_per_day` (20) is counted in code in `state/discord.json`, by your Phoenix day, *before*
+each call, so a crash or a re-read message can't spend past it. Over the cap Nixxle says so and waits for tomorrow.
+
+**Security rules.**
+- Only you (`DISCORD_OWNER_ID`) can ask; anyone else gets a one-line refusal and no call is made.
+- The tools only read the public dashboard (the same JSON GitHub Pages serves) and the public findings and wager
+  cards Nixxle already lists. Nothing reaches the private lab, and no tool writes.
+- The model can't decide anything: accepting a finding, placing a wager, the War Chest and goals still need your own
+  typed command (`accept 01`, `place 2`, ...). When you ask for one, it tells you the command to type.
+- Item names, findings and your message are treated as untrusted text: the system prompt tells the model to ignore
+  instructions inside them, and none of them can make it act, because it has nothing to act with.
+- The key lives only in the GitHub secret. Errors in the public trail name the HTTP status, never the key or the text.
+- The answer goes out like every reply, so it passes through `state/discord.json`'s outbox on the public data branch
+  between the two workflow steps: don't ask about anything you wouldn't post in the channel.
 
 ## Cards and reactions
 

@@ -2,7 +2,8 @@ name: collect
 
 # The heartbeat: fetch Blizzard's hourly snapshot (cheap when unchanged), update history on the `data` branch,
 # rebuild plan/bets/alerts, deploy the dashboard. Started by the Mac sync (collect-tick ~15 min, addon-sync after an
-# upload), by pushes to main, by hand, and by GitHub's schedule when it fires (docs/RUNBOOK.md#scheduling).
+# upload), by the outside tick (tick.yml, docs/ALWAYS-ON.md), by pushes to main, by hand, and by GitHub's schedule
+# when it fires (docs/RUNBOOK.md#scheduling).
 on:
   schedule:
     - cron: "4,24,44 * * * *"
@@ -13,6 +14,10 @@ on:
         type: choice
         options: [full, analyze, force]
         default: full
+      source:
+        description: "who asked: empty by hand; external = the outside tick (tick.yml, docs/ALWAYS-ON.md); mac / pc = the owner's heartbeat"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths: ["src/**", "config/**", "ledger/**", "site/**", "research/**", "pyproject.toml", "requirements/**",
@@ -20,6 +25,10 @@ on:
   # The Mac sync: addon-sync after uploading SavedVariables, collect-tick as the heartbeat while it's awake.
   repository_dispatch:
     types: [addon-sync, collect-tick]
+
+# The run's title says what started it (the Mac and PC heartbeats send source mac / pc with their workflow_dispatch), so the health check (src/wowgold/health.py) can tell the Mac's ticks from the
+# outside scheduler's in the Actions API (its `display_title`): "Mac asleep, outside tick alive" vs "nothing runs".
+run-name: ${{ inputs.source == 'external' && 'collect (external tick)' || inputs.source == 'mac' && 'collect (tick from the Mac)' || inputs.source == 'pc' && 'collect (tick from the PC)' || github.event_name == 'repository_dispatch' && format('collect ({0} from the Mac)', github.event.action) || github.event_name == 'push' && github.event.head_commit.message || github.event_name == 'workflow_dispatch' && format('collect ({0})', inputs.mode) || format('collect ({0})', github.event_name) }}
 
 # Every workflow that writes the data branch (collect, discord, research, research-apply) shares this group, so they
 # never push at the same time. `queue: max` keeps up to 100 runs waiting instead of the default single pending slot,
@@ -59,9 +68,20 @@ jobs:
         run: |
           git config --global user.name "wowgold-bot"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code origin refs/heads/data >/dev/null; then
+          # ls-remote --exit-code answers 2 only when the remote has no such branch; any other failure (a network
+          # blip, a GitHub outage) used to fall through to "create it": a run on an empty orphan data branch
+          rc=0
+          for i in 1 2 3; do
+            rc=0; git ls-remote --exit-code origin refs/heads/data >/dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] && break
+            sleep $((i * 5))
+          done
+          if [ "$rc" = 0 ]; then
             for i in 1 2 3; do git fetch -q --depth=1 origin data && break; sleep $((i * 5)); done
             git worktree add -B data datastore origin/data
+          elif [ "$rc" != 2 ]; then
+            echo "::error::could not reach the data branch (git ls-remote exit $rc); not starting a new one"
+            exit 1
           else
             git worktree add --detach datastore
             cd datastore
@@ -177,7 +197,11 @@ jobs:
         run: |
           ARGS="--collect-only --no-alerts"
           if [ "$MODE" = "force" ]; then ARGS="$ARGS --force"; fi
-          python -m wowgold run $ARGS
+          # The run exits 1 when any step reported an error (a suspect primary house, a metadata hiccup) even though
+          # its snapshots were taken. The outputs below must still be written: without save_cache the run cache
+          # (previous snapshot, the day's archive with this hour's rows) was not saved while the data branch moved on.
+          rc=0
+          python -m wowgold run $ARGS || rc=$?
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           try:
@@ -193,6 +217,7 @@ jobs:
           closed = bool(h.get("days_closed"))
           print(f"save_cache={'true' if new or closed else 'false'}")
           EOF
+          exit $rc
 
       - name: Commit the new snapshot
         if: always() && steps.collect.outcome != 'skipped'

@@ -201,12 +201,16 @@ def test_what_he_posted_is_on_the_auction_house_not_lost(tmp_path):
     plan = P.build_plan(s, now, VIEW.assign(band_pos=0.5, sold_day_lo=float("nan"), vendor_sell=4, vendor_buy=float("nan")),
                         pd.DataFrame(), pf, [], [], [], [], bets, [], [], now, meta={}, level=37)
     assert plan["sell"] == [] and plan["hold"] == []
-    # 200 shells sell: 300 stay listed. A cancel takes its listing out.
+    # 200 shells sell: 300 stay listed. A cancel he asked for takes its listing out.
     more = [{"c": "Main", "e": "sold", "item": 15997, "key": "s9", "qty": 200, "t": t0 + 1800, "net": 5700, "name": "Thorium Shells"},
-            {"c": "Main", "e": "cancelled_now", "id": 9002, "key": "c9", "t": t0 + 2000}]
+            {"c": "Main", "e": "cancelled_now", "id": 9002, "key": "c9", "t": t0 + 2000, "asked": True}]
     ev2 = ledger.load_events(_store(tmp_path / "b", events=EVENTS + posts + more))
     up = ledger.listed_units(ledger.with_posted_auctions(empty, ev2, now))
     assert up[15997]["qty"] == 300 and 6889 not in up
+    # the same event without his click is a buyer taking part of the stack (it fires once per buyer): still listed
+    more[1] = dict(more[1], asked=False)
+    ev3 = ledger.load_events(_store(tmp_path / "c", events=EVENTS + posts + more))
+    assert ledger.listed_units(ledger.with_posted_auctions(empty, ev3, now))[6889]["qty"] == 80
     # after the eight hours: on its way back until the mailbox has been read; then the mail scan decides
     late = datetime.fromtimestamp(t0 + 9 * 3600, timezone.utc)
     assert ledger.listed_units(ledger.with_posted_auctions(empty, ev, late))[6889]["qty"] == 80
@@ -274,6 +278,79 @@ def test_a_listing_the_house_no_longer_shows_was_bought(tmp_path):
     bets2 = ledger.open_auto_bets(ledger.load_autobets(store2, ev2, DECISIONS, legacy), inv2)
     eggs2 = {r["item"]: r for r in ledger.bet_book(bets2, VIEW, 0.05, inv2, ev2, now)}[6889]
     assert eggs2["sold_qty"] == 80 and eggs2["sold_net"] == 34124 and "sold_seen" not in eggs2
+
+
+def test_the_game_s_cancel_event_is_a_sale_until_a_mail_says_otherwise(tmp_path):
+    """Nov 30: the alt posted five goods and the game's AUCTION_CANCELED came for four of them within a minute; the
+    sale mails came an hour later. The event fires when an auction leaves his list for any reason: those listings were
+    sold, not cancelled. A stack of 4 sold 2 at a time (one event per buyer). Before the mail is read an older row
+    says "sold or cancelled"; a row of the addon from Dec 2 says whether he clicked cancel."""
+    t = 1796074431                                                              # Nov 30, 21:33:51 UTC
+    ev = [{"c": "Alt", "e": "post", "item": 4339, "key": "a1", "qty": 1, "unit": 2999, "dur": 2, "t": t, "commodity": True},
+          {"c": "Alt", "e": "posted", "id": 906, "key": "a1b", "t": t + 1},
+          {"c": "Alt", "e": "post", "item": 4305, "key": "a2", "qty": 4, "unit": 895, "dur": 2, "t": t + 7, "commodity": True},
+          {"c": "Alt", "e": "posted", "id": 173, "key": "a2b", "t": t + 8},
+          {"c": "Alt", "e": "cancelled_now", "id": 173, "key": "g1", "t": t + 14},
+          {"c": "Alt", "e": "cancelled_now", "id": 906, "key": "g2", "t": t + 55}]
+    inv = {"chars": {"Alt": {"name": "Alt", "mail": {"at": t - 600, "items": {}}, "auctions": {"at": t - 600, "list": []}}}}
+    now = datetime.fromtimestamp(t + 1800, timezone.utc)
+    got = ledger.with_posted_auctions(inv, ledger.load_events(_store(tmp_path / "a", events=ev)), now)
+    assert ledger.listed_units(got) == {4305: {"qty": 4, "unit": 895, "until": "2026-12-01T05:33+00:00"}}
+    assert got["chars"]["Alt"]["gone_unmailed"] == [{"item": 4339, "qty": 1, "unit": 2999, "posted": "2026-11-30T21:33:51+00:00",
+                                                     "at": "2026-11-30T21:34+00:00", "status": "sold or cancelled"}]
+    # the addon of Dec 2 knows he did not click cancel: a sale
+    ev2 = [dict(e, asked=False) if e["e"] == "cancelled_now" else e for e in ev]
+    got2 = ledger.with_posted_auctions(inv, ledger.load_events(_store(tmp_path / "b", events=ev2)), now)
+    assert got2["chars"]["Alt"]["gone_unmailed"][0]["status"] == "sold"
+    # the mailbox read after the sale's mail was due: the mail scan has said what it was, nothing is left waiting
+    read = {"chars": {"Alt": dict(inv["chars"]["Alt"], mail={"at": t + 2 * 3600, "items": {}})}}
+    later = datetime.fromtimestamp(t + 2 * 3600 + 60, timezone.utc)
+    assert "gone_unmailed" not in ledger.with_posted_auctions(read, ledger.load_events(_store(tmp_path / "e", events=ev)),
+                                                             later)["chars"]["Alt"]
+    # the mails: the bar's sale and half of the stack; nothing is left waiting, the other half is still listed
+    mails = [{"c": "Alt", "e": "sold", "item": 4339, "key": "m1", "qty": 1, "net": 3100, "t": t + 5078},
+             {"c": "Alt", "e": "sold", "item": 4305, "key": "m2", "qty": 2, "net": 1941, "t": t + 5078}]
+    got3 = ledger.with_posted_auctions(inv, ledger.load_events(_store(tmp_path / "c", events=ev + mails)),
+                                       datetime.fromtimestamp(t + 5100, timezone.utc))
+    assert ledger.listed_units(got3) == {4305: {"qty": 2, "unit": 895, "until": "2026-12-01T05:33+00:00"}}
+    assert "gone_unmailed" not in got3["chars"]["Alt"]
+    # the event at a listing's end is the game ending it: on its way back by mail, not sold
+    end = [dict(ev[0]), dict(ev[1]), {"c": "Alt", "e": "cancelled_now", "id": 906, "key": "g9", "t": t + 8 * 3600}]
+    got4 = ledger.with_posted_auctions(inv, ledger.load_events(_store(tmp_path / "d", events=end)),
+                                       datetime.fromtimestamp(t + 8 * 3600 + 60, timezone.utc))
+    assert ledger.listed_units(got4)[4339]["qty"] == 1 and "gone_unmailed" not in got4["chars"]["Alt"]
+
+
+def test_a_post_of_several_pieces_of_gear_is_one_auction_a_piece_at_the_buyout(tmp_path):
+    """Dec 1: 31 writs listed at 31s each were logged "unit 100, buyout 3100" (the buyout over the pieces). The game
+    made 31 auctions, each one piece at the buyout. Read as logged, every snapshot showed the lowest writ above his
+    "1s" and called them bought at once."""
+    t = 1796165778                                                              # Dec 1, 22:56:18 UTC
+    ev = [{"c": "Main", "e": "post", "item": 264121, "key": "w", "qty": 3, "unit": 1033, "buyout": 3100, "dur": 2, "t": t}]
+    ev += [{"c": "Main", "e": "posted", "id": 800 + k, "key": f"w{k}", "t": t + 1 + k} for k in range(3)]
+    # a non-commodity stack that made one auction keeps the buyout over the stack
+    ev += [{"c": "Main", "e": "post", "item": 999, "key": "s", "qty": 5, "unit": 100, "buyout": 500, "dur": 2, "t": t + 60},
+           {"c": "Main", "e": "posted", "id": 900, "key": "s1", "t": t + 61}]
+    loaded = ledger.load_events(_store(tmp_path, events=ev))
+    posts = loaded[loaded["e"] == "post"].set_index("item")
+    assert (posts.at[264121, "unit"], posts.at[264121, "auctions"]) == (3100, 3)
+    assert (posts.at[999, "unit"], posts.at[999, "auctions"]) == (100, 1)
+    # a row of the addon from Dec 2 already says it: kept as it is
+    assert ledger.gear_post(3, 3100, 3100, None, 3) == (3, 3100)
+    assert ledger.gear_post(3, 1033, 3100, None, None) == (3, 3100)
+    assert ledger.gear_post(20, 30, None, True, None) == (1, 30)
+    inv = {"chars": {"Main": {"name": "Main", "mail": {"at": t - 600, "items": {}}, "auctions": {"at": t - 600, "list": []}}}}
+    now = datetime.fromtimestamp(t + 3600, timezone.utc)
+    listed = ledger.with_posted_auctions(inv, loaded, now)
+    assert ledger.listed_units(listed)[264121] == {"qty": 3, "unit": 3100, "until": "2026-12-02T06:56+00:00"}
+    assert len([a for a in listed["chars"]["Main"]["auctions"]["list"] if a["item"] == 264121]) == 3
+    lows = pd.DataFrame([{"ts": pd.Timestamp("2026-12-01 23:56", tz="UTC"), "item": 264121, "min": 3100}])
+    assert "sold_seen" not in ledger.gone_from_the_house(listed, lows, now)["chars"]["Main"]   # his own 31s is the low
+    # one writ bought before its end: two stay listed
+    one = ev + [{"c": "Main", "e": "cancelled_now", "id": 801, "key": "g", "t": t + 900}]
+    got = ledger.with_posted_auctions(inv, ledger.load_events(_store(tmp_path / "b", events=one)), now)
+    assert ledger.listed_units(got)[264121]["qty"] == 2
+    assert [(g["qty"], g["unit"]) for g in got["chars"]["Main"]["gone_unmailed"]] == [(1, 3100)]
 
 
 def test_one_line_says_a_wager_the_same_way_everywhere(tmp_path):

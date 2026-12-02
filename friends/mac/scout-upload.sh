@@ -26,7 +26,8 @@ LABEL="com.goblinscout.upload"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 MAX_BYTES=9000000            # Discord takes 10 MB a file from a webhook; Goblin Scout keeps its file near 3 MB
 mkdir -p "$STATE"
-WOW_DIR="${WOW_DIR:-}" WEBHOOK_URL="" cfg="" tmp=""
+WOW_DIR="${WOW_DIR:-}" WEBHOOK_URL="" WORK="" LOCK=""
+# shellcheck source=/dev/null  # written by install below
 [ -f "$CONF" ] && source "$CONF"
 EVERY="${EVERY:-600}"
 
@@ -44,6 +45,7 @@ clean_path() {
   p="${p#"${p%%[![:space:]]*}"}"; p="${p%"${p##*[![:space:]]}"}"
   case "$p" in \"*\") p="${p#\"}"; p="${p%\"}" ;; \'*\') p="${p#\'}"; p="${p%\'}" ;; esac
   p="$(printf '%s' "$p" | sed -e 's/\\\(.\)/\1/g')"
+  # shellcheck disable=SC2088  # a literal ~ typed by the person, matched as text
   case "$p" in "~") p="$HOME" ;; "~/"*) p="$HOME/${p#\~/}" ;; esac
   p="${p%/}"
   printf '%s' "$p"
@@ -78,7 +80,7 @@ protected_place() {
 
 curl_cfg() {   # the link goes to curl in a file only you can read, never on the command line (other programs see those)
   local cfg; cfg="$(mktemp)"; chmod 600 "$cfg"
-  printf 'url = "%s%s"\n' "$WEBHOOK_URL" "${1:-}" > "$cfg"
+  printf 'url = "%s"\n' "$WEBHOOK_URL" > "$cfg"
   printf '%s' "$cfg"
 }
 
@@ -276,29 +278,93 @@ EOF
   return "$problems"
 }
 
+# The game writes the file at logout and /reload; a run that starts meanwhile would send half of it. Send a copy,
+# and only if the file didn't change for SETTLE seconds and its last line closes the table (`}`) or is a one-line
+# `Name = value`. A copy that stays odd across two runs is sent anyway (this delays, it never blocks).
+SETTLE="${SETTLE:-2}"
+snapshot() {  # $1 file, $2 key -> prints the path of a stable, complete copy
+  local copy="$WORK/$2.lua" last sum
+  # a copy, so the game writing the file at this moment can't change it halfway through the upload
+  cp "$1" "$copy" 2>/dev/null || { log "can't read a saved file (macOS privacy settings?)"; return 1; }
+  [ "$SETTLE" = 0 ] || sleep "$SETTLE"
+  cmp -s "$1" "$copy" || { log "the game was still writing the file; next run"; return 1; }
+  last="$(LC_ALL=C awk 'NF { l = $0 } END { print l }' "$copy" | tr -d '\r')"
+  case "$last" in
+    "}") ;;
+    *[,\{]) last="" ;;
+    [A-Za-z_]*" = "*) ;;
+    *) last="" ;;
+  esac
+  if [ -z "$last" ]; then
+    sum="$(shasum -a 1 "$copy" | cut -d' ' -f1)"
+    if [ "$(cat "$STATE/$2.odd" 2>/dev/null)" != "$sum" ]; then
+      echo "$sum" > "$STATE/$2.odd"; log "the game was still writing the file (it looks cut short); next run"; return 1
+    fi
+  fi
+  rm -f -- "$STATE/$2.odd"
+  printf '%s' "$copy"
+}
+
 do_send() {
   if ! valid_url "${WEBHOOK_URL:-}"; then log "no upload link: run 'bash scout-upload.sh install'"; return 0; fi
-  local f key sum size code note
-  cfg="$(curl_cfg "?wait=true")"
-  tmp="$(mktemp)"
-  trap 'rm -f -- "$cfg" "$tmp"' EXIT     # globals: the trap runs after this function has returned
+  local f key sum size code note cfg snap urlkey refused since now holder
+
+  # A link Discord no longer knows (the owner deleted the webhook, or it was copied wrong) answers 404 or 401 to
+  # every upload for good: say so once, plainly, and then try only once a day instead of every 10 minutes. A new
+  # link (run install again) is tried at once.
+  urlkey="$(printf '%s' "$WEBHOOK_URL" | shasum -a 1 | cut -c1-12)"
+  refused="$STATE/refused.$urlkey"
+  if [ -f "$refused" ]; then
+    since="$(cat "$refused" 2>/dev/null)"; now="$(date +%s)"
+    case "$since" in ''|*[!0-9]*) since=0 ;; esac
+    # (a stamp ahead of the clock, after the clock was set back, doesn't hold longer than a day)
+    if [ "$since" -le "$now" ] && [ $((now - since)) -lt "${RECHECK:-86400}" ]; then return 0; fi
+  fi
+
+  # One run at a time (a run by hand can meet the background one: the same file would be posted twice). mkdir is
+  # atomic; a lock left by a run that died is taken over.
+  LOCK="$STATE/lock"
+  if ! mkdir "$LOCK" 2>/dev/null; then
+    holder="$(cat "$LOCK/pid" 2>/dev/null || true)"
+    # alive and still this script: after a SIGKILL its pid can be reused by another program, which must not hold it
+    if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null && ps -p "$holder" -o command= 2>/dev/null | grep -q scout-upload; then
+      return 0
+    fi
+    rm -rf -- "${LOCK:?}"; mkdir "$LOCK" 2>/dev/null || return 0
+  fi
+  echo $$ > "$LOCK/pid"
+  # The link goes to curl in a file only you can read, never on the command line (other programs see those). It and
+  # the copies live in one private folder, removed however the run ends (and by the next run after a crash).
+  rm -rf -- "${STATE:?}"/run.*
+  WORK="$(mktemp -d "$STATE/run.XXXXXX")" || { rm -rf -- "${LOCK:?}"; return 0; }
+  trap 'rm -rf -- "${WORK:?}" "${LOCK:?}"' EXIT     # globals: the trap runs after this function has returned
+  trap 'exit 1' INT TERM HUP
+  cfg="$WORK/curl.cfg"
+  ( umask 077; printf 'url = "%s?wait=true"\n' "$WEBHOOK_URL" > "$cfg" )
+
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    # a copy, so the game writing the file at this moment can't change it halfway through the upload
-    cp "$f" "$tmp" 2>/dev/null || { log "can't read a saved file (macOS privacy settings?)"; continue; }
-    if ! tail -c 64 "$tmp" | grep -q '}'; then log "the game was still writing the file; next run"; continue; fi
     key="$(printf '%s' "$f" | shasum -a 1 | cut -c1-12)"        # per account, without its name
-    sum="$(shasum -a 1 "$tmp" | cut -d' ' -f1)"
-    [ -f "$STATE/$key.sha" ] && [ "$(cat "$STATE/$key.sha")" = "$sum" ] && continue
-    size="$(wc -c < "$tmp" | tr -d ' ')"
+    sum="$(shasum -a 1 "$f" 2>/dev/null | cut -d' ' -f1)"
+    [ -n "$sum" ] && [ -f "$STATE/$key.sha" ] && [ "$(cat "$STATE/$key.sha")" = "$sum" ] && continue
+    snap="$(snapshot "$f" "$key")" || continue
+    sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
+    size="$(wc -c < "$snap" | tr -d ' ')"
     if [ "$size" -gt "$MAX_BYTES" ]; then
       log "file too large for Discord ($size bytes): tell the owner"; status_for_game false too_big "$size"; continue
     fi
-    code="$(curl -sS -K "$cfg" -o /dev/null -w '%{http_code}' --max-time 120 \
-            -F "files[0]=@$tmp;filename=WowGoldScout.lua;type=text/plain" 2>/dev/null)"
+    # (a 10-minute agent: a request that hangs must end before the next run is due)
+    code="$(curl -sS -K "$cfg" -o /dev/null -w '%{http_code}' --connect-timeout 15 --max-time 120 \
+            -F "files[0]=@$snap;filename=WowGoldScout.lua;type=text/plain" 2>/dev/null)"
     note="$(describe_code "${code:-000}")"
     if [ "$note" = "sent" ]; then
       echo "$sum" > "$STATE/$key.sha"; log "sent ($size bytes)"; status_for_game true sent "$size"
+      rm -f -- "$STATE"/refused.*
+    elif [ "${code:-000}" = "401" ] || [ "${code:-000}" = "404" ]; then
+      date +%s > "$refused"
+      log "upload failed: $(explain "$note"). Until then this tries once a day."
+      status_for_game false "$note" 0
+      break
     else
       log "upload failed: $(explain "$note")"; status_for_game false "$note" 0
     fi

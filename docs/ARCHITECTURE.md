@@ -25,6 +25,8 @@
 | API client | `blizzard.py` | OAuth client credentials; trailing slash on the auction index; 304 on unchanged snapshots |
 | Order book stats | `snapshot.aggregate` | min, market (cheapest 15% of units), p10/p25/p50, depth within 5/10/25%, cost to clear +10%, parked listings excluded (>20x p25) |
 | Sales estimate | `snapshot.diff_snapshots` | commodities: units consumed contiguously from the bottom = sold; above the fill line = cancelled; SHORT/MEDIUM vanishings only count toward the upper bound; same qty+price reappearing = relist. Gear: vanished with time left and no cheaper identical survivor = sold |
+| Listing fates | `fates.py` | from the same pair the sales count trusted (never a stale or missing baseline): every listing of the earlier snapshot taken, partly taken, pulled, lapsed, passed by a new post, or standing, plus the new posts, counted per cell of price against the lowest, place in the buyers' order and age (`learn/fates/`; measurement only) |
+| His own listings | `own_hours.py` | the same trusted pair, house 114 only: each listing whose auction id his addon logged, what the hour did to it and what the sales count put on it (`learn/own_listings/`; research/AGENDA.md G1; measurement only) |
 | Storage | `store.py` | data branch, append-only CSV/JSONL (git deltas stay small); volatile state in the Actions cache |
 | Universe | `universe.py`, `config/universe.yaml` | curated names + tags; auto-tags from item class; tracked set = held/bets + curated + top turnover + top listed |
 | Forecast | `forecast.py`, `config/priors.yaml`, `config/calendar.yaml` | log price = baseline + drift + event effects; effect = strongest tag profile per event; uncertainty = volatility, prior sd, thin-data penalty; Black Market caps clamp the upside |
@@ -71,7 +73,8 @@ once every 3 hours per workflow).
   replying; the config change is pushed to `main` (regenerated with `inbox reapply` if `main` moved), then the
   inbox state to `data`; only then `discord deliver` replies, edits cards, posts new ones and ticks the GitHub issue.
   A run that fails before the pushes is redone by the next one (every handler is idempotent). The data branch is
-  checked out sparse (`state`, `inbox`, `ledger`) and without the history's blobs.
+  checked out sparse (`state`, `inbox`, `ledger`) and without the history's blobs. The poll step alone gets
+  `ANTHROPIC_API_KEY` for the owner's `ask` (ask.py, off by default; docs/DISCORD.md "Ask Nixxle").
 - `research.yml`: weekly + manual. Analyzes a throwaway copy of the data (`research run` changes nothing but
   `research/` and the news memory), opens a `research-update` issue, pings Discord.
 - `research-apply.yml`: on closing such an issue, applies ticked findings (validated: `research.validate_op`), runs

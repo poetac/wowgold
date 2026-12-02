@@ -373,13 +373,25 @@ def import_classic_items(store: Store, path: Path | str, market_ids: set[int] | 
 
 
 def client_item(item_id: int, c: dict) -> dict:
-    """An item described by the WowGold addon from the game client's GetItemInfo (names Forever's new items)."""
+    """An item described by the WowGold addon from the game client's GetItemInfo (names Forever's new items).
+
+    Its numbers come from a text file and are checked here: a price or stack size that isn't a whole number of 0
+    or more becomes None (a text "sp" once reached the merchant floor, where `p > 0` raised in every step after)."""
+    def num(v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v in (float("inf"), float("-inf")) or v < 0:
+            return None
+        return int(v)
+
+    def text(v):
+        return v if isinstance(v, str) and v else None
+
+    stack = num(c.get("sk"))
     return {
-        "id": int(item_id), "name": c.get("n"), "quality": CLIENT_QUALITY.get(c.get("q")), "level": c.get("il"),
-        "req_level": c.get("ml"), "class_id": c.get("c"), "class": c.get("ct"), "subclass_id": c.get("s"),
-        "subclass": c.get("st"), "inv_type": c.get("el") or None, "buy": None, "sell": c.get("sp"),
-        "binding": CLIENT_BINDING.get(c.get("b")), "equippable": bool(c.get("el")),
-        "stackable": (c.get("sk") or 1) > 1, "stack": c.get("sk"), "source": "client",
+        "id": int(item_id), "name": text(c.get("n")), "quality": CLIENT_QUALITY.get(c.get("q")), "level": num(c.get("il")),
+        "req_level": num(c.get("ml")), "class_id": num(c.get("c")), "class": text(c.get("ct")), "subclass_id": num(c.get("s")),
+        "subclass": text(c.get("st")), "inv_type": text(c.get("el")), "buy": None, "sell": num(c.get("sp")),
+        "binding": CLIENT_BINDING.get(c.get("b")), "equippable": bool(text(c.get("el"))),
+        "stackable": (stack or 1) > 1, "stack": stack, "source": "client",
     }
 
 
@@ -473,10 +485,12 @@ def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
 
     built = _seen((current_build(store) or {}).get("created_at"))
     client = store.read_json(VENDOR_CLIENT, {}) or {}
+    if not isinstance(client, dict):     # this runs before any step: a wrong shape here would stop every run
+        client = {}
     for k, e in client.items():
         try:
             i, p = int(k), int(e["sell"])
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             continue
         row = dict(meta.get(i) or {"id": i})
         seen = _seen(e.get("seen"))

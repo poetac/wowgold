@@ -21,6 +21,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .config import load_yaml
@@ -957,10 +958,208 @@ def unsynced_professions(craft_profs: list[str], known: dict[str, set[str]] | No
     return [p for p in craft_profs if not (known or {}).get(p)]
 
 
+# ---- his own yields, measured from the addon's loot log (WowGoldDB.loot -> ledger/loot/, ledger.load_income)
+# The farming loops above price a node from config/gathering.yaml's `yields`, which are estimates. Every loot window
+# he opens is now logged with its source (herb, mining, skinning, a creature's corpse...), its zone and what was in
+# it, so the numbers can be his own. They are SHOWN beside the assumed ones ("measured vs assumed"); the plan keeps
+# ranking on the assumed values until the owner accepts a finding that changes them (Rule 5, research.find_measured_yields).
+ACTIVITIES = {"herb": "Herbalism", "mining": "Mining", "skinning": "Skinning", "creature": "Creatures"}
+GATHER_GAP = 300.0   # seconds: a longer pause between two loot windows of one kind ends a session (riding between nodes)
+MIN_SESSIONS = 5     # sessions an activity needs before its measurement may be put to the owner as a finding
+BOOT = 2000          # bootstrap resamples (over sessions, so a lucky stretch counts once, not node by node)
+# the assumed value each measurement is shown beside: (activity, measured key) -> gathering.yaml yields key
+ASSUMED = {("herb", "per10"): "nodes_per_10min", ("herb", "units_per_node"): "herbs_per_node",
+           ("skinning", "per10"): "skins_per_10min", ("skinning", "units_per_node"): "leather_per_skin"}
+
+
+def _loot_value(view, meta: dict[int, dict], cut: float, cache: dict[int, float], item: int) -> float:
+    """A looted unit at today's prices after the cut (farming's own _net, spike-capped), or what a merchant pays when
+    that is more (grey drops, cloth nobody lists)."""
+    if item not in cache:
+        vendor = (meta or {}).get(item, {}).get("sell")
+        cache[item] = max(_net(view, item, cut), float(vendor) if isinstance(vendor, (int, float)) and vendor > 0 else 0.0)
+    return cache[item]
+
+
+def _scarce_ids(cfg: dict, view, meta: dict[int, dict]) -> list[dict]:
+    """The scarce materials of config/gathering.yaml with their item ids and the herb ids they come from."""
+    ids = _ids_by_name(view, meta)
+    out = []
+    for sc in (cfg or {}).get("scarce") or []:
+        iid = ids.get(str(sc.get("name", "")).lower())
+        if not iid:
+            continue
+        frm = {ids[n.lower()] for n in sc.get("from") or [] if ids.get(n.lower())}
+        out.append({**sc, "item": iid, "from_ids": frm})
+    return out
+
+
+def _eligible(sc: dict, act: str, items: set[int], lvl) -> bool:
+    """Whether a loot window could have held this scarce material: its profession's node, a herb it comes from (or
+    one at its skill), a character not above its level limit, and for a skin the character's level inside the beasts'
+    levels (the corpse's own level isn't logged: his level stands in for it)."""
+    prof = {"herb": "Herbalism", "skinning": "Skinning", "mining": "Mining"}.get(act)
+    if sc.get("profession") != prof:
+        return False
+    lvl = None if lvl is None or (isinstance(lvl, float) and math.isnan(lvl)) else int(lvl)
+    if sc.get("max_char_level") and lvl is not None and lvl > int(sc["max_char_level"]):
+        return False
+    if act == "herb":
+        if sc["from_ids"]:
+            return bool(items & sc["from_ids"])
+        if sc.get("min_skill"):
+            return any((HERB_SKILL.get(i) or 0) >= int(sc["min_skill"]) for i in items)
+        return True
+    if act == "skinning" and sc.get("mob_levels"):
+        lo, hi = sc["mob_levels"][:2]
+        return lvl is not None and int(lo) <= lvl <= int(hi)
+    return True
+
+
+def _sessions(rows: list[dict]) -> list[dict]:
+    """Loot windows of one kind -> sessions: a new one after GATHER_GAP seconds, a zone change or another character.
+    A session of n windows over s seconds took s * n / (n - 1) (its first window at the session's own pace); a
+    session of one window has no time of its own and counts for what a node holds, not for the pace."""
+    out: list[dict] = []
+    for r in sorted(rows, key=lambda x: x["t"]):
+        cur = out[-1] if out else None
+        if cur is None or r["t"] - cur["last"] > GATHER_GAP or r["zone"] != cur["zone"] or r["c"] != cur["c"]:
+            cur = {"zone": r["zone"], "c": r["c"], "first": r["t"], "last": r["t"], "rows": []}
+            out.append(cur)
+        cur["last"] = r["t"]
+        cur["rows"].append(r)
+    for s in out:
+        n = len(s["rows"])
+        s["minutes"] = (s["last"] - s["first"]) * n / (n - 1) / 60 if n >= 2 else 0.0
+    return out
+
+
+def _ratio_range(num, den, rng, scale: float = 1.0) -> list[float] | None:
+    """A 90% range for sum(num) / sum(den) * scale, resampling sessions. None with fewer than two sessions."""
+
+    num, den = np.asarray(num, float), np.asarray(den, float)
+    if len(num) < 2 or den.sum() <= 0:
+        return None
+    pick = rng.integers(0, len(num), size=(BOOT, len(num)))
+    d = den[pick].sum(axis=1)
+    r = np.where(d > 0, num[pick].sum(axis=1) / np.where(d > 0, d, 1), np.nan) * scale
+    lo, hi = np.nanpercentile(r, [5, 95])
+    return [round(float(lo), 3), round(float(hi), 3)]
+
+
+def _summary(sessions: list[dict], rng) -> dict:
+    """What a set of sessions says: windows, timed minutes, windows per 10 minutes, units and value a window, gold an
+    hour (copper), each rate with its 90% range over sessions."""
+    nodes = [len(s["rows"]) for s in sessions]
+    units = [s["units"] for s in sessions]
+    value = [s["value"] for s in sessions]
+    timed = [s for s in sessions if s["minutes"] > 0]
+    t_nodes = [len(s["rows"]) for s in timed]
+    t_min = [s["minutes"] for s in timed]
+    t_val = [s["value"] for s in timed]
+    minutes = sum(t_min)
+    n = sum(nodes)
+    return {
+        "nodes": n, "sessions": len(sessions), "timed_sessions": len(timed), "minutes": round(minutes, 1),
+        "per10": round(sum(t_nodes) / minutes * 10, 2) if minutes >= 3 else None,
+        "per10_range": _ratio_range(t_nodes, t_min, rng, 10) if minutes >= 3 else None,
+        "units_per_node": round(sum(units) / n, 3) if n else None,
+        "units_range": _ratio_range(units, nodes, rng),
+        "value_per_node": int(round(sum(value) / n)) if n else None,
+        "gold_per_hour": int(round(sum(t_val) / minutes * 60)) if minutes >= 3 else None,
+        "gph_range": [int(round(x)) for x in _ratio_range(t_val, t_min, rng, 60) or []] or None if minutes >= 3 else None,
+    }
+
+
+def yield_stats(loot: pd.DataFrame | None, view, meta: dict[int, dict], cfg: dict | None = None, cut: float = 0.05,
+                now: datetime | None = None, days: int = 45, catches: dict | None = None, seed: int = 7) -> dict:
+    """His own gathering, measured from the loot log: per activity (herb, mining, skinning, creatures) and per zone,
+    loot windows (nodes, skins, kills) per 10 minutes, units a window (the scarce bonus left out), value a window and
+    gold an hour at today's prices, and each scarce material's drop rate, every rate with a 90% range from resampling
+    his sessions. `compare` puts each measurement beside the assumed value in config/gathering.yaml; `enough` says when
+    an activity has MIN_SESSIONS sessions (the bar for a finding). Fishing is measured by catch_stats (its pace is
+    shown here beside `casts_per_10min`). Display only: nothing here changes what the plan ranks by."""
+
+    rng = np.random.default_rng(seed)
+    y = (cfg or {}).get("yields") or {}
+    out: dict = {"activities": {}, "compare": [], "scarce": [], "windows": 0, "min_sessions": MIN_SESSIONS,
+                 "gap_seconds": int(GATHER_GAP)}
+    fish_pace = (catches or {}).get("pace")
+    if fish_pace is not None or y.get("casts_per_10min") is not None:
+        out["compare"].append({"activity": "fishing", "field": "casts_per_10min", "assumed": y.get("casts_per_10min"),
+                               "measured": fish_pace, "range": None, "sessions": None, "enough": fish_pace is not None,
+                               "in_use": fish_pace is not None,
+                               "note": "your own pace already replaces this in the fishing plan (catch_stats)"})
+    if loot is None or loot.empty or "src" not in loot or "ts" not in loot:
+        for (act, key), field in ASSUMED.items():
+            out["compare"].append({"activity": act, "field": field, "assumed": y.get(field), "measured": None,
+                                   "range": None, "sessions": 0, "enough": False})
+        return out
+    lt = loot[loot["src"].isin(list(ACTIVITIES))]
+    if now is not None and not lt.empty:
+        lt = lt[lt["ts"] >= pd.Timestamp(now) - pd.Timedelta(days=days)]
+    scarce = _scarce_ids(cfg or {}, view, meta)
+    scarce_ids = {s["item"] for s in scarce}
+    cache: dict[int, float] = {}
+
+    def text(v) -> str:
+        return v if isinstance(v, str) else ""
+    by_act: dict[str, list[dict]] = {}
+    for r in lt.itertuples(index=False):
+        items: dict[int, int] = {}
+        for x in getattr(r, "items", None) or []:
+            if isinstance(x, dict) and x.get("i") is not None:
+                items[int(x["i"])] = items.get(int(x["i"]), 0) + int(x.get("q") or 1)
+        coin = getattr(r, "coin", None)
+        coin = float(coin) if isinstance(coin, (int, float)) and not pd.isna(coin) and coin > 0 else 0.0
+        value = sum(q * _loot_value(view, meta, cut, cache, i) for i, q in items.items()) + coin
+        units = sum(q for i, q in items.items() if i not in scarce_ids)
+        by_act.setdefault(r.src, []).append({"t": float(r.t), "c": getattr(r, "c", None), "zone": text(getattr(r, "zone", "")),
+                                             "items": items, "units": units, "value": value, "lvl": getattr(r, "lvl", None)})
+    for act, rows in by_act.items():
+        sessions = _sessions(rows)
+        for s in sessions:
+            s["units"] = sum(w["units"] for w in s["rows"])
+            s["value"] = sum(w["value"] for w in s["rows"])
+        a = _summary(sessions, rng)
+        a["name"] = ACTIVITIES[act]
+        a["enough"] = a["sessions"] >= MIN_SESSIONS
+        zones: dict[str, list[dict]] = {}
+        for s in sessions:
+            zones.setdefault(s["zone"], []).append(s)
+        a["zones"] = sorted(({"zone": z or None, **_summary(ss, rng)} for z, ss in zones.items()), key=lambda z: -z["nodes"])
+        last = max(w["t"] for w in rows)
+        a["last"] = datetime.fromtimestamp(last, tz=timezone.utc).isoformat(timespec="minutes")
+        out["activities"][act] = a
+        out["windows"] += a["nodes"]
+        for sc in scarce:            # each scarce material: its drop rate over the windows that could have held it
+            per = [(sum(1 for w in s["rows"] if _eligible(sc, act, set(w["items"]), w["lvl"])),
+                    sum(1 for w in s["rows"] if _eligible(sc, act, set(w["items"]), w["lvl"]) and sc["item"] in w["items"]))
+                   for s in sessions]
+            per = [p for p in per if p[0] > 0]
+            if not per:
+                continue
+            elig, drops = sum(p[0] for p in per), sum(p[1] for p in per)
+            out["scarce"].append({"name": sc["name"], "item": sc["item"], "activity": act, "windows": elig, "drops": drops,
+                                  "rate": round(drops / elig, 4), "range": _ratio_range([p[1] for p in per], [p[0] for p in per], rng),
+                                  "assumed": sc.get("rate"), "sessions": len(per), "enough": len(per) >= MIN_SESSIONS})
+    for (act, key), field in ASSUMED.items():
+        a = out["activities"].get(act) or {}
+        rng_key = {"per10": "per10_range", "units_per_node": "units_range"}[key]
+        out["compare"].append({"activity": act, "field": field, "assumed": y.get(field), "measured": a.get(key),
+                               "range": a.get(rng_key), "sessions": a.get("sessions", 0), "enough": bool(a.get("enough"))})
+    for c in out["compare"] + out["scarce"]:
+        lo_hi, assumed = c.get("range"), c.get("assumed")
+        c["differs"] = bool(lo_hi and assumed is not None and not lo_hi[0] <= float(assumed) <= lo_hi[1])
+    return out
+
+
 def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str], events: dict[str, str],
           inv: dict | None = None, cfg: dict | None = None, now: datetime | None = None,
-          raid_day: datetime | None = None, log: pd.DataFrame | None = None) -> dict:
-    """`log`: the owner's event log (ledger.load_events); its fishing catches measure his own waters and pace."""
+          raid_day: datetime | None = None, log: pd.DataFrame | None = None, loot: pd.DataFrame | None = None) -> dict:
+    """`log`: the owner's event log (ledger.load_events); its fishing catches measure his own waters and pace.
+    `loot`: his loot log (ledger.load_income(store, "loot")); `yields` shows what it measures beside the assumed
+    yields, for display only."""
     profs = owner_professions(settings, synced_profs)
     reach = owner_reach(settings, inv)
     known = known_recipes(inv)
@@ -977,6 +1176,7 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
                         gather_profs=profs["gather"], reach=reach, known=known) if book is not None else []
     loops = best_loops(cfg or {}, view, meta, profs["gather"], reach, level, cut)
     nxt = next_unlocks(view, fc, meta, products, craft, profs, events, cut, reach, gather, crafts)
+    catches = catch_stats(log, now)
     return {
         "professions": profs,
         "reach": reach,
@@ -984,7 +1184,8 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
         "gather": gather,
         "loops": loops,
         "fishing": fishing_plan(cfg or {}, view, meta, profs["gather"], reach, level, cut, now, raid_day, cook, loops,
-                                catch_stats(log, now), settings.get("owner.walk_minutes"), settings.get("owner.flight_paths")),
+                                catches, settings.get("owner.walk_minutes"), settings.get("owner.flight_paths")),
+        "yields": yield_stats(loot, view, meta, cfg or {}, cut, now, catches=catches),
         "cook_or_sell": cook,
         "crafts": crafts,
         "to_learn": recipes_to_learn(craft, profs["craft"], reach, known),

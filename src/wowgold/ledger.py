@@ -2,8 +2,10 @@
 
 Sources:
   data branch  sync/<account>/WowGold.lua   raw SavedVariables uploaded by the Mac sync (see mac/)
-  data branch  ledger/inventory.json         merged latest inventory per character and container
+  data branch  ledger/inventory.json         merged latest inventory per character and container (+ level, XP, reputations)
   data branch  ledger/events/YYYY-MM.jsonl   de-duplicated AH/mail events logged by the addon
+  data branch  ledger/{loot,money,quests,progress}/YYYY-MM.jsonl  his income logs (every loot window, gold change,
+                                             quest turned in, level/XP and reputation sample), de-duplicated
   data branch  ledger/autobets.jsonl         purchases that matched a suggestion (auto-linked bets)
   data branch  ledger/wager_decisions.jsonl  wager cards the owner placed or skipped, with the card's terms at the click
   main branch  ledger/placed_terms.yaml      the terms of cards placed before the click carried them (Nov 28)
@@ -14,6 +16,7 @@ Sources:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import logging
@@ -51,14 +54,52 @@ def _event_key(e: dict) -> str:
     return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
 
 
+# The addon's income logs (WowGoldDB.loot, .money, .quests, .progress) -> ledger/<folder>/YYYY-MM.jsonl. Each is
+# kept apart from the auction log so a day of grinding can't crowd purchases and sales out of it.
+INCOME = {"loot": "loot", "money": "money", "quests": "quests", "progress": "progress"}
+
+
+def _row_key(e: dict) -> str:
+    """An income row's identity: the whole row (a loot window's items included), so a row uploaded twice is kept once."""
+    return hashlib.sha1(json.dumps({k: v for k, v in e.items() if k != "key"}, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _clean_income(kind: str, rows) -> list[dict]:
+    """Rows as the addon wrote them, with anything malformed dropped: a loot window's items become [{i, q}] of ints."""
+    if isinstance(rows, dict):
+        rows = [rows[k] for k in sorted(rows, key=str)]
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or not isinstance(r.get("t"), (int, float)) or isinstance(r.get("t"), bool):
+            continue
+        r = dict(r)
+        if kind == "loot":
+            items = r.get("items") or []
+            if isinstance(items, dict):
+                items = [items[k] for k in sorted(items)]
+            r["items"] = [{"i": int(x["i"]), "q": int(x.get("q") or 1)} for x in items
+                          if isinstance(x, dict) and isinstance(x.get("i"), (int, float)) and not isinstance(x.get("i"), bool)]
+        out.append(r)
+    return out
+
+
 def ingest_sync(store: Store) -> dict:
     """Parse every changed SavedVariables upload and merge it into inventory + events."""
     from .store import sync_root
 
     sync_dir = sync_root(store)
     state = store.read_json("state/ingest.json", {}) or {}
-    inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
+    if not isinstance(state, dict):
+        state = {}
     report = {"files": 0, "chars": 0, "new_events": 0, "errors": []}
+    inv = store.read_json("ledger/inventory.json", None)
+    if not isinstance(inv, dict) or not isinstance(inv.get("chars"), dict):
+        # The inventory is made from the uploads. Gone or unreadable (a torn write, a bad merge on the data branch),
+        # it is made again from every one of them: skipping the unchanged ones would leave their characters out of
+        # it for good, and his gold and holdings would read low with nothing to say why.
+        if state:
+            report["rebuilt"] = True
+        state, inv = {}, {"chars": {}}
     if not sync_dir.exists():
         return report
     for f in sorted(sync_dir.glob("*/WowGold.lua")):
@@ -69,6 +110,8 @@ def ingest_sync(store: Store) -> dict:
         try:
             db = parse_savedvariables(f.read_text(encoding="utf-8", errors="replace")).get("WowGoldDB") or {}
         except (LuaParseError, RecursionError, ValueError) as exc:
+            # a file the Mac uploaded while the game was still writing it: tried again next sync (its sha is not
+            # recorded), and the inventory keeps what the last good upload said
             report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
         if not isinstance(db, dict) or not isinstance(db.get("chars") or {}, dict):
@@ -76,15 +119,23 @@ def ingest_sync(store: Store) -> dict:
             continue
         account = f.parent.name
         report["files"] += 1
+        # characters merge into a copy, kept only when the whole file went in: a file that fails half way must not
+        # leave half of its characters in the inventory
+        chars = copy.deepcopy(inv["chars"])
         try:
-            for key, ch in (db.get("chars") or {}).items():
+            raw_chars = db.get("chars") or {}
+            for key, ch in (raw_chars.items() if isinstance(raw_chars, dict) else []):
                 if not isinstance(ch, dict):
                     continue
-                merged = inv["chars"].setdefault(str(key), {})
+                merged = chars.setdefault(str(key), {})
                 merged.pop("account", None)      # never stored: an account alias is the Mac's business
                 _merge_char(merged, ch)
                 report["chars"] += 1
-            report["new_events"] += _merge_events(store, db.get("log") or [], account)
+            report["new_events"] += _merge_events(store, db.get("log") or [], account, stats=report)
+            for kind, folder in INCOME.items():
+                n = _merge_events(store, _clean_income(kind, db.get(kind)), account, folder=folder, keyfn=_row_key,
+                                  stats=report)
+                report[f"new_{kind}"] = report.get(f"new_{kind}", 0) + n
             report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
             report["decisions"] = report.get("decisions", 0) + _merge_decisions(store, db.get("decisions"))
             from . import bugs
@@ -96,10 +147,15 @@ def ingest_sync(store: Store) -> dict:
             new, changed = _merge_vendor(store, db.get("vendor"))
             report["vendor_new"] = report.get("vendor_new", 0) + new
             report["vendor_changed"] = report.get("vendor_changed", 0) + changed
-        except (ValueError, TypeError, OverflowError, KeyError, RecursionError, AttributeError) as exc:  # one bad file can't stop the others
+        except Exception as exc:  # noqa: BLE001  one bad file can't stop the others; it is reported, not dropped
+            log.warning("ingest: %s failed: %s", rel, exc)
             report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
+        inv["chars"] = chars
         state[rel] = sha
+    folded = fold_realmless(inv["chars"])
+    if folded:
+        report["chars_folded"] = folded
     # uploads that are gone (an account alias retired by the Mac sync) leave no trace in the ingest state
     state = {k: v for k, v in state.items()
              if not k.startswith("sync/") or (sync_dir / k[len("sync/"):]).exists()}
@@ -108,6 +164,35 @@ def ingest_sync(store: Store) -> dict:
     store.write_json("state/ingest.json", state)
     report["aliases_scrubbed"] = scrub_aliases(store)
     return report
+
+
+def fold_realmless(chars: dict) -> int:
+    """One character under two keys: "Ada" and "Ada-PvE". The addon keys a character by name and realm, and by name
+    alone when the game's GetRealmName() answers "" (Forever's has): a session that got the realm makes a second
+    entry for the same character, and every bag, listing and copper of his would count twice. The realm-less entry
+    is folded into the only entry with that name and a realm (container by container, the newer read wins). A name
+    with entries on two realms is left alone: nothing says which one it was. Returns entries folded."""
+    n = 0
+    for key in [k for k in chars if "-" not in str(k)]:
+        twins = [k for k in chars if str(k).startswith(f"{key}-")]
+        if len(twins) != 1 or not isinstance(chars.get(key), dict) or not isinstance(chars.get(twins[0]), dict):
+            continue
+        a, b = chars.pop(key), chars[twins[0]]
+        old, new = (a, b) if _char_stamp(a) <= _char_stamp(b) else (b, a)
+        merged = copy.deepcopy(old)
+        _merge_char(merged, new)
+        if b.get("realm"):
+            merged["realm"] = b["realm"]
+        chars[twins[0]] = merged
+        n += 1
+    return n
+
+
+def _char_stamp(ch: dict) -> float:
+    """The newest read in a merged character: its gold's time or any container's."""
+    stamps = [_finite(ch.get("moneyAt"))] + [_finite((ch.get(c) or {}).get("at")) for c in CONTAINERS
+                                             if isinstance(ch.get(c), dict)]
+    return max([t for t in stamps if t is not None], default=0.0)
 
 
 _ALIAS = re.compile(r"^acct-[0-9a-f]{8}$")
@@ -160,12 +245,10 @@ def _merge_decisions(store: Store, decisions) -> int:
         kind, action, target = d.get("kind"), d.get("action"), d.get("target")
         if kind not in DECISION_ACTIONS or action not in DECISION_ACTIONS[kind] or not target:
             continue
-        try:
-            at = int(float(d.get("at") or 0))
-        except (TypeError, ValueError):
+        at = _event_time(d.get("at"))      # nan, inf or milliseconds would stop the whole file
+        if at is None:
             continue
-        if at <= 0:
-            continue
+        at = int(at)
         by = str(d.get("by") or "?")
         uid = str(d.get("uid") or "")
         if not _ADDON_UID.match(uid):
@@ -201,11 +284,8 @@ def _merge_vendor(store: Store, vendor) -> tuple[int, int]:
     for k, e in vendor.items():
         if not isinstance(e, dict):
             continue
-        try:
-            item, price, t = int(k), int(e.get("p")), int(float(e.get("t")))
-        except (TypeError, ValueError):
-            continue
-        if item <= 0 or price < 0 or t <= 0:
+        item, price, t = _count(k), _count(e.get("p")), _event_time(e.get("t"))
+        if not item or price is None or t is None:
             continue
         key = str(item)
         row = {"sell": price, "seen": datetime.fromtimestamp(t, tz=timezone.utc).isoformat(timespec="seconds"),
@@ -253,7 +333,7 @@ def _merge_client_items(store: Store, items) -> int:
             i = int(k)
         except (TypeError, ValueError):
             continue
-        if not isinstance(c, dict) or not c.get("n"):
+        if not isinstance(c, dict) or not isinstance(c.get("n"), str) or not c["n"].strip():
             continue
         cur = meta.get(i)
         if cur is None or (cur.get("source") == "wow-classic-items") or (cur.get("source") == "client" and cur.get("name") != c.get("n")):
@@ -261,59 +341,148 @@ def _merge_client_items(store: Store, items) -> int:
     return store.add_items_meta(rows) if rows else 0
 
 
+def _finite(v) -> float | None:
+    """A real number from the addon's file (an int, a float, or digits as text), or None: never a bool, nan or inf."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, str):
+        try:
+            v = float(v.strip())
+        except ValueError:
+            return None
+    if isinstance(v, (int, float)) and math.isfinite(v):
+        return float(v)
+    return None
+
+
+def _count(v) -> int | None:
+    """A whole number of 0 or more (copper, units, a time), or None for anything else."""
+    f = _finite(v)
+    return int(f) if f is not None and f >= 0 else None
+
+
+XP_KEYS = ("xp", "xpMax", "xpRested")
+
+
 def _merge_char(merged: dict, ch: dict) -> None:
-    for k in ("name", "realm", "faction", "class", "race", "level"):
-        if ch.get(k) is not None:
+    """One character's upload into its merged entry. The file is text that a half-finished write (or a hand) can get
+    wrong, so every number is checked: a bad one is left out, never the whole character or the whole file."""
+    for k in ("name", "realm", "faction", "class", "race"):
+        # an empty name or realm says nothing (Forever's GetRealmName() has answered ""): it never replaces one
+        # already known
+        if isinstance(ch.get(k), str) and ch[k].strip():
             merged[k] = ch[k]
-    if (ch.get("moneyAt") or 0) >= (merged.get("moneyAt") or 0) and ch.get("money") is not None:
-        merged["money"], merged["moneyAt"] = int(ch["money"]), ch.get("moneyAt") or 0
+    level = _count(ch.get("level"))
+    if level is not None:
+        merged["level"] = level
+    money, money_at = _count(ch.get("money")), _finite(ch.get("moneyAt")) or 0
+    if money is not None and money_at >= (_finite(merged.get("moneyAt")) or 0):
+        merged["money"], merged["moneyAt"] = money, (ch.get("moneyAt") if money_at else 0)
+    # level and XP as of xpAt; reputations as of repsAt ({faction id: {n name, s standing 1-8, v value, lo, hi}}):
+    # the newest reading wins, so an older upload can't take them back
+    if isinstance(ch.get("xpAt"), (int, float)) and ch["xpAt"] >= (merged.get("xpAt") or 0):
+        for k in XP_KEYS:
+            if isinstance(ch.get(k), (int, float)) and not isinstance(ch.get(k), bool):
+                merged[k] = int(ch[k])
+            else:
+                merged.pop(k, None)
+        merged["xpAt"] = ch["xpAt"]
+    reps = ch.get("reps")
+    if isinstance(reps, dict) and isinstance(ch.get("repsAt"), (int, float)) and ch["repsAt"] >= (merged.get("repsAt") or 0):
+        merged["reps"] = {str(int(k)): {"name": r.get("n"), "standing": int(r["s"]), "value": int(r["v"]),
+                                        **({"min": int(r["lo"])} if isinstance(r.get("lo"), (int, float)) else {}),
+                                        **({"max": int(r["hi"])} if isinstance(r.get("hi"), (int, float)) else {})}
+                          for k, r in reps.items()
+                          if isinstance(k, (int, float)) or str(k).isdigit()
+                          if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
+        merged["repsAt"] = ch["repsAt"]
     for k in ("professions", "recipes"):
         if ch.get(k):
             merged[k] = ch[k]
-    if ch.get("cooldowns"):
+    if isinstance(ch.get("cooldowns"), dict):
         cds = merged.setdefault("cooldowns", {})
-        cds.update(ch["cooldowns"])
+        cds.update({r: t for r, t in ch["cooldowns"].items() if _finite(t) is not None})
     for c in CONTAINERS:
         new = ch.get(c)
         if not isinstance(new, dict):
             continue
-        if (new.get("at") or 0) >= ((merged.get(c) or {}).get("at") or 0):
-            if c == "auctions":
-                merged[c] = {"at": new.get("at"), "list": new.get("list") or []}
+        if (_finite(new.get("at")) or 0) < (_finite((merged.get(c) or {}).get("at")) or 0):
+            continue
+        if c == "auctions":
+            lst = new.get("list") or []
+            if isinstance(lst, dict):     # a Lua array with holes parses as a dict
+                lst = list(lst.values())
+            merged[c] = {"at": new.get("at"), "list": [a for a in map(_auction, lst) if a]}
+            continue
+        items = new.get("items") or {}
+        if not isinstance(items, dict):  # an empty Lua table parses as a list
+            items = {}
+        counts = {str(k): _count(v) for k, v in items.items()}
+        merged[c] = {"at": new.get("at"), "items": {k: v for k, v in counts.items() if v is not None},
+                     **({"money": _count(new.get("money")) or 0} if c == "mail" else {}),
+                     **({k: _count(new[k]) for k in ("slots", "free") if _count(new.get(k)) is not None}
+                        if c == "bags" else {})}
+        exp = new.get("expires") if c == "mail" else None
+        if isinstance(exp, dict):   # when each item's mail runs out (an auction's mail is deleted then)
+            merged[c]["expires"] = {str(k): _count(v) for k, v in exp.items() if _count(v)}
+
+
+def _auction(a) -> dict | None:
+    """One of his listings as the addon read it, its numbers checked; None when it names no item."""
+    if not isinstance(a, dict) or not _count(a.get("item")):
+        return None
+    out = dict(a, item=_count(a["item"]))
+    for k in ("qty", "unit", "buyout", "bid"):
+        if k in out:
+            v = _count(out[k])
+            if v is None:
+                out.pop(k)
             else:
-                items = new.get("items") or {}
-                if isinstance(items, list):  # empty Lua table parses as list
-                    items = {}
-                merged[c] = {"at": new.get("at"), "items": {str(k): int(v) for k, v in items.items()},
-                             **({"money": int(new.get("money") or 0)} if c == "mail" else {}),
-                             **({k: int(new[k]) for k in ("slots", "free") if isinstance(new.get(k), (int, float))}
-                                if c == "bags" else {})}
-                exp = new.get("expires") if c == "mail" else None
-                if isinstance(exp, dict):   # when each item's mail runs out (an auction's mail is deleted then)
-                    merged[c]["expires"] = {str(k): int(v) for k, v in exp.items()
-                                            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+                out[k] = v
+    return out
 
 
-def _merge_events(store: Store, events: list, account: str) -> int:
+# A logged time must be Unix seconds in a sane range. One in milliseconds, a negative or a non-finite one cannot be
+# placed in a month, and a single such row used to stop the whole file (its characters and every later event) on
+# every sync.
+_T_MIN, _T_MAX = 1_000_000_000, 4_102_444_800    # 2001 to 2100
+
+
+def _event_time(v) -> float | None:
+    t = _finite(v)
+    return t if t is not None and _T_MIN <= t < _T_MAX else None
+
+
+def _merge_events(store: Store, events: list, account: str, stats: dict | None = None, folder: str = "events",
+                  keyfn=None) -> int:
     if not isinstance(events, list):
         events = list(events.values()) if isinstance(events, dict) else []
-    by_month: dict[str, list[dict]] = {}
+    keyfn = keyfn or _event_key
+    by_month: dict[str, list[tuple[float, dict]]] = {}
+    skipped = 0
     for e in events:
         if not isinstance(e, dict) or "t" not in e:
             continue
-        e = dict(e)
-        e["key"] = _event_key(e)
-        month = datetime.fromtimestamp(float(e["t"]), tz=timezone.utc).strftime("%Y-%m")
-        by_month.setdefault(month, []).append(e)
+        t = _event_time(e["t"])
+        if t is None:
+            skipped += 1
+            continue
+        e = dict(e)                                  # its "t" stays as written: the key is made from it
+        e["key"] = keyfn(e)
+        month = datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m")
+        by_month.setdefault(month, []).append((t, e))
+    if skipped:
+        log.warning("ingest: %d log rows with an unreadable time were left out", skipped)
+        if stats is not None:
+            stats["events_skipped"] = stats.get("events_skipped", 0) + skipped
     n = 0
     for month, evs in by_month.items():
-        rel = f"ledger/events/{month}.jsonl"
-        known = {r.get("key") for r in store.read_jsonl(rel)}
-        fresh = [e for e in evs if e["key"] not in known]
+        rel = f"ledger/{folder}/{month}.jsonl"
+        known = {r.get("key") for r in store.read_jsonl(rel) if isinstance(r, dict)}
         # keep order and drop duplicates within the batch
         seen, uniq = set(), []
-        for e in sorted(fresh, key=lambda x: x["t"]):
-            if e["key"] not in seen:
+        for _, e in sorted(evs, key=lambda x: x[0]):
+            if e["key"] not in known and e["key"] not in seen:
                 seen.add(e["key"])
                 uniq.append(e)
         n += store.append_jsonl(rel, uniq)
@@ -329,7 +498,18 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
         rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
     if not rows:
         return pd.DataFrame()
-    raw = pd.DataFrame(rows)
+    raw = pd.DataFrame([r for r in rows if isinstance(r, dict)])
+    if raw.empty or "t" not in raw:
+        return pd.DataFrame()
+    # a row whose time can't be read (hand-edited, or logged before ingest checked) is left out: it must not be the
+    # reason every step that reads the log fails
+    t = pd.to_numeric(raw["t"], errors="coerce")
+    ok = t.notna() & (t >= _T_MIN) & (t < _T_MAX)
+    if not ok.all():
+        log.warning("events: %d rows with an unreadable time left out", int((~ok).sum()))
+        raw = raw[ok].assign(t=t[ok]).reset_index(drop=True)
+        if raw.empty:
+            return pd.DataFrame()
     # names the log knows, read before the duplicate "Auction won" rows are dropped (they are the ones with a name)
     names = {}
     if "item" in raw and "name" in raw:
@@ -342,6 +522,21 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
     df.attrs["won_twins"] = twins
     df.attrs["names"] = names
     return df
+
+
+def load_income(store: Store, kind: str, months: int = 3) -> pd.DataFrame:
+    """One of his income logs (`INCOME`: loot, money, quests, progress), oldest first, with `ts` (UTC)."""
+    d = store.root / "ledger" / INCOME[kind]
+    if not d.exists():
+        return pd.DataFrame()
+    rows = []
+    for f in sorted(d.glob("*.jsonl"))[-months:]:
+        rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    df["ts"] = pd.to_datetime(pd.to_numeric(df["t"], errors="coerce"), unit="s", utc=True)
+    return df.dropna(subset=["ts"]).sort_values("ts").reset_index(drop=True)
 
 
 def won_twins(df: pd.DataFrame, hours: int = 30 * 24) -> set:
@@ -794,7 +989,8 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     * a sale was logged twice: once with its money, again with net 0 after the money was taken
     * its quantity was 0 (the stack size is in the subject: "Auction successful: Kingsblood (2)")
     * its "gross" was the stack size; the real gross is net + cut - deposit (what the buyer paid)
-    * a purchase was logged twice: once by the buy hook ("buy") and again by its "Auction won" mail ("won")"""
+    * a purchase was logged twice: once by the buy hook ("buy") and again by its "Auction won" mail ("won")
+    * a post of several pieces of gear logged its unit as the buyout over the pieces (repair_gear_posts)"""
     if df is None or df.empty or "e" not in df:
         return df
     df = df.copy()
@@ -803,6 +999,7 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     if twins_won:
         df = df[~((df["e"] == "won") & df["key"].isin(twins_won))]
     df.attrs["won_twins"] = sorted(twins_won)
+    df = repair_gear_posts(df)
     sold = df["e"] == "sold"
     if not sold.any():
         return df
@@ -844,15 +1041,118 @@ POST_HOURS = {1: 2, 2: 8, 3: 24}
 MAIL_BACK_DAYS = 30      # an unsold listing comes back by mail and waits there this long
 
 
+AT_END_MIN = 5           # a listing that leaves his list this close to its end was ended by the game: an expiry
+POSTED_GAP_S = 10        # the game's id for each auction a post made is logged within seconds of the one before
+MAIL_DELAY_H = 1         # a sale's money reaches the mailbox an hour after the sale; a cancel's goods at once
+
+
+def _num(v) -> float | None:
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else v
+
+
+def gear_post(qty, unit, buyout, commodity, auctions, n_ids: int | None = None) -> tuple[int, int | None]:
+    """(auctions, unit) of one "post" row: how many auctions it made and the price of one piece.
+
+    A post of gear (PostItem; anything not a commodity) with a quantity over 1 makes one auction per piece, each at
+    the full buyout: Dec 1, 31 Craftsman's Writs listed at 31s each made 31 auction ids and were logged "unit 100,
+    buyout 3100". Rows the addon writes from Dec 2, 2026 carry `auctions` and a right unit and are kept as they are.
+    An older row is repaired unless its post made exactly one auction id (`n_ids`, the "posted" rows that followed
+    it): that is one auction of a stack, whose unit the buyout over the stack was right for."""
+    q = int(_num(qty) or 0)
+    u = _num(unit)
+    b = _num(buyout)
+    a = _num(auctions)
+    if a is not None and a >= 1:
+        return int(a), None if u is None else int(u)
+    if commodity is True or q <= 1 or b is None or b <= 0 or n_ids == 1:
+        return 1, None if u is None else int(u)
+    return q, int(b)
+
+
+def repair_gear_posts(df: pd.DataFrame) -> pd.DataFrame:
+    """Every "post" row with `auctions` and the unit price of one piece (gear_post), the log read as it is."""
+    if df is None or df.empty or "e" not in df or "buyout" not in df:
+        return df
+    posts = df.index[df["e"] == "post"]
+    if not len(posts):
+        return df
+    df = df.copy()
+    if "auctions" not in df:
+        df["auctions"] = np.nan
+    t = pd.to_numeric(df["t"], errors="coerce")
+    made_t = t[df["e"] == "posted"]
+    who = df["c"] if "c" in df else pd.Series([None] * len(df), index=df.index)
+    for i in posts:
+        r = df.loc[i]
+        n_ids = None
+        if len(made_t):
+            n, last = 0, t[i]
+            for tt in made_t[(who[made_t.index] == who[i]) & (made_t >= t[i])].sort_values():
+                if tt - last > POSTED_GAP_S:
+                    break
+                n, last = n + 1, tt
+            n_ids = n or None
+        if _num(r.get("buyout")) is None and _num(r.get("auctions")) is None and r.get("commodity") is not True:
+            continue                         # not the addon's gear row (Auctionator's post history): nothing to say
+        n, unit = gear_post(r.get("qty"), r.get("unit"), r.get("buyout"), r.get("commodity"), r.get("auctions"), n_ids)
+        df.at[i, "auctions"] = n
+        if unit is not None:
+            df.at[i, "unit"] = unit
+    return df
+
+
+def gone_events(events: pd.DataFrame | None) -> pd.DataFrame:
+    """The game's AUCTION_CANCELED for his own auctions, as the addon logs it ("cancelled_now"): `c`, `id`, `ts`,
+    `asked`. Despite its name the game fires it whenever one of his auctions leaves his list: a buyer took it (Nov
+    30: five of the alt's posts went a minute after posting and the sale mails for all five came an hour later; on
+    Nov 28 a Thick Armor Kit), its time ran out (Dec 2: 31 writs went at the minute their eight hours ended), a
+    commodity auction sold in part (it fires once per buyer), or he cancelled it. Since Dec 2, 2026 the addon says
+    which were his own cancels (`asked` true: he clicked cancel on that auction id) and which not (`asked` false);
+    an older row cannot say (`asked` None). Purchases fire it too: the addon leaves out the auctions he bought, and a
+    commodity purchase logs id 0, which is not an auction of his."""
+    cols = ["c", "id", "ts", "asked"]
+    if events is None or events.empty or "e" not in events:
+        return pd.DataFrame(columns=cols)
+    g = events[events["e"] == "cancelled_now"]
+    if g.empty or "id" not in g:
+        return pd.DataFrame(columns=cols)
+    ts = g["ts"] if "ts" in g else pd.to_datetime(pd.to_numeric(g["t"], errors="coerce"), unit="s", utc=True)
+    asked = g["asked"] if "asked" in g else pd.Series([None] * len(g), index=g.index)
+    flag = pd.Series([bool(a) if isinstance(a, (bool, np.bool_)) else None for a in asked], index=g.index, dtype=object)
+    out = pd.DataFrame({"c": g["c"] if "c" in g else None, "id": pd.to_numeric(g["id"], errors="coerce"), "ts": ts,
+                        "asked": flag}, index=g.index)
+    return out[out["id"].gt(0)].reset_index(drop=True)
+
+
+def gone_end(asked, at, end) -> str:
+    """What one gone event of a whole listing says before any mail: "cancelled" (he asked), "expired" (at its end),
+    "sold" (the addon knows he did not cancel it), or "sold_or_cancelled" (an older row: the mail will say; a
+    cancel's "Auction cancelled" mail comes at once, a sale's money an hour later)."""
+    if asked is True:
+        return "cancelled"
+    if end is not None and at is not None and at >= end - pd.Timedelta(minutes=AT_END_MIN):
+        return "expired"
+    return "sold" if asked is False else "sold_or_cancelled"
+
+
 def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: datetime | None) -> dict:
     """The inventory with his listings as his own post log knows them, wherever the addon's list of his auctions
     misses them. The addon reads that list when the auction house opens and when it closes without asking the game
     again in between, so what he posts in a visit is missing from it: on Nov 30, 80 Small Eggs and 500 Thorium Shells
     posted at 10:26 am read "left your bags with no sale logged" and both wagers showed as settled.
 
-    A post counts as listed until its time runs out, less what was sold, expired or cancelled since. After that it
-    counts as on its way back by mail until the mailbox has been read (a mail scan newer than the listing's end
-    shows what came back, and then that scan is the truth). Each added entry carries `unit`, `until` and
+    A post counts as listed until its time runs out, less what was sold or expired since (its mails). A post of N
+    pieces of gear is N auctions of one piece at the buyout each (gear_post). An auction the game says left his list
+    (gone_events) is not listed: one he cancelled comes back by mail; one gone before its end is in
+    `gone_unmailed` with `status` "sold" or, for rows of the addon before Dec 2, 2026, "sold or cancelled" until the
+    mailbox is read after its mail was due (the event fires for sales too: Nov 30). A commodity auction of several units goes in parts, one
+    event per buyer, so it stays listed less its mails until it has had an event per unit. After its time it counts
+    as on its way back by mail until the mailbox has been read (a mail scan newer than the listing's end shows what
+    came back, and then that scan is the truth). Each added entry carries `unit` (one piece), `until` and
     `source: "post log"`; nothing the addon itself listed is changed or counted twice."""
     inv = inv or {"chars": {}}
     if events is None or events.empty or now is None or "e" not in events or not inv.get("chars"):
@@ -876,12 +1176,15 @@ def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: dat
         if mine.empty:
             continue
         own = ev[col(ev, "c") == name]
+        names = dict(ev.attrs.get("names") or {})                      # item id -> name, as load_events read the log
         made = own[own["e"] == "posted"].sort_values("ts")           # the auction id of each post, logged right after it
-        gone_ids = {int(i) for i in col(own[own["e"] == "cancelled_now"], "id").dropna()}
+        gone: dict[int, list] = {}                                     # auction id -> its gone events [(ts, asked)]
+        for g in gone_events(own).itertuples(index=False):
+            gone.setdefault(int(g.id), []).append((g.ts, g.asked))
         mail_at = float(((ch.get("mail") or {}).get("at")) or 0)
         used: set = set()
         left: dict[int, float] = {}                                    # sold and expired units not yet set against a post
-        rows = []
+        rows, ended = [], []
         for r in mine.itertuples(index=False):
             item, qty = int(r.item), int(getattr(r, "qty", 0) or 0)
             if qty <= 0:
@@ -889,26 +1192,50 @@ def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: dat
             code = getattr(r, "dur", None)
             hours = POST_HOURS.get(int(code), 24) if code is not None and not pd.isna(code) else 24
             end = r.ts + pd.Timedelta(hours=hours)
-            after = made[(made["ts"] >= r.ts) & (made["ts"] <= r.ts + pd.Timedelta(seconds=10)) & ~made.index.isin(used)]
-            if len(after):
-                used.add(after.index[0])
-                aid = col(after, "id").iloc[0]
-                if aid is not None and not pd.isna(aid) and int(aid) in gone_ids:
-                    continue                                           # he cancelled it
-            if item not in left:
-                done = own[own["e"].isin(["sold", "expired"]) & (col(own, "item") == item) & (own["ts"] >= r.ts)]
-                left[item] = float(pd.to_numeric(col(done, "qty"), errors="coerce").fillna(0).sum())
-            take = min(qty, left[item])                                # oldest post first
-            left[item] -= take
-            qty -= int(take)
-            if qty <= 0:
-                continue
-            if now > end and mail_at >= end.timestamp():
-                continue                                               # ended, and the mailbox has been read since
-            unit = getattr(r, "unit", None)
-            rows.append({"item": item, "qty": qty, "unit": None if unit is None or pd.isna(unit) else int(unit),
-                         "posted": r.ts.isoformat(timespec="seconds"), "until": end.isoformat(timespec="minutes"),
-                         "source": "post log"})
+            ids, last = [], r.ts                                       # one id per auction the post made
+            for j, p in made[(made["ts"] >= r.ts) & ~made.index.isin(used)].iterrows():
+                if p["ts"] - last > pd.Timedelta(seconds=POSTED_GAP_S) or len(ids) >= qty:
+                    break
+                used.add(j)
+                last = p["ts"]
+                ids.append(p.get("id"))
+            n, unit = gear_post(qty, getattr(r, "unit", None), getattr(r, "buyout", None), getattr(r, "commodity", None),
+                                getattr(r, "auctions", None), len(ids) or None)
+            n = max(1, min(n, qty))
+            for k in range(n):
+                aq = qty // n + (1 if k < qty % n else 0)              # the pieces of this one auction
+                if item not in left:
+                    same = col(own, "item") == item
+                    if names.get(item):                                # a mail read by its subject may know only the name
+                        same = same | (col(own, "item").isna() & (col(own, "name").astype(str) == names[item]))
+                    done = own[own["e"].isin(["sold", "expired"]) & same & (own["ts"] >= r.ts)]
+                    left[item] = float(pd.to_numeric(col(done, "qty"), errors="coerce").fillna(0).sum())
+                take = min(aq, left[item])                             # oldest post first, its mails before its events
+                left[item] -= take
+                aq -= int(take)
+                if aq <= 0:
+                    continue
+                aid = _num(ids[k]) if k < len(ids) else None
+                went = gone.get(int(aid), []) if aid else []
+                whole = aq == 1 or n > 1 or len(went) >= aq             # one event per buyer: a stack can go in parts
+                if any(a is True for _, a in went):
+                    continue                                           # he cancelled it: the goods come back by mail
+                if went and whole:
+                    at, asked = went[-1]
+                    status = gone_end(asked, at, end)
+                    if status != "expired":                            # sold, or sold or cancelled: the mail will say
+                        if mail_at >= (at + pd.Timedelta(hours=MAIL_DELAY_H)).timestamp():
+                            continue                                   # the mailbox was read after its mail was due
+                        ended.append({"item": item, "qty": aq, "unit": unit, "posted": r.ts.isoformat(timespec="seconds"),
+                                      "at": at.isoformat(timespec="minutes"), "status": status.replace("_", " ")})
+                        continue
+                if now > end and mail_at >= end.timestamp():
+                    continue                                           # ended, and the mailbox has been read since
+                rows.append({"item": item, "qty": aq, "unit": unit,
+                             "posted": r.ts.isoformat(timespec="seconds"), "until": end.isoformat(timespec="minutes"),
+                             "source": "post log"})
+        if ended:
+            ch["gone_unmailed"] = ended
         if not rows:
             continue
         have = (ch.get("auctions") or {}).get("list") or []
@@ -1037,7 +1364,7 @@ def cooldowns(inv: dict, now: datetime) -> list[dict]:
         for recipe, ready in (ch.get("cooldowns") or {}).items():
             try:
                 ready_dt = datetime.fromtimestamp(float(ready), tz=timezone.utc)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError, OSError):     # 1e20 or inf: no date, not a failed plan
                 continue
             out.append({"char": ch.get("name") or key, "recipe": recipe, "ready_at": ready_dt.isoformat(),
                         "ready": ready_dt <= now})

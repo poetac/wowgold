@@ -16,6 +16,7 @@ import gzip
 import io
 import json
 import os
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -99,10 +100,17 @@ class Store:
         if not p.exists():
             return default
         try:
-            return json.loads(p.read_text(encoding="utf-8"))
+            data = json.loads(p.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:   # fail open, but never quietly (F23)
             self.warnings.append(f"{rel} is unreadable ({type(exc).__name__}): using defaults")
             return default
+        # every state file is an object: one that holds a list, a number or a string (a bad merge, a hand edit) is
+        # unreadable too, or the first .get() on it stops the step that reads it
+        if isinstance(default, dict) and not isinstance(data, dict):
+            if data is not None:
+                self.warnings.append(f"{rel} is not an object ({type(data).__name__}): using defaults")
+            return default
+        return data
 
     def write_json(self, rel: str, data: Any, indent: int | None = 1) -> None:
         p = self.root / rel
@@ -179,19 +187,42 @@ class Store:
         return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts)
 
     def read_jsonl(self, rel: str) -> list[dict]:
+        """The JSON objects of a .jsonl (or .jsonl.gz) file, in order. A line that is not a JSON object (a torn
+        append, a union merge's half line, a bare `null`, `[...]` or number) is skipped and counted: callers index
+        rows by key, so one stray non-object used to crash them. The count is kept in `self.jsonl_skipped[rel]` and
+        each such file is named once in `self.warnings` (fail open, never quietly: F23)."""
         p = self.root / rel
         if not p.exists():
             return []
-        out = []
+        out: list[dict] = []
+        bad = 0
         opener = (lambda: gzip.open(p, "rt", encoding="utf-8")) if p.suffix == ".gz" else (lambda: p.open("r", encoding="utf-8"))
-        with opener() as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        out.append(json.loads(line))
-                    except json.JSONDecodeError:
+        try:
+            with opener() as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
                         continue
+                    try:
+                        row = json.loads(line)
+                    except json.JSONDecodeError:
+                        bad += 1
+                        continue
+                    if isinstance(row, dict):
+                        out.append(row)
+                    else:
+                        bad += 1
+        except (UnicodeDecodeError, EOFError, OSError, zlib.error) as exc:   # a cut-off .gz or a garbled byte
+            bad += 1
+            msg = f"{rel} ends unreadably ({type(exc).__name__}): kept the {len(out)} rows before it"
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+        if bad:
+            skipped = self.__dict__.setdefault("jsonl_skipped", {})
+            skipped[rel] = bad
+            msg = f"{rel}: skipped {bad} line(s) that are not JSON objects"
+            if not any(w.startswith(f"{rel}: skipped ") for w in self.warnings):
+                self.warnings.append(msg)
         return out
 
     # --------------------------------------------------------------------- hourly
@@ -225,7 +256,7 @@ class Store:
                         frames.append(f)
         if not frames:
             return pd.DataFrame(columns=want or HOURLY_COLUMNS)
-        df = pd.concat(frames, ignore_index=True)
+        df = _numbers(pd.concat(frames, ignore_index=True), want or HOURLY_COLUMNS, "ts")
         if items is not None:
             items = set(int(i) for i in items)
             df = df[df["item"].isin(items)]
@@ -304,7 +335,8 @@ class Store:
         * hourly rows older than `hourly_keep_days` leave git (every item's hourly rows are in the release archive)
         * the hourly days of the houses in `gzip_hourly` (every hourly house but the primary) are gzipped once
           they're over (UTC days before the market day `today`: no snapshot writes to them again; loaders read both)
-        * a month of daily rows is gzipped once it's over (closed months never change; loaders read both)
+        * a month of daily rows (and of listing fates, learn/fates/, and own listings) is gzipped once it's over
+          (closed months never change; loaders read both)
         * learn/forecasts and learn/scores months older than `learn_keep_months` are gzipped (scoring reads the
           recent, uncompressed months)
         Returns what was done. Idempotent."""
@@ -337,7 +369,11 @@ class Store:
                     zipped += 1
         this_month = today[:7]
         ddir = self.root / "daily"
-        for p in sorted(ddir.glob("*/*.csv")) if ddir.exists() else []:
+        fdir = self.root / "learn" / "fates"      # the hourly listing fates (fates.py): the same rule as daily rows
+        odir = self.root / "learn" / "own_listings"   # his own listings hour by hour (own_hours.py): the same rule
+        months = ((sorted(ddir.glob("*/*.csv")) if ddir.exists() else []) + (sorted(fdir.glob("*/*.csv")) if fdir.exists() else [])
+                  + (sorted(odir.glob("*.csv")) if odir.exists() else []))
+        for p in months:
             if p.stem < this_month and t.day >= 3:      # give the month's last day two days to close
                 self._gzip(p)
                 zipped += 1
@@ -370,7 +406,9 @@ class Store:
                 frames.append(f)
         if not frames:
             return pd.DataFrame(columns=DAILY_COLUMNS)
-        df = pd.concat(frames, ignore_index=True).drop_duplicates(["day", "item"], keep="last")
+        df = _numbers(pd.concat(frames, ignore_index=True), DAILY_COLUMNS, "day")
+        day = pd.to_datetime(df["day"], format="%Y-%m-%d", errors="coerce")
+        df = df[day.notna()].drop_duplicates(["day", "item"], keep="last")
         return df.sort_values(["item", "day"]).reset_index(drop=True)
 
     # ------------------------------------------------- robust CSV (F20)
@@ -401,6 +439,11 @@ class Store:
         else:
             df.to_csv(tmp, index=False)
         os.replace(tmp, p)
+
+    def append_rows(self, p: Path, df: pd.DataFrame, columns: list[str]) -> None:
+        """Append rows to a derived CSV on the data branch under its own header (the torn-line and old-schema care
+        of the hourly files). For modules that keep their own files, like fates.record."""
+        self._append_csv(Path(p), df, columns)
 
     def _append_csv(self, p: Path, df: pd.DataFrame, columns: list[str]) -> None:
         """Append rows under the file's own header. A file from an older schema is upgraded (rewritten with the
@@ -438,7 +481,11 @@ class Store:
         tmp = self.cache / f"prev_{house}.csv.gz.tmp"
         df.to_csv(tmp, index=False, compression="gzip")
         os.replace(tmp, p)
-        (self.cache / f"prev_{house}.ts").write_text(ts.isoformat())
+        # the time too goes aside first: a torn or empty .ts made load_prev drop the whole baseline
+        t = self.cache / f"prev_{house}.ts"
+        t_tmp = t.with_name(t.name + ".tmp")
+        t_tmp.write_text(ts.isoformat())
+        os.replace(t_tmp, t)
 
     def load_prev(self, house: int) -> tuple[pd.DataFrame | None, datetime | None]:
         p = self.cache / f"prev_{house}.csv.gz"
@@ -469,10 +516,23 @@ class Store:
                     cols = head
             except (OSError, EOFError):
                 pass
+        old = b""
+        if p.exists():
+            old = p.read_bytes()
+            if not _gzip_complete(old):
+                # a torn member at the end (a run killed mid-append before appends were atomic, a full disk):
+                # every member after it would be unreadable too, and the day's daily rows read nothing. Keep the
+                # complete lines and go on from there.
+                text = _gunzip_salvage(old)
+                self.warnings.append(f"{p.name}: repaired a torn archive ({len(text.splitlines())} lines kept)")
+                old = gzip.compress(text.encode("utf-8"), mtime=0) if text else b""
         buf = io.StringIO()
-        rows.reindex(columns=cols).to_csv(buf, header=not p.exists(), index=False)
-        with gzip.open(p, "at", encoding="utf-8") as f:
-            f.write(buf.getvalue())
+        rows.reindex(columns=cols).to_csv(buf, header=not old, index=False)
+        # one more gzip member, written next to the file and moved over it: a run killed mid-write leaves the
+        # archive as it was, never with half a member at its end
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_bytes(old + gzip.compress(buf.getvalue().encode("utf-8"), mtime=0))
+        os.replace(tmp, p)
         return p
 
     def close_days(self, house: int, current_day: str, book_items: set[int] | None = None) -> list[pd.DataFrame]:
@@ -536,6 +596,27 @@ class Store:
         return self.append_jsonl("static/items.jsonl", rows)
 
 
+def _numbers(df: pd.DataFrame, columns: list[str], key: str) -> pd.DataFrame:
+    """Every column of the schema but the time key read as a number, and only rows with a whole item id. A torn line
+    (a writer killed mid-append, the next append glued onto it), a merge-conflict marker or a word where a number
+    belongs made the whole column text, and the market view's median failed on it; "1e400" or "inf" read as an
+    infinite price that no step could round. Such a cell is blank now, as an unknown is everywhere else."""
+    df = df.copy()
+    for c in columns:
+        if c == key or c not in df.columns:
+            continue
+        if not pd.api.types.is_numeric_dtype(df[c]):
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+        if pd.api.types.is_float_dtype(df[c]):
+            df[c] = df[c].where(np.isfinite(df[c]))
+    item = df["item"]
+    ok = item.notna() & (item > 0) & (item % 1 == 0)
+    if not ok.all():
+        df = df[ok]
+    df["item"] = df["item"].astype("int64")
+    return df
+
+
 def hourly_rows(stats: pd.DataFrame, sales: pd.DataFrame | None, ts: datetime, gap_h: float | None,
                 sold_out: bool = False) -> pd.DataFrame:
     """One snapshot's rows in the hourly schema. Without a sales diff (first snapshot, a gap over 6 hours) the
@@ -563,16 +644,74 @@ BOOK_COLUMNS = ["day", "item", "obs", "min_high", "n_avg", "p10_avg", "p25_avg",
                 "d25_avg", "cost10_avg"]
 
 
+def _gzip_complete(data: bytes) -> bool:
+    """Whether every gzip member in `data` is whole (decompressed a megabyte at a time and thrown away)."""
+    pos, n, step = 0, len(data), 1 << 20
+    while pos < n:
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        i = pos
+        try:
+            while not d.eof and i < n:
+                d.decompress(data[i:i + step])
+                i = min(n, i + step)
+        except zlib.error:
+            return False
+        if not d.eof:
+            return False
+        pos = i - len(d.unused_data)
+    return True
+
+
+def _gunzip_salvage(data: bytes) -> str:
+    """The complete lines of a gzip file whose end is torn: every whole member, and the whole lines of the first
+    broken one. (Python's gzip, and pandas with it, raise on such a file and return nothing at all.)"""
+    out: list[bytes] = []
+    pos = 0
+    while pos < len(data):
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            out.append(d.decompress(data[pos:]))
+        except zlib.error:
+            break
+        if not d.eof:
+            break
+        pos = len(data) - len(d.unused_data)
+    text = b"".join(out)
+    return text[: text.rfind(b"\n") + 1].decode("utf-8", "replace")
+
+
+def _read_archive(path: Path | str) -> pd.DataFrame | None:
+    """A day's archive, forgiving: a torn end costs the torn snapshot, not the day. The same snapshot appended
+    twice (a forced re-run, a run whose cache was saved twice) counts once."""
+    try:
+        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
+    except pd.errors.EmptyDataError:
+        return None
+    except (OSError, EOFError, zlib.error):
+        try:
+            text = _gunzip_salvage(Path(path).read_bytes())
+            a = pd.read_csv(io.StringIO(text), on_bad_lines="skip") if text else None
+        except (OSError, pd.errors.EmptyDataError):
+            return None
+        if a is None:
+            return None
+    if "ts" in a and "item" in a:
+        # a forced re-collect of the same snapshot appends a second row with gap 0, so its sales are unknown (-1):
+        # where a snapshot repeats, the row that measured sales wins over one that did not
+        if "sold_lo" in a:
+            measured = pd.to_numeric(a["sold_lo"], errors="coerce").fillna(-1) >= 0
+            a = a.assign(_m=measured).sort_values("_m", kind="stable").drop(columns="_m")
+        a = a.drop_duplicates(["ts", "item"], keep="last").sort_index()
+    return a
+
+
 def book_from_archive(path: Path | str, day: str, items: set[int] | None = None) -> pd.DataFrame | None:
     """One market day's order-book shape per item, from that day's archive of every snapshot: derived data, kept for
     good after the hourly rows (raw, 30 days) are gone. The day's highest lowest buyout (with min_low/min_med in the
     daily rows: the intraday range), and the averages of the listings count, the quantity-weighted 10th/25th/50th
     percentile prices, the units within 5/10/25% of the lowest and the cost of those within 10%."""
-    try:
-        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
-    except (OSError, EOFError, pd.errors.EmptyDataError):
-        return None
-    if a.empty or "item" not in a:
+    a = _read_archive(path)
+    if a is None or a.empty or "item" not in a:
         return None
     for c in ("qty", "min", "n", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"):
         a[c] = pd.to_numeric(a[c], errors="coerce") if c in a else np.nan
@@ -595,11 +734,8 @@ def book_from_archive(path: Path | str, day: str, items: set[int] | None = None)
 def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
     """A market day's daily rows from its archive (every snapshot of every item): typical prices, the median lowest
     buyout, real supply, and sales over the hours that were actually measured (`hours_covered`)."""
-    try:
-        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
-    except (OSError, EOFError, pd.errors.EmptyDataError):
-        return None
-    if a.empty or "item" not in a:
+    a = _read_archive(path)
+    if a is None or a.empty or "item" not in a:
         return None
     if "gap_h" not in a:   # archived before gap_h existed: each measured snapshot covered about an hour
         a["gap_h"] = np.where(pd.to_numeric(a["sold_lo"], errors="coerce").fillna(-1) >= 0, 1.0, -1.0)

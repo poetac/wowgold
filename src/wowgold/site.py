@@ -132,7 +132,7 @@ def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
             v = r.get(k)
             if k == "tags" and isinstance(v, (list, tuple)):
                 v = [t for t in v if t != "curated"]          # every tracked item has it; the page hides it
-            if v is None or (isinstance(v, float) and v != v) or (isinstance(v, (list, tuple, str)) and len(v) == 0):
+            if v is None or (isinstance(v, (float, np.floating)) and not math.isfinite(v)) or (isinstance(v, (list, tuple, str)) and len(v) == 0):
                 continue
             if k in _WHOLE and isinstance(v, (int, float, np.integer, np.floating)):
                 v = int(round(float(v)))
@@ -305,7 +305,8 @@ def addon_mine(book, limit: int = 40) -> list[dict]:
 
 def addon_next10(n10) -> dict:
     """"Your next 10 minutes" for the Quest Log's first section: {m: minutes, steps: [{k: kind, t: title, d: detail,
-    m: minutes, g: gold, items: [{i, n, q, p}]}], riding: {g: goal, h: have (copper), e: days to go, p: gold a day}}."""
+    m: minutes, g: gold, items: [{i, n, q, p}]}], riding: {g: goal, h: have (copper), e: days to go, p: gold a day,
+    e10, e50, e90: P10/P50/P90 days to riding, lv: P50 days to the level riding needs (0 once there)}}."""
     if not isinstance(n10, dict):
         return {}
     steps = []
@@ -338,6 +339,16 @@ def addon_next10(n10) -> dict:
         eta = _num(r.get("eta_days"))
         if eta is not None:
             rr["e"] = round(eta, 1)
+        # the riding outlook (riding.py): P10/P50/P90 days to riding and the P50 days to the level it needs; a key is
+        # left out when unknown or later than the outlook's horizon (a year)
+        o = r.get("outlook") if isinstance(r.get("outlook"), dict) else {}
+        for key, src in (("e10", "p10"), ("e50", "p50"), ("e90", "p90")):
+            v = _int(o.get(src))
+            if v is not None:
+                rr[key] = v
+        lv = _int((o.get("level") or {}).get("p50")) if isinstance(o.get("level"), dict) else None
+        if lv is not None:
+            rr["lv"] = lv
         if rr:
             out["riding"] = rr
     return out if (steps or out.get("riding")) else {}
@@ -506,7 +517,8 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     prices = {}
     if view is not None and not view.empty:
         for item, r in view.iterrows():
-            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": int(r["qty"])}
+            # an unknown quantity (a blank cell beside a price) is left out, never a reason to lose the file
+            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": _int(r.get("qty"))}
             for k, src in (("s", "sold_day_lo"), ("lo", "b10"), ("md", "b50"), ("hi", "b90")):
                 val = r.get(src)
                 if val is not None and not pd.isna(val):

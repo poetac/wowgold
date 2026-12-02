@@ -17,6 +17,8 @@ __WATCH_PATHS__
 	<integer>300</integer>
 	<key>RunAtLoad</key>
 	<true/>
+	<key>ProcessType</key>
+	<string>Background</string>
 	<key>ThrottleInterval</key>
 	<integer>15</integer>
 	<key>StandardOutPath</key>

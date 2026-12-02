@@ -13,6 +13,22 @@ from typing import Any
 from .config import Paths, load_yaml
 
 
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+# settings read as numbers somewhere in the pipeline (grep: int(s.get / float(s.get)
+NUMERIC_SETTINGS = (
+    "time.daily_brief_local_hour", "time.weekly_reset.utc_hour",
+    "tracking.max_hourly_items", "tracking.secondary_hourly_items", "tracking.top_turnover_items",
+    "tracking.top_listed_value_items", "tracking.metadata_fetch_per_run", "tracking.history_days_for_signals",
+    "tracking.hourly_keep_days", "tracking.archive_keep_days",
+    "capital.safety_buffer_gold", "capital.liquidity_cap_days",
+    "collect.time_budget_s", "collect.metadata_budget_s", "collect.recipes_budget_s",
+    "flips.min_profit", "flips.margin", "flips.watch_days", "flips.watch_max",
+    "selling.vendor_below_x", "owner.farm_list_size", "owner.craft_list_size",
+    "bets.swing_lookback_days", "bets.sell_band_quantile", "bets.buy_band_quantile",
+    "anomalies.realert_hours", "anomalies.min_flip_gold", "alerts.max_per_run", "forecast.band_scale",
+)
+
+
 def _num(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
@@ -111,6 +127,28 @@ def settings_errors(raw: dict) -> list[str]:
         v = g(key)
         if v is not None and (not isinstance(v, list) or not all(isinstance(x, int) for x in v)):
             out.append(f"settings: {key} must be a list of auction house ids")
+    # every other setting the pipeline reads through int() or float(): a value written as text ("5g", "two")
+    # would first show up as a failed step, or as a run that could not start
+    for key in NUMERIC_SETTINGS:
+        v = g(key)
+        if v is not None and not _num(v):
+            out.append(f"settings: {key} must be a number, not {v!r}")
+    for key in ("time.day_boundary_utc_hour", "time.daily_brief_local_hour", "time.weekly_reset.utc_hour"):
+        v = g(key)
+        if _num(v) and not 0 <= v <= 23:
+            out.append(f"settings: {key} is an hour of the day (0 to 23), not {v!r}")
+    for key in ("time.weekly_reset.weekday",):
+        v = g(key)
+        if v is not None and str(v).lower() not in WEEKDAYS:
+            out.append(f"settings: {key} must be a day of the week (monday to sunday), not {v!r}")
+    tz = g("time.timezone")
+    if tz is not None:
+        from zoneinfo import ZoneInfo
+
+        try:
+            ZoneInfo(str(tz))
+        except Exception:  # noqa: BLE001  ZoneInfoNotFoundError, or a malformed key (ValueError)
+            out.append(f"settings: time.timezone must be a time zone name like America/Phoenix, not {tz!r}")
     for key in ("game.fees.faction_cut", "game.fees.neutral_cut"):
         v = g(key)
         if v is not None and (not _num(v) or not 0 <= v < 1):
@@ -165,6 +203,20 @@ def settings_errors(raw: dict) -> list[str]:
                     out.append(f"settings: capital.reserve_goals[{i}] needs an id and a number of gold")
                 elif "done" in goal and not isinstance(goal["done"], bool):
                     out.append(f"settings: capital.reserve_goals[{i}].done must be true or false")
+    ask = g("discord.ask")
+    if ask is not None:
+        if not isinstance(ask, dict):
+            out.append("settings: discord.ask must be a mapping")
+        else:
+            if "enabled" in ask and not isinstance(ask["enabled"], bool):
+                out.append("settings: discord.ask.enabled must be true or false")
+            for k, lo, hi in (("max_questions_per_day", 0, 200), ("max_tokens", 1024, 64000), ("max_tool_rounds", 0, 12)):
+                if k in ask and (not isinstance(ask[k], int) or isinstance(ask[k], bool) or not lo <= ask[k] <= hi):
+                    out.append(f"settings: discord.ask.{k} must be a whole number from {lo} to {hi}")
+            if "effort" in ask and ask["effort"] not in ("low", "medium", "high", "xhigh", "max"):
+                out.append("settings: discord.ask.effort must be low, medium, high, xhigh or max")
+            if "model" in ask and not (isinstance(ask["model"], str) and ask["model"].startswith("claude-")):
+                out.append("settings: discord.ask.model must be a Claude model id (claude-...)")
     return out
 
 
