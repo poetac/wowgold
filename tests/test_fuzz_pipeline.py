@@ -1,0 +1,851 @@
+"""Fuzzing the analysis half of the pipeline (analyze -> learn -> build_site) on perturbed simulated data.
+
+On Nov 30 a NaN from a day that had just closed stopped three runs and left the dashboard stale for 50 minutes. This
+harness looks for the next one before the market finds it: it builds the self test's simulated market once, then
+runs the analysis on copies of it with one or more perturbations (an item with a single snapshot, all-NaN prices,
+zero quantities, an empty house, a day of one hour, an item that vanishes and returns, huge prices, an empty ledger,
+the clock exactly on the day boundary, a different time zone, an item absent from the metadata, names with quotes,
+newlines and unicode, torn CSV lines, state files of the wrong shape, earlier runs whose logs the last one scores).
+Every run must finish with no step error, write an addon file that parses as Lua and whose
+payload is strict JSON, and write dashboard JSON that a browser accepts (no NaN/Infinity) with no "NaN", "Infinity",
+"undefined", "NaT" or "<NA>" in its text; a module that logged or noted a swallowed exception fails it too.
+
+The regular tests run every perturbation once, in five combined cases (about 20 s with the shared market). The long
+fuzz runs each perturbation on its own and N random combinations of one to four (about 2 s a case):
+
+    WOWGOLD_FUZZ=200 PYTHONPATH=src pytest -q tests/test_fuzz_pipeline.py            # fixed cases + 200 seeded
+    WOWGOLD_FUZZ=200 WOWGOLD_FUZZ_SEED=5000 ...                                       # another 200 seeds
+A failing case names its seed and perturbations; run_case(base, dir, names, seed) replays it.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import random
+import re
+import shutil
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from wowgold.store import DAILY_COLUMNS, HOURLY_COLUMNS
+
+SIM_DAYS = 6
+BAD_TEXT = re.compile(r"\bNaN\b|\bnan\b|-?Infinity|\binf\b|\bundefined\b|\bNaT\b|<NA>")
+EXC_NAME = re.compile(r"\b[A-Z]\w*(Error|Exception)\b")
+PRICE_COLS = ["min", "mkt", "p10", "p25", "p50", "cost10"]
+NAMES = ['Quote "Sac"', "Back\\slash", "New\nLine", "Tab\tand\rCR", "Ünïcödé Ⓡ 草 \U0001F525", "]==] close", "]]",
+         "-- comment", "\x00nul", "'single'", "<script>alert(1)</script>", "x" * 400, ""]
+
+
+# a few recipes over the simulated goods, so crafting, the reagent watch and make costs run too
+RECIPES = [
+    {"id": 1, "name": "Fire Protection Potion", "profession": "Alchemy", "skill": 165, "crafted_item": 6049,
+     "crafted_qty": 1, "reagents": [[4375, 1], [6372, 1]]},
+    {"id": 2, "name": "Arcanite Reaper", "profession": "Blacksmithing", "skill": 300, "crafted_item": 12784,
+     "crafted_qty": 1, "reagents": [[12360, 5], [15417, 2]]},
+    {"id": 3, "name": "Transmute: Arcanite", "profession": "Alchemy", "skill": 275, "crafted_item": 12360,
+     "crafted_qty": 1, "reagents": [[13468, 1], [14047, 2]], "cooldown": 86400},
+    {"id": 4, "name": "Major Healing Potion", "profession": "Alchemy", "skill": 275, "crafted_item": 13446,
+     "crafted_qty": 1, "reagents": [[13468, 1], [4304, 2]]},
+]
+
+
+# ---------------------------------------------------------------------------------------------------------------- base
+def _build_base(root: Path) -> datetime:
+    """The self test's simulated market for SIM_DAYS days, collected into root/data (the collector's own files)."""
+    from wowgold import collect as _collect, ledger
+    from wowgold.collect import run_collection
+    from wowgold.selftest import ITEMS, META, FakeClient, SimMarket
+    from wowgold.store import Store
+
+    paths = _paths(root)
+    paths.ensure()
+    settings = _settings(paths)
+    store = Store(paths.data, paths.cache)
+    store.add_items_meta(META)
+    market = SimMarket(datetime(2026, 11, 26, 0, tzinfo=timezone.utc))
+    client = FakeClient(market)
+    with mock.patch.object(_collect, "now_utc", lambda: market.t + timedelta(minutes=1)):
+        for _ in range(24 * SIM_DAYS):
+            market.step()
+            run_collection(client, settings, paths, set(ITEMS))
+    t = int(market.t.timestamp())
+    sync = paths.data / "sync" / "acct-fuzz"
+    sync.mkdir(parents=True, exist_ok=True)
+    sync.joinpath("WowGold.lua").write_text(f"""
+WowGoldDB = {{
+	["schema"] = 1,
+	["chars"] = {{
+		["Fuzzpriest"] = {{
+			["name"] = "Fuzzpriest", ["faction"] = "Horde", ["level"] = 38, ["money"] = 1250000, ["moneyAt"] = {t},
+			["professions"] = {{ {{ ["name"] = "Herbalism", ["rank"] = 150, ["max"] = 225, }}, }},
+			["bags"] = {{ ["at"] = {t}, ["items"] = {{ [4375] = 60, [6372] = 20, [15417] = 1, }}, }},
+		}},
+	}},
+	["log"] = {{
+		{{ ["t"] = {t - 86400 * 3}, ["c"] = "Fuzzpriest", ["e"] = "buy", ["item"] = 4375, ["qty"] = 40, ["unit"] = 550, ["total"] = 22000, }},
+		{{ ["t"] = {t - 3600}, ["c"] = "Fuzzpriest", ["e"] = "sold", ["item"] = 6372, ["qty"] = 10, ["net"] = 3800, }},
+	}},
+}}
+""", encoding="utf-8")
+    ledger.ingest_sync(store)
+    store.append_jsonl("static/recipes.jsonl", RECIPES)
+    store.write_json("static/vendor_prices.json", {"6372": 1000, "4304": 2500, "14047": 0}, indent=None)
+    return market.t
+
+
+def _paths(root: Path):
+    from wowgold.config import Paths
+    return Paths(data=root / "data", cache=root / "cache", site_out=root / "site")
+
+
+def _settings(paths):
+    from wowgold.config import Settings
+    s = Settings.load(paths)
+    s.raw["game"]["houses"]["hourly"] = [114]
+    s.raw["game"]["houses"]["daily_only"] = []
+    return s
+
+
+@pytest.fixture(scope="module")
+def base(tmp_path_factory):
+    root = tmp_path_factory.mktemp("fuzzbase")
+    end = _build_base(root)
+    return root, end
+
+
+# ------------------------------------------------------------------------------------------------------------ the case
+class Case:
+    """A copy of the base market whose hourly/daily rows, metadata and ledger a mutation may change."""
+
+    def __init__(self, root: Path, end: datetime, rng: random.Random):
+        self.root, self.rng = root, rng
+        self.now = end + timedelta(minutes=20)
+        self.tz: str | None = None
+        self.after_save: list = []                # file-level damage, done to the written CSVs
+        self.earlier: list[datetime] = []         # runs before the last one (their state is read by the next)
+        self.between: list = []                   # damage done to that state before the last run
+        self.other: pd.DataFrame | None = None     # house 117's hourly rows (the other faction), when a mutation adds them
+        self.data = root / "data"
+        self.hourly = pd.concat([pd.read_csv(p) for p in sorted((self.data / "hourly").glob("*/*/*.csv"))],
+                                ignore_index=True)
+        self.daily = pd.concat([pd.read_csv(p) for p in sorted((self.data / "daily").glob("*/*.csv"))],
+                               ignore_index=True)
+        for col in HOURLY_COLUMNS[2:]:      # floats, so a mutation may write NaN or inf anywhere
+            if col in self.hourly:
+                self.hourly[col] = self.hourly[col].astype(float)
+        for col in DAILY_COLUMNS[2:]:
+            if col in self.daily:
+                self.daily[col] = self.daily[col].astype(float)
+        self.meta = [json.loads(x) for x in (self.data / "static" / "items.jsonl").read_text().splitlines() if x.strip()]
+
+    # helpers for mutations
+    def items(self) -> list[int]:
+        return sorted(int(i) for i in self.hourly["item"].unique())
+
+    def pick(self) -> int:
+        return self.rng.choice(self.items()) if len(self.hourly) else 4375
+
+    def save(self) -> None:
+        for d in ("hourly", "daily"):
+            shutil.rmtree(self.data / d, ignore_errors=True)
+        h = self.hourly.reindex(columns=HOURLY_COLUMNS)
+        if len(h):
+            day = pd.to_datetime(h["ts"], utc=True, errors="coerce").dt.strftime("%Y-%m-%d").fillna("2026-11-26")
+            for dd, g in h.groupby(day):
+                p = self.data / "hourly" / "114" / dd[:7] / f"{dd}.csv"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                g.to_csv(p, index=False)
+        if self.other is not None:
+            o = self.other.reindex(columns=HOURLY_COLUMNS)
+            day = pd.to_datetime(o["ts"], utc=True, errors="coerce").dt.strftime("%Y-%m-%d").fillna("2026-11-26")
+            for dd, g in o.groupby(day):
+                p = self.data / "hourly" / "117" / dd[:7] / f"{dd}.csv"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                g.to_csv(p, index=False)
+        dl = self.daily.reindex(columns=DAILY_COLUMNS)
+        if len(dl):
+            for m, g in dl.groupby(dl["day"].astype(str).str[:7]):
+                p = self.data / "daily" / "114" / f"{m}.csv"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                g.to_csv(p, index=False)
+        (self.data / "static" / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in self.meta), encoding="utf-8")
+        for f in self.after_save:
+            f(self)
+
+
+def _last_ts(c: Case) -> str:
+    return str(c.hourly["ts"].max())
+
+
+def _clone_item(c: Case, src: int, new: int, rows: pd.DataFrame | None = None) -> None:
+    r = (c.hourly[c.hourly["item"] == src] if rows is None else rows).copy()
+    r["item"] = new
+    c.hourly = pd.concat([c.hourly, r], ignore_index=True)
+    d = c.daily[c.daily["item"] == src].copy()
+    d["item"] = new
+    c.daily = pd.concat([c.daily, d], ignore_index=True)
+
+
+# ----------------------------------------------------------------------------------------------------------- mutations
+def m_single_snapshot(c: Case):
+    """A new item seen in one snapshot only (the last one), in the metadata."""
+    src = c.pick()
+    last = c.hourly[(c.hourly["item"] == src) & (c.hourly["ts"] == _last_ts(c))]
+    r = last.copy()
+    r["item"] = 900001
+    c.hourly = pd.concat([c.hourly, r], ignore_index=True)
+    c.meta.append({"id": 900001, "name": "One Shot", "quality": "COMMON", "class_id": 7, "subclass_id": 5, "sell": 10})
+
+
+def m_all_nan_prices(c: Case):
+    """Every price of one item blank (a sold-out row, every hour)."""
+    it = c.pick()
+    c.hourly.loc[c.hourly["item"] == it, PRICE_COLS] = np.nan
+    c.daily.loc[c.daily["item"] == it, ["min_low", "mkt_avg", "mkt_last", "p50_avg", "min_med"]] = np.nan
+
+
+def m_nan_last_hour(c: Case):
+    """The newest hour's prices blank for a few items (sold out at the day close)."""
+    last = c.hourly["ts"] == _last_ts(c)
+    pick = set(c.rng.sample(c.items(), min(3, len(c.items()))))
+    c.hourly.loc[last & c.hourly["item"].isin(pick), PRICE_COLS + ["n", "qty", "d5", "d10", "d25"]] = np.nan
+
+
+def m_zero_quantities(c: Case):
+    it = c.pick()
+    c.hourly.loc[c.hourly["item"] == it, ["n", "qty", "d5", "d10", "d25", "sold_lo", "sold_hi", "new_qty", "sold_sure"]] = 0
+    c.daily.loc[c.daily["item"] == it, ["qty_avg", "qty_max", "n_avg", "sold_lo", "sold_hi", "new_qty", "d25_avg"]] = 0
+
+
+def m_zero_prices(c: Case):
+    it = c.pick()
+    c.hourly.loc[c.hourly["item"] == it, PRICE_COLS] = 0
+
+
+def m_empty_house(c: Case):
+    """No hourly rows at all (the house never answered); the daily rows stay."""
+    c.hourly = c.hourly.iloc[0:0]
+
+
+def m_nothing(c: Case):
+    """No rows anywhere: a brand new data branch."""
+    c.hourly = c.hourly.iloc[0:0]
+    c.daily = c.daily.iloc[0:0]
+
+
+def m_one_hour_day(c: Case):
+    """The newest market day has a single hour."""
+    ts = pd.to_datetime(c.hourly["ts"], utc=True)
+    day_start = (c.now - timedelta(hours=10)).replace(hour=10, minute=0, second=0, microsecond=0)
+    keep = (ts < pd.Timestamp(day_start)) | (ts == pd.Timestamp(day_start))
+    c.hourly = c.hourly[keep]
+    c.now = day_start + timedelta(minutes=20)
+
+
+def m_only_one_hour(c: Case):
+    """The whole history is one snapshot."""
+    c.hourly = c.hourly[c.hourly["ts"] == _last_ts(c)]
+    c.daily = c.daily.iloc[0:0]
+
+
+def m_vanish_return(c: Case):
+    """An item missing for two days in the middle, then back."""
+    it = c.pick()
+    ts = pd.to_datetime(c.hourly["ts"], utc=True)
+    mid = ts.min() + (ts.max() - ts.min()) / 2
+    gone = (c.hourly["item"] == it) & (ts > mid - pd.Timedelta(hours=24)) & (ts < mid + pd.Timedelta(hours=24))
+    c.hourly = c.hourly[~gone]
+
+
+def m_sold_out_late(c: Case):
+    """Two items sold out for the last 30 hours: their rows are there (the sales count), their prices blank."""
+    ts = pd.to_datetime(c.hourly["ts"], utc=True)
+    late = ts > ts.max() - pd.Timedelta(hours=30)
+    for it in c.rng.sample(c.items(), min(2, len(c.items()))):
+        c.hourly.loc[late & (c.hourly["item"] == it), PRICE_COLS + ["n", "qty", "d5", "d10", "d25"]] = np.nan
+
+
+def m_vanished_now(c: Case):
+    """An item that was listed all week and is gone from the last 6 hours."""
+    it = c.pick()
+    ts = pd.to_datetime(c.hourly["ts"], utc=True)
+    c.hourly = c.hourly[~((c.hourly["item"] == it) & (ts > ts.max() - pd.Timedelta(hours=6)))]
+
+
+def m_huge_prices(c: Case):
+    it = c.pick()
+    mult = c.rng.choice([1e6, 1e9, 1e12])
+    c.hourly.loc[c.hourly["item"] == it, PRICE_COLS] = (c.hourly.loc[c.hourly["item"] == it, PRICE_COLS] * mult).round()
+    c.daily.loc[c.daily["item"] == it, ["min_low", "mkt_avg", "mkt_last", "p50_avg", "min_med"]] *= mult
+
+
+def m_inf_prices(c: Case):
+    """A torn row: inf and negative prices for one item in a few hours."""
+    it = c.pick()
+    rows = c.hourly.index[c.hourly["item"] == it]
+    for r in c.rng.sample(list(rows), min(4, len(rows))):
+        c.hourly.loc[r, c.rng.choice(PRICE_COLS)] = c.rng.choice([np.inf, -np.inf, -5, 1])
+
+
+def m_spike(c: Case):
+    """One item ten times dearer in the last hour, another a tenth."""
+    last = c.hourly["ts"] == _last_ts(c)
+    a, b = c.rng.sample(c.items(), 2) if len(c.items()) >= 2 else (c.pick(), c.pick())
+    c.hourly.loc[last & (c.hourly["item"] == a), PRICE_COLS] *= 10
+    c.hourly.loc[last & (c.hourly["item"] == b), PRICE_COLS] = (c.hourly.loc[last & (c.hourly["item"] == b), PRICE_COLS] / 10).round()
+
+
+def m_empty_ledger(c: Case):
+    for p in ("ledger", "sync"):
+        shutil.rmtree(c.data / p, ignore_errors=True)
+
+
+def m_day_boundary(c: Case):
+    """The clock exactly on the 10:00 UTC day boundary, with a snapshot stamped at that second."""
+    if not len(c.hourly):
+        return
+    ts = pd.to_datetime(c.hourly["ts"], utc=True)
+    b = (ts.max() - pd.Timedelta(hours=10)).floor("D") + pd.Timedelta(hours=10)
+    c.hourly = c.hourly[ts <= b]
+    c.now = b.to_pydatetime()
+
+
+def m_dst_clock(c: Case):
+    """The owner's zone set to one with daylight saving, the clock on a DST change night."""
+    c.tz = c.rng.choice(["America/New_York", "Europe/London", "Australia/Lord_Howe", "Pacific/Kiritimati"])
+
+
+def m_unknown_item(c: Case):
+    """Rows for item ids absent from the metadata."""
+    _clone_item(c, c.pick(), 987654)
+    _clone_item(c, c.pick(), 2_000_000_001)
+
+
+def m_weird_names(c: Case):
+    """Item names with quotes, newlines, unicode and Lua long-bracket closers (into the addon's Lua and the JSON)."""
+    for r in c.meta:
+        r["name"] = c.rng.choice(NAMES)
+
+
+def m_weird_name_new_items(c: Case):
+    for k, nm in enumerate(NAMES):
+        _clone_item(c, c.pick(), 910000 + k)
+        c.meta.append({"id": 910000 + k, "name": nm, "quality": "COMMON", "class_id": 7, "subclass_id": 5, "sell": 5})
+
+
+def m_missing_sales(c: Case):
+    """Sales unknown everywhere (-1) or blank (rows written before the column existed)."""
+    if c.rng.random() < 0.5:
+        c.hourly[["sold_lo", "sold_hi", "new_qty", "gap_h", "sold_sure"]] = -1
+    else:
+        c.hourly[["sold_lo", "sold_hi", "new_qty", "gap_h", "sold_sure"]] = np.nan
+        c.daily[["sold_lo", "sold_hi", "sold_sure", "hours_covered"]] = np.nan
+
+
+def m_duplicate_rows(c: Case):
+    """A snapshot recorded twice (the same hour's rows again)."""
+    c.hourly = pd.concat([c.hourly, c.hourly[c.hourly["ts"] == _last_ts(c)]], ignore_index=True)
+
+
+def m_daily_only_new_day(c: Case):
+    """A daily row for a day after the last hourly one, and one with NaN everywhere."""
+    d = c.daily.tail(1).copy()
+    d["day"] = (c.now + timedelta(days=1)).strftime("%Y-%m-%d")
+    nan = d.copy()
+    nan[[x for x in DAILY_COLUMNS if x not in ("day", "item")]] = np.nan
+    nan["item"] = 4304
+    c.daily = pd.concat([c.daily, d, nan], ignore_index=True)
+
+
+def m_drop_metadata(c: Case):
+    """Metadata for none of the items."""
+    c.meta = []
+
+
+def m_single_item(c: Case):
+    it = c.pick()
+    c.hourly = c.hourly[c.hourly["item"] == it]
+    c.daily = c.daily[c.daily["item"] == it]
+
+
+def m_stale_clock(c: Case):
+    """The run three days after the last snapshot (the Mac slept through a weekend)."""
+    c.now = c.now + timedelta(days=3, hours=c.rng.randint(0, 23))
+
+
+def m_clock_behind(c: Case):
+    """The run's clock two hours behind the newest snapshot."""
+    c.now = c.now - timedelta(hours=2)
+
+
+def _events(c: Case) -> list[dict]:
+    p = c.data / "ledger" / "events"
+    return [json.loads(x) for f in sorted(p.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()] if p.exists() else []
+
+
+def _write_events(c: Case, rows: list[dict]) -> None:
+    p = c.data / "ledger" / "events"
+    shutil.rmtree(p, ignore_errors=True)
+    p.mkdir(parents=True, exist_ok=True)
+    by: dict[str, list[dict]] = {}
+    for r in rows:
+        by.setdefault(datetime.fromtimestamp(int(r["t"]), tz=timezone.utc).strftime("%Y-%m"), []).append(r)
+    for m, rs in by.items():
+        (p / f"{m}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rs), encoding="utf-8")
+
+
+def m_odd_ledger(c: Case):
+    """His log with odd rows: zero quantities and prices, items nobody lists, a sale of something never bought, a
+    character name with quotes and a newline, a post that never sold, items in his bags with no price anywhere."""
+    t = int(c.now.timestamp())
+    who = c.rng.choice(NAMES[:6])
+    rows = _events(c) + [
+        {"c": who, "e": "buy", "item": 4304, "qty": 0, "unit": 0, "total": 0, "t": t - 7200, "key": "f1"},
+        {"c": who, "e": "buy", "item": 987001, "qty": 5, "unit": 100, "total": 500, "t": t - 7000, "key": "f2"},
+        {"c": who, "e": "won", "item": 12784, "qty": 1, "total": 1, "t": t - 6000, "key": "f3"},
+        {"c": who, "e": "sold", "item": 987002, "qty": 3, "net": 0, "t": t - 5000, "key": "f4"},
+        {"c": who, "e": "post", "item": 4375, "qty": 20, "unit": 10 ** 12, "t": t - 4000, "key": "f5"},
+        {"c": who, "e": "expired", "item": 4375, "qty": 20, "t": t - 300, "key": "f6"},
+        {"c": who, "e": "catch", "item": 6372, "qty": 1, "t": t - 200, "key": "f7", "zone": who},
+    ]
+    _write_events(c, rows)
+    invp = c.data / "ledger" / "inventory.json"
+    inv = json.loads(invp.read_text()) if invp.exists() else {"chars": {}}
+    inv["chars"][who] = {"name": who, "faction": "Horde", "level": 0, "money": 0, "moneyAt": t,
+                         "bags": {"at": t, "items": {"987003": 7, "4304": 0, "13468": 10 ** 9}},
+                         "professions": [{"name": who, "rank": 0, "max": 0}]}
+    invp.parent.mkdir(parents=True, exist_ok=True)
+    invp.write_text(json.dumps(inv), encoding="utf-8")
+
+
+def m_huge_quantities(c: Case):
+    it = c.pick()
+    c.hourly.loc[c.hourly["item"] == it, ["qty", "d25", "sold_lo", "sold_hi", "new_qty"]] *= 1e9
+
+
+def m_odd_recipes(c: Case):
+    """Recipes that make a loop, use a reagent nobody lists, make zero or a fraction, have no reagents, or name a
+    product nobody lists; one with a quote in its name."""
+    rows = [
+        {"id": 90, "name": 'Loop "A"', "profession": "Alchemy", "skill": 1, "crafted_item": 4375, "crafted_qty": 1,
+         "reagents": [[6049, 1]]},
+        {"id": 91, "name": "Ghost", "profession": "Alchemy", "skill": 1, "crafted_item": 6372, "crafted_qty": 0,
+         "reagents": [[987005, 3]]},
+        {"id": 92, "name": "Half", "profession": "Tailoring", "skill": None, "crafted_item": 14047, "crafted_qty": 0.5,
+         "reagents": [[4304, 1]]},
+        {"id": 93, "name": "Nothing", "profession": "Cooking", "skill": 1, "crafted_item": 15417, "crafted_qty": 1,
+         "reagents": []},
+        {"id": 94, "name": "Nobody", "profession": "Cooking", "skill": 1, "crafted_item": 987006, "crafted_qty": 1,
+         "reagents": [[4304, 0]]},
+    ]
+    p = c.data / "static" / "recipes.jsonl"
+    p.write_text(p.read_text() + "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def m_other_faction(c: Case):
+    """The Alliance house collected too: cheaper on some goods, blank on others, missing some, one item only there."""
+    o = c.hourly.copy()
+    if len(o):
+        o.loc[o["item"] == c.pick(), PRICE_COLS] *= 0.5
+        o.loc[o["item"] == c.pick(), PRICE_COLS] = np.nan
+        o = o[o["item"] != c.pick()]
+        extra = o[o["item"] == c.pick()].copy()
+        extra["item"] = 987007
+        o = pd.concat([o, extra], ignore_index=True)
+    c.other = o
+
+
+def m_partial_nan(c: Case):
+    """Holes in single cells (a price kept, its depth or percentiles or sales blank or inf), most in the last hours."""
+    if not len(c.hourly):
+        return
+    ts = pd.to_datetime(c.hourly["ts"], utc=True)
+    recent = list(c.hourly.index[ts > ts.max() - pd.Timedelta(hours=30)])
+    cols = [x for x in HOURLY_COLUMNS if x not in ("ts", "item")]
+    for r in c.rng.sample(recent, min(60, len(recent))):
+        c.hourly.loc[r, c.rng.choice(cols)] = c.rng.choice([np.nan, np.nan, np.inf, -1.0, 0.0])
+    dcols = [x for x in DAILY_COLUMNS if x not in ("day", "item")]
+    for r in c.rng.sample(list(c.daily.index), min(20, len(c.daily))):
+        c.daily.loc[r, c.rng.choice(dcols)] = c.rng.choice([np.nan, np.inf, -1.0, 0.0])
+
+
+def m_inconsistent(c: Case):
+    """Rows that contradict themselves: the lowest price above the market price, percentiles out of order,
+    more sold than ever listed, depth above the quantity."""
+    it = c.pick()
+    sel = c.hourly["item"] == it
+    c.hourly.loc[sel, "min"] = c.hourly.loc[sel, "mkt"] * 3
+    c.hourly.loc[sel, "p10"] = c.hourly.loc[sel, "p50"] * 2
+    c.hourly.loc[sel, "sold_lo"] = c.hourly.loc[sel, "qty"] * 50
+    c.hourly.loc[sel, "sold_hi"] = 0
+    c.hourly.loc[sel, "d25"] = c.hourly.loc[sel, "qty"] * 10
+
+
+def m_torn_files(c: Case):
+    """Damaged CSV text, as a killed writer or a bad merge leaves it: a line cut short with the next one glued on, a
+    word where a number belongs, a merge-conflict marker, a line with too many fields, an empty file."""
+    def damage(c: Case):
+        files = sorted((c.data / "hourly").glob("*/*/*.csv")) + sorted((c.data / "daily").glob("*/*.csv"))
+        if not files:
+            return
+        for f in c.rng.sample(files, min(3, len(files))):
+            lines = f.read_text().splitlines()
+            if len(lines) < 3:
+                continue
+            k = c.rng.randrange(1, len(lines))
+            kind = c.rng.choice(["cut", "word", "conflict", "wide", "empty", "blank_item"])
+            if kind == "cut":
+                lines[k] = lines[k][: len(lines[k]) // 2] + lines[min(k + 1, len(lines) - 1)]
+            elif kind == "word":
+                cells = lines[k].split(",")
+                cells[c.rng.randrange(2, len(cells))] = c.rng.choice(["abc", "1.2.3", "--", "None", "1e400", "0x10"])
+                lines[k] = ",".join(cells)
+            elif kind == "conflict":
+                lines[k:k] = ["<<<<<<< HEAD", "=======", ">>>>>>> origin/data"]
+            elif kind == "wide":
+                lines[k] = lines[k] + ",7,8,9"
+            elif kind == "blank_item":
+                cells = lines[k].split(",")
+                cells[1] = c.rng.choice(["", "x", "-3", "4375.5"])
+                lines[k] = ",".join(cells)
+            else:
+                lines = []
+            f.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    c.after_save.append(damage)
+
+
+def m_earlier_runs(c: Case):
+    """Runs two days and one day before, so the last run reads the forecasts, paper trades and odds they logged and
+    scores the ones that came due."""
+    c.earlier += [c.now - timedelta(days=2, hours=c.rng.randint(0, 5)), c.now - timedelta(days=1)]
+
+
+def m_damaged_state(c: Case):
+    """State the earlier runs wrote, damaged before the last run: a JSON file of the wrong shape or torn, a JSONL line
+    torn or holding a list or a number instead of a row."""
+    if not c.earlier:
+        c.earlier.append(c.now - timedelta(days=1, hours=2))
+
+    def damage(c: Case):
+        jsons = sorted((c.data / "state").glob("*.json")) + sorted((c.data / "ledger").glob("*.json"))
+        for f in c.rng.sample(jsons, min(4, len(jsons))):
+            f.write_text(c.rng.choice(['[1, 2]', '"text"', "7", "null", "{}", '{"day": null, "ids": 5}', '{"tor']),
+                         encoding="utf-8")
+        jsonls = sorted(c.data.rglob("*.jsonl"))
+        for f in c.rng.sample(jsonls, min(5, len(jsonls))):
+            lines = f.read_text(encoding="utf-8").splitlines()
+            k = c.rng.randrange(0, len(lines) + 1)
+            lines[k:k] = [c.rng.choice(["[1, 2]", "3", '"x"', "null", '{"t": "soon", "item": "x", "qty": null}',
+                                        (lines[k - 1][: len(lines[k - 1]) // 2] if k and lines else "{")])]
+            f.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    c.between.append(damage)
+
+
+MUTATIONS = {f.__name__[2:]: f for f in [
+    m_single_snapshot, m_all_nan_prices, m_nan_last_hour, m_zero_quantities, m_zero_prices, m_empty_house, m_nothing,
+    m_one_hour_day, m_only_one_hour, m_vanish_return, m_vanished_now, m_huge_prices, m_inf_prices, m_spike,
+    m_empty_ledger, m_day_boundary, m_dst_clock, m_unknown_item, m_weird_names, m_weird_name_new_items,
+    m_missing_sales, m_duplicate_rows, m_daily_only_new_day, m_drop_metadata, m_single_item, m_stale_clock,
+    m_clock_behind, m_odd_ledger, m_huge_quantities, m_odd_recipes, m_other_faction, m_partial_nan,
+    m_inconsistent, m_torn_files, m_earlier_runs, m_damaged_state, m_sold_out_late]}
+
+
+# -------------------------------------------------------------------------------------------------------------- runner
+def run_case(base, workdir: Path, names: list[str], seed: int = 0) -> list[str]:
+    """Copy the base, apply the mutations, run analyze + learn + build_site. Returns the problems found."""
+    root, end = base
+    if workdir.exists():
+        shutil.rmtree(workdir)
+    shutil.copytree(root, workdir)
+    shutil.rmtree(workdir / "site", ignore_errors=True)
+    c = Case(workdir, end, random.Random(seed))
+    for n in names:
+        MUTATIONS[n](c)
+    c.save()
+    paths = _paths(workdir)
+    settings = _settings(paths)
+    if c.other is not None:
+        settings.raw["game"]["houses"]["hourly"] = [114, 117]
+    if c.tz:
+        settings.raw.setdefault("time", {})["timezone"] = c.tz
+    problems: list[str] = []
+    for k, now in enumerate(sorted(c.earlier) + [c.now]):
+        if k == len(c.earlier):
+            for f in c.between:
+                f(c)
+        logged = _Catch()
+        logging.getLogger("wowgold").addHandler(logged)
+        try:
+            ctx = _analyze(paths, settings, now)
+        finally:
+            logging.getLogger("wowgold").removeHandler(logged)
+        tag = "" if k == len(c.earlier) else f"[run at {now:%m-%d %H:%M}] "
+        problems += [tag + p for p in check_outputs(ctx, paths.site_out)]
+        problems += [f"{tag}logged: {m}" for m in logged.messages if EXC_NAME.search(m)]
+    return problems
+
+
+class _Catch(logging.Handler):
+    """Warnings and errors the modules logged: one naming an exception was a crash that something swallowed."""
+
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.messages: list[str] = []
+
+    def emit(self, record):
+        m = record.getMessage()
+        self.messages.append(f"{record.name}: {m if len(m) < 1500 else m[:300] + ' ... ' + m[-1200:]}")
+
+
+def _analyze(paths, settings, now: datetime):
+    from wowgold import pipeline
+    from wowgold.forecast import log_forecasts, score_forecasts
+    from wowgold.forecast import scorecard as forecast_scorecard
+
+    with mock.patch.dict(os.environ, {"WOWGOLD_DATA": str(paths.data), "WOWGOLD_CACHE": str(paths.cache),
+                                      "WOWGOLD_SITE_OUT": str(paths.site_out)}):
+        ctx = pipeline.load_context(paths, settings)
+        ctx.now = now
+        pipeline.analyze(ctx)
+        with ctx.step("learn"):     # the run's learn step, as pipeline.run has it
+            s, store = ctx.settings, ctx.store
+            log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild})
+            score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
+            ctx.forecast_card = forecast_scorecard(store.read_scores(months=2))
+            pipeline.archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
+            pipeline.archive_resets(store, ctx.hourly, s.primary_house)
+        pipeline.storage_guard(ctx)
+        pipeline.build_site(ctx)
+    return ctx
+
+
+def _strict(text: str):
+    def bad(x):
+        raise ValueError(f"non-finite constant {x}")
+    return json.loads(text, parse_constant=bad)
+
+
+def _bad_strings(o, where: str, out: list[str], allowed: set[str]) -> None:
+    if isinstance(o, dict):
+        for k, v in o.items():
+            _bad_strings(v, f"{where}.{k}", out, allowed)
+    elif isinstance(o, list):
+        for k, v in enumerate(o):
+            _bad_strings(v, f"{where}[{k}]", out, allowed)
+    elif isinstance(o, str) and o not in allowed and BAD_TEXT.search(o):
+        out.append(f"{where}: {o[:120]!r}")
+
+
+def check_outputs(ctx, site_out: Path) -> list[str]:
+    from wowgold.luaparse import parse_savedvariables
+    from wowgold.site import ADDON_RAW, addon_file_is_inert
+
+    problems = [f"step error: {e}" for e in ctx.health["errors"]]
+    # a step that swallowed an exception says so in a warning ("flip watch: KeyError"): that is a crash too
+    problems += [f"swallowed: {w}" for w in ctx.health.get("warnings") or [] if EXC_NAME.search(str(w))]
+    allowed = set(NAMES)
+    lua_path = site_out / "addon" / "WowGold_Data.lua"
+    if not lua_path.exists():
+        problems.append("no addon data file")
+    else:
+        text = lua_path.read_text(encoding="utf-8")
+        if not addon_file_is_inert(text):
+            problems.append("addon file is not the inert shape")
+        try:
+            raw = parse_savedvariables(text)[ADDON_RAW]
+            _bad_strings(_strict(raw), "addon", problems, allowed)
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"addon file: {type(exc).__name__}: {exc}")
+    files = sorted((site_out / "data").rglob("*.json")) if (site_out / "data").exists() else []
+    if not (site_out / "data" / "plan.json").exists():
+        problems.append("no plan.json")
+    for f in files:
+        try:
+            data = _strict(f.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{f.name}: {type(exc).__name__}: {exc}")
+            continue
+        _bad_strings(data, f.relative_to(site_out).as_posix(), problems, allowed)
+    return problems
+
+
+# --------------------------------------------------------------------------------------------------------------- tests
+N_RANDOM = int(os.environ.get("WOWGOLD_FUZZ", "0") or 0)
+FIRST_SEED = int(os.environ.get("WOWGOLD_FUZZ_SEED", "1000") or 1000)
+long_fuzz = pytest.mark.skipif(N_RANDOM <= 0, reason="long fuzz: set WOWGOLD_FUZZ=<random cases>")
+
+# the regular run: every mutation once, in a few combined cases (the shared market plus four runs)
+QUICK = [["torn_files", "partial_nan", "inconsistent", "odd_recipes", "odd_ledger", "weird_names", "weird_name_new_items",
+          "unknown_item", "other_faction", "dst_clock"],
+         ["nan_last_hour", "all_nan_prices", "zero_quantities", "zero_prices", "single_snapshot", "vanish_return",
+          "vanished_now", "huge_prices", "inf_prices", "spike", "missing_sales", "duplicate_rows", "daily_only_new_day",
+          "huge_quantities", "day_boundary"],
+         ["empty_house", "nothing", "empty_ledger", "drop_metadata", "stale_clock"],
+         ["one_hour_day", "only_one_hour", "single_item", "clock_behind"],
+         ["earlier_runs", "sold_out_late", "damaged_state"]]
+
+
+@pytest.mark.parametrize("names", QUICK, ids=["damaged", "odd_market", "empty", "one_hour", "later_run"])
+def test_fuzz_quick(base, tmp_path, names):
+    assert run_case(base, tmp_path / "w", names, seed=7) == []
+
+
+def test_quick_covers_every_mutation():
+    assert {n for case in QUICK for n in case} == set(MUTATIONS)
+
+
+@long_fuzz
+def test_fuzz_unperturbed(base, tmp_path):
+    assert run_case(base, tmp_path / "w", []) == []
+
+
+FIXED = [["single_snapshot"], ["all_nan_prices"], ["nan_last_hour"], ["zero_quantities"], ["zero_prices"],
+         ["empty_house"], ["nothing"], ["one_hour_day"], ["only_one_hour"], ["vanish_return", "vanished_now"],
+         ["huge_prices"], ["inf_prices"], ["spike"], ["empty_ledger"], ["day_boundary"], ["dst_clock"],
+         ["unknown_item"], ["weird_names", "weird_name_new_items"], ["missing_sales"], ["duplicate_rows"],
+         ["daily_only_new_day"], ["drop_metadata"], ["single_item"], ["stale_clock"], ["clock_behind"], ["odd_ledger"],
+         ["huge_quantities"], ["odd_recipes"], ["odd_recipes", "all_nan_prices", "zero_prices"],
+         ["other_faction"], ["other_faction", "empty_house"], ["partial_nan"], ["inconsistent"], ["torn_files"],
+         ["earlier_runs"], ["earlier_runs", "damaged_state"], ["earlier_runs", "nan_last_hour", "spike"], ["earlier_runs", "sold_out_late"]]
+
+
+@long_fuzz
+@pytest.mark.parametrize("names", FIXED, ids=lambda n: "+".join(n))
+def test_fuzz_fixed(base, tmp_path, names):
+    assert run_case(base, tmp_path / "w", names, seed=1) == []
+
+
+@long_fuzz
+@pytest.mark.parametrize("seed", range(FIRST_SEED, FIRST_SEED + max(N_RANDOM, 0)))
+def test_fuzz_random(base, tmp_path, seed):
+    rng = random.Random(seed)
+    names = rng.sample(sorted(MUTATIONS), rng.randint(1, 4))
+    problems = run_case(base, tmp_path / "w", names, seed=seed)
+    assert problems == [], f"seed {seed} {names}: {problems}"
+
+
+# ------------------------------------------------------------------------------------- regressions the fuzz found
+def test_torn_hourly_and_daily_lines_cost_only_the_bad_cells(tmp_path):
+    """A line cut short with the next one glued on, a word where a number belongs, "1e400", a merge-conflict
+    marker and a blank item id made whole columns text (the market view's median then failed) or a price infinite
+    (the addon data could not round it). The loaders keep every good row and read the bad cells as blank."""
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    hdr = ",".join(HOURLY_COLUMNS)
+    good = "2026-12-01T05:00Z,4375,30,600,611,636,644,650,679,47,297,620,193174,13,13,66,1.0,13"
+    lines = [hdr, good,
+             "2026-12-01T06:00Z,4375,30,600,611,6362026-12-01T07:00Z,4375,30,600,611,636,644,650,679,47,297,620,1,1,1,1,1,1",
+             "2026-12-01T06:00Z,4304,abc,600,611,636,644,650,679,47,297,620,193174,13,13,66,1.0,13",
+             "2026-12-01T06:00Z,6372,30,1e400,611,inf,644,650,679,47,297,620,193174,13,13,66,1.0,13",
+             "<<<<<<< HEAD", "=======", ">>>>>>> origin/data",
+             "2026-12-01T06:00Z,,30,600,611,636,644,650,679,47,297,620,193174,13,13,66,1.0,13",
+             "2026-12-01T06:00Z,x,30,600,611,636,644,650,679,47,297,620,193174,13,13,66,1.0,13"]
+    p = store.hourly_path(114, datetime(2026, 12, 1, tzinfo=timezone.utc))
+    p.parent.mkdir(parents=True)
+    p.write_text("\n".join(lines) + "\n")
+    h = store.load_hourly(114, days=1, end=datetime(2026, 12, 1, 12, tzinfo=timezone.utc))
+    assert sorted(h["item"].unique()) == [4304, 4375, 6372] and h["item"].dtype == "int64"
+    for c in HOURLY_COLUMNS[2:]:
+        assert pd.api.types.is_numeric_dtype(h[c]), c
+        assert not np.isinf(h[c].astype(float)).any(), c
+    assert h.loc[h["item"] == 4304, "n"].isna().all() and h.loc[h["item"] == 4304, "mkt"].eq(636).all()
+    assert h.loc[h["item"] == 6372, ["qty", "mkt"]].isna().all().all()
+
+    d = tmp_path / "data" / "daily" / "114"
+    d.mkdir(parents=True)
+    (d / "2026-12.csv").write_text(",".join(DAILY_COLUMNS) + "\n"
+                                   "2026-12-01,4304,24,628,775.0,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n"
+                                   "2026-12-01,4375,24,628,1.2.3,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n"
+                                   "<<<<<<< HEAD\n"
+                                   "2026-12-0,6372,24,628,775.0,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n")
+    dl = store.load_daily(114)
+    assert list(dl["item"]) == [4304, 4375] and pd.api.types.is_numeric_dtype(dl["mkt_avg"])
+    assert dl.loc[dl["item"] == 4375, "mkt_avg"].isna().all()
+
+
+def test_addon_and_market_rows_survive_an_unknown_quantity_or_infinite_cell():
+    """A priced row whose quantity is blank stopped the addon data file (int of NaN); an infinite number stopped the
+    market table (int of inf). The unknown is left out instead."""
+    from wowgold.luaparse import parse_savedvariables
+    from wowgold.site import ADDON_RAW, addon_data, compact_rows
+
+    now = datetime(2026, 12, 2, 12, tzinfo=timezone.utc)
+    view = pd.DataFrame({"mkt": [700.0, 900.0], "min": [650.0, 880.0], "qty": [np.nan, 40.0]}, index=[4375, 4304])
+    text = addon_data(now, now, view, pd.DataFrame(), {}, [], [], pd.DataFrame(columns=["item", "qty"]), {}, "api")
+    prices = json.loads(parse_savedvariables(text)[ADDON_RAW])["prices"]
+    assert prices["4375"] == {"m": 700, "n": 650} and prices["4304"]["q"] == 40
+    rows = compact_rows([{"item": 1, "name": "A", "mkt": 5.0, "qty": 3, "b90": np.inf, "chg_24h": -np.inf}])
+    assert rows == [{"item": 1, "name": "A", "mkt": 5, "qty": 3}]
+
+
+def test_scoring_skips_a_sold_out_target_and_a_row_without_its_fields(tmp_path):
+    """A forecast whose item sold out around its target time (rows there, prices blank) gave a NaN actual, and
+    round() stopped the learn step. scored_until was never written, so every later run retried the same window and
+    failed again: no forecast was scored any more. A logged row missing its target did the same."""
+    from wowgold.forecast import score_forecasts
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    store.append_jsonl("learn/forecasts/2026-11.jsonl", [
+        {"item": 1, "target": "2026-11-20T12:00:00+00:00", "median": 100, "p10": 80, "p90": 130, "label": "+1d",
+         "made": "2026-11-19T12:00:00+00:00"},
+        {"item": 2, "target": "2026-11-20T12:00:00+00:00", "median": 100, "p10": 80, "p90": 130, "label": "+1d",
+         "made": "2026-11-19T12:00:00+00:00"},
+        {"item": 2, "median": 100}, {"target": "soon", "item": "x"}])
+    store.write_json("state/scored_until.json", {"until": "2026-11-18T00:00:00+00:00"})
+    ts = pd.to_datetime(["2026-11-19T12:00Z", "2026-11-20T12:00Z"] * 2, utc=True)
+    hourly = pd.DataFrame({"ts": ts, "item": [1, 1, 2, 2], "mkt": [100.0, np.nan, 100.0, 120.0]})
+    sc = score_forecasts(store, hourly, datetime(2026, 11, 23, tzinfo=timezone.utc), None)
+    assert list(sc["item"]) == [2] and sc.iloc[0]["actual"] == 120
+    assert store.read_json("state/scored_until.json", {})["until"].startswith("2026-11-22T21:00")
+
+
+def test_state_files_of_the_wrong_shape_read_as_defaults(tmp_path):
+    """A state file holding a list, a number or a string, and a JSONL line that is no row, stopped the step that read
+    them (anomalies' flips, storage_guard, crafting's recipes, the bets' paper log) at the first .get()."""
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    for i, text in enumerate(["[1, 2]", '"text"', "7", "null"]):
+        (tmp_path / "d" / "state").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "d" / "state" / f"s{i}.json").write_text(text)
+        assert store.read_json(f"state/s{i}.json", {}) == {}
+    assert store.read_json("state/s0.json", None) == [1, 2]   # no default shape asked: as written
+    store.write_json("state/ok.json", {"day": "x"})
+    assert store.read_json("state/ok.json", {}) == {"day": "x"}
+    p = tmp_path / "d" / "static" / "recipes.jsonl"
+    p.parent.mkdir(parents=True)
+    p.write_text('{"id": 1}\n[1, 2]\n3\nnull\n"x"\n{"id": 2, "na\n{"id": 3}\n')
+    assert store.read_jsonl("static/recipes.jsonl") == [{"id": 1}, {"id": 3}]
+
+
+def test_a_change_from_no_price_is_no_change_and_unknown_sales_never_read_nan():
+    """A zero price 24 hours or 7 days back made the change infinite (the addon data could not round it); an item
+    whose sales were not measured (under 3 covered hours) read "~nan sell per day" in its crash alert."""
+    from wowgold.analytics import market_view
+    from wowgold.anomalies import detect
+    from wowgold.config import Settings
+
+    ts = pd.date_range("2026-11-20T00:00Z", periods=24 * 8, freq="h")
+    h = pd.DataFrame({"ts": ts, "item": 4304, "n": 20, "qty": 100, "min": 700.0, "mkt": 750.0, "p10": 760.0,
+                      "p25": 770.0, "p50": 800.0, "d5": 5, "d10": 10, "d25": 50, "cost10": 7000, "sold_lo": 2,
+                      "sold_hi": 2, "new_qty": 2, "gap_h": 1.0, "sold_sure": 1})
+    h.loc[h["ts"] <= ts[-24], "mkt"] = 0.0
+    v = market_view(h, lookback_days=7)
+    assert np.isnan(v.loc[4304, "chg_24h"]) and np.isnan(v.loc[4304, "chg_7d"])
+
+    view = pd.DataFrame([{"min": 801.0, "mkt": 900.0, "b50": 8613.0, "min_b50": 8613.0, "d5": 22.0, "qty": 40.0,
+                          "qty_med": 40.0, "sold_day_lo": np.nan, "data_quality": "ok", "name": "Thick Leather"}],
+                        index=[4304])
+    out = detect(view, Settings.load(), {}, None, None, 0, "2026-12-02")
+    crash = [a for a in out if a["type"] == "crash"]
+    assert crash and "no sales measured yet" in crash[0]["detail"] and "nan" not in crash[0]["detail"]
