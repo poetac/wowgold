@@ -1277,6 +1277,7 @@ async function viewStatus() {
     h("p", { class: "lede" }, errs.length ? `${fresh} ` : "", "They update while your Mac is awake (its sync starts the collector), so they stop overnight when it sleeps. ",
       `Last run ${ago(sm.generated)}.`, sm.data_source === "auctionator" ? " Prices come from your Auctionator scans until the Blizzard API runs." : ""),
     errs.length ? section("Errors", errs.map(e => h("p", { class: "small bad" }, e))) : null,
+    (hs.warnings || []).length ? section("Warnings (the run went on without these)", hs.warnings.map(e => h("p", { class: "small muted" }, e))) : null,
     setupList(sm.setup),
     ...section("Auction houses", houses.length ? table([{ key: "name", label: "House", fmt: x => x.name || x.house }, { key: "status", label: "Status" },
       { key: "auctions", label: "Listings", num: true, fmt: x => x.auctions ? x.auctions.toLocaleString() : "-" }, { key: "items", label: "Items", num: true },

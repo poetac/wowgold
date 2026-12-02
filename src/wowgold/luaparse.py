@@ -9,6 +9,7 @@ _TOKEN = re.compile(
     r"""
     (?P<ws>\s+)
   | (?P<comment>--\[(?P<eq>=*)\[.*?\](?P=eq)\]|--[^\n]*)
+  | (?P<special>-(?:inf|nan)(?:\([A-Za-z]*\))?(?![A-Za-z0-9_])|-?1\.\#(?:INF|IND|QNAN|SNAN)\d*)
   | (?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')
   | (?P<longstring>\[(?P<leq>=*)\[.*?\](?P=leq)\])
   | (?P<number>-?(?:0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?))
@@ -23,6 +24,18 @@ _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'", "a"
 
 class LuaParseError(ValueError):
     pass
+
+
+# What the game's C library prints for a number that isn't finite: "inf", "-nan" (macOS, Linux), "1.#INF" or
+# "-1.#IND" (Windows). An addon that divides by zero once writes one of these into its SavedVariables, and a parser
+# that refused them refused the whole file, every sync, until the value changed. They read as floats; code that
+# needs a finite number checks for one.
+def _special(t: str) -> float:
+    neg = t.startswith("-")
+    body = t.lstrip("-").lower()
+    if "inf" in body:
+        return float("-inf") if neg else float("inf")
+    return float("nan")
 
 
 def _unescape(s: str) -> str:
@@ -69,6 +82,8 @@ def _tokens(text: str):
             body = m.group("longstring")
             k = body.index("[", 1) + 1
             yield ("str", body[k : -(k)])
+        elif m.group("special") is not None:
+            yield ("num", _special(m.group("special")))
         elif m.group("number") is not None:
             t = m.group("number")
             if t.lower().startswith(("0x", "-0x")):
@@ -118,6 +133,9 @@ class _Parser:
         if k in ("str", "num", "val"):
             self.take()
             return v
+        if k == "name" and v in ("inf", "nan"):
+            self.take()
+            return _special(v)
         raise LuaParseError(f"unexpected token {self.peek()}")
 
     def table(self):
@@ -164,8 +182,16 @@ class _Parser:
 
 
 def parse_savedvariables(text: str) -> dict:
-    """Parse a SavedVariables file into {global_name: python_value}."""
-    return _Parser(text).chunk()
+    """Parse a SavedVariables file into {global_name: python_value}.
+
+    Anything wrong with the text raises LuaParseError, never another exception: callers catch that one and keep
+    the file for the next sync (a half-written upload, a table nested too deep, a table used as a key)."""
+    try:
+        return _Parser(text).chunk()
+    except LuaParseError:
+        raise
+    except (RecursionError, TypeError, IndexError) as exc:
+        raise LuaParseError(f"{type(exc).__name__}: {str(exc)[:200]}") from exc
 
 
 def to_lua(value: Any, indent: int = 0) -> str:

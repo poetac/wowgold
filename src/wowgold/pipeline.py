@@ -546,7 +546,19 @@ def build_site(ctx: Context) -> None:
         dpath = ctx.paths.research / "decisions.jsonl"
         if dpath.exists():
             import json as _j
-            decisions = [_j.loads(l) for l in dpath.read_text().splitlines() if l.strip()][-100:]
+            # a torn or hand-mangled line is skipped and noted: it used to stop the site step here, before the
+            # research page and every item page were written
+            for line in dpath.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = _j.loads(line)
+                except ValueError:
+                    ctx.health.setdefault("warnings", []).append("research/decisions.jsonl: an unreadable line was skipped")
+                    continue
+                if isinstance(row, dict):
+                    decisions.append(row)
+            decisions = decisions[-100:]
         site.write_json(d / "research.json", {"latest": (site._clean(dict(load_update(lu))) if lu else None),
                                                "latest_name": lu.name if lu else None, "decisions": decisions,
                                                "forecasts": ctx.forecast_card or {"rows": [], "verdict": "too early", "n": 0}})
@@ -823,6 +835,15 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
     with ctx.step("ingest_sync"):
         rep = ledger.ingest_sync(store)
         ctx.health["ingest"] = rep
+        # an upload that could not be read is kept for the next sync and the step itself succeeds: the Status page
+        # still says which file and why, so a sync that keeps failing does not go unseen
+        for e in rep.get("errors") or []:
+            ctx.health.setdefault("warnings", []).append(f"sync upload not read: {e}")
+        if rep.get("rebuilt"):
+            ctx.health.setdefault("warnings", []).append("ledger/inventory.json was unreadable: rebuilt from every upload")
+        if rep.get("events_skipped"):
+            ctx.health.setdefault("warnings", []).append(
+                f"sync: {rep['events_skipped']} log rows with an unreadable time were left out")
     with ctx.step("contrib_ingest"):   # the owner's own Goblin Scout sightings (friends' come through Nixxle)
         from . import contrib
 
@@ -837,7 +858,18 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         for f in files:
             sha = ledger._sha(f)
             if st.get(f.name + ":" + f.parent.name) != sha:
-                ctx.health["auctionator"] = auctionator.import_file(store, f)
+                # one file at a time: a half-uploaded one (the game still writing it) must not keep the other
+                # accounts' scans out; it is not marked done, so the next run reads it again
+                try:
+                    rep = auctionator.import_file(store, f)
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("auctionator: %s/%s failed: %s", f.parent.name, f.name, exc)
+                    ctx.health.setdefault("warnings", []).append(
+                        f"Auctionator file {f.parent.name}/{f.name} not read: {type(exc).__name__}: {str(exc)[:160]}")
+                    continue
+                ctx.health["auctionator"] = rep
+                if rep.get("warning"):
+                    ctx.health.setdefault("warnings", []).append(f"Auctionator file {f.parent.name}: {rep['warning']}")
                 st[f.name + ":" + f.parent.name] = sha
         present = {f.name + ":" + f.parent.name for f in files}
         st = {k: v for k, v in st.items() if k in present}      # retired uploads (old account aliases) are forgotten
