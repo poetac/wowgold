@@ -28,12 +28,33 @@ Get-Content $env:LOCALAPPDATA\WowGold\heartbeat.log -Tail 10
 A healthy log gains a `sent nixxle-tick` line about every five minutes and a `sent collect-tick` line about every
 fifteen (fewer while the Mac is awake and doing the same job).
 
+If GitHub stops taking the token (deleted, or expired: a fine-grained token lasts at most a year), the log says
+`GitHub refused the token` once and the heartbeat asks only once an hour: make a new token and run the installer
+again. Running the installer again is also how to update: the running copy stops by itself within a minute when its
+file is replaced, and the task starts the new one.
+
+## No window (check this once on a real PC)
+A task that starts `powershell.exe -WindowStyle Hidden` still flashes a console window every few minutes, which can
+take the focus from the game running full screen. The installer starts PowerShell through a launcher that opens no
+window: `conhost.exe --headless` (Windows 10 1809 and later, every Windows 11), or, where that doesn't work,
+`wscript.exe` with a small JScript file (`hidden-launch.js`; not VBScript, which Microsoft is removing). It tries
+each with a probe script first and says which it chose ("It starts PowerShell through: ..."). This could only be
+tested on Linux, so after installing, **watch the screen for ten minutes** with a window in front: nothing should
+flash, and `heartbeat.log` should still gain lines. If a window does flash, or the log stops, run the installer again
+with a launcher picked by hand, then tell the owner which one worked:
+```
+$env:WOWGOLD_LAUNCHER = "wscript"     # or "conhost", or "plain" (the old way: it flashes, but it runs)
+irm https://raw.githubusercontent.com/poetac/wowgold/main/windows/install.ps1 | iex
+```
+
 ## Remove
 ```
+Stop-ScheduledTask -TaskName "WowGold heartbeat"
 Unregister-ScheduledTask -TaskName "WowGold heartbeat" -Confirm:$false
 Remove-Item -Recurse $env:LOCALAPPDATA\WowGold
 ```
-Then delete the token on github.com (Settings > Developer settings).
+(A copy still running stops by itself within a minute once its token is gone.) Then delete the token on github.com
+(Settings > Developer settings).
 
 The token is saved encrypted with Windows' own protection for your user account: another user or another PC
 cannot read the file.
