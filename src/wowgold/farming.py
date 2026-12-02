@@ -721,6 +721,13 @@ def fishing_plan(cfg: dict, view: pd.DataFrame | None, meta: dict[int, dict], ga
             "measured": measured, "logged_casts": int((catches or {}).get("casts") or 0)}
 
 
+def ledger_professions(ch: dict) -> list[dict]:
+    """A character's professions as the inventory holds them: tables only (a Lua array with a hole is a dict)."""
+    profs = ch.get("professions") or []
+    return [p for p in (profs.values() if isinstance(profs, dict) else profs) if isinstance(p, dict)] \
+        if isinstance(profs, (list, dict)) else []
+
+
 def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> list[dict]:
     """'Train Expert Herbalism next time you're in town': a profession within 10 points of its rank cap, with the
     level the next rank needs and what it opens."""
@@ -728,7 +735,7 @@ def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> li
     out = []
     for ch in ((inv or {}).get("chars") or {}).values():
         lvl = ch.get("level")
-        for p in ch.get("professions") or []:
+        for p in (q for q in ledger_professions(ch) if isinstance(q.get("name"), str)):
             rank, cap = p.get("rank"), p.get("max")
             if not isinstance(rank, (int, float)) or not isinstance(cap, (int, float)) or cap >= 300 or rank < cap - 10:
                 continue

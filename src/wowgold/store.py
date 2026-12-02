@@ -416,15 +416,20 @@ class Store:
         `usecols` only those columns are read (the ones a file lacks come back blank)."""
         keep = None if usecols is None else set(usecols)
         uc = None if keep is None else (lambda c: c in keep)
+        src: Any = p
         try:
             df = pd.read_csv(p, usecols=uc)
-        except (pd.errors.EmptyDataError, EOFError):
+        except pd.errors.EmptyDataError:
             return None
-        except (pd.errors.ParserError, OSError) as exc:
+        except (pd.errors.ParserError, OSError, EOFError, zlib.error) as exc:
             self.warnings.append(f"{p.relative_to(self.root) if p.is_relative_to(self.root) else p.name}: "
                                  f"skipped bad lines ({str(exc)[:120]})")
+            if p.suffix == ".gz" and isinstance(exc, (OSError, EOFError, zlib.error)):
+                # a gzipped day cut short or garbled (a killed retention pass): the lines before the damage are read;
+                # a zlib error used to stop the forecast step, a cut-off file cost the whole day (fuzz, Dec 2, 2026)
+                src = io.StringIO(_gz_prefix(p))
             try:
-                df = pd.read_csv(p, usecols=uc, on_bad_lines="skip", engine="python")
+                df = pd.read_csv(src, usecols=uc, on_bad_lines="skip", engine="python")
             except Exception:
                 return None
         extra = [c for c in df.columns if c not in columns]
@@ -588,6 +593,20 @@ class Store:
 
     def add_items_meta(self, rows: list[dict]) -> int:
         return self.append_jsonl("static/items.jsonl", rows)
+
+
+def _gz_prefix(p: Path) -> str:
+    """The text of a damaged .gz up to its last whole line before the damage ("" when nothing is readable)."""
+    out, raw = bytearray(), p.read_bytes()
+    d = zlib.decompressobj(31)          # a gzip stream; fed a little at a time, so the damage costs only its own part
+    try:
+        for k in range(0, len(raw), 1024):
+            out += d.decompress(raw[k:k + 1024])
+            if d.eof:
+                break
+    except zlib.error:
+        pass
+    return bytes(out[: out.rfind(b"\n") + 1]).decode("utf-8", "replace")
 
 
 def _numbers(df: pd.DataFrame, columns: list[str], key: str) -> pd.DataFrame:

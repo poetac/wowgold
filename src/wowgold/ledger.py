@@ -343,6 +343,13 @@ def _merge_char(merged: dict, ch: dict) -> None:
     for k in ("professions", "recipes"):
         if ch.get(k):
             merged[k] = ch[k]
+    if isinstance(merged.get("professions"), (list, dict)):
+        # a list of tables (a Lua array with a hole parses as a dict): anything else in it is left out, as the
+        # readers below do (farming.training_prompts read a word there as a table and stopped the farming step)
+        profs = merged["professions"]
+        merged["professions"] = [p for p in (profs.values() if isinstance(profs, dict) else profs) if isinstance(p, dict)]
+    elif "professions" in merged:
+        merged.pop("professions")
     if isinstance(ch.get("cooldowns"), dict):
         cds = merged.setdefault("cooldowns", {})
         cds.update({r: t for r, t in ch["cooldowns"].items() if _finite(t) is not None})
@@ -390,6 +397,9 @@ def _auction(a) -> dict | None:
 # placed in a month, and a single such row used to stop the whole file (its characters and every later event) on
 # every sync.
 _T_MIN, _T_MAX = 1_000_000_000, 4_102_444_800    # 2001 to 2100
+# the log fields the addon writes as numbers (WowGold.lua WG:Log and its callers; Flips.lua)
+_EVENT_NUMBERS = ("item", "qty", "unit", "total", "net", "gross", "cut", "deposit", "bid", "buyout", "count", "vendor",
+                  "cost", "dur", "delay")
 
 
 def _event_time(v) -> float | None:
@@ -452,6 +462,14 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
         raw = raw[ok].assign(t=t[ok]).reset_index(drop=True)
         if raw.empty:
             return pd.DataFrame()
+    # the addon writes these fields as numbers: one written otherwise (a hand-edited or damaged upload: "x" for a
+    # total, "fish" for an item, 1e300) is read as unknown, as a missing field is. A word there stopped the portfolio,
+    # bets, plan and farming steps (float("x"), "x" > 0, int("fish"); fuzz, Dec 2, 2026)
+    for c in _EVENT_NUMBERS:
+        if c in raw and raw[c].dtype == object:
+            raw[c] = pd.to_numeric(raw[c], errors="coerce")
+        if c in raw and pd.api.types.is_float_dtype(raw[c]):
+            raw[c] = raw[c].where(raw[c].abs() < 1e15)       # inf, and numbers no field of a real row holds
     # names the log knows, read before the duplicate "Auction won" rows are dropped (they are the ones with a name)
     names = {}
     if "item" in raw and "name" in raw:
