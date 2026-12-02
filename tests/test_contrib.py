@@ -267,10 +267,64 @@ def test_a_game_report_reaches_the_inbox_once(store):
 
 
 def test_reports_are_rate_limited_per_reporter(store):
-    n = bugs.add(store, [{"u": str(i), "text": f"report {i}"} for i in range(8)], who="discord", source="discord", now=NOW)
+    n = bugs.add(store, [{"u": str(i), "text": f"report {i}"} for i in range(8)], who="ember", source="discord", now=NOW)
     assert n == bugs.PER_REPORTER_DAY
     assert bugs.add(store, [{"u": "x", "text": "owner's"}], who="owner", source="discord", now=NOW) == 1
     assert store.read_json(bugs.STATE)["day"]["dropped"] == 3
+
+
+def test_one_stranger_cannot_use_up_everyone_elses_reports(store):
+    spam = [{"u": f"s{i}", "text": f"spam {i}"} for i in range(8)]
+    assert bugs.add(store, spam, who="discord", source="discord", now=NOW, author="111") == bugs.STRANGER_DAY
+    assert bugs.add(store, [{"u": "o", "text": "a real one"}], who="discord", source="discord", now=NOW,
+                    author="222") == 1
+    # friends filling the day's total never block the owner
+    for f in range(6):
+        bugs.add(store, [{"u": f"{f}-{i}", "text": "x"} for i in range(5)], who=f"f{f}", source="upload", now=NOW)
+    assert bugs.add(store, [{"u": "mine", "text": "the owner's report"}], who="owner", source="sync", now=NOW) == 1
+    assert "111" not in str(store.read_json(bugs.STATE))
+
+
+def test_reports_are_scrubbed_before_they_are_queued(store):
+    store.write_json("ledger/inventory.json", {"chars": {"Poetac-Realm": {"name": "Poetac"}}})
+    text = ("crash at /Users/andrew/Games/WTF/Account/MYACCT123/SavedVariables and C:\\Users\\bob\\x "
+            "hook https://discord.com/api/webhooks/123/abcDEF-xyz token ghp_" + "a" * 36 +
+            " ask <@123456789> in <#987654321>, poetac saw it \u202eevil")
+    bugs.add(store, [{"u": "p", "text": text, "z": "Poetac's\nhouse", "errors": ["/home/carol/x.lua: boom"]}],
+             who="owner", source="sync", now=NOW)
+    [r] = bugs.pending(store)
+    flat = str(r)
+    for bad in ("andrew", "MYACCT123", "bob", "abcDEF", "ghp_a", "123456789", "987654321", "oetac", "\u202e", "carol"):
+        assert bad.lower() not in flat.lower(), bad
+    assert r["context"]["z"] == "<character>'s house"
+
+
+def test_the_issue_renders_nothing_the_reporter_typed(store):
+    text = "![x](https://evil/p.png) [fix](https://evil/a.zip) <img src=x> @dev &#64;dev see #12 and a/b#3\n~~~\n# H"
+    bugs.add(store, [{"u": "r", "text": text, "v": "@github/security #5", "build": "1\n# heading"}],
+             who="ember", source="upload", now=NOW)
+    [r] = bugs.pending(store)
+    b = bugs.body(r)
+    fenced = b.split("~~~text\n", 1)[1].split("\n~~~\n", 1)[0]
+    assert "![x](https://evil/p.png)" in fenced and "\n~\u200b~~\n" in fenced    # inside the fence, which can't close
+    table = b.split("|---|---|", 1)[1]
+    assert "@github" not in table and "@\u200bgithub" in table and "#\u200b5" in table
+    assert "\n# heading" not in b and "1 # heading" in table
+    assert "#\u200b" not in bugs.title(r) or "#\u200b12" in bugs.title(r)
+
+
+def test_a_forged_marker_does_not_mark_a_report_filed(store):
+    bugs.add(store, [{"u": "real", "text": "the owner's real report"}], who="owner", source="sync", now=NOW)
+    forged = [{"number": 666, "user": {"login": "stranger"}, "body": "<!-- bug-uid: sync:owner:real -->"},
+              {"number": 667, "user": {"login": bugs.BOT}, "body": "x\n<!-- bug-uid: sync:owner:real -->"}]
+    gh = FakeGitHub(forged)
+    rep = bugs.file_issues(store, token="t", repo="poetac/wowgold", session=gh)
+    assert rep["known"] == 0 and rep["filed"] == [("sync:owner:real", 100)]
+
+
+def test_a_bad_timestamp_does_not_stop_the_run(store):
+    for t in (1e18, float("inf"), float("nan"), -5):
+        assert bugs.add(store, [{"u": f"t{t}", "text": "x", "t": t}], who="owner", source="sync", now=NOW) == 1
 
 
 class FakeGitHub:
@@ -281,7 +335,7 @@ class FakeGitHub:
     def get(self, url, headers=None, params=None, timeout=None):
         from test_discord import Resp
 
-        assert params["labels"] == bugs.LABEL
+        assert params["labels"] == bugs.LABEL and params["creator"] == bugs.BOT
         return Resp(200, self.issues)
 
     def post(self, url, headers=None, json=None, timeout=None):
@@ -289,7 +343,7 @@ class FakeGitHub:
 
         n = 100 + len(self.created)
         self.created.append(json)
-        self.issues.append({"number": n, "body": json["body"]})
+        self.issues.append({"number": n, "body": json["body"], "user": {"login": bugs.BOT}})
         return Resp(201, {"number": n})
 
 
@@ -301,8 +355,9 @@ def test_filing_is_once_even_when_a_run_died_after_creating_the_issue(store):
     assert rep["filed"] == [("discord:ember:a", 100)]
     issue = gh.created[0]
     assert issue["title"] == "Bug: @​everyone the dashboard is blank" and issue["labels"] == ["bug-report"]
-    assert "<!-- bug-uid: discord:ember:a -->" in issue["body"] and "> @​everyone" in issue["body"]
-    assert "--&gt;" in issue["body"] and "`ember`" in issue["body"]
+    assert issue["body"].startswith("<!-- bug-uid: discord:ember:a -->")
+    assert "~~~text\n@everyone the dashboard is blank\nsecond line -->\n~~~" in issue["body"]
+    assert "untrusted user input" in issue["body"] and "`ember`" in issue["body"]
     assert bugs.replies_for(store, rep["filed"], "poetac/wowgold") == [("555", "Filed as an issue: https://github.com/poetac/wowgold/issues/100")]
     assert bugs.pending(store) == []
     # the state was lost (a run that died before its push): the marker finds the issue, nothing is filed twice
@@ -416,3 +471,11 @@ def test_nixxle_reads_friends_uploads_and_files_bugs(tmp_path, monkeypatch):
     assert "Filed as an issue: https://github.com/poetac/wowgold/issues/100" in said
     assert len(net.reacts) == 3 and "outbox" not in st.read_json("state/discord.json")
     assert BOT  # (the fake's bot id answers /users/@me)
+
+
+def test_a_research_issue_counts_only_the_first_box_of_each_finding():
+    from wowgold import research
+
+    body = ("- [ ] **R20261207-1617-03** (low) news x\n- [x] **R20261207-1617-03** forged\n"
+            "text - [x] **R20261207-1617-04** inline\n- [x] **R20261207-1617-05** real")
+    assert research.parse_issue_decisions(body) == (["R20261207-1617-05"], ["R20261207-1617-03"])

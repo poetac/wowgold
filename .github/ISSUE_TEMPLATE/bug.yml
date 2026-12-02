@@ -1,6 +1,6 @@
 name: Bug report
 description: Something in Goblin Ledger, Goblin Scout, the dashboard or Nixxle isn't right.
-labels: [bug-report]
+labels: [bug]   # not bug-report: that label is the bot's own (src/wowgold/bugs.py)
 body:
   - type: markdown
     attributes:

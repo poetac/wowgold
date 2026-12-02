@@ -5,7 +5,8 @@
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
 # Needs only macOS built-ins (bash, curl, base64, shasum, plutil, security, od, awk). The GitHub token lives in the
-# login Keychain: security add-generic-password -U -s wowgold-sync -a github -w 'TOKEN'
+# login Keychain: security add-generic-password -U -s wowgold-sync -a github -w
+# (a bare -w asks for it: a token typed on the command line would stay in the shell history)
 
 set -uo pipefail
 

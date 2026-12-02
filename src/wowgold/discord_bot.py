@@ -698,7 +698,7 @@ class Bot:
         if dry_run:
             return "(dry run) would log a bug report"
         n = bugs.add(self.store, [{"text": text, "u": msg.get("id")}], who=who, source="discord", now=self.now,
-                     reply_to=str(msg.get("id") or ""))
+                     reply_to=str(msg.get("id") or ""), author=author)
         if not n:
             return "I already have that one, or today's reports are full up. It's in the queue either way."
         return "Logged as a bug report. I'll reply here with the GitHub issue once it's filed (a few minutes)."

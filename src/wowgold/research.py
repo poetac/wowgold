@@ -537,7 +537,7 @@ def parse_feed(xml_text: str) -> list[dict]:
         for ch in el:
             t = ch.tag.split("}")[-1]
             if t == "title":
-                rec["title"] = (ch.text or "").strip()
+                rec["title"] = " ".join((ch.text or "").split())   # one line: a title can't add a checkbox
             elif t == "link":
                 rec["link"] = (ch.get("href") or ch.text or "").strip() or rec["link"]
             elif t in ("pubDate", "published", "updated") and not rec["published"]:
@@ -1251,8 +1251,9 @@ def issue_body(doc: dict, update_name: str) -> str:
     for f in doc["findings"]:
         if f.get("status") != "pending":
             continue
-        lines.append(f"- [ ] **{f['id']}** ({f['impact']}, confidence {f['confidence']:.0%}) {f['title']}")
-        lines.append(f"  {f['summary']}")
+        one = lambda s: " ".join(str(s or "").split())   # noqa: E731  a feed's text stays on its own line
+        lines.append(f"- [ ] **{f['id']}** ({f['impact']}, confidence {f['confidence']:.0%}) {one(f['title'])}")
+        lines.append(f"  {one(f['summary'])}")
         for op in f.get("patch") or []:
             why = validate_op(op)
             lines.append(f"  `{patch_summary(op)}`" + (f" (will be refused: {why})" if why else ""))
@@ -1263,7 +1264,11 @@ def issue_body(doc: dict, update_name: str) -> str:
 
 def parse_issue_decisions(body: str) -> tuple[list[str], list[str]]:
     import re
-    accept, ignore = [], []
-    for m in re.finditer(r"- \[( |x|X)\] \*\*(R[\d-]+[a-z]?)\*\*", body or ""):
+    accept, ignore, seen = [], [], set()
+    # only a box at the start of a line, and only the first box of each id (a second one is someone's text)
+    for m in re.finditer(r"(?m)^- \[( |x|X)\] \*\*(R[\d-]+[a-z]?)\*\*", body or ""):
+        if m.group(2) in seen:
+            continue
+        seen.add(m.group(2))
         (accept if m.group(1).lower() == "x" else ignore).append(m.group(2))
     return accept, ignore
