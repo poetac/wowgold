@@ -1103,6 +1103,20 @@ def test_no_text_is_cut_off_and_long_lists_scroll(wow):
     # buying spends the War Chest: the longer line still fits
     wow.execute("WowGoldDB.log = { { e = 'buy', item = 2447, total = 22000, t = T } }; WowGold.AHPanel:Refresh()")
     assert _list(wow.eval("CUT(WowGold.AHPanel.list, { GoblinLedgerAHPanel.chest })")) == []
+    # the long warnings fit too: old data, a sell line a merchant beats, riding with the gold in hand
+    wow.execute("""
+      WowGoldData.dataAsOf = T - 3 * 86400; WowGoldData.generated = T - 3 * 86400
+      table.insert(WowGoldData.plan.sell, 1, { i = 4375, n = "Small Flame Sac", q = 30, p = 900, w = "Post them." })
+      WowGoldData.plan.n10 = { m = 10, steps = {}, riding = { g = 100000, h = 990000 } }
+      WowGold.AHPanel:Refresh()
+    """)
+    assert _list(wow.eval("PANEL()"))[0].startswith("Prices are 3d old")
+    assert _list(wow.eval("CUT(WowGold.AHPanel.list, { GoblinLedgerAHPanel.chest })")) == []
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    lst.scroll.SetValue(lst.scroll, 0)
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0].startswith("This plan is 3d old") and rows[2].startswith("Riding: ")
+    assert _list(wow.eval("CUT(WowGold.QuestLog.list, { GoblinLedgerQuestLog.strip, GoblinLedgerQuestLog.age })")) == []
 
 
 def test_empty_pages_say_what_to_expect(wow):
