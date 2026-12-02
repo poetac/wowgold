@@ -320,6 +320,20 @@ price on the same rows, CRPS from the 10/50/90 pinball losses (lower is better):
 - Cost: about 4 seconds a run on 1,100 items x 21 days of hourly rows (legacy: 0.7 s); the fit is reported in the
   run's health as `forecast_v2`.
 
+**Forecast v2 in the shadow** (`forecast.shadow`, Dec 2, 2026; default `v2`). The backtest above rests on three
+origin days, so the switch waits for live scores. While `forecast.model` is `legacy`, every run also runs v2 on the
+same inputs (same view, hourly rows, calendar, drift, cost push and cross-house setting). Its points are only logged
+(`learn/forecasts_v2/`, once per market day, the same items and +Nd horizons as the live log) and scored with the
+live scorer (`learn/scores_v2/`, its own `state/scored_until_v2.json`); nothing the owner sees or acts on reads them.
+A failure in v2 is recorded in the run's health (`forecast_shadow.error`) and never stops the run. The dashboard's
+"How good are the forecasts?" card adds a "v2 (shadow)" table: per horizon, on paired rows only (the same item,
+label and market day of the forecast, both scored), each model's median miss and 10-90% coverage and the shadow's
+skill over the live model (1 - v2 median |log error| / legacy's; above 0 v2 missed by less). Cost: one more forecast
+pass, about 8 s a run on the real store (82,000 points). **How the owner switches:** after a week of paired +1d rows
+(7 market days), if v2's skill is above 0 and its coverage nearer 80%, set `forecast.model: v2` in
+`config/settings.yaml` (a research update or a hand edit logged in `research/decisions.jsonl`). With `model: v2` the
+shadow stops by itself; `forecast.shadow: off` stops it any time.
+
 **The legacy volatility.** The Dec 2 audit moved `vol_daily` to closed market days (house 114: median 0.158 -> 0.121).
 A volatility needs three closed market days, so in the backtest it never existed and every legacy band fell back to
 0.08: coverage 0.45 / 0.44 / 0.44 / 0.52 instead of 0.67 / 0.61 / 0.55 / 0.53 with the old one, CRPS +0.018 / +0.019 /

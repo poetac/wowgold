@@ -104,7 +104,8 @@ or under 50% of its last count marks the house `suspect`: no diff, no rows, unti
 `collect_report.json` (the last collection, shown between collections), `tracked.json` (ordered tracked ids + market
 day), `health.json` (last run; `coverage` line, `degraded` steps, `large_files`, `retention`, `storage_warnings`),
 `alerts_sent.json` (de-dupe, 14 days), `ingest.json` (sha per synced file), `unresolved_names.json`,
-`recipes.json`, `forecast_log_day.json`, `scored_until.json`, `paper_logged.json`, `auctionator.json` (last
+`recipes.json`, `forecast_log_day.json`, `scored_until.json` (and the shadow's `forecast_log_day_v2.json`,
+`scored_until_v2.json`), `paper_logged.json`, `auctionator.json` (last
 Auctionator scan time and day), `auctionator_files.json` (sha per imported file), `news_seen.json` (news watcher).
 
 ### `contrib/obs/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (Goblin Scout sightings; one file per market day; append-only)
@@ -171,6 +172,11 @@ authored "Goblin Ledger sync", not by the GitHub account.
 - `scores/<YYYY-MM>.jsonl` (by target month): scored forecasts, compact: `item, label, h_days, made, target, median,
   p10, p90, effect, actual, actual_from, log_err, naive_err, covered` (`Store.read_scores(months)`). The old single
   `scores.jsonl` is migrated on the first run.
+- `forecasts_v2/<YYYY-MM>.jsonl` and `scores_v2/<YYYY-MM>.jsonl` (from Dec 2, 2026; `forecast.shadow: v2`, the
+  default, while `forecast.model` is legacy): forecast v2 run beside the live model on the same inputs, logged once per
+  market day for the same items and horizons and scored the same way, with the same columns. Nothing reads them but
+  the shadow scorecard (`research.json` `forecasts.shadow`, docs/MODEL.md "Forecast v2 in the shadow"). Not gzipped by
+  the monthly compaction (a few MB a month).
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
 - `book/<house>/<YYYY-MM-DD>.csv.gz` (derived, kept for good; primary house, tracked items): one market day's

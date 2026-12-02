@@ -145,6 +145,7 @@ forecast:
   best_max_days: 14           # the furthest +Nd horizon "risk_adjusted" may pick (event peaks count wherever they fall)
   model: legacy               # "v2": fitted level model + empirical residual bands (docs/MODEL.md "Forecast v2"); off until the owner switches it
   cross_house: "off"          # "offset" (v2 only): add the item's gap to the other houses minus its usual gap (daily rows for daily-only houses)
+  shadow: v2                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,

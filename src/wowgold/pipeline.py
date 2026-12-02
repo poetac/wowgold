@@ -28,6 +28,7 @@ from .collect import primary_stats, run_collection, strip_private
 from .config import Paths, Settings, now_utc
 from .forecast import BAND_SCALE, Priors, forecast_items, log_forecasts, score_forecasts
 from .forecast import scorecard as forecast_scorecard
+from .forecast import shadow_scorecard
 from .lab import arena as lab_arena
 from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
                        resolve_names_via_search, trusted_vendor, update_item_metadata)
@@ -77,6 +78,7 @@ class Context:
     flip_watch: list = field(default_factory=list)
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
+    fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
     war_chest: dict = field(default_factory=dict)
     arena: object = None
     data_ts: datetime | None = None
@@ -227,8 +229,13 @@ def analyze(ctx: Context) -> None:
         fc_model = str(s.get("forecast.model", "legacy"))
         fc_cross = s.get("forecast.cross_house", "off")
         fc_cross = "off" if fc_cross in (None, False) else str(fc_cross)     # YAML reads a bare off as false
+        # forecast.shadow (default v2): while the live model is legacy, v2 also runs on the same inputs and its points
+        # are only logged and scored (learn/forecasts_v2, learn/scores_v2), so real scores decide the switch
+        fc_shadow = s.get("forecast.shadow", "v2")
+        fc_shadow = "off" if fc_shadow in (None, False) else str(fc_shadow)
+        shadow_on = fc_model == "legacy" and fc_shadow == "v2"
         others = None
-        if fc_model == "v2" and fc_cross == "offset":
+        if (fc_model == "v2" or shadow_on) and fc_cross == "offset":
             from .levelmodel import others_from_daily
             others = {}
             for h in s.all_houses:
@@ -253,6 +260,13 @@ def analyze(ctx: Context) -> None:
                                                        model=fc_model, cross_house=fc_cross, others=others)
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
+        if shadow_on:
+            shadow_forecast(ctx, dict(band_scale=float(s.get("forecast.band_scale", BAND_SCALE)), catch_up=catch,
+                                      recurring=bool(s.get("forecast.recurring_events", False)),
+                                      drift_mode=str(s.get("forecast.drift_mode", "legacy")),
+                                      best_target=str(s.get("forecast.best_target", "legacy")),
+                                      best_max_days=float(s.get("forecast.best_max_days", 14)),
+                                      cross_house=fc_cross, others=others), drift)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -482,6 +496,38 @@ def analyze(ctx: Context) -> None:
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, s.market_day(ctx.now)))
+
+
+def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:
+    """forecast.shadow: run forecast v2 on the live forecast's inputs (`kw`: forecast_items' keyword arguments but the
+    model). Its points go to ctx.fc_points_shadow, to be logged and scored only. Never raises: a failure is recorded
+    in ctx.health["forecast_shadow"] and the live forecast stands."""
+    try:
+        _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift, model="v2", **kw)
+        ctx.fc_points_shadow = pts
+        ctx.health["forecast_shadow"] = {"model": "v2", "points": int(len(pts)) if pts is not None else 0}
+    except Exception as exc:  # noqa: BLE001
+        ctx.fc_points_shadow = None
+        ctx.health["forecast_shadow"] = {"model": "v2", "error": f"{type(exc).__name__}: {exc}"[:300]}
+
+
+def learn_shadow(ctx: Context, store, recent: list[dict]) -> None:
+    """forecast.shadow: log the shadow's points once per market day (learn/forecasts_v2), score them like the live
+    ones (learn/scores_v2) and put the paired comparison beside the forecast scorecard (`recent`: the live model's
+    scores of the last 28 days). Nothing when no shadow ran; never raises."""
+    if ctx.fc_points_shadow is None:
+        return
+    s = ctx.settings
+    try:
+        log_forecasts(store, ctx.fc_points_shadow, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+                      market_day=s.market_day, ns="_v2")
+        sv = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day, ns="_v2")
+        recent_v2 = [r for r in store.read_monthly("learn/scores_v2", 2)
+                     if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
+        ctx.forecast_card["shadow"] = shadow_scorecard(recent, recent_v2, market_day=s.market_day)
+        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["scored"] = int(len(sv))
+    except Exception as exc:  # noqa: BLE001
+        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def setup_checklist(ctx: Context) -> list[dict]:
@@ -971,6 +1017,7 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)
+        learn_shadow(ctx, store, recent)
         try:        # a derived extra: never fails the run
             wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
             if wrote:

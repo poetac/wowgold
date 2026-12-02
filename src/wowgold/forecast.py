@@ -469,15 +469,19 @@ def cap_band(med: float, p10: float, p90: float, cap: float, p25: float | None =
     return med, min(p10, cap), min(p90, cap), min(p25, cap)
 
 
-def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] | None = None, market_day=None) -> int:
+def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] | None = None, market_day=None,
+                  ns: str = "") -> int:
     """Append forecast points for scoring (one set per market day per item).
 
     `market_day` (timestamp -> 'YYYY-MM-DD', days start 10:00 UTC: Settings.market_day) names the day; without it the
     UTC date does, as before Dec 2, 2026. A stamp written by the UTC-date version (no "basis") counts as covering
-    every market day up to its date, so the switch skips at most one market day's set and never logs one twice."""
+    every market day up to its date, so the switch skips at most one market day's set and never logs one twice.
+
+    `ns` names a separate log for a shadow model (forecast.shadow): "_v2" writes learn/forecasts_v2/ and keeps its own
+    day stamp in state/forecast_log_day_v2.json; the default "" is the live model's log, unchanged."""
     if points is None or points.empty:
         return 0
-    stamp = store.read_json("state/forecast_log_day.json", {}) or {}
+    stamp = store.read_json(f"state/forecast_log_day{ns}.json", {}) or {}
     if market_day is not None:
         day, basis = market_day(made), "market"
     else:
@@ -488,8 +492,8 @@ def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] |
     p = points if items is None else points[points["item"].isin(items)]
     p = p[p["label"].str.startswith("+")]
     rows = [dict(r, made=made.isoformat()) for r in p.to_dict("records")]
-    n = store.append_jsonl(f"learn/forecasts/{made.strftime('%Y-%m')}.jsonl", rows)
-    store.write_json("state/forecast_log_day.json", {"day": day, "basis": basis})
+    n = store.append_jsonl(f"learn/forecasts{ns}/{made.strftime('%Y-%m')}.jsonl", rows)
+    store.write_json(f"state/forecast_log_day{ns}.json", {"day": day, "basis": basis})
     return n
 
 
@@ -505,7 +509,7 @@ def _fc_key(r: dict) -> str:
 
 
 def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
-                    market_day=None, grace_hours: float = SCORE_GRACE_HOURS) -> pd.DataFrame:
+                    market_day=None, grace_hours: float = SCORE_GRACE_HOURS, ns: str = "") -> pd.DataFrame:
     """Score logged forecasts whose target time has passed. Appends to learn/scores/YYYY-MM.jsonl.
 
     Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
@@ -516,7 +520,10 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     A forecast whose target found no actual yet (a gap in the snapshots, or a market day not closed yet) is kept in
     state/scored_until.json `pending` and tried again on later runs until `grace_hours` past its target; then it is
     counted under `unscored` (reason "no data", per horizon) and dropped. Before Dec 2, 2026 such forecasts were
-    skipped for good, so the scorecard only ever saw the targets that had data (survivor bias)."""
+    skipped for good, so the scorecard only ever saw the targets that had data (survivor bias).
+
+    `ns` scores a shadow model's log the same way: "_v2" reads learn/forecasts_v2/, appends to learn/scores_v2/ and
+    keeps its own state/scored_until_v2.json; the default "" is the live model's, unchanged."""
     mday = market_day or _utc_day
     have_hourly = hourly is not None and not hourly.empty
     have_daily = daily is not None and not daily.empty
@@ -529,7 +536,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
         dd = dd.drop_duplicates(["item", "day"], keep="first").set_index(["item", "day"])["mkt_avg"]
     # each forecast has one target time; targets that fell in (until, now - 3h] are taken once, and the ones that
     # found no actual are retried from `pending` (never both: a pending target is at or before `until`)
-    state = store.read_json("state/scored_until.json", {}) or {}
+    state = store.read_json(f"state/scored_until{ns}.json", {}) or {}
     pending = set(state.get("pending") or [])
     unscored = dict(state.get("unscored") or {})
     hi = pd.Timestamp(now) - pd.Timedelta(hours=3)
@@ -537,7 +544,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     if hi <= lo and not pending:
         return pd.DataFrame()
     expire_before = pd.Timestamp(now) - pd.Timedelta(hours=grace_hours)
-    fdir = store.root / "learn" / "forecasts"
+    fdir = store.root / "learn" / f"forecasts{ns}"
     files = sorted(fdir.glob("*.jsonl")) if fdir.exists() else []
     out, still, seen = [], set(), set()
     expired: dict[str, int] = {}
@@ -599,12 +606,55 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             by[lab] = int(by.get(lab, 0)) + n
         unscored = {"reason": "no data", "total": int(unscored.get("total", 0)) + sum(expired.values()), "by_label": by}
     if out:
-        store.append_scores(out)
+        if ns:
+            from .store import SCORE_FIELDS
+            store.append_monthly(f"learn/scores{ns}", [{k: r[k] for k in SCORE_FIELDS if k in r} for r in out], "target")
+        else:
+            store.append_scores(out)
     st = {"until": max(hi, lo).isoformat(), "pending": sorted(still)}
     if unscored:
         st["unscored"] = unscored
-    store.write_json("state/scored_until.json", st)
+    store.write_json(f"state/scored_until{ns}.json", st)
     return pd.DataFrame(out)
+
+
+def shadow_scorecard(live: list[dict] | None, shadow: list[dict] | None, market_day=None, model: str = "v2") -> dict:
+    """The live model against its shadow (forecast.shadow), per horizon, on paired rows only: the same item, label and
+    market day the forecast was made (`market_day`: timestamp -> 'YYYY-MM-DD'; UTC date without it), both scored.
+    `miss` / `shadow_miss` are each model's median absolute % miss on those rows, `naive_miss` the stayed-put miss
+    where both have one, `covered` / `shadow_covered` how often the actual fell inside each 10%-90% band, and
+    `shadow_skill` > 0 means the shadow missed by less (1 - shadow median |log err| / live median |log err|)."""
+    mday = market_day or _utc_day
+
+    def keyed(rows):
+        out = {}
+        for r in rows or []:
+            if r.get("log_err") is None or not r.get("made"):
+                continue
+            out.setdefault((int(r["item"]), str(r.get("label")), mday(pd.Timestamp(r["made"]).to_pydatetime())), r)
+        return out
+
+    a, b = keyed(live), keyed(shadow)
+    pairs: dict[str, list] = {}
+    for k in sorted(set(a) & set(b)):
+        pairs.setdefault(k[1], []).append((a[k], b[k]))
+    rows = []
+    for label, ps in pairs.items():
+        ea = np.array([abs(float(x["log_err"])) for x, _ in ps])
+        eb = np.array([abs(float(y["log_err"])) for _, y in ps])
+        nv = [abs(float(x["naive_err"])) for x, _ in ps if x.get("naive_err") is not None]
+        hd = [float(x["h_days"]) for x, _ in ps if x.get("h_days") is not None]
+        r = {"label": label, "h_days": float(np.median(hd)) if hd else None, "n": len(ps),
+             "days": len({k[2] for k in set(a) & set(b) if k[1] == label}),
+             "miss": round(float(math.expm1(np.median(ea))), 4), "shadow_miss": round(float(math.expm1(np.median(eb))), 4),
+             "covered": round(float(np.mean([bool(x.get("covered")) for x, _ in ps])), 3),
+             "shadow_covered": round(float(np.mean([bool(y.get("covered")) for _, y in ps])), 3),
+             "shadow_skill": round(1 - float(np.median(eb)) / max(float(np.median(ea)), 1e-9), 3)}
+        if nv:
+            r["naive_miss"] = round(float(math.expm1(np.median(nv))), 4)
+        rows.append(r)
+    rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
+    return {"model": model, "rows": rows, "n": sum(r["n"] for r in rows), "days": max((r["days"] for r in rows), default=0)}
 
 
 def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30, min_days: int = 7) -> dict:

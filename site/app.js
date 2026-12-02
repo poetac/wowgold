@@ -1239,7 +1239,24 @@ function forecastCard(fc) {
            { key: "naive_miss", label: "If it stayed put", num: true, fmt: x => x.naive_miss === undefined ? "-" : `${(x.naive_miss * 100).toFixed(1)}%` },
            { key: "bias", label: "Bias", num: true, fmt: x => pctEl(x.bias) },
            { key: "covered", label: "Inside the range", num: true, fmt: x => x.covered === null ? "-" : `${Math.round(x.covered * 100)}%` }], rows),
-    h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came, over every scored forecast. Miss, same rows: the same, only on the forecasts that also have a stayed-put price, so it compares fairly with the next column. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident.")];
+    h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came, over every scored forecast. Miss, same rows: the same, only on the forecasts that also have a stayed-put price, so it compares fairly with the next column. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident."),
+    shadowCard(fc.shadow)];
+}
+
+function shadowCard(sh) {
+  // forecast.shadow: v2 runs beside the live model, logged and scored only; compared on the same item, horizon and day
+  const rows = (sh && sh.rows) || [];
+  if (!sh) return null;
+  if (!rows.length) return h("p", { class: "small muted" }, `${sh.model || "v2"} (shadow): no paired scores yet.`);
+  const pct = v => v === undefined || v === null ? "-" : `${(v * 100).toFixed(1)}%`;
+  return [h("h3", {}, `${sh.model || "v2"} (shadow)`),
+    table([{ key: "label", label: "Ahead" }, { key: "n", label: "Pairs", num: true },
+           { key: "miss", label: "Live miss", num: true, fmt: x => pct(x.miss) },
+           { key: "shadow_miss", label: "Shadow miss", num: true, fmt: x => pct(x.shadow_miss) },
+           { key: "covered", label: "Live in range", num: true, fmt: x => pct(x.covered) },
+           { key: "shadow_covered", label: "Shadow in range", num: true, fmt: x => pct(x.shadow_covered) },
+           { key: "shadow_skill", label: "Shadow skill", num: true, fmt: x => x.shadow_skill === undefined ? "-" : x.shadow_skill.toFixed(3) }], rows),
+    h("p", { class: "small muted" }, "The v2 model runs beside the live one and is only scored, on the same item, horizon and day. Shadow skill above 0 means v2 missed by less. Switching is the owner's call: forecast.model in config/settings.yaml.")];
 }
 
 async function viewCalendar() {
