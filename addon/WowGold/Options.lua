@@ -119,10 +119,10 @@ function O:Build()
 		hint:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
 		hint:SetWidth(520)
 		hint:SetText(c[3])
-		cb:SetScript("OnClick", function(self)
+		cb:SetScript("OnClick", WG.Guard("settings", function(self)
 			O.Set(self.key, self:GetChecked())
 			W.Sound(self:GetChecked() and "IG_MAINMENU_OPTION_CHECKBOX_ON" or "IG_MAINMENU_OPTION_CHECKBOX_OFF")
-		end)
+		end))
 		cb:SetScript("OnShow", function(self) self:SetChecked(O.Get(self.key)) end)
 		cb:SetChecked(O.Get(c[1]))
 		p.checks[c[1]] = cb
@@ -248,6 +248,7 @@ function WG:WriteReport()
 	add(string.format("data: generated %s, as of %s (%s), source %s", d.generated and d.generated > 0 and date("%Y-%m-%d %H:%M", d.generated) or "never",
 		d.dataAsOf and d.dataAsOf > 0 and date("%Y-%m-%d %H:%M", d.dataAsOf) or "never", WG.AgeText(d.dataAsOf), tostring(d.src)))
 	if WG.dataError then add("data error: " .. tostring(WG.dataError)) end
+	add(string.format("data schema %s (this addon reads %d)", tostring(d.schema), WG.DATA_SCHEMA))
 	if WG.dataDropped and #WG.dataDropped > 0 then
 		add("data fields dropped (wrong kind): " .. table.concat(WG.dataDropped, ", "))
 	end

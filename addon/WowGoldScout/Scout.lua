@@ -17,7 +17,8 @@
 --   tips = true (price lines on item tooltips: /scout tips off|on; files from 0.1 and 0.2 have none and start on),
 --   obs = { { t = epoch, k = "full" | "browse" | "commodity" | "item", r = realm, f = faction, z = zone, s = subzone,
 --             d = "item:minUnitBuyout:quantity:listings;..." }, ... },   -- oldest first, capped
---   bugs = { { u = uid, t = epoch, text = "...", v = version, build = "70399", z = zone }, ... },
+--   bugs = { { u = uid, t = epoch, text = "...", v = version, build = "70399", z = zone, errors = { "where: error" } }, ... },
+--   errs = { { t = epoch, where = "AUCTION_HOUSE_CLOSED", err = "..." }, ... },   -- errors it caught, the newest MAX_ERRS
 -- }
 --
 -- The file stays small: at most MAX_OBS snapshots, MAX_FULL of them Full Scans, nothing older than KEEP_DAYS, and
@@ -38,6 +39,7 @@ S.BUCKET_SECONDS = 120     -- browsing and searches within two minutes go into o
 S.FULL_GAP = 300           -- a second Full Scan event within five minutes is the same scan
 S.CHUNK = 2000             -- auctions read per frame during a Full Scan (keeps the game smooth)
 S.MAX_BUGS = 20
+S.MAX_ERRS = 10            -- errors caught and kept (they go along with a bug report)
 S.MAX_BYTES = 3000000      -- about 3 MB on disk in all: a friend's file never grows past one upload
 S.WARN_SHARE = 0.6         -- /scout mentions the file's size once it is past 60% of that
 
@@ -65,6 +67,8 @@ function S.InitDB()
 	if type(DB.id) ~= "string" or not DB.id:match("^s%-%x+$") then DB.id = randomId() end
 	if type(DB.obs) ~= "table" then DB.obs = {} end
 	if type(DB.bugs) ~= "table" then DB.bugs = {} end
+	if type(DB.errs) ~= "table" then DB.errs = {} end
+	while #DB.errs > S.MAX_ERRS do table.remove(DB.errs, 1) end
 	if type(DB.tips) ~= "boolean" then DB.tips = true end
 	S.ResetIndex()
 	while #DB.bugs > S.MAX_BUGS do table.remove(DB.bugs, 1) end
@@ -78,6 +82,32 @@ local function where()
 	local zone = GetRealZoneText and GetRealZoneText() or nil
 	local sub = GetSubZoneText and GetSubZoneText() or nil
 	return realm, faction, zone, sub
+end
+
+-- An error in a handler, a timer or a command never reaches the game (a Lua error dialog mid-play): it is kept in
+-- WowGoldScoutDB.errs, said once a session in chat, counted in /scout, and sent along with the next bug report.
+local errorSaid = false
+function S.ReportError(where, err)
+	local e = { t = now(), where = tostring(where), err = tostring(err):sub(1, 300) }
+	if DB then
+		table.insert(DB.errs, e)
+		while #DB.errs > S.MAX_ERRS do table.remove(DB.errs, 1) end
+	end
+	S.sessionErrors = (S.sessionErrors or 0) + 1
+	if S.debug then
+		say("|cffff5050" .. e.where .. ": " .. e.err .. "|r")
+	elseif not errorSaid then
+		errorSaid = true
+		say("caught an error (" .. e.where .. ") and kept recording. /scout bug <what you were doing> tells the owner.")
+	end
+end
+
+function S.Guard(where, fn)
+	return function(...)
+		local ok, a, b, c = pcall(fn, ...)
+		if ok then return a, b, c end
+		S.ReportError(where, a)
+	end
 end
 
 -------------------------------------------------------------------------------- collecting
@@ -249,7 +279,7 @@ function S.OnFullScan()
 			end
 		end
 		if i < total then
-			C_Timer.After(0, step)
+			C_Timer.After(0, step)   -- step is its own pcall
 			return
 		end
 		S.reading = false
@@ -269,7 +299,7 @@ function S.OnFullScan()
 		local ok, err = pcall(read)
 		if not ok then
 			S.reading = false
-			if S.debug then say("|cffff5050Full Scan: " .. tostring(err) .. "|r") end
+			S.ReportError("full scan", err)
 		end
 	end
 	step()
@@ -286,6 +316,12 @@ function S.Bug(text)
 	local zone = GetRealZoneText and GetRealZoneText() or nil
 	local r = { u = string.format("%d-%04x", now(), math.random(0, 65535)), t = now(), text = text:sub(1, 1000),
 		v = VERSION, build = build and tostring(build) or nil, z = zone, addon = "scout" }
+	local errs = {}
+	for i = math.max(1, #DB.errs - 2), #DB.errs do
+		local e = DB.errs[i]
+		if type(e) == "table" then errs[#errs + 1] = tostring(e.where) .. ": " .. tostring(e.err) end
+	end
+	if #errs > 0 then r.errors = errs end
 	table.insert(DB.bugs, r)
 	while #DB.bugs > S.MAX_BUGS do table.remove(DB.bugs, 1) end
 	return r
@@ -438,7 +474,7 @@ local function onTooltip(tooltip, data)
 		itemID = ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
 	end
 	local ok, err = pcall(addTooltip, tooltip, itemID)
-	if not ok and S.debug then say("|cffff5050tooltip: " .. tostring(err) .. "|r") end
+	if not ok then S.ReportError("tooltip", err) end
 end
 S.OnTooltip = onTooltip
 
@@ -552,6 +588,12 @@ function S.Status()
 	if w > 0 then
 		table.insert(lines, string.format("%s just seen are stored when you close the auction house.", plural(w, "price")))
 	end
+	local nerr = #(DB and DB.errs or {})
+	if nerr > 0 then
+		local last = DB.errs[nerr]
+		table.insert(lines, string.format("%s caught (the last %s, in %s); /scout bug <what you were doing> tells the owner.",
+			plural(nerr, "error"), ago(last.t), tostring(last.where)))
+	end
 	local bytes = S.Bytes()
 	if bytes > S.MAX_BYTES * S.WARN_SHARE then
 		table.insert(lines, string.format("The saved file is about %s of its %s cap; the oldest sightings are dropped first.",
@@ -588,7 +630,7 @@ S.HELP = {
 }
 
 local function slash(msg)
-	msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	msg = tostring(msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	local cmd, rest = msg:match("^(%S+)%s*(.-)$")
 	cmd = (cmd or ""):lower()
 	if DB == nil then S.InitDB() end
@@ -622,6 +664,7 @@ local function slash(msg)
 		for _, l in ipairs(S.HELP) do say(l) end
 	end
 end
+slash = S.Guard("slash", slash)
 S.Slash = slash
 SLASH_GOBLINSCOUT1 = "/scout"
 SLASH_GOBLINSCOUT2 = "/goblinscout"
@@ -631,12 +674,12 @@ SlashCmdList["GOBLINSCOUT"] = slash
 -------------------------------------------------------------------------------- addon compartment
 -- The TOC names these for the addon compartment (the game calls them with the addon's name first). A click prints
 -- the status; it does nothing in the game.
-function GoblinScout_OnAddonCompartmentClick()
+GoblinScout_OnAddonCompartmentClick = S.Guard("compartment", function()
 	if DB == nil then S.InitDB() end
 	for _, l in ipairs(S.Status()) do say(l) end
-end
+end)
 
-function GoblinScout_OnAddonCompartmentEnter(_, menuButton)
+local function compartmentEnter(_, menuButton)
 	if not GameTooltip then return end
 	if DB == nil then S.InitDB() end
 	GameTooltip:SetOwner(menuButton or UIParent, "ANCHOR_LEFT")
@@ -647,6 +690,7 @@ function GoblinScout_OnAddonCompartmentEnter(_, menuButton)
 	GameTooltip:AddLine("Click: print this in chat.", 0.6, 0.6, 0.6)
 	GameTooltip:Show()
 end
+GoblinScout_OnAddonCompartmentEnter = S.Guard("compartment", compartmentEnter)
 
 function GoblinScout_OnAddonCompartmentLeave()
 	if GameTooltip then GameTooltip:Hide() end
@@ -674,6 +718,6 @@ local frame = CreateFrame("Frame")
 for e in pairs(handlers) do pcall(frame.RegisterEvent, frame, e) end
 frame:SetScript("OnEvent", function(_, event, ...)
 	local ok, err = pcall(handlers[event], ...)
-	if not ok and S.debug then say("|cffff5050" .. event .. ": " .. tostring(err) .. "|r") end
+	if not ok then S.ReportError(event, err) end
 end)
 S.frame = frame

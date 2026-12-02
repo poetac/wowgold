@@ -15,21 +15,25 @@ local OLD_BUY_LIST = "WowGold buys"   -- the list's name before the rebrand; rem
 WG.BUY_LIST = BUY_LIST
 
 -------------------------------------------------------------------------------- Auctionator bridge
+-- Auctionator's public API (v1), or nil when it isn't loaded or isn't shaped as this addon knows it. Every call into
+-- it is a pcall and checks what came back: another Auctionator version must never break a screen.
 local function auc()
-	return Auctionator and Auctionator.API and Auctionator.API.v1
+	local a = rawget(_G, "Auctionator")
+	local api = type(a) == "table" and type(a.API) == "table" and a.API.v1
+	return type(api) == "table" and api or nil
 end
 WG.Auctionator = auc
 
 -- Auctionator's latest scanned minimum for an item, and how many days old that scan is (nil when unknown)
 function WG.AuctionatorPrice(itemID)
 	local api = auc()
-	if not (api and itemID and api.GetAuctionPriceByItemID) then return nil end
+	if not (api and itemID and type(api.GetAuctionPriceByItemID) == "function") then return nil end
 	local ok, price = pcall(api.GetAuctionPriceByItemID, CALLER, itemID)
-	if not ok or not price then return nil end
+	if not ok or type(price) ~= "number" or price ~= price then return nil end
 	local age
-	if api.GetAuctionAgeByItemID then
+	if type(api.GetAuctionAgeByItemID) == "function" then
 		local ok2, a = pcall(api.GetAuctionAgeByItemID, CALLER, itemID)
-		if ok2 then age = a end
+		if ok2 and type(a) == "number" then age = a end
 	end
 	return price, age
 end
@@ -468,7 +472,7 @@ function WG:OnEnteringWorld(isInitialLogin, isReloadingUi)
 		for _, l in ipairs(WG.SummaryLines()) do WG:Print(l) end
 	end
 	-- after the login chatter, so it isn't buried
-	if C_Timer and C_Timer.After then C_Timer.After(isReloadingUi and 1 or 4, say) else say() end
+	WG.After(isReloadingUi and 1 or 4, "summary", say)
 end
 
 local refreshQueued = false
@@ -483,7 +487,7 @@ function WG:QueueRefresh(delay)
 	if refreshQueued then return end
 	if not ((WG.QuestLog and WG.QuestLog:IsShown()) or (WG.AHPanel and WG.AHPanel:IsShown())) then return end
 	refreshQueued = true
-	if C_Timer and C_Timer.After then C_Timer.After(delay or 0.3, refreshVisible) else refreshVisible() end
+	WG.After(delay or 0.3, "refresh", refreshVisible)
 end
 
 -- An item's name or icon arrived from the server: redraw only if it's on screen (the name resolver asks for
@@ -519,7 +523,7 @@ local HELP = {
 }
 
 local function slash(msg)
-	msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	msg = tostring(msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	local cmd, rest = msg:match("^(%S+)%s*(.-)$")
 	cmd = (cmd or ""):lower()
 	if cmd == "debug" then
@@ -572,6 +576,7 @@ local function slash(msg)
 		WG:Print("unknown command \"" .. cmd .. "\". /gl help lists them.")
 	end
 end
+slash = WG.Guard("slash", slash)
 WG.Slash = slash
 
 SLASH_GOBLINLEDGER1 = "/gl"
