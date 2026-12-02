@@ -38,7 +38,7 @@ permissions:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60     # about 25-35 min with a month of archives (item sampling caps it)
     permissions:
       contents: write   # read the archive releases, push the reports to main
     env:
