@@ -15,6 +15,7 @@ import gzip
 import io
 import json
 import os
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -396,7 +397,11 @@ class Store:
         tmp = self.cache / f"prev_{house}.csv.gz.tmp"
         df.to_csv(tmp, index=False, compression="gzip")
         os.replace(tmp, p)
-        (self.cache / f"prev_{house}.ts").write_text(ts.isoformat())
+        # the time too goes aside first: a torn or empty .ts made load_prev drop the whole baseline
+        t = self.cache / f"prev_{house}.ts"
+        t_tmp = t.with_name(t.name + ".tmp")
+        t_tmp.write_text(ts.isoformat())
+        os.replace(t_tmp, t)
 
     def load_prev(self, house: int) -> tuple[pd.DataFrame | None, datetime | None]:
         p = self.cache / f"prev_{house}.csv.gz"
@@ -427,10 +432,23 @@ class Store:
                     cols = head
             except (OSError, EOFError):
                 pass
+        old = b""
+        if p.exists():
+            old = p.read_bytes()
+            if not _gzip_complete(old):
+                # a torn member at the end (a run killed mid-append before appends were atomic, a full disk):
+                # every member after it would be unreadable too, and the day's daily rows read nothing. Keep the
+                # complete lines and go on from there.
+                text = _gunzip_salvage(old)
+                self.warnings.append(f"{p.name}: repaired a torn archive ({len(text.splitlines())} lines kept)")
+                old = gzip.compress(text.encode("utf-8"), mtime=0) if text else b""
         buf = io.StringIO()
-        rows.reindex(columns=cols).to_csv(buf, header=not p.exists(), index=False)
-        with gzip.open(p, "at", encoding="utf-8") as f:
-            f.write(buf.getvalue())
+        rows.reindex(columns=cols).to_csv(buf, header=not old, index=False)
+        # one more gzip member, written next to the file and moved over it: a run killed mid-write leaves the
+        # archive as it was, never with half a member at its end
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_bytes(old + gzip.compress(buf.getvalue().encode("utf-8"), mtime=0))
+        os.replace(tmp, p)
         return p
 
     def close_days(self, house: int, current_day: str, book_items: set[int] | None = None) -> list[pd.DataFrame]:
@@ -521,16 +539,69 @@ BOOK_COLUMNS = ["day", "item", "obs", "min_high", "n_avg", "p10_avg", "p25_avg",
                 "d25_avg", "cost10_avg"]
 
 
+def _gzip_complete(data: bytes) -> bool:
+    """Whether every gzip member in `data` is whole (decompressed a megabyte at a time and thrown away)."""
+    pos, n, step = 0, len(data), 1 << 20
+    while pos < n:
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        i = pos
+        try:
+            while not d.eof and i < n:
+                d.decompress(data[i:i + step])
+                i = min(n, i + step)
+        except zlib.error:
+            return False
+        if not d.eof:
+            return False
+        pos = i - len(d.unused_data)
+    return True
+
+
+def _gunzip_salvage(data: bytes) -> str:
+    """The complete lines of a gzip file whose end is torn: every whole member, and the whole lines of the first
+    broken one. (Python's gzip, and pandas with it, raise on such a file and return nothing at all.)"""
+    out: list[bytes] = []
+    pos = 0
+    while pos < len(data):
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            out.append(d.decompress(data[pos:]))
+        except zlib.error:
+            break
+        if not d.eof:
+            break
+        pos = len(data) - len(d.unused_data)
+    text = b"".join(out)
+    return text[: text.rfind(b"\n") + 1].decode("utf-8", "replace")
+
+
+def _read_archive(path: Path | str) -> pd.DataFrame | None:
+    """A day's archive, forgiving: a torn end costs the torn snapshot, not the day. The same snapshot appended
+    twice (a forced re-run, a run whose cache was saved twice) counts once."""
+    try:
+        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
+    except pd.errors.EmptyDataError:
+        return None
+    except (OSError, EOFError, zlib.error):
+        try:
+            text = _gunzip_salvage(Path(path).read_bytes())
+            a = pd.read_csv(io.StringIO(text), on_bad_lines="skip") if text else None
+        except (OSError, pd.errors.EmptyDataError):
+            return None
+        if a is None:
+            return None
+    if "ts" in a and "item" in a:
+        a = a.drop_duplicates(["ts", "item"], keep="last")
+    return a
+
+
 def book_from_archive(path: Path | str, day: str, items: set[int] | None = None) -> pd.DataFrame | None:
     """One market day's order-book shape per item, from that day's archive of every snapshot: derived data, kept for
     good after the hourly rows (raw, 30 days) are gone. The day's highest lowest buyout (with min_low/min_med in the
     daily rows: the intraday range), and the averages of the listings count, the quantity-weighted 10th/25th/50th
     percentile prices, the units within 5/10/25% of the lowest and the cost of those within 10%."""
-    try:
-        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
-    except (OSError, EOFError, pd.errors.EmptyDataError):
-        return None
-    if a.empty or "item" not in a:
+    a = _read_archive(path)
+    if a is None or a.empty or "item" not in a:
         return None
     for c in ("qty", "min", "n", "p10", "p25", "p50", "d5", "d10", "d25", "cost10"):
         a[c] = pd.to_numeric(a[c], errors="coerce") if c in a else np.nan
@@ -553,11 +624,8 @@ def book_from_archive(path: Path | str, day: str, items: set[int] | None = None)
 def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
     """A market day's daily rows from its archive (every snapshot of every item): typical prices, the median lowest
     buyout, real supply, and sales over the hours that were actually measured (`hours_covered`)."""
-    try:
-        a = pd.read_csv(path, compression="gzip", on_bad_lines="skip")
-    except (OSError, EOFError, pd.errors.EmptyDataError):
-        return None
-    if a.empty or "item" not in a:
+    a = _read_archive(path)
+    if a is None or a.empty or "item" not in a:
         return None
     if "gap_h" not in a:   # archived before gap_h existed: each measured snapshot covered about an hour
         a["gap_h"] = np.where(pd.to_numeric(a["sold_lo"], errors="coerce").fillna(-1) >= 0, 1.0, -1.0)

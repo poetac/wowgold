@@ -59,9 +59,20 @@ jobs:
         run: |
           git config --global user.name "wowgold-bot"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code origin refs/heads/data >/dev/null; then
+          # ls-remote --exit-code answers 2 only when the remote has no such branch; any other failure (a network
+          # blip, a GitHub outage) used to fall through to "create it": a run on an empty orphan data branch
+          rc=0
+          for i in 1 2 3; do
+            rc=0; git ls-remote --exit-code origin refs/heads/data >/dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] && break
+            sleep $((i * 5))
+          done
+          if [ "$rc" = 0 ]; then
             for i in 1 2 3; do git fetch -q --depth=1 origin data && break; sleep $((i * 5)); done
             git worktree add -B data datastore origin/data
+          elif [ "$rc" != 2 ]; then
+            echo "::error::could not reach the data branch (git ls-remote exit $rc); not starting a new one"
+            exit 1
           else
             git worktree add --detach datastore
             cd datastore
@@ -143,7 +154,11 @@ jobs:
         run: |
           ARGS="--collect-only --no-alerts"
           if [ "$MODE" = "force" ]; then ARGS="$ARGS --force"; fi
-          python -m wowgold run $ARGS
+          # The run exits 1 when any step reported an error (a suspect primary house, a metadata hiccup) even though
+          # its snapshots were taken. The outputs below must still be written: without save_cache the run cache
+          # (previous snapshot, the day's archive with this hour's rows) was not saved while the data branch moved on.
+          rc=0
+          python -m wowgold run $ARGS || rc=$?
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           try:
@@ -159,6 +174,7 @@ jobs:
           closed = bool(h.get("days_closed"))
           print(f"save_cache={'true' if new or closed else 'false'}")
           EOF
+          exit $rc
 
       - name: Commit the new snapshot
         if: always() && steps.collect.outcome != 'skipped'

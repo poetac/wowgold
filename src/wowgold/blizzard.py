@@ -97,9 +97,18 @@ class BlizzardClient:
         )
         if r.status_code != 200:
             raise ApiError(f"OAuth failed: HTTP {r.status_code}")
-        body = r.json()
-        self._token = body["access_token"]
-        self._token_expiry = time.time() + float(body.get("expires_in", 3600))
+        # a 200 with an HTML page or a body without a token (an outage page, a proxy) is an API error like any other,
+        # never a KeyError/ValueError that reads like a bug in our code
+        try:
+            body = r.json()
+            token = str(body["access_token"])
+            expires = float(body.get("expires_in") or 3600)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise ApiError("OAuth failed: no token in the answer") from None
+        if not token:
+            raise ApiError("OAuth failed: empty token")
+        self._token = token
+        self._token_expiry = time.time() + expires
         return self._token
 
     # --------------------------------------------------------------- request
@@ -132,16 +141,25 @@ class BlizzardClient:
                 return ApiResponse(304, None, r.headers.get("Last-Modified") or if_modified_since, url)
             if r.status_code == 401:  # token expired early
                 self._token = None
+                last_exc = ApiError(f"HTTP 401 for {path}")
                 continue
             if r.status_code in (429, 500, 502, 503, 504):
-                time.sleep(min(30, 2 ** (attempt + 1)))
+                time.sleep(_retry_wait(r, attempt))
                 last_exc = ApiError(f"HTTP {r.status_code} for {path}")
                 continue
             if r.status_code == 404:
                 return ApiResponse(404, None, None, url)
             if r.status_code != 200:
                 raise ApiError(f"HTTP {r.status_code} for {path}")
-            return ApiResponse(200, r.json(), r.headers.get("Last-Modified"), url)
+            # A 200 whose body is not JSON (a cut-off transfer of the 20 MB auctions file, an HTML maintenance page)
+            # is retried like a 5xx: before, the ValueError escaped and cost the house this run without a retry.
+            try:
+                data = r.json()
+            except ValueError:
+                time.sleep(min(8, 2 ** attempt))
+                last_exc = ApiError(f"unreadable body for {path}")
+                continue
+            return ApiResponse(200, data, r.headers.get("Last-Modified"), url)
         raise ApiError(f"giving up on {path}: {last_exc}")
 
     # -------------------------------------------------------------- dynamic
@@ -187,6 +205,18 @@ class BlizzardClient:
     def recipe(self, recipe_id: int) -> dict | None:
         r = self.get(f"/data/wow/recipe/{recipe_id}", self.static_ns)
         return r.data if r.status == 200 else None
+
+
+def _retry_wait(r: requests.Response, attempt: int) -> float:
+    """Seconds to wait before retrying a 429/5xx: the server's Retry-After when it gives one in seconds (Blizzard
+    sends it with 429s), else exponential; never over 30 s, so one house can't eat the run's time budget."""
+    try:
+        ra = float(r.headers.get("Retry-After", ""))
+        if ra >= 0:
+            return min(30.0, ra)
+    except (TypeError, ValueError):
+        pass
+    return float(min(30, 2 ** (attempt + 1)))
 
 
 def localized(value: Any, locale: str = "en_US") -> Any:
