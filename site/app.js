@@ -41,12 +41,73 @@ async function load(name) {
   const bust = Math.floor(Date.now() / 120000);
   const p = fetch(`data/${name}.json?v=${bust}`).then(async r => {
     if (!r.ok) { const e = new Error(`${name}: HTTP ${r.status}`); e.status = r.status; throw e; }
-    try { return await r.json(); } catch (e) { throw new Error(`${name}: not readable (${e.message})`); }
+    let body;
+    try { body = await r.json(); } catch (e) { throw new Error(`${name}: not readable (${e.message})`); }
+    noteCopy(name, r);
+    return body;
   });
   cache[name] = p;
   p.catch(() => { if (cache[name] === p) delete cache[name]; });
   return p;
 }
+
+// ------------------------------------------------------------------ offline (site/sw.js)
+// The service worker keeps the last good copy of every data file; with no signal it serves that copy and marks it.
+// Switch: SW_ENABLED = false stops registering it for everyone; ?sw=off on this phone unregisters it and clears its
+// store (remembered), ?sw=on brings it back.
+const SW_ENABLED = true;
+const SW_PREFIX = "goblin-ledger-";
+const copies = new Map();                            // data file -> time its copy was saved, while it shows a copy
+function noteCopy(name, r) {
+  if (r.headers.get("x-goblin-from-cache")) copies.set(name, r.headers.get("x-goblin-saved-at") || "");
+  else copies.delete(name);
+  showOffline();
+}
+function savedWhen(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  const t = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (_, x) => ` ${x.toLowerCase()}m`);
+  return d.toDateString() === new Date().toDateString() ? t : `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} at ${t}`;
+}
+function showOffline() {
+  const bar = document.getElementById("offline");
+  if (!bar) return;
+  if (!copies.size) { bar.hidden = true; bar.textContent = ""; return; }
+  const oldest = [...copies.values()].filter(Boolean).sort()[0];
+  const when = oldest ? savedWhen(oldest) : "";
+  bar.replaceChildren(h("strong", null, "Offline:"), when ? ` showing what was saved at ${when}.` : " showing the last saved copy.",
+    " It refreshes by itself when the signal comes back.");
+  bar.hidden = false;
+}
+async function swClear() {
+  try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* none */ }
+  try { for (const k of await caches.keys()) if (k.startsWith(SW_PREFIX)) await caches.delete(k); } catch (e) { /* none */ }
+}
+function swOn() {
+  let off = false;
+  try { off = localStorage.getItem("sw") === "off"; } catch (e) { /* none */ }
+  return SW_ENABLED && !off && "serviceWorker" in navigator;
+}
+function swSetup() {
+  if (!("serviceWorker" in navigator)) return;
+  const q = new URLSearchParams(location.search).get("sw");
+  if (q === "off" || q === "on") {
+    try { localStorage.setItem("sw", q); } catch (e) { /* private mode: this visit only */ }
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+  let off = q === "off";
+  try { off = off || localStorage.getItem("sw") === "off"; } catch (e) { /* keep q */ }
+  if (!SW_ENABLED || off) { swClear(); return; }
+  navigator.serviceWorker.register("sw.js").catch(() => { /* not served over https or blocked: the page works without it */ });
+}
+// back online: drop the copies and read everything fresh
+window.addEventListener("online", () => {
+  if (!copies.size && !routeFailed) return;
+  for (const k of Object.keys(cache)) delete cache[k];
+  copies.clear(); showOffline();
+  loadedAt = Date.now(); dataSource = null; freshArgs = null;
+  route();
+});
 
 function moneyText(c) {
   if (c === null || c === undefined || Number.isNaN(c)) return "-";
@@ -1313,7 +1374,10 @@ async function viewStatus(paint) {
     h("details", { class: "table" }, h("summary", null, `Pipeline details (${steps.filter(([, v]) => v.ok).length} of ${steps.length} steps ok)`),
       h("ul", { class: "steps" }, steps.map(([k, v]) => h("li", null, h("span", null, k.replace(/_/g, " ")), h("span", { class: v.ok ? "ok" : "bad" }, v.ok ? `ok, ${v.seconds}s` : "failed"))))),
     (sm.unresolved_names || []).length ? section("Names not found in Forever", h("p", { class: "small muted" }, sm.unresolved_names.join(", "))) : null,
-    h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")));
+    h("div", { class: "actions" }, h("a", { class: "btn", href: `${GH}/actions` }, "Workflow runs"), h("a", { class: "btn", href: `${GH}/tree/data` }, "Data branch"), h("a", { class: "btn", href: `${GH}/releases` }, "Archives")),
+    h("p", { class: "small muted", id: "swnote" }, swOn()
+      ? "This phone keeps the last copy of every page you open, to read on a walk with no signal. To stop that, open the dashboard with ?sw=off at the end of its address."
+      : "Offline copies are off on this phone. Open the dashboard with ?sw=on at the end of its address to turn them back on."));
 }
 
 // ------------------------------------------------------------------ the Gurubashi Arena
@@ -1563,6 +1627,7 @@ async function viewArena(paint) {
 const routes = { today: viewToday, bets: viewBets, arena: viewArena, market: viewMarket, holdings: viewHoldings,
                  crafting: viewCrafting, research: viewResearch, calendar: viewCalendar, status: viewStatus };
 let routeSeq = 0;
+let routeFailed = false;
 async function route() {
   hideTip();
   const seq = ++routeSeq;
@@ -1574,7 +1639,9 @@ async function route() {
   try {
     if (name === "item" && arg) await viewItem(decodeURIComponent(arg), mine);
     else await (routes[name] || viewToday)(mine);
+    if (seq === routeSeq) routeFailed = false;
   } catch (err) {
+    if (seq === routeSeq) routeFailed = true;
     const missing = err && err.status === 404;
     mine(h("h1", { class: "hero" }, missing ? "This page has no data yet" : "Couldn't load this page"),
       h("p", { class: "lede" }, missing ? "The pipeline hasn't published it yet. Check Status; the next run comes while your Mac is awake."
@@ -1598,3 +1665,4 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); document.querySelectorAll(".bottombar details").forEach(d => { d.open = false; }); });
 route();
+swSetup();

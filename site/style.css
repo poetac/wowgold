@@ -357,6 +357,12 @@ ul.changes li { margin: 0.15rem 0; overflow-wrap: anywhere; }
   background: color-mix(in srgb, var(--warning) 14%, var(--page)); border-top: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); font-size: 0.95rem; }
 
+/* Offline: blue, not amber. Amber says the prices are old; blue says this phone has no signal and shows its last copy. */
+.offlinebar { max-width: 1180px; margin: 0 auto 0.4rem; padding: 0.55rem max(1rem, env(safe-area-inset-left)); color: var(--ink);
+  background: color-mix(in srgb, var(--series-1) 16%, var(--page)); border-top: 1px solid color-mix(in srgb, var(--series-1) 50%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--series-1) 50%, transparent); font-size: 0.95rem; }
+.offlinebar strong { font-weight: 700; }
+
 /* ---------------------------------------------------------------- tap targets */
 summary { min-height: 44px; display: list-item; padding: 0.5rem 0; }
 details.table summary, .why-trust summary { padding: 0.55rem 0; }
