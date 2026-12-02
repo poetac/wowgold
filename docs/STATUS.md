@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-12-02 ~01:30 UTC (friends' sightings and bug reports, a pull request); 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,45 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Dec 1, ~7:30 pm to 10:30 pm Phoenix: the forecast measured and rebuilt (pull request #17, not merged)
+- **A walk-forward backtest** (`wowgold.backtest`, `research/forecast/`): the forecast replayed causally on the hourly
+  archives, dev houses 111 113 116 117 120, houses 114 and 124 held out and scored once. The legacy forecast is the
+  12-hour median with a band; it loses to the last price at 6 and 12 hours, ties at a day, and its 10-90% band held
+  53-67% (every item's volatility falls back to 0.08 with under three days of history).
+- **Forecast v2** (`forecast.model`, default legacy; `levelmodel.py`): a fitted pull from the 48-hour median toward the
+  last price by liquidity and sign, bands from its own past misses, event effects taken out before the fit. Held out
+  (114 and 124, once): one-day miss 20.0% -> 16.1%, coverage 58% -> 83%; 114 alone 16.9% -> 13.7%. Red-teamed first
+  (keep with fixes; all six fixed). Three origin days only; nothing past 2 days tested.
+- **v2 runs as a shadow** (`forecast.shadow: v2`): logged and scored beside legacy (`learn/forecasts_v2`,
+  `learn/scores_v2`), a "v2 (shadow)" table on the dashboard. Nothing he sees changes.
+- **Audit fixes**: volatility on closed market days (legacy keeps the old one: the new one narrowed its band further),
+  scan-only trust, forecasts in a data gap no longer dropped from scoring, a cap no longer collapses a band, log day
+  = market day, `miss_paired`; switches `drift_mode`, `best_target` (default legacy). calibrate_fit resolves curated tags.
+- **Studies**: drift at 3-14 days adds nothing measurable; the wager cards' chances run far too low on API data (hit
+  said 5.6%, happened 22.7%); a pooled seven-house panel model gives better bands up to 12h but a worse point
+  forecast beyond (a research variant only).
+- **He switched the live forecast to v2** (decision card, Dec 2, 12:14 am Phoenix): `forecast.model: v2` takes effect
+  when the pull request merges; the shadow stops by itself then, and the live scorecard scores v2 from that day.
+- **Research update 20261202-0503 applied** (he left it to the session's judgement, 12:32 am Phoenix): early_premium's
+  early drift -4% -> 0, pre_raid_bis -1% -> -5%/wk, two goods tracked, the two notes accepted; the +9.6%/wk drift
+  on every item (02) ignored; the elemental farm lift (01) stays pending until E1's verdict on Dec 16.
+
+## Dec 1, ~6:30 pm Phoenix: friends' sightings and bug reports (a pull request, not merged yet)
+- **Goblin Scout** (`addon/WowGoldScout`): a small separate addon that remembers what a player sees at the auction
+  house between the hourly API snapshots (browsing, searches, Auctionator's Full Scan), each with its second, in its
+  own SavedVariables. Listens only; never reads a seller. The Mac sync uploads the owner's; friends' uploaders
+  (`friends/mac`, `friends/windows`) post theirs to a Discord webhook made per friend, which Nixxle reads from a
+  scans channel. No GitHub token leaves the owner's hands. Stored in `contrib/obs/` under an alias, merged across
+  friends by `contrib.view()`, checked against the API by `contrib.agreement()`. Nothing uses them in prices or
+  forecasts yet: that is a study and the owner's decision.
+- **Bug reports**: Goblin Ledger's settings button and `/gl bug`, Goblin Scout's `/scout bug`, Discord's `bug ...`.
+  Queued in `inbox/bugs.jsonl`, filed as GitHub issues labelled `bug-report` by Nixxle's run (once each: a marker
+  in the issue).
+- **For the owner to do once merged**: make the scans channel and the secret `DISCORD_SCANS_CHANNEL_ID`, a webhook
+  per friend, their aliases and webhook ids in `config/contributors.yaml`, and run `mac/install.sh` again
+  (docs/FRIENDS.md). Not tested against the live game: the addon events and the replicate list are from the API
+  as documented, checked in the mock client only.
 
 ## Nov 30, 2:47 to 3:30 pm Phoenix: the first daily study session (scheduled; nobody watching)
 - **Rerun on two days, and one day later for the first time** (`research/AGENDA.md`, the Log has every number).

@@ -24,7 +24,7 @@ concurrency:
 
 permissions:
   contents: write   # main (decisions) and data (inbox state)
-  issues: write     # tick research-update issues
+  issues: write     # tick research-update issues; file bug reports (inbox/bugs.jsonl) as issues
   actions: write    # ask collect for a fresh analysis after a decision
 
 jobs:
@@ -37,6 +37,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Keep the webhook out of the logs
+        env:
+          W: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -n "$W" ]; then echo "::add-mask::${W#*/api/webhooks/}"; echo "::add-mask::${W##*/}"; fi
 
       # Only what the bot reads and writes, without the history's blobs (F08): the data branch grows by gigabytes.
       - name: Check out the data branch (bot state only)
@@ -52,6 +58,7 @@ jobs:
             state
             inbox
             ledger
+            contrib
           sparse-checkout-cone-mode: true
 
       - name: No data branch yet
@@ -80,10 +87,12 @@ jobs:
                   return {}
           done = state("inbox.json").get("done", {})
           waiting = [u for u in uids(os.path.join(root, "inbox", "decisions.jsonl")) if u and u not in done]
-          owed = any((state("discord.json").get("outbox") or {}).get(k) for k in ("replies", "summary", "report", "decided"))
+          owed = any((state("discord.json").get("outbox") or {}).get(k) for k in ("replies", "summary", "report", "decided", "scan_acks"))
+          filed = state("bugs.json").get("filed", {})
+          bugs = [u for u in uids(os.path.join(root, "inbox", "bugs.jsonl")) if u and u not in filed]
           bot = os.environ.get("BOT_TOKEN_SET") == "true"
           print(f"bot={'true' if bot else 'false'}")
-          print(f"run={'true' if bot or waiting or owed else 'false'}")
+          print(f"run={'true' if bot or waiting or owed or bugs else 'false'}")
           EOF
 
       - name: Bot not set up
@@ -112,6 +121,7 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_OWNER_ID: ${{ secrets.DISCORD_OWNER_ID }}
+          DISCORD_SCANS_CHANNEL_ID: ${{ secrets.DISCORD_SCANS_CHANNEL_ID }}
         run: |
           python -m wowgold discord poll --defer > poll.json
           python3 -c 'import json; r = json.load(open("poll.json")); print("applied=" + ("true" if (r.get("inbox") or {}).get("applied") else "false"))' >> "$GITHUB_OUTPUT"
@@ -138,6 +148,7 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_OWNER_ID: ${{ secrets.DISCORD_OWNER_ID }}
+          DISCORD_SCANS_CHANNEL_ID: ${{ secrets.DISCORD_SCANS_CHANNEL_ID }}
         run: python -m wowgold discord deliver
 
       - name: Push what was said

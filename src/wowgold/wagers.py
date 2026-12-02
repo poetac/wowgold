@@ -303,6 +303,8 @@ def hourly_prices(rng: np.random.Generator, path: np.ndarray | list, rw: float, 
     sp = spike or {}
     rho = float(sp.get("noise_rho_hour", HOURLY_RHO))
     sd = min(noise * TRANSIENT, MAX_DAILY_NOISE)
+    if sp.get("noise_mode") == "fitted" and sp.get("noise_sd_hour") is not None:
+        sd = max(float(sp["noise_sd_hour"]), 0.005)   # the archives' own hourly wobble, not the forecast band's
     # fat tails like the daily clock's Student-t: each simulated day draws one scale for its hours' shocks (a normal
     # scale mixture with DF degrees of freedom and unit variance)
     scale = np.sqrt((DF - 2) / rng.chisquare(DF, (h, n))) * (sd * math.sqrt(max(1 - rho * rho, 1e-6)))
@@ -603,7 +605,7 @@ def joint_risk(cards: list[dict]) -> dict | None:
 def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, now: datetime,
                   trusted: dict[int, int], prior_conf: dict | None = None, shared: dict | None = None,
                   levels: dict | None = None, holder: bool = True, clock: str = "daily",
-                  spikes: dict | None = None) -> dict | None:
+                  spikes: dict | None = None, hourly_noise: str = "inherited") -> dict | None:
     """`clock`: "daily" (wagers.simulate, one look a day) or "hourly" (simulate_hourly with the liquidity bucket of
     `spikes`, config/spike_model.yaml: the odds check's clock; settings wagers.sim_clock). `levels`: the price each item's forecast starts from (forecast summary `level`, a 12-hour median). Its medians
     are moves from that level, so the path takes the moves, not the prices: a forecast built on 71c while the book
@@ -655,7 +657,8 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
     if clock == "hourly":
         from functools import partial
 
-        sim = partial(simulate_hourly, spike=spike_bucket(spikes, r))
+        sp = spike_bucket(spikes, r)
+        sim = partial(simulate_hourly, spike=dict(sp or {}, noise_mode=hourly_noise))
     else:
         sim = simulate
     if th and th.get("expected"):
@@ -741,12 +744,14 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     clock = str(settings.get("wagers.sim_clock", "daily") if hasattr(settings, "get") else "daily")
     clock = clock if clock in SIM_CLOCKS else "daily"
     spikes = load_spikes() if clock == "hourly" else None
+    hnoise = str(settings.get("wagers.hourly_noise", "inherited") if hasattr(settings, "get") else "inherited")
     cards = []
     seen = set()
     for b in list(bets) + list(extra or []):
         if str(b.get("id")) in seen or (exclude and int(b.get("item", 0)) in exclude and b.get("kind") != "arena"):
             continue
-        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared, levels, clock=clock, spikes=spikes)
+        c = card_from_bet(b, view, fc_points, meta, now, trusted, prior_conf, shared, levels, clock=clock, spikes=spikes,
+                          hourly_noise=hnoise)
         if c and not c["snipe"]:
             c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
             reach = c.pop("_reach", None)                      # the holder's chance, through the same maps

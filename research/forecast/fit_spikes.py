@@ -12,7 +12,8 @@ on the hourly archives of the DEVELOPMENT houses only (111 113 116 117 120; 114 
 * its fade: the median share of the onset's excess left k hours later (k = 1..12, spikes still seen), and the
   half-life of an exponential fitted to k = 1..8 (log-share on k, least squares through the origin);
 * dips, the same downward: z_t <= -log 1.5 AND min_t <= min_{t-1} / 1.5 AND z_{t-1} > -log 1.5 (a cheap listing);
-* the hourly persistence of the ordinary deviation (lag-1 autocorrelation of z among hours with |z| < log 1.5);
+* the hourly persistence of the ordinary deviation (lag-1 autocorrelation of z among hours with |z| < log 1.5) and
+  its spread (`noise_sd_hour`, robust sd / 0.777: a unit-variance t(4)'s ratio; used when wagers.hourly_noise: fitted);
 * the chance an hour has a sale (sold_lo >= 1) by how far the lowest listing stands over its usual (z < log 1.1,
   log 1.1..log 1.5, >= log 1.5): the live odds check's "touched" needs units sold in the hour.
 
@@ -146,6 +147,10 @@ def fit(archives: str, houses: list[int], until: str | None = None) -> dict:
         x, y = cat("ac_x"), cat("ac_y")
         rho = float(np.corrcoef(x, y)[0, 1]) if len(x) > 100 else 0.5
         b["noise_rho_hour"] = round(min(max(rho, 0.0), 0.95), 3)
+        # the ordinary hourly wobble's spread (calm hours): robust sd / 0.777, the robust-to-plain sd ratio of a
+        # unit-variance Student t with 4 degrees of freedom (the simulation's tails); wagers.hourly_noise: fitted
+        rsd = 1.4826 * float(np.median(np.abs(y - np.median(y)))) if len(y) > 100 else float("nan")
+        b["noise_sd_hour"] = round(max(rsd / 0.777, 0.005), 4) if np.isfinite(rsd) else None
         b["p_sale_hour"] = {}
         for lab in ("low", "mid", "high"):
             k = sum(r[f"sale_{lab}"][0] for r in rs)

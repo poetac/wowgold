@@ -205,6 +205,21 @@ def test_load_spikes_reads_the_shipped_file_or_nothing(tmp_path):
     assert W.load_spikes(bad) is None
 
 
+def test_fitted_hourly_noise_replaces_the_inherited_one():
+    """wagers.hourly_noise: fitted takes the wobble's spread from the spike model, not the forecast band."""
+    path = np.full(3, 100.0)
+    base = {"noise_rho_hour": 0.7, "noise_sd_hour": 0.01, "p_sale_hour": {"low": 1, "mid": 1, "high": 1}}
+    wide = W.simulate_hourly("n", 102.0, 115.0, path, 0.0, 0.3, spike=base)                       # inherited: 0.225
+    tight = W.simulate_hourly("n", 102.0, 115.0, path, 0.0, 0.3, spike=dict(base, noise_mode="fitted"))
+    assert tight["p_hit"] < 0.05 < wide["p_hit"]
+    cards = W.build(_bets(), _view(), _points(), {}, S({"wagers": {"sim_clock": "hourly", "hourly_noise": "fitted"}}),
+                    NOW, {}, {}, {})
+    assert cards and all(c.get("clock") == "hourly" for c in cards)
+    from wowgold import configcheck as cc
+    assert cc.settings_errors({"wagers": {"hourly_noise": "fitted"}}) == []
+    assert cc.settings_errors({"wagers": {"hourly_noise": "guessed"}})
+
+
 def test_config_check_reads_the_clock_and_the_spike_model():
     from wowgold import configcheck as cc
 

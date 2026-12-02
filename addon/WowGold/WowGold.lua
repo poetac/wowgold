@@ -97,17 +97,20 @@ end
 
 -------------------------------------------------------------------------------- database
 local function initDB()
-	WowGoldDB = WowGoldDB or {}
+	if type(WowGoldDB) ~= "table" then WowGoldDB = {} end
 	DB = WowGoldDB
 	DB.schema = 1
 	DB.addonVersion = WG.version
-	DB.chars = DB.chars or {}
-	DB.log = DB.log or {}
-	DB.mailSeen = DB.mailSeen or {}
-	DB.decisions = DB.decisions or {}
+	-- tables only: a damaged or hand-edited SavedVariables file starts that part afresh instead of breaking a screen
+	for _, k in ipairs({ "chars", "log", "mailSeen", "decisions", "items", "vendor", "flipLots", "scanNudge", "uiErrors" }) do
+		if type(DB[k]) ~= "table" then DB[k] = {} end
+	end
 	DB.sessionStart = now()
 	local key = charKey()
-	DB.chars[key] = DB.chars[key] or {}
+	if type(DB.chars[key]) ~= "table" then DB.chars[key] = {} end
+	for k, c in pairs(DB.chars) do
+		if type(c) ~= "table" then DB.chars[k] = nil end
+	end
 	CHAR = DB.chars[key]
 	CHAR.name = UnitName("player")
 	CHAR.realm = GetRealmName and GetRealmName() or nil
@@ -982,7 +985,108 @@ do
 	end
 end
 
+-- The shape every screen expects (docs/ADDON.md "Keys"). A field of the wrong kind (a string where a number goes, a
+-- number where a list goes) is dropped once, when the file is first read, so that an older, newer or broken data
+-- file can never throw on a screen: every screen already copes with a missing field. Fields not listed are kept as
+-- they are. What was dropped goes into the debug report.
+local DataShape
+do
+	local N, S, B = "number", "string", "boolean"
+	local function rec(f) return { rec = f } end
+	local function rows(f) return { list = { rec = f } } end
+	local function list(kind) return { list = kind } end
+	local function map(f) return { map = f } end
+	local PLANROW = { i = N, n = S, q = N, p = N, t = N, w = S, h = N }
+	local ITEMS = rows({ i = N, n = S, q = N, p = N })
+	DataShape = rec({
+		schema = N, generated = N, dataAsOf = N, src = S, want = list(N),
+		prices = map(rec({ m = N, n = N, q = N, s = N, lo = N, md = N, hi = N, c = N })),
+		forecasts = map(rec({ b = N, d = N })),
+		targets = map(rec({ t = N, d = N, k = S, id = S })),
+		inventory = map(rec({ total = N, where = S })),
+		plan = rec({
+			headline = S, minutes = N,
+			sell = rows(PLANROW), buy = rows(PLANROW), hold = rows(PLANROW), wild = rows(PLANROW),
+			alerts = list(S),
+			farm = rows({ g = S, i = N, n = S, a = S, p = N, nd = S }),
+			craft = rows({ i = N, n = S, pn = S, r = N, c = N, pr = S }),
+			wc = rec({ b = N, x = N, a = N, s = N, p = rec({ u = S, n = S, g = N, s = S }) }),
+			goal = rec({ n = S, s = S, g = N, pr = N }),
+			oc = rec({ v = S, g = N, n = N, s = N, h = N }),
+			bg = rows({ i = N, n = S, u = N, b = N, us = N, pe = N, p = N, at = N }),
+			n10 = rec({ m = N, riding = rec({ g = N, h = N, e = N, p = N, e10 = N, e50 = N, e90 = N, lv = N }),
+				steps = rows({ k = S, t = S, d = S, m = N, g = N, items = ITEMS }) }),
+		}),
+		wagers = rows({ id = S, k = S, i = N, n = S, q = N, e = N, c = N, t = N, by = N, f = N, st = N, ph = N, pp = N,
+			pd = N, pv = N, pf = N, pg = N, up = N, dn = N, db = N, ev = N, r = S, tr = N, an = N, sm = B, pu = B, ut = N,
+			evs = list(S), dc = S, w = S, src = S, hq = N, hc = N }),
+		mine = rows({ i = N, n = S, q = N, qb = N, c = N, o = N, tm = S, now = N, g = N, be = N, t = N, ph = N, by = N,
+			mb = N, im = N, sq = N, sn = N, rz = N, un = N }),
+		scout = rows({ id = S, t = S, s = S, c = list(S) }),
+		arena = rec({ season = N, murloc = N, why = S, top = rows({ n = S, d = S, f = N, r = N }),
+			glad = rows({ id = S, n = S, d = S }) }),
+		flips = rows({ i = N, n = S, v = N, b = N, u = N, p = N, c = N, l = N, at = N }),
+		fw = rows({ i = N, n = S, v = N, r = N, g = N, k = N, c = N }),
+		fwc = rec({ mp = N, m = N }),
+		fwr = rec({ b = N, s = N, p = N, d = S }),
+		done = map({ any = { S, B } }),
+		doneUids = map(B),
+	})
+end
+
+-- Checks v against spec; returns the value to keep (nil to drop it). `dropped` collects the paths of what went.
+local function conform(v, spec, path, dropped)
+	local function drop(why)
+		if #dropped < 20 then table.insert(dropped, path .. " (" .. why .. ")") end
+		return nil
+	end
+	if type(spec) == "string" then
+		if type(v) == spec then return v end
+		return drop(type(v))
+	end
+	if spec.any then
+		for _, kind in ipairs(spec.any) do if type(v) == kind then return v end end
+		return drop(type(v))
+	end
+	if type(v) ~= "table" then return drop(type(v)) end
+	if spec.rec then
+		for k, sub in pairs(spec.rec) do
+			if v[k] ~= nil then v[k] = conform(v[k], sub, path .. "." .. k, dropped) end
+		end
+	elseif spec.map then
+		for k, x in pairs(v) do v[k] = conform(x, spec.map, path .. "." .. tostring(k), dropped) end
+	elseif spec.list then
+		-- a JSON array: keep the good entries, in order, with no holes (a null in the file leaves one)
+		local idx = {}
+		for k in pairs(v) do
+			if type(k) ~= "number" or k < 1 or k % 1 ~= 0 then return drop("not a list") end
+			idx[#idx + 1] = k
+		end
+		table.sort(idx)
+		local keep = {}
+		for _, i in ipairs(idx) do
+			local y = conform(v[i], spec.list, path .. "[" .. i .. "]", dropped)
+			if y ~= nil then keep[#keep + 1] = y end
+			v[i] = nil
+		end
+		for i, y in ipairs(keep) do v[i] = y end
+	end
+	return v
+end
+
+-- The data as every screen sees it: checked against the shape once per table (a test or an old file may swap it).
 local EMPTY = { prices = {}, forecasts = {}, targets = {}, inventory = {}, plan = {} }
+local checked
+function WG.CheckData(t)
+	local dropped = {}
+	conform(t, DataShape, "data", dropped)
+	for _, k in ipairs({ "prices", "forecasts", "targets", "inventory", "plan" }) do
+		if t[k] == nil then t[k] = {} end
+	end
+	WG.dataDropped = dropped
+	return t
+end
+
 function WG.Data()
 	local raw = rawget(_G, "WowGoldDataRaw")
 	if type(raw) == "string" then
@@ -994,7 +1098,14 @@ function WG.Data()
 			WG.dataError = tostring(err)
 		end
 	end
-	return rawget(_G, "WowGoldData") or EMPTY
+	local d = rawget(_G, "WowGoldData")
+	if type(d) ~= "table" then return EMPTY end
+	if d ~= checked then
+		checked = d
+		local ok, err = pcall(WG.CheckData, d)
+		if not ok then WG.dataError = tostring(err) end
+	end
+	return d
 end
 -- WowGold_Data.lua was loaded just before this file (TOC order): read it now, during the loading screen.
 WG.Data()

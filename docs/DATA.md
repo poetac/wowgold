@@ -11,7 +11,8 @@ itself (reported in `health.json: storage_warnings`), never the whole file.
 **Size limits.** GitHub refuses pushes with a file over 100 MiB, so every log rotates by month. The pipeline warns
 (Discord health message) when any data file reaches 40 MB and refuses to commit at 90 MB (`health.json:
 large_files`, `block_commit`). Retention keeps the working tree bounded (`Store.apply_retention`, every run):
-hourly rows leave git after `tracking.hourly_keep_days` (30), a finished month of daily rows is gzipped
+hourly rows leave git after `tracking.hourly_keep_days` (30), a closed UTC day of hourly rows is gzipped
+(`<YYYY-MM-DD>.csv.gz`) on every hourly house but the primary, a finished month of daily rows is gzipped
 (`<YYYY-MM>.csv.gz`) on the 3rd of the next month, and forecast and score months older than 3 months are gzipped;
 loaders read both forms.
 
@@ -34,7 +35,7 @@ data in another form.
 
 ## data branch
 
-### `hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (tracked items; one row per item per snapshot; append-only)
+### `hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (tracked items; one row per item per snapshot; append-only; `.csv.gz` once the UTC day is over, on every house but the primary)
 | column | meaning |
 |---|---|
 | ts | snapshot time (from Last-Modified), `YYYY-MM-DDTHH:MMZ` |
@@ -51,7 +52,22 @@ data in another form.
 | gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`) |
 | sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff. The same under both counts. `wowgold sales-check` also reports `sold_chain`, the whole listings gone ahead of a certain fill (sold unless cancelled inside the hour; about half of `sold_lo` on that pair): computed, not stored yet |
 
-Houses: 114 Horde Normal (primary, up to 1,500 items), 117 Blackwater Normal (top 300).
+Houses (from Dec 2, 2026; `game.houses.hourly`): all seven. 114 Horde Normal (primary) keeps the whole tracked list
+(`state/tracked.json`, up to `tracking.max_hourly_items`, ~1,200 items) with every column, as plain CSV. Every other
+house keeps the first `tracking.secondary_hourly_items` (1,500: the whole list) of the same list. 117 Blackwater
+Normal keeps every column (the Blackwater view, its anomaly checks and the item pages read them; the top 300 only
+until Dec 2; the live advice that reads 117, the Blackwater view behind the anomaly checks and item pages, still reads only the first `tracking.secondary_advice_items` (300) of the list, `pipeline.advice_rows`). The compact houses (`game.houses.hourly_compact`: 111, 113, 120, 124, 116, hourly from Dec 2; daily
+rows only before) keep `ts, item, n, qty, min, mkt, d25, sold_lo, sold_hi, new_qty, gap_h, sold_sure`
+(`store.COMPACT_HOURLY_COLUMNS`): the level, the lowest, real supply and the sales estimate, not the order-book shape
+(`p10, p25, p50, d5, d10, cost10` read blank). Every house but the primary gzips each closed UTC day
+(`Store.apply_retention`); `Store.load_hourly` reads both forms, and `columns=` reads only what it needs (the
+forecast's cross-house offset reads `mkt`). The release archive keeps every item with every column on every house.
+
+Sizes, measured on market day Nov 30 (22 snapshots; a full day has ~24): a house's tracked rows are 18-25k a day.
+114 (every column, plain): ~2.2 MB. 117 (every column): ~1.5 MB as CSV, ~0.38 MB gzipped. A compact house:
+1.0-1.5 MB as CSV, 0.24-0.39 MB gzipped (all five: ~6.4 MB CSV, ~1.6 MB gzipped). With 30 days kept the hourly tree
+settles near 150 MB (114 ~70, 117 ~13, the five ~50, the two open UTC days as CSV ~15), against ~85 MB with 114 and
+117's top 300. Appending the five houses' rows costs ~40 ms a snapshot; gzipping a house-day ~0.1 s.
 
 ### `daily/<house>/<YYYY-MM>.csv` (every item; one row per item per market day; `.csv.gz` once the month is over)
 `day, item, obs, min_low, mkt_avg, mkt_last, p50_avg, qty_avg, qty_max, n_avg, sold_lo, sold_hi, new_qty, min_med,
@@ -62,7 +78,7 @@ sell at"), `d25_avg` = average units within 25% of the lowest (real supply: tota
 `hours_covered` = hours whose sales were measured (sales sums are over those hours; under 12 means a partial day,
 e.g. the Mac slept), sold-out items' sales included. Rows from before Nov 29, 2026 lack the last three columns.
 Auctionator backfill days: `min_med` = midpoint of the day's lowest and highest minimum, `hours_covered` 0.
-Houses: 114, 117, 111, 113, 120, 124, 116.
+Houses: 114, 117, 111, 113, 120, 124, 116 (every collected house, hourly or not; unchanged by the Dec 2 move).
 
 ### Release assets
 - `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
@@ -104,8 +120,32 @@ or under 50% of its last count marks the house `suspect`: no diff, no rows, unti
 `collect_report.json` (the last collection, shown between collections), `tracked.json` (ordered tracked ids + market
 day), `health.json` (last run; `coverage` line, `degraded` steps, `large_files`, `retention`, `storage_warnings`),
 `alerts_sent.json` (de-dupe, 14 days), `ingest.json` (sha per synced file), `unresolved_names.json`,
-`recipes.json`, `forecast_log_day.json`, `scored_until.json`, `paper_logged.json`, `auctionator.json` (last
+`recipes.json`, `forecast_log_day.json`, `scored_until.json` (and the shadow's `forecast_log_day_v2.json`,
+`scored_until_v2.json`), `paper_logged.json`, `auctionator.json` (last
 Auctionator scan time and day), `auctionator_files.json` (sha per imported file), `news_seen.json` (news watcher).
+
+### `contrib/obs/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (Goblin Scout sightings; one file per market day; append-only)
+`ts, item, min, qty, n, kind, who`: a price somebody saw at the auction house between the hourly snapshots
+(docs/FRIENDS.md). `ts` to the second (the player's clock), `min` the lowest unit buyout seen, `qty` the units
+listed, `n` the listings (0 when the game didn't say: browsing), `kind` `full` (Auctionator's Full Scan: the whole
+house), `browse`, `commodity` or `item` (a search), `who` the contributor's alias (`owner`, or one listed in
+`config/contributors.yaml`; never a name). The house comes from the ruleset the game names, the faction and, at a
+neutral auctioneer, the zone. A row is the same when `ts, item, kind, who` match, so a file sent twice adds nothing;
+rows of different contributors are all kept, and `contrib.view()` merges them per time bucket (lowest price,
+largest quantity, how many saw it). Raw sightings: rolling 30 days, like the hourly rows (`contrib.prune`). Nothing
+reads them into prices or forecasts yet: that waits for a study and the owner (rule 5).
+`state/contrib.json`: the shas of files already read (10 days) and per contributor uploads, rows, the last upload,
+what was refused and why.
+
+### `inbox/bugs.jsonl` and `state/bugs.json` (bug reports)
+One line per report (`uid, at, who, source, text, context, reply_to`): from the game (`WowGoldDB.bugs`,
+`WowGoldScoutDB.bugs`) and from Discord's `bug` command. Nixxle files each as a GitHub issue labelled `bug-report`
+(`bugs.file_issues`); `state/bugs.json` keeps `filed {uid: issue number}` and the day's counts (5 a reporter, 25 in
+all). The issue carries the uid in a hidden marker, so a report is never filed twice.
+
+### `sync/acct-<alias>/WowGoldScout.lua`
+The owner's own Goblin Scout file, uploaded by the Mac sync beside `WowGold.lua` (at most every 10 minutes) and read
+as contributor `owner` (pipeline step `contrib_ingest`).
 
 ### `sync/acct-<alias>/WowGold.lua`
 Raw addon SavedVariables (see "Addon database" below). The alias is random, chosen by the Mac sync and kept only on
@@ -148,6 +188,11 @@ authored "Goblin Ledger sync", not by the GitHub account.
 - `scores/<YYYY-MM>.jsonl` (by target month): scored forecasts, compact: `item, label, h_days, made, target, median,
   p10, p90, effect, actual, actual_from, log_err, naive_err, covered` (`Store.read_scores(months)`). The old single
   `scores.jsonl` is migrated on the first run.
+- `forecasts_v2/<YYYY-MM>.jsonl` and `scores_v2/<YYYY-MM>.jsonl` (from Dec 2, 2026; `forecast.shadow: v2`, the
+  default, while `forecast.model` is legacy): forecast v2 run beside the live model on the same inputs, logged once per
+  market day for the same items and horizons and scored the same way, with the same columns. Nothing reads them but
+  the shadow scorecard (`research.json` `forecasts.shadow`, docs/MODEL.md "Forecast v2 in the shadow"). Not gzipped by
+  the monthly compaction (a few MB a month).
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
 - `book/<house>/<YYYY-MM-DD>.csv.gz` (derived, kept for good; primary house, tracked items): one market day's

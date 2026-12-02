@@ -115,6 +115,35 @@ local function ageText(epoch)
 end
 WG.AgeText = ageText
 
+-- Today's headline without its empty counts: "6 to sell, 0 to buy, 0 cooldowns, 0 alerts" reads "6 to sell".
+function WG.Headline()
+	local p = WG.Data().plan or {}
+	local h = type(p.headline) == "string" and p.headline or ""
+	local keep = {}
+	for part in h:gmatch("[^,]+") do
+		part = part:gsub("^%s+", ""):gsub("%s+$", "")
+		if part ~= "" and not part:match("^0 ") then table.insert(keep, part) end
+	end
+	if #keep == 0 and h ~= "" then return "Nothing to do on the market today" end
+	return table.concat(keep, ", ")
+end
+
+-- The War Chest's free gold in words: "4g free", "all in use" when nothing is left.
+function WG.ChestFree(c)
+	if not c then return "" end
+	if (c.left or 0) <= 0 then return "all in use" end
+	return W.Coins(c.left) .. " free"
+end
+
+-- Data older than this many hours is stale: the login line, the ledger's header and page, and the auction house panel
+-- say so (the Mac sync uploads and downloads about every 15 minutes while the Mac is awake).
+WG.STALE_HOURS = 36
+function WG.DataStale()
+	local d = WG.Data()
+	if not d.dataAsOf or d.dataAsOf <= 0 then return false end
+	return (time() - d.dataAsOf) / 3600 > WG.STALE_HOURS
+end
+
 local function wagerFor(itemID)
 	for _, w in ipairs(WG.Data().wagers or {}) do
 		if w.i == itemID and (w.q or 0) > 0 then return w end
@@ -296,7 +325,7 @@ local function next10Lines(n10)
 	local r = QL and QL.Riding and QL.Riding()
 	if r then
 		local eta = (r.eta and r.eta > 0) and string.format(" (~%d day%s)", math.ceil(r.eta), math.ceil(r.eta) == 1 and "" or "s")
-			or (r.eta == 0 and " (you can afford it)" or "")
+			or (r.eta == 0 and " (you have the gold)" or "")
 		table.insert(parts, "riding " .. fmt(r.have) .. " / " .. fmt(r.goal) .. eta)
 	end
 	local steps = {}
@@ -320,7 +349,7 @@ local function next10Lines(n10)
 	local d = WG.Data()
 	local age = d.dataAsOf and d.dataAsOf > 0 and (time() - d.dataAsOf) / 3600 or nil
 	local tail = ""
-	if not age or age > 36 then tail = " Data is " .. ageText(d.dataAsOf) .. ": is the Mac sync running?" end
+	if not age or age > WG.STALE_HOURS then tail = " Data is " .. ageText(d.dataAsOf) .. ": is the Mac sync running?" end
 	if #also > 0 then
 		table.insert(lines, "Also: " .. table.concat(also, ", ") .. "." .. tail .. " /gl")
 	else
@@ -361,7 +390,7 @@ function WG.SummaryLines()
 	else today = "Nothing to do today." end
 	local age = d.dataAsOf and d.dataAsOf > 0 and (time() - d.dataAsOf) / 3600 or nil
 	if not age then today = today .. " No data yet: is the Mac sync running?"
-	elseif age > 36 then today = today .. string.format(" Data is %s: is the Mac sync running?", ageText(d.dataAsOf)) end
+	elseif age > WG.STALE_HOURS then today = today .. string.format(" Data is %s: is the Mac sync running?", ageText(d.dataAsOf)) end
 	table.insert(lines, today .. " /gl")
 	return lines
 end
@@ -486,6 +515,7 @@ local HELP = {
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
+	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
 }
 
 local function slash(msg)
@@ -530,6 +560,8 @@ local function slash(msg)
 		WG:Print("scanned bags and professions; /reload to save now")
 	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
+	elseif cmd == "bug" or cmd == "bugs" then
+		if WG.Bug then WG.Bug.Command(rest) end
 	elseif cmd == "help" or cmd == "?" then
 		for _, l in ipairs(HELP) do WG:Print(l) end
 	elseif TAB_WORDS[cmd] then

@@ -771,3 +771,52 @@ Asked which open issues could be settled at once, he settled eight. His words ar
 - **No finding was raised.** Nothing measured today changes what a forecast or the plan assumes.
 - **The lab's daily block was not run.** The session had no tool to attach the private repository. The task says
   not to look for another way in, and none was looked for.
+
+## 2026-12-02: friends' sightings and bug reports (owner's ask, Dec 1)
+He asked to prepare for friends running the addon and sending what they scan, and for a bug button that files an
+issue. What was decided in building it (his to overrule in the pull request):
+- **A separate addon for friends, Goblin Scout**, with its own SavedVariables, instead of Goblin Ledger's file. His
+  file holds his characters, bags, gold and ledger; a friend's upload should hold prices and nothing else, and
+  `ledger.ingest_sync` would merge any `WowGold.lua` into his own inventory and wagers.
+- **Uploads through Discord webhooks, one per friend.** A WoW addon can't reach the internet, and every way into the
+  repository needs a token that could write `main`. A webhook can only post into one channel, names its sender by
+  id, and is revoked by deleting it. Nixxle already polls Discord from Actions with the repository's own token.
+  Considered: friends' own GitHub tokens and gists (most friends have no GitHub account), a hosted relay holding a
+  token (a server to run), the issue form with an attachment (a manual step every time).
+- **Sightings are stored, not used.** The API's hourly snapshot stays the price source; sightings get their own
+  files, attribution and an agreement check, and enter a model only through a study (rule 5).
+- **Bug reports become public issues** named by alias, quoted, mentions defused, rate-limited (5 a sender a day, 25
+  in all). Anyone in Nixxle's channel may file one.
+
+## 2026-12-02: the forecast rebuilt and measured (owner's ask: improve the forecasting engine, autonomously)
+- **New behaviour ships off.** Forecast v2, the cross-house offset, the drift clamp and the risk-adjusted best target
+  are switches whose defaults reproduce main byte for byte (a golden test). Only the shadow is on: it logs and scores
+  and changes nothing shown.
+- **Legacy keeps its old volatility.** The audit's market-day volatility is right but lower; under legacy it cut the
+  band's coverage from 55% to 44% at a day. Legacy reads `vol_daily_legacy`; the new column serves the rest.
+- **One exam.** Every design choice was made on the five open houses; 114 and 124 were scored once, after the red
+  team's fixes (`research/forecast/exam-2026-12-02.md`).
+- **v2's reversion never reaches a bet or plan line.** Its summary keeps the legacy level and builds the best target
+  from events and drift only, within the horizons the backtest scores (2 days and event peaks).
+## 2026-12-02: the security pass (owner's ask, Dec 1 evening; decided by the session, his to overrule in the PR)
+Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens, history/dependencies/dashboard).
+- **Bug reports are scrubbed before they are queued, and nothing a reporter typed renders.** The queue on the data
+  branch is public too, so the scrub runs in `bugs.add`, not at filing. The words go in a fence under an
+  untrusted-input line (a blockquote still rendered links, images, HTML and cross-references). Only the bot's own
+  issues count as already filed. Strangers are capped one by one; the owner's reports never wait behind friends'.
+- **A friend's file can't wedge Nixxle.** An unfinished `[[` made the Lua reader quadratic (1 MB would outlast the
+  job, and the same message would be read again every run); huge numbers raised errors nothing caught; and nothing
+  bounded rows (three 9 MB uploads made a 105 MB day file, past what GitHub accepts). Now: long brackets found
+  linearly, numbers bounded, 100,000 rows per contributor per house per day, a 40 MB day file cap, a 150-second
+  budget for the scans channel that leaves the cursor before what it didn't read, and one bad file is logged and
+  skipped. A contributor counts only on their own ruleset's houses; refusal reasons carry no text from the file.
+- **The PC heartbeat needs only Actions write.** It now starts the workflows with `workflow_dispatch`. A token that
+  can write contents can push code that runs with every secret; the Mac's still must (it uploads to `data` and a
+  release), so it gets a 90-day expiry and no Workflows permission. **The private sync repository**
+  (docs/SYNC_REPO.md, built on his "keep pushing" of Dec 1 evening, opt-in): uploads to `poetac/wowgold-sync`, a
+  second Mac token that can only start workflows, a read-only token for collect. A stolen Mac token then means a bad
+  upload at worst, and his SavedVariables and Auctionator history stop being public. Nothing changes until he sets
+  the variable `SYNC_REPO`; creating the repository and the tokens is his.
+- **research-apply acts only on the owner's close**; a research issue counts only the first box of each finding.
+- **Left to him** (settings no session can change): a ruleset on `main` and `data`, Actions defaults, secret
+  scanning and push protection, email privacy, the old refs the history scrub couldn't reach (see STATUS).

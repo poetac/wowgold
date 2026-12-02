@@ -1,9 +1,10 @@
 # WowGold heartbeat for Windows: keeps the collection running while the Mac sleeps.
 #
 # About once a minute it looks at when the two workflows of the repository last started and, when one is due,
-# asks GitHub to start it, exactly as the Mac sync does:
-#   collect.yml (prices)   about every 15 minutes   event "collect-tick"
-#   discord.yml (Nixxle)   about every 5 minutes    event "nixxle-tick"
+# asks GitHub to start it (a workflow_dispatch, so its token needs only "Actions: Read and write": it can start the
+# two workflows and nothing else, and can't change code or reach the repository's secrets):
+#   collect.yml (prices)   about every 15 minutes
+#   discord.yml (Nixxle)   about every 5 minutes
 # Because it looks first, this PC and the Mac never double up.
 #
 # It reads nothing from the game and writes nothing outside its own folder (%LOCALAPPDATA%\WowGold).
@@ -51,9 +52,8 @@ function Get-SecondsSinceLastRun($Headers, [string]$Workflow) {
     return [int]((Get-Date).ToUniversalTime() - $started).TotalSeconds
 }
 
-function Send-Tick($Headers, [string]$Name) {
-    $body = '{"event_type":"' + $Name + '"}'
-    Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/dispatches" -Headers $Headers -Method Post -Body $body -ContentType "application/json" | Out-Null
+function Send-Tick($Headers, [string]$Workflow) {
+    Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/actions/workflows/$Workflow/dispatches" -Headers $Headers -Method Post -Body '{"ref":"main"}' -ContentType "application/json" | Out-Null
 }
 
 if (-not (Test-Path $TokenFile)) { throw "No token saved in $TokenFile. Run the installer first (windows/README.md)." }
@@ -76,7 +76,7 @@ while ($true) {
                 if ($mine -lt $since) { $since = $mine }
             }
             if ($since -ge $j.Every) {
-                Send-Tick $h $j.Name
+                Send-Tick $h $j.Workflow
                 $lastSent[$j.Name] = Get-Date
                 Write-Log ("sent {0} (the last run started {1} s ago)" -f $j.Name, $since)
             }

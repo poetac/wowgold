@@ -25,6 +25,7 @@ buckets:
       half_life_h: 25.49
       left_after_k_hours: [1.0, 1.0, 1.0, 0.976, 0.946, 0.904, 0.866, 0.672, 0.595, 0.555, 0.48, 0.335]
     noise_rho_hour: 0.887
+    noise_sd_hour: 0.0073
     p_sale_hour: {low: 0.0453, mid: 0.0548, high: 0.0461}
   mid:
     sales_per_day: [3.0, 30.0]
@@ -42,6 +43,7 @@ buckets:
       half_life_h: 3.57
       left_after_k_hours: [1.0, 0.722, 0.481, 0.41, 0.331, 0.305, 0.272, 0.241, 0.217, 0.187, 0.17, 0.139]
     noise_rho_hour: 0.844
+    noise_sd_hour: 0.0431
     p_sale_hour: {low: 0.1524, mid: 0.1495, high: 0.0948}
   liquid:
     sales_per_day: [30.0, null]
@@ -59,4 +61,5 @@ buckets:
       half_life_h: 1.91
       left_after_k_hours: [0.396, 0.235, 0.166, 0.135, 0.129, 0.134, 0.114, 0.089, 0.071, 0.051, 0.042, 0.034]
     noise_rho_hour: 0.741
+    noise_sd_hour: 0.0945
     p_sale_hour: {low: 0.474, mid: 0.5298, high: 0.3796}

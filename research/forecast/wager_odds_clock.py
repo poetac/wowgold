@@ -59,7 +59,7 @@ def double_cut(mins: np.ndarray, times: np.ndarray, i0: int, end: np.datetime64,
 
 
 def run_house(house: int, archives: str, data: str, spikes: dict, horizons=(1, 2), step_h: float = 6.0,
-              warmup_h: float = 24.0, per_item: int = 2, seed: int = 7) -> dict:
+              warmup_h: float = 24.0, per_item: int = 2, seed: int = 7, hourly_noise: str = "inherited") -> dict:
     from wowgold import backtest as bt
     from wowgold import betting, wagers
     from wowgold import calibrate as C
@@ -138,7 +138,8 @@ def run_house(house: int, archives: str, data: str, spikes: dict, horizons=(1, 2
                 for band, (pts, levels, pconf) in fcs.items():
                     for clock in ("daily", "hourly"):
                         card = wagers.card_from_bet(bet, view, pts, env.meta, now_dt, trusted, pconf, None, levels,
-                                                    holder=False, clock=clock, spikes=spikes)
+                                                    holder=False, clock=clock, spikes=spikes,
+                                                    hourly_noise=hourly_noise)
                         if not card or card["snipe"]:
                             ok = False
                             break
@@ -260,13 +261,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--horizons", type=int, nargs="+", default=[1, 2])
     ap.add_argument("--spike-until", default="2026-11-30T07:00Z")
     ap.add_argument("--processes", type=int, default=4)
+    ap.add_argument("--hourly-noise", choices=["inherited", "fitted"], default="inherited",
+                    help="the hourly clock's wobble: the forecast band's (inherited) or the archives' (fitted)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--cases", default=None)
     a = ap.parse_args(argv)
     if HOLDOUT & set(a.houses) or not set(a.houses) <= set(DEV):
         ap.error("development houses only: 111 113 116 117 120")
     jobs = [dict(house=h, archives=a.archives, archives_fit=a.archives, data=a.data, horizons=tuple(a.horizons),
-                 spike_until=a.spike_until) for h in a.houses]
+                 spike_until=a.spike_until, hourly_noise=a.hourly_noise) for h in a.houses]
     if a.processes > 1 and len(jobs) > 1:
         import multiprocessing as mp
         with mp.get_context("fork").Pool(min(a.processes, len(jobs))) as pool:

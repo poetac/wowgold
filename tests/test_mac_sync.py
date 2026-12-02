@@ -103,7 +103,12 @@ except Exception:
 print(cur)
 '''
 
-SECURITY = "#!/bin/sh\necho test-token\n"
+SECURITY = """#!/bin/sh
+case "$*" in
+  *wowgold-dispatch*) [ -n "$FAKE_DISPATCH" ] && echo dispatch-token || exit 44 ;;
+  *) echo test-token ;;
+esac
+"""
 SHASUM = "#!/bin/sh\n# shasum -a 1 FILE  -> sha1sum FILE;  shasum -a 1 (stdin) -> sha1sum\nshift 2\nexec sha1sum \"$@\"\n"
 
 
@@ -287,3 +292,41 @@ def test_the_generated_data_file_always_passes(env):
     served.write_bytes(text.encode())
     _run(sync, dict(e, FAKE_DATA_FILE=str(served)))
     assert (wow / "Interface" / "AddOns" / "WowGold" / "WowGold_Data.lua").read_bytes() == text.encode()
+
+
+def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(env):
+    sync, wow, e, log = env
+    sc = wow / "WTF/Account/TESTACCT7/SavedVariables/WowGoldScout.lua"
+    sc.write_text('WowGoldScoutDB = { v = 1, obs = {} }\n')
+    calls = _run(sync, e)
+    puts = sorted(c["url"].rsplit("/", 1)[1] for c in calls if c["method"] == "PUT" and "/contents/sync/acct-" in c["url"])
+    assert puts == ["WowGold.lua", "WowGoldScout.lua"]
+    sent = next(c for c in calls if c["method"] == "PUT" and c["url"].endswith("/WowGoldScout.lua"))["data_file"]
+    assert sent["content"] == 'WowGoldScoutDB = { v = 1, obs = {} }\n' and "TESTACCT7" not in json.dumps(sent)
+    # changed within 10 minutes: waits; after the window: sent
+    sc.write_text('WowGoldScoutDB = { v = 1, obs = { 1 } }\n')
+    log.unlink(missing_ok=True)
+    assert not [c for c in _run(sync, e) if c["method"] == "PUT"]
+    for f in (sync / "state").glob("*.scout.time"):
+        f.write_text("0\n")
+    log.unlink(missing_ok=True)
+    assert [c["url"].rsplit("/", 1)[1] for c in _run(sync, e) if c["method"] == "PUT"] == ["WowGoldScout.lua"]
+
+
+def test_a_private_sync_repository_and_an_actions_only_token(env):
+    """docs/SYNC_REPO.md: uploads go to the private repository (its main branch, its release), and a token of its
+    own (Actions: write on the public repository) starts the workflows by workflow_dispatch."""
+    sync, wow, e, log = env
+    with (sync / "config").open("a") as fh:
+        fh.write('SYNC_REPO="poetac/wowgold-sync"\n')
+    calls = _run(sync, dict(e, FAKE_DISPATCH="1"))
+    puts = [c for c in calls if c["method"] == "PUT"]
+    assert puts and all("/repos/poetac/wowgold-sync/contents/sync/" in c["url"] for c in puts)
+    assert all(c["data_file"]["branch"] == "main" for c in puts)
+    rel = [c for c in calls if "/releases" in c["url"]]
+    assert rel and all("/repos/poetac/wowgold-sync/" in c["url"] for c in rel)
+    starts = sorted(c["url"].split("/actions/workflows/")[1] for c in calls if "/actions/workflows/" in c["url"])
+    assert starts == ["collect.yml/dispatches", "collect.yml/dispatches", "discord.yml/dispatches"]
+    assert not [c for c in calls if c["url"].endswith("/repos/poetac/wowgold/dispatches")]
+    assert all("/repos/poetac/wowgold/" in c["url"] for c in calls if "/actions/workflows/" in c["url"])
+    assert not [c for c in calls if c["method"] == "PUT" and "/repos/poetac/wowgold/" in c["url"]]

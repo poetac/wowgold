@@ -359,7 +359,8 @@ def riding_fund(cap: dict) -> int:
 
 def _forecast_peak(f, price: float) -> float | None:
     """The forecast's best point in today's prices: its medians are moves from its own level (a 12-hour median), so
-    the move is applied to today's lowest listing. None without a forecast."""
+    the move is applied to today's lowest listing (v2's best_median holds events, drift and the cost push only, as
+    legacy's). None without a forecast."""
     if f is None or price <= 0 or not f.get("best_median"):
         return None
     lvl = f.get("level")
@@ -974,7 +975,8 @@ def next10_text(n10: dict | None) -> list[str]:
     out = []
     for i, st in enumerate((n10 or {}).get("steps") or [], 1):
         mins = f" ({st['minutes']} min)" if st.get("minutes") else ""
-        gold = f" ≈ {fmt(st['gold'])}" if st.get("gold") else ""
+        # the amount once: a step whose detail already says it ("...: about 10g 95s.") doesn't repeat it in front
+        gold = f" ≈ {fmt(st['gold'])}" if st.get("gold") and fmt(st["gold"]) not in str(st.get("detail") or "") else ""
         out.append(f"{i}. **{st['title']}**{mins}{gold}: {st['detail']}")
     return out
 
