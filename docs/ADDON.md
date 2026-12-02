@@ -149,6 +149,10 @@ scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPl
   Blizzard frames (the panel only anchors to the auction house window); close buttons hide our own frames directly
   (`HideUIPanel` does nothing in combat).
 - Errors in a page are caught: the page says so, and the last 12 go into `WowGoldDB.uiErrors` for the sync.
+- The data file is checked once when it is read, against the keys below: a field of the wrong kind (a string where a
+  number goes, a number where a list goes, a row that isn't a table) is dropped and the rest kept, so an older, newer
+  or broken file never breaks a screen (every screen copes with a missing field). The debug report lists what was
+  dropped. Parts of `WowGoldDB` that aren't tables (an older version, a hand edit) start afresh at login.
 - Globals: only `WowGold`, `WowGoldDB`, `WowGoldData` and the names the game needs (slash commands, `BINDING_*`, the
   compartment and binding functions `GoblinLedger_*`, and named frames `GoblinLedger*`); a test checks it.
 

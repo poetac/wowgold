@@ -1654,6 +1654,7 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     assert site.addon_file_is_inert(lua_text)
     compile_chunk(wow, lua_text, "WowGold_Data.lua")()
     d = _to_py(wow.eval("WowGold.Data()"))
+    assert _list(wow.eval("WowGold.dataDropped")) == []      # every field the toolkit writes has the kind the addon expects
     w = d["wagers"][0]
     assert w["ph"] == 0.623 and w["dn"] == -3500 and w["f"] == 10 and "st" not in w and w["by"] == 1796385600  # Dec 4 12:00 UTC
     assert w["pf"] == 0.351 and w["dc"] == "skip" and w["pg"] == 0.81 and w["db"] == -4100 and w["an"] == 1190
@@ -1698,6 +1699,75 @@ def test_an_old_table_data_file_still_loads(wow):
     wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "old file", sell = {} } }')
     login(wow)
     assert wow.eval("WowGold.Data().plan.headline") == "old file"
+
+
+def every_screen(wow):
+    """Open every page, the auction house panel, the minimap tooltip, item tooltips, the merchant and the mail, and
+    return what went into WowGoldDB.uiErrors (each screen catches its own errors and logs them there)."""
+    g = wow.globals()
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    for tab in ("quests", "wagers", "flips", "bags", "arena", "scout"):
+        g.SlashCmdList["GOBLINLEDGER"](tab)
+    g.SlashCmdList["GOBLINLEDGER"]("debug")
+    wow.execute("""
+      local b = GoblinLedgerMinimapButton
+      if b and b.scripts.OnEnter then b.scripts.OnEnter(b) end
+      for _, id in ipairs({ 2447, 4375, 13463, 2772, 1 }) do GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = id }) end
+      WowGold.SummaryLines()
+    """)
+    for ev in ("AUCTION_HOUSE_CLOSED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "BAG_UPDATE_DELAYED", "PLAYER_MONEY"):
+        g.FIRE(ev)
+    return _list(wow.eval("WowGoldDB.uiErrors"))
+
+
+def test_a_data_file_with_fields_of_the_wrong_kind_breaks_no_screen(wow):
+    """A newer, older or broken generator may send a string where a number goes or a number where a list goes. The
+    addon drops such a field once, when it reads the file (every screen copes with a missing one), keeps the rest,
+    and says what it dropped in the debug report."""
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      local d = WowGoldData
+      d.done = 5; d.arena = 5; d.scout = "x"; d.fwc = 5; d.fwr = 5
+      d.wagers[1].n = {}; d.wagers[1].up = "x"; d.wagers[1].evs = "raid"; d.wagers[2].tr = {}
+      table.insert(d.wagers, "not a card")
+      d.plan.goal.s = {}; d.plan.oc.g = "x"
+      d.plan.sell = { "junk", { i = 4375, n = "Small Flame Sac", q = "x", p = 900, w = {} } }
+      d.plan.n10 = { m = 10, steps = 5, riding = { g = "a lot" } }
+      d.plan.alerts = { "Rune spiked: list some", 7 }
+      d.prices = { [2447] = "cheap", [4375] = { m = 750 } }
+      d.mine = { { i = 1, n = {}, q = 1, c = 100, o = 1, im = {} } }
+    """)
+    login(wow)
+    assert every_screen(wow) == []
+    d = _to_py(wow.eval("WowGold.Data()"))
+    assert "done" not in d and "arena" not in d and "scout" not in d and 2447 not in d["prices"]
+    assert len(d["wagers"]) == 4 and "n" not in d["wagers"][0] and d["wagers"][1]["n"] == "Dreamfoil"   # the rest kept
+    assert d["plan"]["sell"] == [{"i": 4375, "n": "Small Flame Sac", "p": 900}]
+    assert d["plan"]["alerts"] == ["Rune spiked: list some"]
+    assert d["plan"]["goal"]["n"].startswith("Apprentice riding") and "s" not in d["plan"]["goal"]
+    rep = _to_py(wow.eval("WowGoldDB.uiReport.lines"))
+    dropped = next(line for line in rep if line.startswith("data fields dropped (wrong kind): "))
+    assert "data.wagers[5] (string)" in dropped
+    assert "data.done (number)" in _list(wow.eval("WowGold.dataDropped"))
+    # the pages still show what was good
+    g = wow.globals()
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    rows = _list(wow.eval("LEDGER()"))
+    assert "Item 4375 x0 | 9s each" in rows and "Dreamfoil x5" in " ".join(rows)
+    assert not any(r.startswith("## Your next 10 minutes") for r in rows)   # nothing left in it: no empty section
+
+
+def test_a_damaged_saved_variables_file_starts_that_part_afresh(wow):
+    """WowGoldDB is the addon's own file, but an older version or a hand edit can leave a part of the wrong kind."""
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      WowGoldDB = { log = "x", decisions = 5, items = 5, mailSeen = "x", flipLots = 3, vendor = "x",
+                    chars = { ["Old-Realm"] = 5, ["Alt-Realm"] = { name = 5, bags = { items = { [2447] = 3 } } } },
+                    ui = { scale = "big", minimap = 4, collapsed = "x" } }
+    """)
+    login(wow)
+    assert every_screen(wow) == []
+    for k in ("log", "decisions", "items", "mailSeen", "flipLots", "vendor"):
+        assert wow.eval(f"type(WowGoldDB.{k})") == "table", k
+    assert wow.eval('WowGoldDB.chars["Old-Realm"]') is None and wow.eval("WowGoldDB.ui.scale") == 1
 
 
 def datetime_now():

@@ -143,7 +143,7 @@ end
 
 function QL.Next10Rows(rows)
 	local n10 = (WG.Data().plan or {}).n10
-	if type(n10) ~= "table" or not ((n10.steps and #n10.steps > 0) or n10.riding) then return false end
+	if type(n10) ~= "table" or not ((n10.steps and #n10.steps > 0) or QL.Riding()) then return false end
 	local minutes = n10.m and n10.m > 0 and string.format("~%d min", n10.m) or nil
 	if not header(rows, "q_next", "Your next 10 minutes", minutes) then return true end
 	local shown = 0
@@ -534,7 +534,7 @@ end
 function QL.Holdings()
 	local by, chars = {}, {}
 	for key, ch in pairs((WowGoldDB and WowGoldDB.chars) or {}) do
-		local cname = ch.name or key
+		local cname = type(ch.name) == "string" and ch.name or tostring(key)
 		for _, place in ipairs({ "bags", "bank", "mail" }) do
 			local snap = ch[place]
 			if type(snap) == "table" and type(snap.items) == "table" then
