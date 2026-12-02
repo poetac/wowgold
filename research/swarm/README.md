@@ -38,6 +38,15 @@ score per item: higher means "will rise more than its house over the next N hour
   only where five or more units sat near the low and the good sold about one an hour, after the house's cut (15%
   on the neutral houses).
 - **Sell** (`bottom_fell`): how often the lowest listing of the bottom tenth fell 5% or more over the horizon.
+- **Checked on a planted market** (Dec 2, 2026; `tests/test_harness_planted.py`, synthetic rows only): each outcome
+  is the right hours' move, no score sees a later row, and a planted ic of 0.29 comes back to the third decimal. Two
+  limits measured there, both method: a known effect scored as a model keeps a few hundredths beyond known (the
+  6-hour move about +0.02, up to +0.04 with a t near 3), so a beyond-known reading that small is nothing; and the t
+  across hours counts overlapping, slow-moving hours as new, so a score that stays put and knows nothing passes the
+  beyond-known |t| > 2 about one time in three (the plain ic's t one time in seven). `harness.py --ranges` adds,
+  without changing any number the board keeps, the t's with the overlap counted, the ic and beyond-known reading
+  against the same scores handed to other items (`ic_item_swap`, `ic_binned_item_swap`: the honest null for a score
+  that stays put) and one ic per market day.
 - Predicting, buying and selling are three different things, and the board shows all three. The first wave's
   red team is why: a score can rank moves well and still give no purchase that beats the cut.
 
