@@ -5,16 +5,23 @@ harness looks for the next one before the market finds it: it builds the self te
 runs the analysis on copies of it with one or more perturbations (an item with a single snapshot, all-NaN prices,
 zero quantities, an empty house, a day of one hour, an item that vanishes and returns, huge prices, an empty ledger,
 the clock exactly on the day boundary, a different time zone, an item absent from the metadata, names with quotes,
-newlines and unicode, torn CSV lines, state files of the wrong shape, earlier runs whose logs the last one scores).
+newlines and unicode, torn CSV lines, state files of the wrong shape, earlier runs whose logs the last one scores;
+since Dec 2: other houses (full, compact with gzipped days, daily-only) and gzipped days cut short or garbled, the
+forecast switches (v2 live or as legacy's shadow, the cross-house offset, the drift, best-target and band settings),
+and odd uploads read by the run's own ingest steps). Each run goes through the run's own steps (pipeline.learn too).
 Every run must finish with no step error, write an addon file that parses as Lua and whose
 payload is strict JSON, and write dashboard JSON that a browser accepts (no NaN/Infinity) with no "NaN", "Infinity",
-"undefined", "NaT" or "<NA>" in its text; a module that logged or noted a swallowed exception fails it too.
+"undefined", "NaT" or "<NA>" in its text; a module that logged or noted a swallowed exception fails it too, as does
+a shadow forecast that failed, a forecast point that is not a finite price inside its band, a NaN in what the run
+logged for later runs (learn/, state/), and an addon data file that the addon itself (mocked WoW, lupa) drops a field
+of or draws a page of with an error.
 
 The regular tests run every perturbation once, in five combined cases (about 20 s with the shared market). The long
 fuzz runs each perturbation on its own and N random combinations of one to four (about 2 s a case):
 
     WOWGOLD_FUZZ=200 PYTHONPATH=src pytest -q tests/test_fuzz_pipeline.py            # fixed cases + 200 seeded
     WOWGOLD_FUZZ=200 WOWGOLD_FUZZ_SEED=5000 ...                                       # another 200 seeds
+    WOWGOLD_FUZZ_SITE=1 ...      # also every dashboard page in headless Chrome (tests/site_smoke.js; ~6 s a case)
 A failing case names its seed and perturbations; run_case(base, dir, names, seed) replays it.
 """
 
@@ -999,7 +1006,10 @@ FIXED = [["single_snapshot"], ["all_nan_prices"], ["nan_last_hour"], ["zero_quan
          ["daily_only_new_day"], ["drop_metadata"], ["single_item"], ["stale_clock"], ["clock_behind"], ["odd_ledger"],
          ["huge_quantities"], ["odd_recipes"], ["odd_recipes", "all_nan_prices", "zero_prices"],
          ["other_faction"], ["other_faction", "empty_house"], ["partial_nan"], ["inconsistent"], ["torn_files"],
-         ["earlier_runs"], ["earlier_runs", "damaged_state"], ["earlier_runs", "nan_last_hour", "spike"], ["earlier_runs", "sold_out_late"]]
+         ["earlier_runs"], ["earlier_runs", "damaged_state"], ["earlier_runs", "nan_last_hour", "spike"], ["earlier_runs", "sold_out_late"],
+         ["compact_house"], ["daily_only_house"], ["torn_gz"], ["cross_house", "compact_house", "daily_only_house"],
+         ["cross_house", "other_faction", "earlier_runs"], ["legacy_shadow", "earlier_runs"], ["forecast_switches"],
+         ["legacy_shadow", "forecast_switches", "earlier_runs", "damaged_state"], ["odd_sync"], ["odd_sync", "earlier_runs"]]
 
 
 @long_fuzz
