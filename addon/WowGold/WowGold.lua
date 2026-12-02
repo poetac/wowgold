@@ -16,6 +16,11 @@ local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
 local DECISION_CAP = 500
 local VENDOR_CAP = 5000
+-- what you earn, kept apart from the auction log so a day of grinding can't push purchases and sales out of it
+local LOOT_CAP = 2500       -- loot windows (one row each, every item in it)
+local MONEY_CAP = 2500      -- gold changes, with a best guess at why
+local QUEST_CAP = 1000      -- quests turned in
+local PROGRESS_CAP = 1500   -- level / XP samples and reputation changes
 local AH_MAIL_DAYS = 30
 
 local unpack = unpack or table.unpack
@@ -105,6 +110,10 @@ local function initDB()
 	DB.log = DB.log or {}
 	DB.mailSeen = DB.mailSeen or {}
 	DB.decisions = DB.decisions or {}
+	-- the income logs: created when missing and replaced when a broken file left something else there
+	for _, k in ipairs({ "loot", "money", "quests", "progress" }) do
+		if type(DB[k]) ~= "table" then DB[k] = {} end
+	end
 	DB.sessionStart = now()
 	local key = charKey()
 	DB.chars[key] = DB.chars[key] or {}
@@ -682,6 +691,9 @@ function handlers.PLAYER_LOGIN()
 	CHAR.level = UnitLevel("player")
 	if (not CHAR.realm or CHAR.realm == "") and GetRealmName then CHAR.realm = GetRealmName() end
 	snapshotMoney()
+	if GetMoney and (GetMoney() or 0) > 0 then WG.lastMoney = GetMoney() end
+	WG:ScanXP(true)
+	WG:ScanReputation()
 	WG:ScanBags()
 	WG:ScanProfessions()
 	WG:PruneDecisions(WG.Data().doneUids)
@@ -695,10 +707,12 @@ end
 
 function handlers.PLAYER_LEVEL_UP(level)
 	if CHAR then CHAR.level = level end
+	if WG.ScanXP then WG.xpLevel = nil; WG:ScanXP(true, level) end
 end
 
 function handlers.PLAYER_MONEY()
 	snapshotMoney()
+	if WG.LogMoney then WG.LogMoney() end
 	if WG.OnMoney then WG:OnMoney() end
 end
 
@@ -730,15 +744,17 @@ function handlers.BANKFRAME_OPENED() WG.bankOpen = true; WG:ScanBank() end
 function handlers.BANKFRAME_CLOSED() WG:ScanBank(); WG.bankOpen = false end
 function handlers.PLAYERBANKSLOTS_CHANGED() WG:ScanBank() end
 
-function handlers.MAIL_SHOW() WG:ScanMail() end
+function handlers.MAIL_SHOW() WG.places.mail = true; WG:ScanMail() end
 function handlers.MAIL_INBOX_UPDATE() WG:ScanMail() end
-function handlers.MAIL_CLOSED() WG:ScanMail() end
+function handlers.MAIL_CLOSED() WG.places.mail = nil; WG:ScanMail() end
 
 function handlers.AUCTION_HOUSE_SHOW()
+	WG.places.auction = true
 	if C_AuctionHouse and C_AuctionHouse.QueryOwnedAuctions then safe(C_AuctionHouse.QueryOwnedAuctions, {}) end
 	if WG.OnAuctionHouse then WG:OnAuctionHouse(true) end
 end
 function handlers.AUCTION_HOUSE_CLOSED()
+	WG.places.auction = nil
 	WG:ScanOwnedAuctions()
 	if WG.OnAuctionHouse then WG:OnAuctionHouse(false) end
 end
@@ -786,7 +802,7 @@ local function fishingPlace()
 	return zone ~= "" and zone or nil, sub ~= "" and sub or nil
 end
 
-function handlers.LOOT_OPENED()
+local function logCatch()
 	if not (IsFishingLoot and IsFishingLoot() and GetNumLootItems and GetLootSlotLink) then return end
 	local zone, sub = fishingPlace()
 	for slot = 1, GetNumLootItems() or 0 do
@@ -799,6 +815,279 @@ function handlers.LOOT_OPENED()
 		end
 	end
 end
+
+-------------------------------------------------------------------------------- income (read only)
+-- What you earn and where, so the toolkit can measure your own yields instead of a guide's: every loot window (what
+-- was in it, the zone, and where it came from: a fishing catch, a herb, an ore vein, a skinned beast, a creature's
+-- corpse, a container), every change of gold with a best guess at why, the quests you turn in, and your level, XP
+-- and reputations. Nothing here casts, loots, clicks or opens anything: it reads windows and events you already see.
+local function trim(list, cap)
+	if #list > cap then
+		local drop = #list - cap
+		for _ = 1, drop do table.remove(list, 1) end
+	end
+end
+
+local function clock() return (GetTime and GetTime()) or now() end
+local function who() return CHAR and CHAR.name or (UnitName("player") or "?") end
+
+-- the gathering spells (every rank Classic has) and the ones that open chests: matched by id, then by name
+local GATHER_SPELLS = {
+	[2366] = "herb", [2368] = "herb", [3570] = "herb", [11993] = "herb",
+	[2575] = "mining", [2576] = "mining", [3564] = "mining", [10248] = "mining",
+	[8613] = "skinning", [8617] = "skinning", [8618] = "skinning", [10768] = "skinning",
+	[3365] = "opening", [6247] = "opening", [6477] = "opening", [21248] = "opening", [22810] = "opening",
+}
+local GATHER_NAMES = { ["Herb Gathering"] = "herb", ["Mining"] = "mining", ["Skinning"] = "skinning",
+	["Opening"] = "opening", ["Opening - No Text"] = "opening" }
+local function spellName(id)
+	if C_Spell and C_Spell.GetSpellName then return safe(C_Spell.GetSpellName, id) end
+	if GetSpellInfo then return (safe(GetSpellInfo, id)) end
+end
+local localNames
+local function spellKind(id)
+	if not id then return nil end
+	if GATHER_SPELLS[id] then return GATHER_SPELLS[id] end
+	local name = spellName(id)
+	if not name then return nil end
+	if GATHER_NAMES[name] then return GATHER_NAMES[name] end
+	if not localNames then       -- a client in another language names the same spells in its own words
+		localNames = {}
+		for sid, kind in pairs(GATHER_SPELLS) do
+			local n = spellName(sid)
+			if n then localNames[n] = kind end
+		end
+	end
+	return localNames[name]
+end
+WG.SpellKind = spellKind
+
+local lastCast            -- {kind, at}: the last gathering spell you finished, for the loot window that follows it
+local CAST_WINDOW = 3     -- seconds between the end of that cast and its loot window
+
+local function guidKind(guid)
+	if type(guid) ~= "string" then return nil end
+	return guid:match("^(%a+)%-")
+end
+
+-- Where a loot window's goods came from: fishing says so itself; then the spell you just finished (a herb, an ore
+-- vein, a skin, a chest's lock); then what the game says the loot belongs to (a creature, a game object, an item you
+-- opened from your bags).
+function WG.LootSource()
+	if IsFishingLoot and IsFishingLoot() then return "fishing" end
+	local cast = lastCast
+	if cast and clock() - cast.at <= CAST_WINDOW then
+		lastCast = nil
+		return cast.kind == "opening" and "container" or cast.kind
+	end
+	local gtype
+	if GetLootSourceInfo and GetNumLootItems then
+		for slot = 1, GetNumLootItems() or 0 do
+			gtype = guidKind((safe(GetLootSourceInfo, slot)))
+			if gtype then break end
+		end
+	end
+	if gtype == "Creature" or gtype == "Vehicle" then return "creature" end
+	if gtype == "Item" then return "container" end
+	if gtype == "GameObject" then return "object" end
+	return "other"
+end
+
+WG.lootRow = nil
+local function logLoot()
+	if not (DB and GetNumLootItems and GetLootSlotLink) then return end
+	local items = {}
+	for slot = 1, GetNumLootItems() or 0 do
+		local link = GetLootSlotLink(slot)
+		local id = itemIDFromLink(link)
+		if id then
+			local _, _, qty = GetLootSlotInfo(slot)
+			remember(id, link)
+			table.insert(items, { i = id, q = (type(qty) == "number" and qty > 0) and qty or 1 })
+		end
+	end
+	local zone, sub = fishingPlace()
+	local row = { t = now(), c = who(), src = WG.LootSource(), zone = zone, sub = sub, items = items,
+		lvl = UnitLevel and UnitLevel("player") or nil }
+	table.insert(DB.loot, row)
+	trim(DB.loot, LOOT_CAP)
+	WG.lootRow = row          -- the coin in this window is added to it when the gold arrives
+end
+
+function handlers.LOOT_OPENED()
+	logCatch()                -- the fishing catch log, as before
+	WG.lootOpen = true
+	logLoot()
+end
+function handlers.LOOT_CLOSED()
+	WG.lootOpen = false
+	WG.lootClosedAt = clock()
+end
+
+function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
+	if unit ~= "player" then return end
+	local kind = spellKind(spellID)
+	if kind then lastCast = { kind = kind, at = clock() } end
+end
+
+-- Where gold came from or went: the window that was open when it changed, or the quest turned in just before.
+-- A best guess in one word: quest, loot, merchant, mail, auction, trainer, flight, trade, other.
+WG.places = {}
+local function moneyWhy()
+	local t = clock()
+	if WG.questAt and t - WG.questAt <= 3 then return "quest" end
+	if WG.lootOpen or (WG.lootClosedAt and t - WG.lootClosedAt <= 1) then return "loot" end
+	for _, k in ipairs({ "merchant", "mail", "auction", "trainer", "flight", "trade" }) do
+		if WG.places[k] then return k end
+	end
+	return "other"
+end
+WG.MoneyWhy = moneyWhy
+
+local MONEY_JOIN = 10     -- seconds: changes for the same reason this close together are one row (selling a bag)
+WG.lastMoney, WG.moneyRow = nil, nil
+function WG.LogMoney()
+	if not (DB and GetMoney) then return end
+	local m = GetMoney()
+	if type(m) ~= "number" then return end
+	local before = WG.lastMoney
+	WG.lastMoney = m
+	-- the first reading of a session only sets the baseline
+	if before == nil then return end
+	local d = m - before
+	if d == 0 then return end
+	local why = moneyWhy()
+	-- gold reading 0 for no reason is the client tearing the character down (logout), not a spend: start over
+	if m == 0 and why == "other" then WG.lastMoney = nil; return end
+	if why == "loot" and WG.lootRow then WG.lootRow.coin = (WG.lootRow.coin or 0) + d end
+	local last, t = WG.moneyRow, now()
+	if last and last.why == why and why ~= "quest" and t - last.t2 <= MONEY_JOIN then
+		last.d, last.m, last.t2, last.n = last.d + d, m, t, (last.n or 1) + 1
+		return
+	end
+	local row = { t = t, t2 = t, c = who(), d = d, m = m, why = why }
+	table.insert(DB.money, row)
+	trim(DB.money, MONEY_CAP)
+	WG.moneyRow = row
+end
+
+function handlers.MERCHANT_SHOW() WG.places.merchant = true end
+function handlers.MERCHANT_CLOSED() WG.places.merchant = nil end
+function handlers.TRAINER_SHOW() WG.places.trainer = true end
+function handlers.TRAINER_CLOSED() WG.places.trainer = nil end
+function handlers.TAXIMAP_OPENED() WG.places.flight = true end
+function handlers.TAXIMAP_CLOSED() WG.places.flight = nil end
+function handlers.TRADE_SHOW() WG.places.trade = true end
+function handlers.TRADE_CLOSED() WG.places.trade = nil end
+
+function handlers.QUEST_TURNED_IN(questID, xp, money)
+	if not DB then return end
+	WG.questAt = clock()
+	local title = questID and C_QuestLog and C_QuestLog.GetTitleForQuestID and safe(C_QuestLog.GetTitleForQuestID, questID)
+	table.insert(DB.quests, { t = now(), c = who(), q = questID, title = type(title) == "string" and title or nil,
+		xp = tonumber(xp) or 0, money = tonumber(money) or 0, lvl = UnitLevel and UnitLevel("player") or nil })
+	trim(DB.quests, QUEST_CAP)
+end
+
+-- Level, XP and reputations. The character record holds the latest (riding needs level 40, and costs less at
+-- Honored with your home city); WowGoldDB.progress keeps samples over time, so the toolkit can work out a pace.
+local XP_EVERY = 15 * 60  -- seconds between two XP samples while you play (a login and a level up always get one)
+local REP_EVERY = 30 * 60 -- the same for a reputation that moved inside its standing (a new standing always does)
+-- the cities of both factions, read by id even when their header is folded in the reputation window
+local CITY_FACTIONS = { 68, 76, 81, 530, 72, 47, 54, 69 }
+
+local function progressRow(row)
+	row.t, row.c = now(), who()
+	table.insert(DB.progress, row)
+	trim(DB.progress, PROGRESS_CAP)
+end
+
+function WG:ScanXP(force, level)
+	if not (CHAR and DB and UnitXP) then return end
+	local xp = UnitXP("player")
+	if type(xp) ~= "number" then return end
+	local max = UnitXPMax and UnitXPMax("player") or nil
+	local lvl = level or UnitLevel("player")
+	local rested = GetXPExhaustion and GetXPExhaustion() or nil
+	local t = now()
+	CHAR.level, CHAR.xp, CHAR.xpMax, CHAR.xpRested, CHAR.xpAt = lvl, xp, max, rested, t
+	if force or not WG.xpSampled or t - WG.xpSampled >= XP_EVERY or WG.xpLevel ~= lvl then
+		progressRow({ k = "xp", lvl = lvl, xp = xp, max = max, rest = rested })
+		WG.xpSampled, WG.xpLevel = t, lvl
+	end
+end
+
+local function factionByIndex(i)
+	if C_Reputation and C_Reputation.GetFactionDataByIndex then
+		local f = safe(C_Reputation.GetFactionDataByIndex, i)
+		if type(f) == "table" then
+			return f.factionID, f.name, f.reaction, f.currentReactionThreshold, f.nextReactionThreshold,
+				f.currentStanding, f.isHeader and not f.isHeaderWithRep
+		end
+		return nil
+	end
+	if GetFactionInfo then
+		-- pcall, not safe(): safe() passes on five values and the faction id is the fourteenth
+		local ok, name, _, standing, lo, hi, value, _, _, isHeader, _, hasRep, _, _, id = pcall(GetFactionInfo, i)
+		if not ok then return nil end
+		return id, name, standing, lo, hi, value, isHeader and not hasRep
+	end
+end
+local function factionByID(id)
+	if C_Reputation and C_Reputation.GetFactionDataByID then
+		local f = safe(C_Reputation.GetFactionDataByID, id)
+		if type(f) == "table" then
+			return f.factionID or id, f.name, f.reaction, f.currentReactionThreshold, f.nextReactionThreshold,
+				f.currentStanding
+		end
+		return nil
+	end
+	if GetFactionInfoByID then
+		local ok, name, _, standing, lo, hi, value = pcall(GetFactionInfoByID, id)
+		if not ok then return nil end
+		return id, name, standing, lo, hi, value
+	end
+end
+
+-- standing: 1 Hated ... 4 Neutral, 5 Friendly, 6 Honored, 7 Revered, 8 Exalted; v is the reputation value, lo and hi
+-- the bounds of the current standing
+function WG:ScanReputation()
+	if not (CHAR and DB) then return end
+	local reps, found = {}, false
+	local function add(id, name, standing, lo, hi, value, header)
+		if header or type(id) ~= "number" or id <= 0 or type(standing) ~= "number" or type(value) ~= "number" then return end
+		reps[id] = { n = name, s = standing, v = value, lo = lo, hi = hi }
+		found = true
+	end
+	local n = 0
+	if C_Reputation and C_Reputation.GetNumFactions then n = safe(C_Reputation.GetNumFactions) or 0
+	elseif GetNumFactions then n = safe(GetNumFactions) or 0 end
+	for i = 1, math.min(n, 300) do add(factionByIndex(i)) end
+	for _, id in ipairs(CITY_FACTIONS) do
+		if not reps[id] then add(factionByID(id)) end
+	end
+	if not found then return end
+	local old = type(CHAR.reps) == "table" and CHAR.reps or {}
+	local t = now()
+	WG.repSampled = WG.repSampled or {}
+	local city = {}
+	for _, id in ipairs(CITY_FACTIONS) do city[id] = true end
+	for id, r in pairs(reps) do
+		local o = old[id]
+		-- a faction seen for the first time gets a sample only if it is a city (the rest start at their first change)
+		local first = not o and city[id]
+		if first or (o and o.s ~= r.s) or (o and o.v ~= r.v and t - (WG.repSampled[id] or 0) >= REP_EVERY) then
+			progressRow({ k = "rep", f = id, n = r.n, s = r.s, v = r.v })
+			WG.repSampled[id] = t
+		end
+	end
+	CHAR.reps, CHAR.repsAt = reps, t
+end
+
+function handlers.PLAYER_XP_UPDATE(unit)
+	if unit == nil or unit == "player" then WG:ScanXP() end
+end
+function handlers.UPDATE_FACTION() WG:ScanReputation() end
 
 function handlers.UI_ERROR_MESSAGE(_, msg)
 	if ERR_FISH_ESCAPED and msg == ERR_FISH_ESCAPED then

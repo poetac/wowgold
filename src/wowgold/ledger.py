@@ -2,8 +2,10 @@
 
 Sources:
   data branch  sync/<account>/WowGold.lua   raw SavedVariables uploaded by the Mac sync (see mac/)
-  data branch  ledger/inventory.json         merged latest inventory per character and container
+  data branch  ledger/inventory.json         merged latest inventory per character and container (+ level, XP, reputations)
   data branch  ledger/events/YYYY-MM.jsonl   de-duplicated AH/mail events logged by the addon
+  data branch  ledger/{loot,money,quests,progress}/YYYY-MM.jsonl  his income logs (every loot window, gold change,
+                                             quest turned in, level/XP and reputation sample), de-duplicated
   data branch  ledger/autobets.jsonl         purchases that matched a suggestion (auto-linked bets)
   data branch  ledger/wager_decisions.jsonl  wager cards the owner placed or skipped, with the card's terms at the click
   main branch  ledger/placed_terms.yaml      the terms of cards placed before the click carried them (Nov 28)
@@ -51,6 +53,35 @@ def _event_key(e: dict) -> str:
     return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
 
 
+# The addon's income logs (WowGoldDB.loot, .money, .quests, .progress) -> ledger/<folder>/YYYY-MM.jsonl. Each is
+# kept apart from the auction log so a day of grinding can't crowd purchases and sales out of it.
+INCOME = {"loot": "loot", "money": "money", "quests": "quests", "progress": "progress"}
+
+
+def _row_key(e: dict) -> str:
+    """An income row's identity: the whole row (a loot window's items included), so a row uploaded twice is kept once."""
+    return hashlib.sha1(json.dumps({k: v for k, v in e.items() if k != "key"}, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _clean_income(kind: str, rows) -> list[dict]:
+    """Rows as the addon wrote them, with anything malformed dropped: a loot window's items become [{i, q}] of ints."""
+    if isinstance(rows, dict):
+        rows = [rows[k] for k in sorted(rows, key=str)]
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or not isinstance(r.get("t"), (int, float)) or isinstance(r.get("t"), bool):
+            continue
+        r = dict(r)
+        if kind == "loot":
+            items = r.get("items") or []
+            if isinstance(items, dict):
+                items = [items[k] for k in sorted(items)]
+            r["items"] = [{"i": int(x["i"]), "q": int(x.get("q") or 1)} for x in items
+                          if isinstance(x, dict) and isinstance(x.get("i"), (int, float)) and not isinstance(x.get("i"), bool)]
+        out.append(r)
+    return out
+
+
 def ingest_sync(store: Store) -> dict:
     """Parse every changed SavedVariables upload and merge it into inventory + events."""
     sync_dir = store.root / "sync"
@@ -80,6 +111,9 @@ def ingest_sync(store: Store) -> dict:
                 _merge_char(merged, ch)
                 report["chars"] += 1
             report["new_events"] += _merge_events(store, db.get("log") or [], account)
+            for kind, folder in INCOME.items():
+                n = _merge_events(store, _clean_income(kind, db.get(kind)), account, folder=folder, keyfn=_row_key)
+                report[f"new_{kind}"] = report.get(f"new_{kind}", 0) + n
             report["items_named"] = report.get("items_named", 0) + _merge_client_items(store, db.get("items"))
             report["decisions"] = report.get("decisions", 0) + _merge_decisions(store, db.get("decisions"))
             from . import bugs
@@ -255,10 +289,31 @@ def _merge_client_items(store: Store, items) -> int:
     return store.add_items_meta(rows) if rows else 0
 
 
+XP_KEYS = ("xp", "xpMax", "xpRested")
+
+
 def _merge_char(merged: dict, ch: dict) -> None:
     for k in ("name", "realm", "faction", "class", "race", "level"):
         if ch.get(k) is not None:
             merged[k] = ch[k]
+    # level and XP as of xpAt; reputations as of repsAt ({faction id: {n name, s standing 1-8, v value, lo, hi}}):
+    # the newest reading wins, so an older upload can't take them back
+    if isinstance(ch.get("xpAt"), (int, float)) and ch["xpAt"] >= (merged.get("xpAt") or 0):
+        for k in XP_KEYS:
+            if isinstance(ch.get(k), (int, float)) and not isinstance(ch.get(k), bool):
+                merged[k] = int(ch[k])
+            else:
+                merged.pop(k, None)
+        merged["xpAt"] = ch["xpAt"]
+    reps = ch.get("reps")
+    if isinstance(reps, dict) and isinstance(ch.get("repsAt"), (int, float)) and ch["repsAt"] >= (merged.get("repsAt") or 0):
+        merged["reps"] = {str(int(k)): {"name": r.get("n"), "standing": int(r["s"]), "value": int(r["v"]),
+                                        **({"min": int(r["lo"])} if isinstance(r.get("lo"), (int, float)) else {}),
+                                        **({"max": int(r["hi"])} if isinstance(r.get("hi"), (int, float)) else {})}
+                          for k, r in reps.items()
+                          if isinstance(k, (int, float)) or str(k).isdigit()
+                          if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
+        merged["repsAt"] = ch["repsAt"]
     if (ch.get("moneyAt") or 0) >= (merged.get("moneyAt") or 0) and ch.get("money") is not None:
         merged["money"], merged["moneyAt"] = int(ch["money"]), ch.get("moneyAt") or 0
     for k in ("professions", "recipes"):
@@ -288,20 +343,21 @@ def _merge_char(merged: dict, ch: dict) -> None:
                                             if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
 
 
-def _merge_events(store: Store, events: list, account: str) -> int:
+def _merge_events(store: Store, events: list, account: str, folder: str = "events", keyfn=None) -> int:
     if not isinstance(events, list):
         events = list(events.values()) if isinstance(events, dict) else []
+    keyfn = keyfn or _event_key
     by_month: dict[str, list[dict]] = {}
     for e in events:
         if not isinstance(e, dict) or "t" not in e:
             continue
         e = dict(e)
-        e["key"] = _event_key(e)
+        e["key"] = keyfn(e)
         month = datetime.fromtimestamp(float(e["t"]), tz=timezone.utc).strftime("%Y-%m")
         by_month.setdefault(month, []).append(e)
     n = 0
     for month, evs in by_month.items():
-        rel = f"ledger/events/{month}.jsonl"
+        rel = f"ledger/{folder}/{month}.jsonl"
         known = {r.get("key") for r in store.read_jsonl(rel)}
         fresh = [e for e in evs if e["key"] not in known]
         # keep order and drop duplicates within the batch
@@ -336,6 +392,21 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
     df.attrs["won_twins"] = twins
     df.attrs["names"] = names
     return df
+
+
+def load_income(store: Store, kind: str, months: int = 3) -> pd.DataFrame:
+    """One of his income logs (`INCOME`: loot, money, quests, progress), oldest first, with `ts` (UTC)."""
+    d = store.root / "ledger" / INCOME[kind]
+    if not d.exists():
+        return pd.DataFrame()
+    rows = []
+    for f in sorted(d.glob("*.jsonl"))[-months:]:
+        rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    df["ts"] = pd.to_datetime(pd.to_numeric(df["t"], errors="coerce"), unit="s", utc=True)
+    return df.dropna(subset=["ts"]).sort_values("ts").reset_index(drop=True)
 
 
 def won_twins(df: pd.DataFrame, hours: int = 30 * 24) -> set:

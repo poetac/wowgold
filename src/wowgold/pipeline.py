@@ -434,7 +434,8 @@ def analyze(ctx: Context) -> None:
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
                                  ledger.profession_names(ctx.inv), events, ctx.inv,
                                  cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml"), now=ctx.now,
-                                 raid_day=raid.start if raid else None, log=ctx.events)
+                                 raid_day=raid.start if raid else None, log=ctx.events,
+                                 loot=ledger.load_income(ctx.store, "loot"))
         ctx.plan["farm"] = ctx.farm
         # one call per item: spikes on things you gather become farming calls, then alerts split into headlines
         # (worth 50s+ to you) and quiet lines

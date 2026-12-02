@@ -520,3 +520,94 @@ def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
     fp = farming.fishing_plan(cfg, view, meta, ["Fishing"], {"Fishing": {"skill": 242, "level": 37}}, 37,
                               now=datetime(2026, 11, 28, tzinfo=timezone.utc))
     assert fp["spot"]["id"] == "barrens-oases" and fp["spot"]["per10"] == round(30 * 0.95 * 0.35 * 170)
+
+
+YIELD_CFG = {"yields": {"herbs_per_node": 1.8, "nodes_per_10min": 5, "leather_per_skin": 1.2, "skins_per_10min": 8,
+                        "casts_per_10min": 30},
+             "scarce": [{"name": "Frilled Lichen", "profession": "Herbalism", "from": ["Peacebloom"], "rate": 0.08,
+                         "max_char_level": 25}]}
+
+
+def _loot_log(sessions: int = 6) -> pd.DataFrame:
+    """`sessions` stretches of herbing an hour apart, each six Peacebloom nodes a minute apart (two herbs a node, a
+    Frilled Lichen in every third), plus things that aren't herbing: a lone node elsewhere, a skin, a corpse with
+    coin, a fishing catch."""
+    t0 = pd.Timestamp("2026-12-01T16:00:00Z").timestamp()
+    rows = []
+    for s in range(sessions):
+        for n in range(6):
+            items = [{"i": 2447, "q": 2}] + ([{"i": 249399, "q": 1}] if n % 3 == 0 else [])
+            rows.append(dict(t=t0 + s * 3600 + n * 60, c="Main", src="herb", zone="Tirisfal Glades", items=items, lvl=20))
+    rows.append(dict(t=t0 + 30 * 3600, c="Main", src="herb", zone="Silverpine Forest", items=[{"i": 2447, "q": 3}], lvl=20))
+    rows.append(dict(t=t0 + 31 * 3600, c="Main", src="skinning", zone="The Barrens", items=[{"i": 8170, "q": 1}], lvl=20))
+    rows.append(dict(t=t0 + 31 * 3600 + 5, c="Main", src="creature", zone="The Barrens", items=[], coin=37, lvl=20))
+    rows.append(dict(t=t0 + 32 * 3600, c="Main", src="fishing", zone="The Barrens", items=[{"i": 13888, "q": 1}], lvl=20))
+    df = pd.DataFrame(rows)
+    df["ts"] = pd.to_datetime(df["t"], unit="s", utc=True)
+    return df
+
+
+def test_his_own_gathering_is_measured_beside_the_assumed_yields():
+    """Every loot window is logged with its source. Herbing in sessions (split at 5-minute gaps): nodes per 10
+    minutes, herbs a node (the scarce bonus apart), gold an hour at today's prices and the scarce drop rate, each
+    with a range from resampling sessions, shown beside config/gathering.yaml's estimates. Display only."""
+    view = _view()
+    meta = {**META, 249399: {"name": "Frilled Lichen", "class_id": 7}}
+    st = farming.yield_stats(_loot_log(), view, meta, YIELD_CFG, 0.05, datetime(2026, 12, 3, tzinfo=timezone.utc),
+                             catches={"pace": 25.0})
+    herb = st["activities"]["herb"]
+    assert (herb["nodes"], herb["sessions"], herb["timed_sessions"]) == (37, 7, 6)
+    assert herb["minutes"] == 36.0 and herb["per10"] == 10.0             # six nodes a minute apart: six minutes each
+    assert herb["units_per_node"] == round(75 / 37, 3)                   # the lichen isn't a herb
+    assert herb["gold_per_hour"] == round(36 * 2 * 60 * 0.95 / 36 * 60)   # Peacebloom nets 57c
+    assert herb["per10_range"] == [10.0, 10.0] and herb["enough"]
+    tir, silver = herb["zones"]
+    assert (tir["zone"], tir["nodes"], silver["zone"], silver["per10"]) == ("Tirisfal Glades", 36, "Silverpine Forest", None)
+    assert st["activities"]["creature"]["value_per_node"] == 37 and "fishing" not in st["activities"]
+    cmp = {(c["activity"], c["field"]): c for c in st["compare"]}
+    nodes = cmp[("herb", "nodes_per_10min")]
+    assert (nodes["assumed"], nodes["measured"], nodes["sessions"], nodes["enough"], nodes["differs"]) == (5, 10.0, 7, True, True)
+    assert cmp[("skinning", "skins_per_10min")]["measured"] is None and not cmp[("skinning", "skins_per_10min")]["enough"]
+    assert cmp[("fishing", "casts_per_10min")]["measured"] == 25.0 and cmp[("fishing", "casts_per_10min")]["in_use"]
+    lichen = st["scarce"][0]
+    assert (lichen["name"], lichen["windows"], lichen["drops"], lichen["rate"]) == ("Frilled Lichen", 37, 12, round(12 / 37, 4))
+    assert lichen["differs"] and lichen["assumed"] == 0.08
+    # above the lichen's level limit no window could have held it
+    old = _loot_log().assign(lvl=30)
+    assert farming.yield_stats(old, view, meta, YIELD_CFG)["scarce"] == []
+    # no log: the assumed values with nothing measured
+    empty = farming.yield_stats(None, view, meta, YIELD_CFG)
+    assert empty["activities"] == {} and all(c["measured"] is None for c in empty["compare"] if c["activity"] != "fishing")
+
+
+def test_a_measured_yield_becomes_a_finding_only_with_enough_sessions(tmp_path):
+    """Rule 5: switching the plan to his own yields is an assumption change. With five sessions or more, and the
+    assumed value outside the measured range, the research update proposes it; accepting writes config/gathering.yaml."""
+    import shutil
+    from pathlib import Path
+
+    import yaml
+
+    from wowgold.research import _apply_op, find_measured_yields, patch_summary, validate_op
+
+    view = _view()
+    meta = {**META, 249399: {"name": "Frilled Lichen", "class_id": 7}}
+    assert find_measured_yields(farming.yield_stats(_loot_log(3), view, meta, YIELD_CFG)) == []
+    found = find_measured_yields(farming.yield_stats(_loot_log(6), view, meta, YIELD_CFG))
+    ops = [f["patch"][0] for f in found]
+    assert [(o["op"], o.get("field"), o["value"]) for o in ops] == [
+        ("gathering_yield", "nodes_per_10min", 10.0), ("gathering_yield", "herbs_per_node", 2.03),
+        ("gathering_set", "rate", 0.324)]
+    assert found[0]["title"] == "Your own herb nodes per 10 minutes: 10, not the assumed 5"
+    assert all(f["status"] == "pending" for f in found)
+    repo = tmp_path / "repo"
+    shutil.copytree(Path(__file__).resolve().parents[1] / "config", repo / "config")
+    for op in ops:
+        assert validate_op(op, repo) is None
+    assert patch_summary(ops[0]) == "gathering yields: nodes_per_10min → 10.0 (was 5)"
+    for bad in (dict(ops[0], field="scarce"), dict(ops[0], value=0), dict(ops[0], value="7"), dict(ops[0], value=True),
+                dict(ops[0], file="config/settings.yaml")):
+        assert validate_op(bad, repo) is not None, bad
+    _apply_op(repo, ops[0])
+    y = yaml.safe_load((repo / "config" / "gathering.yaml").read_text())["yields"]
+    assert y["nodes_per_10min"] == 10.0 and y["herbs_per_node"] == 1.8

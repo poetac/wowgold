@@ -199,6 +199,41 @@ a water with 60 casts or more is named in "On your walk" when it pays more than 
 plan ranks waters from `config/gathering.yaml: fishing.waters` (catch shares from other players' logs and Classic's
 tables, each a finding you accepted).
 
+## Income: your own yields, gold, quests, level and reputation
+Every land-gathering number in the plan (`config/gathering.yaml: yields`: herbs a node, nodes and skins per 10
+minutes) is an estimate. The addon now records what you earn, so they can become yours. It only listens: nothing is
+cast, looted, clicked or opened for you. Each log is its own table, apart from the auction log, so a day of grinding
+can't push purchases and sales out; each is created at login when missing and replaced when a damaged file left
+something that isn't a table.
+
+| Table | One row per | Fields | Keeps the newest |
+|---|---|---|---|
+| `WowGoldDB.loot` | loot window | `t, c, src, zone, sub, lvl, items = {{i = id, q = qty}}, coin` | 2,500 |
+| `WowGoldDB.money` | change of gold (same reason within 10 s joined: selling a bag is one row) | `t, t2, c, d = change, m = gold after, why, n` | 2,500 |
+| `WowGoldDB.quests` | quest turned in (`QUEST_TURNED_IN`) | `t, c, q = quest id, title, xp, money, lvl` | 1,000 |
+| `WowGoldDB.progress` | XP sample (login, level up, then at most every 15 minutes) or reputation change | `k = "xp": lvl, xp, max, rest`; `k = "rep": f = faction id, n, s = standing, v = value` | 1,500 |
+
+- **Where a loot window came from (`src`)**: `fishing` (`IsFishingLoot`); else the gathering spell you finished in the
+  3 seconds before it (`UNIT_SPELLCAST_SUCCEEDED` for the player, by spell id for every Classic rank of Herb Gathering,
+  Mining, Skinning and Opening, then by name): `herb`, `mining`, `skinning`, `container` (a chest's lock); else the
+  loot's own GUID (`GetLootSourceInfo`): `creature` (a corpse), `container` (an item opened from your bags, a clam),
+  `object` (any other game object); else `other`. Coin in the window is added to its row (`coin`) when the gold
+  arrives. The fishing catch log (`catch`, `fish_away` in `WowGoldDB.log`) is unchanged; a catch also gets a loot row.
+- **Why gold changed (`why`)**, a best guess from what was open: `quest` (turned in within 3 seconds), `loot`,
+  `merchant` (sales and repairs), `mail`, `auction`, `trainer`, `flight`, `trade`, else `other`. The first reading
+  after login only sets the baseline, and gold reading 0 for no reason (the client tearing a character down) is skipped.
+- **The character record** (`WowGoldDB.chars[...]`) also carries `xp, xpMax, xpRested, xpAt` and `reps =
+  {[faction id] = {n, s, v, lo, hi}}` with `repsAt` (standing 4 Neutral ... 6 Honored ... 8 Exalted; `lo`/`hi` bound
+  the current standing). The cities of both factions (Undercity 68, Orgrimmar 76, Thunder Bluff 81, Darkspear
+  Trolls 530, ...) are read by id even when their header is folded in the reputation window.
+
+The toolkit (`farming.yield_stats`) splits each activity into sessions at 5-minute gaps and measures, per activity and
+zone, windows per 10 minutes, units a window, gold an hour at today's prices and each scarce material's drop rate,
+with a 90% range from resampling sessions. The plan shows them beside the assumed values (`plan.json: farm.yields`)
+and keeps ranking by the assumed ones: switching is an assumption change, so once an activity has 5 sessions and the
+assumed value falls outside the measured range, the research update proposes it as a finding (`measured_yield`) for
+you to accept or ignore.
+
 ## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
 **Inert.** The file is one Lua long string of JSON:
 

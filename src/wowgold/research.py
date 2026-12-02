@@ -482,6 +482,63 @@ def _model_refit(store, now: datetime) -> dict | None:
                     float(f.get("confidence") or 0.5), f.get("impact") or "medium")
 
 
+YIELD_WORDS = {"nodes_per_10min": "herb nodes per 10 minutes", "herbs_per_node": "herbs a node",
+               "skins_per_10min": "skins per 10 minutes", "leather_per_skin": "leather a skin"}
+
+
+def find_measured_yields(stats: dict | None) -> list[dict]:
+    """His own gathering against the assumed yields (farming.yield_stats over the addon's loot log). A measurement is
+    put to the owner only once its activity has farming.MIN_SESSIONS sessions and the assumed value lies outside the
+    measurement's 90% range; accepting writes his number into config/gathering.yaml (`yields`, or a scarce
+    material's `rate`). Until then the plan keeps the assumed numbers and only shows his beside them. Fishing's pace
+    is left out: the fishing plan already uses his own (catch_stats)."""
+    out = []
+    for c in (stats or {}).get("compare") or []:
+        field = c.get("field")
+        if field not in YIELD_WORDS or not c.get("enough") or not c.get("differs") or c.get("measured") is None:
+            continue
+        new = round(float(c["measured"]), 2)
+        lo, hi = c["range"]
+        n = int(c.get("sessions") or 0)
+        out.append(_finding(
+            "measured_yield", f"Your own {YIELD_WORDS[field]}: {new:g}, not the assumed {c['assumed']:g}",
+            f"Measured from your own loot log over {n} sessions: {new:g} {YIELD_WORDS[field]} (90% range {lo:g} to "
+            f"{hi:g}), where config/gathering.yaml assumes {c['assumed']:g}. Accepting makes the farming loops count "
+            "your number instead of the estimate.",
+            {k: c.get(k) for k in ("activity", "field", "assumed", "measured", "range", "sessions")},
+            [{"op": "gathering_yield", "file": "config/gathering.yaml", "field": field, "value": new, "old": c["assumed"]}],
+            0.7 if n >= 10 else 0.5, "medium"))
+    for c in (stats or {}).get("scarce") or []:
+        if not c.get("enough") or not c.get("differs") or c.get("rate") is None:
+            continue
+        lo, hi = c["range"]
+        rate = round(float(c["rate"]), 3)
+        out.append(_finding(
+            "measured_yield", f"{c['name']} dropped from {rate:.1%} of your windows, not the assumed {float(c['assumed']):.0%}",
+            f"Measured from your own loot log: {c['drops']} of {c['windows']} {c['activity']} windows that could hold it, "
+            f"over {c['sessions']} sessions (90% range {lo:.1%} to {hi:.1%}). Accepting sets its rate in "
+            "config/gathering.yaml, so the bonus a node or a skin is worth counts your number.",
+            {k: c.get(k) for k in ("name", "activity", "windows", "drops", "rate", "range", "sessions", "assumed")},
+            [{"op": "gathering_set", "file": "config/gathering.yaml", "name": c["name"], "field": "rate", "value": rate}],
+            0.6 if c["sessions"] >= 10 else 0.4, "low"))
+    return out
+
+
+def _measured_yields(ctx: dict) -> list[dict]:
+    """find_measured_yields on the loot log in the store, priced at the view (no log, no finding)."""
+    store, paths = ctx.get("store"), ctx.get("paths")
+    if store is None or paths is None:
+        return []
+    from . import farming, ledger
+
+    loot = ledger.load_income(store, "loot")
+    if loot.empty:
+        return []
+    cfg = farming.load_gathering(paths.config / "gathering.yaml")
+    cut = float(ctx["settings"].get("game.fees.faction_cut", 0.05))
+    return find_measured_yields(farming.yield_stats(loot, ctx.get("view"), ctx.get("meta") or {}, cfg, cut, ctx.get("now")))
+
+
 def find_calendar_checks(calendar: Calendar, now: datetime) -> list[dict]:
     out = []
     for e in calendar.upcoming(now, days=21):
@@ -672,6 +729,7 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     if refit:
         findings.append(refit)
     findings += find_calendar_checks(ctx["calendar"], now)
+    findings += _measured_yields(ctx)
     findings += __import__("wowgold.research_costpush", fromlist=["find_cost_push"]).find_cost_push(ctx)
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
     # yet", and removing those curated names would throw away the Forever-specific universe.
@@ -839,18 +897,20 @@ def _dump_rt(path: Path, data) -> None:
 # commands change (Rule 1 mount-first reserves, Rule 2 play money).
 OPS = {"set", "universe_add", "universe_remove", "universe_tag", "calendar_set", "calendar_add", "lab_promote",
        "lab_release", "scout_add", "scout_set", "calendar_set_recurring", "gathering_set", "fishing_water",
-       "fishing_set", "note"}
+       "fishing_set", "gathering_yield", "note"}
 SET_FILES = {"config/priors.yaml", "config/calendar.yaml", "config/universe.yaml", "config/lab.yaml",
              "config/settings.yaml", "config/scout_wagers.yaml"}
 OP_FILES = {"lab_promote": {"config/lab.yaml"}, "lab_release": {"config/lab.yaml"},
             "scout_add": {"config/scout_wagers.yaml"}, "scout_set": {"config/scout_wagers.yaml"},
             "gathering_set": {"config/gathering.yaml"}, "fishing_water": {"config/gathering.yaml"},
-            "fishing_set": {"config/gathering.yaml"}}
+            "fishing_set": {"config/gathering.yaml"}, "gathering_yield": {"config/gathering.yaml"}}
 PROTECTED_SETTINGS = ("capital.reserve_goals", "capital.play_money")
 CALENDAR_FIELDS = {"confidence", "start", "end", "window_days", "notes", "name", "short", "type", "tags"}
 RECURRING_FIELDS = {"rule", "confidence", "notes", "days", "weekday", "utc_hour", "name"}
 RECURRING_RULES = {"first_monday", "monday_after_first_friday", "monday_after_first_saturday"}
 GATHERING_FIELDS = {"rate", "rate_range", "max_char_level", "min_skill", "mob_levels", "from", "notes"}
+# the assumed yields in config/gathering.yaml `yields` a measurement of his own may replace (find_measured_yields)
+YIELD_FIELDS = {"herbs_per_node", "leather_per_skin", "nodes_per_10min", "skins_per_10min", "casts_per_10min"}
 SCOUT_FIELDS = {"status", "buy_below_gold", "target_gold", "expected_gold", "peak", "by", "confidence", "max_qty", "why"}
 # a fishing water (config/gathering.yaml fishing.waters): where, what skill it takes, and the share of landed casts
 # each fish makes up
@@ -927,6 +987,11 @@ def validate_op(op: Any, repo: Path | None = None) -> str | None:
         if (not isinstance(op.get("name"), str) or not 0 < len(op["name"]) <= 120 or op.get("field") not in GATHERING_FIELDS
                 or not _small(op.get("value"))):
             return f"gathering_set may change {', '.join(sorted(GATHERING_FIELDS))} of a scarce material, by name"
+    elif kind == "gathering_yield":
+        v = op.get("value")
+        if (op.get("field") not in YIELD_FIELDS or not isinstance(v, (int, float)) or isinstance(v, bool)
+                or not 0 < v <= 200):
+            return f"gathering_yield sets one of {', '.join(sorted(YIELD_FIELDS))} to a number above 0 (200 at most)"
     elif kind == "fishing_water":
         w = op.get("water")
         if not isinstance(w, dict) or not _IDENT.match(str(w.get("id", ""))) or not _small(w) or set(w) - WATER_FIELDS:
@@ -1025,6 +1090,8 @@ def patch_summary(op: dict) -> str:
         return f"calendar: add {ev.get('name') or ev.get('id')} ({ev.get('start')})"
     if kind == "gathering_set":
         return f"gathering: {op.get('name')} {op.get('field')} → {op.get('value')}"
+    if kind == "gathering_yield":
+        return f"gathering yields: {op.get('field')} → {op.get('value')} (was {op.get('old')})"
     if kind == "fishing_water":
         w = op.get("water") or {}
         top = sorted((w.get("catch") or {}).items(), key=lambda kv: -kv[1])[:3]
@@ -1144,6 +1211,13 @@ def _apply_op(repo: Path, op: dict) -> None:
             raise ValueError(f"no scarce material {op['name']} in gathering.yaml")
         for r in hit:
             r[op["field"]] = _flowify(op["value"])
+        _dump_rt(p, data)
+    elif kind == "gathering_yield":
+        p = repo / "config" / "gathering.yaml"
+        data = _load_rt(p)
+        if data.get("yields") is None:
+            raise ValueError("gathering.yaml has no yields block")
+        _replace_value(data["yields"], op["field"], op["value"])
         _dump_rt(p, data)
     elif kind in ("fishing_water", "fishing_set"):
         from ruamel.yaml.comments import CommentedSeq
