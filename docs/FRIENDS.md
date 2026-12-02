@@ -1,5 +1,86 @@
 # Friends: auction house sightings and bug reports
 
+## For friends: install in 5 minutes
+
+Goblin Scout is a tiny addon that remembers the auction house prices you see, and a small program that sends them
+to the owner's Discord every 10 minutes. You need World of Warcraft: Forever and the **upload link** the owner sent
+you privately (it starts with `https://discord.com/api/webhooks/`). Auctionator is welcome but not needed. No GitHub
+account, no password.
+
+First, download the project: <https://github.com/poetac/wowgold> > green **Code** button > **Download ZIP**.
+
+### Windows
+
+1. Right-click the downloaded zip > **Extract All** > Extract. (Running it from inside the zip doesn't work.)
+2. In the extracted folder, open `friends` > `windows` and double-click **`install.cmd`**. If Windows warns about a
+   file from the internet, click **More info > Run anyway** (or **Run**).
+3. It finds the game by itself. If it can't, it asks for the folder: in Battle.net pick Forever, click the gear next
+   to Play > **Show in Explorer**, click that window's address bar, copy, and paste it in (right-click pastes).
+4. Paste your upload link when it asks (right-click, then Enter; only stars show). It checks the link with Discord
+   without posting anything, sets up the background upload, and says **Done**.
+
+### Mac
+
+1. Open the downloaded zip (Safari usually unzips it into Downloads by itself, as `wowgold-main`).
+2. Open **Terminal** (Cmd+Space, type Terminal, Enter). Type `bash ` (with a space), drag the file
+   `friends/mac/scout-upload.sh` from the unzipped folder into the Terminal window, type ` install`, press Enter.
+3. It finds the game by itself. If it can't, drag your **World of Warcraft** folder into the window and press Enter.
+4. Paste your upload link when it asks (nothing shows while you paste; that is on purpose) and press Enter. It
+   checks the link with Discord without posting anything, sets up the background upload, and says **Done**.
+
+### Is it working?
+
+- **At login** Goblin Scout says one line in chat: `Goblin Scout: on (version 0.2.0). It remembers the auction house
+  prices you see...`. No line? On the character screen, click **AddOns** and tick Goblin Scout.
+- **`/scout`** says how many sightings it recorded this session and holds in all, from when to when, and what the
+  uploader last did (`Last upload: 2 h ago, sent fine`). The uploader's news reaches the game at your next login
+  or `/reload`. **`/scout help`** lists the commands. Goblin Scout is also in the addon list under the minimap
+  (the addon compartment): hover it for the same status.
+- **On the computer**: double-click `check.cmd` (Windows) or run
+  `bash "$HOME/Library/Application Support/GoblinScout/scout-upload.sh" check` (Mac). It sends nothing: it says
+  whether the game folder, the addon, the link and the background upload are fine, and what the next run would
+  send.
+
+| You see | What to do |
+|---|---|
+| `Uploads: none seen on this computer yet` | Normal before the first send: log out or `/reload`, wait 10 minutes, `/reload` again. |
+| `Discord refused the upload link` | The owner switched the link off, or it was pasted incompletely: ask for a new one and run the installer again. |
+| `there was no internet connection` | Nothing to do: it tries again every 10 minutes and sends everything it missed. |
+| The installer says the folder has no `_forever_` folder | That is another WoW (Classic Era, retail). Start Forever once from Battle.net, then run it again. |
+| Mac: `check` says it can't read the saved file | The game is inside Documents, Desktop or Downloads: allow `bash` in System Settings > Privacy & Security > Full Disk Access, or move the game to Applications. |
+
+Running the installer again is always safe: it updates the addon and keeps your link (press Enter when it asks).
+
+### What it collects, and what it never does
+
+It sends one file, `WowGoldScout.lua`, which holds: item ids, the lowest price, the quantity and the number of
+listings of what the auction house showed you, the time you saw it, your faction, the zone you stood in, a random id
+for this install, and any bug report you write with `/scout bug`.
+
+It never holds or sends your account name, your characters' names, your bags or gold, or the names of the sellers on
+the auction house (it doesn't read them). It never searches, buys, posts or clicks anything in the game: it only
+reads what the game already showed you. No other file leaves your computer. The file keeps 7 days and stays under
+about 3 MB.
+
+### How to stop
+
+- **Pause** in game: `/scout off` (and `/scout on` to record again).
+- **Stop sending**: double-click `uninstall.cmd` (Windows) or run
+  `bash "$HOME/Library/Application Support/GoblinScout/scout-upload.sh" uninstall` (Mac).
+- **Remove everything**: after that, delete the folder `Interface/AddOns/WowGoldScout` in the game's `_forever_`
+  folder and the `GoblinScout` folder (Windows: `%LOCALAPPDATA%\GoblinScout`, Mac:
+  `~/Library/Application Support/GoblinScout`).
+- The owner can also switch your link off at any time; nothing on your side breaks when that happens.
+
+### Reporting a problem
+
+Type `/scout bug what happened` in game. It is sent with the next upload and filed for the owner. Leave other
+people's names out of it: reports are public (signed only by your alias).
+
+---
+
+## For the owner
+
 Two things friends can do for the project, and neither needs a GitHub account or the owner's token:
 
 1. **Send sightings.** Goblin Scout, a small addon, remembers the auction house prices a player sees (browsing,
@@ -9,7 +90,7 @@ Two things friends can do for the project, and neither needs a GitHub account or
 2. **Report bugs.** In game (`/scout bug ...`, or Goblin Ledger's **Report a bug...** button and `/gl bug`) or in
    Discord (`bug <what happened>` in Nixxle's channel). Nixxle files each report as a GitHub issue.
 
-## What sightings add, and what they don't
+### What sightings add, and what they don't
 
 The Blizzard API already gives the toolkit one full snapshot of every Forever house an hour (`docs/DATA.md`). A
 friend's sightings add what happens **between** those snapshots, at the moments someone is looking: the lowest price
@@ -20,7 +101,7 @@ count. The sightings land in `contrib/` on the data branch and nothing reads the
 yet: whether and how they should is a research question (rule 5), answered by a study with `contrib.view()` and
 `contrib.agreement()`, and decided by the owner.
 
-## Why Discord webhooks, not GitHub
+### Why Discord webhooks, not GitHub
 
 A WoW addon can't reach the internet, so something outside the game has to send its file. Every other way to write
 into the repository needs a GitHub token, and a fine-grained token for `poetac/wowgold` with Contents write could
@@ -33,7 +114,7 @@ with the repository's own token, so the file never needs a token to reach the da
 the worst anyone can do is post into the scans channel, where a file only counts from a listed webhook and is checked
 row by row.
 
-## Setting it up (owner, once)
+### Setting it up (owner, once)
 
 1. **A scans channel.** In the Discord server, make a private text channel (e.g. `#scout-uploads`). Let Nixxle see
    it: Edit Channel > Permissions > Nixxle: View Channel, Read Message History, Add Reactions. Copy its id
@@ -55,37 +136,27 @@ row by row.
 To stop a friend: delete their webhook in Discord, or set `active: false` on their line. Their past sightings stay
 (30 days, like every raw row) under their alias.
 
-## The message to send a friend
+### The message to send a friend
 
 > Want to help my auction house project? It's a tiny addon, Goblin Scout, that remembers the prices you see at the
-> AH (nothing else: no names, no bags, no gold) and a script that sends them to a Discord channel of mine every
-> 10 minutes. Here's your personal upload link, keep it to yourself: `<paste their webhook URL>`
-> Setup takes 5 minutes: https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md#installing-it-a-friend-about-five-minutes
-> If something breaks, type `/scout bug what happened` in game. `/scout off` pauses it any time.
+> AH (nothing else: no names, no bags, no gold) and a small program that sends them to a Discord channel of mine
+> every 10 minutes. Here's your personal upload link, keep it to yourself: `<paste their webhook URL>`
+> Setup takes 5 minutes (Windows: double-click one file; Mac: one line in Terminal):
+> https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md#for-friends-install-in-5-minutes
+> In game, `/scout` says whether it works. If something breaks, type `/scout bug what happened`. `/scout off` pauses it.
 
-## Installing it (a friend, about five minutes)
+### How the friend's side works
 
-You need World of Warcraft: Forever and the upload link the owner sent you. Auctionator is recommended (its Full
-Scan button is what sends the most useful sighting) but not required.
-
-1. Download the project: <https://github.com/poetac/wowgold> > green **Code** button > **Download ZIP**, and unzip
-   it.
-2. **Mac**: open Terminal, type `bash ` (with the space), drag `friends/mac/scout-upload.sh` from the unzipped folder
-   into the window, type ` install`, press Enter. Paste the upload link when it asks (nothing shows while you paste).
-   **Windows**: in the unzipped folder, open `friends\windows`, Shift+right-click an empty spot > Open PowerShell
-   window here, and run `powershell -ExecutionPolicy Bypass -File .\scout-upload.ps1 -Install`. Paste the link when
-   it asks.
-3. Start the game (or `/reload`). At the auction house, browse and search as you always do; press Auctionator's Full
-   Scan now and then if you like. `/scout` in chat says what it holds.
-4. That's it. When you log out or `/reload`, the game saves the file and the uploader sends it within ten minutes.
-   Nixxle puts a ✅ on it in the scans channel once it counted.
-
-What leaves your computer: one file, `WowGoldScout.lua`. It holds item ids, prices, quantities, the time, your
-faction and the zone you stood in, and any bug reports you wrote. No account name, no character names, no bags or
-gold, and never the names of the sellers on the auction house (the addon doesn't read them).
-
-`/scout off` pauses it, `/scout on` starts it again. To remove it: `bash scout-upload.sh uninstall` (Mac) or
-`scout-upload.ps1 -Uninstall` (Windows), then delete `Interface/AddOns/WowGoldScout`.
+- **The addon** (`addon/WowGoldScout`) only listens to the auction house events the game sends when the player (or
+  Auctionator, at their click) asks for something. Its file is capped (400 snapshots, 12 Full Scans, 7 days, about
+  3 MB in all, oldest dropped first) so it always fits one Discord upload.
+- **The uploader** (`friends/mac/scout-upload.sh`, `friends/windows/scout-upload.ps1` behind `install.cmd`,
+  `check.cmd` and `uninstall.cmd`) runs every 10 minutes (launchd on a Mac, a scheduled task on Windows that opens no
+  window). It sends a file only when it changed, copies it first so a file the game is still writing is never sent
+  half, keeps the link in a file only that user can read and hands it to curl in a config file (never on a command
+  line). After each try it writes `Interface/AddOns/WowGoldScout/Upload.lua` (a time, a size and one word) so
+  `/scout` can tell the friend what happened. `check` asks Discord about the link without posting (a GET on a webhook
+  returns its details, or 401/404 when it is gone).
 
 ## Reporting a bug
 
