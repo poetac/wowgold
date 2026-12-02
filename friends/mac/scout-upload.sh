@@ -20,7 +20,11 @@ LOG="$HOME_DIR/upload.log"
 LABEL="com.goblinscout.upload"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 mkdir -p "$STATE"
+# shellcheck source=/dev/null  # written by install below
 [ -f "$CONF" ] && source "$CONF"
+if [ -z "${WOW_DIR:-}" ] && [ -d "$HOME/Applications/World of Warcraft/_forever_" ]; then
+  WOW_DIR="$HOME/Applications/World of Warcraft/_forever_"
+fi
 WOW_DIR="${WOW_DIR:-/Applications/World of Warcraft/_forever_}"
 EVERY="${EVERY:-600}"
 
@@ -30,7 +34,12 @@ if [ -f "$LOG" ] && [ "$(wc -l < "$LOG")" -gt 1000 ]; then tail -n 300 "$LOG" > 
 case "${1:-}" in
   install)
     if [ ! -d "$WOW_DIR" ]; then
-      read -r -p "Where is your World of Warcraft _forever_ folder? " WOW_DIR
+      # Dragging the folder into Terminal types it with backslashes before spaces and a space at the end
+      # ("/Applications/World\ of\ Warcraft/_forever_ "): read without -r undoes both; quotes are dropped too.
+      echo "Where is your World of Warcraft _forever_ folder? (drag it into this window, then press Enter)"
+      # shellcheck disable=SC2162  # the backslashes are the point
+      read WOW_DIR
+      WOW_DIR="${WOW_DIR#[\"\']}"; WOW_DIR="${WOW_DIR%[\"\']}"; WOW_DIR="${WOW_DIR%/}"
     fi
     [ -d "$WOW_DIR/Interface" ] || { echo "No Interface folder in $WOW_DIR: is that the _forever_ folder?" >&2; exit 1; }
     SRC="$HERE/../../addon/WowGoldScout"
@@ -58,7 +67,13 @@ case "${1:-}" in
 </dict></plist>
 PL
     launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
-    launchctl bootstrap "gui/$(id -u)" "$PLIST"
+    # bootout returns before the old agent is gone; bootstrap right after fails with an I/O error: try again
+    loaded=0
+    for _ in 1 2 3 4 5; do
+      if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then loaded=1; break; fi
+      sleep 2
+    done
+    [ "$loaded" = 1 ] || { echo "Couldn't start the background job. Log out and in again (it starts at login)." >&2; exit 1; }
     echo "Done. Log in, visit the auction house, and the next /reload or logout saves what you saw; it is sent within"
     echo "10 minutes. Check: tail \"$LOG\". In game: /scout shows what it holds."
     exit 0 ;;
@@ -70,20 +85,63 @@ PL
 esac
 
 [ -n "${WEBHOOK_URL:-}" ] || { log "no upload link: run 'bash scout-upload.sh install'"; exit 0; }
-# The link goes to curl in a file only you can read, never on the command line (other programs can see those).
-CFG="$(mktemp)"; chmod 600 "$CFG"
-trap 'rm -f -- "${CFG:?}"' EXIT
-printf 'url = "%s?wait=true"\n' "$WEBHOOK_URL" > "$CFG"
+
+# One run at a time (a run by hand can meet the background one: the same file would be posted twice). mkdir is
+# atomic; a lock left by a run that died is taken over.
+LOCK="$STATE/lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  holder="$(cat "$LOCK/pid" 2>/dev/null || true)"
+  if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then exit 0; fi
+  rm -rf -- "${LOCK:?}"; mkdir "$LOCK" 2>/dev/null || exit 0
+fi
+echo $$ > "$LOCK/pid"
+# The link goes to curl in a file only you can read, never on the command line (other programs can see those). It
+# and the copies below live in one private folder, removed however the run ends (and by the next run after a crash).
+rm -rf -- "${STATE:?}"/run.*
+WORK="$(mktemp -d "$STATE/run.XXXXXX")" || { rm -rf -- "${LOCK:?}"; exit 0; }
+trap 'rm -rf -- "${WORK:?}" "${LOCK:?}"' EXIT
+trap 'exit 1' INT TERM HUP
+CFG="$WORK/curl.cfg"
+( umask 077; printf 'url = "%s?wait=true"\n' "$WEBHOOK_URL" > "$CFG" )
+
+# The game writes the file at logout and /reload; a run that starts meanwhile would send half of it. Send a copy,
+# and only if the file didn't change for SETTLE seconds and its last line closes the table (`}`) or is a one-line
+# `Name = value`. A copy that stays odd across two runs is sent anyway (this delays, it never blocks).
+SETTLE="${SETTLE:-2}"
+snapshot() {  # $1 file, $2 key -> prints the path of a stable, complete copy
+  local copy="$WORK/$2.lua" last sum
+  cp "$1" "$copy" 2>/dev/null || return 1
+  [ "$SETTLE" = 0 ] || sleep "$SETTLE"
+  cmp -s "$1" "$copy" || { log "the game is still writing the file; next run"; return 1; }
+  last="$(LC_ALL=C awk 'NF { l = $0 } END { print l }' "$copy" | tr -d '\r')"
+  case "$last" in
+    "}") ;;
+    *[,\{]) last="" ;;
+    [A-Za-z_]*" = "*) ;;
+    *) last="" ;;
+  esac
+  if [ -z "$last" ]; then
+    sum="$(shasum -a 1 "$copy" | cut -d' ' -f1)"
+    if [ "$(cat "$STATE/$2.odd" 2>/dev/null)" != "$sum" ]; then
+      echo "$sum" > "$STATE/$2.odd"; log "the file looks cut short; next run"; return 1
+    fi
+  fi
+  rm -f -- "$STATE/$2.odd"
+  printf '%s' "$copy"
+}
 
 shopt -s nullglob
 for f in "$WOW_DIR"/WTF/Account/*/SavedVariables/WowGoldScout.lua; do
   key="$(printf '%s' "$f" | shasum -a 1 | cut -c1-12)"        # per account, without its name
   sum="$(shasum -a 1 "$f" | cut -d' ' -f1)"
   [ -f "$STATE/$key.sha" ] && [ "$(cat "$STATE/$key.sha")" = "$sum" ] && continue
-  size="$(wc -c < "$f" | tr -d ' ')"
+  snap="$(snapshot "$f" "$key")" || continue
+  sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
+  size="$(wc -c < "$snap" | tr -d ' ')"
   if [ "$size" -gt 9000000 ]; then log "file too large for Discord ($size bytes); /scout off and on, or ask the owner"; continue; fi
-  code="$(curl -sS -K "$CFG" -o /dev/null -w '%{http_code}' --max-time 120 \
-          -F "files[0]=@$f;filename=WowGoldScout.lua;type=text/plain")"
+  # (a 10-minute agent: a request that hangs must end before the next run is due)
+  code="$(curl -sS -K "$CFG" -o /dev/null -w '%{http_code}' --connect-timeout 15 --max-time 120 \
+          -F "files[0]=@$snap;filename=WowGoldScout.lua;type=text/plain")"
   if [ "$code" = "200" ] || [ "$code" = "204" ]; then
     echo "$sum" > "$STATE/$key.sha"; log "sent ($size bytes)"
   else
