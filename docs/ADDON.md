@@ -164,6 +164,16 @@ scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPl
   Blizzard frames (the panel only anchors to the auction house window); close buttons hide our own frames directly
   (`HideUIPanel` does nothing in combat).
 - Errors in a page are caught: the page says so, and the last 12 go into `WowGoldDB.uiErrors` for the sync.
+  Nothing the game calls into the addon can throw a Lua error dialog: event handlers, the purchase hooks on
+  `C_AuctionHouse`, timers (`WG.After`), clicks, key bindings, the addon compartment and slash commands all go
+  through `WG.Try` / `WG.Guard`, which record the error there (and in the bug report) and say it once a session in
+  chat with `/gl bug`, so it is never hidden. Goblin Scout does the same into `WowGoldScoutDB.errs` (the last 10,
+  counted in `/scout`, sent with a `/scout bug`). `tests/test_addon_robust.py` feeds both what the real client can
+  hand them.
+- The saved file stays bounded: the log (6000 rows), seen mail (3000, pruned past 40 days), decisions (500), merchant
+  prices (5000), item names (3000, the newest kept), errors and bug reports (12 and 20). A character the game saved
+  once without its realm (Forever's `GetRealmName()` reads `""` at times) is folded into its realm entry at login, so
+  its gold counts once toward the mount. A data file with a newer `schema` than the addon reads says so at login.
 - The data file is checked once when it is read, against the keys below: a field of the wrong kind (a string where a
   number goes, a number where a list goes, a row that isn't a table) is dropped and the rest kept, so an older, newer
   or broken file never breaks a screen (every screen copes with a missing field). The debug report lists what was

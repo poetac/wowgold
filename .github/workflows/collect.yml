@@ -261,7 +261,27 @@ jobs:
       - name: Weekly history squash
         if: steps.pipe.outputs.block_commit != 'true'
         continue-on-error: true
-        run: bash .github/scripts/squash-data.sh -C datastore weekly
+        timeout-minutes: 10   # a hung push must not use up the job before Nixxle and the deploy
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          rc=0
+          bash .github/scripts/squash-data.sh -C datastore weekly || rc=$?
+          if [ "$rc" = 3 ]; then   # the tripwire: the tree lost much of its derived data since the last squash
+            python -m wowgold notify health --key squash-refused --hours 24 \
+              --message "The weekly history squash refused to run: the data branch has far fewer derived files than at the last squash. Nothing was deleted; see docs/RECOVERY.md." || true
+            # remember that we said so (at most once a day)
+            bash .github/scripts/commit-push.sh -C datastore -b data -m "alerts: squash refused" -p state/alerts_sent.json || true
+          fi
+          exit $rc
+
+      # A derived-data backup once a day (the squash makes one too, the day it runs): a lost data branch costs a day of
+      # the owner's decisions and the forecast record at most (docs/RECOVERY.md). One API call when it is already done.
+      - name: Daily backup
+        if: steps.pipe.outputs.block_commit != 'true'
+        continue-on-error: true
+        timeout-minutes: 5   # a hung upload must not use up the job before Nixxle and the deploy
+        run: bash .github/scripts/squash-data.sh -C datastore daily
 
       # Nixxle (Discord) posts new wager cards and applies decisions from the in-game Quest Log: wake it after every
       # run instead of waiting for its schedule. Without the bot secrets it still applies game decisions.

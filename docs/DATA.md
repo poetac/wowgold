@@ -25,7 +25,9 @@ ask that API data be refreshed or deleted within 30 days. So the raw rows go aft
 - git history: once a week the collect job replaces the data branch's history with one commit holding its current
   tree (`.github/scripts/squash-data.sh weekly`, due 7 days after `state/maintenance.json: squashed`), so a raw row
   lives at most ~37 days anywhere in the repository (owner, Nov 28: "yes squash");
-- backups (`backup-YYYY-MM`) hold derived data only: the tree without `hourly/`.
+- backups (`backup-YYYY-MM`) hold derived data only: the tree without `hourly/`. One a day (the collect job) and one
+  at each squash; the last 7 days and the newest of each of the last 6 months are kept. What survives a lost branch
+  and the restore: docs/RECOVERY.md.
 What we compute from the raw rows is kept for good: daily rows, the daily order-book shape of tracked items
 (`learn/book/`), the weekly intraday profile (`learn/intraday/`), every buyout-and-relist and how fast it unwound
 (`learn/resets/`), each hour's listing fates (`learn/fates/`), the owner's own listings hour by hour

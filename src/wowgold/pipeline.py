@@ -568,6 +568,36 @@ def learn_shadow(ctx: Context, store, recent: list[dict]) -> None:
         ctx.health.setdefault("forecast_shadow", {"model": "v2"})["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
+def learn(ctx: Context) -> None:
+    """The run's learn step: log today's forecasts, score the ones that came due, refresh the scorecard (and the
+    shadow model's), archive the intraday curve and the resets. One function so the fuzz harness runs the same step."""
+    s, store = ctx.settings, ctx.store
+    with ctx.step("learn"):
+        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+                      market_day=s.market_day)
+        sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
+        ctx.health["scored"] = int(len(sc))
+        sst = store.read_json("state/scored_until.json", {}) or {}
+        ctx.health["scoring_pending"] = len(sst.get("pending") or [])                 # waiting for an actual
+        ctx.health["unscored_no_data"] = int((sst.get("unscored") or {}).get("total", 0))   # expired without one
+        recent = [r for r in store.read_scores(months=2)
+                  if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
+        ctx.forecast_card = forecast_scorecard(recent)
+        learn_shadow(ctx, store, recent)
+        try:        # a derived extra: never fails the run
+            wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
+            if wrote:
+                ctx.health["intraday"] = wrote
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"intraday archive: {type(exc).__name__}")
+        try:        # a derived extra: never fails the run
+            n_resets = archive_resets(store, ctx.hourly, s.primary_house)
+            if n_resets:
+                ctx.health["resets"] = n_resets
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
+
+
 def setup_checklist(ctx: Context) -> list[dict]:
     """What the owner still has to do for the toolkit to run on its own (shown on the dashboard)."""
     h = ctx.health
@@ -711,10 +741,13 @@ def coverage(ctx: Context) -> dict:
 def storage_guard(ctx: Context) -> None:
     """No data file may approach GitHub's 100 MiB limit (one such file blocks every push after it): warn at 40 MiB,
     refuse to commit at 90 MiB (the collect workflow reads `block_commit`)."""
-    from .store import FILE_BLOCK_BYTES, FILE_WARN_BYTES
+    from .store import FILE_BLOCK_BYTES, FILE_WARN_BYTES, TREE_WARN_BYTES
 
     with ctx.step("coverage"):
         ctx.health["coverage"] = coverage(ctx)
+        mb = ctx.health["coverage"].get("data_mb") or 0
+        if mb * 2**20 >= TREE_WARN_BYTES:
+            ctx.health["tree_large_mb"] = mb
     with ctx.step("storage_guard"):
         moved = ctx.store.migrate_scores()
         if moved:
@@ -770,6 +803,10 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         for b in ctx.health.get("large_files") or []:
             disc.health(f"Data file {b['file']} is {b['mb']} MB. GitHub warns at 50 MB and refuses any push with a file "
                         "over 100 MB: it needs rotating (ask a Claude session).", key=f"large:{b['file']}", hours=24)
+        if ctx.health.get("tree_large_mb"):
+            disc.health(f"The data branch's files add up to {ctx.health['tree_large_mb']} MB. GitHub asks repositories "
+                        "to stay under 1 GB: the retention settings need a look (docs/RECOVERY.md, ask a Claude "
+                        "session).", key="tree_large", hours=168)
         if ctx.health.get("data_source") == "api" and ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=4):
             disc.health(f"No new auction snapshot for {(ctx.now - ctx.data_ts).total_seconds() / 3600:.0f} hours.",
                         key="stale_snapshot")
@@ -1080,30 +1117,7 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         store.write_json("state/health.json", ctx.health)
         return ctx
     analyze(ctx)
-    with ctx.step("learn"):
-        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
-                      market_day=s.market_day)
-        sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
-        ctx.health["scored"] = int(len(sc))
-        sst = store.read_json("state/scored_until.json", {}) or {}
-        ctx.health["scoring_pending"] = len(sst.get("pending") or [])                 # waiting for an actual
-        ctx.health["unscored_no_data"] = int((sst.get("unscored") or {}).get("total", 0))   # expired without one
-        recent = [r for r in store.read_scores(months=2)
-                  if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
-        ctx.forecast_card = forecast_scorecard(recent)
-        learn_shadow(ctx, store, recent)
-        try:        # a derived extra: never fails the run
-            wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
-            if wrote:
-                ctx.health["intraday"] = wrote
-        except Exception as exc:  # noqa: BLE001
-            ctx.health.setdefault("warnings", []).append(f"intraday archive: {type(exc).__name__}")
-        try:        # a derived extra: never fails the run
-            n_resets = archive_resets(store, ctx.hourly, s.primary_house)
-            if n_resets:
-                ctx.health["resets"] = n_resets
-        except Exception as exc:  # noqa: BLE001
-            ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
+    learn(ctx)
     storage_guard(ctx)
     if alerts:
         send_alerts(ctx, site_url)

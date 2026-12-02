@@ -153,6 +153,23 @@ def cmd_rebuild_daily(a) -> int:
     return 0 if done else 1
 
 
+def cmd_restore(a) -> int:
+    """Refill the data dir (WOWGOLD_DATA) from downloaded archive release files after a loss: hourly rows of the
+    tracked items, missing daily days, order-book shapes and intraday weeks (restore.refill, docs/RECOVERY.md)."""
+    from .config import Paths, Settings
+    from .restore import check_archives, refill
+    from .store import Store
+    p = Paths()
+    bad = check_archives(Path(a.archives))
+    if bad:
+        print("\n".join(bad))
+        print("archive files that cannot be read: nothing written (download them again)")
+        return 2
+    rep = refill(Store(p.data, p.cache), Settings.load(p), Path(a.archives), dry_run=a.dry_run)
+    print(json.dumps(rep, indent=1))
+    return 0 if rep["archives"] else 1
+
+
 def cmd_sales_check(a) -> int:
     """What the sales estimate between a market day's two raw snapshots rests on (snapshot.pair_report)."""
     import json
@@ -453,6 +470,11 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("--from", dest="from_dir", required=True, help="folder with h<house>_<day>.csv.gz archive files")
     rd.add_argument("--days", default="", help="only these days (comma-separated YYYY-MM-DD)")
     rd.set_defaults(fn=cmd_rebuild_daily)
+
+    rs_ = sub.add_parser("restore", help="refill a restored data branch from archive release files (docs/RECOVERY.md)")
+    rs_.add_argument("--archives", required=True, help="folder with h<house>_<day>.csv.gz files of the archive releases")
+    rs_.add_argument("--dry-run", action="store_true", help="report what would be refilled, write nothing")
+    rs_.set_defaults(fn=cmd_restore)
 
     sk = sub.add_parser("sales-check", help="what the sales estimate between a day's two raw snapshots rests on")
     sk.add_argument("--first", required=True, help="raw<house>_<day>.csv.gz (the day's first snapshot)")

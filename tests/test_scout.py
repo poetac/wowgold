@@ -180,7 +180,8 @@ def test_the_shipped_upload_file_says_nothing():
     for fn in ("GoblinScout_OnAddonCompartmentClick", "GoblinScout_OnAddonCompartmentEnter",
                "GoblinScout_OnAddonCompartmentLeave"):
         assert f": {fn}" in toc
-        assert f"function {fn}(" in (SCOUT / "Scout.lua").read_text(encoding="utf-8")
+        src = (SCOUT / "Scout.lua").read_text(encoding="utf-8")
+        assert f"function {fn}(" in src or f"\n{fn} = S.Guard(" in src   # guarded: an error never reaches the game
 
 
 # ------------------------------------------------------------------------------------------ prices it gives back

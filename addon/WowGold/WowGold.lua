@@ -16,6 +16,9 @@ local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
 local DECISION_CAP = 500
 local VENDOR_CAP = 5000
+local ITEMS_CAP = 3000      -- item names the client gave (the toolkit keeps every one it was sent; the oldest go)
+WG.ITEMS_CAP = ITEMS_CAP
+WG.DATA_SCHEMA = 1          -- the data file's schema this version reads (a newer toolkit's file says so at login)
 -- what you earn, kept apart from the auction log so a day of grinding can't push purchases and sales out of it
 local LOOT_CAP = 2500       -- loot windows (one row each, every item in it)
 local MONEY_CAP = 2500      -- gold changes, with a best guess at why
@@ -46,12 +49,6 @@ local function remember(itemID, link)
 	local name = link and link:match("%[(.-)%]")
 	if not name and C_Item and C_Item.GetItemNameByID then name = safe(C_Item.GetItemNameByID, itemID) end
 	if name then WG.nameToID[name] = itemID end
-end
-
-local function charKey()
-	local name = UnitName("player") or "?"
-	local realm = (GetRealmName and GetRealmName()) or ""
-	return realm ~= "" and (name .. "-" .. realm) or name
 end
 
 -- A purchase under the merchant price is a flip (Flips.lua keeps the lot for "Sell flips"): mark its log row.
@@ -88,19 +85,123 @@ end
 -- so the next sync shows them to the toolkit, and into /gl debug's report.
 WG.errors = {}
 local ERROR_CAP = 12
-function WG:ReportError(where, err)
+-- The first error of a session is said once in chat (never a Lua error dialog, never hidden); `quiet` when the
+-- caller says it in its own words.
+local errorSaid = false
+function WG:ReportError(where, err, quiet)
 	local e = { t = time(), where = tostring(where), err = tostring(err):sub(1, 300) }
 	table.insert(WG.errors, e)
 	while #WG.errors > ERROR_CAP do table.remove(WG.errors, 1) end
 	if DB then
-		DB.uiErrors = DB.uiErrors or {}
+		if type(DB.uiErrors) ~= "table" then DB.uiErrors = {} end
 		table.insert(DB.uiErrors, e)
 		while #DB.uiErrors > ERROR_CAP do table.remove(DB.uiErrors, 1) end
 	end
-	if WG.debug then WG:Print("|cffff5050" .. e.where .. ": " .. e.err .. "|r") end
+	if WG.debug then
+		WG:Print("|cffff5050" .. e.where .. ": " .. e.err .. "|r")
+	elseif not quiet and not errorSaid then
+		errorSaid = true
+		WG:Print("caught an error (" .. e.where .. ") and kept recording. /gl bug <what you were doing> sends it to the toolkit.")
+	end
+end
+
+-- Run fn(...) and return what it returns; an error is recorded (above) instead of reaching the game. Everything the
+-- game calls later, outside an event handler (hooks, timers, clicks, keys, slash commands), goes through this.
+function WG.Try(where, fn, ...)
+	local ok, a, b, c, d = pcall(fn, ...)
+	if ok then return a, b, c, d end
+	WG:ReportError(where, a)
+	return nil
+end
+
+function WG.Guard(where, fn)
+	return function(...) return WG.Try(where, fn, ...) end
+end
+
+-- C_Timer.After with the callback guarded: it runs on a later frame, where nothing else would catch its error.
+function WG.After(delay, where, fn)
+	local g = WG.Guard("timer:" .. where, fn)
+	if C_Timer and C_Timer.After then C_Timer.After(delay, g) else g() end
 end
 
 -------------------------------------------------------------------------------- database
+-- One character under two keys: Forever's GetRealmName() answers "" at times, so a character saved as "Ada" in one
+-- session became "Ada-Normal" in another, and its gold counted twice toward the mount. The realm-less entry is folded
+-- into the only entry with that name and a realm (container by container, the newer read wins), as the toolkit does
+-- (ledger.fold_realmless); a name with entries on two realms is left alone.
+local CONTAINERS = { "bags", "bank", "mail", "auctions" }
+local MERGED = { bags = true, bank = true, mail = true, auctions = true, money = true, moneyAt = true }
+local function stamp(t) return type(t) == "table" and tonumber(t.at) or 0 end
+
+local function newest(c)
+	local n = tonumber(c.moneyAt) or 0
+	for _, k in ipairs(CONTAINERS) do
+		if stamp(c[k]) > n then n = stamp(c[k]) end
+	end
+	return n
+end
+
+local function mergeChar(into, from)
+	-- the other fields (cooldowns, recipes, professions) come from whichever entry was read last
+	local fromNewer = newest(from) > newest(into)
+	for _, k in ipairs(CONTAINERS) do
+		if type(from[k]) == "table" and stamp(from[k]) > stamp(into[k]) then into[k] = from[k] end
+	end
+	if from.money ~= nil and (tonumber(from.moneyAt) or 0) > (tonumber(into.moneyAt) or 0) then
+		into.money, into.moneyAt = from.money, from.moneyAt
+	end
+	for k, v in pairs(from) do
+		if into[k] == nil or (fromNewer and not MERGED[k]) then
+			into[k] = v
+		end
+	end
+end
+
+local function charKey()
+	local name = safe(UnitName, "player") or "?"
+	local realm = safe(GetRealmName) or ""
+	local key = realm ~= "" and (name .. "-" .. realm) or name
+	local list, prefix = {}, name .. "-"
+	for k, c in pairs(DB.chars) do
+		if type(k) == "string" and k:sub(1, #prefix) == prefix and type(c) == "table" then table.insert(list, k) end
+	end
+	local target = key
+	if realm == "" then target = (#list == 1) and list[1] or nil
+	elseif #list > 1 or (#list == 1 and list[1] ~= key) then target = nil end
+	if not target then return key end
+	local bare = DB.chars[name]
+	if type(bare) == "table" then
+		if type(DB.chars[target]) == "table" then mergeChar(DB.chars[target], bare) else DB.chars[target] = bare end
+		DB.chars[name] = nil
+	end
+	return target
+end
+
+-- Who is playing: filled again at login, since some of it can be missing while the addon loads.
+local function identify()
+	if not CHAR then return end
+	CHAR.name = safe(UnitName, "player") or CHAR.name
+	local realm = safe(GetRealmName)
+	if realm and realm ~= "" then CHAR.realm = realm end
+	CHAR.faction = safe(UnitFactionGroup, "player") or CHAR.faction
+	local _, classFile = safe(UnitClass, "player")
+	CHAR.class = classFile or CHAR.class
+	local _, raceFile = safe(UnitRace, "player")
+	CHAR.race = raceFile or CHAR.race
+	CHAR.level = safe(UnitLevel, "player") or CHAR.level
+end
+
+-- Item names the client gave, the newest kept (the toolkit has the older ones from earlier syncs).
+local function pruneItems()
+	local list = {}
+	for id, e in pairs(DB.items) do
+		if type(e) ~= "table" then DB.items[id] = nil else table.insert(list, { id = id, t = tonumber(e.at) or 0 }) end
+	end
+	if #list <= ITEMS_CAP then return end
+	table.sort(list, function(a, b) return a.t > b.t end)
+	for i = ITEMS_CAP + 1, #list do DB.items[list[i].id] = nil end
+end
+
 local function initDB()
 	if type(WowGoldDB) ~= "table" then WowGoldDB = {} end
 	DB = WowGoldDB
@@ -113,21 +214,16 @@ local function initDB()
 		if type(DB[k]) ~= "table" then DB[k] = {} end
 	end
 	DB.sessionStart = now()
-	local key = charKey()
-	if type(DB.chars[key]) ~= "table" then DB.chars[key] = {} end
 	for k, c in pairs(DB.chars) do
 		if type(c) ~= "table" then DB.chars[k] = nil end
 	end
+	local key = charKey()
+	if type(DB.chars[key]) ~= "table" then DB.chars[key] = {} end
 	CHAR = DB.chars[key]
-	CHAR.name = UnitName("player")
-	CHAR.realm = GetRealmName and GetRealmName() or nil
-	CHAR.faction = UnitFactionGroup and UnitFactionGroup("player") or nil
-	local _, classFile = UnitClass("player")
-	CHAR.class = classFile
-	local _, raceFile = UnitRace("player")
-	CHAR.race = raceFile
-	CHAR.level = UnitLevel("player")
+	identify()
+	pruneItems()
 end
+WG.InitDB = initDB
 
 function WG.Char() return CHAR end
 
@@ -149,12 +245,13 @@ WG.ContainerSlots = containerSlots
 local function containerItem(bag, slot)
 	if C_Container and C_Container.GetContainerItemInfo then
 		local info = C_Container.GetContainerItemInfo(bag, slot)
-		if info then return info.itemID or itemIDFromLink(info.hyperlink), info.stackCount or 1, info.hyperlink end
+		-- a slot holding something without an item id (a battle pet cage) is false: taken, but no item
+		if info then return info.itemID or itemIDFromLink(info.hyperlink) or false, info.stackCount or 1, info.hyperlink end
 		return nil
 	end
 	if GetContainerItemInfo then
 		local _, count, _, _, _, _, link = GetContainerItemInfo(bag, slot)
-		if link then return itemIDFromLink(link), count or 1, link end
+		if link then return itemIDFromLink(link) or false, count or 1, link end
 	end
 	return nil
 end
@@ -172,7 +269,7 @@ local function scanBags(bags)
 				items[id] = (items[id] or 0) + (count or 1)
 				remember(id, link)
 				if WG.RecordVendor then WG.RecordVendor(id) end
-			else
+			elseif id == nil then
 				free = free + 1
 			end
 		end
@@ -341,7 +438,9 @@ function WG:ScanMail()
 	for _ in pairs(DB.mailSeen) do count = count + 1 end
 	if count > MAIL_SEEN_CAP then
 		local cutoff = now() - 40 * 86400
-		for k, t in pairs(DB.mailSeen) do if t < cutoff then DB.mailSeen[k] = nil end end
+		for k, t in pairs(DB.mailSeen) do
+			if type(t) ~= "number" or t < cutoff then DB.mailSeen[k] = nil end   -- an older file's odd values go too
+		end
 	end
 end
 
@@ -401,7 +500,8 @@ end
 local function installHooks()
 	if not C_AuctionHouse or not hooksecurefunc then return end
 	local function hook(fname, fn)
-		if C_AuctionHouse[fname] then pcall(hooksecurefunc, C_AuctionHouse, fname, fn) end
+		-- the hook runs inside the game's own call: its error must never reach the game
+		if C_AuctionHouse[fname] then pcall(hooksecurefunc, C_AuctionHouse, fname, WG.Guard(fname, fn)) end
 	end
 	hook("PostCommodity", function(item, duration, quantity, unitPrice)
 		local id = itemIDFromLocation(item)
@@ -689,7 +789,13 @@ function WG:ResolveWanted()
 		if not DB.items[id] then table.insert(resolveQueue, id) end
 	end
 	if #resolveQueue > 0 and not resolveTicker and C_Timer and C_Timer.NewTicker then
-		resolveTicker = C_Timer.NewTicker(0.25, resolveSome)
+		resolveTicker = C_Timer.NewTicker(0.25, function()
+			local ok, err = pcall(resolveSome)
+			if not ok then
+				WG:ReportError("timer:names", err)
+				if resolveTicker then resolveTicker:Cancel(); resolveTicker = nil end   -- once, not four times a second
+			end
+		end)
 	end
 	return #resolveQueue
 end
@@ -698,35 +804,45 @@ local pendingBags = false
 
 local handlers = {}
 
+local hooked = false
+local function hookOnce()
+	if hooked then return end
+	hooked = true
+	WG.Try("load:hooks", installHooks)
+end
+
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
-	initDB()
-	countVendor()
-	installHooks()
+	-- each step on its own: one that fails leaves the others, and PLAYER_LOGIN sets up what's missing
+	WG.Try("load:db", initDB)
+	WG.Try("load:vendor", countVendor)
+	hookOnce()
 end
 
 function handlers.PLAYER_LOGIN()
-	if not DB then initDB(); countVendor() end
-	WG.Data()
+	if not (DB and CHAR) then initDB(); countVendor() end
+	hookOnce()
+	identify()
+	local d = WG.Data()
 	if WG.dataError then
-		WG:ReportError("data file", WG.dataError)
+		WG:ReportError("data file", WG.dataError, true)
 		WG:Print("couldn't read its data file (" .. WG.dataError .. "). The next sync replaces it.")
 	end
-	CHAR.level = UnitLevel("player")
-	if (not CHAR.realm or CHAR.realm == "") and GetRealmName then CHAR.realm = GetRealmName() end
+	if type(d.schema) == "number" and d.schema > WG.DATA_SCHEMA then
+		WG:Print(string.format("the data file is newer than this addon (schema %d; this version reads %d): some of it "
+			.. "may not show. Update Goblin Ledger (the sync installs the new one).", d.schema, WG.DATA_SCHEMA))
+	end
 	snapshotMoney()
 	if GetMoney and (GetMoney() or 0) > 0 then WG.lastMoney = GetMoney() end
 	WG:ScanXP(true)
 	WG:ScanReputation()
 	WG:ScanBags()
 	WG:ScanProfessions()
-	WG:PruneDecisions(WG.Data().doneUids)
+	WG:PruneDecisions(d.doneUids)
 	if WG.OnLogin then WG:OnLogin() end
-	if C_Timer and C_Timer.After then
-		-- bag contents and gold can arrive a moment after login: look again
-		C_Timer.After(5, function() snapshotMoney(); WG:ScanBags() end)
-		C_Timer.After(15, function() WG:ResolveWanted() end)
-	end
+	-- bag contents and gold can arrive a moment after login: look again
+	WG.After(5, "login", function() snapshotMoney(); WG:ScanBags() end)
+	WG.After(15, "names", function() WG:ResolveWanted() end)
 end
 
 function handlers.PLAYER_LEVEL_UP(level)
@@ -761,7 +877,7 @@ function handlers.BAG_UPDATE_DELAYED()
 		if WG.bankOpen then WG:ScanBank() end
 		if WG.OnBags then WG:OnBags() end
 	end
-	if C_Timer and C_Timer.After then C_Timer.After(0.5, run) else run() end
+	WG.After(0.5, "bags", run)
 end
 
 function handlers.BANKFRAME_OPENED() WG.bankOpen = true; WG:ScanBank() end

@@ -1950,7 +1950,7 @@ def test_never_acts_in_the_game(wow):
             sell = src[src.index("function F.Sell()"):src.index("\nend\n", src.index("function F.Sell()"))]
             assert "C_Container.UseContainerItem(p.bag, p.slot)" in sell
             calls = [m.start() for m in re.finditer(r"F\.Sell\(\)", src) if not src[:m.start()].endswith("function ")]
-            onclick = src.index('button:SetScript("OnClick", function()')
+            onclick = src.index('button:SetScript("OnClick", WG.Guard("sell flips", function()')
             assert len(calls) == 1 and onclick < calls[0] < onclick + 120   # called from the button's click, nowhere else
             src = src.replace("C_Container.UseContainerItem(p.bag, p.slot)", "")
         for m in forbidden.finditer(src):
