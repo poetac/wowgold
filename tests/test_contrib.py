@@ -45,6 +45,7 @@ def scout():
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(MOCK)
     lua.execute(r"""
+      function GetRealmName() return "" end   -- Forever names no realm (the owner's synced characters, Dec 2026)
       BROWSE = { { itemKey = { itemID = 2447, itemSuffix = 0 }, minPrice = 1250, totalQuantity = 80 },
                  { itemKey = { itemID = 15000, itemSuffix = 1200 }, minPrice = 99, totalQuantity = 1 } }
       COMMODITY = { [2589] = { { unitPrice = 9, quantity = 300 }, { unitPrice = 11, quantity = 100 } } }
@@ -93,7 +94,7 @@ def test_scout_remembers_what_the_game_showed_and_never_a_seller(scout, store):
     kinds = sorted(o["k"] for o in db["obs"])
     assert kinds == ["browse", "commodity", "full"]
     full = next(o for o in db["obs"] if o["k"] == "full")
-    assert full["d"] == "2447:1200:25:2;2589:9:200:1" and full["r"] == "Normal" and full["f"] == "Horde"
+    assert full["d"] == "2447:1200:25:2;2589:9:200:1" and full.get("r", "") == "" and full["f"] == "Horde"
     browse = next(o for o in db["obs"] if o["k"] == "browse")
     assert browse["d"] == "2447:1250:80:0"          # the suffixed piece of gear is left out
     assert next(o for o in db["obs"] if o["k"] == "commodity")["d"] == "2589:9:400:2"
@@ -188,6 +189,7 @@ def test_what_is_refused_and_where_a_sighting_belongs(store):
     obs = [snap(t=T - 9 * 86400),                                  # older than the addon keeps
            snap(t=T + 86400),                                      # in the future
            snap(r="Moonshine"),                                    # a ruleset nobody mapped
+           snap(r="", t=T + 5, d="4306:500:40:2"),                 # Forever names no realm: the default ruleset
            snap(f="Alliance", d="2447:1250:80:3"),                 # Alliance Normal
            snap(z="Booty Bay", d="2589:9:400:12"),                 # a neutral auctioneer: Blackwater
            snap(d="2447:0:80:3;x:1:2:3;2589:99999999999:1:1;14047:300:20:2")]   # bad rows dropped, the good one kept
@@ -196,7 +198,10 @@ def test_what_is_refused_and_where_a_sighting_belongs(store):
     day = contrib.market_day(datetime.fromtimestamp(T, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     assert list(contrib.load(store, 111, [day])["item"]) == [2447]
     assert list(contrib.load(store, 117, [day])["item"]) == [2589]
-    assert list(contrib.load(store, 114, [day])["item"]) == [14047]
+    assert sorted(contrib.load(store, 114, [day])["item"]) == [4306, 14047]
+    rp = {"default_ruleset": "Normal", "contributors": [{"alias": "ember", "ruleset": "RP"}]}
+    assert contrib.house_for("", "Horde", "Orgrimmar", rp, contrib.ruleset_for(rp, "ember")) == 120
+    assert contrib.house_for("", "Alliance", "Booty Bay", rp, contrib.ruleset_for(rp, "flint")) == 117
     bad = contrib.ingest_text(store, "this is not lua {{{", "ember", now=NOW)
     assert bad.get("error") and store.read_json(contrib.STATE)["who"]["ember"]["last_error"]
 

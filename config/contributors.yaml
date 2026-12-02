@@ -14,8 +14,13 @@ contributors:
   #   discord_user: "234567890123456789"
   #   active: true
   #   since: 2026-12-02
+  #   ruleset: Normal                  # only if they play another ruleset than default_ruleset below
 
-# Where a sighting was made -> auction house id. Forever has no realms: the game's realm name is the ruleset. The
+# Forever's client names no realm (GetRealmName() is empty on the owner's characters), so a sighting's house comes
+# from the contributor's ruleset (`ruleset` on their line, else this) plus their faction and where they stood.
+default_ruleset: Normal
+
+# Ruleset -> auction house id. If the game ever does name the realm, that name is looked up here instead. The
 # neutral (Blackwater) house is the one at a neutral auctioneer. A ruleset missing here is refused and counted under
 # "unknown house" in `wowgold contrib summary`: add it when that shows up.
 houses:

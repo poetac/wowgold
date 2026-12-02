@@ -86,6 +86,12 @@ def contributors_errors(raw: Any) -> list[str]:
             v = c.get(k)
             if v is not None and not re.fullmatch(r"\d{15,22}", str(v)):
                 out.append(f"{where}: {k} must be the numeric id only (never the webhook's URL or token)")
+    names = set((raw.get("houses") or {}).keys()) or {"PvP", "Normal", "Hardcore", "RP", "RP-PvP"}
+    for i, c in enumerate(raw.get("contributors") or []):
+        if isinstance(c, dict) and c.get("ruleset") is not None and str(c["ruleset"]) not in names:
+            out.append(f"config/contributors.yaml: contributors[{i}]: ruleset {c['ruleset']!r} is not under houses")
+    if raw.get("default_ruleset") is not None and str(raw["default_ruleset"]) not in names:
+        out.append(f"config/contributors.yaml: default_ruleset {raw['default_ruleset']!r} is not under houses")
     houses = raw.get("houses")
     if houses is not None and not (isinstance(houses, dict) and all(
             isinstance(v, dict) and all(isinstance(x, int) for x in v.values()) for v in houses.values())):

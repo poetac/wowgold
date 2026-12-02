@@ -85,11 +85,26 @@ def who_for(cfg: dict, *, webhook_id: str | None = None, user_id: str | None = N
     return None
 
 
-def house_for(realm: Any, faction: Any, zone: Any, cfg: dict | None = None) -> int | None:
+DEFAULT_RULESET = "Normal"
+
+
+def ruleset_for(cfg: dict | None, who: str | None) -> str:
+    """The ruleset a contributor plays on: their own `ruleset`, else the file's `default_ruleset`, else Normal."""
+    cfg = cfg or {}
+    for c in contributors(cfg):
+        if who and str(c.get("alias")) == str(who) and c.get("ruleset"):
+            return str(c["ruleset"])
+    return str(cfg.get("default_ruleset") or DEFAULT_RULESET)
+
+
+def house_for(realm: Any, faction: Any, zone: Any, cfg: dict | None = None, ruleset: str | None = None) -> int | None:
+    """The auction house a sighting belongs to. Forever's client names no realm (GetRealmName() is "" on the owner's
+    characters, Dec 2026), so an empty realm means the contributor's ruleset."""
     cfg = cfg or {}
     houses = cfg.get("houses") or DEFAULT_HOUSES
     neutral = set(cfg.get("neutral_zones") or DEFAULT_NEUTRAL_ZONES)
-    row = houses.get(str(realm)) if realm is not None else None
+    name = str(realm).strip() if realm is not None else ""
+    row = houses.get(name or str(ruleset or DEFAULT_RULESET))
     if not isinstance(row, dict):
         return None
     side = "neutral" if str(zone or "") in neutral else str(faction or "")
@@ -139,6 +154,7 @@ def snapshots(db: dict, who: str, now: datetime, cfg: dict | None = None) -> tup
         no("too many snapshots", len(obs) - MAX_SNAPSHOTS)
         obs = obs[-MAX_SNAPSHOTS:]
     lo, hi = now - MAX_AGE, now + FUTURE_SLACK
+    ruleset = ruleset_for(cfg, who)
     for o in obs:
         if not isinstance(o, dict):
             no("not a snapshot")
@@ -152,7 +168,7 @@ def snapshots(db: dict, who: str, now: datetime, cfg: dict | None = None) -> tup
         if not lo <= when <= hi:
             no("too old" if when < lo else "in the future")
             continue
-        house = house_for(o.get("r"), o.get("f"), o.get("z"), cfg)
+        house = house_for(o.get("r"), o.get("f"), o.get("z"), cfg, ruleset)
         if house is None:
             no(f"unknown house ({str(o.get('r'))[:20]}/{str(o.get('f'))[:10]})")
             continue

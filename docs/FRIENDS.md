@@ -44,12 +44,24 @@ row by row.
 3. **List them** in `config/contributors.yaml`: the alias (lower-case, no real names: the file is public) and the
    webhook's **id**, the first number in its URL (`https://discord.com/api/webhooks/<id>/<token>`). Never the token.
    `wowgold config check` refuses a pasted URL. Optionally `discord_user` (their Discord user id) so a file they drop
-   into the channel by hand counts too, and a `bug` they type is filed under their alias.
+   into the channel by hand counts too, and a `bug` they type is filed under their alias, and `ruleset` when they
+   play another ruleset than `default_ruleset` (Normal): Forever's client names no realm, so the ruleset is what
+   tells their Horde sightings from another ruleset's. Merge this before the friend's first upload: an upload from
+   a webhook that isn't listed yet gets ❔ and is skipped (their next upload carries the same sightings again, since
+   the addon keeps 7 days).
 4. **Your own Scout.** `mac/install.sh` installs Goblin Scout next to Goblin Ledger, and the Mac sync uploads your
    `WowGoldScout.lua` with `WowGold.lua` (contributor `owner`). Run the installer again to get it.
 
 To stop a friend: delete their webhook in Discord, or set `active: false` on their line. Their past sightings stay
 (30 days, like every raw row) under their alias.
+
+## The message to send a friend
+
+> Want to help my auction house project? It's a tiny addon, Goblin Scout, that remembers the prices you see at the
+> AH (nothing else: no names, no bags, no gold) and a script that sends them to a Discord channel of mine every
+> 10 minutes. Here's your personal upload link, keep it to yourself: `<paste their webhook URL>`
+> Setup takes 5 minutes: https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md#installing-it-a-friend-about-five-minutes
+> If something breaks, type `/scout bug what happened` in game. `/scout off` pauses it any time.
 
 ## Installing it (a friend, about five minutes)
 
