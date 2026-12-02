@@ -86,8 +86,34 @@ from that cut on). Brier, base-rate Brier in brackets:
   noise is wider than the lowest listing's real hourly wobble. Out of time its hit Brier is worse than the daily
   clock's (difference CI [+.005, +.019]); doubles and fills are better on every cut.
 - v2's wider band makes every hourly chance higher still: worse than the legacy band on hits, profits and doubles.
-- Not yet a case for switching: the base rate still ties or beats every model on hits. The next step is fitting the
-  hourly deviation's spread from the archives instead of the forecast band. Owner's decision either way.
+- With the wobble inherited from the band, the base rate still ties or beats every model on hits.
+
+**The fitted wobble** (`wagers.hourly_noise: fitted`, default `inherited`): the hourly clock takes the ordinary
+wobble's spread from `noise_sd_hour` in the spike model (calm hours' robust sd / 0.777, so that with the t(4) tails it
+has the archives' width; thin 0.007, mid 0.043, liquid 0.095) instead of the forecast band. One try, same replay and
+causal split (the wobble fitted with the spikes, on the other four houses before the cut). Brier (said):
+
+| chance (grade) | base rate | daily, legacy | daily, v2 (live since Dec 2) | hourly fitted, legacy | hourly fitted, v2 | happened |
+|---|---|---|---|---|---|---|
+| hit, all | .175 | .188 (7.0%) | .191 (11.1%) | **.156** (27.6%) | .164 (26.6%) | 22.7% |
+| hit, out of time | .161 | .164 (8.7%) | .176 (9.4%) | **.145** (25.4%) | .153 (24.4%) | 20.1% |
+| limit fill, all | .239 | .346 (26.4%) | .264 (43.1%) | .274 (43.4%) | **.263** (53.2%) | 60.4% |
+| limit fill, out of time | .244 | .295 (31.6%) | .260 (42.2%) | .274 (41.3%) | **.257** (53.0%) | 58.0% |
+| double, all | .146 | .175 (0.8%) | .164 (4.2%) | **.140** (16.6%) | .142 (16.6%) | 17.8% |
+| double, out of time | .129 | .146 (1.8%) | .144 (3.3%) | **.126** (14.8%) | .127 (14.9%) | 15.2% |
+| profit, all | .235 | .279 (17.9%) | .291 (23.5%) | **.230** (43.4%) | .251 (41.3%) | 37.5% |
+| profit, out of time | **.224** | .258 (20.9%) | .286 (20.6%) | .227 (41.4%) | .247 (38.8%) | 34.0% |
+
+- **Daily clock, v2 band vs legacy band** (Brier difference, 95% CI): hits tie on all origins [-.015, +.008] and are
+  worse out of time [+.009, +.015]; profit worse out of time [+.023, +.032]; limit fills better [-.043, -.029]; doubles
+  slightly better [-.003, -.001]. Both stay far too low on every chance.
+- **Hourly fitted vs daily**: better on every chance and cut (hit, v2 band: [-.028, -.018] out of time; double
+  [-.020, -.014]; profit [-.045, -.033]); legacy band likewise. The fitted hourly clock is the first model that beats
+  the base rate on hits (BSS about +0.10 out of time with the legacy band, +0.05 with v2) and on doubles. Hit
+  reliability, v2 band: deciles 1.2 -> 3.0%, 13 -> 13%, 29 -> 28%, 52 -> 43%, 77 -> 49% (still too high at the top).
+- v2's band costs the hourly clock a little on hits, doubles and profits ([+.005, +.011], [+.0005, +.003],
+  [+.016, +.025] out of time) and helps limit fills. The case for `sim_clock: hourly` + `hourly_noise: fitted` is
+  strong on these 1-2 day cases; past two days it is untested. Owner's decision.
 
 ## How it was fitted (wowgold.calibrate)
 
