@@ -168,9 +168,15 @@ def main() -> int:
     market = SimMarket(start)
     client = FakeClient(market)
     tracked = set(ITEMS)
-    for _ in range(24 * 10):
-        market.step()
-        run_collection(client, settings, paths, tracked)
+    # the collector distrusts a Last-Modified ahead of its clock, so it runs on the simulated clock: ten fixed days
+    # from Nov 26 would otherwise sit in the future until Dec 6 and every snapshot past "now" would be redated
+    from unittest import mock
+
+    from . import collect as _collect
+    with mock.patch.object(_collect, "now_utc", lambda: market.t + timedelta(minutes=1)):
+        for _ in range(24 * 10):
+            market.step()
+            run_collection(client, settings, paths, tracked)
     # a fake addon upload so the ledger path is exercised
     sync = paths.data / "sync" / "acct-selftest"
     sync.mkdir(parents=True, exist_ok=True)
