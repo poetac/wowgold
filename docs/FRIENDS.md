@@ -30,12 +30,16 @@ First, download the project: <https://github.com/poetac/wowgold> > green **Code*
 
 ### Is it working?
 
-- **At login** Goblin Scout says one line in chat: `Goblin Scout: on (version 0.2.0). It remembers the auction house
+- **At login** Goblin Scout says one line in chat: `Goblin Scout: on (version 0.3.0). It remembers the auction house
   prices you see...`. No line? On the character screen, click **AddOns** and tick Goblin Scout.
 - **`/scout`** says how many sightings it recorded this session and holds in all, from when to when, and what the
   uploader last did (`Last upload: 2 h ago, sent fine`). The uploader's news reaches the game at your next login
   or `/reload`. **`/scout help`** lists the commands. Goblin Scout is also in the addon list under the minimap
   (the addon compartment): hover it for the same status.
+- **What you get back**: item tooltips show the lowest price you saw for that item and when (`Scout: lowest seen
+  4s 49c (2 h ago)`), and once you've seen it on a few days its usual price (the middle of your daily lows).
+  `/scout price` and a shift-clicked item says the same in chat. It comes only from your own sightings on your
+  computer. `/scout tips off` hides the tooltip line (`/scout tips on` brings it back).
 - **On the computer**: double-click `check.cmd` (Windows) or run
   `bash "$HOME/Library/Application Support/GoblinScout/scout-upload.sh" check` (Mac). It sends nothing: it says
   whether the game folder, the addon, the link and the background upload are fine, and what the next run would
@@ -139,7 +143,7 @@ To stop a friend: delete their webhook in Discord, or set `active: false` on the
 ### The message to send a friend
 
 > Want to help my auction house project? It's a tiny addon, Goblin Scout, that remembers the prices you see at the
-> AH (nothing else: no names, no bags, no gold) and a small program that sends them to a Discord channel of mine
+> AH (nothing else: no names, no bags, no gold), shows you the lowest price you saw on item tooltips, and a small program that sends them to a Discord channel of mine
 > every 10 minutes. Here's your personal upload link, keep it to yourself: `<paste their webhook URL>`
 > Setup takes 5 minutes (Windows: double-click one file; Mac: one line in Terminal):
 > https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md#for-friends-install-in-5-minutes
