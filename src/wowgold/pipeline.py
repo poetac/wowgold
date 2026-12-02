@@ -134,6 +134,16 @@ def _inventory(store, now) -> dict:
         return inv
 
 
+def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.DataFrame:
+    """A secondary house's hourly rows limited to the first `cap` items of the ordered tracked list: the set the
+    live advice read while those houses kept only that many (tracking.secondary_advice_items). Without a tracked
+    list (a first run) the rows are kept as they are."""
+    if hourly is None or hourly.empty or not tracked:
+        return hourly
+    head = {int(i) for i in list(tracked)[:max(int(cap), 0)]}
+    return hourly[hourly["item"].astype("int64").isin(head)].reset_index(drop=True)
+
+
 def analyze(ctx: Context) -> None:
     s, store = ctx.settings, ctx.store
     house = s.primary_house
@@ -153,7 +163,11 @@ def analyze(ctx: Context) -> None:
             ctx.daily = (bf if ctx.daily.empty else pd.concat([ctx.daily, bf], ignore_index=True)).sort_values(["item", "day"]).reset_index(drop=True)
             ctx.health["backfill_rows"] = int(len(bf))
         if 117 in s.hourly_houses:
-            ctx.bw_hourly = store.load_hourly(117, days=7, end=ctx.now)
+            # the Blackwater view (anomalies, item pages) stays on the items it had before every house went hourly
+            # (tracking.secondary_advice_items of the ordered tracked list); the rest feed only the forecast
+            ctx.bw_hourly = advice_rows(store.load_hourly(117, days=7, end=ctx.now),
+                                        (store.read_json("state/tracked.json", {}) or {}).get("items"),
+                                        int(s.get("tracking.secondary_advice_items", 300)))
         if not ctx.hourly.empty:
             ctx.data_ts = ctx.hourly["ts"].max().to_pydatetime()
             ctx.health["data_source"] = "api"
@@ -243,7 +257,7 @@ def analyze(ctx: Context) -> None:
                     continue
                 dd = others_from_daily(store.load_daily(h, months=2), s.day_boundary_hour)
                 if h in s.hourly_houses:     # hourly rows for the items it keeps hourly, daily rows for the rest
-                    hr = store.load_hourly(h, days=days, end=ctx.now)
+                    hr = store.load_hourly(h, days=days, end=ctx.now, columns=["mkt"])   # all the offset reads
                     others[h] = (hr, 3)
                     dd = dd[~dd["item"].isin(set(hr["item"].unique()))] if not hr.empty else dd
                     if not dd.empty:
@@ -670,7 +684,8 @@ def storage_guard(ctx: Context) -> None:
         if moved:
             ctx.health["migrated_scores"] = moved
         ctx.health["retention"] = ctx.store.apply_retention(
-            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)))
+            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)),
+            gzip_hourly=ctx.settings.gzip_hourly_houses)
         from . import contrib
 
         gone = contrib.prune(ctx.store, ctx.settings.market_day(ctx.now),

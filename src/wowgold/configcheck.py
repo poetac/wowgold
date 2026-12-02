@@ -105,7 +105,7 @@ def settings_errors(raw: dict) -> list[str]:
     for key in ("game.houses.primary", "game.ruleset_id", "time.day_boundary_utc_hour"):
         if g(key) is not None and not isinstance(g(key), int):
             out.append(f"settings: {key} must be a whole number, not {g(key)!r}")
-    for key in ("game.houses.hourly", "game.houses.daily_only"):
+    for key in ("game.houses.hourly", "game.houses.daily_only", "game.houses.hourly_compact"):
         v = g(key)
         if v is not None and (not isinstance(v, list) or not all(isinstance(x, int) for x in v)):
             out.append(f"settings: {key} must be a list of auction house ids")
