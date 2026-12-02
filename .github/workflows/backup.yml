@@ -1,9 +1,10 @@
 name: backup
 
 # By hand (Actions -> backup -> Run workflow) and monthly: a backup of the data branch's derived data (everything but
-# the hourly rows, which live 30 days) as one git bundle on the backup-YYYY-MM release; the last 6 months are kept.
-# The collect job makes the same backup before each weekly history squash (.github/scripts/squash-data.sh).
-# Restore: docs/RUNBOOK.md#restore-the-data-branch.
+# the hourly rows, which live 30 days) as one git bundle on the backup-YYYY-MM release. The collect job makes the same
+# backup once a day and before each weekly history squash (.github/scripts/squash-data.sh), which is the one to count
+# on: GitHub's schedule rarely fires here. Kept: the last 7 days and the newest of each of the last 6 months.
+# Restore: docs/RECOVERY.md.
 on:
   schedule:
     - cron: "37 7 2 * *"

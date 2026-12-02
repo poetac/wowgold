@@ -61,6 +61,10 @@ SCORE_FIELDS = ("item", "label", "h_days", "made", "target", "median", "p10", "p
                 "log_err", "naive_err", "covered")
 FILE_WARN_BYTES = 40 * 2**20     # health alert: rotate it before GitHub's 50 MiB warning
 FILE_BLOCK_BYTES = 90 * 2**20    # refuse to commit: GitHub rejects every push once a file passes 100 MiB
+# health alert on the whole working tree (docs/RECOVERY.md "Size"): it peaks near 300 MB a month at today's rate
+# (a month of plain daily rows and 30 days of hourly rows); GitHub asks repositories to stay under 1 GB, and a bundle
+# backup and a fresh clone get slow well before. Past this the retention settings need a look.
+TREE_WARN_BYTES = 600 * 2**20
 
 
 # The data branch's .gitattributes (written by every run): union merges only for logs that are only ever appended.
