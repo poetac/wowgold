@@ -101,11 +101,11 @@ def world(tmp_path):
     snaps = [("2026-12-05T09:26Z", s0), ("2026-12-05T10:26Z", s1), ("2026-12-05T11:26Z", s2)]
     events = [
         _post(-6, 9, 2, 40, dur=1), _ev(-6, "posted", id=100),
-        _post(34, 7, 5, 90), _ev(34.02, "posted", id=110), _ev(94, "cancelled_now", id=110),
+        _post(34, 7, 5, 90), _ev(34.02, "posted", id=110), _ev(94, "cancelled_now", id=110, asked=True),
         _post(35, 8, 3, 50),
         _post(36, 11, 1, 500, commodity=False),
         _post(37, 10, 10, 20), _ev(37.02, "posted", id=114),
-        _post(38, 12, 1, 10), _ev(38.02, "posted", id=115), _ev(39, "cancelled_now", id=115),
+        _post(38, 12, 1, 10), _ev(38.02, "posted", id=115), _ev(39, "cancelled_now", id=115, asked=True),
         _ev(114, "cancelled_now", id=100),                                           # 09:20 + 2 hours: its end
         _ev(150, "sold", subject="Auction successful: Thing (3)", net=140),
         _ev(150, "expired", subject="Auction expired: Other (2)"),
@@ -215,7 +215,7 @@ def test_his_hourly_rows_are_read_back_and_scored_every_hour(m, tmp_path):
         _post(-10, 20, 5, 30), _ev(-9.98, "posted", id=500),
         _post(-9, 21, 2, 40), _ev(-8.98, "posted", id=501),
         _post(-8, 22, 10, 20), _ev(-7.98, "posted", id=502),
-        _ev(175, "cancelled_now", id=500),                         # 12:21, hours before its end: cancelled
+        _ev(175, "cancelled_now", id=500, asked=True),             # 12:21, hours before its end: he cancelled it
         _ev(180, "sold", item=21, qty=2, subject="Auction successful: Cog (2)", net=76),
         _ev(181, "sold", item=22, qty=4, subject="Auction successful: Nut (4)", net=76),
     ]
@@ -246,3 +246,44 @@ def test_his_hourly_rows_are_read_back_and_scored_every_hour(m, tmp_path):
     r2 = m.run(ds, None, 114)
     assert r2["snapshots"] == 0 and [c["item"] for c in r2["cases"]] == [c["item"] for c in r["cases"]]
     assert "Alt" not in json.dumps(r2, default=str)
+
+
+def _labels(m, tmp_path, events):
+    d = tmp_path / "ledger" / "events"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    ev = m.read_events(tmp_path)
+    listings = m.listings_from_posts(ev)
+    m.label(listings, ev, {})
+    return listings
+
+
+def test_the_game_s_cancel_event_is_a_sale_when_its_mail_follows(m, tmp_path):
+    """Nov 30: the alt's posts went from his list within a minute of posting (the game's AUCTION_CANCELED, logged
+    "cancelled_now") and their sale mails came an hour later. The event fires for a sale, an expiry and a cancel
+    alike: these were sales. Labelled "cancelled" until Dec 2, their sale mails were refused."""
+    events = [
+        _post(0, 30, 1, 2999), _ev(0.02, "posted", id=600), _ev(0.9, "cancelled_now", id=600),
+        _post(0.1, 31, 6, 30), _ev(0.12, "posted", id=601), _ev(0.5, "cancelled_now", id=601),
+        _post(0.2, 32, 1, 150), _ev(0.22, "posted", id=602), _ev(0.6, "cancelled_now", id=602),     # no mail yet
+        _post(0.3, 33, 1, 114), _ev(0.32, "posted", id=603), _ev(0.7, "cancelled_now", id=603, asked=False),
+        _post(0.4, 34, 1, 90), _ev(0.42, "posted", id=604), _ev(3, "cancelled_now", id=604, asked=True),
+        _post(0.5, 35, 1, 90), _ev(0.52, "posted", id=605), _ev(480.5, "cancelled_now", id=605),   # its 8 hours end
+        _ev(84, "sold", item=30, qty=1, net=3100, subject="Auction successful: Bolt"),
+        _ev(84, "sold", item=31, qty=6, net=179, subject="Auction successful: Scraps (6)"),
+    ]
+    listings = _labels(m, tmp_path / "a", events)
+    assert {x["item"]: x["end_label"] for x in listings} == {30: "sold", 31: "sold", 32: "sold_or_cancelled", 33: "sold",
+                                                             34: "cancelled", 35: "expired"}
+    assert {x["item"]: x["sold_units"] for x in listings}[31] == 6
+    # an "Auction cancelled" mail settles the open one as a cancel
+    back = _labels(m, tmp_path / "b", events + [_ev(1, "cancelled", item=32, qty=1, subject="Auction cancelled: Hide")])
+    assert {x["item"]: x["end_label"] for x in back}[32] == "cancelled"
+
+
+def test_a_post_of_gear_pieces_is_one_listing_a_piece_at_the_buyout(m, tmp_path):
+    """Dec 1: 31 writs at 31s each were logged "unit 100, buyout 3100"; the game made 31 auctions of one."""
+    events = [dict(_post(0, 40, 3, 1033, commodity=False), buyout=3100)]
+    events += [_ev(0.02 + k / 60, "posted", id=700 + k) for k in range(3)]
+    listings = _labels(m, tmp_path, events)
+    assert [(x["qty"], x["aid"], x["units"]) for x in listings] == [(1, 700, {3100}), (1, 701, {3100}), (1, 702, {3100})]
