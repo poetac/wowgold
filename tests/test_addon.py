@@ -1295,6 +1295,30 @@ def test_your_own_wagers_lead_the_wagers_page_with_what_you_paid(wow):
     assert rows[0] == "## Your wagers | 2" and not any(r.startswith("(empty)") for r in rows)
 
 
+def test_purchases_for_the_same_card_are_one_wager(wow):
+    """Dec 2: twelve Craftsman's Writs bought one at a time filled the Wagers page with twelve identical lines."""
+    g = wow.globals()
+    lots = ",".join(f"{{ i = 264078, n = \"Craftsman's Writ\", q = 1, qb = 1, c = {c}, o = 1, tm = \"l\", now = 447,"
+                    f" g = {425 - c}, be = {be}, t = 23750, by = 1796385600, im = 1, mb = 1798718400 }}"
+                    for c, be in ((348, 367), (348, 367), (233, 246)))
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + f"""
+      WowGoldData.mine = {{ {lots},
+        {{ i = 6889, n = "Small Egg", q = 80, qb = 80, c = 14846, o = 1, tm = "p", now = 254, g = 4458, be = 196, t = 1066 }} }}
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("wagers")
+    rows = _list(wow.eval("LEDGER()"))
+    assert rows[0] == "## Your wagers | 2"
+    assert rows[1] == ("Craftsman's Writ x3  paid 9s 29c | lowest 4s 47c · break even 3s 27c · target 2g 37s by Dec 4"
+                       " · in the mail until Dec 31 | +3s 46c now")
+    assert rows[2].startswith("Small Egg x80  paid 1g 48s 46c | lowest 2s 54c · break even 1s 96c · you placed 10s 66c")
+    tip = [PLAIN(wow, t) for t in _list(wow.eval('ROW(WowGold.QuestLog.list, "Writ x3").data.detail'))]
+    assert "Paid 9s 29c for 3 in 3 purchases (2s 33c to 3s 48c each): the Amount Paid on their auction mails." in tip
+    assert any(t.startswith("The target is the card's for this item when you bought it") for t in tip)
+    assert any(t.startswith("3 are in your mail.") for t in tip)
+    assert PLAIN(wow, wow.eval("WowGold.QuestLog.meta.strip")).startswith("2 of yours open: 1g 57s 75c in, +48s 4c now")
+
+
 def test_a_card_you_hold_is_never_offered_again(wow):
     g = wow.globals()
     wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """

@@ -350,7 +350,7 @@ function QL.MineRow(m)
 	if m.now then table.insert(parts, "lowest " .. coins(m.now)) end
 	if m.be then table.insert(parts, "break even " .. coins(m.be)) end
 	if m.t then
-		local card = (m.tm == "p") and "you placed " or "linked to "
+		local card = (m.tm == "p") and "you placed " or "target "
 		local by = (m.by and m.by > 0) and (" by " .. W.When(m.by)) or ""
 		table.insert(parts, card .. (m.ph and (W.Pct(m.ph) .. " of ") or "") .. coins(m.t) .. by)
 	end
@@ -358,7 +358,16 @@ function QL.MineRow(m)
 	local each = (m.q or 0) > 0 and math.floor((m.c or 0) / m.q + 0.5) or 0
 	local detail = {}
 	if hold then table.insert(detail, hold) end
-	table.insert(detail, "Paid " .. paid .. " for " .. (m.q or 0) .. " (" .. coins(each) .. " each): the Amount Paid on its auction mail.")
+	if (m.lots or 1) > 1 then
+		local lo, hi = W.Plain(coins(m.lo or each)), W.Plain(coins(m.hi or each))
+		table.insert(detail, string.format("Paid %s for %d in %d purchases (%s each): the Amount Paid on their auction mails.",
+			paid, m.q or 0, m.lots, lo == hi and lo or (lo .. " to " .. hi)))
+	else
+		table.insert(detail, "Paid " .. paid .. " for " .. (m.q or 0) .. " (" .. coins(each) .. " each): the Amount Paid on its auction mail.")
+	end
+	if m.t and m.tm ~= "p" then
+		table.insert(detail, "The target is the card's for this item when you bought it: you didn't click Place on a card for it.")
+	end
 	if m.g then
 		table.insert(detail, "Sold at today's lowest listing they bring " .. coins((m.c or 0) + m.g) .. " after the auction house's cut: " .. W.Plain(W.Coins(m.g, true)) .. ".")
 	end
@@ -371,10 +380,42 @@ function QL.MineRow(m)
 		detail = detail, search = m.n }
 end
 
+-- Purchases of one item for the same card are one wager: twelve single Writs bought one by one read as one line
+-- ("x12 paid 35s 44c"), not twelve. Counts and gold add up; break-even is the average a unit needs.
+local SUM = { "q", "qb", "c", "g", "im", "sq", "sn", "rz", "un" }
+local function groupMine(list)
+	local out, by = {}, {}
+	for _, m in ipairs(list) do
+		local key = table.concat({ tostring(m.i), tostring(m.o), tostring(m.t), tostring(m.by), tostring(m.tm),
+			tostring(m.ph), tostring(m.mb) }, "|")
+		local each = (m.q or 0) > 0 and math.floor((m.c or 0) / m.q + 0.5) or nil
+		local gr = by[key]
+		if not gr then
+			gr = {}
+			for k, v in pairs(m) do gr[k] = v end
+			gr.lots, gr.lo, gr.hi, gr.beq = 1, each, each, (m.be or 0) * (m.q or 0)
+			by[key] = gr
+			table.insert(out, gr)
+		else
+			for _, k in ipairs(SUM) do
+				if m[k] ~= nil or gr[k] ~= nil then gr[k] = (gr[k] or 0) + (m[k] or 0) end
+			end
+			gr.lots = gr.lots + 1
+			gr.beq = gr.beq + (m.be or 0) * (m.q or 0)
+			if each then
+				gr.lo, gr.hi = math.min(gr.lo or each, each), math.max(gr.hi or each, each)
+			end
+			if gr.be and (gr.q or 0) > 0 then gr.be = math.floor(gr.beq / gr.q + 0.5) end
+		end
+	end
+	return out
+end
+QL.GroupMine = groupMine
+
 -- Your own wagers first: "Your wagers" (open) and "Settled". Returns how many are open, their cost and gain now.
 function QL.MineRows(rows)
 	local open, settled = {}, {}
-	for _, m in ipairs(WG.Data().mine or {}) do
+	for _, m in ipairs(groupMine(WG.Data().mine or {})) do
 		if m.o == 1 then table.insert(open, m) else table.insert(settled, m) end
 	end
 	local cost, gain = 0, 0
