@@ -92,6 +92,13 @@ current one, so those hours are gone), no Discord answers.
   `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`. The token: a fine-grained token for this
   repository only, with **Actions: read and write** and nothing else (it can start, re-run or cancel workflows, but
   can't read secrets or change code). Rotate it yearly.
+- **What Nixxle watches:** every Nixxle run ends with `wowgold health` (`src/wowgold/health.py`): the newest
+  snapshot's age, missed hours per market day (from the primary house's hourly files), the last analysis, the last
+  Mac tick and each workflow's failing streak (from the Actions API). Discord hears each problem once: "no snapshot
+  for 4 hours" (`alerts.stale_hours`) while 2 hours remain before the gap passes 6 hours and its sales are lost,
+  "collection is back" when it ends, and a workflow failing 3 runs in a row. It only runs when something starts
+  Nixxle, so a gap while the Mac sleeps is seen only by GitHub's rare scheduled runs or by the outside check below.
+  Run it by hand on a data checkout: `WOWGOLD_DATA=datastore wowgold health` (`--json`, `--strict` exits 1 on an alert).
 - **Know when it stops (optional):** create a check at healthchecks.io (free) with a 1-hour period and 1-hour grace,
   put its ping URL in the repository secret `HEALTHCHECK_URL`; every good collect run pings it, and the service emails
   you (or posts to Discord) when the pings stop.

@@ -35,6 +35,14 @@ class Resp:
         return self._data
 
 
+def _key(m: dict) -> int:
+    """A message's id as a number; a malformed one (a test plants a few) sorts first."""
+    try:
+        return int(m.get("id"))
+    except (TypeError, ValueError):
+        return 0
+
+
 class FakeDiscord:
     """Just enough of Discord's REST API: one channel, messages, reactions, edits, a rate limit on demand."""
 
@@ -74,16 +82,18 @@ class FakeDiscord:
             return Resp(200, {"id": BOT, "bot": True})
         if parts[:3] == ["channels", CH, "messages"] and len(parts) == 3:
             if method == "GET":
-                ms = sorted(self.messages, key=lambda m: int(m["id"]))
+                ms = sorted(self.messages, key=_key)
                 if params and params.get("after"):
-                    ms = [m for m in ms if int(m["id"]) > int(params["after"])][: params.get("limit", 50)]
+                    ms = [m for m in ms if _key(m) > int(params["after"])][: params.get("limit", 50)]
                 else:
                     ms = ms[-int((params or {}).get("limit", 50)):]
                 return Resp(200, list(reversed(ms)))  # newest first, like Discord
             self.n += 1
-            mid = sid(NOW, 5000 + self.n)
+            # a new message is newer than every other one, as in Discord (a reply comes after its command)
+            mid = str(max([int(sid(NOW, 5000 + self.n))] + [_key(x) + 1 for x in self.messages]))
             m = {"id": mid, "content": (json or {}).get("content"), "embeds": (json or {}).get("embeds") or [],
-                 "author": {"id": BOT, "bot": True}, "reactions": [], "reply_to": ((json or {}).get("message_reference") or {}).get("message_id")}
+                 "author": {"id": BOT, "bot": True}, "reactions": [], "reply_to": ((json or {}).get("message_reference") or {}).get("message_id"),
+                 "message_reference": (json or {}).get("message_reference"), "nonce": (json or {}).get("nonce")}
             self.messages.append(m)
             self.sent.append(m)
             return Resp(200, m)
@@ -996,3 +1006,98 @@ def test_report_pages_the_weightiest_findings_first_under_the_cap(world):
     assert first.index("Finding number 9") < first.index("Finding number 18")   # the high-impact one leads
     last = bot.cmd_report(["3"])
     assert "page 3 of 3" in last and "`report 4`" not in last
+
+
+def test_long_replies_are_split_never_ping_and_embeds_fit_discords_limits():
+    from wowgold.discord_bot import fit_embed
+
+    fake = FakeDiscord()
+    api = DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+    target = fake.say(STRANGER, "wagers")
+    text = "@everyone " + "\n".join(f"line {i} " + "x" * 60 for i in range(80))      # ~5,500 characters
+    api.send(CH, text, reply_to=target)
+    assert len(fake.sent) == 3 and all(len(m["content"]) <= 2000 for m in fake.sent)
+    assert fake.sent[0]["reply_to"] == target and not any(m["reply_to"] for m in fake.sent[1:])
+    assert "".join(m["content"] for m in fake.sent).replace("\n", "") == text.replace("\n", "")
+    assert len({m["nonce"] for m in fake.sent}) == 3 and all(len(m["nonce"]) <= 25 for m in fake.sent)
+    big = {"title": "t" * 300, "description": "d\n" * 5000, "fields": [{"name": "n", "value": "v" * 2000}] * 30}
+    e = fit_embed(big)
+    assert len(e["title"]) == 256 and len(e["fields"]) == 25 and all(len(f["value"]) <= 1024 for f in e["fields"])
+    total = len(e["title"]) + len(e["description"]) + sum(len(f["name"]) + len(f["value"]) for f in e["fields"])
+    assert total <= 6000 or len(e["description"]) <= 1
+    assert "\n" in fit_embed({"description": "a\nb"})["description"]                  # line breaks survive
+
+
+def test_every_post_and_edit_turns_mentions_off():
+    seen = []
+
+    class Spy(FakeDiscord):
+        def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+            if method in ("POST", "PATCH"):
+                seen.append(json)
+            return super().request(method, url, headers=headers, params=params, json=json, timeout=timeout)
+
+    fake = Spy()
+    api = DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+    m = api.send(CH, "hi @everyone <@&123>", embeds=[{"title": "x"}])
+    api.edit(CH, m["id"], [{"title": "y"}])
+    assert len(seen) == 2 and all(b["allowed_mentions"] == {"parse": []} for b in seen)
+
+
+def test_a_malformed_message_is_skipped_not_a_crash(world):
+    w, fake = world, world["fake"]
+    warm(w)
+    fake.messages.append({"id": "not-a-snowflake", "content": "status"})
+    fake.messages.append({"id": sid(NOW + timedelta(minutes=1), 1), "content": None, "author": None})
+    fake.messages.append({"id": sid(NOW + timedelta(minutes=1), 2), "content": {"x": 1}, "author": {"id": STRANGER}})
+    asked = fake.say(STRANGER, "status", at=NOW + timedelta(minutes=2))
+    rep = run(w, now=NOW + timedelta(minutes=3))
+    assert not rep["errors"] and rep["commands"] == 1
+    assert w["store"].read_json("state/discord.json")["cursor"] == asked     # read past the bad ones, once
+
+
+def test_a_revoked_token_or_a_long_rate_limit_stops_the_run_early():
+    class Revoked(FakeDiscord):
+        def request(self, *a, **k):
+            self.n += 1
+            return Resp(401, {"message": "401: Unauthorized", "code": 0})
+
+    fake = Revoked()
+    api = DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+    with pytest.raises(DiscordError, match="401"):
+        api.me()
+    with pytest.raises(DiscordError, match="isn't answering"):
+        api.me()
+    assert fake.n == 1
+
+    class Banned(FakeDiscord):
+        def request(self, *a, **k):
+            self.n += 1
+            return Resp(429, {"retry_after": 900, "global": True})
+
+    slept = []
+    fake = Banned()
+    api = DiscordAPI("TOKEN", session=fake, sleep=slept.append)
+    with pytest.raises(DiscordError, match="rate limited"):
+        api.me()
+    assert slept == [] and fake.n == 1 and api.down
+
+
+def test_a_reply_already_in_the_channel_is_not_said_again_after_a_failed_push(world):
+    from wowgold.discord_bot import deliver
+
+    w, fake = world, world["fake"]
+    warm(w)
+    fake.say(STRANGER, "status", at=NOW + timedelta(minutes=1))
+    api = DiscordAPI("TOKEN", session=fake, sleep=lambda s: None)
+    poll(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
+         now=NOW + timedelta(minutes=2), sync_issues=False, defer=True)
+    state = w["paths"].data / "state" / "discord.json"
+    pushed = state.read_text()                     # what the data branch holds after "Push the inbox state"
+    kw = dict(token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"], sync_issues=False)
+    assert deliver(w["paths"], w["store"], now=NOW + timedelta(minutes=3), **kw)["replies"] == 1
+    state.write_text(pushed)                       # "Push what was said" failed: the next run starts from this
+    out = deliver(w["paths"], w["store"], now=NOW + timedelta(minutes=8), **kw)
+    assert out["replies"] == 0 and out["already_said"] == 1
+    assert sum(1 for m in fake.sent if m["reply_to"]) == 1
+    assert not (w["store"].read_json("state/discord.json").get("outbox") or {}).get("replies")
