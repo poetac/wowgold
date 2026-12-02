@@ -4,7 +4,9 @@
 The sales count (src/wowgold/snapshot.py, diff_snapshots) sees listings, never sales. When a whole listing leaves the
 book it cannot tell a sale from a cancel or an expiry. His listings are the only ones on the house whose seller and
 end are both known: the addon logs each post (item, quantity, unit price, length code), the auction id the game gave
-it ("posted", a second later), each cancel by id ("cancelled_now"), and each "sold", "expired" and "cancelled" mail.
+it ("posted", a second later), the minute each of his auctions left his list ("cancelled_now", after the game's
+AUCTION_CANCELED, which fires for a sale, an expiry and a cancel alike; from Dec 2, 2026 marked `asked` when he
+clicked cancel), and each "sold", "expired" and "cancelled" mail.
 
 This script
   1. finds each of his posts in the raw snapshots: by its logged id where there is one (the game's id is the API's:
@@ -12,8 +14,10 @@ This script
      first snapshot after the post with the same item, quantity and unit price and the time left the post's length
      implies. Several such listings make the post ambiguous: it is counted as such and never guessed;
   2. follows the id through the later snapshots to the pair it is gone from;
-  3. labels its end from his log: cancelled (the game's cancel event before its time was up), expired (that event at
-     its end, or an "expired" mail), sold (the "sold" mails of that item, oldest post first);
+  3. labels its end from his log (label): expired (the game's event at its end, or an "expired" mail), sold (the
+     "sold" mails of that item, oldest post first, or an event before its end he did not ask for), cancelled (an
+     event he asked for, or a "cancelled" mail), sold_or_cancelled (an event before its end from the addon before
+     Dec 2, 2026 with no mail yet: not scored);
   4. puts beside it what diff_snapshots (the walk from market day Dec 1) counted for that very listing in sold_sure,
      sold_lo and sold_hi (its `per_listing` count), and scores the bar written in AGENDA.md before any number.
 
@@ -43,14 +47,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from wowgold.ledger import POST_HOURS, normalize_events
+from wowgold.ledger import AT_END_MIN, POST_HOURS, gone_end, gone_events, normalize_events
 from wowgold.own_hours import COLUMNS as HOUR_COLUMNS, load as load_hours
 from wowgold.snapshot import diff_snapshots
 
 BAR_GAP_HOURS = 1.5         # a pair further apart than this is reported, not scored (the count is made hourly)
 NEED_CASES, NEED_EACH = 20, 5
 CANCEL_HOLDS, CANCEL_OVER, SOLD_HOLDS = 0.25, 0.50, 0.75
-AT_END_MIN = 5              # a cancel event this close to a listing's end is the game ending it: an expiry
 DUP_POST_S = 60             # an Auctionator post row this close to the addon's own row of the same item is the same post
 POSTED_GAP_S = 10           # the game's id for a post is logged within seconds of it
 TL_HOURS = (("SHORT", 0.0, 0.5), ("MEDIUM", 0.5, 2.0), ("LONG", 2.0, 12.0), ("VERY_LONG", 12.0, 1e9))
@@ -199,12 +202,13 @@ def listings_from_posts(events: pd.DataFrame, commodities: set | None = None) ->
         code = getattr(r, "dur", None)
         hours = POST_HOURS.get(int(code)) if code is not None and pd.notna(code) else None
         end = r.ts + pd.Timedelta(hours=hours) if hours else None
-        n = 1 if commodity or qty == 1 else qty
+        made = getattr(r, "auctions", None)                # the auctions the post made (ledger.repair_gear_posts)
+        n = 1 if commodity or qty == 1 else (int(made) if made is not None and pd.notna(made) and made >= 1 else qty)
         each = qty if n == 1 else 1
         units = {int(r.unit)}
         buyout = getattr(r, "buyout", None)
         if not commodity and buyout is not None and pd.notna(buyout):
-            units.add(int(buyout))                # the log's unit for gear is the buyout over the stack
+            units.add(int(buyout))                # an auction of gear is listed at its buyout
         ids: list[int] = []
         if source == "addon":
             last = r.ts
@@ -290,21 +294,27 @@ def follow(x: dict, snaps: list[Snap]) -> None:
 
 # ------------------------------------------------------------------------------------------------ his log's answer
 def label(listings: list[dict], events: pd.DataFrame, names: dict[str, int]) -> None:
-    """Each listing's end from his log: `end_label` sold, sold_part, cancelled, expired or unknown, `sold_units`."""
+    """Each listing's end from his log: `end_label` sold, sold_part, cancelled, expired, sold_or_cancelled or
+    unknown, `sold_units`.
+
+    The game's cancel event ("cancelled_now", ledger.gone_events) fires whenever an auction leaves his list: a sale
+    (Nov 30: the alt's posts went a minute after posting and their sale mails followed), its end, or a cancel. So it
+    dates the end and the mails say what it was: at the listing's end it is an expiry; before it, a cancel only when
+    he clicked cancel (`asked`, rows from Dec 2, 2026) or an "Auction cancelled" mail says so, a sale when a sale
+    mail says so or the addon knows he did not cancel. An older row before any mail is "sold_or_cancelled", which
+    the score leaves out. Before Dec 2, 2026 this labelled every early event "cancelled" and refused its sale mail:
+    G1's labels were wrong until then."""
     for x in listings:
         x.update(end_label="unknown", sold_units=0, back_units=0, cancelled_at=None)
     if events.empty or "e" not in events:
         return
     by_id = {x["aid"]: x for x in listings if x.get("aid")}
-    if "id" in events:
-        cn = events[(events["e"] == "cancelled_now") & pd.to_numeric(events["id"], errors="coerce").gt(0)]
-        for aid, t in zip(cn["id"], cn["ts"]):
-            x = by_id.get(int(aid))
-            if x is None or x["cancelled_at"] is not None:
-                continue
-            x["cancelled_at"] = t
-            at_end = x["end"] is not None and t >= x["end"] - pd.Timedelta(minutes=AT_END_MIN)
-            x["end_label"] = "expired" if at_end else "cancelled"
+    for g in gone_events(events).itertuples(index=False):
+        x = by_id.get(int(g.id))
+        if x is None or x["cancelled_at"] is not None:
+            continue
+        x["cancelled_at"] = g.ts
+        x["end_label"] = gone_end(g.asked, g.ts, x["end"])
     mails = events[events["e"].isin(["sold", "expired", "cancelled"])]
     for r in mails.itertuples(index=False):
         item = getattr(r, "item", None)
@@ -329,7 +339,7 @@ def label(listings: list[dict], events: pd.DataFrame, names: dict[str, int]) -> 
                 x["sold_units"] += take
             else:
                 x["back_units"] += take
-                if x["end_label"] == "unknown":
+                if x["end_label"] in ("unknown", "sold_or_cancelled") or kind == "cancelled":
                     x["end_label"] = "expired" if kind == "expired" else "cancelled"
             qty -= take
             if qty <= 0:

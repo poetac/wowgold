@@ -404,3 +404,11 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   days give one difference: these are guides, and Supported still needs five full days. On a synthetic market
   the X1 script recovered a planted closing to within 0.02 and reported nothing on a null; when the share that
   closes moved from day to day its item range was less than two thirds as wide as the day-level ones.
+- 2026-12-02: method, not a reading. G1's labels were wrong before this fix: `own_listings.py` took the game's
+  AUCTION_CANCELED ("cancelled_now") for a cancel and then refused the listing's sale mail, but the event fires
+  whenever an auction leaves his list (Nov 30: the alt's posts went within a minute and their sale mails followed;
+  a Thick Armor Kit on Nov 28; Dec 2: 31 writs at the minute their 8 hours ended). An early end is now a sale when
+  its sale mail follows, a cancel only when he clicked cancel (the addon's `asked`, from Dec 2) or a cancel mail
+  says so, and "sold_or_cancelled" (not scored) until then. Also repaired when read: a post of several pieces of
+  gear logged its unit as the buyout over the pieces (Dec 1: "unit 100" for writs at 31s each). No G1 case was
+  in the bar before this either (0 of 20), so the Dec 2 reading stands.

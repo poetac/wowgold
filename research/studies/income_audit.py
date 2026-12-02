@@ -14,7 +14,8 @@ This script takes the number apart.
      fires when one of his auctions leaves his list for ANY reason: a buyer (Nov 30: five of the alt's posts were
      "cancelled" a minute after posting and the sale mails for all five came an hour later), its time running out,
      or a real cancel (that one returns the goods by mail at once as "Auction cancelled"). So: gone at its end is an
-     expiry; gone before its end is a sale unless a cancel mail says otherwise; a sale whose mail has not been read
+     expiry; gone before its end is a sale unless a cancel mail says otherwise or he clicked cancel on it (the
+     addon marks those `asked` from Dec 2, 2026); a sale whose mail has not been read
      is money on the way. A deposit is lost on expiry or cancel.
   3. Trading: per good, what he paid, what came back, and what is still held (valued at the lowest listing the
      hourly rows last saw, after the 5% cut), so a purchase that lost money shows.
@@ -278,9 +279,13 @@ def outcomes(posts: list[dict], ev: pd.DataFrame, names: dict[str, int], now: pd
             by_id[a] = x
     gone = ev[(ev["e"] == "cancelled_now")]
     bought = set(pd.to_numeric(ev.loc[ev["e"] == "buy", "id"], errors="coerce").dropna().astype(int))
-    for a, t in zip(pd.to_numeric(gone["id"], errors="coerce"), gone["ts"]):
+    asked = gone["asked"] if "asked" in gone else pd.Series([None] * len(gone), index=gone.index)
+    for a, t, mine in zip(pd.to_numeric(gone["id"], errors="coerce"), gone["ts"], asked):
         if pd.notna(a) and int(a) in by_id and int(a) not in bought:
-            by_id[int(a)]["gone"].append(t)
+            if pd.api.types.is_bool(mine) and bool(mine):   # he clicked cancel on it (the addon says so from Dec 2, 2026)
+                by_id[int(a)]["cancel_clicked"] = by_id[int(a)].get("cancel_clicked", 0) + 1
+            else:
+                by_id[int(a)]["gone"].append(t)
     earlier = {"sold_mails": 0, "net": 0}
     for _, r in ev[ev["e"].isin(["sold", "expired", "cancelled"])].iterrows():
         item, qty = _mail_item(r, names)
@@ -311,6 +316,13 @@ def outcomes(posts: list[dict], ev: pd.DataFrame, names: dict[str, int], now: pd
         done = x["sold"] + x["expired"] + x["cancelled"]
         rest = x["qty"] - done
         x["pending"] = x["expired_unmailed"] = x["open"] = x["unknown"] = 0
+        if rest <= 0:
+            continue
+        clicked = min(rest, x.get("cancel_clicked", 0))           # gear: one piece per auction he cancelled
+        if x.get("cancel_clicked") and (x["commodity"] or len(x["ids"]) <= 1):
+            clicked = rest                                       # the one auction of the post: all of what is left
+        x["cancelled"] += clicked                                # its goods come back by mail; the deposit is lost
+        rest -= clicked
         if rest <= 0:
             continue
         early = [t for t in x["gone"] if t < x["end"] - pd.Timedelta(minutes=AT_END_MIN)]

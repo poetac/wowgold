@@ -189,6 +189,14 @@ else the larger of bid and buyout, and the quantity is `count`, else the subject
 the raw `bid`, `buyout`, `count`, `commodity` and `delay` so the toolkit can check. A mail an older version already
 logged isn't logged again after the update.
 
+Your listings: a post of gear (`PostItem`) logs `auctions` (one per piece for an item that doesn't stack) and `unit`,
+the price of one piece: before Dec 2, 2026 it logged the buyout over the pieces (31 writs at 31s each read "unit 100"),
+which `ledger.normalize_events` repairs when it reads the log. The game's `AUCTION_CANCELED` (logged `cancelled_now`)
+fires whenever an auction leaves your list, sold, expired or cancelled (Nov 30: the alt's posts went within a minute
+and the sale mails followed); from Dec 2, 2026 its row carries `asked` (true only when you clicked cancel on that
+auction in the last ten minutes), and `ah_notice` records the auction house's own sold, expired or removed notice
+where the client sends one. Older rows say "sold or cancelled" until a mail says which.
+
 ## Fishing: your own catch log
 Each time a fishing catch opens its loot window the addon notes what was in it (`catch`: item, quantity, zone,
 subzone), and each "Your fish got away!" (`fish_away`). Nothing is cast, looted or clicked: it reads the window you

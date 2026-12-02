@@ -147,12 +147,16 @@ authored "Goblin Ledger sync", not by the GitHub account.
   auctions{at, list[]}}}}` (`mail.expires`: when the earliest mail holding that item runs out; an auction's mail is
   deleted then, with what is still attached)
 - `events/<YYYY-MM>.jsonl`: de-duplicated addon events (`t, c, e, item, qty, unit, total, net, ...`, `key`).
-  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, won, expired, cancelled, and from fishing
+  `e`: post, posted, buy, cancel, cancelled_now, sold, sold_notice, ah_notice, won, expired, cancelled, and from fishing
   `catch` (`item, qty, zone, sub`: one row per fish in a catch's loot window) and `fish_away` (`zone, sub`: a fish
   that got away). `farming.catch_stats` turns those into his own waters: casts, catches per 10 minutes, what a
   catch holds. The log is append-only;
   `ledger.normalize_events` repairs older addon versions' sale rows when they're read (the net-0 duplicate of each
-  sale dropped, quantity from the mail subject, gross = net + cut - deposit).
+  sale dropped, quantity from the mail subject, gross = net + cut - deposit), and the unit of a post of several
+  pieces of gear (each is its own auction at the buyout: the old rows' "unit" was the buyout over the pieces; rows
+  from Dec 2, 2026 carry `auctions`). `cancelled_now` is the game's AUCTION_CANCELED: an auction of his left his list,
+  sold, expired or cancelled; `asked` (from Dec 2, 2026) is true only for one he clicked cancel on, and the readers
+  (`ledger.gone_events`, `gone_end`) call an older row's early end "sold or cancelled" until a mail says which.
 - `loot/`, `money/`, `quests/`, `progress/<YYYY-MM>.jsonl`: his income logs (docs/ADDON.md "Income"), each row once
   (`key`: a hash of the whole row), read with `ledger.load_income(store, kind)`. `farming.yield_stats` measures his
   own gathering from `loot/` (shown in `plan.json: farm.yields` beside the assumed yields; a finding once there are

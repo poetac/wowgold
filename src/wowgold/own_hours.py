@@ -1,8 +1,8 @@
 """His own listings, hour by hour (measurement only; research/AGENDA.md, test G1).
 
 Test G1 scores the sales count against the owner's own listings, the only ones on the house whose seller and end
-are both known (his addon logs each post's auction id, each cancel by id, each "sold" and "expired" mail). The raw
-release keeps only the first two snapshots of a market day (about 10:26 and 11:26 UTC), and he posts in his
+are both known (his addon logs each post's auction id, the minute each leaves his list, each "sold" and "expired"
+mail). The raw release keeps only the first two snapshots of a market day (about 10:26 and 11:26 UTC), and he posts in his
 evening for 8 hours, so his listings never left inside that one hour. The hourly collection holds every hour's
 previous and current snapshot while it counts sales: this module keeps, for each listing of his in the previous
 snapshot, one small row of what that hour did to it and what the sales count put on it.

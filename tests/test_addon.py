@@ -487,6 +487,52 @@ def test_addon_records_inventory_and_ah(wow):
     assert parsed["chars"]["Ada-Normal"]["bank"]["items"][13468] == 2
 
 
+def test_the_cancel_event_says_whether_you_clicked_cancel(wow):
+    """Nov 30: AUCTION_CANCELED came for the alt's posts a minute after posting, and their sale mails followed: the
+    game fires it when an auction leaves your list for any reason. The addon marks the ones you clicked cancel on."""
+    g = login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    g.FIRE("AUCTION_CANCELED", 501)                         # a buyer took it
+    wow.execute("C_AuctionHouse.CancelAuction(502)")
+    g.FIRE("AUCTION_CANCELED", 502)                         # you cancelled it
+    g.FIRE("AUCTION_CANCELED", 502)                         # the same id again later: not your click any more
+    wow.execute("C_AuctionHouse.CancelAuction(503)")
+    g.T = g.T + 3600
+    g.FIRE("AUCTION_CANCELED", 503)                         # an hour after a click that did nothing: not a cancel
+    db = _to_py(g.WowGoldDB)
+    rows = [(e["id"], e["asked"]) for e in db["log"] if e["e"] == "cancelled_now"]
+    assert rows == [(501, False), (502, True), (502, False), (503, False)]
+    assert [e["id"] for e in db["log"] if e["e"] == "cancel"] == [502, 503]
+
+
+def test_the_auction_house_s_notice_of_a_sale_is_logged(wow):
+    g = login(wow)
+    wow.execute("Enum.AuctionHouseNotification = { BidPlaced = 0, AuctionRemoved = 1, AuctionWon = 2, AuctionOutbid = 3, "
+                "AuctionSold = 4, AuctionExpired = 5 }")
+    g.FIRE("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", 4, "A buyer has been found for your auction of Writ.", 77)
+    g.FIRE("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", 3, "You have been outbid on Writ.")
+    db = _to_py(g.WowGoldDB)
+    notes = [e for e in db["log"] if e["e"] == "ah_notice"]
+    assert [(e["kind"], e.get("id")) for e in notes] == [("sold", 77)]
+
+
+def test_a_post_of_gear_logs_one_auction_a_piece_at_the_buyout(wow):
+    """Dec 1: 31 writs listed at 31s each were logged "unit 100, buyout 3100". Each auction is one piece at the
+    buyout; only an item that stacks makes one auction of the stack."""
+    g = login(wow)
+    wow.execute("C_Item.GetItemMaxStackSizeByID = function(id) if id == 264121 then return 1 elseif id == 555 then return 20 end end")
+    wow.execute("C_AuctionHouse.PostItem({id = 264121}, 2, 31, 3000, 3100)")
+    wow.execute("C_AuctionHouse.PostItem({id = 555}, 2, 5, 400, 500)")
+    wow.execute("C_AuctionHouse.PostItem({id = 777}, 2, 2, 400, 900)")   # the client doesn't know it yet: gear
+    wow.execute("C_AuctionHouse.PostItem({id = 888}, 2, 1, 400, 900)")
+    db = _to_py(g.WowGoldDB)
+    posts = {e["item"]: e for e in db["log"] if e["e"] == "post"}
+    assert (posts[264121]["qty"], posts[264121]["auctions"], posts[264121]["unit"], posts[264121]["buyout"]) == (31, 31, 3100, 3100)
+    assert (posts[555]["auctions"], posts[555]["unit"]) == (1, 100)
+    assert (posts[777]["auctions"], posts[777]["unit"]) == (2, 900)
+    assert (posts[888]["auctions"], posts[888]["unit"]) == (1, 900)
+
+
 def test_a_sale_is_logged_once_when_you_take_the_money(wow):
     """F11: the key used to include the mail's money, which drops to 0 once taken, so every sale logged twice. And
     Forever puts the stack size in a price field: the sale comes from money + cut - deposit, the quantity from the

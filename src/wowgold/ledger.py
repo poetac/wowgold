@@ -986,7 +986,8 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     * a sale was logged twice: once with its money, again with net 0 after the money was taken
     * its quantity was 0 (the stack size is in the subject: "Auction successful: Kingsblood (2)")
     * its "gross" was the stack size; the real gross is net + cut - deposit (what the buyer paid)
-    * a purchase was logged twice: once by the buy hook ("buy") and again by its "Auction won" mail ("won")"""
+    * a purchase was logged twice: once by the buy hook ("buy") and again by its "Auction won" mail ("won")
+    * a post of several pieces of gear logged its unit as the buyout over the pieces (repair_gear_posts)"""
     if df is None or df.empty or "e" not in df:
         return df
     df = df.copy()
@@ -995,6 +996,7 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     if twins_won:
         df = df[~((df["e"] == "won") & df["key"].isin(twins_won))]
     df.attrs["won_twins"] = sorted(twins_won)
+    df = repair_gear_posts(df)
     sold = df["e"] == "sold"
     if not sold.any():
         return df
@@ -1036,15 +1038,118 @@ POST_HOURS = {1: 2, 2: 8, 3: 24}
 MAIL_BACK_DAYS = 30      # an unsold listing comes back by mail and waits there this long
 
 
+AT_END_MIN = 5           # a listing that leaves his list this close to its end was ended by the game: an expiry
+POSTED_GAP_S = 10        # the game's id for each auction a post made is logged within seconds of the one before
+MAIL_DELAY_H = 1         # a sale's money reaches the mailbox an hour after the sale; a cancel's goods at once
+
+
+def _num(v) -> float | None:
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else v
+
+
+def gear_post(qty, unit, buyout, commodity, auctions, n_ids: int | None = None) -> tuple[int, int | None]:
+    """(auctions, unit) of one "post" row: how many auctions it made and the price of one piece.
+
+    A post of gear (PostItem; anything not a commodity) with a quantity over 1 makes one auction per piece, each at
+    the full buyout: Dec 1, 31 Craftsman's Writs listed at 31s each made 31 auction ids and were logged "unit 100,
+    buyout 3100". Rows the addon writes from Dec 2, 2026 carry `auctions` and a right unit and are kept as they are.
+    An older row is repaired unless its post made exactly one auction id (`n_ids`, the "posted" rows that followed
+    it): that is one auction of a stack, whose unit the buyout over the stack was right for."""
+    q = int(_num(qty) or 0)
+    u = _num(unit)
+    b = _num(buyout)
+    a = _num(auctions)
+    if a is not None and a >= 1:
+        return int(a), None if u is None else int(u)
+    if commodity is True or q <= 1 or b is None or b <= 0 or n_ids == 1:
+        return 1, None if u is None else int(u)
+    return q, int(b)
+
+
+def repair_gear_posts(df: pd.DataFrame) -> pd.DataFrame:
+    """Every "post" row with `auctions` and the unit price of one piece (gear_post), the log read as it is."""
+    if df is None or df.empty or "e" not in df or "buyout" not in df:
+        return df
+    posts = df.index[df["e"] == "post"]
+    if not len(posts):
+        return df
+    df = df.copy()
+    if "auctions" not in df:
+        df["auctions"] = np.nan
+    t = pd.to_numeric(df["t"], errors="coerce")
+    made_t = t[df["e"] == "posted"]
+    who = df["c"] if "c" in df else pd.Series([None] * len(df), index=df.index)
+    for i in posts:
+        r = df.loc[i]
+        n_ids = None
+        if len(made_t):
+            n, last = 0, t[i]
+            for tt in made_t[(who[made_t.index] == who[i]) & (made_t >= t[i])].sort_values():
+                if tt - last > POSTED_GAP_S:
+                    break
+                n, last = n + 1, tt
+            n_ids = n or None
+        if _num(r.get("buyout")) is None and _num(r.get("auctions")) is None and r.get("commodity") is not True:
+            continue                         # not the addon's gear row (Auctionator's post history): nothing to say
+        n, unit = gear_post(r.get("qty"), r.get("unit"), r.get("buyout"), r.get("commodity"), r.get("auctions"), n_ids)
+        df.at[i, "auctions"] = n
+        if unit is not None:
+            df.at[i, "unit"] = unit
+    return df
+
+
+def gone_events(events: pd.DataFrame | None) -> pd.DataFrame:
+    """The game's AUCTION_CANCELED for his own auctions, as the addon logs it ("cancelled_now"): `c`, `id`, `ts`,
+    `asked`. Despite its name the game fires it whenever one of his auctions leaves his list: a buyer took it (Nov
+    30: five of the alt's posts went a minute after posting and the sale mails for all five came an hour later; on
+    Nov 28 a Thick Armor Kit), its time ran out (Dec 2: 31 writs went at the minute their eight hours ended), a
+    commodity auction sold in part (it fires once per buyer), or he cancelled it. Since Dec 2, 2026 the addon says
+    which were his own cancels (`asked` true: he clicked cancel on that auction id) and which not (`asked` false);
+    an older row cannot say (`asked` None). Purchases fire it too: the addon leaves out the auctions he bought, and a
+    commodity purchase logs id 0, which is not an auction of his."""
+    cols = ["c", "id", "ts", "asked"]
+    if events is None or events.empty or "e" not in events:
+        return pd.DataFrame(columns=cols)
+    g = events[events["e"] == "cancelled_now"]
+    if g.empty or "id" not in g:
+        return pd.DataFrame(columns=cols)
+    ts = g["ts"] if "ts" in g else pd.to_datetime(pd.to_numeric(g["t"], errors="coerce"), unit="s", utc=True)
+    asked = g["asked"] if "asked" in g else pd.Series([None] * len(g), index=g.index)
+    flag = pd.Series([bool(a) if isinstance(a, (bool, np.bool_)) else None for a in asked], index=g.index, dtype=object)
+    out = pd.DataFrame({"c": g["c"] if "c" in g else None, "id": pd.to_numeric(g["id"], errors="coerce"), "ts": ts,
+                        "asked": flag}, index=g.index)
+    return out[out["id"].gt(0)].reset_index(drop=True)
+
+
+def gone_end(asked, at, end) -> str:
+    """What one gone event of a whole listing says before any mail: "cancelled" (he asked), "expired" (at its end),
+    "sold" (the addon knows he did not cancel it), or "sold_or_cancelled" (an older row: the mail will say; a
+    cancel's "Auction cancelled" mail comes at once, a sale's money an hour later)."""
+    if asked is True:
+        return "cancelled"
+    if end is not None and at is not None and at >= end - pd.Timedelta(minutes=AT_END_MIN):
+        return "expired"
+    return "sold" if asked is False else "sold_or_cancelled"
+
+
 def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: datetime | None) -> dict:
     """The inventory with his listings as his own post log knows them, wherever the addon's list of his auctions
     misses them. The addon reads that list when the auction house opens and when it closes without asking the game
     again in between, so what he posts in a visit is missing from it: on Nov 30, 80 Small Eggs and 500 Thorium Shells
     posted at 10:26 am read "left your bags with no sale logged" and both wagers showed as settled.
 
-    A post counts as listed until its time runs out, less what was sold, expired or cancelled since. After that it
-    counts as on its way back by mail until the mailbox has been read (a mail scan newer than the listing's end
-    shows what came back, and then that scan is the truth). Each added entry carries `unit`, `until` and
+    A post counts as listed until its time runs out, less what was sold or expired since (its mails). A post of N
+    pieces of gear is N auctions of one piece at the buyout each (gear_post). An auction the game says left his list
+    (gone_events) is not listed: one he cancelled comes back by mail; one gone before its end is in
+    `gone_unmailed` with `status` "sold" or, for rows of the addon before Dec 2, 2026, "sold or cancelled" until the
+    mailbox is read after its mail was due (the event fires for sales too: Nov 30). A commodity auction of several units goes in parts, one
+    event per buyer, so it stays listed less its mails until it has had an event per unit. After its time it counts
+    as on its way back by mail until the mailbox has been read (a mail scan newer than the listing's end shows what
+    came back, and then that scan is the truth). Each added entry carries `unit` (one piece), `until` and
     `source: "post log"`; nothing the addon itself listed is changed or counted twice."""
     inv = inv or {"chars": {}}
     if events is None or events.empty or now is None or "e" not in events or not inv.get("chars"):
@@ -1068,12 +1173,15 @@ def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: dat
         if mine.empty:
             continue
         own = ev[col(ev, "c") == name]
+        names = dict(ev.attrs.get("names") or {})                      # item id -> name, as load_events read the log
         made = own[own["e"] == "posted"].sort_values("ts")           # the auction id of each post, logged right after it
-        gone_ids = {int(i) for i in col(own[own["e"] == "cancelled_now"], "id").dropna()}
+        gone: dict[int, list] = {}                                     # auction id -> its gone events [(ts, asked)]
+        for g in gone_events(own).itertuples(index=False):
+            gone.setdefault(int(g.id), []).append((g.ts, g.asked))
         mail_at = float(((ch.get("mail") or {}).get("at")) or 0)
         used: set = set()
         left: dict[int, float] = {}                                    # sold and expired units not yet set against a post
-        rows = []
+        rows, ended = [], []
         for r in mine.itertuples(index=False):
             item, qty = int(r.item), int(getattr(r, "qty", 0) or 0)
             if qty <= 0:
@@ -1081,26 +1189,50 @@ def with_posted_auctions(inv: dict | None, events: pd.DataFrame | None, now: dat
             code = getattr(r, "dur", None)
             hours = POST_HOURS.get(int(code), 24) if code is not None and not pd.isna(code) else 24
             end = r.ts + pd.Timedelta(hours=hours)
-            after = made[(made["ts"] >= r.ts) & (made["ts"] <= r.ts + pd.Timedelta(seconds=10)) & ~made.index.isin(used)]
-            if len(after):
-                used.add(after.index[0])
-                aid = col(after, "id").iloc[0]
-                if aid is not None and not pd.isna(aid) and int(aid) in gone_ids:
-                    continue                                           # he cancelled it
-            if item not in left:
-                done = own[own["e"].isin(["sold", "expired"]) & (col(own, "item") == item) & (own["ts"] >= r.ts)]
-                left[item] = float(pd.to_numeric(col(done, "qty"), errors="coerce").fillna(0).sum())
-            take = min(qty, left[item])                                # oldest post first
-            left[item] -= take
-            qty -= int(take)
-            if qty <= 0:
-                continue
-            if now > end and mail_at >= end.timestamp():
-                continue                                               # ended, and the mailbox has been read since
-            unit = getattr(r, "unit", None)
-            rows.append({"item": item, "qty": qty, "unit": None if unit is None or pd.isna(unit) else int(unit),
-                         "posted": r.ts.isoformat(timespec="seconds"), "until": end.isoformat(timespec="minutes"),
-                         "source": "post log"})
+            ids, last = [], r.ts                                       # one id per auction the post made
+            for j, p in made[(made["ts"] >= r.ts) & ~made.index.isin(used)].iterrows():
+                if p["ts"] - last > pd.Timedelta(seconds=POSTED_GAP_S) or len(ids) >= qty:
+                    break
+                used.add(j)
+                last = p["ts"]
+                ids.append(p.get("id"))
+            n, unit = gear_post(qty, getattr(r, "unit", None), getattr(r, "buyout", None), getattr(r, "commodity", None),
+                                getattr(r, "auctions", None), len(ids) or None)
+            n = max(1, min(n, qty))
+            for k in range(n):
+                aq = qty // n + (1 if k < qty % n else 0)              # the pieces of this one auction
+                if item not in left:
+                    same = col(own, "item") == item
+                    if names.get(item):                                # a mail read by its subject may know only the name
+                        same = same | (col(own, "item").isna() & (col(own, "name").astype(str) == names[item]))
+                    done = own[own["e"].isin(["sold", "expired"]) & same & (own["ts"] >= r.ts)]
+                    left[item] = float(pd.to_numeric(col(done, "qty"), errors="coerce").fillna(0).sum())
+                take = min(aq, left[item])                             # oldest post first, its mails before its events
+                left[item] -= take
+                aq -= int(take)
+                if aq <= 0:
+                    continue
+                aid = _num(ids[k]) if k < len(ids) else None
+                went = gone.get(int(aid), []) if aid else []
+                whole = aq == 1 or n > 1 or len(went) >= aq             # one event per buyer: a stack can go in parts
+                if any(a is True for _, a in went):
+                    continue                                           # he cancelled it: the goods come back by mail
+                if went and whole:
+                    at, asked = went[-1]
+                    status = gone_end(asked, at, end)
+                    if status != "expired":                            # sold, or sold or cancelled: the mail will say
+                        if mail_at >= (at + pd.Timedelta(hours=MAIL_DELAY_H)).timestamp():
+                            continue                                   # the mailbox was read after its mail was due
+                        ended.append({"item": item, "qty": aq, "unit": unit, "posted": r.ts.isoformat(timespec="seconds"),
+                                      "at": at.isoformat(timespec="minutes"), "status": status.replace("_", " ")})
+                        continue
+                if now > end and mail_at >= end.timestamp():
+                    continue                                           # ended, and the mailbox has been read since
+                rows.append({"item": item, "qty": aq, "unit": unit,
+                             "posted": r.ts.isoformat(timespec="seconds"), "until": end.isoformat(timespec="minutes"),
+                             "source": "post log"})
+        if ended:
+            ch["gone_unmailed"] = ended
         if not rows:
             continue
         have = (ch.get("auctions") or {}).get("list") or []

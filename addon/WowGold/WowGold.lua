@@ -383,6 +383,20 @@ local function itemIDFromLocation(loc)
 	return nil
 end
 
+-- How many of an item stack in one bag slot (1 for gear), or nil while the client doesn't know the item yet.
+function WG.MaxStack(itemID)
+	if C_Item and C_Item.GetItemMaxStackSizeByID then
+		local ok, n = pcall(C_Item.GetItemMaxStackSizeByID, itemID)
+		if ok and type(n) == "number" then return n end
+	end
+	local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	if f then
+		local ok, n = pcall(function() return select(8, f(itemID)) end)
+		if ok and type(n) == "number" then return n end
+	end
+	return nil
+end
+
 local function installHooks()
 	if not C_AuctionHouse or not hooksecurefunc then return end
 	local function hook(fname, fn)
@@ -392,9 +406,17 @@ local function installHooks()
 		local id = itemIDFromLocation(item)
 		WG:Log("post", { item = id, qty = quantity, unit = unitPrice, dur = duration, commodity = true })
 	end)
+	-- A post of gear (anything not a commodity) with a quantity over 1 makes one auction per piece, each at the full
+	-- buyout: Dec 1, 31 writs listed at 31s each made 31 auctions and were logged "unit 100, buyout 3100". Only an
+	-- item that stacks makes one auction of the whole stack, priced at the buyout.
 	hook("PostItem", function(item, duration, quantity, bid, buyout)
 		local id = itemIDFromLocation(item)
-		WG:Log("post", { item = id, qty = quantity, unit = buyout and math.floor(buyout / math.max(quantity or 1, 1)) or nil, buyout = buyout, dur = duration })
+		local n = math.max(quantity or 1, 1)
+		local stack = id and WG.MaxStack(id)
+		local auctions = (n > 1 and (stack == nil or stack <= 1)) and n or 1
+		local pieces = n / auctions                                       -- pieces in each auction
+		WG:Log("post", { item = id, qty = quantity, auctions = auctions,
+			unit = buyout and math.floor(buyout / pieces) or nil, buyout = buyout, dur = duration })
 	end)
 	hook("StartCommoditiesPurchase", function(itemID, quantity)
 		pendingCommodity = { item = itemID, qty = quantity, at = now() }
@@ -417,6 +439,7 @@ local function installHooks()
 	end)
 	hook("CancelAuction", function(auctionID)
 		WG:Log("cancel", { id = auctionID })
+		if auctionID then WG.cancelAsked[auctionID] = now() end
 	end)
 end
 
@@ -762,15 +785,40 @@ function handlers.OWNED_AUCTIONS_UPDATED() WG:ScanOwnedAuctions() end
 function handlers.AUCTION_HOUSE_AUCTION_CREATED(auctionID)
 	WG:Log("posted", { id = auctionID })
 end
--- The client also fires AUCTION_CANCELED for an auction you just bought out (Nov 28: six purchases logged six
--- "cancelled" rows a second later). Only an auction that isn't one you bought is a cancel.
+-- AUCTION_CANCELED fires whenever an auction leaves your list, whatever the reason: a buyer took it (Nov 30: the
+-- alt's posts went a minute after posting, and their sale mails came an hour later), part of a commodity auction
+-- sold (once per buyer), its time ran out (Dec 2: 31 writs at the minute their 8 hours ended), or you cancelled it.
+-- It also fires for an auction you just bought out (Nov 28: six purchases logged six rows a second later): those
+-- are left out. The row keeps its old name, "cancelled_now"; `asked` says whether you clicked cancel on that auction
+-- in the last ten minutes (the CancelAuction hook), so a row with asked = false is a sale or an expiry, never a cancel.
 WG.boughtAuctions = {}
+WG.cancelAsked = {}
+local CANCEL_ASK_S = 600
 function handlers.AUCTION_CANCELED(auctionID)
 	if auctionID and WG.boughtAuctions[auctionID] then
 		WG.boughtAuctions[auctionID] = nil
 		return
 	end
-	WG:Log("cancelled_now", { id = auctionID })
+	local at = auctionID and WG.cancelAsked[auctionID]
+	if at then WG.cancelAsked[auctionID] = nil end
+	WG:Log("cancelled_now", { id = auctionID, asked = (at ~= nil and now() - at <= CANCEL_ASK_S) })
+end
+
+-- The game's own word on an auction of yours, where the client sends it (the line "A buyer has been found for your
+-- auction of ..." comes this way in the modern auction house, not as a system chat line): logged as "ah_notice"
+-- with `kind` sold, expired or removed (cancelled), the auction's id when the client gives it, and the text.
+local NOTICE_KINDS = { AuctionSold = "sold", AuctionExpired = "expired", AuctionRemoved = "removed" }
+local function noticeKind(n)
+	local e = Enum and Enum.AuctionHouseNotification
+	if type(e) ~= "table" then return nil end
+	for name, kind in pairs(NOTICE_KINDS) do if e[name] ~= nil and e[name] == n then return kind end end
+	return nil
+end
+function handlers.AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION(notification, text, auctionID)
+	local kind = noticeKind(notification)
+	if not kind then return end                                       -- only the ends of yours
+	WG:Log("ah_notice", { kind = kind, text = type(text) == "string" and text or nil,
+		id = type(auctionID) == "number" and auctionID or nil })
 end
 
 function handlers.COMMODITY_PRICE_UPDATED(unitPrice, totalPrice)

@@ -112,3 +112,14 @@ def test_audit_summary(m):
         + w["sales_of_his_own_goods"] + w["unlogged_in"] + w["unlogged_out"]
     assert {r["c"] for r in res["intervals"]} == {"main", "alt"}       # no character names leave the audit
     assert s["units"] == {"qty": 12, "sold": 10, "pending_sale": 1, "expired": 1, "cancelled": 0, "open": 0}
+
+
+def test_a_cancel_he_clicked_is_a_cancel(m):
+    """From Dec 2, 2026 the addon marks the game's cancel event `asked` when he clicked cancel on that auction: then
+    it is not a sale on its way but goods coming back, and the deposit is lost."""
+    rows = [dict(r, asked=True) if r.get("id") == 601 and r["e"] == "cancelled_now" else r for r in ledger()]
+    ev = m.prepare_events(rows)
+    posts = m.listings(ev, INFO)
+    m.outcomes(posts, ev, NAMES, pd.Timestamp(T0 + 13 * 3600, unit="s", tz="UTC"))
+    gloves = posts[1]
+    assert gloves["pending"] == 0 and gloves["cancelled"] == 1 and gloves["expired_unmailed"] == 1
