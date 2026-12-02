@@ -1235,10 +1235,11 @@ function forecastCard(fc) {
   return [h("p", { class: "small" }, words[fc.verdict] || ""),
     table([{ key: "label", label: "Ahead" }, { key: "n", label: "Scored", num: true },
            { key: "miss", label: "Typical miss", num: true, fmt: x => `${(x.miss * 100).toFixed(1)}%` },
+           { key: "miss_paired", label: "Miss, same rows", num: true, fmt: x => x.miss_paired === undefined ? "-" : `${(x.miss_paired * 100).toFixed(1)}%` },
            { key: "naive_miss", label: "If it stayed put", num: true, fmt: x => x.naive_miss === undefined ? "-" : `${(x.naive_miss * 100).toFixed(1)}%` },
            { key: "bias", label: "Bias", num: true, fmt: x => pctEl(x.bias) },
            { key: "covered", label: "Inside the range", num: true, fmt: x => x.covered === null ? "-" : `${Math.round(x.covered * 100)}%` }], rows),
-    h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident.")];
+    h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came, over every scored forecast. Miss, same rows: the same, only on the forecasts that also have a stayed-put price, so it compares fairly with the next column. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident.")];
 }
 
 async function viewCalendar() {

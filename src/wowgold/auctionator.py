@@ -364,6 +364,7 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     v["min_b50"] = v["b50"]
     v["qty_med"] = g["qty_avg"].median()
     v["hours"] = g["day"].nunique() * 24
+    v["snap_hours"] = 0.0      # real hourly snapshots: none (pipeline fills them in where the API has the item)
     v["span_days"] = g["day"].nunique()
     v["sold_day_lo"] = np.nan
     v["sold_day_hi"] = np.nan
