@@ -46,6 +46,7 @@ MAX_CARDS_POLL = 5
 COLOR_WAGER, COLOR_SCOUT, COLOR_NOTE = 0xC9A227, 0x5865F2, 0x2ECC71
 OWNER_LABEL = "owner"        # who decided, in the public logs (the owner's Discord id stays in the secret)
 USER_AGENT = "DiscordBot (https://github.com/poetac/wowgold, 1.0) GoblinLedger"
+SCAN_NEWS_EVERY = timedelta(hours=1)   # at most one "Scout uploads counted" message in Nixxle's channel an hour
 
 
 class DiscordError(Exception):
@@ -283,6 +284,40 @@ def _fit(lines: list[str], more: str = "", limit: int = REPLY_MAX, keep_last: in
 _SUMMED = ("qty", "qty_bought", "cost", "gain", "value", "in_mail", "listed", "sold_qty", "realized", "sold_net",
            "unaccounted")
 _AVERAGED = ("each", "breakeven")     # per unit: the merged row's is the average weighted by quantity
+
+
+def alias_text(a: Any) -> str:
+    """A contributor's alias as it may appear in a public message: letters, digits and a few marks, no markdown."""
+    t = re.sub(r"[^A-Za-z0-9 ._-]", "", str(a or ""))[:24].strip()
+    return t.replace("_", "\\_") or "a friend"
+
+
+def _unix(ts: Any) -> int | None:
+    """Seconds since 1970 for the times contrib.py writes (2026-12-02T18:20:05Z or 2026-12-02T18:20Z)."""
+    for f in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%MZ"):
+        try:
+            return int(datetime.strptime(str(ts), f).replace(tzinfo=timezone.utc).timestamp())
+        except ValueError:
+            continue
+    return None
+
+
+def scan_news_text(news: dict) -> str:
+    """The one message friends see about their uploads: who counted and how much, by alias only (Discord shows the
+    time in each reader's own clock), and a plain line for an alias whose last file couldn't be read. Never an
+    error's text: that stays in the private scans channel's reaction and the uploader's check mode."""
+    counted = sorted(((a, n) for a, n in news.items() if int(n.get("added") or 0) > 0),
+                     key=lambda kv: (-int(kv[1]["added"]), str(kv[0])))
+    parts = []
+    for a, n in counted[:12]:
+        k = int(n["added"])
+        t = _unix(n.get("latest"))
+        parts.append(f"{alias_text(a)} {k:,} sighting{'' if k == 1 else 's'}" + (f" (the house at <t:{t}:t>)" if t else ""))
+    lines = ["Scout uploads counted, thanks: " + ", ".join(parts) + "."] if parts else []
+    for a, n in sorted(news.items()):
+        if n.get("failed"):
+            lines.append(f"{alias_text(a)}'s last file couldn't be read: the uploader's check mode will say why.")
+    return "\n".join(lines)
 
 
 def merge_alike(rows: list[dict]) -> list[dict]:
@@ -785,11 +820,14 @@ class Bot:
         if not who:
             return ("No auction house sightings yet. Friends who want to help: Goblin Scout and its uploader, "
                     "<https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md>")
+        week = contrib.sightings_by_who(self.store, days=7, now=self.now)
         lines = ["**Goblin Scout: who sent sightings**"]
         for k, w in sorted(who.items(), key=lambda kv: str(kv[1].get("last", "")), reverse=True)[:15]:
             ref = sum((w.get("refused") or {}).values())
-            lines.append(f"`{k}`: last {w.get('last', '?')} UTC, {w.get('files', 0)} uploads, {w.get('rows', 0):,} prices"
-                         + (f", {ref:,} refused" if ref else ""))
+            t = _unix(w.get("last"))
+            last = f"last file <t:{t}:R>" if t else "no file yet"
+            lines.append(f"`{k}`: {week.get(k, 0):,} sightings this week, {last}, {w.get('files', 0)} uploads in all"
+                         + (f", {ref:,} rows refused" if ref else ""))
         for house, days in sorted((rep.get("houses") or {}).items()):
             rows = sum(d["rows"] for d in days.values())
             full = sum(d["full_scans"] for d in days.values())
@@ -827,6 +865,7 @@ class Bot:
         msgs = self.api.messages_after(scans_channel, cur)
         http = session or requests.Session()
         acks = []
+        news: dict[str, dict] = {}         # alias -> what this poll counted for them (the public confirmation)
         for m in msgs:
             self.state["scans_cursor"] = m["id"]
             atts = [a for a in m.get("attachments") or [] if str(a.get("filename", "")).lower().endswith((".lua", ".txt"))]
@@ -846,6 +885,7 @@ class Bot:
                 host = (urlparse(url).hostname or "").lower()
                 if host not in ("cdn.discordapp.com", "media.discordapp.net") or int(a.get("size") or 0) > contrib.MAX_FILE_BYTES:
                     rep["refused"] += 1
+                    news.setdefault(who, {"added": 0})["failed"] = True
                     continue
                 if dry_run:
                     ok = True
@@ -862,11 +902,60 @@ class Bot:
                 rep["files"] += 1
                 rep["added"] += res.get("added", 0)
                 ok = ok or not res.get("error")
+                if not res.get("duplicate"):    # a file sent twice changes nothing, so it says nothing
+                    n = news.setdefault(who, {"added": 0})
+                    n["failed"] = bool(res.get("error"))
+                    n["added"] += int(res.get("added") or 0)
+                    if res.get("latest") and str(res["latest"]) > str(n.get("latest") or ""):
+                        n["latest"] = str(res["latest"])
             acks.append([m["id"], YES if ok else "⚠️"])
         if acks and not dry_run:
             box = self.state.setdefault("outbox", {})
             box["scan_acks"] = (list(box.get("scan_acks") or []) + acks)[-100:]
+        if news and not dry_run and self.scan_confirmations():
+            self._queue_scan_news(news)
         return rep
+
+    def scan_confirmations(self) -> bool:
+        """config/settings.yaml `discord.scan_confirmations`: off unless it says true."""
+        d = self.settings_raw().get("discord")
+        return isinstance(d, dict) and d.get("scan_confirmations") is True
+
+    def _queue_scan_news(self, news: dict) -> None:
+        """Add this poll's counts to the outbox's pending confirmation (merged until it's posted)."""
+        box = self.state.setdefault("outbox", {})
+        pend = {str(k): dict(v) for k, v in (box.get("scan_news") or {}).items() if isinstance(v, dict)}
+        for who, n in news.items():
+            cur = pend.setdefault(who, {"added": 0})
+            cur["added"] = int(cur.get("added") or 0) + int(n.get("added") or 0)
+            if "failed" in n:
+                cur["failed"] = bool(n["failed"])       # the last file decides
+            if n.get("latest") and str(n["latest"]) > str(cur.get("latest") or ""):
+                cur["latest"] = n["latest"]
+        box["scan_news"] = dict(list(pend.items())[-40:])
+
+    def flush_scan_news(self, box: dict) -> bool:
+        """Post the pending confirmation in Nixxle's channel: one message, at most one an hour. True when sent.
+        A Discord error propagates and leaves it pending."""
+        news = box.get("scan_news") or {}
+        if not news:
+            return False
+        if not self.scan_confirmations() or self.api is None or not self.channel:
+            box["scan_news"] = {}
+            return False
+        last = self.state.get("scan_news_at")
+        if last:
+            try:
+                if self.now - datetime.fromisoformat(str(last)) < SCAN_NEWS_EVERY:
+                    return False
+            except (TypeError, ValueError):
+                pass
+        text = scan_news_text(news)
+        if text:
+            self.api.send(self.channel, text)
+            self.state["scan_news_at"] = self.now.isoformat()
+        box["scan_news"] = {}
+        return bool(text)
 
     def _boundary(self) -> int:
         try:
@@ -1405,6 +1494,8 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
             if box.get("summary"):
                 api.send(channel, "**Ledger updated**\n" + "\n".join(box["summary"]))
                 box["summary"] = []
+            if bot.flush_scan_news(box):
+                rep["scan_news"] = 1
             bot.settle_cards(box.get("report") or {})
             box["report"] = {}
             rep["cards"] = bot.post_cards()
@@ -1422,8 +1513,8 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
             bot.errors.append(f"delivering: {type(exc).__name__}")
         box["replies"] = [list(x) for x in replies]
     elif not talk:
-        box["replies"], box["summary"], box["report"] = [], [], {}
-    if any(box.get(k) for k in ("replies", "summary", "report", "decided", "scan_acks")):
+        box["replies"], box["summary"], box["report"], box["scan_news"] = [], [], {}, {}
+    if any(box.get(k) for k in ("replies", "summary", "report", "decided", "scan_acks", "scan_news")):
         bot.state["outbox"] = box
     else:
         bot.state.pop("outbox", None)

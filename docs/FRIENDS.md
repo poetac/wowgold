@@ -40,6 +40,10 @@ First, download the project: <https://github.com/poetac/wowgold> > green **Code*
   `bash "$HOME/Library/Application Support/GoblinScout/scout-upload.sh" check` (Mac). It sends nothing: it says
   whether the game folder, the addon, the link and the background upload are fine, and what the next run would
   send.
+- **In the owner's Discord**: within about an hour of an upload, Nixxle says in its channel that it counted, under
+  your alias only (`Scout uploads counted, thanks: ember 1,240 sightings...`). Type `scouts` there to see your
+  sightings this week and when your last file came in. If it says your last file couldn't be read, run the check
+  above.
 
 | You see | What to do |
 |---|---|

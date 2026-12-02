@@ -26,7 +26,7 @@ Anyone in the channel can also:
 | Type | Does |
 |---|---|
 | `bug <what happened>` | logs a bug report; Nixxle replies with the GitHub issue once it's filed (docs/FRIENDS.md). Named by alias only: `owner`, a contributor's alias, or `discord` |
-| `scouts` | who sent Goblin Scout sightings lately, and how many per house |
+| `scouts` | who sent Goblin Scout sightings: per alias the sightings this week and when their last file came in, and how many per house |
 
 **Friends share the server.** Anyone who isn't `DISCORD_OWNER_ID` gets a `help` of their own (what Nixxle is, `bug`,
 `scouts`, `flips`, `arena`, and the owner's screens as read-only), and the replies written to the owner (`today`,
@@ -101,6 +101,15 @@ webhook listed in `config/contributors.yaml` (or dropped by a listed user) is do
 host, checked row by row and stored under the contributor's alias (`contrib/` on the data branch). Nixxle reacts ✅
 when it counted, ⚠️ when the file was broken, ❔ when the sender isn't on the list. Each message is read once.
 Setup: docs/FRIENDS.md.
+
+Friends usually can't see the scans channel, so when uploads counted Nixxle also says so in its own channel: one
+short message for everything a run read, at most one an hour (what comes in meanwhile waits and is added to the
+next), by alias only, e.g. "Scout uploads counted, thanks: ember 1,240 sightings (the house at 6:20 pm), sam 88
+sightings." The time is the newest moment the files saw the house, shown in each reader's own clock. A friend whose
+last file couldn't be read gets one plain line ("sam's last file couldn't be read: the uploader's check mode will
+say why"), never the error itself; a file sent twice, or one from a sender who isn't listed, says nothing. The
+switch is `discord.scan_confirmations` in config/settings.yaml (on; a missing key means off). A dry run posts
+nothing.
 
 ## Safety
 

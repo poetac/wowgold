@@ -275,6 +275,8 @@ def ingest_text(store, text: str, who: str, *, now: datetime | None = None, cfg:
     rep["rows"], rep["refused"] = len(rows), refused
     rep["added"] = store_rows(store, rows, boundary_hour)
     rep["snapshots"] = len({(r["ts"], r["kind"]) for r in rows})
+    if rows:
+        rep["latest"] = max(r["ts"] for r in rows)       # the newest moment the file saw the house
     rep["bugs"] = bugs.add(store, _as_list(db.get("bugs")), who=who, source=source, now=now)
     state = store.read_json(STATE, {}) or {}
     files = state.setdefault("files", {})
@@ -405,6 +407,22 @@ def summary(store, days: int = 7, now: datetime | None = None) -> dict:
         h = out["houses"].setdefault(p.parent.parent.name, {})
         h[p.stem] = {"rows": len(rows), "contributors": len({r["who"] for r in rows}),
                      "full_scans": len({(r["ts"], r["who"]) for r in rows if r["kind"] == "full"})}
+    return out
+
+
+def sightings_by_who(store, days: int = 7, now: datetime | None = None) -> dict[str, int]:
+    """Sightings stored per contributor over the last `days` market days (every house): what each friend added."""
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
+    out: dict[str, int] = {}
+    d = Path(store.root) / "contrib" / "obs"
+    for p in sorted(d.glob("*/*/*.csv")) if d.exists() else []:
+        if p.stem < since:
+            continue
+        for r in _read_rows(p):
+            w = str(r.get("who") or "")
+            if w:
+                out[w] = out.get(w, 0) + 1
     return out
 
 
