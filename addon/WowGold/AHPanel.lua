@@ -87,8 +87,14 @@ function P.Rows()
 	if #sells > 0 and QL.Header(rows, "ah_sell", "Sell today", #sells, after) then
 		for _, s in ipairs(sells) do
 			-- the panel is narrow: the reason is in the tooltip
-			table.insert(rows, { item = s.i, text = itemName(s.i, s.n) .. " x" .. (s.q or 0), right = coins(s.p),
-				search = s.n, actions = { { label = "Search", search = s.n } }, detail = s.w })
+			local row = { item = s.i, text = itemName(s.i, s.n) .. " x" .. (s.q or 0), right = coins(s.p),
+				search = s.n, actions = { { label = "Search", search = s.n } }, detail = s.w }
+			local v = QL.MerchantBeats(s)
+			if v then   -- don't post what a merchant pays as much for
+				row.sub = W.Color(W.ORANGE, "a merchant pays " .. W.Plain(coins(v)) .. ": vendor them")
+				row.detail = { "A merchant pays " .. coins(v) .. " each, as much as this price after the auction house's 5% cut.", s.w or "" }
+			end
+			table.insert(rows, row)
 		end
 	end
 	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 then

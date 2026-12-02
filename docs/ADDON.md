@@ -131,6 +131,10 @@ A merchant always pays an item's vendor price, so that is the lowest an item can
   it and selling it to a merchant is free gold. Bag items read "vendor your N, don't post them". A price only the toolkit
   knows is marked *not confirmed in game* (hover the item to confirm it); old scans are greyed. Without the panel, chat
   gets a one-line summary at the auction house instead.
+- **Sell lines.** When the client says a merchant pays at least what a *Sell* line's price brings after the auction
+  house's 5% cut, the line says so in orange ("A merchant pays 15s each, more than the auction house after its cut:
+  sell them to a merchant.", "merchant 15s"), on the Quests page and the panel's *Sell today*. Only the client's own
+  price counts here, never the toolkit's.
 
 You do every purchase and every sale yourself.
 

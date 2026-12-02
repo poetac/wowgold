@@ -217,6 +217,16 @@ function QL.Next10Rows(rows)
 	return true
 end
 
+-- A sell line whose price, after the auction house's 5% cut, is no more than what a merchant pays (the client's own
+-- vendor price, the ground truth): the merchant's price each, else nil. Forever changed some vendor prices, so the
+-- plan can still say "post them" for an item a merchant pays more for.
+function QL.MerchantBeats(s)
+	if not (s and s.i and s.p and WG.Merchant) then return nil end
+	local v, source = WG.Merchant.VendorPrice(s.i)
+	if v and source == "client" and v >= math.floor(s.p * 0.95) then return v end
+	return nil
+end
+
 local function questRows()
 	local d = WG.Data()
 	local p = d.plan or {}
@@ -225,9 +235,18 @@ local function questRows()
 	QL.Next10Rows(rows)
 	if n(p.sell) > 0 and header(rows, "q_sell", "Sell", #p.sell) then
 		for _, s in ipairs(p.sell) do
-			table.insert(rows, { item = s.i, text = name(s.i, s.n) .. " x" .. (s.q or 0),
+			local v = QL.MerchantBeats(s)
+			local row = { item = s.i, text = name(s.i, s.n) .. " x" .. (s.q or 0),
 				right = coins(s.p) .. " each" .. (s.h and ("  " .. W.Color(W.GRAY, s.h .. " h")) or ""),
-				sub = s.w, search = s.n, detail = s.w })
+				sub = s.w, search = s.n, detail = s.w }
+			if v then
+				local say = string.format("A merchant pays %s each, %s the auction house after its cut: sell them to a merchant.",
+					W.Plain(coins(v)), v > math.floor(s.p * 0.95) and "more than" or "as much as")
+				row.right = W.Color(W.ORANGE, "merchant " .. W.Plain(coins(v)))
+				row.sub = W.Color(W.ORANGE, say) .. ((s.w and s.w ~= "") and (" " .. s.w) or "")
+				row.detail = { say, s.w or "" }
+			end
+			table.insert(rows, row)
 		end
 	end
 	if n(p.farm) > 0 and header(rows, "q_farm", "Farm today", #p.farm) then

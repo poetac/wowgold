@@ -959,6 +959,31 @@ def test_the_headline_drops_empty_counts_and_the_war_chest_never_reads_dash_free
     assert "Data=2d old: is the Mac sync running?" in tip()
 
 
+def test_a_sell_line_a_merchant_beats_says_vendor_them(wow):
+    """The plan said to post Small Flame Sacs at 9s while the Flips page said a merchant pays 15s for the same 35: the
+    client's own vendor price (the ground truth; Forever changed some) now overrides "post them" on the sell line."""
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
+      table.insert(WowGoldData.plan.sell, { i = 2589, n = "Linen Cloth", q = 40, p = 14, w = "Post them." })   -- 14c, 13c at a merchant
+      table.insert(WowGoldData.plan.sell, { i = 6359, n = "Wildvine", q = 12, p = 80, w = "Post them." })      -- 80c, 40c at a merchant
+      table.insert(WowGoldData.plan.sell, { i = 3355, n = "Wild Steelbloom", q = 5, p = 900 })                 -- the client hasn't said
+    """)
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    rows = _list(wow.eval("LEDGER()"))
+    sac = next(r for r in rows if r.startswith("Item 4375 x30"))
+    assert sac == ("Item 4375 x30 | A merchant pays 15s each, more than the auction house after its cut: sell them to a merchant."
+                   " Forecast peak is now; sell in chunks so you don't flood the book. | merchant 15s")
+    linen = next(r for r in rows if r.startswith("Item 2589 x40"))
+    assert "as much as the auction house after its cut" in linen and linen.endswith("| merchant 13c")   # 14c less 5% is 13c
+    assert next(r for r in rows if r.startswith("Item 6359 x12")).endswith("| 80c each")
+    assert next(r for r in rows if "x5" in r and "3355" in r or "Steelbloom" in r).endswith("| 9s each")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    panel = _list(wow.eval("PANEL()"))
+    assert "Item 4375 x30 | a merchant pays 15s: vendor them | 9s | [Search]" in panel
+    assert "Item 6359 x12 | 80c | [Search]" in panel
+
+
 def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     g = wow.globals()
     wow.execute(QUEST_DATA)
@@ -1862,7 +1887,7 @@ def test_a_data_file_with_fields_of_the_wrong_kind_breaks_no_screen(wow):
     g = wow.globals()
     g.SlashCmdList["GOBLINLEDGER"]("quests")
     rows = _list(wow.eval("LEDGER()"))
-    assert "Item 4375 x0 | 9s each" in rows and "Dreamfoil x5" in " ".join(rows)
+    assert any(r.startswith("Item 4375 x0 | ") for r in rows) and "Dreamfoil x5" in " ".join(rows)
     assert not any(r.startswith("## Your next 10 minutes") for r in rows)   # nothing left in it: no empty section
 
 
