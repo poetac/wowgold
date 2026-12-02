@@ -911,6 +911,13 @@ def test_with_the_gold_in_hand_riding_comes_first_and_says_what_stands_in_the_wa
     wow.execute("""MONEY = 300000; WowGoldDB.chars["Alt-Realm"] = nil""")
     rows, riding = riding_rows()
     assert rows[1].startswith("1. Skin Thick Leather") and riding[0].startswith("Riding: 30g of 100g | about 10 days")
+    # the riding outlook's range, when the sync carries one (n10.riding e10/e50/e90, lv), replaces the pace line
+    wow.execute("WowGoldData.plan.n10.riding.e10 = 5; WowGoldData.plan.n10.riding.e50 = 9; "
+                "WowGoldData.plan.n10.riding.e90 = 20; WowGoldData.plan.n10.riding.lv = 4")
+    _, riding = riding_rows()
+    day = lambda n: wow.eval(f'(function() local t = date("*t", time() + {n} * 86400); '
+                             f'return ({{"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"}})[t.month] .. " " .. t.day end)()')
+    assert f"about {day(9)} ({day(5)} to {day(20)}); level 40 in about 4 days" in riding[0]
 
 
 def test_old_data_says_so_in_the_ledger_and_at_the_auction_house(wow):

@@ -1014,7 +1014,7 @@ do
 			goal = rec({ n = S, s = S, g = N, pr = N }),
 			oc = rec({ v = S, g = N, n = N, s = N, h = N }),
 			bg = rows({ i = N, n = S, u = N, b = N, us = N, pe = N, p = N, at = N }),
-			n10 = rec({ m = N, riding = rec({ g = N, h = N, e = N, p = N }),
+			n10 = rec({ m = N, riding = rec({ g = N, h = N, e = N, p = N, e10 = N, e50 = N, e90 = N, lv = N }),
 				steps = rows({ k = S, t = S, d = S, m = N, g = N, items = ITEMS }) }),
 		}),
 		wagers = rows({ id = S, k = S, i = N, n = S, q = N, e = N, c = N, t = N, by = N, f = N, st = N, ph = N, pp = N,

@@ -138,7 +138,25 @@ function QL.Riding()
 	local eta = r.e
 	if r.p and r.p > 0 then eta = math.max(0, (r.g - have) / r.p) end
 	if have >= r.g then eta = 0 end
-	return { goal = r.g, have = have, eta = eta, pace = r.p }
+	return { goal = r.g, have = have, eta = eta, pace = r.p, e10 = r.e10, e50 = r.e50, e90 = r.e90, lv = r.lv }
+end
+
+-- The riding outlook's date range from the last sync ("about Jan 9 (Dec 30 to Jan 24)"), or nil without one.
+local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+local function dayIn(days)
+	local t = date("*t", time() + math.floor(days + 0.5) * 86400)
+	return MONTHS[t.month] .. " " .. t.day
+end
+function QL.RidingRange(r)
+	if not r or type(r.e50) ~= "number" then return nil end
+	local s = "about " .. dayIn(r.e50)
+	if type(r.e10) == "number" and type(r.e90) == "number" and r.e90 > r.e10 then
+		s = s .. " (" .. dayIn(r.e10) .. " to " .. dayIn(r.e90) .. ")"
+	end
+	if type(r.lv) == "number" and r.lv > 0 then
+		s = s .. string.format("; level 40 in about %d days", math.ceil(r.lv))
+	end
+	return s
 end
 
 -- With the gold in hand, what still stands between you and riding: the level the goal names ("(level 40)") against
@@ -181,8 +199,11 @@ function QL.Next10Rows(rows)
 		if ready then
 			sub = W.Color(W.GREEN, ready)
 		else
-			sub = r.eta and string.format("about %d days at this week's pace", math.ceil(r.eta)) or "no pace yet"
-			if r.pace and r.pace > 0 then sub = sub .. " (" .. W.Plain(coins(r.pace)) .. " a day)" end
+			sub = QL.RidingRange(r)
+			if not sub then
+				sub = r.eta and string.format("about %d days at this week's pace", math.ceil(r.eta)) or "no pace yet"
+				if r.pace and r.pace > 0 then sub = sub .. " (" .. W.Plain(coins(r.pace)) .. " a day)" end
+			end
 		end
 		table.insert(rows, { icon = STEP_ICON.riding, text = "Riding: " .. coins(r.have) .. " of " .. coins(r.goal),
 			right = W.Pct(math.min(1, r.have / r.goal)), sub = sub,
