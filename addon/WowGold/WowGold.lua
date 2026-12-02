@@ -893,6 +893,20 @@ function WG.LootSource()
 	return "other"
 end
 
+-- Which creature a corpse's loot belongs to: the NPC id inside its GUID (Creature-0-server-map-shard-NPC-spawn).
+-- A dungeon boss's drop chance needs every kill, the ones that left no blueprint too: each looted boss is a row with
+-- its npc, so kills and drops are counted from the same log (research/studies/dungeon_farm.py).
+function WG.LootNpc()
+	if not (GetLootSourceInfo and GetNumLootItems) then return nil end
+	for slot = 1, GetNumLootItems() or 0 do
+		local guid = safe(GetLootSourceInfo, slot)
+		if type(guid) == "string" then
+			local kind, npc = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+			if kind == "Creature" or kind == "Vehicle" then return tonumber(npc) end
+		end
+	end
+end
+
 WG.lootRow = nil
 local function logLoot()
 	if not (DB and GetNumLootItems and GetLootSlotLink) then return end
@@ -909,6 +923,7 @@ local function logLoot()
 	local zone, sub = fishingPlace()
 	local row = { t = now(), c = who(), src = WG.LootSource(), zone = zone, sub = sub, items = items,
 		lvl = UnitLevel and UnitLevel("player") or nil }
+	if row.src == "creature" or row.src == "skinning" then row.npc = WG.LootNpc() end
 	table.insert(DB.loot, row)
 	trim(DB.loot, LOOT_CAP)
 	WG.lootRow = row          -- the coin in this window is added to it when the gold arrives

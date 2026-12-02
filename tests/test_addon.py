@@ -575,6 +575,8 @@ def test_every_loot_window_is_logged_with_where_it_came_from(wow):
     assert [(i["i"], i["q"]) for i in rows[0]["items"]] == [(2447, 3), (249399, 1)]
     assert (rows[0]["zone"], rows[0]["sub"], rows[0]["c"], rows[0]["lvl"]) == ("The Barrens", "Lushwater Oasis", "Ada", 38)
     assert rows[1]["t"] - rows[0]["t"] == 40
+    # a corpse (looted or skinned) carries its creature's NPC id, so a boss's kills are counted with or without a drop
+    assert [r.get("npc") for r in rows] == [None, 2959, 2959, None, None, None, None]
     # the fishing catch log still gets its own rows
     catches = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "catch"]
     assert [(e["item"], e["qty"]) for e in catches] == [(6522, 1)]
