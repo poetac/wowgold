@@ -562,6 +562,7 @@ ALIASES = {
     "confirm": "confirm",
     "bug": "bug", "bugs": "bug", "bugreport": "bug",
     "scouts": "scouts", "contributors": "scouts", "scans": "scouts",
+    "ask": "ask",
 }
 HELP = (
     "**Nixxle, your goblin bookkeeper.** Type one word, with or without `!`:\n"
@@ -580,6 +581,7 @@ HELP = (
     "`hire <finding id>` a Gladiator from the arena\n"
     "`warchest 5` / `maxwager 1` the War Chest budget and the most in one wager, in gold\n"
     "`goal done riding40` / `mount done` a savings goal reached (`goal` lists them)\n"
+    "`ask <any question>` in plain English, when it's switched on\n"
     f"Or tap {YES} (yes) / {NO} (no) on my cards. I check every few minutes while your Mac is awake."
 )
 FRIEND_HELP = (
@@ -620,9 +622,16 @@ def parse_command(text: str, bot_id: str | None = None) -> tuple[str, list[str]]
     cmd = ALIASES.get(head)
     if cmd is None:
         return ("unknown", words) if explicit else None
-    if not explicit and len(words) > 6 and cmd != "bug":
-        return None  # a chat sentence that happens to start with "status" (a bug report is long on purpose)
+    if not explicit and len(words) > 6 and cmd not in ("bug", "ask"):
+        return None  # a chat sentence that happens to start with "status" (a bug report or a question is long on purpose)
     return cmd, words[1:]
+
+
+def command_text(msg: dict) -> str:
+    """What follows the command word in a message, as typed (a mention or `!` in front is dropped)."""
+    content = re.sub(r"^<@!?\d+>\s*", "", (msg.get("content") or "").strip()).lstrip("!").strip()
+    parts = content.split(None, 1)
+    return parts[1].lstrip(":").strip() if len(parts) > 1 else ""
 
 
 class Bot:
@@ -1691,6 +1700,20 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                         log.exception("bug report failed")
                         bot.errors.append(f"bug: {type(exc).__name__}: {exc}")
                         queue.append((m["id"], "text", "Something jammed in my gears logging that. Try again later."))
+                elif cmd == "ask":
+                    # Ask Nixxle (ask.py): owner only, because every question costs real money
+                    if not owner or str(author.get("id")) != str(owner):
+                        queue.append((m["id"], "text", "Only the boss can ask me free-form questions (each one costs "
+                                                       "real coin). `help` lists what anyone can ask."))
+                    else:
+                        try:
+                            from . import ask
+
+                            queue.append((m["id"], "text", ask.handle(bot, command_text(m), dry_run=dry_run)))
+                        except Exception as exc:
+                            log.exception("ask failed")
+                            bot.errors.append(f"ask: {type(exc).__name__}")
+                            queue.append((m["id"], "text", "Something jammed in my gears on that one. Logged it."))
                 elif cmd not in CHANGING:
                     queue.append((m["id"], "ask", (cmd, args, str(author.get("id") or ""))))
                 elif not owner:

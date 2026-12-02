@@ -879,6 +879,83 @@ def test_certain_sales_are_units_taken_from_a_listing_that_is_still_there():
     assert empty["sold_lo"] == 0 and empty["sure_share"] is None and empty["gone_whole"]["units"] == 0
 
 
+def test_reposts_are_whole_listings_gone_with_a_twin_posted_in_the_hour():
+    """research/AGENDA.md, S2. A seller who cancels a listing and posts the same quantity again at its price or just
+    under (to stand first in line) leaves a twin among the new listings; `repost_units` counts the units of sold_lo
+    with such a twin. An added column: sold_lo and the rest stay as they were, and sold_lo - repost_units >= sold_sure."""
+    from wowgold.snapshot import pair_report, repost_twins
+
+    prev = comm([(1, 7, 20, 100, "VERY_LONG"), (2, 7, 20, 120, "LONG"), (3, 7, 40, 130, "LONG")])
+    # pure sale: the 20 at 100 left the front and nothing like it was posted
+    d = diff_snapshots(prev, comm([(2, 7, 20, 120, "LONG"), (3, 7, 40, 130, "LONG")])).per_item.loc[7]
+    assert (d["sold_lo"], d["repost_units"]) == (20, 0)
+    # pure cancel and repost a copper under: the same count as before, and all of it has a twin
+    d = diff_snapshots(prev, comm([(2, 7, 20, 120, "LONG"), (3, 7, 40, 130, "LONG"), (9, 7, 20, 99, "VERY_LONG")])).per_item.loc[7]
+    assert (d["sold_lo"], d["sold_sure"], d["repost_units"]) == (20, 0, 20)
+    # posted again dearer, or more than 5% under: no twin
+    for unit in (101, 94):
+        d = diff_snapshots(prev, comm([(2, 7, 20, 120, "LONG"), (3, 7, 40, 130, "LONG"), (9, 7, 20, unit, "VERY_LONG")])).per_item.loc[7]
+        assert (d["sold_lo"], d["repost_units"]) == (20, 0)
+    # mixed: both 20s left the front, 6 of the 40 were bought (certain), one new 20 at 118: one twin, for the 20 at 120
+    curr = comm([(3, 7, 34, 130, "LONG"), (9, 7, 20, 118, "VERY_LONG")])
+    d = diff_snapshots(prev, curr).per_item.loc[7]
+    assert (d["sold_lo"], d["sold_sure"], d["sold_chain"], d["repost_units"]) == (46, 6, 40, 20)
+    assert d["sold_lo"] - d["repost_units"] >= d["sold_sure"]
+    # a split is no twin: the 40 is gone and two 20s were posted under it
+    prev2 = comm([(1, 8, 40, 100, "LONG"), (2, 8, 10, 150, "LONG")])
+    d = diff_snapshots(prev2, comm([(2, 8, 10, 150, "LONG"), (5, 8, 20, 99, "VERY_LONG"), (6, 8, 20, 99, "VERY_LONG")])).per_item.loc[8]
+    assert (d["sold_lo"], d["repost_units"]) == (40, 0)
+    # one new listing is the twin of one gone listing at most
+    g = pd.DataFrame({"item": [7, 7, 7], "qty": [20, 20, 20], "unit": [100, 100, 50]})
+    n = pd.DataFrame({"item": [7, 7], "qty": [20, 20], "unit": [99, 49]})
+    assert repost_twins(g, n).tolist() == [True, False, True]
+    assert repost_twins(g, n.iloc[0:0]).tolist() == [False] * 3 and len(repost_twins(g.iloc[0:0], n)) == 0
+    # the old walk and gear carry the column too, at 0; an empty diff has it
+    assert diff_snapshots(prev, curr, newest_first=False).per_item.loc[7, "repost_units"] == 0
+    g = diff_snapshots(gear([(1, 12640, 170_000, "LONG")]), gear([(2, 12640, 160_000, "VERY_LONG")])).per_item
+    assert g.loc[12640, "repost_units"] == 0
+    assert "repost_units" in diff_snapshots(prev.iloc[0:0], curr).per_item.columns
+    # the pair report reads the same mark on listings whose fate is known: partly bought (certain sales), untouched
+    # at the front, pulled from behind
+    rep = pair_report(prev, curr, 1.0)["reposts"]
+    assert rep["repost_units"] == 20 and rep["listings"] == {"gone_lo": 2, "partial": 1, "survivor": 0, "pulled": 0}
+    assert rep["twin_rate"]["gone_lo"] == 0.5 and rep["twin_rate"]["partial"] == 0.0 and rep["twin_rate"]["survivor"] is None
+    # the hourly rows keep their columns: the mark is computed, not stored (S2 says what would change that)
+    from wowgold.store import HOURLY_COLUMNS
+    assert "repost_units" not in HOURLY_COLUMNS
+
+
+def test_the_repost_study_reads_raw_pairs_with_its_controls(tmp_path):
+    """research/studies/reposts.py (AGENDA S2): per day the twin mark on gone_lo against certain sales, by kind and
+    price band, the S2c check, and a pair whose snapshots are not an hour apart left out."""
+    import importlib.util
+    import json as _json
+
+    path = Path(__file__).resolve().parent.parent / "research" / "studies" / "reposts.py"
+    spec = importlib.util.spec_from_file_location("reposts", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    raw, data = tmp_path / "raw", tmp_path / "ds"
+    (data / "static").mkdir(parents=True)
+    raw.mkdir()
+    (data / "static" / "items.jsonl").write_text(_json.dumps({"id": 7, "class": "Trade Goods", "subclass": "Herb"}) + "\n")
+    prev = comm([(1, 7, 20, 100, "VERY_LONG"), (2, 7, 20, 120, "LONG"), (3, 7, 40, 130, "LONG"), (4, 7, 20, 500, "LONG")])
+    curr = comm([(3, 7, 34, 130, "LONG"), (9, 7, 20, 118, "VERY_LONG"), (10, 7, 40, 129, "VERY_LONG")])
+    for day, (t1, t2) in {"2026-12-01": ("10:26", "11:26"), "2026-12-02": ("10:26", "11:26"), "2026-12-03": ("10:26", "20:26")}.items():
+        prev.assign(ts=f"{day}T{t1}Z").to_csv(raw / f"raw114_{day}.csv.gz", index=False, compression="gzip")
+        curr.assign(ts=f"{day}T{t2}Z").to_csv(raw / f"rawb114_{day}.csv.gz", index=False, compression="gzip")
+    rep = m.report(raw, data, 114)
+    assert sorted(rep["days"]) == ["2026-12-01", "2026-12-02"] and rep["skipped"] == [{"day": "2026-12-03", "gap_hours": 10.0}]
+    d = rep["days"]["2026-12-01"]
+    assert (d["sold_lo"], d["sold_sure"], d["repost_units"]) == (46, 6, 20)
+    assert d["listings"] == {"gone_lo": 2, "partial": 1, "survivor": 0, "pulled": 1}
+    assert d["twin_rate"]["gone_lo"] == 0.5 and d["twin_rate"]["partial"] == 1.0     # the 40 has a twin at 129
+    assert rep["s2c_breaches"] == 0
+    assert rep["s2a_gone_minus_partial"]["estimate"] == pytest.approx(-0.5)
+    assert rep["s2b_by_band"]["1-9s"] == {"sold_lo_whole_units": 80, "marked_share": 0.5}        # two days pooled
+    assert rep["s2b_by_kind"] == {}                                                 # under 2,000 units: not listed
+
+
 def test_the_sales_check_command_reads_a_days_two_raw_files(tmp_path, capsys):
     from wowgold.cli import main
 

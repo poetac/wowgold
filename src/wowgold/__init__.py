@@ -5,6 +5,8 @@ Layout (see docs/ARCHITECTURE.md):
   snapshot   raw auctions -> per-item order-book stats, and sales estimates from consecutive snapshots
   store      the `data` branch: hourly/daily price history, state, static metadata, sync uploads
   collect    one collection run (fetch, aggregate, persist)
+  fates      each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
+  own_hours  the owner's own listings (his logged auction ids) hour by hour, for the sales count's test G1
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
   analytics  history loading, market index, bands, volatility
@@ -22,12 +24,14 @@ Layout (see docs/ARCHITECTURE.md):
   lab        the Gurubashi Arena: simulated challengers, murlocs, seasons (docs/LAB.md)
   inbox      the owner's decisions from Discord and the addon, applied in one place
   discord_bot  Nixxle: two-way Discord (commands, ✅/❌ cards) by REST polling
+  ask        Ask Nixxle: the owner's questions answered by Claude with read-only dashboard lookups (off by default)
   site       dashboard data and the addon data file (an inert JSON string the addon decodes)
   wago       Forever's own client tables per build (wago.tools): names, vendor prices, price-change history
   probe      read-only checks of what the Blizzard API offers for Forever (a manual workflow)
   costpush   the recipe graph both ways, the reagent -> crafted-item lead-lag study and the Reagent watch
   calibrate  the wager model's fitted parameters and calibration maps (config/model.yaml), the untested flag,
              the refit finding; calibrate_fit replays the history causally to fit them (docs/MODEL.md)
+  research_stats  day-level ranges, days needed and anytime-valid readings for research/studies (AGENDA rule 7)
 """
 
 __version__ = "0.1.0"

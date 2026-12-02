@@ -24,6 +24,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+# The scorer makes thousands of tiny least-squares fits (a thousand rows, a few columns). The math library's threads
+# gain nothing on them, and on a busy box, or with --jobs, threads waiting on each other made each fit up to ~80 times
+# slower (measured Dec 2, 2026). One thread is the default here (set before numpy loads; the environment wins).
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 import harness as H  # noqa: E402
 
 # Models, their reports and the board are the edge: they live in the private lab repository (owner, Nov 29, 2026),
@@ -83,21 +88,95 @@ def forward(a) -> None:
     learned = H.load(a.dev)
     dev = sorted(int(h) for h in learned["house"].unique())
     df = H.load(a.archives)
-    df["day"] = ((df["t"] - 10) // 24).map(lambda d: (H.EPOCH + pd.Timedelta(days=int(d))).strftime("%Y-%m-%d"))
+    n = (df["t"] - 10) // 24
+    df["day"] = n.map({d: (H.EPOCH + pd.Timedelta(days=int(d))).strftime("%Y-%m-%d") for d in n.unique()})
     full = df.groupby("day")["t"].nunique()
     entries = [(n, m, H.load_model(str(HOME / m["file"]))) for n, m in b["models"].items()]
     entries += [(k, b["known"][k], H.KNOWN[k]) for k in b["known"]]
+    fits: dict[str, object] = {}
+    stateful: set[str] = set()      # models caught off the shared path once: always scored the old way
     for day in sorted(d for d, n in full.items() if n >= 22):
         block = df[df["day"] == day].drop(columns="day")
         houses = sorted(int(h) for h in block["house"].unique())
-        for name, rec, model in entries:
-            if day <= rec.get("frozen", "2026-11-28") or day in rec["forward"]:
-                continue
-            hs = [h for h in getattr(model, "HORIZONS", H.ALL_HORIZONS) if h in H.ALL_HORIZONS]
-            rec["forward"][day] = {str(h): {k: v for k, v in H.metrics(H.run(model, block, static, dev, houses, h, learned=learned)).items()
-                                            if k in KEEP} for h in hs}
+        todo = [i for i, (_, rec, _) in enumerate(entries)
+                if not (day <= rec.get("frozen", "2026-11-28") or day in rec["forward"])]
+        if not todo:
+            continue
+        if a.old_path:
+            lines = {i: _day_old(entries[i][2], block, static, dev, houses, learned) for i in todo}
+        else:
+            cache = H.Block(block, dev, houses, sorted({h for i in todo for h in _horizons(entries[i][2])}), learned)
+            for i in todo:              # a frozen model learns from the same open-house rows every day: fit it once
+                if entries[i][0] not in fits:
+                    fits[entries[i][0]] = cache.fit(entries[i][2], static)
+            lines = _day_cached(entries, todo, cache, static, fits, stateful, a.jobs)
+        for i in todo:
+            name, rec, _ = entries[i]
+            rec["forward"][day] = lines[i]
             print(day, name, {h: v.get("ic") for h, v in rec["forward"][day].items()})
     _save(b)
+
+
+def _horizons(model) -> list[int]:
+    return [h for h in getattr(model, "HORIZONS", H.ALL_HORIZONS) if h in H.ALL_HORIZONS]
+
+
+def _line(j, plain: bool = False) -> dict:
+    return {k: v for k, v in H.metrics(j, plain=plain).items() if k in KEEP}
+
+
+def _day_old(model, block, static, dev, houses, learned) -> dict:
+    """One model's line for one day the way the board first worked it out: `run` once per horizon, and the scorer's
+    own definition of each number."""
+    return {str(h): _line(H.run(model, block, static, dev, houses, h, learned=learned), plain=True) for h in _horizons(model)}
+
+
+_JOB: dict = {}          # what a worker needs, set before the workers are forked (nothing is pickled but the answer)
+
+
+def _day_chunk(todo: list[int]) -> list[tuple[int, dict, bool]]:
+    """Lines for some of the models, from the shared cache; a model caught keeping something between calls, writing
+    into its rows or failing on the shared path is scored the old way."""
+    entries, cache, static, fits, stateful = (_JOB[k] for k in ("entries", "cache", "static", "fits", "stateful"))
+    fast = [i for i in todo if entries[i][0] not in stateful]
+    got = dict(zip(fast, H.run_cached_many([entries[i][2] for i in fast], cache, static,
+                                           [_horizons(entries[i][2]) for i in fast],
+                                           [fits[entries[i][0]] for i in fast])))
+    out = []
+    for i in todo:
+        name, _, model = entries[i]
+        res = got.get(i)
+        if res is None:         # score it hour by hour, horizon by horizon, as the board first did
+            print(f"{name}: off the shared path (it keeps something between calls or writes into its rows), "
+                  "scored the old way", file=sys.stderr)
+            out.append((i, _day_old(model, cache.df, static, cache.fit_houses, cache.score_houses, cache.learned), True))
+        else:
+            out.append((i, {str(h): _line(res[h]) for h in _horizons(model)}, False))
+    return out
+
+
+def _day_cached(entries, todo, cache, static, fits, stateful: set, jobs: int = 1) -> dict:
+    """Every model's line for one day, from one shared cache; with jobs > 1, the models are dealt out to forked
+    workers (each line is worked out whole in one worker, so the numbers do not depend on the split)."""
+    _JOB.update(entries=entries, cache=cache, static=static, fits=fits, stateful=stateful)
+    out = []
+    try:
+        if jobs > 1 and len(todo) > 1:
+            import multiprocessing as mp
+
+            if "fork" in mp.get_all_start_methods():
+                for t in cache.all_hours:          # the known effects once, before the workers share them
+                    cache.known(t)
+                cache.usual()
+                n = min(jobs, len(todo))
+                with mp.get_context("fork").Pool(n) as pool:
+                    out = [x for part in pool.map(_day_chunk, [todo[k::n] for k in range(n)], chunksize=1) for x in part]
+        if not out:
+            out = _day_chunk(todo)
+    finally:
+        _JOB.clear()
+    stateful.update(entries[i][0] for i, _, caught in out if caught)
+    return {i: line for i, line, _ in out}
 
 
 def _cell(m: dict | None) -> str:
@@ -153,6 +232,10 @@ def main() -> None:
     ap.add_argument("--archives", help="directory with later days of all seven houses")
     ap.add_argument("--data", default="/tmp/ds")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--jobs", type=int, default=1, help="forward: models scored side by side in this many processes "
+                                                         "(1, the default, keeps the small box safe)")
+    ap.add_argument("--old-path", dest="old_path", action="store_true",
+                    help="forward: score hour by hour, horizon by horizon, with no shared cache (for checks)")
     a = ap.parse_args()
     warnings.simplefilter("ignore")
     {"enroll": enroll, "forward": forward, "render": render}[a.cmd](a)

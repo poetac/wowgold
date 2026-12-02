@@ -492,7 +492,8 @@ def analyze(ctx: Context) -> None:
         ctx.farm = farming.build(s, ctx.view, ctx.fc_summary, ctx.meta, ctx.recipes, ctx.craft, ctx.book,
                                  ledger.profession_names(ctx.inv), events, ctx.inv,
                                  cfg=farming.load_gathering(ctx.paths.config / "gathering.yaml"), now=ctx.now,
-                                 raid_day=raid.start if raid else None, log=ctx.events)
+                                 raid_day=raid.start if raid else None, log=ctx.events,
+                                 loot=ledger.load_income(ctx.store, "loot"))
         ctx.plan["farm"] = ctx.farm
         # one call per item: spikes on things you gather become farming calls, then alerts split into headlines
         # (worth 50s+ to you) and quiet lines
@@ -509,7 +510,10 @@ def analyze(ctx: Context) -> None:
                                               float(s.get("game.fees.faction_cut", 0.05)))
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
-        ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, s.market_day(ctx.now)))
+        day = s.market_day(ctx.now)
+        ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
+                                             levels=plan_mod.track_level(store, ctx.inv, day),
+                                             riding_cfg=s.get("capital.riding_forecast", {}) or {})
 
 
 def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:

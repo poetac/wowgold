@@ -175,11 +175,35 @@ def collect_house(
 
     sales = None
     gap = None
+    per_listing = None
     if prev is not None and prev_ts is not None:
         gap = (snap_ts - prev_ts).total_seconds() / 3600.0
         if 0 < gap <= MAX_DIFF_GAP_HOURS:
-            sales = diff_snapshots(prev, df, gap, newest_first=counts_newest_first(snap_ts)).per_item
+            # on his house, each listing's share of the count too (for own_hours: only his listings are kept)
+            per_listing = {} if house == settings.primary_house else None
+            sales = diff_snapshots(prev, df, gap, newest_first=counts_newest_first(snap_ts),
+                                   per_listing=per_listing).per_item
     diff_gap = gap if sales is not None else None
+    n_fates = None
+    if sales is not None:
+        # listing fates (fates.py): counts only, from the same pair the sales count trusted; never from a stale or
+        # missing baseline. A derived extra: a bug in it must never cost a house its snapshot.
+        try:
+            from .fates import record as record_fates
+            n_fates = record_fates(store, house, prev, df, prev_ts, snap_ts, gap)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("listing fates not written: %s", type(exc).__name__)
+            store.warnings.append(f"fates {house}: {type(exc).__name__}")
+    n_own = None
+    if sales is not None and per_listing is not None:
+        # his own listings hour by hour (own_hours.py, AGENDA G1): only the auction ids his addon logged, from the
+        # same trusted pair. A derived extra like the fates: a bug in it must never cost the house its snapshot.
+        try:
+            from .own_hours import record as record_own
+            n_own = record_own(store, prev, df, snap_ts, gap, per_listing)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("own listings not written: %s", type(exc).__name__)
+            store.warnings.append(f"own listings {house}: {type(exc).__name__}")
 
     day = settings.market_day(snap_ts)
     closed_day = None
@@ -234,6 +258,8 @@ def collect_house(
         "hourly_rows": hourly_rows,
         "closed_day": closed_day,
         "flips": n_flips,
+        "fates": n_fates,           # cells of listing fates written for the hour (None: not counted)
+        "own_listings": n_own,      # rows of his own listings written for the hour (None: not his house, not counted)
         "baseline": baseline,       # none (first snapshot / cache lost), stale (cache older than the data), ok
         "_stats": stats,  # in-memory only (used by the tracked-set refresh), stripped before writing
     }
