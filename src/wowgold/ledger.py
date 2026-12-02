@@ -53,7 +53,9 @@ def _event_key(e: dict) -> str:
 
 def ingest_sync(store: Store) -> dict:
     """Parse every changed SavedVariables upload and merge it into inventory + events."""
-    sync_dir = store.root / "sync"
+    from .store import sync_root
+
+    sync_dir = sync_root(store)
     state = store.read_json("state/ingest.json", {}) or {}
     inv = store.read_json("ledger/inventory.json", {"chars": {}}) or {"chars": {}}
     report = {"files": 0, "chars": 0, "new_events": 0, "errors": []}
@@ -61,13 +63,16 @@ def ingest_sync(store: Store) -> dict:
         return report
     for f in sorted(sync_dir.glob("*/WowGold.lua")):
         sha = _sha(f)
-        rel = str(f.relative_to(store.root))
+        rel = f"sync/{f.parent.name}/{f.name}"      # the same key wherever the uploads are read from
         if state.get(rel) == sha:
             continue
         try:
             db = parse_savedvariables(f.read_text(encoding="utf-8", errors="replace")).get("WowGoldDB") or {}
         except (LuaParseError, RecursionError, ValueError) as exc:
             report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
+            continue
+        if not isinstance(db, dict) or not isinstance(db.get("chars") or {}, dict):
+            report["errors"].append(f"{rel}: not a Goblin Ledger table")
             continue
         account = f.parent.name
         report["files"] += 1
@@ -91,12 +96,13 @@ def ingest_sync(store: Store) -> dict:
             new, changed = _merge_vendor(store, db.get("vendor"))
             report["vendor_new"] = report.get("vendor_new", 0) + new
             report["vendor_changed"] = report.get("vendor_changed", 0) + changed
-        except (ValueError, TypeError, OverflowError, KeyError, RecursionError) as exc:  # one bad file can't stop the others
+        except (ValueError, TypeError, OverflowError, KeyError, RecursionError, AttributeError) as exc:  # one bad file can't stop the others
             report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
         state[rel] = sha
     # uploads that are gone (an account alias retired by the Mac sync) leave no trace in the ingest state
-    state = {k: v for k, v in state.items() if (store.root / k).exists()}
+    state = {k: v for k, v in state.items()
+             if not k.startswith("sync/") or (sync_dir / k[len("sync/"):]).exists()}
     inv["updated"] = datetime.now(timezone.utc).isoformat()
     store.write_json("ledger/inventory.json", inv)
     store.write_json("state/ingest.json", state)

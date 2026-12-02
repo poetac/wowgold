@@ -121,6 +121,40 @@ jobs:
           path: .cache/state/wago
           key: wg-wago-${{ hashFiles('.cache/state/wago/*.csv') }}
 
+      # The owner's uploads from the private sync repository, once it is set up (docs/SYNC_REPO.md): read into a
+      # folder outside the data branch, so they are never committed to it, with a read-only token for that
+      # repository alone. Without the variable SYNC_REPO, the uploads are read from the data branch's sync/ as before.
+      - name: Fetch the owner's uploads from the private sync repository
+        id: syncrepo
+        if: vars.SYNC_REPO != ''
+        continue-on-error: true
+        env:
+          SYNC_REPO: ${{ vars.SYNC_REPO }}
+          SYNC_TOKEN: ${{ secrets.SYNC_READ_TOKEN }}
+        run: |
+          [ -n "$SYNC_TOKEN" ] || { echo "::error::the variable SYNC_REPO is set but the secret SYNC_READ_TOKEN is not"; exit 1; }
+          echo "::add-mask::$SYNC_TOKEN"
+          basic="$(printf 'x-access-token:%s' "$SYNC_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          # -c on the command line is used for this clone only: the token is not written into any git config
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $basic" \
+              clone -q --depth=1 "https://github.com/$SYNC_REPO.git" "$RUNNER_TEMP/syncstore"
+          # until the Mac's first upload lands there, keep reading the data branch's copies
+          if ! compgen -G "$RUNNER_TEMP/syncstore/sync/*/*.lua" > /dev/null; then
+            echo "::notice::$SYNC_REPO has no uploads yet: reading the data branch's sync/ this time"; exit 0
+          fi
+          echo "WOWGOLD_SYNC=$RUNNER_TEMP/syncstore/sync" >> "$GITHUB_ENV"
+          mkdir -p "$WOWGOLD_CACHE/auctionator"
+          GH_TOKEN="$SYNC_TOKEN" gh release download sync-auctionator --repo "$SYNC_REPO" --pattern 'Auctionator-*.lua' \
+              --dir "$WOWGOLD_CACHE/auctionator" --clobber 2>/dev/null || echo "no Auctionator uploads there yet"
+          # an upload that moved to the private repository leaves the public data branch (the weekly squash then
+          # drops it from the branch's history too)
+          for f in datastore/sync/*/*.lua; do
+            [ -f "$f" ] || continue
+            rel="${f#datastore/sync/}"
+            if [ -f "$RUNNER_TEMP/syncstore/sync/$rel" ]; then git -C datastore rm -q -- "sync/$rel"; echo "moved: $rel"; fi
+          done
+
       - name: Fetch Auctionator uploads from the Mac sync
         continue-on-error: true
         run: |

@@ -36,6 +36,7 @@ function WG.UI()
 	if type(ui.sort) ~= "table" then ui.sort = {} end
 	if type(ui.collapsed) ~= "table" then ui.collapsed = {} end
 	if type(ui.frames) ~= "table" then ui.frames = {} end
+	if type(ui.scale) ~= "number" then ui.scale = 1 end
 	return ui
 end
 
@@ -246,6 +247,10 @@ function WG:WriteReport()
 	end
 	add(string.format("data: generated %s, as of %s (%s), source %s", d.generated and d.generated > 0 and date("%Y-%m-%d %H:%M", d.generated) or "never",
 		d.dataAsOf and d.dataAsOf > 0 and date("%Y-%m-%d %H:%M", d.dataAsOf) or "never", WG.AgeText(d.dataAsOf), tostring(d.src)))
+	if WG.dataError then add("data error: " .. tostring(WG.dataError)) end
+	if WG.dataDropped and #WG.dataDropped > 0 then
+		add("data fields dropped (wrong kind): " .. table.concat(WG.dataDropped, ", "))
+	end
 	local f = WG.QuestLog and WG.QuestLog.frame
 	if f then
 		local point, _, rel, x, y = f:GetPoint(1)

@@ -26,12 +26,12 @@
     $h = @{ Authorization = "Bearer $token"; Accept = "application/vnd.github+json"; "User-Agent" = "wowgold-heartbeat" }
     $ok = $true
     try {
-        Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/dispatches" -Headers $h -Method Post -Body '{"event_type":"nixxle-tick"}' -ContentType "application/json" | Out-Null
+        Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/actions/workflows/discord.yml/dispatches" -Headers $h -Method Post -Body '{"ref":"main"}' -ContentType "application/json" | Out-Null
         Write-Host "     GitHub accepted it." -ForegroundColor Green
     } catch {
         $ok = $false
         Write-Host ("     GitHub refused the token: " + $_.Exception.Message) -ForegroundColor Red
-        Write-Host "     It must be a fine-grained token for the repository $Repo with 'Contents: Read and write'."
+        Write-Host "     It must be a fine-grained token for the repository $Repo with 'Actions: Read and write' (and nothing else)."
         Write-Host "     Make a new one and run this installer again. Nothing was scheduled."
     }
 

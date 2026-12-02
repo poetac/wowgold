@@ -787,3 +787,26 @@ issue. What was decided in building it (his to overrule in the pull request):
   files, attribution and an agreement check, and enter a model only through a study (rule 5).
 - **Bug reports become public issues** named by alias, quoted, mentions defused, rate-limited (5 a sender a day, 25
   in all). Anyone in Nixxle's channel may file one.
+
+## 2026-12-02: the security pass (owner's ask, Dec 1 evening; decided by the session, his to overrule in the PR)
+Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens, history/dependencies/dashboard).
+- **Bug reports are scrubbed before they are queued, and nothing a reporter typed renders.** The queue on the data
+  branch is public too, so the scrub runs in `bugs.add`, not at filing. The words go in a fence under an
+  untrusted-input line (a blockquote still rendered links, images, HTML and cross-references). Only the bot's own
+  issues count as already filed. Strangers are capped one by one; the owner's reports never wait behind friends'.
+- **A friend's file can't wedge Nixxle.** An unfinished `[[` made the Lua reader quadratic (1 MB would outlast the
+  job, and the same message would be read again every run); huge numbers raised errors nothing caught; and nothing
+  bounded rows (three 9 MB uploads made a 105 MB day file, past what GitHub accepts). Now: long brackets found
+  linearly, numbers bounded, 100,000 rows per contributor per house per day, a 40 MB day file cap, a 150-second
+  budget for the scans channel that leaves the cursor before what it didn't read, and one bad file is logged and
+  skipped. A contributor counts only on their own ruleset's houses; refusal reasons carry no text from the file.
+- **The PC heartbeat needs only Actions write.** It now starts the workflows with `workflow_dispatch`. A token that
+  can write contents can push code that runs with every secret; the Mac's still must (it uploads to `data` and a
+  release), so it gets a 90-day expiry and no Workflows permission. **The private sync repository**
+  (docs/SYNC_REPO.md, built on his "keep pushing" of Dec 1 evening, opt-in): uploads to `poetac/wowgold-sync`, a
+  second Mac token that can only start workflows, a read-only token for collect. A stolen Mac token then means a bad
+  upload at worst, and his SavedVariables and Auctionator history stop being public. Nothing changes until he sets
+  the variable `SYNC_REPO`; creating the repository and the tokens is his.
+- **research-apply acts only on the owner's close**; a research issue counts only the first box of each finding.
+- **Left to him** (settings no session can change): a ruleset on `main` and `data`, Actions defaults, secret
+  scanning and push protection, email privacy, the old refs the history scrub couldn't reach (see STATUS).
