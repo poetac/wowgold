@@ -243,7 +243,7 @@ def analyze(ctx: Context) -> None:
                     continue
                 dd = others_from_daily(store.load_daily(h, months=2), s.day_boundary_hour)
                 if h in s.hourly_houses:     # hourly rows for the items it keeps hourly, daily rows for the rest
-                    hr = store.load_hourly(h, days=days, end=ctx.now)
+                    hr = store.load_hourly(h, days=days, end=ctx.now, columns=["mkt"])   # all the offset reads
                     others[h] = (hr, 3)
                     dd = dd[~dd["item"].isin(set(hr["item"].unique()))] if not hr.empty else dd
                     if not dd.empty:
@@ -670,7 +670,8 @@ def storage_guard(ctx: Context) -> None:
         if moved:
             ctx.health["migrated_scores"] = moved
         ctx.health["retention"] = ctx.store.apply_retention(
-            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)))
+            ctx.settings.market_day(ctx.now), int(ctx.settings.get("tracking.hourly_keep_days", 30)),
+            gzip_hourly=ctx.settings.gzip_hourly_houses)
         from . import contrib
 
         gone = contrib.prune(ctx.store, ctx.settings.market_day(ctx.now),
