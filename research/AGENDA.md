@@ -16,6 +16,19 @@ it holds. A session that studies the market reads this first, works the top open
 6. **Assumptions are the owner's.** A supported result becomes code with tests when it only measures or shows
    something; when it would change what the forecasts or the plan assume, it goes to him as a finding
    (docs/RUNBOOK.md), and nobody applies it for him.
+7. **Sequential looks and day-level ranges** (Dec 2, 2026; for tests stated from now on, never retrofitted to a
+   test or a reading above). With a handful of market days the day is the unit that repeats least: every item on
+   a day shares its weather, so a range from resampling items can exclude zero while the number moves by its own
+   size from one day to the next. A test stated from now on writes down, before its first number, its per-day
+   reading, and reports beside rule 4's range the day-level ones of `wowgold.research_stats.day_cluster_ci`
+   (items and days resampled together, and a t-interval on the per-day readings). Its bar is met only when the
+   day-level range excludes zero too. A test that will be read every day also states a scale that bounds its
+   per-day reading and the direction that counts; `sequential_verdict` then reads it as an e-value that stays
+   valid however often it is looked at (a reason to look, not a result: the bars still decide). Before a test is
+   run on few days, `research/studies/days_needed.py` says roughly how many days its reading needs. The swarm's
+   scorer reports the same for a model with `harness.py --ranges`: the t's with the hours' overlap counted, the
+   ic and the beyond-known reading against the same scores handed to other items (`ic_item_swap`,
+   `ic_binned_item_swap`), and one ic per market day.
 
 ## The bars
 - **Supported**: on at least 5 full market days pooled, the 90% range excludes zero, and the held-out ranking is
@@ -327,3 +340,12 @@ house's days and follows every reset for 24 hours, so each new archive gives the
 - 2026-12-01: LC1 to LC4 stated (the owner's idea after a video on how spending moves as a server ages) and their
   base frozen before any later price: `server_lifecycle.py --freeze`, 329 rows (47 goods on 7 houses; 13 thin
   rows without a base, recipes and flasks on the small houses). Nothing scored; the first reading is M1 on Jan 1.
+- 2026-12-02: method, not a reading. Rule 7 added (day-level ranges and sequential looks, for tests stated from
+  now on). `research/studies/days_needed.py` read the Log's per-day numbers: H7 (28%, 33%) already excludes zero
+  on days alone, and a range 10 points wide needs about 4 days (8 if the days scatter twice as much); H1's plain
+  figure (3.4%, 5.3%) needs 3 days to exclude zero, its noise-corrected one (6.5%, 6.8%) 2; B1 (5%, 1%) needs
+  about 5 days, 8 for a test to find it four times in five (12 and 24 if the days scatter twice as much). H5's
+  second day is not in the Log by itself (inferred from the pooled figure), so its line is the roughest. Two
+  days give one difference: these are guides, and Supported still needs five full days. On a synthetic market
+  the X1 script recovered a planted closing to within 0.02 and reported nothing on a null; when the share that
+  closes moved from day to day its item range was less than two thirds as wide as the day-level ones.
