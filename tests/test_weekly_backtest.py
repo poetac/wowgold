@@ -253,3 +253,146 @@ def test_item_cap_keeps_the_rows_in_budget():
     assert caps == sorted(caps, reverse=True) and all(c >= wk.MIN_ITEMS for c in caps)
     c = wk.item_cap(28, 5)
     assert 5 * 112 * 7 * 5 * c <= wk.ROW_BUDGET
+
+
+# ------------------------------------------------------------------------------------------------ red team fixes
+def _git(repo, *args):
+    import subprocess
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _repo(path: Path) -> Path:
+    path.mkdir()
+    _git(path, "init", "-q", "-b", "main")
+    _git(path, "config", "user.email", "t@example.com")
+    _git(path, "config", "user.name", "t")
+    for rel, body in {"src/pkg/__init__.py": "x = 1\n", "src/pkg/b.py": "y = 2\n", "config/a.yaml": "a: 1\n",
+                      "config/sub-dir/z.txt": "z\n", "config/sub.txt": "s\n", "README": "r\n"}.items():
+        f = path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(body)
+    (path / "src" / "run.sh").write_text("#!/bin/sh\n")
+    (path / "src" / "run.sh").chmod(0o755)
+    _git(path, "add", "-A")
+    _git(path, "commit", "-q", "-m", "base")
+    return path
+
+
+def test_tree_hash_is_gits(tmp_path):
+    repo = _repo(tmp_path / "r")
+    assert wk.tree_hash(repo / "src") == _git(repo, "rev-parse", "HEAD:src")
+    assert wk.tree_hash(repo / "config") == _git(repo, "rev-parse", "HEAD:config")   # "sub-dir" sorts as "sub-dir/"
+
+
+def test_frozen_tree_fetches_a_squashed_commit_through_its_pull_request_ref(tmp_path):
+    origin = _repo(tmp_path / "origin")
+    _git(origin, "checkout", "-q", "-b", "feature")
+    (origin / "src" / "pkg" / "b.py").write_text("y = 3\n")
+    _git(origin, "commit", "-q", "-am", "frozen model")
+    frozen = _git(origin, "rev-parse", "HEAD")
+    tree = _git(origin, "rev-parse", "HEAD^{tree}")
+    (origin / "README").write_text("later\n")
+    _git(origin, "commit", "-q", "-am", "a later commit on the PR")
+    _git(origin, "update-ref", "refs/pull/17/head", "HEAD")
+    _git(origin, "checkout", "-q", "main")
+    _git(origin, "branch", "-q", "-D", "feature")              # squash-merged: only the PR ref keeps it
+    clone = tmp_path / "clone"
+    _git(tmp_path, "clone", "-q", "--depth=1", f"file://{origin}", str(clone))
+    import subprocess
+    assert subprocess.run(["git", "-C", str(clone), "cat-file", "-e", f"{frozen}^{{commit}}"]).returncode != 0
+    with pytest.raises(SystemExit):                            # a wrong recorded tree: nothing is extracted to run
+        wk.frozen_tree(frozen, tmp_path / "bad", ref="refs/pull/17/head", tree="0" * 40, repo=clone)
+    out = wk.frozen_tree(frozen, tmp_path / "t", ref="refs/pull/17/head", tree=tree, repo=clone)
+    assert (out / "src" / "pkg" / "b.py").read_text() == "y = 3\n" and not (out / "README").exists()
+    with pytest.raises(ValueError):
+        wk.frozen_tree(frozen[:8], tmp_path / "t2", repo=clone)       # a full id only
+    with pytest.raises(ValueError):
+        wk.frozen_tree(frozen, tmp_path / "t3", ref="main; rm -rf /", repo=clone)
+
+
+def test_prefilter_keeps_the_tracked_lines_and_the_archive_end(tmp_path):
+    arch, cut = tmp_path / "arch", tmp_path / "cut"
+    arch.mkdir()
+    head = "ts,item,n,mkt"
+    lines = [head, "2026-12-03T10:26Z,1,3,100", "2026-12-03T10:26Z,2,1,", "2026-12-03T11:26Z,1,3,101",
+             "2026-12-03T12:26Z,9,1,5"]                                      # the last hour has no tracked item
+    with gzip.open(arch / "h111_2026-12-03.csv.gz", "wt") as f:
+        f.write("\n".join(lines) + "\n")
+    (arch / "notes.csv.gz").write_bytes(gzip.compress(b"x\n"))
+    wk.prefilter_archives(arch, cut, [1, 2])
+    assert sorted(p.name for p in cut.iterdir()) == ["h111_2026-12-03.csv.gz"]
+    got = gzip.open(cut / "h111_2026-12-03.csv.gz", "rt").read().splitlines()
+    assert got == lines                                                        # 9 kept: it carries the end
+    wk.prefilter_archives(arch, tmp_path / "cut1", [1])
+    got = gzip.open(tmp_path / "cut1" / "h111_2026-12-03.csv.gz", "rt").read().splitlines()
+    assert got == [lines[0], lines[1], lines[3], lines[4]]
+    with pytest.raises(ValueError):
+        wk.read_archive(arch / "h111_2026-12-03.csv.gz", cap=20)              # reading stops at the cap
+
+
+def test_download_skips_a_file_that_decompresses_too_far(tmp_path, monkeypatch):
+    monkeypatch.setattr(wk, "MAX_RAW", 1000)
+    rel = [{"id": 1, "tag_name": "archive-2026-12"}]
+    assets = [{"id": 10, "name": "h111_2026-12-01.csv.gz", "size": 10},
+              {"id": 11, "name": "h111_2026-12-02.csv.gz", "size": 10}]
+    bodies = {10: gzip.compress(b"ts,item\n" + b"0" * 900), 11: gzip.compress(b"0" * 5000)}
+
+    def get(url, headers=None, timeout=None):
+        if url.split("?")[0].endswith("/releases"):
+            return _Resp(rel if "page=1" in url else [])
+        if "/releases/assets/" in url:
+            return _Resp(content=bodies[int(url.rsplit("/", 1)[1])])
+        return _Resp(assets if "page=1" in url else [])
+
+    assert wk.download_archives(tmp_path / "a", "o/r", "t", get=get) == ["h111_2026-12-01.csv.gz"]
+
+
+def test_a_staged_forward_run_records_nothing_until_merged(tmp_path):
+    arch = tmp_path / "arch"
+    arch.mkdir()
+    _days(arch, 114, "2026-12-03", 3)
+    frozen = tmp_path / "frozen.json"
+    frozen.write_text(json.dumps({"models": [MODEL]}))
+    out, stage = tmp_path / "weekly", tmp_path / "stage"
+
+    def runner(model, plan, archives, data, hd, tmp):
+        return pd.concat([_rows(h, d, hz) for h, days in plan.items() for d, hz in days.items()],
+                         ignore_index=True), []
+
+    s = wk.forward(arch, None, out, "2026-12-06", 21, frozen_path=frozen, reps=20, runner=runner, stage=stage)
+    assert s["models"][0]["scored"] > 0
+    assert not (out / "forward.json").exists() and not (out / "LOG.md").exists()   # the push failed: nothing scored
+    assert (stage / "forward.new.json").exists() and (stage / "LOG.add").exists()
+    # a later run before any merge plans the same days again (they were never recorded)
+    s2 = wk.forward(arch, None, out, "2026-12-06", 21, frozen_path=frozen, reps=20, runner=runner,
+                    stage=tmp_path / "stage2")
+    assert s2["models"][0]["scored"] == s["models"][0]["scored"]
+    wrote = wk.merge_stage(stage, out)
+    led = json.loads((out / "forward.json").read_text())
+    assert len(led["scored"]) == s["models"][0]["scored"] and (out / "2026-12-06-forward.md").exists()
+    assert "forward v2" in (out / "LOG.md").read_text() and wrote
+    with pytest.raises(SystemExit):                     # the second stage holds the same days: never scored twice
+        wk.merge_stage(tmp_path / "stage2", out)
+    assert json.loads((out / "forward.json").read_text()) == led
+
+
+def test_skip_rule_seven_days_and_a_failure_skips_one_more_day(tmp_path):
+    from datetime import date
+    out = tmp_path / "weekly"
+    out.mkdir()
+    assert wk.should_skip(out, date(2026, 12, 9)) is None
+    (out / "2026-12-02.md").write_text("x")
+    (out / "2026-12-02-forward.md").write_text("x")          # a forward report does not count
+    assert wk.should_skip(out, date(2026, 12, 8))            # 6 days later: skipped
+    assert wk.should_skip(out, date(2026, 12, 9)) is None    # 7 days later, the same weekday: runs
+    wk.mark_failed(out, "2026-12-09", "https://example/run/1")
+    assert wk.should_skip(out, date(2026, 12, 9)) and wk.should_skip(out, date(2026, 12, 10))
+    assert wk.should_skip(out, date(2026, 12, 11)) is None
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    (stage / "2026-12-11.md").write_text("dev")
+    (stage / "2026-12-11.json").write_text("{}")
+    (stage / "LOG.add").write_text("- 2026-12-11 dev: ...\n")
+    wk.merge_stage(stage, out)
+    assert not (out / "failed.json").exists() and (out / "2026-12-11.json").exists()
+    assert "2026-12-11 dev" in (out / "LOG.md").read_text()

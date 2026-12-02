@@ -219,11 +219,14 @@ HOURLY_RHO = 0.8     # the ordinary hourly deviation's persistence when no spike
 
 
 def load_spikes(path=None, refresh: bool = False) -> dict | None:
-    """config/spike_model.yaml (research/forecast/fit_spikes.py), or None when there is none. WOWGOLD_SPIKES points
-    at another file (experiments: a causal fit for a backtest)."""
+    """config/spike_model.yaml (research/forecast/fit_spikes.py), or None when there is none or it does not pass
+    configcheck.spike_errors (q_levels increasing in [0, 1], sizes positive and as long as the levels, chances and
+    half-lives in range): a bad file means no spike model, never a crashed run, and `build` then uses the daily clock.
+    WOWGOLD_SPIKES points at another file (experiments: a causal fit for a backtest)."""
     import os
 
     from .config import load_yaml
+    from .configcheck import spike_errors
 
     p = str(path or os.environ.get("WOWGOLD_SPIKES") or SPIKE_PATH)
     if p not in _SPIKES or refresh:
@@ -231,7 +234,8 @@ def load_spikes(path=None, refresh: bool = False) -> dict | None:
             raw = load_yaml(p, {}) or {}
         except Exception:  # noqa: BLE001  a broken file means no spikes, never a crashed run (configcheck reports it)
             raw = {}
-        _SPIKES[p] = raw if isinstance(raw.get("buckets"), dict) and raw["buckets"] else None
+        ok = isinstance(raw, dict) and isinstance(raw.get("buckets"), dict) and raw["buckets"]
+        _SPIKES[p] = raw if ok and not spike_errors(raw) else None
     return _SPIKES[p]
 
 
@@ -744,6 +748,8 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     clock = str(settings.get("wagers.sim_clock", "daily") if hasattr(settings, "get") else "daily")
     clock = clock if clock in SIM_CLOCKS else "daily"
     spikes = load_spikes() if clock == "hourly" else None
+    if spikes is None:
+        clock = "daily"        # no valid spike model (missing or bad file): the hourly clock has nothing to run on
     hnoise = str(settings.get("wagers.hourly_noise", "inherited") if hasattr(settings, "get") else "inherited")
     cards = []
     seen = set()

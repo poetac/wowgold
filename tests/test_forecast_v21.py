@@ -143,3 +143,28 @@ def test_settings_check_knows_the_switches():
     bad = {"forecast": {"model": "v2", "v2": {"liquidity": "sold_hi", "shrink": "on"}}}
     errs = [e for e in check_settings(bad) if "forecast.v2" in e]
     assert len(errs) == 2
+
+
+def test_band_growth_tail_keeps_the_legacy_beta_below_the_first_lag():
+    h = _toy(n_h=60)
+    a = levelmodel.fit(h)
+    b = levelmodel.fit(h, opts={"band_growth": "tail"})
+    assert a.beta_short is None and b.beta_short == pytest.approx(a.beta)
+    first = min(a.bands)
+    for k in (0.25, first / 2):
+        if k < first:
+            np.testing.assert_allclose(a.band(k)[0], b.band(k)[0])
+            np.testing.assert_allclose(a.band(k)[1], b.band(k)[1])
+
+
+def test_a_bad_forecast_v2_setting_falls_back_to_the_defaults_with_a_note():
+    from wowgold.pipeline import v2_options
+
+    ok = {"band_growth": "tail"}
+    health = {}
+    assert v2_options(ok, health) == ok and health == {}
+    assert v2_options(None, health) == {} and health == {}
+    for raw in ("tail", ["band_growth"], {"band_growth": "fast"}, {"shrink": "on"}):
+        health = {}
+        assert v2_options(raw, health) == {}
+        assert "the defaults are used" in health["forecast_v2_settings"]

@@ -230,3 +230,31 @@ def test_config_check_reads_the_clock_and_the_spike_model():
                                                  "dip": {"p_hour": 0.1, "half_life_h": 0, "size_q": [2, 1]}}}}
     assert len(cc.spike_errors(bad)) == 3
     assert cc.spike_errors({"buckets": {}})
+
+
+def test_a_bad_spike_file_means_no_spike_model_and_the_daily_clock(tmp_path, monkeypatch):
+    """load_spikes validates the file (configcheck.spike_errors): q_levels increasing in [0, 1], sizes positive and as
+    long as the levels. A bad file gives None, and an hourly build falls back to the daily clock (no crash)."""
+    import yaml
+
+    good = tmp_path / "good.yaml"
+    good.write_text(yaml.safe_dump(SPIKES))
+    assert W.load_spikes(good, refresh=True) is not None
+    bads = [
+        {k: v for k, v in SPIKES.items() if k != "q_levels"},                       # size_q but no q_levels
+        dict(SPIKES, q_levels=[0.0, 0.5, 0.4, 0.99, 1.0]),                         # not increasing
+        dict(SPIKES, q_levels=[0.0, 0.5, 0.9, 0.99, 1.5]),                         # out of [0, 1]
+        {**SPIKES, "buckets": {**SPIKES["buckets"], "thin": {**SPIKES["buckets"]["thin"],
+                                                               "spike": {"p_hour": 0.005, "half_life_h": 9.0,
+                                                                         "size_q": [-0.1, 0.8, 2.0, 5.0, 14.0]}}}},
+    ]
+    from wowgold import configcheck as cc
+    for i, raw in enumerate(bads):
+        p = tmp_path / f"bad{i}.yaml"
+        p.write_text(yaml.safe_dump(raw))
+        assert cc.spike_errors(raw), i
+        assert W.load_spikes(p, refresh=True) is None, i
+    monkeypatch.setenv("WOWGOLD_SPIKES", str(tmp_path / "bad0.yaml"))
+    hourly = _cards(S({"wagers": {"sim_clock": "hourly"}}))
+    assert hourly and not any(c.get("clock") == "hourly" for c in hourly)
+    assert _dump(hourly) == GOLDEN.read_text().strip()                              # the daily clock, as it was

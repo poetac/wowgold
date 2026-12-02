@@ -59,6 +59,11 @@ day model cannot see what the grade counts. `wagers.sim_clock: hourly` (default 
   the target at the start and the end of an hour after the fill in which units sold (a sale's chance per hour is
   fitted, by how far the listing stands over its usual); the rest is sold at the date at 97% of the last four hours'
   median.
+- **What `p_hit` is, and what it is not.** A card with a `stop` counts a hit only when it comes before the stop
+  triggers (the stop exits the wager). The paper record (`betting.paper_evaluate`) has no stop rule: its "touched"
+  counts a target reached at any hour, stop or not, and its "hit" also needs `sold_t >= units` (all the card's
+  units sold). So `p_hit` is the chance of the paper's "touched" only on a card without a stop, and it is never the
+  chance of the paper's "hit" for more than one unit. The daily clock counts the same way.
 - Hourly cards carry `clock: hourly` and **skip the calibration maps** (they were fitted on the daily clock's
   chances). About 5 ms per simulated day per card (2,000 paths, float32, time-major).
 
@@ -412,7 +417,8 @@ tracked items, +-1 h window, two-way bootstrap against v2 on the same rows (95%)
   (k/k_max)^beta with beta the slope of log width over every fitted lag, capped at 0.5. Widths grow fastest in the first
   hours, so that slope sits at the cap at every origin (0.42-0.66 uncapped at the last dev origin), while the slope
   over the lags past 24 h is 0.14-0.30 (111 0.14, 113 0.15, 116 0.20, 117 0.17, 120 0.30). "tail" takes the slope over
-  the lags from half the longest one, at most 0.25. At +2 d (where the backtest's origins had 12-30 h of matured lags)
+  the lags from half the longest one, at most 0.25; when only one fitted lag is that long (no slope to fit) beta is the
+  cap, 0.25. Below the first fitted lag (sub-hour horizons only) the band keeps the legacy beta. At +2 d (where the backtest's origins had 12-30 h of matured lags)
   coverage 0.891 -> 0.821 (target 0.80; Nov 28 origins 0.894 -> 0.818, Nov 29 0.870 -> 0.844), width 1.58 -> 1.12,
   CRPS -0.0085 [-0.0102, -0.0026]; +1 d 0.829 -> 0.818, CRPS -0.0003 [-0.0018, 0]; 6-12 h unchanged (fitted lags).
   `--min-sold 3`: +2 d 0.899 -> 0.833, CRPS -0.0105 [-0.0125, -0.0021]. ±3 h window: 0.893 -> 0.827, CRPS -0.0091.

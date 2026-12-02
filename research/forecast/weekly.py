@@ -30,6 +30,8 @@ Run with `python -I` (archives are downloaded files): this script puts its own c
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
 import json
 import math
 import os
@@ -55,6 +57,10 @@ DAY_HOUR = 10                       # a market day starts 10:00 UTC
 ASSET_RE = re.compile(r"^h(\d{3})_(\d{4}-\d{2}-\d{2})\.csv\.gz$")
 TAG_RE = re.compile(r"^archive-\d{4}-\d{2}$")
 MAX_ASSET = 64 * 1024 * 1024        # an archive day is ~3.5 MB; anything far bigger is not one of ours
+MAX_RAW = 512 * 1024 * 1024         # ... and ~18 MB decompressed: reading stops past this (a decompression bomb)
+FAILED = "failed.json"              # the marker of a failed run: the daily dispatch skips a day after it
+FAILED_SKIP_DAYS = 2                # a failure on day D skips D and D+1 (the Mac dispatches once a day)
+REPORT_SKIP_DAYS = 7                # a dev report from the last 7 days skips a scheduled or dispatched run
 API = "https://api.github.com"
 
 
@@ -106,7 +112,7 @@ def download_archives(dest: Path | str, repo: str, token: str, get=None) -> list
                     headers={**hdr, "Accept": "application/octet-stream"})
             r.raise_for_status()
             body = r.content
-            if len(body) > MAX_ASSET or body[:2] != b"\x1f\x8b":
+            if len(body) > MAX_ASSET or body[:2] != b"\x1f\x8b" or not _sane_gzip(body):
                 print(f"skipped {name}: not a gzip file of a sane size", file=sys.stderr)
                 continue
             tmp = dest / (name + ".part")
@@ -114,6 +120,68 @@ def download_archives(dest: Path | str, repo: str, token: str, get=None) -> list
             os.replace(tmp, dest / name)
             written.append(name)
     return sorted(written)
+
+
+def _sane_gzip(body: bytes, cap: int | None = None) -> bool:
+    """A whole gzip stream that decompresses to at most `cap` (MAX_RAW) bytes, read in 1 MB steps: never more."""
+    import io
+    cap = MAX_RAW if cap is None else cap
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(body)) as f:
+            n = 0
+            while chunk := f.read(1 << 20):
+                n += len(chunk)
+                if n > cap:
+                    return False
+        return True
+    except (OSError, EOFError, ValueError):
+        return False
+
+
+def read_archive(path: Path | str, cap: int | None = None) -> bytes:
+    """An archive file's decompressed bytes; refuses one that decompresses past `cap` (MAX_RAW; reading stops there)."""
+    cap = MAX_RAW if cap is None else cap
+    with gzip.open(path, "rb") as f:
+        raw = f.read(cap + 1)
+    if len(raw) > cap:
+        raise ValueError(f"{Path(path).name} decompresses to more than {cap} bytes: not one of our archives")
+    return raw
+
+
+def prefilter_archives(archives: Path | str, dest: Path, items) -> Path:
+    """Every h<house>_<day>.csv.gz of `archives`, cut to the rows of `items` (the tracked items: the forward test's
+    universe), into `dest`. The frozen harness reads every column of every item of every archive day (a month ~ 2.5 GB
+    a worker); on the cut files it reads only what it would keep, and its output is the same: it scores tracked items
+    only and reads the other houses for those items only. Lines are copied as they are (same text, same parse); when
+    no kept line has a file's last snapshot time, one line with it is kept too (an untracked item, dropped by the
+    harness), so the archive's end is unchanged."""
+    keep = {str(int(i)) for i in items}
+    dest.mkdir(parents=True, exist_ok=True)
+    for p in sorted(Path(archives).glob("h*_*.csv.gz")):
+        if not ASSET_RE.match(p.name):
+            continue
+        lines = read_archive(p).decode("utf-8").splitlines()
+        if not lines:
+            continue
+        head = lines[0].split(",")
+        if "item" not in head or "ts" not in head:
+            raise ValueError(f"{p.name}: no ts/item columns")
+        ii, it = head.index("item"), head.index("ts")
+        out, last, last_line, kept_last = [lines[0]], "", None, ""
+        for ln in lines[1:]:
+            f = ln.split(",")
+            if len(f) <= max(ii, it):
+                continue
+            if f[it] > last:
+                last, last_line = f[it], ln
+            if f[ii] in keep:
+                out.append(ln)
+                kept_last = max(kept_last, f[it])
+        if last_line is not None and kept_last < last:
+            out.append(last_line)
+        with gzip.open(dest / p.name, "wt", encoding="utf-8", compresslevel=1, newline="") as g:
+            g.write("\n".join(out) + "\n")
+    return dest
 
 
 def archive_days(archives: Path | str, house: int) -> list[str]:
@@ -201,20 +269,79 @@ def eligible(model: dict, houses, days_by_house: dict, end_by_house: dict, ledge
     return out
 
 
-def frozen_tree(commit: str, dest: Path) -> Path:
-    """The model's src/ and config/ as they were at `commit`, extracted into `dest` (fetched first when a shallow
-    checkout does not have it)."""
-    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
-        raise ValueError(f"not a commit: {commit!r}")
-    git = ["git", "-C", str(ROOT)]
-    if subprocess.run(git + ["cat-file", "-e", f"{commit}^{{commit}}"], capture_output=True).returncode != 0:
-        subprocess.run(git + ["fetch", "-q", "--depth=1", "origin", commit], check=True)
+def _git_obj(kind: bytes, body: bytes) -> bytes:
+    return hashlib.sha1(kind + b" " + str(len(body)).encode() + b"\0" + body).digest()
+
+
+def tree_hash(d: Path | str) -> str:
+    """The git tree id of a directory on disk (what `git write-tree` would give it): blobs 100644 or 100755 by the
+    executable bit, symlinks 120000, subdirectories 40000, entries in git's order (a directory sorts as name + "/")."""
+    def walk(p: Path) -> bytes:
+        ents = []
+        for c in p.iterdir():
+            name = c.name.encode()
+            if c.is_symlink():
+                ents.append((name, b"120000", _git_obj(b"blob", os.readlink(c).encode())))
+            elif c.is_dir():
+                ents.append((name + b"/", b"40000", walk(c)))
+            else:
+                mode = b"100755" if c.stat().st_mode & 0o100 else b"100644"
+                ents.append((name, mode, _git_obj(b"blob", c.read_bytes())))
+        ents.sort(key=lambda e: e[0])
+        return _git_obj(b"tree", b"".join(m + b" " + n.rstrip(b"/") + b"\0" + h for n, m, h in ents))
+    return walk(Path(d)).hex()
+
+
+def _git(repo: Path, *args: str, check: bool = True, timeout: float = 600) -> str:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=env, timeout=timeout)
+    if check and r.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
+    return r.stdout.strip()
+
+
+def _has_commit(repo: Path, commit: str) -> bool:
+    try:
+        return _git(repo, "rev-parse", "--verify", "-q", f"{commit}^{{commit}}", check=False) == commit
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def frozen_tree(commit: str, dest: Path, ref: str | None = None, tree: str | None = None,
+                repo: Path | str = ROOT) -> Path:
+    """The model's src/ and config/ as they were at `commit`, extracted into `dest`. A shallow checkout, or a main
+    where the commit was squashed away, fetches it: through `ref` (the pull request's head, which GitHub keeps;
+    deepened until the commit is there), else by its id. Then it must be exactly `commit`, its tree must be `tree` (the
+    id frozen.json records), and the extracted src/ and config/ must hash to the commit's own: else nothing runs."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError(f"not a full commit id: {commit!r}")
+    if ref is not None and not re.fullmatch(r"refs/pull/\d+/head", ref):
+        raise ValueError(f"not a pull request ref: {ref!r}")
+    repo = Path(repo)
+    if not _has_commit(repo, commit):
+        if ref:
+            for depth in (64, 512, 4096, 1_000_000):
+                _git(repo, "fetch", "-q", f"--depth={depth}", "origin", ref, check=False)
+                if _has_commit(repo, commit):
+                    break
+        else:
+            _git(repo, "fetch", "-q", "--depth=1", "origin", commit, check=False)
+    if not _has_commit(repo, commit):
+        raise SystemExit(f"the frozen commit {commit} is not in the repository (ref {ref}): nothing to run")
+    got = _git(repo, "rev-parse", f"{commit}^{{tree}}")
+    if tree and got != tree:
+        raise SystemExit(f"the frozen commit {commit[:8]} has tree {got}, frozen.json records {tree}: refusing")
     dest.mkdir(parents=True, exist_ok=True)
     tar = dest / "tree.tar"
     with open(tar, "wb") as f:
-        subprocess.run(git + ["archive", "--format=tar", commit, "src", "config"], check=True, stdout=f)
+        subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", commit, "src", "config"], check=True,
+                       stdout=f, timeout=600)
     subprocess.run(["tar", "-xf", str(tar), "-C", str(dest)], check=True)
     tar.unlink()
+    for sub in ("src", "config"):
+        want = _git(repo, "rev-parse", f"{commit}:{sub}")
+        if tree_hash(dest / sub) != want:
+            raise SystemExit(f"the extracted {sub}/ does not hash to {commit[:8]}:{sub} ({want}): refusing")
     return dest
 
 
@@ -234,6 +361,18 @@ def _worker(spec_path: str) -> int:
     fb.origins = lambda *a, **k: [o for o in walk(*a, **k) if fb.market_day(o) in days]
     hd = spec.get("history_days")
     if hd is not None:
+        # the live run's window, for the view and the forecasters alike (HEAD's run_house windows `hist` before
+        # building the view; the frozen one does not, so both are wrapped). In run_house the origin is the last
+        # snapshot of `hist`.
+        build_view = fb.BacktestEnv.build_view
+
+        def windowed_view(self, hist):
+            if len(hist):
+                now = hist["ts"].max()
+                hist = hist[hist["ts"] >= now.floor("D") - pd.Timedelta(days=float(hd))]
+            return build_view(self, hist)
+        fb.BacktestEnv.build_view = windowed_view
+
         def windowed(fn):
             def g(hist, view, now, horizons, env):
                 return fn(hist[hist["ts"] >= now.floor("D") - pd.Timedelta(days=float(hd))], view, now, horizons, env)
@@ -251,32 +390,45 @@ def _worker(spec_path: str) -> int:
     return 0
 
 
+def tracked_items(data) -> list[int]:
+    p = Path(data) / "state" / "tracked.json"
+    if not p.exists():
+        raise SystemExit(f"{p} is missing: the forward test's universe is the tracked items")
+    return [int(i) for i in (json.loads(p.read_text(encoding="utf-8")) or {}).get("items", [])]
+
+
 def run_frozen(model: dict, plan: dict[int, dict[str, list[float]]], archives, data, history_days, tmp: Path):
-    """Rows of the frozen model's forecasters (and the baselines) on the planned days, one child process per house."""
+    """Rows of the frozen model's forecasters (and the baselines) on the planned days: one child process per house,
+    one house after the other (memory), on the archives cut to the tracked items. `history_days` None: the frozen
+    commit's own tracking.history_days_for_signals."""
     import pandas as pd
-    tree = frozen_tree(model["commit"], tmp / "tree")
-    procs, outs = [], []
+    tree = frozen_tree(model["commit"], tmp / "tree", ref=model.get("ref"), tree=model.get("tree"))
+    if history_days is None:
+        history_days = _history_days(tree)
+    cut = prefilter_archives(archives, tmp / "arch_tracked", tracked_items(data))
+    outs = []
     fcs = list(dict.fromkeys(list(model["forecasters"]) + list(model.get("baselines") or [])))
     for house, days in plan.items():
         out = str(tmp / f"rows_{house}.csv")
-        spec = {"src": str(tree / "src"), "house": house, "days": sorted(days), "archives": str(archives),
+        spec = {"src": str(tree / "src"), "house": house, "days": sorted(days), "archives": str(cut),
                 "data": str(data), "forecasters": fcs,
                 "horizons": sorted({h for hz in days.values() for h in hz}), "history_days": history_days,
                 "out": out}
         sp = tmp / f"spec_{house}.json"
         sp.write_text(json.dumps(spec), encoding="utf-8")
-        procs.append(subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), "_worker", str(sp)],
-                                      cwd=str(tmp)))
+        rc = subprocess.run([sys.executable, "-I", str(Path(__file__).resolve()), "_worker", str(sp)],
+                            cwd=str(tmp)).returncode
+        if rc != 0:
+            raise SystemExit(f"the forward worker for house {house} failed")
         outs.append((house, out))
-    if any(p.wait() != 0 for p in procs):
-        raise SystemExit("a forward worker failed")
     frames, infos = [], []
     for house, out in outs:
         f = pd.read_csv(out)
         if not f.empty:
             f["origin"] = pd.to_datetime(f["origin"], utc=True)
             frames.append(f)
-        infos.append(json.loads(Path(out + ".info.json").read_text(encoding="utf-8")))
+        infos.append({**json.loads(Path(out + ".info.json").read_text(encoding="utf-8")),
+                      "history_days": history_days, "commit_tree": model.get("tree")})
     rows = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     return rows, infos
 
@@ -350,12 +502,17 @@ def _f(v, nd=3):
 
 
 def forward(archives, data, out_dir: Path, today: str, history_days, frozen_path=FROZEN, reps: int = 400,
-            runner=None) -> dict:
-    """The forward test of every frozen model. `runner` replaces run_frozen in the tests."""
+            runner=None, stage: Path | None = None) -> dict:
+    """The forward test of every frozen model. `runner` replaces run_frozen in the tests. `history_days` None: each
+    model's own commit's setting. With `stage`, the ledger is read from `out_dir` but nothing is written there: the new
+    entries (forward.new.json), the report and the log lines go to `stage`, and `merge_stage` records them only once
+    they are about to be pushed (the push's regenerate command re-applies them on top of a main that moved), so a
+    failed push never leaves days marked as scored."""
     import wowgold.backtest as bt
     out_dir.mkdir(parents=True, exist_ok=True)
     lpath = out_dir / "forward.json"
     ledger = load_ledger(lpath)
+    new_all, runs_new = [], []
     days = {h: archive_days(archives, h) for h in FORWARD_HOUSES}
     ends = {h: data_end(archives, h, data) for h in FORWARD_HOUSES}
     summary = {"date": today, "models": []}
@@ -400,6 +557,8 @@ def forward(archives, data, out_dir: Path, today: str, history_days, frozen_path
             new.append({"model": model["name"], "commit": model["commit"], "scored_at": stamp, **e})
         ledger["scored"].extend(new)
         ledger["runs"].append({"date": today, "model": model["name"], "entries": len(new)})
+        new_all.extend(new)
+        runs_new.append(ledger["runs"][-1])
         sc = bt.score(rows, reps=reps)
         res = {"config": {"houses": sorted(plan), "horizons": sorted({e["h"] for e in entries}), "step_h": STEP_H,
                           "window_h": WINDOW_H, "target": "mkt", "universe": "tracked", "forward": model["name"]},
@@ -424,16 +583,100 @@ def forward(archives, data, out_dir: Path, today: str, history_days, frozen_path
         log_lines.append(f"- {today} forward {model['name']}: scored {len(new)} (house, day, horizon); "
                          f"{main_f} so far: " + "; ".join(bits))
         summary["models"].append(info)
-    ledger_text = json.dumps(ledger, indent=1, default=str)
-    lpath.write_text(ledger_text + "\n", encoding="utf-8")
+    if stage is None:
+        lpath.write_text(json.dumps(ledger, indent=1, default=str) + "\n", encoding="utf-8")
+    elif new_all:
+        stage.mkdir(parents=True, exist_ok=True)
+        (stage / "forward.new.json").write_text(json.dumps({"scored": new_all, "runs": runs_new}, indent=1,
+                                                           default=str) + "\n", encoding="utf-8")
+    dest = out_dir if stage is None else stage
     if any(m.get("scored") for m in summary["models"]):
-        p = _free(out_dir / f"{today}-forward.md")
+        p = _free(dest / f"{today}-forward.md")
         p.write_text("\n".join(md) + "\n", encoding="utf-8")
         p.with_suffix(".json").write_text(json.dumps(summary, indent=1, default=str) + "\n", encoding="utf-8")
         summary["report"] = p.name
-    _log(out_dir, log_lines)
+    _log(out_dir, log_lines, stage)
     summary["log"] = log_lines
     return summary
+
+
+FORWARD_REPORT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-forward(?:-\d+)?\.md$")
+DEV_REPORT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.md$")
+
+
+def merge_stage(stage: Path | str, out_dir: Path | str = OUT) -> list[str]:
+    """Record what a staged run produced in `out_dir` (the regenerate step of the push, too: it runs on a clean copy
+    of main): the dev report (replacing one of the same date), the forward report (under a free name), the new forward
+    entries (refused when main already has any of them: a day is scored once) and the log lines. A dev report clears
+    the failure marker. Returns the paths written."""
+    stage, out_dir = Path(stage), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    wrote = []
+    new = stage / "forward.new.json"
+    if new.exists():
+        add = json.loads(new.read_text(encoding="utf-8")) or {}
+        lpath = out_dir / "forward.json"
+        led = load_ledger(lpath)
+        done = scored_keys(led)
+        for e in add.get("scored", []):
+            k = _key(e["model"], e["house"], e["day"], e["h"])
+            if k in done:
+                raise SystemExit(f"{k} is already scored on main: a forward day is never scored twice")
+            done.add(k)
+        led["scored"].extend(add.get("scored", []))
+        led["runs"].extend(add.get("runs", []))
+        lpath.write_text(json.dumps(led, indent=1, default=str) + "\n", encoding="utf-8")
+        wrote.append(str(lpath))
+    dev_done = False
+    for p in sorted(stage.glob("*.md")):
+        js = p.with_suffix(".json")
+        if FORWARD_REPORT_RE.match(p.name):
+            q = _free(out_dir / f"{FORWARD_REPORT_RE.match(p.name).group(1)}-forward.md")
+        elif DEV_REPORT_RE.match(p.name):
+            q, dev_done = out_dir / p.name, True
+        else:
+            continue
+        q.write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+        wrote.append(str(q))
+        if js.exists():
+            q.with_suffix(".json").write_text(js.read_text(encoding="utf-8"), encoding="utf-8")
+            wrote.append(str(q.with_suffix(".json")))
+    add_log = stage / "LOG.add"
+    if add_log.exists():
+        _log(out_dir, [ln for ln in add_log.read_text(encoding="utf-8").splitlines() if ln.strip()])
+        wrote.append(str(out_dir / "LOG.md"))
+    if dev_done and (out_dir / FAILED).exists():
+        (out_dir / FAILED).unlink()
+        wrote.append(str(out_dir / FAILED))
+    return wrote
+
+
+def mark_failed(out_dir: Path | str, today: str, run: str = "") -> Path:
+    """The marker of a failed run (research/forecast/weekly/failed.json): the workflow's skip step leaves the next
+    FAILED_SKIP_DAYS - 1 days alone after it, so the Mac's daily dispatch does not start a full run every day."""
+    p = Path(out_dir) / FAILED
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"date": today, "run": run}) + "\n", encoding="utf-8")
+    return p
+
+
+def should_skip(out_dir: Path | str, today: date) -> str | None:
+    """Why a scheduled or dispatched run skips itself, or None: a dev report from the last REPORT_SKIP_DAYS days (7:
+    the run a week later, on the same weekday, goes ahead), or a failure from the last FAILED_SKIP_DAYS days."""
+    out_dir = Path(out_dir)
+    for f in out_dir.glob("*.md"):
+        m = DEV_REPORT_RE.match(f.name)
+        if m and today - date.fromisoformat(m.group(1)) < timedelta(days=REPORT_SKIP_DAYS):
+            return f"dev report {f.name}"
+    p = out_dir / FAILED
+    if p.exists():
+        try:
+            d = date.fromisoformat(str((json.loads(p.read_text(encoding="utf-8")) or {}).get("date"))[:10])
+        except (ValueError, TypeError, AttributeError):
+            d = today
+        if today - d < timedelta(days=FAILED_SKIP_DAYS):
+            return f"a run failed on {d}"
+    return None
 
 
 def _free(p: Path) -> Path:
@@ -448,8 +691,13 @@ def _free(p: Path) -> Path:
         i += 1
 
 
-def _log(out_dir: Path, lines: list[str]) -> None:
+def _log(out_dir: Path, lines: list[str], stage: Path | None = None) -> None:
     if not lines:
+        return
+    if stage is not None:
+        stage.mkdir(parents=True, exist_ok=True)
+        with open(stage / "LOG.add", "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
         return
     p = out_dir / "LOG.md"
     head = "" if p.exists() else ("# Weekly forecast backtest: one line per run\n\n"
@@ -477,7 +725,9 @@ def item_cap(n_days: int, n_houses: int, budget: int = ROW_BUDGET, horizons=HORI
 
 def dev(archives, data, out_dir: Path, today: str, history_days, processes: int | None = None,
         reps: int = 400, houses=DEV_HOUSES, horizons=HORIZONS, forecasters=FORECASTERS,
-        budget: int = ROW_BUDGET) -> dict:
+        budget: int = ROW_BUDGET, stage: Path | None = None) -> dict:
+    """The development houses' backtest. With `stage`, the report and the log line go there (merge_stage records
+    them), not into `out_dir`."""
     import wowgold.backtest as bt
     if set(houses) & set(bt.HOLDOUT):
         raise SystemExit(f"houses {sorted(set(houses) & set(bt.HOLDOUT))} are the holdout: never on a dev run")
@@ -495,7 +745,8 @@ def dev(archives, data, out_dir: Path, today: str, history_days, processes: int 
     res["weekly"] = {"date": today, "origin_days": odays, "horizons_scored": got, "horizons_without_targets": missing,
                      "archive_days": {str(h): archive_days(archives, h) for h in houses},
                      "history_days": history_days, "max_items": cap, "wall_seconds": round(time.time() - t0, 1)}
-    out_dir.mkdir(parents=True, exist_ok=True)
+    dest = out_dir if stage is None else stage
+    dest.mkdir(parents=True, exist_ok=True)
     md = [f"# Weekly forecast backtest, {today} (development houses)", "",
           f"Origin market days {odays[0] if odays else '-'} to {odays[-1] if odays else '-'} ({len(odays)}); "
           f"horizons scored {', '.join(f'{h:g}' for h in got)}d"
@@ -505,9 +756,9 @@ def dev(archives, data, out_dir: Path, today: str, history_days, processes: int 
              f"{budget:,} scored rows. " if cap else "Items: every tracked liquid item. ")
           + f"Run time {res['weekly']['wall_seconds']}s.",
           "", bt.markdown(res).split("\n", 2)[2]]
-    (out_dir / f"{today}.md").write_text("\n".join(md), encoding="utf-8")
-    (out_dir / f"{today}.json").write_text(json.dumps(res, indent=1, default=str) + "\n", encoding="utf-8")
-    _log(out_dir, [dev_line(res)])
+    (dest / f"{today}.md").write_text("\n".join(md), encoding="utf-8")
+    (dest / f"{today}.json").write_text(json.dumps(res, indent=1, default=str) + "\n", encoding="utf-8")
+    _log(out_dir, [dev_line(res)], stage)
     return res
 
 
@@ -544,6 +795,26 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["_worker"]:
         return _worker(argv[1])
     _use_src(ROOT / "src")
+    if argv[:1] in (["merge-stage"], ["mark-failed"], ["should-skip"]):
+        sp = argparse.ArgumentParser(prog=f"weekly.py {argv[0]}")
+        sp.add_argument("--stage", help="merge-stage: the directory a staged run wrote")
+        sp.add_argument("--out-dir", default=str(OUT))
+        sp.add_argument("--date", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+        sp.add_argument("--run", default="", help="mark-failed: the run's URL")
+        b = sp.parse_args(argv[1:])
+        if argv[0] == "merge-stage":
+            if not b.stage:
+                sp.error("--stage is required")
+            for w in merge_stage(b.stage, b.out_dir):
+                print(w)
+        elif argv[0] == "mark-failed":
+            print(mark_failed(b.out_dir, b.date, b.run))
+        else:
+            why = should_skip(b.out_dir, date.fromisoformat(b.date))
+            print(f"skip={'true' if why else 'false'}")
+            if why:
+                print(f"skipping: {why}", file=sys.stderr)
+        return 0
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--archives", help="a directory of h<house>_<day>.csv.gz files already downloaded")
@@ -561,7 +832,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--row-budget", type=int, default=ROW_BUDGET,
                     help="dev mode: sample items per house so the scored rows stay under this (memory)")
     ap.add_argument("--history-days", type=float, default=None,
-                    help="days of hourly history per origin (default: tracking.history_days_for_signals)")
+                    help="days of hourly history per origin (default: tracking.history_days_for_signals; for "
+                         "--forward, the frozen commit's own)")
+    ap.add_argument("--stage", default=None,
+                    help="write the reports, new forward entries and log lines here, not into --out-dir "
+                         "(then: weekly.py merge-stage --stage DIR)")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
         ap.error("--date is YYYY-MM-DD")
@@ -577,16 +852,17 @@ def main(argv: list[str] | None = None) -> int:
             return 0
     if not any(Path(archives).glob("h*_*.csv.gz")):
         ap.error(f"no archive files in {archives}")
-    hd = a.history_days if a.history_days is not None else _history_days(ROOT)
     out_dir = Path(a.out_dir)
+    stage = Path(a.stage) if a.stage else None
     if a.forward:
-        s = forward(archives, a.data, out_dir, a.date, hd, reps=a.reps)
+        s = forward(archives, a.data, out_dir, a.date, a.history_days, reps=a.reps, stage=stage)
         print("\n".join(s["log"]))
     else:
         if not set(a.houses) <= set(DEV_HOUSES):
             ap.error(f"dev houses only: {list(DEV_HOUSES)}")
+        hd = a.history_days if a.history_days is not None else _history_days(ROOT)
         res = dev(archives, a.data, out_dir, a.date, hd, processes=a.processes, reps=a.reps, houses=a.houses,
-                  budget=a.row_budget)
+                  budget=a.row_budget, stage=stage)
         print(dev_line(res))
     return 0
 

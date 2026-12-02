@@ -31,7 +31,9 @@ model's median), per horizon x liquidity bucket (sales a day over the last 24 ho
 0.15+), each cell shrunk toward the horizon's pooled quantiles by n_items / (n_items + 30). Horizons are fitted at
 fixed lags (BAND_LAGS_H) where pairs exist; between two fitted lags the quantiles are interpolated in log time, beyond
 the longest one they grow as (k / k_max)^beta with beta fitted on the fitted lags (clipped to 0..0.5). With no fitted
-lag at all there is no band here and forecast_items keeps the legacy formula for it.
+lag at all there is no band here and forecast_items keeps the legacy formula for it. With `band_growth: tail` beta
+is fitted only on the lags from half the longest one on, capped at 0.25 (the cap itself when only one such lag
+exists); below the first fitted lag the legacy beta still applies.
 
 Cross-house offset (optional, `others`): g = the item's 24-hour median minus the median over the other houses of
 theirs (two other houses at least), minus the item's usual g (its mean over the history up to 24 hours ago, from 12
@@ -189,6 +191,7 @@ class LevelModel:
     pairs: int = 0
     bands: dict = field(default_factory=dict)     # {lag_h: (q10[NLB, NVB], q90[NLB, NVB])}
     beta: float = 0.5
+    beta_short: float | None = None              # band_growth tail: the legacy beta, used below the first fitted lag
     xgap: np.ndarray | None = None                # the clipped offset gap at the last snapshot (with `others`)
     xcoef: dict = field(default_factory=dict)     # {lag_h: (c_dear, c_cheap)}
     band_pool: dict = field(default_factory=dict)  # {lag_h: (pooled q10, pooled q90)}: the floor of a cell's width
@@ -497,19 +500,30 @@ def _fit_bands(S: dict, m: LevelModel) -> tuple[dict, float]:
     m.band_pool = {k: v[2] for k, v in out.items()}
     beta_max = 0.5
     lags = sorted(out)
-    if m.opts.get("band_growth") == "tail" and lags:
+    tail = m.opts.get("band_growth") == "tail" and bool(lags)
+    m.beta_short = _band_beta(out, lags, beta_max) if tail else None
+    if tail:
         # beyond the longest fitted lag the band grows like the fitted lags near it, not like the 1-6 hour ones (it
         # grows fastest early), and at most as t^0.25: mean-reverting prices spread slower than a random walk. A slope
         # over every lag, capped at 0.5, carried the early growth into +2 d and over-covered (.89 for .80); once
         # 24-48 h misses exist, their own slope is 0.2-0.3 (docs/MODEL.md, "Forecast v2.1")
+        # With a single lag at or past half the longest (e.g. fitted lags 1-6 h and 24 h) there is no slope to fit
+        # and beta is the cap, 0.25. Below the first fitted lag (sub-hour horizons only) the band keeps the legacy
+        # beta (`beta_short`): the tail's slope describes long lags, not the first minutes.
         lags = [k for k in lags if k >= TAIL_FROM * lags[-1]]
         beta_max = TAIL_BETA_MAX
+    return {k: (v[0], v[1]) for k, v in out.items()}, _band_beta(out, lags, beta_max)
+
+
+def _band_beta(out: dict, lags: list, beta_max: float) -> float:
+    """The slope of log pooled band width on log lag over `lags`, clipped to 0..beta_max; beta_max itself with fewer
+    than two lags or a non-positive width."""
     beta = beta_max
     if len(lags) >= 2:
         widths = [out[k][2][1] - out[k][2][0] for k in lags]
         if all(wd > 0 for wd in widths):
             beta = float(np.clip(np.polyfit(np.log(lags), np.log(widths), 1)[0], 0.0, beta_max))
-    return {k: (v[0], v[1]) for k, v in out.items()}, beta
+    return beta
 
 
 def _band_at(m: LevelModel, k: float, pooled: bool = False):
@@ -524,7 +538,7 @@ def _band_at(m: LevelModel, k: float, pooled: bool = False):
         s = (k / lags[-1]) ** m.beta
         return bands[lags[-1]][0] * s, bands[lags[-1]][1] * s
     if k < lags[0]:
-        s = (k / lags[0]) ** m.beta
+        s = (k / lags[0]) ** (m.beta if m.beta_short is None else m.beta_short)
         return bands[lags[0]][0] * s, bands[lags[0]][1] * s
     hi = next(lg for lg in lags if lg >= k)
     lo = max(lg for lg in lags if lg <= k)

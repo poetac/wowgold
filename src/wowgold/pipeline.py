@@ -264,7 +264,7 @@ def analyze(ctx: Context) -> None:
                         others[f"{h}-daily"] = (dd, 36)
                 else:
                     others[h] = (dd, 36)
-        v2_opts = dict(s.get("forecast.v2") or {})     # v2's own switches (forecast.v2: defaults = v2 as of Dec 2)
+        v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
                                                        catch_up=catch,
@@ -512,6 +512,24 @@ def analyze(ctx: Context) -> None:
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, s.market_day(ctx.now)))
+
+
+def v2_options(raw, health: dict | None = None) -> dict:
+    """settings forecast.v2 as forecast_items takes it. A non-mapping, an unknown switch or a bad value (a hand edit
+    configcheck has not seen) never stops the run: the defaults apply and health["forecast_v2_settings"] says why."""
+    from .levelmodel import options
+
+    try:
+        if raw is not None and not isinstance(raw, dict):
+            raise ValueError(f"forecast.v2 must be a mapping of switches, not {type(raw).__name__}")
+        opts = dict(raw or {})
+        options(opts)
+        return opts
+    except ValueError as exc:
+        if health is not None:
+            health["forecast_v2_settings"] = f"{exc}; the defaults are used"[:300]
+        log.warning("forecast.v2 ignored: %s", exc)
+        return {}
 
 
 def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:

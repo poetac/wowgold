@@ -188,8 +188,9 @@ def scout_errors(raw: Any) -> list[str]:
 
 
 def spike_errors(raw: Any) -> list[str]:
-    """config/spike_model.yaml (research/forecast/fit_spikes.py): per bucket, chances in [0, 1], positive half-lives,
-    size quantiles as long as the levels and not decreasing."""
+    """config/spike_model.yaml (research/forecast/fit_spikes.py): q_levels increasing in [0, 1]; per bucket, chances in
+    [0, 1], positive half-lives, size quantiles (log excess, positive) as long as the levels and not decreasing.
+    wagers.load_spikes refuses a file with any of these errors (the hourly clock then falls back to the daily one)."""
     if raw is None:
         return []
     where = "config/spike_model.yaml"
@@ -197,9 +198,11 @@ def spike_errors(raw: Any) -> list[str]:
         return [f"{where}: needs a mapping of buckets"]
     out = []
     levels = raw.get("q_levels")
-    if not isinstance(levels, list) or not all(_num(x) for x in levels):
+    if not isinstance(levels, list) or not levels or not all(_num(x) for x in levels):
         out.append(f"{where}: q_levels must be a list of numbers")
         levels = []
+    elif any(not 0 <= x <= 1 for x in levels) or any(y <= x for x, y in zip(levels, levels[1:])):
+        out.append(f"{where}: q_levels must be increasing levels in [0, 1]")
     for name, b in raw["buckets"].items():
         if not isinstance(b, dict):
             out.append(f"{where}: bucket {name} is not a mapping")
@@ -221,8 +224,8 @@ def spike_errors(raw: Any) -> list[str]:
                 out.append(f"{where}: {name}.{part}.half_life_h must be a positive number of hours")
             q = j.get("size_q")
             if q is not None and (not isinstance(q, list) or len(q) != len(levels) or not all(_num(x) for x in q)
-                                  or any(y < x for x, y in zip(q, q[1:]))):
-                out.append(f"{where}: {name}.{part}.size_q must be {len(levels)} non-decreasing numbers")
+                                  or any(x <= 0 for x in q) or any(y < x for x, y in zip(q, q[1:]))):
+                out.append(f"{where}: {name}.{part}.size_q must be {len(levels)} positive, non-decreasing numbers")
         for k, v in (b.get("p_sale_hour") or {}).items():
             if not _num(v) or not 0 <= v <= 1:
                 out.append(f"{where}: {name}.p_sale_hour.{k} must be a chance")
