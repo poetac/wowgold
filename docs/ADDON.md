@@ -216,7 +216,7 @@ something that isn't a table.
 
 | Table | One row per | Fields | Keeps the newest |
 |---|---|---|---|
-| `WowGoldDB.loot` | loot window | `t, c, src, zone, sub, lvl, items = {{i = id, q = qty}}, coin` | 2,500 |
+| `WowGoldDB.loot` | loot window | `t, c, src, zone, sub, lvl, items = {{i = id, q = qty}}, coin`; `npc` on a `creature` or `skinning` row | 2,500 |
 | `WowGoldDB.money` | change of gold (same reason within 10 s joined: selling a bag is one row) | `t, t2, c, d = change, m = gold after, why, n` | 2,500 |
 | `WowGoldDB.quests` | quest turned in (`QUEST_TURNED_IN`) | `t, c, q = quest id, title, xp, money, lvl` | 1,000 |
 | `WowGoldDB.progress` | XP sample (login, level up, then at most every 15 minutes) or reputation change | `k = "xp": lvl, xp, max, rest`; `k = "rep": f = faction id, n, s = standing, v = value` | 1,500 |
@@ -226,7 +226,8 @@ something that isn't a table.
   Mining, Skinning and Opening, then by name): `herb`, `mining`, `skinning`, `container` (a chest's lock); else the
   loot's own GUID (`GetLootSourceInfo`): `creature` (a corpse), `container` (an item opened from your bags, a clam),
   `object` (any other game object); else `other`. Coin in the window is added to its row (`coin`) when the gold
-  arrives. The fishing catch log (`catch`, `fish_away` in `WowGoldDB.log`) is unchanged; a catch also gets a loot row.
+  arrives. A corpse's row (`creature`, `skinning`) also carries `npc`, the creature id inside its GUID, so a dungeon
+  boss looted without its rare drop still counts as a kill (`research/studies/dungeon_farm.py`). The fishing catch log (`catch`, `fish_away` in `WowGoldDB.log`) is unchanged; a catch also gets a loot row.
 - **Why gold changed (`why`)**, a best guess from what was open: `quest` (turned in within 3 seconds), `loot`,
   `merchant` (sales and repairs), `mail`, `auction`, `trainer`, `flight`, `trade`, else `other`. The first reading
   after login only sets the baseline, and gold reading 0 for no reason (the client tearing a character down) is skipped.
