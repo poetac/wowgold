@@ -62,14 +62,17 @@ function Clean-Path($p) {
 # The game folder of Forever (_forever_) from what someone pointed at: that folder, the World of Warcraft folder
 # above it, or a folder inside it. Returns "" when there is none.
 function Find-Forever($p) {
-  if (-not $p -or -not (Test-Path -LiteralPath $p -PathType Container)) { return "" }
+  if (-not $p) { return "" }
+  # a candidate folder this account may not read (another user's drive, a locked folder) is no game folder: Test-Path
+  # throws "Access ... denied" there under ErrorActionPreference Stop, and one guess must not end the setup
+  try { if (-not (Test-Path -LiteralPath $p -PathType Container)) { return "" } } catch { return "" }
   $leaf = Split-Path -Leaf $p
   if ($leaf -eq "_forever_") { return $p }
   if (($leaf -eq "Interface" -or $leaf -eq "WTF") -and ((Split-Path -Leaf (Split-Path -Parent $p)) -eq "_forever_")) {
     return (Split-Path -Parent $p)
   }
   $inner = Join-Path $p "_forever_"
-  if (Test-Path -LiteralPath $inner -PathType Container) { return $inner }
+  try { if (Test-Path -LiteralPath $inner -PathType Container) { return $inner } } catch { }
   return ""
 }
 
