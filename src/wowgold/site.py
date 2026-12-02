@@ -104,7 +104,7 @@ def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
     for r in keep[:limit]:
         c = {}
         for k, v in r.items():
-            if v is None or (isinstance(v, float) and v != v) or v == [] or v == "":
+            if v is None or (isinstance(v, float) and not math.isfinite(v)) or v == [] or v == "":
                 continue
             if k in ("min", "mkt", "qty", "b10", "b50", "b90", "vendor_sell", "cap", "best_median", "turnover_day", "d10", "cost10",
                      "sold_day_lo", "sold_day_hi", "n") and isinstance(v, (int, float)):
@@ -474,7 +474,8 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     prices = {}
     if view is not None and not view.empty:
         for item, r in view.iterrows():
-            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": int(r["qty"])}
+            # an unknown quantity (a blank cell beside a price) is left out, never a reason to lose the file
+            entry = {"m": int(r["mkt"]), "n": int(r["min"]), "q": _int(r.get("qty"))}
             for k, src in (("s", "sold_day_lo"), ("lo", "b10"), ("md", "b50"), ("hi", "b90")):
                 val = r.get(src)
                 if val is not None and not pd.isna(val):

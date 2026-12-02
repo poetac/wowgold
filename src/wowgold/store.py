@@ -86,10 +86,17 @@ class Store:
         if not p.exists():
             return default
         try:
-            return json.loads(p.read_text(encoding="utf-8"))
+            data = json.loads(p.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:   # fail open, but never quietly (F23)
             self.warnings.append(f"{rel} is unreadable ({type(exc).__name__}): using defaults")
             return default
+        # every state file is an object: one that holds a list, a number or a string (a bad merge, a hand edit) is
+        # unreadable too, or the first .get() on it stops the step that reads it
+        if isinstance(default, dict) and not isinstance(data, dict):
+            if data is not None:
+                self.warnings.append(f"{rel} is not an object ({type(data).__name__}): using defaults")
+            return default
+        return data
 
     def write_json(self, rel: str, data: Any, indent: int | None = 1) -> None:
         p = self.root / rel
@@ -229,7 +236,7 @@ class Store:
                     frames.append(f)
         if not frames:
             return pd.DataFrame(columns=HOURLY_COLUMNS)
-        df = pd.concat(frames, ignore_index=True)
+        df = _numbers(pd.concat(frames, ignore_index=True), HOURLY_COLUMNS, "ts")
         if items is not None:
             items = set(int(i) for i in items)
             df = df[df["item"].isin(items)]
@@ -358,7 +365,9 @@ class Store:
                 frames.append(f)
         if not frames:
             return pd.DataFrame(columns=DAILY_COLUMNS)
-        df = pd.concat(frames, ignore_index=True).drop_duplicates(["day", "item"], keep="last")
+        df = _numbers(pd.concat(frames, ignore_index=True), DAILY_COLUMNS, "day")
+        day = pd.to_datetime(df["day"], format="%Y-%m-%d", errors="coerce")
+        df = df[day.notna()].drop_duplicates(["day", "item"], keep="last")
         return df.sort_values(["item", "day"]).reset_index(drop=True)
 
     # ------------------------------------------------- robust CSV (F20)
@@ -533,6 +542,27 @@ class Store:
 
     def add_items_meta(self, rows: list[dict]) -> int:
         return self.append_jsonl("static/items.jsonl", rows)
+
+
+def _numbers(df: pd.DataFrame, columns: list[str], key: str) -> pd.DataFrame:
+    """Every column of the schema but the time key read as a number, and only rows with a whole item id. A torn line
+    (a writer killed mid-append, the next append glued onto it), a merge-conflict marker or a word where a number
+    belongs made the whole column text, and the market view's median failed on it; "1e400" or "inf" read as an
+    infinite price that no step could round. Such a cell is blank now, as an unknown is everywhere else."""
+    df = df.copy()
+    for c in columns:
+        if c == key or c not in df.columns:
+            continue
+        if not pd.api.types.is_numeric_dtype(df[c]):
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+        if pd.api.types.is_float_dtype(df[c]):
+            df[c] = df[c].where(np.isfinite(df[c]))
+    item = df["item"]
+    ok = item.notna() & (item > 0) & (item % 1 == 0)
+    if not ok.all():
+        df = df[ok]
+    df["item"] = df["item"].astype("int64")
+    return df
 
 
 def hourly_rows(stats: pd.DataFrame, sales: pd.DataFrame | None, ts: datetime, gap_h: float | None,
