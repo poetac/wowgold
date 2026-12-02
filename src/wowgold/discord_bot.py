@@ -254,6 +254,66 @@ def _cut(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+REPLY_MAX = 1900    # Discord takes 2,000 characters a message; the rest is headroom
+
+
+def _fit(lines: list[str], more: str = "", limit: int = REPLY_MAX, keep_last: int = 0) -> str:
+    """Lines joined into one reply under Discord's cap, cut only between whole lines. When lines have to go, the
+    reply says how many and where the rest is (`more`), and the last `keep_last` lines (what to type next) stay."""
+    lines = [str(x) for x in lines]
+    tail = lines[len(lines) - keep_last:] if keep_last else []
+    body = lines[: len(lines) - keep_last] if keep_last else lines
+    if len("\n".join(lines)) <= limit:
+        return "\n".join(lines)
+    kept: list[str] = []
+    for i, line in enumerate(body):
+        dropped = len(body) - i
+        note = f"…and {dropped} more line{'s' if dropped != 1 else ''}" + (f": {more}" if more else ".")
+        if len("\n".join(kept + [line, note] + tail)) > limit:
+            if not kept:          # one giant first line: cut it, it's all there is
+                kept.append(_cut(line, max(limit - len("\n".join([note] + tail)) - 2, 40)))
+                dropped -= 1
+                note = (f"…and {dropped} more line{'s' if dropped != 1 else ''}" + (f": {more}" if more else ".")
+                        if dropped else "")
+            return "\n".join(kept + ([note] if note else []) + tail)[:limit]
+        kept.append(line)
+    return "\n".join(kept + tail)[:limit]
+
+
+_SUMMED = ("qty", "qty_bought", "cost", "gain", "value", "in_mail", "listed", "sold_qty", "realized", "sold_net",
+           "unaccounted")
+_AVERAGED = ("each", "breakeven")     # per unit: the merged row's is the average weighted by quantity
+
+
+def merge_alike(rows: list[dict]) -> list[dict]:
+    """Bet-book rows on the same card that differ only in their amounts (21 writs bought one at a time, at a few
+    different prices) as one row: amounts added up, the price paid and the break-even averaged by quantity, so
+    `wagers` reads "×21" once instead of a screenful of the same sentence."""
+    loose = set(_SUMMED) | set(_AVERAGED) | {"opened"}
+    out: list[dict] = []
+    index: dict[str, int] = {}
+    for r in rows:
+        key = repr((sorted((k, repr(v)) for k, v in r.items() if k not in loose),
+                    [isinstance(r.get(k), (int, float)) for k in _SUMMED + _AVERAGED]))
+        if key not in index:
+            index[key] = len(out)
+            out.append(dict(r))
+            continue
+        m = out[index[key]]
+        w_old, w_new = float(m.get("qty_bought") or m.get("qty") or 0), float(r.get("qty_bought") or r.get("qty") or 0)
+        for k in _AVERAGED:
+            if isinstance(r.get(k), (int, float)) and w_old + w_new > 0:
+                m[k] = (m[k] * w_old + r[k] * w_new) / (w_old + w_new)
+        for k in _SUMMED:
+            if isinstance(r.get(k), (int, float)):
+                m[k] = m[k] + r[k]
+        m["merged"] = m.get("merged", 1) + 1
+    for m in out:
+        if m.get("merged") and isinstance(m.get("breakeven"), float):
+            m["breakeven"] = int(round(m["breakeven"]))     # copper, as everywhere
+    return out
+
+
 def holder_chance(c: dict):
     """A card's chance for someone who holds the item: the price reaches the target from today's price (`p_reach`).
     The card's own chance is "a new buy at its entry fills and then hits"."""
@@ -296,10 +356,12 @@ def wager_embed(c: dict, outcome: str | None = None) -> dict:
         lines.append(f"Stop {fmt(c['stop'])}")
     if c.get("why"):
         lines.append(_cut(c["why"], 180))
-    lines.append(outcome or f"{YES} place it · {NO} skip it")
-    title = f"Wager: {c.get('name') or c.get('item')} ×{c.get('qty', '?')}" + (f" ({risk} risk)" if risk else "")
+    lines.append(outcome or f"Tap {YES} to place it (you'll buy at the price above), {NO} to skip it. "
+                            "Either way I keep score.")
+    qty = f" ×{c['qty']}" if int(c.get("qty") or 0) > 0 else ""     # no "×0": it reads as "buy none"
+    title = f"Wager: {c.get('name') or c.get('item')}{qty}" + (f" ({risk} risk)" if risk else "")
     return {"title": _cut(title, 250), "description": "\n".join(lines)[:4000], "color": COLOR_WAGER,
-            "footer": {"text": f"{c.get('kind', 'wager')} · {c.get('id')}"}}
+            "footer": {"text": str(c.get("id"))}}
 
 
 def _change_words(patch: list[dict]) -> str:
@@ -331,9 +393,15 @@ def _change_words(patch: list[dict]) -> str:
     return "; ".join(out) + more if out else ""     # exact paths, as on the GitHub issue (no "_" -> " ")
 
 
-def finding_label(fid: str) -> str:
-    m = re.match(r"^R\d{8}-\d{4}-(\w+)$", fid or "")
-    return f"#{m.group(1)}" if m else fid
+def finding_label(fid: str, among: list[str] | None = None) -> str:
+    """`#01`, the number `accept 01` takes. When another waiting finding (`among`, from another scout report) has the
+    same number, the report's time goes in front (`#1753-01`), which `accept 1753-01` takes too."""
+    m = re.match(r"^R\d{8}-(\d{4})-(\w+)$", fid or "")
+    if not m:
+        return fid
+    if among and any(o != fid and str(o).lower().endswith("-" + m.group(2).lower()) for o in among):
+        return f"#{m.group(1)}-{m.group(2)}"
+    return f"#{m.group(2)}"
 
 
 def finding_embed(f: dict, outcome: str | None = None) -> dict:
@@ -344,7 +412,7 @@ def finding_embed(f: dict, outcome: str | None = None) -> dict:
     if change:
         lines.append(f"Changes: {_cut(change, 600)}")
     lines += [f"Impact {f.get('impact') or '?'} · confidence {pct(f.get('confidence'))}",
-              outcome or f"{YES} accept · {NO} ignore"]
+              outcome or f"Tap {YES} to make this change, {NO} to ignore it."]
     return {"title": f"Scout report {finding_label(f['id'])}", "description": "\n".join(lines)[:4000],
             "color": COLOR_SCOUT, "footer": {"text": f["id"]}}
 
@@ -371,16 +439,38 @@ ALIASES = {
     "scouts": "scouts", "contributors": "scouts", "scans": "scouts",
 }
 HELP = (
-    "**Nixxle's ledger: what I answer**\n"
-    "`today` your next 10 minutes · `status` gold, riding, War Chest · `quests` the whole Quest Log · "
-    "`wagers` wager cards · `flips` merchant flips · `arena` Gurubashi Arena leaders · `report` scout findings\n"
-    "**Boss only:** `accept 01` / `ignore 01` (scout findings by their number in `report`; several at once is fine) · "
-    "`place 2` / `skip 2` (wagers by number) · `hire <id>` (a Gladiator; the id is in `report`) · `warchest 5` · "
-    "`maxwager 1` · `goal done riding40` · `mount done`\n"
-    "**Anyone:** `bug <what went wrong>` files a GitHub issue (the in-game report window gives you the line) · "
-    "`scouts` who sent auction house sightings lately\n"
-    f"Or tap {YES}/{NO} on my cards. I check every few minutes while your Mac is awake."
+    "**Nixxle, your goblin bookkeeper.** Type one word, with or without `!`:\n"
+    "`today` your next 10 minutes\n"
+    "`status` gold, riding, War Chest (play money), what's waiting on you\n"
+    "`quests` the whole Quest Log: steps, sell batch, cooldowns, alerts\n"
+    "`wagers` your wagers, then today's wager cards by number\n"
+    "`flips` merchant flips: auction listings under what a merchant pays\n"
+    "`arena` the Gurubashi Arena's best trading rules so far\n"
+    "`report` scout findings waiting on you (`report 2` for the next page)\n"
+    "`scouts` who sent Goblin Scout sightings lately\n"
+    "`bug <what went wrong>` files a public GitHub issue\n"
+    "**Changes (only you):**\n"
+    "`accept 01` / `ignore 01` a scout finding by its number in `report` (`accept 01 03` for several)\n"
+    "`place 2` / `skip 2` a wager card by its number in `wagers`\n"
+    "`hire <finding id>` a Gladiator from the arena\n"
+    "`warchest 5` / `maxwager 1` the War Chest budget and the most in one wager, in gold\n"
+    "`goal done riding40` / `mount done` a savings goal reached (`goal` lists them)\n"
+    f"Or tap {YES} (yes) / {NO} (no) on my cards. I check every few minutes while your Mac is awake."
 )
+FRIEND_HELP = (
+    "**I'm Nixxle, the boss's goblin bookkeeper.** I keep his auction house ledger. You can look, and help:\n"
+    "`bug <what went wrong>` reports a problem with Goblin Scout or anything here. It becomes a public GitHub "
+    "issue that names you only by your alias, so leave names out\n"
+    "`scouts` who sent auction house sightings lately\n"
+    "`flips` merchant flips on his auction house right now\n"
+    "`arena` the Gurubashi Arena's best trading rules so far\n"
+    "`today` `status` `quests` `wagers` `report` his own plan and numbers, read-only\n"
+    "Sending sightings with Goblin Scout: <https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md>\n"
+    "Only the boss can change anything, and nothing I do touches the game."
+)
+NOT_BOSS = "Only the boss can change the ledger. `help` shows what you can do here; `bug <what went wrong>` reports a problem."
+FRIEND_PREFIX = "*The boss's ledger, read-only:*"
+OWNERS_VIEW = {"today", "status", "quests", "wagers", "report"}   # replies written to the owner ("your gold")
 
 
 def parse_command(text: str, bot_id: str | None = None) -> tuple[str, list[str]] | None:
@@ -456,6 +546,17 @@ class Bot:
     def cmd_help(self, args) -> str:
         return HELP
 
+    def answer(self, cmd: str, args: list[str], author: str | None = None) -> str:
+        """A read-only command's reply for whoever asked. Friends share the server now: they get their own `help`,
+        and replies written to the owner ("your gold", "your next 10 minutes") say whose ledger it is."""
+        friend = bool(self.owner) and author is not None and str(author) != str(self.owner)
+        if friend and cmd == "help":
+            return FRIEND_HELP
+        text = getattr(self, f"cmd_{cmd}")(args)
+        if friend and cmd in OWNERS_VIEW:
+            text = _fit([FRIEND_PREFIX] + text.split("\n"), more="the dashboard has the rest.")
+        return text
+
     def _prices_age(self, plan: dict, summ: dict) -> str | None:
         asof = summ.get("data_as_of") or plan.get("data_as_of")
         if not asof:
@@ -498,7 +599,7 @@ class Bot:
         age = self._prices_age(plan, self.site.get("summary.json"))
         if age and "old" in age and "fresh" not in age:
             lines.append(age)
-        return "\n".join(lines)[:1900]
+        return _fit(lines, more="the dashboard has the rest.")
 
     def cmd_status(self, args) -> str:
         plan = self.site.get("plan.json")
@@ -515,7 +616,7 @@ class Bot:
                 lines.append(ride)
         pm = cap.get("play_money") or {}
         if pm.get("paused"):
-            book = [r for r in plan.get("my_wagers") or [] if r.get("open", True)]
+            book = merge_alike([r for r in plan.get("my_wagers") or [] if r.get("open", True)])   # one per card
             lines.append("War Chest (play money): opens after riding. Every wager is paper-traded meanwhile."
                          + (f" {fmt(pm.get('exposure'))} is in {len(book)} wager{'s' if len(book) != 1 else ''} of yours: `wagers`"
                             if book and pm.get("exposure") else ""))
@@ -562,7 +663,7 @@ class Bot:
         quiet = plan.get("quiet_alerts") or []
         if quiet:
             lines.append(f"({len(quiet)} minor alert{'s' if len(quiet) != 1 else ''} worth under 50s each: see the dashboard)")
-        return "\n".join(lines)[:1900]
+        return _fit(lines, more="the dashboard has the rest.")
 
     def cmd_wagers(self, args) -> str:
         ws = self.wagers()
@@ -571,9 +672,14 @@ class Bot:
         from .ledger import bet_words
 
         book = list((plan or {}).get("my_wagers") or [])
-        mine = ["**Your wagers**"] + [f"• {bet_words(r, fmt, signed)}" for r in book[:6]] if book else []
+        # the same purchase made one at a time is one line; open wagers before settled ones
+        rows = sorted(merge_alike(book), key=lambda r: not r.get("open", True))
+        mine = ["**Your wagers**"] + [f"• {bet_words(r, fmt, signed)}" for r in rows[:6]] if rows else []
+        if len(rows) > 6:
+            mine.append(f"…and {len(rows) - 6} more of yours on the dashboard.")
         if not ws:
-            return "\n".join(mine)[:1900] if mine else "No wager cards right now. I'll post one when the numbers are worth it."
+            return _fit(mine, more="the dashboard has the rest.") if mine else \
+                "No wager cards right now. I'll post one when the numbers are worth it."
         paused = (((plan.get("capital") or {}).get("play_money") or {}).get("paused")) if plan else None
         staked = "no new stakes" if any(r.get("open", True) for r in book) else "nothing is staked"
         lines = mine + ["**Wager cards**" + (f" (paper only until riding: {staked})" if paused else "")]
@@ -589,8 +695,9 @@ class Bot:
             lines.append(f"**{i}. {c.get('name')}{qty}**{mark}: buy ≤ {fmt(c.get('entry'))}, sell {fmt(c.get('target'))} "
                          f"by {short_date(c.get('by'))} · {pct(c.get('p_hit'))} chance · if it hits {signed(c.get('upside'))} · "
                          f"bad week {loss(bad)} · expected {signed(c.get('ev'))}")
-        lines.append("`place 1` or `skip 1` (or tap the card)." if not paused else "The training dummy keeps score of all of them.")
-        return "\n".join(lines)[:1900]
+        lines.append("`place 1` or `skip 1` (or tap the card)." if not paused else
+                     "The training dummy (the paper record) keeps score of all of them.")
+        return _fit(lines, more="the dashboard has the rest.", keep_last=1)
 
     def cmd_flips(self, args) -> str:
         fl = sorted(self.flips(), key=lambda f: -(f.get("profit") or 0))
@@ -611,9 +718,12 @@ class Bot:
                          f"Most often: {top}.")
         res = fw.get("results") or {}
         if res.get("bought") or res.get("sold"):
-            lines.append(f"**Experiment** since {res.get('since')}: {res.get('bought', 0)} bought, {res.get('sold', 0)} sold "
-                         f"to merchants, {fmt(res.get('profit', 0))} profit.")
-        return "\n".join(lines)[:1900]
+            made = int(res.get("profit") or 0)
+            # zero money is never "0c profit": it reads like a result, and nothing has been sold yet
+            gain = f"{fmt(made)} profit" if made > 0 else f"{fmt(-made)} lost" if made < 0 else "no profit yet"
+            lines.append(f"**Experiment** since {short_date(res.get('since'))}: {res.get('bought', 0)} bought, "
+                         f"{res.get('sold', 0)} sold to merchants, {gain}.")
+        return _fit(lines, more="the dashboard has the rest.")
 
     def cmd_arena(self, args) -> str:
         lab = self.site.get("lab.json")
@@ -638,7 +748,7 @@ class Bot:
         gl = lab.get("gladiators") or lab.get("promotable") or []
         if gl:
             lines.append(f"{len(gl)} Gladiator{'s' if len(gl) != 1 else ''} awaiting hire: see `report`.")
-        return "\n".join(lines)[:1900]
+        return _fit(lines, more="the dashboard has the rest.")
 
     def cmd_report(self, args) -> str:
         """Waiting findings, the weightiest first (high impact, then confidence), a page at a time so a long report
@@ -654,23 +764,27 @@ class Bot:
         page = min(max(page, 1), pages)
         lines = [f"**Scout report: waiting on you** ({len(fs)}, the weightiest first"
                  + (f"; page {page} of {pages}" if pages > 1 else "") + ")"]
-        for f in fs[(page - 1) * per: page * per]:
-            lines.append(f"**{finding_label(f['id'])}** {_cut(f['title'], 100)} ({f['impact']}, {pct(f['confidence'])})")
+        ids = [f["id"] for f in fs]
+        shown = fs[(page - 1) * per: page * per]
+        for f in shown:
+            lines.append(f"**{finding_label(f['id'], ids)}** {_cut(f['title'], 100)} ({f['impact']}, {pct(f['confidence'])})")
             change = _change_words(f.get("patch") or [])
             if change:
                 lines.append(f"   changes: {_cut(change, 110)}")
         if page < pages:
             lines.append(f"More: `report {page + 1}`.")
-        lines.append("`accept 04 11` · `ignore 03` · full ids work too.")
-        out = "\n".join(lines)
-        return out if len(out) <= 1900 else out[:1880].rsplit("\n", 1)[0] + "\n…"
+        # the example uses numbers that are on this page, so it can be typed as it stands
+        refs = [finding_label(f["id"], ids).lstrip("#") for f in shown[:2]]
+        lines.append(f"Type `accept {refs[0]}` or `ignore {refs[0]}`"
+                     + (f"; several at once: `accept {' '.join(refs)}`." if len(refs) > 1 else "."))
+        return _fit(lines, more=f"`report {page + 1}`" if page < pages else "", keep_last=1)
 
     def cmd_scouts(self, args) -> str:
         rep = contrib.summary(self.store, days=3, now=self.now)
         who = rep.get("contributors") or {}
         if not who:
-            return ("No auction house sightings yet. Friends who want to help: docs/FRIENDS.md (Goblin Scout and its "
-                    "uploader).")
+            return ("No auction house sightings yet. Friends who want to help: Goblin Scout and its uploader, "
+                    "<https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md>")
         lines = ["**Goblin Scout: who sent sightings**"]
         for k, w in sorted(who.items(), key=lambda kv: str(kv[1].get("last", "")), reverse=True)[:15]:
             ref = sum((w.get("refused") or {}).values())
@@ -680,7 +794,7 @@ class Bot:
             rows = sum(d["rows"] for d in days.values())
             full = sum(d["full_scans"] for d in days.values())
             lines.append(f"House {house}, last 3 days: {rows:,} prices, {full} Full Scans")
-        return _cut("\n".join(lines), 1900)
+        return _fit(lines)
 
     def bug_report(self, msg: dict, dry_run: bool = False) -> str:
         """`bug <text>` from anyone in the channel: queued for a GitHub issue under an alias, never a name."""
@@ -701,7 +815,8 @@ class Bot:
                      reply_to=str(msg.get("id") or ""))
         if not n:
             return "I already have that one, or today's reports are full up. It's in the queue either way."
-        return "Logged as a bug report. I'll reply here with the GitHub issue once it's filed (a few minutes)."
+        signed_as = "" if who == OWNER_LABEL else f" Issues are public: this one is signed `{who}`, never your name."
+        return "Logged as a bug report. I'll reply here with the GitHub issue once it's filed (a few minutes)." + signed_as
 
     def read_scans(self, scans_channel: str, dry_run: bool = False, session=None) -> dict:
         """Friends' Goblin Scout files posted in the scans channel (by their uploader's webhook, or dropped by hand
@@ -760,7 +875,15 @@ class Bot:
             return 10
 
     def cmd_unknown(self, args) -> str:
-        return "Never heard of that one. Try `help`; the usual ones are `status`, `wagers`, `report` and `accept 01`."
+        """A word Nixxle doesn't know, said to it on purpose (`!word` or a mention): the nearest command, if any."""
+        import difflib
+
+        word = str(args[0]).lower().replace("`", "").strip("*_:,.?!") if args else ""
+        near = difflib.get_close_matches(word, list(ALIASES), n=1, cutoff=0.7) if len(word) >= 2 else []
+        if near:
+            cmd = ALIASES[near[0]]
+            return f"Never heard of `{_cut(word, 30)}`. Did you mean `{cmd}`? `help` lists everything I answer."
+        return "Never heard of that one. `help` lists everything I answer; the usual ones are `today`, `status` and `wagers`."
 
     # ---- decisions
     def resolve_finding(self, ref: str) -> str | None:
@@ -773,6 +896,12 @@ class Bot:
             hits = [f["id"] for f in self.findings() if f["id"].lower().endswith("-" + suffix)]
             if len(hits) > 1:
                 # two scout reports both have a #04: a bare number must not pick one silently
+                raise AmbiguousFinding(hits)
+            return hits[0] if hits else None
+        if re.match(r"^\d{4}-\w+$", ref):        # `1753-01`: the label `report` shows when two reports share #01
+            suffix = "-" + ref.lower()
+            hits = [f["id"] for f in self.findings() if f["id"].lower().endswith(suffix)]
+            if len(hits) > 1:
                 raise AmbiguousFinding(hits)
             return hits[0] if hits else None
         return None
@@ -1351,13 +1480,13 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                         bot.errors.append(f"bug: {type(exc).__name__}: {exc}")
                         queue.append((m["id"], "text", "Something jammed in my gears logging that. Try again later."))
                 elif cmd not in CHANGING:
-                    queue.append((m["id"], "ask", (cmd, args)))
+                    queue.append((m["id"], "ask", (cmd, args, str(author.get("id") or ""))))
                 elif not owner:
                     queue.append((m["id"], "text", "I only take orders from the boss, and I don't know who that is yet. "
                                                    "Set the GitHub secret `DISCORD_OWNER_ID` (Discord: Developer Mode → "
                                                    "right-click your name → Copy User ID)."))
                 elif str(author.get("id")) != str(owner):
-                    queue.append((m["id"], "text", "Nice try. Only the boss changes the ledger; ask me anything read-only."))
+                    queue.append((m["id"], "text", NOT_BOSS))
                 else:
                     try:
                         ds, problems = bot.decisions_for(cmd, args, m)
@@ -1403,9 +1532,9 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
         if kind == "text":
             replies.append((mid, payload))
         elif kind == "ask":
-            cmd, args = payload
+            cmd, args, author = payload
             try:
-                replies.append((mid, getattr(bot, f"cmd_{cmd}")(args)))
+                replies.append((mid, bot.answer(cmd, args, author)))
             except Exception as exc:
                 log.exception("command %s failed", cmd)
                 bot.errors.append(f"{cmd}: {type(exc).__name__}: {exc}")
