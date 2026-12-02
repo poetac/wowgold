@@ -12,6 +12,13 @@ How good the price forecast is, measured by a causal replay; method and numbers 
 - `wager_odds.py`: the wager cards' chances replayed and graded on the hourly archives (development houses).
 - `exam-2026-12-02.md`: the single held-out run of v2 as frozen at commit a1ec8319 (houses 114 and 124, tracked
   items, market days Nov 28-30).
+- `weekly.py`: the backtest re-run every week on the archive releases (workflow `forecast-backtest`). Dev mode: houses
+  111 113 116 117 120, engine / engine_v2 / engine_v2_x / naive_last / naive_med24 at +0.25 to +7 days (a horizon
+  only from origins whose target the data has reached), each origin seeing the live run's 21 days of history; writes
+  `weekly/<date>.md|json` and a line in `weekly/LOG.md`. `--forward`: houses 114 and 124 on the market days AFTER each
+  frozen model's freeze date (`frozen.json`: name, commit, date), with the code and config of its freeze commit;
+  every (model, house, day, horizon) scored once, when all the day's origins have their targets, and kept in
+  `weekly/forward.json` (per-day sums, so every forward day so far pools exactly). The exam stays a separate run.
 
 ## Dec 2, 2026: what was found
 - **The legacy forecast is the 12-hour median with a band.** Events and drift move it by under 1% at these horizons.

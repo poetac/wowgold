@@ -96,22 +96,28 @@ def register(name: str):
 
 
 # ------------------------------------------------------------------------------------------------ loading
+_KEEP = set(HOURLY_COLUMNS)
+
+
 def _read_hourly(path: Path, items: set[int] | None = None) -> pd.DataFrame:
-    df = pd.read_csv(path)
+    df = pd.read_csv(path, usecols=lambda c: c in _KEEP)
     df = df[[c for c in HOURLY_COLUMNS if c in df.columns]]
     if items is not None:
         df = df[df["item"].isin(items)]
     return df
 
 
-def load_house(house: int, archives: Path | str, extend: Path | str | None = None) -> pd.DataFrame:
+def load_house(house: int, archives: Path | str, extend: Path | str | None = None,
+               items: set[int] | None = None) -> pd.DataFrame:
     """Every archive day of `house` in one hourly frame (`ts` as UTC timestamps, sorted by item, ts). With `extend`
     (a copy of the data branch), its `hourly/<house>/*/*.csv` rows after the archive's last hour are appended for the
-    items the archive has (the data branch keeps tracked items only)."""
+    items the archive has (the data branch keeps tracked items only). `items` keeps only those items, file by file
+    (an archive day holds every item, ~170k rows: a month of them would not fit the runner's memory unfiltered)."""
     files = sorted(Path(archives).glob(f"h{int(house)}_*.csv.gz"))
     if not files:
         raise FileNotFoundError(f"no archive files for house {house} in {archives}")
-    df = pd.concat([_read_hourly(p) for p in files], ignore_index=True)
+    items = {int(i) for i in items} if items is not None else None
+    df = pd.concat([_read_hourly(p, items) for p in files], ignore_index=True)
     df["ts"] = pd.to_datetime(df["ts"], utc=True, format=TS_FORMAT, errors="coerce")
     df = df.dropna(subset=["ts"])
     if extend is not None:
@@ -379,10 +385,10 @@ def _other_hourly(env: BacktestEnv, items) -> dict:
             if not env.archives:
                 continue
             try:
-                df = load_house(h, env.archives, None)
+                df = load_house(h, env.archives, None, set(items))
             except FileNotFoundError:
                 continue
-            out[h] = df.loc[df["item"].isin(set(items)) & (df["mkt"] > 0), ["ts", "item", "mkt"]].reset_index(drop=True)
+            out[h] = df.loc[df["mkt"] > 0, ["ts", "item", "mkt"]].reset_index(drop=True)
         _OTHERS[key] = out
     return _OTHERS[key]
 
@@ -464,12 +470,17 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
               step_h: float = 6.0, warmup_h: float = 24.0, min_presence: float = 0.8, max_items: int | None = None,
               seed: int = 0, window_h: float = 1.0, target: str = "mkt", env: BacktestEnv | None = None,
               hourly: pd.DataFrame | None = None, min_sold: float = 0.0, universe: str = "liquid",
-              holdout: tuple = HOLDOUT, exam: bool = False) -> dict:
+              holdout: tuple = HOLDOUT, exam: bool = False, history_days: float | None = None,
+              origin_days: set[str] | None = None) -> dict:
     """Walk one house forward. Returns {"rows": DataFrame of scored forecasts, "info": {...}} (rows stay in memory).
     `universe`: "liquid" (select_items' filter on the warm-up hours) or "tracked" (also restricted to the data
     branch's state/tracked.json list: the items the live forecast sees, chosen on house 114 on a later day, so the
     selection is not strictly causal; the forecasts still are). `holdout` houses are not read as cross-house
-    references (engine_v2_x, engine_v2_xd) unless `exam`: the exam run that scores the holdout."""
+    references (engine_v2_x, engine_v2_xd) unless `exam`: the exam run that scores the holdout.
+    `history_days`: each origin's `hist` starts that many UTC days before the origin's own UTC day, as the live run
+    loads `tracking.history_days_for_signals` days of hourly files (None: everything since the archive's start; the
+    same as long as the archive is shorter than the window). `origin_days`: forecast only at origins whose market day
+    is in the set (the forward test of a frozen model: only the days after its freeze are forecast at all)."""
     t0 = time.time()
     reg = dict(REGISTRY)
     vnames = []
@@ -481,11 +492,6 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
     if "naive_last" not in names:
         names.append("naive_last")      # the reference for skill
     horizons = tuple(float(h) for h in horizons)
-    if hourly is None:
-        hourly = load_house(house, archives, data if extend else None)
-        a_end = archive_end(archives, house)
-    else:
-        a_end = hourly["ts"].max()
     only = None
     if universe == "tracked":
         import json
@@ -493,6 +499,11 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
         if p is None or not p.exists():
             raise FileNotFoundError("universe 'tracked' needs --data with state/tracked.json")
         only = {int(i) for i in json.loads(p.read_text(encoding="utf-8")).get("items", [])}
+    if hourly is None:
+        hourly = load_house(house, archives, data if extend else None, only)
+        a_end = archive_end(archives, house)
+    else:
+        a_end = hourly["ts"].max()
     items = select_items(hourly[hourly["ts"] <= a_end], warmup_h, min_presence, max_items, seed, min_sold, only)
     full = hourly[hourly["item"].isin(set(items))].reset_index(drop=True)
     del hourly
@@ -501,12 +512,16 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
     env.archives = str(archives)
     env.no_refs = () if exam else tuple(int(h) for h in holdout or ())
     orgs = origins(full[full["ts"] <= a_end], warmup_h, step_h)
+    if origin_days is not None:
+        orgs = [o for o in orgs if market_day(o) in origin_days]
     last_ts = full["ts"].max()
     tmat = target_matrix(full, target)
     out, timing = [], {n: 0.0 for n in names}
     timing["view"] = 0.0
     for now in orgs:
         hist = full[full["ts"] <= now]
+        if history_days is not None:
+            hist = hist[hist["ts"] >= now.floor("D") - pd.Timedelta(days=float(history_days))]
         hz = [h for h in horizons if now + pd.Timedelta(days=h) <= last_ts + pd.Timedelta(hours=window_h)]
         if not hz:
             continue
@@ -531,7 +546,7 @@ def run_house(house: int, archives: Path | str, horizons=DEFAULT_HORIZONS, forec
     rows = pd.concat(out, ignore_index=True) if out else pd.DataFrame()
     if not rows.empty:
         rows["house"] = int(house)
-        rows["day"] = rows["origin"].map(market_day)
+        rows["day"] = (pd.to_datetime(rows["origin"], utc=True) - pd.Timedelta(hours=10)).dt.strftime("%Y-%m-%d")
         rows = rows[(rows["actual"] > 0) & (rows["median"] > 0)].reset_index(drop=True)
     info = {"house": int(house), "items": len(items), "origins": len(orgs),
             "first_origin": orgs[0].isoformat() if orgs else None, "last_origin": orgs[-1].isoformat() if orgs else None,
@@ -745,7 +760,8 @@ def run(houses: list[int], archives: Path | str, processes: int | None = None, r
     scores = score(rows, reps=reps, seed=int(kw.get("seed", 0)))
     cfg = {"houses": [int(h) for h in houses], "horizons": [float(h) for h in kw.get("horizons", DEFAULT_HORIZONS)],
            **{k: kw[k] for k in ("step_h", "warmup_h", "min_presence", "max_items", "seed", "window_h", "target",
-                                  "extend", "min_sold", "universe", "forecasters", "variants", "holdout", "exam")
+                                  "extend", "min_sold", "universe", "forecasters", "variants", "holdout", "exam",
+                                  "history_days")
               if k in kw}}
     return {"config": cfg, "houses": [r["info"] for r in res], "scores": scores,
             "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "seconds": round(time.time() - t0, 1),

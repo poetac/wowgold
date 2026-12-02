@@ -320,6 +320,15 @@ price on the same rows, CRPS from the 10/50/90 pinball losses (lower is better):
 - Cost: about 4 seconds a run on 1,100 items x 21 days of hourly rows (legacy: 0.7 s); the fit is reported in the
   run's health as `forecast_v2`.
 
+**The weekly re-run and the forward test** (Dec 2, 2026; `research/forecast/weekly.py`, workflow
+`forecast-backtest`). The backtest above re-runs every week on the archive releases as they grow, so +3, +5 and +7 d
+get targets as soon as the data allows (`research/forecast/weekly/<date>.md`, one line per run in `LOG.md`). Each
+origin sees the hourly history the live run loads (21 days); when a month of archives would not fit the runner's
+memory, a fixed random sample of tracked items per house keeps the scored rows under 5 million. The frozen v2
+(commit a1ec8319, `research/forecast/frozen.json`) is scored forward on houses 114 and 124 for the market days after
+Dec 2 only, with its own commit's code and config, each (house, day, horizon) once (`weekly/forward.json`): a later
+day is held out by nature, so this is the honest test of the switch, where the exam above had three days.
+
 **Forecast v2 in the shadow** (`forecast.shadow`, Dec 2, 2026; default `v2`). The backtest above rests on three
 origin days, so the switch waits for live scores. While `forecast.model` is `legacy`, every run also runs v2 on the
 same inputs (same view, hourly rows, calendar, drift, cost push and cross-house setting). Its points are only logged

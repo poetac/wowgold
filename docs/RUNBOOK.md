@@ -96,6 +96,21 @@ current one, so those hours are gone), no Discord answers.
   put its ping URL in the repository secret `HEALTHCHECK_URL`; every good collect run pings it, and the service emails
   you (or posts to Discord) when the pings stop.
 
+## Weekly forecast backtest
+`.github/workflows/forecast-backtest.yml` (Wednesdays 11:47 UTC when GitHub's schedule fires; by hand: Actions ->
+forecast-backtest -> Run workflow, mode both / dev / forward). It downloads every `archive-YYYY-MM` release's
+`h<house>_<day>.csv.gz` into the runner's temp directory and runs `research/forecast/weekly.py` twice: the development
+houses (111 113 116 117 120) at +6 h to +7 d, then `--forward`, the frozen models on houses 114 and 124 for the market
+days after their freeze only (`research/forecast/frozen.json`; each day scored once, `weekly/forward.json`). It commits
+`research/forecast/weekly/` to main and nothing else. A scheduled or `repository_dispatch` (`forecast-backtest`) run
+skips itself when a dev report from the last 6 days exists; a manual run always runs. The Mac heartbeat does not send
+`forecast-backtest` yet: one more `tick forecast-backtest 86400 forecast-backtest.time` line in
+`mac/wowgold-sync.sh` would start it once a day and the skip keeps it weekly.
+- Locally: `python -I research/forecast/weekly.py --archives <dir of archive files> --data <copy of the data branch>`
+  (add `--forward` for the forward test; `--download <new empty dir>` with GH_TOKEN fetches the archives first).
+- A new frozen model: a new entry in `frozen.json` (name, forecasters, commit, freeze date) after its exam; never edit
+  an entry, and never pass the holdout houses to a dev run.
+
 ## Maintenance
 - **Data branch size and history**: bounded by retention (docs/DATA.md "Retention"): hourly rows leave git after 30
   days, release-archive assets are deleted after 30, finished months are gzipped, and the collect job squashes the
