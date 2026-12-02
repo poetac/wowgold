@@ -8,10 +8,15 @@
 #
 # It reads nothing from the game and writes nothing outside its own folder (%LOCALAPPDATA%\WowGold).
 # Install: see windows/README.md in the repository.
-param([switch]$Once)
+#
+# Written for the Windows PowerShell 5.1 every Windows 10/11 has (no PowerShell 7 syntax), and plain ASCII: 5.1 reads
+# a script without a byte order mark in the PC's own code page. tests/test_windows_uploaders.py runs it under pwsh
+# against a stand-in for GitHub ($Api).
+param([switch]$Once, [string]$Api = "https://api.github.com")
 
 $ErrorActionPreference = "Stop"
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+# add TLS 1.2 (5.1 may offer only 1.0/1.1, which GitHub refuses) without dropping 1.3 where Windows has it
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $Repo = "poetac/wowgold"
 $Dir = Join-Path $env:LOCALAPPDATA "WowGold"
@@ -22,14 +27,22 @@ $Jobs = @(
     @{ Name = "nixxle-tick"; Workflow = "discord.yml"; Every = 270 }
 )
 
+# Never throws: a log held open by an editor or antivirus used to escape the loop's catch (which logs too) and end
+# the heartbeat until the next sign-in.
 function Write-Log([string]$Text) {
-    $line = "{0}  {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
-    Add-Content -Path $Log -Value $line
-    if ((Get-Item $Log).Length -gt 1MB) {
-        Get-Content $Log -Tail 2000 | Set-Content "$Log.tmp"
-        Move-Item "$Log.tmp" $Log -Force
-    }
+    try {
+        $line = "{0}  {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+        Add-Content -Path $Log -Value $line
+        if ((Get-Item $Log).Length -gt 1MB) {
+            Get-Content $Log -Tail 2000 | Set-Content "$Log.tmp"
+            Move-Item "$Log.tmp" $Log -Force
+        }
+    } catch { }
 }
+
+# Every request has a deadline: PowerShell 7 waits forever by default, and a hung request would hold the loop (and
+# its one-copy lock) for good.
+$Timeout = 60
 
 function Get-Headers {
     $secure = Import-Clixml -Path $TokenFile
@@ -38,8 +51,8 @@ function Get-Headers {
 }
 
 function Get-SecondsSinceLastRun($Headers, [string]$Workflow) {
-    $uri = "https://api.github.com/repos/$Repo/actions/workflows/$Workflow/runs?per_page=1"
-    $r = Invoke-RestMethod -Uri $uri -Headers $Headers -Method Get
+    $uri = "$Api/repos/$Repo/actions/workflows/$Workflow/runs?per_page=1"
+    $r = Invoke-RestMethod -Uri $uri -Headers $Headers -Method Get -TimeoutSec $Timeout
     if (-not $r.workflow_runs -or @($r.workflow_runs).Count -eq 0) { return 999999 }
     $v = @($r.workflow_runs)[0].created_at
     if ($v -is [datetime]) {
@@ -53,14 +66,18 @@ function Get-SecondsSinceLastRun($Headers, [string]$Workflow) {
 
 function Send-Tick($Headers, [string]$Name) {
     $body = '{"event_type":"' + $Name + '"}'
-    Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/dispatches" -Headers $Headers -Method Post -Body $body -ContentType "application/json" | Out-Null
+    Invoke-RestMethod -Uri "$Api/repos/$Repo/dispatches" -Headers $Headers -Method Post -Body $body -ContentType "application/json" -TimeoutSec $Timeout | Out-Null
 }
 
 if (-not (Test-Path $TokenFile)) { throw "No token saved in $TokenFile. Run the installer first (windows/README.md)." }
 
 # one copy at a time: the scheduled task starts this script every few minutes in case it ever stopped
 $mutex = New-Object System.Threading.Mutex($false, "WowGoldHeartbeat")
-if (-not $mutex.WaitOne(0)) { exit 0 }
+$mine = $false
+# (a copy that was killed leaves the lock "abandoned": WaitOne hands it over with an exception, which used to end
+# this copy too, under $ErrorActionPreference = Stop)
+try { $mine = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
+if (-not $mine) { exit 0 }
 
 Write-Log "heartbeat started"
 $lastSent = @{}

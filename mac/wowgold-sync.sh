@@ -11,6 +11,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CONF="$HERE/config"
+# shellcheck source=/dev/null  # written by install.sh
 [ -f "$CONF" ] && source "$CONF"
 WOW_DIR="${WOW_DIR:-/Applications/World of Warcraft/_forever_}"
 REPO="${REPO:-poetac/wowgold}"
@@ -25,12 +26,80 @@ log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
 # keep the log short
 if [ -f "$LOG" ] && [ "$(wc -l < "$LOG")" -gt 2000 ]; then tail -n 500 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"; fi
 
+# One run at a time. launchd never starts the agent twice, but a run by hand can meet it, and two runs would race
+# on state/aliases.tsv (two aliases for one account) and upload twice. mkdir is atomic; a lock whose process is gone
+# (killed, Mac shut down mid-run) is taken over.
+LOCK="$STATE/lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  holder="$(cat "$LOCK/pid" 2>/dev/null || true)"
+  if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then exit 0; fi
+  rm -rf -- "${LOCK:?}"; mkdir "$LOCK" 2>/dev/null || exit 0
+fi
+echo $$ > "$LOCK/pid"
+# Every temporary file of this run (the token header, request bodies, snapshots, the downloaded data file) lives in
+# one private folder next to the state, removed however the run ends: an interrupted run (sleep, logout, launchd's
+# SIGTERM) used to leave its files in /tmp. Same disk as the game, so installing the data file is an atomic rename.
+rm -rf -- "${STATE:?}"/run.*
+WORK="$(mktemp -d "$STATE/run.XXXXXX")" || { rm -rf -- "${LOCK:?}"; exit 0; }
+export TMPDIR="$WORK"
+trap 'rm -rf -- "${WORK:?}" "${LOCK:?}"' EXIT
+trap 'exit 1' INT TERM HUP
+
 TOKEN="$(security find-generic-password -s wowgold-sync -a github -w 2>/dev/null || true)"
 # The token goes to curl in a file only this user can read, never on the command line (any process on the Mac can
 # read other processes' arguments with ps).
-AUTH="$(mktemp)"; chmod 600 "$AUTH"
-trap 'rm -f -- "${AUTH:?}"' EXIT
-printf 'Authorization: Bearer %s\n' "$TOKEN" > "$AUTH"
+AUTH="$WORK/auth"
+( umask 077; printf 'Authorization: Bearer %s\n' "$TOKEN" > "$AUTH" )
+
+# Every request has a time limit: without one a half-up network (hotel wifi, the Mac waking) can hang a run for
+# good, and launchd starts no new run while one is still going, so the sync would stop until the next login.
+NET=(--connect-timeout 15 --max-time 120)
+
+# The game writes a SavedVariables file at logout and /reload, and launchd starts this run as soon as the folder
+# changes: the file can still be half written. snapshot copies it, waits SETTLE seconds, and returns the copy only
+# if the file did not change meanwhile and ends like a whole SavedVariables file (its last line closes a top-level
+# table, `}`, or is a one-line `Name = value`). A half-written file waits for the next run. A file that is stable
+# but ends some other way is sent when a later run finds it unchanged (a check that delays, never one that blocks).
+SETTLE="${SETTLE:-2}"
+snapshot() {  # $1 file -> prints the path of a stable, complete copy (fails if the file is mid-write)
+  local copy last key sum
+  copy="$(mktemp)" || return 1
+  cp "$1" "$copy" 2>/dev/null || return 1
+  [ "$SETTLE" = 0 ] || sleep "$SETTLE"
+  cmp -s "$1" "$copy" || { log "$(basename "$1") is being written; next run"; return 1; }
+  key="$(printf '%s' "$1" | shasum -a 1 | cut -c1-12)"
+  last="$(LC_ALL=C awk 'NF { l = $0 } END { print l }' "$copy" | tr -d '\r')"
+  case "$last" in
+    "}") ;;
+    *[,\{]) last="" ;;
+    [A-Za-z_]*" = "*) ;;
+    *) last="" ;;
+  esac
+  if [ -z "$last" ]; then
+    sum="$(shasum -a 1 "$copy" | cut -d' ' -f1)"
+    if [ "$(cat "$STATE/odd.$key" 2>/dev/null)" != "$sum" ]; then
+      echo "$sum" > "$STATE/odd.$key"
+      log "$(basename "$1") looks cut short; next run"
+      return 1
+    fi
+  fi
+  forget "odd.$key"
+  printf '%s' "$copy"
+}
+
+# Offline (asleep on wake, no wifi): one quick look instead of a dozen timed-out requests, and one log line when the
+# network goes away and one when it is back, not a failure line per request every 5 minutes.
+online() {
+  local code
+  code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 20 -H @"$AUTH" \
+          -H "Accept: application/vnd.github+json" "https://api.github.com/rate_limit" 2>/dev/null)"
+  if [ "${code:-000}" = "000" ]; then
+    [ -f "$STATE/offline" ] || log "offline; skipping until the network is back"
+    touch "$STATE/offline"; return 1
+  fi
+  if [ -f "$STATE/offline" ]; then rm -f -- "$STATE/offline"; log "online again"; fi
+  return 0
+}
 
 # Commits made by this script carry a neutral name instead of the GitHub account's (the repo is public).
 IDENTITY='"committer":{"name":"Goblin Ledger sync","email":"goblin-ledger-sync@users.noreply.github.com"},"author":{"name":"Goblin Ledger sync","email":"goblin-ledger-sync@users.noreply.github.com"}'
@@ -56,6 +125,7 @@ inert() {  # $1 file: true only for the generated shape (comment lines, then ONE
   # opens a long comment that code can follow on the same or a later line, so a "comment line" could hide code:
   # no CR (or NUL, which can cut awk's view of a line short) anywhere, and no comment line starting `--[`. The
   # generator (site.addon_file) writes neither.
+  # shellcheck disable=SC2094  # both sides only read the file
   LC_ALL=C tr -d '\000\r' < "$1" | cmp -s - "$1" || return 1
   LC_ALL=C awk '
     /^--/ { if (substr($0, 3, 1) == "[") { bad = 1; exit } next }
@@ -81,7 +151,7 @@ upload() {  # $1 local file, $2 path in repo
   local f="$1" path="$2" api tmp body sha code
   api="https://api.github.com/repos/$REPO/contents/$path"
   tmp="$(mktemp)"; body="$(mktemp)"
-  curl -sS -H @"$AUTH" -H "Accept: application/vnd.github+json" "$api?ref=$BRANCH" -o "$tmp" || true
+  curl -sS "${NET[@]}" -H @"$AUTH" -H "Accept: application/vnd.github+json" "$api?ref=$BRANCH" -o "$tmp" || true
   sha="$(plutil -extract sha raw -o - "$tmp" 2>/dev/null || true)"
   {
     printf '{"message":"sync: %s","branch":"%s",%s,"content":"' "$path" "$BRANCH" "$IDENTITY"
@@ -90,7 +160,7 @@ upload() {  # $1 local file, $2 path in repo
     if [ -n "$sha" ]; then printf ',"sha":"%s"' "$sha"; fi
     printf '}'
   } > "$body"
-  code="$(curl -sS -o "$tmp" -w '%{http_code}' -X PUT -H @"$AUTH" \
+  code="$(curl -sS "${NET[@]}" -o "$tmp" -w '%{http_code}' -X PUT -H @"$AUTH" \
           -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" --data-binary @"$body" "$api")"
   rm -f "$body"
   if [ "$code" = "200" ] || [ "$code" = "201" ]; then
@@ -104,17 +174,19 @@ retire() {  # $1 path in repo: delete an upload that moved to a new alias (0 = g
   local path="$1" api tmp body sha code
   api="https://api.github.com/repos/$REPO/contents/$path"
   tmp="$(mktemp)"; body="$(mktemp)"
-  code="$(curl -sS -H @"$AUTH" -H "Accept: application/vnd.github+json" -o "$tmp" -w '%{http_code}' "$api?ref=$BRANCH")"
+  code="$(curl -sS "${NET[@]}" -H @"$AUTH" -H "Accept: application/vnd.github+json" -o "$tmp" -w '%{http_code}' "$api?ref=$BRANCH")"
   sha="$(plutil -extract sha raw -o - "$tmp" 2>/dev/null || true)"
   rm -f "$tmp"
   if [ "$code" = "404" ]; then rm -f "$body"; return 0; fi
   if [ -z "$sha" ]; then rm -f "$body"; return 1; fi
   printf '{"message":"sync: retire an old account alias","branch":"%s",%s,"sha":"%s"}' "$BRANCH" "$IDENTITY" "$sha" > "$body"
-  code="$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE -H @"$AUTH" -H "Accept: application/vnd.github+json" \
+  code="$(curl -sS "${NET[@]}" -o /dev/null -w '%{http_code}' -X DELETE -H @"$AUTH" -H "Accept: application/vnd.github+json" \
           -H "Content-Type: application/json" --data-binary @"$body" "$api")"
   rm -f "$body"
   [ "$code" = "200" ]
 }
+
+online || exit 0
 
 # ---- 1. upload changed SavedVariables
 SYNCED=0
@@ -129,10 +201,12 @@ else
     sum="$(shasum -a 1 "$sv" | cut -d' ' -f1)"
     stamp="$STATE/$alias.sha"
     if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ] && [ ! -f "$STATE/$old.sha" ]; then continue; fi
-    if upload "$sv" "sync/$alias/WowGold.lua"; then
+    snap="$(snapshot "$sv")" || continue
+    sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
+    if upload "$snap" "sync/$alias/WowGold.lua"; then
       echo "$sum" > "$stamp"
       SYNCED=1
-      log "uploaded $alias ($(wc -c < "$sv" | tr -d ' ') bytes)"
+      log "uploaded $alias ($(wc -c < "$snap" | tr -d ' ') bytes)"
       # moved from the old hashed alias: retire its upload once the new one is in
       if [ "$old" != "$alias" ] && [ -f "$STATE/$old.sha" ]; then
         if retire "sync/$old/WowGold.lua"; then forget "$old.sha"; log "retired an old alias"; fi
@@ -153,10 +227,12 @@ if [ -n "$TOKEN" ]; then
     if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
     now="$(date +%s)"; last="$(cat "$when" 2>/dev/null || echo 0)"
     if [ $((now - last)) -lt "${SCOUT_EVERY:-600}" ]; then continue; fi
-    if upload "$sc" "sync/$alias/WowGoldScout.lua"; then
+    snap="$(snapshot "$sc")" || continue
+    sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
+    if upload "$snap" "sync/$alias/WowGoldScout.lua"; then
       echo "$sum" > "$stamp"; echo "$now" > "$when"
       SYNCED=1
-      log "uploaded Goblin Scout for $alias ($(wc -c < "$sc" | tr -d ' ') bytes)"
+      log "uploaded Goblin Scout for $alias ($(wc -c < "$snap" | tr -d ' ') bytes)"
     fi
   done
 fi
@@ -166,7 +242,7 @@ fi
 if [ "$SYNCED" = 1 ]; then
   now="$(date +%s)"; last="$(cat "$STATE/dispatch.time" 2>/dev/null || echo 0)"
   if [ $((now - last)) -ge 600 ]; then
-    code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
+    code="$(curl -sS "${NET[@]}" -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
             -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
             --data '{"event_type":"addon-sync"}' "https://api.github.com/repos/$REPO/dispatches")"
     if [ "$code" = "204" ]; then echo "$now" > "$STATE/dispatch.time"; log "asked GitHub to analyze the sync"
@@ -179,12 +255,13 @@ fi
 tick() {  # tick <event_type> <min seconds between> <state file>
   now="$(date +%s)"; last="$(cat "$STATE/$3" 2>/dev/null || echo 0)"
   [ $((now - last)) -ge "$2" ] || return 0
-  code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
+  code="$(curl -sS "${NET[@]}" -o /dev/null -w '%{http_code}' -X POST -H @"$AUTH" \
           -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
           --data "{\"event_type\":\"$1\"}" "https://api.github.com/repos/$REPO/dispatches")"
   if [ "$code" = "204" ]; then echo "$now" > "$STATE/$3"; else log "$1 failed: HTTP $code"; fi
 }
-if [ "${HEARTBEAT:-1}" = 1 ]; then
+# (without a token every tick would be refused: a 401 logged twice every 5 minutes)
+if [ "${HEARTBEAT:-1}" = 1 ] && [ -n "$TOKEN" ]; then
   tick collect-tick 840 collect-tick.time
   tick nixxle-tick 270 nixxle-tick.time
 fi
@@ -194,7 +271,7 @@ fi
 # 21 days, so the collect workflow imports each upload into backfill/auctionator/ on the data branch.
 AUC_TAG="sync-auctionator"
 AUC_EVERY="${AUC_EVERY:-21600}"
-GH=(-sS -H @"$AUTH" -H "Accept: application/vnd.github+json")
+GH=(-sS "${NET[@]}" -H @"$AUTH" -H "Accept: application/vnd.github+json")
 
 release_id() {  # prints the release id (creates the release once); leaves its JSON in $STATE/release.json
   local code
@@ -224,7 +301,8 @@ upload_asset() {  # $1 local file, $2 asset name
     curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
   fi
   tmp="$(mktemp)"
-  code="$(curl "${GH[@]}" -o "$tmp" -w '%{http_code}' -X POST -H "Content-Type: application/octet-stream" \
+  # (~4 MB over a slow uplink can take minutes: a longer ceiling than the other calls; curl keeps the last one)
+  code="$(curl "${GH[@]}" --max-time 600 -o "$tmp" -w '%{http_code}' -X POST -H "Content-Type: application/octet-stream" \
           --data-binary @"$1" "https://uploads.github.com/repos/$REPO/releases/$rid/assets?name=$2")"
   if [ "$code" = "201" ]; then rm -f "$tmp"; return 0; fi
   log "auctionator upload failed: HTTP $code"
@@ -246,9 +324,11 @@ if [ -n "$TOKEN" ]; then
     now="$(date +%s)"
     last="$(cat "$when" 2>/dev/null || echo 0)"
     if [ "$moved" = 0 ] && [ $((now - last)) -lt "$AUC_EVERY" ]; then continue; fi
-    if upload_asset "$av" "Auctionator-$alias.lua"; then
+    snap="$(snapshot "$av")" || continue
+    sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
+    if upload_asset "$snap" "Auctionator-$alias.lua"; then
       echo "$sum" > "$stamp"; echo "$now" > "$when"
-      log "uploaded Auctionator for $alias ($(wc -c < "$av" | tr -d ' ') bytes)"
+      log "uploaded Auctionator for $alias ($(wc -c < "$snap" | tr -d ' ') bytes)"
       if [ "$moved" = 1 ]; then
         if aid="$(asset_id "Auctionator-$old.lua")"; then
           curl "${GH[@]}" -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$aid" || true
@@ -263,7 +343,8 @@ fi
 ADDON_DIR="$WOW_DIR/Interface/AddOns/WowGold"
 if [ -d "$ADDON_DIR" ]; then
   tmp="$(mktemp)"
-  if curl -sSf --max-time 60 -o "$tmp" "$DATA_URL" && head -c 200 "$tmp" | grep -qE "WowGoldData|Generated by wowgold" \
+  # (a plain GET, safe to repeat: two retries over a passing GitHub Pages hiccup)
+  if curl -sSf --connect-timeout 15 --max-time 60 --retry 2 --retry-delay 5 -o "$tmp" "$DATA_URL" && head -c 200 "$tmp" | grep -qE "WowGoldData|Generated by wowgold" \
      && inert "$tmp"; then
     if ! cmp -s "$tmp" "$ADDON_DIR/WowGold_Data.lua"; then
       mv "$tmp" "$ADDON_DIR/WowGold_Data.lua"

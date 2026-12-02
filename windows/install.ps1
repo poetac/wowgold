@@ -3,7 +3,8 @@
 # (wrapped in a block so nothing it sets stays behind in your PowerShell window)
 & {
     $ErrorActionPreference = "Stop"
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    # add TLS 1.2 (Windows PowerShell 5.1 may offer only 1.0/1.1, which GitHub refuses), keeping 1.3 where present
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Repo = "poetac/wowgold"
     $Dir = Join-Path $env:LOCALAPPDATA "WowGold"
@@ -19,14 +20,16 @@
 
     Write-Host "2/4  Paste your GitHub token and press Enter. It stays hidden and is saved encrypted for your Windows user only."
     $secure = Read-Host -Prompt "Token" -AsSecureString
-    $secure | Export-Clixml -Path $TokenFile
 
     Write-Host "3/4  Testing the token (this starts Nixxle once) ..."
-    $token = (New-Object System.Net.NetworkCredential("", $secure)).Password
+    # (a pasted token can carry a space or line end; saved trimmed so the heartbeat sends exactly what GitHub issued)
+    $token = (New-Object System.Net.NetworkCredential("", $secure)).Password.Trim()
+    $secure = ConvertTo-SecureString $token -AsPlainText -Force
+    $secure | Export-Clixml -Path $TokenFile
     $h = @{ Authorization = "Bearer $token"; Accept = "application/vnd.github+json"; "User-Agent" = "wowgold-heartbeat" }
     $ok = $true
     try {
-        Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/dispatches" -Headers $h -Method Post -Body '{"event_type":"nixxle-tick"}' -ContentType "application/json" | Out-Null
+        Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/dispatches" -Headers $h -Method Post -Body '{"event_type":"nixxle-tick"}' -ContentType "application/json" -TimeoutSec 60 | Out-Null
         Write-Host "     GitHub accepted it." -ForegroundColor Green
     } catch {
         $ok = $false
@@ -37,7 +40,7 @@
 
     if ($ok) {
         Write-Host "4/4  Creating the scheduled task '$TaskName' ..."
-        $arg = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $Target + '"'
+        $arg = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $Target + '"'
         $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arg
         $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
         $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable

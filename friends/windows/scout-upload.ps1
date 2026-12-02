@@ -8,17 +8,28 @@
 # It sends one file, WowGoldScout.lua: the prices you saw at the auction house and any /scout bug reports. Nothing
 # else leaves your PC. It goes to a Discord webhook the owner made for you: that link only posts into one Discord
 # channel, and the owner can switch it off at any time. No GitHub account or token is involved.
+#
+# Written for the Windows PowerShell 5.1 every Windows 10/11 has (no PowerShell 7 syntax), and plain ASCII: 5.1 reads
+# a script without a byte order mark in the PC's own code page. tests/test_windows_uploaders.py runs it under pwsh.
 param([switch]$Install, [switch]$Uninstall, [string]$WowDir = "")
 
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 may still offer only TLS 1.0/1.1, which Discord refuses; add 1.2 (keeping 1.3 if present).
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+Add-Type -AssemblyName System.Net.Http
 $Home_ = Join-Path $env:LOCALAPPDATA "GoblinScout"
 $Conf = Join-Path $Home_ "config.json"
 $State = Join-Path $Home_ "state"
 $Log = Join-Path $Home_ "upload.log"
 $Task = "Goblin Scout upload"
+$Settle = 2
+if ($env:SETTLE) { $Settle = [int]$env:SETTLE }
 New-Item -ItemType Directory -Force -Path $State | Out-Null
 
-function Log($m) { Add-Content -Path $Log -Value ("{0} {1}" -f (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"), $m) }
+# A log that can't be written (an editor or antivirus holding it) must not stop the upload.
+function Log($m) {
+  try { Add-Content -Path $Log -Value ("{0} {1}" -f (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"), $m) } catch { }
+}
 
 if ($Uninstall) {
   Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
@@ -29,11 +40,13 @@ if ($Uninstall) {
 if ($Install) {
   if (-not $WowDir) {
     foreach ($c in @("C:\Program Files (x86)\World of Warcraft\_forever_", "C:\Program Files\World of Warcraft\_forever_")) {
-      if (Test-Path (Join-Path $c "Interface")) { $WowDir = $c; break }
+      if (Test-Path -LiteralPath "$c\Interface") { $WowDir = $c; break }
     }
   }
   if (-not $WowDir) { $WowDir = Read-Host "Where is your World of Warcraft _forever_ folder?" }
-  if (-not (Test-Path (Join-Path $WowDir "Interface"))) { throw "No Interface folder in $WowDir: is that the _forever_ folder?" }
+  # Explorer's "Copy as path" puts quotes around it, and a pasted line can carry spaces
+  $WowDir = $WowDir.Trim().Trim('"').TrimEnd('\')
+  if (-not (Test-Path (Join-Path $WowDir "Interface"))) { throw "No Interface folder in ${WowDir}: is that the _forever_ folder?" }
   $src = Join-Path $PSScriptRoot "..\..\addon\WowGoldScout"
   if (-not (Test-Path (Join-Path $src "Scout.lua"))) { throw "Run this from the unzipped wowgold folder (addon\WowGoldScout is missing)." }
   $dst = Join-Path $WowDir "Interface\AddOns\WowGoldScout"
@@ -41,35 +54,112 @@ if ($Install) {
   Copy-Item -Path (Join-Path $src "*") -Destination $dst -Force
   Write-Host "Goblin Scout installed in $dst"
   $sec = Read-Host "Paste the upload link the owner sent you (it starts with https://discord.com/api/webhooks/)" -AsSecureString
-  $url = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+  # (NetworkCredential reads a SecureString the same way on every Windows; no unmanaged copy left behind)
+  $url = (New-Object System.Net.NetworkCredential("", $sec)).Password.Trim()
   if ($url -notmatch '^https://(discord|discordapp)\.com/api/webhooks/\d+/[\w-]+$') { throw "That doesn't look like a Discord webhook link." }
   @{ wow_dir = $WowDir; webhook_url = $url } | ConvertTo-Json | Set-Content -Path $Conf -Encoding UTF8
   icacls $Conf /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
   Copy-Item -Path $PSCommandPath -Destination (Join-Path $Home_ "scout-upload.ps1") -Force
-  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"{0}`"" -f (Join-Path $Home_ "scout-upload.ps1"))
+  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"{0}`"" -f (Join-Path $Home_ "scout-upload.ps1"))
   $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 10)
-  Register-ScheduledTask -TaskName $Task -Action $action -Trigger $trigger -Force | Out-Null
+  # A task's defaults skip it on battery and stop it when the laptop unplugs, and don't catch up after sleep: a
+  # friend playing on a laptop would never upload. One copy at a time, and a run never lasts past the next one.
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+    -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 9)
+  Register-ScheduledTask -TaskName $Task -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
   Write-Host "Done. Visit the auction house; the next /reload or logout saves what you saw, and it is sent within 10 minutes."
-  Write-Host "Check: Get-Content $Log -Tail 5. In game: /scout shows what it holds."
+  Write-Host "Check: Get-Content `"$Log`" -Tail 5. In game: /scout shows what it holds."
   exit 0
 }
 
+# The game writes the file at logout and /reload; a run that starts meanwhile would send half of it. Send a copy,
+# and only if the file didn't change for $Settle seconds and its last line closes the table (`}`) or is a one-line
+# `Name = value`. A copy that stays odd across two runs is sent anyway (this delays, it never blocks).
+function Get-Snapshot([string]$File, [string]$Key) {
+  $copy = Join-Path $State "$Key.snap"
+  try { Copy-Item -LiteralPath $File -Destination $copy -Force } catch { Log "the game is still writing the file; next run"; return $null }
+  if ($Settle -gt 0) { Start-Sleep -Seconds $Settle }
+  if ((Get-FileHash -LiteralPath $File -Algorithm SHA1).Hash -ne (Get-FileHash -LiteralPath $copy -Algorithm SHA1).Hash) {
+    Log "the game is still writing the file; next run"; return $null
+  }
+  $bytes = [IO.File]::ReadAllBytes($copy)
+  $from = [Math]::Max(0, $bytes.Length - 4096)
+  $tail = [Text.Encoding]::UTF8.GetString($bytes, $from, $bytes.Length - $from).TrimEnd()
+  $last = $tail.Substring($tail.LastIndexOf("`n") + 1).Trim("`r")
+  $whole = ($last -ceq "}") -or (($last -match '^[A-Za-z_][A-Za-z0-9_]* = ') -and ($last -notmatch '[,{]$'))
+  $odd = Join-Path $State "$Key.odd"
+  if (-not $whole) {
+    $sum = (Get-FileHash -LiteralPath $copy -Algorithm SHA1).Hash
+    $seen = ""
+    if (Test-Path $odd) { $seen = ([string](Get-Content -LiteralPath $odd -Raw)).Trim() }
+    if ($seen -ne $sum) { Set-Content -LiteralPath $odd -Value $sum; Log "the file looks cut short; next run"; return $null }
+  }
+  Remove-Item -LiteralPath $odd -Force -ErrorAction SilentlyContinue
+  return $copy
+}
+
+# Posts the file to the webhook with .NET's own HTTP client: no curl.exe (older Windows 10 has none), and the link
+# never appears on a command line other programs can read or in a temporary file. Returns the HTTP status, 0 if
+# there was no answer (offline, timed out).
+function Send-File([string]$Url, [string]$Path) {
+  $client = New-Object System.Net.Http.HttpClient
+  $client.Timeout = [TimeSpan]::FromSeconds(120)
+  $form = New-Object System.Net.Http.MultipartFormDataContent
+  try {
+    $part = [System.Net.Http.ByteArrayContent]::new([IO.File]::ReadAllBytes($Path))
+    $part.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse("text/plain")
+    $form.Add($part, "files[0]", "WowGoldScout.lua")
+    $resp = $client.PostAsync($Url + "?wait=true", $form).GetAwaiter().GetResult()
+    return [int]$resp.StatusCode
+  } catch {
+    $script:SendError = $_.Exception.Message
+    return 0
+  } finally {
+    $form.Dispose(); $client.Dispose()
+  }
+}
+
 if (-not (Test-Path $Conf)) { Log "no upload link: run with -Install"; exit 0 }
-$cfg = Get-Content $Conf -Raw | ConvertFrom-Json
-# The link goes to curl in a file only this user can read, never on the command line.
-$k = New-TemporaryFile
+
+# One run at a time: a run by hand can meet the scheduled one, and the same file would be posted twice.
+$mutex = New-Object System.Threading.Mutex($false, "GoblinScoutUpload")
+$mine = $false
+try { $mine = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
+if (-not $mine) { exit 0 }
+
+$cfg = $null
 try {
-  Set-Content -Path $k -Value ('url = "{0}?wait=true"' -f $cfg.webhook_url) -Encoding ASCII
+  $cfg = Get-Content $Conf -Raw | ConvertFrom-Json
   $files = Get-ChildItem -Path (Join-Path $cfg.wow_dir "WTF\Account\*\SavedVariables\WowGoldScout.lua") -ErrorAction SilentlyContinue
   foreach ($f in $files) {
     $key = (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($f.FullName))) -Algorithm SHA1).Hash.Substring(0, 12)
-    $sum = (Get-FileHash -Path $f.FullName -Algorithm SHA1).Hash
     $stamp = Join-Path $State "$key.sha"
-    if ((Test-Path $stamp) -and ((Get-Content $stamp -Raw).Trim() -eq $sum)) { continue }
-    if ($f.Length -gt 9000000) { Log "file too large for Discord ($($f.Length) bytes)"; continue }
-    $code = & curl.exe -sS -K $k -o NUL -w "%{http_code}" --max-time 120 `
-      -F ("files[0]=@{0};filename=WowGoldScout.lua;type=text/plain" -f $f.FullName)
-    if ($code -eq "200" -or $code -eq "204") { Set-Content -Path $stamp -Value $sum; Log "sent ($($f.Length) bytes)" }
-    else { Log "upload failed: HTTP $code" }
+    $sent = ""
+    # (an empty stamp, from a run cut off while writing it, reads as $null: [string] keeps that from stopping every run)
+    if (Test-Path $stamp) { $sent = ([string](Get-Content -LiteralPath $stamp -Raw)).Trim() }
+    if ($sent -eq (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA1).Hash) { continue }
+    $snap = Get-Snapshot $f.FullName $key
+    if (-not $snap) { continue }
+    $size = (Get-Item -LiteralPath $snap).Length
+    if ($size -gt 9000000) { Log "file too large for Discord ($size bytes); /scout off and on, or ask the owner"; continue }
+    $script:SendError = ""
+    $code = Send-File $cfg.webhook_url $snap
+    if ($code -eq 200 -or $code -eq 204) {
+      Set-Content -LiteralPath $stamp -Value (Get-FileHash -LiteralPath $snap -Algorithm SHA1).Hash
+      Log "sent ($size bytes)"
+    } elseif ($code -eq 0) {
+      Log ("upload failed: no answer (" + $script:SendError.Replace([string]$cfg.webhook_url, "<link>") + ")")
+    } else {
+      Log "upload failed: HTTP $code"
+    }
+    Remove-Item -LiteralPath $snap -Force -ErrorAction SilentlyContinue
   }
-} finally { Remove-Item -Force $k -ErrorAction SilentlyContinue }
+} catch {
+  # say what went wrong in the log (the task runs hidden), never the link itself
+  $m = $_.Exception.Message
+  if ($cfg -and $cfg.webhook_url) { $m = $m.Replace([string]$cfg.webhook_url, "<link>") }
+  Log "error: $m"
+  exit 1
+} finally {
+  $mutex.ReleaseMutex()
+}

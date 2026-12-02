@@ -30,9 +30,16 @@ while i < len(args):
     if a == "-X": method = args[i + 1]; i += 2; continue
     if a in ("-H",): i += 2; continue
     if a in ("--data", "--data-binary"): data = args[i + 1]; i += 2; continue
-    if a == "--max-time": i += 2; continue
+    if a in ("--max-time", "--connect-timeout", "--retry", "--retry-delay", "-K"): i += 2; continue
     if a.startswith("-"): i += 1; continue
     url = a; i += 1
+with open(log + ".argv", "a") as fh:                       # every command line, for the leak checks
+    fh.write(json.dumps(args) + "\n")
+if os.environ.get("FAKE_OFFLINE"):                         # no network: curl prints 000 and fails
+    if wcode: sys.stdout.write("000")
+    sys.exit(6)
+if os.environ.get("FAKE_HANG") and "api.github.com" in (url or ""):
+    import time; time.sleep(float(os.environ["FAKE_HANG"]))
 state_path = os.environ["CURL_STATE"]
 st = json.load(open(state_path)) if os.path.exists(state_path) else {"release": False, "assets": []}
 code, body, raw = 200, "{}", None
@@ -122,18 +129,20 @@ def env(tmp_path):
     _exe(bin_ / "plutil", PLUTIL)
     _exe(bin_ / "security", SECURITY)
     _exe(bin_ / "shasum", SHASUM)
-    wow = tmp_path / "wow"
+    wow = tmp_path / "World of Warcraft" / "_forever_"           # the real folder has spaces in it
     sv = wow / "WTF" / "Account" / "TESTACCT7" / "SavedVariables"
     sv.mkdir(parents=True)
     (sv / "WowGold.lua").write_text("WowGoldDB = { chars = {} }\n")
     (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = {}\n")
     (wow / "Interface" / "AddOns" / "WowGold").mkdir(parents=True)
-    sync = tmp_path / "WowGoldSync"
+    sync = wow / "WowGoldSync"                                     # where install.sh puts it
     sync.mkdir()
     shutil.copy(REPO / "mac" / "wowgold-sync.sh", sync / "wowgold-sync.sh")
     (sync / "config").write_text(f'WOW_DIR="{wow}"\nREPO="poetac/wowgold"\nBRANCH="data"\nDATA_URL="https://raw.example/WowGold_Data.lua"\n')
+    tmpdir = tmp_path / "tmp"                                      # the run must leave nothing here
+    tmpdir.mkdir()
     e = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", CURL_LOG=str(tmp_path / "curl.log"),
-             CURL_STATE=str(tmp_path / "curl_state.json"))
+             CURL_STATE=str(tmp_path / "curl_state.json"), SETTLE="0", TMPDIR=str(tmpdir))
     return sync, wow, e, tmp_path / "curl.log"
 
 
@@ -306,3 +315,115 @@ def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(env):
         f.write_text("0\n")
     log.unlink(missing_ok=True)
     assert [c["url"].rsplit("/", 1)[1] for c in _run(sync, e) if c["method"] == "PUT"] == ["WowGoldScout.lua"]
+
+
+# ----------------------------------------------------------------------------- robustness
+def _puts(calls):
+    return [c["url"].rsplit("/", 1)[1] for c in calls if c["method"] == "PUT"]
+
+
+def test_a_half_written_savedvariables_file_waits(env):
+    """launchd starts the sync the moment the game starts writing: a file cut off mid-table isn't sent. A file that
+    stays the same but ends oddly is sent by the next run (the check delays, it never blocks for good)."""
+    sync, wow, e, log = env
+    sv = wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua"
+    sv.write_text('\nWowGoldDB = {\n\t["chars"] = {\n\t\t["a"] = 1,\n')        # cut off
+    calls = _run(sync, e)
+    assert "WowGold.lua" not in _puts(calls)
+    assert "looks cut short" in (sync / "sync.log").read_text()
+    log.unlink(missing_ok=True)
+    sv.write_text('\nWowGoldDB = {\n\t["chars"] = {\n\t\t["a"] = 1,\n\t},\n}\n')  # the game finished writing
+    calls = _run(sync, e)
+    sent = [c for c in calls if c["method"] == "PUT" and c["url"].endswith("/WowGold.lua")]
+    assert len(sent) == 1 and sent[0]["data_file"]["content"].endswith("},\n}\n")
+    # stable but odd (a last line the check doesn't know): held once, then sent
+    log.unlink(missing_ok=True)
+    sv.write_text('WowGoldDB = {\n}\nWowGoldNote = "two\\\nlines"\n')
+    assert "WowGold.lua" not in _puts(_run(sync, e))
+    log.unlink(missing_ok=True)
+    assert "WowGold.lua" in _puts(_run(sync, e))
+
+
+def test_offline_skips_quietly_and_says_so_once(env):
+    sync, wow, e, log = env
+    off = dict(e, FAKE_OFFLINE="1")
+    for _ in range(3):
+        _run(sync, off)
+    text = (sync / "sync.log").read_text()
+    assert text.count("offline") == 1 and "failed" not in text   # one line, not one per request per run
+    _run(sync, e)
+    text = (sync / "sync.log").read_text()
+    assert "online again" in text and "uploaded" in text
+
+
+def test_one_run_at_a_time_and_a_dead_runs_leftovers_are_cleared(env):
+    sync, wow, e, log = env
+    state = sync / "state"
+    state.mkdir(exist_ok=True)
+    (state / "lock").mkdir()
+    (state / "lock" / "pid").write_text(f"{os.getpid()}\n")       # a live run holds the lock
+    assert _run(sync, e) == []                                     # this one leaves at once
+    # the holder died (Mac shut down mid-run): its lock and its private folder are cleared, the run goes on
+    (state / "lock" / "pid").write_text("999999\n")
+    (state / "run.dead01").mkdir()
+    (state / "run.dead01" / "auth").write_text("Authorization: Bearer old\n")
+    assert "WowGold.lua" in _puts(_run(sync, e))
+    assert not (state / "lock").exists() and not list(state.glob("run.*"))
+
+
+def test_no_token_or_temp_file_outlives_the_run_and_every_request_has_a_deadline(env):
+    sync, wow, e, log = env
+    _run(sync, e)
+    assert not list(Path(e["TMPDIR"]).iterdir())                   # nothing left in the temp folder
+    assert not list((sync / "state").glob("run.*")) and not (sync / "state" / "lock").exists()
+    argvs = [json.loads(l) for l in Path(e["CURL_LOG"] + ".argv").read_text().splitlines()]
+    assert argvs and not any("test-token" in " ".join(a) for a in argvs)
+    for a in argvs:                                                # a hung request would stop the sync for good
+        assert "--max-time" in a, a
+
+
+def test_no_token_means_no_heartbeat_but_the_data_file_still_comes(env):
+    sync, wow, e, log = env
+    (log.parent / "bin" / "security").write_text("#!/bin/sh\nexit 44\n")
+    calls = _run(sync, e)
+    assert not [c for c in calls if c["method"] in ("PUT", "POST", "DELETE")]
+    assert (wow / "Interface/AddOns/WowGold/WowGold_Data.lua").exists()
+
+
+def test_install_survives_an_odd_folder_name_and_a_slow_bootout(tmp_path):
+    """install.sh writes a config the sync sources and a plist launchd parses, whatever the folder is called, and
+    waits out launchd when the old agent is still going away (bootstrap fails the first time)."""
+    import plistlib
+
+    if shutil.which("bash") is None:
+        pytest.skip("needs bash")
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    _exe(bin_ / "plutil", PLUTIL)
+    _exe(bin_ / "security", "#!/bin/sh\nexit 44\n")
+    _exe(bin_ / "sleep", "#!/bin/sh\nexit 0\n")
+    calls = tmp_path / "launchctl.log"
+    _exe(bin_ / "launchctl", f'''#!/bin/sh
+echo "$*" >> "{calls}"
+if [ "$1" = bootstrap ] && [ "$(grep -c bootstrap "{calls}")" -lt 2 ]; then
+  echo "Bootstrap failed: 5: Input/output error" >&2; exit 5
+fi
+exit 0
+''')
+    wow = tmp_path / 'World of Warcraft & "Co"' / "_forever_"
+    (wow / "WTF" / "Account" / "ACC 1" / "SavedVariables").mkdir(parents=True)
+    (wow / "Interface" / "AddOns").mkdir(parents=True)
+    home = tmp_path / "home"
+    home.mkdir()
+    e = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", HOME=str(home), WOW_DIR=str(wow))
+    p = subprocess.run(["bash", str(REPO / "mac" / "install.sh")], env=e, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wow / "Interface/AddOns/WowGold/WowGold.toc").exists()
+    sync = wow / "WowGoldSync"
+    got = subprocess.run(["bash", "-c", 'source "$1"; printf %s "$WOW_DIR"', "_", str(sync / "config")],
+                         capture_output=True, text=True).stdout
+    assert got == str(wow)
+    plist = plistlib.loads((home / "Library/LaunchAgents/com.poetac.wowgold.sync.plist").read_bytes())
+    assert plist["ProgramArguments"] == ["/bin/bash", str(sync / "wowgold-sync.sh")]
+    assert plist["WatchPaths"] == [str(wow / "WTF/Account/ACC 1/SavedVariables")]
+    assert calls.read_text().count("bootstrap") == 2
