@@ -192,7 +192,9 @@ def forecast_items(
     for item, r in view.iterrows():
         tags = set(r.get("tags") or [])
         lv = float(level.get(item, r["mkt"]))
-        if not lv or lv <= 0:
+        if math.isnan(lv):      # sold out for the last 12 hours (rows, no price): its level is the view's price, as
+            lv = float(r["mkt"])    # for an item with no recent rows; a NaN level stopped every forecast (round)
+        if not lv or not lv > 0:
             continue
         eff_now, _, _ = item_effect(tags, events, priors, now)
         base_now = math.log(lv) - eff_now

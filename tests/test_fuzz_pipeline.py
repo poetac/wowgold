@@ -849,3 +849,20 @@ def test_a_change_from_no_price_is_no_change_and_unknown_sales_never_read_nan():
     out = detect(view, Settings.load(), {}, None, None, 0, "2026-12-02")
     crash = [a for a in out if a["type"] == "crash"]
     assert crash and "no sales measured yet" in crash[0]["detail"] and "nan" not in crash[0]["detail"]
+
+
+def test_an_item_sold_out_for_twelve_hours_is_forecast_from_its_view_price():
+    """Rows with no price for the last 12 hours gave the item a NaN level, and round() stopped the forecast step for
+    every item (the Nov 30 failure's twin, one step earlier)."""
+    from wowgold.calendar import Calendar
+    from wowgold.forecast import Priors, forecast_items
+
+    now = datetime(2026, 12, 2, 12, tzinfo=timezone.utc)
+    view = pd.DataFrame({"mkt": [500.0, 800.0], "min": [490.0, 780.0], "tags": [[], []], "vol_daily": [0.05, 0.05],
+                         "hours": [200.0, 200.0], "data_quality": ["good", "good"]}, index=[1, 2])
+    ts = pd.date_range(now - timedelta(hours=11), now, freq="h")
+    hourly = pd.DataFrame({"ts": list(ts) * 2, "item": [1] * len(ts) + [2] * len(ts),
+                           "mkt": [np.nan] * len(ts) + [800.0] * len(ts)})
+    summ, pts = forecast_items(view, hourly, Calendar([], []), Priors({}), now, now - timedelta(days=28))
+    assert set(pts["item"]) == {1, 2} and pts["median"].notna().all()
+    assert abs(pts[(pts["item"] == 1) & (pts["label"] == "+1d")]["median"].iloc[0] - 500) < 25
