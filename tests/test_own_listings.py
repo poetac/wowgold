@@ -129,7 +129,9 @@ def test_his_listings_are_matched_followed_labelled_and_scored(m, world):
     # ran out in the gap with MEDIUM time left: only the upper bound
     assert cases[9]["truth"] == "expired" and (cases[9]["sold_lo"], cases[9]["sold_hi"]) == (0, 2)
     assert all(c["in_bar"] and c["gap_hours"] == 1.0 for c in r["cases"])
-    assert r["partial_fills"] == [{"item": 10, "units": 4, "sold_sure": 4, "sold_lo": 4, "sold_hi": 4, "gap_hours": 1.0}]
+    assert r["partial_fills"] == [{"item": 10, "units": 4, "sold_sure": 4, "sold_lo": 4, "sold_hi": 4, "gap_hours": 1.0,
+                                   "from": "raw"}]
+    assert r["hourly_rows"] == 0 and {c["from"] for c in r["cases"]} == {"raw"}
     b = r["bar"]
     assert (b["cases_in_bar"], b["sold"], b["cancelled_or_expired"], b["cancelled_or_expired_into_sold_lo"]) == (3, 1, 2, 1)
     assert b["verdict"].startswith("not enough cases yet")
@@ -191,3 +193,56 @@ def test_the_bar(m):
     assert m.verdict(missed)["verdict"].startswith("neither")
     few = [case("sold", 5)] * 18 + [case("cancelled", 0)] * 2 + [case("cancelled", 0, in_bar=False)] * 9
     assert m.verdict(few)["verdict"].startswith("not enough cases yet (20 of 20; 18 sold, 2 cancelled")
+
+
+# ----------------------------------------------------------------------- his hourly rows (learn/own_listings/)
+def _hour(ts, aid, item, before, after, lo=0, hi=0, sure=0, unit=30, tl="LONG"):
+    return {"ts": ts, "gap_h": 1.0, "id": aid, "item": item, "kind": "c", "qty_before": before, "qty_after": after,
+            "unit": unit, "tl_before": tl, "tl_after": "" if after == 0 else tl, "lo": lo, "hi": hi, "sure": sure}
+
+
+def test_his_hourly_rows_are_read_back_and_scored_every_hour(m, tmp_path):
+    """No raw snapshot holds the hour his listings left: the collector's rows score them. A fill in an hour the raw
+    pair also covers is counted once."""
+    from wowgold.own_hours import COLUMNS
+
+    raw = tmp_path / "raw"
+    ds = tmp_path / "ds"
+    raw.mkdir()
+    (ds / "ledger" / "events").mkdir(parents=True)
+    (ds / "learn" / "own_listings").mkdir(parents=True)
+    events = [
+        _post(-10, 20, 5, 30), _ev(-9.98, "posted", id=500),
+        _post(-9, 21, 2, 40), _ev(-8.98, "posted", id=501),
+        _post(-8, 22, 10, 20), _ev(-7.98, "posted", id=502),
+        _ev(175, "cancelled_now", id=500),                         # 12:21, hours before its end: cancelled
+        _ev(180, "sold", item=21, qty=2, subject="Auction successful: Cog (2)", net=76),
+        _ev(181, "sold", item=22, qty=4, subject="Auction successful: Nut (4)", net=76),
+    ]
+    (ds / "ledger" / "events" / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    t1, t2, t3 = "2026-12-05T10:26Z", "2026-12-05T11:26Z", "2026-12-05T12:26Z"
+    rows = [_hour(t1, 500, 20, 5, 5), _hour(t1, 501, 21, 2, 2, unit=40), _hour(t1, 502, 22, 10, 10, unit=20),
+            _hour(t2, 500, 20, 5, 5), _hour(t2, 501, 21, 2, 2, unit=40), _hour(t2, 502, 22, 10, 6, 4, 4, 4, unit=20),
+            _hour(t3, 500, 20, 5, 0, 5, 5, 0), _hour(t3, 501, 21, 2, 0, 2, 2, 0, unit=40),
+            _hour(t3, 502, 22, 6, 6, unit=20)]
+    pd.DataFrame(rows, columns=COLUMNS).to_csv(ds / "learn" / "own_listings" / "2026-12.csv", index=False)
+    # the raw pair of 10:26 and 11:26 also sees the fill of 502
+    s1 = [(500, 20, 5, 30, "LONG", "c"), (501, 21, 2, 40, "LONG", "c"), (502, 22, 10, 20, "LONG", "c")]
+    s2 = [(500, 20, 5, 30, "LONG", "c"), (501, 21, 2, 40, "LONG", "c"), (502, 22, 6, 20, "LONG", "c")]
+    for k, (when, book) in enumerate([("2026-12-05T10:26Z", s1), ("2026-12-05T11:26Z", s2)]):
+        _book(book).assign(ts=when).to_csv(raw / f"raw114_2026-12-0{k}.csv.gz", index=False)
+
+    r = m.run(ds, raw, 114)
+    assert r["hourly_rows"] == 9 and r["listings_with_hourly_rows"] == 3
+    assert r["match"] == {"by_id": 3} and r["logged_ids_found_with_their_item_qty_and_price"] == "3 of 3"
+    cases = {c["item"]: c for c in r["cases"]}
+    assert set(cases) == {20, 21} and {c["from"] for c in r["cases"]} == {"hourly"}
+    assert cases[20]["truth"] == "cancelled" and (cases[20]["sold_lo"], cases[20]["sold_hi"]) == (5, 5)
+    assert cases[21]["truth"] == "sold" and cases[21]["sold_lo"] == 2 and cases[21]["in_bar"]
+    assert r["partial_fills"] == [{"item": 22, "units": 4, "sold_sure": 4, "sold_lo": 4, "sold_hi": 4, "gap_hours": 1.0,
+                                   "from": "hourly"}]
+    assert r["bar"]["cancelled_or_expired_into_sold_lo"] == 1 and r["bar"]["sold_into_sold_lo"] == 1
+    # without any raw snapshot the rows alone give the same cases
+    r2 = m.run(ds, None, 114)
+    assert r2["snapshots"] == 0 and [c["item"] for c in r2["cases"]] == [c["item"] for c in r["cases"]]
+    assert "Alt" not in json.dumps(r2, default=str)

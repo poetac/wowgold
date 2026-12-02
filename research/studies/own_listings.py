@@ -17,11 +17,16 @@ This script
   4. puts beside it what diff_snapshots (the walk from market day Dec 1) counted for that very listing in sold_sure,
      sold_lo and sold_hi (its `per_listing` count), and scores the bar written in AGENDA.md before any number.
 
-Input: --data, a copy of the data branch (its ledger/events/*.jsonl), and --raw, a directory of raw snapshot files
+Input: --data, a copy of the data branch (its ledger/events/*.jsonl, and learn/own_listings/: every counted hour's
+row for each listing of his, written by the hourly collection from Dec 2026, src/wowgold/own_hours.py), and --raw
+(optional once those rows exist), a directory of raw snapshot files
 (raw<house>_<day>.csv.gz and rawb<house>_<day>.csv.gz from the monthly raw-YYYY-MM releases, columns id, item, qty,
 unit, tl, kind, ts; a file holding several values of ts, such as an hourly listing file a future collector might
 keep, is read as one snapshot per ts). A file without ts (the first raw files, before Nov 29) gets its time from the
 ids: ids grow with time, and his logged ids and the other snapshots' newest ids say when each was made.
+
+A listing of his with hourly rows is scored from them (the hour it left, and what the count put on it then); the raw
+snapshots score only the listings and fills those rows do not cover.
 
 Output: a small JSON of derived counts (no rows of the snapshots, no character names) and a printed summary.
 
@@ -39,6 +44,7 @@ import numpy as np
 import pandas as pd
 
 from wowgold.ledger import POST_HOURS, normalize_events
+from wowgold.own_hours import COLUMNS as HOUR_COLUMNS, load as load_hours
 from wowgold.snapshot import diff_snapshots
 
 BAR_GAP_HOURS = 1.5         # a pair further apart than this is reported, not scored (the count is made hourly)
@@ -359,7 +365,16 @@ def score(listings: list[dict], snaps: list[Snap]) -> dict:
     cache: dict = {}
     cases, fills = [], []
     for x in listings:
-        if x.get("gone_pair"):
+        h = x.get("hourly")
+        covered = set(h["ts"]) if h is not None else set()
+        gone = h[h["qty_after"] == 0] if h is not None else None
+        if gone is not None and len(gone):
+            r = gone.iloc[0]
+            gap = float(r["gap_h"])
+            cases.append({"item": x["item"], "qty": int(r["qty_before"]), "truth": x["end_label"], "tl": str(r["tl_before"]),
+                          "gap_hours": round(gap, 2), "estimated_time": False, "in_bar": gap <= BAR_GAP_HOURS,
+                          "sold_lo": int(r["lo"]), "sold_hi": int(r["hi"]), "sold_sure": int(r["sure"]), "from": "hourly"})
+        elif x.get("gone_pair"):
             k, j = x["gone_pair"]
             gap = (snaps[j].ts - snaps[k].ts).total_seconds() / 3600
             lo, hi, sure = counted(snaps, (k, j), x["item"], x["aid"], cache)
@@ -368,11 +383,18 @@ def score(listings: list[dict], snaps: list[Snap]) -> dict:
             cases.append({"item": x["item"], "qty": q, "truth": x["end_label"], "tl": tl, "gap_hours": round(gap, 2),
                           "estimated_time": bool(snaps[k].estimated or snaps[j].estimated),
                           "in_bar": gap <= BAR_GAP_HOURS and not (snaps[k].estimated or snaps[j].estimated),
-                          "sold_lo": lo, "sold_hi": hi, "sold_sure": sure})
+                          "sold_lo": lo, "sold_hi": hi, "sold_sure": sure, "from": "raw"})
+        if h is not None:
+            for r in h[(h["qty_after"] > 0) & (h["qty_after"] < h["qty_before"])].itertuples(index=False):
+                fills.append({"item": x["item"], "units": int(r.qty_before - r.qty_after), "sold_sure": int(r.sure),
+                              "sold_lo": int(r.lo), "sold_hi": int(r.hi), "gap_hours": round(float(r.gap_h), 2),
+                              "from": "hourly"})
         for k, j, units in x.get("fills") or []:
+            if f"{snaps[j].ts:%Y-%m-%dT%H:%MZ}" in covered:
+                continue                                   # that hour is in his hourly rows already
             lo, hi, sure = counted(snaps, (k, j), x["item"], x["aid"], cache)
             fills.append({"item": x["item"], "units": int(units), "sold_sure": sure, "sold_lo": lo, "sold_hi": hi,
-                          "gap_hours": round((snaps[j].ts - snaps[k].ts).total_seconds() / 3600, 2)})
+                          "gap_hours": round((snaps[j].ts - snaps[k].ts).total_seconds() / 3600, 2), "from": "raw"})
     return {"cases": cases, "partial_fills": fills, "bar": verdict(cases)}
 
 
@@ -400,19 +422,44 @@ def verdict(cases: list[dict]) -> dict:
     return out
 
 
-def run(data: Path, raw: Path, house: int | None = 114) -> dict:
+def attach_hours(listings: list[dict], hours: pd.DataFrame) -> int:
+    """Give each listing with a logged id its hourly rows (`hourly`, in time order); such a listing is found by its
+    id even where no raw snapshot holds it. Returns how many listings have rows."""
+    if hours is None or hours.empty:
+        return 0
+    by_id = {int(k): g.sort_values("ts").reset_index(drop=True) for k, g in hours.groupby("id")}
+    n = 0
+    for x in listings:
+        g = by_id.get(int(x["aid"])) if x.get("aid") else None
+        if g is not None:
+            x["hourly"] = g
+            x["how"] = "by_id"
+            n += 1
+    return n
+
+
+def run(data: Path, raw: Path | None, house: int | None = 114) -> dict:
     events = read_events(data)
-    snaps = place_snapshots(read_snapshots(raw, house), events)
+    snaps = place_snapshots(read_snapshots(raw, house), events) if raw else []
+    # the hourly rows are kept on his house only (game.houses.primary)
+    hours = load_hours(data) if house in (None, 114) else pd.DataFrame(columns=HOUR_COLUMNS)
     commodities = {int(i) for s in snaps for i in s.df.loc[s.df["kind"] == "c", "item"].unique()}
+    if not hours.empty:
+        commodities |= {int(i) for i in hours.loc[hours["kind"] == "c", "item"].unique()}
     listings = listings_from_posts(events, commodities)
-    if snaps:
-        first, last = snaps[0].ts, snaps[-1].ts
+    spans = [(snaps[0].ts, snaps[-1].ts)] if snaps else []
+    if not hours.empty:
+        hts = pd.to_datetime(hours["ts"], utc=True)
+        spans.append((hts.min() - pd.Timedelta(hours=float(hours["gap_h"].max())), hts.max()))
+    if spans:
+        first, last = min(a for a, _ in spans), max(b for _, b in spans)
         listings = [x for x in listings if (x["end"] or x["t"] + pd.Timedelta(hours=48)) > first and x["t"] < last]
     else:
         listings = []
     match(listings, snaps, id_points(snaps, events))
     for x in listings:
         follow(x, snaps)
+    with_hours = attach_hours(listings, hours)
     label(listings, events, item_names(data, events))
     checked = [x for x in listings if x["how"] == "by_id"]
     id_agrees = 0
@@ -421,9 +468,13 @@ def run(data: Path, raw: Path, house: int | None = 114) -> dict:
         if k is not None:
             row = snaps[k].df[snaps[k].df["id"] == x["aid"]].iloc[0]
             id_agrees += int(row["item"] == x["item"] and row["qty"] <= x["qty"] and int(row["unit"]) in x["units"])
+        elif x.get("hourly") is not None:
+            row = x["hourly"].iloc[0]
+            id_agrees += int(row["item"] == x["item"] and row["qty_before"] <= x["qty"] and int(row["unit"]) in x["units"])
     hows = pd.Series([x["how"] for x in listings], dtype="object")
     out = {
         "snapshots": len(snaps),
+        "hourly_rows": int(len(hours)), "listings_with_hourly_rows": with_hours,
         "snapshot_times": [{"at": s.ts.isoformat(timespec="minutes"), "estimated": s.estimated} for s in snaps],
         "posts_in_window": len({x["post"] for x in listings}), "listings_in_window": len(listings),
         "match": {k: int(v) for k, v in hows.value_counts().items()},
@@ -439,7 +490,8 @@ def run(data: Path, raw: Path, house: int | None = 114) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--data", required=True, type=Path, help="a copy of the data branch")
-    ap.add_argument("--raw", required=True, type=Path, help="a directory of raw snapshot files (outside the repository)")
+    ap.add_argument("--raw", type=Path, help="a directory of raw snapshot files (outside the repository); optional "
+                    "where learn/own_listings/ of --data covers the window")
     ap.add_argument("--house", type=int, default=114)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
@@ -447,12 +499,13 @@ def main() -> None:
     text = json.dumps(res, indent=1, default=str)
     if a.out:
         a.out.write_text(text)
-    print(f"snapshots: {res['snapshots']} ({sum(s['estimated'] for s in res['snapshot_times'])} timed from their ids)")
+    print(f"snapshots: {res['snapshots']} ({sum(s['estimated'] for s in res['snapshot_times'])} timed from their ids); "
+          f"hourly rows of his listings: {res['hourly_rows']} ({res['listings_with_hourly_rows']} listings)")
     print(f"his posts in their window: {res['posts_in_window']} ({res['listings_in_window']} listings); match: {res['match']}")
     print(f"logged ids found with the logged item, quantity and price: {res['logged_ids_found_with_their_item_qty_and_price']}")
     print(f"ends of the matched listings: {res['ends_of_matched']}")
     for c in res["cases"]:
-        print(f"  gone in a pair {c['gap_hours']}h apart{' (time from ids)' if c['estimated_time'] else ''}: {c['qty']} units, "
+        print(f"  [{c['from']}] gone in a pair {c['gap_hours']}h apart{' (time from ids)' if c['estimated_time'] else ''}: {c['qty']} units, "
               f"{c['tl']}, truth {c['truth']}; counted sure {c['sold_sure']}, lo {c['sold_lo']}, hi {c['sold_hi']}"
               f"{'' if c['in_bar'] else ' (outside the bar)'}")
     for f in res["partial_fills"]:
