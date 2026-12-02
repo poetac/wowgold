@@ -90,9 +90,16 @@ def market_table(view: pd.DataFrame, fc_summary: pd.DataFrame) -> list[dict]:
     return v.to_dict("records")
 
 
+# What the Market page (site/app.js viewMarket, and viewItem's fallback for items without a chart) reads from a row.
+# Everything else stays on the item pages: market.json is the one big file a phone downloads.
+MARKET_FIELDS = ("item", "name", "tags", "min", "mkt", "qty", "sold_day_lo", "turnover_day", "chg_24h", "chg_7d",
+                 "band_pos", "best_median", "best_target", "exp_return_best")
+_WHOLE = {"min", "mkt", "qty", "best_median", "turnover_day", "sold_day_lo"}
+
+
 def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
-    """The market table for the dashboard: named or valuable items only, biggest markets first, no empty fields,
-    whole copper. Keeps the file small enough for a phone."""
+    """The market table for the dashboard: named or valuable items only, biggest markets first, only the fields the
+    page shows, no empty fields, whole copper, forecast days as dates. Keeps the file small enough for a phone."""
     def value(r):
         try:
             return float(r.get("mkt") or 0) * float(r.get("qty") or 0)
@@ -103,14 +110,18 @@ def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
     out = []
     for r in keep[:limit]:
         c = {}
-        for k, v in r.items():
-            if v is None or (isinstance(v, float) and v != v) or v == [] or v == "":
+        for k in MARKET_FIELDS:
+            v = r.get(k)
+            if k == "tags" and isinstance(v, (list, tuple)):
+                v = [t for t in v if t != "curated"]          # every tracked item has it; the page hides it
+            if v is None or (isinstance(v, float) and v != v) or (isinstance(v, (list, tuple, str)) and len(v) == 0):
                 continue
-            if k in ("min", "mkt", "qty", "b10", "b50", "b90", "vendor_sell", "cap", "best_median", "turnover_day", "d10", "cost10",
-                     "sold_day_lo", "sold_day_hi", "n") and isinstance(v, (int, float)):
-                v = int(round(v))
-            elif isinstance(v, float):
-                v = round(v, 3)
+            if k in _WHOLE and isinstance(v, (int, float, np.integer, np.floating)):
+                v = int(round(float(v)))
+            elif k == "best_target":
+                v = str(v)[:10]                                # the page shows the day only
+            elif isinstance(v, (float, np.floating)):
+                v = round(float(v), 3)
             c[k] = v
         out.append(c)
     return out
