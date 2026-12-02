@@ -699,9 +699,52 @@ def run_case(base, workdir: Path, names: list[str], seed: int = 0) -> list[str]:
         tag = "" if k == len(c.earlier) else f"[run at {now:%m-%d %H:%M}] "
         problems += [tag + p for p in check_outputs(ctx, paths.site_out)]
         problems += [f"{tag}logged: {m}" for m in logged.messages if EXC_NAME.search(m)]
+    lua_path = paths.site_out / "addon" / "WowGold_Data.lua"
+    if lua_path.exists():
+        problems += addon_problems(lua_path.read_text(encoding="utf-8"), c.now)
     if FUZZ_SITE:
         problems += site_problems(paths.site_out)
     return problems
+
+
+def addon_problems(lua_text: str, now: datetime) -> list[str]:
+    """The data file in the addon itself (tests/test_addon.py's mocked WoW, when lupa is installed): no field dropped
+    for having the wrong kind, and every page of the in-game ledger drawn (the debug report draws them all, the
+    auction house panel open) with no caught UI error. About 0.3 s."""
+    try:
+        import test_addon as ta
+    except Exception:  # noqa: BLE001  (lupa not installed: test_addon skips itself at import)
+        return []
+    lua = ta.LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(ta.MOCK)
+    lua.execute(f"T = {int(now.timestamp())}")
+    ns = lua.table()
+    out = []
+    try:
+        for f in ta.addon_files():
+            if f == "WowGold_Data.lua":
+                ta.compile_chunk(lua, lua_text, f)("WowGold", ns)
+            else:
+                ta._load(lua, ta.ADDON / f, ns)
+        lua.execute(ta.AH)
+        g = ta.login(lua)
+        g.FIRE("AUCTION_HOUSE_SHOW")
+        g.SlashCmdList["GOBLINLEDGER"]("debug")
+        for page in ("quests", "wagers", "flips", "bags", "arena", "scout"):
+            g.SlashCmdList["GOBLINLEDGER"](page)
+    except Exception as exc:  # noqa: BLE001
+        return [f"addon: {type(exc).__name__}: {str(exc)[:300]}"]
+    dropped = ta._list(lua.eval("WowGold.dataDropped"))
+    if dropped:
+        out.append(f"addon dropped fields of the wrong kind: {dropped[:8]}")
+    for e in ta._list(lua.eval("WowGoldDB.uiErrors")):
+        out.append(f"addon UI error: {e.get('where')}: {str(e.get('err'))[:200]}")
+    rep = ta._to_py(lua.eval("WowGoldDB.uiReport")) or {}
+    for line in rep.get("lines") or []:
+        if re.search(r"\bnan\b|\binf\b|-?nan\(|1\.#IND|1\.#INF", str(line)):
+            out.append(f"addon report: {str(line)[:160]}")
+            break
+    return out
 
 
 # the dashboard itself on the fuzzed output (WOWGOLD_FUZZ_SITE=1, needs Node Playwright and Chrome: ~6 s a case)
