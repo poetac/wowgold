@@ -699,6 +699,49 @@ def run_case(base, workdir: Path, names: list[str], seed: int = 0) -> list[str]:
         tag = "" if k == len(c.earlier) else f"[run at {now:%m-%d %H:%M}] "
         problems += [tag + p for p in check_outputs(ctx, paths.site_out)]
         problems += [f"{tag}logged: {m}" for m in logged.messages if EXC_NAME.search(m)]
+    if FUZZ_SITE:
+        problems += site_problems(paths.site_out)
+    return problems
+
+
+# the dashboard itself on the fuzzed output (WOWGOLD_FUZZ_SITE=1, needs Node Playwright and Chrome: ~6 s a case)
+FUZZ_SITE = os.environ.get("WOWGOLD_FUZZ_SITE", "") not in ("", "0")
+SITE_PAGES = ["today", "bets", "holdings", "crafting", "market", "arena", "research", "calendar", "status"]
+
+
+def site_problems(site_out: Path) -> list[str]:
+    """Every page in a headless browser (tests/site_smoke.js), phone and desk, plus three item pages and one item with
+    no file: no script error, no page that failed to load, no "undefined"/"NaN"/"Infinity"/"null" in its text."""
+    import functools
+    import subprocess
+    import threading
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    items = sorted((site_out / "data" / "items").glob("*.json"))[:3] if (site_out / "data" / "items").exists() else []
+    pages = SITE_PAGES + [f"item/{p.stem}" for p in items] + ["item/987654"]
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site_out)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        res = subprocess.run(["node", str(Path(__file__).parent / "site_smoke.js"),
+                              f"http://127.0.0.1:{httpd.server_address[1]}", ",".join(pages)],
+                             capture_output=True, text=True, timeout=300)
+    finally:
+        httpd.shutdown()
+    if res.returncode != 0:
+        return [f"site smoke: exit {res.returncode}: {res.stderr[-500:]}"]
+    out = json.loads(res.stdout.strip().splitlines()[-1])
+    problems = []
+    for key, r in out.items():
+        if r["errors"]:
+            problems.append(f"site {key}: script errors {r['errors'][:3]}")
+        if r["h1"].startswith("Couldn't load"):
+            problems.append(f"site {key}: page failed to load")
+        if r.get("bad"):
+            problems.append(f"site {key}: shows {r['bad']}")
     return problems
 
 

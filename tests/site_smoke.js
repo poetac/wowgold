@@ -37,6 +37,8 @@ async function smoke() {
         stale: !document.getElementById("stale").hidden,
         offline: !document.getElementById("offline").hidden,
         fresh: document.getElementById("fresh").textContent,
+        // text a formatter let through: a missing field or a non-finite number shown as words (the fuzz checks it)
+        bad: (document.getElementById("view").innerText.match(/\bundefined\b|\bNaN\b|-?Infinity|\[object Object\]|\bnull\b/g) || []).slice(0, 5),
       }));
       out[`${kind}:${p}`] = { ...r, errors: errs.slice() };
     }
