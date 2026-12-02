@@ -152,6 +152,11 @@ authored "Goblin Ledger sync", not by the GitHub account.
   catch holds. The log is append-only;
   `ledger.normalize_events` repairs older addon versions' sale rows when they're read (the net-0 duplicate of each
   sale dropped, quantity from the mail subject, gross = net + cut - deposit).
+- `loot/`, `money/`, `quests/`, `progress/<YYYY-MM>.jsonl`: his income logs (docs/ADDON.md "Income"), each row once
+  (`key`: a hash of the whole row), read with `ledger.load_income(store, kind)`. `farming.yield_stats` measures his
+  own gathering from `loot/` (shown in `plan.json: farm.yields` beside the assumed yields; a finding once there are
+  enough sessions). `inventory.json` also carries each character's `xp, xpMax, xpRested, xpAt` and
+  `reps {faction id: {name, standing, value, min, max}}, repsAt` (the newest reading wins).
 - `autobets.jsonl`: purchases matched to a suggestion within 72h (play-money bets): `event_key, item, name, qty,
   entry, cost` (the purchase's total: the Amount Paid on its auction mail), `target, target_date, suggestion, kind`.
   Read through `ledger.load_autobets`, which adds the cost to older rows from the event log and replaces the linked
