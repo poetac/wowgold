@@ -56,7 +56,7 @@ Houses (from Dec 2, 2026; `game.houses.hourly`): all seven. 114 Horde Normal (pr
 (`state/tracked.json`, up to `tracking.max_hourly_items`, ~1,200 items) with every column, as plain CSV. Every other
 house keeps the first `tracking.secondary_hourly_items` (1,500: the whole list) of the same list. 117 Blackwater
 Normal keeps every column (the Blackwater view, its anomaly checks and the item pages read them; the top 300 only
-until Dec 2). The compact houses (`game.houses.hourly_compact`: 111, 113, 120, 124, 116, hourly from Dec 2; daily
+until Dec 2; the live advice that reads 117, the Blackwater view behind the anomaly checks and item pages, still reads only the first `tracking.secondary_advice_items` (300) of the list, `pipeline.advice_rows`). The compact houses (`game.houses.hourly_compact`: 111, 113, 120, 124, 116, hourly from Dec 2; daily
 rows only before) keep `ts, item, n, qty, min, mkt, d25, sold_lo, sold_hi, new_qty, gap_h, sold_sure`
 (`store.COMPACT_HOURLY_COLUMNS`): the level, the lowest, real supply and the sales estimate, not the order-book shape
 (`p10, p25, p50, d5, d10, cost10` read blank). Every house but the primary gzips each closed UTC day

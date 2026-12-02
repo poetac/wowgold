@@ -156,3 +156,44 @@ def test_settings_make_every_house_hourly():
     assert s.gzip_hourly_houses == [h for h in s.hourly_houses if h != 114]
     assert not settings_errors(s.raw)
     assert settings_errors({"game": {"houses": {"hourly_compact": "111"}}})
+
+
+def test_the_blackwater_advice_keeps_the_items_it_had(collected):
+    from wowgold.pipeline import advice_rows
+
+    tracked = collected["tracked"]
+    rows = collected["store"].load_hourly(117, days=3, end=datetime(2026, 11, 26, 13, tzinfo=timezone.utc))
+    assert advice_rows(rows, tracked, 4).equals(rows.reset_index(drop=True))        # the cap of the test run
+    kept = advice_rows(rows, tracked, 2)
+    assert set(kept["item"].astype(int)) == set(tracked[:2]) and len(kept) < len(rows)
+    assert advice_rows(rows, None, 2) is rows                                          # no tracked list: unchanged
+    assert advice_rows(rows.iloc[:0], tracked, 2).empty
+
+
+def test_the_pipeline_reads_the_advice_cap_of_300():
+    from wowgold.config import Paths, Settings
+
+    s = Settings.load(Paths())
+    assert int(s.get("tracking.secondary_advice_items")) == 300
+
+
+def test_analyze_limits_the_blackwater_view_to_the_advice_items(collected, tmp_path, monkeypatch):
+    import shutil
+    from datetime import timedelta
+
+    from wowgold.config import Paths
+    from wowgold.pipeline import analyze, load_context
+
+    shutil.copytree(collected["store"].root, tmp_path / "data")
+    monkeypatch.setenv("WOWGOLD_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("WOWGOLD_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("WOWGOLD_SITE_OUT", str(tmp_path / "site"))
+    tracked = collected["tracked"]
+    Store(tmp_path / "data", tmp_path / "cache").write_json("state/tracked.json", {"day": "2026-11-26", "items": tracked})
+    settings = collected["settings"]
+    monkeypatch.setitem(settings.raw["tracking"], "secondary_advice_items", 2)
+    ctx = load_context(Paths(), settings)
+    ctx.now = datetime(2026, 11, 26, 13, 20, tzinfo=timezone.utc)
+    analyze(ctx)
+    assert set(ctx.bw_hourly["item"].astype(int)) == set(tracked[:2])       # 4 kept hourly, 2 read by the advice
+    assert ctx.now - timedelta(days=1) < ctx.bw_hourly["ts"].max().to_pydatetime() <= ctx.now

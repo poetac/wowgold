@@ -57,6 +57,8 @@ tracking:
   max_hourly_items: 1500      # hourly rows are kept for at most this many items on the primary house
   secondary_hourly_items: 1500 # ...and the first this many of the tracked list on every other hourly house (300 until
                                # Dec 2; now the whole tracked list, ~1,200: see docs/DATA.md for the sizes)
+  secondary_advice_items: 300 # ...but the live advice on other houses (the Blackwater view: anomalies, item pages)
+                              # reads only the first this many, the set it read before Dec 2; the rest feed the forecast
   top_turnover_items: 700     # auto-tracked by gold traded per day
   top_listed_value_items: 300 # auto-tracked by gold listed (useful before sales history exists)
   metadata_fetch_per_run: 600 # new item ids looked up in the static API per run
