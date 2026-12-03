@@ -17,6 +17,12 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   `windows/wowgold-heartbeat.ps1`. Tested by `tests/test_windows_sync.py` under pwsh, and on his PC under Windows
   PowerShell 5.1 (`WOWGOLD_PWSH=powershell.exe`).
 - Installed on his PC from the branch. Uploads wait for his token (`-SetToken`, Contents: Read and write).
+- **Installing from a Claude desktop session on Windows**: the app is a packaged (MSIX) app, so what its shell
+  writes under `%LOCALAPPDATA%` lands in `Packages\Claude_*\LocalCache\Local\` and the scheduled task (outside the
+  package) can't see it: the task "runs" with result 0 and does nothing. Run the installer through a one-off
+  scheduled task instead (or have him run it). Run by the owner from his own PowerShell, nothing of this applies.
+- The `conhost --headless` launcher is now seen working on a real PC (Windows 11 build 26300): no window, the task
+  waits for PowerShell.
 - Open: the full suite on Windows has about 19 failures that are Windows-only (`fork`, `\` paths, cp1252 reads);
   CI on Linux is the reference.
 
