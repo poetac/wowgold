@@ -21,8 +21,8 @@ summary is `docs/notes/2026-11-28-overnight.md`._
   writes under `%LOCALAPPDATA%` lands in `Packages\Claude_*\LocalCache\Local\` and the scheduled task (outside the
   package) can't see it: the task "runs" with result 0 and does nothing. Run the installer through a one-off
   scheduled task instead (or have him run it). Run by the owner from his own PowerShell, nothing of this applies.
-- The `conhost --headless` launcher is now seen working on a real PC (Windows 11 build 26300): no window, the task
-  waits for PowerShell.
+- The `conhost --headless` launcher runs the script under Task Scheduler on a real PC (Windows 11 build 26300).
+  Whether a window flashes is still to be watched by him.
 - Open: the full suite on Windows has about 19 failures that are Windows-only (`fork`, `\` paths, cp1252 reads);
   CI on Linux is the reference.
 
