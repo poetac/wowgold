@@ -10,6 +10,16 @@ and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
 
+## Dec 3, ~noon Phoenix: the sync on Windows (pull request, not merged)
+- He now also plays on a Windows desktop (WoW Forever in `C:\Program Files (x86)\World of Warcraft\_forever_`).
+  `windows/wowgold-sync.ps1` + `windows/install-sync.ps1` port the Mac sync to a scheduled task: uploads, the
+  analysis dispatch, Auctionator, the data file (same inert check), the weekly backup copy. The ticks stay with
+  `windows/wowgold-heartbeat.ps1`. Tested by `tests/test_windows_sync.py` under pwsh, and on his PC under Windows
+  PowerShell 5.1 (`WOWGOLD_PWSH=powershell.exe`).
+- Installed on his PC from the branch. Uploads wait for his token (`-SetToken`, Contents: Read and write).
+- Open: the full suite on Windows has about 19 failures that are Windows-only (`fork`, `\` paths, cp1252 reads);
+  CI on Linux is the reference.
+
 ## Dec 2, ~12:30 to 3 am Phoenix: forecasting, overnight (pull request #19, not merged)
 - **v2 is live** (#17 merged; his card). Every house's tracked goods are hourly from the next collection run.
 - **Wager cards on an hourly clock** (`wagers.sim_clock: hourly`, `wagers.hourly_noise: fitted`; both off): 24 steps a

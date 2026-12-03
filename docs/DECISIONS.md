@@ -840,3 +840,7 @@ Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens,
   lock, private temp folder, staged Auctionator replace, said-once refusals) is re-ported onto its workflow_dispatch
   heartbeat and private sync repository. The Mac's and PC's workflow_dispatch ticks carry `source` `mac` / `pc`, so
   their runs are titled "... from the Mac/PC" and the health check still counts them as the owner's ticks.
+- **The PC gets the Mac sync as its own scheduled task** (Dec 3, owner: "can't you make it?"), separate from the
+  heartbeat: a PC can play, stay on, or both. Its uploads use a random alias of its own; the pipeline already merges
+  several uploads of one account by their timestamps. With the heartbeat's token (Actions only) present, the sync
+  starts the analysis with it, as the Mac does with its dispatch token.
