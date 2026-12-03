@@ -253,6 +253,9 @@ def test_item_cap_keeps_the_rows_in_budget():
     assert caps == sorted(caps, reverse=True) and all(c >= wk.MIN_ITEMS for c in caps)
     c = wk.item_cap(28, 5)
     assert 5 * 112 * 7 * 5 * c <= wk.ROW_BUDGET
+    # hourly origins: six times the rows per item, so the cap falls unless the budget grows with it
+    assert wk.item_cap(7, 5, step_h=1.0) < wk.item_cap(7, 5)
+    assert wk.item_cap(4, 5, budget=6 * wk.ROW_BUDGET, step_h=1.0) is None
 
 
 # ------------------------------------------------------------------------------------------------ red team fixes

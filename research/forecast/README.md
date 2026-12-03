@@ -19,6 +19,11 @@ How good the price forecast is, measured by a causal replay; method and numbers 
   frozen model's freeze date (`frozen.json`: name, commit, date), with the code and config of its freeze commit;
   every (model, house, day, horizon) scored once, when all the day's origins have their targets, and kept in
   `weekly/forward.json` (per-day sums, so every forward day so far pools exactly). The exam stays a separate run.
+  On a bigger machine (the owner's Windows PC, Dec 3, 2026): `--step-h 1` takes an origin every hour instead of every
+  6 (dev mode only; the forward test keeps 6), `--processes 5 --reps 4000 --row-budget 60000000` walks the five houses
+  at once with every tracked item, and `WOWGOLD_BOOT_DEVICE=cuda` (with PyTorch and a CUDA GPU) runs the bootstrap's
+  weighted sums on the GPU: the same draws in the same order, the same intervals as numpy, 13-26 times faster at
+  300-800 thousand rows. Without that variable, or without torch, nothing changes.
 
 ## Dec 2, 2026: what was found
 - **The legacy forecast is the 12-hour median with a band.** Events and drift move it by under 1% at these horizons.
