@@ -534,7 +534,8 @@ def main(argv: list[str] | None = None) -> int:
             for h in a.houses]
     if a.processes > 1 and len(jobs) > 1:
         import multiprocessing as mp
-        with mp.get_context("fork").Pool(min(a.processes, len(jobs))) as pool:
+        method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"   # spawn: Windows
+        with mp.get_context(method).Pool(min(a.processes, len(jobs))) as pool:
             out = pool.map(_worker, jobs)
     else:
         out = [_worker(j) for j in jobs]
