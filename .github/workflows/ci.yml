@@ -4,8 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["src/**", "tests/**", "addon/**", "mac/**", "site/**", "config/**", "pyproject.toml", "requirements/**",
-            ".github/**", "ops/**"]
+    paths: ["src/**", "tests/**", "addon/**", "mac/**", "windows/**", "friends/**", "research/**/*.py", "site/**",
+            "config/**", "pyproject.toml", "requirements/**", ".github/**", ".githooks/**", "ops/**"]
 
 # A newer push to the same branch (or PR) makes the running check moot: cancel it instead of queueing behind it.
 # CI writes nothing, so cancelling is always safe (unlike the data-writer group, which queues).

@@ -45,13 +45,15 @@ archive or building models from it. Blizzard's API data is kept as raw rows for 
 2. In `config/settings.yaml`, set `game.houses.primary` to your house (ids in `docs/API_NOTES.md`; Horde Normal is
    114, Alliance Normal 111) and `owner.professions` to yours (optionally `owner.reach` until the addon syncs).
 3. Follow `docs/SETUP.md`: a Blizzard API client (two repository secrets), GitHub Pages, optionally a Discord
-   webhook and the Mac sync. Everything runs in GitHub Actions; nothing needs a server.
+   webhook and the sync (`mac/` on a Mac, `windows/` on a PC). Everything runs in GitHub Actions; nothing needs a server.
 4. Copy `addon/WowGold` into `_forever_/Interface/AddOns/`. Auctionator is optional but recommended.
 
 ## For whoever works on it next
 Start with [CLAUDE.md](CLAUDE.md), then [docs/STATUS.md](docs/STATUS.md) (where things stand) and
-[docs/DECISIONS.md](docs/DECISIONS.md) (why). `pip install -e ".[dev]"` and `pytest -q` must stay green; the test
-suite runs the addon inside a mocked WoW client and the whole pipeline on simulated and backfill-only data.
+[docs/DECISIONS.md](docs/DECISIONS.md) (why). [docs/DEVELOPING.md](docs/DEVELOPING.md) sets up a working copy on a
+Mac, Windows or WSL and describes the workflow: a branch and a pull request for every change, squash-merged when CI
+is green. `pytest -q` must stay green; the test suite runs the addon inside a mocked WoW client and the whole
+pipeline on simulated and backfill-only data.
 
 Everything here is public on purpose, including the bets. No gold buying, no botting, nothing against Blizzard's
 terms.
