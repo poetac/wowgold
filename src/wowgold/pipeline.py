@@ -430,6 +430,9 @@ def analyze(ctx: Context) -> None:
         held = {}
         h = ledger.holdings(ctx.inv)
         if not h.empty:
+            # what is already posted is not stock to sell into a spike (Fel-Tainted Flesh, Dec 4: alerted 11 minutes
+            # after he had listed both)
+            h = h[h["container"] != "auctions"]
             held = h.groupby("item")["qty"].sum().to_dict()
         idx_change = None
         if not ctx.view.empty and "chg_24h" in ctx.view:
@@ -498,12 +501,14 @@ def analyze(ctx: Context) -> None:
                                  loot=ledger.load_income(ctx.store, "loot"))
         ctx.plan["farm"] = ctx.farm
         # one call per item: spikes on things you gather become farming calls, then alerts split into headlines
-        # (worth 50s+ to you) and quiet lines
+        # (worth alerts.floor_gold or more to you) and quiet lines
         every = ctx.plan.get("alerts", []) + ctx.plan.get("quiet_alerts", [])
         farming.reconcile_spikes(ctx.farm, every, ctx.meta)
         planned = {x["item"] for x in ctx.plan.get("sell", []) + ctx.plan.get("hold", [])}
         paused = bool(((ctx.plan.get("capital") or {}).get("play_money") or {}).get("paused"))
-        ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(every, planned, paused)
+        ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(
+            every, planned, paused, floor=int(ctx.plan.get("alert_floor") or plan_mod.ALERT_WORTH),
+            kept={int(k["item"]) for k in ctx.plan.get("kept") or []})
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
@@ -789,8 +794,8 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         if not disc.enabled:
             ctx.health["alerts"] = "discord not configured"
             return
-        # only alerts worth his time reach his phone: the Quest Log's headline alerts (50s+ to him, or on his farm
-        # list), never the quiet lines (an unconfirmed Classic vendor price, a 14c spike)
+        # only alerts worth his time reach his phone: the Quest Log's headline alerts (alerts.floor_gold or more to
+        # him), never the quiet lines (an unconfirmed Classic vendor price, a 14c spike)
         n = disc.anomalies(ctx.plan.get("alerts") or [], site_url)
         n += disc.targets_hit(ctx.plan.get("sell", []))
         tz = ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix"))

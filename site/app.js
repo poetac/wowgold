@@ -473,7 +473,7 @@ async function viewToday(paint) {
 
   const loudAlerts = alerts.length ? section("Alerts", alerts.map(alertCard)) : null;
   const quietLine = quiet.length ? h("details", { class: "quiet" },
-    h("summary", null, `${quiet.length} minor alert${quiet.length > 1 ? "s" : ""} (each worth under 50s to you)`),
+    h("summary", null, `${quiet.length} minor alert${quiet.length > 1 ? "s" : ""} (each worth under ${moneyText(plan.alert_floor || 10000)} to you)`),
     h("ul", { class: "list compact" }, quiet.map(a => h("li", null, h("span"), h("span", { class: "what" }, a.item ? itemLink(a.item, a.headline) : a.headline), h("span"),
       h("div", { class: "why" }, a.action))))) : null;
 

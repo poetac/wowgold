@@ -796,7 +796,8 @@ class Bot:
             lines.append(f"• Alert: {_cut(a.get('headline'), 90)}: {_cut(a.get('action'), 80)}")
         quiet = plan.get("quiet_alerts") or []
         if quiet:
-            lines.append(f"({len(quiet)} minor alert{'s' if len(quiet) != 1 else ''} worth under 50s each: see the dashboard)")
+            fl = fmt(int(plan.get("alert_floor") or 10_000))
+            lines.append(f"({len(quiet)} minor alert{'s' if len(quiet) != 1 else ''} worth under {fl} each: see the dashboard)")
         return _fit(lines, more="the dashboard has the rest.")
 
     def cmd_wagers(self, args) -> str:
