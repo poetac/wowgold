@@ -42,7 +42,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log;
   `research/studies/`: studies of the collected houses (a script and its write-up; derived numbers only, the
   archives are read from a directory outside the repo).
-- `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
+- `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `windows/`: the same sync as a
+  scheduled task (`install-sync.ps1`), and the PC heartbeat. `site/`: dashboard (no build step).
 - `.github/workflows/`: collect, research (weekly/on demand), research-apply, ci, discord (Nixxle + the decision
   inbox, docs/DISCORD.md). GitHub's own schedule almost never fires for this repository: the Mac sync is the
   heartbeat (an `addon-sync` repository_dispatch starts collect about every 15 minutes and Nixxle every 5 while the

@@ -537,8 +537,9 @@ def _launcher_block(path: str) -> list[str]:
     return [line.strip() for line in block.splitlines() if line.strip()]
 
 
-def test_both_windows_installers_carry_the_same_launcher_block():
+def test_the_windows_installers_carry_the_same_launcher_block():
     assert _launcher_block("windows/install.ps1") == _launcher_block("friends/windows/scout-upload.ps1")
+    assert _launcher_block("windows/install.ps1") == _launcher_block("windows/install-sync.ps1")
 
 
 def test_the_jscript_launcher_starts_powershell_hidden_and_waits(tmp_path):
@@ -684,7 +685,8 @@ def test_windows_heartbeat_loop_asks_a_refused_token_once_an_hour_and_stops_when
 
 
 # ============================================================================= PowerShell 5.1 compatibility
-PS_SCRIPTS = ["windows/install.ps1", "windows/wowgold-heartbeat.ps1", "friends/windows/scout-upload.ps1"]
+PS_SCRIPTS = ["windows/install.ps1", "windows/wowgold-heartbeat.ps1", "windows/install-sync.ps1", "windows/wowgold-sync.ps1",
+              "friends/windows/scout-upload.ps1"]
 
 AST_CHECK = r'''
 $bad = @()
