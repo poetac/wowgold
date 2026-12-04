@@ -119,6 +119,11 @@ causal split (the wobble fitted with the spikes, on the other four houses before
 - v2's band costs the hourly clock a little on hits, doubles and profits ([+.005, +.011], [+.0005, +.003],
   [+.016, +.025] out of time) and helps limit fills. The case for `sim_clock: hourly` + `hourly_noise: fitted` is
   strong on these 1-2 day cases; past two days it is untested. Owner's decision.
+- **Re-run Dec 3, 2026** on the archives to Dec 2 (84,499 cases, 56,138 out of time; same script, same cut, fitted
+  wobble): the verdict holds. Out of time, the hourly clock beats the daily one on hits ([-.028, -.009] legacy band,
+  [-.037, -.014] v2), doubles and profits, and beats the base rate on hits (BSS +0.09 legacy, +0.06 v2) and doubles
+  (+0.04, +0.03). It now says too little on limit fills (48-57% said, 61% happened; BSS -0.09 / -0.04), and v2's band
+  still costs it a little on hits and profits ([+.002, +.009], [+.008, +.020]).
 
 ## How it was fitted (wowgold.calibrate)
 
