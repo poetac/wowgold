@@ -714,28 +714,29 @@ MIN_ITEMS = 150
 
 
 def item_cap(n_days: int, n_houses: int, budget: int = ROW_BUDGET, horizons=HORIZONS,
-             forecasters=FORECASTERS) -> int | None:
+             forecasters=FORECASTERS, step_h: float = STEP_H) -> int | None:
     """Items per house that keep the scored rows within `budget` (origins every 6 h over `n_days` archive days, every
     horizon and forecaster), or None when every tracked item fits (about 1,100 per house). The sample is fixed by
     the seed, so the same items come back week after week while they stay liquid."""
-    origins = max(int(n_days * 24 / STEP_H), 1)
+    origins = max(int(n_days * 24 / step_h), 1)
     cap = int(budget / max(n_houses * origins * len(horizons) * len(forecasters), 1))
     return None if cap >= 1500 else max(cap, MIN_ITEMS)
 
 
 def dev(archives, data, out_dir: Path, today: str, history_days, processes: int | None = None,
         reps: int = 400, houses=DEV_HOUSES, horizons=HORIZONS, forecasters=FORECASTERS,
-        budget: int = ROW_BUDGET, stage: Path | None = None) -> dict:
+        budget: int = ROW_BUDGET, stage: Path | None = None, step_h: float = STEP_H) -> dict:
     """The development houses' backtest. With `stage`, the report and the log line go there (merge_stage records
-    them), not into `out_dir`."""
+    them), not into `out_dir`. `step_h`: hours between origins (6 on the runner; 1 on a big box gives six times the
+    origins, the same items and horizons)."""
     import wowgold.backtest as bt
     if set(houses) & set(bt.HOLDOUT):
         raise SystemExit(f"houses {sorted(set(houses) & set(bt.HOLDOUT))} are the holdout: never on a dev run")
     t0 = time.time()
     n_days = max((len(archive_days(archives, h)) for h in houses), default=0)
-    cap = item_cap(n_days, len(houses), budget, horizons, forecasters)
+    cap = item_cap(n_days, len(houses), budget, horizons, forecasters, step_h)
     res = bt.run(list(houses), archives, processes=processes, reps=reps, horizons=tuple(horizons),
-                 forecasters=list(forecasters), data=data, step_h=STEP_H, window_h=WINDOW_H, universe="tracked",
+                 forecasters=list(forecasters), data=data, step_h=step_h, window_h=WINDOW_H, universe="tracked",
                  history_days=history_days, max_items=cap, seed=0)
     res.pop("_rows", None)
     sc = res["scores"]
@@ -744,14 +745,14 @@ def dev(archives, data, out_dir: Path, today: str, history_days, processes: int 
     odays = sorted({d["day"] for d in sc["by_day"]})
     res["weekly"] = {"date": today, "origin_days": odays, "horizons_scored": got, "horizons_without_targets": missing,
                      "archive_days": {str(h): archive_days(archives, h) for h in houses},
-                     "history_days": history_days, "max_items": cap, "wall_seconds": round(time.time() - t0, 1)}
+                     "history_days": history_days, "max_items": cap, "step_h": step_h, "wall_seconds": round(time.time() - t0, 1)}
     dest = out_dir if stage is None else stage
     dest.mkdir(parents=True, exist_ok=True)
     md = [f"# Weekly forecast backtest, {today} (development houses)", "",
           f"Origin market days {odays[0] if odays else '-'} to {odays[-1] if odays else '-'} ({len(odays)}); "
           f"horizons scored {', '.join(f'{h:g}' for h in got)}d"
           + (f"; no targets yet for {', '.join(f'{h:g}' for h in missing)}d" if missing else "")
-          + f". History per origin: {history_days} days (the live run's window). "
+          + f". Origins every {step_h:g} h. History per origin: {history_days} days (the live run's window). "
           + (f"Items: a fixed random sample of {cap} tracked items per house (seed 0), to stay within "
              f"{budget:,} scored rows. " if cap else "Items: every tracked liquid item. ")
           + f"Run time {res['weekly']['wall_seconds']}s.",
@@ -834,6 +835,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--history-days", type=float, default=None,
                     help="days of hourly history per origin (default: tracking.history_days_for_signals; for "
                          "--forward, the frozen commit's own)")
+    ap.add_argument("--step-h", type=float, default=STEP_H,
+                    help="dev mode: hours between origins (default 6; 1 on a machine with the cores and memory)")
     ap.add_argument("--stage", default=None,
                     help="write the reports, new forward entries and log lines here, not into --out-dir "
                          "(then: weekly.py merge-stage --stage DIR)")
@@ -862,7 +865,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(f"dev houses only: {list(DEV_HOUSES)}")
         hd = a.history_days if a.history_days is not None else _history_days(ROOT)
         res = dev(archives, a.data, out_dir, a.date, hd, processes=a.processes, reps=a.reps, houses=a.houses,
-                  budget=a.row_budget, stage=stage)
+                  budget=a.row_budget, stage=stage, step_h=a.step_h)
         print(dev_line(res))
     return 0
 

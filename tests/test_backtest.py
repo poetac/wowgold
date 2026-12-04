@@ -153,3 +153,32 @@ def test_load_variant_from_file(tmp_path):
     name, fn = bt.load_variant(f"{p}:f=mine")
     assert name == "mine" and fn(None, None, None, (), None) is None
     assert bt.load_variant("wowgold.backtest:naive_last")[0] == "naive_last"
+
+
+# ------------------------------------------------------------------------------------------------ GPU bootstrap
+def _boot_frames(n_items=60, n_orig=30, seed=1):
+    rng = np.random.default_rng(seed)
+    idx = pd.MultiIndex.from_product([[111, 113], range(n_orig), range(n_items)],
+                                     names=["house", "origin", "item"]).to_frame(index=False)
+    idx["h"], idx["day"] = 1.0, (idx["origin"] // 12).astype(str)
+    a, b = idx.copy(), idx.copy()
+    a["ae"], b["ae"] = np.abs(rng.standard_t(3, len(a))) * 0.15, np.abs(rng.standard_t(3, len(b))) * 0.17
+    a["crps"], b["crps"] = a["ae"] * 0.7, b["ae"] * 0.72
+    a.loc[rng.random(len(a)) < 0.05, "crps"] = np.nan
+    return a, b
+
+
+def test_bootstrap_stays_on_numpy_unless_asked(monkeypatch):
+    monkeypatch.delenv("WOWGOLD_BOOT_DEVICE", raising=False)
+    assert bt._torch_device() is None
+
+
+def test_gpu_bootstrap_matches_numpy(monkeypatch):
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA device")
+    a, b = _boot_frames()
+    monkeypatch.delenv("WOWGOLD_BOOT_DEVICE", raising=False)
+    cpu = bt.bootstrap_pair(a, b, reps=200, seed=3)
+    monkeypatch.setenv("WOWGOLD_BOOT_DEVICE", "cuda")
+    assert bt.bootstrap_pair(a, b, reps=200, seed=3) == cpu

@@ -68,6 +68,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import math
+import os
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -633,6 +634,16 @@ def bootstrap_pair(a: pd.DataFrame, b: pd.DataFrame, reps: int = 400, seed: int 
         return 1 - ma / max(mb, 1e-9), dm, dc
 
     point = stats(np.ones(len(j)))
+    gpu = _torch_device()
+    if gpu is not None:
+        # the same draws from the same generator, in the same order; only the weighted sums run on the GPU
+        wds, wcs = [], []
+        for _ in range(reps):
+            wds.append(rng.multinomial(nd, np.full(nd, 1.0 / nd)))
+            wcs.append(rng.multinomial(nc, np.full(nc, 1.0 / nc)))
+        dr = _boot_stats_torch(gpu, wds, wcs, d_codes, c_codes,
+                               ea, eb, oa, ob, sa, sb, ca, cb, has_crps)
+        return _boot_result(j, nd, nc, point, dr)
     draws = []
     for _ in range(reps):
         wd = rng.multinomial(nd, np.full(nd, 1.0 / nd))
@@ -641,7 +652,65 @@ def bootstrap_pair(a: pd.DataFrame, b: pd.DataFrame, reps: int = 400, seed: int 
         if w.sum() <= 0:
             continue
         draws.append(stats(w))
-    dr = np.array(draws)
+    return _boot_result(j, nd, nc, point, np.array(draws))
+
+
+def _torch_device():
+    """The CUDA device when the owner's big box asks for it (WOWGOLD_BOOT_DEVICE=cuda and torch sees a GPU), else
+    None: the runner and the tests always take the numpy path."""
+    if os.environ.get("WOWGOLD_BOOT_DEVICE", "").lower() != "cuda":
+        return None
+    try:
+        import torch
+    except ImportError:
+        return None
+    return torch.device("cuda") if torch.cuda.is_available() else None
+
+
+def _boot_stats_torch(dev, wds, wcs, d_codes, c_codes, ea, eb, oa, ob, sa, sb, ca, cb, has_crps) -> np.ndarray:
+    """bootstrap_pair's stats for every replicate at once, in chunks that fit the GPU's memory. Weights are integers
+    (draw counts), so the cumulative sums behind the weighted medians are exact (int64) and pick the same row as the
+    numpy path; the means are float64 sums in another order (they agree to ~1e-12)."""
+    import torch
+    if not wds:
+        return np.zeros((0, 3))
+    n = len(ea)
+    t = lambda x, dt=torch.float64: torch.as_tensor(np.ascontiguousarray(x), dtype=dt, device=dev)  # noqa: E731
+    dcode, ccode = t(d_codes, torch.int64), t(c_codes, torch.int64)
+    toa, tob = t(oa, torch.int64), t(ob, torch.int64)
+    tsa, tsb = t(sa), t(sb)
+    diff = t(ea - eb)
+    hc = t(has_crps.astype(np.int64), torch.int64)
+    cdiff = t(np.nan_to_num(ca) - np.nan_to_num(cb))
+    WD, WC = t(np.stack(wds), torch.int64), t(np.stack(wcs), torch.int64)
+    chunk = max(1, int(1.5e8 // max(n, 1)))
+    out = []
+    for s in range(0, len(wds), chunk):
+        w = WD[s:s + chunk][:, dcode] * WC[s:s + chunk][:, ccode]              # (B, n) int64
+        tw = w.sum(1)
+        keep = tw > 0
+        w, tw = w[keep], tw[keep]
+        if not len(w):
+            continue
+
+        def wmed(w, order, sv):
+            cw = torch.cumsum(w[:, order], 1)
+            # numpy: searchsorted(cw, cw[-1] / 2.0), side left, on a float target; cw is integer, so the first
+            # index with cw >= total / 2 is the first with 2 * cw >= total
+            idx = torch.searchsorted(2 * cw, cw[:, -1:].contiguous(), right=False).clamp(max=n - 1)
+            return sv[idx[:, 0]]
+        ma, mb = wmed(w, toa, tsa), wmed(w, tob, tsb)
+        wf = w.to(torch.float64)
+        dm = (diff * wf).sum(1) / tw.to(torch.float64)
+        wc = w * hc
+        wcs_ = wc.sum(1)
+        dc = torch.where(wcs_ > 0, (cdiff * wc.to(torch.float64)).sum(1) / wcs_.clamp(min=1).to(torch.float64),
+                         torch.full_like(dm, float("nan")))
+        out.append(torch.stack([1 - ma / mb.clamp(min=1e-9), dm, dc], 1).cpu().numpy())
+    return np.concatenate(out) if out else np.zeros((0, 3))
+
+
+def _boot_result(j, nd, nc, point, dr: np.ndarray) -> dict:
 
     def ci(i):
         x = dr[:, i][np.isfinite(dr[:, i])]
@@ -752,7 +821,10 @@ def run(houses: list[int], archives: Path | str, processes: int | None = None, r
     processes = processes if processes is not None else min(len(jobs), 4)
     if processes > 1 and len(jobs) > 1:
         import multiprocessing as mp
-        with mp.get_context("fork").Pool(processes) as pool:
+        # fork on Linux and macOS (the runner, the Mac); Windows has only spawn, which re-imports the package in each
+        # process: slower to start, the same results (every house is walked from its own arguments)
+        method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
+        with mp.get_context(method).Pool(processes) as pool:
             res = pool.map(_worker, jobs)
     else:
         res = [_worker(j) for j in jobs]
