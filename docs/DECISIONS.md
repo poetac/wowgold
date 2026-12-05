@@ -875,3 +875,6 @@ keeps its own rule: its daily block commits to its main.
   bind-on-equip gear in his bags or bank is left out of alerts (it may be worn) but stays in the sell list. Goods he
   bought lately to resell (Craftsman's Writs) are no longer counted as supplies: their spikes are his to sell into
   (the owner, Dec 5: the Writ alert was "a great alert").
+- **Dec 5: selling what he holds has a lower floor** (owner, decision card): a spike on stock he already holds alerts
+  from 50s (`alerts.floor_held_gold`; 5g at 60, half the main floor, the session's reading). It is one post with
+  nothing to buy. Everything else keeps the 1g floor.

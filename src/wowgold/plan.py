@@ -312,8 +312,9 @@ def build_plan(
 
     crafts = [c for c in cooldowns if c.get("ready")][:4]
     floor = alert_floor(settings, level)
+    held_floor = min(floor, alert_floor(settings, level, "alerts.floor_held_gold"))
     alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")),
-                                 floor=floor, kept=supplies(kept))
+                                 floor=floor, kept=supplies(kept), held_floor=held_floor)
     events = []
     for e in upcoming[:5]:
         days = (e.start - now).total_seconds() / 86400
@@ -339,6 +340,7 @@ def build_plan(
         "small_stuff": small[:12],
         "kept": kept,
         "alert_floor": floor,
+        "alert_floor_held": held_floor,
         "buy": buys,
         "hold": holds[:10],
         "craft": crafts,
@@ -431,12 +433,13 @@ def sell_batch(sells: list[dict], cut: float = 0.05) -> dict | None:
             "text": f"{' and '.join(what).capitalize()} in one visit: about {fmt(gold)}, {minutes} minute{'s' if minutes != 1 else ''}."}
 
 
-def alert_floor(settings, level: int | None) -> int:
+def alert_floor(settings, level: int | None, key: str = "alerts.floor_gold") -> int:
     """The least an alert must be worth to him (copper) at his level: `alerts.floor_gold` maps a character level to the
-    floor from that level up ({1: 1.0, 60: 10.0}: 1g below 60, 10g at 60)."""
-    table = settings.get("alerts.floor_gold", None) if settings is not None else None
+    floor from that level up ({1: 1.0, 60: 10.0}: 1g below 60, 10g at 60). `alerts.floor_held_gold` is the floor for
+    selling what he already holds into a spike (one post, nothing to buy): 50s below 60 (owner, Dec 5), 5g at 60."""
+    table = settings.get(key, None) if settings is not None else None
     if not isinstance(table, dict) or not table:
-        return ALERT_WORTH
+        return ALERT_WORTH if key == "alerts.floor_gold" else ALERT_WORTH // 2
     steps = sorted((int(k), float(v)) for k, v in table.items())
     lv = int(level or 0)
     gold = steps[0][1]
@@ -475,14 +478,17 @@ def supplies(kept: list[dict]) -> set[int]:
 
 
 def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False, floor: int = ALERT_WORTH,
-                 kept: set[int] | None = None) -> tuple[list[dict], list[dict]]:
+                 kept: set[int] | None = None, held_floor: int | None = None) -> tuple[list[dict], list[dict]]:
     """(headline alerts worth at least `floor` to him, quiet one-liners). An item already in the sell or hold list gets
     one call: the alert keeps its numbers but points at the list instead of giving a second, different instruction.
     While the War Chest waits for riding, buy-and-relist ideas (crashes, Blackwater) are quiet lines. `kept`: his
     supplies and tools (plan "kept"), which he does not sell, so a spike or a supply move on them is worth nothing to
     him (two Skinning Knives made a "1.9g" spike alert, Nov 29). Nothing reaches the headlines below the floor: market
-    moves, vendor price changes and spikes on what he gathers included."""
+    moves, vendor price changes and spikes on what he gathers included. `held_floor`: the lower floor for a spike on
+    what he already holds (selling it is one post; the owner, Dec 5: the Craftsman's Writ alert, about 50s, "a great
+    alert")."""
     kept = kept or set()
+    held_floor = floor if held_floor is None else min(floor, held_floor)
     loud, quiet = [], []
     for a in anomalies:
         a = dict(a)
@@ -495,7 +501,8 @@ def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False,
         if a.get("item") in planned and a.get("type") in ("spike", "supply_drop", "supply_surge"):
             a["action"] = "It's in your Sell/Hold list above: that's the call for it."
         promoted = a.get("gathered") and a.get("type") == "spike" and a.get("item") not in kept
-        if a["worth"] >= floor and (promoted or not a.get("quiet")):
+        own = a.get("type") == "spike" and float((a.get("numbers") or {}).get("held") or 0) > 0
+        if a["worth"] >= (held_floor if own else floor) and (promoted or not a.get("quiet")):
             loud.append(a)
         else:
             quiet.append(a)

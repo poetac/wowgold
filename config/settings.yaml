@@ -158,6 +158,9 @@ alerts:
   # 10g at 60. Below it: a quiet line on the dashboard. Why: questing pays a few gold an hour at 39, and every AH
   # action is manual (docs/DECISIONS.md, Dec 4).
   floor_gold: {1: 1.0, 60: 10.0}
+  # Selling what he already holds into a spike is one post with nothing to buy: its floor is lower (owner, Dec 5,
+  # decision card: 50s; the Craftsman's Writ alert, about 50s, was "a great alert"). At 60: half the floor, 5g.
+  floor_held_gold: {1: 0.5, 60: 5.0}
   max_per_run: 8
   mention_on_urgent: false
   # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales

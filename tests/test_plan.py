@@ -620,3 +620,15 @@ def test_the_sync_keeps_what_the_addon_says_is_soulbound():
     merged = {}
     ledger._merge_char(merged, {"name": "Edgarr", "bags": {"at": 5, "items": {"15934": 1}}})
     assert "bound" not in merged["bags"]          # an older addon: not known
+
+
+def test_selling_what_he_holds_into_a_spike_has_the_lower_floor():
+    """Owner, Dec 5: spikes on stock he holds alert from 50s (the Craftsman's Writ alert, about 50s, was "a great
+    alert"); everything else keeps the 1g floor."""
+    writ = {"type": "spike", "item": 264121, "headline": "Craftsman's Writ spiked", "action": "x", "severity": 1.0,
+            "numbers": {"min": 333, "median": 35, "held": 18, "sold_day": 36}}
+    flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 6000}}
+    loud, quiet = P.split_alerts([writ, flip], set(), floor=10_000, held_floor=5_000)
+    assert [a["headline"] for a in loud] == ["Craftsman's Writ spiked"] and [a["headline"] for a in quiet] == ["Flip"]
+    cfg = type("S", (), {"get": staticmethod(lambda k, d=None: {"alerts.floor_held_gold": {1: 0.5, 60: 5.0}}.get(k, d))})()
+    assert P.alert_floor(cfg, 39, "alerts.floor_held_gold") == 5_000 and P.alert_floor(cfg, 60, "alerts.floor_held_gold") == 50_000

@@ -511,7 +511,8 @@ def analyze(ctx: Context) -> None:
         paused = bool(((ctx.plan.get("capital") or {}).get("play_money") or {}).get("paused"))
         ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(
             every, planned, paused, floor=int(ctx.plan.get("alert_floor") or plan_mod.ALERT_WORTH),
-            kept=plan_mod.supplies(ctx.plan.get("kept") or []))
+            kept=plan_mod.supplies(ctx.plan.get("kept") or []),
+            held_floor=ctx.plan.get("alert_floor_held"))
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
