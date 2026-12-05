@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
+from . import alert_feedback, archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
 from .alerts import Discord
 from .analytics import (JUMP_COLUMNS, RESET_COLUMNS, attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index,
                         market_view)
@@ -513,6 +513,16 @@ def analyze(ctx: Context) -> None:
             every, planned, paused, floor=int(ctx.plan.get("alert_floor") or plan_mod.ALERT_WORTH),
             kept=plan_mod.supplies(ctx.plan.get("kept") or []),
             held_floor=ctx.plan.get("alert_floor_held"), leveling=ctx.plan.get("alert_mode") == "leveling")
+        # his 👍/👎 on past alerts (alert_feedback): a kind of alert he keeps turning down, or an item he just turned
+        # down, goes to the quiet lines. It only ever quiets; floors move by research finding.
+        try:
+            gate = alert_feedback.gate(store, s, ctx.now)
+            ctx.plan["alerts"], ctx.plan["quiet_alerts"] = alert_feedback.apply(
+                ctx.plan["alerts"], ctx.plan["quiet_alerts"], gate, ctx.now.strftime("%Y-%m-%d"))
+            ctx.plan["alert_feedback"] = alert_feedback.summary(store, ctx.now, gate)
+        except Exception as exc:  # noqa: BLE001  the taps are a refinement: never a reason to lose the plan
+            log.warning("alert feedback: %s", type(exc).__name__)
+            ctx.health.setdefault("warnings", []).append(f"alert feedback: {type(exc).__name__}")
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
@@ -800,7 +810,13 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
             return
         # only alerts worth his time reach his phone: the Quest Log's headline alerts (alerts.floor_gold or more to
         # him), never the quiet lines (an unconfirmed Classic vendor price, a 14c spike)
-        n = disc.anomalies(ctx.plan.get("alerts") or [], site_url)
+        day = ctx.now.strftime("%Y-%m-%d")
+        n = disc.anomalies(ctx.plan.get("alerts") or [], site_url, day=day)
+        if disc.sent_alerts:
+            # what each alert said and was worth when it went out: his taps on it stay readable after the code moves on
+            alert_feedback.record_sent(ctx.store, disc.sent_alerts, ctx.now, day,
+                                       extra={"mode": ctx.plan.get("alert_mode"), "floor": ctx.plan.get("alert_floor"),
+                                              "floor_held": ctx.plan.get("alert_floor_held")})
         n += disc.targets_hit(ctx.plan.get("sell", []), int(ctx.plan.get("alert_floor_held") or 0))
         tz = ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix"))
         local = ctx.now.astimezone(tz)

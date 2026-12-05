@@ -1,7 +1,7 @@
 name: discord
 
 # Nixxle, the two-way Discord bot (docs/DISCORD.md). Every ~5 minutes: read new commands and the owner's ✅/❌
-# reactions, apply every decision waiting in the inbox (from Discord and from the in-game addon), answer, and post
+# reactions (and his 👍/👎/🕒 on market alerts: labels in learn/alerts/, never decisions), apply every decision waiting in the inbox (from Discord and from the in-game addon), answer, and post
 # cards for new wagers and scout report findings. Without the bot secrets it still applies the addon's decisions.
 #
 # Order matters (F04): decide and apply (saying nothing), push the config change to main, push the inbox state to
@@ -79,6 +79,7 @@ jobs:
             /inbox/
             /ledger/
             /contrib/
+            /learn/alerts/
             ${{ steps.days.outputs.files }}
           sparse-checkout-cone-mode: false
 

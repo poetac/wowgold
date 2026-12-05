@@ -913,6 +913,19 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   with the batch) and event-hold messages (the brief's next-event note carries them). The Discord alert for those
   waits until the brief proves not enough.
 
+## 2026-12-05: thumbs on market alerts, suppress-only (owner: "keep pushing forward" on the Dec 4 plan)
+- **One message per alert, named in its footer** (`ref <type>:<item>:<day>`): a reaction on a message of ten alerts
+  could not say which one. Nixxle adopts the webhook's alert messages from the channel itself (no message ids passed
+  between workflows), puts 👍 👎 🕒 on them when it speaks (deliver), and reads his reactions when it decides (poll).
+- **A tap is a label, not a decision** (learn/alerts/feedback.jsonl): nothing reaches the inbox or the config.
+- **The labels only quiet**: per type, Beta(3, 2) updated by his taps with a 30-day half-life (🕒 counts as useful:
+  right alert, wrong moment); demoted when P(useful < 0.35) >= 0.65 with at least 4 👎 on 3 market days (five 👎 on
+  one evening never quiets a kind); restored under 0.40; one in four of a demoted kind still sent, as a check, so it
+  can come back; a 👎 mutes that item's alerts of that type for 72 hours. On by default (his go); `alerts.feedback.
+  enabled: false` turns it off. Floors move only by research finding (rule 5): the finding that proposes one from
+  the reasons ("too small" piling up for a type) is not built yet: it waits for labels to exist.
+- Not built yet, from the Dec 4 design: implicit labels (did the price hold, did he act on it per the addon log) and
+  the reply-reason finding.
 ## 2026-12-05: the Forever watch (owner: the list must not miss what Classic never had or what Forever changed)
 - **What Forever adds or changes is looked for every research run, from our own data**, not left to a session to
   remember: Forever-only goods trading 5g a day or more and not on the list, first listings, items a new client build
