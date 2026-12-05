@@ -43,7 +43,7 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 ## Next
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
 the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. From the alerts
-work (his go, Dec 5): leveling mode and thumbs up/down per alert (done), the floor per town trip, his own gold an
+work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per town trip (done); his own gold an
 hour once the addon update syncs.
 
 ## Log
@@ -85,7 +85,10 @@ hour once the addon update syncs.
   logs his taps and reply reasons as labels (`learn/alerts/`); a 👎 mutes the item 3 days, a kind he keeps turning
   down is quieted (1 in 4 still sent as a check). `alerts` command, a `status` line, a dashboard line.
   docs/DISCORD.md "Thumbs on market alerts", docs/DECISIONS.md Dec 5.
-- Next in this sprint: the floor per town trip; then his own gold an hour once the addon update syncs.
+- **One floor per town trip** (same day): the auction house trip leads his ten minutes, the brief and `quests` only
+  when all it sells clears 50s (5g at 60); every line from 3s up rides along (the plan had dropped all but the six
+  biggest: 14 lines, 3g 47s on Dec 5, Silk Cloth to a merchant among them). docs/DECISIONS.md Dec 5.
+- Next in this sprint: his own gold an hour once the addon update syncs.
 
 ### Dec 4-5 Phoenix: market alerts worth his time (#26, #27, merged)
 - **The ask** (Dec 4): alerts like a Skinning Knife spike are noise; a project-wide standard that anything under X

@@ -796,8 +796,11 @@ class Bot:
         sells = plan.get("sell") or []
         if sells:
             lines.append(f"**Sell:** {b.get('text') or ''}".rstrip())
-            for x in sells[:4]:
+            # a trip under the floor is one line: its sells wait for his next time in town (the dashboard lists them)
+            for x in sells[:4] if b.get("clears", True) else []:
                 lines.append(f"• {x['name']} ×{x['qty']} @ {fmt(x['price'])}" + (" (vendor)" if x.get("kind") == "vendor" else ""))
+            if b.get("clears", True) and len(sells) > 4:
+                lines.append(f"• …and {len(sells) - 4} more on the dashboard")
         buys = (plan.get("buy") or []) + (plan.get("wild") or [])
         if buys:
             lines.append("**Wagers you'd stake (optional):**")

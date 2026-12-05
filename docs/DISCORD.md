@@ -15,7 +15,7 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `help` | the command list |
 | `today` (or `next`, `now`) | your next 10 minutes: the same three steps as the dashboard and the addon |
 | `status` | gold on your synced characters, riding progress (with a date once the pace is known), the War Chest (or "opens after riding"), how old the prices are, what's waiting on you |
-| `quests` | the whole Quest Log: the next 10 minutes, the sell batch, staked wagers, cooldowns, alerts worth 50s+ |
+| `quests` | the whole Quest Log: the next 10 minutes, the sell batch (one line when the trip isn't worth making yet), staked wagers, cooldowns, alerts worth 50s+ |
 | `wagers` | the wager cards, numbered: buy ≤, target by date, chance, if it hits / bad week once bought / expected, in the game's money format |
 | `flips` | merchant flips: AH listings under what a merchant pays, the flip watch list (for *Search flips* in game) and the flip trial so far |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
@@ -191,8 +191,9 @@ nothing.
 ## The morning brief
 
 Posted once a day by the webhook as **Nixxle**, titled "Goblin Ledger: today's quests". It leads with your next 10
-minutes, then the sell batch, the wagers the War Chest would stake (none while it waits for riding, and none in
-leveling mode), the alerts that cleared the floor, and the next event's note.
+minutes, then the sell batch when the trip is worth making (all it sells comes to 50s or more after the cut, 5g at
+60: the floor for selling what you hold), the wagers the War Chest would stake (none while it waits for riding, and
+none in leveling mode), the alerts that cleared the floor, and the next event's note.
 
 ## Market alerts: what reaches this channel
 
