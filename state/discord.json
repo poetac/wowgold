@@ -423,46 +423,55 @@
    "target": "R20261202-0503-01"
   },
   "1578672798665019594": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:04.569822+00:00",
    "target": "R20261205-0651-01"
   },
   "1578672802804801547": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:04.569822+00:00",
    "target": "R20261205-0651-02"
   },
   "1578672806781132881": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:04.569822+00:00",
    "target": "R20261205-0651-03"
   },
   "1578672810266599548": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:04.569822+00:00",
    "target": "R20261205-0651-04"
   },
   "1578672814318419990": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:04.569822+00:00",
    "target": "R20261205-0651-05"
   },
   "1578672936074747906": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:37.656340+00:00",
    "target": "R20261205-0651-06"
   },
   "1578672940063526969": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:37.656340+00:00",
    "target": "R20261205-0651-07"
   },
   "1578672944845164706": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:37.656340+00:00",
    "target": "R20261205-0651-08"
   },
   "1578672948745601138": {
+   "closed": "decided elsewhere",
    "kind": "research",
    "posted": "2026-12-05T07:22:37.656340+00:00",
    "target": "R20261205-0651-09"
@@ -479,20 +488,10 @@
   "11-28 05:03 diagnosis: Nixxle isn't in any server yet. Finish the invite: Developer Portal > OAuth2 > URL Generator, tick 'bot' and the permissions, open the generated link, pick your server, Authorize."
  ],
  "greeted": true,
- "last_change": "2026-12-05T09:01:09.262677+00:00",
+ "last_change": "2026-12-05T09:01:12.211935+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
