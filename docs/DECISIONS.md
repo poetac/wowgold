@@ -961,3 +961,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **The bar is 5g a day**, a quarter of the scouting report's 20g: a new good starts small, and the owner said the
   list matters more than the noise of a few extra lines to decline.
 - **The addon's names win over the API's "missing" line** (a bug, fixed): 219 Forever items had stayed "item N".
+
+## 2026-12-05 (daily study, evening): H7 built as a number shown, its call left to the owner
+- **The other houses' price is shown, not acted on.** H7 cleared Supported (AGENDA): the market and item pages and
+  the sell lines show the gap to the other houses (`crosshouse.py`). What it would change in the advice (wait a day
+  when cheap, sell when dear) is `selling.cross_house`, false, and finding `R20261205-2159-01` asks him (rule 5).
+- **It never waits while he saves for riding.** A day's few percent are worth less than the plan's saving rule
+  asks of a hold (25% within 14 days), and mount first stands.
+- **The gap is measured the study's way**: the median hourly market value over 6 hours, liquid goods only (10
+  listings, 50 units), three other houses at least, the house's own level taken out; the line is 0.20 in logs.
+- **One finding, not the run's whole list**: the research run's own data findings (run-up checks, Forever goods,
+  derived tags) were dropped from this session's update file; the weekly research update raises them (the daily
+  session is held to three findings a day).

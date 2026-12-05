@@ -12,6 +12,7 @@ Layout (see docs/ARCHITECTURE.md):
   analytics  history loading, market index, bands, volatility
   forecast   event-driven forecasts from priors, calibration log
   anomalies  crashes, spikes and supply shocks with suggested actions
+  crosshouse the other houses' price and the gap beside every item (research H7); the sell switch is the owner's
   betting    best bets, wild bets, paper trading (the training dummy)
   wagers     wager cards: simulated chance / upside / bad week / expected gold, trust, War Chest stakes
   crafting   recipe graph, craft-vs-buy margins, cooldown value

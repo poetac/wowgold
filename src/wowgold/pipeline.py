@@ -223,6 +223,21 @@ def analyze(ctx: Context) -> None:
         if not ctx.bw_hourly.empty:
             ctx.bw_view = market_view(ctx.bw_hourly, lookback_days=7, day_boundary_hour=s.day_boundary_hour)
         ctx.index = market_index(ctx.daily, include_backfill=True, eligible=commodity_ids(ctx.meta))  # dashboard
+    with ctx.step("cross_house"):
+        # the other houses' price beside every item (research H7, Supported Dec 5): shown on the market and item
+        # pages and in a sell line's words; it changes a sell call only under the owner's selling.cross_house
+        if not ctx.view.empty and not ctx.hourly.empty:
+            from . import crosshouse
+            others = {}
+            for h in s.hourly_houses:
+                if h != house:
+                    try:
+                        others[h] = store.load_hourly(h, days=1, end=ctx.now, columns=["mkt", "n", "qty"])
+                    except Exception as exc:   # noqa: BLE001  one house's file must not stop the run
+                        log.warning("cross_house: house %s could not be read (%s)", h, type(exc).__name__)
+            peers = crosshouse.peer_view(ctx.hourly, others, ctx.hourly["ts"].max())
+            ctx.view = crosshouse.attach(ctx.view, peers)
+            ctx.health["cross_house_items"] = int(len(peers))
     with ctx.step("forecast"):
         # the market-wide drift comes from hourly API days; Auctionator days count only if the owner accepted that
         # (research finding "market drift from the backfill" sets forecast.drift_from_backfill)

@@ -16,6 +16,7 @@ import pandas as pd
 from .ledger import bet_cost as ledger_bet_cost
 from .ledger import exposure as ledger_exposure
 from .ledger import wager_key as ledger_wager_key
+from . import crosshouse
 from . import riding as riding_mod
 from .money import fmt
 
@@ -180,6 +181,7 @@ def build_plan(
     to_go = _riding_to_go(cap)
     # post below this many times the vendor price and the merchant is the better buyer (settings: selling)
     vendor_x = float(settings.get("selling.vendor_below_x", 1.16) or 1.16)
+    cross_sell = settings.get("selling.cross_house", False) is True       # research H7: the owner's switch
 
     sells, holds, kept, small = [], [], [], []
     for p in portfolio.get("positions", []):
@@ -292,8 +294,16 @@ def build_plan(
         if hold:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": hold["until"], "why": hold["why"]})
             continue
+        # the other houses' price (research H7): words on every line it is 20% or more out of line; a call only under
+        # the owner's switch selling.cross_house (off until he accepts the finding)
+        peer = crosshouse.gap_words(r.get("peer_gap"), r.get("peer_houses"))
+        xcall = crosshouse.sell_call(r.get("peer_gap"), cross_sell, saving)
+        if xcall == "wait":
+            holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": (now + timedelta(days=1)).isoformat(),
+                          "why": f"{peer} Wait a day before posting."})
+            continue
         bp = r.get("band_pos")
-        low_band = bp is not None and not pd.isna(bp) and float(bp) < 0.25
+        low_band = bp is not None and not pd.isna(bp) and float(bp) < 0.25 and xcall != "sell"
         if low_band and not saving:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": (now + timedelta(days=3)).isoformat(),
                           "why": "Near the bottom of its 7-day range: wait a few days for a better price."})
@@ -302,6 +312,8 @@ def build_plan(
         why = (f"Upper half of its 7-day range;{sells_a_day or ' a good price.'} {all_or_some}" if bp is not None and not pd.isna(bp) and float(bp) >= 0.55
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
+        if peer:
+            why = f"{why} {peer}"
         hours, dep, how = duration_note(chunk, post, vendor)
         line = dict(_counted(_line(item, p["name"], chunk, post, "sell", f"{why} {how}", 2), r, post, _jump_words(r, post)),
                     hours=hours, deposit=dep)

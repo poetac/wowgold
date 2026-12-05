@@ -991,6 +991,8 @@ async function viewMarket(paint) {
     { key: "qty", label: "Listed", num: true, fmt: r => (r.qty || 0).toLocaleString() },
     { key: "band_pos", label: "7d range", nosort: false, fmt: r => r.band_pos === null || r.band_pos === undefined ? "-" :
       h("span", { class: "bandpos", title: `${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}% up its 7-day range` }, h("span", { style: `left:${Math.round(Math.max(0, Math.min(1, r.band_pos)) * 100)}%` })) },
+    { key: "peer_gap", label: "vs houses", num: true, fmt: r => r.peer_gap === null || r.peer_gap === undefined ? "-" :
+      h("span", { title: `The other houses: ${r.peer_mkt ? (r.peer_mkt / 10000).toFixed(2) + "g" : "?"} (median). Gaps came back about a third within the day.` }, pctEl(Math.expm1(r.peer_gap))) },
     { key: "exp_return_best", label: "Forecast", num: true, fmt: r => r.best_median ? h("span", null, money(r.best_median), " ", h("span", { class: "muted small" }, r.best_target ? dayLabel(r.best_target) : "")) : "-" },
     mk.data_source === "auctionator" || !sales
       ? { key: "value", label: "Gold listed", num: true, sort: r => (r.mkt || 0) * (r.qty || 0), fmt: r => moneyBig((r.mkt || 0) * (r.qty || 0)) }
@@ -1097,6 +1099,7 @@ async function viewItem(id, paint) {
       h("div", null, h("span", { class: "k" }, "Listed"), (v.qty || 0).toLocaleString()),
       v.cap ? h("div", null, h("span", { class: "k" }, "Black Market cap"), money(v.cap)) : null,
       v.vendor_sell ? h("div", null, h("span", { class: "k" }, "Vendor pays"), money(v.vendor_sell)) : null,
+      v.peer_mkt ? h("div", null, h("span", { class: "k" }, "Other houses"), money(v.peer_mkt), " ", pctEl(v.peer_gap === null || v.peer_gap === undefined ? null : Math.expm1(v.peer_gap))) : null,
       v.best_median ? h("div", null, h("span", { class: "k" }, `Forecast ${v.best_target ? dayLabel(v.best_target) : ""}`), money(v.best_median)) : null),
     h("section", { class: "chart" }, h("h3", null, "Price"), h("div", { class: "sub" }, hourly ? "Hourly, with the forecast and content events" : "Daily from your Auctionator scans, with the forecast and content events"),
       legend([{ name: hourly ? "Market value" : "Day's typical lowest", color: "var(--series-1)" }, { name: hourly ? "Lowest buyout" : "Day's lowest", color: "var(--series-2)" }, { name: "Forecast", color: "var(--series-1)", kind: "dash" }, { name: "Forecast 10-90%", color: "var(--series-1)", kind: "band" }]),

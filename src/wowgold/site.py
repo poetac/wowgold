@@ -100,7 +100,8 @@ def market_table(view: pd.DataFrame, fc_summary: pd.DataFrame) -> list[dict]:
     if view is None or view.empty:
         return []
     cols = ["name", "quality", "tags", "min", "mkt", "qty", "n", "sold_day_lo", "sold_day_hi", "turnover_day", "chg_24h",
-            "chg_7d", "band_pos", "b10", "b50", "b90", "vol_daily", "data_quality", "cap", "vendor_sell", "d10", "cost10"]
+            "chg_7d", "band_pos", "b10", "b50", "b90", "vol_daily", "data_quality", "cap", "vendor_sell", "d10", "cost10",
+            "peer_mkt", "peer_houses", "peer_gap"]
     v = view[[c for c in cols if c in view.columns]].copy()
     if fc_summary is not None and not fc_summary.empty:
         v = v.join(fc_summary[["best_label", "best_median", "best_target", "exp_return_best", "drivers"]], how="left")
@@ -111,8 +112,8 @@ def market_table(view: pd.DataFrame, fc_summary: pd.DataFrame) -> list[dict]:
 # What the Market page (site/app.js viewMarket, and viewItem's fallback for items without a chart) reads from a row.
 # Everything else stays on the item pages: market.json is the one big file a phone downloads.
 MARKET_FIELDS = ("item", "name", "tags", "min", "mkt", "qty", "sold_day_lo", "turnover_day", "chg_24h", "chg_7d",
-                 "band_pos", "best_median", "best_target", "exp_return_best")
-_WHOLE = {"min", "mkt", "qty", "best_median", "turnover_day", "sold_day_lo"}
+                 "band_pos", "best_median", "best_target", "exp_return_best", "peer_mkt", "peer_gap")
+_WHOLE = {"min", "mkt", "qty", "best_median", "turnover_day", "sold_day_lo", "peer_mkt"}
 
 
 def compact_rows(rows: list[dict], limit: int = 3000) -> list[dict]:
