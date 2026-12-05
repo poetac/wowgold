@@ -48,6 +48,19 @@ an hour once the addon update syncs (log, Dec 4-5).
 
 ## Log
 
+### Dec 5, early morning Phoenix: daily study (agenda, S1, F2 verdicts)
+- First daily study since Nov 30. `reagents_and_products.py` on five full market days (Nov 28 to Dec 3 less Dec 1,
+  which had 18 hours on house 114). H7 (prices out of line with the other houses come back) holds on four days and
+  is one full day from Supported; its purchase a day later weakened to the line (51% won, median +0.3%). B1 faded
+  to 2%. Readings in `research/AGENDA.md`.
+- **S1: the buyer's order holds** on the Nov 30 pair (1 of 3,673 cheaper listings unchanged, all 1,106 newer ones
+  gone): the sales count's walk from Dec 1 stands.
+- **F2 and F2b: resetting thin goods does not pay** (five days, 634 thin resets, median -35%; following the market
+  down, held out, 417 resets, median -11%). Resets of thin goods stay off the flip board.
+- No bar cleared that builds anything; no finding raised. The private lab's daily scoring ran.
+- Next: a fifth full day for H7's Supported reading; S2 and P2 wait for five market days from Dec 1 and Dec 3.
+
+
 ### Dec 4-5 Phoenix: market alerts worth his time (#26, #27, merged)
 - **The ask** (Dec 4): alerts like a Skinning Knife spike are noise; a project-wide standard that anything under X
   profit isn't alerted, X set against what questing pays; thumbs up/down on each alert. An analysis by five parallel
