@@ -1264,3 +1264,91 @@ def test_a_friends_bug_report_says_it_is_public_and_signed_by_alias(world):
     assert said.startswith("Logged as a bug report.") and "signed `discord`, never your name" in said
     mine = b.bug_report({"id": "6", "content": "bug the wagers reply was cut short", "author": {"id": OWNER}})
     assert "signed" not in mine
+
+
+# ----------------------------------------------------------------------------- 👍/👎 on market alerts
+def _alert(fake, uid="spike:264121:2026-11-28", at=NOW - timedelta(minutes=10)) -> str:
+    """A market alert as the webhook posts it: Nixxle's name, an embed whose footer names the alert."""
+    fake.n += 1
+    mid = sid(at, fake.n)
+    fake.messages.append({"id": mid, "content": "Market alert", "author": {"id": "WEBHOOK", "bot": True}, "webhook_id": "W1",
+                          "embeds": [{"title": "Craftsman's Writ spiked", "footer": {"text": f"👍 worth it · ref {uid}"}}],
+                          "reactions": []})
+    return mid
+
+
+def _unreact(fake, mid, emoji, user):
+    fake.reactions[(mid, emoji)].remove(user)
+    m = next(x for x in fake.messages if x["id"] == mid)
+    r = next(r for r in m["reactions"] if r["emoji"]["name"] == emoji)
+    r["count"] -= 1
+
+
+def test_market_alerts_get_thumbs_and_his_taps_become_labels_not_decisions(world):
+    from wowgold import alert_feedback as AF
+
+    w, fake = world, world["fake"]
+    warm(w)
+    mid = _alert(fake)
+    rep = run(w)
+    assert rep["alerts_adopted"] == 1
+    assert [fake.reactions.get((mid, e)) for e in AF.EMOJIS] == [[BOT], [BOT], [BOT]]   # one tap each on his phone
+    card = json.loads((w["store"].root / "state" / "discord.json").read_text())["cards"][mid]
+    assert card["kind"] == "alert" and card["target"] == "spike:264121:2026-11-28"
+    assert run(w)["alerts_adopted"] == 0                                                 # once
+
+    fake.react(mid, AF.DOWN, STRANGER)                     # a friend's tap is not his
+    assert run(w)["labels"] == 0
+    fake.react(mid, AF.DOWN, OWNER)
+    rep = run(w)
+    assert rep["labels"] == 1 and rep["decisions"] == 0    # a label, never a decision
+    rows = w["store"].read_jsonl(AF.FEEDBACK)
+    assert rows[-1]["uid"] == "spike:264121:2026-11-28" and rows[-1]["down"] and not rows[-1]["up"]
+    assert run(w)["labels"] == 0                           # nothing moved: no new row, no reactor lookups
+    _unreact(fake, mid, AF.DOWN, OWNER)                    # he takes it back
+    fake.react(mid, AF.UP, OWNER)
+    assert run(w)["labels"] == 1
+    lab = AF.labels(w["store"])["spike:264121:2026-11-28"]
+    assert lab["up"] and not lab["down"]
+    assert not inbox.pending(w["store"])
+
+
+def test_a_reply_to_an_alert_is_a_reason(world):
+    from wowgold import alert_feedback as AF
+
+    w, fake = world, world["fake"]
+    warm(w)
+    mid = _alert(fake)
+    run(w)
+    fake.sent.clear()
+    fake.n += 1
+    rid = sid(NOW + timedelta(minutes=1), fake.n)        # after everything the bot has said
+    fake.messages.append({"id": rid, "content": "no, way too small for the trip", "author": {"id": OWNER},
+                          "message_reference": {"message_id": mid}, "reactions": []})
+    rep = run(w)
+    assert rep["reasons"] == 1 and rep["decisions"] == 0   # "no" here is not the `ignore` command
+    row = [r for r in w["store"].read_jsonl(AF.FEEDBACK) if "reason" in r][-1]
+    assert row["reason"] == "too_small" and row["uid"] == "spike:264121:2026-11-28"
+    assert "📝 Noted: too small" in fake.bot_said()
+    fake.n += 1
+    fake.messages.append({"id": sid(NOW + timedelta(minutes=2), fake.n), "content": "why is this here", "author": {"id": STRANGER},
+                          "message_reference": {"message_id": mid}, "reactions": []})
+    assert "reasons" not in run(w)                         # only his replies count
+
+
+def test_the_alerts_command_says_what_reaches_him_and_his_taps(world):
+    w, fake = world, world["fake"]
+    p = w["site"].site_dir / "data" / "plan.json"
+    plan = json.loads(p.read_text())
+    plan["alert_feedback"] = {"days": 30, "sent": 4, "up": 1, "down": 3, "clock": 0, "untapped": 0, "demoted": ["spike"],
+                              "by_type": {"spike": {"sent": 3, "up": 0, "down": 3, "clock": 0, "state": "demoted"},
+                                          "vendor_arb": {"sent": 1, "up": 1, "down": 0, "clock": 0}}}
+    p.write_text(json.dumps(plan))
+    warm(w)
+    fake.say(OWNER, "alerts")
+    fake.say(OWNER, "status")
+    run(w)
+    said = fake.bot_said()
+    assert "Sent when worth 1g+ to you, 50s+ to sell what you hold." in said
+    assert "• spike: 3 sent, 👍0 👎3 🕒0 · quieted (1 in 4 still comes, as a check)" in said
+    assert "Alert taps (30 d): 4 sent · 👍1 👎3 🕒0 · quieted: spike · `alerts`" in said

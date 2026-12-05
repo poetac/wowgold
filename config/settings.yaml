@@ -166,6 +166,13 @@ alerts:
   # opens, and the morning brief leaves out the wagers. auto: leveling below gold_level; or say leveling / gold.
   mode: auto
   gold_level: 60
+  # Thumbs on market alerts (owner, Dec 4-5; src/wowgold/alert_feedback.py, docs/DISCORD.md): 👍 worth it, 👎 not,
+  # 🕒 good but no time; a reply says why. They only ever quiet things: a 👎 mutes that item's alerts of that kind
+  # for mute_hours; a kind he keeps turning down (min_down 👎 on min_days market days, and P(usefulness < low) at
+  # least demote_p under a Beta(prior) with a half_life_days fade) goes to the dashboard, one in 1/probe still sent as
+  # a check, back once P falls under restore_p. Floors move only by research finding. Off: enabled: false.
+  feedback: {enabled: true, prior: [3, 2], low: 0.35, demote_p: 0.65, restore_p: 0.40, min_down: 4, min_days: 3,
+             probe: 0.25, mute_hours: 72, half_life_days: 30}
   max_per_run: 8
   mention_on_urgent: false
   # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales

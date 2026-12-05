@@ -20,6 +20,7 @@ Layout (see docs/ARCHITECTURE.md):
   plan       the 10-minute daily plan
   research   market research updates: findings -> accept/ignore -> config patches
   alerts     Discord delivery with de-duplication
+  alert_feedback  the owner's 👍/👎/🕒 on market alerts: labels, the suppress-only gate, the sent-alert log
   metadata   item data from Blizzard and offline sets, the merchant floor (trusted vendor prices, weekly refresh)
   lab        the Gurubashi Arena: simulated challengers, murlocs, seasons (docs/LAB.md)
   inbox      the owner's decisions from Discord and the addon, applied in one place

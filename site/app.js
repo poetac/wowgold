@@ -521,7 +521,13 @@ async function viewToday(paint) {
 
   const left_ = (sum.setup || []).filter(x => !x.done && !x.optional).length;
   const setupBanner = left_ ? h("p", { class: "banner" }, `${left_} setup step${left_ > 1 ? "s" : ""} left before this runs on its own. `, h("a", { href: "#status" }, "See what")) : null;
-  paint(h("h1", { class: "hero" }, heroText), setupBanner, next, warChest, loudAlerts, quietLine, h("div", { class: "today" }, left, right));
+  // his 👍/👎/🕒 on market alerts (alert_feedback): what they've said so far, and any kind of alert they've quieted
+  const fb = plan.alert_feedback || {};
+  const tapsLine = fb.sent ? h("p", { class: "rule" },
+    `Your taps on market alerts (${fb.days || 30} days): ${fb.sent} sent, 👍${fb.up || 0} 👎${fb.down || 0} 🕒${fb.clock || 0}`
+    + ((fb.demoted || []).length ? `; quieted: ${fb.demoted.map(t => t.replace("_", " ")).join(", ")} (1 in 4 still comes as a check)` : "")
+    + ". Taps only ever quiet alerts.") : null;
+  paint(h("h1", { class: "hero" }, heroText), setupBanner, next, warChest, loudAlerts, quietLine, tapsLine, h("div", { class: "today" }, left, right));
 }
 
 function ridingMeter(r, cap) {

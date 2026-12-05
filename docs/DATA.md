@@ -126,7 +126,8 @@ Source files: the owner's `Auctionator.lua`, uploaded by the Mac sync to the `sy
 or under 50% of its last count marks the house `suspect`: no diff, no rows, until it persists for 3 snapshots),
 `collect_report.json` (the last collection, shown between collections), `tracked.json` (ordered tracked ids + market
 day), `health.json` (last run; `coverage` line, `degraded` steps, `large_files`, `retention`, `storage_warnings`),
-`alerts_sent.json` (de-dupe, 14 days), `ingest.json` (sha per synced file), `unresolved_names.json`,
+`alerts_sent.json` (de-dupe, 14 days), `alert_gate.json` (each alert type he has tapped: `open` or `demoted`, and
+since when; alert_feedback), `ingest.json` (sha per synced file), `unresolved_names.json`,
 `recipes.json`, `forecast_log_day.json`, `scored_until.json` (and the shadow's `forecast_log_day_v2.json`,
 `scored_until_v2.json`), `paper_logged.json`, `auctionator.json` (last
 Auctionator scan time and day), `auctionator_files.json` (sha per imported file), `news_seen.json` (news watcher).
@@ -250,6 +251,14 @@ authored "Goblin Ledger sync", not by the GitHub account.
   and ~3.3 MB a month per house before the month is gzipped; the cache keeps `fates_<house>.json` (the highest
   listing id of the last baseline, to date the next hour's listings). An hour is written once (a forced re-collect
   adds nothing).
+- `alerts/` (from Dec 5, 2026; alert_feedback, docs/DISCORD.md "Thumbs on market alerts"): `sent/<YYYY-MM>.jsonl`, one
+  row per market alert that reached Discord (`uid` = `<type>:<item>:<day>`, the name its footer carries, `at, type,
+  item, name, headline, worth, severity, numbers, probe, mode, floor, floor_held`); `feedback.jsonl`, written by
+  Nixxle: a row each time the owner's set of reactions on an alert changes (`uid, mid, seen_at, up, down, clock`),
+  and a row per reply to an alert (`uid, mid, at, reason, text`: `reason` one of `too_small, not_held, too_far,
+  stale, wrong_item, other`; the text clipped to 140 characters and redacted, public like the rest);
+  `gate.jsonl`, each time a type is quieted or restored (`at, type, from, to, up, down, p_low`). An untapped alert
+  has no row: ignoring is not a 👎.
 - `own_listings/<YYYY-MM>.csv` (derived, kept for good; house 114 only, `game.houses.primary`; `.csv.gz` once the
   month is over): the owner's own listings hour by hour, for research/AGENDA.md G1 (`own_hours.py`). Only auction
   ids his addon logged ("posted" events in `ledger/events/`, the last 50 hours), never another seller's listing;
