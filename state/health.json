@@ -1,16 +1,6 @@
 {
- "alerts_sent": 0,
- "arena": {
-  "challengers": 720,
-  "day": "2026-12-04",
-  "houses": [
-   114
-  ],
-  "season": 0,
-  "timing": null
- },
- "backfill_rows": 76369,
- "collect_last": {
+ "archived": [],
+ "collect": {
   "houses": [
    {
     "house": 114,
@@ -41,53 +31,10 @@
     "status": "unchanged"
    }
   ],
-  "ts": "2026-12-05T22:28:26.628858+00:00"
+  "ts": "2026-12-05T22:37:44.272728+00:00"
  },
- "coverage": {
-  "data_mb": 73,
-  "errors": 0,
-  "houses": 7,
-  "houses_ok": 7,
-  "snapshots_24h": 23,
-  "text": "23/24 snapshots \u00b7 7/7 houses \u00b7 0 errors \u00b7 data 73 MB"
- },
- "cross_house_items": 501,
- "data_source": "api",
  "errors": [],
- "finished": "2026-12-05T22:29:07.758424+00:00",
- "forecast_v2": {
-  "band_lags": [
-   1,
-   3,
-   6,
-   9,
-   12,
-   18,
-   24,
-   30,
-   36,
-   42,
-   48,
-   60,
-   72,
-   96,
-   120,
-   168
-  ],
-  "beta": 0.25,
-  "cross_house": [],
-  "event_adjusted": true,
-  "hours": 188,
-  "items": 1530,
-  "items_v2": 1213,
-  "maxlag": 48,
-  "opts": {
-   "band_growth": "tail"
-  },
-  "pairs": 6893598,
-  "seconds": 1.93
- },
- "gatherable": 51,
+ "finished": "2026-12-05T22:37:45.040197+00:00",
  "ingest": {
   "aliases_scrubbed": 0,
   "chars": 0,
@@ -95,104 +42,46 @@
   "files": 0,
   "new_events": 0
  },
- "market_drift_week": 0.0062,
- "resets": 479,
- "retention": {
-  "gzipped": 0,
-  "hourly_removed": 0
- },
- "scored": 0,
- "scoring_pending": 4,
- "started": "2026-12-05T22:28:29.664154+00:00",
+ "metadata_added": 0,
+ "phase": "collect",
+ "started": "2026-12-05T22:37:41.392763+00:00",
  "steps": {
-  "alerts": {
+  "archive": {
    "ok": true,
-   "seconds": 0.0
-  },
-  "anomalies": {
-   "ok": true,
-   "seconds": 0.4
-  },
-  "arena": {
-   "ok": true,
-   "seconds": 1.01
+   "seconds": 0.47
   },
   "auctionator_import": {
    "ok": true,
-   "seconds": 0.25
+   "seconds": 0.17
   },
-  "bets": {
+  "collect": {
    "ok": true,
-   "seconds": 3.06
+   "seconds": 2.1
   },
   "contrib_ingest": {
    "ok": true,
-   "seconds": 0.0
-  },
-  "coverage": {
-   "ok": true,
    "seconds": 0.01
-  },
-  "crafting": {
-   "ok": true,
-   "seconds": 0.24
-  },
-  "cross_house": {
-   "ok": true,
-   "seconds": 0.17
-  },
-  "farming": {
-   "ok": true,
-   "seconds": 1.01
-  },
-  "forecast": {
-   "ok": true,
-   "seconds": 12.12
   },
   "ingest_sync": {
    "ok": true,
    "seconds": 0.0
   },
-  "learn": {
+  "metadata": {
    "ok": true,
-   "seconds": 0.99
+   "seconds": 0.28
   },
-  "load_history": {
-   "ok": true,
-   "seconds": 0.55
-  },
-  "market_view": {
-   "ok": true,
-   "seconds": 5.96
-  },
-  "plan": {
-   "ok": true,
-   "seconds": 0.39
-  },
-  "portfolio": {
-   "ok": true,
-   "seconds": 0.27
-  },
-  "reagents": {
-   "ok": true,
-   "seconds": 2.53
-  },
-  "site": {
-   "ok": true,
-   "seconds": 5.53
-  },
-  "site_addon": {
-   "ok": true,
-   "seconds": 1.47
-  },
-  "storage_guard": {
+  "recipes": {
    "ok": true,
    "seconds": 0.0
   },
-  "wagers": {
+  "tracked_set": {
    "ok": true,
-   "seconds": 1.28
+   "seconds": 0.0
   }
  },
- "unscored_no_data": 2
+ "vendor_refresh": {
+  "changed": 0,
+  "checked": 0,
+  "done": true
+ }
 }
