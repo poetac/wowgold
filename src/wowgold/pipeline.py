@@ -512,7 +512,7 @@ def analyze(ctx: Context) -> None:
         ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(
             every, planned, paused, floor=int(ctx.plan.get("alert_floor") or plan_mod.ALERT_WORTH),
             kept=plan_mod.supplies(ctx.plan.get("kept") or []),
-            held_floor=ctx.plan.get("alert_floor_held"))
+            held_floor=ctx.plan.get("alert_floor_held"), leveling=ctx.plan.get("alert_mode") == "leveling")
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
@@ -801,7 +801,7 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         # only alerts worth his time reach his phone: the Quest Log's headline alerts (alerts.floor_gold or more to
         # him), never the quiet lines (an unconfirmed Classic vendor price, a 14c spike)
         n = disc.anomalies(ctx.plan.get("alerts") or [], site_url)
-        n += disc.targets_hit(ctx.plan.get("sell", []))
+        n += disc.targets_hit(ctx.plan.get("sell", []), int(ctx.plan.get("alert_floor_held") or 0))
         tz = ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix"))
         local = ctx.now.astimezone(tz)
         if local.hour >= int(ctx.settings.get("time.daily_brief_local_hour", 7)):

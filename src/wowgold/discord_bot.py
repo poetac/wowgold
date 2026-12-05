@@ -764,6 +764,12 @@ class Bot:
         age = self._prices_age(plan, summ)
         if age:
             lines.append(age)
+        if plan.get("alert_floor"):
+            # what reaches this channel: the floor (owner, Dec 4-5) and, until 60, leveling mode
+            held = plan.get("alert_floor_held")
+            lines.append(f"Alerts: worth {fmt(plan['alert_floor'])}+ to you"
+                         + (f" ({fmt(held)}+ to sell what you hold)" if held and held < plan["alert_floor"] else "")
+                         + ("; leveling mode until 60: buy ideas stay on the dashboard" if plan.get("alert_mode") == "leveling" else ""))
         nf = len(self.findings())
         nw = len([c for c in self.wagers() if int(c.get("qty") or 0) > 0 and not c.get("decision")])
         lines.append(f"Waiting on you: {nf} scout finding{'s' if nf != 1 else ''}, {nw} wager card{'s' if nw != 1 else ''}"

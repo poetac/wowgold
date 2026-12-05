@@ -172,5 +172,17 @@ nothing.
 ## The morning brief
 
 Posted once a day by the webhook as **Nixxle**, titled "Goblin Ledger: today's quests". It leads with your next 10
-minutes, then the sell batch, the wagers the War Chest would stake (none while it waits for riding), alerts worth 50s
-or more to you, and the next event's note.
+minutes, then the sell batch, the wagers the War Chest would stake (none while it waits for riding, and none in
+leveling mode), the alerts that cleared the floor, and the next event's note.
+
+## Market alerts: what reaches this channel
+
+A market alert is sent only if it is worth at least the floor to you after the 5% cut (owner, Dec 4-5:
+`alerts.floor_gold`, **1g**, 10g at 60; `alerts.floor_held_gold`, **50s** to sell what you already hold into a
+spike, 5g at 60). Everything under it is a quiet line on the dashboard. A wager's "Sell target hit" is sent only when
+selling now makes the held-stock floor over what you paid.
+
+**Leveling mode** (`alerts.mode: auto`, on below level 60, `alerts.gold_level`): buy-side ideas (crashes, Blackwater,
+the Black Market) stay on the dashboard even once the War Chest opens, and the morning brief leaves out the wagers.
+What still comes: merchant flips and selling what you hold, when they clear the floor; target hits; the brief;
+health. `alerts.mode: gold` or `leveling` overrides the level. `status` says which mode is on.
