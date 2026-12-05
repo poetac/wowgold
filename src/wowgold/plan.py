@@ -223,10 +223,15 @@ def build_plan(
         if tgt and mn >= tgt["target"]:
             q, price = min(qty, tgt.get("qty") or qty), max(post, tgt["target"])
             hours, dep, how = duration_note(q, price, vendor)
+            # what selling now makes over what he paid (or what it nets, when the cost isn't known): a target hit
+            # reaches his phone only when this clears the floor for what he holds (Mageweave Cloth, Dec 4: "Sell
+            # target hit" for 4 units at a loss of about half a silver)
+            each = tgt.get("each")
+            gain = int(round(q * (price * (1 - cut) - (float(each) if each else 0.0))))
             sells.append(dict(_counted(_line(item, p["name"], q, price, "bet target hit",
                                              f"Bet {tgt['id']} target {fmt(tgt['target'])} reached (lowest is {fmt(mn)}). {how}", 1),
                                        r, price, _jump_words(r, post)),
-                              hours=hours, deposit=dep))
+                              hours=hours, deposit=dep, gain=gain))
             continue
         if tgt and _bet_running(tgt, now):
             # an open wager keeps its units until its target or its date: selling them today undoes the bet (the 80
@@ -313,8 +318,9 @@ def build_plan(
     crafts = [c for c in cooldowns if c.get("ready")][:4]
     floor = alert_floor(settings, level)
     held_floor = min(floor, alert_floor(settings, level, "alerts.floor_held_gold"))
+    mode = alert_mode(settings, level)
     alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")),
-                                 floor=floor, kept=supplies(kept), held_floor=held_floor)
+                                 floor=floor, kept=supplies(kept), held_floor=held_floor, leveling=mode == "leveling")
     events = []
     for e in upcoming[:5]:
         days = (e.start - now).total_seconds() / 86400
@@ -341,6 +347,7 @@ def build_plan(
         "kept": kept,
         "alert_floor": floor,
         "alert_floor_held": held_floor,
+        "alert_mode": mode,
         "buy": buys,
         "hold": holds[:10],
         "craft": crafts,
@@ -449,6 +456,23 @@ def alert_floor(settings, level: int | None, key: str = "alerts.floor_gold") -> 
     return int(round(gold * 10_000))
 
 
+BUY_SIDE = ("crash", "cross_house", "cap_arb")   # ideas that start with buying: gold and time to tie up
+
+
+def alert_mode(settings, level: int | None) -> str:
+    """"leveling" or "gold". `alerts.mode` auto (the default): leveling while his highest synced level is under
+    `alerts.gold_level` (60). The owner, Dec 4-5: leveling is the priority and gold work waits for 60 unless it beats
+    what questing pays; in leveling mode Discord stays nearly silent (no buy-side ideas, only what clears the floor)."""
+    mode = str((settings.get("alerts.mode", "auto") if settings is not None else "auto") or "auto").lower()
+    if mode in ("leveling", "gold"):
+        return mode
+    try:
+        gold_level = int(settings.get("alerts.gold_level", 60)) if settings is not None else 60
+    except (TypeError, ValueError):
+        gold_level = 60
+    return "gold" if level is not None and int(level) >= gold_level else "leveling"
+
+
 def alert_worth(a: dict) -> int:
     """Gold an alert is worth to him (copper), for ranking and for deciding whether it's a headline."""
     n = a.get("numbers") or {}
@@ -478,7 +502,8 @@ def supplies(kept: list[dict]) -> set[int]:
 
 
 def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False, floor: int = ALERT_WORTH,
-                 kept: set[int] | None = None, held_floor: int | None = None) -> tuple[list[dict], list[dict]]:
+                 kept: set[int] | None = None, held_floor: int | None = None,
+                 leveling: bool = False) -> tuple[list[dict], list[dict]]:
     """(headline alerts worth at least `floor` to him, quiet one-liners). An item already in the sell or hold list gets
     one call: the alert keeps its numbers but points at the list instead of giving a second, different instruction.
     While the War Chest waits for riding, buy-and-relist ideas (crashes, Blackwater) are quiet lines. `kept`: his
@@ -486,13 +511,14 @@ def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False,
     him (two Skinning Knives made a "1.9g" spike alert, Nov 29). Nothing reaches the headlines below the floor: market
     moves, vendor price changes and spikes on what he gathers included. `held_floor`: the lower floor for a spike on
     what he already holds (selling it is one post; the owner, Dec 5: the Craftsman's Writ alert, about 50s, "a great
-    alert")."""
+    alert"). `leveling` (alert_mode): buy-side ideas (crashes, Blackwater, the Black Market) stay quiet lines whatever
+    the War Chest says, until 60."""
     kept = kept or set()
     held_floor = floor if held_floor is None else min(floor, held_floor)
     loud, quiet = [], []
     for a in anomalies:
         a = dict(a)
-        if paused and a.get("type") in ("crash", "cross_house", "cap_arb"):
+        if (paused or leveling) and a.get("type") in BUY_SIDE:
             a["quiet"] = True
         if a.get("item") in kept and a.get("type") in ("spike", "supply_drop", "supply_surge"):
             a["worth"], a["quiet"] = 0, True
@@ -1095,7 +1121,8 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
         fields.append({"name": b.get("text") or "Sell", "value": "\n".join(
             f"{s['name']} ×{s['qty']} @ {fmt(s['price'])}" + (" (vendor)" if s.get("kind") == "vendor" else "")
             for s in plan["sell"][:6])[:1000], "inline": False})
-    if plan.get("buy") or plan.get("wild"):
+    if (plan.get("buy") or plan.get("wild")) and plan.get("alert_mode") != "leveling":
+        # leveling mode: wagers are on the dashboard and `wagers`, not in the morning brief
         rows = (plan.get("buy") or []) + (plan.get("wild") or [])
         fields.append({"name": "Wagers you'd stake (optional)", "value": "\n".join(
             f"{b['name']} ×{b['qty']} ≤ {fmt(b['max_price'])} → {fmt(b['target'])}" for b in rows[:5])[:1000], "inline": False})

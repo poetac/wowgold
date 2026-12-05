@@ -889,3 +889,16 @@ keeps its own rule: its daily block commits to its main.
 - **Merged branches go through a workflow** (`prune-branches.yml`, started by hand, dry run by default): a session's
   token cannot delete refs, and a branch is deleted only when a merged pull request ends at its current commit, so a
   branch still being worked on, or one without a pull request (`weekly-squash`), is never touched.
+
+## 2026-12-05: leveling mode for alerts (owner: "keep pushing forward" on the Dec 4 plan)
+- **Until 60 Discord stays nearly silent** (`alerts.mode: auto`, leveling below `alerts.gold_level` 60). Buy-side
+  ideas (crash, cross_house, cap_arb) are quiet lines even once the War Chest opens at riding: buying to relist ties
+  up gold and AH time that questing beats at his level. Merchant flips and selling what he holds still reach him when
+  they clear the floor; the morning brief leaves out the wagers. Wager cards themselves are unchanged: play money
+  reopens at riding with no second condition (owner, Nov 28), and the cards are how he places one.
+- **A target hit reaches his phone only when selling makes the held-stock floor over what he paid** (all modes): the
+  plan's target line carries `gain` (units x (price after the cut - cost each); without a known cost, what it nets).
+  Dec 4's "Sell target hit: Mageweave Cloth" was 4 units at about half a silver under cost.
+- Not done, from the Dec 4 plan: a separate "your town batch is worth Xg" message (the morning brief already leads
+  with the batch) and event-hold messages (the brief's next-event note carries them). The Discord alert for those
+  waits until the brief proves not enough.

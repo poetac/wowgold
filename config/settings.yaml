@@ -161,6 +161,11 @@ alerts:
   # Selling what he already holds into a spike is one post with nothing to buy: its floor is lower (owner, Dec 5,
   # decision card: 50s; the Craftsman's Writ alert, about 50s, was "a great alert"). At 60: half the floor, 5g.
   floor_held_gold: {1: 0.5, 60: 5.0}
+  # Leveling mode (owner, Dec 5: "keep pushing forward" on the Dec 4 plan): until 60 Discord stays nearly silent.
+  # Buy-side ideas (crashes, Blackwater, the Black Market) stay quiet lines on the dashboard even once the War Chest
+  # opens, and the morning brief leaves out the wagers. auto: leveling below gold_level; or say leveling / gold.
+  mode: auto
+  gold_level: 60
   max_per_run: 8
   mention_on_urgent: false
   # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales
