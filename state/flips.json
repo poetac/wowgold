@@ -1,1 +1,1 @@
-{"flips": [], "generated": "2026-12-05T18:10:47+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-05T18:04:00+00:00"}
+{"flips": [{"buy_under": 5289, "cheapest": 5000, "item": 15286, "listings": 1, "name": "Long Redwood Bow", "profit": 568, "share": 0.027, "units": 1, "vendor": 5568}], "generated": "2026-12-05T19:16:28+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-05T19:04:00+00:00"}

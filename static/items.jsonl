@@ -20776,3 +20776,5 @@
 {"fetched": "2026-12-05", "id": 277060, "missing": true}
 {"fetched": "2026-12-05", "id": 1458, "missing": true}
 {"binding": null, "buy": 74, "class": "Consumable", "class_id": 0, "equippable": false, "fetched": "2026-12-05", "id": 250078, "inv_type": "NON_EQUIP", "level": 35, "name": "Giant Scrambled Eggs", "quality": "COMMON", "req_level": 25, "sell": 18, "stackable": true, "subclass": "Food & Drink", "subclass_id": 5}
+{"fetched": "2026-12-05", "id": 14332, "missing": true}
+{"fetched": "2026-12-05", "id": 9481, "missing": true}
