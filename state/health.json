@@ -1,93 +1,131 @@
 {
- "alerts_sent": 0,
- "arena": {
-  "challengers": 720,
-  "day": "2026-12-04",
-  "houses": [
-   114
-  ],
-  "season": 0,
-  "timing": null
- },
- "backfill_rows": 76369,
- "collect_last": {
+ "archived": [],
+ "collect": {
   "houses": [
    {
+    "auctions": 310547,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 47,
+    "flips": 6,
+    "gap_hours": 1.0,
+    "hourly_rows": 1161,
     "house": 114,
-    "status": "unchanged"
+    "items": 7186,
+    "listed_value_copper": 6403354181,
+    "name": "Horde Normal",
+    "own_listings": 0,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    },
    {
+    "auctions": 54490,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 48,
+    "flips": null,
+    "gap_hours": 1.0,
+    "hourly_rows": 897,
     "house": 117,
-    "status": "unchanged"
+    "items": 4915,
+    "listed_value_copper": 939988672,
+    "name": "Blackwater Normal",
+    "own_listings": null,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    },
    {
+    "auctions": 290454,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 48,
+    "flips": null,
+    "gap_hours": 1.0,
+    "hourly_rows": 1149,
     "house": 111,
-    "status": "unchanged"
+    "items": 7268,
+    "listed_value_copper": 5785911787,
+    "name": "Alliance Normal",
+    "own_listings": null,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    },
    {
+    "auctions": 292022,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 48,
+    "flips": null,
+    "gap_hours": 1.0,
+    "hourly_rows": 1157,
     "house": 113,
-    "status": "unchanged"
+    "items": 7114,
+    "listed_value_copper": 7260208139,
+    "name": "Horde PvP",
+    "own_listings": null,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    },
    {
+    "auctions": 57199,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 48,
+    "flips": null,
+    "gap_hours": 1.0,
+    "hourly_rows": 1007,
     "house": 120,
-    "status": "unchanged"
+    "items": 5460,
+    "listed_value_copper": 1273684710,
+    "name": "Horde RP",
+    "own_listings": null,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    },
    {
+    "auctions": 76267,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 48,
+    "flips": null,
+    "gap_hours": 1.0,
+    "hourly_rows": 1081,
     "house": 124,
-    "status": "unchanged"
+    "items": 5863,
+    "listed_value_copper": 2115705830,
+    "name": "Horde RP-PvP",
+    "own_listings": null,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    },
    {
+    "auctions": 40618,
+    "baseline": "ok",
+    "closed_day": null,
+    "fates": 48,
+    "flips": null,
+    "gap_hours": 1.0,
+    "hourly_rows": 876,
     "house": 116,
-    "status": "unchanged"
+    "items": 4153,
+    "listed_value_copper": 931426950,
+    "name": "Blackwater PvP",
+    "own_listings": null,
+    "sales_estimated": true,
+    "status": "ok",
+    "ts": "2026-12-05T23:04:00+00:00"
    }
   ],
-  "ts": "2026-12-05T22:52:44.873487+00:00"
+  "ts": "2026-12-05T23:08:41.937963+00:00"
  },
- "coverage": {
-  "data_mb": 73,
-  "errors": 0,
-  "houses": 7,
-  "houses_ok": 7,
-  "snapshots_24h": 23,
-  "text": "23/24 snapshots \u00b7 7/7 houses \u00b7 0 errors \u00b7 data 73 MB"
- },
- "cross_house_items": 501,
- "data_source": "api",
  "errors": [],
- "finished": "2026-12-05T22:53:10.253846+00:00",
- "forecast_v2": {
-  "band_lags": [
-   1,
-   3,
-   6,
-   9,
-   12,
-   18,
-   24,
-   30,
-   36,
-   42,
-   48,
-   60,
-   72,
-   96,
-   120,
-   168
-  ],
-  "beta": 0.25,
-  "cross_house": [],
-  "event_adjusted": true,
-  "hours": 188,
-  "items": 1530,
-  "items_v2": 1213,
-  "maxlag": 48,
-  "opts": {
-   "band_growth": "tail"
-  },
-  "pairs": 6893598,
-  "seconds": 1.09
- },
- "gatherable": 51,
+ "finished": "2026-12-05T23:08:43.048835+00:00",
  "ingest": {
   "aliases_scrubbed": 0,
   "chars": 0,
@@ -95,104 +133,46 @@
   "files": 0,
   "new_events": 0
  },
- "market_drift_week": 0.0062,
- "resets": 479,
- "retention": {
-  "gzipped": 0,
-  "hourly_removed": 0
- },
- "scored": 0,
- "scoring_pending": 4,
- "started": "2026-12-05T22:52:47.889029+00:00",
+ "metadata_added": 3,
+ "phase": "collect",
+ "started": "2026-12-05T23:07:54.140685+00:00",
  "steps": {
-  "alerts": {
+  "archive": {
    "ok": true,
-   "seconds": 0.0
-  },
-  "anomalies": {
-   "ok": true,
-   "seconds": 0.24
-  },
-  "arena": {
-   "ok": true,
-   "seconds": 0.64
+   "seconds": 0.39
   },
   "auctionator_import": {
    "ok": true,
-   "seconds": 0.14
+   "seconds": 0.32
   },
-  "bets": {
+  "collect": {
    "ok": true,
-   "seconds": 1.93
+   "seconds": 46.47
   },
   "contrib_ingest": {
    "ok": true,
-   "seconds": 0.0
-  },
-  "coverage": {
-   "ok": true,
-   "seconds": 0.0
-  },
-  "crafting": {
-   "ok": true,
-   "seconds": 0.15
-  },
-  "cross_house": {
-   "ok": true,
-   "seconds": 0.1
-  },
-  "farming": {
-   "ok": true,
-   "seconds": 0.61
-  },
-  "forecast": {
-   "ok": true,
-   "seconds": 7.31
+   "seconds": 0.01
   },
   "ingest_sync": {
    "ok": true,
-   "seconds": 0.0
+   "seconds": 0.01
   },
-  "learn": {
+  "metadata": {
    "ok": true,
-   "seconds": 0.57
+   "seconds": 0.7
   },
-  "load_history": {
-   "ok": true,
-   "seconds": 0.31
-  },
-  "market_view": {
-   "ok": true,
-   "seconds": 3.3
-  },
-  "plan": {
-   "ok": true,
-   "seconds": 0.2
-  },
-  "portfolio": {
-   "ok": true,
-   "seconds": 0.16
-  },
-  "reagents": {
-   "ok": true,
-   "seconds": 1.49
-  },
-  "site": {
-   "ok": true,
-   "seconds": 3.03
-  },
-  "site_addon": {
-   "ok": true,
-   "seconds": 0.89
-  },
-  "storage_guard": {
+  "recipes": {
    "ok": true,
    "seconds": 0.0
   },
-  "wagers": {
+  "tracked_set": {
    "ok": true,
-   "seconds": 0.74
+   "seconds": 0.0
   }
  },
- "unscored_no_data": 2
+ "vendor_refresh": {
+  "changed": 0,
+  "checked": 0,
+  "done": true
+ }
 }
