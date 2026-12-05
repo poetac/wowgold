@@ -26,6 +26,15 @@ list (the scouting report: goods only, one finding per kind of item, a name aske
 that should inherit a demand tag, items near their Black Market cap, unconfirmed calendar dates, item names that
 don't exist in Forever). Each finding shows evidence and the exact config change. You decide.
 
+**The Forever watch** (`src/wowgold/forever_watch.py`, every run since Dec 5, 2026) looks for what Classic never had
+or what Forever changed, so the Classic-era list and priors don't miss it: Forever-only goods trading 5g a day or
+more and not on the list (read from the daily rows, which cover every item; unnamed ones listed by id),
+first listings (a curated good listed for the first time, such as the raid materials after Dec 9, and new Forever
+goods), tradeable items added by a new client build (datamined, from wago.tools), curated names whose Classic item
+Forever renamed (the line may describe the wrong item), and a Forever test build on wago.tools. Its memory is
+`state/forever_watch.json` on the data branch. A session that runs a research update also reads the news for
+Forever-only items and changes and files them as external findings (step 3).
+
 **Trigger it**
 - Automatic: Sundays 16:17 UTC.
 - On demand: GitHub → Actions → `research` → Run workflow (works in the GitHub mobile app). Or the Research tab's button.
@@ -42,7 +51,10 @@ don't exist in Forever). Each finding shows evidence and the exact config change
 1. `git fetch origin data && git worktree add datastore origin/data` (or pull it); `export WOWGOLD_DATA=$PWD/datastore`.
 2. `wowgold research run --trigger session` → read the new file in `research/updates/`.
 3. Web research for anything the data can't see (Blizzard news, hotfix notes, Wowhead/Warcraft Wiki for Forever,
-   raid mechanics and resistances, profession changes, ban waves). Write findings to a YAML list with `title, summary,
+   raid mechanics and resistances, profession changes, ban waves). Check every Forever watch finding: give the
+   Forever-only goods real tags, say what a new build's items are for, fix a curated line whose Classic item was
+   renamed, and add what the news says Forever changed against Classic (recipes, merchants, drop sources, XP, gold)
+   to `research/history/forever.md`. Write findings to a YAML list with `title, summary,
    evidence, confidence, impact, patch[]` and re-run with `--external that.yaml` (one update file per session).
 4. Ask the owner which to incorporate (AskUserQuestion, multiSelect, ≤4 per question; group if more).
 5. `wowgold research apply --accept ... --reason "session YYYY-MM-DD"`; `pytest -q`; commit; push.

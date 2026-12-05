@@ -19,6 +19,8 @@ Layout (see docs/ARCHITECTURE.md):
   ledger     addon sync ingestion, inventory, transactions, portfolio
   plan       the 10-minute daily plan
   research   market research updates: findings -> accept/ignore -> config patches
+  forever_watch  research findings for what Classic never had or Forever changed: Forever-only goods, first
+             listings, new client builds' items, renamed Classic items, test builds
   alerts     Discord delivery with de-duplication
   alert_feedback  the owner's 👍/👎/🕒 on market alerts: labels, the suppress-only gate, the sent-alert log
   metadata   item data from Blizzard and offline sets, the merchant floor (trusted vendor prices, weekly refresh)

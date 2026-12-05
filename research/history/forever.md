@@ -111,6 +111,47 @@
   got a temporary change Nov 22 (9:55 PST) with a proper fix in progress
   (https://us.forums.blizzard.com/en/wow/t/lockbox-exploit-and-economy-hold-heuristic/2426335/4).
 
+## Where Forever differs from Classic: checked 2026-12-05 (the Forever-coverage audit)
+The audit behind the Forever watch (docs/notes/forever-gap-audit-2026-12-05.md). New facts, with their sources;
+"datamined" means client data, not announced.
+- **Dungeon XP**: kill XP in dungeons was 40% of Classic Era's at launch and was raised by half on Nov 8-9, to about
+  60%; quest XP is higher than Classic's (Blizzard hotfix Nov 9; https://guided.news/en/news/wow-forever-dungeon-xp-boost-group-fix/).
+  Classic's dungeon-farming routes and the cloth and greens they supplied are smaller in Forever.
+- **Bloated Fish**: the Nov 16 hotfix raised their drop chance from the Fishing Rack and "adjusted their loot tables
+  accordingly"; the line under "Hotfixes" reads it as better loot, a player post of Dec 1 says they lost their value
+  (https://www.warcrafttavern.com/forever/news/fishing-rack-adjustments-wow-forever-hotfixes-for-november-16/;
+  https://us.forums.blizzard.com/en/wow/t/fishing-in-wow-forever/2371569). Unsettled: his catch log decides.
+- **A Forever test realm (PTR)** appeared in the Battle.net launcher on Nov 30, replacing the beta entry; its servers
+  were not updated then (https://www.wowhead.com/news=384019/wow-forever-ptr-added-to-battle-net-launcher). The
+  wago sync now notes any Forever product besides `wowf` once a day, and research reports a new test build.
+- **A weekly level-60 gold quest**, "In Demand" (four in rotation, three named dungeons each; players report 10-25g)
+  (https://www.wowhead.com/news=384030/same-weekly-max-level-gold-quest-as-last-week-in-wow-forever): a gold faucet at
+  60 that Classic did not have.
+- **The trade factions** (Durotar Supply and Logistics / Azeroth Commerce Authority): easier reputation, recipes
+  sooner and more recipes each patch were announced as planned (podcast, Nov 19; no date). A Forged Delivery Receipt
+  (Uncertified Scribes; Horde: the Barrens) turns a filled Waylaid Crate into reputation instead of Merchant's Favor
+  (https://www.wowhead.com/news=383976/earn-azeroth-commerce-durotar-supply-reputation-faster-in-wow-forever).
+- **Alchemists' own elixirs and flasks** last twice as long and are 25% stronger on themselves (potions not)
+  (https://www.icy-veins.com/wow-forever/alchemy): fewer flasks a raid night for an alchemist raider.
+- **Crafted Tier 1 beyond Tailoring** (datamined, build 1.60.1.71139): 72 pieces in 18 sets (Blacksmithing 20,
+  Leatherworking 36, Tailoring 16) and 28 other level-60 crafts, all with Malleable Essence of Nature; Blacksmithing
+  also takes Elemental Flux, Arcanite and Heavy Thorium (https://foreverdb.net/article/whats-coming-in-wow-forevers-first-content-update;
+  https://timesaver.gg/blog/wow-forever-artisans-tier).
+- **Biomes**: many items, trinkets most, gain power by the biome the wearer is in (ten biomes), so which BoE gear is
+  wanted depends on the raid's zone (https://www.wowhead.com/news=384011/all-known-biomes-in-wow-forever-where-to-find-them-how-to-gear-for-them).
+- **Hotfix lines the log above lacked**: Swiftstrike Shot and Swiftfeather Arrow no longer bind on pickup (Nov 10,
+  so they trade); the Obsidian Sentinel's loot came back at reduced value (Nov 23); Dire Maul Tribute chest rewards
+  are cut when bosses are reset (Nov 28); Zephras Isle trade-supply vendors sell apprentice profession bags (Nov 5);
+  Tastyfish schools keep spawning until the Extravaganza ends (Dec 3).
+- **Renamed Classic items** (our own data, Forever's names against the Classic dataset's for the same id): 48 traded
+  items, e.g. 3825 Elixir of Fortitude -> Elixir of Lesser Fortitude (and "Elixir of Fortitude" is now a new item,
+  250334), 3826 Major Troll's Blood Elixir -> Troll's Blood Elixir, 8951 Elixir of Greater Defense -> Elixir of
+  Defense, 9206 Elixir of Giants -> Elixir of Greater Strength, 9224 Elixir of Demonslaying -> Potion of Demon
+  Slaying, the water-walking and detection elixirs -> Draughts, many "Plans:" -> "Pattern:". The research update's
+  `classic_name_shift` finding lists the curated lines this touches.
+- Not verified: Onyxia's Forever loot ("not 1:1" with Classic, Blizzard podcast Dec 3); Barrow Deeps and Hyjal
+  Summit loot not datamined yet; no client build after 1.60.1.71139 on Dec 5 by ForeverDB's changelog.
+
 ## Vendor prices Forever changed (its client tables by build, via wago.tools)
 Forever's own client tables (ItemSparse, by build) give the exact merchant price and its history; hotfixed prices
 reach them 2-3 days after the hotfix. `wowgold.wago` keeps this history on the data branch

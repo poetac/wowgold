@@ -1,0 +1,412 @@
+created: '2026-12-05T06:51:56.245811+00:00'
+trigger: session
+data_as_of: '2026-12-05T06:04:00+00:00'
+findings:
+  - type: runup_check
+    title: enchanting mat is running ahead of our Raids unlock assumption
+    summary: 'Median move of 29 enchanting_mat items since the run-up began: +11% vs +3% expected by now. Accepting moves
+      the assumed bump from +16% to +40% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: enchanting_mat
+      items: 29
+      observed_log: 0.1018
+      expected_log: 0.0288
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.enchanting_mat.runup
+        value: 0.34
+        old: 0.15
+    confidence: 0.8
+    impact: high
+    status: pending
+    id: R20261205-0651-01
+  - type: runup_check
+    title: endgame crafting is running behind our Raids unlock assumption
+    summary: 'Median move of 150 endgame_crafting items since the run-up began: +1% vs +3% expected by now. Accepting moves
+      the assumed bump from +8% to +5% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: endgame_crafting
+      items: 150
+      observed_log: 0.0067
+      expected_log: 0.0311
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.endgame_crafting.runup
+        value: 0.049
+        old: 0.08
+    confidence: 0.8
+    impact: high
+    status: pending
+    id: R20261205-0651-02
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (30): Superior Spellblasting Potion, Dimensional Transporter
+      - Mt. Hyjal, EZ-Thro Thorium Grenade and 27 more'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Superior Spellblasting Potion:
+          gold_day: 77.5
+          item: 250936
+        Dimensional Transporter - Mt. Hyjal:
+          gold_day: 42.9
+          item: 260823
+        EZ-Thro Thorium Grenade:
+          gold_day: 42.8
+          item: 260816
+        A Little Somethin':
+          gold_day: 37.1
+          item: 281282
+        'Waylaid Crate: Apprentice Curiosities':
+          gold_day: 36.1
+          item: 248685
+        EZ-Thro Fireproof Fuse:
+          gold_day: 35.5
+          item: 260801
+        Gold Nugget:
+          gold_day: 35.2
+          item: 272016
+        Root Tea:
+          gold_day: 33.1
+          item: 249867
+        Huge Quartz Gem:
+          gold_day: 32.4
+          item: 272015
+        Hoof-Shaped Foot Pedal:
+          gold_day: 29.2
+          item: 269902
+        Scroll of Greater Cryoblast:
+          gold_day: 28.9
+          item: 277499
+        Gold Ring:
+          gold_day: 28.6
+          item: 272001
+        Spicy Smoothie:
+          gold_day: 26.0
+          item: 249875
+        Ultrasafe Rechargeable Battery:
+          gold_day: 25.1
+          item: 260822
+        Scroll of Imbue Precision:
+          gold_day: 24.9
+          item: 277502
+        Unsanctified Grenade:
+          gold_day: 24.5
+          item: 284869
+        Plain Ol' Paletusk:
+          gold_day: 24.4
+          item: 274976
+        Bear Brisket:
+          gold_day: 21.9
+          item: 250074
+        SAF-T Dynamite:
+          gold_day: 20.1
+          item: 260792
+        EZ-Thro Shell:
+          gold_day: 20.0
+          item: 260815
+        Plague Doctor's Laboratory:
+          gold_day: 19.6
+          item: 279951
+        Potion of Venomous Blood:
+          gold_day: 19.0
+          item: 250950
+        Caustic Smog Potion:
+          gold_day: 18.8
+          item: 250951
+        Silver Necklace:
+          gold_day: 18.6
+          item: 272014
+        'Waylaid Crate: Apprentice Ore':
+          gold_day: 18.3
+          item: 248683
+        Scarce Herb Seeds:
+          gold_day: 17.4
+          item: 268418
+        EZ-Thro Dark Bomb:
+          gold_day: 17.2
+          item: 260817
+        Elixir of Lesser Intellect:
+          gold_day: 16.7
+          item: 250353
+        Ultralight Goblin Glider:
+          gold_day: 15.7
+          item: 260825
+        'Waylaid Crate: Journeyman Curiosities':
+          gold_day: 15.3
+          item: 248689
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Superior Spellblasting Potion | potion | Forever-only (not in Classic); found by the Forever watch at 
+          about 77g a day
+      - op: universe_add
+        group: forever_new
+        line: Dimensional Transporter - Mt. Hyjal | | Forever-only (not in Classic); found by the Forever watch at about
+          43g a day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Thorium Grenade | device | Forever-only (not in Classic); found by the Forever watch at about 43g 
+          a day
+      - op: universe_add
+        group: forever_new
+        line: A Little Somethin' | food | Forever-only (not in Classic); found by the Forever watch at about 37g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Apprentice Curiosities | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 36g a day'
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Fireproof Fuse | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at 
+          about 36g a day
+      - op: universe_add
+        group: forever_new
+        line: Gold Nugget | | Forever-only (not in Classic); found by the Forever watch at about 35g a day
+      - op: universe_add
+        group: forever_new
+        line: Root Tea | food | Forever-only (not in Classic); found by the Forever watch at about 33g a day
+      - op: universe_add
+        group: forever_new
+        line: Huge Quartz Gem | | Forever-only (not in Classic); found by the Forever watch at about 32g a day
+      - op: universe_add
+        group: forever_new
+        line: Hoof-Shaped Foot Pedal | consumable | Forever-only (not in Classic); found by the Forever watch at about 
+          29g a day
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Greater Cryoblast | consumable | Forever-only (not in Classic); found by the Forever watch at 
+          about 29g a day
+      - op: universe_add
+        group: forever_new
+        line: Gold Ring | | Forever-only (not in Classic); found by the Forever watch at about 29g a day
+      - op: universe_add
+        group: forever_new
+        line: Spicy Smoothie | food | Forever-only (not in Classic); found by the Forever watch at about 26g a day
+      - op: universe_add
+        group: forever_new
+        line: Ultrasafe Rechargeable Battery | consumable | Forever-only (not in Classic); found by the Forever watch at
+          about 25g a day
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Imbue Precision | consumable | Forever-only (not in Classic); found by the Forever watch at 
+          about 25g a day
+      - op: universe_add
+        group: forever_new
+        line: Unsanctified Grenade | device | Forever-only (not in Classic); found by the Forever watch at about 24g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Plain Ol' Paletusk | food | Forever-only (not in Classic); found by the Forever watch at about 24g a day
+      - op: universe_add
+        group: forever_new
+        line: Bear Brisket | food | Forever-only (not in Classic); found by the Forever watch at about 22g a day
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Dynamite | device | Forever-only (not in Classic); found by the Forever watch at about 20g a day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Shell | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 20g 
+          a day
+      - op: universe_add
+        group: forever_new
+        line: Plague Doctor's Laboratory | consumable | Forever-only (not in Classic); found by the Forever watch at 
+          about 20g a day
+      - op: universe_add
+        group: forever_new
+        line: Potion of Venomous Blood | potion | Forever-only (not in Classic); found by the Forever watch at about 19g
+          a day
+      - op: universe_add
+        group: forever_new
+        line: Caustic Smog Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 19g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Silver Necklace | | Forever-only (not in Classic); found by the Forever watch at about 19g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Apprentice Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about
+          18g a day'
+      - op: universe_add
+        group: forever_new
+        line: Scarce Herb Seeds | farm_herb | Forever-only (not in Classic); found by the Forever watch at about 17g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Dark Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 17g a day
+      - op: universe_add
+        group: forever_new
+        line: Elixir of Lesser Intellect | elixir | Forever-only (not in Classic); found by the Forever watch at about 
+          17g a day
+      - op: universe_add
+        group: forever_new
+        line: Ultralight Goblin Glider | | Forever-only (not in Classic); found by the Forever watch at about 16g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Journeyman Curiosities | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 15g a day'
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261205-0651-03
+  - type: forever_only
+    title: 107 Forever-only items trade daily and have no name yet
+    summary: "Neither Blizzard's item API, the client tables nor the addon has named them. The addon asks the game client
+      for every unnamed item on the market (WowGoldData.want) at login: a /reload in game and the next sync names them. Accepting
+      does nothing."
+    evidence:
+      items:
+        '1728': 1428.6
+        '287033': 932.2
+        '287040': 469.7
+        '287020': 326.7
+        '287013': 298.2
+        '287019': 247.7
+        '287014': 206.8
+        '287021': 183.5
+        '288206': 177.8
+        '287022': 175.5
+        '287025': 152.9
+        '286988': 151.9
+        '274517': 146.7
+        '286982': 135.2
+        '287046': 129.2
+        '284587': 122.1
+        '287034': 113.9
+        '287018': 112.4
+        '287015': 111.4
+        '287012': 101.6
+        '287011': 94.8
+        '287037': 94.1
+        '287005': 87.9
+        '287044': 85.9
+        '287026': 73.6
+        '282049': 67.0
+        '287024': 61.1
+        '286987': 55.1
+        '287035': 53.9
+        '287042': 53.8
+    patch:
+      - op: note
+        text: name the unnamed Forever goods (addon sync)
+    confidence: 0.35
+    impact: low
+    status: pending
+    id: R20261205-0651-04
+  - type: classic_name_shift
+    title: "4 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
+      Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
+    summary: Forever renamed these Classic items, and some names now belong to a new item. The curated line follows the 
+      name, so its tags and note may describe the Classic item. A session checks each line (and adds the Classic item 
+      under its Forever name when it still matters). Accepting does nothing.
+    evidence:
+      lines:
+        - line: Elixir of Fortitude
+          classic_item: 3825
+          forever_name_of_that_item: Elixir of Lesser Fortitude
+          forever_items_with_this_name:
+            - 250334
+          note: ''
+        - line: Major Troll's Blood Elixir
+          classic_item: 3826
+          forever_name_of_that_item: Troll's Blood Elixir
+          forever_items_with_this_name:
+            - 20004
+          note: possible Forever name
+        - line: Elixir of Greater Defense
+          classic_item: 8951
+          forever_name_of_that_item: Elixir of Defense
+          forever_items_with_this_name:
+            - 13445
+          note: "Forever's name for item 13445 (Classic's Elixir of Superior Defense); Alchemy: 2 Stonescale Oil, 1 Sungrass,
+            1 Crystal V"
+        - line: Discolored Healing Potion
+          classic_item: 4596
+          forever_name_of_that_item: Minor Discolored Healing Potion
+          forever_items_with_this_name:
+            - 247240
+          note: Forever new
+    patch:
+      - op: note
+        text: check curated lines whose Classic item was renamed
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261205-0651-05
+  - title: 'The Dec 1 hotfix goes on the calendar: food, drinks, bandages and healing potions restore 25% more'
+    summary: Blizzard's Dec 1 hotfix made bandages, food and healing potions restore 25% more health and drinks 25% more
+      mana, and changed recipes (Pincer Bites and Skywall Souffle take Mild Spices, SAF-T Tabs and SAF-T Copper Bomb 
+      take Linen Cloth instead of Linen Cloak). It is not on the calendar, so the event study reads the potion and food 
+      moves of Dec 2-4 as the raid run-up alone (potions +21%, elixirs +22% against Nov 27-30). A market_rule event lets
+      the study keep the two apart. No prior changes.
+    evidence:
+      source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
+      note: research/history/forever.md "Hotfixes that touch the economy"; the assumptions audit of Dec 5
+    confidence: 0.8
+    impact: medium
+    patch:
+      - op: calendar_add
+        event:
+          id: hotfix-dec1-consumables
+          name: 'Hotfix: food, drinks, bandages and healing potions restore 25% more; outdoor enemies hit 20% harder'
+          short: the Dec 1 consumables hotfix
+          type: market_rule
+          start: '2026-12-01T18:00:00Z'
+          confidence: confirmed
+          notes: Mana potions not named. Recipes changed the same day (Pincer Bites, Skywall Souffle, SAF-T Tabs, SAF-T 
+            Copper Bomb). Read with the raid run-up of Dec 9, which overlaps it.
+          source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
+    type: external
+    status: pending
+    id: R20261205-0651-06
+  - title: 'Elemental Flux goes on the list: a Blacksmithing crafted-tier reagent (datamined)'
+    summary: 'The datamined Blacksmithing crafted tier (e.g. Justice Gauntlets: 3 Malleable Essence of Nature, 2 Arcanite
+      Bar, 12 Heavy Thorium Bar, 1 Elemental Flux) uses Elemental Flux, which is not on the list. In Classic a Thorium Brotherhood
+      merchant sells it; whether a Forever merchant does is not checked, so its price may be capped.'
+    evidence:
+      source: https://timesaver.gg/blog/wow-forever-artisans-tier
+      build: 1.60.1.71139 (wago.tools, via timesaver.gg Dec 3)
+    confidence: 0.55
+    impact: low
+    patch:
+      - op: universe_add
+        group: crafted_tier
+        line: Elemental Flux | crafted_tier_mat endgame_crafting | Blacksmithing crafted tier (1 per Justice piece, 
+          datamined Dec 3); a Thorium Brotherhood merchant good in Classic
+    type: external
+    status: pending
+    id: R20261205-0651-07
+  - title: 'Darkmoon Storage Box goes on the list: a 14-slot bag for 50 Faire tickets, bind on equip'
+    summary: Forever's Faire sells a 14-slot bag that can be traded, for 50 Darkmoon Prize Tickets. Each Faire adds bag 
+      supply that competes with tailored 14-slot bags (the alt is a tailor). The next Faire opens Dec 7 in Mulgore.
+    evidence:
+      source: https://www.warcrafttavern.com/forever/guides/darkmoon-faire/
+    confidence: 0.5
+    impact: low
+    patch:
+      - op: universe_add
+        group: bags
+        line: 'Darkmoon Storage Box | bag | Forever Faire bag (14 slots, bind on equip) for 50 Darkmoon Prize Tickets: supply
+          each Faire week'
+    type: external
+    status: pending
+    id: R20261205-0651-08
+  - title: 'Bloated Fish: the Nov 16 change may have made them worse, not better; measure from his fishing log'
+    summary: "The repo reads the Nov 16 hotfix as \"better Bloated Fish loot\". The hotfix raised their drop chance and \"\
+      adjusted their loot tables accordingly\"; a player post of Dec 1 (not Blizzard) says they lost their value. The owner
+      fishes daily: the addon's catch log (after the addon update) settles it. Accepting records the doubt."
+    evidence:
+      source: https://www.warcrafttavern.com/forever/news/fishing-rack-adjustments-wow-forever-hotfixes-for-november-16/
+      player_report: https://us.forums.blizzard.com/en/wow/t/fishing-in-wow-forever/2371569
+    confidence: 0.4
+    impact: review
+    patch:
+      - op: note
+        text: measure Bloated Fish contents from the catch log before trusting either reading
+    type: external
+    status: pending
+    id: R20261205-0651-09

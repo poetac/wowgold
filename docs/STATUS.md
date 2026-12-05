@@ -48,6 +48,23 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 5 Phoenix: the Forever watch (owner: cover what Classic never had and what Forever changed)
+- **Audit** (`docs/notes/forever-gap-audit-2026-12-05.md`; two parallel research agents plus the data): the list
+  covers 97% of the gold traded a day on Classic goods and 94% on Forever-only goods; the gaps are a tail of about 30
+  Forever-only goods (Superior Spellblasting Potion ~77g a day, EZ-Thro explosives, Dimensional Transporter - Mt.
+  Hyjal, Waylaid Crates, new foods and scrolls). The scouting report missed them: its gold a day comes from hourly
+  tracking only. 219 Forever items (BoE gear and recipes, ~7,300g a day) stayed "item N" because the API's "missing"
+  line blocked the addon's names: fixed. Malleable Essence, Fel Crystal, Legionite, Oily Blackmouth were on the list.
+- **Built**: `forever_watch.py` findings in every research update (forever_only, first_listing, new_client_items,
+  classic_name_shift, test_build); the wago sync notes Forever test builds daily; research/history/forever.md has a
+  "Where Forever differs from Classic" section; the RUNBOOK's session procedure reads the news for Forever changes.
+- **For the owner**: research update `20261205-0651` (Forever-only goods to add, renamed curated lines, the Dec 1
+  hotfix as a calendar event, Elemental Flux, Darkmoon Storage Box, a Bloated Fish note).
+- The watch's memory (`state/forever_watch.json`) starts on the data branch with the next research workflow run;
+  its first run takes the baseline (no first-listing or new-build findings that run).
+- **Next**: the assumptions still resting on Classic that drive advice (alert floor's gold an hour, leveling pace,
+  gathering yields and scarce rates, farming loops past 45) are measured by tools that wait for the addon update.
+
 ### Dec 5, early morning Phoenix: daily study (agenda, S1, F2 verdicts)
 - First daily study since Nov 30. `reagents_and_products.py` on five full market days (Nov 28 to Dec 3 less Dec 1,
   which had 18 hours on house 114). H7 (prices out of line with the other houses come back) holds on four days and

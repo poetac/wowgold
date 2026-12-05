@@ -69,11 +69,12 @@ def cmd_research_run(a) -> int:
             "now": ctx.now, "data_as_of": ctx.data_ts.isoformat() if ctx.data_ts else None, "external": external,
             "news": not getattr(a, "no_news", False),
         }, trigger=a.trigger)
-        if tmp is not None:   # keep only the news watcher's memory
-            seen = paths.data / "state" / "news_seen.json"
-            if seen.exists():
-                (real.data / "state").mkdir(parents=True, exist_ok=True)
-                shutil.copy2(seen, real.data / "state" / "news_seen.json")
+        if tmp is not None:   # keep only the news watcher's and the Forever watch's memory
+            for keep in ("news_seen.json", "forever_watch.json"):
+                src = paths.data / "state" / keep
+                if src.exists():
+                    (real.data / "state").mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, real.data / "state" / keep)
     finally:
         if tmp is not None:
             shutil.rmtree(tmp, ignore_errors=True)
