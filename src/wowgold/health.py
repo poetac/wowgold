@@ -35,6 +35,12 @@ BAD = {"failure", "timed_out", "startup_failure"}   # "cancelled" is left out: t
 TICK_QUIET_HOURS = 1.0     # the outside tick comes every 5 to 20 minutes: an hour without one means it has stopped
 TICK_FORGET_HOURS = 48.0   # after two days a silent tick is taken as turned off, not broken
 TICK_WORKFLOW =".github/workflows/tick.yml"
+# The scheduled daily study (a Claude session, not a workflow) commits a dated line to research/AGENDA.md every run,
+# even on a day with nothing new. Its scheduled task ran nothing from Dec 1 to Dec 5, 2026 and nobody noticed for four
+# days: a study quiet this long is said once. The study ends Dec 16 (Phoenix), so the check stops after that.
+STUDY_PATH = "research/AGENDA.md"
+STUDY_QUIET_HOURS = 36.0   # a daily run, plus half a day for a late or long one
+STUDY_UNTIL = "2026-12-18T00:00:00+00:00"
 
 
 def _ts(v) -> datetime | None:
@@ -177,7 +183,20 @@ def summarize_runs(runs: list[dict], now: datetime) -> dict:
 
 
 # ------------------------------------------------------------------------------------------- the report
-def report(store, settings=None, now: datetime | None = None, runs: list[dict] | None = None) -> dict:
+def study_last(commits) -> datetime | None:
+    """The newest commit time in a GitHub commits API answer (`commits?path=research/AGENDA.md`), or None."""
+    times = []
+    for c in commits or []:
+        if isinstance(c, dict):
+            info = c.get("commit") or {}
+            t = _ts((info.get("committer") or {}).get("date") or (info.get("author") or {}).get("date"))
+            if t:
+                times.append(t)
+    return max(times, default=None)
+
+
+def report(store, settings=None, now: datetime | None = None, runs: list[dict] | None = None,
+           study_commits: list[dict] | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     get = settings.get if settings is not None else (lambda k, d=None: d)
     stale_h = float(get("alerts.stale_hours", STALE_HOURS))
@@ -254,6 +273,19 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
                          "text": f"The outside tick last started a run {ext['age_h']:.1f} hours ago: check the scheduler "
                                  "and its token (docs/ALWAYS-ON.md)."})
 
+    # The daily study: only when its commits were read (None: the API call failed, nothing to say) and while it runs.
+    study = None
+    until = _ts(get("health.study_until", STUDY_UNTIL))
+    if study_commits is not None and until and now < until:
+        quiet_h = float(get("health.study_quiet_hours", STUDY_QUIET_HOURS))
+        last = study_last(study_commits)
+        study = {"last": _iso(last), "age_h": _hours(last, now)}
+        if last is None or (now - last).total_seconds() / 3600 >= quiet_h:
+            ago = f"for {study['age_h']:.0f} hours (last {study['last'][:16].replace('T', ' ')} UTC)" if last else "at all"
+            problems.append({"key": f"study_quiet:{study['last'] or 'never'}", "level": "warn",
+                             "text": f"The daily study has not written to {STUDY_PATH} {ago}: its scheduled session "
+                                     "(\"wowgold daily study\") may not be running."})
+
     level = "ok"
     if any(p["level"] == "alert" for p in problems):
         level = "alert"
@@ -261,7 +293,7 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
         level = "warn"
     return {"now": _iso(now), "status": level, "snapshot": snap, "houses": houses, "market_days": days,
             "pipeline": pipe, "game": game, "data_mb": (health.get("coverage") or {}).get("data_mb"),
-            "runs": rs, "problems": problems}
+            "runs": rs, "study": study, "problems": problems}
 
 
 def text(rep: dict) -> str:
@@ -288,6 +320,8 @@ def text(rep: dict) -> str:
         lines.append("outside tick: none seen (docs/ALWAYS-ON.md)")
     for name, w in sorted((rs.get("workflows") or {}).items()):
         lines.append(f"{name}: last success {w['last_success'] or '-'}, failing streak {w['streak']}")
+    if rep.get("study"):
+        lines.append(f"daily study: last wrote {rep['study']['last'] or '-'} ({rep['study']['age_h']} h ago)")
     lines += [f"{p['level']}: {p['text']}" for p in rep["problems"]]
     return "\n".join(lines)
 
@@ -318,7 +352,7 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
     """One Discord message per episode. Keys live in state/alerts_sent.json (pruned after 14 days):
     `watch:stale:<snapshot ts>` for a gap (its start never changes while it lasts), `watch:back:<same>` when it ends,
     `watch:fail:<workflow>:<first failed run>` for a failing streak, `watch:tick_quiet:<last tick>` for an outside
-    tick that stopped. The caller saves `disc`."""
+    tick that stopped, `watch:study_quiet:<last study commit>` for a daily study that stopped writing. The caller saves `disc`."""
     now = now or datetime.now(timezone.utc)
     sent: list[str] = []
     state = disc.state
@@ -357,6 +391,12 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
             msg = (p["text"] + " Collection still runs while your Mac is awake; while it sleeps, nothing does. A "
                    "fine-grained token that expired is the usual cause: make a new one and paste it into the scheduler.")
             if disc.once(key, "The outside tick stopped", msg):
+                sent.append(key)
+        if p["key"].startswith("study_quiet:"):
+            key = "watch:" + p["key"]
+            msg = (p["text"] + " Its readings and the private lab's scoring wait until it runs again: check the "
+                   "scheduled task in the Claude app, or ask a session to run it once.")
+            if disc.once(key, "The daily study has gone quiet", msg):
                 sent.append(key)
         if p["key"].startswith("fail:"):
             key = "watch:" + p["key"]

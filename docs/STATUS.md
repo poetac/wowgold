@@ -15,10 +15,11 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   no heartbeat runs.
 - **Scheduled sessions**: daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
   weekly research (Sundays 12:38 pm), the raid unlock study (Dec 16, 1:10 pm), the lifecycle scorings (Jan 1, Jan
-  12, Feb 1, Mar 1, 1:13 pm). **Problem found Dec 5**: nothing from the daily study has landed since Nov 30: no
-  commit to either repository from it, and its scheduled task shows no recorded run since it was moved on Dec 1.
-  Every one of these prompts also says to push to main, which the Dec 3 workflow (branches and pull requests) and
-  the session's branch rules may refuse. To be fixed before the Dec 9 raids (STATUS "Next").
+  12, Feb 1, Mar 1, 1:13 pm). **Found Dec 5**: the daily study's scheduled task has delivered no run since it moved
+  to this project on Dec 1 (its session's transcript holds only the move), so nothing from it landed after Nov 30.
+  Fixed the same day: the prompts publish through a branch and a pull request, merged when CI is green (they said
+  "push to main", which the Dec 3 workflow forbids), one run was started by hand to check, and Nixxle says once when
+  the daily study has not written to research/AGENDA.md for 36 hours (`wowgold health --study-commits`, to Dec 17).
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
