@@ -740,6 +740,12 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     findings += find_calendar_checks(ctx["calendar"], now)
     findings += _measured_yields(ctx)
     findings += __import__("wowgold.research_costpush", fromlist=["find_cost_push"]).find_cost_push(ctx)
+    # the lifecycle drifts of priors.yaml against what each tag's goods did on the API's days (tag_drift.py, test D1)
+    if ctx.get("tag_drift", True):
+        try:
+            findings += __import__("wowgold.tag_drift", fromlist=["find_tag_drift"]).find_tag_drift(ctx)
+        except Exception as exc:  # noqa: BLE001 (a measurement that cannot run must not stop the update)
+            print(f"tag drift skipped: {type(exc).__name__}: {exc}")
     # Until Forever's new items have names (API or the addon's client lookup), "unresolved" mostly means "not named
     # yet", and removing those curated names would throw away the Forever-specific universe.
     view = ctx.get("view")

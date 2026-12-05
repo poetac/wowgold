@@ -50,6 +50,19 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 5, evening Phoenix: gaps in the analyses and studies (owner: find them and fix them)
+- Write-up: `docs/notes/gap-audit-2026-12-05.md`. **A public instrument flaw**: one joke listing (9,999,999,999c,
+  the last Dense Sharpening Stone after a sweep) put house 111's market index at x1,000,000 for Dec 1; 23 such
+  rows on six houses in a week, none on 114 yet. Fixed in `market_index` (weights from median prices) and the daily
+  rollup (hours over 10x the item's median hour left out of the typical prices).
+- **Test D1** (`tag_drift.py`): the lifecycle drifts of priors.yaml, never scored, now scored on the API's days in
+  every research update, with a bar; first look (6 days, under the bar): low-level mats on plan, `collectible` -44%
+  a week against +1%, the raid run-up about 11% a week behind its prior on 7 of 7 houses.
+- The riding study's "biggest lever" (auction house buys for use) is now a knob in the riding outlook; H10's and the
+  lifecycle scorings' scripts are tested end to end (two faults fixed in H10 before its Dec 16 run).
+- Disagreements settled on our own data: low-level herbs did not fall on our houses (the consensus figure does not
+  hold); Rugged Leather did fall 13% (C1 scores the hold Jan 12).
+
 ### Dec 5, 2:47 pm Phoenix: daily study (H7 Supported; the other houses' price beside every item)
 - `reagents_and_products.py` with market day Dec 4 added. **H7 cleared its Supported bar** on five same-day market
   days: 31% of a gap to the other houses closes by evening (29% to 33%), 39% a day later, held out on 7 of 7 houses.

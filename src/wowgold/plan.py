@@ -917,7 +917,7 @@ def gold_pace(points: list[list], days: int = 14) -> float | None:
 
 
 def riding_status(cap: dict, points: list[list], levels: list[list] | None = None, now: datetime | None = None,
-                  cfg: dict | None = None, sell_gold: int | None = None) -> dict | None:
+                  cfg: dict | None = None, sell_gold: int | None = None, spend_day: int | None = None) -> dict | None:
     """The riding goal, what counts toward it and the straight-line days at this week's pace; with `now`, also the
     outlook (riding.outlook): a P10-P90 date range from his gold and level history, which gate binds, what moves it."""
     rg = (cap or {}).get("reserve_goal") or {}
@@ -937,7 +937,7 @@ def riding_status(cap: dict, points: list[list], levels: list[list] | None = Non
         clean = [p for p in levels or [] if isinstance(p, (list, tuple)) and len(p) == 2]
         level = int(sorted(clean)[-1][1]) if clean else None
         out["outlook"] = riding_mod.outlook(have, int(rg["gold"]), level, rg.get("level") if level is not None else None,
-                                            points, clean, now, cfg, sell_gold)
+                                            points, clean, now, cfg, sell_gold, spend_day=spend_day)
     return out
 
 
@@ -1054,7 +1054,8 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
         now = datetime.fromisoformat(plan["generated"]) if plan.get("generated") else None
     except (TypeError, ValueError):
         now = None
-    riding = riding_status(cap, points or [], levels, now, riding_cfg, int((plan.get("sell_batch") or {}).get("gold") or 0))
+    riding = riding_status(cap, points or [], levels, now, riding_cfg, int((plan.get("sell_batch") or {}).get("gold") or 0),
+                           spend_day=plan.get("use_spend_day"))
     if riding:
         have, goal = riding["have"], riding["goal"]
         o = riding.get("outlook") or {}

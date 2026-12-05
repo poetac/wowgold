@@ -105,6 +105,16 @@ def test_sensitivity_says_what_moves_the_middle_date():
     assert sens["level 25% faster"] == 0                     # gold is the gate: levelling faster changes nothing
 
 
+def test_pausing_buys_for_use_is_a_knob_when_they_cost_something():
+    """The riding study of Dec 5: 7g 44s of auction house buys for use in six days, more than his questing netted."""
+    o = R.outlook(100_000, 900_000, 37, 40, _steady(15, 10_000), [], NOW, spend_day=12_400)
+    sens = {s["what"]: s["days"] for s in o["sens"]}
+    key = "pause auction house buys for use (1g 24s a day lately)"
+    assert key in sens and sens[key] < sens["50s more a day"] < 0          # 1g 24s a day beats 50s a day
+    quiet = R.outlook(100_000, 900_000, 37, 40, _steady(15, 10_000), [], NOW, spend_day=300)
+    assert not any(s["what"].startswith("pause") for s in quiet["sens"])     # under 5s a day: no knob
+
+
 def test_riding_status_keeps_its_fields_and_never_counts_the_war_chest():
     cap = {"gold": 200_000, "reserve_goal": {"name": "Riding", "gold": 900_000, "level": 40},
            "play_money": {"available": 50_000}}

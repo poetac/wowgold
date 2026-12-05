@@ -481,10 +481,14 @@ def analyze(ctx: Context) -> None:
         level = max((int(ch.get("level") or 0) for ch in (ctx.inv.get("chars") or {}).values()), default=0) or None
         # wagers you placed count as open bets: what you hold for one is held for its target, never sold early
         placed = [c for c in ctx.wagers or [] if c.get("decision") == "placed"]
+        bought = ledger.recent_purchases(ctx.events, ctx.auto_bets, ctx.now)
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
                                        placed=placed, estimates=card_estimates(ctx.wagers),
-                                       bought=ledger.recent_purchases(ctx.events, ctx.auto_bets, ctx.now))
+                                       bought=bought)
+        # what his auction house buys that are neither flips nor wagers cost a day (the last 21 days): the riding
+        # study of Dec 5 found 7g 44s of them in six days, more than his questing netted, the biggest lever on riding
+        ctx.plan["use_spend_day"] = int(round(sum(int(b.get("cost") or 0) for b in bought.values()) / 21))
         # his real wagers, the same rows on every screen: held, paid (the mail's Amount Paid), the card he placed, now
         ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
                                                 ctx.inv, ctx.events, ctx.now,

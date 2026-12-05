@@ -804,12 +804,17 @@ def daily_from_archive(path: Path | str, day: str) -> pd.DataFrame | None:
     hours = float(snaps.loc[snaps["gap_h"] > 0, "gap_h"].sum())
     listed = a[a["qty"].fillna(0) > 0]
     g = listed.groupby("item")
+    # the day's typical prices leave out an hour priced more than 10x the item's median hour: a swept book that left
+    # only a joke listing (9,999,999,999c) for an hour put Dense Sharpening Stone's mean market value at 55,555g
+    # (house 111, Dec 1); the median hour and the lowest listing are not touched by it
+    typical = listed[listed["mkt"] <= 10 * g["mkt"].transform("median")]
+    tg = typical.groupby("item")
     out = pd.DataFrame({
         "obs": g["ts"].nunique(),
         "min_low": g["min"].min(),
-        "mkt_avg": g["mkt"].mean(),
+        "mkt_avg": tg["mkt"].mean(),
         "mkt_last": listed.sort_values("ts").groupby("item")["mkt"].last(),
-        "p50_avg": g["p50"].mean(),
+        "p50_avg": tg["p50"].mean(),
         "qty_avg": g["qty"].mean(),
         "qty_max": g["qty"].max(),
         "n_avg": g["n"].mean(),
