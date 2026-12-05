@@ -1,0 +1,24 @@
+{
+ "created": "2026-12-04T10:09:23+00:00",
+ "crowned_ever": 0,
+ "cut": 0.05,
+ "days": 1,
+ "epoch": "api",
+ "hedge": {},
+ "houses": [
+  114
+ ],
+ "judged_ever": 0,
+ "last_day": "2026-12-03",
+ "libs": {
+  "numpy": "2.5.5",
+  "pandas": "3.1.1"
+ },
+ "live_from": "2026-12-04",
+ "next_id": 829,
+ "season": 0,
+ "season_day": "2026-12-03",
+ "seed": 20261128,
+ "start": "2026-12-03",
+ "version": 2
+}

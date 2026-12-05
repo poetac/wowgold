@@ -1,0 +1,14 @@
+{
+ "build": "1.60.1.71139",
+ "credit": "Game data (c) Blizzard Entertainment; client tables extracted by wago.tools",
+ "names": {
+  "17187": "transmute: arcanite",
+  "18560": "mooncloth",
+  "19566": "salt shaker"
+ },
+ "spells": {
+  "17187": 47.0,
+  "18560": 95.0,
+  "19566": 71.0
+ }
+}

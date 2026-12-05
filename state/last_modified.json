@@ -1,0 +1,51 @@
+{
+ "111": {
+  "auctions": "Sat, 5 Dec 2026 00:04:45 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:45 GMT",
+  "n_comm": 103837,
+  "n_items": 155830,
+  "ts": "2026-12-05T00:04:00+00:00"
+ },
+ "113": {
+  "auctions": "Sat, 5 Dec 2026 00:04:46 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:46 GMT",
+  "n_comm": 110994,
+  "n_items": 163332,
+  "ts": "2026-12-05T00:04:00+00:00"
+ },
+ "114": {
+  "auctions": "Sat, 5 Dec 2026 00:04:46 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:46 GMT",
+  "n_comm": 108198,
+  "n_items": 163559,
+  "ts": "2026-12-05T00:04:00+00:00"
+ },
+ "116": {
+  "auctions": "Sat, 5 Dec 2026 00:04:30 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:30 GMT",
+  "n_comm": 21887,
+  "n_items": 14256,
+  "ts": "2026-12-05T00:04:00+00:00"
+ },
+ "117": {
+  "auctions": "Sat, 5 Dec 2026 00:04:31 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:31 GMT",
+  "n_comm": 27175,
+  "n_items": 20558,
+  "ts": "2026-12-05T00:04:00+00:00"
+ },
+ "120": {
+  "auctions": "Sat, 5 Dec 2026 00:04:31 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:31 GMT",
+  "n_comm": 26071,
+  "n_items": 26432,
+  "ts": "2026-12-05T00:04:00+00:00"
+ },
+ "124": {
+  "auctions": "Sat, 5 Dec 2026 00:04:32 GMT",
+  "commodities": "Sat, 5 Dec 2026 00:04:32 GMT",
+  "n_comm": 32597,
+  "n_items": 35618,
+  "ts": "2026-12-05T00:04:00+00:00"
+ }
+}
