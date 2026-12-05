@@ -231,3 +231,6 @@
 {"ev": 96, "id": "swing:213545:2026-12-04", "p_double": 0.658, "p_fill": 1.0, "p_half": 0.403, "p_hit": 0.498, "p_hit_given_fill": 0.498, "p_profit": 0.771, "qty": 0, "trust": 81}
 {"ev": 71, "id": "swing:213544:2026-12-04", "p_double": 0.599, "p_fill": 1.0, "p_half": 0.485, "p_hit": 0.405, "p_hit_given_fill": 0.405, "p_profit": 0.595, "qty": 0, "trust": 81}
 {"ev": 48, "id": "swing:213543:2026-12-04", "p_double": 0.532, "p_fill": 1.0, "p_half": 0.634, "p_hit": 0.354, "p_hit_given_fill": 0.354, "p_profit": 0.436, "qty": 0, "trust": 81}
+{"ev": 2844, "id": "swing:279947:2026-12-04", "p_double": 0.478, "p_fill": 1.0, "p_half": 0.24, "p_hit": 0.275, "p_hit_given_fill": 0.275, "p_profit": 0.877, "qty": 0, "trust": 71}
+{"ev": 97, "id": "swing:213546:2026-12-04", "p_double": 0.664, "p_fill": 1.0, "p_half": 0.348, "p_hit": 0.566, "p_hit_given_fill": 0.566, "p_profit": 0.875, "qty": 0, "trust": 81}
+{"ev": -41, "id": "wild-reset:5134:2026-12-04", "p_double": 0.361, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.002, "p_hit_given_fill": 0.002, "p_profit": 0.036, "qty": 0, "trust": 66}
