@@ -9,6 +9,7 @@ use should trace back to something here or to Forever's own data, and every chan
 | [launches.md](launches.md) | Each fresh WoW economy since 2004: dates, what moved prices, how much, with sources |
 | [patterns.md](patterns.md) | The patterns that repeat across launches, and which prior or tag each one feeds |
 | [forever.md](forever.md) | Forever's rules, roadmap, hotfixes and what its first three weeks actually did |
+| [phases.md](phases.md) | The updates after Dec 9: what is confirmed or hinted, Classic phase-change analogs, the Dec run-up (Dec 5) |
 | [sources.md](sources.md) | Every source mined so far, how much to trust it, and leads not yet followed |
 | [analogs.yaml](analogs.yaml) | The quantitative data points in machine-readable form, for calibration and event studies |
 
