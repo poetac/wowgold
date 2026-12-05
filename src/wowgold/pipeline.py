@@ -1055,6 +1055,10 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         st = {k: v for k, v in st.items() if k in present}      # retired uploads (old account aliases) are forgotten
         store.write_json("state/auctionator_files.json", st)
         ctx.inv = _inventory(store, ctx.now)
+    # names the ingest just took from the addon reach this run's screens (a run without collect has no metadata step
+    # to reload them, and its market page kept "item N" until the next collect)
+    ctx.meta = apply_client_vendor(store.load_items_meta(), store)
+    ctx.unresolved = ctx.universe.resolve(ctx.meta)
     client = BlizzardClient(region=s.region, locale=s.get("game.locale", "en_US"),
                             dynamic_ns=s.get("game.namespace_dynamic"), static_ns=s.get("game.namespace_static"))
     if collect and client.configured:

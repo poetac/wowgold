@@ -56,6 +56,11 @@ def _event_key(e: dict) -> str:
 
 # The addon's income logs (WowGoldDB.loot, .money, .quests, .progress) -> ledger/<folder>/YYYY-MM.jsonl. Each is
 # kept apart from the auction log so a day of grinding can't crowd purchases and sales out of it.
+# The rule _merge_client_items names items by. Raise it when the rule changes: uploads the ingest already read (their
+# sha unchanged) are read once more for names only, so a fix reaches items named before it and not only those of his
+# next upload. 2 (Dec 5): the API's "missing" line no longer blocks the addon's names.
+NAMES_RULE = 2
+
 INCOME = {"loot": "loot", "money": "money", "quests": "quests", "progress": "progress"}
 
 
@@ -102,10 +107,14 @@ def ingest_sync(store: Store) -> dict:
         state, inv = {}, {"chars": {}}
     if not sync_dir.exists():
         return report
+    names_state = store.read_json("state/ingest_names.json", {}) or {}
+    stale_names = not isinstance(names_state, dict) or names_state.get("rule") != NAMES_RULE
     for f in sorted(sync_dir.glob("*/WowGold.lua")):
         sha = _sha(f)
         rel = f"sync/{f.parent.name}/{f.name}"      # the same key wherever the uploads are read from
         if state.get(rel) == sha:
+            if stale_names:
+                report["items_named"] = report.get("items_named", 0) + _rename_from(store, f, report)
             continue
         try:
             db = parse_savedvariables(f.read_text(encoding="utf-8", errors="replace")).get("WowGoldDB") or {}
@@ -162,8 +171,21 @@ def ingest_sync(store: Store) -> dict:
     inv["updated"] = datetime.now(timezone.utc).isoformat()
     store.write_json("ledger/inventory.json", inv)
     store.write_json("state/ingest.json", state)
+    if stale_names:
+        store.write_json("state/ingest_names.json", {"rule": NAMES_RULE})
     report["aliases_scrubbed"] = scrub_aliases(store)
     return report
+
+
+def _rename_from(store: Store, f: Path, report: dict) -> int:
+    """Names only, from an upload the ingest already read under an older NAMES_RULE. A file that does not parse is
+    reported and skipped: its names come with his next upload."""
+    try:
+        db = parse_savedvariables(f.read_text(encoding="utf-8", errors="replace")).get("WowGoldDB") or {}
+        return _merge_client_items(store, db.get("items")) if isinstance(db, dict) else 0
+    except Exception as exc:  # noqa: BLE001  names are a nicety: never a reason to stop the ingest
+        report["errors"].append(f"sync/{f.parent.name}/{f.name} (names): {type(exc).__name__}: {str(exc)[:200]}")
+        return 0
 
 
 def fold_realmless(chars: dict) -> int:
