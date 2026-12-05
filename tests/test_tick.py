@@ -62,9 +62,9 @@ def test_a_waiting_collect_run_or_a_recent_nixxle_run_makes_the_tick_start_nothi
 
 def test_the_command_writes_github_output_lines_and_survives_broken_files(tmp_path, capsys):
     lm = tmp_path / "lm.json"
-    lm.write_text(json.dumps(_lm(datetime.now(UTC) - timedelta(minutes=5))))
+    lm.write_text(json.dumps(_lm(datetime.now(UTC) - timedelta(minutes=5))), encoding="utf-8")
     bad = tmp_path / "bad.json"
-    bad.write_text('{"message": "Not Found"')
+    bad.write_text('{"message": "Not Found"', encoding="utf-8")
     assert tick.main(["--last-modified", str(lm), "--collect-runs", str(bad), "--discord-runs", str(tmp_path / "none")]) == 0
     out = capsys.readouterr()
     assert out.out.splitlines() == ["collect=false", "nixxle=true"] and "5 minutes old" in out.err
@@ -74,7 +74,7 @@ def test_the_command_writes_github_output_lines_and_survives_broken_files(tmp_pa
 
 def test_tick_module_needs_only_the_standard_library():
     # tick.yml runs it with the runner's python3 and nothing installed
-    tree = ast.parse((ROOT / "src" / "wowgold" / "tick.py").read_text())
+    tree = ast.parse((ROOT / "src" / "wowgold" / "tick.py").read_text(encoding="utf-8"))
     mods = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     mods |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module and not n.level}
     assert mods <= set(sys.stdlib_module_names) | {"__future__"}, mods
@@ -85,14 +85,14 @@ def test_cloudflare_worker(tmp_path):
     if not node:
         pytest.skip("node is not installed")
     r = subprocess.run([node, "--test", str(ROOT / "ops" / "cloudflare" / "worker.test.mjs")], capture_output=True,
-                       text=True, timeout=120, cwd=tmp_path)
+                       text=True, timeout=120, cwd=tmp_path, encoding="utf-8")
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    toml = (ROOT / "ops" / "cloudflare" / "wrangler.toml").read_text()
+    toml = (ROOT / "ops" / "cloudflare" / "wrangler.toml").read_text(encoding="utf-8")
     assert "GITHUB_TOKEN" not in toml.split("[vars]", 1)[1]        # the token is a secret, never a var
 
 
 def _wf(name):
-    d = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
+    d = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
     if True in d:
         d["on"] = d.pop(True)
     return d

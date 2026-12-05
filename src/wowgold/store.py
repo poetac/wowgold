@@ -152,7 +152,7 @@ class Store:
             return []
         out: list[dict] = []
         for p in self.monthly_files(prefix, months):
-            out.extend(self.read_jsonl(str(p.relative_to(self.root))))
+            out.extend(self.read_jsonl(p.relative_to(self.root).as_posix()))
         return out
 
     def monthly_files(self, prefix: str, months: int | None = None) -> list[Path]:
@@ -197,7 +197,7 @@ class Store:
                 continue
             size = p.stat().st_size
             if size >= warn_bytes:
-                out.append({"file": str(p.relative_to(self.root)), "mb": round(size / 2**20, 1)})
+                out.append({"file": p.relative_to(self.root).as_posix(), "mb": round(size / 2**20, 1)})
         return sorted(out, key=lambda x: -x["mb"])
 
     def size_bytes(self) -> int:
@@ -463,7 +463,7 @@ class Store:
         except pd.errors.EmptyDataError:
             return None
         except (pd.errors.ParserError, OSError, EOFError, zlib.error) as exc:
-            self.warnings.append(f"{p.relative_to(self.root) if p.is_relative_to(self.root) else p.name}: "
+            self.warnings.append(f"{p.relative_to(self.root).as_posix() if p.is_relative_to(self.root) else p.name}: "
                                  f"skipped bad lines ({str(exc)[:120]})")
             if p.suffix == ".gz" and isinstance(exc, (OSError, EOFError, zlib.error)):
                 # a gzipped day cut short or garbled (a killed retention pass): the lines before the damage are read;
@@ -529,7 +529,7 @@ class Store:
         # the time too goes aside first: a torn or empty .ts made load_prev drop the whole baseline
         t = self.cache / f"prev_{house}.ts"
         t_tmp = t.with_name(t.name + ".tmp")
-        t_tmp.write_text(ts.isoformat())
+        t_tmp.write_text(ts.isoformat(), encoding="utf-8")
         os.replace(t_tmp, t)
 
     def load_prev(self, house: int) -> tuple[pd.DataFrame | None, datetime | None]:
@@ -538,7 +538,7 @@ class Store:
         if not p.exists() or not t.exists():
             return None, None   # (an old prev_*.pkl is ignored on purpose: a cache must not run code)
         try:
-            return pd.read_csv(p), datetime.fromisoformat(t.read_text().strip())
+            return pd.read_csv(p), datetime.fromisoformat(t.read_text(encoding="utf-8").strip())
         except Exception:
             return None, None
 
@@ -586,7 +586,7 @@ class Store:
         `book_items`, that day's order-book shape for those items goes to learn/book/<house>/<day>.csv.gz too."""
         rec_p = self.cache / f"closed_{house}.json"
         try:
-            closed = set(json.loads(rec_p.read_text()))
+            closed = set(json.loads(rec_p.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             closed = set()
         out = []
@@ -613,7 +613,7 @@ class Store:
             closed.add(day)
         if out or closed:
             keep = sorted(closed)[-60:]
-            rec_p.write_text(json.dumps(keep))
+            rec_p.write_text(json.dumps(keep), encoding="utf-8")
         return out
 
     # --------------------------------------------------------- static metadata

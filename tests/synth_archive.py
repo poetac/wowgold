@@ -91,7 +91,7 @@ def write_archives(m: Market, directory: Path, seed: int = 0) -> list[Path]:
     out = []
     for (house, day), g in f.groupby(["house", "day"]):
         p = directory / f"h{house}_{day}.csv.gz"
-        with gzip.open(p, "wt") as fh:
+        with gzip.open(p, "wt", encoding="utf-8") as fh:
             g[COLS].to_csv(fh, index=False)
         out.append(p)
     return out

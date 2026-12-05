@@ -58,7 +58,7 @@ def cmd_research_run(a) -> int:
         if a.external:
             from .research import validate_external
             import yaml
-            external, problems = validate_external(yaml.safe_load(Path(a.external).read_text()) or [], real.repo)
+            external, problems = validate_external(yaml.safe_load(Path(a.external).read_text(encoding="utf-8")) or [], real.repo)
             for p_ in problems:
                 print(f"external finding dropped: {p_}", file=sys.stderr)
         path = run_update({
@@ -111,7 +111,7 @@ def cmd_research_issue(a) -> int:
 
 def cmd_research_parse(a) -> int:
     from .research import parse_issue_decisions
-    body = Path(a.body_file).read_text() if a.body_file else sys.stdin.read()
+    body = Path(a.body_file).read_text(encoding="utf-8") if a.body_file else sys.stdin.read()
     acc, ign = parse_issue_decisions(body)
     print(json.dumps({"accept": acc, "ignore": ign}))
     return 0
@@ -221,7 +221,7 @@ def cmd_bet_add(a) -> int:
     from ruamel.yaml import YAML
     y = YAML()
     p = Paths().ledger / "bets.yaml"
-    data = y.load(p.read_text()) if p.exists() else {"bets": []}
+    data = y.load(p.read_text(encoding="utf-8")) if p.exists() else {"bets": []}
     data = data or {"bets": []}
     data.setdefault("bets", [])
     today = date.today().isoformat()
@@ -229,7 +229,7 @@ def cmd_bet_add(a) -> int:
     entry = {"id": bid, "opened": today, "item": a.item, "kind": a.kind, "thesis": a.thesis, "qty": a.qty,
              "entry": a.entry, "target": a.target, "target_date": a.by, "status": "open", "play_money": a.play}
     data["bets"].append({k: v for k, v in entry.items() if v is not None})
-    with p.open("w") as fh:
+    with p.open("w", encoding="utf-8") as fh:
         y.dump(data, fh)
     print(bid)
     return 0
@@ -328,7 +328,7 @@ def cmd_inbox_reapply(a) -> int:
     p = Paths()
     uids = [u for u in (a.uids or "").split(",") if u]
     if a.from_report:
-        rep = json.loads(Path(a.from_report).read_text() or "{}")
+        rep = json.loads(Path(a.from_report).read_text(encoding="utf-8") or "{}")
         inb = rep.get("inbox") or rep
         uids += [r["uid"] for b in ("applied", "skipped") for r in inb.get(b) or [] if r.get("uid")]
     print(json.dumps(reapply(p, Store(p.data, p.cache), uids), indent=1, default=str))

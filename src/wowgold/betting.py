@@ -403,7 +403,7 @@ def _active_ideas(store, now: datetime) -> set[tuple[str, int]]:
     if not pdir.exists():
         return out
     for f in sorted(pdir.glob("*.jsonl"))[-2:]:
-        for r in store.read_jsonl(str(f.relative_to(store.root))):
+        for r in store.read_jsonl(f.relative_to(store.root).as_posix()):
             try:
                 if pd.Timestamp(r["target_date"]) > pd.Timestamp(now):
                     out.add((str(r.get("kind")), int(r["item"])))
@@ -488,7 +488,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         return pd.DataFrame()
     rows = []
     for f in sorted(pdir.glob("*.jsonl"))[-3:]:
-        rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
+        rows.extend(store.read_jsonl(f.relative_to(store.root).as_posix()))
     if not rows:
         return pd.DataFrame()
     # results already settled are frozen (learn/paper_closed/): a trade that expired last week keeps last week's result
@@ -496,7 +496,7 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     cdir = store.root / "learn" / "paper_closed"
     if cdir.exists():
         for f in sorted(cdir.glob("*.jsonl"))[-4:]:
-            for c in store.read_jsonl(str(f.relative_to(store.root))):
+            for c in store.read_jsonl(f.relative_to(store.root).as_posix()):
                 closed[str(c.get("id"))] = c
     df = pd.DataFrame(rows)
     df = df[pd.to_datetime(df["opened"]) >= pd.Timestamp(now) - pd.Timedelta(days=days_back)]

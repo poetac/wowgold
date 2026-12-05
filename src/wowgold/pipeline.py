@@ -422,7 +422,7 @@ def analyze(ctx: Context) -> None:
         odds = []
         odir = store.root / "learn" / "odds"
         for f in sorted(odir.glob("*.jsonl"))[-3:] if odir.exists() else []:
-            odds += store.read_jsonl(str(f.relative_to(store.root)))
+            odds += store.read_jsonl(f.relative_to(store.root).as_posix())
         ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds)
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
                                                "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)

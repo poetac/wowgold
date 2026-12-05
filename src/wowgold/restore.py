@@ -136,7 +136,7 @@ def refill(store: Store, settings, archives: Path, now: datetime | None = None, 
             continue
         out = new if old is None or old.empty else pd.concat([old, new], ignore_index=True)
         out = _intlike(out.sort_values(["ts", "item"], kind="stable").reset_index(drop=True))
-        rep["hourly_files"].append(str(p.relative_to(store.root)))
+        rep["hourly_files"].append(p.relative_to(store.root).as_posix())
         rep["hourly_rows"] += len(new)
         if dry_run:
             continue

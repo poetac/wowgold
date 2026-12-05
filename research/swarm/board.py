@@ -40,11 +40,11 @@ KEEP = ("rows", "hours", "ic", "ic_t", "ic_resid", "ic_binned", "ic_binned_t", "
 
 
 def _load() -> dict:
-    return json.loads(BOARD.read_text()) if BOARD.exists() else {"models": {}, "known": {}}
+    return json.loads(BOARD.read_text(encoding="utf-8")) if BOARD.exists() else {"models": {}, "known": {}}
 
 
 def _save(b: dict) -> None:
-    BOARD.write_text(json.dumps(b, indent=1, sort_keys=True) + "\n")
+    BOARD.write_text(json.dumps(b, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def _slim(res: dict) -> dict:
@@ -213,7 +213,7 @@ def render(_a=None) -> None:
             lines.append(f"| {name} | {m.get('family', '')} | {m.get('tries') or ''} | {verdict} | {_cell(m['dev'].get(h))} | {_cell(ex)} | "
                          f"{'n/a' if home is None else f'{home:+.3f}'} | {later} |")
         lines.append("")
-    (HOME / "BOARD.md").write_text("\n".join(lines))
+    (HOME / "BOARD.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"BOARD.md: {len(b['models'])} models")
 
 

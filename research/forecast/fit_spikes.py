@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     res = fit(a.archives, a.houses, a.until)
-    Path(a.out).write_text(to_yaml(res))
+    Path(a.out).write_text(to_yaml(res), encoding="utf-8")
     print(to_yaml(res))
     return 0
 

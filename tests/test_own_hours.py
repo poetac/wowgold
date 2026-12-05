@@ -45,7 +45,7 @@ def _his_posts(paths, ids, when):
     rows = [{"t": when.timestamp(), "c": "Main", "e": "posted", "id": i} for i in ids]
     rows.append({"t": when.timestamp(), "c": "Main", "e": "post", "item": 2447, "qty": 10, "unit": 101})
     rows.append({"t": (when - timedelta(days=5)).timestamp(), "c": "Main", "e": "posted", "id": 5002})   # long gone
-    (d / f"{when:%Y-%m}.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    (d / f"{when:%Y-%m}.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
 
 
 def _rows(paths):

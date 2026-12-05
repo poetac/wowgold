@@ -154,7 +154,7 @@ class Case:
         for col in DAILY_COLUMNS[2:]:
             if col in self.daily:
                 self.daily[col] = self.daily[col].astype(float)
-        self.meta = [json.loads(x) for x in (self.data / "static" / "items.jsonl").read_text().splitlines() if x.strip()]
+        self.meta = [json.loads(x) for x in (self.data / "static" / "items.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
 
     # helpers for mutations
     def items(self) -> list[int]:
@@ -416,7 +416,7 @@ def m_clock_behind(c: Case):
 
 def _events(c: Case) -> list[dict]:
     p = c.data / "ledger" / "events"
-    return [json.loads(x) for f in sorted(p.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()] if p.exists() else []
+    return [json.loads(x) for f in sorted(p.glob("*.jsonl")) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
 
 
 def _write_events(c: Case, rows: list[dict]) -> None:
@@ -446,7 +446,7 @@ def m_odd_ledger(c: Case):
     ]
     _write_events(c, rows)
     invp = c.data / "ledger" / "inventory.json"
-    inv = json.loads(invp.read_text()) if invp.exists() else {"chars": {}}
+    inv = json.loads(invp.read_text(encoding="utf-8")) if invp.exists() else {"chars": {}}
     inv["chars"][who] = {"name": who, "faction": "Horde", "level": 0, "money": 0, "moneyAt": t,
                          "bags": {"at": t, "items": {"987003": 7, "4304": 0, "13468": 10 ** 9}},
                          "professions": [{"name": who, "rank": 0, "max": 0}]}
@@ -475,7 +475,7 @@ def m_odd_recipes(c: Case):
          "reagents": [[4304, 0]]},
     ]
     p = c.data / "static" / "recipes.jsonl"
-    p.write_text(p.read_text() + "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8") + "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 
 
 def m_other_faction(c: Case):
@@ -525,7 +525,7 @@ def m_torn_files(c: Case):
         if not files:
             return
         for f in c.rng.sample(files, min(3, len(files))):
-            lines = f.read_text().splitlines()
+            lines = f.read_text(encoding="utf-8").splitlines()
             if len(lines) < 3:
                 continue
             k = c.rng.randrange(1, len(lines))
@@ -838,7 +838,7 @@ def site_problems(site_out: Path) -> list[str]:
     try:
         res = subprocess.run(["node", str(Path(__file__).parent / "site_smoke.js"),
                               f"http://127.0.0.1:{httpd.server_address[1]}", ",".join(pages)],
-                             capture_output=True, text=True, timeout=300)
+                             capture_output=True, text=True, timeout=300, encoding="utf-8")
     finally:
         httpd.shutdown()
     if res.returncode != 0:
@@ -1046,7 +1046,7 @@ def test_torn_hourly_and_daily_lines_cost_only_the_bad_cells(tmp_path):
              "2026-12-01T06:00Z,x,30,600,611,636,644,650,679,47,297,620,193174,13,13,66,1.0,13"]
     p = store.hourly_path(114, datetime(2026, 12, 1, tzinfo=timezone.utc))
     p.parent.mkdir(parents=True)
-    p.write_text("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     h = store.load_hourly(114, days=1, end=datetime(2026, 12, 1, 12, tzinfo=timezone.utc))
     assert sorted(h["item"].unique()) == [4304, 4375, 6372] and h["item"].dtype == "int64"
     for c in HOURLY_COLUMNS[2:]:
@@ -1061,7 +1061,7 @@ def test_torn_hourly_and_daily_lines_cost_only_the_bad_cells(tmp_path):
                                    "2026-12-01,4304,24,628,775.0,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n"
                                    "2026-12-01,4375,24,628,1.2.3,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n"
                                    "<<<<<<< HEAD\n"
-                                   "2026-12-0,6372,24,628,775.0,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n")
+                                   "2026-12-0,6372,24,628,775.0,800,856.0,518.0,643,40.4,611,651,1467,750.0,410.0,24.0,307\n", encoding="utf-8")
     dl = store.load_daily(114)
     assert list(dl["item"]) == [4304, 4375] and pd.api.types.is_numeric_dtype(dl["mkt_avg"])
     assert dl.loc[dl["item"] == 4375, "mkt_avg"].isna().all()
@@ -1112,14 +1112,14 @@ def test_state_files_of_the_wrong_shape_read_as_defaults(tmp_path):
     store = Store(tmp_path / "d", tmp_path / "c")
     for i, text in enumerate(["[1, 2]", '"text"', "7", "null"]):
         (tmp_path / "d" / "state").mkdir(parents=True, exist_ok=True)
-        (tmp_path / "d" / "state" / f"s{i}.json").write_text(text)
+        (tmp_path / "d" / "state" / f"s{i}.json").write_text(text, encoding="utf-8")
         assert store.read_json(f"state/s{i}.json", {}) == {}
     assert store.read_json("state/s0.json", None) == [1, 2]   # no default shape asked: as written
     store.write_json("state/ok.json", {"day": "x"})
     assert store.read_json("state/ok.json", {}) == {"day": "x"}
     p = tmp_path / "d" / "static" / "recipes.jsonl"
     p.parent.mkdir(parents=True)
-    p.write_text('{"id": 1}\n[1, 2]\n3\nnull\n"x"\n{"id": 2, "na\n{"id": 3}\n')
+    p.write_text('{"id": 1}\n[1, 2]\n3\nnull\n"x"\n{"id": 2, "na\n{"id": 3}\n', encoding="utf-8")
     assert store.read_jsonl("static/recipes.jsonl") == [{"id": 1}, {"id": 3}]
 
 

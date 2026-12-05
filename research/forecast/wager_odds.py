@@ -176,7 +176,7 @@ def run_house(house: int, archives: str, data: str, horizons=(1, 2, 3), step_h: 
     a_end = bt.archive_end(archives, house)
     only = None
     if universe == "tracked":
-        only = {int(i) for i in json.loads((Path(data) / "state" / "tracked.json").read_text()).get("items", [])}
+        only = {int(i) for i in json.loads((Path(data) / "state" / "tracked.json").read_text(encoding="utf-8")).get("items", [])}
     items = bt.select_items(hourly[hourly["ts"] <= a_end], warmup_h, 0.8, max_items, seed, 0.0, only)
     full = hourly[hourly["item"].isin(set(items))].reset_index(drop=True)
     del hourly
@@ -552,8 +552,8 @@ def main(argv: list[str] | None = None) -> int:
                                "p_hit_full_mean": round(float(x["p_hit_full"].mean()), 3)} for k, x in gen.groupby("kind")}
                           if len(gen) else {}),
            "band": band_wanted(cov, float(cur))}
-    Path(a.out + ".json").write_text(json.dumps(res, indent=1, default=str))
-    Path(a.out + ".md").write_text(markdown(res))
+    Path(a.out + ".json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+    Path(a.out + ".md").write_text(markdown(res), encoding="utf-8")
     print(markdown(res))
     return 0
 

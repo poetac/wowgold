@@ -489,7 +489,7 @@ def main() -> None:
         res["cost_check"] = cost_check(a.raw)
     text = json.dumps(res, indent=1, default=str)
     if a.out:
-        Path(a.out).write_text(text)
+        Path(a.out).write_text(text, encoding="utf-8")
     print(text)
 
 

@@ -66,7 +66,7 @@ def mac(tmp_path):
     for d in (home, stubs, calls):
         d.mkdir()
     for name, text in (("curl", CURL), ("launchctl", LAUNCHCTL)):
-        (stubs / name).write_text(text)
+        (stubs / name).write_text(text, encoding="utf-8")
         (stubs / name).chmod(0o755)
 
     class Mac:
@@ -84,25 +84,25 @@ def mac(tmp_path):
 
         def saved(self, game, text=SAVED, account="ACCOUNT1"):
             f = game / "WTF" / "Account" / account / "SavedVariables" / "WowGoldScout.lua"
-            f.write_text(text)
+            f.write_text(text, encoding="utf-8")
             return f
 
         def run(self, *args, stdin="", script=MAC, **env):
             r = subprocess.run(["bash", str(script), *args], input=stdin, capture_output=True, text=True,
-                               env={**self.env, **env}, timeout=60)
+                               env={**self.env, **env}, timeout=60, encoding="utf-8")
             return r
 
         def posts(self):
             out = []
             for f in sorted(calls.glob("call*.json"), key=lambda p: int(p.stem[4:])):
-                c = json.loads(f.read_text())
+                c = json.loads(f.read_text(encoding="utf-8"))
                 if c["post"]:
                     out.append(c)
             return out
 
         def log(self):
             p = self.app / "upload.log"
-            return p.read_text() if p.exists() else ""
+            return p.read_text(encoding="utf-8") if p.exists() else ""
 
     return Mac()
 
@@ -116,9 +116,9 @@ def test_install_finds_the_game_copies_the_addon_and_starts_the_agent(mac):
     addon = game / "Interface" / "AddOns" / "WowGoldScout"
     assert sorted(p.name for p in addon.iterdir()) == ["Scout.lua", "Upload.lua", "WowGoldScout.toc"]
     conf = mac.app / "config"
-    assert oct(conf.stat().st_mode & 0o777) == "0o600" and URL in conf.read_text()
+    assert oct(conf.stat().st_mode & 0o777) == "0o600" and URL in conf.read_text(encoding="utf-8")
     assert (mac.app / "scout-upload.sh").exists()
-    plist = (mac.home / "Library" / "LaunchAgents" / "com.goblinscout.upload.plist").read_text()
+    plist = (mac.home / "Library" / "LaunchAgents" / "com.goblinscout.upload.plist").read_text(encoding="utf-8")
     assert "<integer>600</integer>" in plist and str(mac.app / "scout-upload.sh") in plist
     assert (mac.calls / "loaded").exists()
     assert not mac.posts()                       # installing posts nothing
@@ -152,12 +152,12 @@ def test_a_rerun_keeps_the_link_and_what_the_uploader_last_did(mac):
     game = mac.game()
     assert mac.run("install", stdin=URL + "\n").returncode == 0
     status = game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua"
-    status.write_text("GoblinScoutUpload = { t = 1, ok = true, bytes = 9, note = \"sent\" }\n")
+    status.write_text("GoblinScoutUpload = { t = 1, ok = true, bytes = 9, note = \"sent\" }\n", encoding="utf-8")
     r = mac.run("install", stdin="\n")                     # Enter: keep the link
     assert r.returncode == 0, r.stderr
     assert "Press Enter to keep the upload link" in r.stdout
-    assert URL in (mac.app / "config").read_text()
-    assert "note = \"sent\"" in status.read_text()
+    assert URL in (mac.app / "config").read_text(encoding="utf-8")
+    assert "note = \"sent\"" in status.read_text(encoding="utf-8")
 
 
 def test_send_once_per_change_and_the_status_the_game_reads(mac):
@@ -168,10 +168,10 @@ def test_send_once_per_change_and_the_status_the_game_reads(mac):
     posts = mac.posts()
     assert len(posts) == 1 and posts[0]["url"] == URL + "?wait=true"
     assert "sent (" in mac.log()
-    status = (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text()
+    status = (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text(encoding="utf-8")
     assert re.search(r"GoblinScoutUpload = \{ t = \d+, ok = true, bytes = \d+, note = \"sent\" \}", status)
     sent = sorted(mac.calls.glob("sent*.lua"))
-    assert sent[0].read_text() == SAVED
+    assert sent[0].read_text(encoding="utf-8") == SAVED
 
     assert mac.run().returncode == 0                       # unchanged: nothing sent
     assert len(mac.posts()) == 1
@@ -190,7 +190,7 @@ def test_a_failed_send_is_retried_and_explained(mac, code, note, words):
     mac.saved(game)
     assert mac.run(STUB_POST=code).returncode == 0
     assert words in mac.log()
-    status = (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text()
+    status = (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text(encoding="utf-8")
     assert f'ok = false, bytes = 0, note = "{note}"' in status
     # the next run sends it (a link Discord refused is tried again a day later: RECHECK=0 is that day)
     assert mac.run(RECHECK="0").returncode == 0
@@ -203,11 +203,11 @@ def test_a_file_too_big_or_half_written_is_not_sent(mac):
     f = mac.saved(game, "WowGoldScoutDB = {\n  [\"obs\"] = {\n")          # the game is still writing it
     assert mac.run().returncode == 0
     assert not mac.posts() and "still writing" in mac.log()
-    with f.open("w") as fh:
+    with f.open("w", encoding="utf-8") as fh:
         fh.write("WowGoldScoutDB = { d = \"" + "x" * 9_100_000 + "\" }\n")
     assert mac.run().returncode == 0
     assert not mac.posts() and "too large for Discord" in mac.log()
-    assert 'note = "too_big"' in (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text()
+    assert 'note = "too_big"' in (game / "Interface" / "AddOns" / "WowGoldScout" / "Upload.lua").read_text(encoding="utf-8")
 
 
 def test_check_says_what_is_set_up_and_sends_nothing(mac):
@@ -272,5 +272,5 @@ def test_powershell_has_the_same_commands_and_messages_as_the_mac():
                  "too_big", "rate_limited", "Problem:", "What to do:", "?wait=true"):
         assert word in src, word
     # the same link rule on both sides
-    mac_re = re.search(r"WEBHOOK_RE='(.*)'", MAC.read_text()).group(1)
+    mac_re = re.search(r"WEBHOOK_RE='(.*)'", MAC.read_text(encoding="utf-8")).group(1)
     assert mac_re in src

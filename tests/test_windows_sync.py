@@ -144,7 +144,7 @@ def _env(**extra) -> dict:
 def _ps(args: list[str], e: dict, cwd: Path) -> subprocess.CompletedProcess:
     return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", *args] if os.name == "nt"
                           else [PWSH, "-NoProfile", "-NonInteractive", *args],
-                          env=e, cwd=cwd, capture_output=True, text=True, timeout=120)
+                          env=e, cwd=cwd, capture_output=True, text=True, timeout=120, encoding="utf-8")
 
 
 def _save_token(path: Path, token: str, e: dict, cwd: Path) -> None:
@@ -159,13 +159,13 @@ def pc(tmp_path, gh):
     wow = tmp_path / "World of Warcraft" / "_forever_"
     sv = wow / "WTF" / "Account" / "TESTACCT7" / "SavedVariables"
     sv.mkdir(parents=True)
-    (sv / "WowGold.lua").write_text("WowGoldDB = { chars = {} }\n", newline="\n")
-    (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = {}\n", newline="\n")
+    (sv / "WowGold.lua").write_text("WowGoldDB = { chars = {} }\n", newline="\n", encoding="utf-8")
+    (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = {}\n", newline="\n", encoding="utf-8")
     (wow / "Interface" / "AddOns" / "WowGold").mkdir(parents=True)
     home = tmp_path / "Local AppData" / "WowGold" / "sync"
     home.mkdir(parents=True)
     (home / "config.json").write_text(json.dumps({"wow_dir": str(wow), "repo": "poetac/wowgold",
-                                                  "data_url": gh.url + "/WowGold_Data.lua"}))
+                                                  "data_url": gh.url + "/WowGold_Data.lua"}), encoding="utf-8")
     e = _env(LOCALAPPDATA=str(tmp_path / "Local AppData"), BACKUP_COPY="0")
     _save_token(home / "token.xml", "github_pat_SYNC", e, tmp_path)
     return home, wow, sv, e, tmp_path
@@ -182,7 +182,7 @@ def _run(pc, gh: GitHub, **env) -> subprocess.CompletedProcess:
 
 def _log(home: Path) -> str:
     f = home / "sync.log"
-    return f.read_text() if f.exists() else ""
+    return f.read_text(encoding="utf-8") if f.exists() else ""
 
 
 def _dispatches(gh: GitHub) -> list[tuple[str, dict, str]]:
@@ -205,7 +205,7 @@ def test_uploads_then_skips_unchanged(pc, gh):
     assert {r["auth"] for r in gh.requests if r["path"] != "/WowGold_Data.lua"} == {"Bearer github_pat_SYNC"}
     for r in gh.requests:                                            # the account's folder name never leaves the PC
         assert b"TESTACCT7" not in r["body"] and "TESTACCT7" not in r["path"]
-    assert (home / "state/aliases.tsv").read_text().strip() == f"TESTACCT7\t{alias}"
+    assert (home / "state/aliases.tsv").read_text(encoding="utf-8").strip() == f"TESTACCT7\t{alias}"
     assert "uploaded acct-" in _log(home) and "updated addon data" in _log(home)
 
     gh.requests.clear()                                              # nothing changed: no upload, no dispatch
@@ -213,8 +213,8 @@ def test_uploads_then_skips_unchanged(pc, gh):
     assert not [r for r in gh.requests if r["method"] in ("PUT", "POST", "PATCH", "DELETE")]
 
     # WowGold changed (uploaded with the file's sha, same alias); Auctionator changed within 6 hours (throttled)
-    (sv / "WowGold.lua").write_text("WowGoldDB = { chars = { a = 1 } }\n", newline="\n")
-    (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n", newline="\n")
+    (sv / "WowGold.lua").write_text("WowGoldDB = { chars = { a = 1 } }\n", newline="\n", encoding="utf-8")
+    (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n", newline="\n", encoding="utf-8")
     old_sha = f["sha"]
     gh.requests.clear()
     _run(pc, gh)
@@ -224,7 +224,7 @@ def test_uploads_then_skips_unchanged(pc, gh):
     assert not _dispatches(gh)                                       # asked a minute ago: inside the 10-minute window
 
     for s in (home / "state").glob("*.auctionator.time"):            # after the window: replaced without a gap
-        s.write_text("0\n", newline="\n")
+        s.write_text("0\n", newline="\n", encoding="utf-8")
     _run(pc, gh)
     assert [(a["name"], a["content"]) for a in gh.release["assets"]] == \
         [(f"Auctionator-{alias}.lua", "AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n")]
@@ -240,8 +240,8 @@ def test_with_the_heartbeat_token_an_upload_starts_collect_from_the_pc(pc, gh):
 
 def test_a_private_sync_repository_takes_the_uploads_on_main(pc, gh):
     home, wow, sv, e, tmp = pc
-    cfg = json.loads((home / "config.json").read_text())
-    (home / "config.json").write_text(json.dumps(dict(cfg, sync_repo="poetac/wowgold-sync")))
+    cfg = json.loads((home / "config.json").read_text(encoding="utf-8"))
+    (home / "config.json").write_text(json.dumps(dict(cfg, sync_repo="poetac/wowgold-sync")), encoding="utf-8")
     _run(pc, gh)
     puts = [r["path"] for r in gh.requests if r["method"] == "PUT"]
     assert len(puts) == 1 and puts[0].startswith("/repos/poetac/wowgold-sync/contents/sync/acct-")
@@ -251,10 +251,10 @@ def test_a_private_sync_repository_takes_the_uploads_on_main(pc, gh):
 
 def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(pc, gh):
     home, wow, sv, e, tmp = pc
-    (sv / "WowGoldScout.lua").write_text("WowGoldScoutDB = { v = 1, obs = {} }\n", newline="\n")
+    (sv / "WowGoldScout.lua").write_text("WowGoldScoutDB = { v = 1, obs = {} }\n", newline="\n", encoding="utf-8")
     _run(pc, gh)
     assert any(k.endswith("/WowGoldScout.lua") for k in gh.files)
-    (sv / "WowGoldScout.lua").write_text("WowGoldScoutDB = { v = 1, obs = { 1 } }\n", newline="\n")
+    (sv / "WowGoldScout.lua").write_text("WowGoldScoutDB = { v = 1, obs = { 1 } }\n", newline="\n", encoding="utf-8")
     gh.requests.clear()
     _run(pc, gh)
     assert not [r for r in gh.requests if r["method"] == "PUT"]      # changed, but within 10 minutes
@@ -264,10 +264,10 @@ def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(pc, gh):
 
 def test_a_half_written_file_waits_for_the_next_run(pc, gh):
     home, wow, sv, e, tmp = pc
-    (sv / "WowGold.lua").write_text("WowGoldDB = {\n\t[\"chars\"] = {\n", newline="\n")
+    (sv / "WowGold.lua").write_text("WowGoldDB = {\n\t[\"chars\"] = {\n", newline="\n", encoding="utf-8")
     _run(pc, gh)
     assert not gh.files and "looks cut short" in _log(home)
-    (sv / "WowGold.lua").write_text("WowGoldDB = {\n\t[\"chars\"] = {\n\t},\n}\n", newline="\n")
+    (sv / "WowGold.lua").write_text("WowGoldDB = {\n\t[\"chars\"] = {\n\t},\n}\n", newline="\n", encoding="utf-8")
     _run(pc, gh)
     assert len(gh.files) == 1
 
@@ -293,7 +293,7 @@ def test_the_generated_data_file_always_passes(pc, gh):
 
 def test_offline_skips_quietly_and_says_so_once(pc, gh):
     home, wow, sv, e, tmp = pc
-    cfg = json.loads((home / "config.json").read_text())
+    cfg = json.loads((home / "config.json").read_text(encoding="utf-8"))
     dead = "http://127.0.0.1:9"                                      # nothing listens: no answer
     p = _ps(["-File", str(REPO / "windows/wowgold-sync.ps1"), "-SyncHome", str(home), "-Api", dead], e, tmp)
     assert p.returncode == 0, p.stderr
@@ -335,7 +335,7 @@ def _bundle(tmp: Path, text: str) -> bytes:
     r.mkdir()
     g = ["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
     subprocess.run(["git", "init", "-q", str(r)], check=True)
-    (r / "f.txt").write_text(text)
+    (r / "f.txt").write_text(text, encoding="utf-8")
     subprocess.run(g + ["add", "f.txt"], check=True)
     subprocess.run(g + ["commit", "-q", "-m", text], check=True)
     out = tmp / f"{abs(hash(text))}.bundle"
@@ -396,16 +396,16 @@ def _install(tmp_path: Path, wow: Path, *extra: str, **env) -> tuple[Path, list]
     p = _ps(["-Command", STUBS + f"; & '{script}' -WowDir '{wow}' -NoToken {args}"
              + f'; $global:calls | ForEach-Object {{ $_[0] + [char]9 + $_[1] }} | Set-Content -Path "{out}"'], e, tmp_path)
     assert p.returncode == 0, p.stdout + p.stderr
-    return local / "WowGold" / "sync", [tuple(l.split("\t", 1)) for l in out.read_text().splitlines() if l]
+    return local / "WowGold" / "sync", [tuple(l.split("\t", 1)) for l in out.read_text(encoding="utf-8").splitlines() if l]
 
 
 def test_install_copies_the_addons_keeps_the_data_file_and_schedules_the_sync(tmp_path):
     wow = tmp_path / "World of Warcraft" / "_forever_"
     data = wow / "Interface/AddOns/WowGold/WowGold_Data.lua"
     data.parent.mkdir(parents=True)
-    data.write_text(GOOD_DATA, newline="\n")                                       # already downloaded: kept
+    data.write_text(GOOD_DATA, newline="\n", encoding="utf-8")                                       # already downloaded: kept
     home, calls = _install(tmp_path, wow)
-    assert data.read_text() == GOOD_DATA
+    assert data.read_text(encoding="utf-8") == GOOD_DATA
     assert (wow / "Interface/AddOns/WowGold/WowGold.lua").read_bytes() == (REPO / "addon/WowGold/WowGold.lua").read_bytes()
     assert (wow / "Interface/AddOns/WowGoldScout/Scout.lua").exists()
     assert (home / "wowgold-sync.ps1").read_bytes() == (REPO / "windows/wowgold-sync.ps1").read_bytes()
@@ -430,13 +430,13 @@ def test_install_copies_the_addons_keeps_the_data_file_and_schedules_the_sync(tm
 def test_set_token_saves_it_trimmed_and_encrypted(tmp_path, gh):
     home = tmp_path / "Local AppData" / "WowGold" / "sync"
     home.mkdir(parents=True)
-    (home / "config.json").write_text(json.dumps({"repo": "poetac/wowgold"}))
+    (home / "config.json").write_text(json.dumps({"repo": "poetac/wowgold"}), encoding="utf-8")
     e = _env(LOCALAPPDATA=str(tmp_path / "Local AppData"))
     stub = ("function global:Read-Host { param([string]$Prompt, [switch]$AsSecureString) "
             "ConvertTo-SecureString '  github_pat_NEW  ' -AsPlainText -Force }; ")
     p = _ps(["-Command", stub + f"& '{REPO / 'windows/wowgold-sync.ps1'}' -SetToken -SyncHome '{home}' -Api '{gh.url}'"], e, tmp_path)
     assert p.returncode == 0, p.stdout + p.stderr
-    assert "NEW" not in (home / "token.xml").read_text()
+    assert "NEW" not in (home / "token.xml").read_text(encoding="utf-8")
     tok = _ps(["-Command", f"(New-Object System.Net.NetworkCredential('', (Import-Clixml '{home / 'token.xml'}'))).Password"],
               e, tmp_path).stdout.strip()
     assert tok == "github_pat_NEW"

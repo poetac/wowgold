@@ -48,10 +48,10 @@ def setup(w, monkeypatch, fake=None, key="sk-test-key", **cfg):
     """Switch Ask on in the test repo's settings, give it a key and a fake Claude."""
     p = w["paths"].config / "settings.yaml"
     conf = {"enabled": True, **cfg}
-    text = p.read_text()
+    text = p.read_text(encoding="utf-8")
     start = text.index("  ask: {")
     end = text.index("\n", start)
-    p.write_text(text[:start] + "  ask: " + json.dumps(conf) + text[end:])
+    p.write_text(text[:start] + "  ask: " + json.dumps(conf) + text[end:], encoding="utf-8")
     if key:
         monkeypatch.setenv("ANTHROPIC_API_KEY", key)
     else:
@@ -64,12 +64,12 @@ def setup(w, monkeypatch, fake=None, key="sk-test-key", **cfg):
         return fake
     monkeypatch.setattr(ask, "AnthropicHTTP", factory)
     site = w["paths"].site_out / "data"
-    (site / "market.json").write_text(json.dumps({"rows": [ITEM_ROW, {"item": 2449, "name": "Earthroot", "min": 900}]}))
+    (site / "market.json").write_text(json.dumps({"rows": [ITEM_ROW, {"item": 2449, "name": "Earthroot", "min": 900}]}), encoding="utf-8")
     (site / "items").mkdir(exist_ok=True)
     (site / "items" / "2447.json").write_text(json.dumps({
         "item": 2447, "daily": {"day": ["2026-11-26", "2026-11-27"], "min_low": [1200, 1250], "mkt_avg": [1380, 1400]},
         "forecast": [{"label": "+7d", "target": "2026-12-05T10:00:00+00:00", "median": 1600, "p10": 1200, "p90": 2100,
-                      "drivers": "raid_unlock"}]}))
+                      "drivers": "raid_unlock"}]}), encoding="utf-8")
     return fake, made
 
 
@@ -148,7 +148,7 @@ def test_the_tool_loop_reads_the_dashboard_and_answers(world, monkeypatch):
     u = st["ask"]["usage"][-1]
     assert (u["in"], u["out"], u["cache_read"], u["cache_write"], u["rounds"]) == (2400, 140, 1400, 1400, 2)
     assert st["ask"]["count"] == 1
-    raw = (w["paths"].data / "state" / "discord.json").read_text()
+    raw = (w["paths"].data / "state" / "discord.json").read_text(encoding="utf-8")
     assert "Peacebloom cheap" not in raw and "12s 50c" not in raw and "sk-test" not in raw
 
 

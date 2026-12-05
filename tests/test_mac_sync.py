@@ -148,7 +148,7 @@ SHASUM = "#!/bin/sh\n# shasum -a 1 FILE  -> sha1sum FILE;  shasum -a 1 (stdin) -
 
 
 def _exe(path: Path, text: str) -> None:
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
@@ -165,13 +165,13 @@ def env(tmp_path):
     wow = tmp_path / "World of Warcraft" / "_forever_"           # the real folder has spaces in it
     sv = wow / "WTF" / "Account" / "TESTACCT7" / "SavedVariables"
     sv.mkdir(parents=True)
-    (sv / "WowGold.lua").write_text("WowGoldDB = { chars = {} }\n")
-    (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = {}\n")
+    (sv / "WowGold.lua").write_text("WowGoldDB = { chars = {} }\n", encoding="utf-8")
+    (sv / "Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = {}\n", encoding="utf-8")
     (wow / "Interface" / "AddOns" / "WowGold").mkdir(parents=True)
     sync = wow / "WowGoldSync"                                     # where install.sh puts it
     sync.mkdir()
     shutil.copy(REPO / "mac" / "wowgold-sync.sh", sync / "wowgold-sync.sh")
-    (sync / "config").write_text(f'WOW_DIR="{wow}"\nREPO="poetac/wowgold"\nBRANCH="data"\nDATA_URL="https://raw.example/WowGold_Data.lua"\n')
+    (sync / "config").write_text(f'WOW_DIR="{wow}"\nREPO="poetac/wowgold"\nBRANCH="data"\nDATA_URL="https://raw.example/WowGold_Data.lua"\n', encoding="utf-8")
     tmpdir = tmp_path / "tmp"                                      # the run must leave nothing here
     tmpdir.mkdir()
     e = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", CURL_LOG=str(tmp_path / "curl.log"),
@@ -180,10 +180,10 @@ def env(tmp_path):
 
 
 def _run(sync: Path, e: dict) -> list[dict]:
-    p = subprocess.run(["bash", str(sync / "wowgold-sync.sh")], env=e, capture_output=True, text=True, timeout=60)
+    p = subprocess.run(["bash", str(sync / "wowgold-sync.sh")], env=e, capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert p.returncode == 0, p.stderr
     log = Path(e["CURL_LOG"])
-    return [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+    return [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
 
 
 def test_sync_uploads_then_skips_unchanged(env):
@@ -195,10 +195,10 @@ def test_sync_uploads_then_skips_unchanged(env):
     assert sent["branch"] == "data" and sent["content"] == "WowGoldDB = { chars = {} }\n" and sent["sha"] is None
     uploads = [c for c in calls if "uploads.github.com" in c["url"]]
     assert len(uploads) == 1 and "name=incoming-Auctionator-acct-" in uploads[0]["url"]   # staged, then renamed
-    assert [a["name"] for a in json.loads(Path(e["CURL_STATE"]).read_text())["assets"]][0].startswith("Auctionator-acct-")
+    assert [a["name"] for a in json.loads(Path(e["CURL_STATE"]).read_text(encoding="utf-8"))["assets"]][0].startswith("Auctionator-acct-")
     assert any(c["method"] == "POST" and c["url"].endswith("/releases") for c in calls)  # release created once
     data = wow / "Interface" / "AddOns" / "WowGold" / "WowGold_Data.lua"
-    assert data.exists() and "WowGoldData" in data.read_text()
+    assert data.exists() and "WowGoldData" in data.read_text(encoding="utf-8")
     # the upload asks GitHub to analyze it (pushes to the data branch can't start a workflow), and the heartbeat
     # starts the collector and Nixxle (GitHub's own schedule hardly fires for a new repository)
     def events(calls):
@@ -216,8 +216,8 @@ def test_sync_uploads_then_skips_unchanged(env):
     assert not [c for c in calls if c["method"] == "PUT" or "uploads.github.com" in c["url"]]
 
     # Auctionator changed, but within 6 hours: throttled; WowGold changed: uploaded
-    (wow / "WTF/Account/TESTACCT7/SavedVariables/Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n")
-    (wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { a = 1 } }\n")
+    (wow / "WTF/Account/TESTACCT7/SavedVariables/Auctionator.lua").write_text("AUCTIONATOR_PRICE_DATABASE = { x = 1 }\n", encoding="utf-8")
+    (wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { a = 1 } }\n", encoding="utf-8")
     log.unlink(missing_ok=True)
     calls = _run(sync, e)
     assert len([c for c in calls if c["method"] == "PUT"]) == 1
@@ -225,13 +225,13 @@ def test_sync_uploads_then_skips_unchanged(env):
     assert not events(calls)  # all asked minutes ago: inside every throttle window
 
     # the heartbeat comes back once its window has passed
-    (sync / "state" / "nixxle-tick.time").write_text("0\n")
+    (sync / "state" / "nixxle-tick.time").write_text("0\n", encoding="utf-8")
     log.unlink(missing_ok=True)
     assert events(_run(sync, e)) == ["nixxle-tick"]
 
     # after the throttle window the new Auctionator file replaces the old asset
     for f in (sync / "state").glob("*.auctionator.time"):
-        f.write_text("0\n")
+        f.write_text("0\n", encoding="utf-8")
     log.unlink(missing_ok=True)
     calls = _run(sync, e)
     assert any(c["method"] == "DELETE" and "/releases/assets/" in c["url"] for c in calls)
@@ -255,10 +255,10 @@ def test_sync_keeps_the_account_name_and_the_token_on_the_mac(env):
     legacy = "acct-" + hashlib.sha1(b"TESTACCT7").hexdigest()[:8]
     alias = put["url"].split("/contents/sync/")[1].split("/")[0]
     assert alias.startswith("acct-") and alias != legacy
-    tsv = (sync / "state" / "aliases.tsv").read_text()
+    tsv = (sync / "state" / "aliases.tsv").read_text(encoding="utf-8")
     assert tsv == f"TESTACCT7\t{alias}\n"
     log.unlink()
-    (wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { b = 2 } }\n")
+    (wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua").write_text("WowGoldDB = { chars = { b = 2 } }\n", encoding="utf-8")
     calls = _run(sync, e)
     assert next(c for c in calls if c["method"] == "PUT")["url"].split("/contents/sync/")[1].startswith(alias + "/")
 
@@ -268,8 +268,8 @@ def test_an_account_on_the_old_hashed_alias_moves_and_retires_it(env):
     sync, wow, e, log = env
     legacy = "acct-" + hashlib.sha1(b"TESTACCT7").hexdigest()[:8]
     (sync / "state").mkdir(exist_ok=True)
-    (sync / "state" / f"{legacy}.sha").write_text("old\n")              # what the old script left behind
-    (sync / "state" / f"{legacy}.auctionator.sha").write_text("old\n")
+    (sync / "state" / f"{legacy}.sha").write_text("old\n", encoding="utf-8")              # what the old script left behind
+    (sync / "state" / f"{legacy}.auctionator.sha").write_text("old\n", encoding="utf-8")
     e = dict(e, FAKE_EXISTING=f"sync/{legacy}/WowGold.lua")
     calls = _run(sync, e)
     dels = [c for c in calls if c["method"] == "DELETE" and "/contents/" in c["url"]]
@@ -310,7 +310,7 @@ def test_a_tampered_data_file_never_reaches_the_game(env, name):
     sync, wow, e, log = env
     data = wow / "Interface" / "AddOns" / "WowGold" / "WowGold_Data.lua"
     good = "-- Generated by wowgold\nWowGoldDataRaw = [==[{\"ok\":1}]==]\n"
-    data.write_text(good)
+    data.write_text(good, encoding="utf-8")
     bad = log.parent / "served.lua"
     bad.write_bytes(text.encode())
     _run(sync, dict(e, FAKE_DATA_FILE=str(bad)))
@@ -335,18 +335,18 @@ def test_the_generated_data_file_always_passes(env):
 def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(env):
     sync, wow, e, log = env
     sc = wow / "WTF/Account/TESTACCT7/SavedVariables/WowGoldScout.lua"
-    sc.write_text('WowGoldScoutDB = { v = 1, obs = {} }\n')
+    sc.write_text('WowGoldScoutDB = { v = 1, obs = {} }\n', encoding="utf-8")
     calls = _run(sync, e)
     puts = sorted(c["url"].rsplit("/", 1)[1] for c in calls if c["method"] == "PUT" and "/contents/sync/acct-" in c["url"])
     assert puts == ["WowGold.lua", "WowGoldScout.lua"]
     sent = next(c for c in calls if c["method"] == "PUT" and c["url"].endswith("/WowGoldScout.lua"))["data_file"]
     assert sent["content"] == 'WowGoldScoutDB = { v = 1, obs = {} }\n' and "TESTACCT7" not in json.dumps(sent)
     # changed within 10 minutes: waits; after the window: sent
-    sc.write_text('WowGoldScoutDB = { v = 1, obs = { 1 } }\n')
+    sc.write_text('WowGoldScoutDB = { v = 1, obs = { 1 } }\n', encoding="utf-8")
     log.unlink(missing_ok=True)
     assert not [c for c in _run(sync, e) if c["method"] == "PUT"]
     for f in (sync / "state").glob("*.scout.time"):
-        f.write_text("0\n")
+        f.write_text("0\n", encoding="utf-8")
     log.unlink(missing_ok=True)
     assert [c["url"].rsplit("/", 1)[1] for c in _run(sync, e) if c["method"] == "PUT"] == ["WowGoldScout.lua"]
 
@@ -361,18 +361,18 @@ def test_a_half_written_savedvariables_file_waits(env):
     stays the same but ends oddly is sent by the next run (the check delays, it never blocks for good)."""
     sync, wow, e, log = env
     sv = wow / "WTF/Account/TESTACCT7/SavedVariables/WowGold.lua"
-    sv.write_text('\nWowGoldDB = {\n\t["chars"] = {\n\t\t["a"] = 1,\n')        # cut off
+    sv.write_text('\nWowGoldDB = {\n\t["chars"] = {\n\t\t["a"] = 1,\n', encoding="utf-8")        # cut off
     calls = _run(sync, e)
     assert "WowGold.lua" not in _puts(calls)
-    assert "looks cut short" in (sync / "sync.log").read_text()
+    assert "looks cut short" in (sync / "sync.log").read_text(encoding="utf-8")
     log.unlink(missing_ok=True)
-    sv.write_text('\nWowGoldDB = {\n\t["chars"] = {\n\t\t["a"] = 1,\n\t},\n}\n')  # the game finished writing
+    sv.write_text('\nWowGoldDB = {\n\t["chars"] = {\n\t\t["a"] = 1,\n\t},\n}\n', encoding="utf-8")  # the game finished writing
     calls = _run(sync, e)
     sent = [c for c in calls if c["method"] == "PUT" and c["url"].endswith("/WowGold.lua")]
     assert len(sent) == 1 and sent[0]["data_file"]["content"].endswith("},\n}\n")
     # stable but odd (a last line the check doesn't know): held once, then sent
     log.unlink(missing_ok=True)
-    sv.write_text('WowGoldDB = {\n}\nWowGoldNote = "two\\\nlines"\n')
+    sv.write_text('WowGoldDB = {\n}\nWowGoldNote = "two\\\nlines"\n', encoding="utf-8")
     assert "WowGold.lua" not in _puts(_run(sync, e))
     log.unlink(missing_ok=True)
     assert "WowGold.lua" in _puts(_run(sync, e))
@@ -383,10 +383,10 @@ def test_offline_skips_quietly_and_says_so_once(env):
     off = dict(e, FAKE_OFFLINE="1")
     for _ in range(3):
         _run(sync, off)
-    text = (sync / "sync.log").read_text()
+    text = (sync / "sync.log").read_text(encoding="utf-8")
     assert text.count("offline") == 1 and "failed" not in text   # one line, not one per request per run
     _run(sync, e)
-    text = (sync / "sync.log").read_text()
+    text = (sync / "sync.log").read_text(encoding="utf-8")
     assert "online again" in text and "uploaded" in text
 
 
@@ -397,19 +397,19 @@ def test_one_run_at_a_time_and_a_dead_runs_leftovers_are_cleared(env):
     (state / "lock").mkdir()
     holder = subprocess.Popen(["bash", "-c", "exec -a wowgold-sync.sh sleep 30"])  # a live run holds the lock
     try:
-        (state / "lock" / "pid").write_text(f"{holder.pid}\n")
+        (state / "lock" / "pid").write_text(f"{holder.pid}\n", encoding="utf-8")
         assert _run(sync, e) == []                                 # this one leaves at once
     finally:
         holder.kill()
         holder.wait()
     # a live process that is not the sync (its pid reused after a SIGKILL) does not hold the lock
-    (state / "lock" / "pid").write_text(f"{os.getpid()}\n")
+    (state / "lock" / "pid").write_text(f"{os.getpid()}\n", encoding="utf-8")
     assert "WowGold.lua" in _puts(_run(sync, e))
     (state / "lock").mkdir()
     # the holder died (Mac shut down mid-run): its lock and its private folder are cleared, the run goes on
-    (state / "lock" / "pid").write_text("999999\n")
+    (state / "lock" / "pid").write_text("999999\n", encoding="utf-8")
     (state / "run.dead01").mkdir()
-    (state / "run.dead01" / "auth").write_text("Authorization: Bearer old\n")
+    (state / "run.dead01" / "auth").write_text("Authorization: Bearer old\n", encoding="utf-8")
     assert "WowGold.lua" in _puts(_run(sync, e))
     assert not (state / "lock").exists() and not list(state.glob("run.*"))
 
@@ -419,7 +419,7 @@ def test_no_token_or_temp_file_outlives_the_run_and_every_request_has_a_deadline
     _run(sync, e)
     assert not list(Path(e["TMPDIR"]).iterdir())                   # nothing left in the temp folder
     assert not list((sync / "state").glob("run.*")) and not (sync / "state" / "lock").exists()
-    argvs = [json.loads(l) for l in Path(e["CURL_LOG"] + ".argv").read_text().splitlines()]
+    argvs = [json.loads(l) for l in Path(e["CURL_LOG"] + ".argv").read_text(encoding="utf-8").splitlines()]
     assert argvs and not any("test-token" in " ".join(a) for a in argvs)
     for a in argvs:                                                # a hung request would stop the sync for good
         assert "--max-time" in a, a
@@ -427,7 +427,7 @@ def test_no_token_or_temp_file_outlives_the_run_and_every_request_has_a_deadline
 
 def test_no_token_means_no_heartbeat_but_the_data_file_still_comes(env):
     sync, wow, e, log = env
-    (log.parent / "bin" / "security").write_text("#!/bin/sh\nexit 44\n")
+    (log.parent / "bin" / "security").write_text("#!/bin/sh\nexit 44\n", encoding="utf-8")
     calls = _run(sync, e)
     assert not [c for c in calls if c["method"] in ("PUT", "POST", "DELETE")]
     assert (wow / "Interface/AddOns/WowGold/WowGold_Data.lua").exists()
@@ -459,17 +459,17 @@ exit 0
     home = tmp_path / "home"
     home.mkdir()
     e = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", HOME=str(home), WOW_DIR=str(wow))
-    p = subprocess.run(["bash", str(REPO / "mac" / "install.sh")], env=e, capture_output=True, text=True, timeout=60)
+    p = subprocess.run(["bash", str(REPO / "mac" / "install.sh")], env=e, capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert p.returncode == 0, p.stdout + p.stderr
     assert (wow / "Interface/AddOns/WowGold/WowGold.toc").exists()
     sync = wow / "WowGoldSync"
     got = subprocess.run(["bash", "-c", 'source "$1"; printf %s "$WOW_DIR"', "_", str(sync / "config")],
-                         capture_output=True, text=True).stdout
+                         capture_output=True, text=True, encoding="utf-8").stdout
     assert got == str(wow)
     plist = plistlib.loads((home / "Library/LaunchAgents/com.poetac.wowgold.sync.plist").read_bytes())
     assert plist["ProgramArguments"] == ["/bin/bash", str(sync / "wowgold-sync.sh")]
     assert plist["WatchPaths"] == [str(wow / "WTF/Account/ACC 1/SavedVariables")]
-    assert calls.read_text().count("bootstrap") == 2
+    assert calls.read_text(encoding="utf-8").count("bootstrap") == 2
 
 
 def test_a_refused_token_is_said_once_and_github_is_left_alone(env):
@@ -483,11 +483,11 @@ def test_a_refused_token_is_said_once_and_github_is_left_alone(env):
         # (the weekly backup copy reads the public releases without a token: no sign-in to fail)
         gh = [c for c in calls if "github.com" in c["url"] and "/releases?per_page=" not in c["url"]]
         assert [c["url"].rsplit("/", 1)[1] for c in gh] == ["rate_limit"]
-    text = (sync / "sync.log").read_text()
+    text = (sync / "sync.log").read_text(encoding="utf-8")
     assert text.count("GitHub refused the token (HTTP 401)") == 1 and "failed" not in text
     assert (wow / "Interface/AddOns/WowGold/WowGold_Data.lua").exists()
     _run(sync, e)                                                   # a new token in the Keychain
-    text = (sync / "sync.log").read_text()
+    text = (sync / "sync.log").read_text(encoding="utf-8")
     assert "GitHub takes the token again" in text and "uploaded" in text
 
 
@@ -495,8 +495,8 @@ def test_a_clock_set_back_or_a_garbled_stamp_never_stops_the_heartbeat(env):
     sync, wow, e, log = env
     _run(sync, e)
     state = sync / "state"
-    (state / "nixxle-tick.time").write_text("9999999999\n")          # stamped while the clock was years ahead
-    (state / "collect-tick.time").write_text("")                     # cut off while being written
+    (state / "nixxle-tick.time").write_text("9999999999\n", encoding="utf-8")          # stamped while the clock was years ahead
+    (state / "collect-tick.time").write_text("", encoding="utf-8")                     # cut off while being written
     log.unlink(missing_ok=True)
     calls = _run(sync, e)
     ticks = sorted(json.loads(c["data_file"])["event_type"] for c in calls if c["url"].endswith("/dispatches"))
@@ -504,7 +504,7 @@ def test_a_clock_set_back_or_a_garbled_stamp_never_stops_the_heartbeat(env):
 
 
 def _assets(tmp: Path) -> dict[str, str]:
-    st = json.loads((tmp / "curl_state.json").read_text())
+    st = json.loads((tmp / "curl_state.json").read_text(encoding="utf-8"))
     return {a["name"]: a["content"] for a in st["assets"]}
 
 
@@ -520,25 +520,25 @@ def test_a_failed_auctionator_upload_keeps_the_last_one_in_place(env):
 
     def due():
         for f in (sync / "state").glob("*.auctionator.time"):
-            f.write_text("0\n")
+            f.write_text("0\n", encoding="utf-8")
 
-    av.write_text("AUCTIONATOR_PRICE_DATABASE = { v = 2 }\n")
+    av.write_text("AUCTIONATOR_PRICE_DATABASE = { v = 2 }\n", encoding="utf-8")
     due()
     log.unlink(missing_ok=True)
     calls = _run(sync, dict(e, FAKE_UPLOAD_FAIL="1"))
     assert _assets(log.parent) == first                              # the old upload is still there
     assert not [c for c in calls if c["method"] == "DELETE"]
-    assert "the last upload stays in place" in (sync / "sync.log").read_text()
+    assert "the last upload stays in place" in (sync / "sync.log").read_text(encoding="utf-8")
 
     # the next run (not throttled: the failure wasn't stamped) replaces it, under the same name, nothing left over
     _run(sync, e)
     assert _assets(log.parent) == {name: "AUCTIONATOR_PRICE_DATABASE = { v = 2 }\n"}
 
     # a staging copy left by a run that stopped between upload and rename is cleared, not a 422 forever
-    st = json.loads((log.parent / "curl_state.json").read_text())
+    st = json.loads((log.parent / "curl_state.json").read_text(encoding="utf-8"))
     st["assets"].append({"id": 999, "name": f"incoming-{name}", "content": "stale"})
-    (log.parent / "curl_state.json").write_text(json.dumps(st))
-    av.write_text("AUCTIONATOR_PRICE_DATABASE = { v = 3 }\n")
+    (log.parent / "curl_state.json").write_text(json.dumps(st), encoding="utf-8")
+    av.write_text("AUCTIONATOR_PRICE_DATABASE = { v = 3 }\n", encoding="utf-8")
     due()
     _run(sync, e)
     assert _assets(log.parent) == {name: "AUCTIONATOR_PRICE_DATABASE = { v = 3 }\n"}
@@ -548,7 +548,7 @@ def test_a_private_sync_repository_and_an_actions_only_token(env):
     """docs/SYNC_REPO.md: uploads go to the private repository (its main branch, its release), and a token of its
     own (Actions: write on the public repository) starts the workflows by workflow_dispatch."""
     sync, wow, e, log = env
-    with (sync / "config").open("a") as fh:
+    with (sync / "config").open("a", encoding="utf-8") as fh:
         fh.write('SYNC_REPO="poetac/wowgold-sync"\n')
     calls = _run(sync, dict(e, FAKE_DISPATCH="1"))
     puts = [c for c in calls if c["method"] == "PUT"]
@@ -570,7 +570,7 @@ def _bundle(path: Path, text: str) -> bytes:
     src = path.parent / (path.name + ".src")
     g = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-C", str(src)]
     subprocess.run(["git", "init", "-q", str(src)], check=True)
-    (src / "daily.csv").write_text(text)
+    (src / "daily.csv").write_text(text, encoding="utf-8")
     subprocess.run(g + ["add", "-A"], check=True)
     subprocess.run(g + ["commit", "-q", "-m", "backup"], check=True)
     subprocess.run(g + ["branch", "-f", "backup-derived"], check=True)
@@ -586,7 +586,7 @@ def _releases(tmp: Path, assets: dict, url: str | None = None) -> Path:
         rel.append({"tag_name": tag, "assets": [
             {"name": n, "size": z, "browser_download_url": (url or base).format(tag=tag, name=n)} for n, z in files.items()]})
     p = tmp / "releases.json"
-    p.write_text(json.dumps(rel))
+    p.write_text(json.dumps(rel), encoding="utf-8")
     return p
 
 
@@ -621,11 +621,11 @@ def test_the_newest_backup_bundle_is_kept_on_the_mac_once_a_week(env):
     assert [c["url"].rsplit("/", 1)[1] for c in gets] == ["derived-2026-12-02.bundle"]
     for c in _backup_calls(calls):                                  # public reads: no token header, a deadline
         assert "--max-time" in c["argv"] and not any("auth" in a for a in c["argv"])
-    assert "backup copy: saved derived-2026-12-02.bundle" in (sync / "sync.log").read_text()
+    assert "backup copy: saved derived-2026-12-02.bundle" in (sync / "sync.log").read_text(encoding="utf-8")
     assert not list(Path(e["TMPDIR"]).iterdir()) and not list((sync / "state").glob("run.*"))
     log.unlink()
     assert not _backup_calls(_run(sync, e))                         # within the week: nothing asked
-    (sync / "state" / "backup.time").write_text("0\n")              # a week later, nothing newer: listed only
+    (sync / "state" / "backup.time").write_text("0\n", encoding="utf-8")              # a week later, nothing newer: listed only
     log.unlink()
     assert [c["url"].split("?")[0].rsplit("/", 1)[1] for c in _backup_calls(_run(sync, e))] == ["releases"]
 
@@ -660,7 +660,7 @@ def test_a_bad_backup_download_is_not_kept_and_is_tried_again_later(env, fault):
     bk = sync / "backups"
     assert not bk.exists() or not list(bk.iterdir())
     assert (wow / "Interface/AddOns/WowGold/WowGold_Data.lua").exists()
-    text = (sync / "sync.log").read_text()
+    text = (sync / "sync.log").read_text(encoding="utf-8")
     assert text.count("backup copy:") == 1 and "saved" not in text
     if fault == "elsewhere":
         assert not [c for c in calls if "/releases/download/" in c["url"]]
@@ -669,7 +669,7 @@ def test_a_bad_backup_download_is_not_kept_and_is_tried_again_later(env, fault):
     assert not _backup_calls(_run(sync, e))                         # within the hour: not tried again
     (dl / "derived-2026-12-02.bundle").write_bytes(good)            # fixed on GitHub: the next try keeps it
     _releases(tmp, {"backup-2026-12": {"derived-2026-12-02.bundle": len(good)}})
-    (sync / "state" / "backup.try").write_text("0\n")
+    (sync / "state" / "backup.try").write_text("0\n", encoding="utf-8")
     _run(sync, e)
     assert (bk / "derived-2026-12-02.bundle").read_bytes() == good
     assert (sync / "state" / "backup.time").exists() and not (sync / "state" / "backup.try").exists()

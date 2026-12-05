@@ -239,7 +239,7 @@ def test_a_bare_number_means_the_same_in_bets_yaml_and_from_the_cli(tmp_path):
     # `wowgold bet add --entry 600 --target 900` writes the text '600' (quoted) into bets.yaml
     p = tmp_path / "bets.yaml"
     p.write_text("bets:\n- {id: B1, item: Small Flame Sac, entry: '600', target: '900', qty: 40, status: open}\n"
-                 "- {id: B2, item: Small Flame Sac, entry: 600, target: 0.09, qty: 40, status: open}\n")
+                 "- {id: B2, item: Small Flame Sac, entry: 600, target: 0.09, qty: 40, status: open}\n", encoding="utf-8")
     b1, b2 = load_manual_bets(p, {"small flame sac": 4402})
     assert b1["entry_copper"] == b2["entry_copper"] == 600              # was 6,000,000 (600g) for the CLI's text
     assert b1["target_copper"] == b2["target_copper"] == 900

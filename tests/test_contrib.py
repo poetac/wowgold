@@ -223,14 +223,14 @@ def test_the_owners_scout_file_comes_in_with_the_sync_and_old_files_are_pruned(s
     d = store.root / "sync" / "acct-0a1b2c3d"
     d.mkdir(parents=True)
     (d / "WowGoldScout.lua").write_text(scout_file([snap()], [{"u": "1-ab", "t": T, "text": "scout broke", "v": "0.1.0",
-                                                                "addon": "scout"}]))
+                                                                "addon": "scout"}]), encoding="utf-8")
     rep = contrib.ingest_synced(store, now=NOW)
     assert rep == {"files": 1, "added": 2, "bugs": 1, "errors": []}
     assert contrib.ingest_synced(store, now=NOW)["files"] == 0
     assert bugs.pending(store)[0]["who"] == "owner" and bugs.pending(store)[0]["source"] == "sync"
     old = contrib.obs_path(store.root, 114, "2026-10-01")
     old.parent.mkdir(parents=True)
-    old.write_text("ts,item,min,qty,n,kind,who\n")
+    old.write_text("ts,item,min,qty,n,kind,who\n", encoding="utf-8")
     assert contrib.prune(store, "2026-12-02", 30) == 1 and not old.parent.exists()
 
 
@@ -256,10 +256,10 @@ def test_a_game_report_reaches_the_inbox_once(store):
     db = {"chars": {}, "bugs": [{"u": "1764300000-00ab", "t": 1764300000, "text": "|cffff0000Wagers|r page empty",
                                  "v": "0.3.0", "build": "70399", "page": "wagers", "dataAgeH": 3.14,
                                  "errors": ["wagers: boom"], "addon": "ledger"}]}
-    (d / "WowGold.lua").write_text("WowGoldDB = " + to_lua(db) + "\n")
+    (d / "WowGold.lua").write_text("WowGoldDB = " + to_lua(db) + "\n", encoding="utf-8")
     rep = ledger.ingest_sync(store)
     assert rep["bugs"] == 1
-    (d / "WowGold.lua").write_text("WowGoldDB = " + to_lua({**db, "log": []}) + "\n")   # a new upload, same report
+    (d / "WowGold.lua").write_text("WowGoldDB = " + to_lua({**db, "log": []}) + "\n", encoding="utf-8")   # a new upload, same report
     assert ledger.ingest_sync(store)["bugs"] == 0
     [r] = bugs.pending(store)
     assert r["uid"] == "sync:owner:1764300000-00ab" and r["text"] == "Wagers page empty"
@@ -383,7 +383,7 @@ def _world(tmp_path):
     (repo / "research" / "updates").mkdir(parents=True)
     (repo / "config" / "contributors.yaml").write_text(
         "contributors:\n  - alias: owner\n  - alias: ember\n    webhook: \"700000000000000001\"\n"
-        "    discord_user: \"333\"\n")
+        "    discord_user: \"333\"\n", encoding="utf-8")
     paths = Paths(repo=repo, data=tmp_path / "data", cache=tmp_path / "cache", site_out=tmp_path / "site")
     st = Store(paths.data, paths.cache)
     (tmp_path / "site" / "data").mkdir(parents=True)
@@ -546,7 +546,7 @@ def test_uploads_are_read_from_the_private_sync_repository_when_it_is_set(store,
     priv = tmp_path / "syncstore" / "sync"
     (priv / "acct-0a1b2c3d").mkdir(parents=True)
     db = {"chars": {}, "bugs": [{"u": "p1", "text": "from the private repository"}]}
-    (priv / "acct-0a1b2c3d" / "WowGold.lua").write_text("WowGoldDB = " + to_lua(db) + "\n")
+    (priv / "acct-0a1b2c3d" / "WowGold.lua").write_text("WowGoldDB = " + to_lua(db) + "\n", encoding="utf-8")
     monkeypatch.setenv("WOWGOLD_SYNC", str(priv))
     assert ledger.ingest_sync(store)["bugs"] == 1
     assert not (store.root / "sync").exists()
@@ -572,7 +572,7 @@ def test_a_malformed_ledger_file_does_not_stop_the_others(store):
                     ("acct-3", "WowGoldDB = " + to_lua({"chars": {}, "bugs": [{"u": "ok", "text": "fine"}]}) + "\n")):
         d = store.root / "sync" / a
         d.mkdir(parents=True)
-        (d / "WowGold.lua").write_text(text)
+        (d / "WowGold.lua").write_text(text, encoding="utf-8")
     rep = ledger.ingest_sync(store)
     assert rep["bugs"] == 1 and len(rep["errors"]) == 2
 
@@ -583,7 +583,7 @@ def _two_friends(tmp_path, monkeypatch, files):
     paths, st, fake, site = _world(tmp_path)
     (paths.config / "contributors.yaml").write_text(
         "contributors:\n  - alias: owner\n  - alias: ember\n    webhook: \"700000000000000001\"\n"
-        "  - alias: sam\n    webhook: \"700000000000000002\"\n")
+        "  - alias: sam\n    webhook: \"700000000000000002\"\n", encoding="utf-8")
     net = ScansDiscord(fake)
     dl = Download(files)
     monkeypatch.setattr("wowgold.discord_bot.requests.Session", lambda: dl)
@@ -677,12 +677,12 @@ def test_scan_confirmations_switch_and_dry_run(tmp_path, monkeypatch):
     assert rep["scans"]["messages"] == 1 and fake.sent == [] and not st.read_json("state/discord.json")
     # switched off (the key missing reads as off): the reactions still go out, the channel hears nothing
     p = paths.config / "settings.yaml"
-    p.write_text(p.read_text().replace("scan_confirmations: true", "scan_confirmations_was: true"))
+    p.write_text(p.read_text(encoding="utf-8").replace("scan_confirmations: true", "scan_confirmations_was: true"), encoding="utf-8")
     _, out = _cycle(paths, st, net, site, DNOW)
     assert "scan_news" not in out and not _scout_lines(fake)
     assert len(net.reacts) == 1 and "outbox" not in st.read_json("state/discord.json")
     # switched on again: the next upload is confirmed
-    p.write_text(p.read_text().replace("scan_confirmations_was: true", "scan_confirmations: true"))
+    p.write_text(p.read_text(encoding="utf-8").replace("scan_confirmations_was: true", "scan_confirmations: true"), encoding="utf-8")
     _upload(net, 2, "700000000000000001", U.format(2), DNOW)
     _, out = _cycle(paths, st, net, site, DNOW)
     assert out["scan_news"] == 1

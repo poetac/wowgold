@@ -74,7 +74,7 @@ def read_events(data: Path) -> pd.DataFrame:
     """His addon log, repaired as the pipeline reads it (ledger.normalize_events), with `ts`."""
     rows = []
     for f in sorted((Path(data) / "ledger" / "events").glob("*.jsonl")):
-        rows += [json.loads(line) for line in f.read_text().splitlines() if line.strip()]
+        rows += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not rows:
         return pd.DataFrame(columns=["t", "e", "ts"])
     df = normalize_events(pd.DataFrame(rows))
@@ -87,7 +87,7 @@ def item_names(data: Path | None, events: pd.DataFrame) -> dict[str, int]:
     out: dict[str, int] = {}
     f = Path(data) / "static" / "items.jsonl" if data else None
     if f and f.exists():
-        for line in f.read_text().splitlines():
+        for line in f.read_text(encoding="utf-8").splitlines():
             try:
                 r = json.loads(line)
             except ValueError:
@@ -508,7 +508,7 @@ def main() -> None:
     res = run(a.data, a.raw, a.house)
     text = json.dumps(res, indent=1, default=str)
     if a.out:
-        a.out.write_text(text)
+        a.out.write_text(text, encoding="utf-8")
     print(f"snapshots: {res['snapshots']} ({sum(s['estimated'] for s in res['snapshot_times'])} timed from their ids); "
           f"hourly rows of his listings: {res['hourly_rows']} ({res['listings_with_hourly_rows']} listings)")
     print(f"his posts in their window: {res['posts_in_window']} ({res['listings_in_window']} listings); match: {res['match']}")

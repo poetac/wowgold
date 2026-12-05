@@ -721,7 +721,7 @@ def main() -> None:
     res["dev_houses"], res["vault_houses"] = dev, vault
     text = json.dumps(res, indent=1)
     if a.out:
-        Path(a.out).write_text(text)
+        Path(a.out).write_text(text, encoding="utf-8")
     print(text)
 
 

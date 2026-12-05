@@ -41,7 +41,7 @@ def test_legacy_output_is_unchanged_on_the_selftest_market(name, kw):
     vol_daily_legacy column, so the volatility it reads is the same as then."""
     h, v, now = fm.market()
     v = v.drop(columns=["vol_daily_legacy"], errors="ignore")
-    ref = json.loads(GOLDEN.read_text())[name]
+    ref = json.loads(GOLDEN.read_text(encoding="utf-8"))[name]
     for extra in ({}, {"model": "legacy"}, {"model": "legacy", "cross_house": "offset", "others": {1: h, 2: h}}):
         s, p = forecast_items(v, h, fm.calendar(), fm.priors(), now, fm.LAUNCH, -0.02, recurring=True, **kw, **extra)
         _close(json.loads(s.reset_index().to_json(orient="records")), ref["summary"], "summary")

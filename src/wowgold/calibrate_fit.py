@@ -147,7 +147,7 @@ def fit_all(data: Path, write: bool = False, max_items: int | None = None, train
                                np.array([C.apply_map(x, (maps.get("all") or {}).get("p_double")) for x in te_best["p_double"]]),
                                te_best["y_double"])}}
     if out_json:
-        Path(out_json).write_text(json.dumps(res, indent=1, default=str))
+        Path(out_json).write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
     print(json.dumps({k: res[k]["scores"] for k in ("test_shipped", "test_fitted", "test_fitted_mapped")}, indent=1))
     if write:
         params = dict(best)

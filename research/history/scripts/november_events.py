@@ -314,5 +314,5 @@ for r in ru['api_night_vs_night']:
               f"{pct((r.get('price_vs_control') or {}).get('diff'))}")
 out['raid_runup'] = ru
 
-with open(os.path.join(os.environ.get('OUT', '.'), 'november_events.json'), 'w') as fh:
+with open(os.path.join(os.environ.get('OUT', '.'), 'november_events.json'), 'w', encoding="utf-8") as fh:
     json.dump(out, fh, indent=1, default=str)

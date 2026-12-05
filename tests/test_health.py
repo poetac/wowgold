@@ -25,7 +25,7 @@ def _snapshots(st: Store, times: list[datetime], house: int = 114) -> None:
         p = st.root / "hourly" / str(house) / day.strftime("%Y-%m") / f"{day.isoformat()}.csv"
         p.parent.mkdir(parents=True, exist_ok=True)
         rows = ["ts,item,n,qty,min"] + [f"{t.strftime('%Y-%m-%dT%H:%MZ')},{i},1,1,100" for t in ts for i in (2589, 2592)]
-        p.write_text("\n".join(rows) + "\n")
+        p.write_text("\n".join(rows) + "\n", encoding="utf-8")
     newest = max(times)
     st.write_json("state/last_modified.json", {str(house): {"ts": newest.isoformat()}})
 
@@ -137,9 +137,9 @@ def test_health_command_reads_runs_files_and_tolerates_a_broken_one(tmp_path, mo
     monkeypatch.setenv("WOWGOLD_DATA", str(tmp_path / "d"))
     monkeypatch.setenv("WOWGOLD_CACHE", str(tmp_path / "c"))
     good = tmp_path / "runs.json"
-    good.write_text(json.dumps({"workflow_runs": [_run(1, "collect", "failure", i) for i in range(1)]}))
+    good.write_text(json.dumps({"workflow_runs": [_run(1, "collect", "failure", i) for i in range(1)]}), encoding="utf-8")
     bad = tmp_path / "empty.json"
-    bad.write_text("")
+    bad.write_text("", encoding="utf-8")
     assert main(["health", "--json", "--runs", str(good), "--runs", str(bad)]) == 0
     rep = json.loads(capsys.readouterr().out)
     assert rep["runs"]["workflows"]["collect"]["streak"] == 1
@@ -267,11 +267,11 @@ def test_health_command_reads_the_study_commits_and_ignores_an_error_answer(tmp_
     monkeypatch.setenv("WOWGOLD_DATA", str(tmp_path / "d"))
     monkeypatch.setenv("WOWGOLD_CACHE", str(tmp_path / "c"))
     f = tmp_path / "study.json"
-    f.write_text(json.dumps([_commit("2026-11-30T22:20:00Z")]))
+    f.write_text(json.dumps([_commit("2026-11-30T22:20:00Z")]), encoding="utf-8")
     assert main(["health", "--json", "--study-commits", str(f)]) == 0
     rep = json.loads(capsys.readouterr().out)
     if rep["study"] is not None:                              # only while the study runs (to Dec 17 UTC)
         assert rep["study"]["last"].startswith("2026-11-30T22:20")
-    f.write_text(json.dumps({"message": "Bad credentials"}))
+    f.write_text(json.dumps({"message": "Bad credentials"}), encoding="utf-8")
     assert main(["health", "--json", "--study-commits", str(f)]) == 0
     assert json.loads(capsys.readouterr().out)["study"] is None

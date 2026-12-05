@@ -476,7 +476,7 @@ def main(argv=None) -> int:
 
     js = json.dumps(res, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
     if a.out:
-        Path(a.out).write_text(js)
+        Path(a.out).write_text(js, encoding="utf-8")
     print(f"house {a.house}: {res['hours']} hours over {', '.join(res['days'])}; skills {rank}")
     print(f"1 floor: {sum(not r['near_miss'] for r in f)} recipes pay a merchant in some hour")
     print(f"2 craft: {len(res['craft'])} recipes beat their reagents on the auction house; his own: {res['known_recipes']}")

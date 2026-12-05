@@ -294,7 +294,7 @@ def tree_hash(d: Path | str) -> str:
 
 def _git(repo: Path, *args: str, check: bool = True, timeout: float = 600) -> str:
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=env, timeout=timeout)
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, env=env, timeout=timeout, encoding="utf-8")
     if check and r.returncode != 0:
         raise SystemExit(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout.strip()

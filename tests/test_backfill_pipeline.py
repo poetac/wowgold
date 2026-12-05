@@ -37,20 +37,20 @@ def datastore(tmp_path, monkeypatch):
             trend = (1.03 ** k) if i == 2447 else (0.98 ** k)
             px = int(p * wobble * trend)
             rows.append(f"{i},{int(px * 0.95)},{px},{q},{px if k == 19 else ''}")
-        (bf / f"{day.isoformat()}.csv").write_text("\n".join(rows) + "\n")
+        (bf / f"{day.isoformat()}.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
     static = data / "static"
     static.mkdir(parents=True)
-    with (static / "items.jsonl").open("w") as fh:
+    with (static / "items.jsonl").open("w", encoding="utf-8") as fh:
         for i, (n, c, sc, lvl, _, _) in items.items():
             if n:
                 fh.write(json.dumps({"id": i, "name": n, "class_id": c, "subclass_id": sc, "level": lvl, "quality": "COMMON",
                                      "source": "wow-classic-items"}) + "\n")
     (static / "recipes.jsonl").write_text(json.dumps({
         "id": -139330, "name": "Lobster Stew", "profession": "Cooking", "crafted_item": 13933, "crafted_name": "Lobster Stew",
-        "crafted_qty": 1, "reagents": [[13888, 1], [2678, 1]], "source": "wow-classic-items"}) + "\n")
-    (static / "vendor_prices.json").write_text(json.dumps({"2678": 2}))
+        "crafted_qty": 1, "reagents": [[13888, 1], [2678, 1]], "source": "wow-classic-items"}) + "\n", encoding="utf-8")
+    (static / "vendor_prices.json").write_text(json.dumps({"2678": 2}), encoding="utf-8")
     (data / "state").mkdir()
-    (data / "state" / "auctionator.json").write_text(json.dumps({"last_scan": 1795815574}))
+    (data / "state" / "auctionator.json").write_text(json.dumps({"last_scan": 1795815574}), encoding="utf-8")
     return data, site
 
 
@@ -71,10 +71,10 @@ def test_pipeline_runs_on_backfill_alone(datastore):
     assert farm["gather"]["Fishing"] and farm["gather"]["Fishing"][0]["name"] == "Darkclaw Lobster"
     assert any(c["name"] == "Darkclaw Lobster" for c in farm["cook_or_sell"])
     # the dashboard and the addon file are built
-    market = json.loads((site / "data" / "market.json").read_text())
+    market = json.loads((site / "data" / "market.json").read_text(encoding="utf-8"))
     assert market["data_source"] == "auctionator" and market["rows"]
     assert (site / "data" / "items" / "13467.json").exists()
-    lua = (site / "addon" / "WowGold_Data.lua").read_text()
+    lua = (site / "addon" / "WowGold_Data.lua").read_text(encoding="utf-8")
     assert '"src":"auctionator"' in lua and "252605" in lua  # the unnamed item is in the want list
 
 

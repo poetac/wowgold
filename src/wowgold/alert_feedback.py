@@ -244,7 +244,7 @@ def sent_rows(store, now: datetime, days: int = 30) -> list[dict]:
     cut = (now - timedelta(days=days)).isoformat()
     out = []
     for p in sorted(root.glob("*.jsonl"))[-2:]:
-        out += [r for r in store.read_jsonl(str(p.relative_to(store.root))) if str(r.get("at") or "") >= cut]
+        out += [r for r in store.read_jsonl(p.relative_to(store.root).as_posix()) if str(r.get("at") or "") >= cut]
     return out
 
 

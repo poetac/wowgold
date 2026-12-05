@@ -412,8 +412,8 @@ def main(argv=None) -> int:
     sc = score(df, B=a.boot)
     life = lifecycle(data, B=a.boot)
     out = Path(a.out)
-    out.with_suffix(".json").write_text(json.dumps({"info": info, "scores": sc, "lifecycle": life}, indent=1, default=str))
-    out.with_suffix(".md").write_text(render(sc, info, life))
+    out.with_suffix(".json").write_text(json.dumps({"info": info, "scores": sc, "lifecycle": life}, indent=1, default=str), encoding="utf-8")
+    out.with_suffix(".md").write_text(render(sc, info, life), encoding="utf-8")
     print(render(sc, info, life))
     return 0
 

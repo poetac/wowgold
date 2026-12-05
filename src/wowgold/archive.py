@@ -70,7 +70,7 @@ def closed_days(cache_dir: Path, house: int) -> set[str]:
     import json
 
     try:
-        return set(json.loads((Path(cache_dir) / f"closed_{house}.json").read_text()))
+        return set(json.loads((Path(cache_dir) / f"closed_{house}.json").read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return set()
 

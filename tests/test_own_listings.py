@@ -69,8 +69,8 @@ def _write(tmp_path: Path, snaps: list[tuple[str, list]], events: list[dict], na
     for k, (when, rows) in enumerate(snaps):
         d = _book(rows).assign(ts=when)
         d.to_csv(raw / f"raw114_2026-12-0{k}.csv.gz", index=False)
-    (ds / "ledger" / "events" / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
-    (ds / "static" / "items.jsonl").write_text("\n".join(json.dumps({"id": i, "name": n}) for i, n in names.items()) + "\n")
+    (ds / "ledger" / "events" / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
+    (ds / "static" / "items.jsonl").write_text("\n".join(json.dumps({"id": i, "name": n}) for i, n in names.items()) + "\n", encoding="utf-8")
     return ds, raw
 
 
@@ -219,7 +219,7 @@ def test_his_hourly_rows_are_read_back_and_scored_every_hour(m, tmp_path):
         _ev(180, "sold", item=21, qty=2, subject="Auction successful: Cog (2)", net=76),
         _ev(181, "sold", item=22, qty=4, subject="Auction successful: Nut (4)", net=76),
     ]
-    (ds / "ledger" / "events" / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    (ds / "ledger" / "events" / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
     t1, t2, t3 = "2026-12-05T10:26Z", "2026-12-05T11:26Z", "2026-12-05T12:26Z"
     rows = [_hour(t1, 500, 20, 5, 5), _hour(t1, 501, 21, 2, 2, unit=40), _hour(t1, 502, 22, 10, 10, unit=20),
             _hour(t2, 500, 20, 5, 5), _hour(t2, 501, 21, 2, 2, unit=40), _hour(t2, 502, 22, 10, 6, 4, 4, 4, unit=20),
@@ -251,7 +251,7 @@ def test_his_hourly_rows_are_read_back_and_scored_every_hour(m, tmp_path):
 def _labels(m, tmp_path, events):
     d = tmp_path / "ledger" / "events"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    (d / "2026-12.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
     ev = m.read_events(tmp_path)
     listings = m.listings_from_posts(ev)
     m.label(listings, ev, {})

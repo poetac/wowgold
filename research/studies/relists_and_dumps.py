@@ -324,7 +324,7 @@ def main() -> int:
     a = ap.parse_args()
     names = {}
     if a.names and os.path.exists(a.names):
-        for line in open(a.names):
+        for line in open(a.names, encoding="utf-8"):
             try:
                 m = json.loads(line)
                 names[int(m["id"])] = m.get("name")

@@ -293,7 +293,7 @@ def load_static(static: Path, stats: pd.DataFrame) -> tuple[dict, dict, dict, di
     """ids by name (the id the house trades under), names by id, a merchant's buying price (the game client's own
     report first), a merchant's selling price, and the cooking recipes."""
     ids, names, sell = {}, {}, {}
-    for line in open(static / "items.jsonl"):
+    for line in open(static / "items.jsonl", encoding="utf-8"):
         d = json.loads(line)
         if d.get("name") and d.get("id"):
             i = int(d["id"])
@@ -304,10 +304,10 @@ def load_static(static: Path, stats: pd.DataFrame) -> tuple[dict, dict, dict, di
                 sell.setdefault(i, float(d["sell"]))
     client = static / "vendor_sell_client.json"
     if client.exists():
-        sell.update({int(k): float(v["sell"]) for k, v in json.load(open(client)).items()
+        sell.update({int(k): float(v["sell"]) for k, v in json.load(open(client, encoding="utf-8")).items()
                      if isinstance(v, dict) and v.get("sell") is not None})
-    buy = {int(k): float(v) for k, v in json.load(open(static / "vendor_prices.json")).items()}
-    recipes = [json.loads(line) for line in open(static / "recipes.jsonl")]
+    buy = {int(k): float(v) for k, v in json.load(open(static / "vendor_prices.json", encoding="utf-8")).items()}
+    recipes = [json.loads(line) for line in open(static / "recipes.jsonl", encoding="utf-8")]
     recipes = [r for r in recipes if r.get("profession") == "Cooking"]
     return ids, names, sell, buy, recipes
 
@@ -335,12 +335,12 @@ def main() -> None:
     recipes = [r for r in recipes if (r.get("skill") or 0) <= skills.get("Cooking", 0)]
     allowed = None
     if a.inventory:
-        chars = json.load(open(a.inventory)).get("chars") or {}
+        chars = json.load(open(a.inventory, encoding="utf-8")).get("chars") or {}
         known = set((chars.get(a.char) or {}).get("recipes", {}).get("Cooking") or [])
         allowed = known | set(BUYABLE)
     cooked = cooking(recipes, stats, names, spices, sell, allowed=allowed)
     import yaml
-    cfg = yaml.safe_load(open(ROOT / "config" / "gathering.yaml"))
+    cfg = yaml.safe_load(open(ROOT / "config" / "gathering.yaml", encoding="utf-8"))
     rows = []
     for act in ACTIVITIES:
         sk = act.get("skill")
@@ -356,7 +356,7 @@ def main() -> None:
         land = f"  (lands {r['landing']:.0%} to 100%)" if "landing" in r else ""
         print(f"  {r['lo']:6.1f} - {r['hi']:6.1f} {' ' if r['ready'] else '*'} {r['activity']}{land}")
     if a.json:
-        a.json.write_text(json.dumps({"rows": rows, "cooked": cooked}, indent=1, default=float))
+        a.json.write_text(json.dumps({"rows": rows, "cooked": cooked}, indent=1, default=float), encoding="utf-8")
 
 
 if __name__ == "__main__":

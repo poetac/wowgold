@@ -194,14 +194,14 @@ def record(store, house: int, prev: pd.DataFrame, curr: pd.DataFrame, prev_ts: d
     sp = _age_state(store, house)
     fresh_above = None
     try:
-        st = json.loads(sp.read_text()) if sp.exists() else {}
+        st = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
         if isinstance(st, dict) and st.get("ts") == prev_stamp and isinstance(st.get("floor"), int):
             fresh_above = st["floor"]
     except (OSError, ValueError):
         pass
     # the next hour's "fresh" listings are those above the highest id of this hour's earlier snapshot
     tmp = sp.with_name(sp.name + ".tmp")
-    tmp.write_text(json.dumps({"ts": stamp, "floor": int(prev["id"].max())}))
+    tmp.write_text(json.dumps({"ts": stamp, "floor": int(prev["id"].max())}), encoding="utf-8")
     os.replace(tmp, sp)
 
     p = path(store, house, ts)

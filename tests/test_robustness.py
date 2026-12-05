@@ -66,7 +66,7 @@ def test_one_bad_log_row_or_number_does_not_keep_a_whole_upload_out(tmp_path):
                          "vendor": {"4375": {"p": 12, "t": T0, "c": "Ada"}, "2589": {"p": 3, "t": T0 * 1000}}})
     # nan and inf come in through the reader, as the game writes them
     p = store.root / "sync" / "a" / "WowGold.lua"
-    p.write_text(p.read_text().replace('"NAN"', "-nan").replace('"INF"', "inf"))
+    p.write_text(p.read_text(encoding="utf-8").replace('"NAN"', "-nan").replace('"INF"', "inf"), encoding="utf-8")
     rep = ledger.ingest_sync(store)
     assert rep["errors"] == [] and rep["files"] == 1 and rep["new_events"] == 1 and rep["events_skipped"] == 3
     assert "level" not in store.read_json("ledger/inventory.json")["chars"]["Ada-PvE"]      # nan: no level, not a crash
@@ -75,7 +75,7 @@ def test_one_bad_log_row_or_number_does_not_keep_a_whole_upload_out(tmp_path):
     assert ada["bags"]["items"] == {"4375": 3} and ada["money"] == 100
     assert ada["cooldowns"] == {"Transmute": T0 + 3600}
     assert ada["auctions"]["list"] == [{"item": 4375, "qty": 2, "unit": 500}, {"item": 2589}]
-    assert set(json.loads((store.root / "static" / "vendor_sell_client.json").read_text())) == {"4375"}
+    assert set(json.loads((store.root / "static" / "vendor_sell_client.json").read_text(encoding="utf-8"))) == {"4375"}
     # every step that reads the inventory can count it
     assert ledger.holdings(inv)["qty"].sum() == 3 + 2 + 1 and ledger.total_gold(inv) == 100
 
@@ -106,7 +106,7 @@ def test_a_half_uploaded_file_keeps_the_last_good_inventory(tmp_path):
     _upload(store, "a", {"chars": {"Ada-PvE": _char("Ada", money=100)}})
     ledger.ingest_sync(store)
     p = store.root / "sync" / "a" / "WowGold.lua"
-    p.write_text(p.read_text().replace("100", "200")[:-30])        # the game was still writing it
+    p.write_text(p.read_text(encoding="utf-8").replace("100", "200")[:-30], encoding="utf-8")        # the game was still writing it
     rep = ledger.ingest_sync(store)
     assert len(rep["errors"]) == 1 and "LuaParseError" in rep["errors"][0]
     assert store.read_json("ledger/inventory.json")["chars"]["Ada-PvE"]["money"] == 100
@@ -117,7 +117,7 @@ def test_an_unreadable_inventory_is_rebuilt_from_every_upload(tmp_path):
     _upload(store, "a", {"chars": {"Ada-PvE": _char("Ada")}})
     _upload(store, "b", {"chars": {"Bo-PvE": _char("Bo")}})
     ledger.ingest_sync(store)
-    (store.root / "ledger" / "inventory.json").write_text('{"chars": {"Ada-PvE": {"mon')     # torn
+    (store.root / "ledger" / "inventory.json").write_text('{"chars": {"Ada-PvE": {"mon', encoding="utf-8")     # torn
     rep = ledger.ingest_sync(store)
     assert rep["rebuilt"] and rep["files"] == 2       # neither upload changed, both are read again
     assert set(store.read_json("ledger/inventory.json")["chars"]) == {"Ada-PvE", "Bo-PvE"}
@@ -151,7 +151,7 @@ def test_the_event_log_reader_leaves_out_rows_it_cannot_place_in_time(tmp_path):
         {"t": "later", "e": "buy", "item": 4375, "qty": 1, "key": "b"},
         {"t": 1e20, "e": "sold", "item": 4375, "qty": 1, "key": "c"},
         {"e": "sold", "key": "d"}])
-    (store.root / "ledger" / "events" / "2026-11.jsonl").open("a").write('[1, 2]\n')
+    (store.root / "ledger" / "events" / "2026-11.jsonl").open("a", encoding="utf-8").write('[1, 2]\n')
     ev = ledger.load_events(store)
     assert list(ev["key"]) == ["a"] and str(ev["ts"].iloc[0])[:10] == "2026-11-27"
 
@@ -203,14 +203,14 @@ def test_a_torn_backfill_day_is_neither_read_as_prices_nor_kept(tmp_path):
     store = Store(tmp_path / "data", tmp_path / "cache")
     A.import_file(store, _auctionator(tmp_path), today=date(2026, 11, 27))
     day = A.backfill_dir(store) / "2026-11-26.csv"
-    good = day.read_text()
-    day.write_text(good + "93\n4402,\n")                  # a run stopped mid-write left half a row
+    good = day.read_text(encoding="utf-8")
+    day.write_text(good + "93\n4402,\n", encoding="utf-8")                  # a run stopped mid-write left half a row
     bf = A.load_backfill(store)
     assert set(bf.loc[bf["day"] == "2026-11-26", "item"]) == {4375}
     A.as_daily(bf)                                         # used to raise on the row with no price
-    day.write_text("item,min_low\x00\x00")
+    day.write_text("item,min_low\x00\x00", encoding="utf-8")
     A.import_file(store, _auctionator(tmp_path), today=date(2026, 11, 27))
-    assert day.read_text() == good and not list(A.backfill_dir(store).glob("*.tmp"))
+    assert day.read_text(encoding="utf-8") == good and not list(A.backfill_dir(store).glob("*.tmp"))
 
 
 # ---------------------------------------------------------------------------------------------- the whole run
@@ -224,7 +224,7 @@ def test_the_run_reads_what_it_can_and_says_what_it_could_not(datastore, tmp_pat
     _upload(store, "good", {"chars": {"Ada-PvE": _char("Ada")}})
     _upload(store, "torn", {"chars": {"Bo-PvE": _char("Bo")}})
     torn = data / "sync" / "torn" / "WowGold.lua"
-    torn.write_text(torn.read_text()[:-40])
+    torn.write_text(torn.read_text(encoding="utf-8")[:-40], encoding="utf-8")
     (data / "sync" / "good" / "Auctionator.lua").write_text(open(_auctionator(tmp_path), encoding="latin-1").read(),
                                                              encoding="latin-1")
     (data / "sync" / "torn" / "Auctionator.lua").write_text(open(_auctionator(tmp_path, cut=7), encoding="latin-1").read(),
@@ -236,7 +236,7 @@ def test_the_run_reads_what_it_can_and_says_what_it_could_not(datastore, tmp_pat
     assert "sync/torn/WowGold.lua" in warn and "torn/Auctionator.lua" in warn
     assert set(store.read_json("state/auctionator_files.json")) == {"Auctionator.lua:good"}   # torn: read again
     assert ctx.health["auctionator"]["items"] == 2 and "Ada-PvE" in ctx.inv["chars"]
-    summary = json.loads((site / "data" / "summary.json").read_text())
+    summary = json.loads((site / "data" / "summary.json").read_text(encoding="utf-8"))
     assert summary["health"]["warnings"]
 
 

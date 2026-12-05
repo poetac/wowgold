@@ -2169,7 +2169,7 @@ def test_decisions_and_vendor_prices_reach_the_data_branch(wow, tmp_path):
         ("wager", "swing:2447:2026-11-28", "place", "addon", "Ada"),
         ("research", "R20261128-0042-01", "ignore", "addon", "Ada")]
     assert inbox[0]["uid"] == "addon:Ada:1764300000:1" and inbox[0]["at"] == "2025-11-28T03:20:00+00:00"
-    vend = json.loads((store.root / "static" / "vendor_sell_client.json").read_text())
+    vend = json.loads((store.root / "static" / "vendor_sell_client.json").read_text(encoding="utf-8"))
     assert vend["2589"] == {"sell": 13, "seen": "2025-11-28T03:20:00+00:00", "by": "Ada"} and vend["17202"]["sell"] == 0
     # a later sync: the same decisions again (deduped), one new one, a vendor price Forever changed
     wow.execute("T = T + 3600; SELL[2589] = 20")
@@ -2181,7 +2181,7 @@ def test_decisions_and_vendor_prices_reach_the_data_branch(wow, tmp_path):
     rep = ledger.ingest_sync(store)
     assert rep["decisions"] == 1 and rep["vendor_changed"] == 1
     assert len(store.read_jsonl("inbox/decisions.jsonl")) == 3
-    vend = json.loads((store.root / "static" / "vendor_sell_client.json").read_text())
+    vend = json.loads((store.root / "static" / "vendor_sell_client.json").read_text(encoding="utf-8"))
     assert vend["2589"]["sell"] == 20 and vend["2589"]["was"] == 13
     # unchanged file: nothing re-ingested
     assert ledger.ingest_sync(store).get("decisions", 0) == 0

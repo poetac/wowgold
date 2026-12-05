@@ -207,7 +207,7 @@ def main() -> None:
         f = pd.read_csv(FROZEN, keep_default_na=False)
         res = score(f)
         Path(a.out).mkdir(parents=True, exist_ok=True)
-        (Path(a.out) / "run_up_before_the_raids.json").write_text(json.dumps(res, indent=2))
+        (Path(a.out) / "run_up_before_the_raids.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
         print(json.dumps(res, indent=2))
     if not (a.freeze or a.score):
         f = pd.read_csv(FROZEN, keep_default_na=False)
