@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-12-04 ~02:30 UTC (open work merged, the workflow written down); 2026-12-02 ~01:30 UTC (friends' sightings and bug reports, a pull request); 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-12-05 ~05:30 UTC (market alerts worth his time: #26, #27); 2026-12-04 ~02:30 UTC (open work merged, the workflow written down); 2026-12-02 ~01:30 UTC (friends' sightings and bug reports, a pull request); 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,27 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Dec 4-5 Phoenix: market alerts worth his time (#26, #27, merged)
+- **The ask** (Dec 4): alerts like a Skinning Knife spike are noise; a project-wide standard that anything under X
+  profit isn't alerted, X set against what questing pays; thumbs up/down on each alert. An analysis by five parallel
+  agents (audit of every alert sent, gold-per-hour benchmark, feedback loop, level-first strategy, where a floor
+  plugs in) is the owner's Claude Doc "Making market alerts worth acting on". Of 58 alerts Nov 20 - Dec 4, one was
+  worth more than 1g (a 2.5g Runecloth flip): the worth was miscounted (tools and supplies as stock, spikes priced at
+  listings nobody bought, supply moves with no gold, three bypasses).
+- **Decided by the owner**: alert floor 1g, 10g at 60 (`alerts.floor_gold`); selling stock he holds into a spike 50s
+  (`alerts.floor_held_gold`; 5g at 60 is the session's reading, half the floor). docs/DECISIONS.md, Dec 4 and 5.
+- **#26**: honest worth (spike units capped by sales at the spike price; supply moves worth 0; supplies/tools and
+  posted items not "held"; no bypasses) and the floor. **#27**: soulbound goods are not his to sell (Sage's Stave,
+  worn, made a spike alert): the addon now counts soulbound units (`bags.bound`, `bank.bound`, client `isBound`);
+  `ledger.holdings(sellable=True)` drops those, bind-on-pickup and quest items; bind-on-equip gear the addon hasn't
+  read binding for is kept off alerts. Goods bought to resell (Craftsman's Writs) are not supplies: the owner called
+  the Writ alert "a great alert".
+- **For the owner**: update the addon in game (binding, and the income log of #16, which his installed copy lacks).
+- **Next (proposed, not started)**: leveling mode (Discord nearly silent until 60), thumbs up/down per alert
+  (suppress-only score; floors move only by research finding), the floor applied to a town trip, not each item.
+- The merged branches here can't be deleted from a Claude session (refused): `claude/project-thread-1uqjh9`, `-wmybgd`
+  join the list below.
 
 ## Dec 3, ~7 pm Phoenix: open work merged, the repositories tidied
 - Merged: #23 (ruff B023 in the GPU bootstrap: main's CI was red after a direct commit to main), then #22 (the sync
