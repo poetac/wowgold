@@ -30,6 +30,36 @@
 - Dec 9, 2026: The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13 bosses), Onyxia's Lair (40; needs the
   Drakefire Amulet; the only published prep hint is fire resistance). Group loot. New tier sets and an unrevealed
   legendary reward (timesaver.gg; expcarry; Warcraft Tavern; magicgameworld).
+- **Dec 1-5 news (checked Dec 5, 2026).** Blizzard, Dec 3 ("Raids Go Live December 9"): all three open Dec 9 at
+  3:00 pm PST globally (23:00 UTC), level 60; resets Tuesdays 7:00 am PST in the Americas (15:00 UTC), so the first
+  lockout ends Dec 15; one-week lockouts for all three, the 10-player too (Blizzard podcast, Dec 3). Onyxia needs the
+  Drakefire Amulet in the bags (Horde chain from Warlord Goretooth, Badlands, startable at 55, ends with General
+  Drakkisath in UBRS); fire resistance advised. Barrow Deeps entrances: Mount Hyjal, Winterspring and Blackmaw Hold
+  (https://www.wowhead.com/forever/blue-tracker/news/us/world-of-warcraft-forever-raids-go-live-december-9-world-of-warcraft-blizzard-24320506).
+- Blizzard, Dec 1 video "Forever's First Raids": the deepest part of the Barrow Deeps (by most readings its last three
+  bosses) is behind a door; the first five bosses each drop a fragment of the Brooch of the Wardens, reforged only
+  with "enough reputation" with The Watchers. The standing is not given. The Watchers: neutral faction, camp in
+  Winterspring (~52.8, 40.4), quartermaster Nelanna Keeneye, level 60 to deal with; 16 bind-on-pickup rings in one
+  unique group, four lines by role from Friendly to Exalted (healer line: Initiate's/Tracker's/Watcher's/Warden's
+  Signet of Resolve, up to 22/26/33/37 healing). The only rep source seen in game data is the bind-on-pickup
+  Unsullied Owl Statuette ("slightly"); raid kills as a source are guides' guesses. Nothing tradeable in the gate is
+  known (https://kami-labs.fr/en/wow-forever/profondeurs-des-saisons-wow-forever-reputation/;
+  https://conquestcapped.com/guides/wow-forever/the-watchers-reputation/).
+- Loot (developer interviews, Nov 6): the Tier 1 set is split across all three raids; item level about the same at
+  10, 20 and 40; every boss has a small chance at a rarer "chase" item; Onyxia drops more than a 20-player boss.
+  Legendary staff Taldramir, the Whispering Wood: teased Nov 4, source not announced; dataminers tie a Cenarion
+  Circle ritual and Hyjal Summit encounters to it, and Blizzard placed the first legendary questline in the spring
+  update. Raid buffs last an hour and totems reach the whole raid (Crix interview).
+- Crafted Tier 1 (datamined from client data Nov 20, not announced; Icy Veins, Kami Labs Nov 21): Tailoring makes the
+  mage, warlock and both priest sets (Vestments/Raiments of Conviction). A Tailoring set takes 9 Mooncloth, 70 Bolt of
+  Runecloth, 32 Rune Thread and 14 Malleable Essence of Nature (3 a piece, 5 for legs), skill 300 at a camp Loom.
+  Bind on equip; one crafted tier piece worn at a time, two with the Rousing Seed Pod (Revered with the Guardians of
+  Hyjal). The essence comes only from disenchanting Hyjal Summit or Barrow Deeps loot, so none exists before Dec 9;
+  whether it trades is unknown
+  (https://kami-labs.fr/en/wow-forever/sets-fabriques-palier-1-wow-forever/;
+  https://www.icy-veins.com/wow-forever/news/wow-forever-crafted-tier-sets-datamined-recipes-costs-and-set-bonuses/).
+- Hints, not facts: the minimum deposit "coming" back down (Nov 6; done Nov 17); "more" raids than returning originals;
+  returning Classic raids "in a meaningful way", no date.
 - Hardcore ruleset: "sometime after launch", shown in the winter slot, no date (Blizzard launch post via
   timesaver.gg).
 - Spring 2027: two raids (10 and 20 players), two dungeons, new area and quests, a legendary questline, PvP
@@ -38,6 +68,12 @@
   past Classic cadence, guessed early March and late May/early June.
 
 ## Hotfixes that touch the economy
+- Dec 1: bandages, food and healing potions restore 25% more health; drinks restore 25% more mana (mana potions not
+  named); Stamina gives 15 health a point above 20; outdoor enemies hit 20% harder, 50+ dungeons 10%. Recipes: Pincer
+  Bites and Skywall Souffle take Mild Spices instead of Simple Flour, Skywall Souffle also one Small Egg; SAF-T Tabs
+  and SAF-T Copper Bomb take Linen Cloth (https://worldofwarcraft.blizzard.com/en-us/news/24315281). Dec 3: nothing
+  economic (Discombobulator Ray, Dire Maul Tribute buffs end at death, BRD quest drop for Horde). Dec 4: class damage
+  changes (hunters down; druids, mages, shamans, warriors), nothing for priests.
 - Nov 5: every listing cost at least 1 silver deposit (Wowhead via timesaver.gg).
 - Nov 9: player caps lowered in crowded zones, more so on PvP (Warcraft Tavern).
 - Nov 10 (live Nov 17 for the AH part): minimum deposit 1 copper; gold added to most quests of level 48+; Forever
