@@ -1,0 +1,51 @@
+name: prune-branches
+
+# Deletes branches whose work is already on main: a branch goes only when a merged pull request had it as its head
+# and the branch still points at that pull request's last commit (nothing was pushed after the merge). main, data and
+# any branch without such a pull request are kept and listed. A Claude session cannot delete refs itself (refused),
+# so it starts this by hand after a merge; GitHub's "Automatically delete head branches" setting does the same for
+# new merges. Started by hand only: dry_run (the default) lists what would go and deletes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List only, delete nothing"
+        type: boolean
+        default: true
+
+run-name: prune merged branches${{ inputs.dry_run && ' (dry run)' || '' }}
+
+concurrency:
+  group: prune-branches
+  cancel-in-progress: false
+
+permissions:
+  contents: write        # delete refs
+  pull-requests: read    # find each branch's merged pull request
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Delete branches merged through a pull request
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/branches?per_page=100" --jq '.[] | [.name, .commit.sha] | @tsv' > branches.tsv
+          while IFS=$'\t' read -r name sha; do
+            case "$name" in main|data) continue ;; esac
+            merged_head=$(gh api -X GET "repos/$REPO/pulls" -f state=closed -f head="$OWNER:$name" -f per_page=100 \
+              --jq "[.[] | select(.merged_at != null and .head.sha == \"$sha\")][0].number // empty")
+            if [ -z "$merged_head" ]; then
+              echo "keep    $name (no merged pull request ends at ${sha:0:8})"
+            elif [ "$DRY_RUN" = "true" ]; then
+              echo "would delete $name (merged in #$merged_head)"
+            else
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$name" && echo "deleted $name (merged in #$merged_head)"
+            fi
+          done < branches.tsv

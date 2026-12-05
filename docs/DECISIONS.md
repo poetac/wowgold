@@ -878,3 +878,14 @@ keeps its own rule: its daily block commits to its main.
 - **Dec 5: selling what he holds has a lower floor** (owner, decision card): a spike on stock he already holds alerts
   from 50s (`alerts.floor_held_gold`; 5g at 60, half the main floor, the session's reading). It is one post with
   nothing to buy. Everything else keeps the 1g floor.
+
+## 2026-12-05: cleanup (owner: "clean up everything and suggest what the next sprint should focus on")
+- **STATUS.md is the current state, not the whole history.** It had grown to 943 lines of dated entries, with three
+  "Waiting on the owner" lists, two of them from before the API secrets existed. The entries up to Dec 2 moved word
+  for word to `docs/notes/status-log-2026-11-27-to-12-02.md`; STATUS.md keeps "Where things stand", one owner list
+  and the log from Dec 3. ROADMAP.md is re-ordered for leveling first, with the sprint's candidates under "Now".
+- **Research-update issues #2, #9 and #10 closed**: every finding in them was already decided and logged (none
+  pending in their update files), so the apply step had nothing to do.
+- **Merged branches go through a workflow** (`prune-branches.yml`, started by hand, dry run by default): a session's
+  token cannot delete refs, and a branch is deleted only when a merged pull request ends at its current commit, so a
+  branch still being worked on, or one without a pull request (`weekly-squash`), is never touched.
