@@ -1,1 +1,1 @@
-{"flips": [], "generated": "2026-12-05T16:13:02+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-05T16:04:00+00:00"}
+{"flips": [{"buy_under": 30, "cheapest": 30, "item": 4671, "listings": 1, "name": "Ancestral Cloak", "profit": 2, "share": 0.1, "units": 1, "vendor": 32}], "generated": "2026-12-05T17:16:15+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-05T17:04:00+00:00"}
