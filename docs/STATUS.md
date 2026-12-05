@@ -48,6 +48,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 5, ~2-4 am Phoenix: names for Forever goods, UTF-8 for Windows (#39, #40, merged)
+- **#39**: 96 goods on the market page (Furbolg Berserker's Boots, Teebu's Blazing Longsword...) still read "item N":
+  #36's fix ran only on uploads ingested after it, and his last upload was read before. A new `ledger.NAMES_RULE`
+  reads every upload once more for names only when the rule changes, and the pipeline reloads names after the
+  ingest. On a copy of the data branch: 96 of 3,000 market rows unnamed before, 1 after.
+- **#40**: every text file, gzip text stream and pipe names UTF-8 (426 places); CI runs pytest with
+  `PYTHONWARNDEFAULTENCODING=1` and fails on any new one; the lab's trials run without fork; paths the store reports
+  use `/`. Not run on Windows from here: the ROADMAP's Windows line says what is left.
+- Checked, nothing to change: the live v2 scorecard (+1d skill vs the last price 0.02 to 0.22 on Dec 2-3 origins,
+  p10-p90 coverage 0.77-0.82); the weekly backtest is next due Dec 9 by the heartbeat; health clean (7/7 houses).
+
 ### Dec 5 Phoenix: the Forever watch (owner: cover what Classic never had and what Forever changed)
 - **Audit** (`docs/notes/forever-gap-audit-2026-12-05.md`; two parallel research agents plus the data): the list
   covers 97% of the gold traded a day on Classic goods and 94% on Forever-only goods; the gaps are a tail of about 30
