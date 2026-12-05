@@ -19664,3 +19664,6 @@
 {"b": 71139, "bd": 1, "c": 0, "id": 234444, "il": 60, "n": "Occult Poison II", "p": 1000, "q": 1, "rl": 60, "s": 250, "sc": 8, "st": 20}
 {"b": 71139, "c": 0, "id": 252027, "il": 15, "n": "Gustberry Juice", "p": 125, "q": 1, "rl": 5, "s": 6, "sc": 5, "st": 20, "vs": 5}
 {"b": 71139, "bd": 1, "c": 4, "id": 272432, "il": 65, "it": 28, "n": "Totem of the Maelstrom", "p": 65339, "q": 3, "rl": 60, "s": 13067, "sc": 9}
+{"b": 71309, "c": 15, "id": 5530, "il": 34, "n": "Blinding Powder", "p": 500, "q": 1, "s": 125, "sc": 0, "st": 20}
+{"b": 71309, "bd": 4, "c": 12, "id": 12806, "il": 60, "n": "Unforged Rune Covered Breastplate", "p": 0, "q": 3, "s": 0, "sc": 0}
+{"b": 71309, "c": 12, "id": 20404, "il": 1, "n": "Encrypted Twilight Text", "p": 0, "q": 1, "s": 0, "sc": 0, "st": 250}
