@@ -224,3 +224,5 @@
 {"ev": 77, "id": "wild-reset:14113:2026-12-04", "p_double": 0.315, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.007, "p_hit_given_fill": 0.007, "p_profit": 0.48, "qty": 0, "trust": 39}
 {"ev": 15, "id": "swing:8153:2026-12-04", "p_double": 0.746, "p_fill": 1.0, "p_half": 0.242, "p_hit": 0.659, "p_hit_given_fill": 0.659, "p_profit": 0.969, "qty": 0, "trust": 79}
 {"ev": -11, "id": "event:11407:2026-12-04", "p_double": 0.427, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.298, "p_hit_given_fill": 0.298, "p_profit": 0.307, "qty": 0, "trust": 80}
+{"ev": 190, "id": "swing:13928:2026-12-04", "p_double": 0.819, "p_fill": 1.0, "p_half": 0.179, "p_hit": 0.863, "p_hit_given_fill": 0.863, "p_profit": 0.994, "qty": 0, "trust": 82}
+{"ev": 70, "id": "swing:281018:2026-12-04", "p_double": 0.5, "p_fill": 1.0, "p_half": 0.66, "p_hit": 0.418, "p_hit_given_fill": 0.418, "p_profit": 0.455, "qty": 0, "trust": 81}
