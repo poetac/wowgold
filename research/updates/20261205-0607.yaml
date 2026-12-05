@@ -1,0 +1,227 @@
+created: '2026-12-05T06:07:38.260981+00:00'
+trigger: session
+data_as_of: '2026-12-05T05:05:00+00:00'
+findings:
+  - type: runup_check
+    title: enchanting mat is running ahead of our Raids unlock assumption
+    summary: 'Median move of 29 enchanting_mat items since the run-up began: +11% vs +3% expected by now. Accepting moves
+      the assumed bump from +16% to +36% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: enchanting_mat
+      items: 29
+      observed_log: 0.1018
+      expected_log: 0.0328
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.enchanting_mat.runup
+        value: 0.308
+        old: 0.15
+    confidence: 0.8
+    impact: high
+    status: ignored
+    id: R20261205-0607-01
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - type: runup_check
+    title: endgame crafting is running behind our Raids unlock assumption
+    summary: 'Median move of 150 endgame_crafting items since the run-up began: +1% vs +3% expected by now. Accepting moves
+      the assumed bump from +8% to +6% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: endgame_crafting
+      items: 150
+      observed_log: 0.0128
+      expected_log: 0.0338
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.endgame_crafting.runup
+        value: 0.055
+        old: 0.08
+    confidence: 0.8
+    impact: high
+    status: ignored
+    id: R20261205-0607-02
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - type: runup_check
+    title: farm herb is running ahead of our Raids unlock assumption
+    summary: 'Median move of 36 farm_herb items since the run-up began: +26% vs +4% expected by now. Accepting moves the assumed
+      bump from +8% to +22% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: farm_herb
+      items: 36
+      observed_log: 0.2289
+      expected_log: 0.0432
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_herb.runup
+        value: 0.2
+        old: 0.08
+    confidence: 0.8
+    impact: high
+    status: ignored
+    id: R20261205-0607-03
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - type: forecast_bias
+    title: 7-day forecasts run low by 9%
+    summary: 'Median error over 278 scored forecasts; 99% landed inside the 10-90% band (target: 80%). Accepting adds a correction
+      to the default drift.'
+    evidence:
+      h_days: 7.0
+      n: 278
+      median_log_err: 0.0859
+      coverage: 0.986
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.default
+        value: 0.043
+        old:
+    confidence: 0.8
+    impact: medium
+    status: ignored
+    id: R20261205-0607-04
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (4): Arcanite Skeleton Key, EZ-Thro Grenade, Lesser Invisibility
+      Potion and 1 more'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Arcanite Skeleton Key:
+          gold_day: 183.1
+          sold_day: 12.2
+          item: 15872
+        EZ-Thro Grenade:
+          gold_day: 123.2
+          sold_day: 362.2
+          item: 260803
+        Lesser Invisibility Potion:
+          gold_day: 22.5
+          sold_day: 567.6
+          item: 3823
+        Gnomish Alarm-O-Bot:
+          gold_day: 21.8
+          sold_day: 2.2
+          item: 18645
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Arcanite Skeleton Key | consumable | promoted automatically: about 183g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'EZ-Thro Grenade | device | promoted automatically: about 123g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Lesser Invisibility Potion | potion | promoted automatically: about 22g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Gnomish Alarm-O-Bot | consumable | promoted automatically: about 22g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: ignored
+    id: R20261205-0607-05
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - type: calendar_check
+    title: 'Confirm: Winter Veil gifts - presents under the tree and the Smokywood Pastures Special Gift (Dec 25)'
+    summary: Confidence is 'estimated'. A Claude session can verify it against Blizzard news; accepting marks it 
+      confirmed.
+    evidence:
+      event: winter-veil-gifts-2026
+      start: '2026-12-25T08:00:00+00:00'
+    patch:
+      - op: calendar_set
+        id: winter-veil-gifts-2026
+        field: confidence
+        value: confirmed
+    confidence: 0.3
+    impact: low
+    status: ignored
+    id: R20261205-0607-06
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - title: The Dec 9 raids open at 3 pm PST (23:00 UTC), not 15:00 UTC
+    summary: "Blizzard's Dec 3 article \"World of Warcraft: Forever Raids Go Live December 9\" gives the hour: 3:00 pm PST,
+      globally (23:00 UTC; 4 pm Phoenix). The calendar guessed 07:00 PST. Moving the start 8 hours later shifts the raid ramp's
+      peak by the same 8 hours; E1's frozen windows end Dec 8 15:00 UTC and are not touched. The notes also carry what Blizzard
+      added on Dec 1: the last three Barrow Deeps bosses sit behind a door opened by the Brooch of the Wardens (fragments
+      from the first five bosses, reforged with \"enough\" reputation with The Watchers; the standing is not given). Nothing
+      in that gate is tradeable that we know of.\n"
+    evidence:
+      blizzard: 
+        https://www.wowhead.com/forever/blue-tracker/news/us/world-of-warcraft-forever-raids-go-live-december-9-world-of-warcraft-blizzard-24320506
+      watchers_dec1_video: https://kami-labs.fr/en/wow-forever/profondeurs-des-saisons-wow-forever-reputation/
+      watchers_guide: https://conquestcapped.com/guides/wow-forever/the-watchers-reputation/
+    confidence: 0.9
+    impact: low
+    patch:
+      - op: calendar_set
+        id: raids-dec9
+        field: start
+        value: '2026-12-09T23:00:00Z'
+      - op: calendar_set
+        id: raids-dec9
+        field: notes
+        value: 'Blizzard, Dec 3: all three open Dec 9 at 3 pm PST globally (23:00 UTC), level 60, weekly lockouts. Dec 1:
+          the last three Barrow Deeps bosses need the Brooch of the Wardens (fragments from the first five, reforged with
+          enough Watchers reputation; standing not given). Onyxia: Drakefire Amulet, fire resistance. World buffs do not work
+          in raids; GDKP is banned, so gold demand is consumables, repairs, crafted and BoE gear.'
+    type: external
+    status: accepted
+    id: R20261205-0607-07
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - title: 'The US weekly reset is confirmed: Tuesday 7 am PST (15:00 UTC)'
+    summary: "Blizzard's Dec 3 article lists the reset hours: North America and Latin America Tuesdays 7:00 am PST, which
+      is the 15:00 UTC the calendar assumed. Only the confidence changes. The first lockout is short (Wed Dec 9 23:00 UTC
+      to Tue Dec 15 15:00 UTC).\n"
+    evidence:
+      blizzard: 
+        https://www.wowhead.com/forever/blue-tracker/news/us/world-of-warcraft-forever-raids-go-live-december-9-world-of-warcraft-blizzard-24320506
+    confidence: 0.9
+    impact: low
+    patch:
+      - op: calendar_set_recurring
+        id: weekly-reset
+        field: confidence
+        value: confirmed
+      - op: calendar_set_recurring
+        id: weekly-reset
+        field: notes
+        value: 'Blizzard, Dec 3, 2026: North America and Latin America reset Tuesdays 7:00 am PST (15:00 UTC); Europe Wednesdays
+          5:00 am CET.'
+    type: external
+    status: accepted
+    id: R20261205-0607-08
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
+  - title: Superior Mana Potion moves with the raid potions but carries no raid tag
+    summary: "On house 114, Superior Mana Potion rose from 51s to 69s (+34%) between market days Nov 28 and Dec 3 while selling
+      about 1,000 to 1,400 a day, beside Major Mana Potion (+36%, tagged raid_caster raid_healer). It has no tag, so the forecast
+      gives it no raid lift and no decay after Dec 9 (its +7d and +30d medians are flat to up). It is the cheaper mana potion
+      casters and healers carry when the Major is dear. Proposed: the same tags as Major Mana Potion. Read is two market days
+      of prices, not a test.\n"
+    evidence:
+      house: 114
+      superior_mana_potion_mkt_avg:
+        '2026-11-28': 5150
+        '2026-12-03': 6910
+      major_mana_potion_mkt_avg:
+        '2026-11-28': 10200
+        '2026-12-03': 13900
+      group_medians_nov28_to_dec3: hyjal_raid +31% (7), raid_healer +23% (23), resist_fire +22% (21), raid_caster +20% 
+        (23), no raid tag +7% (556)
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: universe_tag
+        name: Superior Mana Potion
+        add:
+          - raid_caster
+          - raid_healer
+    type: external
+    status: accepted
+    id: R20261205-0607-09
+    decided_at: '2026-12-05T06:17:27.899010+00:00'

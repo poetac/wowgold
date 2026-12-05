@@ -25,16 +25,13 @@ events:
     name: Raids unlock - Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40)
     short: the Dec 9 raids
     type: raid_unlock
-    start: 2026-12-09T15:00:00Z
+    start: '2026-12-09T23:00:00Z'
     confidence: confirmed
     tier: 1
     emphasis:            # multiplies the type's response for these tags
       resist_fire: 1.3   # Blizzard advises fire resistance for Onyxia
       hyjal_raid: 1.5    # Natural flasks only work in Mount Hyjal, Hyjal Summit and Barrow Deeps
-    notes: >
-      Date confirmed; the exact hour is a guess (07:00 PST = midnight in Korea, matching the Dec 10 KR/TW date).
-      Raids reset weekly. World buffs do not work in raids, so consumables carry the whole buff load.
-      GDKP raids are not allowed, so gold demand comes from consumables, repairs, crafted and BoE gear.
+    notes: 'Blizzard, Dec 3: all three open Dec 9 at 3 pm PST globally (23:00 UTC), level 60, weekly lockouts. Dec 1: the last three Barrow Deeps bosses need the Brooch of the Wardens (fragments from the first five, reforged with enough Watchers reputation; standing not given). Onyxia: Drakefire Amulet, fire resistance. World buffs do not work in raids; GDKP is banned, so gold demand is consumables, repairs, crafted and BoE gear.'
     source: https://worldofwarcraft.blizzard.com/news/24303009
 
   - id: winter-veil-2026
@@ -153,8 +150,8 @@ recurring:
     type: weekly_reset
     weekday: tuesday
     utc_hour: 15
-    confidence: estimated
-    notes: US reset assumed Tuesday 15:00 UTC like other WoW versions; the data will show the weekly cycle.
+    confidence: confirmed
+    notes: 'Blizzard, Dec 3, 2026: North America and Latin America reset Tuesdays 7:00 am PST (15:00 UTC); Europe Wednesdays 5:00 am CET.'
 
   - id: darkmoon-faire
     name: Darkmoon Faire
