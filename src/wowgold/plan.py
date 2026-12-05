@@ -1,8 +1,8 @@
 """The 10-minute daily plan: what to sell, buy, hold and craft right now, within your capital rules.
 
-`next10` is the plan's spine: at most three steps that fit ten minutes at the keyboard (one auction house batch,
-one farming action with a place, riding progress), ranked by gold per minute of his time. Every surface leads
-with it: the dashboard hero, Nixxle's `today`, the morning brief and the addon's first lines.
+`next10` is the plan's spine: at most three steps that fit ten minutes at the keyboard (one auction house batch, when
+the town trip is worth making, one farming action with a place, riding progress), ranked by gold per minute of his
+time. Every surface leads with it: the dashboard hero, Nixxle's `today`, the morning brief and the addon's first lines.
 """
 
 from __future__ import annotations
@@ -19,8 +19,13 @@ from .ledger import wager_key as ledger_wager_key
 from . import riding as riding_mod
 from .money import fmt
 
-MAX_SELLS, MAX_BUYS, MAX_ALERTS = 6, 4, 4
-MIN_LINE_VALUE = 300        # copper: a sell line worth less than 3s isn't worth a trip to the AH
+MAX_SELLS, MAX_BUYS, MAX_ALERTS = 6, 4, 4    # MAX_SELLS: the sell lines a short surface names (brief, next 10)
+MIN_LINE_VALUE = 300        # copper: a sell line worth less than 3s doesn't ride along (about 20 seconds to post)
+# One floor per town trip, not per line (owner, Dec 5: the sprint's "one floor per town trip"): the trip to the
+# auction house is suggested when everything it sells comes to the floor for selling what he holds
+# (alerts.floor_held_gold: 50s below 60, 5g at 60); every line from 3s up rides along with it. Until Dec 5 the plan
+# listed the six biggest lines and dropped the rest: on Dec 5, 14 lines worth 3g 47s, Silk Cloth to a merchant
+# (1g 64s) among them, while a trip worth 4s could still lead his ten minutes.
 ALERT_WORTH = 10_000        # copper: the fallback floor (1g) when settings carry no alerts.floor_gold
 # alerts.floor_gold (owner, Dec 4, 2026): an alert must be worth at least this to him, after the cut, to reach his
 # phone or the Quest Log's headlines: 1g while leveling, 10g at 60. The rest are quiet lines. Questing pays a few gold
@@ -302,9 +307,12 @@ def build_plan(
                     hours=hours, deposit=dep)
         (sells if _worth(line) >= MIN_LINE_VALUE else small).append(line)
 
-    sells.sort(key=lambda x: (x["priority"], -_worth(x)))
-    sells = sells[:MAX_SELLS]
-    batch = sell_batch(sells, cut)
+    # what he decided to sell (a target hit, a wager he is closing) first, then the most gold: a merchant's 1g 64s for
+    # Silk Cloth comes before a 36s post (every line rides along; the short surfaces name the first MAX_SELLS)
+    sells.sort(key=lambda x: (x["priority"] > 1, -_worth(x)))
+    floor = alert_floor(settings, level)
+    held_floor = min(floor, alert_floor(settings, level, "alerts.floor_held_gold"))
+    batch = sell_batch(sells, cut, held_floor)
     buys = []
     for b in best:
         q = int(b.get("qty_in_budget", b.get("qty", 0)) or 0)
@@ -316,8 +324,6 @@ def build_plan(
             break
 
     crafts = [c for c in cooldowns if c.get("ready")][:4]
-    floor = alert_floor(settings, level)
-    held_floor = min(floor, alert_floor(settings, level, "alerts.floor_held_gold"))
     mode = alert_mode(settings, level)
     alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")),
                                  floor=floor, kept=supplies(kept), held_floor=held_floor, leveling=mode == "leveling")
@@ -333,8 +339,9 @@ def build_plan(
             notes.append(f"Prices are {age_h:.0f} hours old: they update while your Mac is awake.")
     if not portfolio.get("positions"):
         notes.append("No inventory synced yet: install the addon and sync so sells and holds use what you actually own.")
-    minutes = 2 + len(sells) * 0.5 + len(buys) * 1.5 + len(crafts) * 1
-    headline = headline_of({"sell": sells, "buy": buys, "craft": crafts, "alerts": alerts})
+    # the town trip counts only when it is worth making (sell_batch: posting about 20 seconds a line)
+    minutes = 2 + (batch["minutes"] if batch and batch["clears"] else 0) + len(buys) * 1.5 + len(crafts) * 1
+    headline = headline_of({"sell": sells, "sell_batch": batch, "buy": buys, "craft": crafts, "alerts": alerts})
     return {
         "generated": now.isoformat(),
         "data_as_of": data_ts.isoformat() if data_ts else None,
@@ -365,7 +372,10 @@ def headline_of(plan: dict) -> str:
     """The one-line count (the addon's window header and minimap tooltip). The pipeline recounts it once the buys come
     from the wager cards and spikes on what he gathers become headline alerts, so it never says "0 alerts" above one."""
     n = {k: len(plan.get(k) or []) for k in ("sell", "buy", "craft", "alerts")}
-    return f"{n['sell']} to sell, {n['buy']} to buy, {n['craft']} cooldowns, {n['alerts']} alert{'s' if n['alerts'] != 1 else ''}"
+    # a town trip under the floor isn't today's errand: the lines wait for a trip that is (sell_batch)
+    sell = (f"{n['sell']} to sell" if (plan.get("sell_batch") or {}).get("clears", True)
+            else f"{n['sell']} small sell{'s' if n['sell'] != 1 else ''} (not worth a trip yet)")
+    return f"{sell}, {n['buy']} to buy, {n['craft']} cooldowns, {n['alerts']} alert{'s' if n['alerts'] != 1 else ''}"
 
 
 def _riding_to_go(cap: dict) -> int | None:
@@ -423,8 +433,10 @@ def _hold_call(f, mkt: float, now: datetime, saving: bool) -> dict | None:
                                               f"on an event; start selling a day or two before."}
 
 
-def sell_batch(sells: list[dict], cut: float = 0.05) -> dict | None:
-    """One trip to the auction house: everything worth posting, in one line."""
+def sell_batch(sells: list[dict], cut: float = 0.05, floor: int = 0) -> dict | None:
+    """One trip to town: everything worth posting or selling to a merchant, in one line. The trip is worth making
+    when all it sells, after the cut, comes to `floor` or more (the floor applies to the trip, not each line); under
+    it `clears` is False and the text says what it comes to and that the lines wait for his next time in town."""
     if not sells:
         return None
     gold = sum(int(round(_worth(x) * (1 if x["kind"] == "vendor" else 1 - cut))) for x in sells)
@@ -436,8 +448,13 @@ def sell_batch(sells: list[dict], cut: float = 0.05) -> dict | None:
         what.append(f"post {posts} item{'s' if posts != 1 else ''}")
     if vend:
         what.append(f"vendor {vend}")
+    clears = gold >= int(floor or 0)
+    text = (f"{' and '.join(what).capitalize()} in one visit: about {fmt(gold)}, {minutes} minute{'s' if minutes != 1 else ''}."
+            if clears else
+            f"Not worth a trip yet: about {fmt(gold)} in all; a trip is worth it from {fmt(floor)}. "
+            f"{' and '.join(what).capitalize()} next time you're in town.")
     return {"count": len(sells), "posts": posts, "vendor": vend, "gold": gold, "minutes": minutes,
-            "text": f"{' and '.join(what).capitalize()} in one visit: about {fmt(gold)}, {minutes} minute{'s' if minutes != 1 else ''}."}
+            "floor": int(floor or 0), "clears": clears, "text": text}
 
 
 def alert_floor(settings, level: int | None, key: str = "alerts.floor_gold") -> int:
@@ -922,9 +939,13 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     cands = []
     batch = plan.get("sell_batch")
     flips = [f for f in (plan.get("flips") or []) if int(f.get("profit") or 0) >= 2_000][:3]
-    if batch or flips:
+    # one floor per town trip: what it sells and its flips together (sell_batch carries the floor); under it the
+    # lines wait on the dashboard and in the Quest Log for a trip that is worth making
+    trip_floor = int((batch or {}).get("floor") or plan.get("alert_floor_held") or 0)
+    trip_gold = int((batch or {}).get("gold") or 0) + sum(int(f.get("profit") or 0) for f in flips)
+    if (batch or flips) and trip_gold >= trip_floor:
         items = [{"item": x["item"], "name": x["name"], "qty": x["qty"], "price": x["price"]} for x in plan.get("sell") or []]
-        gold = int((batch or {}).get("gold") or 0) + sum(int(f.get("profit") or 0) for f in flips)
+        gold = trip_gold
         minutes = int((batch or {}).get("minutes") or 1) + len(flips)
         bits = []
         if batch:
@@ -938,8 +959,12 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
             counted = f", counted at {fmt(sells[0]['count'])}" if sells[0].get("count") else ""
             bits[0] = f"×{sells[0]['qty']} at {fmt(sells[0]['price'])}{counted}: about {fmt(batch['gold'])} after the cut."
         elif batch:
-            title = f"Post {batch['count']} items at the auction house"
-            bits[0] = ", ".join(f"{x['name']} ×{x['qty']}" for x in sells[:6]) + f": about {fmt(batch['gold'])}."
+            posts, vend = int(batch.get("posts", batch["count"])), int(batch.get("vendor") or 0)
+            title = (f"Post {posts} item{'s' if posts != 1 else ''} at the auction house" + (f", vendor {vend}" if vend else "")
+                     if posts else f"Vendor {vend} items at a merchant")
+            more = len(sells) - MAX_SELLS
+            bits[0] = (", ".join(f"{x['name']} ×{x['qty']}" for x in sells[:MAX_SELLS]) + (f" and {more} more" if more > 0 else "")
+                       + f": about {fmt(batch['gold'])}.")
         else:
             title = "Merchant flips at the auction house"
         cands.append({"kind": "ah", "title": title, "detail": " ".join(bits), "minutes": minutes, "gold": gold, "items": items})
@@ -1116,11 +1141,15 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
     elif pm.get("budget"):
         lines.append(f"War Chest (play money): {fmt(pm.get('available'))} of {fmt(pm.get('budget'))} free")
     fields = []
-    if plan.get("sell"):
-        b = plan.get("sell_batch") or {}
-        fields.append({"name": b.get("text") or "Sell", "value": "\n".join(
-            f"{s['name']} ×{s['qty']} @ {fmt(s['price'])}" + (" (vendor)" if s.get("kind") == "vendor" else "")
-            for s in plan["sell"][:6])[:1000], "inline": False})
+    b = plan.get("sell_batch") or {}
+    if plan.get("sell") and b.get("clears", True):
+        # only a trip worth making: under the floor the lines wait for his next time in town (dashboard, Quest Log)
+        more = plan["sell"][MAX_SELLS:]
+        rows = [f"{s['name']} ×{s['qty']} @ {fmt(s['price'])}" + (" (vendor)" if s.get("kind") == "vendor" else "")
+                for s in plan["sell"][:MAX_SELLS]]
+        if more:
+            rows.append(f"…and {len(more)} more on the dashboard")
+        fields.append({"name": b.get("text") or "Sell", "value": "\n".join(rows)[:1000], "inline": False})
     if (plan.get("buy") or plan.get("wild")) and plan.get("alert_mode") != "leveling":
         # leveling mode: wagers are on the dashboard and `wagers`, not in the morning brief
         rows = (plan.get("buy") or []) + (plan.get("wild") or [])

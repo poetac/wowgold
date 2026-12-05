@@ -927,3 +927,23 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - Not built yet, from the Dec 4 design: implicit labels (did the price hold, did he act on it per the addon log) and
   the reply-reason finding.
 
+
+## 2026-12-05: one floor per town trip, not per line (owner: "keep pushing forward" on the sprint)
+- **The auction house trip is suggested only when it is worth making**: everything it sells, after the cut, at
+  least the floor for selling what he holds (`alerts.floor_held_gold`: 50s below 60, 5g at 60; his merchant flips
+  on the same visit count toward it). Under it the sells stay on the dashboard and in the Quest Log in game, the
+  batch line says "Not worth a trip yet: about 26s 79c in all; a trip is worth it from 50s", and his next 10 minutes,
+  the morning brief and Nixxle's `quests` don't send him there (the headline reads "2 small sells (not worth a trip
+  yet)"). Why: the floor is the owner's standard for anything worth his time (Dec 4); a trip worth 4s could still
+  lead his ten minutes.
+- **Every line from 3s up rides along**: until Dec 5 the plan listed the six biggest lines and dropped the rest
+  without a word. On Dec 5 that was 14 lines worth 3g 47s, among them 109 Silk Cloth a merchant pays 1g 64s for
+  (vendor lines sorted last, so they were the first dropped). Lines are now in order of what they bring, a target
+  hit or a wager he is closing first; the brief and the next 10 minutes name six and say how many more. The plan's
+  minutes count the trip only when it is worth making.
+- Unchanged: a line under 3s is "Too small to post" (about 20 seconds a post, which questing pays more for at 39),
+  and a merchant flip joins the next 10 minutes from 20s. Both are the same at every level for now: they rise with
+  his own gold an hour (the sprint's last item, once the addon update syncs).
+- Not done, from the Dec 4 design: a "clears the floor" flag on paper trades. War Chest wagers are 1g at most while
+  his gold is this small, so every one would read under the floor; the useful question (would the idea, sized to
+  what the market absorbs, clear the floor at 60?) needs its own measure.

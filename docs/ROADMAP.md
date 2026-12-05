@@ -18,7 +18,8 @@ run checks, craft plans from synced recipes).
    week). On the dashboard and in one Nixxle line a day, nothing more while he levels.
 3. **Riding at 40: the shortest honest way to 90g.** What in his bags and bank sells, what to vendor, which
    gathered herbs and skins are worth carrying to the auction house on a trip he already makes, each against his
-   questing gold an hour. One list, one trip.
+   questing gold an hour. One list, one trip. (Dec 5: the plan's town trip carries every line from 3s up and is
+   suggested once it clears the 50s floor.)
 4. **The first raid week's shopping list, bought when it is cheap.** Raid consumables and the few pre-raid pieces a
    Holy priest needs, priced by forecast v2 from the raids' opening (Dec 9) to Jan 12, with the best week to buy
    each (the raid study of Dec 16 measures the spike and its decay first).
