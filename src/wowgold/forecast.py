@@ -554,7 +554,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     out, still, seen = [], set(), set()
     expired: dict[str, int] = {}
     for f in files:
-        for r in store.read_jsonl(str(f.relative_to(store.root))):
+        for r in store.read_jsonl(f.relative_to(store.root).as_posix()):
             try:    # a row without its target, item or range is no forecast; it stopped every run's scoring
                 t = pd.Timestamp(r["target"])
                 int(r["item"]), float(r["median"]), float(r["p10"]), float(r["p90"])

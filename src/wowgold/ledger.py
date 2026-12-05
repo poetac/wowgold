@@ -226,7 +226,7 @@ def scrub_aliases(store: Store) -> int:
     n = 0
     d = store.root / "ledger" / "events"
     for f in sorted(d.glob("*.jsonl")) if d.exists() else []:
-        rel = str(f.relative_to(store.root))
+        rel = f.relative_to(store.root).as_posix()
         rows = store.read_jsonl(rel)
         if not any(_ALIAS.match(str(r.get("account", ""))) for r in rows):
             continue
@@ -538,7 +538,7 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
         return pd.DataFrame()
     rows = []
     for f in sorted(d.glob("*.jsonl"))[-months:]:
-        rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
+        rows.extend(store.read_jsonl(f.relative_to(store.root).as_posix()))
     if not rows:
         return pd.DataFrame()
     raw = pd.DataFrame([r for r in rows if isinstance(r, dict)])
@@ -582,7 +582,7 @@ def load_income(store: Store, kind: str, months: int = 3) -> pd.DataFrame:
         return pd.DataFrame()
     rows = []
     for f in sorted(d.glob("*.jsonl"))[-months:]:
-        rows.extend(store.read_jsonl(str(f.relative_to(store.root))))
+        rows.extend(store.read_jsonl(f.relative_to(store.root).as_posix()))
     if not rows:
         return pd.DataFrame()
     df = pd.DataFrame(rows)

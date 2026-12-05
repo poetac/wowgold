@@ -152,7 +152,7 @@ class Store:
             return []
         out: list[dict] = []
         for p in self.monthly_files(prefix, months):
-            out.extend(self.read_jsonl(str(p.relative_to(self.root))))
+            out.extend(self.read_jsonl(p.relative_to(self.root).as_posix()))
         return out
 
     def monthly_files(self, prefix: str, months: int | None = None) -> list[Path]:
@@ -197,7 +197,7 @@ class Store:
                 continue
             size = p.stat().st_size
             if size >= warn_bytes:
-                out.append({"file": str(p.relative_to(self.root)), "mb": round(size / 2**20, 1)})
+                out.append({"file": p.relative_to(self.root).as_posix(), "mb": round(size / 2**20, 1)})
         return sorted(out, key=lambda x: -x["mb"])
 
     def size_bytes(self) -> int:
@@ -463,7 +463,7 @@ class Store:
         except pd.errors.EmptyDataError:
             return None
         except (pd.errors.ParserError, OSError, EOFError, zlib.error) as exc:
-            self.warnings.append(f"{p.relative_to(self.root) if p.is_relative_to(self.root) else p.name}: "
+            self.warnings.append(f"{p.relative_to(self.root).as_posix() if p.is_relative_to(self.root) else p.name}: "
                                  f"skipped bad lines ({str(exc)[:120]})")
             if p.suffix == ".gz" and isinstance(exc, (OSError, EOFError, zlib.error)):
                 # a gzipped day cut short or garbled (a killed retention pass): the lines before the damage are read;
