@@ -41,9 +41,31 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 
 ## Next
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
-the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`.
+the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. Proposed by the
+alerts work and waiting on his go: a leveling mode, thumbs up/down per alert, the floor per town trip, his own gold
+an hour once the addon update syncs (log, Dec 4-5).
 
 ## Log
+
+### Dec 4-5 Phoenix: market alerts worth his time (#26, #27, merged)
+- **The ask** (Dec 4): alerts like a Skinning Knife spike are noise; a project-wide standard that anything under X
+  profit isn't alerted, X set against what questing pays; thumbs up/down on each alert. An analysis by five parallel
+  agents (audit of every alert sent, gold-per-hour benchmark, feedback loop, level-first strategy, where a floor
+  plugs in) is the owner's Claude Doc "Making market alerts worth acting on". Of 58 alerts Nov 20 - Dec 4, one was
+  worth more than 1g (a 2.5g Runecloth flip): the worth was miscounted (tools and supplies as stock, spikes priced at
+  listings nobody bought, supply moves with no gold, three bypasses).
+- **Decided by the owner**: alert floor 1g, 10g at 60 (`alerts.floor_gold`); selling stock he holds into a spike 50s
+  (`alerts.floor_held_gold`; 5g at 60 is the session's reading, half the floor). docs/DECISIONS.md, Dec 4 and 5.
+- **#26**: honest worth (spike units capped by sales at the spike price; supply moves worth 0; supplies/tools and
+  posted items not "held"; no bypasses) and the floor. **#27**: soulbound goods are not his to sell (Sage's Stave,
+  worn, made a spike alert): the addon now counts soulbound units (`bags.bound`, `bank.bound`, client `isBound`);
+  `ledger.holdings(sellable=True)` drops those, bind-on-pickup and quest items; bind-on-equip gear the addon hasn't
+  read binding for is kept off alerts. Goods bought to resell (Craftsman's Writs) are not supplies: the owner called
+  the Writ alert "a great alert".
+- **For the owner**: update the addon in game (binding, and the income log of #16, which his installed copy lacks).
+- **Next (proposed, not started)**: leveling mode (Discord nearly silent until 60), thumbs up/down per alert
+  (suppress-only score; floors move only by research finding), the floor applied to a town trip, not each item.
+- Merged branches go with the `prune-branches` workflow (Dec 5).
 
 ### Dec 3, ~7 pm Phoenix: open work merged, the repositories tidied
 - Merged: #23 (ruff B023 in the GPU bootstrap: main's CI was red after a direct commit to main), then #22 (the sync
