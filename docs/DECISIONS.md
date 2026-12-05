@@ -973,3 +973,6 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **One finding, not the run's whole list**: the research run's own data findings (run-up checks, Forever goods,
   derived tags) were dropped from this session's update file; the weekly research update raises them (the daily
   session is held to three findings a day).
+- **More of the same** (owner, Dec 5, after the report): "i like it - keep adding more things like that". Every
+  result that clears a bar becomes something on his pages in the session that finds it (research/AGENDA.md, "What
+  gets built when a bar is met").

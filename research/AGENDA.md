@@ -352,6 +352,10 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   first price is the day it appears in a live build's tables. Nothing is bought on a datamine (play money rules).
 
 ## What gets built when a bar is met
+The owner, Dec 5, 2026, after H7 was built as the other houses' price beside every item and a sentence on sell
+lines: "i like it - keep adding more things like that". So a result that clears a bar becomes something he sees,
+on the dashboard pages, the sell lines or the addon, in the same session, as a number shown (rule 6); what it would
+change in the advice still goes to him as a finding.
 - **The flip board** (owner, Nov 29: "an interface for executing quick flips ... a fast paced desktop session").
   His decisions: in game, in the addon; on paper until riding is bought, real stakes after (merchant-floor flips
   stay real: they cannot lose); every buy and post his own click in Auctionator's windows (rule 3). The pipeline
@@ -529,3 +533,5 @@ house's days and follows every reset for 24 hours, so each new archive gives the
     shows at the same day, a day and 4 days. B1 faded further (1.7%). H9's houses agree on the price tide 0.87.
   - Next tests: G1 has 16 of 20 cases (2 known ends, both expiries, counted 0 in sold_lo: right); P1 has 3 of 5
     recorded market days (Dec 2 to 4); P2 2 of 5; S2 4 of 5 raw pairs. None read today.
+- 2026-12-05, after the evening session: the owner liked the H7 build ("keep adding more things like that"),
+  written under "What gets built when a bar is met". Finding `R20261205-2159-01` stays pending until he answers it.
