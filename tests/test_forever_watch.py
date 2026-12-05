@@ -162,3 +162,26 @@ def test_the_addon_names_items_the_api_said_it_does_not_have(tmp_path):
     meta = store.load_items_meta()
     assert n == 1 and meta[287033]["name"] == "Furbolg Berserker's Boots" and meta[287033]["source"] == "client"
     assert meta[5]["name"] == "API Name"                                                 # the API still wins
+
+
+def test_a_names_fix_reaches_uploads_the_ingest_already_read(tmp_path):
+    """Dec 5: the fix above runs when an upload is ingested, and his last upload had been read before it: 96 goods
+    on the market page stayed "item N" until his next play session. A new NAMES_RULE reads every upload once more
+    for names only, and only once."""
+    from wowgold import ledger
+    from wowgold.luaparse import to_lua
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    store.append_jsonl("static/items.jsonl", [{"id": 287033, "missing": True, "fetched": "2026-11-28"}])
+    p = store.root / "sync" / "acct-1" / "WowGold.lua"
+    p.parent.mkdir(parents=True)
+    p.write_text("WowGoldDB = " + to_lua({"chars": {}, "items": {287033: {"n": "Furbolg Berserker's Boots", "c": 4}}})
+                 + "\n", encoding="utf-8")
+    store.write_json("state/ingest.json", {"sync/acct-1/WowGold.lua": ledger._sha(p)})   # read under the old rule
+    store.write_json("ledger/inventory.json", {"chars": {}})
+    rep = ledger.ingest_sync(store)
+    assert rep["files"] == 0 and rep["items_named"] == 1                       # names only: nothing else read again
+    assert store.load_items_meta()[287033]["name"] == "Furbolg Berserker's Boots"
+    assert store.read_json("state/ingest_names.json") == {"rule": ledger.NAMES_RULE}
+    assert ledger.ingest_sync(store).get("items_named", 0) == 0                # once
