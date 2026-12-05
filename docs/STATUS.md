@@ -23,6 +23,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **Research finding `R20261205-2159-01`** (Dec 5): let the other houses' price decide a sell (wait a day when
+      your house is 18%+ cheaper, sell when 22%+ dearer). Changes nothing before riding is bought.
 - [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
       and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
@@ -60,6 +62,17 @@ hour once the addon update syncs.
   lifecycle scorings' scripts are tested end to end (two faults fixed in H10 before its Dec 16 run).
 - Disagreements settled on our own data: low-level herbs did not fall on our houses (the consensus figure does not
   hold); Rugged Leather did fall 13% (C1 scores the hold Jan 12).
+
+### Dec 5, 2:47 pm Phoenix: daily study (H7 Supported; the other houses' price beside every item)
+- `reagents_and_products.py` with market day Dec 4 added. **H7 cleared its Supported bar** on five same-day market
+  days: 31% of a gap to the other houses closes by evening (29% to 33%), 39% a day later, held out on 7 of 7 houses.
+  Not tradeable on its own (buying the cheap house, a day later: 50% won, median -0.3%). Other readings in
+  `research/AGENDA.md`; B1 faded to 1.7%, H3 still adds nothing held out.
+- **Built**: `crosshouse.py`, the other houses' price and the gap on the market and item pages, and a sentence on
+  sell lines 18% under or 22% over. The call it would change (wait a day when cheap, sell when dear) is
+  `selling.cross_house`, off: finding `R20261205-2159-01` waits for the owner.
+- G1 16 of 20 cases; P1, P2, S2 wait for more days. The private lab's daily scoring ran.
+- Next: the Arena family that buys the cheap house (AGENDA, Next tests); the addon could show the gap too.
 
 ### Dec 5, ~2-4 am Phoenix: names for Forever goods, UTF-8 for Windows (#39, #40, merged)
 - **#39**: 96 goods on the market page (Furbolg Berserker's Boots, Teebu's Blazing Longsword...) still read "item N":
