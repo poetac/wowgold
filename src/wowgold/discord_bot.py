@@ -30,6 +30,7 @@ import requests
 
 from . import bugs, contrib, inbox
 from .crafting import make_words
+from . import alert_feedback
 from .money import fmt
 
 log = logging.getLogger(__name__)
@@ -552,6 +553,7 @@ ALIASES = {
     "wagers": "wagers", "wager": "wagers", "bets": "wagers",
     "flips": "flips", "flip": "flips", "merchant": "flips",
     "arena": "arena", "gurubashi": "arena",
+    "alerts": "alerts", "alert": "alerts", "taps": "alerts",
     "report": "report", "scout": "report", "findings": "report", "reports": "report",
     "accept": "accept", "need": "accept", "yes": "accept", "hire": "accept",
     "ignore": "ignore", "pass": "ignore", "no": "ignore",
@@ -573,6 +575,7 @@ HELP = (
     "`flips` merchant flips: auction listings under what a merchant pays\n"
     "`arena` the Gurubashi Arena's best trading rules so far\n"
     "`report` scout findings waiting on you (`report 2` for the next page)\n"
+    "`alerts` what reaches you, and your 👍/👎 on market alerts so far\n"
     "`scouts` who sent Goblin Scout sightings lately\n"
     "`bug <what went wrong>` files a public GitHub issue\n"
     "**Changes (only you):**\n"
@@ -582,7 +585,8 @@ HELP = (
     "`warchest 5` / `maxwager 1` the War Chest budget and the most in one wager, in gold\n"
     "`goal done riding40` / `mount done` a savings goal reached (`goal` lists them)\n"
     "`ask <any question>` in plain English, when it's switched on\n"
-    f"Or tap {YES} (yes) / {NO} (no) on my cards. I check every few minutes while your Mac is awake."
+    f"Or tap {YES} (yes) / {NO} (no) on my cards, and 👍 / 👎 / 🕒 (good, no time) on a market alert; a reply to an "
+    "alert says why. I check every few minutes while your Mac is awake."
 )
 FRIEND_HELP = (
     "**I'm Nixxle, the boss's goblin bookkeeper.** I keep his auction house ledger. You can look, and help:\n"
@@ -597,7 +601,7 @@ FRIEND_HELP = (
 )
 NOT_BOSS = "Only the boss can change the ledger. `help` shows what you can do here; `bug <what went wrong>` reports a problem."
 FRIEND_PREFIX = "*The boss's ledger, read-only:*"
-OWNERS_VIEW = {"today", "status", "quests", "wagers", "report"}   # replies written to the owner ("your gold")
+OWNERS_VIEW = {"today", "status", "quests", "wagers", "report", "alerts"}   # replies written to the owner ("your gold")
 
 
 def parse_command(text: str, bot_id: str | None = None) -> tuple[str, list[str]] | None:
@@ -770,6 +774,9 @@ class Bot:
             lines.append(f"Alerts: worth {fmt(plan['alert_floor'])}+ to you"
                          + (f" ({fmt(held)}+ to sell what you hold)" if held and held < plan["alert_floor"] else "")
                          + ("; leveling mode until 60: buy ideas stay on the dashboard" if plan.get("alert_mode") == "leveling" else ""))
+        taps = alert_feedback.summary_line(plan.get("alert_feedback"))
+        if taps:
+            lines.append(taps + " · `alerts`")
         nf = len(self.findings())
         nw = len([c for c in self.wagers() if int(c.get("qty") or 0) > 0 and not c.get("decision")])
         lines.append(f"Waiting on you: {nf} scout finding{'s' if nf != 1 else ''}, {nw} wager card{'s' if nw != 1 else ''}"
@@ -890,6 +897,34 @@ class Bot:
         if gl:
             lines.append(f"{len(gl)} Gladiator{'s' if len(gl) != 1 else ''} awaiting hire: see `report`.")
         return _fit(lines, more="the dashboard has the rest.")
+
+    def cmd_alerts(self, args) -> str:
+        """What reaches this channel, and his taps on market alerts so far (read-only)."""
+        plan = self.site.get("plan.json")
+        if not plan:
+            return "The dashboard didn't answer just now: try again in a minute."
+        lines = ["**Market alerts**"]
+        if plan.get("alert_floor"):
+            held = plan.get("alert_floor_held")
+            lines.append(f"Sent when worth {fmt(plan['alert_floor'])}+ to you"
+                         + (f", {fmt(held)}+ to sell what you hold" if held and held < plan["alert_floor"] else "") + ".")
+        if plan.get("alert_mode") == "leveling":
+            lines.append("Leveling mode until 60: crashes and Blackwater ideas stay on the dashboard.")
+        s = plan.get("alert_feedback") or {}
+        if not s.get("sent"):
+            lines.append(f"No market alert in the last {s.get('days', 30)} days yet. Tap 👍 / 👎 / 🕒 on the next one.")
+        else:
+            lines.append(alert_feedback.summary_line(s) or "")
+            for t, b in sorted((s.get("by_type") or {}).items(), key=lambda kv: -kv[1].get("sent", 0)):
+                if not b.get("sent") and not b.get("state"):
+                    continue
+                state = " · quieted (1 in 4 still comes, as a check)" if b.get("state") == "demoted" else ""
+                lines.append(f"• {t.replace('_', ' ')}: {b.get('sent', 0)} sent, 👍{b.get('up', 0)} 👎{b.get('down', 0)} "
+                             f"🕒{b.get('clock', 0)}{state}")
+        lines.append("👎 mutes that item for 3 days; about five 👎 on three days quiet a kind of alert. Nothing you tap "
+                     "adds alerts or changes a floor (those come as findings for you to accept). Taps and reasons are "
+                     "public, like the rest of the ledger.")
+        return _fit(lines)
 
     def cmd_report(self, args) -> str:
         """Waiting findings, the weightiest first (high impact, then confidence), a page at a time so a long report
@@ -1271,14 +1306,10 @@ class Bot:
         count above one are asked who reacted)."""
         if not self.api or not self.channel or not self.owner:
             return []
-        cards = self._open_cards()
+        cards = {mid: c for mid, c in self._open_cards().items() if c.get("kind") != "alert"}   # alerts: labels
         if not cards:
             return []
-        recent = {}
-        try:
-            recent = {m["id"]: m for m in self.api.latest(self.channel, 100)}
-        except DiscordError as exc:
-            self.errors.append(f"reading recent messages: {exc}")
+        recent = self._recent_messages()
         out = []
         # cards older than the last 100 messages are fetched one by one, 20 a poll, taking turns (F32): every open
         # card gets looked at within a few polls, not just the newest 20
@@ -1322,6 +1353,120 @@ class Bot:
             card["pending_uid"] = out[-1]["uid"]
             card["pending_action"] = action
         return out
+
+    def _recent_messages(self) -> dict[str, dict]:
+        """The channel's last 100 messages, read once a poll (cards' reactions, alerts to adopt)."""
+        if getattr(self, "_recent", None) is None:
+            try:
+                self._recent = {m["id"]: m for m in self.api.latest(self.channel, 100)}
+            except DiscordError as exc:
+                self.errors.append(f"reading recent messages: {exc}")
+                return {}
+        return self._recent
+
+    def adopt_alerts(self) -> int:
+        """Market alerts the webhook posted (their footer says `ref <alert>`) become cards with 👍 👎 🕒 on them,
+        watched for alert_feedback.WATCH_DAYS. Run when Nixxle speaks (deliver), not while it decides."""
+        if not self.api or not self.channel or getattr(self, "locked_out", False):
+            return 0
+        n = 0
+        cutoff = self.now - timedelta(days=alert_feedback.WATCH_DAYS)
+        for mid, msg in self._recent_messages().items():
+            if mid in self.state["cards"] or not msg.get("webhook_id"):
+                continue
+            uid = alert_feedback.ref_of(msg)
+            if not uid or snowflake_time(mid) < cutoff:
+                continue
+            self.state["cards"][mid] = {"kind": "alert", "target": uid, "posted": snowflake_time(mid).isoformat()}
+            n += 1
+            try:
+                for e in alert_feedback.EMOJIS:
+                    if not self._bot_reacted(msg, e):
+                        self.api.react(self.channel, mid, e)
+            except DiscordError as exc:
+                self.errors.append(f"reacting to alert {mid}: {exc}")
+                break
+        return n
+
+    def alert_labels(self, dry_run: bool = False) -> int:
+        """The owner's 👍 👎 🕒 on market alerts, as labels (learn/alerts/feedback.jsonl): one row each time his set of
+        reactions on an alert changes, taking one back included. Never a decision. Older alerts than the last 100
+        messages are read 10 a poll, taking turns."""
+        if not self.api or not self.channel or not self.owner:
+            return 0
+        cutoff = (self.now - timedelta(days=alert_feedback.WATCH_DAYS)).isoformat()
+        cards = {mid: c for mid, c in self.state["cards"].items()
+                 if c.get("kind") == "alert" and str(c.get("posted", "")) >= cutoff}
+        if not cards:
+            return 0
+        recent = self._recent_messages()
+        older = sorted(mid for mid in cards if mid not in recent)
+        turn = set()
+        if older:
+            start = int(self.state.get("alert_turn", 0)) % len(older)
+            turn = set((older[start:] + older[:start])[:10])
+            self.state["alert_turn"] = (start + 10) % max(len(older), 1)
+        rows = []
+        for mid, card in cards.items():
+            msg = recent.get(mid)
+            if msg is None:
+                if mid not in turn:
+                    continue
+                try:
+                    msg = self.api.message(self.channel, mid)
+                except DiscordError as exc:
+                    if "HTTP 404" in str(exc):
+                        card["posted"] = "0"          # deleted: stop watching it
+                    else:
+                        self.errors.append(f"reading alert {mid}: {exc}")
+                    continue
+            counts = {(r.get("emoji") or {}).get("name"): int(r.get("count") or 0) for r in (msg or {}).get("reactions") or []}
+            seen = {e: counts.get(e, 0) for e in alert_feedback.EMOJIS}
+            if seen == card.get("counts") and "label" in card:
+                continue                              # nothing moved since the last poll: no reactor lookups
+            label = {}
+            for key, e in zip(("up", "down", "clock"), alert_feedback.EMOJIS):
+                c = counts.get(e, 0)
+                if c >= 2 or (c >= 1 and not self._bot_reacted(msg, e)):
+                    try:
+                        users = self.api.reactors(self.channel, mid, e)
+                    except DiscordError as exc:
+                        self.errors.append(f"reading reactions on alert {mid}: {exc}")
+                        label = None
+                        break
+                    label[key] = any(str(u.get("id")) == str(self.owner) for u in users)
+                else:
+                    label[key] = False
+            if label is None:
+                continue
+            card["counts"] = seen
+            if label == card.get("label") or (not any(label.values()) and "label" not in card):
+                card["label"] = label
+                continue
+            card["label"] = label
+            rows.append({"uid": card["target"], "mid": mid, "seen_at": self.now.isoformat(timespec="seconds"), **label})
+        if rows and not dry_run:
+            self.store.append_jsonl(alert_feedback.FEEDBACK, rows)
+        return len(rows)
+
+    def alert_reason(self, msg: dict, dry_run: bool = False) -> str | None:
+        """The owner's reply to a market alert: a reason with his label ("too small", "I don't own that"). The reply
+        Nixxle gives, or None when the message isn't a reply to an alert of his."""
+        ref = str((msg.get("message_reference") or {}).get("message_id") or "")
+        card = self.state["cards"].get(ref) if ref else None
+        author = str((msg.get("author") or {}).get("id") or "")
+        if not card or card.get("kind") != "alert" or not self.owner or author != str(self.owner):
+            return None
+        from .alerts import redact
+
+        text = redact(_clip(str(msg.get("content") or ""), 140))
+        code = alert_feedback.reason_code(text)
+        if not dry_run:
+            self.store.append_jsonl(alert_feedback.FEEDBACK, [{"uid": card["target"], "mid": ref, "reason": code,
+                                                              "text": text, "at": snowflake_time(msg["id"]).isoformat()}])
+        words = {"too_small": "too small", "not_held": "not yours to sell", "too_far": "too far",
+                 "stale": "gone by the time you saw it", "wrong_item": "not an item you care about"}.get(code, "noted as is")
+        return f"📝 Noted: {words}. Tap 👎 on it too if you'd rather not see alerts like it."
 
     @staticmethod
     def _bot_reacted(msg: dict, emoji: str) -> bool:
@@ -1621,6 +1766,7 @@ def deliver(paths, store, *, token: str | None = None, channel: str | None = Non
             bot.settle_cards(box.get("report") or {})
             box["report"] = {}
             rep["cards"] = bot.post_cards()
+            rep["alerts_adopted"] = bot.adopt_alerts()
             posted = list(bot.state.get("notes_posted") or [])
             for name, text in pending_notes(paths.repo, posted, bot.now):
                 for chunk in note_chunks(text):
@@ -1695,6 +1841,11 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                 if author.get("bot") or str(author.get("id")) == bot_id:
                     continue
                 rep["messages"] += 1
+                said = bot.alert_reason(m, dry_run)   # a reply to a market alert says why ("no, too small" included)
+                if said:
+                    rep["reasons"] = rep.get("reasons", 0) + 1
+                    queue.append((m["id"], "text", said))
+                    continue
                 parsed = parse_command(m.get("content", ""), bot_id)
                 if not parsed:
                     continue
@@ -1745,6 +1896,7 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
                 bot.locked_out = True
         if not getattr(bot, "locked_out", False):
             decisions.extend(bot.reaction_decisions())
+            rep["labels"] = bot.alert_labels(dry_run)
         scans = os.environ.get("DISCORD_SCANS_CHANNEL_ID", "")
         if scans and not getattr(bot, "locked_out", False):
             try:
@@ -1808,5 +1960,6 @@ def _poll(bot: Bot, rep: dict, api: DiscordAPI | None, channel: str, owner: str,
             api.send(channel, "**Ledger updated**\n" + "\n".join(lines))
         bot.settle_cards(report)
         rep["cards"] = bot.post_cards()
+        rep["alerts_adopted"] = bot.adopt_alerts()
     except DiscordError as exc:
         bot.errors.append(f"replying: {exc}")

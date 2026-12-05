@@ -20,6 +20,7 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `flips` | merchant flips: AH listings under what a merchant pays, the flip watch list (for *Search flips* in game) and the flip trial so far |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
 | `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make; `report 2` is the next page |
+| `alerts` | what reaches you (the floor, leveling mode) and your 👍/👎/🕒 on market alerts so far, by kind |
 
 Anyone in the channel can also:
 
@@ -97,7 +98,8 @@ each call, so a crash or a re-read message can't spend past it. Over the cap Nix
 
 ## Cards and reactions
 
-Each new wager and each new pending finding gets one card with ✅ and ❌ already on it, and its last line says
+Each new wager and each new pending finding gets one card with ✅ and ❌ already on it (market alerts get 👍 👎 🕒
+instead: [Thumbs on market alerts](#thumbs-on-market-alerts)), and its last line says
 what a tap does ("Tap ✅ to place it (you'll buy at the price above), ❌ to skip it", "Tap ✅ to make this change, ❌ to
 ignore it"). Tap ✅ to accept / place, ❌ to ignore / skip. Tapping both means "not sure": Nixxle waits until only one is left. After the decision goes
 through, the card is edited to say what happened. A finding decided on GitHub or in the game closes its card
@@ -106,6 +108,23 @@ numbers; a wager you placed doesn't get a second card for two weeks.
 
 Limits so the channel stays readable: at most 5 cards per poll, 8 wager cards a day, the same wager on the same
 item at most once in 3 days.
+
+## Thumbs on market alerts
+
+Every market alert is its own message (from Dec 5), with 👍 👎 🕒 put on it by Nixxle within a run. Tap 👍 if it was
+worth your time, 👎 if not, 🕒 if it was a good alert at a bad moment. Reply to the alert to say why ("too small", "I
+don't own that", "too far"): Nixxle answers "📝 Noted". A tap is a label, never a decision; taking it back counts.
+Only your taps count, and only for two weeks after the alert. Ignoring an alert is not a 👎.
+
+What your taps change, and only ever toward fewer alerts (src/wowgold/alert_feedback.py, settings `alerts.feedback`):
+- a 👎 mutes that item's alerts of that kind for 3 days;
+- a kind of alert you keep turning down (about five 👎, on at least three different days, more 👎 than 👍) is quieted:
+  its alerts go to the dashboard, and one in four still comes, marked "Nixxle is checking: 👍 if you want these back".
+  👍 on those brings the kind back. Old taps fade with a 30-day half-life.
+- Floors are never moved by taps directly: a change to a floor comes as a research finding you accept or ignore.
+
+`alerts` shows what reaches you and your taps by kind; `status` has a one-line count. The taps and reasons are public
+on the data branch (`learn/alerts/`), like the rest of the ledger.
 
 ## How fast
 

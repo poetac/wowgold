@@ -49,6 +49,7 @@ class Discord:
         self.webhook = webhook if webhook is not None else os.environ.get("DISCORD_WEBHOOK_URL", "")
         self.state = store.read_json("state/alerts_sent.json", {}) or {}
         self.sent_now: list[str] = []
+        self.sent_alerts: list[dict] = []
 
     @property
     def enabled(self) -> bool:
@@ -96,9 +97,15 @@ class Discord:
             return True
         return False
 
-    def anomalies(self, items: list[dict], site_url: str | None = None) -> int:
+    def anomalies(self, items: list[dict], site_url: str | None = None, day: str | None = None) -> int:
+        """The plan's headline alerts, each its own message (so a 👍/👎 belongs to one alert): its footer names it
+        (`ref <type>:<item>:<day>`, alert_feedback), and Nixxle puts the three reactions on it. `self.sent_alerts`
+        keeps what went out, for the sent log."""
+        from .alert_feedback import footer, uid_of
+
         hours = float(self.settings.get("anomalies.realert_hours", 12))
         cap = int(self.settings.get("alerts.max_per_run", 8))
+        day = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
         todo = []
         for a in items:
             key = f"anom:{a['type']}:{a['item']}"
@@ -106,19 +113,19 @@ class Discord:
             if urgent and self._fresh(key, hours):
                 todo.append((key, a))
         todo = todo[:cap]
-        if not todo:
-            return 0
-        embeds = []
+        n = 0
         for key, a in todo:
-            embeds.append({"title": a["headline"][:250], "description": f"{a['detail']}\n**Do:** {a['action']}"[:3900],
-                           "color": COLORS.get(a["type"], 0x7F8C8D), **({"url": site_url} if site_url else {})})
-        ok = True
-        for i in range(0, len(embeds), 10):
-            ok = self.post({"username": "Nixxle", "content": "Market alert" if i == 0 else None, "embeds": embeds[i:i + 10]}) and ok
-        if ok:
-            for key, _ in todo:
-                self._mark(key)
-        return len(todo) if ok else 0
+            check = ("\n_Nixxle is checking: you've turned down this kind of alert. "
+                     "👍 if you want these back._") if a.get("probe") else ""
+            embed = {"title": a["headline"][:250], "description": f"{a['detail']}\n**Do:** {a['action']}{check}"[:3900],
+                     "color": COLORS.get(a["type"], 0x7F8C8D), "footer": footer(uid_of(a, day)),
+                     **({"url": site_url} if site_url else {})}
+            if not self.post({"username": "Nixxle", "content": "Market alert", "embeds": [embed]}):
+                break      # Discord is down or limiting: the rest wait for the next run
+            self._mark(key)
+            self.sent_alerts.append(a)
+            n += 1
+        return n
 
     def targets_hit(self, sells: list[dict], floor: int = 0) -> int:
         """A wager's target reached: one message per item a day, when selling now makes at least `floor` over what he
