@@ -23,8 +23,6 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **Research finding `R20261205-2159-01`** (Dec 5): let the other houses' price decide a sell (wait a day when
-      your house is 18%+ cheaper, sell when 22%+ dearer). Changes nothing before riding is bought.
 - [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
       and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
@@ -73,6 +71,8 @@ hour once the addon update syncs.
   `selling.cross_house`, off: finding `R20261205-2159-01` waits for the owner.
 - G1 16 of 20 cases; P1, P2, S2 wait for more days. The private lab's daily scoring ran.
 - Next: the Arena family that buys the cheap house (AGENDA, Next tests); the addon could show the gap too.
+- **Accepted the same evening** (his decision card): `R20261205-2159-01`, `selling.cross_house: true`. It acts once
+  riding is bought.
 
 ### Dec 5, ~2-4 am Phoenix: names for Forever goods, UTF-8 for Windows (#39, #40, merged)
 - **#39**: 96 goods on the market page (Furbolg Berserker's Boots, Teebu's Blazing Longsword...) still read "item N":
