@@ -173,6 +173,12 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   hour, so an error in "today's price" cannot make a slope). The slope of y on x among the 186 goods whose raid
   tag peaks the day before the unlock, against the 139 with no raid tag; 90% ranges from resampling goods. x is
   frozen in `research/studies/data/run_up_2026-11-30.csv` and is not computed twice.
+  *Note added Dec 5 (no change to the test):* the calendar's unlock moved to 23:00 UTC Dec 9 on Dec 5 (#31), so
+  the prior's peak (the day before the unlock) is now Dec 8, 23:00 UTC, eight hours after this window ends. The
+  window stays as written. Its 24 hours need 12 or more hourly snapshots of house 114 between Dec 7, 15:00 and
+  Dec 8, 15:00 UTC (8 am Dec 7 to 8 am Dec 8 Phoenix): a heartbeat must run that night, or every good drops out.
+  The session that scores E1 (the Dec 16 raid study) also runs H10's scheduled rerun (its row above): once,
+  `power_leveling_goods.py --early-until 2026-11-22 --late-from 2026-12-09`, its reading into the table and the Log.
   The rule, written before any outcome: **anchor** (count the rise against the lift, as a finding) if the raid
   slope is -0.5 or lower with its range under -0.25 and the range of raid minus control is under zero; **every good
   comes back** (shade every forecast's level, as a finding) if the control slope is -0.25 or lower with its range
@@ -302,6 +308,8 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   - Dates: M1 in the daily session of Jan 1, M2 of Jan 31, M3 of Mar 1; LC4 on Jan 12; LC3 each Sunday's weekly
     session and its verdict on Feb 1. The windows are market days; their rows exist once each day has closed. The
     scheduled daily study runs to Dec 16 today: the dates after it need a session or a task the owner agrees to.
+    (Dec 5: each date has its own scheduled task now. The Jan 12 session also scores C1, whose base and outcome
+    windows are written under C1 below; the Feb 1 session also gives C2's final reading.)
 - **F3 Selling into someone else's reset.** After a reset on a good, what does a holder who lists at once at the
   lowest listing sell in the next three hours, against one who waits six? Same events as F2.
 - **H7, H5 at 1, 2, 4 and 7 days.** The same script as days are added. For H7 also the half-life of a gap, and
@@ -320,6 +328,24 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   list pairs that move together and share neither a recipe nor a tag.
 - **B3 What follows a "supply fell" alert.** The plan raises them; score each against the price 1 and 3 days on.
 - **H8 in time.** Does a jump in a writ's listings come before a rise in the sales of its good on the same house?
+- **D1 Do the lifecycle drifts in priors.yaml match what the houses do?** (Stated Dec 5, 2026, before any reading
+  counted.) `lifecycle_drift_per_week` adds a weekly trend per tag to every forecast (`lowlevel_mat` +3% until week
+  12, `raid_consumable` -4% until week 8, `cooldown_product` -3%, `pre_raid_bis` -5%, `scarce_material` -2% then
+  +1%, `collectible` +1%); the numbers came from Classic and from two weeks of one house's Auctionator scans, and
+  nothing scored them on the API's days. `src/wowgold/tag_drift.py` reads, per (house, good, market day), the good's
+  day-to-day log move of `min_med` minus the market index's move that day on that house (`analytics.market_index`,
+  the index the forecast's market drift is half of) minus the priors' own expected move for that good that day (its
+  tags' drift / 7 plus the change of its event effect); daily moves capped at +-30%; API days with 12 hours or more,
+  consecutive days only, 20 or more units listed. Per tag: the mean x 7 (weekly), with rule 4's item range and rule
+  7's day-level ranges (`day_cluster_ci`: goods and days resampled together, and the t-interval on the per-day
+  readings). Per-day reading: the tag's mean residual that day; scale +-0.3 a week, either direction counts.
+  **Off** when, on 10 or more market days pooled with 20 or more goods, the two-way range excludes zero, the residual
+  is 2% a week or more, and it has the same sign on at least 6 of 7 houses: the research update (`find_tag_drift`,
+  every run) then proposes half the measured drift against the market for the tag's current phase, inside the
+  forecast's -6% to +3%; the owner accepts or ignores it. A tag whose goods had an event effect moving in the window
+  (more than a quarter of its rows) is put to him as information only, with no patch: its residual cannot tell a
+  wrong drift from a wrong event prior, and the event study after the event decides that one. **Holds** otherwise;
+  read again with every research update.
 
 ## What gets built when a bar is met
 - **The flip board** (owner, Nov 29: "an interface for executing quick flips ... a fast paced desktop session").
@@ -482,3 +508,16 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   (-15%, -10%, -8%, -11%); house 120 alone was above zero under harsh (+4%). Beside it, for goods that sell 20 or
   more a day, kind says ahead (+11%, +28%) and harsh says -5%: the two readings still split there, untested by a
   bar. By the agenda's build list, resets of thin goods stay off the flip board.
+- 2026-12-05: D1 stated (lifecycle drifts against the houses, `tag_drift.py`) and wired into every research update.
+  A first look on market days Nov 29 to Dec 4 (6 days, under the bar's 10: not a reading), weekly, against the market
+  index: `lowlevel_mat` +3.2% (the prior +2.8%: on plan; house 114's low herbs flat to up, so the Dec 5 consensus
+  note that low-level herbs fell 24-30% is not what our houses show); `collectible` -44% where the prior says +1%
+  (7 of 7 houses); `pre_raid_bis` -28% (prior -5%); `raid_consumable` +1.5% where drift and run-up together said
+  +12%, about 11% a week short on 7 of 7 houses (event-driven: the Dec 16 study's question, not D1's). While building
+  it: house 111's market index went x1,000,000 for one day (Dec 1) because one hour's joke listing (9,999,999,999c,
+  the only Dense Sharpening Stone left after a sweep) set the day's mean market value to 55,555g and so the item's
+  index weight; fixed in `market_index` (weights from each item's median price) and `daily_from_archive` (hours over
+  10x the item's median hour left out of the day's typical prices). House 114 had no such day yet.
+- 2026-12-05: `power_leveling_goods.py` (H10, rerun Dec 16) and `server_lifecycle.py` (LC1 to LC4) now run in tests on
+  a planted store; two faults fixed on the way: H10 read only the last three months (from February its early window
+  would be gone) and crashed when the Auctionator backfill was empty.

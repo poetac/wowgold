@@ -209,7 +209,8 @@ def _phx(today: date, days: int | None) -> str | None:
 
 
 def outlook(have: int | None, goal: int, level: int | None, goal_level: int | None, gold_points, level_points,
-            now: datetime, cfg: dict | None = None, sell_gold: int | None = None, tz: str = "America/Phoenix") -> dict | None:
+            now: datetime, cfg: dict | None = None, sell_gold: int | None = None, tz: str = "America/Phoenix",
+            spend_day: int | None = None) -> dict | None:
     """The riding outlook: {p10, p50, p90 (days, None beyond the horizon), dates {p10, p50, p90} (Phoenix),
     gold {p50, date}, level {now, goal, p50, date, basis}, gate ("gold" / "level" / "none"), p_gate (share of draws
     where that gate is the later one), income {day, observed, days}, sens [{what, days}]}. None without his gold."""
@@ -243,16 +244,19 @@ def outlook(have: int | None, goal: int, level: int | None, goal_level: int | No
                       "days": model["n_days"], "prior": int(round(float(c["prior_income_gold_day"]) * 10_000)),
                       "prior_days": int(model["k"])},
            "today": today.isoformat()}
-    out["sens"] = sensitivity(have, goal, level, goal_level, model, pace, c, p50, sell_gold)
+    out["sens"] = sensitivity(have, goal, level, goal_level, model, pace, c, p50, sell_gold, spend_day)
     return out
 
 
-def sensitivity(have, goal, level, goal_level, model, pace, cfg, p50, sell_gold=None) -> list[dict]:
+def sensitivity(have, goal, level, goal_level, model, pace, cfg, p50, sell_gold=None, spend_day=None) -> list[dict]:
     """How many days the middle date moves (negative: sooner) for: 50s more a day; selling the goods he holds now
-    (the plan's sell total, once); levelling 25% faster. Same seed, so only the knob differs. None for a move that
-    lands beyond the horizon."""
+    (the plan's sell total, once); levelling 25% faster; pausing the auction house buys that are neither flips nor
+    wagers (`spend_day`, copper a day over the last 21 days: the riding study of Dec 5 found them the biggest lever).
+    Same seed, so only the knob differs. None for a move that lands beyond the horizon."""
     base = p50
     knobs = [("50s more a day", {"income_bump": 5_000.0})]
+    if spend_day and spend_day >= 500:      # 5s a day or more: under that the knob is noise
+        knobs.append((f"pause auction house buys for use ({fmt(spend_day)} a day lately)", {"income_bump": float(spend_day)}))
     if sell_gold and sell_gold > 0:
         knobs.append((f"sell what you hold now ({fmt(sell_gold)})", {"extra_gold": float(sell_gold)}))
     if level is not None and goal_level and level < goal_level:

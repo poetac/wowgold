@@ -35,6 +35,15 @@ Forever renamed (the line may describe the wrong item), and a Forever test build
 `state/forever_watch.json` on the data branch. A session that runs a research update also reads the news for
 Forever-only items and changes and files them as external findings (step 3).
 
+**The drift check** (`src/wowgold/tag_drift.py`, test D1 of research/AGENDA.md, every run since Dec 5, 2026) scores each
+tag's `lifecycle_drift_per_week` against what its goods did on the seven houses, against the market index and net of
+the event priors. It raises a finding only when the agenda's bar is met (10+ market days, 6+ of 7 houses, 2%+ a week);
+a tag an event moved in the window gets a finding with no patch.
+
+**Stated tests a Sunday session also reads** (research/AGENDA.md has each one's rule; no scheduled task names them):
+C2, how fast the raid run-up fades, each Sunday from Dec 20, its final reading Feb 1; LC3, the spending index
+(`research/studies/server_lifecycle.py --index`), each Sunday. Write each reading into the agenda's Log.
+
 **Trigger it**
 - Automatic: Sundays 16:17 UTC.
 - On demand: GitHub → Actions → `research` → Run workflow (works in the GitHub mobile app). Or the Research tab's button.

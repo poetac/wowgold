@@ -37,6 +37,7 @@ from wowgold.universe import Universe, norm  # noqa: E402
 
 MIN_UNITS = 10       # units on a route before a good counts for that profession
 MIN_LISTED = 20      # median units listed before a good's daily low is taken as a price
+FULL_SCAN = 3000     # goods with a price before a day counts as a full scan
 
 
 def routes(path: str) -> dict[str, dict[str, float]]:
@@ -54,12 +55,13 @@ def daily_lows(store: Store, house: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(day x item lowest listing, day x item units listed) on full-scan days."""
     b = auctionator.load_backfill(store)
     b = b[b["min_low"] > 0][["day", "item", "min_low", "qty"]].rename(columns={"min_low": "low"})
-    d = store.load_daily(house, months=3)
+    d = store.load_daily(house, months=24)   # every month: the early window is November's
     if d is not None and not d.empty:
         api = d[d["min_med"] > 0][["day", "item", "min_med", "qty_avg"]].rename(columns={"min_med": "low", "qty_avg": "qty"})
         b = pd.concat([b[~b["day"].isin(set(api["day"]))], api], ignore_index=True)
     full = b.groupby("day")["item"].nunique()
-    b = b[b["day"].isin(full[full >= 3000].index)]
+    b = b[b["day"].isin(full[full >= FULL_SCAN].index)]
+    b = b.astype({"low": float, "qty": float})     # an empty backfill would leave both columns as objects
     return (b.pivot_table(index="day", columns="item", values="low", aggfunc="min"),
             b.pivot_table(index="day", columns="item", values="qty", aggfunc="max"))
 

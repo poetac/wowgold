@@ -349,9 +349,13 @@ def market_index(daily: pd.DataFrame, min_obs: int = 12, top_n: int = 150, inclu
         d = d[d["item"].astype(int).isin(eligible)]
     if d.empty:
         return empty
-    turnover = (d["mkt_avg"] * d["sold_lo"].clip(lower=0)).groupby(d["item"]).sum()
+    # weights from each item's median price over the days, not each day's: one hour in which a swept book left only a
+    # joke listing (9,999,999,999c, house 111 on Dec 2, 04:00 UTC) put a day's mean market value at 55,555g, gave that
+    # one item more than half the weight and so made the weighted median its own move (the index x1,000,000 for a day)
+    typical = d.groupby("item")["mkt_avg"].median()
+    turnover = d["sold_lo"].clip(lower=0).groupby(d["item"]).sum() * typical
     if turnover.sum() <= 0:
-        turnover = (d["mkt_avg"] * d["qty_avg"].fillna(0)).groupby(d["item"]).sum()
+        turnover = d["qty_avg"].fillna(0).groupby(d["item"]).sum() * typical
     basket = set(turnover.sort_values(ascending=False).head(top_n).index)
     d = d[d["item"].isin(basket)]
     if include_backfill:
