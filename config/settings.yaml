@@ -153,6 +153,11 @@ anomalies:
 
 alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret
+  # The floor (owner, Dec 4, 2026, decision card): an alert reaches his phone and the Quest Log's headlines only if it
+  # is worth at least this much gold to him after the cut. Level -> floor from that level up: 1g while leveling,
+  # 10g at 60. Below it: a quiet line on the dashboard. Why: questing pays a few gold an hour at 39, and every AH
+  # action is manual (docs/DECISIONS.md, Dec 4).
+  floor_gold: {1: 1.0, 60: 10.0}
   max_per_run: 8
   mention_on_urgent: false
   # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales

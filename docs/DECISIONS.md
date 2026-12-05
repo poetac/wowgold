@@ -854,3 +854,18 @@ that would enforce it ("require a pull request") would also stop the workflows t
 Actions token (research-apply, discord, research, forecast-backtest), and a personal repository cannot exempt them.
 The rulesets recommended instead only forbid deleting or force-pushing main (and deleting data). The lab repository
 keeps its own rule: its daily block commits to its main.
+
+## 2026-12-04: market alerts must be worth his time (alert floor)
+- **The owner's floor (Dec 4, decision card): an alert must be worth at least 1g to him while leveling, 10g at 60**
+  (`alerts.floor_gold`). Below it, an alert is a quiet line on the dashboard and never reaches Discord. Why: every
+  AH action is manual and competes with questing, which pays a few gold an hour at 39. A five-part analysis
+  (thread "Make market alerts worth acting on") found that of the 58 anomaly alerts sent Nov 20 - Dec 4 one was
+  worth more than 1g (a 2.5g Runecloth vendor flip).
+- **Worth is counted honestly before the floor applies.** A floor on the old worth would have backfired: at 5g it
+  passed nine alerts, all worth nothing. So: a spike counts only the units buyers take a day at that price (none
+  measured, none: Magefist Gloves "41g", Skinning Knives "1.9g"); supply drops and surges are worth 0 (hold/wait is
+  information); his supplies and tools (the plan's `kept`) are worth 0 to a spike or supply alert; items already
+  posted are not "held"; market moves, vendor price changes and spikes on gathered goods no longer skip the value
+  test.
+- Still open, waiting on the owner: a leveling mode (Discord nearly silent until 60), thumbs up/down on each alert
+  (suppress-only), and the floor applied to a town trip rather than each item.

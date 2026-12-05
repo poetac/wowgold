@@ -129,9 +129,10 @@ def detect(
             # (a "spike" to what a merchant sells it for, or above, is skipped: buyers walk to the merchant, so the
             # listing says nothing about demand and listing his own there would be a dud. Recipes keep their
             # alerts: many are sold by one merchant, in one place or a few at a time, and do trade above his price)
-            gain_held = held * max(0.0, mn - med_min) * (1 - cut)
+            # only what buyers take at that price counts (none measured: none)
+            gain_held = min(held, sold_day) * max(0.0, mn - med_min) * (1 - cut)
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held and gain_held >= 5_000 else 0))
-            nums = {"min": mn, "median": med_min, "ratio": ratio, "held": held}
+            nums = {"min": mn, "median": med_min, "ratio": ratio, "held": held, "sold_day": sold_day}
             rts = r.get("reset_ts")
             if rts is not None and not pd.isna(rts):
                 # one seller bought the cheap supply and relisted it (analytics.resets): others undercut within hours
@@ -151,7 +152,7 @@ def detect(
                 act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest). Spikes rarely last."
                        if held else "Don't buy into a spike.")
             a = _mk("spike", item, name, day, sev, headline, detail, act, nums)
-            if not held or gain_held < 5_000:     # worth under 50s to you: a quiet line (farming can promote it)
+            if not held or gain_held < 5_000:     # worth under 50s to you: a quiet line
                 a["quiet"] = True
             out.append(a)
 

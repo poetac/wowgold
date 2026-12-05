@@ -21,7 +21,10 @@ from .money import fmt
 
 MAX_SELLS, MAX_BUYS, MAX_ALERTS = 6, 4, 4
 MIN_LINE_VALUE = 300        # copper: a sell line worth less than 3s isn't worth a trip to the AH
-ALERT_WORTH = 5_000         # copper: an alert worth less than 50s to him is a quiet line, not a headline
+ALERT_WORTH = 10_000        # copper: the fallback floor (1g) when settings carry no alerts.floor_gold
+# alerts.floor_gold (owner, Dec 4, 2026): an alert must be worth at least this to him, after the cut, to reach his
+# phone or the Quest Log's headlines: 1g while leveling, 10g at 60. The rest are quiet lines. Questing pays a few gold
+# an hour at 39; the 58 alerts of Nov 20 - Dec 4 held one worth more than 1g (docs/DECISIONS.md, Dec 4).
 SAVING_HOLD_DAYS, SAVING_HOLD_GAIN = 14, 0.25   # while saving for riding: hold only for a big, near gain
 # The auction deposit per unit as a share of the vendor price (Forever keeps Classic's rule; the 8 h rate matched all
 # 9 of the owner's deposit mails, Nov 27; 1c minimum since Nov 17). It comes back with a sale and is lost on expiry.
@@ -308,7 +311,9 @@ def build_plan(
             break
 
     crafts = [c for c in cooldowns if c.get("ready")][:4]
-    alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")))
+    floor = alert_floor(settings, level)
+    alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")),
+                                 floor=floor, kept={int(k["item"]) for k in kept})
     events = []
     for e in upcoming[:5]:
         days = (e.start - now).total_seconds() / 86400
@@ -333,6 +338,7 @@ def build_plan(
         "sell_batch": batch,
         "small_stuff": small[:12],
         "kept": kept,
+        "alert_floor": floor,
         "buy": buys,
         "hold": holds[:10],
         "craft": crafts,
@@ -425,6 +431,21 @@ def sell_batch(sells: list[dict], cut: float = 0.05) -> dict | None:
             "text": f"{' and '.join(what).capitalize()} in one visit: about {fmt(gold)}, {minutes} minute{'s' if minutes != 1 else ''}."}
 
 
+def alert_floor(settings, level: int | None) -> int:
+    """The least an alert must be worth to him (copper) at his level: `alerts.floor_gold` maps a character level to the
+    floor from that level up ({1: 1.0, 60: 10.0}: 1g below 60, 10g at 60)."""
+    table = settings.get("alerts.floor_gold", None) if settings is not None else None
+    if not isinstance(table, dict) or not table:
+        return ALERT_WORTH
+    steps = sorted((int(k), float(v)) for k, v in table.items())
+    lv = int(level or 0)
+    gold = steps[0][1]
+    for at, g in steps:
+        if lv >= at:
+            gold = g
+    return int(round(gold * 10_000))
+
+
 def alert_worth(a: dict) -> int:
     """Gold an alert is worth to him (copper), for ranking and for deciding whether it's a headline."""
     n = a.get("numbers") or {}
@@ -436,27 +457,39 @@ def alert_worth(a: dict) -> int:
     if t == "crash":
         return int(float(n.get("gain_per_unit") or 0) * float(n.get("units") or 0))
     if t == "spike":
-        return int(float(n.get("held") or 0) * max(0.0, float(n.get("min") or 0) - float(n.get("median") or 0)) * 0.95)
+        # only the units buyers take at the spike count: one absurd listing (Magefist Gloves at 44g, Skinning Knives
+        # at 1g, Dec 2026) had no buyer at all, so selling into it was worth nothing however many he held
+        units = float(n.get("held") or 0)
+        if "sold_day" in n:
+            units = min(units, float(n.get("sold_day") or 0))
+        return int(units * max(0.0, float(n.get("min") or 0) - float(n.get("median") or 0)) * 0.95)
     if t in ("supply_drop", "supply_surge"):
-        return int(float(n.get("held_value") or 0) * 0.1)
+        return 0    # "hold" or "wait": information, no gold of its own (Dec 4 audit: all six such alerts were worth 0)
     return int(a.get("worth") or 0)
 
 
-def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False) -> tuple[list[dict], list[dict]]:
-    """(headline alerts worth at least 50s to him, quiet one-liners). An item already in the sell or hold list gets
+def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False, floor: int = ALERT_WORTH,
+                 kept: set[int] | None = None) -> tuple[list[dict], list[dict]]:
+    """(headline alerts worth at least `floor` to him, quiet one-liners). An item already in the sell or hold list gets
     one call: the alert keeps its numbers but points at the list instead of giving a second, different instruction.
-    While the War Chest waits for riding, buy-and-relist ideas (crashes, Blackwater) are quiet lines."""
+    While the War Chest waits for riding, buy-and-relist ideas (crashes, Blackwater) are quiet lines. `kept`: his
+    supplies and tools (plan "kept"), which he does not sell, so a spike or a supply move on them is worth nothing to
+    him (two Skinning Knives made a "1.9g" spike alert, Nov 29). Nothing reaches the headlines below the floor: market
+    moves, vendor price changes and spikes on what he gathers included."""
+    kept = kept or set()
     loud, quiet = [], []
     for a in anomalies:
         a = dict(a)
         if paused and a.get("type") in ("crash", "cross_house", "cap_arb"):
             a["quiet"] = True
+        if a.get("item") in kept and a.get("type") in ("spike", "supply_drop", "supply_surge"):
+            a["worth"], a["quiet"] = 0, True
         if "worth" not in a or a.get("worth") is None:
             a["worth"] = alert_worth(a)
         if a.get("item") in planned and a.get("type") in ("spike", "supply_drop", "supply_surge"):
             a["action"] = "It's in your Sell/Hold list above: that's the call for it."
-        promoted = a.get("gathered") and a.get("type") == "spike"
-        if promoted or (not a.get("quiet") and (a["worth"] >= ALERT_WORTH or a.get("type") in ("market_move", "vendor_change"))):
+        promoted = a.get("gathered") and a.get("type") == "spike" and a.get("item") not in kept
+        if a["worth"] >= floor and (promoted or not a.get("quiet")):
             loud.append(a)
         else:
             quiet.append(a)

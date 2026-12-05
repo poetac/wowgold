@@ -104,10 +104,47 @@ def test_alerts_worth_under_fifty_silver_are_quiet_lines():
              "numbers": {"min": 5, "median": 1, "held": 3}}
     flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 9000}}
     crash = {"type": "crash", "item": 6, "headline": "Crash", "action": "z", "severity": 0.8, "numbers": {"gain_per_unit": 3000, "units": 5}}
-    loud, quiet = P.split_alerts([small, flip, crash], set())
+    loud, quiet = P.split_alerts([small, flip, crash], set(), floor=5_000)
     assert [a["headline"] for a in loud] == ["Crash", "Flip"] and [a["headline"] for a in quiet] == ["Rune of Opening spiked"]
-    loud_p, quiet_p = P.split_alerts([small, flip, crash], set(), paused=True)       # buy-and-relist waits for riding
+    loud_p, quiet_p = P.split_alerts([small, flip, crash], set(), paused=True, floor=5_000)   # buy-and-relist waits for riding
     assert [a["headline"] for a in loud_p] == ["Flip"]
+    # the default floor is 1g (owner, Dec 4): the 90s flip is a quiet line
+    loud, _ = P.split_alerts([small, flip, crash], set())
+    assert [a["headline"] for a in loud] == ["Crash"]
+
+
+def test_the_alert_floor_follows_his_level():
+    s = {"alerts.floor_gold": {1: 1.0, 60: 10.0}}
+    get = lambda k, d=None: s.get(k, d)   # noqa: E731
+    cfg = type("S", (), {"get": staticmethod(get)})()
+    assert P.alert_floor(cfg, 39) == 10_000 and P.alert_floor(cfg, 59) == 10_000
+    assert P.alert_floor(cfg, 60) == 100_000 and P.alert_floor(cfg, None) == 10_000
+    assert P.alert_floor(type("S", (), {"get": staticmethod(lambda k, d=None: d)})(), 39) == P.ALERT_WORTH
+
+
+def test_noise_of_nov_and_dec_2026_stays_off_his_phone():
+    """Dec 4 audit: of 58 alerts sent Nov 20 - Dec 4 one was worth more than 1g. The Skinning Knife (his tool) made a
+    spike and a supply drop; spikes with no buyers at the spike price claimed up to 41g; supply moves, market moves and
+    spikes on gathered goods skipped the value test."""
+    knife_spike = {"type": "spike", "item": 7005, "headline": "Skinning Knife spiked", "action": "x", "severity": 1.0,
+                   "numbers": {"min": 10_000, "median": 25, "held": 2, "sold_day": 0}}
+    knife_drop = {"type": "supply_drop", "item": 7005, "headline": "Skinning Knife supply fell", "action": "x", "severity": 0.65,
+                  "numbers": {"held": 2, "held_value": 75_000}}
+    magefist = {"type": "spike", "item": 9, "headline": "Magefist spiked", "action": "x", "severity": 1.0,
+                "numbers": {"min": 440_000, "median": 9_700, "held": 1, "sold_day": 0}}
+    move = {"type": "market_move", "item": 0, "headline": "Market moved", "action": "x", "severity": 0.9, "worth": 0}
+    gathered = {"type": "spike", "item": 13464, "headline": "Golden Sansam spiked", "action": "x", "severity": 0.9,
+                "gathered": True, "quiet": True, "numbers": {"min": 400, "median": 150, "held": 5, "sold_day": 30}}
+    runecloth = {"type": "vendor_arb", "item": 14047, "headline": "Runecloth under vendor", "action": "x", "severity": 0.9,
+                 "numbers": {"profit": 25_500}}
+    loud, quiet = P.split_alerts([knife_spike, knife_drop, magefist, move, gathered, runecloth], set(), kept={7005})
+    assert [a["headline"] for a in loud] == ["Runecloth under vendor"]
+    assert {a["headline"] for a in quiet} >= {"Skinning Knife spiked", "Magefist spiked", "Market moved", "Golden Sansam spiked"}
+    # a spike buyers do take at the price, on stock he holds and does not keep, still gets through
+    sell = {"type": "spike", "item": 3, "headline": "Dye spiked", "action": "x", "severity": 0.9,
+            "numbers": {"min": 20_000, "median": 9_000, "held": 7, "sold_day": 40}}
+    loud, _ = P.split_alerts([sell], set())
+    assert [a["headline"] for a in loud] == ["Dye spiked"]
 
 
 def test_quiet_alerts_show_what_he_holds_before_spikes_on_goods_he_does_not():
