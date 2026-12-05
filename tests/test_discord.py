@@ -246,6 +246,23 @@ def test_status_without_the_dashboard(world, tmp_path):
     assert "didn't answer" in said and "War Chest (play money): 5g, at most 1.0g a wager" in said and "no character" not in said
 
 
+def test_the_quest_log_keeps_a_trip_under_the_floor_to_one_line(world, tmp_path):
+    """A town trip worth less than the floor for selling what he holds isn't today's errand: `quests` says what it
+    comes to in one line and doesn't list the sells (the dashboard and the Quest Log in game do)."""
+    w, fake = world, world["fake"]
+    p = tmp_path / "site" / "data" / "plan.json"
+    plan = json.loads(p.read_text())
+    plan["sell_batch"] = {"count": 1, "posts": 1, "vendor": 0, "gold": 2850, "minutes": 1, "floor": 5000, "clears": False,
+                          "text": "Not worth a trip yet: about 28s 50c in all; a trip is worth it from 50s. "
+                                  "Post 1 item next time you're in town."}
+    p.write_text(json.dumps(plan))
+    warm(w)
+    fake.say(OWNER, "quests")
+    run(w)
+    said = fake.bot_said()
+    assert "**Sell:** Not worth a trip yet: about 28s 50c in all" in said and "Light Leather ×40" not in said
+
+
 def test_read_only_commands_answer_anyone(world):
     w, fake = world, world["fake"]
     warm(w)

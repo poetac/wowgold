@@ -480,7 +480,7 @@ async function viewToday(paint) {
 
   const batch = plan.sell_batch;
   const sellBlock = section("Sell", sells.length ? [
-      batch ? h("p", { class: "batch" }, batch.text) : null,
+      batch ? h("p", { class: batch.clears === false ? "batch muted" : "batch" }, batch.text) : null,
       h("ul", { class: "list" }, sells.map(x => actionItem(`sell:${x.item}`, `sell ${x.name}`,
         [itemLink(x.item, x.name), ` ×${x.qty}`, x.kind === "vendor" ? h("span", { class: "adv" }, "vendor") : null], money(x.price), x.why)))]
     : h("p", { class: "empty" }, (plan.hold || []).length ? `Nothing to post today: ${(plan.hold || []).map(x => x.name).join(", ")} ${(plan.hold || []).length > 1 ? "are" : "is"} on Hold below${(plan.kept || []).length ? "; the rest is your own supplies" : ""}.`

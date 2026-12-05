@@ -50,9 +50,13 @@ def _portfolio(gold=140081):
     return {"gold": gold, "positions": [{"item": i, "name": n, "qty": qty[i]} for i, n in names.items()]}
 
 
-def _plan(**kw):
-    return P.build_plan(SETTINGS, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], kw.get("anomalies", []), [], [], [], [],
+def _plan(settings=SETTINGS, **kw):
+    return P.build_plan(settings, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], kw.get("anomalies", []), [], [], [], [],
                         NOW, meta=META, level=37)
+
+
+# a town trip is worth making from 20s here, so the 28s Thick Armor Kit trip of _plan() is one
+TRIP_20S = S(dict(SETTINGS, alerts={"floor_held_gold": {1: 0.2}}))
 
 
 def test_his_supplies_are_kept_and_the_ah_has_to_beat_the_merchant():
@@ -64,11 +68,11 @@ def test_his_supplies_are_kept_and_the_ah_has_to_beat_the_merchant():
     assert sells["Crystal Basilisk Spine"]["kind"] == "vendor"           # 87c on the AH nets less than 81c +10%
     kit = sells["Thick Armor Kit"]
     assert kit["kind"] == "sell" and "nan" not in kit["why"] and "Post all 2" in kit["why"]
-    assert plan["sell_batch"]["text"].startswith("Post 1 item in one visit")
+    assert _plan(TRIP_20S)["sell_batch"]["text"].startswith("Post 1 item in one visit")
 
 
 def test_next10_fits_ten_minutes_and_never_suggests_a_wager_while_the_war_chest_waits():
-    plan = _plan()
+    plan = _plan(TRIP_20S)
     plan["farm"] = {"loops": [{"profession": "Herbalism", "safe": True, "title": "Herb Grave Moss in Desolace",
                                "detail": "From Shadowprey Village.", "minutes": 8, "gold": 3800, "items": []}], "training": []}
     plan["wagers"] = [{"name": "Thorium Shells", "qty": 50, "entry": 36, "target": 117, "p_hit": 0.4, "ev": 900}]
@@ -686,3 +690,70 @@ def test_a_target_hit_reaches_him_only_when_selling_clears_the_floor(tmp_path):
     lines = [{"item": 4338, "name": "Mageweave Cloth", "qty": 4, "price": 470, "kind": "bet target hit", "why": "x", "gain": -50},
              {"item": 5, "name": "Small Egg", "qty": 80, "price": 449, "kind": "bet target hit", "why": "y", "gain": 19_000}]
     assert d.targets_hit(lines, 5_000) == 1 and "Small Egg" in d.sent[0]["embeds"][0]["title"]
+
+
+def _trip_plan(qty: dict[int, int], level=39, settings=SETTINGS, flips=None):
+    """Cloth, leather and a stack a merchant pays more for, like his bags on Dec 5."""
+    rows = {
+        1: dict(name="Cerulean Dye", min=9494, mkt=9500, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=100),
+        2: dict(name="Bolt of Silk Cloth", min=839, mkt=840, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=100),
+        3: dict(name="Abandoned Leggings", min=12000, mkt=12000, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=900),
+        4: dict(name="Spider's Silk", min=1219, mkt=1220, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=100),
+        5: dict(name="Heavy Leather", min=225, mkt=225, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=25),
+        6: dict(name="Bolt of Woolen Cloth", min=510, mkt=510, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=40),
+        7: dict(name="Light Leather", min=40, mkt=40, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=5),
+        8: dict(name="Linen Cloth", min=20, mkt=20, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=1),
+        9: dict(name="Silk Cloth", min=120, mkt=125, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=150),
+        10: dict(name="Boar Ribs", min=295, mkt=295, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=20),
+    }
+    view = pd.DataFrame.from_dict({i: r for i, r in rows.items() if i in qty}, orient="index").assign(vendor_buy=float("nan"))
+    pf = {"gold": 144739, "positions": [{"item": i, "name": rows[i]["name"], "qty": q} for i, q in qty.items()]}
+    meta = {i: {"class_id": 7} for i in qty}
+    plan = P.build_plan(settings, NOW, view, pd.DataFrame(), pf, [], [], [], [], [], [], [], NOW, meta=meta, level=level)
+    plan["flips"] = flips or []
+    return plan
+
+
+def test_one_floor_per_town_trip_and_every_line_rides_along():
+    """Dec 5: the plan listed the six biggest sells and dropped 14 lines worth 3g 47s, 109 Silk Cloth a merchant
+    pays 1g 64s for among them. The floor now applies to the trip: every line from 3s up joins it, the most gold
+    first, and the short surfaces name six and say how many more."""
+    plan = _trip_plan({1: 7, 2: 29, 3: 1, 4: 8, 5: 16, 6: 7, 7: 52, 8: 43, 9: 109, 10: 1})
+    names = [x["name"] for x in plan["sell"]]
+    assert len(names) == 9 and names[:5] == ["Cerulean Dye", "Bolt of Silk Cloth", "Silk Cloth", "Abandoned Leggings",
+                                             "Spider's Silk"]
+    assert plan["sell"][2]["kind"] == "vendor" and [x["name"] for x in plan["small_stuff"]] == ["Boar Ribs"]   # 2s 95c
+    b = plan["sell_batch"]
+    worth = 7 * 9494 + 29 * 839 + 12000 + 8 * 1219 + 16 * 225 + 7 * 510 + 52 * 40 + 43 * 20
+    assert b["clears"] and b["floor"] == 5_000 and b["posts"] == 8 and b["vendor"] == 1 and b["minutes"] == 4
+    assert b["gold"] == round(worth * 0.95) + 109 * 150 and b["text"].startswith("Post 8 items and vendor 1 in one visit")
+    step = P.next10(plan)["steps"][0]
+    assert step["kind"] == "ah" and step["gold"] == b["gold"] and len(step["items"]) == 9
+    assert step["title"] == "Post 8 items at the auction house, vendor 1"
+    assert "Heavy Leather ×16 and 3 more: about " in step["detail"]
+    sell = next(f for f in P.discord_brief(plan, None)["embeds"][0]["fields"] if f["name"] == b["text"])
+    assert sell["value"].count("\n") == 6 and sell["value"].endswith("…and 3 more on the dashboard")
+    assert plan["headline"].startswith("9 to sell") and plan["minutes"] == 2 + 4
+
+
+def test_a_town_trip_under_the_floor_waits_for_one_worth_making():
+    """Two stacks worth 27s in all: not today's errand at 39 (a trip is worth it from 50s, the floor for selling what
+    he holds). The lines stay on the dashboard and in the Quest Log for his next time in town; his ten minutes, the
+    brief and the headline don't send him to the auction house for them. At 60 the floor is 5g."""
+    plan = _trip_plan({5: 8, 6: 2})                                           # 18s + 10s 20c, before the cut
+    b = plan["sell_batch"]
+    assert not b["clears"] and b["gold"] == round((8 * 225 + 2 * 510) * 0.95) and b["floor"] == 5_000
+    assert b["text"] == ("Not worth a trip yet: about 26s 79c in all; a trip is worth it from 50s. "
+                         "Post 2 items next time you're in town.")
+    assert [s["kind"] for s in P.next10(plan)["steps"]] == ["riding"]
+    assert [f["name"] for f in P.discord_brief(plan, None)["embeds"][0]["fields"]] == []
+    assert plan["headline"] == "2 small sells (not worth a trip yet), 0 to buy, 0 cooldowns, 0 alerts" and plan["minutes"] == 2
+    # a merchant flip on the same visit makes it one: 26s 79c and 25s clear 50s together
+    flips = [{"item": 14047, "name": "Runecloth", "profit": 2_500}]
+    step = P.next10(_trip_plan({5: 8, 6: 2}, flips=flips))["steps"][0]
+    assert step["kind"] == "ah" and step["gold"] == b["gold"] + 2_500 and "Merchant flips: buy Runecloth" in step["detail"]
+    # at 60 the floor is ten times higher (alerts.floor_held_gold): a 13g trip clears, a 4g one waits
+    at60 = S(dict(SETTINGS, alerts={"floor_gold": {1: 1.0, 60: 10.0}, "floor_held_gold": {1: 0.5, 60: 5.0}}))
+    assert _trip_plan({1: 14}, level=60, settings=at60)["sell_batch"]["clears"]
+    assert not _trip_plan({1: 4}, level=60, settings=at60)["sell_batch"]["clears"]
+    assert _trip_plan({1: 4}, level=59, settings=at60)["sell_batch"]["clears"]
