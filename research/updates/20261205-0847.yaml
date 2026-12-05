@@ -1,0 +1,338 @@
+created: '2026-12-05T08:47:06.947753+00:00'
+trigger: session
+data_as_of: '2026-12-05T06:04:00+00:00'
+findings:
+  - type: runup_check
+    title: enchanting mat is running ahead of our Raids unlock assumption
+    summary: 'Median move of 29 enchanting_mat items since the run-up began: +11% vs +3% expected by now. Accepting moves
+      the assumed bump from +16% to +39% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: enchanting_mat
+      items: 29
+      observed_log: 0.1018
+      expected_log: 0.0298
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.enchanting_mat.runup
+        value: 0.331
+        old: 0.15
+    confidence: 0.8
+    impact: high
+    status: pending
+    id: R20261205-0847-01
+  - type: runup_check
+    title: endgame crafting is running behind our Raids unlock assumption
+    summary: 'Median move of 150 endgame_crafting items since the run-up began: +1% vs +3% expected by now. Accepting moves
+      the assumed bump from +8% to +5% (halfway toward what the data shows).'
+    evidence:
+      event: raids-dec9
+      tag: endgame_crafting
+      items: 150
+      observed_log: 0.0067
+      expected_log: 0.0318
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.endgame_crafting.runup
+        value: 0.048
+        old: 0.08
+    confidence: 0.8
+    impact: high
+    status: pending
+    id: R20261205-0847-02
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (30): Minor Arcane Elixir, Frenzy Potion, Greater Discolored
+      Healing Potion and 27 more'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Minor Arcane Elixir:
+          gold_day: 14.7
+          item: 247754
+        Frenzy Potion:
+          gold_day: 14.5
+          item: 250940
+        Greater Discolored Healing Potion:
+          gold_day: 14.5
+          item: 247241
+        Prairie Wolf Pup Carrier:
+          gold_day: 13.5
+          item: 277508
+        Plated Armorfish:
+          gold_day: 13.1
+          item: 286152
+        SAF-T Bomb:
+          gold_day: 13.1
+          item: 260805
+        Spellblasting Potion:
+          gold_day: 12.9
+          item: 250934
+        Elixir of Lesser Spirit:
+          gold_day: 12.4
+          item: 250345
+        'Waylaid Crate: Artisan Ingots':
+          gold_day: 12.3
+          item: 248712
+        EZ-Thro Wrap:
+          gold_day: 12.0
+          item: 260794
+        Raging Raptor Ribs:
+          gold_day: 11.5
+          item: 250073
+        SAF-T Bell:
+          gold_day: 11.4
+          item: 260799
+        Greater Mender's Potion:
+          gold_day: 10.4
+          item: 250947
+        Flash Powder:
+          gold_day: 10.0
+          item: 5140
+        Potion of Predatory Senses:
+          gold_day: 9.9
+          item: 250327
+        Elixir of Minor Spirit:
+          gold_day: 9.8
+          item: 250344
+        'Waylaid Crate: Expert Curiosities':
+          gold_day: 9.7
+          item: 248694
+        Superior Poultice:
+          gold_day: 9.6
+          item: 255718
+        'Waylaid Crate: Artisan Curiosities':
+          gold_day: 9.5
+          item: 248699
+        'Waylaid Crate: Journeyman Ore':
+          gold_day: 9.4
+          item: 248687
+        Minor Cleric's Elixir:
+          gold_day: 9.2
+          item: 250330
+        Royal Tea:
+          gold_day: 9.2
+          item: 249866
+        'Waylaid Crate: Expert Ore':
+          gold_day: 8.9
+          item: 248692
+        Scroll of Imbue Greater Frost:
+          gold_day: 8.9
+          item: 277501
+        Scroll of Imbue Greater Flame:
+          gold_day: 8.2
+          item: 277500
+        SAF-T Casing:
+          gold_day: 7.8
+          item: 260804
+        Mrrggl Smrrthle:
+          gold_day: 7.6
+          item: 249873
+        Surgical Tourniquet:
+          gold_day: 7.4
+          item: 255722
+        'Waylaid Crate: Artisan Ore':
+          gold_day: 7.4
+          item: 248697
+        EZ-Thro Copper Bomb XL:
+          gold_day: 7.2
+          item: 260795
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Minor Arcane Elixir | elixir | Forever-only (not in Classic); found by the Forever watch at about 15g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Frenzy Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 15g a day
+      - op: universe_add
+        group: forever_new
+        line: Greater Discolored Healing Potion | potion | Forever-only (not in Classic); found by the Forever watch at 
+          about 14g a day
+      - op: universe_add
+        group: forever_new
+        line: Prairie Wolf Pup Carrier | collectible | Forever-only (not in Classic); found by the Forever watch at 
+          about 14g a day
+      - op: universe_add
+        group: forever_new
+        line: Plated Armorfish | food | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - op: universe_add
+        group: forever_new
+        line: Spellblasting Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 13g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Elixir of Lesser Spirit | elixir | Forever-only (not in Classic); found by the Forever watch at about 12g 
+          a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Artisan Ingots | consumable | Forever-only (not in Classic); found by the Forever watch at about
+          12g a day'
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Wrap | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 12g a
+          day
+      - op: universe_add
+        group: forever_new
+        line: Raging Raptor Ribs | food | Forever-only (not in Classic); found by the Forever watch at about 12g a day
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Bell | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 11g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Greater Mender's Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 10g 
+          a day
+      - op: universe_add
+        group: forever_new
+        line: Flash Powder | | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - op: universe_add
+        group: forever_new
+        line: Potion of Predatory Senses | elixir | Forever-only (not in Classic); found by the Forever watch at about 
+          10g a day
+      - op: universe_add
+        group: forever_new
+        line: Elixir of Minor Spirit | elixir | Forever-only (not in Classic); found by the Forever watch at about 10g a
+          day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Expert Curiosities | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 10g a day'
+      - op: universe_add
+        group: forever_new
+        line: Superior Poultice | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 10g a
+          day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Artisan Curiosities | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 9g a day'
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Journeyman Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about
+          9g a day'
+      - op: universe_add
+        group: forever_new
+        line: Minor Cleric's Elixir | elixir | Forever-only (not in Classic); found by the Forever watch at about 9g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Royal Tea | food | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Expert Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about
+          9g a day'
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Imbue Greater Frost | consumable | Forever-only (not in Classic); found by the Forever watch at 
+          about 9g a day
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Imbue Greater Flame | consumable | Forever-only (not in Classic); found by the Forever watch at 
+          about 8g a day
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Casing | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 8g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Mrrggl Smrrthle | food | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - op: universe_add
+        group: forever_new
+        line: Surgical Tourniquet | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 7g 
+          a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Artisan Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about
+          7g a day'
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Copper Bomb XL | device | Forever-only (not in Classic); found by the Forever watch at about 7g a 
+          day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261205-0847-03
+  - title: 21 Forever-only goods go on the list with real tags (the Forever watch's first finding, sorted by hand)
+    summary: "The Forever watch found 30 Forever-only goods trading 5g a day or more on house 114 (Nov 27 - Dec 3) and not
+      on the list. These 21 have a demand this session could name from what they are; the other 9 are left off: jewelry and
+      gems with one to 21 sales a week (Gold Ring, Silver Necklace, Huge Quartz Gem, Gold Nugget), two batteries and the Plague
+      Doctor's Laboratory whose use is not known and EZ-Thro Grenade (declined on Dec 5). Gold a day is sales at the median
+      lowest price, from the daily rows."
+    evidence:
+      source: research update 20261205-0651 (R20261205-0651-03), daily rows of house 114
+    confidence: 0.6
+    impact: medium
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Superior Spellblasting Potion | raid_caster pvp_consumable | Forever-only; ~77g a day traded (Dec 5)
+      - op: universe_add
+        group: forever_new
+        line: Dimensional Transporter - Mt. Hyjal | hyjal_raid collectible | Forever Engineering 300 teleporter to Mount
+          Hyjal; ~43g a day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Thorium Grenade | raid_consumable pvp_consumable | Forever explosive; ~43g a day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Dark Bomb | raid_consumable pvp_consumable | Forever explosive; ~17g a day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Shell | endgame_crafting | Forever explosive part; ~20g a day
+      - op: universe_add
+        group: forever_new
+        line: EZ-Thro Fireproof Fuse | endgame_crafting | reagent of Ez-Thro Dynamite II; ~36g a day
+      - op: universe_add
+        group: forever_new
+        line: Unsanctified Grenade | pvp_consumable | Forever explosive; ~25g a day
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Dynamite | leveling | Forever explosive; ~20g a day
+      - op: universe_add
+        group: forever_new
+        line: Potion of Venomous Blood | pvp_consumable | Forever potion; ~19g a day
+      - op: universe_add
+        group: forever_new
+        line: Caustic Smog Potion | pvp_consumable | Forever Merchant's Favor potion; ~19g a day
+      - op: universe_add
+        group: forever_new
+        line: Elixir of Lesser Intellect | leveling | Forever elixir; ~17g a day
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Greater Cryoblast | leveling | Forever scroll; ~29g a day
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Imbue Precision | leveling | Forever scroll; ~25g a day
+      - op: universe_add
+        group: forever_new
+        line: A Little Somethin' | leveling | Forever food; ~37g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Root Tea | leveling | Forever drink (Dec 1 hotfix: drinks +25%); ~33g a day'
+      - op: universe_add
+        group: forever_new
+        line: Spicy Smoothie | leveling | Forever drink; ~26g a day
+      - op: universe_add
+        group: forever_new
+        line: Plain Ol' Paletusk | leveling | Forever food; ~24g a day
+      - op: universe_add
+        group: forever_new
+        line: Bear Brisket | leveling | Forever food; ~22g a day
+      - op: universe_add
+        group: forever_new
+        line: Hoof-Shaped Foot Pedal | profession_leveling | Forever Engineering part; ~29g a day
+      - op: universe_add
+        group: forever_new
+        line: Scarce Herb Seeds | farm_herb | Forever herb seeds; ~17g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Apprentice Curiosities | rep_grind | Forever trade-faction crate; ~36g a day'
+    type: external
+    status: pending
+    id: R20261205-0847-04
