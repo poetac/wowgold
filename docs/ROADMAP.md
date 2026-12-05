@@ -6,7 +6,7 @@ Refreshed Dec 5, 2026: the items done since Nov 28 are struck below or gone (the
 run checks, craft plans from synced recipes).
 
 ## Now (the next sprint picks from these)
-1. **The scheduled studies run again, and say when they don't.** Nothing from the daily study has landed since
+1. ~~**The scheduled studies run again, and say when they don't.**~~ Picked Dec 5 and done (STATUS). Nothing from the daily study has landed since
    Nov 30 (STATUS "Where things stand"); the raid unlock study (Dec 16) and the lifecycle scorings (Jan-Mar) carry
    the same "push to main" instruction. Fire one run by hand and read why it fails; move every prompt to a branch
    and a pull request (merged when CI is green); add a health line that tells him when a scheduled study has not

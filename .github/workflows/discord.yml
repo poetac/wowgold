@@ -182,6 +182,7 @@ jobs:
       # pushed with the next step), never once per run. It runs only when this workflow runs: a sleeping Mac starts
       # nothing; the outside tick (tick.yml, docs/ALWAYS-ON.md) keeps it running then, and GitHub's rare scheduled runs.
       # tick-runs.json: the outside tick's newest runs, so a scheduler gone quiet is seen however busy the others are.
+      # study-commits.json: the daily study's last writes to research/AGENDA.md, so a study gone quiet is said once.
       - name: Health check
         if: steps.todo.outputs.setup == 'true'
         continue-on-error: true
@@ -191,7 +192,9 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" > runs.json || true
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/runs?per_page=30" > collect-runs.json || true
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tick.yml/runs?per_page=5" > tick-runs.json || true
-          python -m wowgold health --runs runs.json --runs collect-runs.json --runs tick-runs.json --notify
+          gh api "repos/$GITHUB_REPOSITORY/commits?path=research/AGENDA.md&per_page=5" > study-commits.json || true
+          python -m wowgold health --runs runs.json --runs collect-runs.json --runs tick-runs.json \
+            --study-commits study-commits.json --notify
 
       - name: Push what was said
         if: steps.todo.outputs.setup == 'true'

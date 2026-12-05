@@ -225,3 +225,53 @@ def test_a_stale_gap_names_what_is_alive_and_a_quiet_outside_tick_is_said_once(t
     assert "outside tick" in health.text(rep)
     gone = health.report(st, now=last + timedelta(hours=49), runs=ticks)     # turned off on purpose: not a problem
     assert not any(p["key"].startswith("tick_quiet") for p in gone["problems"])
+
+
+def _commit(at: str) -> dict:
+    return {"sha": at, "commit": {"committer": {"date": at}, "author": {"date": at}}}
+
+
+def test_a_quiet_daily_study_is_said_once_and_only_while_it_runs(tmp_path):
+    # Dec 1-5, 2026: the daily study's scheduled task ran nothing; its last write to the agenda was Nov 30, 22:20 UTC
+    st = _store(tmp_path)
+    _snapshots(st, _dec1(hole=()))
+    commits = [_commit("2026-11-30T22:20:00Z"), _commit("2026-11-30T21:50:00Z")]
+    fresh = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)          # 14 hours later: nothing to say yet
+    rep = health.report(st, now=fresh, study_commits=commits)
+    assert not [p for p in rep["problems"] if p["key"].startswith("study_quiet")]
+    assert rep["study"]["last"].startswith("2026-11-30T22:20")
+
+    disc = FakeDiscord(st)
+    late = datetime(2026, 12, 2, 11, 0, tzinfo=UTC)           # 36.7 hours: said, once however often it is checked
+    for h in range(3):
+        rep = health.report(st, now=late + timedelta(hours=h), study_commits=commits)
+        health.notify(rep, disc)
+    said = [m for m in disc.sent if "daily study" in m["embeds"][0]["title"]]
+    assert len(said) == 1 and "research/AGENDA.md" in said[0]["embeds"][0]["description"]
+    assert "daily study: last wrote" in health.text(rep)
+
+    # a new write ends the episode; a later silence is a new one
+    commits = [_commit("2026-12-05T22:30:00Z")] + commits
+    assert not [p for p in health.report(st, now=datetime(2026, 12, 6, 12, 0, tzinfo=UTC), study_commits=commits)["problems"]
+                if p["key"].startswith("study_quiet")]
+    # unread commits (the API call failed), or after the study's last day: nothing is said
+    assert health.report(st, now=late, study_commits=None)["study"] is None
+    assert health.report(st, now=datetime(2026, 12, 20, tzinfo=UTC), study_commits=commits[1:])["study"] is None
+
+
+def test_health_command_reads_the_study_commits_and_ignores_an_error_answer(tmp_path, monkeypatch, capsys):
+    from wowgold.cli import main
+
+    st = _store(tmp_path)
+    _snapshots(st, _dec1(hole=())[:3])
+    monkeypatch.setenv("WOWGOLD_DATA", str(tmp_path / "d"))
+    monkeypatch.setenv("WOWGOLD_CACHE", str(tmp_path / "c"))
+    f = tmp_path / "study.json"
+    f.write_text(json.dumps([_commit("2026-11-30T22:20:00Z")]))
+    assert main(["health", "--json", "--study-commits", str(f)]) == 0
+    rep = json.loads(capsys.readouterr().out)
+    if rep["study"] is not None:                              # only while the study runs (to Dec 17 UTC)
+        assert rep["study"]["last"].startswith("2026-11-30T22:20")
+    f.write_text(json.dumps({"message": "Bad credentials"}))
+    assert main(["health", "--json", "--study-commits", str(f)]) == 0
+    assert json.loads(capsys.readouterr().out)["study"] is None

@@ -393,7 +393,14 @@ def cmd_health(a) -> int:
             print(f"runs file {f}: {type(exc).__name__}", file=sys.stderr)
             continue
         runs = (runs or []) + list((d.get("workflow_runs") if isinstance(d, dict) else d) or [])
-    rep = report(store, settings, runs=runs)
+    study = None
+    if a.study_commits:
+        try:
+            d = json.loads(Path(a.study_commits).read_text(encoding="utf-8"))
+            study = d if isinstance(d, list) else None
+        except (OSError, ValueError) as exc:     # unread: the study check stays silent rather than guess
+            print(f"study commits file {a.study_commits}: {type(exc).__name__}", file=sys.stderr)
+    rep = report(store, settings, runs=runs, study_commits=study)
     print(json.dumps(rep, indent=1, default=str) if a.json else text(rep))
     if a.notify:
         from .alerts import Discord
@@ -561,6 +568,7 @@ def main(argv: list[str] | None = None) -> int:
 
     he = sub.add_parser("health", help="how fresh the data is, missed snapshot hours, failing workflows")
     he.add_argument("--runs", action="append", help="a saved Actions runs API answer (repeatable)")
+    he.add_argument("--study-commits", help="a saved commits API answer for research/AGENDA.md (the daily study)")
     he.add_argument("--json", action="store_true")
     he.add_argument("--notify", action="store_true", help="post each new problem to Discord once")
     he.add_argument("--strict", action="store_true", help="exit 1 when there is a problem worth an alert")

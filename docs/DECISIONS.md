@@ -890,6 +890,16 @@ keeps its own rule: its daily block commits to its main.
   token cannot delete refs, and a branch is deleted only when a merged pull request ends at its current commit, so a
   branch still being worked on, or one without a pull request (`weekly-squash`), is never touched.
 
+## 2026-12-05: the scheduled studies publish through pull requests, and a quiet study is said
+Owner's pick (Dec 5, decision card): fix the scheduled studies first. The daily study's scheduled task delivered no
+run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing said so for four days. Two changes:
+- **Every scheduled prompt publishes through a branch and a pull request**, squash-merged by the session when CI is
+  green, as docs/DEVELOPING.md asks of every change (they said "push to main", written before Dec 3). The private
+  lab's daily block still commits to the lab's main (its own rule), with a branch and pull request if that is refused.
+- **Nixxle's health check says once when the daily study has not written to research/AGENDA.md for 36 hours**, while
+  the study runs (to Dec 17 UTC). Every run writes a dated line there, even on a day with nothing new, so silence
+  means it did not run or could not publish. One message per silence, like the other health alerts.
+
 ## 2026-12-05: leveling mode for alerts (owner: "keep pushing forward" on the Dec 4 plan)
 - **Until 60 Discord stays nearly silent** (`alerts.mode: auto`, leveling below `alerts.gold_level` 60). Buy-side
   ideas (crash, cross_house, cap_arb) are quiet lines even once the War Chest opens at riding: buying to relist ties
