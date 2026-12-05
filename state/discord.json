@@ -475,6 +475,11 @@
    "kind": "research",
    "posted": "2026-12-05T07:22:37.656340+00:00",
    "target": "R20261205-0651-09"
+  },
+  "1578896771629719684": {
+   "kind": "research",
+   "posted": "2026-12-05T22:12:04.159911+00:00",
+   "target": "R20261205-2159-01"
   }
  },
  "cursor": "1578773764169269309",
@@ -488,20 +493,10 @@
   "11-28 05:03 diagnosis: Nixxle isn't in any server yet. Finish the invite: Developer Portal > OAuth2 > URL Generator, tick 'bot' and the permissions, open the generated link, pick your server, Authorize."
  ],
  "greeted": true,
- "last_change": "2026-12-05T22:12:00.587965+00:00",
+ "last_change": "2026-12-05T22:12:04.159911+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
@@ -573,6 +568,7 @@
   "research:R20261205-0651-07": "1578672940063526969",
   "research:R20261205-0651-08": "1578672944845164706",
   "research:R20261205-0651-09": "1578672948745601138",
+  "research:R20261205-2159-01": "1578896771629719684",
   "wager:event:14047:2026-11-28": "1576103949927325697",
   "wager:event:15997:2026-11-27": "1576103902313586849",
   "wager:event:15997:2026-11-28": "1576103902313586849",
