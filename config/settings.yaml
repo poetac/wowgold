@@ -132,7 +132,7 @@ selling:
   # The other houses' price (research H7, Supported Dec 5, 2026; src/wowgold/crosshouse.py). true: a good 18% or more
   # under the other houses waits a day (not while saving for riding), one 22% or more over them is sold even low in
   # its own week. false: the market page and the sell lines only show the gap. The owner's switch (research finding).
-  cross_house: false
+  cross_house: true
 
 bets:
   min_expected_return: 0.15   # after the AH cut and deposit risk
@@ -175,8 +175,7 @@ alerts:
   # for mute_hours; a kind he keeps turning down (min_down 👎 on min_days market days, and P(usefulness < low) at
   # least demote_p under a Beta(prior) with a half_life_days fade) goes to the dashboard, one in 1/probe still sent as
   # a check, back once P falls under restore_p. Floors move only by research finding. Off: enabled: false.
-  feedback: {enabled: true, prior: [3, 2], low: 0.35, demote_p: 0.65, restore_p: 0.40, min_down: 4, min_days: 3,
-             probe: 0.25, mute_hours: 72, half_life_days: 30}
+  feedback: {enabled: true, prior: [3, 2], low: 0.35, demote_p: 0.65, restore_p: 0.40, min_down: 4, min_days: 3, probe: 0.25, mute_hours: 72, half_life_days: 30}
   max_per_run: 8
   mention_on_urgent: false
   # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales
