@@ -519,6 +519,7 @@ groups:
     items:
       - 'Fel Leather | crafted_tier_mat endgame_crafting raid_consumable | Forever: crafted leather and mail tier pieces need 12-24'
       - Malleable Essence of Nature | crafted_tier_mat enchanting_mat | only from disenchanting Hyjal Summit or Barrow Deeps loot; buys the crafted tier recipes and goes into each piece
+      - Elemental Flux | crafted_tier_mat endgame_crafting | Blacksmithing crafted tier (1 per Justice piece, datamined Dec 3); a Thorium Brotherhood merchant good in Classic
   - id: raid_ammo
     tags: []
     items:
@@ -641,6 +642,7 @@ groups:
       - 'Red Woolen Bag | bag sticky_demand leveling | Tailoring: 5 Bolt of Woolen Cloth, 1 Red Dye, 1 Fine Thread'
       - 'Enchanted Runecloth Bag | bag sticky_demand | Tailoring: 5 Bolt of Runecloth, 2 Greater Eternal Essence, 2 Rune Thread'
       - 'Woolen Reagent Bag | bag sticky_demand leveling | Tailoring: 3 Bolt of Woolen Cloth, 1 Fine Thread, 1 Cerulean Dye'
+      - 'Darkmoon Storage Box | bag | Forever Faire bag (14 slots, bind on equip) for 50 Darkmoon Prize Tickets: supply each Faire week'
   - id: cooking_mats
     tags: []
     items:
@@ -1151,3 +1153,57 @@ groups:
       - 'Disgusting Oozeling | collectible | promoted automatically: about 49g a day traded'
       - 'SAF-T Clever Dynamite | device | promoted automatically: about 148g a day traded'
       - 'Big Bag of Enchantment | bag | promoted automatically: about 87g a day traded'
+  - id: forever_new
+    tags: []
+    items:
+      - Minor Arcane Elixir | elixir | Forever-only (not in Classic); found by the Forever watch at about 15g a day
+      - Frenzy Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 15g a day
+      - Greater Discolored Healing Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 14g a day
+      - Prairie Wolf Pup Carrier | collectible | Forever-only (not in Classic); found by the Forever watch at about 14g a day
+      - Plated Armorfish | food | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - SAF-T Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - Spellblasting Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - Elixir of Lesser Spirit | elixir | Forever-only (not in Classic); found by the Forever watch at about 12g a day
+      - 'Waylaid Crate: Artisan Ingots | consumable | Forever-only (not in Classic); found by the Forever watch at about 12g a day'
+      - EZ-Thro Wrap | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 12g a day
+      - Raging Raptor Ribs | food | Forever-only (not in Classic); found by the Forever watch at about 12g a day
+      - SAF-T Bell | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 11g a day
+      - Greater Mender's Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Flash Powder | | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Potion of Predatory Senses | elixir | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Elixir of Minor Spirit | elixir | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - 'Waylaid Crate: Expert Curiosities | consumable | Forever-only (not in Classic); found by the Forever watch at about 10g a day'
+      - Superior Poultice | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - 'Waylaid Crate: Artisan Curiosities | consumable | Forever-only (not in Classic); found by the Forever watch at about 9g a day'
+      - 'Waylaid Crate: Journeyman Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about 9g a day'
+      - Minor Cleric's Elixir | elixir | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - Royal Tea | food | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - 'Waylaid Crate: Expert Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about 9g a day'
+      - Scroll of Imbue Greater Frost | consumable | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - Scroll of Imbue Greater Flame | consumable | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - SAF-T Casing | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - Mrrggl Smrrthle | food | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - Surgical Tourniquet | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 7g a day
+      - 'Waylaid Crate: Artisan Ore | consumable | Forever-only (not in Classic); found by the Forever watch at about 7g a day'
+      - EZ-Thro Copper Bomb XL | device | Forever-only (not in Classic); found by the Forever watch at about 7g a day
+      - Superior Spellblasting Potion | raid_caster pvp_consumable | Forever-only; ~77g a day traded (Dec 5)
+      - Dimensional Transporter - Mt. Hyjal | hyjal_raid collectible | Forever Engineering 300 teleporter to Mount Hyjal; ~43g a day
+      - EZ-Thro Thorium Grenade | raid_consumable pvp_consumable | Forever explosive; ~43g a day
+      - EZ-Thro Dark Bomb | raid_consumable pvp_consumable | Forever explosive; ~17g a day
+      - EZ-Thro Shell | endgame_crafting | Forever explosive part; ~20g a day
+      - EZ-Thro Fireproof Fuse | endgame_crafting | reagent of Ez-Thro Dynamite II; ~36g a day
+      - Unsanctified Grenade | pvp_consumable | Forever explosive; ~25g a day
+      - SAF-T Dynamite | leveling | Forever explosive; ~20g a day
+      - Potion of Venomous Blood | pvp_consumable | Forever potion; ~19g a day
+      - Caustic Smog Potion | pvp_consumable | Forever Merchant's Favor potion; ~19g a day
+      - Elixir of Lesser Intellect | leveling | Forever elixir; ~17g a day
+      - Scroll of Greater Cryoblast | leveling | Forever scroll; ~29g a day
+      - Scroll of Imbue Precision | leveling | Forever scroll; ~25g a day
+      - A Little Somethin' | leveling | Forever food; ~37g a day
+      - 'Root Tea | leveling | Forever drink (Dec 1 hotfix: drinks +25%); ~33g a day'
+      - Spicy Smoothie | leveling | Forever drink; ~26g a day
+      - Plain Ol' Paletusk | leveling | Forever food; ~24g a day
+      - Bear Brisket | leveling | Forever food; ~22g a day
+      - Hoof-Shaped Foot Pedal | profession_leveling | Forever Engineering part; ~29g a day
+      - Scarce Herb Seeds | farm_herb | Forever herb seeds; ~17g a day
+      - 'Waylaid Crate: Apprentice Curiosities | rep_grind | Forever trade-faction crate; ~36g a day'
