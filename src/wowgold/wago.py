@@ -273,6 +273,7 @@ def sync(store, cache_dir: Path | str, now: datetime | None = None, fetch: Fetch
     latest = latest_build(fetch)
     if state.get("build") == latest["version"] and not force:
         state["checked"] = now.isoformat(timespec="seconds")
+        _check_test_builds(fetch, state, now)
         store.write_json(STATE, state)
         return {"status": "unchanged", "build": latest["version"]}
     if state.get("build"):
@@ -327,11 +328,45 @@ def sync(store, cache_dir: Path | str, now: datetime | None = None, fetch: Fetch
         log.warning("wago cooldowns skipped: %s", exc.__class__.__name__)
     _prune(cache, keep=newest["version"])
     state = {"build": newest["version"], "created_at": newest.get("created_at"), "checked": seen_live,
-             "builds_read": [b["version"] for b in todo], "credit": CREDIT}
+             "builds_read": [b["version"] for b in todo], "credit": CREDIT,
+             **{k: state[k] for k in ("test_builds", "test_checked") if k in state}}
+    _check_test_builds(fetch, state, now)
     store.write_json(STATE, state)
     return {"status": "new build", "build": newest["version"], "builds_read": len(todo), "rows": len(rows_out),
             "price_changes": len(changes_out), "new_items": len(new_out), "caps_corrected": caps,
             "cooldowns": {COOLDOWN_SPELLS[k]: v for k, v in cd.items()}}
+
+
+def test_products(builds: dict) -> dict[str, dict]:
+    """Forever products on wago.tools other than the live one (a test realm, a beta): product -> its newest build.
+    A test realm entry appeared in the Battle.net launcher on Nov 30, 2026; its product name on wago.tools is not
+    known yet, so any product whose name starts with the live one's counts."""
+    out = {}
+    for product, rows in (builds or {}).items():
+        if not isinstance(product, str) or product == PRODUCT or not product.startswith(PRODUCT) or not isinstance(rows, list):
+            continue
+        live = [b for b in rows if isinstance(b, dict) and b.get("version") and not b.get("is_bgdl")]
+        if live:
+            b = max(live, key=lambda b: build_number(str(b["version"])))
+            out[product] = {"version": str(b["version"]), "created_at": _iso(b.get("created_at"))}
+    return out
+
+
+def _check_test_builds(fetch: Fetch, state: dict, now: datetime, every_hours: float = 24) -> None:
+    """Once a day, note Forever's test builds in the state (research's forever_watch reports a new one). One call to
+    /api/builds; a failure is logged and never stops the sync."""
+    try:
+        last = datetime.fromisoformat(str(state.get("test_checked")))
+        if (now - last).total_seconds() < every_hours * 3600:
+            return
+    except ValueError:
+        pass
+    try:
+        state["test_builds"] = test_products(json.loads(fetch(f"{BASE}/api/builds")))
+    except Exception as exc:  # optional: never fail the sync for it
+        log.warning("wago test builds skipped: %s", exc.__class__.__name__)
+        return
+    state["test_checked"] = now.isoformat(timespec="seconds")
 
 
 def correct_vendor_caps(store, rows: dict[int, dict]) -> int:

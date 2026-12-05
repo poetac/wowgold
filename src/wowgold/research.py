@@ -720,6 +720,15 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
                                 known=asked_adds(ctx["paths"].research / "updates", ctx["paths"].research / "decisions.jsonl")
                                 | added_names(ctx.get("external") or []),
                                 skip_prefixes=ctx["settings"].get("research.scout_skip_prefixes", []) or [])
+    # Goods and changes Classic never had (forever_watch.py): a lower bar than the scouting report, first listings,
+    # new client builds, renamed Classic items, test builds. Names the scouting report just proposed are not repeated.
+    if ctx.get("forever_watch", True):
+        from . import forever_watch
+
+        findings += forever_watch.find_all(
+            ctx, known=asked_adds(ctx["paths"].research / "updates", ctx["paths"].research / "decisions.jsonl")
+            | added_names(ctx.get("external") or []) | added_names(findings), vendor=vendor,
+            skip_prefixes=ctx["settings"].get("research.scout_skip_prefixes", []) or [])
     findings += find_derived_tags(ctx.get("recipes") or [], ctx["universe"], ctx["meta"], vendor=vendor,
                                   declined=declined_tags(ctx["paths"].research / "decisions.jsonl"),
                                   inherited=inherited_tags(ctx["paths"].research / "decisions.jsonl"))

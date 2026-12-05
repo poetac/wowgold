@@ -321,7 +321,13 @@ def _write_vendor_client(store: Store, data: dict) -> None:
 
 
 def _merge_client_items(store: Store, items) -> int:
-    """Names the addon got from the game client. They replace offline (Classic dataset) entries, never API ones."""
+    """Names the addon got from the game client. They replace offline (Classic dataset) entries and lines that carry
+    no name (the API's "missing" marker), never API ones.
+
+    Until Dec 5 a "missing" line counted as known: the item API has none of Forever's new gear, so it said "missing"
+    first, and every name the addon later read for those items was dropped. 219 items the addon had named (about
+    7,300g a day traded on house 114, the Forever-only gear and recipes the scouting reports could not see) stayed
+    "item N" on every screen."""
     from .metadata import client_item
 
     if not isinstance(items, dict) or not items:
@@ -336,7 +342,8 @@ def _merge_client_items(store: Store, items) -> int:
         if not isinstance(c, dict) or not isinstance(c.get("n"), str) or not c["n"].strip():
             continue
         cur = meta.get(i)
-        if cur is None or (cur.get("source") == "wow-classic-items") or (cur.get("source") == "client" and cur.get("name") != c.get("n")):
+        if (cur is None or not cur.get("name") or cur.get("source") == "wow-classic-items"
+                or (cur.get("source") == "client" and cur.get("name") != c.get("n"))):
             rows.append(client_item(i, c))
     return store.add_items_meta(rows) if rows else 0
 

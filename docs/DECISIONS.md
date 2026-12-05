@@ -912,3 +912,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - Not done, from the Dec 4 plan: a separate "your town batch is worth Xg" message (the morning brief already leads
   with the batch) and event-hold messages (the brief's next-event note carries them). The Discord alert for those
   waits until the brief proves not enough.
+
+## 2026-12-05: the Forever watch (owner: the list must not miss what Classic never had or what Forever changed)
+- **What Forever adds or changes is looked for every research run, from our own data**, not left to a session to
+  remember: Forever-only goods trading 5g a day or more and not on the list, first listings, items a new client build
+  adds, curated names whose Classic item Forever renamed, and Forever test builds on wago.tools
+  (`src/wowgold/forever_watch.py`). They are findings like the rest: nothing changes the list unless the owner
+  accepts it (rule 5). The audit behind it: `docs/notes/forever-gap-audit-2026-12-05.md`.
+- **"Forever-only" is an id with no line in the Classic dataset** (the id range above 24283 when the dataset is
+  missing). Ids Forever took from Season of Discovery count as Forever-only: Classic never had them.
+- **Its gold a day comes from the daily rows**, which cover every item, not from the market view's hourly sales,
+  which only cover items in hourly tracking and read 0 for an item that dropped out of it. The general scouting
+  report (`new_mover`) still reads the view; changing it is a separate decision.
+- **The bar is 5g a day**, a quarter of the scouting report's 20g: a new good starts small, and the owner said the
+  list matters more than the noise of a few extra lines to decline.
+- **The addon's names win over the API's "missing" line** (a bug, fixed): 219 Forever items had stayed "item N".

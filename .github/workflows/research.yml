@@ -91,9 +91,11 @@ jobs:
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$FILE")" >> "$GITHUB_OUTPUT"
 
-      - name: Keep the news watcher's memory on the data branch
+      - name: Keep the news watcher's and the Forever watch's memory on the data branch
         if: steps.skip.outputs.skip != 'true'
-        run: bash .github/scripts/commit-push.sh -C datastore -b data -m "research - news seen" -p state/news_seen.json
+        run: >-
+          bash .github/scripts/commit-push.sh -C datastore -b data -m "research - news seen, Forever watch"
+          -p state/news_seen.json -p state/forever_watch.json
 
       - name: Commit the update
         if: steps.skip.outputs.skip != 'true'
