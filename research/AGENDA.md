@@ -318,6 +318,33 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   list pairs that move together and share neither a recipe nor a tag.
 - **B3 What follows a "supply fell" alert.** The plan raises them; score each against the price 1 and 3 days on.
 - **H8 in time.** Does a jump in a writ's listings come before a rise in the sales of its good on the same house?
+- **C1 Does crafted Tier 1 pull its inputs?** (Stated Dec 5, 2026, before the raids open; research/history/phases.md.)
+  The datamined crafted Tier 1 needs Malleable Essence of Nature from disenchanted Hyjal Summit and Barrow Deeps gear,
+  so its pull on the other inputs can only start after the first kills. House 114, commodities, lowest listing
+  (`min_med`, days with 6 hours or more). Group: Rugged Leather, Rugged Hide, Cured Rugged Hide, Enchanted Leather,
+  Runecloth, Bolt of Runecloth, Mooncloth, Felcloth, Heavy Thorium Bar (and the essence itself if it is listed: its
+  first listed day is recorded, not scored). Control: commodities with no raid and no `crafted_tier_mat` tag, at
+  least 20 units listed on both windows. Per-day reading: the group's median log change from the base window to that
+  day minus the control's. Base: market days Dec 1-8; outcome: Jan 5-11; scored Jan 12 (the lifecycle scoring day)
+  with rule 4's item range and rule 7's day-level ranges. **Supported** if the difference is +0.10 or more and both
+  ranges exclude zero: the hold-leather advice stands and the `crafted_tier_mat` profile (runup 0.2, peak 21 days)
+  goes to the owner as confirmed; **dropped** if the item range lies inside -0.05 to +0.05: the advice is withdrawn
+  and a smaller profile is proposed; anything else is undecided and is read again Feb 1.
+- **C2 How fast does the raid run-up fade?** (Stated Dec 5, 2026; research/history/phases.md.) The prior keeps half
+  of a raid unlock's lift after 21 days (`persist: 0.50`); Classic guides said stockpiles burned through in about two
+  raid weeks. House 114, the same control as C1. Group: commodities whose raid tag's ramp ends the day before the
+  unlock (E1's "raid" group), and the flask herbs (Dreamfoil, Mountain Silversage, Golden Sansam, Gromsblood,
+  Plaguebloom, Icecap, Black Lotus). Per-day reading: the group's median log level against Nov 24-27, minus the
+  control's. The run-up's size is the reading on Dec 8; the answer is the first market week after Dec 9 whose
+  seven-day median reading is under half of it, and the first under 0.10 (the spring buy window opens there). Read in
+  each Sunday's weekly session from Dec 20; final Feb 1. **The prior holds** if half of the lift is still there on
+  Dec 30 (both ranges above half of Dec 8's reading); **faster than the prior** if the reading is under half by Dec 30
+  with its range under it: a shorter `decay_days` or a smaller `persist` goes to the owner as a finding. Whatever
+  the verdict, the week counts go into phases.md as the timing of the spring stock window.
+- **C3 The test realm as the earliest signal.** (Stated Dec 5, 2026.) From January, the weekly research session reads
+  the test realm's client builds (the same `wago` tables, the PTR product) for new items, recipes and spells. A new
+  raid consumable, resistance good or crafting material gets a stated test here before its update ships, and its
+  first price is the day it appears in a live build's tables. Nothing is bought on a datamine (play money rules).
 
 ## What gets built when a bar is met
 - **The flip board** (owner, Nov 29: "an interface for executing quick flips ... a fast paced desktop session").
