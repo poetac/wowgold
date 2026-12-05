@@ -20603,3 +20603,4 @@
 {"fetched": "2026-12-05", "id": 14328, "missing": true}
 {"binding": null, "buy": 7797, "class": "Weapon", "class_id": 2, "equippable": true, "fetched": "2026-12-05", "id": 925, "inv_type": "WEAPONMAINHAND", "level": 25, "name": "Flail", "quality": "COMMON", "req_level": 20, "sell": 1559, "stackable": false, "subclass": "Mace", "subclass_id": 4}
 {"binding": null, "buy": 19192, "class": "Weapon", "class_id": 2, "equippable": true, "fetched": "2026-12-05", "id": 2524, "inv_type": "WEAPONMAINHAND", "level": 34, "name": "Truncheon", "quality": "COMMON", "req_level": 29, "sell": 3838, "stackable": false, "subclass": "Mace", "subclass_id": 4}
+{"fetched": "2026-12-05", "id": 281993, "missing": true}

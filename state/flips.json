@@ -1,1 +1,1 @@
-{"flips": [], "generated": "2026-12-05T05:17:12+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-05T05:05:00+00:00"}
+{"flips": [{"buy_under": 118, "cheapest": 118, "item": 5530, "listings": 1, "name": "Blinding Powder", "profit": 1001, "share": 0.061, "units": 143, "vendor": 125}, {"buy_under": 106, "cheapest": 100, "item": 2310, "listings": 7, "name": "Embossed Leather Cloak", "profit": 84, "share": 0.038, "units": 7, "vendor": 112}], "generated": "2026-12-05T06:17:29+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-05T06:04:00+00:00"}
