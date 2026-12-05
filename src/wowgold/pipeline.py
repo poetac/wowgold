@@ -428,8 +428,11 @@ def analyze(ctx: Context) -> None:
                                                "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)
     with ctx.step("anomalies"):
         held = {}
-        h = ledger.holdings(ctx.inv)
+        # only what he could sell: not soulbound, bind-on-pickup or quest items, and not gear that may be bound
+        # (bind-on-equip gear before the addon reports binding: Sage's Stave, worn, was a "spike" alert on Dec 4)
+        h = ledger.holdings(ctx.inv, ctx.meta, sellable=True)
         if not h.empty:
+            h = h[~h["bound_unknown"]]
             # what is already posted is not stock to sell into a spike (Fel-Tainted Flesh, Dec 4: alerted 11 minutes
             # after he had listed both)
             h = h[h["container"] != "auctions"]
@@ -508,7 +511,7 @@ def analyze(ctx: Context) -> None:
         paused = bool(((ctx.plan.get("capital") or {}).get("play_money") or {}).get("paused"))
         ctx.plan["alerts"], ctx.plan["quiet_alerts"] = plan_mod.split_alerts(
             every, planned, paused, floor=int(ctx.plan.get("alert_floor") or plan_mod.ALERT_WORTH),
-            kept={int(k["item"]) for k in ctx.plan.get("kept") or []})
+            kept=plan_mod.supplies(ctx.plan.get("kept") or []))
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},

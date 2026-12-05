@@ -313,7 +313,7 @@ def build_plan(
     crafts = [c for c in cooldowns if c.get("ready")][:4]
     floor = alert_floor(settings, level)
     alerts, quiet = split_alerts(anomalies, {x["item"] for x in sells + holds}, bool((cap.get("play_money") or {}).get("paused")),
-                                 floor=floor, kept={int(k["item"]) for k in kept})
+                                 floor=floor, kept=supplies(kept))
     events = []
     for e in upcoming[:5]:
         days = (e.start - now).total_seconds() / 86400
@@ -466,6 +466,12 @@ def alert_worth(a: dict) -> int:
     if t in ("supply_drop", "supply_surge"):
         return 0    # "hold" or "wait": information, no gold of its own (Dec 4 audit: all six such alerts were worth 0)
     return int(a.get("worth") or 0)
+
+
+def supplies(kept: list[dict]) -> set[int]:
+    """The items of `kept` he uses (tools, food, potions): not the goods he bought lately and may resell, which the plan
+    also keeps (Craftsman's Writs bought Dec 1 to resell, Dec 5: their spike is his to sell into)."""
+    return {int(k["item"]) for k in kept or [] if not k.get("bought")}
 
 
 def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False, floor: int = ALERT_WORTH,

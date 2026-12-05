@@ -726,6 +726,21 @@ def test_logging_out_keeps_gold_and_bags(wow):
     assert ch["bags"]["items"][4375] == 35 and ch["realm"] == "Normal"
 
 
+def test_bags_say_what_is_soulbound(wow):
+    """Dec 4: Sage's Stave (worn, so soulbound) made an alert to sell it. The scan counts soulbound units per item
+    (the client's isBound) and says it read them (boundv), so the pipeline can leave them out of what he can sell."""
+    g = wow.globals()
+    wow.execute("""BAGS[1] = { {itemID = 15934, stackCount = 1, hyperlink = "|Hitem:15934::|h[Sage's Stave]|h", isBound = true},
+                              {itemID = 4375, stackCount = 3, hyperlink = "|Hitem:4375::|h[Small Flame Sac]|h"} }""")
+    g.FIRE("ADDON_LOADED", "WowGold")
+    g.FIRE("PLAYER_LOGIN")
+    g.FIRE("BAG_UPDATE_DELAYED")
+    g.FIRE("PLAYER_LOGOUT")
+    ch = _to_py(g.WowGoldDB)["chars"]["Ada-Normal"]
+    assert ch["bags"]["items"][15934] == 1 and ch["bags"]["items"][4375] == 38
+    assert ch["bags"]["bound"] == {15934: 1} and ch["bags"]["boundv"] == 1
+
+
 def test_names_new_items_from_the_client(wow):
     """Items the toolkit can't name are looked up with GetItemInfo, a few per tick, retrying uncached ones."""
     g = wow.globals()
