@@ -583,3 +583,52 @@ def test_the_walk_gets_its_own_line_with_where_to_fish():
                        "profession": "Herbalism"}], "fishing": {"spot": spot}}
     n10 = P.next10({"capital": {"gold": 101834, "reserve_goal": {"name": "Riding", "gold": 900000}}, "farm": farm})
     assert [s["kind"] for s in n10["steps"]] == ["farm", "fish", "riding"] and n10["minutes"] == 8
+
+
+def test_goods_he_bought_to_resell_are_not_supplies():
+    """Dec 5: Craftsman's Writs bought Dec 1 sit in the plan's "kept" list as a recent purchase; their spike is his to
+    sell into (the owner: "a great alert"), so only tools and consumables count as supplies."""
+    kept = [{"item": 264121, "bought": True, "why": "you bought it on Dec 1"}, {"item": 7005, "why": "a tool you use"}]
+    assert P.supplies(kept) == {7005}
+
+
+def test_soulbound_bind_on_pickup_and_quest_items_are_not_his_to_sell():
+    """Dec 4: Sage's Stave (bind on equip, worn) in his bags made a spike alert to sell it. Soulbound units (the
+    addon's `bound`), bind-on-pickup and quest items are left out of what he can sell; bind-on-equip gear the addon
+    has not read binding for is marked, and the alert step leaves it out."""
+    from wowgold import ledger
+    meta = {15934: {"binding": "ON_EQUIP", "equippable": True}, 6948: {"binding": "ON_ACQUIRE"},
+            9: {"binding": "QUEST"}, 2589: {}}
+    old = {"chars": {"a": {"name": "Edgarr", "bags": {"items": {"15934": 1, "6948": 1, "9": 3, "2589": 20}}}}}
+    h = ledger.holdings(old, meta, sellable=True)
+    assert set(h["item"]) == {15934, 2589} and bool(h.set_index("item").loc[15934, "bound_unknown"])
+    new = {"chars": {"a": {"name": "Edgarr", "bags": {"items": {"15934": 1, "2589": 20}, "bound": {"15934": 1}}}}}
+    h = ledger.holdings(new, meta, sellable=True)
+    assert list(h["item"]) == [2589] and not h["bound_unknown"].any()
+    assert len(ledger.holdings(old)) == 4          # everything he holds, for wagers and the bag count
+
+
+def test_the_sync_keeps_what_the_addon_says_is_soulbound():
+    from wowgold import ledger
+    merged = {}
+    ledger._merge_char(merged, {"name": "Edgarr", "bags": {"at": 5, "items": {"15934": 1, "2589": 4}, "bound": {"15934": 1},
+                                                           "boundv": 1}})
+    assert merged["bags"]["bound"] == {"15934": 1}
+    merged = {}
+    ledger._merge_char(merged, {"name": "Edgarr", "bags": {"at": 5, "items": {"15934": 1}, "bound": [], "boundv": 1}})
+    assert merged["bags"]["bound"] == {}          # an empty Lua table: read, and nothing bound
+    merged = {}
+    ledger._merge_char(merged, {"name": "Edgarr", "bags": {"at": 5, "items": {"15934": 1}}})
+    assert "bound" not in merged["bags"]          # an older addon: not known
+
+
+def test_selling_what_he_holds_into_a_spike_has_the_lower_floor():
+    """Owner, Dec 5: spikes on stock he holds alert from 50s (the Craftsman's Writ alert, about 50s, was "a great
+    alert"); everything else keeps the 1g floor."""
+    writ = {"type": "spike", "item": 264121, "headline": "Craftsman's Writ spiked", "action": "x", "severity": 1.0,
+            "numbers": {"min": 333, "median": 35, "held": 18, "sold_day": 36}}
+    flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 6000}}
+    loud, quiet = P.split_alerts([writ, flip], set(), floor=10_000, held_floor=5_000)
+    assert [a["headline"] for a in loud] == ["Craftsman's Writ spiked"] and [a["headline"] for a in quiet] == ["Flip"]
+    cfg = type("S", (), {"get": staticmethod(lambda k, d=None: {"alerts.floor_held_gold": {1: 0.5, 60: 5.0}}.get(k, d))})()
+    assert P.alert_floor(cfg, 39, "alerts.floor_held_gold") == 5_000 and P.alert_floor(cfg, 60, "alerts.floor_held_gold") == 50_000

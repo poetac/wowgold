@@ -246,7 +246,8 @@ local function containerItem(bag, slot)
 	if C_Container and C_Container.GetContainerItemInfo then
 		local info = C_Container.GetContainerItemInfo(bag, slot)
 		-- a slot holding something without an item id (a battle pet cage) is false: taken, but no item
-		if info then return info.itemID or itemIDFromLink(info.hyperlink) or false, info.stackCount or 1, info.hyperlink end
+		-- isBound: soulbound (worn once, or bound on pickup): it can't be sold, so the plan and alerts leave it out
+		if info then return info.itemID or itemIDFromLink(info.hyperlink) or false, info.stackCount or 1, info.hyperlink, info.isBound and true or false end
 		return nil
 	end
 	if GetContainerItemInfo then
@@ -257,16 +258,18 @@ local function containerItem(bag, slot)
 end
 WG.ContainerItem = containerItem
 
--- items by id, plus the number of slots and how many are empty (the plan warns when the bags are nearly full)
+-- items by id, plus the number of slots and how many are empty (the plan warns when the bags are nearly full), and
+-- how many of each are soulbound (bound[id]; only where the client says, C_Container)
 local function scanBags(bags)
-	local items, slots, free = {}, 0, 0
+	local items, slots, free, bound = {}, 0, 0, {}
 	for _, bag in ipairs(bags) do
 		local n = containerSlots(bag)
 		slots = slots + n
 		for slot = 1, n do
-			local id, count, link = containerItem(bag, slot)
+			local id, count, link, isBound = containerItem(bag, slot)
 			if id then
 				items[id] = (items[id] or 0) + (count or 1)
+				if isBound then bound[id] = (bound[id] or 0) + (count or 1) end
 				remember(id, link)
 				if WG.RecordVendor then WG.RecordVendor(id) end
 			elseif id == nil then
@@ -274,7 +277,7 @@ local function scanBags(bags)
 			end
 		end
 	end
-	return items, slots, free
+	return items, slots, free, bound
 end
 
 local function inventoryBags()
@@ -286,11 +289,12 @@ end
 
 function WG:ScanBags()
 	if not CHAR then return end
-	local items, slots, free = scanBags(inventoryBags())
+	local items, slots, free, bound = scanBags(inventoryBags())
 	-- An empty scan of a character whose bags held items means the client isn't ready (or is tearing down):
 	-- every character carries at least a hearthstone, so keep the last good scan.
 	if next(items) == nil and CHAR.bags and CHAR.bags.items and next(CHAR.bags.items) ~= nil then return end
-	CHAR.bags = { at = now(), items = items, slots = slots, free = free }
+	-- boundv: this scan knows which items are soulbound (an older addon's scan says nothing either way)
+	CHAR.bags = { at = now(), items = items, slots = slots, free = free, bound = bound, boundv = 1 }
 end
 
 WG.bankOpen = false
@@ -302,7 +306,8 @@ function WG:ScanBank()
 	for id = -4, 20 do
 		if not skip[id] and containerSlots(id) > 0 then table.insert(bags, id) end
 	end
-	CHAR.bank = { at = now(), items = scanBags(bags) }
+	local items, _, _, bound = scanBags(bags)
+	CHAR.bank = { at = now(), items = items, bound = bound, boundv = 1 }
 end
 
 -------------------------------------------------------------------------------- mail

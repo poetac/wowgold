@@ -429,6 +429,10 @@ def _merge_char(merged: dict, ch: dict) -> None:
                      **({"money": _count(new.get("money")) or 0} if c == "mail" else {}),
                      **({k: _count(new[k]) for k in ("slots", "free") if _count(new.get(k)) is not None}
                         if c == "bags" else {})}
+        if c in ("bags", "bank") and new.get("boundv"):
+            # soulbound units (the addon reads the client's isBound): kept, never sold. An empty Lua table is a list.
+            bound = new.get("bound") if isinstance(new.get("bound"), dict) else {}
+            merged[c]["bound"] = {str(k): n for k, n in ((k, _count(v)) for k, v in bound.items()) if n}
         exp = new.get("expires") if c == "mail" else None
         if isinstance(exp, dict):   # when each item's mail runs out (an auction's mail is deleted then)
             merged[c]["expires"] = {str(k): _count(v) for k, v in exp.items() if _count(v)}
@@ -1341,17 +1345,40 @@ def listed_units(inv: dict | None) -> dict[int, dict]:
 
 
 # ------------------------------------------------------------------------------ holdings
-def holdings(inv: dict) -> pd.DataFrame:
-    """Rows: char, container, item, qty."""
+# Bindings that can never be sold on the auction house (bound on pickup, quest items)
+NEVER_SOLD = {"ON_ACQUIRE", "QUEST"}
+
+
+def holdings(inv: dict, meta: dict[int, dict] | None = None, sellable: bool = False) -> pd.DataFrame:
+    """Rows: char, container, item, qty. `sellable`: only what he could sell: soulbound units (the addon's `bound`
+    counts) and items that bind on pickup or are quest items (`meta` binding) are left out. A bind-on-equip piece of
+    gear in a container the addon has not yet read binding for stays in, marked `bound_unknown` (it may be worn:
+    Sage's Stave, Dec 4, alerted as a spike to sell)."""
     rows = []
+    meta = meta or {}
     for key, ch in (inv.get("chars") or {}).items():
         for c in ("bags", "bank", "mail"):
-            for item, q in ((ch.get(c) or {}).get("items") or {}).items():
-                rows.append({"char": ch.get("name") or key, "container": c, "item": int(item), "qty": int(q)})
+            box = ch.get(c) or {}
+            bound = box.get("bound") or {}
+            for item, q in (box.get("items") or {}).items():
+                q = int(q)
+                m = meta.get(int(item)) or {}
+                unknown = False
+                if sellable:
+                    if m.get("binding") in NEVER_SOLD:
+                        continue
+                    q -= int(bound.get(str(item)) or 0)
+                    unknown = (c != "mail" and "bound" not in box and m.get("binding") == "ON_EQUIP"
+                               and bool(m.get("equippable")))
+                if q > 0:
+                    rows.append({"char": ch.get("name") or key, "container": c, "item": int(item), "qty": q,
+                                 **({"bound_unknown": True} if unknown else {})})
         for a in (ch.get("auctions") or {}).get("list") or []:
             if isinstance(a, dict) and a.get("item"):
                 rows.append({"char": ch.get("name") or key, "container": "auctions", "item": int(a["item"]), "qty": int(a.get("qty") or 1)})
-    return pd.DataFrame(rows, columns=["char", "container", "item", "qty"])
+    df = pd.DataFrame(rows, columns=["char", "container", "item", "qty", "bound_unknown"])
+    df["bound_unknown"] = df["bound_unknown"].fillna(False).astype(bool)
+    return df
 
 
 def total_gold(inv: dict) -> int:
@@ -1494,7 +1521,7 @@ def autolink_purchases(store: Store, events: pd.DataFrame, suggestions_log: list
 
 # --------------------------------------------------------------------------- portfolio
 def portfolio(inv: dict, view: pd.DataFrame, events: pd.DataFrame, meta: dict[int, dict], cut: float = 0.05) -> dict:
-    h = holdings(inv)
+    h = holdings(inv, meta, sellable=True)    # soulbound, bind-on-pickup and quest items are not his to sell
     positions = []
     known = event_names(events)
     if not h.empty:

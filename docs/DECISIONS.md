@@ -869,3 +869,12 @@ keeps its own rule: its daily block commits to its main.
   test.
 - Still open, waiting on the owner: a leveling mode (Discord nearly silent until 60), thumbs up/down on each alert
   (suppress-only), and the floor applied to a town trip rather than each item.
+- **Dec 5: soulbound goods are not his to sell.** A Sage's Stave alert (bind on equip, worn: soulbound) told him to
+  sell into a spike. The addon now reports soulbound units per item (`bags.bound`, `bank.bound`, the client's
+  `isBound`); what he can sell leaves out those, bind-on-pickup and quest items. Until his addon reports binding,
+  bind-on-equip gear in his bags or bank is left out of alerts (it may be worn) but stays in the sell list. Goods he
+  bought lately to resell (Craftsman's Writs) are no longer counted as supplies: their spikes are his to sell into
+  (the owner, Dec 5: the Writ alert was "a great alert").
+- **Dec 5: selling what he holds has a lower floor** (owner, decision card): a spike on stock he already holds alerts
+  from 50s (`alerts.floor_held_gold`; 5g at 60, half the main floor, the session's reading). It is one post with
+  nothing to buy. Everything else keeps the 1g floor.
