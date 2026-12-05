@@ -68,7 +68,7 @@ def read_events(data: Path) -> pd.DataFrame:
       * "cancelled_now" with id 0 follows every commodity purchase: not an auction of his"""
     rows = []
     for f in sorted((Path(data) / "ledger" / "events").glob("*.jsonl")):
-        rows += [json.loads(line) for line in f.read_text().splitlines() if line.strip()]
+        rows += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
     return prepare_events(rows)
 
 
@@ -104,7 +104,7 @@ def catalog(data: Path) -> tuple[dict[int, dict], dict[str, int]]:
     for f in (Path(data) / "static" / "client" / "items.jsonl", Path(data) / "static" / "items.jsonl"):
         if not f.exists():
             continue
-        for line in f.read_text().splitlines():
+        for line in f.read_text(encoding="utf-8").splitlines():
             try:
                 r = json.loads(line)
             except ValueError:
@@ -128,7 +128,7 @@ def catalog(data: Path) -> tuple[dict[int, dict], dict[str, int]]:
 def inventory_docs_from_git(repo: Path, ref: str, path: str = "ledger/inventory.json") -> list[dict]:
     """Every committed version of the inventory on `ref` (oldest first)."""
     log = subprocess.run(["git", "-C", str(repo), "log", "--format=%H", ref, "--", path],
-                         capture_output=True, text=True, check=True).stdout.split()
+                         capture_output=True, text=True, check=True, encoding="utf-8").stdout.split()
     if not log:
         return []
     out = subprocess.run(["git", "-C", str(repo), "cat-file", "--batch"], input="".join(f"{h}:{path}\n" for h in log).encode(),
@@ -173,7 +173,7 @@ def read_lows(data: Path, archives: Path | None, items: set[int], house: int = 1
     frames = []
     if archives:
         for f in sorted(Path(archives).glob(f"h{house}_*.csv.gz")):
-            with gzip.open(f, "rt") as fh:
+            with gzip.open(f, "rt", encoding="utf-8") as fh:
                 frames.append(pd.read_csv(fh, usecols=["ts", "item", "min", "qty"]))
     hdir = Path(data) / "hourly" / str(house)
     for f in sorted(hdir.glob("*/*.csv")):
@@ -560,7 +560,7 @@ def run(data: Path, archives: Path | None, git_repo: Path | None, git_ref: str, 
     ev = read_events(data)
     info, names = catalog(data)
     inv_path = Path(data) / "ledger" / "inventory.json"
-    inv = json.loads(inv_path.read_text()) if inv_path.exists() else None
+    inv = json.loads(inv_path.read_text(encoding="utf-8")) if inv_path.exists() else None
     docs = inventory_docs_from_git(git_repo, git_ref) if git_repo else []
     if inv:
         docs.append(inv)
@@ -597,7 +597,7 @@ def main() -> None:
     res = run(a.data, a.archives, a.git_repo, a.git_ref, a.now, a.house)
     text = json.dumps(res, indent=1, default=str)
     if a.out:
-        a.out.write_text(text)
+        a.out.write_text(text, encoding="utf-8")
     s = res["summary"]
     print(f"gold {g(s['gold_first'])} -> {g(s['gold_last'])} over {s['span_days']} days; "
           f"sales {g(s['sales_net'])} (+{g(s['sales_net_of_earlier_posts'])} of posts before the log); "

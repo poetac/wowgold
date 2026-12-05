@@ -71,7 +71,7 @@ def run_house(house: int, archives: str, data: str, spikes: dict, horizons=(1, 2
     t0 = time.time()
     hourly = bt.load_house(house, archives, data)
     a_end = bt.archive_end(archives, house)
-    only = {int(i) for i in json.loads((Path(data) / "state" / "tracked.json").read_text()).get("items", [])}
+    only = {int(i) for i in json.loads((Path(data) / "state" / "tracked.json").read_text(encoding="utf-8")).get("items", [])}
     items = bt.select_items(hourly[hourly["ts"] <= a_end], warmup_h, 0.8, None, seed, 0.0, only)
     full = hourly[hourly["item"].isin(set(items))].reset_index(drop=True)
     del hourly
@@ -284,8 +284,8 @@ def main(argv: list[str] | None = None) -> int:
     test = df[df["origin"] >= cut]
     res = {"config": vars(a), "houses": [o["info"] for o in out], "n_cases": int(len(df)), "n_test": int(len(test)),
            "eval": {"all": evaluate(df), "test": evaluate(test)}}
-    Path(a.out + ".json").write_text(json.dumps(res, indent=1, default=str))
-    Path(a.out + ".md").write_text(markdown(res))
+    Path(a.out + ".json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+    Path(a.out + ".md").write_text(markdown(res), encoding="utf-8")
     print(markdown(res)[:6000])
     return 0
 

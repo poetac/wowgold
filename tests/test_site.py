@@ -39,21 +39,21 @@ def test_market_rows_carry_only_what_the_page_reads():
     assert r["min"] == 2172 and r["best_median"] == 2501 and isinstance(r["sold_day_lo"], int)
     assert r["chg_24h"] == -0.012 and "chg_7d" not in r                  # NaN is left out, floats rounded
     # every field the Market page and the item fallback read is still there
-    js = (SITE / "app.js").read_text()
+    js = (SITE / "app.js").read_text(encoding="utf-8")
     for k in ("min", "mkt", "qty", "chg_24h", "chg_7d", "sold_day_lo", "band_pos", "best_median", "best_target", "turnover_day"):
         assert k in site.MARKET_FIELDS and f"r.{k}" in js
 
 
 def test_every_file_the_page_loads_is_written_by_the_pipeline():
-    js = (SITE / "app.js").read_text()
+    js = (SITE / "app.js").read_text(encoding="utf-8")
     asked = set(re.findall(r'load\("([a-z_]+)"\)', js))
-    written = set(re.findall(r'd / "([a-z_]+)\.json"', (ROOT / "src" / "wowgold" / "pipeline.py").read_text()))
+    written = set(re.findall(r'd / "([a-z_]+)\.json"', (ROOT / "src" / "wowgold" / "pipeline.py").read_text(encoding="utf-8")))
     assert asked and asked <= written, asked - written
-    assert "load(`items/" in js and 'd / "items"' in (ROOT / "src" / "wowgold" / "pipeline.py").read_text()
+    assert "load(`items/" in js and 'd / "items"' in (ROOT / "src" / "wowgold" / "pipeline.py").read_text(encoding="utf-8")
 
 
 def test_index_references_exist():
-    html = (SITE / "index.html").read_text()
+    html = (SITE / "index.html").read_text(encoding="utf-8")
     for ref in re.findall(r'(?:src|href)="([^"#:]+)"', html):
         assert (SITE / ref).exists(), ref
     # one script, no inline handlers: everything the page does is in app.js
@@ -64,7 +64,7 @@ def test_write_json_cleans_numbers(tmp_path):
     import numpy as np
     p = tmp_path / "x.json"
     site.write_json(p, {"a": np.int64(3), "b": float("nan"), "c": float("inf"), "d": {1: np.float32(0.5)}})
-    assert json.loads(p.read_text()) == {"a": 3, "b": None, "c": None, "d": {"1": 0.5}}
+    assert json.loads(p.read_text(encoding="utf-8")) == {"a": 3, "b": None, "c": None, "d": {"1": 0.5}}
 
 
 # ---------------------------------------------------------------------------------------------- headless smoke test
@@ -136,7 +136,7 @@ PAGES = ["today", "bets", "holdings", "crafting", "market", "arena", "research",
 def test_every_page_renders_without_errors(served, stale):
     base = served(stale)
     res = subprocess.run(["node", str(ROOT / "tests" / "site_smoke.js"), base, ",".join(PAGES)],
-                         capture_output=True, text=True, timeout=240)
+                         capture_output=True, text=True, timeout=240, encoding="utf-8")
     if res.returncode == 2 and "Executable doesn't exist" in res.stderr:
         pytest.skip("Chromium for Playwright not installed")
     assert res.returncode == 0, res.stderr
@@ -158,18 +158,18 @@ def test_copy_static_names_the_shell_cache_after_its_files(tmp_path):
     src = tmp_path / "src"
     shutil.copytree(SITE, src)
     site.copy_static(src, tmp_path / "a")
-    v1 = re.search(r'const VERSION = "([0-9a-f]{12})";', (tmp_path / "a" / "sw.js").read_text())
+    v1 = re.search(r'const VERSION = "([0-9a-f]{12})";', (tmp_path / "a" / "sw.js").read_text(encoding="utf-8"))
     assert v1, "the deployed worker carries the shell's hash"
-    assert site.SW_VERSION_LINE in (src / "sw.js").read_text()           # the source keeps its placeholder
+    assert site.SW_VERSION_LINE in (src / "sw.js").read_text(encoding="utf-8")           # the source keeps its placeholder
     site.copy_static(src, tmp_path / "b")
     assert site.shell_version(src) == v1.group(1)                         # same files, same cache
-    assert v1.group(0) in (tmp_path / "b" / "sw.js").read_text()
-    (src / "app.js").write_text((src / "app.js").read_text() + "\n// changed\n")
+    assert v1.group(0) in (tmp_path / "b" / "sw.js").read_text(encoding="utf-8")
+    (src / "app.js").write_text((src / "app.js").read_text(encoding="utf-8") + "\n// changed\n", encoding="utf-8")
     assert site.shell_version(src) != v1.group(1)                         # a changed script, a new cache
 
 
 def test_manifest_and_shell_files_exist():
-    man = json.loads((SITE / "manifest.webmanifest").read_text())
+    man = json.loads((SITE / "manifest.webmanifest").read_text(encoding="utf-8"))
     assert man["name"] == "Goblin Ledger" and man["display"] == "standalone" and man["start_url"].startswith("./")
     assert man["theme_color"] == man["background_color"] == "#121726"       # the page token (docs/DESIGN.md)
     sizes = {i["sizes"] for i in man["icons"]}
@@ -177,15 +177,15 @@ def test_manifest_and_shell_files_exist():
     for i in man["icons"]:
         p = SITE / i["src"]
         assert p.exists() and p.stat().st_size < 12000, i["src"]          # small, committed
-    sw = (SITE / "sw.js").read_text()
+    sw = (SITE / "sw.js").read_text(encoding="utf-8")
     shell = re.search(r"SHELL_FILES = \[(.*?)\]", sw, re.S).group(1)
     for rel in re.findall(r'"([^"]+)"', shell):
         assert rel == "./" or (SITE / rel).exists(), rel
     # relative paths only: the site lives under /wowgold/ on GitHub Pages
-    js = (SITE / "app.js").read_text()
+    js = (SITE / "app.js").read_text(encoding="utf-8")
     assert 'register("sw.js")' in js and '"/' not in shell
     assert "const SW_ENABLED = true;" in js                              # the global switch, on by default
-    html = (SITE / "index.html").read_text()
+    html = (SITE / "index.html").read_text(encoding="utf-8")
     assert 'rel="manifest"' in html and 'rel="apple-touch-icon"' in html and 'id="offline"' in html
 
 
@@ -198,7 +198,7 @@ def test_offline_shows_the_saved_copy_then_the_newest(served, tmp_path):
     base = served(False)
     shot = os.environ.get("WOWGOLD_OFFLINE_SHOT", "")
     res = subprocess.run(["node", str(ROOT / "tests" / "site_smoke.js"), base, "--offline", str(tmp_path / "fresh")]
-                         + ([shot] if shot else []), capture_output=True, text=True, timeout=240)
+                         + ([shot] if shot else []), capture_output=True, text=True, timeout=240, encoding="utf-8")
     if res.returncode == 2 and "Executable doesn't exist" in res.stderr:
         pytest.skip("Chromium for Playwright not installed")
     assert res.returncode == 0, res.stderr

@@ -44,7 +44,7 @@ def item_kinds(data: Path) -> dict[int, str]:
     out: dict[int, str] = {}
     p = data / "static" / "items.jsonl"
     if p.exists():
-        for line in p.open():
+        for line in p.open(encoding="utf-8"):
             try:
                 r = json.loads(line)
             except ValueError:
@@ -155,7 +155,7 @@ def main() -> None:
     rep = report(a.raw, a.data, a.house, a.days)
     text = json.dumps(rep, indent=1, default=str)
     if a.out:
-        a.out.write_text(text)
+        a.out.write_text(text, encoding="utf-8")
     print(text)
 
 

@@ -45,7 +45,10 @@ jobs:
       - name: config files load and type-check
         run: python -m wowgold config check --github
       # the workflow files themselves are checked by tests/test_workflows.py (parse, timeouts, the writers' group)
+      # every text file and pipe names its encoding: Windows would read it as cp1252 (pyproject's filterwarnings)
       - run: pytest -q
+        env:
+          PYTHONWARNDEFAULTENCODING: "1"
       - name: dashboard script parses
         if: matrix.python == '3.12'
         run: node --check site/app.js

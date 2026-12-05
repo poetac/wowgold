@@ -190,16 +190,16 @@ def test_research_apply_patches(tmp_path):
         {"id": "R3", "type": "new_mover", "title": "t3", "summary": "s", "evidence": {}, "confidence": 0.5, "impact": "low",
          "status": "pending", "patch": [{"op": "universe_add", "group": "auto_promoted", "line": "Test Item | farm_ore | note"}]},
     ]}
-    with upd.open("w") as fh:
+    with upd.open("w", encoding="utf-8") as fh:
         _yaml.dump(doc, fh)
     res = apply_update(repo, upd, ["R1", "R2"], None)
     assert res["applied"] == ["R1", "R2"] and res["ignored"] == ["R3"]
-    pri = (repo / "config" / "priors.yaml").read_text()
+    pri = (repo / "config" / "priors.yaml").read_text(encoding="utf-8")
     assert "runup: 0.6" in pri and "# Priors:" in pri          # comment preserved
-    uni = (repo / "config" / "universe.yaml").read_text()
+    uni = (repo / "config" / "universe.yaml").read_text(encoding="utf-8")
     assert "Fire Oil | endgame_crafting hyjal_raid" in uni or "hyjal_raid" in uni
     assert "Test Item" not in uni
-    assert (repo / "research" / "decisions.jsonl").read_text().count("\n") == 3
+    assert (repo / "research" / "decisions.jsonl").read_text(encoding="utf-8").count("\n") == 3
 
 
 def test_issue_roundtrip():
@@ -256,7 +256,7 @@ def test_pending_findings_are_not_proposed_twice(tmp_path):
     (d / "a.yaml").write_text(
         "findings:\n"
         "  - {id: R1, status: pending, patch: [{op: calendar_set, id: x, field: confidence, value: confirmed}]}\n"
-        "  - {id: R2, status: accepted, patch: [{op: note, text: done}]}\n")
+        "  - {id: R2, status: accepted, patch: [{op: note, text: done}]}\n", encoding="utf-8")
     keys = _pending_patches(d)
     assert _patch_key({"patch": [{"op": "calendar_set", "id": "x", "field": "confidence", "value": "confirmed"}]}) in keys
     assert _patch_key({"patch": [{"op": "note", "text": "done"}]}) not in keys
@@ -361,7 +361,7 @@ def test_declined_tags_are_not_proposed_again(tmp_path):
     (tmp_path / "universe.yaml").write_text(
         "groups:\n"
         "  - {id: pots, tags: [raid_consumable], items: ['Elixir of Frost Power | resist_frost']}\n"
-        "  - {id: herbs, tags: [farm_herb], items: ['Wintersbite', 'Dreamfoil']}\n")
+        "  - {id: herbs, tags: [farm_herb], items: ['Wintersbite', 'Dreamfoil']}\n", encoding="utf-8")
     u = Universe.load(tmp_path / "universe.yaml")
     meta = {1: {"name": "Elixir of Frost Power"}, 2: {"name": "Wintersbite"}, 3: {"name": "Dreamfoil"}}
     u.resolve(meta)
@@ -370,7 +370,7 @@ def test_declined_tags_are_not_proposed_again(tmp_path):
     assert {op["name"] for f in both for op in f["patch"]} == {"Wintersbite", "Dreamfoil"}
     dec = tmp_path / "decisions.jsonl"
     dec.write_text(json.dumps({"status": "ignored", "patch": [{"op": "universe_tag", "name": "Wintersbite", "add": ["raid_consumable"]}]}) + "\n"
-                   + json.dumps({"status": "accepted", "patch": [{"op": "universe_tag", "name": "Dreamfoil", "add": ["resist_frost"]}]}) + "\n")
+                   + json.dumps({"status": "accepted", "patch": [{"op": "universe_tag", "name": "Dreamfoil", "add": ["resist_frost"]}]}) + "\n", encoding="utf-8")
     declined = declined_tags(dec)
     assert declined == {("wintersbite", "raid_consumable")}
     again = find_derived_tags(recipes, u, meta, declined=declined)
@@ -390,7 +390,7 @@ def test_an_inherited_tag_is_not_handed_down_the_recipe_tree(tmp_path):
     (tmp_path / "universe.yaml").write_text(
         "groups:\n"
         "  - {id: bombs, tags: [raid_consumable], items: ['Dark Iron Bomb']}\n"
-        "  - {id: metal, tags: [], items: ['Dark Iron Bar | raid_consumable', 'Dark Iron Ore']}\n")
+        "  - {id: metal, tags: [], items: ['Dark Iron Bar | raid_consumable', 'Dark Iron Ore']}\n", encoding="utf-8")
     u = Universe.load(tmp_path / "universe.yaml")
     meta = {1: {"name": "Dark Iron Bomb"}, 2: {"name": "Dark Iron Bar"}, 3: {"name": "Dark Iron Ore"}}
     u.resolve(meta)
@@ -400,7 +400,7 @@ def test_an_inherited_tag_is_not_handed_down_the_recipe_tree(tmp_path):
     dec.write_text(json.dumps({"status": "accepted", "type": "derived_tag",
                                "patch": [{"op": "universe_tag", "name": "Dark Iron Bar", "add": ["raid_consumable"]}]}) + "\n"
                    + json.dumps({"status": "accepted", "type": "external",
-                                 "patch": [{"op": "universe_tag", "name": "Dark Iron Bomb", "add": ["raid_consumable"]}]}) + "\n")
+                                 "patch": [{"op": "universe_tag", "name": "Dark Iron Bomb", "add": ["raid_consumable"]}]}) + "\n", encoding="utf-8")
     got = inherited_tags(dec)
     assert got == {("dark iron bar", "raid_consumable")}          # a tag given by hand or by another kind of finding hands on
     assert find_derived_tags(recipes, u, meta, inherited=got) == []
@@ -416,7 +416,7 @@ def test_ignored_findings_rest_for_two_weeks(tmp_path):
     (d / "a.yaml").write_text(
         "findings:\n"
         "  - {id: R1, status: ignored, decided_at: '2026-11-28T03:00:00+00:00', patch: [{op: calendar_set, id: wv, field: confidence, value: confirmed}]}\n"
-        "  - {id: R2, status: ignored, decided_at: '2026-11-01T03:00:00+00:00', patch: [{op: note, text: old}]}\n")
+        "  - {id: R2, status: ignored, decided_at: '2026-11-01T03:00:00+00:00', patch: [{op: note, text: old}]}\n", encoding="utf-8")
     keys = _recently_ignored(d, datetime(2026, 12, 5, tzinfo=timezone.utc))
     assert _patch_key({"patch": [{"op": "calendar_set", "id": "wv", "field": "confidence", "value": "confirmed"}]}) in keys
     assert _patch_key({"patch": [{"op": "note", "text": "old"}]}) not in keys
@@ -468,10 +468,10 @@ def test_scouting_reports_are_goods_only_grouped_and_asked_once(tmp_path):
     (d / "a.yaml").write_text(
         "findings:\n"
         "  - {id: R1, status: pending, patch: [{op: universe_add, group: auto_promoted, line: 'Fused Wiring | endgame_crafting | promoted automatically: ~3792g/day traded'}]}\n"
-        "  - {id: R4, status: accepted, patch: [{op: universe_add, group: x, line: 'Golem Heart | endgame_crafting'}]}\n")
+        "  - {id: R4, status: accepted, patch: [{op: universe_add, group: x, line: 'Golem Heart | endgame_crafting'}]}\n", encoding="utf-8")
     dec = tmp_path / "decisions.jsonl"
     dec.write_text(json.dumps({"id": "R2", "status": "ignored", "patch": [{"op": "universe_add", "group": "boe_epics", "line": "Krol Blade | world_drop"}]}) + "\n"
-                   + json.dumps({"id": "R4", "status": "accepted", "patch": [{"op": "universe_add", "group": "x", "line": "Golem Heart | endgame_crafting"}]}) + "\n")
+                   + json.dumps({"id": "R4", "status": "accepted", "patch": [{"op": "universe_add", "group": "x", "line": "Golem Heart | endgame_crafting"}]}) + "\n", encoding="utf-8")
     assert asked_adds(d) == {"fused wiring"}
     assert asked_adds(d, dec) == {"fused wiring", "krol blade"}
     assert find_new_movers(view, Universe(), vendor={"6": 20}, known=added_names(found) | {"cerulean dye"}) == []
@@ -751,7 +751,7 @@ def test_a_recurring_calendar_change_drops_the_comment_that_described_the_old_va
     shutil.copytree(Path(__file__).resolve().parents[1] / "config", repo / "config")
     _apply_op(repo, {"op": "calendar_set_recurring", "id": "darkmoon-faire", "field": "rule",
                      "value": "monday_after_first_saturday"})
-    text = (repo / "config" / "calendar.yaml").read_text()
+    text = (repo / "config" / "calendar.yaml").read_text(encoding="utf-8")
     line = next(x for x in text.splitlines() if "monday_after_first_saturday" in x)
     assert "Friday" not in line and line.strip() == "rule: monday_after_first_saturday"
     from wowgold.calendar import Calendar  # noqa: F401  (the file still loads)
@@ -938,7 +938,7 @@ def test_the_repost_study_reads_raw_pairs_with_its_controls(tmp_path):
     raw, data = tmp_path / "raw", tmp_path / "ds"
     (data / "static").mkdir(parents=True)
     raw.mkdir()
-    (data / "static" / "items.jsonl").write_text(_json.dumps({"id": 7, "class": "Trade Goods", "subclass": "Herb"}) + "\n")
+    (data / "static" / "items.jsonl").write_text(_json.dumps({"id": 7, "class": "Trade Goods", "subclass": "Herb"}) + "\n", encoding="utf-8")
     prev = comm([(1, 7, 20, 100, "VERY_LONG"), (2, 7, 20, 120, "LONG"), (3, 7, 40, 130, "LONG"), (4, 7, 20, 500, "LONG")])
     curr = comm([(3, 7, 34, 130, "LONG"), (9, 7, 20, 118, "VERY_LONG"), (10, 7, 40, 129, "VERY_LONG")])
     for day, (t1, t2) in {"2026-12-01": ("10:26", "11:26"), "2026-12-02": ("10:26", "11:26"), "2026-12-03": ("10:26", "20:26")}.items():

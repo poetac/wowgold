@@ -416,7 +416,7 @@ def test_arena_is_deterministic(tmp_path):
     a = run_market(tmp_path, data, meta, days, name="a")
     b = run_market(tmp_path, data, meta, days, name="b")
     for f in ("population.jsonl", "books.csv", "open.csv", "days.csv", "seasons.jsonl", "gladiators.json", "hall.json"):
-        assert (a.root / f).read_text() == (b.root / f).read_text(), f
+        assert (a.root / f).read_text(encoding="utf-8") == (b.root / f).read_text(encoding="utf-8"), f
 
 
 def test_arena_rebuilt_from_the_data_each_day_equals_one_replay(tmp_path):
@@ -431,7 +431,7 @@ def test_arena_rebuilt_from_the_data_each_day_equals_one_replay(tmp_path):
     assert inc.load()
     for f in ("population.jsonl", "books.csv", "open.csv", "days.csv", "seasons.jsonl", "last_season.json",
               "gladiators.json", "archive.json", "hall.json"):
-        assert (whole.root / f).read_text() == (inc.root / f).read_text(), f
+        assert (whole.root / f).read_text(encoding="utf-8") == (inc.root / f).read_text(encoding="utf-8"), f
     for f in sorted((whole.root / "trials").glob("*.gz")):
         assert gzip.decompress(f.read_bytes()) == gzip.decompress((inc.root / "trials" / f.name).read_bytes())
 
@@ -441,7 +441,7 @@ def test_version_1_arena_is_kept_and_a_new_one_opens(tmp_path):
     store = Store(tmp_path / "d", tmp_path / "c")
     (tmp_path / "d" / "arena" / "warmup").mkdir(parents=True)
     store.write_json("arena/meta.json", {"version": 1, "last_day": "2026-11-26"})
-    (tmp_path / "d" / "arena" / "days.csv").write_text("day\n")
+    (tmp_path / "d" / "arena" / "days.csv").write_text("day\n", encoding="utf-8")
     ar = A.run(store, small_cfg(), data[114], meta, today="2026-11-21", other_daily={h: data[h] for h in (117, 111)})
     assert (tmp_path / "d" / "arena" / "v1" / "meta.json").exists() and (tmp_path / "d" / "arena" / "v1" / "warmup").exists()
     assert ar is not None and ar.meta["version"] == 2
@@ -520,8 +520,8 @@ def _future_market(cut=19, n_days=30, fut_seed=0):
 def _world_from(root, data, meta, recipes, upto=None, changes=()):
     root.mkdir(parents=True, exist_ok=True)
     (root / "static").mkdir(exist_ok=True)
-    (root / "static" / "recipes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recipes))
-    (root / "static" / "vendor_changes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in changes))
+    (root / "static" / "recipes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recipes), encoding="utf-8")
+    (root / "static" / "vendor_changes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in changes), encoding="utf-8")
     part = {h: (d if upto is None else d[d["day"] <= upto]) for h, d in data.items()}
     today = None if upto is None else (date.fromisoformat(upto) + timedelta(days=1)).isoformat()
     return A.build_world(Store(root, root / "_c"), small_cfg(), part[114], meta, today=today,

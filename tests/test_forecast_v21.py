@@ -38,7 +38,7 @@ def _run(h, v, now, **kw):
 def test_v2_defaults_reproduce_the_live_v2_output(opts):
     """The reference in tests/data was written by v2 as switched on (Dec 2, 2026), before the switches existed."""
     h, v, now = fm.market()
-    ref = json.loads(GOLDEN.read_text())
+    ref = json.loads(GOLDEN.read_text(encoding="utf-8"))
     for name, kw in (("v2", {}), ("v2_offset", {"cross_house": "offset", "others": {1: h, 2: h}})):
         s, p = _run(h, v, now, v2_opts=opts, **kw)
         _close(json.loads(s.reset_index().to_json(orient="records")), ref[name]["summary"], "summary")

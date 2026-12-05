@@ -78,7 +78,7 @@ def _dump(cards: list[dict]) -> str:
 
 def test_the_daily_clock_is_byte_identical_to_before_the_switch():
     """Golden output of wagers.build made with the code before `wagers.sim_clock` existed (Dec 2, 2026)."""
-    want = GOLDEN.read_text().strip()
+    want = GOLDEN.read_text(encoding="utf-8").strip()
     assert _dump(_cards(S())) == want
     assert _dump(_cards(S({"wagers": {"sim_clock": "daily"}}))) == want
     assert _dump(_cards(S({"wagers": {"sim_clock": "nonsense"}}))) == want        # unknown: the default
@@ -201,7 +201,7 @@ def test_load_spikes_reads_the_shipped_file_or_nothing(tmp_path):
             assert 0 <= b["spike"]["p_hour"] < 0.2 and b["spike"]["half_life_h"] > 0
     assert W.load_spikes(tmp_path / "missing.yaml") is None
     bad = tmp_path / "bad.yaml"
-    bad.write_text("buckets: [1, 2\n")
+    bad.write_text("buckets: [1, 2\n", encoding="utf-8")
     assert W.load_spikes(bad) is None
 
 
@@ -238,7 +238,7 @@ def test_a_bad_spike_file_means_no_spike_model_and_the_daily_clock(tmp_path, mon
     import yaml
 
     good = tmp_path / "good.yaml"
-    good.write_text(yaml.safe_dump(SPIKES))
+    good.write_text(yaml.safe_dump(SPIKES), encoding="utf-8")
     assert W.load_spikes(good, refresh=True) is not None
     bads = [
         {k: v for k, v in SPIKES.items() if k != "q_levels"},                       # size_q but no q_levels
@@ -251,10 +251,10 @@ def test_a_bad_spike_file_means_no_spike_model_and_the_daily_clock(tmp_path, mon
     from wowgold import configcheck as cc
     for i, raw in enumerate(bads):
         p = tmp_path / f"bad{i}.yaml"
-        p.write_text(yaml.safe_dump(raw))
+        p.write_text(yaml.safe_dump(raw), encoding="utf-8")
         assert cc.spike_errors(raw), i
         assert W.load_spikes(p, refresh=True) is None, i
     monkeypatch.setenv("WOWGOLD_SPIKES", str(tmp_path / "bad0.yaml"))
     hourly = _cards(S({"wagers": {"sim_clock": "hourly"}}))
     assert hourly and not any(c.get("clock") == "hourly" for c in hourly)
-    assert _dump(hourly) == GOLDEN.read_text().strip()                              # the daily clock, as it was
+    assert _dump(hourly) == GOLDEN.read_text(encoding="utf-8").strip()                              # the daily clock, as it was

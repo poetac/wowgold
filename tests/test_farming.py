@@ -249,7 +249,7 @@ def test_gathering_set_changes_one_scarce_material_by_name(tmp_path):
     assert validate_op(dict(op, field="profession"), repo) is not None
     assert validate_op(dict(op, file="config/settings.yaml"), repo) is not None
     _apply_op(repo, op)
-    sc = {r["name"]: r for r in yaml.safe_load((repo / "config" / "gathering.yaml").read_text())["scarce"]}
+    sc = {r["name"]: r for r in yaml.safe_load((repo / "config" / "gathering.yaml").read_text(encoding="utf-8"))["scarce"]}
     assert sc["Frilled Lichen"]["max_char_level"] == 25 and "max_char_level" not in sc["Rosecap"]
 
 
@@ -495,7 +495,7 @@ def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
     _apply_op(repo, season)
     _apply_op(repo, {"op": "fishing_set", "field": "lures",
                      "value": [{"name": "Bright Baubles", "bonus": 75, "min_skill": 100, "minutes": 10, "price": 250}]})
-    text = (repo / "config" / "gathering.yaml").read_text()
+    text = (repo / "config" / "gathering.yaml").read_text(encoding="utf-8")
     fishing = yaml.safe_load(text)["fishing"]
     ids = [w["id"] for w in fishing["waters"]]         # beside whatever waters the owner has accepted since
     waters = {w["id"]: w for w in fishing["waters"]}
@@ -510,7 +510,7 @@ def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
                  {"op": "set", "file": "config/settings.yaml", "path": "owner.flight_paths", "value": ["Gadgetzan"]}):
         assert validate_op(fact, repo) is None
         _apply_op(repo, fact)
-    stext = (repo / "config" / "settings.yaml").read_text()
+    stext = (repo / "config" / "settings.yaml").read_text(encoding="utf-8")
     owner = yaml.safe_load(stext)["owner"]
     assert owner["walk_minutes"] == 60 and owner["flight_paths"] == ["Gadgetzan"] and "flight_paths: [Gadgetzan]" in stext
     assert owner["professions"]["main"] == ["Herbalism", "Skinning", "Cooking", "Fishing"]
@@ -609,5 +609,5 @@ def test_a_measured_yield_becomes_a_finding_only_with_enough_sessions(tmp_path):
                 dict(ops[0], file="config/settings.yaml")):
         assert validate_op(bad, repo) is not None, bad
     _apply_op(repo, ops[0])
-    y = yaml.safe_load((repo / "config" / "gathering.yaml").read_text())["yields"]
+    y = yaml.safe_load((repo / "config" / "gathering.yaml").read_text(encoding="utf-8"))["yields"]
     assert y["nodes_per_10min"] == 10.0 and y["herbs_per_node"] == 1.8

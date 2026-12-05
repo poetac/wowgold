@@ -161,7 +161,7 @@ def _board(tmp_path, monkeypatch, data, name: str) -> dict:
               "clumsy": _clumsy()}
     board = {"models": {n: {"file": f"models/{n}.py", "frozen": "2026-11-28", "forward": {}} for n in models},
              "known": {k: {"forward": {}} for k in H.KNOWN}}
-    (home / "board.json").write_text(json.dumps(board))
+    (home / "board.json").write_text(json.dumps(board), encoding="utf-8")
     monkeypatch.setattr(B, "HOME", home)
     monkeypatch.setattr(B, "BOARD", home / "board.json")
     monkeypatch.setattr(H, "load_static", lambda _d: {})
@@ -182,7 +182,7 @@ def test_forward_lines_match_the_old_path(tmp_path, monkeypatch, capsys, data):
         home = _board(tmp_path, monkeypatch, data, run)
         a = types.SimpleNamespace(data="ds", dev="dev", archives="arch", old_path=run == "old", jobs=2 if run == "jobs2" else 1)
         B.forward(a)
-        out[run] = (home / "board.json").read_text()
+        out[run] = (home / "board.json").read_text(encoding="utf-8")
         if run == "new":        # (a forked worker's note goes to its own stderr)
             err = capsys.readouterr().err
             assert "remembers: off the shared path" in err and "clumsy: off the shared path" in err

@@ -153,14 +153,14 @@ def freeze() -> None:
             rows.append({"house": h, "item": i, "name": meta[i]["name"], "basket": basket,
                          "base": int(round(base[i])) if i in base.index else "",
                          "qty": round(float(qty[i]), 1) if i in qty.index else ""})
-    with FROZEN.open("w", newline="") as fh:
+    with FROZEN.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["house", "item", "name", "basket", "base", "qty"])
         w.writeheader()
         w.writerows(rows)
     # the broad groups of LC3 and LC4, frozen as id lists beside the baskets
     side = FROZEN.with_suffix(".groups.json")
     side.write_text(json.dumps({"raid_consumable_tag": sorted(raid_tag), "leveling_routes": sorted(lvl),
-                                "base_days": BASE_DAYS}, indent=0))
+                                "base_days": BASE_DAYS}, indent=0), encoding="utf-8")
     print(f"wrote {len(rows)} rows to {FROZEN} and the groups to {side}")
 
 
@@ -214,7 +214,7 @@ def pct(x: float) -> float:
 def score(window: str) -> None:
     store, meta = store_meta()
     fr = pd.read_csv(FROZEN)
-    groups = json.loads(FROZEN.with_suffix(".groups.json").read_text())
+    groups = json.loads(FROZEN.with_suffix(".groups.json").read_text(encoding="utf-8"))
     w0, w1 = WINDOWS[window]
     baskets = {b: set(g["item"]) for b, g in fr.groupby("basket")}
     frozen_base = None
@@ -285,7 +285,7 @@ def index() -> None:
     route buys 10 or more of. A good in both counts as neither. Gold = sold_lo (cheapest-first count) x min_med."""
     store, _ = store_meta()
     fr = pd.read_csv(FROZEN)
-    groups = json.loads(FROZEN.with_suffix(".groups.json").read_text())
+    groups = json.loads(FROZEN.with_suffix(".groups.json").read_text(encoding="utf-8"))
     end = set(fr[fr["basket"].isin(["scarce_endgame", "raid_goods"])]["item"]) | set(groups["raid_consumable_tag"])
     lvl = set(groups["leveling_routes"])
     end, lvl = end - lvl, lvl - end

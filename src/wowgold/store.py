@@ -529,7 +529,7 @@ class Store:
         # the time too goes aside first: a torn or empty .ts made load_prev drop the whole baseline
         t = self.cache / f"prev_{house}.ts"
         t_tmp = t.with_name(t.name + ".tmp")
-        t_tmp.write_text(ts.isoformat())
+        t_tmp.write_text(ts.isoformat(), encoding="utf-8")
         os.replace(t_tmp, t)
 
     def load_prev(self, house: int) -> tuple[pd.DataFrame | None, datetime | None]:
@@ -538,7 +538,7 @@ class Store:
         if not p.exists() or not t.exists():
             return None, None   # (an old prev_*.pkl is ignored on purpose: a cache must not run code)
         try:
-            return pd.read_csv(p), datetime.fromisoformat(t.read_text().strip())
+            return pd.read_csv(p), datetime.fromisoformat(t.read_text(encoding="utf-8").strip())
         except Exception:
             return None, None
 
@@ -586,7 +586,7 @@ class Store:
         `book_items`, that day's order-book shape for those items goes to learn/book/<house>/<day>.csv.gz too."""
         rec_p = self.cache / f"closed_{house}.json"
         try:
-            closed = set(json.loads(rec_p.read_text()))
+            closed = set(json.loads(rec_p.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             closed = set()
         out = []
@@ -613,7 +613,7 @@ class Store:
             closed.add(day)
         if out or closed:
             keep = sorted(closed)[-60:]
-            rec_p.write_text(json.dumps(keep))
+            rec_p.write_text(json.dumps(keep), encoding="utf-8")
         return out
 
     # --------------------------------------------------------- static metadata

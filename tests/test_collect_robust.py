@@ -156,10 +156,10 @@ def test_a_damaged_last_modified_state_never_stops_every_run(tmp_path, bad):
 
     paths, settings = _setup(tmp_path)
     (paths.data / "state").mkdir(parents=True)
-    (paths.data / "state" / "last_modified.json").write_text(bad)
+    (paths.data / "state" / "last_modified.json").write_text(bad, encoding="utf-8")
     rep = run_collection(_Client(datetime.now(timezone.utc) - timedelta(minutes=5)), settings, paths, {2447})
     assert [h["status"] for h in rep["houses"]] == ["ok"]
-    assert isinstance(json.loads((paths.data / "state" / "last_modified.json").read_text())["114"], dict)
+    assert isinstance(json.loads((paths.data / "state" / "last_modified.json").read_text(encoding="utf-8"))["114"], dict)
 
 
 def test_a_last_modified_from_the_future_does_not_freeze_the_house(tmp_path):
@@ -265,7 +265,7 @@ def test_the_raw_snapshot_and_previous_snapshot_time_are_written_aside_first(tmp
 # ----------------------------------------------------------------------------- the workflow's shell
 def _step(name):
     import yaml
-    wf = yaml.safe_load((REPO / ".github" / "workflows" / "collect.yml").read_text())
+    wf = yaml.safe_load((REPO / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8"))
     return {s.get("name"): s for s in wf["jobs"]["run"]["steps"]}[name]["run"]
 
 
@@ -273,7 +273,7 @@ def _shim(tmp_path, name, body):
     d = tmp_path / "bin"
     d.mkdir(exist_ok=True)
     f = d / name
-    f.write_text("#!/usr/bin/env bash\n" + body)
+    f.write_text("#!/usr/bin/env bash\n" + body, encoding="utf-8")
     f.chmod(0o755)
     return d
 
@@ -282,15 +282,15 @@ def test_a_collection_that_reports_errors_still_saves_its_cache(tmp_path):
     """`wowgold run` exits 1 when a step reported an error, snapshots taken or not. Under the runner's `bash -e`
     the outputs were never written, so the run cache was not saved while the data branch moved on."""
     (tmp_path / "state").mkdir()
-    (tmp_path / "state" / "health.json").write_text(json.dumps({"collect": {"houses": [{"house": 114, "status": "ok"}]}}))
+    (tmp_path / "state" / "health.json").write_text(json.dumps({"collect": {"houses": [{"house": 114, "status": "ok"}]}}), encoding="utf-8")
     out = tmp_path / "out.txt"
-    out.write_text("")
+    out.write_text("", encoding="utf-8")
     bindir = _shim(tmp_path, "python", f'if [ "$1" = "-m" ]; then exit 1; fi\nexec "{sys.executable}" "$@"\n')
     env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "WOWGOLD_DATA": str(tmp_path),
            "GITHUB_OUTPUT": str(out), "MODE": "full"}
-    r = subprocess.run(["bash", "-e", "-c", _step("Collect")], env=env, capture_output=True, text=True)
+    r = subprocess.run(["bash", "-e", "-c", _step("Collect")], env=env, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 1                                   # still red: the error is not hidden
-    assert dict(line.split("=", 1) for line in out.read_text().split()) == {"new_snapshot": "true", "save_cache": "true"}
+    assert dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").split()) == {"new_snapshot": "true", "save_cache": "true"}
 
 
 @pytest.mark.parametrize("ls_rc,expect_rc,orphan", [(128, 1, False), (2, 0, True), (0, 0, False)])
@@ -302,8 +302,8 @@ def test_an_unreachable_data_branch_is_never_replaced_by_a_new_one(tmp_path, ls_
     (tmp_path / "datastore").mkdir()
     env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}"}
     r = subprocess.run(["bash", "-e", "-c", _step("Check out the data branch (create it on first run)")],
-                       env=env, capture_output=True, text=True, cwd=tmp_path)
-    calls = log.read_text()
+                       env=env, capture_output=True, text=True, cwd=tmp_path, encoding="utf-8")
+    calls = log.read_text(encoding="utf-8")
     assert r.returncode == expect_rc, r.stdout + r.stderr
     assert ("checkout --orphan" in calls) is orphan
     assert len(re.findall("ls-remote", calls)) == (3 if ls_rc == 128 else 1)

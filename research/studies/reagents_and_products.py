@@ -595,7 +595,7 @@ def main() -> None:
         res["D1_days"] = test_days(store, recipes, vendor, meta)
     text = json.dumps(res, indent=1, default=str)
     if a.out:
-        Path(a.out).write_text(text)
+        Path(a.out).write_text(text, encoding="utf-8")
     print(text)
 
 

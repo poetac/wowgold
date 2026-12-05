@@ -59,7 +59,7 @@ def test_absorbable_and_held_units(ep):
 
 def test_read_goods_skips_blanks_and_comments(ep, tmp_path):
     p = tmp_path / "g.csv"
-    p.write_text("name,units,event\nVibrant Plume,20,\n#note,1,\n,3,\nSmall Egg,0,winter-veil-2026\n")
+    p.write_text("name,units,event\nVibrant Plume,20,\n#note,1,\n,3,\nSmall Egg,0,winter-veil-2026\n", encoding="utf-8")
     g = ep.read_goods(p)
     assert [x["name"] for x in g] == ["Vibrant Plume", "Small Egg"]
     assert g[1]["event"] == "winter-veil-2026" and g[0]["units"] == 20

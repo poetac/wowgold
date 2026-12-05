@@ -42,7 +42,7 @@ def test_legacy_equals_main_on_the_view_the_pipeline_builds():
     main, commit 2c3cce44, on the same selftest market)."""
     h, v, now = fm.market()
     assert {"vol_daily", "vol_daily_legacy"} <= set(v.columns)
-    ref = json.loads(GOLDEN.read_text())["main_pipeline_view"]
+    ref = json.loads(GOLDEN.read_text(encoding="utf-8"))["main_pipeline_view"]
     s, p = forecast_items(v, h, fm.calendar(), fm.priors(), now, fm.LAUNCH, -0.02, recurring=True)
     _close(json.loads(s.reset_index().to_json(orient="records")), ref["summary"], "summary")
     _close(json.loads(p.to_json(orient="records")), ref["points"], "points")

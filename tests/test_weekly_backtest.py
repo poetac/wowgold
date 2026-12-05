@@ -27,7 +27,7 @@ MODEL = {"name": "v2", "forecasters": ["engine_v2"], "baselines": ["naive_last"]
 
 def _archive_day(d: Path, house: int, day: str, last: str) -> None:
     """A stand-in archive file: only its name and its last ts matter to the planner."""
-    with gzip.open(d / f"h{house}_{day}.csv.gz", "wt") as f:
+    with gzip.open(d / f"h{house}_{day}.csv.gz", "wt", encoding="utf-8") as f:
         f.write(f"ts,item,mkt\n{day}T11:26Z,1,100\n{last},1,100\n")
 
 
@@ -103,7 +103,7 @@ def test_forward_scores_each_day_once(tmp_path):
     arch.mkdir()
     _days(arch, 114, "2026-11-30", 6)            # Nov 30 .. Dec 5; data ends Dec 6 09:26
     frozen = tmp_path / "frozen.json"
-    frozen.write_text(json.dumps({"models": [MODEL]}))
+    frozen.write_text(json.dumps({"models": [MODEL]}), encoding="utf-8")
     out = tmp_path / "weekly"
     calls = []
 
@@ -117,7 +117,7 @@ def test_forward_scores_each_day_once(tmp_path):
     s1 = wk.forward(arch, None, out, "2026-12-06", 21, frozen_path=frozen, reps=20, runner=runner)
     assert calls and set(calls[0]) == {114}
     assert set(calls[0][114]) == {"2026-12-03", "2026-12-04"}  # Dec 5 closes Dec 6 10:00, after the data
-    led = json.loads((out / "forward.json").read_text())
+    led = json.loads((out / "forward.json").read_text(encoding="utf-8"))
     keys = {(e["house"], e["day"], e["h"]) for e in led["scored"]}
     assert (114, "2026-12-03", 2.0) in keys and (114, "2026-12-04", 2.0) not in keys
     assert not any(d <= "2026-12-02" for _, d, _ in keys)
@@ -127,10 +127,10 @@ def test_forward_scores_each_day_once(tmp_path):
 
     # the same data again: nothing new, the runner is not even asked, the ledger and the report stay as they were
     calls.clear()
-    before = (out / "forward.json").read_text()
+    before = (out / "forward.json").read_text(encoding="utf-8")
     s2 = wk.forward(arch, None, out, "2026-12-06", 21, frozen_path=frozen, reps=20, runner=runner)
     assert calls == [] and s2["models"][0]["scored"] == 0
-    assert json.loads((out / "forward.json").read_text())["scored"] == json.loads(before)["scored"]
+    assert json.loads((out / "forward.json").read_text(encoding="utf-8"))["scored"] == json.loads(before)["scored"]
 
     # a day later: only what became complete is scored, the report gets a new name
     _days(arch, 114, "2026-12-06", 1)
@@ -138,13 +138,13 @@ def test_forward_scores_each_day_once(tmp_path):
     new = {(h, d, x) for h, days in calls[0].items() for d, hz in days.items() for x in hz}
     assert new and not new & keys
     assert (out / "2026-12-06-forward-2.md").exists()
-    led2 = json.loads((out / "forward.json").read_text())
+    led2 = json.loads((out / "forward.json").read_text(encoding="utf-8"))
     k2 = [(e["model"], e["house"], e["day"], e["h"]) for e in led2["scored"]]
     assert len(k2) == len(set(k2))
     pooled = wk.pooled_from_ledger(led2, "v2")
     p = next(x for x in pooled if x["forecaster"] == "engine_v2" and x["h"] == 1.0)
     assert p["house_days"] == 3 and p["mae_skill"] > 0
-    assert "forward v2" in (out / "LOG.md").read_text()
+    assert "forward v2" in (out / "LOG.md").read_text(encoding="utf-8")
 
 
 def test_forward_refuses_a_rescore(tmp_path):
@@ -152,19 +152,19 @@ def test_forward_refuses_a_rescore(tmp_path):
     arch.mkdir()
     _days(arch, 114, "2026-12-03", 2)
     frozen = tmp_path / "frozen.json"
-    frozen.write_text(json.dumps({"models": [MODEL]}))
+    frozen.write_text(json.dumps({"models": [MODEL]}), encoding="utf-8")
     out = tmp_path / "weekly"
     out.mkdir()
     # the ledger has Dec 3 +0.25d; a runner that returns it anyway (as if planned) must not get it recorded twice
     (out / "forward.json").write_text(json.dumps({"scored": [{"model": "v2", "house": 114, "day": "2026-12-03",
-                                                              "h": 0.25, "forecasters": {}}], "runs": []}))
+                                                              "h": 0.25, "forecasters": {}}], "runs": []}), encoding="utf-8")
 
     def runner(model, plan, archives, data, hd, tmp):
         assert 0.25 not in plan[114]["2026-12-03"]
         return _rows(114, "2026-12-03", [0.25, 0.5]), []
 
     wk.forward(arch, None, out, "2026-12-05", 21, frozen_path=frozen, reps=20, runner=runner)
-    led = json.loads((out / "forward.json").read_text())
+    led = json.loads((out / "forward.json").read_text(encoding="utf-8"))
     k = [(e["day"], e["h"]) for e in led["scored"]]
     assert k.count(("2026-12-03", 0.25)) == 1 and ("2026-12-03", 0.5) in k
 
@@ -261,7 +261,7 @@ def test_item_cap_keeps_the_rows_in_budget():
 # ------------------------------------------------------------------------------------------------ red team fixes
 def _git(repo, *args):
     import subprocess
-    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
 
 def _repo(path: Path) -> Path:
@@ -273,8 +273,8 @@ def _repo(path: Path) -> Path:
                       "config/sub-dir/z.txt": "z\n", "config/sub.txt": "s\n", "README": "r\n"}.items():
         f = path / rel
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(body)
-    (path / "src" / "run.sh").write_text("#!/bin/sh\n")
+        f.write_text(body, encoding="utf-8")
+    (path / "src" / "run.sh").write_text("#!/bin/sh\n", encoding="utf-8")
     (path / "src" / "run.sh").chmod(0o755)
     _git(path, "add", "-A")
     _git(path, "commit", "-q", "-m", "base")
@@ -290,11 +290,11 @@ def test_tree_hash_is_gits(tmp_path):
 def test_frozen_tree_fetches_a_squashed_commit_through_its_pull_request_ref(tmp_path):
     origin = _repo(tmp_path / "origin")
     _git(origin, "checkout", "-q", "-b", "feature")
-    (origin / "src" / "pkg" / "b.py").write_text("y = 3\n")
+    (origin / "src" / "pkg" / "b.py").write_text("y = 3\n", encoding="utf-8")
     _git(origin, "commit", "-q", "-am", "frozen model")
     frozen = _git(origin, "rev-parse", "HEAD")
     tree = _git(origin, "rev-parse", "HEAD^{tree}")
-    (origin / "README").write_text("later\n")
+    (origin / "README").write_text("later\n", encoding="utf-8")
     _git(origin, "commit", "-q", "-am", "a later commit on the PR")
     _git(origin, "update-ref", "refs/pull/17/head", "HEAD")
     _git(origin, "checkout", "-q", "main")
@@ -306,7 +306,7 @@ def test_frozen_tree_fetches_a_squashed_commit_through_its_pull_request_ref(tmp_
     with pytest.raises(SystemExit):                            # a wrong recorded tree: nothing is extracted to run
         wk.frozen_tree(frozen, tmp_path / "bad", ref="refs/pull/17/head", tree="0" * 40, repo=clone)
     out = wk.frozen_tree(frozen, tmp_path / "t", ref="refs/pull/17/head", tree=tree, repo=clone)
-    assert (out / "src" / "pkg" / "b.py").read_text() == "y = 3\n" and not (out / "README").exists()
+    assert (out / "src" / "pkg" / "b.py").read_text(encoding="utf-8") == "y = 3\n" and not (out / "README").exists()
     with pytest.raises(ValueError):
         wk.frozen_tree(frozen[:8], tmp_path / "t2", repo=clone)       # a full id only
     with pytest.raises(ValueError):
@@ -319,15 +319,15 @@ def test_prefilter_keeps_the_tracked_lines_and_the_archive_end(tmp_path):
     head = "ts,item,n,mkt"
     lines = [head, "2026-12-03T10:26Z,1,3,100", "2026-12-03T10:26Z,2,1,", "2026-12-03T11:26Z,1,3,101",
              "2026-12-03T12:26Z,9,1,5"]                                      # the last hour has no tracked item
-    with gzip.open(arch / "h111_2026-12-03.csv.gz", "wt") as f:
+    with gzip.open(arch / "h111_2026-12-03.csv.gz", "wt", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     (arch / "notes.csv.gz").write_bytes(gzip.compress(b"x\n"))
     wk.prefilter_archives(arch, cut, [1, 2])
     assert sorted(p.name for p in cut.iterdir()) == ["h111_2026-12-03.csv.gz"]
-    got = gzip.open(cut / "h111_2026-12-03.csv.gz", "rt").read().splitlines()
+    got = gzip.open(cut / "h111_2026-12-03.csv.gz", "rt", encoding="utf-8").read().splitlines()
     assert got == lines                                                        # 9 kept: it carries the end
     wk.prefilter_archives(arch, tmp_path / "cut1", [1])
-    got = gzip.open(tmp_path / "cut1" / "h111_2026-12-03.csv.gz", "rt").read().splitlines()
+    got = gzip.open(tmp_path / "cut1" / "h111_2026-12-03.csv.gz", "rt", encoding="utf-8").read().splitlines()
     assert got == [lines[0], lines[1], lines[3], lines[4]]
     with pytest.raises(ValueError):
         wk.read_archive(arch / "h111_2026-12-03.csv.gz", cap=20)              # reading stops at the cap
@@ -355,7 +355,7 @@ def test_a_staged_forward_run_records_nothing_until_merged(tmp_path):
     arch.mkdir()
     _days(arch, 114, "2026-12-03", 3)
     frozen = tmp_path / "frozen.json"
-    frozen.write_text(json.dumps({"models": [MODEL]}))
+    frozen.write_text(json.dumps({"models": [MODEL]}), encoding="utf-8")
     out, stage = tmp_path / "weekly", tmp_path / "stage"
 
     def runner(model, plan, archives, data, hd, tmp):
@@ -371,12 +371,12 @@ def test_a_staged_forward_run_records_nothing_until_merged(tmp_path):
                     stage=tmp_path / "stage2")
     assert s2["models"][0]["scored"] == s["models"][0]["scored"]
     wrote = wk.merge_stage(stage, out)
-    led = json.loads((out / "forward.json").read_text())
+    led = json.loads((out / "forward.json").read_text(encoding="utf-8"))
     assert len(led["scored"]) == s["models"][0]["scored"] and (out / "2026-12-06-forward.md").exists()
-    assert "forward v2" in (out / "LOG.md").read_text() and wrote
+    assert "forward v2" in (out / "LOG.md").read_text(encoding="utf-8") and wrote
     with pytest.raises(SystemExit):                     # the second stage holds the same days: never scored twice
         wk.merge_stage(tmp_path / "stage2", out)
-    assert json.loads((out / "forward.json").read_text()) == led
+    assert json.loads((out / "forward.json").read_text(encoding="utf-8")) == led
 
 
 def test_skip_rule_seven_days_and_a_failure_skips_one_more_day(tmp_path):
@@ -384,8 +384,8 @@ def test_skip_rule_seven_days_and_a_failure_skips_one_more_day(tmp_path):
     out = tmp_path / "weekly"
     out.mkdir()
     assert wk.should_skip(out, date(2026, 12, 9)) is None
-    (out / "2026-12-02.md").write_text("x")
-    (out / "2026-12-02-forward.md").write_text("x")          # a forward report does not count
+    (out / "2026-12-02.md").write_text("x", encoding="utf-8")
+    (out / "2026-12-02-forward.md").write_text("x", encoding="utf-8")          # a forward report does not count
     assert wk.should_skip(out, date(2026, 12, 8))            # 6 days later: skipped
     assert wk.should_skip(out, date(2026, 12, 9)) is None    # 7 days later, the same weekday: runs
     wk.mark_failed(out, "2026-12-09", "https://example/run/1")
@@ -393,9 +393,9 @@ def test_skip_rule_seven_days_and_a_failure_skips_one_more_day(tmp_path):
     assert wk.should_skip(out, date(2026, 12, 11)) is None
     stage = tmp_path / "stage"
     stage.mkdir()
-    (stage / "2026-12-11.md").write_text("dev")
-    (stage / "2026-12-11.json").write_text("{}")
-    (stage / "LOG.add").write_text("- 2026-12-11 dev: ...\n")
+    (stage / "2026-12-11.md").write_text("dev", encoding="utf-8")
+    (stage / "2026-12-11.json").write_text("{}", encoding="utf-8")
+    (stage / "LOG.add").write_text("- 2026-12-11 dev: ...\n", encoding="utf-8")
     wk.merge_stage(stage, out)
     assert not (out / "failed.json").exists() and (out / "2026-12-11.json").exists()
-    assert "2026-12-11 dev" in (out / "LOG.md").read_text()
+    assert "2026-12-11 dev" in (out / "LOG.md").read_text(encoding="utf-8")

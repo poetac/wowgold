@@ -23,7 +23,7 @@ HOUSES = [114, 117, 111]
 
 
 def _git(cwd, *args, env=None):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False, env=env)
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False, env=env, encoding="utf-8")
 
 
 def _no_identity_env() -> dict:
@@ -37,7 +37,7 @@ def _no_identity_env() -> dict:
 
 def _backup(data: Path) -> subprocess.CompletedProcess:
     return subprocess.run(["bash", ".github/scripts/squash-data.sh", "-C", str(data), "backup"], capture_output=True,
-                          text=True, env=_no_identity_env(), cwd=str(REPO))
+                          text=True, env=_no_identity_env(), cwd=str(REPO), encoding="utf-8")
 
 
 def _snapshot(store: Store, end: datetime) -> dict:
@@ -169,7 +169,7 @@ def test_restore_cli_refuses_a_broken_archive_file(lost_and_restored, tmp_path, 
 
     bad = tmp_path / "arch"
     bad.mkdir()
-    (bad / "h114_2026-11-26.csv.gz").write_text("<html>not found</html>")
+    (bad / "h114_2026-11-26.csv.gz").write_text("<html>not found</html>", encoding="utf-8")
     monkeypatch.setenv("WOWGOLD_DATA", str(tmp_path / "d"))
     monkeypatch.setenv("WOWGOLD_CACHE", str(tmp_path / "c"))
     assert cli.main(["restore", "--archives", str(bad)]) == 2
@@ -188,15 +188,15 @@ def _repo_with(tmp_path: Path, n_daily: int, recorded: int | None) -> tuple[Path
         _git(a, "config", k, v)
     (a / "daily" / "114").mkdir(parents=True)
     for i in range(n_daily):
-        (a / "daily" / "114" / f"2026-{i + 1:02d}.csv").write_text("derived\n")
+        (a / "daily" / "114" / f"2026-{i + 1:02d}.csv").write_text("derived\n", encoding="utf-8")
     m = {"squashed": (datetime.now(timezone.utc).date() - timedelta(days=8)).isoformat()}
     if recorded is not None:
         m["derived_files"] = recorded
     (a / "state").mkdir()
-    (a / "state" / "maintenance.json").write_text(json.dumps(m))
+    (a / "state" / "maintenance.json").write_text(json.dumps(m), encoding="utf-8")
     _git(a, "add", "-A")
     _git(a, "commit", "-qm", "one")
-    (a / "f.txt").write_text("two\n")
+    (a / "f.txt").write_text("two\n", encoding="utf-8")
     _git(a, "add", "-A")
     _git(a, "commit", "-qm", "two")
     _git(a, "push", "-q", "origin", "data")
@@ -206,7 +206,7 @@ def _repo_with(tmp_path: Path, n_daily: int, recorded: int | None) -> tuple[Path
 def _weekly(a: Path) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REPOSITORY", "GH_TOKEN", "GITHUB_TOKEN")}
     return subprocess.run(["bash", ".github/scripts/squash-data.sh", "-C", str(a), "weekly"], capture_output=True,
-                          text=True, env=env, cwd=str(REPO))
+                          text=True, env=env, cwd=str(REPO), encoding="utf-8")
 
 
 def test_the_squash_refuses_a_tree_that_lost_its_derived_data(tmp_path):

@@ -195,9 +195,11 @@ def run_cells(world, entrants: list[tuple[int, dict]], cells: list[Cell], seed: 
     n = workers if workers is not None else workers_for(len(order), work)
     args = (seed, bankroll, deposit, reset_weekday, twins)
     out: dict[tuple[int, int, int], Run] = {}
-    if n > 1 and len(order) > 1:
-        import multiprocessing as mp
+    import multiprocessing as mp
 
+    # The workers read the season from _JOB, which only a forked worker inherits: where there is no fork (Windows),
+    # the houses run one after the other (the same runs, in the same order).
+    if n > 1 and len(order) > 1 and "fork" in mp.get_all_start_methods():
         _JOB = (world, houses, by_house, ent, args)
         try:
             with mp.get_context("fork").Pool(min(n, len(order))) as pool:

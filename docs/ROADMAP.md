@@ -33,6 +33,9 @@ run checks, craft plans from synced recipes).
   ten minutes at the house.
 - **Professions at 60** from realized margins (Alchemy vs Engineering vs keeping Skinning) once sales are measured.
 - **Windows-only test failures** (about 19: `fork`, `\` paths, cp1252 reads) so the suite is green on the PC too.
+  Dec 5: every text file, gzip text stream and subprocess pipe names UTF-8 (426 places), CI fails any that doesn't
+  (`PYTHONWARNDEFAULTENCODING`), and the lab's trials run one house after another where there is no fork. Left:
+  `\` paths, counted again on the PC.
 
 ## Later
 - Market index decomposition (inflation vs item-specific moves); real (inflation-adjusted) price charts.

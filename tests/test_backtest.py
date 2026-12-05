@@ -149,7 +149,7 @@ def test_scores_known_values():
 
 def test_load_variant_from_file(tmp_path):
     p = tmp_path / "v.py"
-    p.write_text("def f(hist, view, now, horizons, env):\n    return None\n")
+    p.write_text("def f(hist, view, now, horizons, env):\n    return None\n", encoding="utf-8")
     name, fn = bt.load_variant(f"{p}:f=mine")
     assert name == "mine" and fn(None, None, None, (), None) is None
     assert bt.load_variant("wowgold.backtest:naive_last")[0] == "naive_last"

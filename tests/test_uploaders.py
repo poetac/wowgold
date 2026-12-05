@@ -96,7 +96,7 @@ def _clean_env(**extra) -> dict:
 
 
 def _exe(path: Path, text: str) -> None:
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
@@ -156,26 +156,26 @@ def mac_friend(tmp_path, stub):
     conf_dir = home / "Library" / "Application Support" / "GoblinScout"
     conf_dir.mkdir(parents=True)
     wow, scout = _wow(tmp_path)
-    (conf_dir / "config").write_text(f"WOW_DIR={json.dumps(str(wow))}\nWEBHOOK_URL={json.dumps(WEBHOOK)}\n")
+    (conf_dir / "config").write_text(f"WOW_DIR={json.dumps(str(wow))}\nWEBHOOK_URL={json.dumps(WEBHOOK)}\n", encoding="utf-8")
     e = _clean_env(HOME=str(home), **_fake_curl(bin_, stub, argv))
     return e, scout, conf_dir, argv
 
 
 def _run_mac(e: dict, *args: str, stdin: str = "") -> subprocess.CompletedProcess:
     p = subprocess.run(["bash", str(REPO / "friends" / "mac" / "scout-upload.sh"), *args], env=e, input=stdin,
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert p.returncode == 0, p.stdout + p.stderr
     return p
 
 
 def test_mac_friend_sends_the_file_once_and_keeps_the_link_off_the_command_line(mac_friend, stub):
     e, scout, conf_dir, argv = mac_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     _run_mac(e)
     ups = _uploads(stub)
     assert len(ups) == 1
     _check_multipart(ups[0], SCOUT)
-    assert "sekret-token" not in argv.read_text()                   # the link went in a config file, not argv
+    assert "sekret-token" not in argv.read_text(encoding="utf-8")                   # the link went in a config file, not argv
     assert not [r for r in stub.requests if "FRIENDACCT" in r["path"] or b"FRIENDACCT" in r["body"]]
     _run_mac(e)                                                      # unchanged: nothing more
     assert len(_uploads(stub)) == 1
@@ -185,13 +185,13 @@ def test_mac_friend_sends_the_file_once_and_keeps_the_link_off_the_command_line(
 
 def test_mac_friend_waits_for_a_half_written_file_and_retries_a_failed_upload(mac_friend, stub):
     e, scout, conf_dir, argv = mac_friend
-    scout.write_text(HALF)
+    scout.write_text(HALF, encoding="utf-8")
     _run_mac(e)
-    assert not _uploads(stub) and "cut short" in (conf_dir / "upload.log").read_text()
-    scout.write_text(SCOUT)                                          # the game finished writing
+    assert not _uploads(stub) and "cut short" in (conf_dir / "upload.log").read_text(encoding="utf-8")
+    scout.write_text(SCOUT, encoding="utf-8")                                          # the game finished writing
     stub.status["/api/webhooks/"] = 500
     _run_mac(e)
-    assert "upload failed: Discord answered http_500" in (conf_dir / "upload.log").read_text()
+    assert "upload failed: Discord answered http_500" in (conf_dir / "upload.log").read_text(encoding="utf-8")
     del stub.status["/api/webhooks/"]
     _run_mac(e)                                                      # a failure isn't remembered as sent
     assert len(_uploads(stub)) == 2 and _uploads(stub)[-1]["body"].count(b"WowGoldScoutDB") == 1
@@ -199,9 +199,9 @@ def test_mac_friend_waits_for_a_half_written_file_and_retries_a_failed_upload(ma
 
 def test_mac_friend_offline_logs_and_exits_cleanly(mac_friend, stub):
     e, scout, conf_dir, argv = mac_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     _run_mac(dict(e, CURL_TARGET="http://127.0.0.1:9"))
-    log = (conf_dir / "upload.log").read_text()
+    log = (conf_dir / "upload.log").read_text(encoding="utf-8")
     assert "upload failed: no internet connection" in log and "sekret-token" not in log
     state = conf_dir / "state"
     assert not list(state.glob("run.*")) and not (state / "lock").exists()
@@ -211,18 +211,18 @@ def test_mac_friend_with_a_revoked_link_is_told_once_and_stops_knocking(mac_frie
     """The owner deleted the webhook: Discord answers 404 for good. One clear line, then one try a day (not one
     every 10 minutes); a new link (install again) is tried at once."""
     e, scout, conf_dir, argv = mac_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     stub.status["/api/webhooks/"] = 404
     for _ in range(3):
         _run_mac(e)
     assert len(_uploads(stub)) == 1
-    log = (conf_dir / "upload.log").read_text()
+    log = (conf_dir / "upload.log").read_text(encoding="utf-8")
     assert log.count("Ask the owner for a new one") == 1 and "tries once a day" in log
     _run_mac(dict(e, RECHECK="0"))                                   # a day later: one more try
     assert len(_uploads(stub)) == 2
     del stub.status["/api/webhooks/"]
     conf = conf_dir / "config"
-    conf.write_text(conf.read_text().replace("sekret-token_x", "new-token"))   # the owner sent a new link
+    conf.write_text(conf.read_text(encoding="utf-8").replace("sekret-token_x", "new-token"), encoding="utf-8")   # the owner sent a new link
     _run_mac(e)
     assert len(_uploads(stub)) == 3 and _uploads(stub)[-1]["path"].startswith("/api/webhooks/123456/new-token")
     assert not list((conf_dir / "state").glob("refused.*"))
@@ -230,21 +230,21 @@ def test_mac_friend_with_a_revoked_link_is_told_once_and_stops_knocking(mac_frie
 
 def test_mac_friend_one_run_at_a_time_and_a_dead_runs_leftovers_are_cleared(mac_friend, stub):
     e, scout, conf_dir, argv = mac_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     state = conf_dir / "state"
     state.mkdir(exist_ok=True)
     (state / "lock").mkdir()
     holder = subprocess.Popen(["bash", "-c", "exec -a scout-upload.sh sleep 30"])     # a live run holds the lock
     try:
-        (state / "lock" / "pid").write_text(f"{holder.pid}\n")
+        (state / "lock" / "pid").write_text(f"{holder.pid}\n", encoding="utf-8")
         _run_mac(e)
         assert not _uploads(stub)                                    # this one leaves at once
     finally:
         holder.kill()
         holder.wait()
-    (state / "lock" / "pid").write_text(f"{os.getpid()}\n")         # alive, but not the uploader: taken over
+    (state / "lock" / "pid").write_text(f"{os.getpid()}\n", encoding="utf-8")         # alive, but not the uploader: taken over
     (state / "run.dead01").mkdir()
-    (state / "run.dead01" / "curl.cfg").write_text('url = "' + WEBHOOK + '"\n')
+    (state / "run.dead01" / "curl.cfg").write_text('url = "' + WEBHOOK + '"\n', encoding="utf-8")
     _run_mac(e)
     assert len(_uploads(stub)) == 1
     assert not (state / "lock").exists() and not list(state.glob("run.*"))
@@ -254,14 +254,14 @@ def test_friend_mac_script_passes_shellcheck():
     if shutil.which("shellcheck") is None:
         pytest.skip("needs shellcheck")
     for s in ("friends/mac/scout-upload.sh", "mac/wowgold-sync.sh", "mac/install.sh"):
-        p = subprocess.run(["shellcheck", str(REPO / s)], capture_output=True, text=True)
+        p = subprocess.run(["shellcheck", str(REPO / s)], capture_output=True, text=True, encoding="utf-8")
         assert p.returncode == 0, p.stdout
 
 
 # ============================================================================= Windows (pwsh)
 def _pwsh(args: list[str], e: dict, cwd: Path) -> subprocess.CompletedProcess:
     return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", *args], env=e, cwd=cwd, capture_output=True,
-                          text=True, timeout=120)
+                          text=True, timeout=120, encoding="utf-8")
 
 
 @pytest.fixture()
@@ -270,7 +270,7 @@ def win_friend(tmp_path, stub):
     home = local / "GoblinScout"
     home.mkdir(parents=True)
     wow, scout = _wow(tmp_path)
-    (home / "config.json").write_text(json.dumps({"wow_dir": str(wow), "webhook_url": WEBHOOK}))
+    (home / "config.json").write_text(json.dumps({"wow_dir": str(wow), "webhook_url": WEBHOOK}), encoding="utf-8")
     e = _clean_env(LOCALAPPDATA=str(local), **_fake_curl(tmp_path / "bin", stub, tmp_path / "curl-argv.log"))
     return e, scout, home
 
@@ -284,32 +284,32 @@ def _run_win_scout(e: dict, cwd: Path, *args: str) -> subprocess.CompletedProces
 @needs_pwsh
 def test_windows_friend_sends_the_file_once(win_friend, stub, tmp_path):
     e, scout, home = win_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     _run_win_scout(e, tmp_path)
     ups = _uploads(stub)
-    assert len(ups) == 1, (home / "upload.log").read_text() if (home / "upload.log").exists() else "no log"
+    assert len(ups) == 1, (home / "upload.log").read_text(encoding="utf-8") if (home / "upload.log").exists() else "no log"
     _check_multipart(ups[0], SCOUT)
-    assert "sent (" in (home / "upload.log").read_text()
+    assert "sent (" in (home / "upload.log").read_text(encoding="utf-8")
     _run_win_scout(e, tmp_path)
     assert len(_uploads(stub)) == 1
     assert not list((home / "state").glob("run.*"))                 # the link and the copy went with the run
-    assert "sekret-token" not in (tmp_path / "curl-argv.log").read_text()
+    assert "sekret-token" not in (tmp_path / "curl-argv.log").read_text(encoding="utf-8")
 
 
 @needs_pwsh
 def test_windows_friend_waits_for_a_half_written_file_and_survives_failures(win_friend, stub, tmp_path):
     e, scout, home = win_friend
-    scout.write_text(HALF)
+    scout.write_text(HALF, encoding="utf-8")
     _run_win_scout(e, tmp_path)
-    assert not _uploads(stub) and "cut short" in (home / "upload.log").read_text()
-    scout.write_text(SCOUT)
+    assert not _uploads(stub) and "cut short" in (home / "upload.log").read_text(encoding="utf-8")
+    scout.write_text(SCOUT, encoding="utf-8")
     stub.status["/api/webhooks/"] = 429                              # Discord's rate limit
     _run_win_scout(e, tmp_path)
-    assert "upload failed: Discord asked to wait" in (home / "upload.log").read_text()
+    assert "upload failed: Discord asked to wait" in (home / "upload.log").read_text(encoding="utf-8")
     del stub.status["/api/webhooks/"]
     # a stamp cut off while being written (empty) used to stop every later run
     for f in (home / "state").glob("*.sha"):
-        f.write_text("")
+        f.write_text("", encoding="utf-8")
     _run_win_scout(e, tmp_path)
     assert len(_uploads(stub)) == 2 and _uploads(stub)[-1]["path"].endswith("?wait=true")
 
@@ -317,26 +317,26 @@ def test_windows_friend_waits_for_a_half_written_file_and_survives_failures(win_
 @needs_pwsh
 def test_windows_friend_offline_never_logs_the_link(win_friend, stub, tmp_path):
     e, scout, home = win_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     _run_win_scout(dict(e, CURL_TARGET="http://127.0.0.1:9"), tmp_path)
-    log = (home / "upload.log").read_text()
+    log = (home / "upload.log").read_text(encoding="utf-8")
     assert "upload failed: no internet connection" in log and "sekret-token" not in log
 
 
 @needs_pwsh
 def test_windows_friend_with_a_revoked_link_is_told_once_and_stops_knocking(win_friend, stub, tmp_path):
     e, scout, home = win_friend
-    scout.write_text(SCOUT)
+    scout.write_text(SCOUT, encoding="utf-8")
     stub.status["/api/webhooks/"] = 404
     for _ in range(2):
         _run_win_scout(e, tmp_path)
     assert len(_uploads(stub)) == 1
-    assert (home / "upload.log").read_text().count("Ask the owner for a new one") == 1
+    assert (home / "upload.log").read_text(encoding="utf-8").count("Ask the owner for a new one") == 1
     _run_win_scout(dict(e, RECHECK="0"), tmp_path)                   # a day later: one more try
     assert len(_uploads(stub)) == 2
     del stub.status["/api/webhooks/"]
     conf = home / "config.json"
-    conf.write_text(conf.read_text().replace("sekret-token_x", "new-token"))
+    conf.write_text(conf.read_text(encoding="utf-8").replace("sekret-token_x", "new-token"), encoding="utf-8")
     _run_win_scout(e, tmp_path)
     assert len(_uploads(stub)) == 3 and not list((home / "state").glob("refused.*"))
 
@@ -395,7 +395,7 @@ def test_windows_friend_install_writes_the_config_and_a_task_that_runs_on_batter
     assert cfg == {"wow_dir": str(wow), "webhook_url": "https://discord.com/api/webhooks/42/abc-DEF_9"}
     assert (wow / "Interface/AddOns/WowGoldScout/Scout.lua").exists()
     assert (local / "GoblinScout/scout-upload.ps1").read_bytes() == script.read_bytes()
-    calls = dict(json.loads(out.read_text()))
+    calls = dict(json.loads(out.read_text(encoding="utf-8")))
     for flag in ("-AllowStartIfOnBatteries", "-DontStopIfGoingOnBatteries", "-StartWhenAvailable", "IgnoreNew"):
         assert flag in calls["New-ScheduledTaskSettingsSet"], flag
     assert "-Settings" in calls["Register-ScheduledTask"]
@@ -414,11 +414,11 @@ def test_windows_heartbeat_install_saves_the_trimmed_token_encrypted(tmp_path):
     assert p.returncode == 0, p.stdout + p.stderr
     d = local / "WowGold"
     assert (d / "wowgold-heartbeat.ps1").read_bytes() == (REPO / "windows/wowgold-heartbeat.ps1").read_bytes()
-    assert "TESTTOKEN" not in (d / "token.xml").read_text()
+    assert "TESTTOKEN" not in (d / "token.xml").read_text(encoding="utf-8")
     tok = _pwsh(["-Command", f"(New-Object System.Net.NetworkCredential('', (Import-Clixml '{d / 'token.xml'}'))).Password"],
                 e, tmp_path).stdout.strip()
     assert tok == "github_pat_TESTTOKEN"
-    calls = dict(json.loads(out.read_text()))
+    calls = dict(json.loads(out.read_text(encoding="utf-8")))
     assert "Bearer github_pat_TESTTOKEN" in calls["Invoke-RestMethod"] and "-TimeoutSec" in calls["Invoke-RestMethod"]
     assert "-AllowStartIfOnBatteries" in calls["New-ScheduledTaskSettingsSet"]
 
@@ -449,7 +449,7 @@ def _win_argv(cmdline: str) -> list[str]:
 
 
 def _calls(out: Path) -> list[tuple[str, str]]:
-    return [tuple(c) for c in json.loads(out.read_text())]
+    return [tuple(c) for c in json.loads(out.read_text(encoding="utf-8"))]
 
 
 def _action(calls: list) -> tuple[str, list[str]]:
@@ -491,7 +491,7 @@ def test_windows_installers_fall_back_to_wscript_then_to_plain_powershell(tmp_pa
     js = home / "hidden-launch.js"
     assert exe == WINROOT + "\\System32\\wscript.exe"
     assert argv == ["//B", "//Nologo", "//E:jscript", str(js), str(home / "scout-upload.ps1")]
-    assert js.read_bytes().isascii() and "shell.Run(cmd, 0, true)" in js.read_text()
+    assert js.read_bytes().isascii() and "shell.Run(cmd, 0, true)" in js.read_text(encoding="utf-8")
     assert not list(home.glob("launcher-probe*"))
 
     home, calls, _ = _install_friend(tmp_path / "b", FAKE_PROBE_FAIL="conhost.exe,wscript.exe")
@@ -532,7 +532,7 @@ def test_windows_friend_uninstall_stops_and_removes_the_task_and_its_launcher(tm
 
 
 def _launcher_block(path: str) -> list[str]:
-    text = (REPO / path).read_text()
+    text = (REPO / path).read_text(encoding="utf-8")
     block = text[text.index("# >>> hidden launcher"):text.index("# <<< hidden launcher")]
     return [line.strip() for line in block.splitlines() if line.strip()]
 
@@ -548,7 +548,7 @@ def test_the_jscript_launcher_starts_powershell_hidden_and_waits(tmp_path):
     node = shutil.which("node")
     if node is None:
         pytest.skip("needs node")
-    text = (REPO / "windows/install.ps1").read_text()
+    text = (REPO / "windows/install.ps1").read_text(encoding="utf-8")
     js = text[text.index("$LauncherJs = @'\n") + len("$LauncherJs = @'\n"):text.index("\n'@")]
     script = "C:\\Users\\O'Brien x\\AppData\\Local\\WowGold\\wowgold-heartbeat.ps1"
     harness = """
@@ -563,8 +563,8 @@ const WScript = {
   Quit(code) { console.log(JSON.stringify({ ran, code })); process.exit(0); },
 };
 """ + js
-    (tmp_path / "launcher.js").write_text(harness)
-    p = subprocess.run([node, str(tmp_path / "launcher.js"), script], capture_output=True, text=True, timeout=30)
+    (tmp_path / "launcher.js").write_text(harness, encoding="utf-8")
+    p = subprocess.run([node, str(tmp_path / "launcher.js"), script], capture_output=True, text=True, timeout=30, encoding="utf-8")
     assert p.returncode == 0, p.stderr
     got = json.loads(p.stdout)
     (cmd, style, wait), = got["ran"]
@@ -615,7 +615,7 @@ def test_windows_heartbeat_starts_only_what_is_due(heartbeat, stub, tmp_path):
     assert _ticks(stub) == ["collect.yml"]                           # Nixxle ran a minute ago: left alone
     auth = [r["headers"].get("Authorization") for r in stub.requests]
     assert set(auth) == {"Bearer github_pat_HB"}
-    assert "sent collect-tick" in (d / "heartbeat.log").read_text()
+    assert "sent collect-tick" in (d / "heartbeat.log").read_text(encoding="utf-8")
 
 
 @needs_pwsh
@@ -626,18 +626,18 @@ def test_windows_heartbeat_falls_back_and_logs_failures_without_dying(heartbeat,
     assert _ticks(stub) == ["collect.yml", "discord.yml"]
     stub.status["/dispatches"] = 401                                 # token revoked: said plainly, exits cleanly
     _beat(e, tmp_path, stub)
-    assert "GitHub refused the token (HTTP 401)" in (d / "heartbeat.log").read_text()
-    assert "Actions: Read and write" in (d / "heartbeat.log").read_text()
+    assert "GitHub refused the token (HTTP 401)" in (d / "heartbeat.log").read_text(encoding="utf-8")
+    assert "Actions: Read and write" in (d / "heartbeat.log").read_text(encoding="utf-8")
     del stub.status["/dispatches"]
     stub.status["/runs?"] = 502                                      # anything else: an error line, as before
     stub.status["/dispatches"] = 502
     _beat(e, tmp_path, stub)
-    assert "error:" in (d / "heartbeat.log").read_text()
+    assert "error:" in (d / "heartbeat.log").read_text(encoding="utf-8")
 
 
 def _loop(e: dict, tmp_path: Path, stub: Stub, script: Path) -> subprocess.Popen:
     return subprocess.Popen([PWSH, "-NoProfile", "-NonInteractive", "-File", str(script), "-Api", stub.url, "-Pause", "1"],
-                            env=e, cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                            env=e, cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
 
 
 def _wait_for(pred, seconds: float = 30) -> bool:
@@ -661,14 +661,14 @@ def test_windows_heartbeat_loop_asks_a_refused_token_once_an_hour_and_stops_when
     p = _loop(e, tmp_path, stub, script)
     try:
         log = d / "heartbeat.log"
-        assert _wait_for(lambda: log.exists() and "refused the token" in log.read_text())
+        assert _wait_for(lambda: log.exists() and "refused the token" in log.read_text(encoding="utf-8"))
         n = len(stub.requests)
         import time
         time.sleep(4)                                                # four more loops, no new requests
-        assert len(stub.requests) == n and log.read_text().count("refused the token") == 1
-        script.write_text(script.read_text() + "\n# a new version\n")
+        assert len(stub.requests) == n and log.read_text(encoding="utf-8").count("refused the token") == 1
+        script.write_text(script.read_text(encoding="utf-8") + "\n# a new version\n", encoding="utf-8")
         assert _wait_for(lambda: p.poll() is not None), "the old loop kept running after a re-install"
-        assert p.returncode == 0 and "a new version was installed" in log.read_text()
+        assert p.returncode == 0 and "a new version was installed" in log.read_text(encoding="utf-8")
     finally:
         p.kill()
         p.wait()
@@ -678,7 +678,7 @@ def test_windows_heartbeat_loop_asks_a_refused_token_once_an_hour_and_stops_when
         assert _wait_for(lambda: len(_ticks(stub)) >= 1)
         (d / "token.xml").unlink()                                   # uninstalled
         assert _wait_for(lambda: p.poll() is not None), "the loop kept running without its token"
-        assert "stopping" in (d / "heartbeat.log").read_text()
+        assert "stopping" in (d / "heartbeat.log").read_text(encoding="utf-8")
     finally:
         p.kill()
         p.wait()

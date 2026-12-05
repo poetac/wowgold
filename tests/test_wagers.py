@@ -123,17 +123,17 @@ def test_scout_wagers_come_and_go_only_through_research_decisions(tmp_path):
          "why": "Winter Veil cooking quests lift eggs every year.", "sources": ["https://example.org/a"]}
     _apply_op(repo, {"op": "scout_add", "wager": w})
     path = repo / "config" / "scout_wagers.yaml"
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     assert "Scout wagers" in text and "veil-eggs" in text and "status: open" in text
     view = pd.DataFrame({"min": [80.0], "name": ["Small Egg"]}, index=[6889])
     cards = W.scout_bets(path, view, {"small egg": 6889}, NOW)
     assert len(cards) == 1 and cards[0]["id"] == "scout:veil-eggs" and cards[0]["target"] == 300
     assert cards[0]["thesis"]["confidence"] == W.CONFIDENCE["medium"]
     _apply_op(repo, {"op": "scout_add", "wager": {**w, "target_gold": 0.04}})     # re-stated, not duplicated
-    assert path.read_text().count("veil-eggs") == 1
+    assert path.read_text(encoding="utf-8").count("veil-eggs") == 1
     _apply_op(repo, {"op": "scout_set", "id": "veil-eggs", "field": "status", "value": "retired"})
     assert W.scout_bets(path, view, {"small egg": 6889}, NOW) == []
-    path.write_text(path.read_text().replace("status: retired", "status: off"))   # YAML's bare `off` is false
+    path.write_text(path.read_text(encoding="utf-8").replace("status: retired", "status: off"), encoding="utf-8")   # YAML's bare `off` is false
     assert W.scout_bets(path, view, {"small egg": 6889}, NOW) == []
 
 

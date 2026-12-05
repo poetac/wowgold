@@ -30,6 +30,9 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# With PYTHONWARNDEFAULTENCODING=1 (CI sets it), a text file or pipe opened without encoding= fails the test: Windows
+# reads those as cp1252, which garbles or refuses item names, the addon's file and git's output (Dec 5).
+filterwarnings = ["error::EncodingWarning"]
 
 [tool.ruff]
 line-length = 130

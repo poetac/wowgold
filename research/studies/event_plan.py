@@ -118,7 +118,7 @@ def prior_worst(today: float, floor: float, sd: float) -> float:
 
 
 def read_goods(path: Path) -> list[dict]:
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if (r.get("name") or "").strip() and not r["name"].startswith("#")]
     return [{"name": r["name"].strip(), "units": int(float(r.get("units") or 0)),
              "event": (r.get("event") or "").strip()} for r in rows]
@@ -127,7 +127,7 @@ def read_goods(path: Path) -> list[dict]:
 # ------------------------------------------------------------------------------------------------ data parts
 def faire_multiples() -> tuple[dict[str, float], float]:
     import yaml
-    a = yaml.safe_load((ROOT / "research" / "history" / "analogs.yaml").read_text())
+    a = yaml.safe_load((ROOT / "research" / "history" / "analogs.yaml").read_text(encoding="utf-8"))
     def find(o):
         if isinstance(o, dict):
             if "darkmoon_faire_2026_11_09" in o:

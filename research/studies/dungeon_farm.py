@@ -204,7 +204,7 @@ def read_loot(path: Path | None) -> list[dict]:
     rows: list[dict] = []
     if path and Path(path).exists():
         for f in sorted(Path(path).glob("*.jsonl")):
-            rows += [json.loads(line) for line in open(f) if line.strip()]
+            rows += [json.loads(line) for line in open(f, encoding="utf-8") if line.strip()]
     return rows
 
 
@@ -331,7 +331,7 @@ def main() -> None:
 
     df = read_hourly(a.arch, a.hourly, a.house)
     ids, sell = {}, {}
-    for line in open(a.static / "items.jsonl"):
+    for line in open(a.static / "items.jsonl", encoding="utf-8"):
         d = json.loads(line)
         if d.get("name") and d.get("id"):
             if d["name"] not in ids or int(d["id"]) in set(df["item"].unique()):
@@ -381,7 +381,7 @@ def main() -> None:
         a.json.write_text(json.dumps([{"run": x["run"]["name"], "low": x["low"], "mid": x["mid"], "high": x["high"],
                                        "break_even": x["break_even"],
                                        "drops": [{k: v for k, v in d.items() if k != "lows"} for d in x["drops"]]}
-                                      for x in res], indent=1, default=str))
+                                      for x in res], indent=1, default=str), encoding="utf-8")
 
 
 if __name__ == "__main__":

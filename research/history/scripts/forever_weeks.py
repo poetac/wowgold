@@ -56,4 +56,4 @@ allm = j.drift_wk.median(); print('ALL liquid items median drift/wk', round(allm
 w = j.qty_a * j.mid_a
 print('value-weighted drift/wk', round(float(np.average(j.drift_wk, weights=w)), 3))
 json.dump({'groups': summ.reset_index().to_dict('records'), 'n_items': int(len(j)), 'weeks': weeks,
-           'all_median_drift_wk': float(allm)}, open('./forever_weeks.json', 'w'), indent=1)
+           'all_median_drift_wk': float(allm)}, open('./forever_weeks.json', 'w', encoding="utf-8"), indent=1)

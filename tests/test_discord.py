@@ -132,7 +132,7 @@ def world(tmp_path):
         {"id": "R20261128-1600-03", "type": "new_mover", "title": "Third", "summary": "s3", "evidence": {}, "confidence": 0.4,
          "impact": "low", "status": "pending", "patch": [{"op": "note"}]},
     ]}
-    with (repo / "research" / "updates" / "20261128-1600.yaml").open("w") as fh:
+    with (repo / "research" / "updates" / "20261128-1600.yaml").open("w", encoding="utf-8") as fh:
         _yaml.dump(doc, fh)
     paths = Paths(repo=repo, data=tmp_path / "data", cache=tmp_path / "cache", site_out=tmp_path / "site")
     store = Store(paths.data, paths.cache)
@@ -155,10 +155,10 @@ def world(tmp_path):
         "sell": [{"name": "Light Leather", "qty": 40, "price": 75}], "buy": [{"name": "Peacebloom", "qty": 20, "max_price": 1250, "target": 1500}],
         "flip_watch": {"items": [{"name": "Blinding Powder", "rate": 0.6, "profit": 270}], "min_profit": 100, "margin": 0.05,
                        "results": {"bought": 15, "sold": 5, "profit": 125, "since": "2026-11-28"}},
-        "craft": [], "alerts": [], "alert_floor": 10000, "alert_floor_held": 5000, "alert_mode": "leveling"}))
-    (site / "summary.json").write_text(json.dumps({"data_as_of": "2026-11-28T16:00:00+00:00", "data_source": "api"}))
+        "craft": [], "alerts": [], "alert_floor": 10000, "alert_floor_held": 5000, "alert_mode": "leveling"}), encoding="utf-8")
+    (site / "summary.json").write_text(json.dumps({"data_as_of": "2026-11-28T16:00:00+00:00", "data_source": "api"}), encoding="utf-8")
     (site / "lab.json").write_text(json.dumps({"leaders": [
-        {"name": "Bargain Hunter #12", "desc": "Buys herbs on dips.", "fitness": 2.4, "ret": 0.061}], "luck": {"p95": 1.7}}))
+        {"name": "Bargain Hunter #12", "desc": "Buys herbs on dips.", "fitness": 2.4, "ret": 0.061}], "luck": {"p95": 1.7}}), encoding="utf-8")
     return {"paths": paths, "store": store, "fake": FakeDiscord(), "site": SiteData(site_dir=tmp_path / "site", session=NoNet())}
 
 
@@ -185,7 +185,7 @@ def finding_status(w, fid):
 def unpause(w):
     """These tests are about changing the War Chest: lift the owner's pause (it waits for riding in the real config)."""
     p = w["paths"].config / "settings.yaml"
-    p.write_text("\n".join(l for l in p.read_text().splitlines() if "paused_until:" not in l) + "\n")
+    p.write_text("\n".join(l for l in p.read_text(encoding="utf-8").splitlines() if "paused_until:" not in l) + "\n", encoding="utf-8")
 
 
 def warm(w):
@@ -230,9 +230,9 @@ def test_first_poll_greets_and_posts_cards_once(world):
     fake.sent.clear()
     rep = run(w)                       # nothing new: nothing said, nothing posted again
     assert rep["cards"] == 0 and fake.sent == [] and rep["commands"] == 0
-    before = (w["paths"].data / "state" / "discord.json").read_text()
+    before = (w["paths"].data / "state" / "discord.json").read_text(encoding="utf-8")
     run(w)                             # (the cursor has moved past Nixxle's own posts) idle: the state isn't rewritten
-    assert (w["paths"].data / "state" / "discord.json").read_text() == before
+    assert (w["paths"].data / "state" / "discord.json").read_text(encoding="utf-8") == before
 
 
 # ----------------------------------------------------------------------------- commands
@@ -251,11 +251,11 @@ def test_the_quest_log_keeps_a_trip_under_the_floor_to_one_line(world, tmp_path)
     comes to in one line and doesn't list the sells (the dashboard and the Quest Log in game do)."""
     w, fake = world, world["fake"]
     p = tmp_path / "site" / "data" / "plan.json"
-    plan = json.loads(p.read_text())
+    plan = json.loads(p.read_text(encoding="utf-8"))
     plan["sell_batch"] = {"count": 1, "posts": 1, "vendor": 0, "gold": 2850, "minutes": 1, "floor": 5000, "clears": False,
                           "text": "Not worth a trip yet: about 28s 50c in all; a trip is worth it from 50s. "
                                   "Post 1 item next time you're in town."}
-    p.write_text(json.dumps(plan))
+    p.write_text(json.dumps(plan), encoding="utf-8")
     warm(w)
     fake.say(OWNER, "quests")
     run(w)
@@ -314,8 +314,8 @@ def test_accept_and_ignore_by_command(world):
     assert finding_status(w, "R20261128-1600-03") == "pending"   # one decision never ignores the rest
     said = fake.bot_said()
     assert "Accepted R20261128-1600-01" in said and "Ignored R20261128-1600-02" in said and "#07" in said
-    assert "runup: 0.6" in (w["paths"].config / "priors.yaml").read_text()
-    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text().splitlines()]
+    assert "runup: 0.6" in (w["paths"].config / "priors.yaml").read_text(encoding="utf-8")
+    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["id"] for r in recs} == {"R20261128-1600-01", "R20261128-1600-02"}
     assert all("(Discord)" in r["decided_by"] for r in recs)
     assert len(rep["inbox"]["applied"]) == 2
@@ -351,12 +351,12 @@ def test_warchest_and_goals(world):
     run(w)
     said = fake.bot_said()
     assert "between 0 and 1000" in said and "no reserve goal 'nope'" in said
-    cfg = (w["paths"].config / "settings.yaml").read_text()
+    cfg = (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
     assert "budget_gold: 10" in cfg and "# Play money: a fixed carve-out" in cfg   # comments survive
     from wowgold.config import load_yaml
     s = load_yaml(w["paths"].config / "settings.yaml")
     assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "riding40")["done"] is True
-    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text().splitlines()]
+    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["type"] for r in recs} == {"setting"} and len(recs) == 2
     assert any(r["patch"][0].get("old") == 5 and r["patch"][0].get("value") == 10 for r in recs)
 
@@ -423,9 +423,9 @@ def test_the_owners_discord_id_never_reaches_the_public_logs(world):
     assert log["swing:2447:2026-11-28"]["action"] == "place" and log["event:13463:2026-11-28"]["action"] == "skip"
     assert {d["by"] for d in inbox.load(w["store"])} == {"owner"}
     leaks = [str(p) for root in (w["paths"].data, w["paths"].research) for p in root.rglob("*")
-             if p.is_file() and real in p.read_text(errors="ignore")]
+             if p.is_file() and real in p.read_text(errors="ignore", encoding="utf-8")]
     assert leaks == []
-    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text().splitlines()]
+    recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["decided_by"] for r in recs} == {"owner (Discord)"}
 
 
@@ -435,7 +435,7 @@ def test_game_decisions_are_applied_without_discord(world):
                                "target": "R20261128-1600-02", "action": "accept", "by": "Edgarr"}])
     rep = poll(w["paths"], w["store"], token="", channel="", owner="", site=w["site"], now=NOW, sync_issues=False)
     assert rep["discord"] is False and finding_status(w, "R20261128-1600-02") == "accepted"
-    rec = json.loads((w["paths"].research / "decisions.jsonl").read_text().splitlines()[-1])
+    rec = json.loads((w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert rec["decided_by"] == "Edgarr (game)"
 
 
@@ -475,7 +475,7 @@ def test_inbox_rejects_bad_decisions(world):
     msgs = [r["msg"] for r in rep["failed"]]
     assert len(msgs) == 4 and "no scout report" in msgs[0] and "not 'accept'" in msgs[1] and "pigeon" in msgs[2]
     assert "can't be changed" in msgs[3]
-    assert "faction_cut: 0.05" in (w["paths"].config / "settings.yaml").read_text()
+    assert "faction_cut: 0.05" in (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
 
 
 def test_setting_validation():
@@ -539,9 +539,9 @@ def test_discord_outage_does_not_crash_the_poll(world):
     assert rep["errors"] and finding_status(w, "R20261128-1600-03") == "accepted"   # the inbox still moved
     assert w["store"].read_json("state/discord.json")["errors"]
     run(w)
-    before = (w["paths"].data / "state" / "discord.json").read_text()
+    before = (w["paths"].data / "state" / "discord.json").read_text(encoding="utf-8")
     run(w)                                       # the same outage again: no new state to commit
-    assert (w["paths"].data / "state" / "discord.json").read_text() == before
+    assert (w["paths"].data / "state" / "discord.json").read_text(encoding="utf-8") == before
     fake.limit_next = 0                          # Discord is back: the card that couldn't be edited gets its outcome
     run(w)
     st = w["store"].read_json("state/discord.json")
@@ -636,7 +636,7 @@ def test_maxwager_and_short_help(world):
     fake.say(OWNER, "maxwager 2")
     fake.say(OWNER, "!juggle")
     run(w)
-    assert "max_per_bet_gold: 2" in (w["paths"].config / "settings.yaml").read_text()
+    assert "max_per_bet_gold: 2" in (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
     assert "Never heard of that one" in fake.bot_said()
 
 
@@ -697,11 +697,11 @@ def test_a_big_war_chest_change_needs_confirming(world):
     run(w)
     said = fake.bot_said()
     assert "confirm warchest 40" in said
-    cfg = (w["paths"].config / "settings.yaml").read_text()
+    cfg = (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
     assert "budget_gold: 40" not in cfg
     fake.say(OWNER, "confirm warchest 40", at=NOW + timedelta(minutes=5))
     run(w, now=NOW + timedelta(minutes=6))
-    cfg = (w["paths"].config / "settings.yaml").read_text()
+    cfg = (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
     gold = inbox.owner_gold(w["store"])
     if gold is not None and gold < 400_000:
         assert "budget_gold: 40" not in cfg and "on your characters" in fake.bot_said()
@@ -742,7 +742,7 @@ def test_reapply_restores_main_after_a_reset(world):
     doc = load_update(upd)
     for f in doc["findings"]:
         f["status"] = "pending"
-    with upd.open("w") as fh:
+    with upd.open("w", encoding="utf-8") as fh:
         _yaml.dump(doc, fh)
     res = inbox.reapply(w["paths"], w["store"], [uid])
     assert [r["uid"] for r in res["applied"]] == [uid] and finding_status(w, "R20261128-1600-01") == "accepted"
@@ -765,7 +765,7 @@ def test_warchest_while_paused_points_to_mount_done(world):
     fake.say(OWNER, "warchest 10", at=NOW + timedelta(minutes=1))
     run(w, now=NOW + timedelta(minutes=2))
     assert "mount done" in fake.bot_said() and "waits for" in fake.bot_said()
-    assert "paused_until: riding40" in (w["paths"].config / "settings.yaml").read_text()
+    assert "paused_until: riding40" in (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
 
 
 def test_a_crash_mid_poll_reads_the_commands_again(world, monkeypatch):
@@ -825,8 +825,8 @@ def test_a_sessions_note_is_posted_once_split_under_the_cap(world):
     notes = w["paths"].repo / "docs" / "notes"
     notes.mkdir(parents=True)
     body = "**Overnight**\n\n" + "\n\n".join(f"Paragraph {i}: " + "word " * 60 for i in range(12))
-    (notes / "2026-11-28-overnight.md").write_text(body)
-    (notes / "2026-11-01-old.md").write_text("an old note that must not replay")
+    (notes / "2026-11-28-overnight.md").write_text(body, encoding="utf-8")
+    (notes / "2026-11-01-old.md").write_text("an old note that must not replay", encoding="utf-8")
     assert [n for n, _ in pending_notes(w["paths"].repo, [], NOW)] == ["2026-11-28-overnight.md"]
     chunks = note_chunks(body)
     assert len(chunks) > 1 and all(len(c) <= 1900 for c in chunks) and chunks[0].startswith("**Overnight**")
@@ -974,7 +974,7 @@ def test_a_bare_number_in_two_scout_reports_asks_which(world):
     doc = {"created": "2026-11-28T17:00:00+00:00", "trigger": "session", "findings": [
         {"id": "R20261128-1700-01", "type": "external", "title": "Another first finding", "summary": "s", "evidence": {},
          "confidence": 0.5, "impact": "low", "status": "pending", "patch": [{"op": "note"}]}]}
-    with (w["paths"].research / "updates" / "20261128-1700.yaml").open("w") as fh:
+    with (w["paths"].research / "updates" / "20261128-1700.yaml").open("w", encoding="utf-8") as fh:
         _yaml.dump(doc, fh)
     warm(w)
     fake.say(OWNER, "accept 01", at=NOW + timedelta(minutes=1))
@@ -1014,7 +1014,7 @@ def test_report_pages_the_weightiest_findings_first_under_the_cap(world):
            "summary": "s", "evidence": {}, "confidence": 0.3 + i / 100, "impact": "high" if i == 9 else "low",
            "status": "pending", "patch": [{"op": "set", "file": "config/priors.yaml", "path": f"a.b{i}", "value": i}]}
           for i in range(1, 19)]
-    with (w["paths"].research / "updates" / "20261128-1800.yaml").open("w") as fh:
+    with (w["paths"].research / "updates" / "20261128-1800.yaml").open("w", encoding="utf-8") as fh:
         _yaml.dump({"created": "2026-11-28T18:00:00+00:00", "trigger": "session", "findings": fs}, fh)
     from wowgold.discord_bot import Bot
 
@@ -1111,10 +1111,10 @@ def test_a_reply_already_in_the_channel_is_not_said_again_after_a_failed_push(wo
     poll(w["paths"], w["store"], token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"],
          now=NOW + timedelta(minutes=2), sync_issues=False, defer=True)
     state = w["paths"].data / "state" / "discord.json"
-    pushed = state.read_text()                     # what the data branch holds after "Push the inbox state"
+    pushed = state.read_text(encoding="utf-8")                     # what the data branch holds after "Push the inbox state"
     kw = dict(token="TOKEN", channel=CH, owner=OWNER, api=api, site=w["site"], sync_issues=False)
     assert deliver(w["paths"], w["store"], now=NOW + timedelta(minutes=3), **kw)["replies"] == 1
-    state.write_text(pushed)                       # "Push what was said" failed: the next run starts from this
+    state.write_text(pushed, encoding="utf-8")                       # "Push what was said" failed: the next run starts from this
     out = deliver(w["paths"], w["store"], now=NOW + timedelta(minutes=8), **kw)
     assert out["replies"] == 0 and out["already_said"] == 1
     assert sum(1 for m in fake.sent if m["reply_to"]) == 1
@@ -1310,7 +1310,7 @@ def test_market_alerts_get_thumbs_and_his_taps_become_labels_not_decisions(world
     rep = run(w)
     assert rep["alerts_adopted"] == 1
     assert [fake.reactions.get((mid, e)) for e in AF.EMOJIS] == [[BOT], [BOT], [BOT]]   # one tap each on his phone
-    card = json.loads((w["store"].root / "state" / "discord.json").read_text())["cards"][mid]
+    card = json.loads((w["store"].root / "state" / "discord.json").read_text(encoding="utf-8"))["cards"][mid]
     assert card["kind"] == "alert" and card["target"] == "spike:264121:2026-11-28"
     assert run(w)["alerts_adopted"] == 0                                                 # once
 
@@ -1356,11 +1356,11 @@ def test_a_reply_to_an_alert_is_a_reason(world):
 def test_the_alerts_command_says_what_reaches_him_and_his_taps(world):
     w, fake = world, world["fake"]
     p = w["site"].site_dir / "data" / "plan.json"
-    plan = json.loads(p.read_text())
+    plan = json.loads(p.read_text(encoding="utf-8"))
     plan["alert_feedback"] = {"days": 30, "sent": 4, "up": 1, "down": 3, "clock": 0, "untapped": 0, "demoted": ["spike"],
                               "by_type": {"spike": {"sent": 3, "up": 0, "down": 3, "clock": 0, "state": "demoted"},
                                           "vendor_arb": {"sent": 1, "up": 1, "down": 0, "clock": 0}}}
-    p.write_text(json.dumps(plan))
+    p.write_text(json.dumps(plan), encoding="utf-8")
     warm(w)
     fake.say(OWNER, "alerts")
     fake.say(OWNER, "status")

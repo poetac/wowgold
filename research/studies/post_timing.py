@@ -89,7 +89,7 @@ def read_archives(arch: Path) -> pd.DataFrame:
 
 
 def read_items(data: Path) -> pd.DataFrame:
-    rows = [json.loads(line) for line in open(data / "static" / "client" / "items.jsonl")]
+    rows = [json.loads(line) for line in open(data / "static" / "client" / "items.jsonl", encoding="utf-8")]
     t = pd.DataFrame(rows)[["id", "n", "s", "c", "sc"]].rename(columns={"id": "item", "n": "name", "s": "vendor"})
     return t.drop_duplicates("item").set_index("item")
 
@@ -97,7 +97,7 @@ def read_items(data: Path) -> pd.DataFrame:
 def his_posts(data: Path) -> pd.DataFrame:
     rows = []
     for p in sorted(glob.glob(str(data / "ledger" / "events" / "*.jsonl"))):
-        for line in open(p):
+        for line in open(p, encoding="utf-8"):
             e = json.loads(line)
             if e.get("e") == "post" and "item" in e:
                 rows.append({"item": int(e["item"]), "qty": int(e.get("qty") or 1), "unit": e.get("unit"), "t": e["t"]})
@@ -537,7 +537,7 @@ def main() -> None:
         goods.to_pickle(a.sim_out.with_suffix(".goods.pkl"))
     text = json.dumps(res, indent=1, default=str)
     if a.out:
-        a.out.write_text(text)
+        a.out.write_text(text, encoding="utf-8")
     print(text[:6000])
 
 
