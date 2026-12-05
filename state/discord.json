@@ -477,7 +477,7 @@
    "target": "R20261205-0651-09"
   }
  },
- "cursor": "1578672948745601138",
+ "cursor": "1578773764169269309",
  "daily": {
   "2026-11-28": 8
  },
@@ -488,10 +488,20 @@
   "11-28 05:03 diagnosis: Nixxle isn't in any server yet. Finish the invite: Developer Portal > OAuth2 > URL Generator, tick 'bot' and the permissions, open the generated link, pick your server, Authorize."
  ],
  "greeted": true,
- "last_change": "2026-12-05T13:45:06.363723+00:00",
+ "last_change": "2026-12-05T14:04:36.077240+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
+ "outbox": {
+  "decided": [],
+  "replies": [],
+  "report": {
+   "applied": [],
+   "failed": [],
+   "skipped": []
+  },
+  "summary": []
+ },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
