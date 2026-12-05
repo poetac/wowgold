@@ -899,3 +899,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Nixxle's health check says once when the daily study has not written to research/AGENDA.md for 36 hours**, while
   the study runs (to Dec 17 UTC). Every run writes a dated line there, even on a day with nothing new, so silence
   means it did not run or could not publish. One message per silence, like the other health alerts.
+
+## 2026-12-05: leveling mode for alerts (owner: "keep pushing forward" on the Dec 4 plan)
+- **Until 60 Discord stays nearly silent** (`alerts.mode: auto`, leveling below `alerts.gold_level` 60). Buy-side
+  ideas (crash, cross_house, cap_arb) are quiet lines even once the War Chest opens at riding: buying to relist ties
+  up gold and AH time that questing beats at his level. Merchant flips and selling what he holds still reach him when
+  they clear the floor; the morning brief leaves out the wagers. Wager cards themselves are unchanged: play money
+  reopens at riding with no second condition (owner, Nov 28), and the cards are how he places one.
+- **A target hit reaches his phone only when selling makes the held-stock floor over what he paid** (all modes): the
+  plan's target line carries `gain` (units x (price after the cut - cost each); without a known cost, what it nets).
+  Dec 4's "Sell target hit: Mageweave Cloth" was 4 units at about half a silver under cost.
+- Not done, from the Dec 4 plan: a separate "your town batch is worth Xg" message (the morning brief already leads
+  with the batch) and event-hold messages (the brief's next-event note carries them). The Discord alert for those
+  waits until the brief proves not enough.

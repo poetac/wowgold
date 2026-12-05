@@ -42,9 +42,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 
 ## Next
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
-the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. Proposed by the
-alerts work and waiting on his go: a leveling mode, thumbs up/down per alert, the floor per town trip, his own gold
-an hour once the addon update syncs (log, Dec 4-5).
+the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. From the alerts
+work (his go, Dec 5): leveling mode (done), thumbs up/down per alert (in progress), the floor per town trip, his own
+gold an hour once the addon update syncs.
 
 ## Log
 
@@ -60,6 +60,11 @@ an hour once the addon update syncs (log, Dec 4-5).
 - No bar cleared that builds anything; no finding raised. The private lab's daily scoring ran.
 - Next: a fifth full day for H7's Supported reading; S2 and P2 wait for five market days from Dec 1 and Dec 3.
 
+### Dec 5 Phoenix: leveling mode for alerts
+- Until 60, buy-side ideas stay on the dashboard even after riding opens the War Chest; the brief leaves out wagers;
+  a target hit is sent only when selling clears the held-stock floor over cost (Dec 4's Mageweave was a loss).
+  `status` in Discord names the floor and the mode. docs/DISCORD.md "Market alerts", docs/DECISIONS.md Dec 5.
+- Next in this sprint: thumbs up/down on each alert (suppress-only), then the floor per town trip.
 
 ### Dec 4-5 Phoenix: market alerts worth his time (#26, #27, merged)
 - **The ask** (Dec 4): alerts like a Skinning Knife spike are noise; a project-wide standard that anything under X

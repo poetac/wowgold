@@ -25,7 +25,7 @@ NUMERIC_SETTINGS = (
     "flips.min_profit", "flips.margin", "flips.watch_days", "flips.watch_max",
     "selling.vendor_below_x", "owner.farm_list_size", "owner.craft_list_size",
     "bets.swing_lookback_days", "bets.sell_band_quantile", "bets.buy_band_quantile",
-    "anomalies.realert_hours", "anomalies.min_flip_gold", "alerts.max_per_run", "forecast.band_scale",
+    "anomalies.realert_hours", "anomalies.min_flip_gold", "alerts.max_per_run", "alerts.gold_level", "forecast.band_scale",
 )
 
 
@@ -149,6 +149,15 @@ def settings_errors(raw: dict) -> list[str]:
             ZoneInfo(str(tz))
         except Exception:  # noqa: BLE001  ZoneInfoNotFoundError, or a malformed key (ValueError)
             out.append(f"settings: time.timezone must be a time zone name like America/Phoenix, not {tz!r}")
+    v = g("alerts.mode")
+    if v is not None and str(v).lower() not in ("auto", "leveling", "gold"):
+        out.append(f"settings: alerts.mode must be auto, leveling or gold, not {v!r}")
+    for key in ("alerts.floor_gold", "alerts.floor_held_gold"):
+        # level -> gold from that level up ({1: 1.0, 60: 10.0})
+        v = g(key)
+        if v is not None and (not isinstance(v, dict) or not v
+                              or not all(isinstance(k, int) and _num(x) and x >= 0 for k, x in v.items())):
+            out.append(f"settings: {key} must map a level to gold, like {{1: 1.0, 60: 10.0}}, not {v!r}")
     for key in ("game.fees.faction_cut", "game.fees.neutral_cut"):
         v = g(key)
         if v is not None and (not _num(v) or not 0 <= v < 1):

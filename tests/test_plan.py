@@ -632,3 +632,57 @@ def test_selling_what_he_holds_into_a_spike_has_the_lower_floor():
     assert [a["headline"] for a in loud] == ["Craftsman's Writ spiked"] and [a["headline"] for a in quiet] == ["Flip"]
     cfg = type("S", (), {"get": staticmethod(lambda k, d=None: {"alerts.floor_held_gold": {1: 0.5, 60: 5.0}}.get(k, d))})()
     assert P.alert_floor(cfg, 39, "alerts.floor_held_gold") == 5_000 and P.alert_floor(cfg, 60, "alerts.floor_held_gold") == 50_000
+
+
+def test_leveling_mode_until_60_keeps_buy_ideas_off_his_phone():
+    """Owner, Dec 5 ("keep pushing forward" on the Dec 4 plan): until 60 Discord stays nearly silent. Buy-side ideas
+    (crashes, Blackwater, the Black Market) are quiet lines even once the War Chest opens; flips and selling what he
+    holds still pass the floor."""
+    get = lambda table: type("S", (), {"get": staticmethod(lambda k, d=None: table.get(k, d))})()   # noqa: E731
+    assert P.alert_mode(get({}), 39) == "leveling" and P.alert_mode(get({}), 60) == "gold"
+    assert P.alert_mode(get({}), None) == "leveling"
+    assert P.alert_mode(get({"alerts.mode": "gold"}), 39) == "gold"
+    assert P.alert_mode(get({"alerts.mode": "leveling"}), 60) == "leveling"
+    assert P.alert_mode(get({"alerts.gold_level": 45}), 45) == "gold"
+    crash = {"type": "crash", "item": 6, "headline": "Crash", "action": "z", "severity": 0.8,
+             "numbers": {"gain_per_unit": 3000, "units": 5}}
+    bw = {"type": "cross_house", "item": 7, "headline": "Blackwater", "action": "z", "severity": 0.8, "worth": 30_000}
+    flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 25_000}}
+    sell = {"type": "spike", "item": 3, "headline": "Dye spiked", "action": "x", "severity": 0.9,
+            "numbers": {"min": 20_000, "median": 9_000, "held": 7, "sold_day": 40}}
+    loud, _ = P.split_alerts([crash, bw, flip, sell], set(), paused=False)
+    assert {a["headline"] for a in loud} == {"Crash", "Blackwater", "Flip", "Dye spiked"}       # gold mode, War Chest open
+    loud, quiet = P.split_alerts([crash, bw, flip, sell], set(), paused=False, leveling=True)
+    assert {a["headline"] for a in loud} == {"Flip", "Dye spiked"} and {a["headline"] for a in quiet} == {"Crash", "Blackwater"}
+
+
+def test_the_brief_leaves_out_wagers_in_leveling_mode():
+    plan = {"capital": {"play_money": {"budget": 50_000, "available": 40_000}}, "next10": {"steps": []},
+            "buy": [{"name": "Peacebloom", "qty": 20, "max_price": 1250, "target": 1500}]}
+    names = lambda p: [f["name"] for f in P.discord_brief(p, None)["embeds"][0]["fields"]]   # noqa: E731
+    assert "Wagers you'd stake (optional)" in names(plan)
+    assert "Wagers you'd stake (optional)" not in names(dict(plan, alert_mode="leveling"))
+
+
+def test_a_target_hit_reaches_him_only_when_selling_clears_the_floor(tmp_path):
+    """Dec 4: "Sell target hit: Mageweave Cloth" for 4 units at about half a silver under what he paid. The plan's
+    target line now carries what selling makes over the cost; under the floor for selling what he holds it stays a
+    line in the plan."""
+    from wowgold import alerts
+    from wowgold.store import Store
+
+    class D(alerts.Discord):
+        sent: list = []
+
+        @property
+        def enabled(self):
+            return True
+
+        def post(self, payload):
+            self.sent.append(payload)
+            return True
+
+    d = D(Store(tmp_path / "d", tmp_path / "c"), {}, webhook="https://example.invalid/hook")
+    lines = [{"item": 4338, "name": "Mageweave Cloth", "qty": 4, "price": 470, "kind": "bet target hit", "why": "x", "gain": -50},
+             {"item": 5, "name": "Small Egg", "qty": 80, "price": 449, "kind": "bet target hit", "why": "y", "gain": 19_000}]
+    assert d.targets_hit(lines, 5_000) == 1 and "Small Egg" in d.sent[0]["embeds"][0]["title"]

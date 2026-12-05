@@ -120,10 +120,14 @@ class Discord:
                 self._mark(key)
         return len(todo) if ok else 0
 
-    def targets_hit(self, sells: list[dict]) -> int:
+    def targets_hit(self, sells: list[dict], floor: int = 0) -> int:
+        """A wager's target reached: one message per item a day, when selling now makes at least `floor` over what he
+        paid (the plan's `gain`; the floor for selling what he holds). Under it the sell line is in the plan only."""
         n = 0
         for s in sells:
             if s.get("kind") != "bet target hit":
+                continue
+            if floor and s.get("gain") is not None and int(s["gain"]) < floor:
                 continue
             key = f"target:{s['item']}"
             if self._fresh(key, 24) and self.post({"username": "Nixxle", "embeds": [{

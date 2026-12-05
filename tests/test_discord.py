@@ -155,7 +155,7 @@ def world(tmp_path):
         "sell": [{"name": "Light Leather", "qty": 40, "price": 75}], "buy": [{"name": "Peacebloom", "qty": 20, "max_price": 1250, "target": 1500}],
         "flip_watch": {"items": [{"name": "Blinding Powder", "rate": 0.6, "profit": 270}], "min_profit": 100, "margin": 0.05,
                        "results": {"bought": 15, "sold": 5, "profit": 125, "since": "2026-11-28"}},
-        "craft": [], "alerts": []}))
+        "craft": [], "alerts": [], "alert_floor": 10000, "alert_floor_held": 5000, "alert_mode": "leveling"}))
     (site / "summary.json").write_text(json.dumps({"data_as_of": "2026-11-28T16:00:00+00:00", "data_source": "api"}))
     (site / "lab.json").write_text(json.dumps({"leaders": [
         {"name": "Bargain Hunter #12", "desc": "Buys herbs on dips.", "fitness": 2.4, "ret": 0.061}], "luck": {"p95": 1.7}}))
@@ -255,6 +255,7 @@ def test_read_only_commands_answer_anyone(world):
     assert rep["commands"] == 7
     said = fake.bot_said()
     assert "Gold on your characters: 11g 98s" in said and "War Chest (play money): 3g 20s free of 5g" in said
+    assert "Alerts: worth 1g+ to you (50s+ to sell what you hold); leveling mode until 60" in said
     assert "Light Leather ×40" in said and "Quest Log: your next 10 minutes" in said
     assert "1. Peacebloom ×20" in said and "62%" in said
     assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
