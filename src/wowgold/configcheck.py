@@ -170,6 +170,8 @@ def settings_errors(raw: dict) -> list[str]:
             continue
         if v is not None and v not in allowed:
             out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
+    if g("selling.cross_house") not in (None, True, False):
+        out.append(f"settings: selling.cross_house must be true or false, not {g('selling.cross_house')!r}")
     if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
         out.append("settings: forecast.cross_house offset works with forecast.model v2 only (it is ignored on legacy)")
     v2 = g("forecast.v2")

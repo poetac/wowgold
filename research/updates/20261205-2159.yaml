@@ -1,0 +1,41 @@
+created: '2026-12-05T21:59:54.267941+00:00'
+trigger: session
+data_as_of: '2026-12-05T21:04:00+00:00'
+findings:
+- title: 'Let the other houses'' price decide a sell: wait a day when your house is 18%+ cheaper, sell when it is 22%+ dearer'
+  summary: 'Research H7 reached its Supported bar on Dec 5 (five full market days, seven houses): a price out of line with
+    the same item on the other houses comes back, 31% of the gap by evening (29% to 33%) and 39% a day later (36% to 41%),
+    and the gap ranked the moves on every held-out house (house 114: 0.29). The market page and the sell lines now show the
+    gap. Accepting sets selling.cross_house to true: a good 18% or more under the other houses waits a day before posting
+    (never while saving for riding, so nothing changes before riding is bought), and one 22% or more over them is sold even
+    when it sits low in its own week. Not tradeable on its own: buying the cheap house and selling a day later won 50% after
+    the cut, median -0.3% (-1.7% to +1.0%).'
+  evidence:
+    study: research/studies/reagents_and_products.py (X1), market days Nov 28 to Dec 4 less Dec 1
+    same_day_closed:
+    - 0.31
+    - 0.29
+    - 0.33
+    next_day_closed:
+    - 0.39
+    - 0.36
+    - 0.41
+    held_out_houses_positive: 7 of 7
+    held_out_rank_corr_house_114: 0.294
+    buy_20pct_below_next_day:
+      won: 0.495
+      median_net: -0.003
+      median_range90:
+      - -0.017
+      - 0.01
+  confidence: 0.6
+  impact: medium
+  patch:
+  - op: set
+    file: config/settings.yaml
+    path: selling.cross_house
+    value: true
+    old: false
+  type: external
+  status: pending
+  id: R20261205-2159-01
