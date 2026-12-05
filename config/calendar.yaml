@@ -144,6 +144,14 @@ events:
     confidence: estimated
     source: https://www.pcgamer.com/games/world-of-warcraft/wow-forevers-update-schedule-will-be-a-little-more-laid-back-than-the-main-mmo/
     notes: Estimated from Blizzard's 17-week cadence counted from the Nov 4 launch (Wed Mar 3); PvP seasons are four months apart and each new season resets ranks, so rank grinding restarts here. New dungeon drops and materials are unknown until the update is datamined.
+  - id: hotfix-dec1-consumables
+    name: 'Hotfix: food, drinks, bandages and healing potions restore 25% more; outdoor enemies hit 20% harder'
+    short: the Dec 1 consumables hotfix
+    type: market_rule
+    start: '2026-12-01T18:00:00Z'
+    confidence: confirmed
+    notes: Mana potions not named. Recipes changed the same day (Pincer Bites, Skywall Souffle, SAF-T Tabs, SAF-T Copper Bomb). Read with the raid run-up of Dec 9, which overlaps it.
+    source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)

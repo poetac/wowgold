@@ -20,8 +20,9 @@ findings:
         old: 0.15
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0651-01
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - type: runup_check
     title: endgame crafting is running behind our Raids unlock assumption
     summary: 'Median move of 150 endgame_crafting items since the run-up began: +1% vs +3% expected by now. Accepting moves
@@ -40,8 +41,9 @@ findings:
         old: 0.08
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0651-02
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (30): Superior Spellblasting Potion, Dimensional Transporter
       - Mt. Hyjal, EZ-Thro Thorium Grenade and 27 more'
@@ -251,8 +253,9 @@ findings:
           at about 15g a day'
     confidence: 0.5
     impact: medium
-    status: pending
+    status: ignored
     id: R20261205-0651-03
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - type: forever_only
     title: 107 Forever-only items trade daily and have no name yet
     summary: "Neither Blizzard's item API, the client tables nor the addon has named them. The addon asks the game client
@@ -295,8 +298,9 @@ findings:
         text: name the unnamed Forever goods (addon sync)
     confidence: 0.35
     impact: low
-    status: pending
+    status: accepted
     id: R20261205-0651-04
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - type: classic_name_shift
     title: "4 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
       Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
@@ -335,8 +339,9 @@ findings:
         text: check curated lines whose Classic item was renamed
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261205-0651-05
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - title: 'The Dec 1 hotfix goes on the calendar: food, drinks, bandages and healing potions restore 25% more'
     summary: Blizzard's Dec 1 hotfix made bandages, food and healing potions restore 25% more health and drinks 25% more
       mana, and changed recipes (Pincer Bites and Skywall Souffle take Mild Spices, SAF-T Tabs and SAF-T Copper Bomb 
@@ -361,8 +366,9 @@ findings:
             Copper Bomb). Read with the raid run-up of Dec 9, which overlaps it.
           source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0651-06
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - title: 'Elemental Flux goes on the list: a Blacksmithing crafted-tier reagent (datamined)'
     summary: 'The datamined Blacksmithing crafted tier (e.g. Justice Gauntlets: 3 Malleable Essence of Nature, 2 Arcanite
       Bar, 12 Heavy Thorium Bar, 1 Elemental Flux) uses Elemental Flux, which is not on the list. In Classic a Thorium Brotherhood
@@ -378,8 +384,9 @@ findings:
         line: Elemental Flux | crafted_tier_mat endgame_crafting | Blacksmithing crafted tier (1 per Justice piece, 
           datamined Dec 3); a Thorium Brotherhood merchant good in Classic
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0651-07
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - title: 'Darkmoon Storage Box goes on the list: a 14-slot bag for 50 Faire tickets, bind on equip'
     summary: Forever's Faire sells a 14-slot bag that can be traded, for 50 Darkmoon Prize Tickets. Each Faire adds bag 
       supply that competes with tailored 14-slot bags (the alt is a tailor). The next Faire opens Dec 7 in Mulgore.
@@ -393,8 +400,9 @@ findings:
         line: 'Darkmoon Storage Box | bag | Forever Faire bag (14 slots, bind on equip) for 50 Darkmoon Prize Tickets: supply
           each Faire week'
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0651-08
+    decided_at: '2026-12-05T08:50:25.173872+00:00'
   - title: 'Bloated Fish: the Nov 16 change may have made them worse, not better; measure from his fishing log'
     summary: "The repo reads the Nov 16 hotfix as \"better Bloated Fish loot\". The hotfix raised their drop chance and \"\
       adjusted their loot tables accordingly\"; a player post of Dec 1 (not Blizzard) says they lost their value. The owner
@@ -408,5 +416,6 @@ findings:
       - op: note
         text: measure Bloated Fish contents from the catch log before trusting either reading
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0651-09
+    decided_at: '2026-12-05T08:50:25.173872+00:00'

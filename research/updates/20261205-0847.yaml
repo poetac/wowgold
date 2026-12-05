@@ -20,8 +20,9 @@ findings:
         old: 0.15
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0847-01
+    decided_at: '2026-12-05T08:50:26.033506+00:00'
   - type: runup_check
     title: endgame crafting is running behind our Raids unlock assumption
     summary: 'Median move of 150 endgame_crafting items since the run-up began: +1% vs +3% expected by now. Accepting moves
@@ -40,8 +41,9 @@ findings:
         old: 0.08
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0847-02
+    decided_at: '2026-12-05T08:50:26.033506+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (30): Minor Arcane Elixir, Frenzy Potion, Greater Discolored
       Healing Potion and 27 more'
@@ -256,8 +258,9 @@ findings:
           day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261205-0847-03
+    decided_at: '2026-12-05T08:50:26.033506+00:00'
   - title: 21 Forever-only goods go on the list with real tags (the Forever watch's first finding, sorted by hand)
     summary: "The Forever watch found 30 Forever-only goods trading 5g a day or more on house 114 (Nov 27 - Dec 3) and not
       on the list. These 21 have a demand this session could name from what they are; the other 9 are left off: jewelry and
@@ -334,5 +337,6 @@ findings:
         group: forever_new
         line: 'Waylaid Crate: Apprentice Curiosities | rep_grind | Forever trade-faction crate; ~36g a day'
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0847-04
+    decided_at: '2026-12-05T08:50:26.033506+00:00'
