@@ -107,7 +107,7 @@ groups:
     tags: [leveling, pvp_consumable]
     items:
       - "Superior Healing Potion"
-      - "Superior Mana Potion"
+      - "Superior Mana Potion | raid_caster raid_healer"
       - "Greater Healing Potion"
       - "Greater Mana Potion"
       - "Swiftness Potion | | your first swing trade (Nov 2026)"

@@ -20,8 +20,9 @@ findings:
         old: 0.15
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0607-01
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - type: runup_check
     title: endgame crafting is running behind our Raids unlock assumption
     summary: 'Median move of 150 endgame_crafting items since the run-up began: +1% vs +3% expected by now. Accepting moves
@@ -40,8 +41,9 @@ findings:
         old: 0.08
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0607-02
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - type: runup_check
     title: farm herb is running ahead of our Raids unlock assumption
     summary: 'Median move of 36 farm_herb items since the run-up began: +26% vs +4% expected by now. Accepting moves the assumed
@@ -60,8 +62,9 @@ findings:
         old: 0.08
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261205-0607-03
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - type: forecast_bias
     title: 7-day forecasts run low by 9%
     summary: 'Median error over 278 scored forecasts; 99% landed inside the 10-90% band (target: 80%). Accepting adds a correction
@@ -79,8 +82,9 @@ findings:
         old:
     confidence: 0.8
     impact: medium
-    status: pending
+    status: ignored
     id: R20261205-0607-04
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (4): Arcanite Skeleton Key, EZ-Thro Grenade, Lesser Invisibility
       Potion and 1 more'
@@ -120,8 +124,9 @@ findings:
         line: 'Gnomish Alarm-O-Bot | consumable | promoted automatically: about 22g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: ignored
     id: R20261205-0607-05
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - type: calendar_check
     title: 'Confirm: Winter Veil gifts - presents under the tree and the Smokywood Pastures Special Gift (Dec 25)'
     summary: Confidence is 'estimated'. A Claude session can verify it against Blizzard news; accepting marks it 
@@ -136,8 +141,9 @@ findings:
         value: confirmed
     confidence: 0.3
     impact: low
-    status: pending
+    status: ignored
     id: R20261205-0607-06
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - title: The Dec 9 raids open at 3 pm PST (23:00 UTC), not 15:00 UTC
     summary: "Blizzard's Dec 3 article \"World of Warcraft: Forever Raids Go Live December 9\" gives the hour: 3:00 pm PST,
       globally (23:00 UTC; 4 pm Phoenix). The calendar guessed 07:00 PST. Moving the start 8 hours later shifts the raid ramp's
@@ -165,8 +171,9 @@ findings:
           enough Watchers reputation; standing not given). Onyxia: Drakefire Amulet, fire resistance. World buffs do not work
           in raids; GDKP is banned, so gold demand is consumables, repairs, crafted and BoE gear.'
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0607-07
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - title: 'The US weekly reset is confirmed: Tuesday 7 am PST (15:00 UTC)'
     summary: "Blizzard's Dec 3 article lists the reset hours: North America and Latin America Tuesdays 7:00 am PST, which
       is the 15:00 UTC the calendar assumed. Only the confidence changes. The first lockout is short (Wed Dec 9 23:00 UTC
@@ -187,8 +194,9 @@ findings:
         value: 'Blizzard, Dec 3, 2026: North America and Latin America reset Tuesdays 7:00 am PST (15:00 UTC); Europe Wednesdays
           5:00 am CET.'
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0607-08
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
   - title: Superior Mana Potion moves with the raid potions but carries no raid tag
     summary: "On house 114, Superior Mana Potion rose from 51s to 69s (+34%) between market days Nov 28 and Dec 3 while selling
       about 1,000 to 1,400 a day, beside Major Mana Potion (+36%, tagged raid_caster raid_healer). It has no tag, so the forecast
@@ -214,5 +222,6 @@ findings:
           - raid_caster
           - raid_healer
     type: external
-    status: pending
+    status: accepted
     id: R20261205-0607-09
+    decided_at: '2026-12-05T06:17:27.899010+00:00'
