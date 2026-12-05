@@ -8,7 +8,7 @@ built; saving for riding does not freeze that work), and until riding is bought 
 ## What this is
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
 player: **poetac**, Horde, **Normal ruleset, US** (auction house id **114**). Main: Undead Priest (Herbalism, Skinning,
-Cooking, Fishing); alt: Undead Mage (Tailoring). Plays on a Mac; often has only ~10 minutes a day at the keyboard
+Cooking, Fishing); alt: Undead Mage (Tailoring). Plays on a Mac and a Windows PC; often has only ~10 minutes a day at the keyboard
 (fishes on stroller walks). Low on gold as of Nov 2026, saving 90g for riding at 40 (Forever: 100g with the first
 mount included, 90g at Honored with Undercity).
 
@@ -42,7 +42,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   click); `ledger.bet_book` is the one source for every screen. `research/`: updates + decision log;
   `research/studies/`: studies of the collected houses (a script and its write-up; derived numbers only, the
   archives are read from a directory outside the repo).
-- `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `site/`: dashboard (no build step).
+- `addon/WowGold/`: in-game addon (Lua, interface 16001). `mac/`: launchd sync. `windows/`: the same sync as a
+  scheduled task (`install-sync.ps1`), and the PC heartbeat. `site/`: dashboard (no build step).
 - `.github/workflows/`: collect, research (weekly/on demand), research-apply, ci, discord (Nixxle + the decision
   inbox, docs/DISCORD.md). GitHub's own schedule almost never fires for this repository: the Mac sync is the
   heartbeat (an `addon-sync` repository_dispatch starts collect about every 15 minutes and Nixxle every 5 while the
@@ -50,6 +51,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **`data` branch**: all collected history and synced addon data (never edit by hand). See `docs/DATA.md`.
 
 ## How to work
+- **Branches and pull requests, never a commit to `main`** (docs/DEVELOPING.md): branch from origin/main, push, open a
+  draft PR, squash-merge it when CI is green, delete the branch. Run `git config core.hooksPath .githooks` once per
+  clone: the push guard refuses pushes to main/data and runs ruff first. Mac, Windows and WSL setup: docs/DEVELOPING.md.
 - `pip install -e ".[dev]"` then `pytest -q` (unit tests + addon-in-mock-WoW + end-to-end self test). Keep it green.
 - `wowgold selftest` runs the whole pipeline on a simulated market; `WOWGOLD_KEEP_SELFTEST=1` keeps the output so you
   can serve `.../site` and screenshot it (Playwright + Chrome are usually available).

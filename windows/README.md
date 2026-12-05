@@ -1,4 +1,49 @@
-# Windows heartbeat
+# Windows
+
+Two separate things a PC can run, each a scheduled task with its own small token:
+- **The sync** (`install-sync.ps1`, `wowgold-sync.ps1`): for a PC the game is played on. The Mac sync's twin.
+- **The heartbeat** (`install.ps1`, `wowgold-heartbeat.ps1`): for a PC that stays on. It keeps collection running
+  while the Mac sleeps.
+
+## The sync
+Every 5 minutes while you are signed in, it does what the Mac sync does (`mac/README.md`):
+- uploads `WowGold.lua` and `WowGoldScout.lua` from `_forever_\WTF\Account\*\SavedVariables` when they change, and
+  asks GitHub to analyze them;
+- uploads `Auctionator.lua` at most every 6 hours (a release asset);
+- downloads the newest `WowGold_Data.lua` into the addon folder (only the generated, inert shape; the game reads it
+  at the next login or `/reload`);
+- once a week, keeps a copy of the newest data backup bundle in `backups\`.
+
+Each WoW account folder is uploaded under a random alias kept on this PC (`state\aliases.tsv`), so its name never
+leaves the PC. The PC's alias differs from the Mac's: the pipeline merges both (the newest reading wins).
+
+**Install**, from a clone of the repository (no administrator rights):
+```
+powershell -ExecutionPolicy Bypass -File windows\install-sync.ps1
+```
+It finds `World of Warcraft\_forever_` (or pass `-WowDir "<path to _forever_>"`), copies both addons (keeping a
+downloaded data file), copies the sync to `%LOCALAPPDATA%\WowGold\sync\`, asks for the token, and creates the task
+"WowGold sync". Run it again to update; it keeps the token and settings. `-SyncRepo poetac/wowgold-sync` points
+uploads at the private sync repository (docs/SYNC_REPO.md); it is remembered.
+
+**The token**: a fine-grained token with **Contents: Read and write** on the repository the uploads go to (the
+same kind as the Mac's, docs/SETUP.md step 4). It is saved encrypted for your Windows user. To save or replace it:
+```
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\WowGold\sync\wowgold-sync.ps1" -SetToken
+```
+If the heartbeat is installed too, the sync starts the analysis with the heartbeat's token (Actions only) instead.
+
+**Check**: `Get-Content "$env:LOCALAPPDATA\WowGold\sync\sync.log" -Tail 10`. After a `/reload` the log gains
+`uploaded acct-...` and `asked GitHub to analyze the sync` within 5 minutes.
+
+**Remove**:
+```
+Unregister-ScheduledTask -TaskName "WowGold sync" -Confirm:$false
+Remove-Item -Recurse "$env:LOCALAPPDATA\WowGold\sync"
+```
+Then delete the token on github.com, and the addons from `Interface\AddOns` if you like.
+
+# The heartbeat
 
 GitHub's own schedule almost never fires for this repository, so something has to ask it to run. The Mac does
 that while it is awake (`mac/`). This is the same heartbeat for a Windows PC that stays on: about every 15 minutes

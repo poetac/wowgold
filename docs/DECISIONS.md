@@ -840,6 +840,20 @@ Four reviews ran side by side (friends' uploads, bug issues, Actions and tokens,
   lock, private temp folder, staged Auctionator replace, said-once refusals) is re-ported onto its workflow_dispatch
   heartbeat and private sync repository. The Mac's and PC's workflow_dispatch ticks carry `source` `mac` / `pc`, so
   their runs are titled "... from the Mac/PC" and the health check still counts them as the owner's ticks.
+- **The PC gets the Mac sync as its own scheduled task** (Dec 3, owner: "can't you make it?"), separate from the
+  heartbeat: a PC can play, stay on, or both. Its uploads use a random alias of its own; the pipeline already merges
+  several uploads of one account by their timestamps. With the heartbeat's token (Actions only) present, the sync
+  starts the analysis with it, as the Mac does with its dispatch token.
+
+## 2026-12-03: every change reaches main through a pull request
+Owner, Dec 3: "merge all open work; clean up the repo for ongoing development". Sessions on the Mac, the PC and in
+the cloud had worked in parallel, and one on the PC committed straight to main with a lint error, so main's CI stayed
+red until #23. From now on: a branch from origin/main, a draft pull request, squash-merge when CI is green, the
+branch deleted (docs/DEVELOPING.md). The guard is client-side (`.githooks/pre-push`) because the server-side rule
+that would enforce it ("require a pull request") would also stop the workflows that push results to main with the
+Actions token (research-apply, discord, research, forecast-backtest), and a personal repository cannot exempt them.
+The rulesets recommended instead only forbid deleting or force-pushing main (and deleting data). The lab repository
+keeps its own rule: its daily block commits to its main.
 
 ## 2026-12-04: market alerts must be worth his time (alert floor)
 - **The owner's floor (Dec 4, decision card): an alert must be worth at least 1g to him while leveling, 10g at 60**

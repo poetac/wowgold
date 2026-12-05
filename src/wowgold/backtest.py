@@ -693,13 +693,13 @@ def _boot_stats_torch(dev, wds, wcs, d_codes, c_codes, ea, eb, oa, ob, sa, sb, c
         if not len(w):
             continue
 
-        def wmed(order, sv):
+        def wmed(w, order, sv):
             cw = torch.cumsum(w[:, order], 1)
             # numpy: searchsorted(cw, cw[-1] / 2.0), side left, on a float target; cw is integer, so the first
             # index with cw >= total / 2 is the first with 2 * cw >= total
             idx = torch.searchsorted(2 * cw, cw[:, -1:].contiguous(), right=False).clamp(max=n - 1)
             return sv[idx[:, 0]]
-        ma, mb = wmed(toa, tsa), wmed(tob, tsb)
+        ma, mb = wmed(w, toa, tsa), wmed(w, tob, tsb)
         wf = w.to(torch.float64)
         dm = (diff * wf).sum(1) / tw.to(torch.float64)
         wc = w * hc

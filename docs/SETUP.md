@@ -36,7 +36,13 @@ https://poetac.github.io/wowgold/ (public, like the repo).
    security add-generic-password -U -s wowgold-sync -a github -w
    ```
 
+   On a Windows PC the same token goes in with `windows\install-sync.ps1` (it asks), or later with
+   `wowgold-sync.ps1 -SetToken` (windows/README.md).
+
 ## 5. Addon + sync
+
+On Windows: `powershell -ExecutionPolicy Bypass -File windows\install-sync.ps1` from a clone does both steps below
+except the in-game one (windows/README.md). On a Mac:
 
 The addon and the sync files are already in your WoW folder (Claude put them there through the desktop app;
 by hand: see `mac/README.md`). Two steps left:

@@ -1,6 +1,6 @@
 # Status (handoff)
 
-_Last updated: 2026-12-02 ~01:30 UTC (friends' sightings and bug reports, a pull request); 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
+_Last updated: 2026-12-04 ~02:30 UTC (open work merged, the workflow written down); 2026-12-02 ~01:30 UTC (friends' sightings and bug reports, a pull request); 2026-11-30 ~22:30 UTC (the first daily study session: two days of readings, the reset study's first reading; the lab's daily block could not run); ~19:40 UTC (the eggs sold an hour after he listed them; three decisions of his at midday; the plan's sell total, a false merchant alert and his own listings put right; two tests stated for Dec); ~15:20 UTC (the first day closed by the clock: a failure that stopped every run for 50 minutes, fixed; the first sales check; the jump study on two days; the heartbeat slowed while the laptop slept); ~00:30 UTC (the swarm: design, scorer, board, wave 1 launched); 2026-11-29 ~23:10 UTC (the reagent study, the research agenda and the daily study session; the
 last six findings decided); ~22:00 UTC (the curated list sweep: 397 lines to 947, decided by the owner; the scouting
 report rebuilt); ~20:20 UTC (the weekly research update, a scheduled session); ~11:30 UTC (a lost day
 close repaired, the first cross-house study; ~08:30 UTC, the
@@ -9,6 +9,43 @@ owner's decisions on the reevaluation: docs/REVIEW-2026-11-28.md, read it first;
 and ends with what he decided). Before that: the overnight revamp session
 (research, red team, Arena v2, calibration, the history scrub, the first data squash, resets); its morning
 summary is `docs/notes/2026-11-28-overnight.md`._
+
+## Dec 3, ~7 pm Phoenix: open work merged, the repositories tidied
+- Merged: #23 (ruff B023 in the GPU bootstrap: main's CI was red after a direct commit to main), then #22 (the sync
+  on Windows) and #24 (wager-odds replays on Windows; the hourly clock re-checked to Dec 2), each green on the main
+  it merged into. No other pull request was open in either repository. Main's CI is green.
+- `sim_clock: hourly` / `hourly_noise: fitted` were already on in `config/settings.yaml` (switched Dec 2 under the
+  owner's "use your best judgement", #19); #24's text calls it still his decision. Nothing changed here: the undo
+  is beside each line.
+- **The workflow is written down** (docs/DEVELOPING.md, CLAUDE.md "How to work"): a branch and a draft pull request
+  for every change, squash-merged when CI is green, the branch deleted after. A session on the PC once committed
+  straight to main and turned CI red; `.githooks/pre-push` (on with `git config core.hooksPath .githooks`) now
+  refuses pushes to main/data and runs ruff first. Mac, Windows and WSL working copies are in the same page.
+- CI on pushes to main now also runs for `windows/`, `friends/`, `research/**/*.py` and `.githooks/` changes (their
+  tests already ran on pull requests).
+- **For the owner** (a Claude session cannot change these: GitHub settings and ref deletions are refused to it):
+  Settings > General > "Automatically delete head branches" on; the rulesets in docs/DEVELOPING.md (main: no
+  deletion, no force push; data: no deletion); delete the merged branches `claude/project-thread-edixrh`, `-n1n66u`,
+  `-tiz6xe`, `-ttmajs`, `-upp4ud`, `-yxzumx`, `compute/lint-fix`, `compute/spawn-wager-odds`, `windows-sync`,
+  `research/lifecycle-tests` and `weekly-squash` (each merged through its pull request; `weekly-squash` was
+  approved and applied Nov 28), and in wowgold-lab `claude/project-thread-n1n66u`, `-tiz6xe`, `-upp4ud`, `-yxzumx`.
+  The tags `archive-2026-11` / `raw-2026-11` are still the old history (above).
+
+## Dec 3, ~noon Phoenix: the sync on Windows (pull request, not merged)
+- He now also plays on a Windows desktop (WoW Forever in `C:\Program Files (x86)\World of Warcraft\_forever_`).
+  `windows/wowgold-sync.ps1` + `windows/install-sync.ps1` port the Mac sync to a scheduled task: uploads, the
+  analysis dispatch, Auctionator, the data file (same inert check), the weekly backup copy. The ticks stay with
+  `windows/wowgold-heartbeat.ps1`. Tested by `tests/test_windows_sync.py` under pwsh, and on his PC under Windows
+  PowerShell 5.1 (`WOWGOLD_PWSH=powershell.exe`).
+- Installed on his PC from the branch. Uploads wait for his token (`-SetToken`, Contents: Read and write).
+- **Installing from a Claude desktop session on Windows**: the app is a packaged (MSIX) app, so what its shell
+  writes under `%LOCALAPPDATA%` lands in `Packages\Claude_*\LocalCache\Local\` and the scheduled task (outside the
+  package) can't see it: the task "runs" with result 0 and does nothing. Run the installer through a one-off
+  scheduled task instead (or have him run it). Run by the owner from his own PowerShell, nothing of this applies.
+- The `conhost --headless` launcher runs the script under Task Scheduler on a real PC (Windows 11 build 26300).
+  Whether a window flashes is still to be watched by him.
+- Open: the full suite on Windows has about 19 failures that are Windows-only (`fork`, `\` paths, cp1252 reads);
+  CI on Linux is the reference.
 
 ## Dec 2, ~12:30 to 3 am Phoenix: forecasting, overnight (pull request #19, not merged)
 - **v2 is live** (#17 merged; his card). Every house's tracked goods are hourly from the next collection run.
