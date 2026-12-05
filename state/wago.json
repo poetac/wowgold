@@ -3,7 +3,9 @@
  "builds_read": [
   "1.60.1.71309"
  ],
- "checked": "2026-12-05T07:07:17+00:00",
+ "checked": "2026-12-05T07:48:05+00:00",
  "created_at": "2026-12-05T00:57:08+00:00",
- "credit": "Game data (c) Blizzard Entertainment; client tables extracted by wago.tools"
+ "credit": "Game data (c) Blizzard Entertainment; client tables extracted by wago.tools",
+ "test_builds": {},
+ "test_checked": "2026-12-05T07:48:05+00:00"
 }
