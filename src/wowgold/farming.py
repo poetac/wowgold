@@ -930,7 +930,9 @@ def craft_list(craft: pd.DataFrame, craft_profs: list[str], per_prof: int = 5, r
                          "crafted_name": r.product_name}, reach, known) for r in c.itertuples()]
         c = c[ok]
     for prof in craft_profs:
-        sub = c[c["profession"] == prof].sort_values("profit_day_cap", ascending=False).drop_duplicates("recipe").head(per_prof)
+        # (stable: among equal figures crafting.margins' order stands, the copy of a recipe that names its skill first)
+        sub = (c[c["profession"] == prof].sort_values("profit_day_cap", ascending=False, kind="stable")
+               .drop_duplicates("recipe").head(per_prof))
         out[prof] = [{"recipe": r.recipe, "product": int(r.product), "product_name": r.product_name,
                       "cost": int(r.cost), "sell": int(r.sell), "profit": int(r.profit), "margin": round(float(r.margin), 3),
                       "makes": float(r.qty), "sold_day_est": float(r.sold_day),
@@ -952,7 +954,7 @@ def recipes_to_learn(craft: pd.DataFrame, craft_profs: list[str], reach: dict[st
         sub = c[(c["profession"] == prof) & ~c["recipe"].isin(have) & ~c["product_name"].isin(have)]
         if sk is not None and "skill" in sub:
             sub = sub[sub["skill"].fillna(0) <= sk]
-        sub = sub.sort_values("profit_day_cap", ascending=False).drop_duplicates("recipe").head(per_prof)
+        sub = sub.sort_values("profit_day_cap", ascending=False, kind="stable").drop_duplicates("recipe").head(per_prof)
         rows = [{"recipe": r.recipe, "product": int(r.product), "product_name": r.product_name, "profit": int(r.profit),
                  "skill": None if pd.isna(getattr(r, "skill", None)) else int(r.skill),
                  "recipe_source": getattr(r, "source", None) or "blizzard"} for r in sub.itertuples()]
