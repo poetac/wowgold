@@ -55,6 +55,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 6, evening: daily study (scheduled session)
+Market day Dec 5 added to `reagents_and_products.py` (seven full days). H7 holds (held out 7 of 7 at every horizon,
+now to a week); its purchase a day later weakened again (49% won, median -1.0%, falling each base day since Nov 28);
+the first week-later pair looks strong (63% won, +14%) but is one pair in the fit, so it is stated as test X7 and
+read after market day Dec 11. B1 (the Alliance house leading his) is across zero for the first time. **S2 read: the
+repost mark does not separate** (four usable raw pairs, Dec 2 to 5; the Dec 1 pair is 2.6 hours apart): listings
+counted sold carry the mark less often than certain sales, so `repost_units` stays out of the hourly rows and the
+sales count is unchanged; the doubt goes to P1d. P1 has 4 of 5 recorded days. Nothing clears a bar; no finding. The
+private lab's daily scoring ran.
+
 ### Dec 6, Sunday: weekly research update (scheduled session)
 `research/updates/20261206-1950.yaml`, 13 findings for the owner to decide in its issue. Web check (Blizzard's
 hotfix page, news sites): nothing for the economy after Dec 4; class tuning on Dec 7 (Shadow Priest damage up), no
