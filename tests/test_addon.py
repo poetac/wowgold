@@ -2260,3 +2260,38 @@ def test_income_logs_and_progress_reach_the_data_branch(wow, tmp_path):
     # the loot log reads straight into the yield measurement
     ys = farming.yield_stats(ledger.load_income(store, "loot"), None, {})
     assert ys["activities"]["herb"]["nodes"] == 4 and ys["activities"]["herb"]["units_per_node"] == 2.25   # 1+2+3+3
+
+
+def test_the_odds_line_says_what_too_early_is_waiting_for(wow):
+    """A wager is graded on its date, and "too early" has three reasons: too few wagers graded, too few weeks they
+    opened in, or the days not settling it. The line names the one that holds (the toolkit sends the weeks as w, wn)."""
+    import pandas as pd
+
+    from wowgold import site
+
+    login(wow)
+
+    def line(oc: dict) -> str:
+        plan = {"headline": "x", "war_chest": {"odds_check": {"needed": 50, "weeks_needed": 4, "bins": [], **oc}}}
+        text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {}, "api")
+        compile_chunk(wow, text, "WowGold_Data.lua")()
+        assert wow.eval("WowGold.Data().plan.oc.v") == oc["verdict"]
+        assert _list(wow.eval("WowGold.dataDropped")) == []          # w and wn are fields the addon expects
+        return wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())")
+
+    early = {"verdict": "too early", "waiting": 83, "early_hits": 26}
+    assert line({**early, "graded": 3, "weeks": 1}) == "Odds check: too early (3 of 50 wagers graded so far)."
+    assert line({**early, "graded": 0, "weeks": 0}) == "Odds check: too early (0 of 50 wagers graded so far)."
+    assert line({**early, "graded": 60, "weeks": 2}) == "Odds check: too early (60 wagers graded, from 2 of the 4 weeks it takes)."
+    assert line({**early, "graded": 60, "weeks": 5, "z": 4.8, "said": 0.3, "happened": 0.58}) == \
+        "Odds check: too early (60 wagers graded, the days do not settle it yet)."
+    assert line({"verdict": "too cautious", "graded": 60, "weeks": 5, "said": 0.3, "happened": 0.7}) == \
+        "Odds check: too cautious. The cards said 30%, 70% happened (60 graded). Read the chances as a bit higher."
+    assert _to_py(wow.eval("WowGold.Data().plan.oc")) == {"v": "too cautious", "g": 60, "n": 50, "s": 0.3, "h": 0.7, "w": 5, "wn": 4}
+    # a data file from before the weeks were sent says less, and nothing wrong
+    wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "x", oc = { v = "too early", g = 60, n = 50 } } }')
+    assert wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())") == "Odds check: too early (60 wagers graded so far)."
+    # a week count of the wrong kind is dropped by the data check before the line compares it
+    wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "x", oc = { v = "too early", g = 60, n = 50, w = "two", wn = 4 } } }')
+    assert wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())") == "Odds check: too early (60 wagers graded so far)."
+    assert _list(wow.eval("WowGold.dataDropped")) == ["data.plan.oc.w (string)"]

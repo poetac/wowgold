@@ -145,7 +145,7 @@ def test_odds_are_graded_one_vote_per_idea_and_week():
         for d in range(3):                   # each re-issued on three days of the same week: still one vote
             cid = f"swing:{1000 + i}:2026-11-{23 + d:02d}"
             rows.append({"id": cid, "kind": "swing", "item": 1000 + i, "opened": f"2026-11-{23 + d:02d}T12:00:00+00:00",
-                         "status": "hit" if hit else "expired"})
+                         "status": "hit" if hit else "expired", "matured": True})      # all at their date
             odds.append({"id": cid, "p_hit": 0.7})
     out = W.odds_check(pd.DataFrame(rows), odds, min_votes=20, min_weeks=1)
     assert out["graded"] == 30 and out["trades"] == 90
@@ -219,7 +219,7 @@ def test_odds_check_counts_never_filled_wagers_as_misses_and_tests_honestly():
         filled = rng.random() < 0.5
         hit = filled and rng.random() < 0.6                      # P(hit) = 0.5 x 0.6 = 0.30, exactly as claimed
         rows.append({"id": cid, "kind": "swing", "item": 2000 + i, "opened": f"{day}T12:00:00+00:00",
-                     "status": "hit" if hit else ("expired" if filled else "unfilled")})
+                     "status": "hit" if hit else ("expired" if filled else "unfilled"), "matured": True})
         odds.append({"id": cid, "p_hit": 0.30, "p_fill": 0.5})
         assert week
     out = W.odds_check(pd.DataFrame(rows), odds)

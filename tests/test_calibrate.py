@@ -64,6 +64,16 @@ def test_a_refit_is_proposed_only_when_live_grading_drifts():
     assert C.find_refit({"graded": 80, "weeks": 6, "z": -1.5}, now) is None          # within noise
     f = C.find_refit({"graded": 80, "weeks": 6, "z": -2.6, "said": 0.4, "happened": 0.28}, now)
     assert f and f["type"] == "model_refit" and "too optimistic" in f["title"]
+    # an odds check that carries its day-by-day reading must show the drift there too: one day's wagers share that
+    # day's market, so z alone overstates (wagers.odds_check, research/AGENDA.md rule 7)
+    days = {"graded": 80, "weeks": 6, "z": -2.6, "said": 0.4, "happened": 0.28, "clock": "hourly", "days": 9, "day_gap_mean": -0.12}
+    assert C.find_refit({**days, "day_gap_range": [-0.25, 0.01]}, now) is None      # the days do not settle it
+    assert C.find_refit({**days, "day_gap_range": None}, now) is None               # too few days for a range
+    assert C.find_refit({**days, "day_gap_range": [0.02, 0.2]}, now) is None        # the days say the opposite
+    f = C.find_refit({**days, "day_gap_range": [-0.2, -0.04]}, now)
+    assert f and "too optimistic" in f["title"] and f["evidence"]["day_gap_range"] == [-0.2, -0.04]
+    assert "Day by day the gap averaged -12 points over 9 days of wagers (90% range -20 to -4)." in f["summary"]
+    assert f["evidence"]["clock"] == "hourly" and f["evidence"]["z"] == -2.6
 
 
 def _history(prices: dict[int, list[float]], qty: float = 500.0) -> C.History:
