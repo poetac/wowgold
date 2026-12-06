@@ -20788,3 +20788,7 @@
 {"fetched": "2026-12-05", "id": 1917, "missing": true}
 {"fetched": "2026-12-05", "id": 1459, "missing": true}
 {"fetched": "2026-12-05", "id": 284322, "missing": true}
+{"binding": null, "buy": 15, "class": "Miscellaneous", "class_id": 15, "equippable": false, "fetched": "2026-12-06", "id": 286306, "inv_type": "NON_EQUIP", "level": 1, "name": "Vargoth's Copper Coin", "quality": "POOR", "req_level": 0, "sell": 1, "stackable": true, "subclass": "Junk", "subclass_id": 0}
+{"fetched": "2026-12-06", "id": 15686, "missing": true}
+{"fetched": "2026-12-06", "id": 14686, "missing": true}
+{"fetched": "2026-12-06", "id": 284320, "missing": true}
