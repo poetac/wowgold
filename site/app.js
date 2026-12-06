@@ -848,19 +848,52 @@ function warChestBlock(wc, pm, mine) {
              { key: "staked", label: "Staked", num: true, fmt: r => money(r.staked) },
              { key: "record", label: "Record" }], wc.sources)) : null);
 }
+const CLOCK_WORDS = { daily: "once a day", hourly: "hour by hour" };
 function oddsCheck(oc) {
-  // are the cards' chances honest? closed training-dummy trades graded against the chance their card showed
+  // are the cards' chances honest? training-dummy trades that have reached their date, graded against the chance
+  // their card showed. Only the cards of the model in use now count; an earlier model's are an aside.
   if (!oc) return null;
-  if (!oc.graded || oc.verdict === "too early") {
-    const weeks = oc.weeks_needed ? ` over at least ${oc.weeks_needed} weeks` : "";
-    return h("p", { class: "small muted" }, `Odds check: ${oc.graded || 0} of ${oc.needed || 50} wagers graded so far${weeks}. Then this shows whether "40% chance" really hits about 40% of the time.`);
+  const g = oc.graded || 0, need = oc.needed || 50, weeksNeed = oc.weeks_needed || 0, daysNeed = oc.days_needed || 5;
+  const pc = x => `${Math.round(x * 100)}%`;
+  const pts = x => { const n = Math.round(x * 100); return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`; };
+  // a wager is graded on its date: the ones still before it, and how many of those are already at their target
+  const w = oc.waiting || 0, early = oc.early_hits || 0;
+  const waiting = w
+    ? ` ${w}${g ? " more" : ""} ${w === 1 ? "is" : "are"} before ${w === 1 ? "its" : "their"} date`
+      + (early ? (w === 1 ? ", already at the target" : `, ${early} of them already at the target`) : "")
+      + `: ${w === 1 ? "it counts on its" : "they count on their"} date.`
+    : "";
+  // the cards of the other simulation (wagers.sim_clock) said other chances for the same kind of wager: never blended
+  const em = oc.earlier_model;
+  const earlier = em && em.graded && em.said != null && em.happened != null
+    ? ` The earlier model, which looked at the price ${CLOCK_WORDS[em.clock] || em.clock}, is kept apart: its ${em.graded} wager${em.graded === 1 ? "" : "s"} at ${em.graded === 1 ? "its" : "their"} date said ${pc(em.said)}, and ${pc(em.happened)} happened.`
+    : "";
+  if (g < need) {
+    return h("p", { class: "small muted" },
+      `Odds check: too early. ${g} of the ${need} wagers it needs ${g === 1 ? "has" : "have"} reached ${g === 1 ? "its" : "their"} date`,
+      weeksNeed ? `, and they must come from at least ${weeksNeed} different weeks.` : ".",
+      ` Then it shows whether "40% chance" really hits about 40% of the time.`, waiting, earlier);
   }
+  const few = oc.verdict === "too early" && weeksNeed && (oc.weeks || 0) < weeksNeed;
+  const unsettled = oc.verdict === "too early" && !few;
   const words = { "honest so far": "honest so far", "too optimistic": "too optimistic: trust the chances less", "too cautious": "too cautious: they hit more than they say" };
-  return h("details", { class: "table" }, h("summary", null, `Odds check: ${words[oc.verdict] || oc.verdict} (${oc.graded} graded)`),
-    h("p", { class: "small muted" }, `The cards said ${Math.round(oc.said * 100)}% on average; ${Math.round(oc.happened * 100)}% happened. One vote per item and week, so a wager shown every day counts once.`,
-      oc.once_bought ? ` Once bought: said ${Math.round(oc.once_bought.said * 100)}%, happened ${Math.round(oc.once_bought.happened * 100)}%.` : "",
+  const title = few ? "too early, the graded wagers come from too few weeks" : unsettled ? "too early to say, the days do not settle it yet" : words[oc.verdict] || oc.verdict;
+  const off = oc.happened > oc.said ? "too cautious" : "too optimistic";
+  // day by day: one day's wagers rise and fall together, so the days have to agree before the cards are called off
+  const n = oc.day_gap_mean != null ? Math.abs(Math.round(oc.day_gap_mean * 100)) : 0;
+  const byDay = oc.days && oc.day_gap_mean != null
+    ? ` Day by day the gap (happened minus said) averages ${pts(oc.day_gap_mean)} point${n === 1 ? "" : "s"} over ${oc.days} day${oc.days === 1 ? "" : "s"} of wagers`
+      + (oc.day_gap_range ? ` (90% range ${pts(oc.day_gap_range[0])} to ${pts(oc.day_gap_range[1])}).` : oc.days < daysNeed ? `; it takes ${daysNeed} days to give a range.` : ".")
+    : "";
+  return h("details", { class: "table" }, h("summary", null, `Odds check: ${title} (${g} graded)`),
+    h("p", { class: "small muted" }, `${g} wagers have reached their date. The cards said ${pc(oc.said)} on average; ${pc(oc.happened)} happened. One vote per item and week, so a wager shown every day counts once.`,
+      few ? ` They opened in ${oc.weeks || 0} week${oc.weeks === 1 ? "" : "s"} and it takes ${weeksNeed}: one week's wagers rise and fall together.` : "",
+      unsettled ? ` Counted one by one the cards look ${off}, but one day's wagers rise and fall together and the days do not settle it yet.` : "",
+      byDay,
+      oc.once_bought ? ` Once bought: said ${pc(oc.once_bought.said)}, happened ${pc(oc.once_bought.happened)}.` : "",
       // a card's chance is about the price getting there; whether your whole size sold there is a second question
-      oc.size_sold && oc.size_sold.got_there ? ` Of ${oc.size_sold.got_there} whose price got there, ${oc.size_sold.sold} sold the whole size at the target.` : ""),
+      oc.size_sold && oc.size_sold.got_there ? ` Of ${oc.size_sold.got_there} whose price got there, ${oc.size_sold.sold} sold the whole size at the target.` : "",
+      waiting, earlier),
     table([{ key: "from", label: "Cards that said", fmt: r => `${Math.round(r.from * 100)}-${Math.round(r.to * 100)}%` },
            { key: "n", label: "Wagers", num: true },
            { key: "said", label: "Said", num: true, fmt: r => `${Math.round(r.said * 100)}%` },
@@ -936,22 +969,37 @@ async function viewBets(paint) {
       { key: "target_copper", label: "Target", num: true, fmt: r => r.target_copper !== undefined ? money(r.target_copper) : r.target !== undefined && typeof r.target === "number" ? money(r.target) : "-" },
       { key: "target_date", label: "By", fmt: r => r.target_date ? dayLabel(r.target_date) : "-" },
       { key: "source", label: "Source" }], mine, { cards: true })) : (plan.my_wagers || []).length ? [] : section("Your wagers", h("p", { class: "empty" }, "No wagers yet. Buying what a card you placed names links it here by itself."))),
-    ...section("The training dummy (paper record)", h("p", { class: "lede" }, ps.count ? `${ps.count} suggestion${ps.count === 1 ? "" : "s"} tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. ${ps.closed} closed${ps.hit_rate !== null && ps.hit_rate !== undefined ? `, ${Math.round(ps.hit_rate * 100)}% hit their target` : ""}${ps.closed && ps.closed < 20 ? ": too early to tell" : ""}.${ps.set_aside ? ` ${ps.set_aside.closed} earlier results are set aside (below).` : ""}` : "Starts filling in after the first day of suggestions."),
-      ps.count ? h("p", { class: "small muted" }, "A paper trade buys only once the lowest listing reaches its price, and only what was listed within 10% of that listing. It is a hit only when the units that sold at the target or above cover what it bought: what sold there counts at the target, the rest at the going price. Averages count any one trade at most +200%.",
+    ...section("The training dummy (paper record)", h("p", { class: "lede" }, paperLede(ps)),
+      ps.count ? h("p", { class: "small muted" }, "A paper trade buys only once the lowest listing reaches its price, and only what was listed within 10% of that listing. It is a hit only when the units that sold at the target or above cover what it bought: what sold there counts at the target, the rest at the going price. A result counts on the wager's date and not before: a hit is known at once and a miss only at the date, so counting them as they come in would show the winners first. Averages count any one trade at most +200%.",
         ps.touched ? ` Of ${ps.touched.n} trade${ps.touched.n === 1 ? "" : "s"} whose price got to the target, ${ps.touched.sold_size} sold the whole size there.` : "") : null,
       // results settled before the rules changed (Nov 29, 2026) stay on file as scored and out of the numbers
       ps.set_aside ? h("p", { class: "small muted" }, `Set aside: ${ps.set_aside.closed} result${ps.set_aside.closed === 1 ? "" : "s"} settled before Nov 29 under the first rules, where the price touching the target counted as selling the whole size at once (${ps.set_aside.hits} hit${ps.set_aside.hits === 1 ? "" : "s"}`,
         ps.set_aside.avg_return != null ? [", ", pctEl(ps.set_aside.avg_return), " on average"] : null, "). They are not in the numbers here.") : null,
-      kinds.length ? table([{ key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "Closed", num: true },
+      kinds.length ? table([{ key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "count", label: "Tracked", num: true }, { key: "closed", label: "At their date", num: true },
         { key: "hit_rate", label: "Hit rate", num: true, fmt: r => r.hit_rate === null || r.hit_rate === undefined ? "-" : `${Math.round(r.hit_rate * 100)}%` },
-        { key: "avg_return_closed", label: "Avg return (closed)", num: true, fmt: r => r.avg_return_closed === null || r.avg_return_closed === undefined ? "-" : pctEl(r.avg_return_closed) },
+        { key: "avg_return_closed", label: "Avg return (at their date)", num: true, fmt: r => r.avg_return_closed === null || r.avg_return_closed === undefined ? "-" : pctEl(r.avg_return_closed) },
+        { key: "early_hits", label: "Hit early, not counted yet", num: true, fmt: r => r.early_hits || "-" },
         { key: "avg_return_open_mark", label: "Open, marked now", num: true, fmt: r => r.avg_return_open_mark === null || r.avg_return_open_mark === undefined ? "-" : pctEl(r.avg_return_open_mark) }], kinds, { cards: true }) : null,
       (pf.paper || []).length ? h("details", { class: "table" }, h("summary", null, "Recent training-dummy wagers"), table([
         { key: "opened", label: "Opened", fmt: r => dayLabel(r.opened) }, { key: "name", label: "Item", fmt: r => itemLink(r.item, r.name) },
         { key: "kind", label: "Kind", fmt: r => KIND_WORDS[r.kind] || r.kind }, { key: "entry", label: "Entry", num: true, fmt: r => money(r.entry) },
-        { key: "target", label: "Target", num: true, fmt: r => money(r.target) }, { key: "status", label: "Status" },
+        { key: "target", label: "Target", num: true, fmt: r => money(r.target) },
+        { key: "status", label: "Status", fmt: r => r.status === "hit" && r.matured === false ? "hit early" : r.status },
         { key: "sold_at_target", label: "Sold at target", num: true, fmt: r => r.filled_qty ? `${r.sold_at_target || 0} of ${r.filled_qty}` : "-" },
         { key: "return", label: "Return", num: true, fmt: r => r.return === null || r.return === undefined ? "-" : pctEl(r.return) }], pf.paper, { sort: "opened", cards: true })) : null));
+}
+
+// The paper record in one paragraph: what is tracked, and what is counted (a result counts on the wager's date).
+function paperLede(ps) {
+  if (!ps.count) return "Starts filling in after the first day of suggestions.";
+  const done = ps.closed || 0, early = ps.early_hits || 0;
+  const hit = ps.hit_rate !== null && ps.hit_rate !== undefined ? `${Math.round(ps.hit_rate * 100)}% hit the target` : null;
+  return `${ps.count} suggestion${ps.count === 1 ? "" : "s"} tracked: ${ps.filled ?? ps.count} bought at their price, ${ps.waiting || 0} waiting for it`
+    + `${ps.unfilled ? `, ${ps.unfilled} never got it` : ""}${ps.void ? `, ${ps.void} void (crafts you couldn't make)` : ""}. `
+    + (done ? `${done} of the bought ones ${done === 1 ? "has" : "have"} reached ${done === 1 ? "its" : "their"} date${hit ? `: ${hit}` : ""}${done < 20 ? " (too few to tell)" : ""}.`
+            : "None of the bought ones has reached its date yet.")
+    + (early ? ` ${early}${done ? " more" : ""} hit early and count${early === 1 ? "s" : ""} on ${early === 1 ? "its" : "their"} date.` : "")
+    + (ps.set_aside ? ` ${ps.set_aside.closed} earlier result${ps.set_aside.closed === 1 ? " is" : "s are"} set aside (below).` : "");
 }
 
 function indexBlock(sum) {
@@ -1095,7 +1143,9 @@ async function viewItem(id, paint) {
       backfillOnly && v.mkt === v.min ? null : h("div", null, h("span", { class: "k" }, "Market"), money(v.mkt)),
       backfillOnly && (v.chg_24h === null || v.chg_24h === undefined) ? null : h("div", null, h("span", { class: "k" }, "24 hours"), pctEl(v.chg_24h)),
       h("div", null, h("span", { class: "k" }, "7 days"), pctEl(v.chg_7d)),
-      backfillOnly ? null : h("div", null, h("span", { class: "k" }, "Sells per day"), v.sold_day_lo === null || v.sold_day_lo === undefined ? "-" : `${Math.round(v.sold_day_lo)}-${Math.round(v.sold_day_hi || v.sold_day_lo)}`),
+      // a good without hourly rows has its sales counted from the daily rows (auctionator.daily_sales) since Dec 6;
+      // only an Auctionator scan has none
+      backfillOnly && (v.sold_day_lo === null || v.sold_day_lo === undefined) ? null : h("div", null, h("span", { class: "k" }, "Sells per day"), v.sold_day_lo === null || v.sold_day_lo === undefined ? "-" : `${Math.round(v.sold_day_lo)}-${Math.round(v.sold_day_hi || v.sold_day_lo)}`),
       h("div", null, h("span", { class: "k" }, "Listed"), (v.qty || 0).toLocaleString()),
       v.cap ? h("div", null, h("span", { class: "k" }, "Black Market cap"), money(v.cap)) : null,
       v.vendor_sell ? h("div", null, h("span", { class: "k" }, "Vendor pays"), money(v.vendor_sell)) : null,

@@ -151,19 +151,32 @@ def mark_untested(card: dict, params: dict | None = None) -> dict:
 
 def find_refit(odds: dict | None, now: datetime, min_votes: int = 50, min_weeks: int = 4) -> dict | None:
     """A research finding when the live odds check says the cards' chances drifted from what happened (|z| > 2 with
-    enough independent votes): propose refitting config/model.yaml. The owner decides."""
+    enough independent votes): propose refitting config/model.yaml. The owner decides.
+
+    The odds check counts only wagers at their date, made by the simulation in use now (wagers.odds_check). When it
+    carries its day-by-day reading, the drift must show there too: the 90% range of the per-day gaps on z's side of
+    zero. One day's wagers share that day's market, so z alone overstates (research/AGENDA.md, rule 7)."""
     if not odds or odds.get("graded", 0) < min_votes or odds.get("weeks", 0) < min_weeks:
         return None
     z = float(odds.get("z") or 0.0)
     if abs(z) <= 2:
         return None
+    by_day = ""
+    if "days" in odds:
+        rng = odds.get("day_gap_range")
+        if not rng or not (rng[1] < 0 if z < 0 else rng[0] > 0):
+            return None
+        by_day = (f"Day by day the gap averaged {100 * float(odds.get('day_gap_mean') or 0):+.0f} points over "
+                  f"{odds['days']} days of wagers (90% range {100 * rng[0]:+.0f} to {100 * rng[1]:+.0f}). ")
     word = "too optimistic" if z < 0 else "too cautious"
     return {"type": "model_refit", "title": f"The wager chances have been {word}: refit the model",
             "summary": (f"Over {odds['graded']} independent results in {odds['weeks']} weeks the cards said "
                         f"{odds.get('said', 0):.0%} on average and {odds.get('happened', 0):.0%} happened (z {z:+.1f}). "
+                        + by_day +
                         "Accepting reruns the calibration on the latest history (python -m wowgold.calibrate fit) "
                         "and replaces config/model.yaml with the new fit."),
-            "evidence": {k: odds.get(k) for k in ("graded", "weeks", "said", "happened", "z", "brier", "brier_base")},
+            "evidence": {k: odds.get(k) for k in ("graded", "weeks", "said", "happened", "z", "brier", "brier_base")}
+                        | {k: odds[k] for k in ("clock", "days", "day_gap_mean", "day_gap_range") if k in odds},
             "patch": [{"op": "note", "text": "run: python -m wowgold.calibrate fit --data <data copy> --write"}],
             "confidence": 0.6, "impact": "medium", "status": "pending"}
 

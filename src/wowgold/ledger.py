@@ -800,9 +800,11 @@ def bet_cost(b: dict) -> int:
     return int(round(float(cost) * qty / bought))
 
 
-def exposure(auto_bets: list[dict]) -> int:
-    """War Chest gold in open bets: what their remaining units cost."""
-    return sum(bet_cost(b) for b in auto_bets if b.get("status", "open") == "open")
+def exposure(auto_bets: list[dict], wild_only: bool = False) -> int:
+    """War Chest gold in open bets: what their remaining units cost. `wild_only`: in the long shots among them (a
+    kind that starts with "wild"), which share a quarter of the chest with the new long shots."""
+    return sum(bet_cost(b) for b in auto_bets if b.get("status", "open") == "open"
+               and (not wild_only or str(b.get("kind") or "").startswith("wild")))
 
 
 MAIL_DAYS = 30      # an "Auction won" mail waits this long; it is deleted then, not returned (it has no sender)
@@ -1525,14 +1527,16 @@ def autolink_purchases(store: Store, events: pd.DataFrame, suggestions_log: list
         return 0
     known = {r["event_key"] for r in store.read_jsonl("ledger/autobets.jsonl")}
     sugg = pd.DataFrame(suggestions_log) if suggestions_log else pd.DataFrame()
+    if sugg.empty or "opened" not in sugg:
+        return 0
+    # the paper log's times are ISO text with or without fractions of a second (a run on a whole second writes none),
+    # and pandas refuses such a column unless told the format is ISO. A time it can't read matches no purchase.
+    opened = pd.to_datetime(sugg["opened"], format="ISO8601", utc=True, errors="coerce")
     rows = []
     for e in buys.itertuples(index=False):
         if e.key in known or pd.isna(getattr(e, "item", None)):
             continue
-        if sugg.empty:
-            continue
-        cand = sugg[(sugg["item"] == int(e.item)) & (pd.to_datetime(sugg["opened"]) <= e.ts) &
-                    (pd.to_datetime(sugg["opened"]) >= e.ts - pd.Timedelta(hours=window_hours))]
+        cand = sugg[(sugg["item"] == int(e.item)) & (opened <= e.ts) & (opened >= e.ts - pd.Timedelta(hours=window_hours))]
         if cand.empty:
             continue
         s = cand.iloc[-1]

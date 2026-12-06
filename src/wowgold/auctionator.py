@@ -395,8 +395,110 @@ def scan_outliers(d: pd.DataFrame, k: float = 3.0, floor: float = 0.35) -> pd.Se
     return flag.reindex(d.index).fillna(False).astype(bool)
 
 
+SALES_MIN_HOURS = 12.0   # a market day's count enters only with this many measured hours: under 12 is a partial day
+                         # (docs/DATA.md: the Mac slept), and scaling a few hours to 24 reads the hour of day, not the day
+SALES_TOP_DAY_X = 2.0    # one market day counts at most this many times the item's next-best day (3 days or more)
+JOKE_PRICE_X = 10.0      # a typical price over this many times the week's lowest daily low is a joke listing left
+                         # after a sweep (9,999,999,999c), not a price: the line store.daily_from_archive draws per hour
+SALES_COLUMNS = ["sold_day_lo", "sold_day_hi", "sold_days", "sold_hours"]
+
+
+def daily_sales(daily: pd.DataFrame | None, last_day, lookback_days: int = 7, min_hours: float = SALES_MIN_HOURS,
+                top_x: float | None = SALES_TOP_DAY_X) -> pd.DataFrame:
+    """Units sold a day per item, measured, from the daily rows of the API era. Since Nov 27, 2026 every item on the
+    house has a row per market day it was listed or sold (store.daily_from_archive: the hourly sales estimate summed
+    over the day's measured hours), where the hourly view (analytics.market_view) only knows the tracked items. The two
+    are one count: on house 114, Nov 28 to Dec 4, the daily row equals the tracked rows' sum on every item and day the
+    good was in every snapshot (6,218 of 6,218), and is larger only by the sales of an hour that sold the good out,
+    which the tracked rows have no row for.
+
+    The figure is the hourly view's: the sales of the lookback's market days over their measured hours, times 24.
+      - a day with under `min_hours` measured hours is left out, and so is every row without a count (an Auctionator
+        scan day says -1 and 0 hours: unknown, never 0);
+      - a measured day without a row for the item is a day it was neither listed nor sold: 0, from the item's first
+        measured day on (a good first listed two days ago has two days behind it, not seven);
+      - one day cannot carry the week: with three days or more behind the figure, the item's best day counts at most
+        `top_x` times its next-best day (None: no cut). A wall that leaves the front of the book in one day (bought
+        out, or cancelled: both count as sold) would otherwise lift a good for a week (Wool Bandage on house 114:
+        3,445 on Dec 4, 283 on its next-best day; 680 a day averaged, 250 cut). A good that sold on one day of three
+        or more reads 0: on the day after, about two in three of those sold nothing. On the goods the hourly view
+        follows, the cut changes nearly nothing: against the view's own figure for the same seven market days the
+        median ratio is 1.000 with it and without (research/studies/2026-12-06-sales-of-every-item.md).
+
+    Returns sold_day_lo, sold_day_hi (the same figure of the days' upper counts, never under sold_day_lo), sold_days
+    (measured days behind the figure) and sold_hours (their measured hours), indexed by item. An item without a
+    measured row in the lookback is absent: its sales stay unknown."""
+    days = sales_days(daily, last_day, lookback_days, min_hours)
+    if days is None:
+        return pd.DataFrame(columns=SALES_COLUMNS, dtype="float64")
+    lo, hi, hours = days
+    res = pd.DataFrame(index=lo.index)
+    res["sold_day_lo"] = capped_rate(lo.to_numpy(), hours.to_numpy(), top_x)
+    res["sold_day_hi"] = np.maximum(capped_rate(hi.to_numpy(), hours.to_numpy(), top_x), res["sold_day_lo"])
+    res["sold_days"] = lo.notna().sum(axis=1).astype(float)
+    res["sold_hours"] = hours.sum(axis=1)
+    return res[SALES_COLUMNS]
+
+
+def sales_days(daily: pd.DataFrame | None, last_day, lookback_days: int = 7, min_hours: float = SALES_MIN_HOURS
+               ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame] | None:
+    """The market days behind daily_sales, item by day: the low and the high count of each measured day scaled to 24
+    hours (NaN on a day before the item's first count, 0 on a later day without a row), and the day's measured hours
+    (0 where the day is not counted). None when the lookback has no measured day."""
+    if daily is None or daily.empty or not {"day", "item", "sold_lo", "hours_covered"} <= set(daily.columns):
+        return None
+    lo = pd.to_numeric(daily["sold_lo"], errors="coerce")
+    hi = pd.to_numeric(daily["sold_hi"], errors="coerce") if "sold_hi" in daily else lo
+    d = pd.DataFrame({"day": pd.to_datetime(daily["day"]), "item": pd.to_numeric(daily["item"], errors="coerce"),
+                      "lo": lo, "hi": hi.where(hi >= lo, lo), "hours": pd.to_numeric(daily["hours_covered"], errors="coerce")})
+    d = d[(d["lo"] >= 0) & (d["hours"] > 0) & d["item"].notna()]
+    if d.empty:
+        return None
+    d["item"] = d["item"].astype("int64")
+    first = d.groupby("item")["day"].min()          # the item's first day with a count: no row before it
+    last_day = pd.Timestamp(last_day)
+    w = d[(d["day"] > last_day - pd.Timedelta(days=lookback_days)) & (d["day"] <= last_day) & (d["hours"] >= min_hours)]
+    if w.empty:
+        return None
+    w = w.drop_duplicates(["item", "day"], keep="last")
+    day_hours = w.groupby("day")["hours"].max().sort_index()         # the house's measured hours, day by day
+    items = pd.Index(np.sort(w["item"].unique()), name="item")
+    counted = first.reindex(items).to_numpy()[:, None] <= day_hours.index.to_numpy()[None, :]
+    hours = pd.DataFrame(np.where(counted, day_hours.to_numpy()[None, :], 0.0), index=items, columns=day_hours.index)
+    rates = []
+    for col in ("lo", "hi"):
+        per_day = (w[col] * 24.0 / w["hours"]).groupby([w["item"], w["day"]]).sum().unstack("day")
+        rates.append(per_day.reindex(index=items, columns=day_hours.index).fillna(0.0).where(counted))
+    return rates[0], rates[1], hours
+
+
+def capped_rate(rate: np.ndarray, hours: np.ndarray, top_x: float | None = SALES_TOP_DAY_X, min_days: int = 3) -> np.ndarray:
+    """Per row (an item): the hours-weighted mean of its days' rates a day (NaN: a day not counted), with its best day
+    cut to `top_x` times its next-best day when `min_days` or more days are counted (top_x None: never cut). Uncut,
+    it is the sales over the measured hours times 24, as analytics.market_view has it."""
+    rate = np.asarray(rate, dtype=float)
+    hours = np.asarray(hours, dtype=float)
+    if rate.size == 0:
+        return np.zeros(len(rate))
+    n = np.sum(~np.isnan(rate), axis=1)
+    order = np.argsort(np.where(np.isnan(rate), -np.inf, rate), axis=1, kind="stable")
+    rows = np.arange(len(rate))
+    best = np.nan_to_num(rate[rows, order[:, -1]])
+    second = np.nan_to_num(rate[rows, order[:, -2]]) if rate.shape[1] >= 2 else np.zeros(len(rate))
+    cut = best if top_x is None else np.where(n >= min_days, np.minimum(best, top_x * second), best)
+    r = np.nan_to_num(rate)
+    r[rows, order[:, -1]] = cut
+    total = hours.sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(total > 0, (r * hours).sum(axis=1) / total, np.nan)
+
+
 def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd.DataFrame:
-    """A market view from daily rows only (used until hourly history exists). Sales are unknown."""
+    """A market view from daily rows only: what describes an item the house does not follow hour by hour, or not for
+    a day yet. Its sales a day are measured where the item has daily rows of the API era in the lookback
+    (daily_sales; `sold_from` reads "daily", as analytics.market_view's read "hourly") and unknown (NaN) where it has
+    only Auctionator scan days: the tools then fall back to "30% of what is listed sells a day" and say the figure is
+    estimated. Until Dec 6, 2026 every count here was unknown, so that guess stood for some 6,400 goods a day."""
     if daily is None or daily.empty:
         return pd.DataFrame()
     d = daily.copy()
@@ -435,8 +537,10 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     v["hours"] = g["day"].nunique() * 24
     v["snap_hours"] = 0.0      # real hourly snapshots: none (pipeline fills them in where the API has the item)
     v["span_days"] = g["day"].nunique()
-    v["sold_day_lo"] = np.nan
-    v["sold_day_hi"] = np.nan
+    sales = daily_sales(full, last_day, lookback_days)
+    for c in SALES_COLUMNS:
+        v[c] = pd.to_numeric(sales[c], errors="coerce").reindex(v.index)
+    v["sold_from"] = np.where(v["sold_day_lo"].notna(), "daily", None)
     v["new_day"] = np.nan
 
     def ago(n: int, slack: int = 3) -> pd.Series:
@@ -459,8 +563,19 @@ def daily_view(daily: pd.DataFrame, now: datetime, lookback_days: int = 7) -> pd
     v["vol_daily"] = d.groupby("item")[["day", "mkt_avg"]].apply(robust_vol)
     v["chg_24h"] = v["mkt"] / v["mkt_24h"].where(v["mkt_24h"] > 0) - 1   # no price then (blank or 0): no change
     v["chg_7d"] = v["mkt"] / v["mkt_7d"].where(v["mkt_7d"] > 0) - 1
-    v["sold_day"] = np.nan
-    v["turnover_day"] = 0.0
+    v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
+    # gold traded a day, as the hourly view has it: the sales at the window's median price, or at the latest price
+    # when that is lower. Neither may be a joke listing: a swept book can leave one 9,999,999,999c listing as a day's
+    # last price, and on an item with a day or two of rows the median is no guard (house 117, Nov 29: a pair of
+    # boots at 9g a day earlier, 10,000,000g for most of that day). The price is capped at JOKE_PRICE_X times the
+    # lowest of the window's daily lows (each the median of that day's lowest listings): one honest day is enough.
+    steady = v["b50"].where(v["b50"] > 0, v["mkt"])
+    price = np.minimum(steady, v["mkt"])
+    if "min_med" in win:
+        low = pd.to_numeric(win["min_med"], errors="coerce")
+        week_low = low.where(low > 0).groupby(win["item"]).min().reindex(v.index)
+        price = price.where(~(price > JOKE_PRICE_X * week_low), JOKE_PRICE_X * week_low)
+    v["turnover_day"] = (v["sold_day_lo"].fillna(0) * price).fillna(0.0)
     width = (v["b90"] - v["b10"]).replace(0, np.nan)
     v["band_pos"] = ((v["mkt"] - v["b10"]) / width).clip(-1, 2)
     v["data_quality"] = "backfill"

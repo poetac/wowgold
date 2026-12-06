@@ -108,6 +108,14 @@ local function undecided(target, card)
 end
 QL.Undecided = undecided
 
+-- A card you skipped (here, in Discord, or carried on the card): it stays listed and stakes nothing.
+local function skipped(target, card)
+	local mine = WG:DecisionFor(target)
+	if mine then return mine.action == "skip" end
+	local d = WG.Data()
+	return ((d.done and d.done[target]) or card) == "skip"
+end
+
 -- Auctionator's last scanned price next to a max price: green when you can buy at it now.
 function QL.NowText(itemID, maxPrice)
 	local price, age = WG.AuctionatorPrice(itemID)
@@ -133,8 +141,9 @@ function QL.Riding()
 	local n10 = (WG.Data().plan or {}).n10
 	local r = n10 and n10.riding
 	if type(r) ~= "table" or not r.g or r.g <= 0 then return nil end
+	-- the fund without the War Chest's free part, like the plan's own number (r.h) it stands in for
 	local live = WG.TotalGold()
-	local have = (live and live > 0) and live or (r.h or 0)
+	local have = (live and live > 0) and WG.GoalGold() or (r.h or 0)
 	local eta = r.e
 	if r.p and r.p > 0 then eta = math.max(0, (r.g - have) / r.p) end
 	if have >= r.g then eta = 0 end
@@ -405,7 +414,18 @@ function QL.OddsLine()
 	local v = oc.v
 	local txt
 	if v == "too early" then
-		txt = string.format("Odds check: too early (%d of %d wagers graded so far).", oc.g or 0, oc.n or 0)
+		-- graded: wagers that have reached their date. Too early for one of three reasons: too few of them, too few
+		-- weeks they opened in (w of wn), or the days do not settle it yet.
+		local g, n = oc.g or 0, oc.n or 0
+		if g < n then
+			txt = string.format("Odds check: too early (%d of %d wagers graded so far).", g, n)
+		elseif not (oc.w and oc.wn) then
+			txt = string.format("Odds check: too early (%d wagers graded so far).", g)
+		elseif oc.w < oc.wn then
+			txt = string.format("Odds check: too early (%d wagers graded, from %d of the %d weeks it takes).", g, oc.w, oc.wn)
+		else
+			txt = string.format("Odds check: too early (%d wagers graded, the days do not settle it yet).", g)
+		end
 	else
 		txt = string.format("Odds check: %s. The cards said %s, %s happened (%d graded).", v, W.Pct(oc.s), W.Pct(oc.h), oc.g or 0)
 		if v == "too optimistic" then txt = txt .. " Read the chances as a bit lower." end
@@ -528,7 +548,7 @@ local function wagerRows()
 			detail = "The owner's choice: every card is still tracked on the training dummy (the paper record), so the odds keep getting graded; nothing new is staked until then." })
 	end
 	local odds = QL.OddsLine()
-	if odds then table.insert(rows, { kind = "note", text = odds, detail = "How honest the cards' chances have been: closed paper trades graded against the chance their card showed." }) end
+	if odds then table.insert(rows, { kind = "note", text = odds, detail = "How honest the cards' chances have been: paper trades that have reached their date, graded against the chance their card showed. A wager that hits early counts on its date." }) end
 	local key = sortKey("wagers")
 	local solid, long, watch = {}, {}, {}
 	local staked, cost, ev, todo = 0, 0, 0, 0
@@ -537,7 +557,8 @@ local function wagerRows()
 		if (w.q or 0) <= 0 or paused then
 			table.insert(watch, w)
 		else
-			staked, cost, ev = staked + 1, cost + (w.c or 0), ev + (w.ev or 0)
+			-- the sums are the cards still yours to buy, like "Staked on today's cards" on the dashboard
+			if not skipped(w.id, w.dc) then staked, cost, ev = staked + 1, cost + (w.c or 0), ev + (w.ev or 0) end
 			if undecided(w.id, w.dc) then todo = todo + 1 end
 			if w.k == "wild-cap" then table.insert(long, w) else table.insert(solid, w) end
 		end

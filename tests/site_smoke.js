@@ -1,9 +1,13 @@
 // Headless smoke test of the dashboard (tests/test_site.py runs it when Playwright is installed).
 // usage: node tests/site_smoke.js <base url> <pages, comma separated>
 //        node tests/site_smoke.js <base url> --offline <site dir> [screenshot.png]
+//        node tests/site_smoke.js <base url> --say <cases.json>
 // Prints one JSON line: per page, its h1, script errors, and whether the page scrolls sideways on a phone.
 // --offline: an online visit, then no signal (the service worker's saved copy under the blue bar), then a newer
 // plan.json and the signal back (the newest data, no bar), then ?sw=off (no worker and no store left).
+// --say: what the page's own functions write for hand-made data. cases.json is a list of [function name, argument];
+// the line printed has, per case, the text of what the function returned (a string, or an element's summary and its
+// first paragraph), so a test can read the sentences for each state without a data set that puts the page in it.
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -114,4 +118,25 @@ async function offline() {
   console.log(JSON.stringify(out));
 }
 
-(pagesArg === "--offline" ? offline() : smoke()).catch(e => { console.error(e); process.exit(2); });
+async function say() {
+  const cases = JSON.parse(fs.readFileSync(siteDir, "utf8"));
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(OUTSIDE, r => r.abort());
+  const page = await ctx.newPage();
+  const errs = watch(page);
+  await page.goto(`${base}/#bets`, { waitUntil: "networkidle" });
+  const said = [];
+  for (const c of cases) {
+    said.push(await page.evaluate(([fn, arg]) => {
+      const r = window[fn](arg);
+      if (r == null || typeof r === "string") return { text: r };
+      const s = r.querySelector("summary"), p = r.querySelector("p");
+      return { tag: r.tagName.toLowerCase(), summary: s ? s.textContent : null, text: (p || r).textContent };
+    }, c));
+  }
+  await browser.close();
+  console.log(JSON.stringify({ said, errors: errs }));
+}
+
+(pagesArg === "--offline" ? offline() : pagesArg === "--say" ? say() : smoke()).catch(e => { console.error(e); process.exit(2); });

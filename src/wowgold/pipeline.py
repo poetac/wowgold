@@ -135,6 +135,49 @@ def _inventory(store, now) -> dict:
         return inv
 
 
+def with_daily_rows(v: pd.DataFrame, dv: pd.DataFrame | None) -> pd.DataFrame:
+    """The market view from hourly rows (`v`, analytics.market_view) with the items it does not describe, or not for
+    a day yet ("thin"), taken from the daily view (`dv`, auctionator.daily_view). An item with a day or more of hourly
+    rows keeps its row as it is, its sales count included."""
+    if dv is None or dv.empty:
+        return v
+    if "min_b75" not in dv and "b75" in dv:
+        dv = dv.assign(min_b75=dv["b75"])        # scan rows have one price per scan: their range is the lowest's range
+    thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
+    add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
+    # A thin hourly history still knows the market NOW better than the last Auctionator scan: keep the scan's
+    # history (bands, volatility) but take the current prices and depth from the newest API snapshot, so the
+    # forecast (which starts from the API level) and the bets (which buy at the current lowest) agree.
+    now_cols = [c for c in ("n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10")
+                if not v.empty and c in v.columns]
+    both = add.index.intersection(v.index) if not v.empty else add.index[:0]
+    if len(both) and now_cols:
+        add = add.copy()
+        for c in now_cols:
+            add.loc[both, c] = v.loc[both, c]
+        if "ts" in add.columns and "ts" in v.columns:
+            # and so were they seen: a bargain's "seen" (betting.bargains, the one reader) said the last daily row's
+            # day for a listing of the newest snapshot (Waylaid Crate: Journeyman Ore, Dec 6: "seen" Dec 4 for a 40c
+            # listing of 00:04 UTC that day). The view's column mixes both kinds of time already.
+            add["ts"] = add["ts"].astype(object)
+            add.loc[both, "ts"] = v.loc[both, "ts"]
+        for c in RESET_COLUMNS + JUMP_COLUMNS:     # a relist or a jump in the last hours is news from the API too
+            if c in v.columns:
+                add.loc[both, c] = v.loc[both, c]
+        if {"b10", "b90", "mkt"} <= set(add.columns):
+            width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
+            add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
+        if {"turnover_day", "sold_day_lo", "mkt"} <= set(add.columns):
+            # gold traded a day is the sales at the lower of the usual and the latest price (market_view), and the
+            # latest price is now the newest snapshot's, put in just above
+            now_gold = (add.loc[both, "sold_day_lo"].fillna(0) * add.loc[both, "mkt"]).fillna(0.0)
+            add.loc[both, "turnover_day"] = np.minimum(add.loc[both, "turnover_day"].fillna(0.0), now_gold)
+        add.loc[both, "now_from"] = "api"
+        if "hours" in v.columns:                  # the real hourly snapshots behind this item so far
+            add.loc[both, "snap_hours"] = v.loc[both, "hours"].astype(float)
+    return pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
+
+
 def _selling_record(ctx: Context) -> dict | None:
     """His own selling record for the Bags page (selling.record): every auction the addon logged and how it ended,
     read with the house's hourly rows of his auction ids and its lows where the log has no word yet."""
@@ -158,6 +201,13 @@ def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.Data
         return hourly
     head = {int(i) for i in list(tracked)[:max(int(cap), 0)]}
     return hourly[hourly["item"].astype("int64").isin(head)].reset_index(drop=True)
+
+
+def odds_logged(store, day: str) -> set[str]:
+    """The ids whose card was shown earlier on this market day (their chances are on the odds log)."""
+    logged = store.read_json("state/odds_logged.json", {}) or {}
+    ids = logged.get("ids") if logged.get("day") == day else None
+    return {str(i) for i in ids} if isinstance(ids, list) else set()
 
 
 def analyze(ctx: Context) -> None:
@@ -198,33 +248,9 @@ def analyze(ctx: Context) -> None:
             ctx.health["data_source"] = "auctionator"
     with ctx.step("market_view"):
         v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)), day_boundary_hour=s.day_boundary_hour)
-        # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
-        dv = auctionator.daily_view(ctx.daily, ctx.now)
-        if not dv.empty and "min_b75" not in dv and "b75" in dv:
-            dv["min_b75"] = dv["b75"]            # scan rows have one price per scan: their range is the lowest's range
-        if not dv.empty:
-            thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
-            add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
-            # A thin hourly history still knows the market NOW better than the last Auctionator scan: keep the scan's
-            # history (bands, volatility) but take the current prices and depth from the newest API snapshot, so the
-            # forecast (which starts from the API level) and the bets (which buy at the current lowest) agree.
-            now_cols = [c for c in ("n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10")
-                        if not v.empty and c in v.columns]
-            both = add.index.intersection(v.index) if not v.empty else add.index[:0]
-            if len(both) and now_cols:
-                add = add.copy()
-                for c in now_cols:
-                    add.loc[both, c] = v.loc[both, c]
-                for c in RESET_COLUMNS + JUMP_COLUMNS:     # a relist or a jump in the last hours is news from the API too
-                    if c in v.columns:
-                        add.loc[both, c] = v.loc[both, c]
-                if {"b10", "b90", "mkt"} <= set(add.columns):
-                    width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
-                    add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
-                add.loc[both, "now_from"] = "api"
-                if "hours" in v.columns:                  # the real hourly snapshots behind this item so far
-                    add.loc[both, "snap_hours"] = v.loc[both, "hours"].astype(float)
-            v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
+        # an item without hourly history (not tracked, or not for a day yet) is described from its daily rows: the
+        # Auctionator backfill, and since Nov 27 the house's own daily rows, which carry its measured sales
+        v = with_daily_rows(v, auctionator.daily_view(ctx.daily, ctx.now))
         if not v.empty and {"mkt", "min"} <= set(v.columns):
             # A row without a price cannot be forecast, planned or sent to the addon. One slipping through stopped
             # every run after the Nov 29 day close (three sold-out items). Count them, so a jump is noticed.
@@ -351,7 +377,8 @@ def analyze(ctx: Context) -> None:
                                               reach=farming.owner_reach(s, ctx.inv), known=farming.known_recipes(ctx.inv),
                                               event_conf={e.id: e.confidence for e in ctx.calendar.events})
         if s.get("bets.paper_trade_all_suggestions", True):
-            betting.paper_log(store, ctx.best + ctx.wild, ctx.now, s.market_day(ctx.now))
+            betting.paper_log(store, ctx.best + ctx.wild, ctx.now, s.market_day(ctx.now),
+                              shown=odds_logged(store, s.market_day(ctx.now)))
         reach, known = farming.owner_reach(s, ctx.inv), farming.known_recipes(ctx.inv)
         craftable = set()
         if ctx.craft is not None and not ctx.craft.empty and profs:
@@ -393,6 +420,17 @@ def analyze(ctx: Context) -> None:
         running |= {int(b.get("item_id") or 0) for b in ctx.manual_bets
                     if b.get("status", "open") == "open" and b.get("play_money")}
         cap.setdefault("play_money", {})["open_bets"] = len(running - {0})
+        # the long shots he holds are part of the quarter of the chest long shots share (max_wild_fraction)
+        cap["play_money"]["open_wild"] = ledger.exposure(ctx.auto_bets, wild_only=True)
+        # what he holds a wager on: a card on it is today's estimate for it, not a card to place again. It takes no
+        # new stake (one gold a wager is one gold an item), so every screen says what he holds instead of "buy"
+        mine: dict[int, dict] = {}
+        for b in ctx.auto_bets:
+            if b.get("status", "open") == "open" and b.get("item") and int(b.get("qty") or 0) > 0:
+                h = mine.setdefault(int(b["item"]), {"qty": 0, "cost": 0})
+                h["qty"] += int(b["qty"])
+                h["cost"] += ledger.bet_cost(b)
+        skipped = wagers.skipped_keys(decisions, ctx.now)      # no part of "all staked wagers together"
         records = (ctx.paper_summary or {}).get("by_kind") or {}
         name_to_id = {k: v[0] for k, v in ctx.universe.name_to_ids.items()}
         name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})
@@ -408,53 +446,39 @@ def analyze(ctx: Context) -> None:
             ctx.health.setdefault("warnings", []).append(
                 f"wagers: gathered items unknown ({type(exc).__name__}): wagers may buy what you farm")
         out: dict = {}
+        # sized once, the cards he placed and has not bought among the rest: together they stay within what is free,
+        # and a tap moves no other card. (Until Dec 6 a placement sized every card again out of what was left after
+        # its stake, the placed card included, so its stake counted twice: a Bauxite ×7 Nixxle had posted fell to ×0.)
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
-                             trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
-        placed = wagers.apply_decisions(cards, decisions, ctx.now)
-        if placed:  # placed but not bought yet: their stake is spoken for, so size the rest from what's left
-            cap["play_money"]["exposure"] += sum(c["stake"] for c in placed)
-            cap["play_money"]["available"] = max(0, cap["play_money"]["available"] - sum(c["stake"] for c in placed))
-            keep = {c["id"]: c for c in placed}
-            cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
-                                 trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
-            wagers.apply_decisions(cards, decisions, ctx.now)
-            cards = [keep.get(c["id"], c) for c in cards]
+                             trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
+                             skipped=skipped)
+        wagers.apply_decisions(cards, decisions, ctx.now)
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
         ctx.wagers = wagers.one_card_per_item(cards)
-        # a card on something he already holds a wager on is today's estimate for it, not a card to place again:
-        # every screen says what he holds instead of "Placed" beside numbers he never clicked
-        mine: dict[int, dict] = {}
-        for b in ctx.auto_bets:
-            if b.get("status", "open") == "open" and b.get("item") and int(b.get("qty") or 0) > 0:
-                h = mine.setdefault(int(b["item"]), {"qty": 0, "cost": 0})
-                h["qty"] += int(b["qty"])
-                h["cost"] += ledger.bet_cost(b)
-        for c in ctx.wagers:
-            if int(c.get("item") or 0) in mine:
-                c["held"] = mine[int(c["item"])]
         shown = {c["id"] for c in ctx.wagers}
         for c in cards:
             if c["id"] not in shown and c.get("qty"):
                 c["qty"], c["stake"], c["cost"] = 0, 0, 0
+        # a card he placed and has not bought is still free gold (Today, `status` and the game say so), counted once
+        # among the staked cards
         ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
-        # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
+        # keep score of the odds: every card's claims, logged once a day, graded when its paper trade reaches its date
         day = s.market_day(ctx.now)
+        seen = odds_logged(store, day)
         if s.get("bets.paper_trade_all_suggestions", True):
-            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now, day)
-        logged = store.read_json("state/odds_logged.json", {}) or {}
-        if logged.get("day") != day:
-            logged = {"day": day, "ids": []}
-        seen = set(logged["ids"])
+            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now, day, shown=seen)
         rows = [r for r in wagers.odds_rows(cards, day) if r["id"] not in seen]
         if rows:
             store.append_jsonl(f"learn/odds/{ctx.now.strftime('%Y-%m')}.jsonl", rows)
             store.write_json("state/odds_logged.json", {"day": day, "ids": sorted(seen | {r["id"] for r in rows})})
         odds = []
         odir = store.root / "learn" / "odds"
-        for f in sorted(odir.glob("*.jsonl"))[-3:] if odir.exists() else []:
+        # as many months as the paper trades are read for: a card is graded on its date, up to two months after it
+        # was shown, and stays graded as long as its trade stays in the record
+        for f in sorted(odir.glob("*.jsonl"))[-betting.PAPER_MONTHS:] if odir.exists() else []:
             odds += store.read_jsonl(f.relative_to(store.root).as_posix())
-        ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds)
+        ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds, clock=out.get("clock"))
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
                                                "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)
     with ctx.step("anomalies"):
@@ -471,6 +495,11 @@ def analyze(ctx: Context) -> None:
         idx_change = None
         if not ctx.view.empty and "chg_24h" in ctx.view:
             liquid = ctx.view[(ctx.view["sold_day_lo"].fillna(0) >= 20)]
+            if "sold_from" in liquid:
+                # the goods followed hour by hour only, as before Dec 6, 2026: their change is the newest snapshot
+                # against 24 hours earlier. A good described from its daily rows (which have counted its sales since
+                # then) compares its last two closed market days, up to a day and a half old
+                liquid = liquid[liquid["sold_from"] != "daily"]
             if len(liquid) >= 20:
                 idx_change = float(liquid["chg_24h"].median())
         ctx.anomalies = anomalies_mod.detect(ctx.view, s, held, ctx.bw_view, idx_change,
@@ -527,6 +556,7 @@ def analyze(ctx: Context) -> None:
         ctx.plan["wagers"] = ctx.wagers[:12]
         # one source of truth: the Quest Log's buys, the Auctionator list, `quests` and the brief come from the cards
         ctx.plan["buy"], ctx.plan["wild"] = plan_mod.buys_from_cards(ctx.wagers)
+        ctx.plan["minutes"] = plan_mod.errand_minutes(ctx.plan)
         ctx.plan["selling"] = _selling_record(ctx)
         ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):

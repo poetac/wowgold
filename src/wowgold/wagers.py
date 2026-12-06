@@ -257,6 +257,15 @@ def spike_bucket(spikes: dict | None, view_row: dict | None) -> dict | None:
     return {**best, "q_levels": spikes.get("q_levels"), "sale_bands": spikes.get("sale_bands")}
 
 
+def clock_in_use(settings) -> tuple[str, dict | None]:
+    """(the clock the cards are made with now, its spike model): settings `wagers.sim_clock`, and the daily clock
+    whenever the hourly one has no valid spike model to run on (a missing or bad config/spike_model.yaml)."""
+    clock = str(settings.get("wagers.sim_clock", "daily") if hasattr(settings, "get") else "daily")
+    clock = clock if clock in SIM_CLOCKS else "daily"
+    spikes = load_spikes() if clock == "hourly" else None
+    return (clock, spikes) if spikes is not None else ("daily", None)
+
+
 def _ar(e: np.ndarray, rho: float) -> np.ndarray:
     """x_t = rho * x_{t-1} + e_t along axis 0 (time-major, x_{-1} = 0), in place on `e`, which is returned."""
     if rho > 1e-6:
@@ -497,17 +506,19 @@ def source_weight(record: dict | None) -> tuple[float, str]:
 
 def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: int, records: dict,
                 min_ev: int = MIN_EV, event_cap: int | None = None, kelly: float = KELLY,
-                max_open: int | None = None) -> None:
+                max_open: int | None = None, wild_open: int = 0) -> None:
     """Stakes by quarter Kelly on each wager's simulated edge x its source's weight, then the caps: per wager, a
     tryout cap for unproven sources, long shots share a quarter of the chest, one event at most 40% of it, and the
     total within what's free. A stake whose expected gold is under `min_ev` isn't worth a trip to the AH.
+    A card on an item he already holds a wager on (`held`) takes no stake: the per-wager cap is per item, and the
+    card is today's estimate for what he holds. `wild_open`: what the long shots he holds cost, part of the quarter.
     Writes stake, qty and the gold numbers (per-unit results x qty) into each card."""
     want: dict[str, float] = {}
     for c in cards:
         u = c["_unit"]
         c.pop("small", None)
         edge_ok = u["mean"] >= MIN_EDGE * c["entry"] * max(u.get("p_fill", 1.0), 1e-9)
-        if c.get("waiting") or c.get("snipe") or not edge_ok:
+        if c.get("waiting") or c.get("snipe") or not edge_ok or (c.get("held") or {}).get("qty"):
             continue
         if c.get("weight_hint"):   # a hired Gladiator brings its own record from the Arena
             w, why = float(c["weight_hint"]), c.get("record_hint") or "its Arena record"
@@ -544,12 +555,13 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
             gain = {c["id"]: want[c["id"]] * c["_unit"]["mean"] / max(c["entry"], 1) for c in live}
             for c in sorted(live, key=lambda x: -gain[x["id"]])[max_open:]:
                 want[c["id"]] = 0.0
-    # long shots share a quarter of the chest
+    # long shots share a quarter of the chest, the ones he already holds included
     wild = [c for c in cards if c["id"] in want and c["kind"].startswith("wild")]
     tot = sum(want[c["id"]] for c in wild)
-    if tot > wild_cap:
+    wild_room = max(0, wild_cap - max(0, int(wild_open or 0)))
+    if tot > wild_room:
         for c in wild:
-            want[c["id"]] *= wild_cap / max(tot, 1e-9)
+            want[c["id"]] *= wild_room / max(tot, 1e-9)
     total = sum(want.values())
     if total > available > 0:
         for k in want:
@@ -589,10 +601,13 @@ def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: i
         c["trust"], c["trust_why"] = trust(c, c.pop("_view", {}) or {}, records.get(c["kind"]), belief)
 
 
-def joint_risk(cards: list[dict]) -> dict | None:
+def joint_risk(cards: list[dict], skip: set[str] | None = None) -> dict | None:
     """The War Chest's week as a whole: all staked cards simulated on the same weeks (shared market moves and event
-    outcomes), so a bad raid week hits every raid card at once."""
-    staked = [c for c in cards if c.get("qty") and c.get("_profits") is not None]
+    outcomes), so a bad raid week hits every raid card at once. `skip`: the wagers he skipped (`skipped_keys`): they
+    are no part of his week."""
+    skip = skip or set()
+    staked = [c for c in cards if c.get("qty") and c.get("_profits") is not None
+              and ":".join(str(c.get("id")).split(":")[:2]) not in skip]
     for c in cards:
         prof = c.pop("_profits", None)
         if c in staked:
@@ -726,11 +741,16 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
 
 def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, settings, now: datetime,
           capital: dict, records: dict, trusted: dict[int, int], extra: list[dict] | None = None,
-          fc_summary: pd.DataFrame | None = None, exclude: set[int] | None = None, out: dict | None = None) -> list[dict]:
+          fc_summary: pd.DataFrame | None = None, exclude: set[int] | None = None, out: dict | None = None,
+          held: dict[int, dict] | None = None, skipped: set[str] | None = None) -> list[dict]:
     """Wager cards for the suggested bets (and any extra ones: scout wagers, hired Gladiators), sized from the War
     Chest. Sorted: staked wagers by expected gold, then the rest. Snipes (one-off cheap listings) are left out:
     they're bargains to grab at the AH, not wagers. `exclude`: items you gather yourself (farm them, don't buy them).
-    `out` receives the War Chest's joint risk (all staked cards on the same simulated weeks)."""
+    `held`: {item: {qty, cost}} of the wagers he holds: a card on one of them says so and takes no new stake.
+    `capital.play_money.open_wild`: what the long shots he holds cost (they count against the wild quarter).
+    `out` receives the War Chest's joint risk (all staked cards on the same simulated weeks, without the ones he
+    skipped: `skipped`, from `skipped_keys`) and the simulation clock the cards were made with (`clock`: the odds
+    check grades that clock's cards)."""
     pm = settings.get("capital.play_money", {}) or {}
     max_per_bet = int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000)
     budget = int(float(pm.get("budget_gold", 5)) * 10_000)
@@ -745,11 +765,7 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
         levels = {int(i): float(v) for i, v in fc_summary["level"].dropna().items() if float(v) > 0}
     day = settings.market_day(now) if hasattr(settings, "market_day") else now.strftime("%Y-%m-%d")
     shared = shared_draws(day)
-    clock = str(settings.get("wagers.sim_clock", "daily") if hasattr(settings, "get") else "daily")
-    clock = clock if clock in SIM_CLOCKS else "daily"
-    spikes = load_spikes() if clock == "hourly" else None
-    if spikes is None:
-        clock = "daily"        # no valid spike model (missing or bad file): the hourly clock has nothing to run on
+    clock, spikes = clock_in_use(settings)
     hnoise = str(settings.get("wagers.hourly_noise", "inherited") if hasattr(settings, "get") else "inherited")
     cards = []
     seen = set()
@@ -766,25 +782,29 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
             if reach is not None:
                 c["p_reach"] = round(float(reach), 3)
             _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so
+            if held and int(c.get("item") or 0) in held:
+                c["held"] = held[int(c["item"])]               # today's estimate for what he holds: nothing more to buy
             cards.append(c)
             seen.add(c["id"])
     pm = (capital or {}).get("play_money") or {}
     open_now = int(pm.get("open_bets") or 0)        # placed or linked wagers already running
     max_open = settings.get("capital.play_money.max_open_bets") if hasattr(settings, "get") else None
     size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap,
-                max_open=None if max_open is None else max(0, int(max_open) - open_now))
+                max_open=None if max_open is None else max(0, int(max_open) - open_now),
+                wild_open=int(pm.get("open_wild") or 0))
     for c in cards:
         c.setdefault("p_reach", c["p_hit"])                    # on offer today: the card's chance is the holder's too
     paused = ((capital or {}).get("play_money") or {}).get("paused")
     if paused:
         for c in cards:
             c["paused"] = paused.get("name") or "the next goal"
-    joint = joint_risk(cards)
+    joint = joint_risk(cards, skipped)
     cards.sort(key=lambda c: (-(c["qty"] > 0), -c["ev"]))
     for c in cards:
         c["headline"] = headline(c)
     if out is not None:
         out["joint"] = joint
+        out["clock"] = clock
     return cards
 
 
@@ -857,9 +877,8 @@ def scout_bets(path, view: pd.DataFrame, name_to_id: dict[str, int], now: dateti
     return out
 
 
-def apply_decisions(cards: list[dict], decisions: list[dict], now: datetime, days: int = 3) -> list[dict]:
-    """Mark each card with your latest decision (placed / skipped, from Discord or the addon). A decision follows a
-    wager re-issued under a new day's id (same kind and item) for `days` days. Returns the placed cards still open."""
+def _latest_decisions(decisions: list[dict], now: datetime, days: int = 3) -> dict[str, dict]:
+    """His latest decision per wager (kind:item, or the scout id) among the last `days` days."""
     latest: dict[str, dict] = {}
     for d in decisions:
         wid = str(d.get("wager") or "")
@@ -877,6 +896,18 @@ def apply_decisions(cards: list[dict], decisions: list[dict], now: datetime, day
         key = ":".join(parts[:2])
         if key not in latest or at >= latest[key]["_at"]:
             latest[key] = {**d, "_at": at}
+    return latest
+
+
+def skipped_keys(decisions: list[dict], now: datetime, days: int = 3) -> set[str]:
+    """The wagers (kind:item) whose latest decision is a skip: no part of the War Chest's week (joint_risk)."""
+    return {k for k, d in _latest_decisions(decisions, now, days).items() if d.get("action") != "place"}
+
+
+def apply_decisions(cards: list[dict], decisions: list[dict], now: datetime, days: int = 3) -> list[dict]:
+    """Mark each card with your latest decision (placed / skipped, from Discord or the addon). A decision follows a
+    wager re-issued under a new day's id (same kind and item) for `days` days. Returns the placed cards still open."""
+    latest = _latest_decisions(decisions, now, days)
     placed = []
     for c in cards:
         d = latest.get(":".join(str(c["id"]).split(":")[:2]))
@@ -890,33 +921,43 @@ def apply_decisions(cards: list[dict], decisions: list[dict], now: datetime, day
 
 def war_chest(cards: list[dict], capital: dict, records: dict, joint: dict | None = None) -> dict:
     """What the dashboard shows about the War Chest: what's free, what the cards would stake, and each source's
-    record and weight."""
+    record and weight. Staked: the cards still his to buy (a card he skipped stakes nothing). `capital` is the purse
+    as every other screen shows it: gold in wagers he holds, and what is free (a card he placed and has not bought
+    yet is still free gold, and is counted here once, as staked)."""
     pm = (capital or {}).get("play_money") or {}
     by: dict[str, dict] = {}
+    staked = 0
     for c in cards:
         k = c["kind"]
         e = by.setdefault(k, {"kind": k, "cards": 0, "staked": 0, "ev": 0})
         e["cards"] += 1
+        if c.get("decision") == "skipped" or not c.get("qty"):
+            continue
+        staked += int(c.get("stake") or 0)
         e["staked"] += int(c.get("stake") or 0)
-        e["ev"] += int(c.get("ev") or 0) if c.get("qty") else 0
+        e["ev"] += int(c.get("ev") or 0)
     for k, e in by.items():
         w, why = source_weight(records.get(k))
         e["weight"], e["record"] = round(w, 2), why
     return {"budget": int(pm.get("budget", 0)), "exposure": int(pm.get("exposure", 0)), "available": int(pm.get("available", 0)),
-            "staked": sum(int(c.get("stake") or 0) for c in cards), "sources": sorted(by.values(), key=lambda e: -e["staked"]),
-            "joint": joint}
+            "staked": staked, "sources": sorted(by.values(), key=lambda e: -e["staked"]), "joint": joint}
 
 
 # ---------------------------------------------------------------------------------------------- keeping score of the odds
 # Every card's odds are logged the first time it is shown each day (learn/odds/), and every card is a paper trade on
-# the training dummy (learn/paper/). When the paper trade is due, the odds are graded: of the wagers we called "about
-# 40%", did about 40% happen? The card's chance is of the whole wager (the price came down to the entry AND reached
-# the target), so a trade that never filled counts as a miss. One vote per idea and week, so a wager re-issued daily
-# isn't counted seven times, and the verdict is a statistical test, not a fixed band: with 20 votes a perfectly
-# honest model would miss a ±10-point band a third of the time.
+# the training dummy (learn/paper/). When the paper trade reaches its date, the odds are graded: of the wagers we
+# called "about 40%", did about 40% happen? The card's chance is of the whole wager (the price came down to the entry
+# AND reached the target), so a trade that never filled counts as a miss. One vote per idea and week, so a wager
+# re-issued daily isn't counted seven times, and the verdict is a statistical test, not a fixed band: with 20 votes a
+# perfectly honest model would miss a ±10-point band a third of the time.
 _BINS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.01)]
 MIN_GRADED = 50
 MIN_WEEKS = 4
+MIN_DAYS = 5         # opening days before the day-by-day reading can back a verdict (research/AGENDA.md, the bars)
+# Odds rows written before they carried their `clock` (Dec 6, 2026) are told apart by time: `wagers.sim_clock` went
+# from daily to hourly with the commit of 2026-12-02T09:01:43Z (#19), so a card whose paper trade opened before that
+# moment was made by the daily simulation and a later one by the hourly.
+UNSTAMPED_HOURLY_FROM = "2026-12-02T09:01:43+00:00"
 
 
 KIND_RANK = {"scout": 0, "arena": 1, "event": 2, "swing": 3}
@@ -962,7 +1003,10 @@ def odds_rows(cards: list[dict], day: str) -> list[dict]:
         r = {"id": log_key(c["id"], day), "p_hit": c["p_hit"], "p_fill": c.get("p_fill"),
              "p_hit_given_fill": c.get("p_hit_given_fill"), "p_profit": c.get("p_profit"),
              "p_double": c.get("p_double"), "p_half": c.get("p_half"), "trust": c.get("trust"),
-             "qty": int(c.get("qty") or 0), "ev": c.get("ev")}
+             "qty": int(c.get("qty") or 0), "ev": c.get("ev"),
+             # which simulation made these chances (a card carries `clock` only when the hourly one did): the odds
+             # check grades one clock at a time
+             "clock": c["clock"] if c.get("clock") in SIM_CLOCKS else "daily"}
         if c.get("decision"):
             r["decision"] = c["decision"]
         out.append(r)
@@ -994,34 +1038,109 @@ def _wilson(k: float, n: int, z: float = 1.645) -> tuple[float, float]:
     return max(0.0, mid - half), min(1.0, mid + half)
 
 
-def odds_check(paper: pd.DataFrame | None, odds: list[dict], min_votes: int = MIN_GRADED, min_weeks: int = MIN_WEEKS) -> dict:
-    """How honest the cards' chances have been: due paper trades graded against the chance their card showed."""
-    empty = {"graded": 0, "needed": min_votes, "weeks": 0, "verdict": "too early", "bins": []}
-    if paper is None or paper.empty or not odds:
-        return empty
-    shown = pd.DataFrame(odds).drop_duplicates("id", keep="first").set_index("id")
-    due = paper[paper["status"].isin(["hit", "expired", "unfilled"])]
-    due = due[due["id"].isin(shown.index)]
-    if due.empty:
-        return empty
-    p = shown.loc[due["id"], "p_hit"].astype(float).values
-    pf = shown.loc[due["id"], "p_fill"].astype(float).fillna(1.0).values if "p_fill" in shown else np.ones(len(due))
+def _votes(rows: pd.DataFrame) -> pd.DataFrame:
+    """One vote per idea and week: what its cards said and what happened, averaged, on its first opening date."""
+    if rows.empty:
+        return pd.DataFrame(columns=["kind", "item", "week", "p", "y", "day"])
+    return rows.groupby(["kind", "item", "week"], as_index=False).agg(p=("p", "mean"), y=("y", "mean"), day=("day", "min"))
+
+
+def _day_reading(v: pd.DataFrame, min_days: int) -> dict:
+    """The gap day by day: per UTC opening date, mean(happened) - mean(said) over the date's votes; their mean, and
+    from `min_days` dates on the 90% t-interval of those per-day gaps (research_stats.day_cluster_ci, rule 7)."""
+    from .research_stats import day_cluster_ci, mean_stat
+
+    with np.errstate(invalid="ignore", divide="ignore"):     # a two-way draw can weigh every row 0
+        res = day_cluster_ci(v["item"].to_numpy(), v["day"].to_numpy(), mean_stat((v["y"] - v["p"]).to_numpy(dtype=float)))
+    gaps = [x for x in res["per_day"].values() if math.isfinite(x)]
+    rng = res["t_range"] if len(gaps) >= min_days else None
+    return {"days": len(gaps), "day_gap_mean": round(float(np.mean(gaps)), 3) if gaps else None,
+            "day_gap_range": [round(x, 3) for x in rng] if rng else None}
+
+
+def odds_check(paper: pd.DataFrame | None, odds: list[dict], min_votes: int = MIN_GRADED, min_weeks: int = MIN_WEEKS,
+               clock: str | None = None, min_days: int = MIN_DAYS) -> dict:
+    """How honest the chances of the cards made now have been: paper trades that have reached their date, graded
+    against the chance their card showed.
+
+    * A card is graded on its date, not before. A hit is known the hour it happens and a miss only at the date, so
+      grading results as they settle grades the cards younger than their dates by their winners (Dec 6, 2026: 156
+      graded, said 32%, 70% happened, z +13.5; of those, the 90 at their date said 11% and 48% happened). Cards before
+      their date are `waiting`; those of them whose price already got to the target are `early_hits`.
+    * One simulation at a time. `clock` is the one the cards are made with now (default: the newest card's). The
+      verdict and the numbers beside it count that clock's cards only; the other clock's cards at their date are
+      reported aside as `earlier_model` and never blended in (the daily clock said 13% on average for the swing cards
+      it made, the hourly clock says about half).
+    * Day by day too. The cards of one day share that day's market, so a z that takes every vote as independent
+      overstates (research/AGENDA.md, rule 7). "too optimistic" and "too cautious" need |z| > 2 AND the 90%
+      t-interval of the per-day gaps (`day_gap_range`, from `min_days` opening dates on) on z's side of zero. With
+      |z| > 2 and the days not settling it, the verdict stays "too early".
+    """
+    out = {"graded": 0, "needed": min_votes, "weeks": 0, "weeks_needed": min_weeks, "days": 0, "days_needed": min_days,
+           "verdict": "too early", "bins": [], "waiting": 0, "early_hits": 0}
+    if paper is None or paper.empty or not odds or "id" not in paper:
+        return out
+    shown = pd.DataFrame(odds)
+    if "id" not in shown or "p_hit" not in shown:
+        return out
+    shown = shown.assign(p_hit=pd.to_numeric(shown["p_hit"], errors="coerce")).dropna(subset=["p_hit"])
+    shown = shown.drop_duplicates("id", keep="first").set_index("id")
+    from .betting import PAPER_RULES, matured, stamps
+
+    # every card that can be graded: its chance is on the log, its paper trade is not void and its opening can be read
+    opened = stamps(paper["opened"]) if "opened" in paper else pd.Series(pd.NaT, index=paper.index)
+    keep = paper["id"].isin(shown.index) & paper["status"].isin(["hit", "expired", "unfilled", "open", "waiting"])
+    cards, opened = paper[keep & opened.notna()], opened[keep & opened.notna()]
+    if cards.empty:
+        return out
+    said = shown.reindex(cards["id"])
+    made = np.where((opened < pd.Timestamp(UNSTAMPED_HOURLY_FROM)).to_numpy(), "daily", "hourly")
+    if "clock" in said:
+        made = np.where(said["clock"].isin(SIM_CLOCKS).to_numpy(), said["clock"].astype(object).to_numpy(), made)
     # a card's chance is a claim about the PRICE (the lowest listing gets to the target): it is graded on "touched".
     # A paper trade is a "hit" only when its whole size sold there (rules 2), which is a claim the cards don't make;
     # results settled under the first rules have no `touched`, and their "hit" meant exactly the touch.
-    from .betting import PAPER_RULES
+    got_there = (cards["status"] == "hit")
+    if "touched" in cards:
+        got_there = got_there | cards["touched"].fillna(False).astype(bool)
+    at_date = matured(cards)
+    g = pd.DataFrame({
+        # the UTC date and ISO week the card's trade opened on: one vote per idea and week, one gap per date
+        "kind": cards["kind"].to_numpy(), "item": cards["item"].astype(int).to_numpy(),
+        "day": opened.dt.strftime("%Y-%m-%d").to_numpy(), "week": opened.dt.strftime("%G-%V").to_numpy(),
+        "opened": opened.dt.tz_convert(None).to_numpy(),
+        "clock": made, "p": said["p_hit"].astype(float).to_numpy(),
+        "pf": pd.to_numeric(said["p_fill"], errors="coerce").fillna(1.0).to_numpy() if "p_fill" in said else 1.0,
+        "y": got_there.astype(float).to_numpy(), "sold": (cards["status"] == "hit").astype(float).to_numpy(),
+        "filled": (~cards["status"].isin(["unfilled", "waiting"])).to_numpy(),
+        "new": ((pd.to_numeric(cards["rules"], errors="coerce").fillna(0) >= PAPER_RULES).to_numpy()
+                if "rules" in cards else False),
+        "done": (at_date & cards["status"].isin(["hit", "expired", "unfilled"])).to_numpy(),
+        "ahead": (~at_date).to_numpy()})
+    if clock not in SIM_CLOCKS:
+        clock = str(g.sort_values(["opened", "clock"], na_position="first")["clock"].iloc[-1])      # the newest card's
+    out["clock"] = clock
 
-    got_there = (due["status"] == "hit")
-    if "touched" in due:
-        got_there = got_there | due["touched"].fillna(False).astype(bool)
-    new = (pd.to_numeric(due["rules"], errors="coerce").fillna(0) >= PAPER_RULES).values if "rules" in due else np.zeros(len(due), bool)
-    g = pd.DataFrame({"kind": due["kind"].values, "item": due["item"].astype(int).values,
-                      "week": pd.to_datetime(due["opened"].astype(str).str[:10]).dt.strftime("%G-%V").values,
-                      "p": p, "y": got_there.astype(float).values, "sold": (due["status"] == "hit").astype(float).values,
-                      "filled": (due["status"] != "unfilled").values, "pf": pf})
-    v = g.groupby(["kind", "item", "week"], as_index=False).agg(p=("p", "mean"), y=("y", "mean"))
+    def tally(rows: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
+        """(the votes at their date, votes still before it, how many of those already got to their target)"""
+        ahead = _votes(rows[rows["ahead"]])
+        return _votes(rows[rows["done"]]), int(len(ahead)), int((ahead["y"] > 0).sum())
+
+    rest = g[g["clock"] != clock]
+    if len(rest):
+        ev, waiting, early = tally(rest)
+        if len(ev) or waiting:
+            out["earlier_model"] = {"clock": "/".join(sorted(set(rest["clock"]))), "graded": int(len(ev)),
+                                    "said": round(float(ev["p"].mean()), 3) if len(ev) else None,
+                                    "happened": round(float(ev["y"].mean()), 3) if len(ev) else None,
+                                    "waiting": waiting, "early_hits": early}
+    g = g[g["clock"] == clock]
+    v, out["waiting"], out["early_hits"] = tally(g)
+    g = g[g["done"]]
+    if v.empty:
+        return out
     n, weeks = int(len(v)), int(v["week"].nunique())
-    said, happened = float(v["p"].mean()), float(v["y"].mean())
+    said_avg, happened = float(v["p"].mean()), float(v["y"].mean())
     var = float((v["p"] * (1 - v["p"])).sum())
     z = (float(v["y"].sum()) - float(v["p"].sum())) / math.sqrt(var) if var > 0 else 0.0
     bins = []
@@ -1040,18 +1159,21 @@ def odds_check(paper: pd.DataFrame | None, odds: list[dict], min_votes: int = MI
         cond = {"graded": int(len(fv)), "said": round(float(fv["p"].mean()), 3), "happened": round(float(fv["y"].mean()), 3)}
     by_kind = {k: {"n": int(len(x)), "said": round(float(x["p"].mean()), 3), "happened": round(float(x["y"].mean()), 3)}
                for k, x in v.groupby("kind")}
+    days = _day_reading(v, min_days)
+    rng = days["day_gap_range"]
     if n < min_votes or weeks < min_weeks:
         verdict = "too early"
-    elif z < -2:
-        verdict = "too optimistic"
-    elif z > 2:
-        verdict = "too cautious"
-    else:
+    elif abs(z) <= 2:
         verdict = "honest so far"
-    return {"graded": n, "trades": int(len(g)), "needed": min_votes, "weeks": weeks, "weeks_needed": min_weeks,
-            "verdict": verdict, "said": round(said, 3), "happened": round(happened, 3), "z": round(z, 2),
-            "brier": round(float(((v["p"] - v["y"]) ** 2).mean()), 4),
-            "brier_base": round(float(((happened - v["y"]) ** 2).mean()), 4), "bins": bins, "by_kind": by_kind,
-            "once_bought": cond,
-            # of the trades whose price got there, how many sold their whole size at the target
-            "size_sold": {"got_there": int((g["y"].values * new).sum()), "sold": int((g["sold"].values * new).sum())}}
+    elif rng and (rng[1] < 0 if z < 0 else rng[0] > 0):
+        verdict = "too optimistic" if z < 0 else "too cautious"
+    else:
+        verdict = "too early"      # vote by vote the cards look off, but the days do not settle it yet
+    out.update({"graded": n, "trades": int(len(g)), "weeks": weeks, "verdict": verdict, "said": round(said_avg, 3),
+                "happened": round(happened, 3), "z": round(z, 2), **days,
+                "brier": round(float(((v["p"] - v["y"]) ** 2).mean()), 4),
+                "brier_base": round(float(((happened - v["y"]) ** 2).mean()), 4), "bins": bins, "by_kind": by_kind,
+                "once_bought": cond,
+                # of the trades whose price got there, how many sold their whole size at the target
+                "size_sold": {"got_there": int((g["y"] * g["new"]).sum()), "sold": int((g["sold"] * g["new"]).sum())}})
+    return out

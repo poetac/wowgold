@@ -72,7 +72,7 @@ def find_unresolved(unresolved: list[str]) -> list[dict]:
 
 
 NEW_MOVER_GOLD = 20      # gold traded a day before an item is worth a line on the list
-NEW_MOVER_HOURS = 24     # hourly snapshots behind the estimate before it is believed
+NEW_MOVER_HOURS = 24     # measured hours behind the estimate before it is believed
 NEW_MOVER_KINDS = (
     ("consumables", {"potion", "elixir", "flask", "food", "item_enhancement", "bandage", "device", "consumable"}),
     ("bags", {"bag"}),
@@ -103,7 +103,10 @@ def find_new_movers(view: pd.DataFrame, universe: Universe, vendor: dict | None 
             continue
         if ("named" in r and not r["named"]) or norm(name) in known or str(int(item)) in vendor or name.startswith(skip):
             continue
-        gold, hours = (pd.to_numeric(pd.Series([r["turnover_day"], r.get("hours")]), errors="coerce").fillna(0)).tolist()
+        # the hours behind the estimate: the item's hourly snapshots, or for a count from the daily rows
+        # (auctionator.daily_sales) the measured hours of its days, not the days it has a price for
+        behind = r.get("sold_hours") if r.get("sold_from") == "daily" else r.get("hours")
+        gold, hours = (pd.to_numeric(pd.Series([r["turnover_day"], behind]), errors="coerce").fillna(0)).tolist()
         gold /= 10_000
         if gold < NEW_MOVER_GOLD or hours < NEW_MOVER_HOURS:
             continue

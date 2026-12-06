@@ -198,6 +198,28 @@ def test_cooldown_crafts_count_one_per_cooldown():
     assert cd.iloc[0]["value_per_day"] == round(row["profit"] * 24 / 95)
 
 
+def test_the_copy_of_a_recipe_that_names_its_skill_leads_whatever_the_order():
+    """Blizzard's API and the Classic dataset both carry most recipes, the API's copy without a skill number; with the
+    same reagents the two tie on every figure. The default sort let either lead, and the craft list (one row per
+    recipe) then said the skill or nothing: Robes of Arcana fell off Tailoring's "next" that way on Dec 6, 2026."""
+    from wowgold import crafting
+    view = pd.DataFrame.from_dict({2996: dict(name="Bolt of Linen Cloth", mkt=100, min=100, qty=600, qty_med=600),
+                                   5770: dict(name="Robes of Arcana", mkt=5000, min=5000, qty=10, qty_med=10)}
+                                  | {900000 + k: dict(name=f"Shirt {k}", mkt=1000 + 37 * k, min=1000 + 37 * k, qty=10, qty_med=10)
+                                     for k in range(40)}, orient="index")
+    view["named"], view["sold_day_lo"], view["vendor_buy"] = True, 5.0, float("nan")
+    book = PriceBook(view, {})
+    robes = {"name": "Robes of Arcana", "profession": "Tailoring", "crafted_item": 5770, "crafted_qty": 1, "reagents": [[2996, 10]]}
+    shirts = [{"id": -k, "name": f"Shirt {k}", "profession": "Tailoring", "crafted_item": 900000 + k, "crafted_qty": 1,
+               "reagents": [[2996, 3]], "skill": 100} for k in range(40)]
+    for recipes in ([{**robes, "id": 1}, {**robes, "id": 2, "skill": 120}] + shirts,
+                    shirts + [{**robes, "id": 2, "skill": 120}, {**robes, "id": 1}]):
+        m = crafting.margins(recipes, book)
+        assert m[m["recipe"] == "Robes of Arcana"]["skill"].tolist()[0] == 120
+        listed = farming.craft_list(m, ["Tailoring"], per_prof=50)["Tailoring"]
+        assert next(r for r in listed if r["recipe"] == "Robes of Arcana")["skill"] == 120
+
+
 def test_a_spike_and_a_hold_become_one_call():
     farm = {"professions": {"gather": ["Herbalism"]},
             "gather": {"Herbalism": [

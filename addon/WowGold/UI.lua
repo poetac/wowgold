@@ -226,11 +226,21 @@ function WG.TotalGold()
 	return total
 end
 
+-- Gold that counts toward the reserve goal: all of it except the War Chest's free part (play money, set aside on
+-- purpose). The dashboard and Nixxle count the same way (plan.riding_fund), so every screen shows one fund. While
+-- the War Chest waits for a goal it holds nothing and all your gold counts.
+function WG.GoalGold()
+	local total = WG.TotalGold()
+	local c = WG.ChestInfo and WG.ChestInfo()
+	if c and not c.paused then total = math.max(0, total - (c.left or 0)) end
+	return total
+end
+
 -- The reserve goal (the mount): how far your gold is, live.
 function WG.GoalInfo()
 	local g = (WG.Data().plan or {}).goal
 	if type(g) ~= "table" or not g.g or g.g <= 0 then return nil end
-	local have = WG.TotalGold()
+	local have = WG.GoalGold()
 	local short = g.s
 	if not short or short == "" then short = (g.n or "Goal"):gsub("%s*%(.*%)%s*$", "") end
 	return { name = g.n, short = short, need = g.g, have = have, pr = math.min(1, have / g.g), togo = math.max(0, g.g - have) }
