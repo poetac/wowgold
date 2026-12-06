@@ -150,3 +150,33 @@ def test_summary_columns_and_ic():
     assert s.loc["good", "gold_hours"] > 0 and s.loc["good", "max_drawdown"] >= 0
     w = S.trader_summary(led, window=(T0, T0 + 24), boot=0)
     assert (w["hours"] == 24).all()
+
+
+def test_a_few_huge_trades_do_not_hide_the_overlap():
+    """Red team, Dec 6: an MA(6) pnl series (tau 6) with three outsized trades reads tau about 1 on the plain
+    autocorrelation; the summary also reads the ranks and keeps the larger, so the effective readings stay honest."""
+    rng = np.random.default_rng(3)
+    n = 400
+    x = np.convolve(rng.normal(0, 1000, n + 5), np.ones(6), "valid")
+    x[[50, 200, 330]] += 5e6
+    assert S.integrated_time(x) < 2
+    t = T0 + np.arange(n)
+    led = pd.DataFrame({"trader": "a", "house": 114, "item": 1, "t": t, "pnl": x, "status": "filled"})
+    s = S.trader_summary(led, boot=0).loc["a"]
+    assert s["tau_raw"] < 2 and 4 < s["tau"] < 9
+    assert s["n_eff"] < n / 4
+
+
+def test_sr0_comes_from_the_nulls_not_from_the_candidates_real_differences():
+    """Red team, Dec 6: candidates that differ for real (one pays far more friction) spread their Sharpes widely; that
+    spread is not luck. With null traders the variance behind SR0 is the nulls' (robust), floored at one estimate's
+    noise (1 / readings)."""
+    summ = pd.DataFrame({"sr_hourly": [-2.0, -1.0, 0.0, 0.3, 0.01, -0.01, 0.02, -0.02, 0.0, 9.0],
+                         "n_eff_grid": [100.0] * 10},
+                        index=["c1", "c2", "c3", "c4", "n1", "n2", "n3", "n4", "n5", "n6"])
+    nulls, cand = ["n1", "n2", "n3", "n4", "n5", "n6"], ["c1", "c2", "c3", "c4"]
+    v = S.null_sr_var(summ, nulls, cand)
+    assert v == pytest.approx(0.01)                             # the floor: 1 / 100 readings (the nulls' MAD is tighter)
+    assert v < summ.loc[cand, "sr_hourly"].var()                # the candidates' spread is 0.9: not used
+    summ.loc[nulls[:5], "sr_hourly"] = [0.5, -0.5, 0.3, -0.3, 0.0]
+    assert S.null_sr_var(summ, nulls, cand) == pytest.approx((1.4826 * 0.4) ** 2)   # the lucky 9.0 does not set it

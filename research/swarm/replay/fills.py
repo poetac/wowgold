@@ -12,7 +12,8 @@ Everything is vectorized (numpy over every decision at once, in chunks); nothing
 
 What a side means and how it is settled
 - `buy`: he buys one snapshot late (`t_fill` = the house's first snapshot after t, normally t + 1, at most
-  MAX_LATE hours later, else `nofill`) at that hour's book, then posts at `t_exit` = t_fill + hold and sells
+  MAX_LATE hours later, else `nofill`) at that hour's book, spending no more than the capital the engine set aside
+  for it at t (qty x limit, or qty x (1 + MARKET_SLIP) x the market value at t; no row at t and no limit: `nofill`), then posts at `t_exit` = t_fill + hold and sells
   over the next `window` hours. pnl = sale proceeds net of the cut + the unsold units' booked value - the cost of
   the buy - the deposit lost on unsold units. ret = pnl / cost.
 - `sell`: he holds `qty` units. Graded as posting them now (at t_fill, the same snapshot-late rule) against posting
@@ -75,10 +76,14 @@ The exit (posting after hold hours, or now for sell/post)
 - qty_sold is an expected number of units and may be fractional (a 0.5 x sold_lo reading of one gear piece is half a
   sale): rounding each hour down would sell nothing in thin markets, rounding up would oversell.
 - Sales are paid at his ask less the house's cut (5%, 15% on the neutral houses 116, 117, 118, 121, 125).
-- Units unsold after the window are booked at the lowest listing at the window's last snapshot, less the cut, less
-  the HAIRCUT (default 20%: they have to be posted again, after a market that did not take them at the low), and the
-  deposit on them is lost. status `unsold`. `qty_unsold` and `val_unsold` show it; a grade that wants none of that
-  can read pnl - val_unsold.
+- Units unsold after the window are booked at the lowest listing at the window's last snapshot, but never above his
+  ask (they stood at the ask and the market did not take them) and, for a buy whose last book is thin (under DEEP_N
+  listings or DEEP_QTY units, or fewer units than he still holds), never above what he paid a unit; less the cut,
+  less the HAIRCUT (default 20%: they have to be posted again, after a market that did not take them at the low),
+  and the deposit on them is lost. status `unsold`. `qty_unsold` and `val_unsold` show it; a grade that wants none
+  of that can read pnl - val_unsold. (Red team, Dec 6: booked at the end low alone, the thin book a sweep leaves, a
+  few dear listings, marked unsold units bought at a few copper up to hundreds of times their cost; on the dev
+  replay that markup was more than all of the best traders' pnl, and all of the best null's.)
 - Deposit (only with `deposit_base`, the merchant's buying price per unit): DEPOSIT_RATE (15%) of it per unit per
   12 hours posted, charged on unsold units only (a sold auction returns its deposit). Neutral houses: the same rate
   (their real rate is not measured here). Without `deposit_base` no deposit is charged.
@@ -148,6 +153,8 @@ D25_TOP = 1.25          # price at the d25 knot, x min (the top of the band)
 RISE = 0.5              # beyond d10 a segment between two knots rises over its first half, then is flat
 DEPOSIT_RATE = 0.15     # of the merchant price, per unit per 12 hours posted
 HAIRCUT = 0.20
+DEEP_N, DEEP_QTY = 10, 50   # a book this deep (as harness.MIN_N, MIN_QTY) prices unsold units at its low
+MARKET_SLIP = 0.10      # a buy at the market spends at most qty x (1 + this) x the market value at the decision hour
 WINDOW = 12
 CHUNK = 100_000
 
@@ -263,12 +270,32 @@ def curve_end(X: np.ndarray) -> np.ndarray:
     return X[:, -1]
 
 
-def buy_fill(rows: Mapping[str, np.ndarray], want: np.ndarray, limit: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """(units, copper) a buy of `want` units at most `limit` per unit (NaN: any) gets from each book summary."""
+def budget_units(X: np.ndarray, Y: np.ndarray, budget: np.ndarray, hi: np.ndarray, iters: int = 48) -> np.ndarray:
+    """The most units (continuous, <= hi) whose cost on the curve stays within `budget` copper (bisection; the cost
+    rises with the units). NaN or infinite budget: hi."""
+    budget = np.asarray(budget, dtype=np.float64)
+    hi = np.asarray(hi, dtype=np.float64)
+    free = ~np.isfinite(budget)
+    lo_, up = np.zeros(len(hi)), hi.copy()
+    ok = curve_cost(X, Y, up) <= np.where(free, np.inf, budget)
+    for _ in range(iters):
+        mid = 0.5 * (lo_ + up)
+        fits = curve_cost(X, Y, mid) <= budget
+        lo_, up = np.where(fits, mid, lo_), np.where(fits, up, mid)
+    return np.where(free | ok, hi, lo_)
+
+
+def buy_fill(rows: Mapping[str, np.ndarray], want: np.ndarray, limit: np.ndarray,
+             budget: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """(units, copper) a buy of `want` units at most `limit` per unit (NaN: any) gets from each book summary, spending
+    at most `budget` copper (None or NaN: no budget)."""
     X, Y = knots(rows)
     lim = np.where(np.isfinite(limit), limit, np.inf)
-    avail = np.minimum(limit_units(rows, X, Y, lim), curve_end(X))
-    q = np.floor(np.clip(np.minimum(np.asarray(want, dtype=np.float64), avail), 0, None) + 1e-9)
+    avail = np.clip(np.minimum(np.minimum(limit_units(rows, X, Y, lim), curve_end(X)), np.asarray(want, np.float64)),
+                    0, None)
+    if budget is not None:
+        avail = np.minimum(avail, budget_units(X, Y, budget, avail))
+    q = np.floor(avail + 1e-9)
     return q, curve_cost(X, Y, q)
 
 
@@ -278,7 +305,7 @@ class _Book:
 
     def __init__(self, df: pd.DataFrame):
         self.df = df
-        self.cols = {c: df[c].to_numpy(np.float64) for c in _SHAPE + ["n", "sold_lo", "new_qty"] if c in df}
+        self.cols = {c: df[c].to_numpy(np.float64) for c in _SHAPE + ["n", "mkt", "sold_lo", "new_qty"] if c in df}
         self.sure = df["sold_sure"].to_numpy(np.float64) if "sold_sure" in df else None
         self.T = int(df["t"].max()) + 1000 if len(df) else 1000
         pair = df["house"].to_numpy(np.int64) * (1 << 32) + df["item"].to_numpy(np.int64)
@@ -349,7 +376,8 @@ class _Book:
 
 
 # ---------------------------------------------------------------------------------------------- the exit
-def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, dep_unit, cut, market_ask=False):
+def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, dep_unit, cut, market_ask=False,
+          basis=None):
     """Post `units` at the house's first snapshot >= t_from and sell for `window` hours.
     Returns dict of arrays: t_post, ask, sold, proceeds (net of cut), unsold, val_unsold, open, unpriced."""
     n = len(code)
@@ -368,6 +396,8 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
     sold = np.zeros(n)
     cum_new = np.zeros(n)
     end_low = np.where(np.isfinite(low), low, np.nan)
+    r_start = np.where(r0 >= 0, r0, rb)
+    end_n, end_q = book.get("n", r_start), book.get("qty", r_start)
     above_market = np.isfinite(ask) & np.isfinite(low) & (ask > low)
     for k in range(1, window + 1):
         tk = t_post + k
@@ -386,8 +416,19 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
         left -= mine
         lowk = book.get("min", r)
         end_low = np.where(r >= 0, lowk, end_low)
+        end_n = np.where(r >= 0, book.get("n", r), end_n)
+        end_q = np.where(r >= 0, book.get("qty", r), end_q)
     proceeds = sold * ask * (1 - cut)
-    val_unsold = left * (np.nan_to_num(end_low) * (1 - cut) * (1 - haircut) - dep_unit)
+    # unsold units are listed at his ask: a later low above it does not make them worth more (the market did not take
+    # them at the ask; a low above the ask at the window's end is most often a thin book after a sweep, one dear
+    # listing left). Booked at the lower of the ask and the end low; for a buy, when the window's last book is thin
+    # (fewer than DEEP_N listings or DEEP_QTY units, or fewer units than he still holds) never above what he paid a
+    # unit (`basis`): a thin book's low is no price for his stack (red team, Dec 6).
+    rest = np.fmin(np.where(np.isfinite(end_low), end_low, np.nan), np.where(np.isfinite(ask), ask, np.nan))
+    if basis is not None:
+        deep = (np.nan_to_num(end_n) >= DEEP_N) & (np.nan_to_num(end_q) >= np.maximum(DEEP_QTY, left))
+        rest = np.where(deep, rest, np.fmin(rest, np.where(np.isfinite(basis), basis, np.nan)))
+    val_unsold = left * (np.nan_to_num(rest) * (1 - cut) * (1 - haircut) - dep_unit)
     return {"t_post": t_post, "ask": ask, "sold": sold, "proceeds": proceeds, "unsold": left,
             "val_unsold": val_unsold, "open": is_open, "unpriced": unpriced, "late": late}
 
@@ -442,13 +483,19 @@ def _settle_chunk(d: pd.DataFrame, book: _Book, deposit_base, window, haircut) -
     b = side == "buy"
     if b.any():
         shp = {c: v[b] for c, v in book.shape(r1).items()}
-        q, cost = buy_fill(shp, want[b], limit[b])
+        # the capital he set aside at the decision hour (engine.cap: qty x limit, or qty x the market value then)
+        # is all he spends a snapshot later: a book that jumped in between buys fewer units, never more copper.
+        # At the market he pays up to MARKET_SLIP over the value he saw; no row at the decision hour: no fill.
+        mkt_t = book.get("mkt", book.row(code[b], t[b]))
+        ref = np.where(np.isfinite(limit[b]), limit[b], mkt_t * (1 + MARKET_SLIP))
+        budget = np.where(np.isfinite(ref) & (ref > 0), want[b] * ref, 0.0)
+        q, cost = buy_fill(shp, want[b], limit[b], budget)
         ok = (r1[b] >= 0) & (q > 0)
         q = np.where(ok, q, 0.0)
         cost = np.where(ok, cost, 0.0)
         t_ex = t_fill[b] + hold[b]
         ex = _exit(book, house[b], code[b], np.where(ok, t_ex, -10**9), q, np.full(len(q), np.nan),
-                   window, haircut, dep_unit[b], cut[b])
+                   window, haircut, dep_unit[b], cut[b], basis=np.where(ok, cost / np.where(q > 0, q, 1), np.nan))
         pnl = ex["proceeds"] + ex["val_unsold"] - cost
         st = np.where(~ok, "nofill", np.where(ex["open"], "open", np.where(ex["unpriced"], "unpriced",
                       np.where(ex["unsold"] > 0, "unsold", np.where(q < np.floor(want[b] + 1e-9), "partial", "filled")))))

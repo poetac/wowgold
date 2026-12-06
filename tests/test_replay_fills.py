@@ -219,3 +219,45 @@ def test_keeps_every_decision_in_order_and_is_vectorized():
     i = int(done.index[17])
     alone = F.settle(d.iloc[[i]], df).iloc[0]
     assert alone.pnl == pytest.approx(out.loc[i, "pnl"])
+
+
+# ---------------------------------------------------------------------------------------------- red team, Dec 6
+def test_unsold_units_are_never_booked_above_the_ask_nor_above_cost_on_a_thin_book():
+    # bought at 1000, posted at 1000, nothing sells; a sweep leaves one dear listing (90,000) at the window's end:
+    # a thin book, so the unsold units are booked at what he paid, never at the dear low
+    df = market(min={t: 90_000.0 for t in range(10, 31)}, qty={t: 1.0 for t in range(10, 31)},
+                n={t: 1.0 for t in range(10, 31)})
+    r = F.settle(dec(qty=10, hold=3), df).iloc[0]
+    assert r.ask == 1000 and r.qty_sold == 0 and r.qty_unsold == 10
+    assert r.val_unsold == pytest.approx(10 * 1000 * 0.95 * (1 - F.HAIRCUT))
+    assert r.pnl < 0
+    # posted at 1200 on a deep book whose low then rises to 5000: booked at the ask, not the end low
+    df = market(min={**{t: 1200.0 for t in range(4, 10)}, **{t: 5000.0 for t in range(10, 31)}})
+    r = F.settle(dec(qty=10, hold=3), df).iloc[0]
+    assert r.ask == 1200 and r.val_unsold == pytest.approx(10 * 1200 * 0.95 * (1 - F.HAIRCUT))
+    # a deep book that holds fewer units than he has left is thin for his stack: booked at cost
+    df = market(min={t: 1200.0 for t in range(4, 31)}, qty={t: 60.0 for t in range(4, 31)})
+    r = F.settle(dec(qty=80, hold=3), df).iloc[0]
+    assert r.qty_unsold == 80 and r.val_unsold == pytest.approx(80 * 1000 * 0.95 * (1 - F.HAIRCUT))
+    # a post above the market, unsold: booked at most at its ask, never at a higher end low
+    p = F.settle(dec(side="post", qty=10, limit=1100.0), market(min={t: 5000.0 for t in range(5, 31)})).iloc[0]
+    assert p.val_unsold == pytest.approx(10 * 1100 * 0.95 * (1 - F.HAIRCUT))
+
+
+def test_a_buy_spends_no_more_than_the_capital_set_aside_at_the_decision_hour():
+    # the market value at t=0 is 1000; a snapshot later every cheap unit is gone and the low is 20,000
+    df = market(min={1: 20_000.0}, mkt={1: 20_000.0}, p10={1: 20_000.0}, p25={1: 20_000.0}, p50={1: 20_000.0},
+                cost10={1: 2_000_000.0})
+    r = F.settle(dec(qty=10), df).iloc[0]
+    assert r.status == "nofill" and r.qty_filled == 0              # 10 x 1100 copper buys not one unit at 20,000
+    # a smaller jump: he gets the units the budget pays for (10 x 1000 x 1.10 = 11,000 copper at 1,500 a unit)
+    df = market(min={1: 1500.0}, mkt={1: 1500.0}, p10={1: 1500.0}, p25={1: 1500.0}, p50={1: 1500.0},
+                cost10={1: 150_000.0})
+    r = F.settle(dec(qty=10), df).iloc[0]
+    assert r.qty_filled == 7 and r.qty_filled * r.px_fill <= 10 * 1000 * (1 + F.MARKET_SLIP)
+    # a limit is its own budget (10 x 2000 pays for all 10 at 1,500); no row at the decision hour and no limit: no fill
+    assert F.settle(dec(qty=10, limit=2000.0), df).iloc[0].qty_filled == 10
+    df = market()
+    df = df[~((df.t == 0) & (df.item == 7))]
+    df = pd.concat([df, market(item=8)])
+    assert F.settle(dec(qty=10), df).iloc[0].status == "nofill"

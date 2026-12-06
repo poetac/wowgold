@@ -10,7 +10,8 @@ Per trader (`trader_summary`):
   the pnl path by exit hour, the ranking ic of `score` against an outcome column (the harness's `y`) when present;
 - the trader's hourly pnl series: every hour of the window (decision hour t; an hour without a decision is 0), summed
   over houses. Its **integrated autocorrelation time** tau (Geyer's initial positive sequence, made monotone) says how
-  many hours one independent reading is worth; **n_eff** = hours with a decision / tau, the spec's reading;
+  many hours one independent reading is worth (the larger of the reading on the pnl and on its ranks: a few huge
+  trades hide the overlap from the plain reading); **n_eff** = hours with a decision / tau, the spec's reading;
 - a **block bootstrap** of the mean hourly pnl over market days, and a two-stage one over (day, house): days drawn
   with replacement, then houses within each drawn day. Days are treated as independent; the measured 24-hour
   autocorrelation (about 0.3) says they are not quite, so the range is a little too narrow, never too wide.
@@ -25,7 +26,8 @@ Across traders:
   blocks x traders matrix: the logit of the out-of-sample relative rank of the in-sample best; PBO = share <= 0; the
   degradation slope of out-of-sample on in-sample performance of the chosen one.
 - `deflated_sharpe`: Bailey and Lopez de Prado (2014). `deflate_best` applies it to the best trader with n_obs = its
-  effective readings (hours / tau), never raw hours.
+  effective readings (hours / tau), never raw hours. With null traders, the variance behind SR0 is theirs
+  (`null_sr_var`), not the candidates' spread.
 - `max_null_bar`: assumption-light alternative: the 95th percentile of the best of N null traders' scores.
 - `promotion_report`: all of it in one table and a few plain lines.
 
@@ -195,7 +197,13 @@ def trader_summary(ledger: pd.DataFrame, window=None, outcome: str = "y", min_gr
     X = H.to_numpy()
     n = X.shape[0]
     active = d.groupby("trader")["t"].nunique().reindex(traders)
-    tau = integrated_time(X) if n >= 4 else np.full(len(traders), np.nan)
+    # one huge trade makes a series look white (its square swamps every lag's sum), so tau is also read on the
+    # hours' ranks, and the larger of the two counts (red team, Dec 6: on the dev replay a handful of outsized
+    # trades read tau about 1 where the ranks read 2 to 7)
+    tau_raw = integrated_time(X) if n >= 4 else np.full(len(traders), np.nan)
+    tau_rank = integrated_time(pd.DataFrame(X).rank().to_numpy()) if n >= 4 else np.full(len(traders), np.nan)
+    tau = np.fmax(tau_raw, tau_rank)
+    out["tau_raw"] = tau_raw
     out["hours"] = n
     out["active_hours"] = active.to_numpy()
     out["mean_hourly"] = X.mean(axis=0)
@@ -443,7 +451,23 @@ def deflated_sharpe(sr: float, n_trials: float, n_obs: float, skew: float = 0.0,
     return {"dsr": _N.cdf(z), "sr0": sr0, "z": z}
 
 
-def deflate_best(summary: pd.DataFrame, n_trials: int | None = None, candidates=None) -> dict:
+def null_sr_var(summary: pd.DataFrame, nulls, candidates) -> float:
+    """The variance of a know-nothing trader's hourly Sharpe, for SR0: the spread of the null traders' Sharpes
+    (robust: 1.4826 MAD, squared, so one lucky null does not set it), never under one Sharpe estimate's own noise
+    (1 / effective readings, the candidates' median). The candidates' own spread is not used when nulls exist: it
+    holds their real differences (a trader that pays more friction has a lower Sharpe), which is not luck (red team,
+    Dec 6: on the dev replay that spread put SR0 at 1.32 where the nulls' spread and the readings put it near 0.46)."""
+    x = summary.loc[[t for t in nulls if t in summary.index], "sr_hourly"].to_numpy(float)
+    x = x[np.isfinite(x)]
+    mad = 1.4826 * float(np.median(np.abs(x - np.median(x)))) if len(x) >= 2 else 0.0
+    ne = summary.loc[[t for t in candidates if t in summary.index], "n_eff_grid"].to_numpy(float)
+    ne = ne[np.isfinite(ne) & (ne > 0)]
+    floor = float(np.median(1.0 / ne)) if len(ne) else 0.0
+    return max(mad * mad, floor)
+
+
+def deflate_best(summary: pd.DataFrame, n_trials: int | None = None, candidates=None,
+                 sr_var: float | None = None) -> dict:
     """The deflated score of the best trader by hourly Sharpe among `candidates` (default every row of a
     `trader_summary`): n_obs = its effective readings of the hourly series (hours / tau), the Sharpes' variance taken
     across the candidates, n_trials = their number unless given (pass the count of every variant tried)."""
@@ -454,10 +478,11 @@ def deflate_best(summary: pd.DataFrame, n_trials: int | None = None, candidates=
     best = s["sr_hourly"].idxmax()
     r = s.loc[best]
     n = int(n_trials or len(s))
+    v = sr_var if sr_var is not None else (float(s["sr_hourly"].var(ddof=1)) if len(s) > 1 else 0.0)
     out = deflated_sharpe(float(r["sr_hourly"]), n, float(r["n_eff_grid"]), float(r.get("skew", 0.0)),
-                          float(r.get("kurt", 3.0)), float(s["sr_hourly"].var(ddof=1)) if len(s) > 1 else 0.0)
+                          float(r.get("kurt", 3.0)), v)
     raw = deflated_sharpe(float(r["sr_hourly"]), n, float(r["hours"]), float(r.get("skew", 0.0)),
-                          float(r.get("kurt", 3.0)), float(s["sr_hourly"].var(ddof=1)) if len(s) > 1 else 0.0)
+                          float(r.get("kurt", 3.0)), v)
     return {"trader": best, "sr_hourly": float(r["sr_hourly"]), "n_trials": n, "n_obs": float(r["n_eff_grid"]),
             "hours": int(r["hours"]), **out, "dsr_if_hours_were_independent": raw["dsr"]}
 
@@ -504,7 +529,10 @@ def promotion_report(ledger: pd.DataFrame, null_traders=(), window=None, n_trial
     nulls = [t for t in null_traders if t in s.index]
     cand = s.drop(index=nulls)
     n = int(n_trials or len(cand))
-    var = float(cand["sr_hourly"].var(ddof=1)) if len(cand) > 1 else 0.0
+    if len(nulls) >= 2:
+        var = null_sr_var(s, nulls, cand.index)
+    else:
+        var = float(cand["sr_hourly"].var(ddof=1)) if len(cand) > 1 else 0.0
     sr0 = expected_max_sr(n, var)
 
     def dsr(r) -> float:
@@ -519,7 +547,7 @@ def promotion_report(ledger: pd.DataFrame, null_traders=(), window=None, n_trial
     M = cv["perf"]
     days = M.groupby(level="day").sum() if "day" in M.index.names else M
     cs = pbo(days.to_numpy(), n_splits=min(len(days), 16) // 2 * 2) if len(days) >= 4 else {"pbo": float("nan")}
-    best = deflate_best(cand, n_trials=n)
+    best = deflate_best(cand, n_trials=n, sr_var=var)
     pbo_ok = bool(cv["pbo_purged"] <= pbo_max)
     cand = cand.assign(passes=(cand["dsr"] >= dsr_min) & (cand["beats_null_bar"] == True)   # noqa: E712
                        & (cand["boot_day_lo"] > 0) & pbo_ok)

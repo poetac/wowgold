@@ -22,9 +22,10 @@ as one family, on the desktop).
 ## Data
 The archive format of `harness.load` (one row per house, item, hour; columns in `harness.COLS`; `t` = hours since
 2026-11-01 UTC). A market day starts 10:00 UTC. Houses: 111, 113, 114, 116, 117, 120, 124; neutral 116, 117 (cut 15%,
-`harness.NEUTRAL`), others 5%. Deposit: ignored unless `static["vendor"]` has the good (deposit = 15% of vendor price
-per unit per 12 h on the faction houses, x 1 for 2 h and 8 h bands is ignored; see fills.py docstring for the reading
-it adopts).
+`harness.NEUTRAL`), others 5%. Deposit: charged on unsold units when the good has a merchant buying price
+(`static["meta"][item]["sell"]`, `engine.deposit_base`; `static["vendor"]` is what a merchant sells for and is not
+it): 15% of it per unit per 12 h; see fills.py docstring for the reading it adopts. (Red team, Dec 6: the replay
+passed no deposit base at all, so no deposit was ever charged.)
 
 Raw listing-level pairs of house 114 (`raw114_<day>.csv.gz` and `rawb114_<day>.csv.gz`, an hour apart) exist for
 Dec 1 to 4 in the public releases (`raw-2026-12`). They are the only listing-level truth and are used to calibrate
@@ -58,7 +59,11 @@ def decide(past, static, state):  # past = every row up to and including the dec
   (buy) or his ask (post); NaN = at the market.
 - `score`: the trader's own ranking (optional), kept for the ranking grade (ic).
 - A trader with nothing to do returns an empty frame. Decisions are capped by `engine.py`: capital per trader per
-  hour (default 10g = 100000 copper, a setting), and at most 20 decisions per house per hour.
+  hour (default 10g = 100000 copper, a setting), and at most 20 decisions per house per hour. The fill a snapshot
+  later spends no more than that capital (a buy at the market: at most 10% over the market value at the hour).
+- A trader knows the market only from the rows it is handed: every fit and decide call runs under `trader.guard`,
+  and a trader that reads or lists files, reaches the engine's frames or the garbage collector's lists, or starts a
+  process is dropped.
 
 The adapter `trader.from_score_model(model, top=0.1, hold=h)` turns a harness model (`score(past, static, state)`)
 into a trader: buy the top tenth where `fill` conditions hold, sell-signal the bottom tenth. The 12 frozen models and
@@ -68,8 +73,8 @@ the known effects join the replay this way, unchanged.
 One row per decision: `trader, house, item, t` (decision hour), `side, qty, limit, score`, then from `fills.py`:
 `t_fill` (t + 1: a snapshot late, as the harness), `qty_filled, px_fill` (copper per unit paid), `t_exit`
 (t_fill + HOLD), `qty_sold, px_exit` (net of the cut), `pnl` (copper), `ret` (pnl / cost), `status`
-(`filled`, `partial`, `nofill`, `open` when t_exit is past the data, `unsold` part valued at the exit low less the cut
-and a haircut stated in fills.py). Settled rows never change; a replay writes a new ledger file with its code hash.
+(`filled`, `partial`, `nofill`, `open` when t_exit is past the data, `unsold` part valued at the exit low, never above
+his ask nor, on a thin last book, above what he paid, less the cut and a haircut stated in fills.py). Settled rows never change; a replay writes a new ledger file with its code hash.
 
 ## Grading (stats.py)
 Per trader and window: total pnl, pnl per hour of capital, hit rate, median ret, worst drawdown, number of trades,

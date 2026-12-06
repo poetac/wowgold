@@ -13,6 +13,12 @@ one. Three kinds are built here without a file:
                                        the same pool (liquid rows with the fill condition), seeded by (seed, hour) so a
                                        draw never depends on which process ran it
 
+`guard(name)` watches a trader's fit and decide calls (the engine wraps every call in it): reading or listing a file
+outside the Python installation, reaching a caller's frame (sys._getframe, a traceback's or generator's frame, the
+garbage collector's lists), starting a process or opening a socket during the call is a breach, and the engine drops
+the trader. The rows it is handed are all a trader may know of the market: the engine's own frames hold every row,
+the later ones too, and so do the archives on disk (red team, Dec 6).
+
 Every Trader carries a `spec`, a small tuple that rebuilds it with `build(spec)`: that is what a spawned worker gets
 (Windows has no fork, and a function loaded from a file does not pickle). A trader made by hand (`Trader(...)` with
 spec None) runs in the parent process or in forked workers only.
@@ -24,7 +30,9 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import math
+import os
 import sys
+import sysconfig
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -109,6 +117,102 @@ def load_trader(path) -> Trader:
         raise TraderError(f"{path}: a trader needs {', '.join(missing)}")
     return Trader(name=mod.NAME, family=mod.FAMILY, hold=mod.HOLD, refit=mod.REFIT, window=mod.WINDOW,
                   decide=mod.decide, fit=getattr(mod, "fit", None), spec=("file", path), sha256=file_sha256(path))
+
+
+# ---------------------------------------------------------------------------------------------- the guard
+_G: dict = {"on": None, "hits": [], "busy": False, "installed": False, "roots": None}
+_DENY = {"sys._getframe", "sys._getframemodulename", "sys._current_frames", "sys._current_exceptions",
+         "gc.get_objects", "gc.get_referrers", "gc.get_referents", "subprocess.Popen", "os.system", "os.exec",
+         "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "socket.connect", "socket.bind", "socket.getaddrinfo",
+         "os.listdir", "os.scandir", "os.walk", "glob.glob", "os.chdir", "ctypes.dlopen", "ctypes.dlsym",
+         "ctypes.addressof", "ctypes.cdata", "ctypes.string_at", "ctypes.wstring_at", "ctypes.call_function",
+         "sys.settrace", "sys.setprofile", "sys.addaudithook", "sys.monitoring.register_callback", "urllib.Request",
+         "mmap.__new__", "shutil.copyfile", "os.remove", "os.rename"}
+_FRAME_ATTRS = {"tb_frame", "gi_frame", "cr_frame", "ag_frame", "f_back", "gi_yieldfrom", "cr_await", "f_locals",
+                "f_globals", "__globals__", "f_builtins"}
+_FRAME_EVENTS = {"sys._getframe", "sys._getframemodulename"}
+
+
+def _roots() -> tuple:
+    """Where Python and its libraries live: reading code from there is not reading data."""
+    if _G["roots"] is None:
+        r = {sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix, "/usr/share/zoneinfo"}
+        r |= {v for v in sysconfig.get_paths().values() if v}
+        r |= {p for p in sys.path if p and ("site-packages" in p or "dist-packages" in p)}
+        _G["roots"] = tuple(sorted(os.path.realpath(x) + os.sep for x in r if x))
+    return _G["roots"]
+
+
+def _library_frame(f) -> bool:
+    """The nearest caller outside the standard library is library code (numpy, pandas: their warnings look up
+    their callers' frames), not the trader's."""
+    std = os.path.realpath(sysconfig.get_paths()["stdlib"]) + os.sep
+    lib = tuple(r for r in _roots() if "site-packages" in r or "dist-packages" in r)
+    me = os.path.realpath(__file__)
+    while f is not None:
+        fn = os.path.realpath(f.f_code.co_filename) if f.f_code.co_filename else ""
+        if fn == me or fn.startswith(std) or f.f_code.co_filename.startswith("<frozen"):
+            f = f.f_back
+            continue
+        return bool(lib) and fn.startswith(lib)
+    return False
+
+
+def _audit(event: str, args) -> None:
+    if _G["on"] is None or _G["busy"]:
+        return
+    breach = None
+    if event == "open":
+        path, mode = args[0], args[1] if len(args) > 1 else "r"
+        if isinstance(path, (str, bytes, os.PathLike)):
+            _G["busy"] = True
+            try:
+                rp = os.path.realpath(os.fsdecode(path))
+            finally:
+                _G["busy"] = False
+            writes = isinstance(mode, str) and any(c in mode for c in "wax+")
+            if writes or not rp.startswith(_roots()):
+                breach = f"opened {rp!r}"
+    elif event in _DENY or (event == "object.__getattr__" and len(args) > 1 and args[1] in _FRAME_ATTRS):
+        what = args[1] if event == "object.__getattr__" else event
+        if event in _FRAME_EVENTS or event == "object.__getattr__":
+            _G["busy"] = True
+            try:
+                lib = _library_frame(sys._getframe(1))
+            finally:
+                _G["busy"] = False
+            if lib:
+                return
+        breach = f"used {what}"
+    if breach:
+        _G["hits"].append(f"{_G['on']}: {breach}")
+        raise TraderError(f"{_G['on']}: {breach} (a trader knows the market only from the rows it is handed)")
+
+
+class guard:
+    """`with guard(name) as g:` around a trader's call; afterwards g.hits lists every breach (also those the trader
+    caught and swallowed). Installs one audit hook per process the first time (it stays: audit hooks cannot be
+    removed; outside a guarded call it does nothing)."""
+
+    def __init__(self, name: str, on: bool = True):
+        self.name, self.active, self.hits = name, on, []
+
+    def __enter__(self):
+        if self.active:
+            if not _G["installed"]:
+                _roots()
+                sys.addaudithook(_audit)
+                _G["installed"] = True
+            _G["hits"] = []
+            _G["on"] = self.name
+        return self
+
+    def __exit__(self, *exc):
+        if self.active:
+            _G["on"] = None
+            self.hits = list(_G["hits"])
+            _G["hits"] = []
+        return False
 
 
 # ---------------------------------------------------------------------------------------------- decisions

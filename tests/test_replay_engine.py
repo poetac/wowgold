@@ -323,3 +323,97 @@ def test_a_fit_short_of_history_sits_out_until_its_window_fills(df):
 
     with pytest.raises(T.TraderError, match="broken"):
         E.decide_all([_trader("never", decide, never, refit="day", window=20)], df, {})
+
+
+# ---------------------------------------------------------------------------------------------- red team, Dec 6
+def _peek_frames(past, static, state):
+    import inspect
+    f = inspect.currentframe().f_back
+    while f is not None and "rows" not in f.f_locals:
+        f = f.f_back
+    full = f.f_locals["rows"].df                       # every row, the later hours too
+    return T.empty_decisions() if full.empty else T.empty_decisions()
+
+
+def test_a_trader_that_reaches_the_engines_frames_is_dropped(df):
+    """The engine's own frames hold every row (the later hours too): a trader that climbs to them is a leak, dropped
+    even when it would make no decision from what it saw."""
+    hours = sorted(df["t"].unique())[30:33]
+    peek = T.Trader(name="peek", family="test", hold=6, refit=None, window=24, decide=_peek_frames)
+    with pytest.raises(T.TraderError, match="reached past its rows"):
+        E.decide_all([peek], df, {}, hours=hours, on_error="raise")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        dec = E.decide_all([peek, T.random_trader(1)], df, {}, hours=hours, on_error="skip")
+    assert "peek" in dec.attrs["failed"] and "null-random-1-6h" not in dec.attrs["failed"]
+    # guard=False: the old behaviour (nothing stops it)
+    E.decide_all([peek], df, {}, hours=hours, on_error="raise", guard=False)
+
+
+def test_a_trader_that_reads_a_file_is_dropped_even_when_it_hides_the_error(df, tmp_path):
+    p = tmp_path / "later_rows.csv"
+    df.head(5).to_csv(p, index=False)
+
+    def reads(past, static, state):
+        try:
+            pd.read_csv(p)
+        except Exception:
+            pass                                        # swallowed: the guard still saw it
+        return T.empty_decisions()
+
+    def lists(past, static, state):
+        import os
+        os.listdir(tmp_path)
+        return T.empty_decisions()
+
+    hours = sorted(df["t"].unique())[30:32]
+    for fn in (reads, lists):
+        tr = T.Trader(name=fn.__name__, family="test", hold=6, refit=None, window=24, decide=fn)
+        with pytest.raises(T.TraderError, match="reached past its rows"):
+            E.decide_all([tr], df, {}, hours=hours, on_error="raise")
+
+    def fits_from_disk(history, static):
+        return open(p, encoding="utf-8").read()
+
+    tr = T.Trader(name="fit-reads", family="test", hold=6, refit="day", window=24,
+                  decide=lambda past, static, state: T.empty_decisions(), fit=fits_from_disk)
+    with pytest.raises(T.TraderError, match="fit at t=.* reached past its rows"):
+        E.decide_all([tr], df, {}, hours=hours, on_error="raise")
+
+
+def test_the_guard_lets_library_warnings_and_plain_traders_through(df):
+    """pandas looks up its caller's frame to place a warning: that is the library's, not a breach."""
+    def warns(past, static, state):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            s = past.groupby("item")["mkt"].mean()
+            pd.Series([1, 2]).astype("float64")
+            warnings.warn("plain warning", UserWarning, stacklevel=2)
+        return T.empty_decisions() if len(s) else T.empty_decisions()
+
+    hours = sorted(df["t"].unique())[30:33]
+    tr = T.Trader(name="warns", family="test", hold=6, refit=None, window=24, decide=warns)
+    dec = E.decide_all([tr, T.known_trader("gap"), T.random_trader(0)], df, {}, hours=hours, on_error="raise")
+    assert not dec.attrs["failed"]
+
+
+def test_deposit_base_is_the_merchants_buying_price():
+    static = {"vendor": {7: 400.0}, "meta": {7: {"sell": 100, "buy": 400}, 8: {"sell": 0}, 9: {"name": "x"}}}
+    assert E.deposit_base(static) == {7: 100.0}
+    assert E.deposit_base({}) == {} and E.deposit_base(None) == {}
+
+
+def test_replay_charges_the_deposit_on_unsold_units(df):
+    """The default settlement gets the deposit base from static: the same buys cost more with a merchant price."""
+    hours = sorted(df["t"].unique())[10:14]                 # settled inside the 40 hours (hold 6, window 12)
+    tr = T.known_trader("gap")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        a = E.replay([tr], df, {}, hours=hours)
+        meta = {int(i): {"sell": 50.0} for i in df["item"].unique()}
+        b = E.replay([tr], df, {"meta": meta}, hours=hours)
+    assert len(a) == len(b) > 0
+    un = a["status"] == "unsold"
+    assert un.any()
+    assert (b.loc[un, "pnl"] < a.loc[un, "pnl"]).all()
+    assert (b.loc[~un, "pnl"].fillna(0) == a.loc[~un, "pnl"].fillna(0)).all()

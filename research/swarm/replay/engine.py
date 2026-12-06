@@ -14,13 +14,18 @@ Hour by hour, from the data's first hour + harness.WARMUP to its last (or the `h
     then per REFIT: "hour" every hour, "day" at every 10:00 UTC (a market day's start), None never again. A first fit
     that raises while its window still reaches back before the data's first hour is not a failure: the trader sits
     those hours out (no decisions) and is fitted again the next hour, until its window is full;
+  - every fit and decide call runs inside trader.guard: a trader that reads or lists a file outside the Python
+    installation, reaches a caller's frame (where the engine keeps every row, the later ones too) or the garbage
+    collector's lists, or starts a process, is dropped (TraderError, or with on_error="skip" named in
+    ledger.attrs["failed"]), even when it caught the error itself (red team, Dec 6). guard=False turns it off;
   - decide(past, static, state) answers; the answer is checked (trader.clean_decisions) and capped: at most
     `max_per_house` decisions per house (the trader's best by score, NaN last, ties in its own order), then buys within
     `capital` copper for the hour, taken in turn by rank inside each house (every house's best, then every house's
     second, ...), the buy that crosses the line cut down to the units that still fit. A buy's cost is qty x limit, or
     qty x the market value at the hour when limit is NaN (at the market). A buy of a good not listed at the hour
     costs nothing here (it cannot fill).
-Then `settle(decisions, df)` (fills.settle unless another is given) prices every decision; the ledger is its answer
+Then `settle(decisions, df)` (fills.settle with the deposit base of `deposit_base(static)` unless another is given)
+prices every decision; the ledger is its answer
 in the columns of SPEC "The ledger". The decisions handed to settle carry a `hold` column (the trader's HOLD).
 
 Processes (`jobs`): the traders are dealt out to `jobs` workers, each cutting the rows once per hour for its share.
@@ -184,7 +189,7 @@ def cap(d: pd.DataFrame, mkt: pd.Series, capital: float = CAPITAL, max_per_house
 
 # ---------------------------------------------------------------------------------------------- one share of traders
 def _run_share(rows: Rows, traders: list, static: dict, hours: list[int], capital: float, max_per_house: int,
-               on_error: str) -> tuple[list, dict, dict]:
+               on_error: str, guard: bool = True) -> tuple[list, dict, dict]:
     """Every trader of the share through every hour: (decision frames, failures {name: message}, seconds per trader)."""
     states = [None] * len(traders)
     fitted = [False] * len(traders)
@@ -204,9 +209,17 @@ def _run_share(rows: Rows, traders: list, static: dict, hours: list[int], capita
             t0 = time.perf_counter()
             if tr.fit is not None and (not fitted[i] or tr.refit == "hour" or (tr.refit == "day" and t % 24 == DAY_START)):
                 hist = rows.history(t, tr.window)
-                try:
-                    states[i] = tr.fit(hist, static)
-                except Exception as e:
+                with T.guard(tr.name, on=guard) as g:
+                    try:
+                        states[i] = tr.fit(hist, static)
+                        err = None
+                    except Exception as e:
+                        err = e
+                if g.hits:
+                    fail(i, f"{tr.name}: fit at t={t} reached past its rows: {g.hits[0]}")
+                    continue
+                if err is not None:
+                    e = err
                     if not fitted[i] and t - tr.window < rows.t0 and rows.history_untouched(t, tr.window, hist):
                         continue                         # its window still reaches before the data: sit out, try again
                     fail(i, f"{tr.name}: fit at t={t} raised {type(e).__name__}: {e}")
@@ -216,10 +229,16 @@ def _run_share(rows: Rows, traders: list, static: dict, hours: list[int], capita
                     fail(i, f"{tr.name}: fit at t={t} wrote into the history it was handed")
                     continue
             past = rows.past(t)
-            try:
-                ans = tr.decide(past, static, states[i])
-            except Exception as e:
-                ans = e
+            with T.guard(tr.name, on=guard) as g:
+                try:
+                    ans = tr.decide(past, static, states[i])
+                except Exception as e:
+                    ans = e
+            if g.hits:
+                if not rows.untouched(past):
+                    rows.drop_past()
+                fail(i, f"{tr.name}: decide at t={t} reached past its rows: {g.hits[0]}")
+                continue
             if not rows.untouched(past):
                 rows.drop_past()
                 fail(i, f"{tr.name}: decide at t={t} wrote into the rows it was handed")
@@ -257,7 +276,7 @@ def _work(idx: list[int]):
     o = _W["opts"]
     try:
         out, failed, secs = _run_share(_W["rows"], traders, _W["static"], o["hours"], o["capital"],
-                                       o["max_per_house"], o["on_error"])
+                                       o["max_per_house"], o["on_error"], o.get("guard", True))
     except T.TraderError as e:
         return None, str(e), None
     for d in out:                              # back to the traders' places in the caller's list
@@ -266,7 +285,8 @@ def _work(idx: list[int]):
 
 
 def decide_all(traders: list, df: pd.DataFrame, static: dict, hours=None, capital: float = CAPITAL,
-               max_per_house: int = MAX_PER_HOUSE, jobs: int = 1, on_error: str = "raise") -> pd.DataFrame:
+               max_per_house: int = MAX_PER_HOUSE, jobs: int = 1, on_error: str = "raise",
+               guard: bool = True) -> pd.DataFrame:
     """Every trader's capped decisions at every hour, unsettled (DECISION_COLS). attrs: failed, seconds, hours."""
     if on_error not in ("raise", "skip"):
         raise ValueError("on_error is 'raise' or 'skip'")
@@ -278,10 +298,10 @@ def decide_all(traders: list, df: pd.DataFrame, static: dict, hours=None, capita
     hrs = decision_hours(df, hours)
     jobs = max(1, min(int(jobs), len(traders)))
     if jobs == 1:
-        out, failed, secs = _run_share(Rows(df), traders, static, hrs, capital, max_per_house, on_error)
+        out, failed, secs = _run_share(Rows(df), traders, static, hrs, capital, max_per_house, on_error, guard)
     else:
         shares = [list(range(j, len(traders), jobs)) for j in range(jobs)]
-        opts = {"hours": hrs, "capital": capital, "max_per_house": max_per_house, "on_error": on_error}
+        opts = {"hours": hrs, "capital": capital, "max_per_house": max_per_house, "on_error": on_error, "guard": guard}
         if "fork" in mp.get_all_start_methods():
             _W.update(rows=Rows(df), static=static, traders=traders, opts=opts)
             try:
@@ -318,14 +338,31 @@ def decide_all(traders: list, df: pd.DataFrame, static: dict, hours=None, capita
     return dec
 
 
+def deposit_base(static: dict | None) -> dict:
+    """The merchant's buying price per good ({item: copper}, from static["meta"][item]["sell"]): the base of the
+    auction deposit and of the `vendor` side in fills.settle. static["vendor"] is what a merchant SELLS a good for and
+    is not it. Goods without a price pay no deposit."""
+    meta = (static or {}).get("meta") or {}
+    out = {}
+    for k, m in meta.items():
+        v = (m or {}).get("sell") if isinstance(m, dict) else None
+        if isinstance(v, (int, float)) and v > 0:
+            out[int(k)] = float(v)
+    return out
+
+
 def replay(traders: list, df: pd.DataFrame, static: dict, hours=None, capital: float = CAPITAL,
-           max_per_house: int = MAX_PER_HOUSE, settle=None, jobs: int = 1, on_error: str = "raise") -> pd.DataFrame:
+           max_per_house: int = MAX_PER_HOUSE, settle=None, jobs: int = 1, on_error: str = "raise",
+           guard: bool = True) -> pd.DataFrame:
     """The ledger (LEDGER_COLS, one row per decision) of every trader over the hours; `settle(decisions, df)` prices
     the decisions (default: fills.settle). attrs: failed, seconds (per trader, deciding), hours, traders."""
-    dec = decide_all(traders, df, static, hours, capital, max_per_house, jobs, on_error)
+    dec = decide_all(traders, df, static, hours, capital, max_per_house, jobs, on_error, guard)
     if settle is None:
         import fills
-        settle = fills.settle
+        base = deposit_base(static)
+
+        def settle(d, f):
+            return fills.settle(d, f, deposit_base=base)
     attrs = dict(dec.attrs)
     led = settle(dec, df)
     miss = [c for c in LEDGER_COLS if c not in led.columns]
