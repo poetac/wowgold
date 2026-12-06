@@ -351,14 +351,13 @@ def build_plan(
             notes.append(f"Prices are {age_h:.0f} hours old: they update while your Mac is awake.")
     if not portfolio.get("positions"):
         notes.append("No inventory synced yet: install the addon and sync so sells and holds use what you actually own.")
-    # the town trip counts only when it is worth making (sell_batch: posting about 20 seconds a line)
-    minutes = 2 + (batch["minutes"] if batch and batch["clears"] else 0) + len(buys) * 1.5 + len(crafts) * 1
+    minutes = errand_minutes({"sell_batch": batch, "buy": buys, "craft": crafts})
     headline = headline_of({"sell": sells, "sell_batch": batch, "buy": buys, "craft": crafts, "alerts": alerts})
     return {
         "generated": now.isoformat(),
         "data_as_of": data_ts.isoformat() if data_ts else None,
         "headline": headline,
-        "minutes": round(minutes),
+        "minutes": minutes,
         "capital": cap,
         "sell": sells,
         "sell_batch": batch,
@@ -384,10 +383,20 @@ def headline_of(plan: dict) -> str:
     """The one-line count (the addon's window header and minimap tooltip). The pipeline recounts it once the buys come
     from the wager cards and spikes on what he gathers become headline alerts, so it never says "0 alerts" above one."""
     n = {k: len(plan.get(k) or []) for k in ("sell", "buy", "craft", "alerts")}
+    n["buy"] += len(plan.get("wild") or [])       # a staked long shot is a buy too (the game's "Buy today" lists it)
     # a town trip under the floor isn't today's errand: the lines wait for a trip that is (sell_batch)
     sell = (f"{n['sell']} to sell" if (plan.get("sell_batch") or {}).get("clears", True)
             else f"{n['sell']} small sell{'s' if n['sell'] != 1 else ''} (not worth a trip yet)")
     return f"{sell}, {n['buy']} to buy, {n['craft']} cooldowns, {n['alerts']} alert{'s' if n['alerts'] != 1 else ''}"
+
+
+def errand_minutes(plan: dict) -> int:
+    """Minutes at the keyboard for the day's lines: the town trip when it is worth making (sell_batch: posting about
+    20 seconds a line), a minute and a half a buy, one a cooldown. The pipeline recounts it with the headline once the
+    buys come from the wager cards."""
+    batch = plan.get("sell_batch") or {}
+    buys = len(plan.get("buy") or []) + len(plan.get("wild") or [])
+    return round(2 + (int(batch.get("minutes") or 0) if batch.get("clears") else 0) + buys * 1.5 + len(plan.get("craft") or []))
 
 
 def _riding_to_go(cap: dict) -> int | None:

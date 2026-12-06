@@ -800,9 +800,11 @@ def bet_cost(b: dict) -> int:
     return int(round(float(cost) * qty / bought))
 
 
-def exposure(auto_bets: list[dict]) -> int:
-    """War Chest gold in open bets: what their remaining units cost."""
-    return sum(bet_cost(b) for b in auto_bets if b.get("status", "open") == "open")
+def exposure(auto_bets: list[dict], wild_only: bool = False) -> int:
+    """War Chest gold in open bets: what their remaining units cost. `wild_only`: in the long shots among them (a
+    kind that starts with "wild"), which share a quarter of the chest with the new long shots."""
+    return sum(bet_cost(b) for b in auto_bets if b.get("status", "open") == "open"
+               and (not wild_only or str(b.get("kind") or "").startswith("wild")))
 
 
 MAIL_DAYS = 30      # an "Auction won" mail waits this long; it is deleted then, not returned (it has no sender)
