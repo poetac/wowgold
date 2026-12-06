@@ -43,6 +43,14 @@ middle date moves for 50s more a day, for selling what he holds now (the plan's 
 faster. It only measures and shows: no step is ordered by it. The assumptions are `capital.riding_forecast` in
 settings; the addon gets `e10`/`e50`/`e90`/`lv` (days) beside the riding record's old keys.
 
+**Shopping lists** (`shopping.py`, `config/shopping.yaml`): on the Quest Log, after the alerts, one short block per
+open list: the call in one sentence ("Riding comes first: buy nothing from this list yet."), the cost today, the
+cheap days, the cost then and what waiting saves, the need-by day, the groups in one muted line, how the wait calls
+did, and the lines behind a fold. The Shopping page (top bar, and More on a phone) has the full table: each line's
+price now, its cheapest day with the price then and its likely range, and the call; the totals per group and for the
+whole kit; the kit week by week. A forecast is shown to the silver ("about 9s"); today's prices keep their copper.
+Bought to use, never a wager: no stake, no card, no tick box.
+
 **Phone first:** a bottom bar (Today, Wagers, Bags, More) under 640px instead of the scrolling tab row; short tables
 stack into two-line cards (each cell keeps its column label, empty cells disappear); tap targets at least 44px; an
 amber bar on every page when prices are over 3 hours old ("they update while your Mac is awake"). Checklist ticks

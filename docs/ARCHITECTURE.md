@@ -34,6 +34,7 @@
 | Bets | `betting.py` | swing (liquid + bottom 15% of 7-day band), event (forecast peak ≥15% after fees), craft (margin ≥20%), wild (cap headroom, thin-book resets, high-upside low-confidence events) |
 | Anomalies | `anomalies.py` | vendor arbitrage, Black Market cap arbitrage, crash, spike, supply drop/surge, Blackwater gap, market-wide move |
 | Plan | `plan.py` | sell / buy / hold / cooldowns / alerts / events; mount-first capital; ~10 minutes |
+| Shopping lists | `shopping.py`, `config/shopping.yaml` | goods he needs by a date: each line priced today, the forecast's day-by-day median to the day before (the run's own forecast, asked again for these items with the level model's fit kept), the cheapest day of the whole kit as one trip, wait or buy, spikes skipped; nothing says buy before riding; every call logged and scored (`learn/shopping/`); never a wager |
 | Ledger | `ledger.py`, `luaparse.py` | parses SavedVariables, merges latest container snapshots per character, de-duplicates events, FIFO cost, auto-links purchases to suggestions |
 | Alerts | `alerts.py` | Discord webhook; de-duplicated (realert after 12h); morning brief at 7:00 Phoenix |
 | Site | `site.py`, `site/` | JSON for the dashboard + the addon data file |

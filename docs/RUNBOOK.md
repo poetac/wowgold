@@ -177,6 +177,9 @@ weekly.
   --generate-hashes -o requirements/base.txt` (and `dev.in` → `dev.txt`), then `pytest -q` with the new locks.
 - **Config changes**: `wowgold config check` loads every config file the way the pipeline does; CI and every bot
   commit run it.
+- **A shopping list**: `config/shopping.yaml` (a name, the day he needs it, the items and how many). `wowgold config
+  check` refuses a list it cannot read and notes a name the item data does not know (a note, never a failure:
+  Forever renamed some goods); the run leaves a broken list out and keeps going. Its page is `#shopping`.
 - **New Forever patch**: add the event to `config/calendar.yaml` (or accept the research finding), add new items to
   `config/universe.yaml` with tags, and check `docs/API_NOTES.md` still holds.
 - **Hardcore launch**: add houses 115/118 to `game.houses.daily_only` (or hourly) to study a fresh economy launch.

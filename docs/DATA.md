@@ -213,6 +213,17 @@ authored "Goblin Ledger sync", not by the GitHub account.
   `Store.read_monthly` / `monthly_files`, not by the `.jsonl` name.
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
+- `shopping/<YYYY-MM>.jsonl` (from Dec 2026; `shopping.log_rows`, the lists of config/shopping.yaml): one row per open
+  list per market day, the first written wins (a second run adds nothing), so the page can say whether waiting paid
+  (`shopping.score`, plan.json `shopping.lists[].score`). `day, made, list, need_by, last_day`, `call` (`wait` or
+  `buy`, the forecast's own call, and a buy that riding holds back is logged as `buy` with `blocked`, the goal's id;
+  `have`, `own` or `none` when nothing due on the list's date is left to buy on the house),
+  `now` (the kit at today's prices: every line due on the list's date, full quantities, whatever he holds), and on a
+  day with a forecast `best_day, window` (first and last cheap day), `best, lo, hi` (the kit on its cheapest day, with
+  the range the forecast gives four chances in five) and `last` (on the last day to buy). `lines`: `item, name, qty,
+  group, kit` (due on the list's date), `low, typ, each` (lowest listing, typical price, what a unit costs him now),
+  `call`, with a forecast `best_day, best, lo, hi`, and `spike` (today's lowest over its usual level) when there is
+  one. About 2 KB a row (the raid list's nine priced lines), so well under 100 KB a month; not gzipped or trimmed.
 - `book/<house>/<YYYY-MM-DD>.csv.gz` (derived, kept for good; primary house, tracked items): one market day's
   order-book shape, written when the day closes (`store.book_from_archive`): `day, item, obs, min_high` (the day's
   highest lowest buyout) and the averages `n_avg, p10_avg, p25_avg, p50_avg` (quantity-weighted percentile prices),
