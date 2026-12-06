@@ -409,3 +409,29 @@ def test_the_ids_shown_today_are_read_from_the_odds_state(tmp_path):
     for damaged in ({"day": "2026-12-06"}, {"day": "2026-12-06", "ids": "swing:1"}, [1, 2], "x"):
         store.write_json("state/odds_logged.json", damaged)
         assert odds_logged(store, "2026-12-06") == set()
+
+
+def test_a_purchase_links_to_its_suggestion_whatever_second_the_run_was_on(tmp_path):
+    """A run that lands on a whole second writes its time without a fraction. Beside the other trades' times pandas
+    refused the column, and the bets step would have stopped on every run while that trade stayed in the record."""
+    from wowgold import ledger
+
+    store = _store(tmp_path)
+    paper = [
+        {"id": "swing:1:2026-12-05", "kind": "swing", "item": 1, "name": "A", "opened": "2026-12-05T10:15:02.457238+00:00",
+         "target": 150, "target_date": DUE},
+        {"id": "swing:2:2026-12-06", "kind": "swing", "item": 2, "name": "B", "opened": "2026-12-06T00:40:00+00:00",
+         "target": 300, "target_date": "2026-12-10T00:40:00+00:00"},
+        {"id": "swing:3:x", "kind": "swing", "item": 3, "name": "C", "opened": "soon", "target": 300, "target_date": DUE}]
+    when = pd.Timestamp("2026-12-06T02:00:00Z")
+    ev = pd.DataFrame([
+        {"e": "buy", "key": "k1", "item": 2, "ts": when, "qty": 4, "unit": 100.0, "total": 420.0},
+        {"e": "buy", "key": "k2", "item": 3, "ts": when, "qty": 1, "unit": 100.0, "total": 100.0},      # no readable time
+        {"e": "won", "key": "k3", "item": 1, "ts": when + pd.Timedelta(days=3), "qty": 1, "unit": 9.0, "total": 9.0},  # too late
+    ])
+    assert ledger.autolink_purchases(store, ev, paper) == 1
+    assert store.read_jsonl("ledger/autobets.jsonl") == [
+        {"event_key": "k1", "suggestion": "swing:2:2026-12-06", "kind": "swing", "item": 2, "name": "B",
+         "opened": "2026-12-06T02:00:00+00:00", "qty": 4, "entry": 105, "cost": 420, "target": 300,
+         "target_date": "2026-12-10T00:40:00+00:00", "play_money": True}]
+    assert ledger.autolink_purchases(store, ev, []) == 0 and ledger.autolink_purchases(store, ev, [{"id": "x"}]) == 0
