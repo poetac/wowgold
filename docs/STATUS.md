@@ -55,6 +55,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 6, Sunday: weekly research update (scheduled session)
+`research/updates/20261206-1950.yaml`, 13 findings for the owner to decide in its issue. Web check (Blizzard's
+hotfix page, news sites): nothing for the economy after Dec 4; class tuning on Dec 7 (Shadow Priest damage up), no
+Hardcore date, no ban wave. Event study of the Dec 1 consumables hotfix (`research/history/scripts/hotfix_dec1.py`):
+no price response on house 114, food sold 19% more against the control from a listing 12% lower; one finding writes
+that into the event's notes, no prior. LC3's first Sunday reading is in research/AGENDA.md's Log (3 houses up, 4
+down after five days). Every finding applied together passed a full run on the data.
+
 ### Dec 6, Phoenix: gaps, round 3 (owner: "keep going", then "push forward and expand or improve as much as possible")
 Seven pull requests, one per piece, tested together (full suite, a real-data run and the pages at phone and desk
 width on the combined code). Write-up: `docs/notes/gap-audit-2026-12-05.md`, "Round 3".

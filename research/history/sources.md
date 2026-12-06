@@ -75,3 +75,7 @@
 - Avoid: Reddit (RSS ended Nov 13, API closing), gold and boost sellers and their "trackers" (EULA 1.C.3),
   automated Wowhead or Blizzard HTML scraping (Wowhead blocks AI crawlers; Blizzard API terms §2.16), wago.tools'
   HTML pages (robots.txt), and any datamining tool on the owner's Mac (EULA 1.C.6).
+- Added Dec 6, 2026: Blizzard forum "Class Tuning Incoming - December 4, 7" (https://us.forums.blizzard.com/en/wow/t/2438971;
+  read through timesaver.gg's summary, https://timesaver.gg/blog/wow-forever-class-tuning): class changes only.
+  Hardcore date: kami-labs.fr's tracker (https://kami-labs.fr/en/wow-forever/mode-hardcore-wow-forever-date/) found
+  no announcement as of Dec 1. Both are references for dates, not data.

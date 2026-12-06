@@ -596,3 +596,8 @@ change in the advice still goes to him as a finding.
   says the next day with log error 0.54 against the guess's 0.86. Built: `auctionator.daily_sales`, the count for
   every good from the daily rows. The paper record and the odds check now read with rule 7: a verdict or a refit
   needs the per-day gaps' 90% range on one side, and a result counts at its date (`docs/MODEL.md`).
+- 2026-12-06, weekly research: **LC3, first Sunday reading** (`server_lifecycle.py --index`, market days Dec 1-5 on
+  the new sales count). The endgame share sits at 0.54 to 0.73; slopes a week: 111 +0.06, 113 -0.10, 114 -0.04, 116
+  -0.12, 117 -0.07, 120 +0.05, 124 +0.09 (3 up, 4 down; on the stated rule that is "does not" so far, but five days
+  hold no verdict, which is read on Dec 1 to Jan 31). House 114: 0.75 on Dec 1, 0.70 to 0.72 since, while the gold
+  spent on both groups rose (endgame +64%, leveling +96% from Dec 1 to Dec 5). C2 starts Dec 20.

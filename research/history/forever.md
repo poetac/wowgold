@@ -30,6 +30,12 @@
 - Dec 9, 2026: The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13 bosses), Onyxia's Lair (40; needs the
   Drakefire Amulet; the only published prep hint is fire resistance). Group loot. New tier sets and an unrevealed
   legendary reward (timesaver.gg; expcarry; Warcraft Tavern; magicgameworld).
+- **Dec 5-6 news (checked Dec 6, 2026, weekly research).** No hotfix entries after Dec 4 on Blizzard's Forever
+  hotfix page; no auction house, Black Market, drop-rate, respawn, gold or raid-tuning change, no ban wave, no
+  Hardcore date (still "sometime after launch"). Blizzard's forum post "Class Tuning Incoming" (Kaivax, Dec 4) lists
+  more class changes for Dec 7, among them Shadow Priest damage up (Shadow Weaving 3% a stack, Improved Mind Flay);
+  nothing for professions or consumables (timesaver.gg's summary of it, Dec 5). Measured: the Dec 1 consumables
+  hotfix moved no prices on house 114 (analogs.yaml `hotfix_dec1_2026_12_01`).
 - **Dec 1-5 news (checked Dec 5, 2026).** Blizzard, Dec 3 ("Raids Go Live December 9"): all three open Dec 9 at
   3:00 pm PST globally (23:00 UTC), level 60; resets Tuesdays 7:00 am PST in the Americas (15:00 UTC), so the first
   lockout ends Dec 15; one-week lockouts for all three, the 10-player too (Blizzard podcast, Dec 3). Onyxia needs the
