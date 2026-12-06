@@ -84,6 +84,9 @@ With any gold from 3g 98s 64c up the cards are the same; below that the War Ches
    date, so it reads better than it is (being reworked now). At weight 1 the day is about the same (4 cards, 2g 36s
    61c). At 0.75 ("not yet better than luck") or less nothing is staked at all: a tryout stake is at most 25s, one Cat
    Carrier or Seed Hybridizer costs more, and the rest end under the 20s expected that makes a trip worth it.
+   *Later the same day*, with the record counting a result on its date (the paper record's fix, merged beside this):
+   swing cards still weigh 2, from 93 results at their date, 56% hit, +60% (data of 06:20 UTC); event cards are a
+   tryout again (0.5: none has reached its date). No event card was staked here, so the first day is unchanged.
 3. **A skip keeps its share.** With Cat Carrier skipped its 51s 94c stays unused that day. If a skip freed it:
    Wastewander ×36 (98s 28c), and Pyrite ×10 (20s 40c, another untested long shot) joins: 2g 2s 3c in all.
 4. **Under 5g the chest is all his gold.** It is 5g less what his wagers hold, or his gold if that is less. With 2g
