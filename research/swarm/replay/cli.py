@@ -2,13 +2,16 @@
 """The replay from the command line (research/swarm/replay/SPEC.md).
 
     PYTHONPATH=src python research/swarm/replay/cli.py replay --traders <file or dir> [...] --archives DIR \\
-        --data /tmp/ds --out LEDGER.csv.gz [--nulls 50] [--frozen <dir of harness models>] [--jobs 4] [--until T]
+        --data /tmp/ds --out LEDGER.csv.gz [--nulls 50] [--null-holds 6,12,24] [--frozen <dir of harness models>] \\
+        [--jobs 4] [--until T]
     PYTHONPATH=src python research/swarm/replay/cli.py grade --ledger LEDGER.csv.gz [...] [--tries N] [--out report.json]
 
 `replay` runs every trader through every hour of the archives and writes the settled ledger (it refuses to overwrite
-one); `--nulls N` adds N random buy and N random sell null traders. `grade` reads one or more ledgers and prints the
-promotion report side by side: the random null traders (names "null-...") of each side set that side's bar, `--tries`
-is the true count of variants tried (the deflated score needs it), `--archives` adds the 6-hour outcome y (the ic).
+one); `--nulls N` adds N random buy and N random sell null traders at each hold of `--null-holds` (default 6,12,24).
+`grade` reads one or more ledgers and prints the promotion report side by side: the random null traders (names
+"null-...") of each side and HOLD set the bar of that side's candidates of that hold (the nearest hold when theirs has
+none), `--tries` is the true count of variants tried (the deflated score needs it), `--archives` adds the 6-hour
+outcome y (the ic). The report also prints the deflated score on daily bars and the capital each trader deploys.
 
 `load_archives` is `harness.load` plus `sold_sure` (fills.py reads it) and one guard: a row whose lowest listing is
 a placeholder price (1,000,000g or more, e.g. a lone 9,999,999,999c listing left after a sweep) is not a market and is
@@ -72,15 +75,26 @@ def _trader_files(paths: list[str]) -> list[str]:
     return [p for p in out if not os.path.basename(p).startswith("_")]
 
 
+def _holds(text: str | None, default: int) -> list[int]:
+    """The null traders' holds from "6,12,24" (empty or None: the --hold)."""
+    hs = sorted({int(x) for x in str(text or "").replace(" ", "").split(",") if x})
+    if any(not 1 <= h <= 24 for h in hs):
+        raise SystemExit(f"--null-holds must be hours 1..24, got {text!r}")
+    return hs or [default]
+
+
 def cmd_replay(a) -> None:
     traders = [T.load_trader(p) for p in _trader_files(a.traders or [])]
     for p in _trader_files(a.frozen or []):
         traders.append(T.from_score_model(p, hold=a.hold))
     if a.known:
         traders += [T.known_trader("gap", hold=a.hold), T.known_trader("rev", hold=a.hold)]
-    # the luck baselines, one side each: every side of a candidate is graded against nulls of that side
-    traders += [T.random_trader(s, hold=a.hold, side="buy") for s in range(a.nulls)]
-    traders += [T.random_trader(s, hold=a.hold, side="sell") for s in range(a.nulls)]
+    # the luck baselines, one side each and one set per HOLD: every side of a candidate is graded against nulls of
+    # that side and of its own hold (round 3: the nulls held 6 hours only). The seeds are the same at every hold, so
+    # the nulls of two holds draw the same goods and differ by the hold alone.
+    for h in _holds(a.null_holds, a.hold):
+        traders += [T.random_trader(s, hold=h, side="buy") for s in range(a.nulls)]
+        traders += [T.random_trader(s, hold=h, side="sell") for s in range(a.nulls)]
     names = [t.name for t in traders]
     dup = {n for n in names if names.count(n) > 1}
     if dup:
@@ -133,7 +147,10 @@ def main() -> None:
     r.add_argument("--traders", nargs="*", help="trader files or directories")
     r.add_argument("--frozen", nargs="*", help="harness score models, run through the adapter")
     r.add_argument("--known", action="store_true", help="add the two known effects as traders")
-    r.add_argument("--nulls", type=int, default=50, help="random null traders of each side (N buy and N sell)")
+    r.add_argument("--nulls", type=int, default=50,
+                   help="random null traders of each side and hold (N buy and N sell at every --null-holds)")
+    r.add_argument("--null-holds", dest="null_holds", default="6,12,24",
+                   help="the holds the nulls are made at, comma-separated (default 6,12,24)")
     r.add_argument("--hold", type=int, default=6, help="HOLD for adapted, known and null traders")
     r.add_argument("--archives", nargs="+", required=True)
     r.add_argument("--data", default="/tmp/ds")

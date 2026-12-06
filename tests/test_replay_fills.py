@@ -295,15 +295,19 @@ def test_a_sell_or_post_on_a_thin_last_book_is_booked_no_higher_than_the_usual_l
     the decision), never at the thin book's 3000."""
     thin = {t: 1.0 for t in range(25, 60)}
     df = market(hours=range(60), min={t: 3000.0 for t in range(25, 60)}, n=thin, qty=thin)
+    # (round 3: a sell's unsold units are worth the later leg's value a unit, whose own unsold units are booked by the
+    # same thin-book rule, without the haircut; nothing sold either way: pnl 0)
     r = F.settle(dec(side="sell", t=24, qty=10, hold=3), df).iloc[0]
     assert r.ask == 3000 and r.qty_sold == 0
-    assert r.val_unsold == pytest.approx(10 * 1000 * 0.95 * (1 - F.HAIRCUT))
+    assert r.val_unsold == pytest.approx(10 * 1000 * 0.95) and r.pnl == pytest.approx(0.0)
     p = F.settle(dec(side="post", t=24, qty=10, limit=3000.0), df).iloc[0]
     assert p.val_unsold == pytest.approx(10 * 1000 * 0.95 * (1 - F.HAIRCUT))
     # on a deep book the usual low does not bind
     deep = market(hours=range(60), min={t: 3000.0 for t in range(25, 60)})
     r = F.settle(dec(side="sell", t=24, qty=10, hold=3), deep).iloc[0]
-    assert r.val_unsold == pytest.approx(10 * 3000 * 0.95 * (1 - F.HAIRCUT))
+    assert r.val_unsold == pytest.approx(10 * 3000 * 0.95)
+    p = F.settle(dec(side="post", t=24, qty=10, limit=3000.0), deep).iloc[0]
+    assert p.val_unsold == pytest.approx(10 * 3000 * 0.95 * (1 - F.HAIRCUT))
 
 
 @pytest.mark.parametrize("mult", [1.2, 2, 3, 10])
@@ -390,3 +394,90 @@ def test_unsold_units_after_a_jump_are_booked_at_the_median_low_and_at_most_twic
     r = F.settle(dec(qty=10, hold=3), market(**over2)).iloc[0]
     assert r.ask == 1000 and r.qty_unsold == 10
     assert r.val_unsold == pytest.approx(10 * F.BASIS_MAX * 10 * 0.95 * (1 - F.HAIRCUT))
+
+
+# ---------------------------------------------------------------------------------------------- red team, round 3
+def _book(lo, qty, n, p50=None):
+    """Columns of a book of `qty` units from `lo` up (p50 at `p50`), as {column: value}."""
+    p50 = lo if p50 is None else p50
+    d = min(qty, max(1.0, qty / 4))
+    return dict(min=lo, mkt=lo, p10=lo, p25=lo, p50=p50, d5=d, d10=d, d25=d, cost10=d * lo, qty=qty, n=n)
+
+
+def _hours(over, hours, book):
+    for c, v in book.items():
+        over.setdefault(c, {}).update({t: v for t in hours})
+    return over
+
+
+def test_a_sweep_of_cheaper_units_is_not_credited_to_his_dearer_ask():
+    """Round 3: units ahead of a post at the low were read from the end-of-hour book. Bought at 100c, he posts at a
+    thin book's 660c; the next hour 1,041 units arrive at 103c to 110c, the hour after a buyer takes 676 of them: the
+    simulator credited the sweep to his ask. Units strictly under his ask in the book at the start of each hour stand
+    ahead of him."""
+    over = _hours({}, range(0, 4), _book(100.0, 100.0, 20.0))
+    over = _hours(over, [4], _book(660.0, 7.0, 7.0))                       # the post: a thin book at 660
+    over = _hours(over, [5], _book(103.0, 1041.0, 40.0, p50=110.0))
+    over = _hours(over, range(6, 31), _book(103.0, 365.0, 30.0, p50=110.0))
+    over["new_qty"] = {5: 1041.0}
+    sweep = {6: 676.0}
+    r = F.settle(dec(qty=50, hold=3), market(sold_lo=sweep, sold_sure=sweep, **over)).iloc[0]
+    assert r.qty_filled == 50 and r.ask == 660
+    assert r.qty_sold == 0                       # every swept unit was under his ask at the start of the hour
+    # the refill dearer than him: the same sweep reaches his cheaper ask (he is the front of the book)
+    dear = _hours({c: dict(v) for c, v in over.items()}, [5], _book(800.0, 1041.0, 40.0))
+    dear = _hours(dear, range(6, 31), _book(800.0, 365.0, 30.0))
+    r = F.settle(dec(qty=50, hold=3), market(sold_lo=sweep, sold_sure=sweep, **dear)).iloc[0]
+    assert r.qty_sold == 50
+    # a sweep that takes every cheaper unit and more does reach him: 1,100 bought against 1,041 under his ask
+    r = F.settle(dec(qty=50, hold=3), market(sold_lo={6: 1100.0}, sold_sure={6: 1100.0}, **over)).iloc[0]
+    assert r.qty_sold == pytest.approx(50)
+
+
+def _spike(hold_low_from, sales=None):
+    """A deep book at 1000 until t=24, at 3000 from t=25 (a sweep reset it) to `hold_low_from` - 1, at 1000 after; 50
+    units bought an hour once the low is back (plus `sales`)."""
+    hrs = range(70)
+    over = {c: {t: v for t in hrs} for c, v in _book(1000.0, 100.0, 20.0).items()}
+    for t in range(25, hold_low_from):
+        for c, v in _book(3000.0, 100.0, 20.0).items():
+            over[c][t] = v
+    sold = {t: 50.0 for t in range(hold_low_from + 1, 70)}
+    sold.update(sales or {})
+    return market(hours=hrs, sold_lo=sold, sold_sure=sold, **over)
+
+
+def test_a_sells_unsold_units_are_worth_what_waiting_is_worth():
+    """Round 3: the post-now leg's unsold units were booked at the window's median low, which stays spiked for the
+    whole window after a sweep: a sell into a spike that sold nothing was credited with the spike. Its unsold units
+    are now worth the later leg's value a unit less the deposit they lost (an unsold auction comes back and joins
+    the later post); only units really sold now earn their premium over waiting."""
+    df = _spike(38)                                   # posted now at 3000 (t=25), nothing sells; later (t=38) at 1000
+    r = F.settle(dec(side="sell", t=24, qty=10, hold=13), df).iloc[0]
+    assert r.ask == 3000 and r.qty_sold == 0 and r.px_exit == pytest.approx(1000 * 0.95)
+    assert r.pnl == pytest.approx(0.0)               # was 10 x (3000 x 0.95 x 0.8 - 950) = +13,300
+    dep = 200.0 * F.DEPOSIT_RATE * np.ceil(F.WINDOW / 12)
+    r = F.settle(dec(side="sell", t=24, qty=10, hold=13), df, deposit_base={7: 200.0}).iloc[0]
+    assert r.pnl == pytest.approx(-10 * dep)
+    # 4 units really sold at the spike: they earn their premium over waiting, the other 6 lose their deposit
+    r = F.settle(dec(side="sell", t=24, qty=10, hold=13), _spike(38, {26: 4.0}), deposit_base={7: 200.0}).iloc[0]
+    assert r.qty_sold == 4
+    assert r.pnl == pytest.approx(4 * (3000 - 1000) * 0.95 - 6 * dep)
+
+
+@pytest.mark.parametrize("now_low,later_low,thin", [(1000.0, 2000.0, False), (2000.0, 1000.0, False),
+                                                     (1000.0, 2000.0, True), (2000.0, 1000.0, True)])
+def test_a_sell_that_sells_nothing_either_way_is_graded_even(now_low, later_low, thin):
+    """Round 3: the thin-book cap held the post-now leg's unsold units at most at the later leg's value, never the
+    reverse, which tilted every sell toward "later" (random one-unit sells over every liquid good-hour: -222g without
+    the cap, -1,556g with it at HOLD 12). Both legs follow the same rules: when neither sells, neither is favoured,
+    whether the low rose or fell and on thin or deep books."""
+    hrs = range(70)
+    qty, n = (5.0, 3.0) if thin else (100.0, 20.0)
+    over = {c: {t: v for t in hrs} for c, v in _book(now_low, qty, n).items()}
+    for t in range(30, 70):
+        for c, v in _book(later_low, qty, n).items():
+            over[c][t] = v
+    r = F.settle(dec(side="sell", t=24, qty=3, hold=6), market(hours=hrs, **over)).iloc[0]
+    assert r.qty_sold == 0 and r.status == "unsold"
+    assert r.pnl == pytest.approx(0.0)

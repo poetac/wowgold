@@ -220,3 +220,56 @@ def test_the_sell_sides_ic_reads_a_fall_coming_as_positive():
     rep = S.promotion_report(pd.concat([led, nl], ignore_index=True), null_traders=list(nl["trader"].unique()),
                              n_groups=8, boot=100)
     assert (rep["table"]["ic"] > 0.9).all()
+
+
+def _hold(led: pd.DataFrame, h: int) -> pd.DataFrame:
+    return led.assign(t_exit=led["t_fill"] + h)
+
+
+def test_each_candidate_is_graded_against_the_nulls_of_its_own_hold():
+    """Round 3: the nulls held 6 hours only, and pnl grows with the hold: a 24-hour trader with no edge over 24-hour
+    nulls cleared the 6-hour nulls' bar. Each candidate is graded against the nulls of its own HOLD (the nearest one
+    when its own has none)."""
+    n6 = _hold(ledger(40, planted={i: -3000.0 for i in range(40)}, seed=21, prefix="null-buy-6h-"), 6)
+    n24 = _hold(ledger(40, planted={i: 2000.0 for i in range(40)}, seed=22, prefix="null-buy-24h-"), 24)
+    c24 = _hold(ledger(1, planted={0: 1000.0}, seed=23, prefix="long"), 24)      # under its own nulls
+    c20 = _hold(ledger(1, planted={0: 1000.0}, seed=24, prefix="near"), 20)      # no 20h nulls: the 24h ones
+    c12 = _hold(ledger(1, planted={0: 1000.0}, seed=25, prefix="mid"), 12)       # 12h: nearer to 6 than to 24
+    led = pd.concat([n6, n24, c24, c20, c12], ignore_index=True)
+    nulls = sorted(set(n6["trader"]) | set(n24["trader"]))
+    rep = S.promotion_report(led, null_traders=nulls, n_groups=8, boot=200)
+    tab = rep["table"]
+    assert tab.loc["long0", "hold"] == 24 and tab.loc["long0", "null_hold"] == 24
+    assert tab.loc["near0", "null_hold"] == 24 and tab.loc["mid0", "null_hold"] == 6
+    assert not tab.loc["long0", "beats_null_bar"] and not tab.loc["near0", "beats_null_bar"]
+    assert tab.loc["mid0", "beats_null_bar"]
+    assert set(rep["bar"]["by_hold"]) == {6.0, 24.0}
+    # pooled with the 6-hour nulls alone (the old grading), the 24-hour trader cleared the bar
+    old = S.promotion_report(pd.concat([n6, c24], ignore_index=True), null_traders=sorted(set(n6["trader"])),
+                             n_groups=8, boot=200)
+    assert old["table"].loc["long0", "beats_null_bar"]
+
+
+def test_the_report_shows_a_daily_deflated_score_and_capital_use():
+    """Round 3 (a power study on planted markets): the hourly deflated score's luck spread comes from the nulls'
+    hourly Sharpes (their hours overlap more than a candidate's), and the null bar and PBO do not filter a trader that
+    simply spends less. The promotion rule is unchanged; the report adds the deflated score on daily bars and the
+    copper deployed per active hour beside the nulls'."""
+    nulls = ledger(40, planted={i: -3000.0 for i in range(40)}, seed=31, prefix="null-buy-")
+    cand = ledger(2, planted={0: 1500.0, 1: -1500.0}, seed=32, prefix="cand")
+    cand.loc[cand["trader"] == "cand1", "px_fill"] = 5_000.0                       # spends a quarter of the nulls'
+    rep = S.promotion_report(pd.concat([nulls, cand], ignore_index=True), null_traders=sorted(set(nulls["trader"])),
+                             n_groups=8, boot=200)
+    tab = rep["table"]
+    assert tab["dsr_daily"].between(0, 1).all() and (tab["dsr"] >= 0).all()
+    assert tab.loc["cand0", "capital_hour"] == pytest.approx(20_000.0 * len(HOUSES))
+    assert tab.loc["cand1", "capital_hour"] == pytest.approx(5_000.0 * len(HOUSES))
+    assert tab["null_capital_hour"].iloc[0] == pytest.approx(20_000.0 * len(HOUSES))
+    assert any("daily bars" in x for x in rep["lines"])
+    cap = next(x for x in rep["lines"] if x.startswith("Capital use"))
+    assert "cand1" in cap and "cand0" not in cap
+    s = rep["summary"]
+    assert s.loc["cand0", "n_days"] == DAYS
+    assert s.loc["cand0", "sr_daily"] == pytest.approx(
+        (lambda d: d.mean() / d.std(ddof=1))(cand[cand.trader == "cand0"].groupby(S.market_day(
+            cand.loc[cand.trader == "cand0", "t"].to_numpy()))["pnl"].sum()))

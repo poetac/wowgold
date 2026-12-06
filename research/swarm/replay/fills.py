@@ -19,9 +19,14 @@ What a side means and how it is settled
   over the next `window` hours. pnl = sale proceeds net of the cut + the unsold units' booked value - the cost of
   the buy - the deposit lost on unsold units. ret = pnl / cost.
 - `sell`: he holds `qty` units. Graded as posting them now (at t_fill, the same snapshot-late rule) against posting
-  them `hold` hours later, both through the same exit logic (the merchant floor included, for both: round 2). px_fill = net value per unit of posting now, px_exit =
-  of posting later, pnl = (now - later) * qty (positive: selling now was right), ret = pnl / value later. qty_sold
-  is the units the post made now sells inside its window.
+  them `hold` hours later, both through the same exit logic and the same valuation rules (the merchant floor and the
+  thin-book cap at the usual low, for both: rounds 2 and 3). The later leg books its own unsold units without the
+  haircut; the units the post made now does NOT sell are worth what waiting is worth, the later leg's value a unit,
+  less the deposit they lost (an unsold auction comes back and joins the later post; round 3: booked at the window's
+  median low, which stays at a spiked level for the whole window after a sweep, they carried 100-210% of the best sell
+  traders' pnl). So pnl = units sold now x (his net ask now - the later value a unit) - units unsold now x the deposit:
+  a sell is credited only for what it really sold. px_fill = net value per unit of posting now, px_exit = of posting
+  later, ret = pnl / value later. qty_sold is the units the post made now sells inside its window.
 - `post`: he holds `qty` units and posts them at t_fill at his ask `limit` (NaN = the lowest listing). Graded
   against posting at the lowest listing at the same hour: pnl = value at his ask - value at the market's low.
 - `vendor`: sells `qty` to a merchant at `deposit_base[item]` (the merchant's buying price), graded against posting
@@ -79,6 +84,11 @@ The exit (posting after hold hours, or now for sell/post)
     beyond all of those, i.e. after everything cheaper is gone (red team, round 2: read from the end-of-hour book,
     the cheaper units bought during the hour were credited to his ask, and above p50 only about half the book
     counted; 18,018 posts at up to 10x the low scored +16,653g).
+  * a post at the low that the market later undercuts: ahead_k is at least the units STRICTLY under his ask in the
+    book at the start of the hour (the previous snapshot's; the whole book when his ask is past its last knot) plus
+    the hour's new units at or under it (round 3: a buy posted at a thin book's 660c after a sweep, the book refilled
+    at 103c, and a buyer took 676 units at 103c; read from the end-of-hour book, the sweep was credited to his ask,
+    311 units at 660c).
 - qty_sold is an expected number of units and may be fractional (a 0.5 x sold_lo reading of one gear piece is half a
   sale): rounding each hour down would sell nothing in thin markets, rounding up would oversell.
 - Sales are paid at his ask less the house's cut (5%, 15% on the neutral houses 116, 117, 118, 121, 125).
@@ -87,10 +97,11 @@ The exit (posting after hold hours, or now for sell/post)
   jumped 20x-200x by the window's end were booked far above cost on deep books) and his ask (they stood at the ask
   and the market did not take them); a buy's never above BASIS_MAX (2) x what he paid a unit; and when the last book
   is thin (under DEEP_N listings or DEEP_QTY units, or fewer units than he still holds), never above what he paid a
-  unit (a buy) or the usual low, the median low of the USUAL_HOURS (24) up to the decision (a sell or post; a sell
-  also never above the value a unit of posting later, a post never above posting at the low); less the cut,
-  less the HAIRCUT (default 20%: they have to be posted again, after a market that did not take them at the low),
-  and the deposit on them is lost. status `unsold`. `qty_unsold` and `val_unsold` show it; a grade that wants none
+  unit (a buy) or the usual low, the median low of the USUAL_HOURS (24) up to the decision (a sell or post, both legs
+  alike: round 3 removed round 2's one-sided cap of the graded leg at the market alternative's value, which tilted
+  every sell toward "later"); less the cut, less the HAIRCUT (default 20%: they have to be posted again, after a
+  market that did not take them at the low; not on a sell's later leg), and the deposit on them is lost. A sell's
+  post-now leg then revalues its unsold units at the later leg's value a unit less the deposit (`sell` above). status `unsold`. `qty_unsold` and `val_unsold` show it; a grade that wants none
   of that can read pnl - val_unsold. (Red team, Dec 6: booked at the end low alone, the thin book a sweep leaves, a
   few dear listings, marked unsold units bought at a few copper up to hundreds of times their cost; on the dev
   replay that markup was more than all of the best traders' pnl, and all of the best null's.)
@@ -114,6 +125,12 @@ What this cannot know (the honest limits of fills from hourly aggregates)
   the market is not made to react to him.
 - Demand is taken as fixed in units: a buyer at the low would buy as many from him as from anyone.
 - The hour he acts in is the snapshot's: he buys and posts at the snapshot's book, not 10 minutes later.
+- KNOWN CONSERVATIVE BIAS on posts at the live low (round 3, not corrected): the only exit truth for whole posts, the
+  owner's own record on house 114 (Nov 28 to Dec 2), has 20 posts with an outcome and data; 14 sold in reality, 6 in
+  this simulator over the same 8 hours (8 over 12 hours). It never sold one that did not sell, and missed 8 of the
+  14 real sales: 9 of the 14 went within 15 minutes of posting, while the simulator starts selling only at the next
+  snapshot and puts every newer listing at or under his ask ahead of him. Too few readings to fit a correction: a sell
+  or post graded here is probably understated, not overstated, for goods posted at the live low.
 
 CALIBRATION (`calibrate(raw_dir)`; Dec 5, 2026, house 114, raw pairs of Dec 1 (2.6 h apart) and Dec 2 (1 h);
 aggregates rebuilt with snapshot.aggregate match the hourly rows exactly, and so do sold_lo and sold_sure from
@@ -397,14 +414,22 @@ class _Book:
 
 
 # ---------------------------------------------------------------------------------------------- the exit
-def _units_upto(book: _Book, r: np.ndarray, price: np.ndarray) -> np.ndarray:
+def _units_upto(book: _Book, r: np.ndarray, price: np.ndarray, strict: bool = False, plain: bool = False):
     """Units priced at or under `price` in each row's book; the whole book when the price is at or above the curve's
-    last knot (the summary says nothing past it, and a dearer ask stands behind all of it). No row: 0."""
+    last knot (the summary says nothing past it, and a dearer ask stands behind all of it). No row: 0.
+    strict=True also returns the units STRICTLY under `price` (the whole book when the price is above the last knot);
+    plain=True also returns the curve's own count at or under it (without the whole-book rule)."""
     X, Y = knots(book.shape(r))
-    u = curve_units(X, Y, price)
+    qty = np.nan_to_num(book.get("qty", r))
+    cu = curve_units(X, Y, price)
     whole = np.isfinite(price) & (price >= Y[:, -1])
-    u = np.where(whole, np.fmax(u, np.nan_to_num(book.get("qty", r))), u)
-    return np.where(r >= 0, u, 0.0)
+    u = np.where(r >= 0, np.where(whole, np.fmax(cu, qty), cu), 0.0)
+    if not strict:
+        return u
+    lt = curve_units(X, Y, price * (1 - 1e-9))
+    lt = np.where(np.isfinite(price) & (price > Y[:, -1]), np.fmax(lt, qty), lt)
+    out = (u, np.where(r >= 0, lt, 0.0))
+    return out + (np.where(r >= 0, cu, 0.0),) if plain else out
 
 
 def usual_low(book: _Book, code: np.ndarray, t: np.ndarray, hours: int = USUAL_HOURS) -> np.ndarray:
@@ -416,11 +441,10 @@ def usual_low(book: _Book, code: np.ndarray, t: np.ndarray, hours: int = USUAL_H
 
 
 def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, dep_unit, cut, market_ask=False,
-          basis=None, floor_unit=None, basis_max=None, unit_cap=None):
+          basis=None, floor_unit=None, basis_max=None):
     """Post `units` at the house's first snapshot >= t_from and sell for `window` hours.
     `basis`: copper a unit, the most an unsold unit is booked at when the window's last book is thin; `basis_max`: the
-    most on any book; `unit_cap`: net copper a unit, the most an unsold unit is worth on a thin last book (after the
-    cut, haircut and deposit); `floor_unit`: the merchant's price.
+    most on any book; `floor_unit`: the merchant's price.
     Returns dict of arrays: t_post, ask, sold, proceeds (net of cut), unsold, val_unsold, open, unpriced."""
     n = len(code)
     t_post = book.snap_at_or_after(house, t_from)
@@ -445,8 +469,12 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
     above_market = np.isfinite(ask) & np.isfinite(low) & (ask > low)
     # an ask above the low waits behind every unit at or under it in the book at the start of each hour (the book at
     # the post, then each later snapshot's), plus the hour's new units at or under it (red team, round 2: read from
-    # the end-of-hour book alone, the cheaper units bought during the hour were credited to his dearer ask)
-    start = np.where(above_market, _units_upto(book, r0, ask), 0.0)
+    # the end-of-hour book alone, the cheaper units bought during the hour were credited to his dearer ask). A post
+    # at the low waits at least behind the units STRICTLY cheaper than his ask in the book at the start of each hour
+    # plus the hour's new units at or under it (round 3: when the market's low fell under his ask after the post, a
+    # buyer who swept those cheaper units during the hour was credited to his dearer ask)
+    start_le, start_lt = _units_upto(book, r0, ask, strict=True)
+    start = np.where(above_market, start_le, start_lt)
     for k in range(1, window + 1):
         tk = t_post + k
         r = np.where(t_post >= 0, book.row(code, tk), -1)
@@ -454,16 +482,11 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
         nq = book.get("new_qty", r)
         nq = np.nan_to_num(np.where(nq > 0, nq, 0.0))
         cum_new += nq
-        X, Y = knots(book.shape(r))
-        le = curve_units(X, Y, ask)                        # units at or under his ask
-        if above_market.any():
-            le_all = _units_upto(book, r, ask)
-            ahead_above = start + np.minimum(nq, le_all)
-            snap = book.snap_at_or_after(house, tk) == tk     # the house has a snapshot: no row means no listing
-            start = np.where(r >= 0, le_all, np.where(snap, 0.0, start))
-        else:
-            ahead_above = np.zeros(n)
-        ahead = np.where(above_market, ahead_above, np.minimum(le, cum_new))
+        le_all, lt_all, le = _units_upto(book, r, ask, strict=True, plain=True)
+        ahead = np.where(above_market, start + np.minimum(nq, le_all),
+                         np.maximum(np.minimum(le, cum_new), start + np.minimum(nq, le)))
+        snap = book.snap_at_or_after(house, tk) == tk         # the house has a snapshot: no row means no listing
+        start = np.where(r >= 0, np.where(above_market, le_all, lt_all), np.where(snap, 0.0, start))
         ahead = np.where(r >= 0, ahead, 0.0)
         mine = np.where(r >= 0, np.clip(s - ahead, 0.0, None), 0.0)
         mine = np.minimum(mine, left)                     # expected units: may be fractional
@@ -480,8 +503,9 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
     # listing left). Booked at the lowest of the ask, the end low and the MEDIAN low over the window (round 2: a penny
     # good whose low jumped 20x-200x by the window's end was booked far above cost on a deep book); when the window's
     # last book is thin (fewer than DEEP_N listings or DEEP_QTY units, or fewer units than he still holds) never above
-    # `basis` (a buy: what he paid a unit; a sell or post: the usual low) nor `unit_cap` net; never above `basis_max`
-    # (a buy: twice what he paid a unit) on any book (red team, Dec 6 and round 2).
+    # `basis` (a buy: what he paid a unit; a sell or post: the usual low); never above `basis_max` (a buy: twice what
+    # he paid a unit) on any book (red team, Dec 6 and round 2). A sell's post-now leg revalues its unsold units in
+    # _settle_chunk (round 3).
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         med_low = np.nanmedian(lows, axis=1)
@@ -493,9 +517,6 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
     if basis_max is not None:
         rest = np.fmin(rest, np.where(np.isfinite(basis_max), basis_max, np.nan))
     val_unsold = left * (np.nan_to_num(rest) * (1 - cut) * (1 - haircut) - dep_unit)
-    if unit_cap is not None:
-        cap_it = ~deep & np.isfinite(unit_cap)
-        val_unsold = np.where(cap_it, np.minimum(val_unsold, left * np.where(cap_it, unit_cap, 0.0)), val_unsold)
     if floor_unit is not None:
         # a merchant takes what the market does not (floor family, Dec 6): unsold units are worth at least the
         # merchant's price less the deposit already lost; and when his ask after the cut is at or under the merchant's
@@ -670,16 +691,23 @@ def _settle_chunk(d: pd.DataFrame, book: _Book, deposit_base, window, haircut) -
             t_ex = np.where(has, t_fill[m] + hold[m], -10**9)
         else:
             t_ex = np.where(has, t_fill[m], -10**9)
-        ref = _exit(book, house[m], code[m], t_ex, units, np.full(m.sum(), np.nan), window, haircut,
-                    dep_unit[m], cut[m], market_ask=True, basis=usual, floor_unit=floor)
+        # Round 3: a sell's market alternative (posting later) books its own unsold units without the haircut, and
+        # the units the post made now does not sell are worth what waiting is worth (the later leg's value a unit)
+        # less the deposit they lost: an unsold auction comes back and joins the later post. Both legs follow the same
+        # rules (the thin-book cap at the usual low, the merchant floor); round 2's one-sided cap of the post-now leg
+        # at the later leg's value is gone (it favoured "later" on every thin last book).
+        ref = _exit(book, house[m], code[m], t_ex, units, np.full(m.sum(), np.nan), window,
+                    0.0 if s_name == "sell" else haircut, dep_unit[m], cut[m], market_ask=True, basis=usual,
+                    floor_unit=floor)
         ref_unit = (ref["proceeds"] + ref["val_unsold"]) / np.where(units > 0, units, 1.0)
         if s_name == "post":
             now = _exit(book, house[m], code[m], tf, units, limit[m], window, haircut, dep_unit[m], cut[m],
-                        basis=usual, floor_unit=floor, unit_cap=ref_unit)
+                        basis=usual, floor_unit=floor)
         else:
             now = _exit(book, house[m], code[m], tf, units, np.full(m.sum(), np.nan), window, haircut, dep_unit[m],
-                        cut[m], market_ask=True, basis=usual, floor_unit=floor,
-                        unit_cap=ref_unit if s_name == "sell" else None)
+                        cut[m], market_ask=True, basis=usual, floor_unit=floor)
+        if s_name == "sell":
+            now["val_unsold"] = now["unsold"] * (ref_unit - dep_unit[m])
         v_now = now["proceeds"] + now["val_unsold"]
         if s_name == "vendor":
             v_now = units * vend[m]

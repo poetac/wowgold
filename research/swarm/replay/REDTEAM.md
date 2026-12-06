@@ -279,3 +279,122 @@ winners were the repeat buys (fix 6) and unsold units booked at jumped lows (fix
   (numpy's `__array_interface__`, or a ctypes-based helper in site-packages) is still a way around it; the holdout
   is the real defence.
 - **No wave-4 trader uses LightGBM yet**: fix 9 is exercised by its test only.
+
+## Round 3 (two red teams and two studies, Dec 6)
+
+A buy-side and a sell-side red team, a power study on planted markets and a check against the owner's own posts
+reported six things about the instruments. Fixes 1-4 change the replay or the grade, 5 and 6 are documented and
+reported, the promotion rule is unchanged. Tests on synthetic data, marked "round 3". Numbers: the baseline (12
+frozen models through the adapter, the two known effects, random nulls; HOLD 6, 10g an hour, dev market days Nov 27
+to Dec 2), method only.
+
+### 1. A sweep of cheaper units was credited to a post at the low (critical; fixed)
+**What.** Round 2 read the units ahead of an ask ABOVE the low from the book at the start of each hour. A post AT the
+low still read them from the end-of-hour book: when the market's low later fell under his ask and a buyer swept
+the cheaper units during the hour, they were gone from the end book and the sweep was credited to his dearer ask.
+Example (a buy's exit): bought at 99c, posted at a thin book's 660c right after a sweep, the book refilled at 103c,
+and a buyer took 676 units at 103c: the simulator sold him 311 units at 660c (+5.3g on a 1g buy). The calibration's
+exit test could not see it: it covers one hour from a post at the low, where nothing is cheaper at the start.
+**Fix (fills.py `_exit`, `_units_upto(strict=)`).** Units ahead of a post at the low in each hour are at least the
+units STRICTLY under his ask in the book at the start of the hour (the previous snapshot; the whole book when his
+ask is past its last knot) plus the hour's new units at or under it. Test:
+`test_a_sweep_of_cheaper_units_is_not_credited_to_his_dearer_ask` (and a sweep that clears every cheaper unit still
+reaches him). **Measured** (the v4 baseline decisions re-settled, v4 fills reproduced to 3e-14g): buy nulls -175g
+(sd 13.5; -193 to -120) -> -197g (sd 5.4; -208 to -187); known gap (buys) -110g -> -132g, known rev -225g -> -251g;
+the best buy candidate -81g -> -114g. The nulls' spread more than halves: their best ones had owed it to this.
+
+### 2. A sell was credited for units it did not sell (critical; fixed)
+**What.** A sell's post-now leg booked its unsold units at the window's median low. After a sweep the low stays at a
+spiked level for the whole window on books that pass the liquid test (round 2's thin-book cap never touched them),
+so a sell into a spike that sold nothing was credited with the spike. The sell side's whole graded pnl was this: for
+the leading sell traders 100-210% of it was the booked value of units the post made now did not sell; the units it
+did sell earned less than waiting. On the raw pairs of house 114 the first hour's sales at spiked lows match the
+listing level (no invented sales): the flaw is the valuation, not the sales reading.
+**Fix (fills.py `_settle_chunk`).** The post-now leg's unsold units are worth what waiting is worth, the later leg's
+value a unit, less the deposit they lost: an unsold auction comes back and joins the later post (exactly so at HOLD
+12). The later leg books its own unsold units without the haircut (the haircut is a penalty on the graded leg; on
+the alternative it would favour "now"). pnl = units sold now x (his net ask now - the later value a unit) - units
+unsold now x the deposit. Test: `test_a_sells_unsold_units_are_worth_what_waiting_is_worth`; round 2's thin-book
+test now reads the sell at the later leg's value.
+
+### 3. The thin-book cap on sells was one-sided (high; fixed)
+**What.** `_exit(unit_cap=ref_unit)` capped the post-now leg's unsold units at the later leg's value a unit on thin
+last books; the later leg was never capped. Every sell, random or not, was tilted toward "later": random one-unit
+sells over every liquid good-hour, sell now against later, total -222g without the cap and -1,556g with it at HOLD
+12 (-55g against -440g at HOLD 1). **Fix.** `unit_cap` is gone: both legs follow the same rules (the thin-book cap at
+the usual low, the merchant floor; the post-now leg's unsold units take the later leg's value, fix 2); the post
+side's legs too. Test: `test_a_sell_that_sells_nothing_either_way_is_graded_even` (low rising or falling, thin or
+deep: pnl 0 when neither leg sells). **Measured** on the baseline's sells (v4 fills + fix 1, then without the cap):
+sell nulls -0.5g -> +1.8g, known gap +24.8g -> +33.1g, known rev +28.6g (unchanged); then fix 2 (v5): nulls -20.1g
+(sd 3.9; -30.0 to -11.3), known gap -0.9g, known rev +1.9g.
+
+### 4. The sell nulls held 6 hours only (medium; fixed)
+**What.** `cli replay --nulls N` made N buy and N sell nulls at HOLD 6, and HOLD 12 and 24 traders were graded
+against them; pnl grows with the hold (buy nulls: -197g at 6 h, -177g at 12 h, -144g at 24 h on the dev replay).
+**Fix (cli.py `--null-holds`, default "6,12,24"; stats.py `_null_groups`, `_nearest_hold`).** Nulls at every hold,
+the same seeds at each (they draw the same goods and differ by the hold alone). The grade reads each trader's HOLD
+from its rows (t_exit - t_fill; else its name's "-<h>h"), and each candidate's SR0 and null bar come from the nulls
+of its own hold (the nearest when its own has fewer than two; the table shows `hold` and `null_hold`). Tests:
+`test_each_candidate_is_graded_against_the_nulls_of_its_own_hold`, `test_replay_makes_nulls_of_each_side_at_every_null_hold`.
+Not done: the sell red team's sharper floors (random sells matched on the spike level and the price band, the known
+effects' sell sides at the same counts and sizing) stay lab work; the board's nulls sell one unit.
+
+### 5. Posts at the live low: a known conservative bias (documented, not corrected)
+The only exit truth for whole posts is the owner's own record on house 114 (Nov 28 to Dec 2): 20 posts with an
+outcome and data, 14 sold in reality, 6 in the simulator over the same 8 hours (8 over 12 hours). It never sold one
+that did not sell and missed 8 of the 14 real sales; 9 of the 14 went within 15 minutes of posting, while the
+simulator sells from the next snapshot on, behind every newer listing at or under the ask. Too few readings to fit a
+correction. Written into the fills.py docstring and SPEC: sell and post grades are probably understated for goods
+posted at the live low. Not loosened this round.
+
+### 6. What the hourly grade does not show (reported, rule unchanged)
+A power study on planted markets (`planted.py`, seven houses, an oracle with a known edge, 40 buy nulls) found:
+- the hourly deflated score's luck spread is the nulls' hourly Sharpes, whose hours overlap more than a candidate's
+  (null tau 2.4-3.1 h against 1.2-1.7 h), so its hurdle measured about 6.3 standard errors at 1,700 tries against the
+  textbook 3.4; on daily bars both overlap alike and the hurdle was about 3.7 (the same trades: dsr 0.98 on days,
+  0.52 on hours at 21 days);
+- the null bar (copper an hour) and PBO do not filter a trader that simply spends less of its capital: a no-edge
+  trader spending half the nulls' capital beat the bar in every run and read PBO 0; only the day bootstrap and the
+  deflated score stopped it.
+**Added (stats.py `trader_summary`, `promotion_side`).** `dsr_daily` (market-day pnl sums, n_obs = days, SR0 from
+the nulls' daily Sharpes of the same hold, floored at 1/days) printed beside the hourly score with its own line, and
+`capital_hour` (copper deployed, units filled x copper a unit, per hour with a decision) beside `null_capital_hour`,
+with a line naming candidates that deploy under half their nulls'. Neither enters `passes`. Test:
+`test_the_report_shows_a_daily_deflated_score_and_capital_use`. On the dev replay's five settled days the daily SR0 is
+set by its floor (1/days), and `dsr_daily` reads looser than the hourly score for most candidates (not all: the v4
+sell leader read 0.997 on hours, 0.842 on days); it is a second view, not a bar. The median baseline sell candidate deploys about half its nulls' capital (36,080 against 74,040 copper an
+active hour), so part of any sell lead over the nulls is spending less.
+
+### v4 against v5 (the baseline; v4 fills and decisions, v5 fills and nulls at 6, 12 and 24 h; graded by the v5 grader, --tries 14)
+The 6-hour nulls and every candidate decide the same in both (the engine did not change): the differences are the
+fills. v5 has 1,000,434 decisions (240 nulls) against 408,554.
+| | v4 | v5 |
+|---|---|---|
+| buy nulls 6 h, mean (sd; min to max) | -175.2g (13.5; -192.9 to -120.4) | -196.6g (5.4; -208.2 to -187.3) |
+| buy nulls 12 h / 24 h | | -176.5g (6.6) / -143.5g (6.8) |
+| known gap / known rev (buy rows) | -109.9g / -224.8g | -131.7g / -251.0g |
+| best / median buy candidate | -80.8g / -118.8g | -113.9g / -155.4g |
+| sell nulls 6 h, mean (sd; min to max) | -1.4g (6.9; -21.5 to +9.2) | -20.1g (3.9; -30.0 to -11.3) |
+| sell nulls 12 h / 24 h | | -22.7g (3.6) / -20.5g (3.5) |
+| known gap / known rev (sell rows) | +27.1g / +30.2g | -0.9g / +1.9g |
+| best / median sell candidate; candidates above 0 | +38.4g / +26.7g; 13 of 14 | +1.9g / -2.9g; 3 of 14 |
+| sell side: SR0 / best hourly Sharpe / deflated score / best dsr_daily | 0.356 / 0.971 / 0.997 / 0.988 | 0.281 / 0.143 / 0.068 / 0.454 |
+| sell candidates with dsr >= 0.95 / day-bootstrap low above 0 | 8 / 12 | 0 / 1 |
+| buy side: SR0 / best hourly Sharpe / deflated score | 0.410 / -0.705 / 0.000 | 0.450 / -1.068 / 0.000 |
+| purged PBO buy / sell | 0.27 / 0.33 | 0.27 / 0.21 |
+| promoted | none | none |
+
+Every sell candidate's v4 lead was the valuation of unsold units (fix 2); under v5 the sell side of the baseline sits near 0 and the sell nulls at -20g (a random sell
+pays the deposit on what it does not sell, and selling a unit now earns no more than waiting). Sell candidates still
+clear the null bar by that: the bar is the nulls' loss, and half of it is capital they deploy.
+
+## Not resolved (round 3)
+- **Thin moments on the sales side.** Fix 2 values unsold units; units really sold at a spiked low (2.7x the usual
+  low and over) are checked at listing level on two goods only; hours 2 to 12 of a window cannot be checked at all.
+- **Posts at the live low sell faster than the replay says** (finding 5); no correction until there are more
+  readings than 20 posts.
+- **The hourly hurdle** (finding 6): scaling SR0 to the candidate's own readings (the nulls' spread x sqrt(n_eff_null /
+  n_eff_candidate)) would roughly halve the days a real edge needs; it is a change to the promotion rule, the
+  owner's decision.
+- **Capital-matched nulls.** The nulls deploy about twice a typical candidate's capital; a null bar per copper
+  deployed, or nulls sized like each candidate, is not built.

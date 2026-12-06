@@ -29,7 +29,12 @@ Across traders:
   effective readings (hours / tau), never raw hours. With null traders, the variance behind SR0 is theirs
   (`null_sr_var`), not the candidates' spread.
 - `max_null_bar`: assumption-light alternative: the 95th percentile of the best of N null traders' scores.
-- `promotion_report`: all of it in one table and a few plain lines.
+- `promotion_report`: all of it in one table and a few plain lines, side by side; each candidate against the null
+  traders of its own side and HOLD (the nearest hold when its own has none). Beside the promotion tests, never part of
+  them (round 3): `dsr_daily`, the deflated score on daily bars (market-day pnl sums, n_obs = days, SR0 from the
+  nulls' daily Sharpes; a power study on planted markets found the hourly hurdle about twice the textbook one,
+  because the nulls' hours overlap more than a candidate's), and `capital_hour` against `null_capital_hour` (copper
+  deployed per hour with a decision: the null bar and PBO do not filter a trader that simply spends less).
 
 Units: pnl in copper; "hourly" means per hour of the window, all houses together.
 """
@@ -219,6 +224,36 @@ def trader_summary(ledger: pd.DataFrame, window=None, outcome: str = "y", min_gr
         x = X - X.mean(axis=0)
         out["skew"] = (x ** 3).mean(axis=0) / np.where(sd > 0, sd, np.nan) ** 3
         out["kurt"] = (x ** 4).mean(axis=0) / np.where(sd > 0, sd, np.nan) ** 4
+
+    # daily bars (round 3, a power study on planted markets: the hourly deflated score's luck spread comes from the
+    # nulls' hourly Sharpes, whose hours overlap more than a candidate's; on daily bars both overlap alike): pnl summed
+    # per market day of the window, 0 where idle; Sharpe on days, its moments, the number of days
+    if len(hours):
+        days = np.unique(market_day(hours))
+        Dm = (d.assign(day=market_day(d["t"].to_numpy())).groupby(["day", "trader"])["pnl"].sum()
+              .unstack("trader").reindex(index=days, columns=traders).fillna(0.0).to_numpy())
+        nd = Dm.shape[0]
+        sdd = Dm.std(axis=0, ddof=1) if nd > 1 else np.full(len(traders), np.nan)
+        out["n_days"] = nd
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out["sr_daily"] = Dm.mean(axis=0) / np.where(sdd > 0, sdd, np.nan)
+            xd = Dm - Dm.mean(axis=0)
+            out["skew_daily"] = (xd ** 3).mean(axis=0) / np.where(sdd > 0, sdd, np.nan) ** 3
+            out["kurt_daily"] = (xd ** 4).mean(axis=0) / np.where(sdd > 0, sdd, np.nan) ** 4
+
+    # capital use (round 3: the null bar and PBO do not filter a trader that simply spends less of its capital, as
+    # friction scales with it): mean copper deployed (units filled x copper a unit) per hour with a decision
+    if {"qty_filled", "px_fill"} <= set(d.columns):
+        dep = (qf * pd.to_numeric(d["px_fill"], errors="coerce").fillna(0.0)).abs()
+        out["capital_hour"] = dep.groupby(d["trader"]).sum().reindex(out.index) / out["active_hours"]
+
+    # the HOLD: hours from the fill to the exit decision (the median over filled rows), else the NAME's "-<h>h" end
+    hold = pd.Series(np.nan, index=out.index)
+    if {"t_exit", "t_fill"} <= set(d.columns):
+        h = pd.to_numeric(d["t_exit"], errors="coerce") - pd.to_numeric(d["t_fill"], errors="coerce")
+        hold = h.groupby(d["trader"]).median().reindex(out.index)
+    by_name = pd.Series(out.index, index=out.index).astype(str).str.extract(r"-(\d+)h$")[0].astype(float)
+    out["hold"] = hold.fillna(by_name)
 
     lo, hi = _bootstrap(d, hours, traders, boot, ci, seed)
     for k in lo:
@@ -451,16 +486,17 @@ def deflated_sharpe(sr: float, n_trials: float, n_obs: float, skew: float = 0.0,
     return {"dsr": _N.cdf(z), "sr0": sr0, "z": z}
 
 
-def null_sr_var(summary: pd.DataFrame, nulls, candidates) -> float:
+def null_sr_var(summary: pd.DataFrame, nulls, candidates, col: str = "sr_hourly", n_col: str = "n_eff_grid") -> float:
     """The variance of a know-nothing trader's hourly Sharpe, for SR0: the spread of the null traders' Sharpes
     (robust: 1.4826 MAD, squared, so one lucky null does not set it), never under one Sharpe estimate's own noise
     (1 / effective readings, the candidates' median). The candidates' own spread is not used when nulls exist: it
     holds their real differences (a trader that pays more friction has a lower Sharpe), which is not luck (red team,
-    Dec 6: on the dev replay that spread put SR0 at 1.32 where the nulls' spread and the readings put it near 0.46)."""
-    x = summary.loc[[t for t in nulls if t in summary.index], "sr_hourly"].to_numpy(float)
+    Dec 6: on the dev replay that spread put SR0 at 1.32 where the nulls' spread and the readings put it near 0.46).
+    `col`, `n_col`: the Sharpe and the readings it is read on (daily bars: "sr_daily", "n_days")."""
+    x = summary.loc[[t for t in nulls if t in summary.index], col].to_numpy(float)
     x = x[np.isfinite(x)]
     mad = 1.4826 * float(np.median(np.abs(x - np.median(x)))) if len(x) >= 2 else 0.0
-    ne = summary.loc[[t for t in candidates if t in summary.index], "n_eff_grid"].to_numpy(float)
+    ne = summary.loc[[t for t in candidates if t in summary.index], n_col].to_numpy(float)
     ne = ne[np.isfinite(ne) & (ne > 0)]
     floor = float(np.median(1.0 / ne)) if len(ne) else 0.0
     return max(mad * mad, floor)
@@ -559,6 +595,63 @@ def promotion_report(ledger: pd.DataFrame, null_traders=(), window=None, n_trial
     return {**main, "table": table, "summary": summ, "lines": lines, "sides": reps}
 
 
+def _null_groups(summary: pd.DataFrame, nulls) -> dict:
+    """The null traders by HOLD ({hold: [names]}, holds with two nulls or more); all of them under None when no null
+    has a hold reading; {} with fewer than two nulls."""
+    if len(nulls) < 2:
+        return {}
+    h = summary.loc[list(nulls), "hold"] if "hold" in summary else pd.Series(np.nan, index=list(nulls))
+    g: dict = {}
+    for name, v in h.items():
+        if np.isfinite(v):
+            g.setdefault(float(v), []).append(name)
+    g = {k: v for k, v in sorted(g.items()) if len(v) >= 2}
+    return g or {None: list(nulls)}
+
+
+def _nearest_hold(h, groups: dict):
+    """The null group a candidate of HOLD h is graded against: its own hold, else the nearest (the shorter on a tie);
+    a candidate without a hold reading: the group with the most nulls."""
+    keys = [k for k in groups if k is not None]
+    if not keys:
+        return None
+    if h is None or not np.isfinite(h):
+        return max(keys, key=lambda k: len(groups[k]))
+    return min(keys, key=lambda k: (abs(k - h), k))
+
+
+def _hold_label(k) -> str:
+    return "the nulls of every hold" if k is None else f"HOLD {k:g}h's nulls"
+
+
+def _daily_line(cand: pd.DataFrame, n: int, vard_h: dict, main_key) -> str:
+    if "dsr_daily" not in cand or not np.isfinite(cand["sr_daily"]).any():
+        return "Daily bars: too few market days for a daily Sharpe."
+    b = cand["sr_daily"].idxmax()
+    hb = cand["sr_hourly"].idxmax() if np.isfinite(cand["sr_hourly"]).any() else b
+    sr0d = expected_max_sr(n, vard_h.get(cand.at[b, "null_hold"], float("nan")))
+    return (f"On daily bars ({int(cand['n_days'].iloc[0])} market days; SR0 from the nulls' daily Sharpes of the same "
+            f"HOLD; reported beside the hourly score, not a promotion test): SR0 about {sr0d:.3f}; the best candidate "
+            f"by daily Sharpe ({b}) shows {cand.at[b, 'sr_daily']:.3f}, deflated score {cand.at[b, 'dsr_daily']:.3f}; "
+            f"the hourly best ({hb}) reads {cand.at[hb, 'dsr_daily']:.3f} on days against {cand.at[hb, 'dsr']:.3f} "
+            "on hours.")
+
+
+def _capital_line(cand: pd.DataFrame) -> str:
+    if "capital_hour" not in cand or not np.isfinite(cand["capital_hour"]).any():
+        return "Capital use: not read (the ledger has no fills)."
+    if not np.isfinite(cand["null_capital_hour"]).any():
+        return (f"Capital use (copper deployed per hour with a decision): the median candidate deploys "
+                f"{cand['capital_hour'].median():,.0f}; no nulls to compare.")
+    ratio = cand["capital_hour"] / cand["null_capital_hour"]
+    lo = ratio[ratio < 0.5]
+    return (f"Capital use (copper deployed per hour with a decision; a trader that spends less loses less to "
+            f"friction, which the null bar and PBO do not see): the median candidate deploys "
+            f"{cand['capital_hour'].median():,.0f} against its nulls' {cand['null_capital_hour'].median():,.0f}; "
+            f"{len(lo)} candidate(s) deploy under half their nulls'"
+            + (": " + ", ".join(map(str, lo.index[:8])) if len(lo) else "") + ".")
+
+
 def promotion_side(ledger: pd.DataFrame, null_traders=(), window=None, n_trials: int | None = None,
                    house_groups: dict | None = None, n_groups: int | None = None, k_test: int = 2,
                    purge_days: int = 1, score: str = "mean_hourly", dsr_min: float = 0.95, pbo_max: float = 0.2,
@@ -567,38 +660,69 @@ def promotion_side(ledger: pd.DataFrame, null_traders=(), window=None, n_trials:
     side's rows. promote=False: reported, never promoted (`passes` False).
 
     A candidate passes when (1) its deflated score (n_obs = effective readings, n_trials = candidates or the count
-    given) is >= dsr_min, (2) its `score` beats the best-of-N bar of the null traders (N = number of candidates),
+    given; SR0 from the nulls of the candidate's own HOLD, the nearest hold when its own has none) is >= dsr_min,
+    (2) its `score` beats the best-of-N bar of the null traders of its HOLD (N = number of candidates),
     (3) the lower end of its day-bootstrap range of mean hourly pnl is above 0, and (4) the selection itself is not
-    overfit: purged-CPCV PBO <= pbo_max. Returns {"table", "lines", "summary", "cpcv", "pbo", "best", "bar"}."""
+    overfit: purged-CPCV PBO <= pbo_max. Reported beside them, never tested (round 3): `dsr_daily`, the same deflated
+    score on daily bars (n_obs = market days, SR0 from the nulls' daily Sharpes), and `capital_hour` against
+    `null_capital_hour` (copper deployed per hour with a decision). Returns {"table", "lines", "summary", "cpcv",
+    "pbo", "best", "bar"} ("bar": the best candidate's null group's bar, with "by_hold")."""
     s = trader_summary(ledger, window, outcome=outcome, boot=boot, seed=seed)
     nulls = [t for t in null_traders if t in s.index]
     cand = s.drop(index=nulls)
     n = int(n_trials or len(cand))
-    if len(nulls) >= 2:
-        var = null_sr_var(s, nulls, cand.index)
-    else:
-        var = float(cand["sr_hourly"].var(ddof=1)) if len(cand) > 1 else 0.0
-    sr0 = expected_max_sr(n, var)
+    # each candidate against the nulls of its own HOLD (round 3: the nulls held 6 hours only, and pnl grows with the
+    # hold), the nearest hold when its own has fewer than two nulls; without hold readings all nulls together
+    groups = _null_groups(s, nulls)
+    key = pd.Series([_nearest_hold(h, groups) for h in cand["hold"]], index=cand.index, dtype=object)
+    var_h, vard_h, bar_h, cap_h = {}, {}, {}, {}
+    for k, nl in groups.items():
+        var_h[k] = null_sr_var(s, nl, cand.index)
+        vard_h[k] = (null_sr_var(s, nl, cand.index, "sr_daily", "n_days") if "sr_daily" in s
+                     else float("nan"))
+        bar_h[k] = max_null_bar(s.loc[nl, score], len(cand), seed=seed)
+        cap_h[k] = float(s.loc[nl, "capital_hour"].mean()) if "capital_hour" in s else float("nan")
+    if not groups:
+        v = float(cand["sr_hourly"].var(ddof=1)) if len(cand) > 1 else 0.0
+        vd = float(cand["sr_daily"].var(ddof=1)) if len(cand) > 1 and "sr_daily" in cand else 0.0
+        var_h[None], vard_h[None], bar_h[None], cap_h[None] = v, vd, {"bar": float("nan")}, float("nan")
+        key[:] = None
+    var = key.map(var_h).astype(float)
+    vard = key.map(vard_h).astype(float)
+    barv = key.map(lambda k: bar_h[k]["bar"]).astype(float)
 
     def dsr(r) -> float:
-        return deflated_sharpe(r["sr_hourly"], n, r["n_eff_grid"], r.get("skew", 0.0), r.get("kurt", 3.0), var)["dsr"]
+        return deflated_sharpe(r["sr_hourly"], n, r["n_eff_grid"], r.get("skew", 0.0), r.get("kurt", 3.0),
+                               var[r.name])["dsr"]
 
-    cand = cand.assign(dsr=cand.apply(dsr, axis=1))
-    bar = max_null_bar(s.loc[nulls, score], len(cand), seed=seed) if len(nulls) >= 2 else {"bar": float("nan")}
-    cand = cand.assign(beats_null_bar=cand[score] > bar["bar"] if np.isfinite(bar["bar"]) else np.nan)
+    def dsr_daily(r) -> float:
+        if not np.isfinite(r.get("sr_daily", np.nan)):
+            return float("nan")
+        return deflated_sharpe(r["sr_daily"], n, r["n_days"], r.get("skew_daily", 0.0), r.get("kurt_daily", 3.0),
+                               vard[r.name])["dsr"]
+
+    cand = cand.assign(null_hold=key, dsr=cand.apply(dsr, axis=1), dsr_daily=cand.apply(dsr_daily, axis=1),
+                       null_capital_hour=key.map(cap_h).astype(float))
+    cand = cand.assign(beats_null_bar=np.where(np.isfinite(barv), cand[score] > barv, np.nan))
+    main_key = (key.loc[cand["sr_hourly"].idxmax()] if np.isfinite(cand["sr_hourly"]).any()
+                else next(iter(bar_h)))
+    bar = {**bar_h[main_key], "hold": main_key,
+           "by_hold": {k: b for k, b in bar_h.items()}}
+    sr0 = expected_max_sr(n, var_h[main_key])
     sub = ledger[ledger["trader"].isin(cand.index)]
     cv = cpcv_paths(sub, n_groups=n_groups, k_test=k_test, purge_days=purge_days, house_groups=house_groups,
                     window=window)
     M = cv["perf"]
     days = M.groupby(level="day").sum() if "day" in M.index.names else M
     cs = pbo(days.to_numpy(), n_splits=min(len(days), 16) // 2 * 2) if len(days) >= 4 else {"pbo": float("nan")}
-    best = deflate_best(cand, n_trials=n, sr_var=var)
+    best = deflate_best(cand, n_trials=n, sr_var=var_h[main_key])
     pbo_ok = bool(cv["pbo_purged"] <= pbo_max)
     cand = cand.assign(passes=(cand["dsr"] >= dsr_min) & (cand["beats_null_bar"] == True)   # noqa: E712
                        & (cand["boot_day_lo"] > 0) & pbo_ok & promote)
-    cols = ["n_decisions", "n_filled", "pnl", "mean_hourly", "boot_day_lo", "boot_day_hi", "boot_dayhouse_lo",
-            "boot_dayhouse_hi", "hit_rate", "median_ret", "max_drawdown", "ic", "hours", "active_hours", "tau",
-            "n_eff", "t_eff", "dsr", "beats_null_bar", "passes"]
+    cols = ["hold", "null_hold", "n_decisions", "n_filled", "pnl", "mean_hourly", "boot_day_lo", "boot_day_hi",
+            "boot_dayhouse_lo", "boot_dayhouse_hi", "hit_rate", "median_ret", "max_drawdown", "ic", "hours",
+            "active_hours", "tau", "n_eff", "t_eff", "dsr", "dsr_daily", "capital_hour", "null_capital_hour",
+            "beats_null_bar", "passes"]
     table = cand.sort_values(score, ascending=False)[[c for c in cols if c in cand]].head(top)
 
     spl = cv["splits"]
@@ -610,14 +734,23 @@ def promotion_side(ledger: pd.DataFrame, null_traders=(), window=None, n_trials:
         f"Overlap: the median candidate's hourly pnl has tau {cand['tau'].median():.1f} hours, so its "
         f"{int(cand['active_hours'].median())} hours with a decision are about {cand['n_eff'].median():.0f} "
         "independent readings.",
-        f"The best of {n} traders that know nothing would show an hourly Sharpe of about {sr0:.3f}; "
-        f"the best candidate ({best.get('trader')}) shows {best.get('sr_hourly', float('nan')):.3f}, deflated score "
+        f"The best of {n} traders that know nothing would show an hourly Sharpe of about {sr0:.3f}"
+        + (" (" + ", ".join(f"HOLD {k:g}h {expected_max_sr(n, v):.3f}" if k is not None else f"{expected_max_sr(n, v):.3f}" for k, v in var_h.items()) + ")"
+           if len(var_h) > 1 else "")
+        + f"; the best candidate ({best.get('trader')}, "
+        + (f"against {_hold_label(main_key)}" if groups else "no nulls: SR0 from the candidates' spread")
+        + ") shows "
+        f"{best.get('sr_hourly', float('nan')):.3f}, deflated score "
         f"{best.get('dsr', float('nan')):.3f} (it would read {best.get('dsr_if_hours_were_independent', float('nan')):.3f} "
         "if every hour counted as new).",
-        f"Null bar ({bar.get('n_null', 0)} null traders, best of {len(cand)} at the 95th percentile): "
-        f"{bar['bar']:.1f} copper an hour" + (" (fewer nulls than 20 per candidate: the normal tail sets it)"
-                                               if bar.get("capped") else "") + "."
-        if np.isfinite(bar["bar"]) else "No null traders given: the null bar is not checked.",
+        _daily_line(cand, n, vard_h, main_key),
+        (f"Null bar (best of {len(cand)} at the 95th percentile, each candidate against the nulls of its own HOLD): "
+         + "; ".join(f"HOLD {k:g}h ({b['n_null']} nulls) {b['bar']:.1f}" if k is not None
+                     else f"all {b['n_null']} nulls {b['bar']:.1f}"
+                     for k, b in bar_h.items() if np.isfinite(b["bar"])) + " copper an hour"
+         + (" (fewer nulls than 20 per candidate: the normal tail sets it)" if bar.get("capped") else "") + "."
+         if np.isfinite(bar["bar"]) else "No null traders given: the null bar is not checked."),
+        _capital_line(cand),
         f"Choosing the best on the other blocks: purged CPCV over {len(cv['blocks'])} (day, house group) blocks, "
         f"{len(cv['splits'])} splits, PBO {cv['pbo_purged']:.2f} (0.5 = the choice learned nothing); by days without "
         f"purge (CSCV) {cs['pbo']:.2f}. The chosen trader's out-of-sample block pnl averages {cv['oos_mean']:.0f} "

@@ -74,7 +74,8 @@ def decide(past, static, state):  # past = every row up to and including the dec
 The adapter `trader.from_score_model(model, top=0.1, hold=h)` turns a harness model (`score(past, static, state)`)
 into a trader: buy the top tenth where `fill` conditions hold, sell-signal the bottom tenth. The 12 frozen models and
 the known effects join the replay this way, unchanged. `trader.random_trader(seed, side="buy"|"sell")` draws one
-side from the same pool (the luck baseline of that side; `cli replay --nulls N` adds N of each).
+side from the same pool (the luck baseline of that side; `cli replay --nulls N` adds N of each at every hold of
+`--null-holds`, default 6, 12 and 24 hours, the same seeds at each hold).
 
 ## The ledger
 One row per decision: `trader, house, item, t` (decision hour), `side, qty, limit, score`, then from `fills.py`:
@@ -82,7 +83,15 @@ One row per decision: `trader, house, item, t` (decision hour), `side, qty, limi
 (t_fill + HOLD), `qty_sold, px_exit` (net of the cut), `pnl` (copper), `ret` (pnl / cost), `status`
 (`filled`, `partial`, `nofill`, `open` when t_exit is past the data, `unsold` part valued at the lowest of the
 window's end low, its median low and his ask, never above twice what he paid nor, on a thin last book, above what he
-paid (a sell or post: the usual low), less the cut and a haircut stated in fills.py). Settled rows never change; a replay writes a new ledger file with its code hash.
+paid (a sell or post: the usual low), less the cut and a haircut stated in fills.py; a sell's post-now leg books its
+unsold units at the later leg's value a unit less the deposit lost, so a sell is credited only for what it sold).
+Settled rows never change; a replay writes a new ledger file with its code hash.
+
+**Known conservative bias (round 3, not corrected).** On the only exit truth for whole posts, the owner's own record
+on house 114 (20 posts with an outcome and data, Nov 28 to Dec 2), 14 sold in reality and 6 in the simulator over the
+same 8 hours (8 over 12 hours); it never sold one that did not sell and missed 8 of the 14 real sales, 9 of which went
+within 15 minutes of posting (the simulator sells from the next snapshot on, behind every newer listing at or under
+the ask). Sell and post grades are probably understated for goods posted at the live low.
 
 ## Grading (stats.py)
 Per trader and window: total pnl, pnl per hour of capital, hit rate, median ret, worst drawdown, number of trades,
@@ -98,3 +107,10 @@ Each side is graded alone (red team, round 2): a trader's buy rows against the n
 against their sell rows (the outcome's sign flipped, so a sell that sees a fall coming reads a positive ic); `post`
 and `vendor` rows against nulls of their own side, and without them reported but never promoted. `cli grade
 --archives DIR` reads the 6-hour outcome `y` from the archives for the ic.
+
+Each candidate is graded against the nulls of its own HOLD (round 3; the nearest hold when its own has fewer than
+two): their Sharpes set its SR0 and their scores its null bar. Beside the four tests, never part of them: `dsr_daily`,
+the deflated score on daily bars (market-day pnl sums, n_obs = days, SR0 from the nulls' daily Sharpes; a power study
+on planted markets measured the hourly hurdle at about twice the textbook one, because the nulls' hours overlap more
+than a candidate's), and `capital_hour` beside `null_capital_hour` (copper deployed per hour with a decision; a trader
+that spends less of its capital loses less to friction, which the null bar and PBO do not see).

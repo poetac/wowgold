@@ -346,3 +346,30 @@ def test_grade_names_each_trader_and_reads_the_outcome_from_the_archives(plain, 
     rows = rep["table"]
     assert {r["trader"] for r in rows} == {"known-gap-6h"} and {r["side"] for r in rows} == {"buy", "sell"}
     assert any(np.isfinite(r.get("ic", np.nan)) for r in rows)
+
+
+def test_replay_makes_nulls_of_each_side_at_every_null_hold(monkeypatch, tmp_path):
+    """Round 3: `cli replay --nulls N` made N buy and N sell nulls at HOLD 6 only, and HOLD 12 and 24 traders were
+    graded against them. `--null-holds` (default 6,12,24) makes them at each hold."""
+    import argparse
+
+    cli = pytest.importorskip("cli")
+    seen = {}
+
+    def fake_replay(traders, df, static, **kw):
+        seen["traders"] = traders
+        return pd.DataFrame()
+
+    monkeypatch.setattr(cli, "load_archives", lambda *a, **k: pd.DataFrame({"t": [0, 1]}))
+    monkeypatch.setattr(cli.H, "load_static", lambda d: {})
+    monkeypatch.setattr(cli.engine, "replay", fake_replay)
+    monkeypatch.setattr(cli.engine, "write_ledger", lambda led, out, **k: out)
+    args = dict(traders=None, frozen=None, known=False, nulls=3, hold=6, archives=[str(tmp_path)], data="x",
+                out=str(tmp_path / "l.csv.gz"), until=None, capital=1.0, max_per_house=20, jobs=1)
+    cli.cmd_replay(argparse.Namespace(null_holds="6,12,24", **args))
+    names = sorted(t.name for t in seen["traders"])
+    assert len(names) == 3 * 2 * 3
+    assert {(t.name.split("-")[1], t.hold) for t in seen["traders"]} == {
+        (s, h) for s in ("buy", "sell") for h in (6, 12, 24)}
+    cli.cmd_replay(argparse.Namespace(null_holds="", **args))           # none given: the --hold alone
+    assert {t.hold for t in seen["traders"]} == {6} and len(seen["traders"]) == 6
