@@ -49,6 +49,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+from wowgold.research_stats import Stat, day_cluster_ci  # noqa: E402
+
 CUT = 0.05                    # the auction house's cut on a sale
 S_HOURS, B_END, O_START = 6, 9, 20
 HORIZONS = (0, 1, 2, 4, 7)    # outcome on the same day, and this many days later
@@ -391,6 +393,39 @@ def _flip(b: pd.DataFrame, reps: int = 400, seed: int = 7) -> dict:
     med = net[order][at]
     out["won_range90"] = [round(float(x), 3) for x in np.percentile(won, [5, 95])]
     out["median_range90"] = [round(float(x), 4) for x in np.percentile(med, [5, 95])]
+    if "day" in b:
+        out["by_base_day"] = _flip_by_day(b, net)
+    return out
+
+
+def _weighted_median(net: np.ndarray) -> Stat:
+    """The weighted median of `net` for each row of a (draws x rows) weight matrix (rule 7's day_cluster_ci)."""
+    order = np.argsort(net, kind="mergesort")
+
+    def stat(w: np.ndarray) -> np.ndarray:
+        w = w[:, order]
+        total = w.sum(axis=1)
+        at = (np.cumsum(w, axis=1) >= total[:, None] / 2).argmax(axis=1)
+        out = net[order][at].astype(float)
+        out[total <= 0] = np.nan
+        return out
+    return stat
+
+
+def _flip_by_day(b: pd.DataFrame, net: np.ndarray, held_from: str = "2026-11-29") -> dict:
+    """The purchase per base day (AGENDA X7: every test's per-day reading), and the median's day-level ranges
+    (rule 7) over all base days and over the held-out ones (from `held_from`; Nov 28 chose the 20% line)."""
+    days = pd.to_datetime(b["day"]).dt.strftime("%Y-%m-%d").to_numpy()
+    per = {d: {"rows": int((days == d).sum()), "median_net": round(float(np.median(net[days == d])), 4),
+               "won": round(float((net[days == d] > 0).mean()), 3)} for d in sorted(set(days))}
+    out: dict = {"days": per}
+    items = b["item"].to_numpy()
+    for label, keep in (("all", np.ones(len(net), bool)), ("held_out", days >= held_from)):
+        if keep.sum() >= 30:
+            ci = day_cluster_ci(items[keep], days[keep], _weighted_median(net[keep]), reps=300)
+            out[label] = {"days": ci["days"], "median_net": round(ci["estimate"], 4),
+                          **{k: (None if ci[k] is None else [round(float(x), 4) for x in ci[k]])
+                             for k in ("item_range", "two_way_range", "t_range")}}
     return out
 
 
