@@ -609,6 +609,10 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
             x = _num(oc.get(src))
             if x is not None:
                 p["oc"][key] = round(x, 3)
+        # the weeks the graded wagers opened in and how many it takes: "too early" then says what it waits for
+        for key, src in (("w", "weeks"), ("wn", "weeks_needed")):
+            if _int(oc.get(src)) is not None:
+                p["oc"][key] = _int(oc.get(src))
     # items on the market we can't name yet (new in Forever): the addon asks the game client for them
     want = []
     if view is not None and not view.empty and "named" in view:

@@ -319,7 +319,9 @@ def test_paper_trades_fill_only_at_prices_that_were_on_offer(tmp_path):
     assert p.loc["c", "cost_unit"] == 95 and p.loc["c", "return"] == round(140 * 0.95 / 95 - 1, 4)
     assert p.loc["d", "status"] == "hit" and p.loc["d", "return"] > 40
     s = paper_summary(p.reset_index())
-    assert s["by_kind"]["swing"]["unfilled"] == 1 and s["by_kind"]["swing"]["closed"] == 1
+    # c hit a day before its date: it counts on its date, not yet (b, bought beside it, is still open)
+    sw = s["by_kind"]["swing"]
+    assert (sw["unfilled"], sw["closed"], sw["early_hits"], sw["hit_rate"]) == (1, 0, 1, None)
     assert s["by_kind"]["craft"]["avg_return_closed"] == 2.0      # capped: one print can't buy trust
 
 

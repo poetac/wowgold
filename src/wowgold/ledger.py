@@ -1525,14 +1525,16 @@ def autolink_purchases(store: Store, events: pd.DataFrame, suggestions_log: list
         return 0
     known = {r["event_key"] for r in store.read_jsonl("ledger/autobets.jsonl")}
     sugg = pd.DataFrame(suggestions_log) if suggestions_log else pd.DataFrame()
+    if sugg.empty or "opened" not in sugg:
+        return 0
+    # the paper log's times are ISO text with or without fractions of a second (a run on a whole second writes none),
+    # and pandas refuses such a column unless told the format is ISO. A time it can't read matches no purchase.
+    opened = pd.to_datetime(sugg["opened"], format="ISO8601", utc=True, errors="coerce")
     rows = []
     for e in buys.itertuples(index=False):
         if e.key in known or pd.isna(getattr(e, "item", None)):
             continue
-        if sugg.empty:
-            continue
-        cand = sugg[(sugg["item"] == int(e.item)) & (pd.to_datetime(sugg["opened"]) <= e.ts) &
-                    (pd.to_datetime(sugg["opened"]) >= e.ts - pd.Timedelta(hours=window_hours))]
+        cand = sugg[(sugg["item"] == int(e.item)) & (opened <= e.ts) & (opened >= e.ts - pd.Timedelta(hours=window_hours))]
         if cand.empty:
             continue
         s = cand.iloc[-1]
