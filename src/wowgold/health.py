@@ -286,6 +286,14 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
                              "text": f"The daily study has not written to {STUDY_PATH} {ago}: its scheduled session "
                                      "(\"wowgold daily study\") may not be running."})
 
+    # The Hardcore watch (hardcore.py): which houses are still closed, the last look, and the opening. Not a problem:
+    # it never changes the status, and a watch that cannot be read is left out of the report.
+    try:
+        from . import hardcore
+        launch = hardcore.status(store, settings, now)
+    except Exception:  # noqa: BLE001
+        launch = None
+
     level = "ok"
     if any(p["level"] == "alert" for p in problems):
         level = "alert"
@@ -293,7 +301,7 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
         level = "warn"
     return {"now": _iso(now), "status": level, "snapshot": snap, "houses": houses, "market_days": days,
             "pipeline": pipe, "game": game, "data_mb": (health.get("coverage") or {}).get("data_mb"),
-            "runs": rs, "study": study, "problems": problems}
+            "runs": rs, "study": study, "hardcore": launch, "problems": problems}
 
 
 def text(rep: dict) -> str:
@@ -322,6 +330,9 @@ def text(rep: dict) -> str:
         lines.append(f"{name}: last success {w['last_success'] or '-'}, failing streak {w['streak']}")
     if rep.get("study"):
         lines.append(f"daily study: last wrote {rep['study']['last'] or '-'} ({rep['study']['age_h']} h ago)")
+    if rep.get("hardcore"):
+        from . import hardcore
+        lines.append(hardcore.text(rep["hardcore"]))
     lines += [f"{p['level']}: {p['text']}" for p in rep["problems"]]
     return "\n".join(lines)
 
@@ -352,7 +363,8 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
     """One Discord message per episode. Keys live in state/alerts_sent.json (pruned after 14 days):
     `watch:stale:<snapshot ts>` for a gap (its start never changes while it lasts), `watch:back:<same>` when it ends,
     `watch:fail:<workflow>:<first failed run>` for a failing streak, `watch:tick_quiet:<last tick>` for an outside
-    tick that stopped, `watch:study_quiet:<last study commit>` for a daily study that stopped writing. The caller saves `disc`."""
+    tick that stopped, `watch:study_quiet:<last study commit>` for a daily study that stopped writing,
+    `watch:hardcore_open:<opening>` for the hour the Hardcore houses opened. The caller saves `disc`."""
     now = now or datetime.now(timezone.utc)
     sent: list[str] = []
     state = disc.state
@@ -402,4 +414,15 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
             key = "watch:" + p["key"]
             if disc.once(key, "A workflow keeps failing", p["text"] + " Each run says why in its log (Actions tab)."):
                 sent.append(key)
+    # The Hardcore houses opened (hardcore.py): good news, said once. The key is the opening itself, and the report
+    # offers it for a week only (keys are forgotten after two), so neither a restart nor the pruning sends it twice.
+    # Last and guarded: an extra never costs the alerts above.
+    if rep.get("hardcore"):
+        try:
+            from . import hardcore
+            said = hardcore.announcement(rep["hardcore"], tz)
+            if said and disc.once(said[0], said[1], said[2], color=0x2ECC71):
+                sent.append(said[0])
+        except Exception as exc:  # noqa: BLE001
+            print(f"hardcore announcement skipped: {type(exc).__name__}")
     return sent
