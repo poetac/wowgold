@@ -976,3 +976,33 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **More of the same** (owner, Dec 5, after the report): "i like it - keep adding more things like that". Every
   result that clears a bar becomes something on his pages in the session that finds it (research/AGENDA.md, "What
   gets built when a bar is met").
+
+## 2026-12-06: gaps, round 3 (owner: "keep going", then "push forward and expand or improve as much as possible")
+- **A result counts on its date.** A hit settles the hour it happens and a miss only at the date, so a group read
+  before its date was counted by its winners alone (event cards: "100% hit" with none at its date). The paper
+  record, the War Chest's source weights and the odds check count a wager once its date has passed and report the
+  early hits beside it. A trade stays in the record until 60 days after its date.
+- **One simulation clock at a time.** The odds check grades the cards of the clock the run uses (hourly since
+  2026-12-02T09:01:43Z) and reports the earlier clock apart: the two are different models and pooled they say
+  neither. A verdict and a refit need |z| > 2 and the per-day gaps' 90% range on the same side (AGENDA rule 7).
+- **A repeated idea whose target moved more than 25% is a new paper trade**, graded beside the old one: otherwise the
+  first card's target is all the record ever sees of the idea.
+- **Every good's sales count comes from the market's own rows** (hourly where kept, else the daily rows), with the
+  best day counted at most twice the next-best. 30% of the listing stays only for days known from an Auctionator scan
+  alone. No threshold or rule was changed with it: what reads the count reads a measured number now.
+- **His selling record is counted per auction**, from the addon's post to its end (mail, the game's events, the
+  house's rows of his own auction ids), since the first post the addon logged; what it cannot place is named, not
+  guessed. A share by price or duration is shown with its counts, never as a rule.
+- **Shopping lists are bought to use, never a wager**: no stake, no paper trade, nothing from the War Chest, nothing
+  to Discord. Mount first: a list waits for riding (`after`), so nothing on it says buy before then, not even on its
+  date. The lines due together are one trip, priced on the day their sum is forecast cheapest; the calls are logged
+  and scored by what the goods cost on the day a wait pointed at.
+- **The Hardcore houses are watched, not pooled.** Collected from the run that sees 100 auctions, they never enter
+  the cross-house prices, the forecast or the Arena: a new economy says nothing about a month-old one. The owner is
+  told once; the calendar's launch hour is a finding he accepts or not (rule 5).
+- **The War Chest's stakes are sized once**, the placed cards among the rest, so a tap moves no other card. A card on
+  what he holds takes no new stake; the long shots he holds count against their quarter; a skipped card stakes
+  nothing anywhere. Seven choices were found and left to him (`docs/notes/war-chest-rehearsal-2026-12-06.md`).
+- **A wager's units are goods even when he could use the item**; only what he holds beyond the wager is a supply.
+- **A curated line's tag field holds tags only** (lowercase words with underscores); anything else is read as the
+  note and named by `wowgold config check`.

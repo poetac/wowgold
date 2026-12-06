@@ -20,15 +20,17 @@ run checks, craft plans from synced recipes).
    gathered herbs and skins are worth carrying to the auction house on a trip he already makes, each against his
    questing gold an hour. One list, one trip. (Dec 5: the plan's town trip carries every line from 3s up and is
    suggested once it clears the 50s floor.)
-4. **The first raid week's shopping list, bought when it is cheap.** Raid consumables and the few pre-raid pieces a
-   Holy priest needs, priced by forecast v2 from the raids' opening (Dec 9) to Jan 12, with the best week to buy
-   each (the raid study of Dec 16 measures the spike and its decay first).
+4. ~~**The first raid week's shopping list, bought when it is cheap.**~~ Built Dec 6 (STATUS, round 3):
+   `config/shopping.yaml`, priced every run by the forecast to Jan 12, the kit's cheapest day, mount first, each
+   day's call logged and scored. Left: the raid study of Dec 16 measures the raid spike and its decay; what it finds
+   reaches the list's forecast through the priors, once he accepts it.
 
 ## Next (ready to build, after the above)
 - **Level distribution from Blizzard guild rosters**: daily counts of characters by level band would measure the
   leveling wave directly (research/history/patterns.md 1-2) instead of inferring it from prices.
-- **Calibrate the sales count by price band** against API sales: the backfill's 30% of listings likely overstates
-  expensive items, which inflates craft profit per day.
+- ~~**Calibrate the sales count by price band**~~ Done Dec 6 the other way round: the 30% of listings understated
+  goods (153% a day, 35% only at 100g and over), and every good now has a count from the daily rows
+  (`research/studies/2026-12-06-sales-of-every-item.md`).
 - **Weekly cycle learning:** hour-of-week profiles per tag once 14+ days exist, to time buys and sells within his
   ten minutes at the house.
 - **Professions at 60** from realized margins (Alchemy vs Engineering vs keeping Skinning) once sales are measured.
@@ -41,6 +43,7 @@ run checks, craft plans from synced recipes).
 - Market index decomposition (inflation vs item-specific moves); real (inflation-adjusted) price charts.
 - Ban-wave detector (simultaneous supply drops across bot-heavy items) → `ban_wave` events automatically.
 - Hardcore launch study (houses 112/115/118): a fresh economy from day 0 is the best analog for future launches.
+  Dec 6: the houses are watched every snapshot hour and collected from the run that sees them open (docs/DATA.md).
 - Cross-ruleset leads/lags (PvP vs Normal) as a forecasting feature.
 - Challenger model (gradient boosting on calendar/tag/history features) scored against the prior model.
 - Addon: shopping queue at the AH (one click per plan item), post-price suggestions in the sell frame.
@@ -49,4 +52,5 @@ run checks, craft plans from synced recipes).
 
 ## Done
 - Auctionator price history import (Nov 28), the first real-data checks (Nov 27-29), craft plans from synced
-  recipes and cooldowns (Nov 28), forecast v2 (Dec 2), the Dec 9 event study is scheduled (Dec 16).
+  recipes and cooldowns (Nov 28), forecast v2 (Dec 2), the Dec 9 event study is scheduled (Dec 16), the raid
+  shopping list and a sales count for every good (Dec 6).

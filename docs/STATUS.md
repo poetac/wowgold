@@ -4,7 +4,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 5, 2026)
+## Where things stand (Dec 6, 2026)
 - **His priority is leveling.** poetac is a level 39 Undead Priest; at about 2.5 hours a day he reaches 60 around
   Jan 4, and the first raid week he can make is Tue Jan 12 (the "Fastest path to raiding" plan). Gold work is worth
   his time only where it beats what normal play pays an hour (owner, Dec 4): that is the alert floor (1g, 10g at
@@ -12,7 +12,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 - **Running**: hourly snapshots of the seven houses while a heartbeat runs (the Mac, or the PC), forecast v2 live
   (Dec 2), wager cards on the hourly clock, the alert floor (#26, #27), Nixxle and the health alerts, the weekly
   forecast backtest. Market days Nov 28 to Dec 3 on house 114 covered 18.6 to 24 hours each: a day loses hours when
-  no heartbeat runs.
+  no heartbeat runs. Since Dec 6 (round 3): a sales count for every good, the raid shopping list priced every run,
+  the training dummy's record counted at each wager's date, and the Hardcore houses watched for their opening.
 - **Scheduled sessions**: daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
   weekly research (Sundays 12:38 pm), the raid unlock study (Dec 16, 1:10 pm), the lifecycle scorings (Jan 1, Jan
   12, Feb 1, Mar 1, 1:13 pm). **Found Dec 5**: the daily study's scheduled task has delivered no run since it moved
@@ -35,6 +36,12 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       old main commit 9c4eb0e), the branch `weekly-squash` (applied Nov 28), and the Dependabot pull refs #3-#8
       (only GitHub Support can drop those). The lab's merged branches `claude/project-thread-n1n66u`, `-tiz6xe`,
       `-upp4ud`, `-yxzumx` (its Branches page). Merged branches here go with the `prune-branches` workflow.
+- [ ] **Seven War Chest choices, before riding is bought** (`docs/notes/war-chest-rehearsal-2026-12-06.md`, "Open
+      choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under 5g,
+      buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
+- [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
+      cheap" (Dec 5): two nights as Holy, core and extras, Greater Fire Protection Potion for Onyxia. A changed
+      quantity goes there (or tell a session).
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
@@ -47,6 +54,37 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 6, Phoenix: gaps, round 3 (owner: "keep going", then "push forward and expand or improve as much as possible")
+Seven pull requests, one per piece, tested together (full suite, a real-data run and the pages at phone and desk
+width on the combined code). Write-up: `docs/notes/gap-audit-2026-12-05.md`, "Round 3".
+- **The training dummy counted a win at once and a loss only at its date.** 34 event cards read "closed, 100% hit,
+  +64%" with none at its date; the odds check read 156 graded, said 32%, 70% happened. A result now counts on its
+  date: swing 93 at their date, 56% hit, +60% (06:20 UTC data); event none yet, its stake weight 2 to 0.5 (tryout).
+  The odds check grades one simulation clock at a time: the daily clock's cards said 12% and 51% happened (92 cards);
+  the hourly clock's verdict needs 50 cards over 4 weeks, about Christmas. Verdicts and refits need the per-day gaps
+  on one side (AGENDA rule 7). A repeat whose target moved more than 25% is a new paper trade. `docs/MODEL.md`.
+- **The War Chest's first day, rehearsed** on the day's data, at 39 and at 60 (`tests/war_chest_rehearsal.py`, run in
+  CI; `docs/notes/war-chest-rehearsal-2026-12-06.md`). Fixed: a tap re-sized every other card (a posted Bauxite x7
+  fell to x0), the game's riding fund counted the chest (14g 47s against the plan's 10g 48s), long shots he holds did
+  not count against their quarter, a card on what he holds could take a second stake, a skipped card still counted.
+  Seven choices are left to him (below).
+- **Sales a day for every good**: 1,104 of 7,514 goods had a measured count; the others used 30% of the listing.
+  The daily rows count every good: goods sell 153% of their listing a day (134% to 173%), gear 38%, recipes 36%; the
+  count says the next day better than the guess (log error 0.54 against 0.86). `research/studies/2026-12-06-sales-of-every-item.md`.
+- **His selling record** read every post row against every sale mail ("26 of 305 posts sold, 9 expired"). Per auction
+  since the addon logged posts: 108 auctions, 25 sold, 49 ran out (44 of them one writ), 10g 63s after the cut
+  (`src/wowgold/selling.py`, the Bags page).
+- **The raid shopping list is in the run** (`config/shopping.yaml`, `src/wowgold/shopping.py`, the Shopping page and a
+  Quest Log block): 34g 15s today, about 28g 86s on Jan 11, the forecast's cheapest day; mount first, so nothing on it
+  says buy before riding. Each day's call is logged and scored.
+- **Hardcore from its first hour**: houses 115, 112 and 118 are looked at every snapshot hour and collected from the
+  run that sees 100 auctions; the owner is told once and the calendar's launch hour is proposed as a finding. They
+  never enter the cross-house prices, the forecast or the Arena (docs/DATA.md, "The Hardcore watch").
+- Two held wagers (Scroll of Intellect III, 8, and Filet of Redgill, 31) were "supplies you can use at your level", so
+  the plan never said to sell them: a wager's units are goods now. Two curated lines' notes, written in the tag
+  column, made 16 junk tags on the market page; `wowgold config check` names such a line. Item pages show the daily
+  rows' sales count (8 goods had it hidden).
 
 ### Dec 6, Phoenix: gaps, round 2 (owner: "keep going")
 - The research update's event study no longer reads a tag before its peak window closes (`hyjal_raid` peaks Dec 23:

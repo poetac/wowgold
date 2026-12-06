@@ -127,7 +127,8 @@ flips:
 
 selling:
   # Sell to a merchant when the AH price is below this many times the vendor price: the cut, the deposit lost when a
-  # listing expires and the trip back aren't worth it. 1.16 = the AH must net 10% more than the merchant pays.
+  # listing expires and the trip back aren't worth it. 1.3 = the AH must net about 24% more than the merchant pays
+  # (the owner raised it from 1.16, 10% more, on Nov 29: R20261128-0757-13).
   vendor_below_x: 1.3
   # The other houses' price (research H7, Supported Dec 5, 2026; src/wowgold/crosshouse.py). true: a good 18% or more
   # under the other houses waits a day (not while saving for riding), one 22% or more over them is sold even low in
