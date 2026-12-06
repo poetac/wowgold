@@ -170,13 +170,17 @@ class BlizzardClient:
         # The trailing slash is required on Forever.
         return self.get(f"/data/wow/ruleset/{ruleset_id}/auctions/", self.dynamic_ns).data or {}
 
-    def auctions(self, ruleset_id: int, house_id: int, if_modified_since: str | None = None) -> ApiResponse:
-        return self.get(f"/data/wow/ruleset/{ruleset_id}/auctions/{house_id}", self.dynamic_ns, if_modified_since=if_modified_since)
+    # `retries` is the number of attempts (get's own default: 4). The Hardcore watch asks once: a house that is not
+    # open yet may answer with an error, and retrying it would spend the run's time on nothing.
+    def auctions(self, ruleset_id: int, house_id: int, if_modified_since: str | None = None,
+                 retries: int = 4) -> ApiResponse:
+        return self.get(f"/data/wow/ruleset/{ruleset_id}/auctions/{house_id}", self.dynamic_ns,
+                        if_modified_since=if_modified_since, retries=retries)
 
-    def commodities(self, ruleset_id: int, house_id: int, if_modified_since: str | None = None) -> ApiResponse:
-        return self.get(
-            f"/data/wow/ruleset/{ruleset_id}/auctions/{house_id}/commodities", self.dynamic_ns, if_modified_since=if_modified_since
-        )
+    def commodities(self, ruleset_id: int, house_id: int, if_modified_since: str | None = None,
+                    retries: int = 4) -> ApiResponse:
+        return self.get(f"/data/wow/ruleset/{ruleset_id}/auctions/{house_id}/commodities", self.dynamic_ns,
+                        if_modified_since=if_modified_since, retries=retries)
 
     # --------------------------------------------------------------- static
     def item(self, item_id: int) -> dict | None:

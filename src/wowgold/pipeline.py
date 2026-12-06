@@ -112,6 +112,9 @@ def load_context(paths: Paths | None = None, settings: Settings | None = None) -
     paths.ensure()
     settings = settings or Settings.load(paths)
     store = Store(paths.data, paths.cache)
+    from . import hardcore
+
+    hardcore.activate(settings, store)    # launch houses that have opened: collected, archived and kept; never analysed
     ctx = Context(
         paths=paths, settings=settings, store=store, now=now_utc(),
         universe=Universe.load(paths.config / "universe.yaml"),
@@ -142,6 +145,42 @@ def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.Data
         return hourly
     head = {int(i) for i in list(tracked)[:max(int(cap), 0)]}
     return hourly[hourly["item"].astype("int64").isin(head)].reset_index(drop=True)
+
+
+def peer_hourly(store, s: Settings, house: int, now: datetime) -> dict:
+    """The other houses' last day of hourly prices, for the cross-house view: the hourly houses the analysis reads
+    (Settings.hourly_houses). A launch house (an opened Hardcore house, hardcore.py) is collected but is never one of
+    them: a brand-new economy's prices say nothing about what an item is worth on the houses that are a month old."""
+    others = {}
+    for h in s.hourly_houses:
+        if h != house:
+            try:
+                others[h] = store.load_hourly(h, days=1, end=now, columns=["mkt", "n", "qty"])
+            except Exception as exc:   # noqa: BLE001  one house's file must not stop the run
+                log.warning("cross_house: house %s could not be read (%s)", h, type(exc).__name__)
+    return others
+
+
+def forecast_others(store, s: Settings, house: int, days: int, now: datetime) -> dict:
+    """The other houses' prices for the forecast's cross-house offset, from what the data branch keeps: hourly rows
+    for the hourly houses and daily rows (a market day's average, known at its close) for the daily-only ones and
+    for the items an hourly house does not keep by the hour. Settings.all_houses: never a launch house."""
+    from .levelmodel import others_from_daily
+
+    others = {}
+    for h in s.all_houses:
+        if h == house:
+            continue
+        dd = others_from_daily(store.load_daily(h, months=2), s.day_boundary_hour)
+        if h in s.hourly_houses:     # hourly rows for the items it keeps hourly, daily rows for the rest
+            hr = store.load_hourly(h, days=days, end=now, columns=["mkt"])   # all the offset reads
+            others[h] = (hr, 3)
+            dd = dd[~dd["item"].isin(set(hr["item"].unique()))] if not hr.empty else dd
+            if not dd.empty:
+                others[f"{h}-daily"] = (dd, 36)
+        else:
+            others[h] = (dd, 36)
+    return others
 
 
 def analyze(ctx: Context) -> None:
@@ -228,14 +267,7 @@ def analyze(ctx: Context) -> None:
         # pages and in a sell line's words; it changes a sell call only under the owner's selling.cross_house
         if not ctx.view.empty and not ctx.hourly.empty:
             from . import crosshouse
-            others = {}
-            for h in s.hourly_houses:
-                if h != house:
-                    try:
-                        others[h] = store.load_hourly(h, days=1, end=ctx.now, columns=["mkt", "n", "qty"])
-                    except Exception as exc:   # noqa: BLE001  one house's file must not stop the run
-                        log.warning("cross_house: house %s could not be read (%s)", h, type(exc).__name__)
-            peers = crosshouse.peer_view(ctx.hourly, others, ctx.hourly["ts"].max())
+            peers = crosshouse.peer_view(ctx.hourly, peer_hourly(store, s, house, ctx.now), ctx.hourly["ts"].max())
             ctx.view = crosshouse.attach(ctx.view, peers)
             ctx.health["cross_house_items"] = int(len(peers))
     with ctx.step("forecast"):
@@ -265,20 +297,7 @@ def analyze(ctx: Context) -> None:
         shadow_on = fc_model == "legacy" and fc_shadow == "v2"
         others = None
         if (fc_model == "v2" or shadow_on) and fc_cross == "offset":
-            from .levelmodel import others_from_daily
-            others = {}
-            for h in s.all_houses:
-                if h == house:
-                    continue
-                dd = others_from_daily(store.load_daily(h, months=2), s.day_boundary_hour)
-                if h in s.hourly_houses:     # hourly rows for the items it keeps hourly, daily rows for the rest
-                    hr = store.load_hourly(h, days=days, end=ctx.now, columns=["mkt"])   # all the offset reads
-                    others[h] = (hr, 3)
-                    dd = dd[~dd["item"].isin(set(hr["item"].unique()))] if not hr.empty else dd
-                    if not dd.empty:
-                        others[f"{h}-daily"] = (dd, 36)
-                else:
-                    others[h] = (dd, 36)
+            others = forecast_others(store, s, house, days, ctx.now)
         v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
@@ -973,6 +992,19 @@ def tracked_needs_choosing(state: dict, day: str, stats_now: pd.DataFrame | None
     return not state.get("complete") and stats_now is not None and not stats_now.empty
 
 
+def collect_trouble(report: dict, s: Settings) -> tuple[str | None, str | None]:
+    """(error, warning) for a collection report. The run has an error when the primary house, or three of the houses
+    the analysis reads, could not be collected. A launch house (an opened Hardcore house) in trouble is a warning
+    on the Status page and never an error: an extra house must not fail the run that took the primary's snapshot."""
+    bad = [h for h in report.get("houses", []) if h.get("status") in ("error", "suspect")]
+    late = [h for h in bad if h.get("house") in s.launch_houses]
+    bad = [h for h in bad if h not in late]
+    words = lambda hs: "; ".join(   # noqa: E731
+        f"{h.get('house')} {h.get('status')}: {h.get('error') or h.get('why') or ''}".strip() for h in hs)
+    error = "collect: " + words(bad) if any(h.get("house") == s.primary_house for h in bad) or len(bad) >= 3 else None
+    return error, ("collect, Hardcore houses: " + words(late)) if late else None
+
+
 def close_finished_days(store, houses: list[int], today: str, primary: int, tracked: list[int] | None) -> dict[str, list[str]]:
     """Daily rows for every archived market day before `today` that a house has not closed yet (Store.close_days),
     whatever the house's snapshots are doing. collect_house closes a day when the house's first snapshot of the next
@@ -1100,10 +1132,11 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
         with ctx.step("collect"):
             report = run_collection(client, s, ctx.paths, tracked, force=force)
             ctx.health["collect"] = strip_private(report)
-            bad = [h for h in report.get("houses", []) if h.get("status") in ("error", "suspect")]
-            if any(h.get("house") == s.primary_house for h in bad) or len(bad) >= 3:
-                ctx.health["errors"].append("collect: " + "; ".join(
-                    f"{h.get('house')} {h.get('status')}: {h.get('error') or h.get('why') or ''}".strip() for h in bad))
+            error, warning = collect_trouble(report, s)
+            if error:
+                ctx.health["errors"].append(error)
+            if warning:
+                ctx.health.setdefault("warnings", []).append(warning)
         client.budget(float(s.get("collect.metadata_budget_s", 180)))
         with ctx.step("metadata"), _budgeted(ctx, "metadata", BudgetExceeded):
             stats = primary_stats(report, s.primary_house)
@@ -1147,13 +1180,14 @@ def run(force: bool = False, collect: bool = True, alerts: bool = True, site_url
             # A market day ends by the clock, not when a house's next snapshot happens to arrive. Close every
             # house's finished days into daily rows here, after this run's snapshots and BEFORE the archives are
             # uploaded and deleted; and fetch back an archive that was uploaded before its day was closed.
-            restored = archive.restore_unclosed(ctx.paths.cache, list(s.all_houses), today)
+            # every collected house, the opened launch houses too: their days close and upload like the others'
+            restored = archive.restore_unclosed(ctx.paths.cache, list(s.collected_houses), today)
             if restored:
                 ctx.health["archive_restored"] = restored
-            closed_now = close_finished_days(store, list(s.all_houses), today, s.primary_house, tracked)
+            closed_now = close_finished_days(store, list(s.collected_houses), today, s.primary_house, tracked)
             if closed_now:
                 ctx.health["days_closed"] = closed_now
-            current = {h: today for h in s.all_houses}
+            current = {h: today for h in s.collected_houses}
             ctx.health["archived"] = archive.upload_closed_days(ctx.paths.cache, current)
             pruned = archive.prune_old(s.market_day(ctx.now), int(s.get("tracking.archive_keep_days", 30)))
             if pruned:

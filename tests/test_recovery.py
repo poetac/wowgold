@@ -66,7 +66,8 @@ def lost_and_restored(tmp_path_factory):
         paths = Paths()
         paths.ensure()
         settings = Settings.load(paths)
-        settings.raw["game"]["houses"].update(hourly=list(HOUSES), hourly_compact=[111], daily_only=[])
+        settings.raw["game"]["houses"].update(hourly=list(HOUSES), hourly_compact=[111], daily_only=[],
+                                              watch=[])      # the simulated API answers every house id
         settings.raw["tracking"]["secondary_hourly_items"] = 5
         store = Store(paths.data, paths.cache)
         store.add_items_meta(META)

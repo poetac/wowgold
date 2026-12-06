@@ -61,6 +61,9 @@ class Paths:
 @dataclass
 class Settings:
     raw: dict
+    # Launch houses that have opened: hardcore.activate reads them from state/hardcore.json on the data branch at the
+    # start of a run. Never set from settings.yaml: a house opens when the watch sees a market in it.
+    opened: list[int] = field(default_factory=list)
 
     @classmethod
     def load(cls, paths: Paths | None = None) -> "Settings":
@@ -89,31 +92,71 @@ class Settings:
         return int(self.get("game.houses.primary", 114))
 
     @property
+    def watch_houses(self) -> list[int]:
+        """Houses that are not open yet (game.houses.watch: the Hardcore ruleset's three). hardcore.py looks at them
+        and collects each from the run that first sees a market in it. Never the primary; an empty list is "off".
+        Every analysed house list reads this one, so a slip in it (a word, a list written as text) is skipped here,
+        never a run that cannot start: `wowgold config check` names it."""
+        v = self.get("game.houses.watch", []) or []
+        out: list[int] = []
+        for h in v if isinstance(v, list) else []:
+            if isinstance(h, bool) or not isinstance(h, (int, float, str)) or not str(h).strip().isdigit():
+                continue
+            if int(h) != self.primary_house and int(h) not in out:
+                out.append(int(h))
+        return out
+
+    @property
+    def launch_houses(self) -> list[int]:
+        """Watch houses that have opened: collected every hour like a compact house, read by no analysis. A house
+        stays one only while it is in game.houses.watch: that list keeps it out of every analysis."""
+        return [h for h in self.watch_houses if h in self.opened]
+
+    @property
     def hourly_houses(self) -> list[int]:
-        return [int(h) for h in self.get("game.houses.hourly", [114])]
+        """The hourly houses the analysis reads. The cross-house prices and the forecast pool them, so a watch house
+        is never one of them, whatever the lists say: a brand-new economy's prices are not the Normal houses'."""
+        watch = self.watch_houses
+        return [int(h) for h in self.get("game.houses.hourly", [114]) if int(h) not in watch]
 
     @property
     def compact_hourly_houses(self) -> list[int]:
-        """Hourly houses that keep only the compact columns (store.COMPACT_HOURLY_COLUMNS); never the primary."""
-        return [int(h) for h in self.get("game.houses.hourly_compact", []) or [] if int(h) != self.primary_house]
+        """Hourly houses that keep only the compact columns (store.COMPACT_HOURLY_COLUMNS); never the primary. A launch
+        house is always one of them."""
+        out = [int(h) for h in self.get("game.houses.hourly_compact", []) or [] if int(h) != self.primary_house]
+        return out + [h for h in self.launch_houses if h not in out]
 
     @property
     def gzip_hourly_houses(self) -> list[int]:
-        """Hourly houses whose closed days are gzipped (Store.apply_retention): every one but the primary, whose plain
+        """Houses whose closed hourly days are gzipped (Store.apply_retention): every one but the primary, whose plain
         daily CSVs other tools read by path."""
-        return [h for h in self.hourly_houses if h != self.primary_house]
+        return [h for h in self.hourly_collected if h != self.primary_house]
 
     @property
     def daily_only_houses(self) -> list[int]:
-        return [int(h) for h in self.get("game.houses.daily_only", [])]
+        watch = self.watch_houses
+        return [int(h) for h in self.get("game.houses.daily_only", []) if int(h) not in watch]
 
     @property
     def all_houses(self) -> list[int]:
+        """The houses the analysis reads, in fetch order (the primary first). No watch house is ever in this list:
+        the collector's own list is collected_houses."""
         seen: list[int] = []
         for h in self.hourly_houses + self.daily_only_houses:
             if h not in seen:
                 seen.append(h)
         return seen
+
+    @property
+    def hourly_collected(self) -> list[int]:
+        """Every house that keeps hourly rows: the hourly houses, then the launch houses that have opened."""
+        return self.hourly_houses + self.launch_houses
+
+    @property
+    def collected_houses(self) -> list[int]:
+        """Every house the collector fetches, in fetch order: the houses the analysis reads, then the launch houses
+        that have opened. Collection, archives and retention go by this list; every analysis goes by all_houses."""
+        return self.all_houses + self.launch_houses
 
     def cut_for_house(self, house: int) -> float:
         neutral = {116, 117, 118, 121, 125}
