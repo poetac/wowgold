@@ -19,6 +19,7 @@ import pandas as pd
 
 from . import anomalies as anomalies_mod
 from . import alert_feedback, archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
+from . import own_hours, selling
 from .alerts import Discord
 from .analytics import (JUMP_COLUMNS, RESET_COLUMNS, attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index,
                         market_view)
@@ -132,6 +133,21 @@ def _inventory(store, now) -> dict:
     except Exception as exc:   # noqa: BLE001  the post log is a help, never a reason to lose the inventory
         log.warning("inventory: the post log could not be read into the listings (%s)", type(exc).__name__)
         return inv
+
+
+def _selling_record(ctx: Context) -> dict | None:
+    """His own selling record for the Bags page (selling.record): every auction the addon logged and how it ended,
+    read with the house's hourly rows of his auction ids and its lows where the log has no word yet."""
+    s = ctx.settings
+    try:
+        return selling.record(
+            ctx.events, ctx.now, names={int(i): m["name"] for i, m in ctx.meta.items() if m.get("name")},
+            vendor=trusted_vendor(ctx.meta), lows=ctx.hourly, hours=own_hours.load(ctx.store.root), inv=ctx.inv,
+            tz=ZoneInfo(s.get("time.timezone", "America/Phoenix")), cut=float(s.get("game.fees.faction_cut", 0.05)))
+    except Exception as exc:   # noqa: BLE001  a look back at his own posts, never a reason to lose the plan
+        log.warning("selling record: could not be read from the log (%s)", type(exc).__name__)
+        ctx.health.setdefault("warnings", []).append(f"selling record: {type(exc).__name__}")
+        return None
 
 
 def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.DataFrame:
@@ -511,7 +527,7 @@ def analyze(ctx: Context) -> None:
         ctx.plan["wagers"] = ctx.wagers[:12]
         # one source of truth: the Quest Log's buys, the Auctionator list, `quests` and the brief come from the cards
         ctx.plan["buy"], ctx.plan["wild"] = plan_mod.buys_from_cards(ctx.wagers)
-        ctx.plan["selling"] = plan_mod.selling_record(ctx.events)
+        ctx.plan["selling"] = _selling_record(ctx)
         ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):
         events = {e.id: (e.short or e.name) for e in ctx.calendar.events}
