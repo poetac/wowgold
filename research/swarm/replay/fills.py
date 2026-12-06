@@ -377,7 +377,7 @@ class _Book:
 
 # ---------------------------------------------------------------------------------------------- the exit
 def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, dep_unit, cut, market_ask=False,
-          basis=None):
+          basis=None, floor_unit=None):
     """Post `units` at the house's first snapshot >= t_from and sell for `window` hours.
     Returns dict of arrays: t_post, ask, sold, proceeds (net of cut), unsold, val_unsold, open, unpriced."""
     n = len(code)
@@ -429,6 +429,17 @@ def _exit(book: _Book, house, code, t_from, units, ask_limit, window, haircut, d
         deep = (np.nan_to_num(end_n) >= DEEP_N) & (np.nan_to_num(end_q) >= np.maximum(DEEP_QTY, left))
         rest = np.where(deep, rest, np.fmin(rest, np.where(np.isfinite(basis), basis, np.nan)))
     val_unsold = left * (np.nan_to_num(rest) * (1 - cut) * (1 - haircut) - dep_unit)
+    if floor_unit is not None:
+        # a merchant takes what the market does not (floor family, Dec 6): unsold units are worth at least the
+        # merchant's price less the deposit already lost; and when his ask after the cut is at or under the merchant's
+        # price he sells every unit to the merchant at the posting hour (no cut, no deposit)
+        fu = np.nan_to_num(floor_unit)
+        val_unsold = np.where(fu > 0, np.maximum(val_unsold, left * (fu - dep_unit)), val_unsold)
+        to_merchant = (fu > 0) & np.isfinite(ask) & (ask * (1 - cut) <= fu) & ~is_open
+        proceeds = np.where(to_merchant, units * fu, proceeds)
+        sold = np.where(to_merchant, units.astype(np.float64), sold)
+        val_unsold = np.where(to_merchant, 0.0, val_unsold)
+        left = np.where(to_merchant, 0.0, left)
     return {"t_post": t_post, "ask": ask, "sold": sold, "proceeds": proceeds, "unsold": left,
             "val_unsold": val_unsold, "open": is_open, "unpriced": unpriced, "late": late}
 
@@ -495,7 +506,8 @@ def _settle_chunk(d: pd.DataFrame, book: _Book, deposit_base, window, haircut) -
         cost = np.where(ok, cost, 0.0)
         t_ex = t_fill[b] + hold[b]
         ex = _exit(book, house[b], code[b], np.where(ok, t_ex, -10**9), q, np.full(len(q), np.nan),
-                   window, haircut, dep_unit[b], cut[b], basis=np.where(ok, cost / np.where(q > 0, q, 1), np.nan))
+                   window, haircut, dep_unit[b], cut[b], basis=np.where(ok, cost / np.where(q > 0, q, 1), np.nan),
+                   floor_unit=vend[b] if deposit_base is not None else None)
         pnl = ex["proceeds"] + ex["val_unsold"] - cost
         st = np.where(~ok, "nofill", np.where(ex["open"], "open", np.where(ex["unpriced"], "unpriced",
                       np.where(ex["unsold"] > 0, "unsold", np.where(q < np.floor(want[b] + 1e-9), "partial", "filled")))))

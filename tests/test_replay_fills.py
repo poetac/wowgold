@@ -261,3 +261,15 @@ def test_a_buy_spends_no_more_than_the_capital_set_aside_at_the_decision_hour():
     df = df[~((df.t == 0) & (df.item == 7))]
     df = pd.concat([df, market(item=8)])
     assert F.settle(dec(qty=10), df).iloc[0].status == "nofill"
+
+
+def test_a_merchant_takes_what_the_market_does_not():
+    df = market(sold_lo={5: 4.0}, sold_sure={5: 4.0})
+    # the merchant pays more than his ask after the cut: every unit goes to the merchant at the posting hour
+    a = F.settle(dec(qty=10), df, deposit_base={7: 1200.0}).iloc[0]
+    assert a.qty_sold == 10 and a.qty_unsold == 0
+    assert a.pnl == pytest.approx(10 * 1200.0 - 10 * 1000.0)
+    # the merchant pays less than the ask but more than the booked value of an unsold unit: the floor holds them up
+    b = F.settle(dec(qty=10), df, deposit_base={7: 900.0}).iloc[0]
+    dep = 900.0 * F.DEPOSIT_RATE * np.ceil(F.WINDOW / 12)
+    assert b.val_unsold == pytest.approx(6 * (900.0 - dep))
