@@ -596,6 +596,34 @@ def test_goods_he_bought_to_resell_are_not_supplies():
     assert P.supplies(kept) == {7005}
 
 
+def test_a_wager_on_something_he_could_use_is_goods_and_the_rest_stays_a_supply():
+    """Dec 6: Scroll of Intellect III (a swing wager, 8 held) and Filet of Redgill (a long shot, 31 held) read "you can
+    use it at your level", so the plan said nothing about selling them and the Bags page counted them as supplies. A
+    wager's units are goods: at its target they are a sell line, and only what he holds beyond them is a supply."""
+    bet = {"suggestion": "swing:2459:2026-11-20", "kind": "swing", "item": 2459, "qty": 4, "cost": 1200, "target": 450,
+           "target_date": "2026-12-05", "status": "open"}
+
+    def plan(auto, manual=(), **kw):
+        return P.build_plan(SETTINGS, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], [], list(manual), auto, [], [],
+                            NOW, meta=META, level=37, **kw)
+
+    p = plan([bet])                                     # 6 Swiftness Potions held, 4 of them the wager's; lowest 5s
+    kept = {x["name"]: x for x in p["kept"]}
+    assert kept["Swiftness Potion"]["qty"] == 2 and kept["Swiftness Potion"]["wager"] == 4
+    hit = {x["name"]: x for x in p["sell"] + p["small_stuff"]}["Swiftness Potion"]
+    assert hit["kind"] == "bet target hit" and hit["qty"] == 4
+    assert 2459 not in P.supplies(p["kept"]) and 1645 in P.supplies(p["kept"])
+    whole = plan([dict(bet, qty=10)])                   # a wager of every unit he holds: nothing of it is a supply
+    assert "Swiftness Potion" not in {x["name"] for x in whole["kept"]}
+    closing = plan([dict(bet, exit="2026-12-06", target=900)])     # one he is closing sells at today's price
+    assert {x["name"]: x["kind"] for x in closing["sell"] + closing["small_stuff"]}["Swiftness Potion"] == "wager exit"
+    by_hand = plan([], [{"id": "b1", "item_id": 2459, "target_copper": 450, "qty": 3, "status": "open"}])
+    assert {x["name"]: x["qty"] for x in by_hand["kept"]}["Swiftness Potion"] == 3
+    # a card he placed and never bought into holds nothing: all six are still his to drink
+    placed = [{"id": "swing:2459:2026-11-27", "decision": "placed", "item": 2459, "target": 450, "by": "2026-12-05"}]
+    assert {x["name"]: x["qty"] for x in plan([], placed=placed)["kept"]}["Swiftness Potion"] == 6
+
+
 def test_soulbound_bind_on_pickup_and_quest_items_are_not_his_to_sell():
     """Dec 4: Sage's Stave (bind on equip, worn) in his bags made a spike alert to sell it. Soulbound units (the
     addon's `bound`), bind-on-pickup and quest items are left out of what he can sell; bind-on-equip gear the addon

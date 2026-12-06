@@ -1123,10 +1123,16 @@ async function viewHoldings(paint) {
   const pf = await load("portfolio");
   const plan = await load("plan").catch(() => ({}));
   const p = pf.portfolio || {};
-  const kept = new Set((plan.kept || []).map(k => k.item));
+  // the units the plan keeps (supplies, tools, what he bought lately) by item; the rest of a stack is goods: the units
+  // of a wager on a scroll he could also read, the ones he listed of something he uses
+  const keptQty = new Map();
+  (plan.kept || []).forEach(k => keptQty.set(k.item, (keptQty.get(k.item) || 0) + (k.qty || 0)));
   const named = (pf.portfolio || {}).positions || [];
-  const pos = named.filter(r => !kept.has(r.item) && !/^item \d+$/.test(r.name || ""));
-  const supplies = named.filter(r => kept.has(r.item));
+  const part = (r, q) => q >= r.qty ? r : { ...r, qty: q, value: Math.round((r.value || 0) * q / r.qty),
+    unrealized: r.unrealized === null || r.unrealized === undefined ? r.unrealized : Math.round(r.unrealized * q / r.qty) };
+  const pos = named.filter(r => r.qty > (keptQty.get(r.item) || 0) && !/^item \d+$/.test(r.name || ""))
+    .map(r => part(r, r.qty - (keptQty.get(r.item) || 0)));
+  const supplies = named.filter(r => keptQty.has(r.item)).map(r => part(r, Math.min(r.qty, keptQty.get(r.item))));
   const unnamed = named.filter(r => /^item \d+$/.test(r.name || ""));
   const goods = pos.reduce((a, r) => a + (r.value || 0), 0);
   const cds = pf.cooldowns || [];
