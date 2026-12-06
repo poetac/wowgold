@@ -205,6 +205,8 @@ def forecast_items(
     cross_house: str = "off",
     others: dict | None = None,
     v2_opts: dict | None = None,
+    only: set[int] | None = None,
+    fit: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out.
@@ -229,7 +231,14 @@ def forecast_items(
     `cross_house` "offset" (v2 only; settings forecast.cross_house) adds the gap to the other houses minus its usual
     size; `others` = {house: rows ts, item, mkt} or {house: (rows, hours to carry a price forward)}.
     `v2_opts` (settings forecast.v2: liquidity, band_growth, short_shrink; levelmodel.DEFAULT_OPTS when left out) are
-    v2's own switches, each default today's v2."""
+    v2's own switches, each default today's v2.
+
+    `only`: forecast just these items. The market's typical volatility, the 12-hour levels and the level model still
+    come from the whole `view` and `hourly`, so an item gets the numbers it would get in a call without it. `fit`: a
+    dict the caller keeps for one run. The call that fits v2's level model leaves it there, and a later call given the
+    same dict and the same hourly rows and switches uses it instead of fitting again (about 2 s on the live house).
+    Together they make a second call for a few items and other horizons cheap: the shopping list's day-by-day path
+    (pipeline.shopping_points). Pass `fit` back only with the same view, calendar, priors and `others`."""
     if model not in ("legacy", "v2"):
         raise ValueError(f"forecast.model must be legacy or v2, not {model!r}")
     if cross_house not in ("off", "offset"):
@@ -287,8 +296,16 @@ def forecast_items(
     lm, pre, pos = None, {}, {}
     if model == "v2":
         from . import levelmodel
-        lm = levelmodel.fit(hourly, others if cross_house == "offset" else None,
-                            effect=_effect_grid(view, events, priors), opts=v2_opts)
+        # what the fit depends on besides the view, calendar, priors and others (the caller's promise): a `fit` kept
+        # from other rows or switches is fitted again
+        key = (len(hourly), None if hourly.empty else str(hourly["ts"].max()), cross_house, sorted((v2_opts or {}).items()))
+        if fit is not None and fit.get("key") == key:
+            lm = fit.get("level_model")
+        else:
+            lm = levelmodel.fit(hourly, others if cross_house == "offset" else None,
+                                effect=_effect_grid(view, events, priors), opts=v2_opts)
+            if fit is not None:
+                fit.update(key=key, level_model=lm)
         if lm is not None:
             okm = lm.ok()
             pos = {int(i): p for p, i in enumerate(lm.items) if okm[p]}
@@ -296,7 +313,7 @@ def forecast_items(
                 k_h = max((pd.Timestamp(t) - lm.last_ts).total_seconds() / 3600.0, 0.0)
                 pre[label] = (lm.median_log(k_h), lm.band(k_h))
     rows, summ = [], []
-    for item, r in view.iterrows():
+    for item, r in (view if only is None else view[view.index.isin({int(i) for i in only})]).iterrows():
         tags = set(r.get("tags") or [])
         p_lm = pos.get(int(item))
         # the summary's level is the 12-hour median in both models: what betting, plan and wagers take the moves from
