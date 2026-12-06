@@ -422,7 +422,7 @@ def analyze(ctx: Context) -> None:
             if c["id"] not in shown and c.get("qty"):
                 c["qty"], c["stake"], c["cost"] = 0, 0, 0
         ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
-        # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
+        # keep score of the odds: every card's claims, logged once a day, graded when its paper trade reaches its date
         day = s.market_day(ctx.now)
         if s.get("bets.paper_trade_all_suggestions", True):
             betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now, day)
@@ -436,9 +436,11 @@ def analyze(ctx: Context) -> None:
             store.write_json("state/odds_logged.json", {"day": day, "ids": sorted(seen | {r["id"] for r in rows})})
         odds = []
         odir = store.root / "learn" / "odds"
-        for f in sorted(odir.glob("*.jsonl"))[-3:] if odir.exists() else []:
+        # as many months as the paper trades are read for: a card is graded on its date, up to two months after it
+        # was shown, and stays graded as long as its trade stays in the record
+        for f in sorted(odir.glob("*.jsonl"))[-betting.PAPER_MONTHS:] if odir.exists() else []:
             odds += store.read_jsonl(f.relative_to(store.root).as_posix())
-        ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds)
+        ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds, clock=out.get("clock"))
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
                                                "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)
     with ctx.step("anomalies"):

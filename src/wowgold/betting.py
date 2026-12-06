@@ -396,6 +396,18 @@ def _bet(kind, item, name, day, entry, qty, target, target_date, exp_ret, conf, 
 
 
 # ------------------------------------------------------------------- paper trading
+PAPER_MONTHS = 6     # monthly files a run reads: paper trades, their settled results and the chances their cards showed.
+                     # A trade stays in the record until 60 days after its date and a card runs at most 90 days
+                     # (wagers.MAX_HORIZON), so its rows are needed for up to five months after the month it opened in.
+
+
+def stamps(col: pd.Series) -> pd.Series:
+    """A column of ISO times as UTC timestamps, NaT where one can't be read. The paper log mixes times with and
+    without fractions of a second (an event's date is a round hour, a swing's is its run's clock): pandas refuses
+    such a column unless told the format is ISO."""
+    return pd.to_datetime(col, format="ISO8601", utc=True, errors="coerce")
+
+
 def _active_ideas(store, now: datetime) -> set[tuple[str, int]]:
     """(kind, item) of paper trades still running: a suggestion repeated every day is one idea, not seven."""
     pdir = store.root / "learn" / "paper"
@@ -478,6 +490,10 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     * expired: past its date. What sold at the target counts at the target; the rest closes at 97% of the lowest
       listing around the date (what undercutting it would fetch), after the cut.
     * void: a craft you couldn't have made (`craftable`: the products your synced skills and recipes allow).
+    Every row also says whether its date has passed (`matured`, worked out at every read, for frozen results too).
+    A hit is known the hour it happens and a miss only at the date, so the record and the odds check count a result
+    on its date and not before (`paper_summary`, `wagers.odds_check`): counted as they settle, a group of trades
+    younger than its dates shows only its winners. A trade stays in the record until `days_back` days after its date.
     The hourly history is read fresh each run (stateless, nothing volatile committed), so every trade not yet
     settled is judged by these rules for its whole life; settled results are frozen as they were scored. Without
     hourly data (Auctionator-scan days) the day's lowest and average stand in, with no depth and no sales check
@@ -487,25 +503,33 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
     if not pdir.exists():
         return pd.DataFrame()
     rows = []
-    for f in sorted(pdir.glob("*.jsonl"))[-3:]:
+    for f in sorted(pdir.glob("*.jsonl"))[-PAPER_MONTHS:]:
         rows.extend(store.read_jsonl(f.relative_to(store.root).as_posix()))
     if not rows:
         return pd.DataFrame()
-    # results already settled are frozen (learn/paper_closed/): a trade that expired last week keeps last week's result
+    # results already settled are frozen (learn/paper_closed/): a trade that expired last week keeps last week's result.
+    # As many months as of the trades themselves: a hit frozen in the month a trade opened is read as long as the trade
+    # is (read without it, the trade would be judged again on the hours still loaded, and a hit could turn into a miss)
     closed: dict[str, dict] = {}
     cdir = store.root / "learn" / "paper_closed"
     if cdir.exists():
-        for f in sorted(cdir.glob("*.jsonl"))[-4:]:
+        for f in sorted(cdir.glob("*.jsonl"))[-PAPER_MONTHS:]:
             for c in store.read_jsonl(f.relative_to(store.root).as_posix()):
                 closed[str(c.get("id"))] = c
     df = pd.DataFrame(rows)
-    df = df[pd.to_datetime(df["opened"]) >= pd.Timestamp(now) - pd.Timedelta(days=days_back)]
+    if "opened" not in df:
+        return pd.DataFrame()
+    now_ts = pd.Timestamp(now)
+    # a trade stays in the record until `days_back` days after its date (after its opening when the date can't be
+    # read). Counted from the opening, a 60-day card left the record at the moment its result would have counted.
+    began = stamps(df["opened"])
+    ends = stamps(df["target_date"]) if "target_date" in df else began
+    df = df[began.notna() & (ends.where(ends > began, began) >= now_ts - pd.Timedelta(days=days_back))]
     h = hourly if hourly is not None else pd.DataFrame(columns=["item", "ts", "mkt", "min"])
     by_item = {int(k): g.sort_values("ts") for k, g in h.groupby("item")} if not h.empty else {}
     d_by_item = {}
     if daily is not None and not daily.empty:
         d_by_item = {int(k): g.sort_values("day") for k, g in daily.groupby("item")}
-    now_ts = pd.Timestamp(now)
     out, settle = [], []
     for r in df.to_dict("records"):
         if str(r.get("id")) in closed:
@@ -519,7 +543,13 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
         low = (float(view["min"].get(item, float("nan"))) if not view.empty and "min" in view and item in view.index
                else float("nan"))
         opened = pd.Timestamp(r["opened"])
-        due = pd.Timestamp(r["target_date"])
+        try:
+            due = pd.Timestamp(r.get("target_date"))
+        except (ValueError, TypeError):
+            due = pd.NaT
+        if pd.isna(due):
+            continue                     # a trade whose date can't be read can't be judged (none is written so)
+        opened, due = (t if t.tzinfo else t.tz_localize("UTC") for t in (opened, due))
         closes = min(now_ts, due)
         g = by_item.get(item)
         # only snapshots after the suggestion: you could act on it only once you'd seen it
@@ -622,15 +652,48 @@ def paper_evaluate(store, view: pd.DataFrame, now: datetime, hourly: pd.DataFram
                             | {k: x[k] for k in ("rules", "filled_qty", "sold_at_target", "sure_at_target", "touched")
                                if x.get(k) is not None}
                             | {"settled": pd.Timestamp(now).isoformat()} for x in settle])
+    for row in out:
+        row["matured"] = _date_passed(row.get("target_date"), row.get("status"), now_ts)
     return pd.DataFrame(out)
+
+
+def _date_passed(target_date, status, now_ts: pd.Timestamp) -> bool:
+    """Has a paper trade's date passed? Without a date that can be read, only a status that needs the date to have
+    passed says so: expired, or never filled."""
+    try:
+        due = pd.Timestamp(target_date)
+    except (ValueError, TypeError):
+        due = pd.NaT
+    if pd.isna(due):
+        return status in ("expired", "unfilled")
+    if due.tzinfo is None:
+        due = due.tz_localize("UTC")
+    return bool((now_ts if now_ts.tzinfo else now_ts.tz_localize("UTC")) >= due)
+
+
+def matured(paper: pd.DataFrame) -> pd.Series:
+    """Per paper trade, True when its date has passed: `paper_evaluate`'s mark. A frame without the mark (or a row
+    where it is missing) falls back on the status, as a row without a readable date does: expired or never filled."""
+    proven = paper["status"].isin(["expired", "unfilled"])
+    if "matured" not in paper:
+        return proven
+    mark = paper["matured"]
+    return mark.where(mark.notna(), proven).astype(bool)
 
 
 RETURN_CAP = 2.0   # a closed trade counts at most +200% in the averages: one absurd print can't buy a source trust
 
 
 def paper_summary(paper: pd.DataFrame) -> dict:
-    """Hit rates and returns per kind, over trades that actually filled. Averages cap each trade at +200%; the
-    median is shown beside them."""
+    """Hit rates and returns per kind, over trades that actually filled and whose date has passed (`matured`).
+    Averages cap each trade at +200%; the median is shown beside them.
+
+    A result counts on the trade's date, not when it settles. A hit settles the hour it happens, a miss only at the
+    date, so counting results as they settle shows a group of trades by its winners until the dates pass. Dec 6,
+    2026: 34 event cards read "closed, 100% hit, +64%" and not one had reached its date; the swing cards read 66% hit
+    where those at their date had 53%. These numbers set a source's stake (`wagers.source_weight`), a card's trust
+    and the research finding that moves the swing target. Hits before the date are `early_hits`: they count on
+    their date. `count`, `filled`, `unfilled`, `waiting` and `void` are of every trade, as before."""
     if paper is None or paper.empty:
         return {"count": 0}
 
@@ -643,7 +706,9 @@ def paper_summary(paper: pd.DataFrame) -> dict:
     def stats(g: pd.DataFrame) -> dict:
         tracked, aside = int(len(g)), g[old_rules(g)]
         g = g[~old_rules(g)]
-        c = g[g["status"].isin(["hit", "expired"])]
+        done = matured(g)
+        c = g[g["status"].isin(["hit", "expired"]) & done]      # the record: filled, and at its date
+        early = g[(g["status"] == "hit") & ~done]               # hit before the date: counts on its date
         o = g[g["status"] == "open"]
         rc = c["return"].dropna().clip(upper=RETURN_CAP)
         ro = o["return"].dropna().clip(upper=RETURN_CAP)
@@ -662,6 +727,7 @@ def paper_summary(paper: pd.DataFrame) -> dict:
             "unfilled": int((g["status"] == "unfilled").sum()),
             "waiting": int((g["status"] == "waiting").sum()),
             "void": int((g["status"] == "void").sum()),
+            "early_hits": int(len(early)),
             "closed": int(len(c)),
             "hit_rate": round(float((c["status"] == "hit").mean()), 3) if len(c) else None,
             "avg_return_closed": round(float(rc.mean()), 4) if len(rc) else None,
@@ -676,7 +742,9 @@ def paper_summary(paper: pd.DataFrame) -> dict:
         ra = aside["return"].dropna().clip(upper=RETURN_CAP)
         out["set_aside"] = {"closed": int(len(aside)), "hits": int((aside["status"] == "hit").sum()),
                             "avg_return": round(float(ra.mean()), 4) if len(ra) else None}
-    # of the trades whose price got to the target, how many sold their whole size there (the gap the old rules hid)
+    # of the trades whose price got to the target, how many sold their whole size there (the gap the old rules hid).
+    # Over every trade, at its date or not: this describes what a touch was worth, it is not a rate of claims that
+    # came true and nothing is decided from it (a trade still running can only add to both numbers).
     if "touched" in paper:
         t = paper[paper["touched"].fillna(False).astype(bool) & ~old_rules(paper)]
         if len(t):
