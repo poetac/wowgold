@@ -29,3 +29,5 @@ measure of how scarce gold is, never as advice).
 Last full pass: 2026-11-27 (Claude session). Add to these files rather than rewriting them, and date new entries.
 Weekly passes: 2026-11-29 (scheduled session: web check, November's event studies in
 `scripts/november_events.py`, external findings `findings-2026-11-29.yaml`, none proposed).
+2026-12-06 (scheduled session: web check, nothing for the economy after Dec 4; the Dec 1 hotfix's event study in
+`scripts/hotfix_dec1.py`, external findings in `research/updates/20261206-1950.yaml`).

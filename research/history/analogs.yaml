@@ -560,3 +560,25 @@ forever:
       market_price_note: "the daily rows' market price (rescaled Auctionator days) read raid consumables +11% and
         resist-fire +27% over the same window; it overstates moves on deep books, so it is not used"
       reading: "on plan within the noise; most of the rise came on Nov 28-29"
+  # Added 2026-12-06 (weekly research session): the Dec 1 consumables hotfix. Log changes of the lowest listing,
+  # group median minus control median, 90% interval from resampling items.
+  # Reproduce: WOWGOLD_DATA=<copy of the data branch> python research/history/scripts/hotfix_dec1.py
+  hotfix_dec1_2026_12_01:
+    event: "hotfix-dec1-consumables (about 18:00 UTC Dec 1: food, drinks, bandages, healing potions restore 25% more)"
+    house: 114
+    made: '2026-12-06'
+    windows: {before: "market days Nov 28-30", after: "market days Dec 2-5", left_out: "Dec 1 (hours on both sides)"}
+    control: "consumables and trade goods with no raid tag, not named by the hotfix (n=721; price +4.7%, supply 0%)"
+    prior: "none (market_rule has no event response)"
+    food: {n: 162, price_vs_control: -0.046, lo90: -0.067, hi90: -0.035, supply_vs_control: -0.125,
+           sales_vs_control: 0.173, sales_lo90: 0.053, sales_hi90: 0.29}
+    drinks: {n: 30, price_vs_control: 0.033, lo90: -0.031, hi90: 0.12, supply_vs_control: -0.137, sales_vs_control: 0.115}
+    bandages: {n: 12, price_vs_control: -0.046, lo90: -0.063, hi90: -0.033, sales_vs_control: 0.223}
+    healing_potions: {n: 15, price_vs_control: -0.058, lo90: -0.098, hi90: 0.058, sales_vs_control: 0.13}
+    healing_vs_mana_potions: {n: 15, price_diff: -0.073, lo90: -0.228, hi90: 0.034}
+    mana_potions_not_named: {n: 9, price_vs_control: 0.015, superior_mana: 0.385, major_mana: 0.372}
+    inputs: {cloth_n: 6, cloth_price_vs_control: 0.011, meat_cooking_n: 69, meat_cooking_price_vs_control: -0.019}
+    sales_note: "the sales count changed method from market day Dec 1 (the buyer's order); the control shares it"
+    reading: "no price response; more units sold from supply that was already listed (food's listing fell 12%).
+      Cheap crafted goods absorb a demand bump without a price move; the potion rise of early December is the raid
+      run-up's (mana potions, which the hotfix did not name, led it)"

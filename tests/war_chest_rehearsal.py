@@ -102,6 +102,10 @@ def stage(data: Path, out: Path, repo: Path = REPO):
     (out / "repo").mkdir(parents=True)
     for d in ("config", "ledger", "research"):
         shutil.copytree(repo / d, out / "repo" / d)
+    # the repo's research updates waiting on the owner would take Nixxle's first posts (five a look) ahead of the
+    # wager cards, so the day would depend on whether an update is open: the rehearsal starts with none pending
+    shutil.rmtree(out / "repo" / "research" / "updates", ignore_errors=True)
+    (out / "repo" / "research" / "updates").mkdir()
     (out / "repo" / "site").symlink_to(repo / "site", target_is_directory=True)
     shutil.copytree(data, out / "data", ignore=shutil.ignore_patterns(".git"), symlinks=True)
     paths = Paths(repo=out / "repo", data=out / "data", cache=out / "cache", site_out=out / "site")

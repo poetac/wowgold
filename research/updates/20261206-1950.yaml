@@ -1,0 +1,651 @@
+created: '2026-12-06T19:50:43.374659+00:00'
+trigger: session
+data_as_of: '2026-12-06T19:04:00+00:00'
+findings:
+  - type: forecast_bias
+    title: 7-day forecasts run low by 8%
+    summary: 'Median error over 640 scored forecasts; 93% landed inside the 10-90% band (target: 80%). Accepting adds a correction
+      to the default drift.'
+    evidence:
+      h_days: 7.0
+      n: 640
+      median_log_err: 0.0806
+      coverage: 0.934
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.default
+        value: 0.0403
+        old:
+    confidence: 0.8
+    impact: medium
+    status: pending
+    id: R20261206-1950-01
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (24): Oil of Immolation, Powerful Seaforium Charge, Mageweave
+      Bandage and 21 more'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Oil of Immolation:
+          gold_day: 78.3
+          sold_day: 396.5
+          item: 8956
+        Powerful Seaforium Charge:
+          gold_day: 69.6
+          sold_day: 24.2
+          item: 18594
+        Mageweave Bandage:
+          gold_day: 52.9
+          sold_day: 1321.8
+          item: 8544
+        Beer Basted Boar Ribs:
+          gold_day: 49.1
+          sold_day: 122.8
+          item: 2888
+        Heavy Mageweave Bandage:
+          gold_day: 45.7
+          sold_day: 761.0
+          item: 8545
+        Lesser Troll's Blood Elixir:
+          gold_day: 44.9
+          sold_day: 1142.3
+          item: 3388
+        9-60 Battery Pack:
+          gold_day: 40.0
+          sold_day: 32.0
+          item: 274048
+        Elixir of Defense:
+          gold_day: 33.5
+          sold_day: 1052.3
+          item: 8951
+        Ez-Thro Dynamite:
+          gold_day: 32.9
+          sold_day: 299.6
+          item: 6714
+        Powerful Anti-Venom:
+          gold_day: 31.8
+          sold_day: 257.6
+          item: 19440
+        Bogling Root:
+          gold_day: 30.6
+          sold_day: 205.6
+          item: 5206
+        Medium Armor Kit:
+          gold_day: 29.1
+          sold_day: 661.6
+          item: 2313
+        Heavy Sharpening Stone:
+          gold_day: 28.5
+          sold_day: 1256.0
+          item: 2871
+        Elixir of Minor Fortitude:
+          gold_day: 27.8
+          sold_day: 4092.8
+          item: 2458
+        Large Seaforium Charge:
+          gold_day: 25.3
+          sold_day: 184.4
+          item: 4398
+        Scroll of Stamina IV:
+          gold_day: 24.8
+          sold_day: 233.7
+          item: 10307
+        Lean Venison:
+          gold_day: 22.8
+          sold_day: 770.8
+          item: 5480
+        Mithril Head Trout:
+          gold_day: 22.5
+          sold_day: 4688.8
+          item: 8364
+        Solid Weightstone:
+          gold_day: 22.3
+          sold_day: 998.2
+          item: 7965
+        Goldthorn Tea:
+          gold_day: 22.0
+          sold_day: 1118.0
+          item: 10841
+        Scroll of Agility III:
+          gold_day: 20.7
+          sold_day: 449.7
+          item: 4425
+        Tasty Lion Steak:
+          gold_day: 20.7
+          sold_day: 397.1
+          item: 3728
+        Undermine Clam Chowder:
+          gold_day: 20.6
+          sold_day: 1699.0
+          item: 16766
+        Explosive Sheep:
+          gold_day: 20.4
+          sold_day: 155.5
+          item: 4384
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Oil of Immolation | consumable | promoted automatically: about 78g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Powerful Seaforium Charge | device | promoted automatically: about 70g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Mageweave Bandage | bandage | promoted automatically: about 53g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Beer Basted Boar Ribs | food | promoted automatically: about 49g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Heavy Mageweave Bandage | bandage | promoted automatically: about 46g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: "Lesser Troll's Blood Elixir | elixir | promoted automatically: about 45g a day traded"
+      - op: universe_add
+        group: auto_promoted
+        line: '9-60 Battery Pack | consumable | promoted automatically: about 40g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Elixir of Defense | elixir | promoted automatically: about 33g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Ez-Thro Dynamite | device | promoted automatically: about 33g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Powerful Anti-Venom | consumable | promoted automatically: about 32g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Bogling Root | consumable | promoted automatically: about 31g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Medium Armor Kit | item_enhancement | promoted automatically: about 29g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Heavy Sharpening Stone | consumable | promoted automatically: about 29g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Elixir of Minor Fortitude | elixir | promoted automatically: about 28g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Large Seaforium Charge | device | promoted automatically: about 25g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Scroll of Stamina IV | consumable | promoted automatically: about 25g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Lean Venison | food | promoted automatically: about 23g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Mithril Head Trout | food | promoted automatically: about 23g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Solid Weightstone | consumable | promoted automatically: about 22g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Goldthorn Tea | food | promoted automatically: about 22g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Scroll of Agility III | consumable | promoted automatically: about 21g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Tasty Lion Steak | food | promoted automatically: about 21g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Undermine Clam Chowder | food | promoted automatically: about 21g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Explosive Sheep | device | promoted automatically: about 20g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261206-1950-02
+  - type: new_mover
+    title: 'Traded every day and not on the list: crafting materials (11): Tangy Clam Meat, Gold Power Core, Silithid Chitin
+      and 8 more'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Tangy Clam Meat:
+          gold_day: 73.4
+          sold_day: 11289.2
+          item: 5504
+        Gold Power Core:
+          gold_day: 54.1
+          sold_day: 1247.4
+          item: 10558
+        Silithid Chitin:
+          gold_day: 48.4
+          sold_day: 475.0
+          item: 20498
+        Blood of the Mountain:
+          gold_day: 48.3
+          sold_day: 53.6
+          item: 11382
+        Huge Venom Sac:
+          gold_day: 46.7
+          sold_day: 311.1
+          item: 19441
+        Long Tail Feather:
+          gold_day: 36.6
+          sold_day: 1216.1
+          item: 5116
+        Green Whelp Scale:
+          gold_day: 34.0
+          sold_day: 496.6
+          item: 7392
+        Heavy Silithid Carapace:
+          gold_day: 29.7
+          sold_day: 43.6
+          item: 20501
+        Black Whelp Scale:
+          gold_day: 22.7
+          sold_day: 629.2
+          item: 7286
+        Black Vitriol:
+          gold_day: 22.4
+          sold_day: 223.8
+          item: 9262
+        Crisp Spider Meat:
+          gold_day: 20.5
+          sold_day: 4103.7
+          item: 1081
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Tangy Clam Meat | farm_fish lowlevel_mat | promoted automatically: about 73g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Gold Power Core | endgame_crafting | promoted automatically: about 54g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Silithid Chitin | farm_leather | promoted automatically: about 48g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Blood of the Mountain | trade_goods | promoted automatically: about 48g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Huge Venom Sac | trade_goods | promoted automatically: about 47g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Long Tail Feather | farm_leather lowlevel_mat | promoted automatically: about 37g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Green Whelp Scale | farm_leather lowlevel_mat | promoted automatically: about 34g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Heavy Silithid Carapace | farm_leather | promoted automatically: about 30g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Black Whelp Scale | farm_leather lowlevel_mat | promoted automatically: about 23g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Black Vitriol | trade_goods | promoted automatically: about 22g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Crisp Spider Meat | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261206-1950-03
+  - type: new_mover
+    title: "Traded every day and not on the list: other goods (5): Blinding Powder, Dimensional Ripper - Everlook, Cuergo's
+      Treasure Map and 2 more"
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Blinding Powder:
+          gold_day: 44.3
+          sold_day: 3629.2
+          item: 5530
+        Dimensional Ripper - Everlook:
+          gold_day: 38.4
+          sold_day: 3.2
+          item: 18984
+        Cuergo's Treasure Map:
+          gold_day: 32.4
+          sold_day: 17.2
+          item: 9254
+        'Ultrasafe Transporter: Gadgetzan':
+          gold_day: 25.1
+          sold_day: 2.3
+          item: 18986
+        Dig Rat:
+          gold_day: 21.8
+          sold_day: 647.8
+          item: 5051
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Blinding Powder | | promoted automatically: about 44g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Dimensional Ripper - Everlook | | promoted automatically: about 38g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: "Cuergo's Treasure Map | | promoted automatically: about 32g a day traded"
+      - op: universe_add
+        group: auto_promoted
+        line: 'Ultrasafe Transporter: Gadgetzan | | promoted automatically: about 25g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Dig Rat | | promoted automatically: about 22g a day traded'
+    confidence: 0.55
+    impact: low
+    status: pending
+    id: R20261206-1950-04
+  - type: forever_only
+    title: "Forever-only goods trading daily, not on the list (19): Superior Mender's Potion, Waylaid Crate: Flowering Expert
+      Herbs, Mender's Potion and 16 more"
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Superior Mender's Potion:
+          gold_day: 28.6
+          item: 250948
+        'Waylaid Crate: Flowering Expert Herbs':
+          gold_day: 10.8
+          item: 248691
+        Mender's Potion:
+          gold_day: 10.2
+          item: 250946
+        Slimy Smoothie:
+          gold_day: 9.8
+          item: 249872
+        'Waylaid Crate: Artisan Parts':
+          gold_day: 9.8
+          item: 248713
+        Simple Flour:
+          gold_day: 9.7
+          item: 10284
+        Compact Critter Carrier:
+          gold_day: 9.4
+          item: 260807
+        No Slip SAF-T Padding:
+          gold_day: 9.2
+          item: 260796
+        'Waylaid Crate: Flowering Artisan Herbs':
+          gold_day: 9.1
+          item: 248696
+        'Waylaid Crate: Earthly Artisan Herbs':
+          gold_day: 8.4
+          item: 248695
+        SAF-T Copper Bomb:
+          gold_day: 7.9
+          item: 260793
+        Excitable Slime:
+          gold_day: 7.6
+          item: 275682
+        Lesser Frenzy Potion:
+          gold_day: 7.4
+          item: 250939
+        Tru-Trigger Frag Bomb:
+          gold_day: 7.1
+          item: 260809
+        Linen Reagent Bag:
+          gold_day: 6.2
+          item: 253664
+        Scroll of Cryoblast:
+          gold_day: 6.0
+          item: 217495
+        Twice-Spiced Raptor Slice:
+          gold_day: 5.6
+          item: 250077
+        Cookie's Feast:
+          gold_day: 5.6
+          item: 279957
+        Venomous Smoothie:
+          gold_day: 5.0
+          item: 249871
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Superior Mender's Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 29g
+          a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Flowering Expert Herbs | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 11g a day'
+      - op: universe_add
+        group: forever_new
+        line: Mender's Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - op: universe_add
+        group: forever_new
+        line: Slimy Smoothie | food | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Artisan Parts | consumable | Forever-only (not in Classic); found by the Forever watch at about
+          10g a day'
+      - op: universe_add
+        group: forever_new
+        line: Simple Flour | farm_fish lowlevel_mat | Forever-only (not in Classic); found by the Forever watch at about
+          10g a day
+      - op: universe_add
+        group: forever_new
+        line: Compact Critter Carrier | consumable | Forever-only (not in Classic); found by the Forever watch at about 
+          9g a day
+      - op: universe_add
+        group: forever_new
+        line: No Slip SAF-T Padding | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at 
+          about 9g a day
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Flowering Artisan Herbs | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 9g a day'
+      - op: universe_add
+        group: forever_new
+        line: 'Waylaid Crate: Earthly Artisan Herbs | consumable | Forever-only (not in Classic); found by the Forever watch
+          at about 8g a day'
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Copper Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - op: universe_add
+        group: forever_new
+        line: Excitable Slime | collectible | Forever-only (not in Classic); found by the Forever watch at about 8g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Lesser Frenzy Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 7g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Tru-Trigger Frag Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 7g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Linen Reagent Bag | bag | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - op: universe_add
+        group: forever_new
+        line: Scroll of Cryoblast | consumable | Forever-only (not in Classic); found by the Forever watch at about 6g a
+          day
+      - op: universe_add
+        group: forever_new
+        line: Twice-Spiced Raptor Slice | food | Forever-only (not in Classic); found by the Forever watch at about 6g a
+          day
+      - op: universe_add
+        group: forever_new
+        line: Cookie's Feast | consumable | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - op: universe_add
+        group: forever_new
+        line: Venomous Smoothie | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261206-1950-05
+  - type: classic_name_shift
+    title: "5 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
+      Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
+    summary: Forever renamed these Classic items, and some names now belong to a new item. The curated line follows the 
+      name, so its tags and note may describe the Classic item. A session checks each line (and adds the Classic item 
+      under its Forever name when it still matters). Accepting does nothing.
+    evidence:
+      lines:
+        - line: Elixir of Fortitude
+          classic_item: 3825
+          forever_name_of_that_item: Elixir of Lesser Fortitude
+          forever_items_with_this_name:
+            - 250334
+          note: ''
+        - line: Major Troll's Blood Elixir
+          classic_item: 3826
+          forever_name_of_that_item: Troll's Blood Elixir
+          forever_items_with_this_name:
+            - 20004
+          note: possible Forever name
+        - line: Elixir of Greater Defense
+          classic_item: 8951
+          forever_name_of_that_item: Elixir of Defense
+          forever_items_with_this_name:
+            - 13445
+          note: "Forever's name for item 13445 (Classic's Elixir of Superior Defense); Alchemy: 2 Stonescale Oil, 1 Sungrass,
+            1 Crystal V"
+        - line: Discolored Healing Potion
+          classic_item: 4596
+          forever_name_of_that_item: Minor Discolored Healing Potion
+          forever_items_with_this_name:
+            - 247240
+          note: Forever new
+        - line: Plated Armorfish
+          classic_item: 13890
+          forever_name_of_that_item: Raw Plated Armorfish
+          forever_items_with_this_name:
+            - 286152
+          note: Forever-only (not in Classic); found by the Forever watch at about 13g a day
+    patch:
+      - op: note
+        text: check curated lines whose Classic item was renamed
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261206-1950-06
+  - type: derived_tag
+    title: Core of Earth should carry hyjal_raid
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Core of Earth
+      tags:
+        - hyjal_raid
+    patch:
+      - op: universe_tag
+        name: Core of Earth
+        add:
+          - hyjal_raid
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261206-1950-07
+  - type: derived_tag
+    title: EZ-Thro Shell should carry raid_consumable
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: EZ-Thro Shell
+      tags:
+        - raid_consumable
+    patch:
+      - op: universe_tag
+        name: EZ-Thro Shell
+        add:
+          - raid_consumable
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261206-1950-08
+  - type: derived_tag
+    title: Essence of Air should carry hyjal_raid
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Essence of Air
+      tags:
+        - hyjal_raid
+    patch:
+      - op: universe_tag
+        name: Essence of Air
+        add:
+          - hyjal_raid
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261206-1950-09
+  - type: derived_tag
+    title: Legionite Bar should carry hyjal_raid
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Legionite Bar
+      tags:
+        - hyjal_raid
+    patch:
+      - op: universe_tag
+        name: Legionite Bar
+        add:
+          - hyjal_raid
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261206-1950-10
+  - type: derived_tag
+    title: Mithril Bar should carry hyjal_raid
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Mithril Bar
+      tags:
+        - hyjal_raid
+    patch:
+      - op: universe_tag
+        name: Mithril Bar
+        add:
+          - hyjal_raid
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261206-1950-11
+  - type: derived_tag
+    title: Truesilver Transformer should carry hyjal_raid
+    summary: It is a reagent of a consumable with that demand driver, so it should move with it.
+    evidence:
+      reagent: Truesilver Transformer
+      tags:
+        - hyjal_raid
+    patch:
+      - op: universe_tag
+        name: Truesilver Transformer
+        add:
+          - hyjal_raid
+    confidence: 0.5
+    impact: low
+    status: pending
+    id: R20261206-1950-12
+  - title: 'The Dec 1 hotfix moved sales, not prices: no prior for it'
+    summary: "Event study of Blizzard's Dec 1 hotfix (food, drinks, bandages and healing potions restore 25% more) on house
+      114, market days Nov 28-30 against Dec 2-5, lowest listing per item, against commodities with no raid tag (n=721, +5%).
+      Prices of the named goods did not rise: food -4% against the control (n=162, -6% to -3%), bandages -4% (n=12, -6% to
+      -3%), healing potions -6% (n=15, -9% to +6%), drinks +3% (n=30, -3% to +13%). What moved was quantity: listed food 12%
+      lower (-18% to -4%) while its counted sales rose 19% more than the control's (+5% to +34%; the sales count changed method
+      on Dec 1, which the control shares); drinks, bandages and healing potions sold 12-25% more, with ranges that cross zero.
+      Healing potions read 7% under mana potions, which share the raid run-up but not the hotfix (-20% to +3%). Their inputs
+      did not move either (cloth +1%, meat and cooking goods -2%). Cheap crafted goods met the extra demand from supply, so
+      the event needs no price prior; the change only writes the measured response into the event's notes so the forecast
+      and the raid study read potion moves after Dec 1 as the raid run-up, not the hotfix.\n"
+    evidence:
+      source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
+      study: research/history/scripts/hotfix_dec1.py (numbers in research/history/analogs.yaml, hotfix_dec1_2026_12_01)
+    confidence: 0.6
+    impact: low
+    patch:
+      - op: calendar_set
+        id: hotfix-dec1-consumables
+        field: notes
+        value: 'Mana potions not named. Recipes changed the same day (Pincer Bites, Skywall Souffle, SAF-T Tabs, SAF-T Copper
+          Bomb). Read with the raid run-up of Dec 9, which overlaps it. Measured Dec 6 (Nov 28-30 vs Dec 2-5, house 114, against
+          commodities with no raid tag): no price rise for the named goods (food and bandages -4%, healing potions -6%, drinks
+          +3%); listed food 12% lower, its sales up 19% against the control. No price prior.'
+    type: external
+    status: pending
+    id: R20261206-1950-13
