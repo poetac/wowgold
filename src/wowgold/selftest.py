@@ -162,6 +162,7 @@ def main() -> int:
     settings = Settings.load(paths)
     settings.raw["game"]["houses"]["hourly"] = [114]
     settings.raw["game"]["houses"]["daily_only"] = []
+    settings.raw["game"]["houses"]["watch"] = []    # the simulated API answers every house id: nothing to watch for
     store = Store(paths.data, paths.cache)
     store.add_items_meta(META)
     start = datetime(2026, 11, 26, 0, tzinfo=timezone.utc)

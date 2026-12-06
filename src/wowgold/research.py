@@ -745,6 +745,14 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     if refit:
         findings.append(refit)
     findings += find_calendar_checks(ctx["calendar"], now)
+    # the hour the Hardcore houses opened, as the collector saw it (hardcore.py): the calendar's date, for the owner
+    if ctx.get("hardcore_launch", True):
+        try:
+            from . import hardcore
+
+            findings += hardcore.find_launch(ctx)
+        except Exception as exc:  # noqa: BLE001 (a watch file that cannot be read must not stop the update)
+            print(f"hardcore launch skipped: {type(exc).__name__}: {exc}")
     findings += _measured_yields(ctx)
     findings += __import__("wowgold.research_costpush", fromlist=["find_cost_push"]).find_cost_push(ctx)
     # the lifecycle drifts of priors.yaml against what each tag's goods did on the API's days (tag_drift.py, test D1)

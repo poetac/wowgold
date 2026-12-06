@@ -118,7 +118,8 @@ current one, so those hours are gone), no Discord answers.
   Discord hears each problem once: "no snapshot for 4 hours" (`alerts.stale_hours`) while 2 hours remain before the
   gap passes 6 hours and its sales are lost (saying whether runs are still being started: then the collector or
   Blizzard is stuck, not the Mac), "collection is back" when it ends, a workflow failing 3 runs in a row, and "the
-  outside tick stopped" after an hour without one. It runs whenever Nixxle runs and the webhook is set, even with the
+  outside tick stopped" after an hour without one. It also says once that the Hardcore houses have opened (docs/DATA.md
+  "The Hardcore watch"). It runs whenever Nixxle runs and the webhook is set, even with the
   bot off. Without the outside tick, a gap while the Mac sleeps is seen only by GitHub's rare scheduled runs or by
   the outside check below.
   Run it by hand on a data checkout: `WOWGOLD_DATA=datastore wowgold health` (`--json`, `--strict` exits 1 on an alert).
@@ -179,5 +180,8 @@ weekly.
   commit run it.
 - **New Forever patch**: add the event to `config/calendar.yaml` (or accept the research finding), add new items to
   `config/universe.yaml` with tags, and check `docs/API_NOTES.md` still holds.
-- **Hardcore launch**: add houses 115/118 to `game.houses.daily_only` (or hourly) to study a fresh economy launch.
+- **Hardcore launch**: nothing to do by hand. The Hardcore watch (`game.houses.watch`; docs/DATA.md "The Hardcore
+  watch") notices the opening, collects 115, 112 and 118 from that hour, says so once on Discord, and the next
+  research update proposes the date for the calendar. Keep the opened houses in `watch`: moving one to `hourly` would
+  pool it into the analysis. `watch: []` turns the watch off and stops collecting them.
 - Tests: `pytest -q`. The addon test runs the addon in a mocked WoW API; update the mock when the addon uses new APIs.

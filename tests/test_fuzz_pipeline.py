@@ -118,6 +118,7 @@ def _settings(paths):
     s = Settings.load(paths)
     s.raw["game"]["houses"]["hourly"] = [114]
     s.raw["game"]["houses"]["daily_only"] = []
+    s.raw["game"]["houses"]["watch"] = []      # the simulated API answers every house id: nothing to watch for
     return s
 
 

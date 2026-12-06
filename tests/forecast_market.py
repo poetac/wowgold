@@ -62,6 +62,7 @@ def market() -> tuple[pd.DataFrame, pd.DataFrame, datetime]:
         settings = Settings.load(paths)
         settings.raw["game"]["houses"]["hourly"] = [114]
         settings.raw["game"]["houses"]["daily_only"] = []
+        settings.raw["game"]["houses"]["watch"] = []     # the simulated API answers every house id
         store = Store(paths.data, paths.cache)
         store.add_items_meta(META)
         sim = SimMarket(datetime(2026, 11, 26, 0, tzinfo=timezone.utc))

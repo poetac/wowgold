@@ -70,7 +70,12 @@ def refill(store: Store, settings, archives: Path, now: datetime | None = None, 
     keep_days = int(settings.get("tracking.hourly_keep_days", 30))
     cutoff = (datetime.fromisoformat(today) - timedelta(days=keep_days)).date().isoformat()
     primary = settings.primary_house
-    hourly_houses = set(settings.hourly_houses)
+    from . import hardcore
+    from .collect import OWN_MARKETS
+
+    hardcore.activate(settings, store)       # the launch houses that have opened get their hourly rows back too
+    hourly_houses = set(settings.hourly_collected)
+    launch = set(settings.launch_houses)
     compact = set(settings.compact_hourly_houses)
     gz_houses = set(settings.gzip_hourly_houses)
     tracked = _tracked(store)
@@ -114,7 +119,12 @@ def refill(store: Store, settings, archives: Path, now: datetime | None = None, 
         a = _read_archive(path)
         if a is None or a.empty:
             continue
-        a = a[a["item"].isin(want) & pd.to_numeric(a.get("qty"), errors="coerce").notna()]
+        a = a[pd.to_numeric(a.get("qty"), errors="coerce").notna()]
+        keep = a["item"].isin(want)
+        if house in launch:      # as collect_house writes them: each snapshot's biggest markets of the house itself too
+            value = pd.to_numeric(a["mkt"], errors="coerce") * pd.to_numeric(a["qty"], errors="coerce")
+            keep |= value.groupby(a["ts"].astype(str)).rank(method="first", ascending=False) <= OWN_MARKETS
+        a = a[keep]
         cols = COMPACT_HOURLY_COLUMNS if house in compact else HOURLY_COLUMNS
         a = a.reindex(columns=cols)
         for date, g in a.groupby(a["ts"].astype(str).str.slice(0, 10)):

@@ -25,6 +25,19 @@ game:
     # gzips each closed UTC day (Store.apply_retention); the primary's days stay plain CSV.
     hourly_compact: [111, 113, 120, 124, 116]
     daily_only: []            # houses with daily rollups only (none since Dec 2)
+    # The Hardcore watch (hardcore.py; docs/DATA.md "The Hardcore watch"). These houses are not open yet and the
+    # ruleset has no date. Once per snapshot hour the collector asks each of them, with two small requests, whether
+    # anything is listed. From the run that first sees a market in one they are collected every hour like the
+    # compact houses (state/hardcore.json says which), with no edit here: a new economy's first days can never be
+    # fetched later. No analysis reads them (not the cross-house prices, not the forecast, not the Arena) while they
+    # are in this list: moving one to `hourly` would. The order is the fetch order once they are open. An empty list
+    # turns the watch off, and stops collecting the houses that opened.
+    watch: [115, 112, 118]    # Hardcore: Horde, Alliance, Blackwater
+    watch_min_auctions: 100   # a house counts as open at this many auctions in one snapshot. Fewer is a test listing
+                              # or a glitch: written down, never collected. Once one house is open the others follow
+                              # at their first auction (the Blackwater book may stay thin for days)
+    watch_every_hours: 1      # snapshot hours between two looks while nothing is listed: 6 requests a look, about
+                              # 140 a day. 6 would be four looks a day, and up to six hours of the opening day lost
   fees:
     faction_cut: 0.05         # Horde/Alliance AH keep 5% of a sale
     neutral_cut: 0.15         # Blackwater keeps 15%

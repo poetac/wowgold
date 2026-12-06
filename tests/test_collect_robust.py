@@ -146,6 +146,7 @@ def _setup(tmp_path):
     settings = Settings.load(paths)
     settings.raw["game"]["houses"]["hourly"] = [114]
     settings.raw["game"]["houses"]["daily_only"] = []
+    settings.raw["game"]["houses"]["watch"] = []      # this fake answers every house id: nothing to watch for
     return paths, settings
 
 

@@ -31,7 +31,13 @@ def counts_newest_first(snap_ts: datetime) -> bool:
     return snap_ts >= NEWEST_FIRST_FROM
 SUSPECT_SHARE = 0.5     # a half with fewer than half of its previous auctions is suspect...
 SUSPECT_RUNS = 3        # ...until it stays that way for this many snapshots (then it's the new normal)
-FUTURE_SKEW_MIN = 10    # a Last-Modified further ahead of our clock than this is not believed (see collect_house)
+# ...but only a half that had this many. A house that has just opened (the Hardcore watch) lists a few hundred
+# auctions that swing by more than half in an hour, and a half of 3 item auctions bought out would cost the hour of
+# its 900 commodities. A broken half of a house this small miscounts few listings. Every house collected before the
+# watch lists over 17,000 auctions a half (Dec 6, 2026), so none of them is affected.
+SUSPECT_MIN = 1000
+FUTURE_SKEW_MIN = 10    # a Last-Modified further ahead of our clock than this is not believed (see snapshot_time)
+OWN_MARKETS = 600       # a house with no tracked list of its own keeps this many of its biggest markets by the hour
 
 
 def _count(r) -> int | None:
@@ -43,10 +49,14 @@ def _count(r) -> int | None:
 
 
 def suspect_reason(n_items: int | None, n_comm: int | None, prev: dict) -> str | None:
-    """Why this snapshot looks broken, or None. Compared with the previous good snapshot's counts."""
+    """Why this snapshot looks broken, or None. Compared with the previous good snapshot's counts; a half that had
+    fewer than SUSPECT_MIN auctions is not judged."""
     for name, n, key in (("item auctions", n_items, "n_items"), ("commodities", n_comm, "n_comm")):
-        before = prev.get(key)
-        if not before:
+        try:
+            before = int(prev.get(key) or 0)
+        except (TypeError, ValueError):     # a damaged count: nothing to compare with
+            continue
+        if before < SUSPECT_MIN:
             continue
         if n is None or n == 0:
             return f"{name} missing or empty (had {before})"
@@ -88,18 +98,35 @@ def _parse_http_date(value: str | None) -> datetime | None:
         return None
 
 
+def snapshot_time(r_items, r_comm, now: datetime) -> datetime:
+    """When a snapshot was taken: the newer Last-Modified of its two halves, to the minute; `now` when neither has one.
+    A Last-Modified ahead of our clock (a skewed server, a garbled header) would become the house's newest snapshot
+    time: every real snapshot after it would be "same-snapshot" and skipped until the clock caught up, and its rows
+    would go to a future market day. Such a stamp is not believed; the snapshot is dated now."""
+    stamps = [t for t in (_parse_http_date(r_items.last_modified), _parse_http_date(r_comm.last_modified)) if t]
+    stamps = [t for t in stamps if t <= now + timedelta(minutes=FUTURE_SKEW_MIN)]
+    return max(stamps or [now]).replace(second=0, microsecond=0)
+
+
+def biggest_markets(stats: pd.DataFrame, n: int = OWN_MARKETS) -> pd.Index:
+    """The `n` items with the most gold listed in this snapshot."""
+    return (stats["mkt"] * stats["qty"]).sort_values(ascending=False).head(n).index
+
+
 def collect_house(
     client: BlizzardClient, store: Store, settings: Settings, house: int, lm_state: dict, tracked: list[int] | set[int], force: bool = False,
-    vendor: dict[int, int] | None = None, names: dict[int, str] | None = None,
+    vendor: dict[int, int] | None = None, names: dict[int, str] | None = None, fetched: tuple | None = None,
 ) -> dict:
+    """`fetched`: the two answers (item auctions, commodities) when the caller already holds this snapshot. The
+    Hardcore watch has just downloaded a house the moment it sees it open: asking again would only risk losing it."""
     key = str(house)
     prev_lm = lm_state.get(key, {}) if not force else {}
     if not isinstance(prev_lm, dict):     # a hand-edited or damaged entry: start this house afresh, don't fail it forever
         prev_lm = {}
     ruleset = settings.ruleset_id
 
-    r_items = client.auctions(ruleset, house, if_modified_since=prev_lm.get("auctions"))
-    r_comm = client.commodities(ruleset, house, if_modified_since=prev_lm.get("commodities"))
+    r_items, r_comm = fetched or (client.auctions(ruleset, house, if_modified_since=prev_lm.get("auctions")),
+                                  client.commodities(ruleset, house, if_modified_since=prev_lm.get("commodities")))
     if r_items.not_modified and r_comm.not_modified:
         return {"house": house, "status": "unchanged"}
     # a full book needs both halves; refetch whichever half said "not modified"
@@ -124,12 +151,7 @@ def collect_house(
         log.warning("house %s: %s for %d snapshots in a row; accepting the new level", house, why, streak)
 
     now = now_utc()
-    stamps = [t for t in (_parse_http_date(r_items.last_modified), _parse_http_date(r_comm.last_modified)) if t]
-    # A Last-Modified ahead of our clock (a skewed server, a garbled header) would become the house's newest
-    # snapshot time: every real snapshot after it would be "same-snapshot" and skipped until the clock caught up,
-    # and its rows would go to a future market day. Such a stamp is not believed; the snapshot is dated now.
-    stamps = [t for t in stamps if t <= now + timedelta(minutes=FUTURE_SKEW_MIN)]
-    snap_ts = max(stamps or [now]).replace(second=0, microsecond=0)
+    snap_ts = snapshot_time(r_items, r_comm, now)
 
     prev, prev_ts = store.load_prev(house)
     if prev_ts is not None and prev_ts.tzinfo is None:
@@ -214,7 +236,7 @@ def collect_house(
         closed_day = str(rows["day"].iloc[0])
 
     hourly_rows = 0
-    if house in settings.hourly_houses:
+    if house in settings.hourly_collected:
         primary = house == settings.primary_house
         if tracked:
             # the tracked set is ordered (state/tracked.json), so a cap keeps its head; the primary keeps it whole
@@ -224,8 +246,12 @@ def collect_house(
             if not primary:
                 tl = tl[: int(settings.get("tracking.secondary_hourly_items", 300))]
             keep = stats.index.intersection(tl)
+            if house in settings.launch_houses:
+                # The tracked list was chosen on the primary house, a different and older economy. A house that has
+                # just opened also keeps its own biggest markets: every item while it lists fewer than OWN_MARKETS.
+                keep = keep.union(biggest_markets(stats))
         else:  # first run: no tracked set yet, keep the biggest markets so history starts immediately
-            keep = (stats["mkt"] * stats["qty"]).sort_values(ascending=False).head(600).index
+            keep = biggest_markets(stats)
         compact = not primary and house in settings.compact_hourly_houses
         hourly_rows = store.append_hourly(house, snap_ts, stats.loc[keep], sales, diff_gap,
                                           columns=COMPACT_HOURLY_COLUMNS if compact else None)
@@ -303,25 +329,46 @@ def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tra
     meta = apply_client_vendor(store.load_items_meta(), store)
     vendor = trusted_vendor(meta)
     names = {int(i): m.get("name") for i, m in meta.items() if m.get("name")}
+    from . import hardcore
     from .blizzard import BudgetExceeded
 
     results = []
     out_of_time = False
-    for house in settings.all_houses:
+
+    def collect(house: int, fetched: tuple | None = None) -> dict:
+        nonlocal out_of_time
         if out_of_time:
-            results.append({"house": house, "status": "skipped", "why": "time budget"})
-            continue
+            return {"house": house, "status": "skipped", "why": "time budget"}
         try:
-            res = collect_house(client, store, settings, house, lm_state, tracked, force=force, vendor=vendor, names=names)
+            return collect_house(client, store, settings, house, lm_state, tracked, force=force, vendor=vendor,
+                                 names=names, fetched=fetched)
         except BudgetExceeded:  # the API is slow today: keep what we have, the next run fetches the rest
             out_of_time = True
-            res = {"house": house, "status": "skipped", "why": "time budget"}
+            return {"house": house, "status": "skipped", "why": "time budget"}
         except Exception as exc:  # one bad house must not stop the others
             log.exception("house %s failed", house)
-            res = {"house": house, "status": "error", "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
-        results.append(res)
+            return {"house": house, "status": "error", "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+
+    for house in settings.all_houses:           # the houses the analysis reads, the primary first
+        results.append(collect(house))
+    # The Hardcore houses come after every other house, and the others' state is written first: a slow or failing
+    # Hardcore fetch costs them nothing. Houses that opened in an earlier run are collected like the rest; the ones
+    # still closed get one cheap look per snapshot hour (hardcore.watch), and a house that opens is collected at once.
+    store.write_json("state/last_modified.json", lm_state)
+    watch = None
+    try:
+        hardcore.activate(settings, store)
+        for house in settings.launch_houses:
+            results.append(collect(house))
+        if not out_of_time:
+            watch = hardcore.watch(client, store, settings, lm_state, results, collect, now_utc())
+    except Exception as exc:  # noqa: BLE001  the watch is an extra: it must never cost the run its snapshots
+        log.exception("hardcore watch failed")
+        store.warnings.append(f"hardcore watch: {type(exc).__name__}: {str(exc)[:160]}")
     store.write_json("state/last_modified.json", lm_state)
     report = {"ts": now_utc().isoformat(), "houses": results}
+    if watch:               # the last look at the houses that are not open yet (the health check shows it)
+        report["watch"] = watch
     if store.warnings:      # this Store is not the pipeline's: its warnings travel in the report (health "collect")
         report["warnings"] = store.warnings[-20:]
     store.write_json("state/collect_report.json", strip_private(report))   # the Status page between collections
