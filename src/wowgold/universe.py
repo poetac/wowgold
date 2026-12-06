@@ -42,6 +42,12 @@ class Entry:
     group: str = ""
 
 
+# A tag is one lowercase word with underscores (raid_consumable, farm_herb). A tag field with anything else in it is a
+# note written one column early ("Fel Crystal | Forever scarce (60); Mister Graphed 50g" made 16 tags such as "Mister",
+# "(60);" and "50g" on the market page, Dec 6, 2026): it is read as the note and reported by `wowgold config check`.
+TAG_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
 @dataclass
 class Universe:
     entries: list[Entry] = field(default_factory=list)
@@ -49,6 +55,7 @@ class Universe:
     by_name: dict[str, Entry] = field(default_factory=dict)
     name_to_ids: dict[str, list[int]] = field(default_factory=dict)
     id_to_entry: dict[int, Entry] = field(default_factory=dict)
+    problems: list[str] = field(default_factory=list)      # lines whose tag field is not tags (config check)
 
     @classmethod
     def load(cls, path: Path) -> "Universe":
@@ -60,9 +67,15 @@ class Universe:
                 parts = [p.strip() for p in str(line).split("|")]
                 name = parts[0]
                 tags = set(gtags)
-                if len(parts) > 1 and parts[1]:
-                    tags.update(parts[1].split())
                 note = parts[2] if len(parts) > 2 else ""
+                if len(parts) > 1 and parts[1]:
+                    words = parts[1].split()
+                    if all(TAG_RE.match(w) for w in words):
+                        tags.update(words)
+                    else:
+                        u.problems.append(f"{name}: '{parts[1]}' is not a list of tags (a note needs an empty tag field "
+                                          "first: 'Name | | note')")
+                        note = note or parts[1]
                 e = Entry(name=name, tags=tags, note=note, group=g.get("id", ""))
                 key = norm(name)
                 if key in u.by_name:  # merge duplicates across groups

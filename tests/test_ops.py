@@ -201,6 +201,33 @@ def test_config_check_and_site_check(tmp_path):
     assert check_site(site) == ["data/plan.json isn't valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))"]
 
 
+def test_a_note_in_the_tag_field_is_a_note_and_the_config_check_names_it(tmp_path):
+    # Dec 6, 2026: "Fel Crystal | Forever scarce (60); Mister Graphed 50g" put tags such as "Mister", "(60);" and "50g"
+    # on the market page: a field with anything but tag words in it is the note, and the check says so
+    import shutil
+
+    from wowgold.config import Paths
+    from wowgold.configcheck import check
+    from wowgold.universe import Universe
+
+    repo = tmp_path / "repo"
+    shutil.copytree(REPO / "config", repo / "config")
+    paths = Paths(repo=repo, data=tmp_path / "d", cache=tmp_path / "c", site_out=tmp_path / "s")
+    uni = repo / "config" / "universe.yaml"
+    text = uni.read_text(encoding="utf-8")
+    good = '"Fel Crystal | | Forever scarce (60); Mister Graphed 50g"'
+    assert good in text and check(paths) == []
+    uni.write_text(text.replace(good, '"Fel Crystal | Forever scarce (60); Mister Graphed 50g"'), encoding="utf-8")
+    u = Universe.load(uni)
+    fel = u.by_name["fel crystal"]
+    assert fel.tags == {"scarce_material", "endgame_crafting", "early_premium"}     # the group's tags, nothing else
+    assert fel.note == "Forever scarce (60); Mister Graphed 50g"
+    assert [e for e in check(paths) if "Fel Crystal" in e and "not a list of tags" in e]
+    # every curated tag is one lowercase word
+    assert all(t.replace("_", "").isalnum() and t == t.lower() for e in Universe.load(REPO / "config" / "universe.yaml").entries
+               for t in e.tags)
+
+
 def test_a_broken_config_leaves_a_reason_not_an_empty_site(tmp_path, monkeypatch):
     from wowgold import pipeline
 

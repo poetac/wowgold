@@ -228,7 +228,7 @@ groups:
       - "Bauxite | farm_ore | Forever scarce (45); Mister Graphed 20g"
       - "Pitchblende | farm_ore | Forever scarce (60); Mister Graphed 50g"
       - "Torbernite | farm_ore | Forever scarce (60); Mister Graphed 50g"
-      - "Fel Crystal | Forever scarce (60); Mister Graphed 50g"
+      - "Fel Crystal | | Forever scarce (60); Mister Graphed 50g"
       - "Pristine Leather | farm_leather | Forever scarce (25); Mister Graphed 5g"
       - "Pristine Hide | farm_leather | Forever scarce (45); Mister Graphed 20g"
       - "Pristine Scale | farm_leather raid_consumable | Forever scarce (60); Mister Graphed 50g"
@@ -444,7 +444,7 @@ groups:
   - id: forever_reputation
     tags: [rep_grind]
     items:
-      - "Sealed Journeyman's Writ | Forever: random crafting order for Durotar Supply and Logistics rep"
+      - "Sealed Journeyman's Writ | | Forever: random crafting order for Durotar Supply and Logistics rep"
       - "Sealed Expert's Writ"
       - "Sealed Artisan's Writ"
       - 'Blackmaw Pouch | | Forever: handed in to the Blackmaw furbolgs in Ursolan for reputation'
