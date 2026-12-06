@@ -57,24 +57,32 @@ def decide(past, static, state):  # past = every row up to and including the dec
   recorded and settled where `fills.py` can.
 - `qty`: units (for buy: wanted; the fill decides how many he got). `limit`: copper per unit, the highest he pays
   (buy) or his ask (post); NaN = at the market.
-- `score`: the trader's own ranking (optional), kept for the ranking grade (ic).
-- A trader with nothing to do returns an empty frame. Decisions are capped by `engine.py`: capital per trader per
-  hour (default 10g = 100000 copper, a setting), and at most 20 decisions per house per hour. The fill a snapshot
-  later spends no more than that capital (a buy at the market: at most 10% over the market value at the hour).
+- `score`: the trader's own ranking (optional), kept for the ranking grade (ic): the decision's strength on its own
+  side (a buy: higher = a rise more likely; a sell: higher = a fall more likely). The adapter gives a sell minus the
+  model's score.
+- A trader with nothing to do returns an empty frame. Decisions are capped by `engine.py`, buys and held-stock sides
+  (sell, post, vendor) apart: at most 20 of each per house per hour (each side's best scores), buys within capital
+  per trader per hour (default 10g = 100000 copper, a setting), held-stock decisions within a budget of the same
+  size (qty x the market value at the hour). The fill a snapshot later spends no more than that capital (a buy at
+  the market: at most 10% over the market value at the hour). A trader's own buys of a good in the 24 hours before
+  are taken off the front of the book it buys from (the data's books never lose them).
+- `REFIT = "day"` refits at the first decision hour at or after 10:00 UTC of each market day.
 - A trader knows the market only from the rows it is handed: every fit and decide call runs under `trader.guard`,
   and a trader that reads or lists files, reaches the engine's frames or the garbage collector's lists, or starts a
   process is dropped.
 
 The adapter `trader.from_score_model(model, top=0.1, hold=h)` turns a harness model (`score(past, static, state)`)
 into a trader: buy the top tenth where `fill` conditions hold, sell-signal the bottom tenth. The 12 frozen models and
-the known effects join the replay this way, unchanged.
+the known effects join the replay this way, unchanged. `trader.random_trader(seed, side="buy"|"sell")` draws one
+side from the same pool (the luck baseline of that side; `cli replay --nulls N` adds N of each).
 
 ## The ledger
 One row per decision: `trader, house, item, t` (decision hour), `side, qty, limit, score`, then from `fills.py`:
 `t_fill` (t + 1: a snapshot late, as the harness), `qty_filled, px_fill` (copper per unit paid), `t_exit`
 (t_fill + HOLD), `qty_sold, px_exit` (net of the cut), `pnl` (copper), `ret` (pnl / cost), `status`
-(`filled`, `partial`, `nofill`, `open` when t_exit is past the data, `unsold` part valued at the exit low, never above
-his ask nor, on a thin last book, above what he paid, less the cut and a haircut stated in fills.py). Settled rows never change; a replay writes a new ledger file with its code hash.
+(`filled`, `partial`, `nofill`, `open` when t_exit is past the data, `unsold` part valued at the lowest of the
+window's end low, its median low and his ask, never above twice what he paid nor, on a thin last book, above what he
+paid (a sell or post: the usual low), less the cut and a haircut stated in fills.py). Settled rows never change; a replay writes a new ledger file with its code hash.
 
 ## Grading (stats.py)
 Per trader and window: total pnl, pnl per hour of capital, hit rate, median ret, worst drawdown, number of trades,
@@ -85,3 +93,8 @@ autocorrelation of the trader's hourly pnl), a block-bootstrap range over market
 Across traders: CPCV over blocks of (market day x house group) with a one-day purge on each side of every test
 block; PBO (Bailey, Borwein, Lopez de Prado, Zhu 2015) over the paths; the deflated score of the best trader given
 the number tried (Bailey and Lopez de Prado 2014). These two decide promotion, not the best backtest.
+
+Each side is graded alone (red team, round 2): a trader's buy rows against the null traders' buy rows, its sell rows
+against their sell rows (the outcome's sign flipped, so a sell that sees a fall coming reads a positive ic); `post`
+and `vendor` rows against nulls of their own side, and without them reported but never promoted. `cli grade
+--archives DIR` reads the 6-hour outcome `y` from the archives for the ic.

@@ -180,3 +180,43 @@ def test_sr0_comes_from_the_nulls_not_from_the_candidates_real_differences():
     assert v < summ.loc[cand, "sr_hourly"].var()                # the candidates' spread is 0.9: not used
     summ.loc[nulls[:5], "sr_hourly"] = [0.5, -0.5, 0.3, -0.3, 0.0]
     assert S.null_sr_var(summ, nulls, cand) == pytest.approx((1.4826 * 0.4) ** 2)   # the lucky 9.0 does not set it
+
+
+def test_each_side_is_graded_against_nulls_of_its_own_side():
+    """Round 2: sell traders were graded against nulls that only bought. A buy pays the cut and the spread (its nulls
+    sit far below 0); a sell is graded against posting later (its nulls sit near 0). A sell trader with no edge beat
+    the buy nulls' bar by that friction alone; against the sell nulls it does not."""
+    buy_nulls = ledger(60, planted={i: -3000.0 for i in range(60)}, seed=5, prefix="null-buy-")
+    sell_nulls = ledger(60, seed=6, prefix="null-sell-").assign(side="sell")
+    cand = ledger(3, seed=7, prefix="cand").assign(side="sell")
+    buyer = ledger(2, planted={0: 1500.0, 1: -3000.0}, seed=8, prefix="buyer")
+    nulls = sorted(set(buy_nulls["trader"]) | set(sell_nulls["trader"]))
+    led = pd.concat([buy_nulls, sell_nulls, cand, buyer], ignore_index=True)
+    rep = S.promotion_report(led, null_traders=nulls, n_groups=8, boot=300)
+    assert set(rep["sides"]) == {"buy", "sell"}
+    tab = rep["table"]
+    sells = tab[tab["side"] == "sell"]
+    assert set(sells.index) == {"cand0", "cand1", "cand2"} and not sells["beats_null_bar"].any()
+    assert set(tab.loc[tab["side"] == "buy"].index) == {"buyer0", "buyer1"}
+    assert bool(tab.loc[(tab.index == "buyer0") & (tab["side"] == "buy"), "beats_null_bar"].iloc[0])
+    # graded against the buy nulls (the old, mixed grading) the no-edge sell traders cleared the bar
+    old = S.promotion_side(pd.concat([buy_nulls, cand]), null_traders=sorted(set(buy_nulls["trader"])),
+                           n_groups=8, boot=300)
+    assert old["table"]["beats_null_bar"].all()
+    # a post side with no nulls of its own is reported, never promoted
+    post = ledger(2, planted={0: 5000.0, 1: 5000.0}, seed=9, prefix="poster").assign(side="post")
+    rep = S.promotion_report(pd.concat([led, post]), null_traders=nulls, n_groups=8, boot=300)
+    assert "post" in rep["sides"] and not rep["sides"]["post"]["table"]["passes"].any()
+    assert any("never promoted" in x for x in rep["lines"])
+
+
+def test_the_sell_sides_ic_reads_a_fall_coming_as_positive():
+    led = pd.concat([ledger(2, seed=10 + i, prefix="s").assign(side="sell", item=i) for i in range(6)],
+                    ignore_index=True)                                 # six goods a (house, hour): the ic's groups
+    rng = np.random.default_rng(0)
+    led["y"] = rng.normal(size=len(led))
+    led["score"] = -led["y"] + rng.normal(0, 0.1, len(led))        # a sell's score is its strength: high = a fall
+    nl = ledger(4, seed=11, prefix="null-sell-").assign(side="sell", y=0.0)
+    rep = S.promotion_report(pd.concat([led, nl], ignore_index=True), null_traders=list(nl["trader"].unique()),
+                             n_groups=8, boot=100)
+    assert (rep["table"]["ic"] > 0.9).all()

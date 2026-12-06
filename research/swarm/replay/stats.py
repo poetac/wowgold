@@ -515,11 +515,56 @@ def max_null_bar(null_scores, n: int, q: float = 0.95, draws: int = 20000, seed:
 # ---------------------------------------------------------------------------------------------------------------
 # the report
 
+SIDES = ("buy", "sell", "post", "vendor")
+GRADED = ("buy", "sell")        # sides a candidate can be promoted on (against null traders of the same side)
+
+
 def promotion_report(ledger: pd.DataFrame, null_traders=(), window=None, n_trials: int | None = None,
                      house_groups: dict | None = None, n_groups: int | None = None, k_test: int = 2,
                      purge_days: int = 1, score: str = "mean_hourly", dsr_min: float = 0.95, pbo_max: float = 0.2,
                      top: int = 15, outcome: str = "y", boot: int = 2000, seed: int = 0) -> dict:
-    """Everything the promotion decision needs, for the candidates (every trader not in `null_traders`).
+    """The promotion report, side by side (red team, round 2: sell traders were graded against nulls that only
+    bought). Each side of the ledger is graded alone (`promotion_side`): a trader's buy rows against the null
+    traders' buy rows, its sell rows against their sell rows (the outcome's sign flipped for sells, so a sell that
+    sees a fall coming reads a positive ic). `post` and `vendor` rows are graded against nulls of their own side
+    when there are any and are otherwise reported but never promoted; so is a side with fewer than two nulls.
+    With one side in the ledger this is `promotion_side` of it (plus "sides"). With several: "table" and "summary"
+    stack the sides (a `side` column, the trader as index), "lines" are each side's lines under its name, "sides"
+    holds each side's full report, and "cpcv", "pbo", "best", "bar" are the buy side's (else the first side's)."""
+    side = ledger["side"].astype(str) if "side" in ledger else pd.Series("buy", index=ledger.index)
+    present = [x for x in SIDES if (side == x).any()] + sorted(set(side) - set(SIDES))
+    reps = {}
+    for sd in present:
+        sub = ledger[side == sd]
+        if outcome in sub and sd != "buy":
+            sub = sub.assign(**{outcome: -pd.to_numeric(sub[outcome], errors="coerce")})
+        tr = set(sub["trader"])
+        nl = [t for t in null_traders if t in tr]
+        if not (tr - set(nl)):
+            continue
+        promote = len(nl) >= 2               # post and vendor have no nulls of their own yet: never promoted
+        reps[sd] = promotion_side(sub, nl, window, n_trials, house_groups, n_groups, k_test, purge_days, score,
+                                  dsr_min, pbo_max, top, outcome, boot, seed, promote=promote)
+    if not reps:
+        raise ValueError("no candidate rows")
+    if len(reps) == 1:
+        (sd, r), = reps.items()
+        return {**r, "sides": reps, "table": r["table"].assign(side=sd)}
+    main = reps.get("buy") or next(iter(reps.values()))
+    lines = []
+    for sd, r in reps.items():
+        lines += [f"[{sd}] {x}" for x in r["lines"]]
+    table = pd.concat([r["table"].assign(side=sd) for sd, r in reps.items()])
+    summ = pd.concat([r["summary"].assign(side=sd) for sd, r in reps.items()])
+    return {**main, "table": table, "summary": summ, "lines": lines, "sides": reps}
+
+
+def promotion_side(ledger: pd.DataFrame, null_traders=(), window=None, n_trials: int | None = None,
+                   house_groups: dict | None = None, n_groups: int | None = None, k_test: int = 2,
+                   purge_days: int = 1, score: str = "mean_hourly", dsr_min: float = 0.95, pbo_max: float = 0.2,
+                   top: int = 15, outcome: str = "y", boot: int = 2000, seed: int = 0, promote: bool = True) -> dict:
+    """Everything the promotion decision needs, for the candidates (every trader not in `null_traders`), on one
+    side's rows. promote=False: reported, never promoted (`passes` False).
 
     A candidate passes when (1) its deflated score (n_obs = effective readings, n_trials = candidates or the count
     given) is >= dsr_min, (2) its `score` beats the best-of-N bar of the null traders (N = number of candidates),
@@ -550,13 +595,15 @@ def promotion_report(ledger: pd.DataFrame, null_traders=(), window=None, n_trial
     best = deflate_best(cand, n_trials=n, sr_var=var)
     pbo_ok = bool(cv["pbo_purged"] <= pbo_max)
     cand = cand.assign(passes=(cand["dsr"] >= dsr_min) & (cand["beats_null_bar"] == True)   # noqa: E712
-                       & (cand["boot_day_lo"] > 0) & pbo_ok)
+                       & (cand["boot_day_lo"] > 0) & pbo_ok & promote)
     cols = ["n_decisions", "n_filled", "pnl", "mean_hourly", "boot_day_lo", "boot_day_hi", "boot_dayhouse_lo",
             "boot_dayhouse_hi", "hit_rate", "median_ret", "max_drawdown", "ic", "hours", "active_hours", "tau",
             "n_eff", "t_eff", "dsr", "beats_null_bar", "passes"]
     table = cand.sort_values(score, ascending=False)[[c for c in cols if c in cand]].head(top)
 
-    chosen = pd.Series([t for c in cv["splits"]["chosen"] for t in c]).value_counts()
+    spl = cv["splits"]
+    chosen = pd.Series([t for c in spl["chosen"] for t in c] if "chosen" in spl else [], dtype=object).value_counts()
+    oos_med = spl["oos_median_all"].mean() if "oos_median_all" in spl else float("nan")
     lines = [
         f"{len(cand)} candidates and {len(nulls)} null traders over {int(s['hours'].iloc[0])} hours; "
         f"deflation counts {n} tries.",
@@ -574,9 +621,11 @@ def promotion_report(ledger: pd.DataFrame, null_traders=(), window=None, n_trial
         f"Choosing the best on the other blocks: purged CPCV over {len(cv['blocks'])} (day, house group) blocks, "
         f"{len(cv['splits'])} splits, PBO {cv['pbo_purged']:.2f} (0.5 = the choice learned nothing); by days without "
         f"purge (CSCV) {cs['pbo']:.2f}. The chosen trader's out-of-sample block pnl averages {cv['oos_mean']:.0f} "
-        f"copper against a median trader's {cv['splits']['oos_median_all'].mean():.0f}.",
+        f"copper against a median trader's {oos_med:.0f}.",
         "Most chosen in training: " + ", ".join(f"{t} ({k}x)" for t, k in chosen.head(5).items()) + ".",
         (f"{int(cand['passes'].sum())} candidate(s) pass all four tests: " + ", ".join(map(str, cand.index[cand['passes']][:10]))
          if cand["passes"].any() else "No candidate passes all four tests: nothing is promoted") + ".",
     ]
+    if not promote:
+        lines.insert(-1, "No null traders of this side: reported, never promoted.")
     return {"table": table, "lines": lines, "summary": s, "cpcv": cv, "pbo": cs, "best": best, "bar": bar}

@@ -11,19 +11,22 @@ Hour by hour, from the data's first hour + harness.WARMUP to its last (or the `h
     (TraderError; with on_error="skip" it is dropped with a warning and named in ledger.attrs["failed"]), and the next
     trader gets a fresh cut;
   - fit(history, static) gets the rows with t - WINDOW <= t' < t (strictly before the hour), at the first decision hour,
-    then per REFIT: "hour" every hour, "day" at every 10:00 UTC (a market day's start), None never again. A first fit
+    then per REFIT: "hour" every hour, "day" at the first decision hour at or after 10:00 UTC of each market day (a
+    missing 10:00 snapshot no longer skips the day's refit: red team, round 2), None never again. A first fit
     that raises while its window still reaches back before the data's first hour is not a failure: the trader sits
     those hours out (no decisions) and is fitted again the next hour, until its window is full;
   - every fit and decide call runs inside trader.guard: a trader that reads or lists a file outside the Python
     installation, reaches a caller's frame (where the engine keeps every row, the later ones too) or the garbage
     collector's lists, or starts a process, is dropped (TraderError, or with on_error="skip" named in
     ledger.attrs["failed"]), even when it caught the error itself (red team, Dec 6). guard=False turns it off;
-  - decide(past, static, state) answers; the answer is checked (trader.clean_decisions) and capped: at most
-    `max_per_house` decisions per house (the trader's best by score, NaN last, ties in its own order), then buys within
-    `capital` copper for the hour, taken in turn by rank inside each house (every house's best, then every house's
-    second, ...), the buy that crosses the line cut down to the units that still fit. A buy's cost is qty x limit, or
-    qty x the market value at the hour when limit is NaN (at the market). A buy of a good not listed at the hour
-    costs nothing here (it cannot fill).
+  - decide(past, static, state) answers; the answer is checked (trader.clean_decisions) and capped (`cap`): buys and
+    held-stock decisions (sell, post, vendor) apart, at most `max_per_house` of each per house (each side's best by
+    score, NaN last, ties in its own order: a score is the decision's strength on its side), then the buys within
+    `capital` copper for the hour and the held-stock decisions within a budget of the same size (qty x the market
+    value at the hour: a trader cannot grade a sell on a holding it claims without limit), each taken in turn by rank
+    inside each house (every house's best, then every house's second, ...), the decision that crosses the line cut
+    down to the units that still fit. A buy's cost is qty x limit, or qty x the market value at the hour when limit
+    is NaN (at the market). A buy of a good not listed at the hour costs nothing here (it cannot fill).
 Then `settle(decisions, df)` (fills.settle with the deposit base of `deposit_base(static)` unless another is given)
 prices every decision; the ledger is its answer
 in the columns of SPEC "The ledger". The decisions handed to settle carry a `hold` column (the trader's HOLD).
@@ -151,29 +154,12 @@ def decision_hours(df: pd.DataFrame, hours=None) -> list[int]:
 
 
 # ---------------------------------------------------------------------------------------------- caps
-def cap(d: pd.DataFrame, mkt: pd.Series, capital: float = CAPITAL, max_per_house: int = MAX_PER_HOUSE) -> pd.DataFrame:
-    """At most `max_per_house` decisions per house (best score first, NaN last, ties in the trader's order), then the
-    buys within `capital`, taken by rank inside each house in turn; the crossing buy is cut down to what fits."""
-    if d.empty:
-        return d
-    d = d.reset_index(drop=True)
-    sc = d["score"].to_numpy(float)
-    order = np.lexsort((np.arange(len(d)), np.where(np.isfinite(sc), -sc, np.inf)))   # best first, stable
-    d = d.iloc[order].reset_index(drop=True)
-    rank = d.groupby("house").cumcount().to_numpy()
-    keep = rank < max_per_house
-    d, rank = d[keep].reset_index(drop=True), rank[keep]
-    d = d.iloc[np.lexsort((np.arange(len(d)), rank))].reset_index(drop=True)
-    buy = (d["side"] == "buy").to_numpy()
-    if not buy.any():
-        return d
-    lim = d["limit"].to_numpy(float)
-    px = mkt.reindex(pd.MultiIndex.from_arrays([d["house"].to_numpy(), d["item"].to_numpy()])).to_numpy(float)
-    px = np.where(np.isfinite(lim), lim, px)
-    px = np.where(np.isfinite(px), px, 0.0)
-    qty = d["qty"].to_numpy(float).copy()
-    left, drop = float(capital), np.zeros(len(d), bool)
-    for i in np.flatnonzero(buy):
+def _within(d: pd.DataFrame, rows: np.ndarray, px: np.ndarray, qty: np.ndarray, budget: float,
+            drop: np.ndarray) -> None:
+    """Take `rows` in turn within `budget` copper (qty x px each); the crossing one is cut down to the whole units that
+    still fit, a row that fits no unit is dropped (in place on qty and drop)."""
+    left = float(budget)
+    for i in rows:
         cost = qty[i] * px[i]
         if cost <= left:
             left -= cost
@@ -183,6 +169,44 @@ def cap(d: pd.DataFrame, mkt: pd.Series, capital: float = CAPITAL, max_per_house
             qty[i], left = fit, left - fit * px[i]
         else:
             drop[i] = True
+
+
+def cap(d: pd.DataFrame, mkt: pd.Series, capital: float = CAPITAL, max_per_house: int = MAX_PER_HOUSE,
+        held: float | None = None) -> pd.DataFrame:
+    """Buys and held-stock decisions (sell, post, vendor) are capped apart (red team, round 2: one cap over both sides
+    kept the adapter's sells, which carry the lowest scores, out of the ledger):
+      - at most `max_per_house` buys and `max_per_house` held-stock decisions per house, each side's best score first
+        (NaN last, ties in the trader's order): a score is the decision's strength on its own side;
+      - the buys within `capital`, taken by rank inside each house in turn; a buy costs qty x limit, or qty x the
+        market value at the hour when limit is NaN; a buy of a good not listed at the hour costs nothing here (it
+        cannot fill);
+      - the held-stock decisions within `held` (default: `capital`): qty x the market value at the hour (x the ask
+        when the good has no row then; neither: dropped), so a trader cannot claim more stock than that budget to
+        grade a sell on.
+    The crossing decision is cut down to the units that still fit."""
+    if d.empty:
+        return d
+    held = capital if held is None else held
+    d = d.reset_index(drop=True)
+    sc = d["score"].to_numpy(float)
+    order = np.lexsort((np.arange(len(d)), np.where(np.isfinite(sc), -sc, np.inf)))   # best first, stable
+    d = d.iloc[order].reset_index(drop=True)
+    is_buy = (d["side"] == "buy").to_numpy()
+    rank = d.groupby([d["house"].to_numpy(), is_buy]).cumcount().to_numpy()
+    keep = rank < max_per_house
+    d, rank = d[keep].reset_index(drop=True), rank[keep]
+    d = d.iloc[np.lexsort((np.arange(len(d)), rank))].reset_index(drop=True)
+    buy = (d["side"] == "buy").to_numpy()
+    lim = d["limit"].to_numpy(float)
+    m = mkt.reindex(pd.MultiIndex.from_arrays([d["house"].to_numpy(), d["item"].to_numpy()])).to_numpy(float)
+    qty = d["qty"].to_numpy(float).copy()
+    drop = np.zeros(len(d), bool)
+    px = np.where(np.isfinite(lim), lim, m)
+    px = np.where(np.isfinite(px), px, 0.0)
+    _within(d, np.flatnonzero(buy), px, qty, capital, drop)
+    hv = np.where(np.isfinite(m), m, lim)
+    drop |= ~buy & ~(np.isfinite(hv) & (hv > 0))
+    _within(d, np.flatnonzero(~buy & ~drop), np.where(np.isfinite(hv), hv, 0.0), qty, held, drop)
     d["qty"] = qty
     return d[~drop].reset_index(drop=True)
 
@@ -193,6 +217,7 @@ def _run_share(rows: Rows, traders: list, static: dict, hours: list[int], capita
     """Every trader of the share through every hour: (decision frames, failures {name: message}, seconds per trader)."""
     states = [None] * len(traders)
     fitted = [False] * len(traders)
+    fit_day = [None] * len(traders)          # the market day of the last fit (REFIT "day")
     alive = [True] * len(traders)
     out, failed, secs = [], {}, {tr.name: 0.0 for tr in traders}
 
@@ -207,7 +232,8 @@ def _run_share(rows: Rows, traders: list, static: dict, hours: list[int], capita
             if not alive[i]:
                 continue
             t0 = time.perf_counter()
-            if tr.fit is not None and (not fitted[i] or tr.refit == "hour" or (tr.refit == "day" and t % 24 == DAY_START)):
+            day = (t - DAY_START) // 24
+            if tr.fit is not None and (not fitted[i] or tr.refit == "hour" or (tr.refit == "day" and fit_day[i] != day)):
                 hist = rows.history(t, tr.window)
                 with T.guard(tr.name, on=guard) as g:
                     try:
@@ -225,6 +251,7 @@ def _run_share(rows: Rows, traders: list, static: dict, hours: list[int], capita
                     fail(i, f"{tr.name}: fit at t={t} raised {type(e).__name__}: {e}")
                     continue
                 fitted[i] = True
+                fit_day[i] = day
                 if not rows.history_untouched(t, tr.window, hist):
                     fail(i, f"{tr.name}: fit at t={t} wrote into the history it was handed")
                     continue

@@ -131,6 +131,7 @@ _DENY = {"sys._getframe", "sys._getframemodulename", "sys._current_frames", "sys
 _FRAME_ATTRS = {"tb_frame", "gi_frame", "cr_frame", "ag_frame", "f_back", "gi_yieldfrom", "cr_await", "f_locals",
                 "f_globals", "__globals__", "f_builtins"}
 _FRAME_EVENTS = {"sys._getframe", "sys._getframemodulename"}
+_LIST = {"os.listdir", "os.scandir"}
 
 
 def _roots() -> tuple:
@@ -151,11 +152,34 @@ def _library_frame(f) -> bool:
     me = os.path.realpath(__file__)
     while f is not None:
         fn = os.path.realpath(f.f_code.co_filename) if f.f_code.co_filename else ""
+        if lib and fn.startswith(lib):          # site-packages can sit inside the standard library's folder
+            return True
         if fn == me or fn.startswith(std) or f.f_code.co_filename.startswith("<frozen"):
             f = f.f_back
             continue
-        return bool(lib) and fn.startswith(lib)
+        return False
     return False
+
+
+def _lib_path(fn) -> bool:
+    """A file name inside site-packages / dist-packages (library code)."""
+    if not isinstance(fn, (str, bytes, os.PathLike)):
+        return False
+    _G["busy"] = True
+    try:
+        rp = os.path.realpath(os.fsdecode(fn))
+    finally:
+        _G["busy"] = False
+    lib = tuple(r for r in _roots() if "site-packages" in r or "dist-packages" in r)
+    return bool(lib) and rp.startswith(lib)
+
+
+def _caller_is_library() -> bool:
+    _G["busy"] = True
+    try:
+        return _library_frame(sys._getframe(2))
+    finally:
+        _G["busy"] = False
 
 
 def _audit(event: str, args) -> None:
@@ -168,11 +192,28 @@ def _audit(event: str, args) -> None:
             _G["busy"] = True
             try:
                 rp = os.path.realpath(os.fsdecode(path))
+                is_dir = os.path.isdir(rp)
             finally:
                 _G["busy"] = False
             writes = isinstance(mode, str) and any(c in mode for c in "wax+")
             if writes or not rp.startswith(_roots()):
-                breach = f"opened {rp!r}"
+                if not (not writes and is_dir and _caller_is_library()):      # a library listing a folder: names only
+                    breach = f"opened {rp!r}"
+    elif event in _LIST and _caller_is_library():
+        return                    # a library's import machinery lists the folders on sys.path (names, no data)
+    elif event.startswith("ctypes."):
+        # a library's own ctypes calls (LightGBM hands numpy buffers to its C library: ctypes.addressof, dlopen,
+        # call_function) are let through; ctypes from the trader's own code is a breach (round 2: the owner allowed
+        # gradient-boosted learners)
+        if not _caller_is_library():
+            breach = f"used {event}"
+    elif event in ("compile", "code.__new__") or (event == "object.__setattr__" and len(args) > 1
+                                                  and args[1] == "__code__") or event == "marshal.loads":
+        # code made by the trader under a library's file name would pass for library code above: a breach
+        fn = args[1] if event in ("compile", "code.__new__") and len(args) > 1 else None
+        if event == "object.__setattr__" or event == "marshal.loads" or _lib_path(fn):
+            if not _caller_is_library():
+                breach = f"used {event}" + (f" as {fn!r}" if fn else "")
     elif event in _DENY or (event == "object.__getattr__" and len(args) > 1 and args[1] in _FRAME_ATTRS):
         what = args[1] if event == "object.__getattr__" else event
         if event in _FRAME_EVENTS or event == "object.__getattr__":
@@ -304,20 +345,26 @@ def _qty(pool: pd.DataFrame, stake: float) -> np.ndarray:
     return np.maximum(1.0, np.minimum(pool["d5"].to_numpy(float), np.floor(stake / pool["mkt"].to_numpy(float))))
 
 
-def _pick(pool: pd.DataFrame, score: np.ndarray, top: float, stake: float, sell: bool) -> pd.DataFrame:
-    """Per house, among rows with a score: buy the top `top` share where fill holds, sell-signal the bottom share."""
+def _pick(pool: pd.DataFrame, score: np.ndarray, top: float, stake: float, sell: bool, buy: bool = True) -> pd.DataFrame:
+    """Per house, among rows with a score: buy the top `top` share where fill holds, sell-signal the bottom share.
+    A sell's score is its strength, minus the model's score (the lowest score is the strongest sell): the engine keeps
+    each side's best scores (red team, round 2: with the raw scores the sells ranked last and the cap dropped them)."""
     p = pool.assign(score=score)
     p = p[np.isfinite(p["score"].to_numpy(float))]
     if p.empty:
         return empty_decisions()
     pct = p.groupby("house")["score"].rank(pct=True, method="average").to_numpy()
-    buy = p[(pct > 1 - top) & p["fill"].to_numpy()]
-    parts = [pd.DataFrame({"house": buy["house"], "item": buy["item"], "side": "buy", "qty": _qty(buy, stake),
-                           "limit": np.nan, "score": buy["score"]})]
+    parts = []
+    if buy:
+        b = p[(pct > 1 - top) & p["fill"].to_numpy()]
+        parts.append(pd.DataFrame({"house": b["house"], "item": b["item"], "side": "buy", "qty": _qty(b, stake),
+                                   "limit": np.nan, "score": b["score"]}))
     if sell:
         lo = p[pct <= top]
         parts.append(pd.DataFrame({"house": lo["house"], "item": lo["item"], "side": "sell", "qty": 1.0,
-                                   "limit": np.nan, "score": lo["score"]}))
+                                   "limit": np.nan, "score": -lo["score"]}))
+    if not parts:
+        return empty_decisions()
     return pd.concat(parts, ignore_index=True)
 
 
@@ -367,10 +414,16 @@ def known_trader(effect: str, top: float = 0.1, hold: int = 6, stake: float = ST
     return from_score_model(H.KNOWN[effect], top=top, hold=hold, stake=stake)
 
 
-def random_trader(seed: int, top: float = 0.1, hold: int = 6, stake: float = STAKE, sell: bool = True) -> Trader:
+def random_trader(seed: int, top: float = 0.1, hold: int = 6, stake: float = STAKE, sell: bool = True,
+                  side: str | None = None) -> Trader:
     """The luck baseline: the adapter's buys and sells drawn from the same pool with a random score. The draw at hour t
-    depends on (seed, t) and the pool only."""
+    depends on (seed, t) and the pool only. `side` "buy" (NAME null-buy-<seed>-<hold>h) or "sell" (null-sell-...,
+    one unit a sell, as the adapter) draws one side only: each side of a candidate is graded against its own nulls
+    (red team, round 2); None draws both (null-random-...)."""
     seed = int(seed)
+    if side not in (None, "buy", "sell"):
+        raise TraderError(f"a random trader's side is 'buy', 'sell' or None, got {side!r}")
+    do_buy, do_sell = side in (None, "buy"), (side is None and sell) or side == "sell"
 
     def decide(past, static, state):
         pool = _now_pool(past)
@@ -380,10 +433,11 @@ def random_trader(seed: int, top: float = 0.1, hold: int = 6, stake: float = STA
         rng = np.random.default_rng([seed, t])
         order = np.lexsort((pool["item"].to_numpy(), pool["house"].to_numpy()))   # the draw does not hang on row order
         pool = pool.iloc[order].reset_index(drop=True)
-        return _pick(pool, rng.random(len(pool)), top, stake, sell)
+        return _pick(pool, rng.random(len(pool)), top, stake, do_sell, do_buy)
 
-    return Trader(name=f"null-random-{seed}-{hold}h", family="null", hold=hold, refit=None, window=1, decide=decide,
-                  spec=("random", seed, top, hold, stake, sell))
+    name = f"null-random-{seed}-{hold}h" if side is None else f"null-{side}-{seed}-{hold}h"
+    return Trader(name=name, family="null", hold=hold, refit=None, window=1, decide=decide,
+                  spec=("random", seed, top, hold, stake, sell, side))
 
 
 def build(spec: tuple) -> Trader:
@@ -398,8 +452,8 @@ def build(spec: tuple) -> Trader:
         _, path, top, hold, refit, window, stake, sell, name, family = spec
         return from_score_model(path, top, hold, refit, window, stake, sell, name, family)
     if kind == "random":
-        _, seed, top, hold, stake, sell = spec
-        return random_trader(seed, top, hold, stake, sell)
+        _, seed, top, hold, stake, sell, *rest = spec
+        return random_trader(seed, top, hold, stake, sell, rest[0] if rest else None)
     raise TraderError(f"unknown trader spec {spec!r}")
 
 

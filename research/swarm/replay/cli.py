@@ -6,8 +6,9 @@
     PYTHONPATH=src python research/swarm/replay/cli.py grade --ledger LEDGER.csv.gz [...] [--tries N] [--out report.json]
 
 `replay` runs every trader through every hour of the archives and writes the settled ledger (it refuses to overwrite
-one). `grade` reads one or more ledgers and prints the promotion report: the random null traders (family "null") set
-the bar, `--tries` is the true count of variants tried (the deflated score needs it).
+one); `--nulls N` adds N random buy and N random sell null traders. `grade` reads one or more ledgers and prints the
+promotion report side by side: the random null traders (names "null-...") of each side set that side's bar, `--tries`
+is the true count of variants tried (the deflated score needs it), `--archives` adds the 6-hour outcome y (the ic).
 
 `load_archives` is `harness.load` plus `sold_sure` (fills.py reads it) and one guard: a row whose lowest listing is
 a placeholder price (1,000,000g or more, e.g. a lone 9,999,999,999c listing left after a sweep) is not a market and is
@@ -77,7 +78,9 @@ def cmd_replay(a) -> None:
         traders.append(T.from_score_model(p, hold=a.hold))
     if a.known:
         traders += [T.known_trader("gap", hold=a.hold), T.known_trader("rev", hold=a.hold)]
-    traders += [T.random_trader(s, hold=a.hold) for s in range(a.nulls)]
+    # the luck baselines, one side each: every side of a candidate is graded against nulls of that side
+    traders += [T.random_trader(s, hold=a.hold, side="buy") for s in range(a.nulls)]
+    traders += [T.random_trader(s, hold=a.hold, side="sell") for s in range(a.nulls)]
     names = [t.name for t in traders]
     dup = {n for n in names if names.count(n) > 1}
     if dup:
@@ -93,19 +96,33 @@ def cmd_replay(a) -> None:
     print(f"wrote {path}: {len(led):,} decisions" + (f"; failed: {failed}" if failed else ""))
 
 
+def add_outcome(led: pd.DataFrame, archives: list[str], h: int = 6) -> pd.DataFrame:
+    """The ledger with `y` (harness.outcomes: the market value's h-hour move against the house's median) for the
+    rows that have one, read from the archives at grade time (the ledger carries no outcome)."""
+    df = load_archives(*archives)
+    o = H.outcomes(df, h)[["house", "item", "t", "y"]]
+    led = led.drop(columns=["y"], errors="ignore")
+    return led.merge(o, on=["house", "item", "t"], how="left")
+
+
 def cmd_grade(a) -> None:
     led = pd.concat([pd.read_csv(p) for p in a.ledger], ignore_index=True)
+    if a.archives:
+        led = add_outcome(led, a.archives)
     nulls = sorted(n for n in led["trader"].unique() if str(n).startswith("null-"))
-    rep = stats.promotion_report(led, null_traders=nulls, n_trials=a.tries)
+    rep = stats.promotion_report(led, null_traders=nulls, n_trials=a.tries, top=a.top)
     for line in rep["lines"]:
         print(line)
-    tab = rep["table"]
-    with pd.option_context("display.width", 200, "display.max_columns", 30):
-        print(tab.head(a.top).to_string())
+    tab = rep["table"].rename_axis("trader").reset_index()
+    tab = tab[["side", "trader"] + [c for c in tab.columns if c not in ("side", "trader")]]
+    with pd.option_context("display.width", 250, "display.max_columns", 40):
+        for sd, g in tab.groupby("side", sort=False):
+            print(f"\n[{sd}]")
+            print(g.drop(columns="side").head(a.top).to_string(index=False))
     if a.out:
         summ = rep["summary"]
-        Path(a.out).write_text(json.dumps({"lines": rep["lines"], "table": tab.head(a.top).to_dict("records"),
-                                           "summary": summ.reset_index().to_dict("records") if hasattr(summ, "reset_index") else None},
+        Path(a.out).write_text(json.dumps({"lines": rep["lines"], "table": tab.to_dict("records"),
+                                           "summary": summ.rename_axis("trader").reset_index().to_dict("records")},
                                           default=float, indent=1), encoding="utf-8")
 
 
@@ -116,7 +133,7 @@ def main() -> None:
     r.add_argument("--traders", nargs="*", help="trader files or directories")
     r.add_argument("--frozen", nargs="*", help="harness score models, run through the adapter")
     r.add_argument("--known", action="store_true", help="add the two known effects as traders")
-    r.add_argument("--nulls", type=int, default=50, help="random null traders (the luck baseline)")
+    r.add_argument("--nulls", type=int, default=50, help="random null traders of each side (N buy and N sell)")
     r.add_argument("--hold", type=int, default=6, help="HOLD for adapted, known and null traders")
     r.add_argument("--archives", nargs="+", required=True)
     r.add_argument("--data", default="/tmp/ds")
@@ -130,6 +147,7 @@ def main() -> None:
     g.add_argument("--tries", type=int, help="every variant tried, the deflated score's trial count")
     g.add_argument("--top", type=int, default=25)
     g.add_argument("--out")
+    g.add_argument("--archives", nargs="*", help="archives to read the 6-hour outcome y from (for the ic)")
     a = ap.parse_args()
     {"replay": cmd_replay, "grade": cmd_grade}[a.cmd](a)
 

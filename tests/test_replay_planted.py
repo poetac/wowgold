@@ -321,3 +321,28 @@ def test_an_ablated_trader_runs_through_the_engine(plain):
     ka = set(map(tuple, a[["house", "item", "t", "side"]].to_numpy().tolist()))
     kb = set(map(tuple, b[["house", "item", "t", "side"]].to_numpy().tolist()))
     assert len(ka & kb) < 0.5 * len(ka)
+
+
+def test_grade_names_each_trader_and_reads_the_outcome_from_the_archives(plain, tmp_path):
+    """Round 2: `cli grade --out` wrote its table without the trader's name, and no ic was ever printed (ledgers carry
+    no y). With --archives the grade reads the harness's 6-hour outcome y from them."""
+    import argparse
+    import json
+
+    E = pytest.importorskip("engine")
+    T = pytest.importorskip("trader")
+    cli = pytest.importorskip("cli")
+    arch = tmp_path / "arch"
+    plain.write(arch)
+    df = cli.load_archives(str(arch))
+    hours = sorted(df["t"].unique())[10:40]
+    traders = [T.known_trader("gap"), *[T.random_trader(s, side=x) for s in range(3) for x in ("buy", "sell")]]
+    led = E.replay(traders, df, plain.static(), hours=hours, on_error="raise")
+    p = tmp_path / "led.csv.gz"
+    led.to_csv(p, index=False, compression="gzip")
+    out = tmp_path / "grade.json"
+    cli.cmd_grade(argparse.Namespace(ledger=[str(p)], tries=None, top=10, out=str(out), archives=[str(arch)]))
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    rows = rep["table"]
+    assert {r["trader"] for r in rows} == {"known-gap-6h"} and {r["side"] for r in rows} == {"buy", "sell"}
+    assert any(np.isfinite(r.get("ic", np.nan)) for r in rows)

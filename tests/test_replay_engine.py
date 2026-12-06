@@ -199,12 +199,56 @@ def test_caps_per_house_and_capital(df):
     assert top["item"].tolist() == best["item"].tolist()
 
 
-def test_sells_do_not_use_capital():
+def test_sells_use_their_own_held_stock_budget_not_the_buys_capital():
+    """Red team, round 2: a sell's units count against a separate held-stock budget (qty x the market value), so a
+    huge claimed holding is cut down; it does not take the buys' capital."""
     d = pd.DataFrame({"house": np.int16([111] * 3), "item": np.int32([1, 2, 3]), "side": ["sell", "buy", "buy"],
                       "qty": [1e6, 2.0, 5.0], "limit": [np.nan, 100.0, np.nan], "score": [3.0, 2.0, 1.0]})
     mkt = pd.Series([10.0, 100.0, 40.0], index=pd.MultiIndex.from_tuples([(111, 1), (111, 2), (111, 3)]))
     c = E.cap(d, mkt, capital=300)
-    assert c["side"].tolist() == ["sell", "buy", "buy"] and c["qty"].tolist() == [1e6, 2.0, 2.0]
+    assert c["side"].tolist() == ["sell", "buy", "buy"] and c["qty"].tolist() == [30.0, 2.0, 2.0]
+    # a held-stock decision on a good with no market value and no ask cannot be valued: dropped
+    d2 = pd.concat([d, pd.DataFrame({"house": np.int16([111]), "item": np.int32([9]), "side": ["sell"], "qty": [5.0],
+                                     "limit": [np.nan], "score": [9.0]})], ignore_index=True)
+    assert 9 not in E.cap(d2, mkt, capital=300)["item"].tolist()
+
+
+def test_buys_and_sells_are_capped_apart_and_the_adapters_sells_survive(df):
+    """Red team, round 2: one cap of 20 a house over both sides kept the top scores, and the adapter's sells carry the
+    lowest: the known gap trader had no sell at all in the baseline. Each side now keeps its own 20 a house, sells by
+    their own strength (the adapter gives a sell minus the model's score)."""
+    d = pd.DataFrame({"house": np.int16([111] * 50), "item": np.int32(np.arange(50)),
+                      "side": ["buy"] * 25 + ["sell"] * 25, "qty": 1.0, "limit": np.nan,
+                      "score": np.r_[np.arange(100, 125), -np.arange(25)].astype(float)})
+    mkt = pd.Series(1.0, index=pd.MultiIndex.from_arrays([d["house"], d["item"]]))
+    c = E.cap(d, mkt, capital=1e9, max_per_house=20)
+    assert (c["side"] == "buy").sum() == 20 and (c["side"] == "sell").sum() == 20
+    assert set(c.loc[c["side"] == "sell", "score"]) == set(-np.arange(20.0))      # the 20 strongest sells
+    dec = E.decide_all([T.known_trader("gap")], df, {})
+    assert (dec["side"] == "sell").sum() > 0 and (dec["side"] == "buy").sum() > 0
+    assert dec.groupby(["t", "house", "side"]).size().max() <= 20
+    g = H.gap_score(df[df["t"] <= int(dec["t"].max())])
+    assert len(g)                                                                # the model's own scores are untouched
+
+
+def test_a_missing_10_utc_snapshot_does_not_skip_the_days_refit(df):
+    """Red team, round 2: REFIT "day" refitted only at t % 24 == 10, so a day whose 10:00 snapshot is missing kept
+    yesterday's fit. It refits at the first decision hour at or after 10:00 of each market day."""
+    seen = []
+
+    def decide(past, static, state):
+        seen.append((int(past["t"].max()), state))
+        return T.empty_decisions()
+
+    tr = _trader("fitter", decide, fit=lambda history, static: object(), refit="day", window=6)
+    hrs = E.decision_hours(df)
+    gone = [h for h in hrs if h % 24 == E.DAY_START]
+    assert gone
+    E.decide_all([tr], df[~df["t"].isin(gone)], {})
+    fit_hours = [t for i, (t, st) in enumerate(seen) if i == 0 or st is not seen[i - 1][1]]
+    days = sorted({(t - E.DAY_START) // 24 for t, _ in seen})
+    assert len(fit_hours) == len(days)                                   # one fit per market day, the first included
+    assert all(t % 24 == E.DAY_START + 1 for t in fit_hours[1:])         # the first hour after the missing 10:00
 
 
 # ---------------------------------------------------------------------------------------------- built-in traders
@@ -410,10 +454,71 @@ def test_replay_charges_the_deposit_on_unsold_units(df):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         a = E.replay([tr], df, {}, hours=hours)
-        meta = {int(i): {"sell": 50.0} for i in df["item"].unique()}
+        meta = {int(i): {"sell": 5.0} for i in df["item"].unique()}        # under every unsold unit's value
         b = E.replay([tr], df, {"meta": meta}, hours=hours)
     assert len(a) == len(b) > 0
-    un = a["status"] == "unsold"
+    buy = a["side"] == "buy"                                # a sell is graded against posting later: both pay it
+    un = (a["status"] == "unsold") & buy
     assert un.any()
     assert (b.loc[un, "pnl"] < a.loc[un, "pnl"]).all()
-    assert (b.loc[~un, "pnl"].fillna(0) == a.loc[~un, "pnl"].fillna(0)).all()
+    assert (b.loc[~un & buy, "pnl"].fillna(0) == a.loc[~un & buy, "pnl"].fillna(0)).all()
+
+
+# ---------------------------------------------------------------------------------------------- red team, round 2
+def test_random_nulls_of_one_side_draw_that_side_only(df):
+    hrs = E.decision_hours(df)[-6:]
+    b, s = T.random_trader(3, side="buy"), T.random_trader(3, side="sell")
+    assert (b.name, s.name) == ("null-buy-3-6h", "null-sell-3-6h")
+    db = E.decide_all([b], df, {}, hours=hrs, capital=1e12, max_per_house=10**6)
+    ds = E.decide_all([s], df, {}, hours=hrs, capital=1e12, max_per_house=10**6)
+    assert set(db["side"]) == {"buy"} and set(ds["side"]) == {"sell"} and (ds["qty"] == 1).all()
+    both = E.decide_all([T.random_trader(3)], df, {}, hours=hrs, capital=1e12, max_per_house=10**6)
+    assert len(ds) == (both["side"] == "sell").sum()                 # the same pool and share as the adapter's sells
+    assert T.build(s.spec).name == s.name
+
+
+def _lgb_decide(past, static, state):
+    import lightgbm as lgb
+    now = past[past["t"] == past["t"].max()]
+    X = now[["mkt", "min", "n"]].to_numpy(float)
+    y = (now["min"] / now["mkt"]).to_numpy(float)
+    bst = lgb.train({"objective": "regression", "verbose": -1, "num_threads": 1, "min_data_in_leaf": 5},
+                    lgb.Dataset(X, y), num_boost_round=3)
+    pred = bst.predict(X)
+    return pd.DataFrame({"house": now["house"], "item": now["item"], "side": "buy", "qty": 1.0, "limit": np.nan,
+                         "score": pred}).head(3)
+
+
+def test_the_guard_lets_lightgbm_through_but_not_a_traders_own_ctypes(df):
+    """Round 2: LightGBM hands its buffers to its C library with ctypes (ctypes.addressof): the owner allowed
+    gradient-boosted learners, so ctypes called from a library's own code passes. ctypes called by the trader itself,
+    and code dressed up under a library's file name, are still breaches."""
+    pytest.importorskip("lightgbm")
+    hours = sorted(df["t"].unique())[30:32]
+    ok = T.Trader(name="lgb", family="gbm", hold=6, refit=None, window=24, decide=_lgb_decide)
+    dec = E.decide_all([ok], df, {}, hours=hours, on_error="raise")
+    assert len(dec) and not dec.attrs["failed"]
+
+    def own_ctypes(past, static, state):
+        import ctypes
+        ctypes.addressof(ctypes.c_int(1))
+        return T.empty_decisions()
+
+    def disguised(past, static, state):
+        import sysconfig
+        fake = sysconfig.get_paths()["purelib"] + "/pandas/fake.py"
+        ns = {}
+        exec(compile("import sys\ndef peek():\n    return sys._getframe(3)\n", fake, "exec"), ns)
+        ns["peek"]()
+        return T.empty_decisions()
+
+    def swapped(past, static, state):
+        def f():
+            return 1
+        f.__code__ = f.__code__.replace(co_name="g")
+        return T.empty_decisions()
+
+    for fn in (own_ctypes, disguised, swapped):
+        tr = T.Trader(name=fn.__name__, family="test", hold=6, refit=None, window=24, decide=fn)
+        with pytest.raises(T.TraderError, match="reached past its rows"):
+            E.decide_all([tr], df, {}, hours=hours, on_error="raise")

@@ -204,7 +204,7 @@ def test_keeps_every_decision_in_order_and_is_vectorized():
                            sold_lo=rng.integers(0, 30, n).astype(float), sold_hi=0.0,
                            new_qty=rng.integers(0, 20, n).astype(float), sold_sure=rng.integers(0, 3, n).astype(float)))
     N = 200_000
-    d = pd.DataFrame(dict(trader="x", house=114, item=rng.choice(items, N), t=rng.integers(0, 120, N),
+    d = pd.DataFrame(dict(trader=np.arange(N).astype(str), house=114, item=rng.choice(items, N), t=rng.integers(0, 120, N),
                           side=rng.choice(["buy", "sell"], N), qty=rng.integers(1, 30, N),
                           limit=np.where(rng.random(N) < 0.5, np.nan, 2000.0), score=0.0, hold=rng.choice([1, 6], N)))
     t0 = time.time()
@@ -273,3 +273,120 @@ def test_a_merchant_takes_what_the_market_does_not():
     b = F.settle(dec(qty=10), df, deposit_base={7: 900.0}).iloc[0]
     dep = 900.0 * F.DEPOSIT_RATE * np.ceil(F.WINDOW / 12)
     assert b.val_unsold == pytest.approx(6 * (900.0 - dep))
+
+
+# ---------------------------------------------------------------------------------------------- red team, round 2
+def test_the_merchant_floor_holds_for_the_sell_post_and_vendor_sides_market_alternative():
+    """Round 2: the merchant floor (unsold units worth at least the merchant's price; an ask under it after the cut
+    goes to the merchant) was applied to buys only: the sell, post and vendor sides' market alternative ignored it."""
+    df = market(sold_lo={5: 4.0}, sold_sure={5: 4.0})
+    base = {7: 1200.0}                                  # the merchant pays more than the market's 1000 after the cut
+    s = F.settle(dec(side="sell", qty=10), df, deposit_base=base).iloc[0]
+    assert s.px_fill == pytest.approx(1200.0) and s.px_exit == pytest.approx(1200.0) and s.pnl == pytest.approx(0.0)
+    v = F.settle(dec(side="vendor", qty=10), df, deposit_base=base).iloc[0]
+    assert v.px_exit == pytest.approx(1200.0) and v.pnl == pytest.approx(0.0)       # was 10 x (1200 - 950) and more
+    p = F.settle(dec(side="post", qty=10, limit=5000.0), df, deposit_base=base).iloc[0]
+    assert p.px_exit == pytest.approx(1200.0) and p.pnl <= 0
+
+
+def test_a_sell_or_post_on_a_thin_last_book_is_booked_no_higher_than_the_usual_low():
+    """Round 2: the thin-book cap on unsold units applied to buys only. A sell posted into a low that jumped (a sweep
+    left 1 listing at 3000 against a usual 1000) is booked at most at the usual low (median low of the 24 hours up to
+    the decision), never at the thin book's 3000."""
+    thin = {t: 1.0 for t in range(25, 60)}
+    df = market(hours=range(60), min={t: 3000.0 for t in range(25, 60)}, n=thin, qty=thin)
+    r = F.settle(dec(side="sell", t=24, qty=10, hold=3), df).iloc[0]
+    assert r.ask == 3000 and r.qty_sold == 0
+    assert r.val_unsold == pytest.approx(10 * 1000 * 0.95 * (1 - F.HAIRCUT))
+    p = F.settle(dec(side="post", t=24, qty=10, limit=3000.0), df).iloc[0]
+    assert p.val_unsold == pytest.approx(10 * 1000 * 0.95 * (1 - F.HAIRCUT))
+    # on a deep book the usual low does not bind
+    deep = market(hours=range(60), min={t: 3000.0 for t in range(25, 60)})
+    r = F.settle(dec(side="sell", t=24, qty=10, hold=3), deep).iloc[0]
+    assert r.val_unsold == pytest.approx(10 * 3000 * 0.95 * (1 - F.HAIRCUT))
+
+
+@pytest.mark.parametrize("mult", [1.2, 2, 3, 10])
+def test_posting_above_the_low_loses_against_posting_at_the_low(mult):
+    """Round 2: units ahead of a dearer ask were read from the end-of-hour book only (the cheaper units bought during
+    the hour were credited to his ask) and only up to the curve's last point (above p50 about half the book counted).
+    Now every unit at or under the ask in the book at the start of the hour stands ahead, plus the hour's new ones
+    at or under it, and the whole book when the ask is past the curve's end: a fresh post above the low sells only
+    after everything cheaper is gone."""
+    # a liquid book: 300 units from 1000 up to 1600 (p50 1300); every hour buyers take 40 from the front and sellers
+    # list 40 new at the low, so the book's shape stays
+    hrs = range(40)
+    over = dict(qty={t: 300.0 for t in hrs}, n={t: 60.0 for t in hrs}, d5={t: 30.0 for t in hrs},
+                d10={t: 60.0 for t in hrs}, d25={t: 120.0 for t in hrs}, cost10={t: 60 * 1050.0 for t in hrs},
+                p10={t: 1050.0 for t in hrs}, p25={t: 1150.0 for t in hrs}, p50={t: 1300.0 for t in hrs},
+                sold_lo={t: 40.0 for t in hrs}, sold_sure={t: 40.0 for t in hrs}, new_qty={t: 40.0 for t in hrs})
+    df = market(hours=hrs, **over)
+    at_low = F.settle(dec(side="post", qty=20, limit=np.nan), df).iloc[0]
+    above = F.settle(dec(side="post", qty=20, limit=1000.0 * mult), df).iloc[0]
+    assert at_low.pnl == pytest.approx(0.0) and at_low.qty_sold > 0
+    assert above.qty_sold == 0                       # 40 sold an hour never clears the 100+ units under his ask
+    assert above.pnl < 0
+    # a sweep that takes more than the whole book in an hour does reach him (the old test, kept)
+    r = F.settle(dec(side="post", qty=10, limit=1100.0), market(sold_lo={3: 150.0}, sold_sure={3: 150.0})).iloc[0]
+    assert r.qty_sold == 10
+
+
+def test_a_trader_does_not_buy_the_same_units_twice():
+    """Round 2: the replay never takes a trader's purchases out of later books, so the same cheap units were bought
+    hour after hour. The units a trader bought of a good in the 24 hours before are taken off the front of the book
+    it buys from; another trader is not affected, and after 24 hours the book is his again."""
+    book15 = dict(qty=15.0, n=20.0, d5=15.0, d10=15.0, d25=15.0, cost10=15_000.0)
+    df = market(hours=range(80), **{c: {t: v for t in range(80)} for c, v in book15.items()})
+    d = pd.concat([dec(qty=10, t=0), dec(qty=10, t=1), dec(qty=10, t=1).assign(trader="other"),
+                   dec(qty=10, t=2), dec(qty=10, t=30)], ignore_index=True)
+    r = F.settle(d, df)
+    assert r["qty_filled"].tolist() == [10, 5, 10, 0, 10]
+    assert r.loc[1, "px_fill"] == pytest.approx(1000.0)
+    assert r.loc[3, "status"] == "nofill"
+    # dearer units behind the taken ones are paid at their price: 10 units at 1000, then up to 2000 at unit 20
+    steps = dict(qty=40.0, n=20.0, d5=10.0, d10=10.0, d25=10.0, cost10=10_000.0, p10=1000.0, p25=1000.0, p50=2000.0)
+    df2 = market(hours=range(40), **{c: {t: v for t in range(40)} for c, v in steps.items()})
+    two = F.settle(pd.concat([dec(qty=10, t=0, limit=5000.0), dec(qty=5, t=1, limit=5000.0)], ignore_index=True), df2)
+    assert two.loc[1, "qty_filled"] <= 5 and two.loc[1, "px_fill"] > 1000.0
+
+
+def test_repeat_buys_stay_fast_on_many_decisions():
+    rng = np.random.default_rng(1)
+    items, hours = np.arange(1, 101), np.arange(0, 150)
+    t, it = np.meshgrid(hours, items, indexing="ij")
+    n = t.size
+    m = rng.integers(500, 1500, n).astype(float)
+    df = pd.DataFrame(dict(house=114, item=it.ravel(), t=t.ravel(), n=30.0, qty=200.0, min=m, mkt=m * 1.02,
+                           p10=m * 1.01, p25=m * 1.03, p50=m * 1.08, d5=40.0, d10=80.0, d25=150.0, cost10=m * 80 * 1.04,
+                           sold_lo=5.0, sold_hi=0.0, new_qty=5.0, sold_sure=1.0))
+    N = 300_000                                        # 10 traders x 100 goods x 150 hours, 2 a (trader, good, hour)
+    d = pd.DataFrame(dict(trader=rng.choice([f"tr{i}" for i in range(10)], N), house=114, item=rng.choice(items, N),
+                          t=rng.integers(0, 130, N), side="buy", qty=rng.integers(1, 30, N).astype(float),
+                          limit=np.nan, score=0.0, hold=6))
+    t0 = time.time()
+    out = F.settle(d, df)
+    assert time.time() - t0 < 120
+    # per (trader, good), the units bought over any 24 hours never exceed what the book offers (curve's end, 200 units
+    # at most within its knots) by much: without the rule they would reach thousands
+    o = out[out["qty_filled"] > 0].assign(day=lambda x: x["t"] // 24)
+    assert o.groupby(["trader", "item", "day"])["qty_filled"].sum().max() <= 2 * 150 + 30
+
+
+def test_unsold_units_after_a_jump_are_booked_at_the_median_low_and_at_most_twice_their_cost():
+    """Round 2: penny goods whose low jumped 20x-200x by the window's end were booked far above cost on deep books.
+    Unsold units are booked at the lowest of the ask, the end low and the median low over the selling window, and
+    never above twice what he paid a unit."""
+    pen = dict(min=10.0, mkt=10.0, p10=10.0, p25=10.0, p50=10.0, cost10=1000.0)
+    # bought at 10c (t=1), posted at t=4 at 10c; in the window's last two hours the low jumps to 1000c, deep book
+    over = {c: {t: v for t in range(0, 31)} for c, v in pen.items()}
+    for t in range(15, 31):
+        over["min"][t] = 1000.0
+    r = F.settle(dec(qty=10, hold=3), market(**over)).iloc[0]
+    assert r.qty_unsold == 10 and r.val_unsold == pytest.approx(10 * 10 * 0.95 * (1 - F.HAIRCUT))
+    # the jump came before he posted (his ask is 1000c, the window's median low too): at most twice his cost
+    over2 = {c: {t: v for t in range(0, 31)} for c, v in pen.items()}
+    for t in range(3, 31):
+        over2["min"][t] = 1000.0
+    r = F.settle(dec(qty=10, hold=3), market(**over2)).iloc[0]
+    assert r.ask == 1000 and r.qty_unsold == 10
+    assert r.val_unsold == pytest.approx(10 * F.BASIS_MAX * 10 * 0.95 * (1 - F.HAIRCUT))
