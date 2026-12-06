@@ -1143,7 +1143,9 @@ async function viewItem(id, paint) {
       backfillOnly && v.mkt === v.min ? null : h("div", null, h("span", { class: "k" }, "Market"), money(v.mkt)),
       backfillOnly && (v.chg_24h === null || v.chg_24h === undefined) ? null : h("div", null, h("span", { class: "k" }, "24 hours"), pctEl(v.chg_24h)),
       h("div", null, h("span", { class: "k" }, "7 days"), pctEl(v.chg_7d)),
-      backfillOnly ? null : h("div", null, h("span", { class: "k" }, "Sells per day"), v.sold_day_lo === null || v.sold_day_lo === undefined ? "-" : `${Math.round(v.sold_day_lo)}-${Math.round(v.sold_day_hi || v.sold_day_lo)}`),
+      // a good without hourly rows has its sales counted from the daily rows (auctionator.daily_sales) since Dec 6;
+      // only an Auctionator scan has none
+      backfillOnly && (v.sold_day_lo === null || v.sold_day_lo === undefined) ? null : h("div", null, h("span", { class: "k" }, "Sells per day"), v.sold_day_lo === null || v.sold_day_lo === undefined ? "-" : `${Math.round(v.sold_day_lo)}-${Math.round(v.sold_day_hi || v.sold_day_lo)}`),
       h("div", null, h("span", { class: "k" }, "Listed"), (v.qty || 0).toLocaleString()),
       v.cap ? h("div", null, h("span", { class: "k" }, "Black Market cap"), money(v.cap)) : null,
       v.vendor_sell ? h("div", null, h("span", { class: "k" }, "Vendor pays"), money(v.vendor_sell)) : null,
