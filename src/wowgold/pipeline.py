@@ -144,6 +144,13 @@ def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.Data
     return hourly[hourly["item"].astype("int64").isin(head)].reset_index(drop=True)
 
 
+def odds_logged(store, day: str) -> set[str]:
+    """The ids whose card was shown earlier on this market day (their chances are on the odds log)."""
+    logged = store.read_json("state/odds_logged.json", {}) or {}
+    ids = logged.get("ids") if logged.get("day") == day else None
+    return {str(i) for i in ids} if isinstance(ids, list) else set()
+
+
 def analyze(ctx: Context) -> None:
     s, store = ctx.settings, ctx.store
     house = s.primary_house
@@ -335,7 +342,8 @@ def analyze(ctx: Context) -> None:
                                               reach=farming.owner_reach(s, ctx.inv), known=farming.known_recipes(ctx.inv),
                                               event_conf={e.id: e.confidence for e in ctx.calendar.events})
         if s.get("bets.paper_trade_all_suggestions", True):
-            betting.paper_log(store, ctx.best + ctx.wild, ctx.now, s.market_day(ctx.now))
+            betting.paper_log(store, ctx.best + ctx.wild, ctx.now, s.market_day(ctx.now),
+                              shown=odds_logged(store, s.market_day(ctx.now)))
         reach, known = farming.owner_reach(s, ctx.inv), farming.known_recipes(ctx.inv)
         craftable = set()
         if ctx.craft is not None and not ctx.craft.empty and profs:
@@ -424,12 +432,9 @@ def analyze(ctx: Context) -> None:
         ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade reaches its date
         day = s.market_day(ctx.now)
+        seen = odds_logged(store, day)
         if s.get("bets.paper_trade_all_suggestions", True):
-            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now, day)
-        logged = store.read_json("state/odds_logged.json", {}) or {}
-        if logged.get("day") != day:
-            logged = {"day": day, "ids": []}
-        seen = set(logged["ids"])
+            betting.paper_log(store, wagers.paper_rows(cards, day), ctx.now, day, shown=seen)
         rows = [r for r in wagers.odds_rows(cards, day) if r["id"] not in seen]
         if rows:
             store.append_jsonl(f"learn/odds/{ctx.now.strftime('%Y-%m')}.jsonl", rows)

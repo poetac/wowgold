@@ -399,6 +399,8 @@ def _bet(kind, item, name, day, entry, qty, target, target_date, exp_ret, conf, 
 PAPER_MONTHS = 6     # monthly files a run reads: paper trades, their settled results and the chances their cards showed.
                      # A trade stays in the record until 60 days after its date and a card runs at most 90 days
                      # (wagers.MAX_HORIZON), so its rows are needed for up to five months after the month it opened in.
+RELOG_TARGET = 0.25  # a repeated suggestion is a new claim when its target is more than 25% above or below the target
+                     # of every paper trade still running on its idea
 
 
 def stamps(col: pd.Series) -> pd.Series:
@@ -408,40 +410,59 @@ def stamps(col: pd.Series) -> pd.Series:
     return pd.to_datetime(col, format="ISO8601", utc=True, errors="coerce")
 
 
-def _active_ideas(store, now: datetime) -> set[tuple[str, int]]:
-    """(kind, item) of paper trades still running: a suggestion repeated every day is one idea, not seven."""
+def _active_ideas(store, now: datetime) -> dict[tuple[str, int], list[float]]:
+    """(kind, item) -> the targets of its paper trades still running: a suggestion repeated every day is one idea,
+    not seven. A target that can't be read is kept as 0 (the trade still runs; no new target can be compared with it)."""
     pdir = store.root / "learn" / "paper"
-    out: set[tuple[str, int]] = set()
+    out: dict[tuple[str, int], list[float]] = {}
     if not pdir.exists():
         return out
-    for f in sorted(pdir.glob("*.jsonl"))[-2:]:
+    for f in sorted(pdir.glob("*.jsonl"))[-PAPER_MONTHS:]:
         for r in store.read_jsonl(f.relative_to(store.root).as_posix()):
             try:
                 if pd.Timestamp(r["target_date"]) > pd.Timestamp(now):
-                    out.add((str(r.get("kind")), int(r["item"])))
+                    out.setdefault((str(r.get("kind")), int(r["item"])), []).append(_f(r.get("target")) or 0.0)
             except (KeyError, ValueError, TypeError):
                 continue
     return out
 
 
-def paper_log(store, bets: list[dict], now: datetime, day: str | None = None) -> int:
+def _new_terms(target, running: list[float]) -> bool:
+    """The suggestion's target is more than RELOG_TARGET above or below the target of every trade still running on
+    its idea: a changed claim, not a repeat. A target that can't be read, on either side, never makes one."""
+    t = _f(target)
+    return t is not None and all(r > 0 and abs(t - r) > RELOG_TARGET * r for r in running)
+
+
+def paper_log(store, bets: list[dict], now: datetime, day: str | None = None, shown: set[str] | None = None) -> int:
     """Record each suggestion as a paper trade, once: while an earlier paper trade on the same idea (kind + item) is
-    still running, a repeat of the suggestion isn't logged again (repeats would count one idea several times)."""
+    still running, a repeat of the suggestion isn't logged again (repeats would count one idea several times).
+
+    Unless its terms changed: a repeat whose target is more than 25% above or below the target of every trade still
+    running on the idea is a new claim, logged under its own day's id beside the old one, so that it gets graded too.
+    (The Black Market cap trades of Nov 28 aimed at 3g to 30g in 60 days. The cards have since aimed at 2.2 times
+    the price, lately at 97 to 100%, and the old trades kept every one of those claims off the record.)
+    `shown`: the ids whose card was already shown earlier today (its chance is on the odds log, perhaps for other
+    terms). A changed claim waits for its next day's id, so the chance it is graded against is its own card's."""
     day = day or now.strftime("%Y-%m-%d")
     state = store.read_json("state/paper_logged.json", {}) or {}
     if state.get("day") != day:
         state = {"day": day, "ids": []}
     known = set(state["ids"])
     active = _active_ideas(store, now)
+    shown = shown or set()
     rows = []
     for x in bets:
-        if x["id"] in known or x["entry_max"] <= 0 or (str(x["kind"]), int(x["item"])) in active:
+        if x["id"] in known or x["entry_max"] <= 0:
+            continue
+        idea = (str(x["kind"]), int(x["item"]))
+        if idea in active and (x["id"] in shown or not _new_terms(x.get("target"), active[idea])):
             continue
         rows.append({"id": x["id"], "kind": x["kind"], "item": x["item"], "name": x["name"], "opened": now.isoformat(),
                      "entry": x["entry_max"], "qty": max(1, x.get("qty", 1)), "target": x["target"],
                      "target_date": x["target_date"], "expected_return": x["expected_return"], "confidence": x["confidence"]})
         known.add(x["id"])
-        active.add((str(x["kind"]), int(x["item"])))
+        active.setdefault(idea, []).append(_f(x.get("target")) or 0.0)
     n = store.append_jsonl(f"learn/paper/{now.strftime('%Y-%m')}.jsonl", rows) if rows else 0
     state["ids"] = sorted(known)
     store.write_json("state/paper_logged.json", state)

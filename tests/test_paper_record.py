@@ -2,12 +2,12 @@
 
 A paper trade's hit is known the hour it happens and its miss only at its date. Counted as they settled, a group of
 trades younger than its dates showed only its winners: 34 event cards read "closed, 100% hit" and not one had reached
-its date. Planted cases: what is counted before and after a date, one simulation clock at a time and the day-by-day gate
-on the odds verdict."""
+its date. Planted cases: what is counted before and after a date, one simulation clock at a time, the day-by-day gate
+on the odds verdict, and a repeated suggestion whose target changed being logged as a new trade."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import pytest
@@ -313,3 +313,99 @@ def test_cards_log_the_clock_that_made_their_chances():
              {"id": "scout:egg", "p_hit": 0.3, "clock": "weekly"}, {"id": "swing:3:2026-12-06"}]
     assert [(r["id"], r["clock"]) for r in W.odds_rows(cards, "2026-12-06")] == [
         ("swing:1:2026-12-06", "hourly"), ("swing:2:2026-12-06", "daily"), ("scout:egg:2026-12-06", "daily")]
+
+
+# --------------------------------------------------------------------------------- a repeat with a changed target
+def _bet(item: int, day: str, target, kind: str = "wild-cap", by: str = "2027-02-04T12:00:00+00:00") -> dict:
+    return {"id": f"{kind}:{item}:{day}", "kind": kind, "item": item, "name": f"Item {item}", "entry_max": 1000, "qty": 3,
+            "target": target, "target_date": by, "expected_return": 0.5, "confidence": 0.3}
+
+
+def _logged(store: Store, month: str = "2026-12") -> list[tuple[str, object]]:
+    return [(r["id"], r["target"]) for r in store.read_jsonl(f"learn/paper/{month}.jsonl")]
+
+
+def test_a_repeated_suggestion_is_logged_again_only_when_its_target_changed(tmp_path):
+    """The Black Market cap trades of Nov 28 aimed at 3g to 30g in 60 days. The cards have since aimed at 2.2 times
+    the price, and the old trades kept every one of those claims off the record until late January."""
+    store = _store(tmp_path)
+    first = [_bet(i, "2026-11-28", 30_000, by="2027-01-27T12:00:00+00:00") for i in (7, 8, 9)]
+    assert B.paper_log(store, first + [_bet(10, "2026-11-28", None)], datetime(2026, 11, 28, 12, tzinfo=UTC)) == 4
+    assert B._active_ideas(store, datetime(2026, 12, 6, tzinfo=UTC)) == {
+        ("wild-cap", 7): [30_000.0], ("wild-cap", 8): [30_000.0], ("wild-cap", 9): [30_000.0], ("wild-cap", 10): [0.0]}
+
+    day6 = datetime(2026, 12, 6, 12, tzinfo=UTC)
+    assert B.paper_log(store, [_bet(7, "2026-12-06", 30_000)], day6) == 0                # the same claim: one idea, one trade
+    assert B.paper_log(store, [_bet(7, "2026-12-06", 37_500), _bet(8, "2026-12-06", 22_500)], day6) == 0     # 25% is a repeat
+    assert B.paper_log(store, [_bet(7, "2026-12-06", 37_501), _bet(8, "2026-12-06", 22_499)], day6) == 2     # more is a new claim
+    assert _logged(store) == [("wild-cap:7:2026-12-06", 37_501), ("wild-cap:8:2026-12-06", 22_499)]           # under its own day
+    assert B.paper_log(store, [_bet(7, "2026-12-06", 90_000)], day6) == 0                # one trade a day per id
+    # a target that can't be read, on either side, never makes a new claim
+    assert B.paper_log(store, [_bet(9, "2026-12-06", t) for t in (None, "a lot", float("nan"), 0, -5)], day6) == 0
+    assert B.paper_log(store, [_bet(10, "2026-12-06", 99_999)], day6) == 0
+
+    day7 = day6 + timedelta(days=1)
+    # compared with every trade still running on the idea: going back to an earlier target is not a new claim either
+    assert B.paper_log(store, [_bet(7, "2026-12-07", t) for t in (37_501, 30_000, 33_000, 46_000)], day7) == 0
+    assert B.paper_log(store, [_bet(7, "2026-12-07", 50_000)], day7) == 1                # 25% away from both
+    assert B.paper_log(store, [_bet(7, "2026-12-07", 50_000)], day7) == 0
+    assert _logged(store)[-1] == ("wild-cap:7:2026-12-07", 50_000)
+
+    # the card of this id was already shown today, with a chance worked out for its terms then: a claim that changed
+    # since waits for tomorrow's id, so the chance it is graded against is its own card's
+    assert B.paper_log(store, [_bet(9, "2026-12-07", 90_000)], day7, shown={"wild-cap:9:2026-12-07"}) == 0
+    day8 = day7 + timedelta(days=1)
+    assert B.paper_log(store, [_bet(9, "2026-12-08", 90_000)], day8, shown={"wild-cap:9:2026-12-07"}) == 1
+    # an idea with no trade running is logged whether its card was shown or not, as before
+    assert B.paper_log(store, [_bet(11, "2026-12-08", 500)], day8, shown={"wild-cap:11:2026-12-08"}) == 1
+    # every new trade is judged like any other: the old one runs on beside it
+    p = B.paper_evaluate(store, NONE, day8, NONE, freeze=False)
+    assert sorted(p.loc[p["item"] == 7, "id"]) == ["wild-cap:7:2026-11-28", "wild-cap:7:2026-12-06", "wild-cap:7:2026-12-07"]
+
+
+def test_scout_and_arena_cards_are_logged_by_the_same_rule(tmp_path):
+    store = _store(tmp_path)
+
+    def rows(target: int, day: str, kind: str = "scout") -> list[dict]:
+        return W.paper_rows([{"id": f"{kind}:veil-eggs", "kind": kind, "item": 6889, "name": "Small Egg", "entry": 100,
+                              "qty": 40, "target": target, "by": "2026-12-22", "ev": 800.0, "p_hit": 0.4}], day)
+
+    day4 = datetime(2026, 12, 4, 12, tzinfo=UTC)
+    assert B.paper_log(store, rows(300, "2026-12-04"), day4, "2026-12-04") == 1
+    assert B.paper_log(store, rows(300, "2026-12-05"), day4 + timedelta(days=1), "2026-12-05") == 0     # the same card, a day on
+    # a research update restated the wager's target after today's card was shown: logged under tomorrow's id
+    seen = {"scout:veil-eggs:2026-12-05"}
+    assert B.paper_log(store, rows(400, "2026-12-05"), day4 + timedelta(days=1), "2026-12-05", shown=seen) == 0
+    assert B.paper_log(store, rows(400, "2026-12-06"), day4 + timedelta(days=2), "2026-12-06", shown=seen) == 1
+    assert _logged(store) == [("scout:veil-eggs:2026-12-04", 300), ("scout:veil-eggs:2026-12-06", 400)]
+    # a hired Gladiator's card on the same item is another idea
+    assert B.paper_log(store, rows(300, "2026-12-06", kind="arena"), day4 + timedelta(days=2), "2026-12-06") == 1
+
+
+def test_a_long_trade_keeps_its_idea_taken_until_its_date(tmp_path):
+    """The running trades were read from the last two monthly files: a 60-day trade opened Nov 28 would have stopped
+    holding back its repeats on Jan 1, four weeks before its date."""
+    store = _store(tmp_path)
+    B.paper_log(store, [_bet(7, "2026-11-28", 30_000, by="2027-01-27T12:00:00+00:00")], datetime(2026, 11, 28, 12, tzinfo=UTC))
+    B.paper_log(store, [_bet(1, "2026-12-10", 500, kind="swing", by="2026-12-14T12:00:00+00:00")],
+                datetime(2026, 12, 10, 12, tzinfo=UTC))
+    jan = datetime(2027, 1, 5, 12, tzinfo=UTC)
+    B.paper_log(store, [_bet(2, "2027-01-05", 500, kind="swing", by="2027-01-09T12:00:00+00:00")], jan)
+    assert sorted(p.name for p in (store.root / "learn" / "paper").glob("*.jsonl")) == [
+        "2026-11.jsonl", "2026-12.jsonl", "2027-01.jsonl"]
+    assert B._active_ideas(store, jan) == {("wild-cap", 7): [30_000.0], ("swing", 2): [500.0]}
+    assert B.paper_log(store, [_bet(7, "2027-01-05", 30_000)], jan) == 0
+    assert B.paper_log(store, [_bet(7, "2027-01-28", 30_000)], datetime(2027, 1, 28, 12, tzinfo=UTC)) == 1   # its date passed
+
+
+def test_the_ids_shown_today_are_read_from_the_odds_state(tmp_path):
+    from wowgold.pipeline import odds_logged
+
+    store = _store(tmp_path)
+    assert odds_logged(store, "2026-12-06") == set()
+    store.write_json("state/odds_logged.json", {"day": "2026-12-06", "ids": ["swing:1:2026-12-06", "scout:egg:2026-12-06"]})
+    assert odds_logged(store, "2026-12-06") == {"swing:1:2026-12-06", "scout:egg:2026-12-06"}
+    assert odds_logged(store, "2026-12-07") == set()                    # a new market day: nothing shown yet
+    for damaged in ({"day": "2026-12-06"}, {"day": "2026-12-06", "ids": "swing:1"}, [1, 2], "x"):
+        store.write_json("state/odds_logged.json", damaged)
+        assert odds_logged(store, "2026-12-06") == set()
