@@ -194,9 +194,19 @@ def build_plan(
         r = view.loc[item] if item in view.index else None
         why_kept = is_supply(int(item), p["name"], meta.get(int(item)), None if r is None else r.get("vendor_buy"), level)
         if why_kept:
-            mk = 0.0 if r is None else float(r.get("mkt") or 0)
-            kept.append({"item": int(item), "name": p["name"], "qty": qty, "value": int(round(qty * mk * (1 - cut))), "why": why_kept})
-            continue
+            # the units of a wager he bought into are goods whatever the item is: he bought them to sell. Dec 6: Scroll
+            # of Intellect III (a swing wager, 8 held, 7s over what he paid) and Filet of Redgill (a long shot, 31 held)
+            # read "you can use it at your level", so the plan said nothing about selling them and the Bags page
+            # counted them as supplies. Only what he holds beyond the wager is a supply.
+            staked = _wager_units(targets.get(item), exiting.get(int(item)), qty)
+            if qty > staked:
+                mk = 0.0 if r is None else float(r.get("mkt") or 0)
+                row = {"item": int(item), "name": p["name"], "qty": qty - staked,
+                       "value": int(round((qty - staked) * mk * (1 - cut))), "why": why_kept}
+                kept.append(dict(row, wager=staked) if staked else row)
+            if not staked:
+                continue
+            qty = staked
         if r is None:
             continue
         mn, mkt = float(r.get("min") or 0), float(r.get("mkt") or 0)
@@ -535,8 +545,21 @@ def alert_worth(a: dict) -> int:
 
 def supplies(kept: list[dict]) -> set[int]:
     """The items of `kept` he uses (tools, food, potions): not the goods he bought lately and may resell, which the plan
-    also keeps (Craftsman's Writs bought Dec 1 to resell, Dec 5: their spike is his to sell into)."""
-    return {int(k["item"]) for k in kept or [] if not k.get("bought")}
+    also keeps (Craftsman's Writs bought Dec 1 to resell, Dec 5: their spike is his to sell into), nor an item he also
+    holds units of for a wager (`wager`: a spike is his to sell those into)."""
+    return {int(k["item"]) for k in kept or [] if not k.get("bought") and not k.get("wager")}
+
+
+def _wager_units(tgt: dict | None, ex: dict | None, qty: int) -> int:
+    """How many of the `qty` units he holds belong to a wager: one he is closing (ledger/exits.yaml), one he bought into
+    (a purchase linked to its card, and today's view of it) or one he wrote down by hand. A card he placed and has not
+    bought into holds nothing. `tgt`: his targets for the item (_targets_by_item), `ex`: the wager he is closing."""
+    if ex:
+        return min(qty, max(0, int(ex.get("qty") or 0)))
+    for c in ([tgt] + list(tgt.get("others") or [])) if tgt else []:
+        if c.get("bought") or c.get("hand") or c.get("today"):
+            return min(qty, int(c.get("qty") or qty))
+    return 0
 
 
 def split_alerts(anomalies: list[dict], planned: set[int], paused: bool = False, floor: int = ALERT_WORTH,

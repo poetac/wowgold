@@ -55,7 +55,9 @@ def check(paths: Paths | None = None) -> list[str]:
     from .forecast import Priors
     from .universe import Universe
 
-    guard("config/universe.yaml", lambda: Universe.load(cfg / "universe.yaml"))
+    uni = guard("config/universe.yaml", lambda: Universe.load(cfg / "universe.yaml"))
+    if uni is not None:
+        errors += [f"config/universe.yaml: {p}" for p in uni.problems]
     cal = guard("config/calendar.yaml", lambda: Calendar.load(cfg / "calendar.yaml"))
     if cal is not None:
         from datetime import datetime, timedelta, timezone

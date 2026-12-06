@@ -588,3 +588,11 @@ change in the advice still goes to him as a finding.
   one overlap day (Nov 27, 7,059 goods: 0.3%), though 18% of goods differ by more than 20% that day, so a single
   good's move across the switch is noise; the joke-listing hours on house 114 (8 in a week, 3 goods) are filtered by
   the medians and liquidity tests of every advice path.
+- 2026-12-06, round 3 of the gaps: `sales_of_every_item.py` (write-up `2026-12-06-sales-of-every-item.md`) measured
+  the rule "30% of the listing sells a day" the tools used for 6,410 of house 114's 7,514 goods. A measurement, not a
+  test: nothing was stated in advance. Dec 1 to 4, seven houses: goods 153% (134% to 173%, goods and days resampled;
+  144% to 162% on the days), gear 38%, recipes 36%; only goods of 100g and over sit at the rule (35%). Of the goods'
+  share 23% a day is certain (units taken from a listing still there). Read forward as the tools use it, the count
+  says the next day with log error 0.54 against the guess's 0.86. Built: `auctionator.daily_sales`, the count for
+  every good from the daily rows. The paper record and the odds check now read with rule 7: a verdict or a refit
+  needs the per-day gaps' 90% range on one side, and a result counts at its date (`docs/MODEL.md`).
