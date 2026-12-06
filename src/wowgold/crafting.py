@@ -143,7 +143,13 @@ def margins(recipes: list[dict], book: PriceBook, cut: float = 0.05, names: dict
     df = pd.DataFrame(rows)
     if df.empty:
         return df
-    return df.sort_values("profit_day_cap", ascending=False).reset_index(drop=True)
+    # Most recipes come twice: Blizzard's API has no skill number, the Classic dataset has one, and when their reagents
+    # agree the two copies tie on every figure. Ties keep one order, the copy that names its skill first. The default
+    # sort let either copy lead depending on every other recipe's figures, and a list that keeps one row per recipe
+    # (farming.craft_list) then said "Tailoring 150" or nothing, or lost the recipe from "next", which needs the skill:
+    # when the sales of 6,400 goods were filled in on Dec 6, 2026, Robes of Arcana fell off Tailoring's "next" that way.
+    df = df.sort_values("skill", na_position="last", kind="stable")
+    return df.sort_values("profit_day_cap", ascending=False, kind="stable").reset_index(drop=True)
 
 
 # Forever's profession cooldowns: about an hour shorter than Classic's (Wowhead's Forever data, reported by

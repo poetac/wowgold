@@ -960,9 +960,9 @@ def test_ledger_window_looks_native_and_remembers_itself(wow):
     tabs = _arr(wow.eval("GoblinLedgerQuestLog.Tabs"))
     assert [PLAIN(wow, t.text_value) for t in tabs] == ["Quests", "Wagers (2)", "Flips", "Bags", "Arena (1)", "Scout (1)"]
     assert wow.eval("GoblinLedgerQuestLog.selectedTab") == 1 and wow.eval("GoblinLedgerQuestLog.numTabs") == 6
-    # the header: the mount fund bar (live gold), the War Chest, the data age, today's headline
-    assert wow.eval("GoblinLedgerQuestLog.goal.value") == pytest.approx(1234567 / 1200000 if 1234567 < 1200000 else 1)
-    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.goal.text.text_value")) == "Riding (40) 123g 45s / 120g"
+    # the header: the mount fund bar (live gold, less the War Chest's free 4g), the War Chest, the data age, the headline
+    assert wow.eval("GoblinLedgerQuestLog.goal.value") == pytest.approx((1234567 - 40000) / 1200000)
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.goal.text.text_value")) == "Riding (40) 119g 45s / 120g"
     assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.chest.text_value")) == "War Chest (play money) 4g free"
     assert wow.eval("GoblinLedgerQuestLog.age.text_value") == "data fresh"
     # tabs switch pages and the choice is remembered
@@ -1042,7 +1042,7 @@ def test_quests_page_order_and_the_next_ten_minutes(wow):
             items = { { i = 8173, n = "Thick Armor Kit", q = 1, p = 1486 }, { i = 2459, n = "Swiftness Potion", q = 1, p = 450 } } },
           { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } },
         riding = { g = 1000000, h = 140000, e = 12, p = 70000 } }
-      MONEY = 140000
+      MONEY = 180000   -- 18g on him; the War Chest's free 4g is play money, so 14g counts toward riding
     """)
     login(wow)
     lines = [PLAIN(wow, l) for l in _list(wow.eval("WowGold.SummaryLines()"))]
@@ -1094,7 +1094,7 @@ def test_with_the_gold_in_hand_riding_comes_first_and_says_what_stands_in_the_wa
     wow.execute(QUEST_DATA + """
       WowGoldData.plan.n10 = { m = 10, steps = { { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } },
         riding = { g = 1000000, h = 990000, e = 1, p = 70000 } }
-      MONEY = 1020000
+      MONEY = 1060000   -- 106g on him; the War Chest's free 4g is play money, so 102g counts toward riding
     """)
     login(wow)
 
@@ -1109,11 +1109,11 @@ def test_with_the_gold_in_hand_riding_comes_first_and_says_what_stands_in_the_wa
     _, riding = riding_rows()
     assert "you have the gold: buy it at the riding trainer" in riding[0]
     # the gold is on two characters: neither can pay alone
-    wow.execute("""MONEY = 600000; WowGoldDB.chars["Alt-Realm"] = { name = "Alt", level = 20, money = 500000 }""")
+    wow.execute("""MONEY = 640000; WowGoldDB.chars["Alt-Realm"] = { name = "Alt", level = 20, money = 500000 }""")
     _, riding = riding_rows()
     assert "you have the gold across your characters: mail it to the one who trains first" in riding[0]
     # not there yet: the row stays under the steps, with the days to go
-    wow.execute("""MONEY = 300000; WowGoldDB.chars["Alt-Realm"] = nil""")
+    wow.execute("""MONEY = 340000; WowGoldDB.chars["Alt-Realm"] = nil""")
     rows, riding = riding_rows()
     assert rows[1].startswith("1. Skin Thick Leather") and riding[0].startswith("Riding: 30g of 100g | about 10 days")
     # the riding outlook's range, when the sync carries one (n10.riding e10/e50/e90, lv), replaces the pace line
@@ -1174,6 +1174,33 @@ def test_the_headline_drops_empty_counts_and_the_war_chest_never_reads_dash_free
     assert "Data=2d old: is the Mac sync running?" in tip()
 
 
+def test_the_riding_goal_never_counts_the_free_war_chest(wow):
+    """The War Chest's first day, rehearsed (Dec 6: riding at 40 bought, the chest open, riding at 60 the goal). The
+    dashboard and Nixxle said "Riding: 10g 48s of 1,100g" (plan.riding_fund leaves the free play money out); the
+    minimap tooltip, the login line and the Quest Log row counted all 14g 47s. One fund on every screen."""
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.goal = { n = "Journeyman riding + epic mount (level 60)", s = "Riding (60)", g = 11000000, pr = 0.01 }
+      WowGoldData.plan.wc = { b = 50000, x = 10136, a = 39864, s = 0 }
+      WowGoldData.plan.n10 = { m = 10, steps = {}, riding = { g = 11000000, h = 104875, p = 7861, e = 1386 } }
+      MONEY = 144739
+    """)
+    login(wow)
+    tip = lambda: [PLAIN(wow, x) for x in _list(wow.eval(  # noqa: E731
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerMinimapButton; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    assert wow.eval("WowGold.GoalInfo().have") == 104875 and wow.eval("WowGold.QuestLog.Riding().have") == 104875
+    assert "Riding (60)=10g 48s / 1100g (1%)" in tip() and "War Chest=3g 98s free" in tip()
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert any(r.startswith("Riding: 10g 48s of 1100g") for r in rows)
+    # a War Chest buy made since the sync came out of the chest: the riding fund stays where it was
+    wow.execute("""table.insert(WowGoldDB.log, { t = T, e = "buy", item = 2447, qty = 7, unit = 1200, total = 8400 })
+                   MONEY = 144739 - 8400""")
+    assert wow.eval("WowGold.ChestInfo().left") == 39864 - 8400 and wow.eval("WowGold.GoalInfo().have") == 104875
+    # while the chest waits for a goal it holds nothing, so all his gold counts (as today, saving for riding at 40)
+    wow.execute("""WowGoldData.plan.wc = { b = 50000, x = 10136, a = 0, s = 0, p = { u = "riding40", n = "Riding (level 40)", g = 900000, s = "riding" } }
+                   MONEY = 144739""")
+    assert wow.eval("WowGold.GoalInfo().have") == 144739 and wow.eval("WowGold.QuestLog.Riding().have") == 144739
+
+
 def test_a_sell_line_a_merchant_beats_says_vendor_them(wow):
     """The plan said to post Small Flame Sacs at 9s while the Flips page said a merchant pays 15s for the same 35: the
     client's own vendor price (the ground truth; Forever changed some) now overrides "post them" on the sell line."""
@@ -1216,7 +1243,9 @@ def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     assert "odds untested past 5 days" in ore and "untested" not in pb   # 40 days out: past what the backtest graded
     assert "## Long shots | 1" in rows and "## Watching | 1" in rows and any("Arthas' Tears" in r and r.endswith("watching") for r in rows)
     meta = wow.eval("WowGold.QuestLog.meta.strip")
-    assert PLAIN(wow, meta) == "3 staked for 7g 5s · expected +23s · 2 to decide"
+    # the Dreamfoil card was skipped in Discord: it stays listed and stakes nothing (the dashboard's "Staked on today's
+    # cards" leaves it out too; rehearsal of Dec 6: "4 staked for 1g 88s" in the game over 1g 36s on the dashboard)
+    assert PLAIN(wow, meta) == "2 staked for 2g 55s · expected +13s · 2 to decide"
     # sort by chance, then trust
     assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.sort.text_value")) == "Sort: expected gold"
     wow.execute("GoblinLedgerQuestLog.sort.scripts.OnClick(GoblinLedgerQuestLog.sort)")
@@ -1772,7 +1801,7 @@ def test_minimap_button_drags_round_the_edge_and_opens_things(wow):
     # the tooltip is the day at a glance
     b.scripts.OnEnter(b)
     tip = [PLAIN(wow, l) for l in _list(wow.eval("GameTooltip.lines"))]
-    assert tip[0] == "Goblin Ledger" and "Riding (40)=123g 45s / 120g (100%)" in tip and "War Chest=4g free" in tip
+    assert tip[0] == "Goblin Ledger" and "Riding (40)=119g 45s / 120g (100%)" in tip and "War Chest=4g free" in tip
     assert "Drag: move this button" in tip
     # hiding it from the settings
     g.SlashCmdList["GOBLINLEDGER"]("minimap")
@@ -1830,7 +1859,7 @@ def test_settings_page_without_the_settings_api_becomes_a_window(wow):
 
 def test_login_summary_is_two_lines_once_per_login(wow):
     g = wow.globals()
-    wow.execute(QUEST_DATA)
+    wow.execute(QUEST_DATA + "MONEY = 1234567 + 40000")      # the War Chest's free 4g never counts toward riding
     login(wow)
     printed = (g.PRINTED or "").strip().splitlines()
     assert [PLAIN(wow, l) for l in printed] == [
@@ -2231,3 +2260,38 @@ def test_income_logs_and_progress_reach_the_data_branch(wow, tmp_path):
     # the loot log reads straight into the yield measurement
     ys = farming.yield_stats(ledger.load_income(store, "loot"), None, {})
     assert ys["activities"]["herb"]["nodes"] == 4 and ys["activities"]["herb"]["units_per_node"] == 2.25   # 1+2+3+3
+
+
+def test_the_odds_line_says_what_too_early_is_waiting_for(wow):
+    """A wager is graded on its date, and "too early" has three reasons: too few wagers graded, too few weeks they
+    opened in, or the days not settling it. The line names the one that holds (the toolkit sends the weeks as w, wn)."""
+    import pandas as pd
+
+    from wowgold import site
+
+    login(wow)
+
+    def line(oc: dict) -> str:
+        plan = {"headline": "x", "war_chest": {"odds_check": {"needed": 50, "weeks_needed": 4, "bins": [], **oc}}}
+        text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {}, "api")
+        compile_chunk(wow, text, "WowGold_Data.lua")()
+        assert wow.eval("WowGold.Data().plan.oc.v") == oc["verdict"]
+        assert _list(wow.eval("WowGold.dataDropped")) == []          # w and wn are fields the addon expects
+        return wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())")
+
+    early = {"verdict": "too early", "waiting": 83, "early_hits": 26}
+    assert line({**early, "graded": 3, "weeks": 1}) == "Odds check: too early (3 of 50 wagers graded so far)."
+    assert line({**early, "graded": 0, "weeks": 0}) == "Odds check: too early (0 of 50 wagers graded so far)."
+    assert line({**early, "graded": 60, "weeks": 2}) == "Odds check: too early (60 wagers graded, from 2 of the 4 weeks it takes)."
+    assert line({**early, "graded": 60, "weeks": 5, "z": 4.8, "said": 0.3, "happened": 0.58}) == \
+        "Odds check: too early (60 wagers graded, the days do not settle it yet)."
+    assert line({"verdict": "too cautious", "graded": 60, "weeks": 5, "said": 0.3, "happened": 0.7}) == \
+        "Odds check: too cautious. The cards said 30%, 70% happened (60 graded). Read the chances as a bit higher."
+    assert _to_py(wow.eval("WowGold.Data().plan.oc")) == {"v": "too cautious", "g": 60, "n": 50, "s": 0.3, "h": 0.7, "w": 5, "wn": 4}
+    # a data file from before the weeks were sent says less, and nothing wrong
+    wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "x", oc = { v = "too early", g = 60, n = 50 } } }')
+    assert wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())") == "Odds check: too early (60 wagers graded so far)."
+    # a week count of the wrong kind is dropped by the data check before the line compares it
+    wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "x", oc = { v = "too early", g = 60, n = 50, w = "two", wn = 4 } } }')
+    assert wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())") == "Odds check: too early (60 wagers graded so far)."
+    assert _list(wow.eval("WowGold.dataDropped")) == ["data.plan.oc.w (string)"]

@@ -5,7 +5,8 @@ Layout (see docs/ARCHITECTURE.md):
   snapshot   raw auctions -> per-item order-book stats, and sales estimates from consecutive snapshots
   store      the `data` branch: hourly/daily price history, state, static metadata, sync uploads
   collect    one collection run (fetch, aggregate, persist)
-  fates      each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
+  hardcore   the Hardcore watch: notices the hour the Hardcore houses open, collects them from then, analyses none
+  fates     each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
   own_hours  the owner's own listings (his logged auction ids) hour by hour, for the sales count's test G1
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
@@ -18,6 +19,7 @@ Layout (see docs/ARCHITECTURE.md):
   crafting   recipe graph, craft-vs-buy margins, cooldown value
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio
+  selling    his own selling record: every auction the addon logged and how it ended (the Bags page)
   plan       the 10-minute daily plan
   shopping   shopping lists (config/shopping.yaml): cost today, the forecast's cheapest day before the need-by
              date, wait or buy (riding first), and the score of every wait call (learn/shopping)

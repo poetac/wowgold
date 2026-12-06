@@ -213,10 +213,30 @@ def settings_errors(raw: dict) -> list[str]:
     for key in ("game.houses.primary", "game.ruleset_id", "time.day_boundary_utc_hour"):
         if g(key) is not None and not isinstance(g(key), int):
             out.append(f"settings: {key} must be a whole number, not {g(key)!r}")
-    for key in ("game.houses.hourly", "game.houses.daily_only", "game.houses.hourly_compact"):
+    for key in ("game.houses.hourly", "game.houses.daily_only", "game.houses.hourly_compact", "game.houses.watch"):
         v = g(key)
         if v is not None and (not isinstance(v, list) or not all(isinstance(x, int) for x in v)):
             out.append(f"settings: {key} must be a list of auction house ids")
+    # The Hardcore watch (hardcore.py). A watch house is collected once it opens and read by no analysis, so one
+    # that an analysed list names too is a slip either way; a mistyped id would be asked every hour and never open.
+    watch = g("game.houses.watch")
+    if isinstance(watch, list) and all(isinstance(x, int) for x in watch):
+        from .config import HOUSE_NAMES
+
+        for h in watch:
+            if h not in HOUSE_NAMES:
+                out.append(f"settings: game.houses.watch: {h} is not an auction house id")
+            if h == g("game.houses.primary"):
+                out.append(f"settings: game.houses.watch lists the primary house {h}: it is never watched")
+                continue
+            for key in ("game.houses.hourly", "game.houses.daily_only"):
+                if isinstance(g(key), list) and h in g(key):
+                    out.append(f"settings: house {h} is in game.houses.watch and in {key}: a watch house is collected "
+                               "when it opens and no analysis reads it, so it belongs in one list only")
+    for key in ("game.houses.watch_min_auctions", "game.houses.watch_every_hours"):
+        v = g(key)
+        if v is not None and (not _num(v) or v < 1):
+            out.append(f"settings: {key} must be a number, 1 or more, not {v!r}")
     # every other setting the pipeline reads through int() or float(): a value written as text ("5g", "two")
     # would first show up as a failed step, or as a run that could not start
     for key in NUMERIC_SETTINGS:

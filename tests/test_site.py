@@ -82,6 +82,29 @@ def _iso(dt):
     return dt.isoformat(timespec="seconds")
 
 
+# The paper record and the odds check as a run writes them (betting.paper_summary, wagers.odds_check): three wagers at
+# their date, more of them before it, and an earlier model's cards kept apart.
+PAPER_SUMMARY = {
+    "count": 14, "old_rules": 2, "votes": 5, "vote_mean": 0.12, "vote_sd": 0.4, "filled": 9, "unfilled": 1, "waiting": 2,
+    "void": 0, "early_hits": 3, "closed": 5, "hit_rate": 0.6, "avg_return_closed": 0.12, "median_return_closed": 0.2,
+    "avg_return_open_mark": -0.04, "set_aside": {"closed": 2, "hits": 2, "avg_return": 0.9},
+    "touched": {"n": 7, "sold_size": 6, "sure": 2},
+    "by_kind": {
+        "swing": {"count": 9, "old_rules": 2, "votes": 5, "vote_mean": 0.12, "vote_sd": 0.4, "filled": 6, "unfilled": 1,
+                  "waiting": 0, "void": 0, "early_hits": 1, "closed": 5, "hit_rate": 0.6, "avg_return_closed": 0.12,
+                  "median_return_closed": 0.2, "avg_return_open_mark": None},
+        "event": {"count": 5, "old_rules": 0, "votes": 0, "vote_mean": None, "vote_sd": None, "filled": 3, "unfilled": 0,
+                  "waiting": 2, "void": 0, "early_hits": 2, "closed": 0, "hit_rate": None, "avg_return_closed": None,
+                  "median_return_closed": None, "avg_return_open_mark": -0.04}}}
+ODDS_CHECK = {
+    "graded": 3, "needed": 50, "weeks": 1, "weeks_needed": 4, "days": 1, "days_needed": 5, "verdict": "too early",
+    "bins": [{"from": 0.0, "to": 0.2, "n": 3, "said": 0.0, "happened": 0.0, "low": 0.0, "high": 0.47}], "waiting": 83,
+    "early_hits": 26, "clock": "hourly", "trades": 3, "said": 0.0, "happened": 0.0, "z": 0.0, "day_gap_mean": 0.0,
+    "day_gap_range": None, "brier": 0.0, "brier_base": 0.0, "by_kind": {"wild-reset": {"n": 3, "said": 0.0, "happened": 0.0}},
+    "once_bought": {"graded": 2, "said": 0.0, "happened": 0.0}, "size_sold": {"got_there": 0, "sold": 0},
+    "earlier_model": {"clock": "daily", "graded": 87, "said": 0.116, "happened": 0.494, "waiting": 74, "early_hits": 43}}
+
+
 def _shopping(today) -> dict:
     """A raid list as shopping.build makes it (the page reads the real shape): a line to wait for, one riding holds
     back, one that binds when picked up, one not on the house, a line with its own date, a watched line, and a score."""
@@ -110,8 +133,8 @@ def _shopping(today) -> dict:
 
 def _fixture_site(dst: Path, stale: bool) -> None:
     """The real static files plus a small, hand-written data set: a plan with steps, two purchases of one card, a
-    shopping list, an old snapshot when `stale`, and no crafting.json (a page whose file is missing must say so, not
-    go blank)."""
+    shopping list, an old snapshot when `stale`, a paper record with wagers at and before their date, and no
+    crafting.json (a page whose file is missing must say so, not go blank)."""
     site.copy_static(SITE, dst)
     now = datetime.now(timezone.utc)
     asof = _iso(now - timedelta(hours=7 if stale else 0.5))
@@ -126,13 +149,21 @@ def _fixture_site(dst: Path, stale: bool) -> None:
         "sell": [{"item": 14047, "name": "Runecloth", "qty": 5, "price": 1200, "why": "Sell now."}],
         "my_wagers": [buy, {**buy, "cost": 4000, "each": 800.0, "gain": 1700, "breakeven": 842}],
         "events": [{"name": "Raids unlock", "confidence": "confirmed", "start": (now + timedelta(days=4)).date().isoformat(), "in_days": 4}],
+        "war_chest": {"odds_check": ODDS_CHECK},
         "shopping": _shopping(now.date()),
     })
+    trade = {"kind": "swing", "item": 14047, "name": "Runecloth", "entry": 1000, "target": 1500, "qty": 5, "rules": 2,
+             "filled_qty": 5, "sold_at_target": 5, "return": 0.42}
+    site.write_json(d / "portfolio.json", {"paper_summary": PAPER_SUMMARY, "paper": [
+        {**trade, "id": "swing:14047:a", "opened": _iso(now - timedelta(days=1)), "target_date": _iso(now + timedelta(days=3)),
+         "status": "hit", "matured": False},                                              # hit early: not counted yet
+        {**trade, "id": "swing:14047:b", "opened": _iso(now - timedelta(days=6)), "target_date": _iso(now - timedelta(days=2)),
+         "status": "hit", "matured": True}]})
     site.write_json(d / "summary.json", {"data_as_of": asof, "data_source": "blizzard", "health": {}, "index": [], "setup": []})
     site.write_json(d / "market.json", {"data_as_of": asof, "data_source": "blizzard", "rows": site.compact_rows([
         {"item": 14047, "name": "Runecloth", "tags": ["cloth"], "min": 1200, "mkt": 1250, "qty": 900, "sold_day_lo": 300,
          "turnover_day": 375000, "chg_7d": -0.02}])})
-    for name in ("portfolio", "calendar", "research", "lab", "reagents"):
+    for name in ("calendar", "research", "lab", "reagents"):
         site.write_json(d / f"{name}.json", {})
 
 
@@ -184,6 +215,102 @@ def test_every_page_renders_without_errors(served, stale):
     for key in ("phone:today", "desk:today", "phone:shopping", "desk:shopping"):   # every number the list shows is a number
         assert not out[key]["bad"], (key, out[key]["bad"])
     assert not any(r["offline"] for r in out.values())               # online: no offline bar
+    assert not any(r["bad"] for r in out.values()), {k: r["bad"] for k, r in out.items() if r["bad"]}
+
+
+def _say(base: str, tmp_path: Path, cases: list) -> list[dict]:
+    """What the page's own functions write for hand-made data (site_smoke.js --say)."""
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(cases), encoding="utf-8")
+    res = subprocess.run(["node", str(ROOT / "tests" / "site_smoke.js"), base, "--say", str(path)],
+                         capture_output=True, text=True, timeout=240, encoding="utf-8")
+    if res.returncode == 2 and "Executable doesn't exist" in res.stderr:
+        pytest.skip("Chromium for Playwright not installed")
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout.strip().splitlines()[-1])
+    assert not out["errors"], out["errors"]
+    return out["said"]
+
+
+@pytest.mark.skipif(not _playwright(), reason="Node Playwright not installed")
+def test_the_odds_line_reads_right_in_every_state(served, tmp_path):
+    """A wager is graded on its date. The line says how many have reached it and what "too early" still waits for (it
+    used to read "156 of 50 wagers graded so far over at least 4 weeks")."""
+    graded = {"graded": 60, "needed": 50, "weeks": 5, "weeks_needed": 4, "days": 6, "days_needed": 5, "clock": "hourly",
+              "said": 0.3, "happened": 0.58, "z": 4.79, "day_gap_mean": 0.006, "day_gap_range": [-0.27, 0.29], "bins": [],
+              "waiting": 12, "early_hits": 0, "once_bought": {"graded": 50, "said": 0.4, "happened": 0.6},
+              "size_sold": {"got_there": 30, "sold": 28}}
+    before = {"graded": 156, "needed": 50, "weeks": 2, "weeks_needed": 4, "verdict": "too early", "said": 0.318,
+              "happened": 0.699, "z": 13.52, "bins": []}                 # a wagers.json written before this change
+    said = _say(served(False), tmp_path, [
+        ["oddsCheck", ODDS_CHECK],
+        ["oddsCheck", {"graded": 0, "needed": 50, "weeks": 0, "weeks_needed": 4, "verdict": "too early", "bins": [],
+                       "waiting": 1, "early_hits": 1}],
+        ["oddsCheck", {**graded, "verdict": "too early", "weeks": 2}],
+        ["oddsCheck", {**graded, "verdict": "too early"}],
+        ["oddsCheck", {**graded, "verdict": "honest so far", "happened": 0.32, "z": 0.4, "day_gap_mean": 0.02,
+                       "day_gap_range": [-0.05, 0.09], "waiting": 0}],
+        ["oddsCheck", {**graded, "verdict": "too optimistic", "said": 0.7, "happened": 0.3, "z": -6.8, "days": 4,
+                       "day_gap_mean": -0.4, "day_gap_range": None}],
+        ["oddsCheck", {**graded, "verdict": "too cautious", "happened": 0.7, "day_gap_mean": 0.4, "day_gap_range": [0.326, 0.474]}],
+        ["oddsCheck", before],
+        ["oddsCheck", None],
+    ])
+    forty = ' Then it shows whether "40% chance" really hits about 40% of the time.'
+    assert said[0] == {"tag": "p", "summary": None, "text": (
+        "Odds check: too early. 3 of the 50 wagers it needs have reached their date, and they must come from at least 4"
+        " different weeks." + forty + " 83 more are before their date, 26 of them already at the target: they count on"
+        " their date. The earlier model, which looked at the price once a day, is kept apart: its 87 wagers at their date"
+        " said 12%, and 49% happened.")}
+    assert said[1]["text"] == (
+        "Odds check: too early. 0 of the 50 wagers it needs have reached their date, and they must come from at least 4"
+        " different weeks." + forty + " 1 is before its date, already at the target: it counts on its date.")
+    assert said[2]["summary"] == "Odds check: too early, the graded wagers come from too few weeks (60 graded)"
+    assert "They opened in 2 weeks and it takes 4: one week's wagers rise and fall together." in said[2]["text"]
+    assert said[3]["summary"] == "Odds check: too early to say, the days do not settle it yet (60 graded)"
+    assert said[3]["text"] == (
+        "60 wagers have reached their date. The cards said 30% on average; 58% happened. One vote per item and week, so a"
+        " wager shown every day counts once. Counted one by one the cards look too cautious, but one day's wagers rise and"
+        " fall together and the days do not settle it yet. Day by day the gap (happened minus said) averages +1 point over"
+        " 6 days of wagers (90% range −27 to +29). Once bought: said 40%, happened 60%. Of 30 whose price got there, 28"
+        " sold the whole size at the target. 12 more are before their date: they count on their date.")
+    assert said[4]["summary"] == "Odds check: honest so far (60 graded)"
+    assert "averages +2 points over 6 days of wagers (90% range −5 to +9)." in said[4]["text"]
+    assert "look too" not in said[4]["text"] and "before their date" not in said[4]["text"]
+    assert said[5]["summary"] == "Odds check: too optimistic: trust the chances less (60 graded)"
+    assert "averages −40 points over 4 days of wagers; it takes 5 days to give a range." in said[5]["text"]
+    assert said[6]["summary"] == "Odds check: too cautious: they hit more than they say (60 graded)"
+    assert "averages +40 points over 6 days of wagers (90% range +33 to +47)." in said[6]["text"]
+    assert said[7]["summary"] == "Odds check: too early, the graded wagers come from too few weeks (156 graded)"
+    assert said[7]["text"].startswith("156 wagers have reached their date. The cards said 32% on average; 70% happened.")
+    assert said[8] == {"text": None}
+    for s in said[:8]:
+        assert not re.search(r"undefined|NaN|null|\[object", (s["summary"] or "") + s["text"]), s
+
+
+@pytest.mark.skipif(not _playwright(), reason="Node Playwright not installed")
+def test_the_paper_record_says_what_it_counts(served, tmp_path):
+    said = _say(served(False), tmp_path, [
+        ["paperLede", {"count": 0}],
+        ["paperLede", {"count": 306, "filled": 229, "waiting": 48, "unfilled": 13, "void": 6, "closed": 100, "hit_rate": 0.47,
+                       "early_hits": 73, "set_aside": {"closed": 10, "hits": 10}}],
+        ["paperLede", {"count": 12, "filled": 9, "waiting": 3, "unfilled": 0, "void": 0, "closed": 0, "hit_rate": None,
+                       "early_hits": 4}],
+        ["paperLede", {"count": 1, "filled": 1, "waiting": 0, "closed": 1, "hit_rate": 1.0, "early_hits": 1,
+                       "set_aside": {"closed": 1, "hits": 1}}],
+        ["paperLede", {"count": 5, "filled": 3, "waiting": 2, "closed": 0, "hit_rate": None}],     # a file from before
+    ])
+    assert [s["text"] for s in said] == [
+        "Starts filling in after the first day of suggestions.",
+        "306 suggestions tracked: 229 bought at their price, 48 waiting for it, 13 never got it, 6 void (crafts you couldn't"
+        " make). 100 of the bought ones have reached their date: 47% hit the target. 73 more hit early and count on their"
+        " date. 10 earlier results are set aside (below).",
+        "12 suggestions tracked: 9 bought at their price, 3 waiting for it. None of the bought ones has reached its date yet."
+        " 4 hit early and count on their date.",
+        "1 suggestion tracked: 1 bought at their price, 0 waiting for it. 1 of the bought ones has reached its date: 100% hit"
+        " the target (too few to tell). 1 more hit early and counts on its date. 1 earlier result is set aside (below).",
+        "5 suggestions tracked: 3 bought at their price, 2 waiting for it. None of the bought ones has reached its date yet.",
+    ]
 
 
 # ---------------------------------------------------------------------------------------------- offline (site/sw.js)

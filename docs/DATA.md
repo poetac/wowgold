@@ -53,7 +53,7 @@ data in another form.
 | cost10 | copper to buy every unit within 10% of `min` |
 | sold_lo, sold_hi | estimated units sold since the previous snapshot (range; -1 = unknown: no diff). A stackable good is counted the way a buyer meets its listings: cheapest first and, at an equal price, the newest listing first, up to the first listing that is still whole; whatever vanished behind that one was cancelled. **A new series from market day Dec 1, 2026.** Until then a price level was walked in listing order, which counted cancelled walls as sold and missed sales beside an older listing at the lowest price: on the raw pair of Nov 29 (house 114, one hour) 36,902 units too many on 56 goods and 18,872 too few on 266, the total 123,193 against 108,947 |
 | new_qty | units newly listed since the previous snapshot |
-| gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`) |
+| gap_h | hours since the snapshot the sales were diffed against; -1 = no diff (first snapshot, or a gap over 6 hours). Sales per day = sales / measured hours × 24 (`analytics.market_view`); an item without hourly rows gets the same figure from its daily rows: their sales over their `hours_covered` × 24, a day without a row 0, with three days or more its best day cut to twice its next-best (`auctionator.daily_sales`; the view's `sold_from` says which count an item has) |
 | sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff. The same under both counts. `wowgold sales-check` also reports `sold_chain`, the whole listings gone ahead of a certain fill (sold unless cancelled inside the hour; about half of `sold_lo` on that pair): computed, not stored yet. It also reports `repost_units` (`snapshot.diff_snapshots` computes it for every pair): the units of `sold_lo` whose whole listing has a twin among the hour's new listings (same good and quantity, at its price or up to 5% under), the mark a cancel-and-repost leaves. Not stored and not subtracted: on the raw pairs of Nov 29 and 30 the mark sat on about 11% of the whole listings counted as sold and on 16-18% of listings partly bought in the same hour (certain sales), so it does not tell a repost from a sale (research/AGENDA.md S2 says what would put it in the rows) |
 
 Houses (from Dec 2, 2026; `game.houses.hourly`): all seven. 114 Horde Normal (primary) keeps the whole tracked list
@@ -73,6 +73,41 @@ Sizes, measured on market day Nov 30 (22 snapshots; a full day has ~24): a house
 settles near 150 MB (114 ~70, 117 ~13, the five ~50, the two open UTC days as CSV ~15), against ~85 MB with 114 and
 117's top 300. Appending the five houses' rows costs ~40 ms a snapshot; gzipping a house-day ~0.1 s.
 
+### The Hardcore watch (`game.houses.watch`, `state/hardcore.json`; `src/wowgold/hardcore.py`)
+The Hardcore houses (115 Horde, 112 Alliance, 118 Blackwater) have no opening date yet, and Blizzard serves only a
+house's current snapshot: an opening day that is not fetched on the day is lost. So the collector looks for itself.
+- **The look.** At the end of a collection, after the seven houses are fetched and `last_modified.json` is written,
+  each watch house that is not open is asked for its two halves: one attempt each, no retry, once per snapshot hour
+  (`watch_every_hours`: 1) and never in the runs in between. 6 requests a look, about 140 a day, a few hundred bytes
+  while nothing is listed. A look stops after 30 seconds, or when under a minute of the run's time is left; the next
+  one starts with the house it did not reach. A failing answer is noted in the collect report and costs nothing else.
+- **The bar.** A house opens when one snapshot lists `watch_min_auctions` (100) auctions or more. Fewer is written to
+  `state/hardcore.json` (`seen`: one line per snapshot, the last 48) and starts nothing, however long it stays: a test
+  listing or a glitch is not a market. A house that is empty again after a sighting counts a blip and starts over.
+  Once one house has opened the ruleset is live, and the others open at their first auction.
+- **The opening.** `state/hardcore.json` is written first (`opened`, `first_seen`, `bar`, and each house's), then the
+  house is collected in that same run from the answers the look already holds, and in every run after it, as a compact
+  house: hourly rows (`store.COMPACT_HOURLY_COLUMNS`, gzipped each closed UTC day), the all-items archive and its
+  release asset, daily rows, fates, the 30-day retention and the size limits. Nobody edits settings.yaml.
+- **What a new house keeps.** The tracked list (`state/tracked.json`, chosen on 114) plus its own 600 biggest markets
+  of each snapshot by gold listed (`collect.OWN_MARKETS`): every item while it lists fewer than 600, so a launch is not
+  seen only through an older economy's list. A half under 1,000 auctions is never judged `suspect`
+  (`collect.SUSPECT_MIN`): a fresh book can halve in an hour, and every older house lists over 17,000 a half.
+- **Cost.** Day zero: a few hundred items, about 0.3-1 MB of CSV a house. A grown house: 1,300-1,500 items a snapshot,
+  about 2 MB of CSV or 0.5 MB gzipped a day (at most 2,100 items: 3 MB, 0.8 MB). All three: about 1.5 MB gzipped a day,
+  45 MB over the 30 days, and about 12 MB for the two open UTC days as CSV. An open house costs each run two
+  conditional requests, like the other seven.
+- **No analysis reads them** while they are in `watch`: `Settings.all_houses` and `hourly_houses`, which the
+  cross-house prices, the forecast and the Arena pool, never hold a watch house (tests/test_hardcore.py). Moving an
+  opened house from `watch` to `hourly` would pool it. A script that reads every `h*_*.csv.gz` of a release (the
+  swarm's harness, some studies) pools whatever it is given: copy only the houses it means.
+- **What the owner sees.** One Discord message, "Hardcore has opened" (`health.notify`, keyed on the opening: sent
+  once, a restart does not send it again, offered for 7 days); a Hardcore line in the health report (still closed, a
+  sighting under the bar, or collected since when); and at the next research update one finding that puts the hour
+  of the first auctions on the calendar's `hardcore-launch`, confirmed. He decides; nothing edits the calendar.
+- **Turning it off.** `watch: []` stops the looks and stops collecting the houses that opened. `watch_every_hours: 6`
+  looks four times a day, and can lose up to six hours of the opening day.
+
 ### `daily/<house>/<YYYY-MM>.csv` (every item; one row per item per market day; `.csv.gz` once the month is over)
 `day, item, obs, min_low, mkt_avg, mkt_last, p50_avg, qty_avg, qty_max, n_avg, sold_lo, sold_hi, new_qty, min_med,
 d25_avg, hours_covered, sold_sure` (`sold_sure`: the day's certain sales, -1 where no snapshot of the day measured
@@ -82,11 +117,12 @@ sell at"), `d25_avg` = average units within 25% of the lowest (real supply: tota
 `hours_covered` = hours whose sales were measured (sales sums are over those hours; under 12 means a partial day,
 e.g. the Mac slept), sold-out items' sales included. Rows from before Nov 29, 2026 lack the last three columns.
 Auctionator backfill days: `min_med` = midpoint of the day's lowest and highest minimum, `hours_covered` 0.
-Houses: 114, 117, 111, 113, 120, 124, 116 (every collected house, hourly or not; unchanged by the Dec 2 move).
+Houses: 114, 117, 111, 113, 120, 124, 116 (every collected house, hourly or not; unchanged by the Dec 2 move), and
+the Hardcore houses from the day they open (the Hardcore watch above).
 
 ### Release assets
 - `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
-  house, uploaded when the day closes; kept 30 days. The source for `wowgold rebuild-daily` within that window.
+  house (the Hardcore houses too, once open), uploaded when the day closes; kept 30 days. The source for `wowgold rebuild-daily` within that window.
 - `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz` and `rawb<house>_<YYYY-MM-DD>.csv.gz`: the first two snapshots of
   each market day on 114, every auction as listed (`id, item, qty, unit, tl, kind, ts`: `ts` is the snapshot's
   time), for repairs and for checking the sales estimate, which is made from two snapshots in a row (only the first
@@ -123,7 +159,9 @@ Source files: the owner's `Auctionator.lua`, uploaded by the Mac sync to the `sy
 
 ### `state/`
 `last_modified.json` (per house; also each half's auction count and a suspect streak: a half that's missing, empty
-or under 50% of its last count marks the house `suspect`: no diff, no rows, until it persists for 3 snapshots),
+or under 50% of its last count marks the house `suspect`: no diff, no rows, until it persists for 3 snapshots; a
+half whose last count was under 1,000 is not judged), `hardcore.json` (the Hardcore watch: what each watch house
+showed and when, and which have opened: those are collected),
 `collect_report.json` (the last collection, shown between collections), `tracked.json` (ordered tracked ids + market
 day), `health.json` (last run; `coverage` line, `degraded` steps, `large_files`, `retention`, `storage_warnings`),
 `alerts_sent.json` (de-dupe, 14 days), `alert_gate.json` (each alert type he has tapped: `open` or `demoted`, and

@@ -173,8 +173,16 @@ def test_hourly_hit_needs_two_hours_at_the_target_after_the_fill():
 
 
 def test_cards_carry_the_clock_and_skip_the_daily_maps():
-    cards = W.build(_bets(), _view(), _points(), {}, S({"wagers": {"sim_clock": "hourly"}}), NOW, {}, {}, {})
+    out: dict = {}
+    cards = W.build(_bets(), _view(), _points(), {}, S({"wagers": {"sim_clock": "hourly"}}), NOW, {}, {}, {}, out=out)
     assert cards and all(c.get("clock") == "hourly" for c in cards)
+    # the run is told which clock made the cards, and every odds row is stamped with it: the odds check grades one
+    # clock at a time (wagers.odds_check)
+    assert out["clock"] == "hourly" and {r["clock"] for r in W.odds_rows(cards, "2026-11-28")} == {"hourly"}
+    W.build(_bets(), _view(), _points(), {}, S({}), NOW, {}, {}, {}, out=out)
+    assert out["clock"] == "daily"
+    assert W.clock_in_use(S({"wagers": {"sim_clock": "hourly"}}))[0] == "hourly"
+    assert W.clock_in_use(S({})) == W.clock_in_use(S({"wagers": {"sim_clock": "weekly"}})) == ("daily", None)
     u = {"p_fill": 0.01, "p_hit": 0.01, "p_profit": 0.01, "p_double": 0.01, "mean": 1.0, "p_hit_given_fill": 1.0}
     card = {"class": "liquid", "horizon": 2, "target": 125, "entry": 100}
     assert C.calibrated_unit(u, dict(card, clock="hourly")) == u
@@ -257,4 +265,7 @@ def test_a_bad_spike_file_means_no_spike_model_and_the_daily_clock(tmp_path, mon
     monkeypatch.setenv("WOWGOLD_SPIKES", str(tmp_path / "bad0.yaml"))
     hourly = _cards(S({"wagers": {"sim_clock": "hourly"}}))
     assert hourly and not any(c.get("clock") == "hourly" for c in hourly)
+    # and the run knows it: its cards are logged and graded as the daily clock's
+    assert W.clock_in_use(S({"wagers": {"sim_clock": "hourly"}})) == ("daily", None)
+    assert {r["clock"] for r in W.odds_rows(hourly, "2026-11-28")} == {"daily"}
     assert _dump(hourly) == GOLDEN.read_text(encoding="utf-8").strip()                              # the daily clock, as it was
