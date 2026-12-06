@@ -405,7 +405,18 @@ function QL.OddsLine()
 	local v = oc.v
 	local txt
 	if v == "too early" then
-		txt = string.format("Odds check: too early (%d of %d wagers graded so far).", oc.g or 0, oc.n or 0)
+		-- graded: wagers that have reached their date. Too early for one of three reasons: too few of them, too few
+		-- weeks they opened in (w of wn), or the days do not settle it yet.
+		local g, n = oc.g or 0, oc.n or 0
+		if g < n then
+			txt = string.format("Odds check: too early (%d of %d wagers graded so far).", g, n)
+		elseif not (oc.w and oc.wn) then
+			txt = string.format("Odds check: too early (%d wagers graded so far).", g)
+		elseif oc.w < oc.wn then
+			txt = string.format("Odds check: too early (%d wagers graded, from %d of the %d weeks it takes).", g, oc.w, oc.wn)
+		else
+			txt = string.format("Odds check: too early (%d wagers graded, the days do not settle it yet).", g)
+		end
 	else
 		txt = string.format("Odds check: %s. The cards said %s, %s happened (%d graded).", v, W.Pct(oc.s), W.Pct(oc.h), oc.g or 0)
 		if v == "too optimistic" then txt = txt .. " Read the chances as a bit lower." end
@@ -528,7 +539,7 @@ local function wagerRows()
 			detail = "The owner's choice: every card is still tracked on the training dummy (the paper record), so the odds keep getting graded; nothing new is staked until then." })
 	end
 	local odds = QL.OddsLine()
-	if odds then table.insert(rows, { kind = "note", text = odds, detail = "How honest the cards' chances have been: closed paper trades graded against the chance their card showed." }) end
+	if odds then table.insert(rows, { kind = "note", text = odds, detail = "How honest the cards' chances have been: paper trades that have reached their date, graded against the chance their card showed. A wager that hits early counts on its date." }) end
 	local key = sortKey("wagers")
 	local solid, long, watch = {}, {}, {}
 	local staked, cost, ev, todo = 0, 0, 0, 0
