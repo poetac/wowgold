@@ -47,17 +47,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from wowgold.ledger import AT_END_MIN, POST_HOURS, gone_end, gone_events, normalize_events
+from wowgold.ledger import normalize_events
 from wowgold.own_hours import COLUMNS as HOUR_COLUMNS, load as load_hours
+from wowgold.selling import label, listings_from_posts   # the one reading of his log (the selling record's too)
 from wowgold.snapshot import diff_snapshots
 
 BAR_GAP_HOURS = 1.5         # a pair further apart than this is reported, not scored (the count is made hourly)
 NEED_CASES, NEED_EACH = 20, 5
 CANCEL_HOLDS, CANCEL_OVER, SOLD_HOLDS = 0.25, 0.50, 0.75
-DUP_POST_S = 60             # an Auctionator post row this close to the addon's own row of the same item is the same post
-POSTED_GAP_S = 10           # the game's id for a post is logged within seconds of it
 TL_HOURS = (("SHORT", 0.0, 0.5), ("MEDIUM", 0.5, 2.0), ("LONG", 2.0, 12.0), ("VERY_LONG", 12.0, 1e9))
-_SUBJECT = re.compile(r"^[^:]*:\s*(.*?)(?:\s*\((\d+)\))?\s*$")
 
 
 # ------------------------------------------------------------------------------------------------ input
@@ -166,64 +164,7 @@ def place_snapshots(snaps: list[Snap], events: pd.DataFrame) -> list[Snap]:
 
 
 # ------------------------------------------------------------------------------------------------ his posts
-def listings_from_posts(events: pd.DataFrame, commodities: set | None = None) -> list[dict]:
-    """One entry per auction his posts made: a commodity post is one listing; a post of N pieces of gear is N
-    listings of one. Each carries the auction id the game logged for it when there is one. The addon marks a
-    commodity post; Auctionator's post history does not, so for its rows an item the snapshots list as a commodity
-    (`commodities`) is one."""
-    if events.empty or "e" not in events:
-        return []
-    ev = events
-    col = lambda df, c: df[c] if c in df else pd.Series([None] * len(df), index=df.index)  # noqa: E731
-    posts = ev[(ev["e"] == "post") & col(ev, "item").notna() & col(ev, "unit").notna()]
-    own = posts[col(posts, "source").fillna("") != "auctionator"]
-    # Auctionator's post history repeats posts the addon logged itself: keep the addon's row
-    keep = []
-    for i, r in posts.iterrows():
-        if r.get("source") == "auctionator":
-            near = own[(own["item"] == r["item"]) & ((own["ts"] - r["ts"]).abs() <= pd.Timedelta(seconds=DUP_POST_S))]
-            if len(near):
-                continue
-        keep.append(i)
-    posts = posts.loc[keep]
-    posted = ev[ev["e"] == "posted"].copy()
-    posted["aid"] = pd.to_numeric(col(posted, "id"), errors="coerce")
-    used: set = set()
-    out = []
-    for k, r in enumerate(posts.itertuples(index=False)):
-        qty = int(getattr(r, "qty", 0) or 0)
-        if qty <= 0:
-            continue
-        flag = getattr(r, "commodity", None)
-        commodity = bool(flag) if flag is not None and not (isinstance(flag, float) and np.isnan(flag)) else False
-        commodity = commodity or int(r.item) in (commodities or set())
-        source = "auctionator" if getattr(r, "source", None) == "auctionator" else "addon"
-        char = getattr(r, "c", None)
-        code = getattr(r, "dur", None)
-        hours = POST_HOURS.get(int(code)) if code is not None and pd.notna(code) else None
-        end = r.ts + pd.Timedelta(hours=hours) if hours else None
-        made = getattr(r, "auctions", None)                # the auctions the post made (ledger.repair_gear_posts)
-        n = 1 if commodity or qty == 1 else (int(made) if made is not None and pd.notna(made) and made >= 1 else qty)
-        each = qty if n == 1 else 1
-        units = {int(r.unit)}
-        buyout = getattr(r, "buyout", None)
-        if not commodity and buyout is not None and pd.notna(buyout):
-            units.add(int(buyout))                # an auction of gear is listed at its buyout
-        ids: list[int] = []
-        if source == "addon":
-            last = r.ts
-            mine = posted[(col(posted, "c") == char) & ~posted.index.isin(used)]
-            for j, p in mine[mine["ts"] >= r.ts].iterrows():
-                if len(ids) >= n or (p["ts"] - last) > pd.Timedelta(seconds=POSTED_GAP_S):
-                    break
-                used.add(j)
-                last = p["ts"]
-                ids.append(int(p["aid"]) if pd.notna(p["aid"]) and p["aid"] > 0 else 0)
-        for x in range(n):
-            out.append({"post": k, "char": char, "source": source,
-                        "item": int(r.item), "qty": each, "units": units, "t": r.ts, "end": end,
-                        "aid": ids[x] if x < len(ids) and ids[x] else None})
-    return out
+# listings_from_posts (one entry per auction his posts made, with the id the game logged) is wowgold.selling's.
 
 
 def _tl_ok(tl: str, remaining_h: float, tol_h: float) -> bool:
@@ -293,64 +234,7 @@ def follow(x: dict, snaps: list[Snap]) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ his log's answer
-def label(listings: list[dict], events: pd.DataFrame, names: dict[str, int]) -> None:
-    """Each listing's end from his log: `end_label` sold, sold_part, cancelled, expired, sold_or_cancelled or
-    unknown, `sold_units`.
-
-    The game's cancel event ("cancelled_now", ledger.gone_events) fires whenever an auction leaves his list: a sale
-    (Nov 30: the alt's posts went a minute after posting and their sale mails followed), its end, or a cancel. So it
-    dates the end and the mails say what it was: at the listing's end it is an expiry; before it, a cancel only when
-    he clicked cancel (`asked`, rows from Dec 2, 2026) or an "Auction cancelled" mail says so, a sale when a sale
-    mail says so or the addon knows he did not cancel. An older row before any mail is "sold_or_cancelled", which
-    the score leaves out. Before Dec 2, 2026 this labelled every early event "cancelled" and refused its sale mail:
-    G1's labels were wrong until then."""
-    for x in listings:
-        x.update(end_label="unknown", sold_units=0, back_units=0, cancelled_at=None)
-    if events.empty or "e" not in events:
-        return
-    by_id = {x["aid"]: x for x in listings if x.get("aid")}
-    for g in gone_events(events).itertuples(index=False):
-        x = by_id.get(int(g.id))
-        if x is None or x["cancelled_at"] is not None:
-            continue
-        x["cancelled_at"] = g.ts
-        x["end_label"] = gone_end(g.asked, g.ts, x["end"])
-    mails = events[events["e"].isin(["sold", "expired", "cancelled"])]
-    for r in mails.itertuples(index=False):
-        item = getattr(r, "item", None)
-        qty = getattr(r, "qty", None)
-        m = _SUBJECT.match(str(getattr(r, "subject", "") or ""))
-        if (item is None or pd.isna(item)) and m:
-            item = names.get(m.group(1))
-        if (qty is None or pd.isna(qty) or qty <= 0) and m:
-            qty = int(m.group(2) or 1)
-        if item is None or pd.isna(item) or not qty:
-            continue
-        item, qty, kind = int(item), int(qty), r.e
-        cand = [x for x in listings if x["item"] == item and x["t"] <= r.ts
-                and (x["source"] == "auctionator" or x["char"] == r.c)
-                and x["sold_units"] + x["back_units"] < x["qty"]
-                and (kind != "sold" or x["end_label"] != "cancelled")
-                and (kind == "sold" or x["end"] is None or r.ts >= x["end"] - pd.Timedelta(minutes=AT_END_MIN) or kind == "cancelled")]
-        exact = [x for x in cand if x["qty"] - x["sold_units"] - x["back_units"] == qty]
-        for x in (exact or cand):                              # the oldest post first
-            take = min(qty, x["qty"] - x["sold_units"] - x["back_units"])
-            if kind == "sold":
-                x["sold_units"] += take
-            else:
-                x["back_units"] += take
-                if x["end_label"] in ("unknown", "sold_or_cancelled") or kind == "cancelled":
-                    x["end_label"] = "expired" if kind == "expired" else "cancelled"
-            qty -= take
-            if qty <= 0:
-                break
-    for x in listings:
-        if x["end_label"] in ("cancelled", "expired") and x["cancelled_at"] is not None:
-            continue
-        if x["sold_units"] >= x["qty"]:
-            x["end_label"] = "sold"
-        elif x["sold_units"] > 0:
-            x["end_label"] = "sold_part"
+# label (each listing's end from his log: end_label, sold_units, back_units, cancelled_at) is wowgold.selling's.
 
 
 # ------------------------------------------------------------------------------------------------ the score

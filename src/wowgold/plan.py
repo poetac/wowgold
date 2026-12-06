@@ -856,22 +856,6 @@ def buys_from_cards(cards: list[dict]) -> tuple[list[dict], list[dict]]:
     return solid, wild
 
 
-def selling_record(events) -> dict | None:
-    """His own record at the auction house: posts, sales and what sold best (the best teacher for pricing)."""
-    if events is None or getattr(events, "empty", True) or "e" not in events:
-        return None
-    ev = events
-    posts = int((ev["e"] == "post").sum())
-    sold = ev[(ev["e"] == "sold") & (pd.to_numeric(ev.get("net"), errors="coerce").fillna(0) > 0)] if "net" in ev else ev.iloc[0:0]
-    expired = int((ev["e"] == "expired").sum())
-    best = None
-    if not sold.empty and "name" in sold:
-        g = sold.groupby("name")["net"].sum().sort_values(ascending=False)
-        best = {"name": str(g.index[0]), "net": int(g.iloc[0])}
-    return {"posts": posts, "sold": int(len(sold)), "expired": expired,
-            "earned": int(pd.to_numeric(sold.get("net"), errors="coerce").fillna(0).sum()) if not sold.empty else 0, "best": best}
-
-
 # ------------------------------------------------------------------------------------------- riding pace
 GOLD_HISTORY = "state/gold_history.json"
 

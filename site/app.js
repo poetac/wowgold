@@ -1169,6 +1169,64 @@ async function viewItem(id, paint) {
     v.note ? h("p", { class: "small muted" }, v.note) : null);
 }
 
+// His selling record (plan.selling, written by selling.record). One auction is the unit, counted from the first post
+// the addon logged itself: from then the log holds both what he posted and how it ended. Auctionator's older posting
+// history is named, never counted. Every share comes with its counts and nothing is advised: the line this section
+// used to end with ("price at the lowest listing and post what actually moves") was not drawn from his record.
+function sellingBlock(rec) {
+  if (!rec) return null;
+  const out = rec.left_out || {};
+  const n = (k, one, more) => `${k} ${k === 1 ? one : more}`;
+  const and = parts => parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts.join("");
+  const span = !out.first_day ? "" : out.first_day === out.last_day ? ` (${dayLabel(out.first_day)})` : ` (${dayLabel(out.first_day)} to ${dayLabel(out.last_day)})`;
+  const older = out.posts ? `${n(out.posts, "earlier post", "earlier posts")} in Auctionator's history${span}` : "";
+  // the mails read before his first logged post: the ends of those older posts
+  const theirSales = out.sales ? [n(out.sales, "sale", "sales"), ` that ${out.sales === 1 ? "was" : "were"} in your mail `,
+    older ? "by then (" : "before the addon logged your first post (", money(out.earned), ")"] : null;
+  if (!rec.auctions) {
+    return out.posts ? section("Your selling record", h("p", null, "Nothing to count yet: the addon has not logged an auction of yours. ",
+      `There ${out.posts === 1 ? "is" : "are"} ${older}, but the log does not say how they ended.`)) : null;
+  }
+  const e = rec.ends || {}, sp = rec.speed, dep = rec.deposits || {}, due = rec.unpaid || {}, most = rec.mostly;
+  const noEnd = (e.pending || 0) + (e.unknown || 0);
+  const ends = [e.sold ? `${e.sold} sold` : null, e.part ? `${e.part} sold in part` : null, e.expired ? `${e.expired} ran out` : null,
+    e.cancelled ? `you cancelled ${e.cancelled}` : null, e.up ? `${e.up} ${e.up === 1 ? "is" : "are"} still up` : null,
+    noEnd ? `${noEnd} ${noEnd === 1 ? "has" : "have"} no known end yet` : null].filter(Boolean);
+  // how fast the ones that sold went: a count, and "at least", since a sale the game did not time is put at the latest it can be
+  const within = !sp || !sp.n ? "" : sp.minute ? "within a minute of posting" : sp.hour ? "within an hour of posting" : "";
+  const quick = within ? (sp.minute || sp.hour) : 0;
+  const lead = most ? [`${most.expired} of the ${e.expired} that ran out were `, itemLink(most.item, most.name),
+    most.known ? `; of the other ${most.known} with a known end, ${most.sold} sold${within ? `, at least ${quick} of them ${within}` : ""}.` : "."]
+    : within ? `At least ${quick} of the ${sp.n} that sold went ${within}.` : null;
+  const lost = (due.auctions || 0) - (due.waiting || 0);      // sold by the game's word, the mailbox read since, and no mail row
+  const money3 = [rec.sales ? ["Your sales brought ", money(rec.earned), " after the cut"] : null,
+    due.waiting ? [rec.sales ? `, ${due.waiting} more` : n(due.waiting, "auction", "auctions"), " sold that your mail has not shown yet",
+      due.owed ? [" (about ", money(due.owed), ")"] : null] : null,
+    dep.known ? [rec.sales || due.waiting ? ", and the " : "The ", `${dep.unsold} that did not sell cost `, money(dep.lost), " in deposits",
+      dep.known < dep.unsold ? ` (known for ${dep.known} of them)` : ""] : null].filter(Boolean);
+  const rows = [...(rec.best || []), ...(rec.stuck || []).filter(r => !(rec.best || []).some(b => b.item === r.item))];
+  const shares = (cmp, names, title) => cmp && cmp.show ? h("p", { class: "small muted" }, title,
+    names.filter(([k]) => (cmp.groups || {})[k]).map(([k, label]) => `${label} ${cmp.groups[k].sold} of ${cmp.groups[k].n} sold`).join(", "),
+    ` (counts from ${n(cmp.cases, "post", "posts")}, not a rule).`) : null;
+  return section("Your selling record",
+    h("p", null, `Since ${dayLabel(rec.since_day)} the addon has logged ${n(rec.auctions, "auction", "auctions")} of yours`,
+      rec.posts && rec.posts !== rec.auctions ? ` (${n(rec.posts, "post", "posts")})` : "", `: ${and(ends)}.`, lead ? [" ", lead] : null),
+    money3.length ? h("p", null, money3, ".") : null,
+    rows.length ? table([
+      { key: "name", label: "Item", nosort: true, fmt: r => itemLink(r.item, r.name) },
+      { key: "auctions", label: "Posted", num: true, nosort: true }, { key: "sold", label: "Sold", num: true, nosort: true },
+      { key: "expired", label: "Ran out", num: true, nosort: true },
+      { key: "earned", label: "After the cut", num: true, nosort: true, fmt: r => r.earned ? money(r.earned) : null }], rows) : null,
+    h("p", { class: "small muted" }, `Counted to ${dayLabel(rec.through_day || rec.since_day)}, the newest entry in the log`,
+      rec.by_house ? `; ${n(rec.by_house, "end comes", "ends come")} from the auction house's hourly snapshots, not from your mail` : "", ".",
+      lost > 0 ? ` ${n(lost, "sale has", "sales have")} no mail in the log.` : "",
+      older || theirSales ? [" Not counted: ", older ? `${older}, from before the addon logged your posts` : "", older && theirSales ? ", and " : "", theirSales, "."] : null,
+      out.stray ? [` ${n(out.stray, "sale", "sales")} in your mail ${out.stray === 1 ? "fits" : "fit"} no auction the addon logged (`, money(out.stray_earned), "), so not counted either."] : null,
+      out.unlogged ? ` ${n(out.unlogged, "later post is", "later posts are")} only in Auctionator's history, so not counted either.` : ""),
+    shares(rec.by_price, [["under", "under it"], ["at", "at it"], ["above", "above it"]], "Your price against the lowest listing when you posted: "),
+    shares(rec.by_hours, [["2", "2 hours"], ["8", "8 hours"], ["24", "24 hours"]], "By how long you listed: "));
+}
+
 async function viewHoldings(paint) {
   const pf = await load("portfolio");
   const plan = await load("plan").catch(() => ({}));
@@ -1183,7 +1241,6 @@ async function viewHoldings(paint) {
   const profs = pf.professions || {};
   const farm = plan.farm || {};
   const st = farm.storage || {};
-  const rec = plan.selling;
   paint(
     h("h1", { class: "hero" }, named.length ? ["You hold ", money(goods), " of goods to sell"] : "Nothing synced yet"),
     h("p", { class: "lede" }, named.length ? ["Plus ", money(p.gold), " in gold across your characters. Values are what the AH would pay today, after the 5% cut."] :
@@ -1197,9 +1254,7 @@ async function viewHoldings(paint) {
     supplies.length ? h("details", { class: "quiet" }, h("summary", null, `Your supplies and tools (${supplies.length}): not counted as goods`),
       h("p", { class: "small muted" }, supplies.map((r, i) => [i ? ", " : "", itemLink(r.item, r.name), ` ×${r.qty}`]), ".")) : null,
     unnamed.length ? h("p", { class: "small muted" }, `${unnamed.length} item${unnamed.length > 1 ? "s" : ""} without a name yet (Forever's new items): hover them in game once and the addon names them.`) : null,
-    rec && rec.posts ? section("Your selling record", h("p", null, `${rec.sold} of ${rec.posts} posts sold so far${rec.expired ? `, ${rec.expired} expired` : ""}, for `, money(rec.earned),
-      " after the cut.", rec.best ? [" Best seller: ", rec.best.name, " (", money(rec.best.net), ")."] : null),
-      h("p", { class: "small muted" }, "Posts that never sell cost a deposit and a relist: price at the lowest listing (equal prices sell newest first) and post what actually moves.")) : null,
+    sellingBlock(plan.selling),
     ...section("Bags & bank", h("p", { class: "small muted" }, "The cheapest ways to more space, in order:"),
       h("ol", { class: "facts" }, (st.steps || []).map(x => h("li", null, x))),
       st.source ? h("p", { class: "small muted" }, st.source, ".") : null),
