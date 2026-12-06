@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""The replay from the command line (research/swarm/replay/SPEC.md).
+
+    PYTHONPATH=src python research/swarm/replay/cli.py replay --traders <file or dir> [...] --archives DIR \\
+        --data /tmp/ds --out LEDGER.csv.gz [--nulls 50] [--frozen <dir of harness models>] [--jobs 4] [--until T]
+    PYTHONPATH=src python research/swarm/replay/cli.py grade --ledger LEDGER.csv.gz [...] [--tries N] [--out report.json]
+
+`replay` runs every trader through every hour of the archives and writes the settled ledger (it refuses to overwrite
+one). `grade` reads one or more ledgers and prints the promotion report: the random null traders (family "null") set
+the bar, `--tries` is the true count of variants tried (the deflated score needs it).
+
+`load_archives` is `harness.load` plus `sold_sure` (fills.py reads it) and one guard: a row whose lowest listing is
+a placeholder price (1,000,000g or more, e.g. a lone 9,999,999,999c listing left after a sweep) is not a market and is
+dropped, so neither a trader nor the fill simulator reads it as one.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+_HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(_HERE), str(_HERE.parent)]
+
+import engine  # noqa: E402
+import harness as H  # noqa: E402
+import stats  # noqa: E402
+import trader as T  # noqa: E402
+
+PLACEHOLDER_COPPER = 1_000_000 * 10_000   # 1,000,000 gold
+
+
+def load_archives(*dirs: str, until: int | None = None) -> pd.DataFrame:
+    """harness.load with sold_sure kept (NaN where the file predates it) and placeholder rows dropped."""
+    parts = []
+    for d in dirs:
+        for p in sorted(glob.glob(os.path.join(d, "h*_*.csv.gz"))):
+            m = re.search(r"h(\d+)_", os.path.basename(p))
+            head = pd.read_csv(p, nrows=0).columns
+            cols = H.COLS + (["sold_sure"] if "sold_sure" in head else [])
+            f = pd.read_csv(p, usecols=cols)
+            f["house"] = np.int16(m.group(1))
+            ts = pd.to_datetime(f["ts"], utc=True).dt.tz_localize(None)
+            f["t"] = ((ts - H.EPOCH).dt.total_seconds() // 3600).astype(np.int32)
+            parts.append(f.drop(columns="ts"))
+    if not parts:
+        raise SystemExit(f"no archives in {dirs}")
+    df = pd.concat(parts, ignore_index=True)
+    if "sold_sure" not in df:
+        df["sold_sure"] = np.nan
+    df = df[(df["mkt"] > 0) & (df["min"] < PLACEHOLDER_COPPER)].drop_duplicates(["house", "item", "t"], keep="last")
+    if until is not None:
+        df = df[df["t"] < until]
+    for c in df.columns:
+        if c not in ("house", "t"):
+            df[c] = df[c].astype(np.int32 if c == "item" else np.float32)
+    return df.sort_values(["house", "t", "item"]).reset_index(drop=True)
+
+
+def _trader_files(paths: list[str]) -> list[str]:
+    out = []
+    for p in paths:
+        out += sorted(glob.glob(os.path.join(p, "**", "*.py"), recursive=True)) if os.path.isdir(p) else [p]
+    return [p for p in out if not os.path.basename(p).startswith("_")]
+
+
+def cmd_replay(a) -> None:
+    traders = [T.load_trader(p) for p in _trader_files(a.traders or [])]
+    for p in _trader_files(a.frozen or []):
+        traders.append(T.from_score_model(p, hold=a.hold))
+    if a.known:
+        traders += [T.known_trader("gap", hold=a.hold), T.known_trader("rev", hold=a.hold)]
+    traders += [T.random_trader(s, hold=a.hold) for s in range(a.nulls)]
+    names = [t.name for t in traders]
+    dup = {n for n in names if names.count(n) > 1}
+    if dup:
+        raise SystemExit(f"two traders share a NAME: {sorted(dup)}")
+    df = load_archives(*a.archives, until=a.until)
+    static = H.load_static(a.data)
+    print(f"{len(traders)} traders, {len(df):,} rows, hours {int(df.t.min())}..{int(df.t.max())}", file=sys.stderr)
+    led = engine.replay(traders, df, static, capital=a.capital, max_per_house=a.max_per_house, jobs=a.jobs,
+                        on_error="skip")
+    path = engine.write_ledger(led, a.out, traders=traders, extra={"archives": [os.path.basename(x) for x in a.archives],
+                                                                   "until": a.until})
+    failed = led.attrs.get("failed")
+    print(f"wrote {path}: {len(led):,} decisions" + (f"; failed: {failed}" if failed else ""))
+
+
+def cmd_grade(a) -> None:
+    led = pd.concat([pd.read_csv(p) for p in a.ledger], ignore_index=True)
+    nulls = sorted(n for n in led["trader"].unique() if str(n).startswith("null-"))
+    rep = stats.promotion_report(led, null_traders=nulls, n_trials=a.tries)
+    for line in rep["lines"]:
+        print(line)
+    tab = rep["table"]
+    with pd.option_context("display.width", 200, "display.max_columns", 30):
+        print(tab.head(a.top).to_string())
+    if a.out:
+        summ = rep["summary"]
+        Path(a.out).write_text(json.dumps({"lines": rep["lines"], "table": tab.head(a.top).to_dict("records"),
+                                           "summary": summ.reset_index().to_dict("records") if hasattr(summ, "reset_index") else None},
+                                          default=float, indent=1), encoding="utf-8")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("replay")
+    r.add_argument("--traders", nargs="*", help="trader files or directories")
+    r.add_argument("--frozen", nargs="*", help="harness score models, run through the adapter")
+    r.add_argument("--known", action="store_true", help="add the two known effects as traders")
+    r.add_argument("--nulls", type=int, default=50, help="random null traders (the luck baseline)")
+    r.add_argument("--hold", type=int, default=6, help="HOLD for adapted, known and null traders")
+    r.add_argument("--archives", nargs="+", required=True)
+    r.add_argument("--data", default="/tmp/ds")
+    r.add_argument("--out", required=True)
+    r.add_argument("--until", type=int, help="drop rows at or after this hour (t)")
+    r.add_argument("--capital", type=float, default=engine.CAPITAL)
+    r.add_argument("--max-per-house", dest="max_per_house", type=int, default=engine.MAX_PER_HOUSE)
+    r.add_argument("--jobs", type=int, default=1)
+    g = sub.add_parser("grade")
+    g.add_argument("--ledger", nargs="+", required=True)
+    g.add_argument("--tries", type=int, help="every variant tried, the deflated score's trial count")
+    g.add_argument("--top", type=int, default=25)
+    g.add_argument("--out")
+    a = ap.parse_args()
+    {"replay": cmd_replay, "grade": cmd_grade}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
