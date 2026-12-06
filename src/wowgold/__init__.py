@@ -19,6 +19,8 @@ Layout (see docs/ARCHITECTURE.md):
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio
   plan       the 10-minute daily plan
+  shopping   shopping lists (config/shopping.yaml): cost today, the forecast's cheapest day before the need-by
+             date, wait or buy (riding first), and the score of every wait call (learn/shopping)
   research   market research updates: findings -> accept/ignore -> config patches
   forever_watch  research findings for what Classic never had or Forever changed: Forever-only goods, first
              listings, new client builds' items, renamed Classic items, test builds

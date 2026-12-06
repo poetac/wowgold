@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 import traceback
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -18,7 +19,8 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import alert_feedback, archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, site, wagers
+from . import (alert_feedback, archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, shopping,
+               site, wagers)
 from .alerts import Discord
 from .analytics import (JUMP_COLUMNS, RESET_COLUMNS, attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index,
                         market_view)
@@ -79,6 +81,7 @@ class Context:
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
+    fc_call: dict | None = None      # the forecast step's own arguments and fit: shopping_points asks it again by the day
     war_chest: dict = field(default_factory=dict)
     arena: object = None
     data_ts: datetime | None = None
@@ -280,24 +283,22 @@ def analyze(ctx: Context) -> None:
                 else:
                     others[h] = (dd, 36)
         v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
+        # one set of arguments for the live call, the shadow and the shopping lists' day-by-day path (shopping_points:
+        # the same forecast asked again for a few items, with the level model this call fits)
+        kw = dict(band_scale=float(s.get("forecast.band_scale", BAND_SCALE)), catch_up=catch,
+                  recurring=bool(s.get("forecast.recurring_events", False)),
+                  drift_mode=str(s.get("forecast.drift_mode", "legacy")),
+                  best_target=str(s.get("forecast.best_target", "legacy")),
+                  best_max_days=float(s.get("forecast.best_max_days", 14)),
+                  cross_house=fc_cross, others=others, v2_opts=v2_opts)
+        call = {"kw": kw, "drift": drift, "model": fc_model, "fit": {}}
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
-                                                       band_scale=float(s.get("forecast.band_scale", BAND_SCALE)),
-                                                       catch_up=catch,
-                                                       recurring=bool(s.get("forecast.recurring_events", False)),
-                                                       drift_mode=str(s.get("forecast.drift_mode", "legacy")),
-                                                       best_target=str(s.get("forecast.best_target", "legacy")),
-                                                       best_max_days=float(s.get("forecast.best_max_days", 14)),
-                                                       model=fc_model, cross_house=fc_cross, others=others,
-                                                       v2_opts=v2_opts)
+                                                       model=fc_model, fit=call["fit"], **kw)
+        ctx.fc_call = call
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
         if shadow_on:
-            shadow_forecast(ctx, dict(band_scale=float(s.get("forecast.band_scale", BAND_SCALE)), catch_up=catch,
-                                      recurring=bool(s.get("forecast.recurring_events", False)),
-                                      drift_mode=str(s.get("forecast.drift_mode", "legacy")),
-                                      best_target=str(s.get("forecast.best_target", "legacy")),
-                                      best_max_days=float(s.get("forecast.best_max_days", 14)),
-                                      cross_house=fc_cross, others=others, v2_opts=v2_opts), drift)
+            shadow_forecast(ctx, kw, drift)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -554,6 +555,57 @@ def analyze(ctx: Context) -> None:
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
                                              levels=plan_mod.track_level(store, ctx.inv, day),
                                              riding_cfg=s.get("capital.riding_forecast", {}) or {})
+    with ctx.step("shopping"):
+        # After next10 on purpose: a shopping line is a purchase for use, timed by the forecast. It is on the dashboard
+        # only: not in the next 10 minutes, the brief, Nixxle's messages or the addon, and never a wager.
+        lists = shopping.load(ctx.paths.config / "shopping.yaml")
+        if lists:
+            day = s.market_day(ctx.now)
+            ids = shopping.item_ids(lists, ctx.meta)
+            t0 = time.perf_counter()
+            points = shopping_points(ctx, ids, shopping.horizon(lists, date.fromisoformat(day)))
+            took = time.perf_counter() - t0
+            hold = ledger.holdings(ctx.inv)
+            hold = hold[hold["container"] != "auctions"]        # what he posted is for sale, not for the raid
+            held = {int(i): int(q) for i, q in hold.groupby("item")["qty"].sum().items()}
+            built = shopping.build(lists, ctx.view, points, day, s, ctx.meta, held)
+            ctx.plan["shopping"] = built
+            ctx.health["shopping"] = {"lists": len(built["lists"]), "lines": sum(len(x["lines"]) for x in built["lists"]),
+                                      "unresolved": len(built["unresolved"]), "forecast_points": int(len(points)),
+                                      "forecast_seconds": round(took, 2)}
+
+
+def shopping_points(ctx: Context, items: set[int], days: int) -> pd.DataFrame:
+    """The run's own forecast asked again for `items` only, one point a day from +1d to +`days`d: the price path of
+    the shopping lists (shopping.build). The forecast step's arguments and the level model it fitted are used again
+    (ctx.fc_call), so a day here is the number the main call would give for that day. The main call stays at its
+    five horizons: every item by the day would cost it minutes. Empty when the forecast step did not finish."""
+    call = ctx.fc_call
+    if not call or not items or days < 1 or ctx.view is None or ctx.view.empty:
+        return pd.DataFrame()
+    _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, call["drift"],
+                            horizons=tuple(range(1, int(days) + 1)), model=call["model"], only={int(i) for i in items},
+                            fit=call["fit"], **call["kw"])
+    return pts if pts is not None else pd.DataFrame()
+
+
+def learn_shopping(ctx: Context) -> None:
+    """The shopping lists' score: log each open list once per market day (learn/shopping) and put what its earlier
+    "wait" calls came to beside it for the page. A derived extra: never raises."""
+    built = (ctx.plan or {}).get("shopping")
+    if not isinstance(built, dict) or not built.get("lists"):
+        return
+    try:
+        logged = shopping.log_rows(ctx.store, built, ctx.now)
+        rows = shopping.read_log(ctx.store)
+        for lst in built["lists"]:
+            sc = shopping.score(rows, lst["id"])
+            if sc:
+                lst["score"] = sc
+        ctx.health.setdefault("shopping", {})["logged"] = logged
+    except Exception as exc:  # noqa: BLE001
+        log.warning("shopping log: %s", type(exc).__name__)
+        ctx.health.setdefault("warnings", []).append(f"shopping log: {type(exc).__name__}")
 
 
 def v2_options(raw, health: dict | None = None) -> dict:
@@ -641,6 +693,7 @@ def learn(ctx: Context) -> None:
                 ctx.health["resets"] = n_resets
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
+        learn_shopping(ctx)
 
 
 def setup_checklist(ctx: Context) -> list[dict]:
@@ -756,6 +809,9 @@ def build_site(ctx: Context) -> None:
         featured |= {p["item"] for p in ctx.portfolio.get("positions", [])} & set(ctx.view.index)
         featured |= {b["item"] for b in ctx.best + ctx.wild}
         featured |= {a["item"] for a in ctx.anomalies if a["item"]}
+        # what the shopping lists link to
+        featured |= {ln["item"] for lst in (ctx.plan.get("shopping") or {}).get("lists") or [] for ln in lst.get("lines") or []
+                     if ln.get("item") is not None} & set(ctx.view.index)
         if not ctx.view.empty:
             featured |= set(ctx.view.sort_values("turnover_day", ascending=False).head(150).index)
             value = (ctx.view["mkt"].astype(float) * ctx.view["qty"].astype(float)).sort_values(ascending=False)

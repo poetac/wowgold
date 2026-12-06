@@ -78,7 +78,97 @@ def check(paths: Paths | None = None) -> list[str]:
     if (cfg / "contributors.yaml").exists():
         errors += contributors_errors(guard("config/contributors.yaml",
                                             lambda: load_yaml(cfg / "contributors.yaml", {}) or {}))
+    if (cfg / "shopping.yaml").exists():
+        goals = _get(raw, "capital.reserve_goals") if isinstance(raw, dict) else None
+        goals = {str(g["id"]) for g in goals if isinstance(g, dict) and g.get("id")} if isinstance(goals, list) else None
+        errors += shopping_errors(guard("config/shopping.yaml", lambda: load_yaml(cfg / "shopping.yaml", {}) or {}), goals)
     return errors
+
+
+def shopping_errors(raw: Any, goals: set[str] | None = None) -> list[str]:
+    """config/shopping.yaml: a list needs a name, a need-by date and lines; a line needs an item name, and where it has
+    them a whole quantity of 1 or more and a date of its own. `after` must be a goal in capital.reserve_goals (`goals`:
+    their ids, where the settings could be read): a typo there would hold the list back for good. shopping.load leaves
+    out the list or line reported here, so a run goes on without it. A name that matches no item is no error: see
+    `notes`."""
+    if raw is None:
+        return []
+    where = "config/shopping.yaml"
+    if not isinstance(raw, dict):
+        return [f"{where}: not a mapping"]
+    lists = raw.get("lists")
+    if lists is None:
+        return []
+    if not isinstance(lists, list):
+        return [f"{where}: lists must be a list"]
+    from .shopping import day_of, slug
+    from .universe import norm
+
+    out, seen = [], set()
+    for i, lst in enumerate(lists):
+        if not isinstance(lst, dict) or not lst.get("name") or not isinstance(lst["name"], str):
+            out.append(f"{where}: lists[{i}] needs a name")
+            continue
+        at = f"{where}: lists[{i}] ({lst['name']})"
+        if day_of(lst.get("need_by")) is None:
+            out.append(f"{at}: need_by must be a date like 2027-01-12, not {lst.get('need_by')!r}")
+        lid = slug(lst.get("id") or lst["name"])
+        if lid in seen:
+            out.append(f"{at}: the id {lid!r} is used twice")
+        seen.add(lid)
+        if lst.get("after") is not None and goals is not None and str(lst["after"]) not in goals:
+            out.append(f"{at}: after must be a goal in settings capital.reserve_goals "
+                       f"({', '.join(sorted(goals)) or 'none set'}), not {lst['after']!r}")
+        over = lst.get("skip_over")
+        if over is not None and (not _num(over) or not 0 < over <= 5):
+            out.append(f"{at}: skip_over is a fraction over the usual price (0.25 = 25%), not {over!r}")
+        lines = lst.get("lines")
+        if not isinstance(lines, list) or not lines:
+            out.append(f"{at}: needs lines (item, qty)")
+            continue
+        names = set()
+        for j, ln in enumerate(lines):
+            if not isinstance(ln, dict) or not isinstance(ln.get("item"), str) or not ln["item"].strip():
+                out.append(f"{at}: lines[{j}] needs an item name")
+                continue
+            what = f"{at}: {ln['item']}"
+            if norm(ln["item"]) in names:
+                out.append(f"{what}: listed twice (put the two quantities in one line)")
+            names.add(norm(ln["item"]))
+            qty = ln.get("qty")
+            if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
+                out.append(f"{what}: qty must be a whole number of 1 or more, not {qty!r} (leave it out to only watch the item)")
+            if ln.get("need_by") is not None and day_of(ln["need_by"]) is None:
+                out.append(f"{what}: need_by must be a date like 2027-01-26, not {ln['need_by']!r}")
+            if ln.get("group") is not None and not isinstance(ln["group"], str):
+                out.append(f"{what}: group must be a word (core, extra, later, watch), not {ln['group']!r}")
+    return out
+
+
+def notes(paths: Paths | None = None) -> list[str]:
+    """What `wowgold config check` says without failing: names on the shopping lists that match no item in the item
+    table (static/items.jsonl on the data branch), where a table is at hand. Forever renamed some Classic goods and a
+    name can be right before its item was ever listed, so this is never an error. (The curated universe's own
+    unmatched names are reported by the run: health `unresolved_names` and a research finding.)"""
+    paths = paths or Paths()
+    out: list[str] = []
+    try:
+        from . import shopping
+
+        lists = shopping.load(paths.config / "shopping.yaml")
+        if not lists or not (paths.data / "static" / "items.jsonl").exists():
+            return out
+        from .metadata import apply_client_vendor
+        from .store import Store
+
+        store = Store(paths.data, paths.cache)
+        meta = apply_client_vendor(store.load_items_meta(), store)      # the names a run sees (pipeline.load_context)
+        for name in shopping.unresolved(lists, meta) if meta else []:
+            out.append(f"config/shopping.yaml: no item is called {name!r} in the item table yet (a renamed good, a typo, "
+                       "or one no house has listed). Its line says so on the page until one is.")
+    except Exception:  # noqa: BLE001  a note is a help: the check's verdict never depends on it
+        return out
+    return out
 
 
 def contributors_errors(raw: Any) -> list[str]:

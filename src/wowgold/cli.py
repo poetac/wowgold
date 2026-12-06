@@ -118,10 +118,12 @@ def cmd_research_parse(a) -> int:
 
 
 def cmd_config_check(a) -> int:
-    from .configcheck import check
+    from .configcheck import check, notes
     errors = check()
     for e in errors:
         print(f"::error::{e}" if a.github else e)
+    for n in notes():       # worth knowing, never a failure: a shopping list's name that matches no item yet
+        print(f"::notice::{n}" if a.github else f"note: {n}")
     print("config ok" if not errors else f"{len(errors)} config problem(s)")
     return 0 if not errors else 1
 

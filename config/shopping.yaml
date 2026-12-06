@@ -1,0 +1,51 @@
+# Shopping lists: things you need by a date, bought for use and never to sell again.
+#
+# Each run prices every line at today's auction house, asks the forecast for the cheapest day before the date and
+# says "wait" (until when) or "buy now". The dashboard shows it (Today, and the Shopping page). Nothing here is a
+# wager: no stake, no paper trade, nothing in the War Chest, nothing sent to Discord.
+#
+# A list:
+#   id        a short name for the score log (learn/shopping on the data branch). Keep it once it is set.
+#   name      what the page calls it
+#   need_by   the day you need it. The last day to buy is the day before.
+#   after     a goal in settings.yaml (capital.reserve_goals). Until that goal is done the list never says "buy",
+#             not even on its date. Left out: the goal the War Chest waits for (capital.play_money.paused_until).
+#   skip_over today's lowest listing this far over where it usually stands (the median of the last day's hourly
+#             lows) is a spike: not bought that day, and left out on the last day (0.25 = 25%, the default, from
+#             the document's "skip any item more than 25% over its forecast price that day")
+#   note      one line the page shows under the name
+#   lines     item (its name in Forever), qty, group (core, extra, later, watch or a word of your own),
+#             need_by (only where a line has its own date), note
+#
+# The last day to buy is the day before need_by. Lines due on the list's date are one trip ("the kit"): the page
+# gives the day their sum is forecast cheapest. A line with a date of its own is its own trip.
+# A line without qty is only watched: the page says when it is listed and at what price, and no total counts it.
+# A name that matches no item is reported on the page and by `wowgold config check`. It is never an error:
+# Forever renamed some Classic goods.
+
+lists:
+  - id: raid-week-1
+    name: First raid week
+    need_by: 2027-01-12          # Tuesday, the first of two raid nights that week
+    after: riding40              # mount first: nothing from this list before riding is bought
+    # Source: the owner's document "Raid shopping list, bought cheap" (Dec 5, 2026). Holy priest. Per night: 4 Major
+    # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
+    # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
+    # auction house.
+    note: Two raid nights as a Holy priest. The extras only when gold allows.
+    lines:
+      - {item: Major Mana Potion, qty: 8, group: core, note: 4 a night}
+      - {item: Greater Mageblood Elixir, qty: 4, group: core, note: 2 a night}
+      - {item: Dark Rune, qty: 4, group: core, note: 2 a night}
+      - {item: Sage's Tea, qty: 4, group: core, note: 2 a night}
+      - {item: Lesser Mana Oil, qty: 2, group: core, note: 1 a night}
+      - {item: Greater Cleric's Elixir, qty: 4, group: extra, note: 2 a night}
+      - {item: Major Mender's Potion, qty: 2, group: extra, note: 1 a night}
+      - {item: Elixir of the Sages, qty: 2, group: extra, note: 1 a night}
+      # once attuned for Onyxia (late January): its own date, so its own trip
+      - {item: Greater Fire Protection Potion, qty: 3, group: later, need_by: 2027-01-26, note: For Onyxia}
+      # named in the document, not on your auction house on Dec 5: watched until they are listed, then give them a qty.
+      # Demonic Rune binds when picked up, so the page says it never comes to the house.
+      - {item: Brilliant Mana Oil, group: watch}
+      - {item: Demonic Rune, group: watch}
+      - {item: Soaring Pamplona, group: watch}
