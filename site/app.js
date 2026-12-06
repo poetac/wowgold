@@ -527,7 +527,8 @@ async function viewToday(paint) {
     `Your taps on market alerts (${fb.days || 30} days): ${fb.sent} sent, 👍${fb.up || 0} 👎${fb.down || 0} 🕒${fb.clock || 0}`
     + ((fb.demoted || []).length ? `; quieted: ${fb.demoted.map(t => t.replace("_", " ")).join(", ")} (1 in 4 still comes as a check)` : "")
     + ". Taps only ever quiet alerts.") : null;
-  paint(h("h1", { class: "hero" }, heroText), setupBanner, next, warChest, loudAlerts, quietLine, tapsLine, h("div", { class: "today" }, left, right));
+  paint(h("h1", { class: "hero" }, heroText), setupBanner, next, warChest, loudAlerts, quietLine, tapsLine, shoppingBlock(plan.shopping),
+    h("div", { class: "today" }, left, right));
 }
 
 function ridingMeter(r, cap) {
@@ -1679,9 +1680,134 @@ async function viewArena(paint) {
       libsNote, h("p", { class: "small" }, h("a", { href: `${GH}/blob/main/docs/LAB.md` }, "The full design"), ". Nothing here touches the game or real gold.")));
 }
 
+// ------------------------------------------------------------------ shopping lists (plan.shopping, shopping.py)
+// Things he needs by a date, priced today, with the day the forecast says is cheapest. Bought to use, never to sell
+// again: nothing here is a wager, so there is no stake, no card and no tick box.
+const SHOP_GROUP = { core: "Core", extra: "Extras", later: "Later", watch: "Watched" };
+const shopGroup = g => SHOP_GROUP[g] || (g ? g[0].toUpperCase() + g.slice(1) : "");
+// "Jan 5 to 11" inside one month, "Dec 28 to Jan 3" across two
+const shopDays = w => w[0] === w[1] ? dayLabel(w[0])
+  : `${dayLabel(w[0])} to ${w[0].slice(0, 7) === w[1].slice(0, 7) ? Number(w[1].slice(8, 10)) : dayLabel(w[1])}`;
+const shopPriced = ln => ln.each !== undefined && ln.each !== null;
+const shopHas = v => v !== undefined && v !== null;
+// a forecast weeks out is not good to the copper: from 1s up it is shown to the silver (plan.json keeps the copper)
+const shopAbout = c => shopHas(c) && Math.abs(c) >= 100 ? Math.round(c / 100) * 100 : c;
+// today is the cheapest day: the forecast sees no cheaper one before the date (riding may still hold the buy back)
+const shopNow = ln => !!ln.best && (ln.call === "buy" || !!ln.cheap_now);
+// an amount inside a sentence stays on one line ("1g 12s" never breaks after the gold)
+const shopText = t => String(t || "").replace(/(\d[gs]) (?=\d+[sc]\b)/g, "$1 ");
+const shopRange = (lo, hi) => shopHas(lo) ? h("span", { class: "small" }, shopText(`${moneyText(shopAbout(lo))} to ${moneyText(shopAbout(hi))}`)) : "-";
+function shopSay(ln) {
+  return h("span", { class: ln.call === "buy" ? "adv buy" : ln.spike || ln.call === "skip" ? "adv spike" : "adv" }, ln.say);
+}
+// the list in a few numbers: what it costs today, the cheap days, the cost then, what waiting saves
+function shopFacts(l) {
+  const k = l.kit || {};
+  if (!k.now) return null;
+  const fact = (label, ...v) => h("div", null, h("span", { class: "k" }, label), ...v);
+  const later = shopHas(k.best) && k.saving > 0;
+  return h("div", { class: "statrow shopfacts" },
+    fact("Today", money(k.now)),
+    later ? fact(k.window[0] === k.window[1] ? "Cheapest day" : "Cheapest days", shopDays(k.window)) : null,
+    later ? fact("Then", "about ", money(shopAbout(k.best))) : null,
+    later ? fact("Waiting saves", money(shopAbout(k.saving))) : null,
+    shopHas(k.best) && !later ? fact("Cheapest day", "today") : null,
+    fact("Need by", dayLabel(l.need_by)));
+}
+// the groups that make the kit, when there are two or more (core and extras): today, and on the kit's day
+function shopGroups(l) {
+  const inKit = g => (l.lines || []).some(ln => ln.kit && ln.group === g.group && ln.buy && shopPriced(ln));
+  const gs = (l.groups || []).filter(g => g.now > 0 && inKit(g));
+  if (gs.length < 2) return null;
+  return h("p", { class: "small muted shopgroups" }, gs.map((g, i) => [i ? "; " : "", `${shopGroup(g.group)} `, money(g.now), " today",
+    shopHas(g.best) && g.best < g.now ? [", about ", money(shopAbout(g.best)), " then"] : null]), ".");
+}
+function shopScore(l) {
+  return l.score && l.score.text ? h("p", { class: "small" }, h("b", null, "Keeping score. "), shopText(l.score.text)) : null;
+}
+function shopLine(ln) {
+  return h("li", null, h("span"),
+    h("span", { class: "what" }, shopPriced(ln) ? itemLink(ln.item, ln.name) : ln.name, ln.qty ? ` ×${ln.qty}` : null, shopSay(ln)),
+    h("span", { class: "price" }, shopPriced(ln) && ln.call !== "have" ? money(ln.buy ? ln.cost : ln.each) : null),
+    h("div", { class: "why" }, shopText(ln.why)));
+}
+// Today: one compact block for each open list, the lines behind a fold, the full table one tap away
+function shoppingBlock(sh) {
+  const lists = ((sh || {}).lists || []).filter(l => l.state === "open");
+  if (!lists.length) return null;
+  return h("div", { class: "shop" }, lists.map(l => {
+    const lines = (l.lines || []).filter(ln => ln.call !== "past");
+    return [h("h2", null, "Shopping: ", l.name),
+      h("p", { class: "batch" }, l.text.headline),
+      shopFacts(l), shopGroups(l), shopScore(l),
+      h("details", { class: "quiet" }, h("summary", null, `${lines.length} item${lines.length === 1 ? "" : "s"}, a line each`),
+        h("ul", { class: "list compact" }, lines.map(shopLine))),
+      h("p", { class: "small" }, h("a", { href: "#shopping" }, "The full table"), ". Bought to use: never a wager.")];
+  }));
+}
+function shopList(l) {
+  const k = l.kit || {};
+  const head = [h("h2", null, l.name), l.note ? h("p", { class: "small muted" }, l.note) : null,
+    h("p", { class: "batch" }, l.text.headline)];
+  if (l.state !== "open") return head;
+  // the columns carry a plain wait or buy; any other line says why under its name (a spike, a thin house, not listed)
+  const said = ln => !["wait", "buy"].includes(ln.call) || ln.spike || ln.thin || ln.have || ln.cheap_now;
+  const lineCols = [
+    { label: "Item", nosort: true, fmt: ln => [shopPriced(ln) ? itemLink(ln.item, ln.name) : ln.name, ln.qty ? ` ×${ln.qty}` : null,
+                                                ln.note ? h("span", { class: "shopnote" }, ln.note) : null,
+                                                said(ln) ? h("span", { class: "shopnote shopwhy" }, shopText(ln.why)) : null] },
+    { label: "Group", nosort: true, fmt: ln => shopGroup(ln.group) },
+    { label: "Each now", num: true, nosort: true, fmt: ln => shopPriced(ln) ? money(ln.each) : "-" },
+    { label: "Cost now", num: true, nosort: true, fmt: ln => shopPriced(ln) && ln.buy ? money(ln.cost) : "-" },
+    { label: "Cheapest day", nosort: true, fmt: ln => shopNow(ln) ? "Today" : ln.best ? dayLabel(ln.best.day) : "-" },
+    { label: "Each then", num: true, nosort: true, fmt: ln => ln.best && !shopNow(ln) ? money(shopAbout(ln.best.each)) : "-" },
+    { label: "Likely", num: true, nosort: true, fmt: ln => ln.best && !shopNow(ln) ? shopRange(ln.best.lo, ln.best.hi) : "-" },
+    { label: "Waiting saves", num: true, nosort: true, fmt: ln => ln.saving > 0 && !shopNow(ln) ? money(shopAbout(ln.saving)) : "-" },
+    { label: "Call", nosort: true, fmt: shopSay },
+  ];
+  // totals: the groups due on the list's date, their sum (the kit, one trip), then what has a date of its own
+  const inKit = g => (l.lines || []).some(ln => ln.kit && ln.group === g.group);
+  const groups = (l.groups || []).filter(g => g.now > 0);
+  const kitGroups = groups.filter(inKit), own = groups.filter(g => !inKit(g));
+  const all = `All for ${dayLabel(l.need_by)}`;
+  const parts = kitGroups.map(g => ({ part: shopGroup(g.group), ...g }));
+  if (k.now && kitGroups.length > 1) parts.push({ part: all, now: k.now, best: k.best, lo: k.lo, hi: k.hi, day: k.best_day });
+  own.forEach(g => parts.push({ part: `${shopGroup(g.group)} (its own date)`, ...g }));
+  const totals = parts.length ? table([
+    { label: "Part", nosort: true, fmt: r => r.part },
+    { label: "Today", num: true, nosort: true, fmt: r => money(r.now) },
+    { label: "Cheapest day", nosort: true, fmt: r => r.day ? dayLabel(r.day) : "-" },
+    { label: "Then", num: true, nosort: true, fmt: r => shopHas(r.best) ? money(shopAbout(r.best)) : "-" },
+    { label: "Likely", num: true, nosort: true, fmt: r => shopRange(r.lo, r.hi) }], parts, { cards: true }) : null;
+  const weeks = (k.weeks || []).length ? [[null, k.now, null, null], ...k.weeks] : [];
+  return [head, l.text.detail ? h("p", null, shopText(l.text.detail)) : null, shopFacts(l), shopScore(l),
+    h("div", { class: "shoptable" }, table(lineCols, l.lines || [], { cards: true })),
+    totals ? [h("h3", null, "Totals"), h("div", { class: "shoptable" }, totals)] : null,
+    weeks.length ? [h("h3", null, "The forecast, week by week"), h("div", { class: "shoptable" }, table([
+      { label: "Day", nosort: true, fmt: r => r[0] ? dayLabel(r[0]) : "Today" },
+      { label: all, num: true, nosort: true, fmt: r => money(r[0] ? shopAbout(r[1]) : r[1]) },
+      { label: "Likely", num: true, nosort: true, fmt: r => shopRange(r[2], r[3]) }], weeks, { cards: true }))] : null];
+}
+async function viewShopping(paint) {
+  const plan = await load("plan");
+  setFresh(plan.data_as_of, await source());
+  const sh = plan.shopping || {};
+  const lists = sh.lists || [];
+  const lost = sh.unresolved || [];
+  paint(h("h1", { class: "hero" }, "Shopping lists"),
+    h("p", { class: "lede" }, "What you need by a date, what it costs today, and the day the forecast says is cheapest. Bought to use, never to sell again: no wager, no stake, nothing from the War Chest."),
+    lost.length ? h("p", { class: "banner" }, `No item is called ${lost.join(", ")} in Forever's item data yet. Check the spelling in the list: Forever renamed some goods.`) : null,
+    lists.length ? lists.map(shopList) : h("p", { class: "empty" }, "No shopping list yet. Lists are written in config/shopping.yaml: a name, the day you need it, and the items."),
+    lists.length ? h("p", { class: "small muted shophow" }, "Each now is the lowest listing for as many as you need; where the cheapest listings don't cover them, the rest counts at the typical price. ",
+      "The forecast is of the typical price, which sits a little above the lowest listing, so what waiting saves errs low; it is shown to the silver. ",
+      "Likely is the range the forecast gives four chances in five. For a total it adds every line's low and every line's high, so it is the widest case. ",
+      "What you already hold in bags, bank and mail is taken off. A price far above where it usually stands is called a spike and is not bought.") : null);
+}
+
 // ------------------------------------------------------------------ router
 const routes = { today: viewToday, bets: viewBets, arena: viewArena, market: viewMarket, holdings: viewHoldings,
-                 crafting: viewCrafting, research: viewResearch, calendar: viewCalendar, status: viewStatus };
+                 crafting: viewCrafting, research: viewResearch, calendar: viewCalendar, status: viewStatus,
+                 shopping: viewShopping };
 let routeSeq = 0;
 let routeFailed = false;
 async function route() {

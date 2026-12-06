@@ -13,9 +13,10 @@ from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
-from wowgold import site
+from wowgold import shopping, site
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -81,9 +82,36 @@ def _iso(dt):
     return dt.isoformat(timespec="seconds")
 
 
+def _shopping(today) -> dict:
+    """A raid list as shopping.build makes it (the page reads the real shape): a line to wait for, one riding holds
+    back, one that binds when picked up, one not on the house, a line with its own date, a watched line, and a score."""
+    meta = {14047: {"name": "Runecloth"}, 2589: {"name": "Linen Cloth"}, 12662: {"name": "Demonic Rune", "binding": "ON_ACQUIRE"},
+            14256: {"name": "Felcloth"}, 14342: {"name": "Mooncloth"}}
+    view = pd.DataFrame.from_dict({14047: dict(min=1200, mkt=1250, d5=40, qty=900, min_med_24h=1200),
+                                   2589: dict(min=10, mkt=12, d5=200, qty=900, min_med_24h=10),
+                                   14342: dict(min=30000, mkt=31000, d5=3, qty=5, min_med_24h=29000)}, orient="index")
+    path = {14047: lambda d: 1250 - 20 * d, 2589: lambda d: 12 + d}
+    points = pd.DataFrame([{"item": i, "label": f"+{d}d", "median": f(d), "p10": 0.8 * f(d), "p90": 1.4 * f(d)}
+                           for i, f in path.items() for d in range(1, 30)])
+    line = {"group": "core", "need_by": None, "note": ""}
+    lst = {"id": "raid", "name": "First raid week", "need_by": today + timedelta(days=12), "after": "riding40",
+           "note": "Two nights.", "skip_over": shopping.SKIP_OVER, "lines": [
+               {**line, "name": "Runecloth", "qty": 8}, {**line, "name": "Linen Cloth", "qty": 4, "group": "extra"},
+               {**line, "name": "Demonic Rune", "qty": 2},
+               {**line, "name": "Felcloth", "qty": 3, "group": "later", "need_by": today + timedelta(days=26), "note": "Later."},
+               {**line, "name": "Mooncloth", "qty": None, "group": "watch"}]}
+    built = shopping.build([lst], view, points, today.isoformat(), None, meta)
+    days = [(today - timedelta(days=n)).isoformat() for n in (3, 0)]
+    rows = [{"day": d, "list": "raid", "call": "wait", "lines": [{"item": 14047, "kit": True, "qty": 8, "each": e}]}
+            for d, e in zip(days, (1300, 1200))]
+    built["lists"][0]["score"] = shopping.score(rows, "raid")
+    return built
+
+
 def _fixture_site(dst: Path, stale: bool) -> None:
-    """The real static files plus a small, hand-written data set: a plan with steps, two purchases of one card, an
-    old snapshot when `stale`, and no crafting.json (a page whose file is missing must say so, not go blank)."""
+    """The real static files plus a small, hand-written data set: a plan with steps, two purchases of one card, a
+    shopping list, an old snapshot when `stale`, and no crafting.json (a page whose file is missing must say so, not
+    go blank)."""
     site.copy_static(SITE, dst)
     now = datetime.now(timezone.utc)
     asof = _iso(now - timedelta(hours=7 if stale else 0.5))
@@ -98,6 +126,7 @@ def _fixture_site(dst: Path, stale: bool) -> None:
         "sell": [{"item": 14047, "name": "Runecloth", "qty": 5, "price": 1200, "why": "Sell now."}],
         "my_wagers": [buy, {**buy, "cost": 4000, "each": 800.0, "gain": 1700, "breakeven": 842}],
         "events": [{"name": "Raids unlock", "confidence": "confirmed", "start": (now + timedelta(days=4)).date().isoformat(), "in_days": 4}],
+        "shopping": _shopping(now.date()),
     })
     site.write_json(d / "summary.json", {"data_as_of": asof, "data_source": "blizzard", "health": {}, "index": [], "setup": []})
     site.write_json(d / "market.json", {"data_as_of": asof, "data_source": "blizzard", "rows": site.compact_rows([
@@ -128,7 +157,8 @@ class _Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-PAGES = ["today", "bets", "holdings", "crafting", "market", "arena", "research", "calendar", "status", "item/14047"]
+PAGES = ["today", "bets", "holdings", "crafting", "market", "arena", "research", "calendar", "status", "item/14047",
+         "shopping"]
 
 
 @pytest.mark.skipif(not _playwright(), reason="Node Playwright not installed")
@@ -150,6 +180,9 @@ def test_every_page_renders_without_errors(served, stale):
     # two purchases for one card read as one wager
     assert out["desk:bets"]["h1"].startswith("1 wager of yours open")
     assert out["phone:item/14047"]["h1"] == "Runecloth"              # no chart file: the market row stands in
+    assert out["phone:shopping"]["h1"] == "Shopping lists"
+    for key in ("phone:today", "desk:today", "phone:shopping", "desk:shopping"):   # every number the list shows is a number
+        assert not out[key]["bad"], (key, out[key]["bad"])
     assert not any(r["offline"] for r in out.values())               # online: no offline bar
 
 

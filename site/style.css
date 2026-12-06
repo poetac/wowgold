@@ -417,3 +417,23 @@ th button { min-height: 36px; }
 /* Arena: the eight-number report wraps its sentences (other tables keep one line per cell) */
 .arena-report td, .arena-report th { white-space: normal; }
 .arena-report td { vertical-align: top; }
+
+/* ---------------------------------------------------------------- shopping lists (Today block and the Shopping page) */
+.shop h2 { margin-top: 1.4rem; }
+.shop .batch { margin-bottom: 0.2rem; }
+.shopfacts { margin: 0.3rem 0 0.2rem; }
+.shopgroups { margin: 0.2rem 0 0.4rem; }
+.adv.buy { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); }
+.adv.spike { color: var(--warning-ink); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+.shoptable { margin: 0.6rem 0 1rem; }
+.shoptable .adv { margin-left: 0; }
+/* a blank cell keeps its column's padding here (elsewhere it takes .empty's, made for paragraphs) */
+.shoptable td.empty { padding: 0.5rem 0.7rem; border-top: none; }
+.shoptable h3, h3 + .shoptable { margin-top: 0.3rem; }
+.shopnote { display: block; color: var(--ink-2); font-size: var(--step--1); font-weight: 400; }
+/* a phone stacks a row into a card whose first cell lays its parts side by side: the why takes a line of its own */
+.shoptable .stack td:first-child { flex-wrap: wrap; }
+.shopwhy { flex-basis: 100%; }
+/* the item cell wraps its notes, so the numbers stay in view on a desk (other tables keep one line per cell) */
+.shoptable td:first-child { white-space: normal; min-width: 12rem; }
+.shophow { margin-top: 1.2rem; }
