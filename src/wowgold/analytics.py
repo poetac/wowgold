@@ -112,6 +112,8 @@ def market_view(hourly: pd.DataFrame, now: datetime | None = None, lookback_days
     v["chg_24h"] = v["mkt"] / v["mkt_24h"].where(v["mkt_24h"] > 0) - 1   # no price then (blank or 0): no change
     v["chg_7d"] = v["mkt"] / v["mkt_7d"].where(v["mkt_7d"] > 0) - 1
     v["sold_day"] = (v["sold_day_lo"] + v["sold_day_hi"]) / 2
+    # where the count comes from: these hourly rows, or (auctionator.daily_view) the item's daily rows; None = unknown
+    v["sold_from"] = np.where(v["sold_day_lo"].notna(), "hourly", None)
     # gold traded a day: the sales at the window's median price, or at the latest price when that is lower. The latest
     # price alone turned a buyout and relist into trade (Fused Wiring: "3,792g a day" on Nov 29, 32g the day before).
     steady = v["b50"].where(v["b50"] > 0, v["mkt"])

@@ -85,9 +85,12 @@ def _num(v) -> float:
 # ------------------------------------------------------------------------------------------- forever_only
 def daily_gold(daily: pd.DataFrame | None, days: int = 7) -> pd.Series:
     """Gold (copper) traded a day per item over the last `days` market days of the daily rows: the day's low sales
-    count at its median lowest price. The daily rows cover every item on the house; the market view's turnover only
-    those in hourly tracking, and an item that drops out of it reads 0 there (Superior Spellblasting Potion, Dec 5:
-    about 77g a day in the daily rows, 0 in the view)."""
+    count at its median lowest price. The daily rows cover every item on the house. Until Dec 6, 2026 the market
+    view's turnover covered only the items in hourly tracking, and an item that dropped out of it read 0 there
+    (Superior Spellblasting Potion, Dec 5: about 77g a day in the daily rows, 0 in the view). The view now carries
+    the same daily counts (auctionator.daily_sales: the sales over the measured hours with one big day cut, at the
+    usual price), and this plain average of the days stays as the second reading: find_forever_only takes the
+    larger, so a good with one big day is still seen."""
     if daily is None or daily.empty or not {"day", "item", "sold_lo"} <= set(daily.columns):
         return pd.Series(dtype="float64")
     d = daily[["day", "item", "sold_lo"] + [c for c in ("min_med", "min_low") if c in daily.columns]].copy()

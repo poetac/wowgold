@@ -134,6 +134,49 @@ def _inventory(store, now) -> dict:
         return inv
 
 
+def with_daily_rows(v: pd.DataFrame, dv: pd.DataFrame | None) -> pd.DataFrame:
+    """The market view from hourly rows (`v`, analytics.market_view) with the items it does not describe, or not for
+    a day yet ("thin"), taken from the daily view (`dv`, auctionator.daily_view). An item with a day or more of hourly
+    rows keeps its row as it is, its sales count included."""
+    if dv is None or dv.empty:
+        return v
+    if "min_b75" not in dv and "b75" in dv:
+        dv = dv.assign(min_b75=dv["b75"])        # scan rows have one price per scan: their range is the lowest's range
+    thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
+    add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
+    # A thin hourly history still knows the market NOW better than the last Auctionator scan: keep the scan's
+    # history (bands, volatility) but take the current prices and depth from the newest API snapshot, so the
+    # forecast (which starts from the API level) and the bets (which buy at the current lowest) agree.
+    now_cols = [c for c in ("n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10")
+                if not v.empty and c in v.columns]
+    both = add.index.intersection(v.index) if not v.empty else add.index[:0]
+    if len(both) and now_cols:
+        add = add.copy()
+        for c in now_cols:
+            add.loc[both, c] = v.loc[both, c]
+        if "ts" in add.columns and "ts" in v.columns:
+            # and so were they seen: a bargain's "seen" (betting.bargains, the one reader) said the last daily row's
+            # day for a listing of the newest snapshot (Waylaid Crate: Journeyman Ore, Dec 6: "seen" Dec 4 for a 40c
+            # listing of 00:04 UTC that day). The view's column mixes both kinds of time already.
+            add["ts"] = add["ts"].astype(object)
+            add.loc[both, "ts"] = v.loc[both, "ts"]
+        for c in RESET_COLUMNS + JUMP_COLUMNS:     # a relist or a jump in the last hours is news from the API too
+            if c in v.columns:
+                add.loc[both, c] = v.loc[both, c]
+        if {"b10", "b90", "mkt"} <= set(add.columns):
+            width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
+            add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
+        if {"turnover_day", "sold_day_lo", "mkt"} <= set(add.columns):
+            # gold traded a day is the sales at the lower of the usual and the latest price (market_view), and the
+            # latest price is now the newest snapshot's, put in just above
+            now_gold = (add.loc[both, "sold_day_lo"].fillna(0) * add.loc[both, "mkt"]).fillna(0.0)
+            add.loc[both, "turnover_day"] = np.minimum(add.loc[both, "turnover_day"].fillna(0.0), now_gold)
+        add.loc[both, "now_from"] = "api"
+        if "hours" in v.columns:                  # the real hourly snapshots behind this item so far
+            add.loc[both, "snap_hours"] = v.loc[both, "hours"].astype(float)
+    return pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
+
+
 def advice_rows(hourly: pd.DataFrame, tracked: list | None, cap: int) -> pd.DataFrame:
     """A secondary house's hourly rows limited to the first `cap` items of the ordered tracked list: the set the
     live advice read while those houses kept only that many (tracking.secondary_advice_items). Without a tracked
@@ -182,33 +225,9 @@ def analyze(ctx: Context) -> None:
             ctx.health["data_source"] = "auctionator"
     with ctx.step("market_view"):
         v = market_view(ctx.hourly, lookback_days=int(s.get("bets.swing_lookback_days", 7)), day_boundary_hour=s.day_boundary_hour)
-        # until hourly history exists for an item, describe it from daily rows (Auctionator backfill)
-        dv = auctionator.daily_view(ctx.daily, ctx.now)
-        if not dv.empty and "min_b75" not in dv and "b75" in dv:
-            dv["min_b75"] = dv["b75"]            # scan rows have one price per scan: their range is the lowest's range
-        if not dv.empty:
-            thin = set(v.index[v["data_quality"] == "thin"]) if not v.empty else set()
-            add = dv[~dv.index.isin(v.index) | dv.index.isin(thin)] if not v.empty else dv
-            # A thin hourly history still knows the market NOW better than the last Auctionator scan: keep the scan's
-            # history (bands, volatility) but take the current prices and depth from the newest API snapshot, so the
-            # forecast (which starts from the API level) and the bets (which buy at the current lowest) agree.
-            now_cols = [c for c in ("n", "qty", "min", "mkt", "p10", "p25", "p50", "d5", "d10", "d25", "cost10")
-                        if not v.empty and c in v.columns]
-            both = add.index.intersection(v.index) if not v.empty else add.index[:0]
-            if len(both) and now_cols:
-                add = add.copy()
-                for c in now_cols:
-                    add.loc[both, c] = v.loc[both, c]
-                for c in RESET_COLUMNS + JUMP_COLUMNS:     # a relist or a jump in the last hours is news from the API too
-                    if c in v.columns:
-                        add.loc[both, c] = v.loc[both, c]
-                if {"b10", "b90", "mkt"} <= set(add.columns):
-                    width = (add.loc[both, "b90"] - add.loc[both, "b10"]).replace(0, np.nan)
-                    add.loc[both, "band_pos"] = ((add.loc[both, "mkt"] - add.loc[both, "b10"]) / width).clip(-1, 2)
-                add.loc[both, "now_from"] = "api"
-                if "hours" in v.columns:                  # the real hourly snapshots behind this item so far
-                    add.loc[both, "snap_hours"] = v.loc[both, "hours"].astype(float)
-            v = pd.concat([v[~v.index.isin(add.index)] if not v.empty else v, add])
+        # an item without hourly history (not tracked, or not for a day yet) is described from its daily rows: the
+        # Auctionator backfill, and since Nov 27 the house's own daily rows, which carry its measured sales
+        v = with_daily_rows(v, auctionator.daily_view(ctx.daily, ctx.now))
         if not v.empty and {"mkt", "min"} <= set(v.columns):
             # A row without a price cannot be forecast, planned or sent to the addon. One slipping through stopped
             # every run after the Nov 29 day close (three sold-out items). Count them, so a jump is noticed.
@@ -455,6 +474,11 @@ def analyze(ctx: Context) -> None:
         idx_change = None
         if not ctx.view.empty and "chg_24h" in ctx.view:
             liquid = ctx.view[(ctx.view["sold_day_lo"].fillna(0) >= 20)]
+            if "sold_from" in liquid:
+                # the goods followed hour by hour only, as before Dec 6, 2026: their change is the newest snapshot
+                # against 24 hours earlier. A good described from its daily rows (which have counted its sales since
+                # then) compares its last two closed market days, up to a day and a half old
+                liquid = liquid[liquid["sold_from"] != "daily"]
             if len(liquid) >= 20:
                 idx_change = float(liquid["chg_24h"].median())
         ctx.anomalies = anomalies_mod.detect(ctx.view, s, held, ctx.bw_view, idx_change,
