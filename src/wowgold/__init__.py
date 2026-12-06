@@ -5,7 +5,8 @@ Layout (see docs/ARCHITECTURE.md):
   snapshot   raw auctions -> per-item order-book stats, and sales estimates from consecutive snapshots
   store      the `data` branch: hourly/daily price history, state, static metadata, sync uploads
   collect    one collection run (fetch, aggregate, persist)
-  fates      each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
+  hardcore   the Hardcore watch: notices the hour the Hardcore houses open, collects them from then, analyses none
+  fates     each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
   own_hours  the owner's own listings (his logged auction ids) hour by hour, for the sales count's test G1
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
