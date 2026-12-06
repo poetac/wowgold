@@ -335,3 +335,69 @@ def test_a_holder_is_shown_the_chance_the_price_gets_there_not_a_new_buys():
     two = W.one_card_per_item([dict(cards[394], id="a", decision="placed"), dict(cards[314], id="b")])
     assert two[0]["also"][0]["p_reach"] == cards[314]["p_reach"]
     assert W.card_from_bet(bet, view_row(min=394.0, mkt=410.0, min_b50=394.0), None, {}, NOW, {}, holder=False)["_reach"] is None
+
+
+def test_a_card_on_something_he_already_holds_takes_no_new_stake():
+    """The War Chest's first day, rehearsed (Dec 6): one gold a wager is one gold an item. A card on an item he holds
+    a wager on is today's estimate for it: it takes no stake, no max_open_bets slot and no share of the chest, so no
+    screen tells him to buy it a second time (the game already said "yours"; `quests` and the brief said "buy")."""
+    mine, fresh = card(1, ev=30), card(2, ev=30)
+    mine["held"] = {"qty": 32, "cost": 8_736}
+    W.size_stakes([mine, fresh], available=50_000, max_per_bet=10_000, wild_cap=12_500, records={"swing": PROVEN},
+                  min_ev=0, max_open=1)
+    assert mine["qty"] == 0 and mine["stake"] == 0 and mine["per"] == "unit"
+    assert fresh["qty"] > 0 and fresh["stake"] <= 10_000         # the one free slot goes to the card he can still place
+
+
+def test_long_shots_he_holds_count_against_the_wild_quarter():
+    """At most a quarter of the chest in long shots (capital.play_money.max_wild_fraction): the long shots he already
+    holds are part of that quarter. On Dec 6 he held 59s 68c of them and the cards could add a full 1g 25s."""
+    def long_shots():
+        return [card(i, kind="wild-cap", ev=110, var=1.0, entry=100, target=250) for i in (1, 2, 3, 4, 5, 6)]
+
+    cards = long_shots()
+    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=12_500, records={}, min_ev=0)
+    assert 12_000 <= sum(c["stake"] for c in cards) <= 12_500    # six tryouts of 25s would be 1g 50s: the quarter binds
+    cards = long_shots()
+    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=12_500, records={}, min_ev=0, wild_open=5_968)
+    assert 0 < sum(c["stake"] for c in cards) <= 12_500 - 5_968
+    cards = long_shots()
+    W.size_stakes(cards, available=50_000, max_per_bet=10_000, wild_cap=12_500, records={}, min_ev=0, wild_open=13_000)
+    assert not any(c["qty"] for c in cards)                      # the quarter is already full
+
+
+def test_the_war_chest_counts_only_the_cards_still_his_to_buy():
+    """"Staked on today's cards" and the Used meter: a card he skipped is not staked, and a card he placed is counted
+    once (it was in "wagers you hold" and in "staked" at once: 78% used where 48% was true, rehearsal of Dec 6)."""
+    cards = [{"kind": "swing", "qty": 36, "stake": 9_828, "ev": 6_463, "decision": "placed"},
+             {"kind": "swing", "qty": 1, "stake": 5_194, "ev": 3_162, "decision": "skipped"},
+             {"kind": "wild-cap", "qty": 10, "stake": 2_040, "ev": 2_261},
+             {"kind": "wild-cap", "qty": 0, "stake": 0, "ev": 990}]
+    wc = W.war_chest(cards, {"play_money": {"budget": 50_000, "exposure": 10_136, "available": 39_864}}, {})
+    assert wc["staked"] == 9_828 + 2_040 and wc["exposure"] == 10_136 and wc["available"] == 39_864
+    by = {s["kind"]: s for s in wc["sources"]}
+    assert by["swing"]["staked"] == 9_828 and by["swing"]["ev"] == 6_463 and by["swing"]["cards"] == 2
+    assert by["wild-cap"]["staked"] == 2_040 and by["wild-cap"]["ev"] == 2_261
+
+
+def test_the_chest_as_a_whole_leaves_out_a_card_he_skipped():
+    """"All 4 staked wagers together: about +1g 29s expected" stood over three wagers and one he had skipped
+    (rehearsal of Dec 6). The joint risk is of the cards still his to buy; a skip follows a re-issued card."""
+    def cards():
+        out = []
+        for i, gain in ((1, 100.0), (2, 300.0), (3, 50.0)):
+            out.append({"id": f"swing:{i}:2026-12-06", "kind": "swing", "item": i, "qty": 2,
+                        "_profits": np.full(1000, gain, dtype=np.float32)})
+        return out
+
+    every = W.joint_risk(cards())
+    assert every["cards"] == 3 and every["ev"] == 2 * (100 + 300 + 50)
+    now = datetime(2026, 12, 6, 2, tzinfo=timezone.utc)
+    said = [{"wager": "swing:2:2026-12-05", "action": "skip", "at": "2026-12-05T20:00:00+00:00"},
+            {"wager": "swing:3:2026-12-05", "action": "place", "at": "2026-12-05T20:00:00+00:00"},
+            {"wager": "swing:1:2026-11-20", "action": "skip", "at": "2026-11-20T20:00:00+00:00"}]     # too old to follow
+    assert W.skipped_keys(said, now) == {"swing:2"}
+    cs = cards()
+    mine = W.joint_risk(cs, skip=W.skipped_keys(said, now))
+    assert mine["cards"] == 2 and mine["ev"] == 2 * (100 + 50)
+    assert not any("_profits" in c or "_p" in c for c in cs)        # nothing left on the cards that a file can't hold

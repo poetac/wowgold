@@ -377,6 +377,18 @@ def analyze(ctx: Context) -> None:
         running |= {int(b.get("item_id") or 0) for b in ctx.manual_bets
                     if b.get("status", "open") == "open" and b.get("play_money")}
         cap.setdefault("play_money", {})["open_bets"] = len(running - {0})
+        # the long shots he holds are part of the quarter of the chest long shots share (max_wild_fraction)
+        cap["play_money"]["open_wild"] = ledger.exposure(ctx.auto_bets, wild_only=True)
+        # what he holds a wager on: a card on it is today's estimate for it, not a card to place again. It takes no
+        # new stake (one gold a wager is one gold an item), so every screen says what he holds instead of "buy"
+        mine: dict[int, dict] = {}
+        for b in ctx.auto_bets:
+            if b.get("status", "open") == "open" and b.get("item") and int(b.get("qty") or 0) > 0:
+                h = mine.setdefault(int(b["item"]), {"qty": 0, "cost": 0})
+                h["qty"] += int(b["qty"])
+                h["cost"] += ledger.bet_cost(b)
+        purse = dict(cap["play_money"])     # the War Chest as every screen shows it: what he holds, what is free
+        skipped = wagers.skipped_keys(decisions, ctx.now)      # no part of "all staked wagers together"
         records = (ctx.paper_summary or {}).get("by_kind") or {}
         name_to_id = {k: v[0] for k, v in ctx.universe.name_to_ids.items()}
         name_to_id.update({norm(m["name"]): int(i) for i, m in ctx.meta.items() if m.get("name") and norm(m["name"]) not in name_to_id})
@@ -393,35 +405,28 @@ def analyze(ctx: Context) -> None:
                 f"wagers: gathered items unknown ({type(exc).__name__}): wagers may buy what you farm")
         out: dict = {}
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
-                             trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
+                             trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
+                             skipped=skipped)
         placed = wagers.apply_decisions(cards, decisions, ctx.now)
         if placed:  # placed but not bought yet: their stake is spoken for, so size the rest from what's left
             cap["play_money"]["exposure"] += sum(c["stake"] for c in placed)
             cap["play_money"]["available"] = max(0, cap["play_money"]["available"] - sum(c["stake"] for c in placed))
             keep = {c["id"]: c for c in placed}
             cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
-                                 trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out)
+                                 trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
+                                 skipped=skipped)
             wagers.apply_decisions(cards, decisions, ctx.now)
             cards = [keep.get(c["id"], c) for c in cards]
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
         ctx.wagers = wagers.one_card_per_item(cards)
-        # a card on something he already holds a wager on is today's estimate for it, not a card to place again:
-        # every screen says what he holds instead of "Placed" beside numbers he never clicked
-        mine: dict[int, dict] = {}
-        for b in ctx.auto_bets:
-            if b.get("status", "open") == "open" and b.get("item") and int(b.get("qty") or 0) > 0:
-                h = mine.setdefault(int(b["item"]), {"qty": 0, "cost": 0})
-                h["qty"] += int(b["qty"])
-                h["cost"] += ledger.bet_cost(b)
-        for c in ctx.wagers:
-            if int(c.get("item") or 0) in mine:
-                c["held"] = mine[int(c["item"])]
         shown = {c["id"] for c in ctx.wagers}
         for c in cards:
             if c["id"] not in shown and c.get("qty"):
                 c["qty"], c["stake"], c["cost"] = 0, 0, 0
-        ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
+        # the purse before the placed cards were set aside: a card he placed and has not bought is still free gold
+        # (Today, `status` and the game say so) and is counted once, among the staked cards
+        ctx.war_chest = wagers.war_chest(ctx.wagers, {"play_money": purse}, records, out.get("joint"))
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade closes
         day = s.market_day(ctx.now)
         if s.get("bets.paper_trade_all_suggestions", True):
@@ -511,6 +516,7 @@ def analyze(ctx: Context) -> None:
         ctx.plan["wagers"] = ctx.wagers[:12]
         # one source of truth: the Quest Log's buys, the Auctionator list, `quests` and the brief come from the cards
         ctx.plan["buy"], ctx.plan["wild"] = plan_mod.buys_from_cards(ctx.wagers)
+        ctx.plan["minutes"] = plan_mod.errand_minutes(ctx.plan)
         ctx.plan["selling"] = plan_mod.selling_record(ctx.events)
         ctx.plan["war_chest"] = ctx.war_chest
     with ctx.step("farming"):

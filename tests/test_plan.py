@@ -483,6 +483,18 @@ def test_the_headline_counts_what_the_page_shows():
     assert P.headline_of({}) == "0 to sell, 0 to buy, 0 cooldowns, 0 alerts"
 
 
+def test_the_headline_and_the_minutes_count_the_buys_the_cards_give():
+    """The War Chest's first day, rehearsed (Dec 6): three wagers and a long shot to buy read "3 to buy" over the
+    game's "Buy today 4", and the minutes still counted the bet generator's four buys when the cards gave two."""
+    plan = {"sell": [1], "sell_batch": {"clears": True, "minutes": 7}, "craft": [1],
+            "buy": [{"name": "A"}, {"name": "B"}, {"name": "C"}], "wild": [{"name": "D"}]}
+    assert P.headline_of(plan) == "1 to sell, 4 to buy, 1 cooldowns, 0 alerts"
+    assert P.errand_minutes(plan) == round(2 + 7 + 4 * 1.5 + 1)
+    assert P.errand_minutes(dict(plan, buy=[], wild=[])) == 10
+    assert P.errand_minutes({"sell_batch": {"clears": False, "minutes": 7}}) == 2      # a trip under the floor isn't made
+    assert P.errand_minutes({}) == 2
+
+
 def test_a_wager_hold_says_when_todays_forecast_falls_short_of_its_target():
     """Thorium Shells: the auto-linked bet aims at 1s 23c by Dec 8 (from a suggestion that read a stale forecast
     level as today's price); today's forecast is +16% from its own level. The hold line says the target looks out of

@@ -615,3 +615,14 @@ def test_a_crafted_items_wager_says_what_it_costs_to_make():
             "downside": -12, "ev": 3, "make": made}
     assert wager_line(card).endswith("Costs about 27c to make (Engineering, 2 Thorium Bar, 1 Dense Blasting Powder make 200). "
                                      "The target is 3.3x that.")
+
+
+def test_the_long_shots_he_holds_are_counted_by_themselves():
+    """The quarter of the chest that long shots share includes the ones he holds (rehearsal of Dec 6: 59s 68c in a
+    fish and a writ, both wild-reset): the pipeline hands this sum to the stake sizing."""
+    bets = [{"item": 1, "kind": "wild-reset", "qty": 31, "cost": 434},
+            {"item": 2, "kind": "wild-reset", "qty": 21, "cost": 5_534},
+            {"item": 3, "kind": "swing", "qty": 8, "cost": 2_328},
+            {"item": 4, "kind": "wild-cap", "qty": 5, "cost": 900, "status": "closed"}]
+    assert ledger.exposure(bets) == 434 + 5_534 + 2_328
+    assert ledger.exposure(bets, wild_only=True) == 434 + 5_534
