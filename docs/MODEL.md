@@ -261,11 +261,12 @@ Black Market long shots (Pyrite 44% → 73%), (b)'s hit map cuts the favorites (
 
 ## Keeping it honest
 
-- The live odds check (`wagers.odds_check`) grades every card when its paper trade is due, one vote per idea and
-  week, and tests calibration with a z-score once there are 50 votes over 4 weeks.
-- `calibrate.find_refit` turns a drift (|z| > 2 on enough votes) into a research finding: the owner decides whether
-  to refit, and the refit reruns this whole procedure on the newest history (API era included) and replaces
-  `config/model.yaml`.
+- The live odds check (`wagers.odds_check`) grades every card on its paper trade's date, one vote per idea and
+  week, only the cards of the simulation in use (Dec 6, below), and tests calibration with a z-score once there are
+  50 votes over 4 weeks; it calls the cards off only when the days agree.
+- `calibrate.find_refit` turns such a drift (|z| > 2 on enough votes, and the day-by-day range on the same side of
+  zero) into a research finding: the owner decides whether to refit, and the refit reruns this whole procedure on the
+  newest history (API era included) and replaces `config/model.yaml`.
 
 ## 2026-11-28 (later): a simulated buy pays the listing it takes
 `wagers.simulate` now books a filled buy at the listing it would take: today's lowest when that is already at or
@@ -311,6 +312,32 @@ wall leaving). Gear is one per auction, so nothing about a gear sale is ever cer
 - `wowgold sales-check` reads a market day's two raw snapshots and reports what an estimate rests on: the certain
   share, the whole listings by size, and those whose exact quantity came back the same hour at another price (a
   cancel and repost, the most likely overcount). The first pair is the market day that starts Nov 29, 10:00 UTC.
+
+## 2026-12-06: a result counts on its date
+A paper trade's hit is known the hour the price gets there, its miss only at its date. Counted as they settled, the
+trades younger than their date showed only their winners: on Dec 6 the event cards read "34 closed, 100% hit, +64%"
+with not one at its date, the swing cards 66% hit where those at their date had 53%, and the odds check "said 32%, 70%
+happened" on 156 cards where the 90 at their date said 11% and 48% happened. Those numbers size a source's stake
+(`wagers.source_weight` had event and swing both at its 2x cap), a card's trust and two research findings.
+- **On its date.** `betting.paper_evaluate` marks every trade `matured` (its date has passed, worked out on every
+  run, frozen results too). The record (`closed`, hit rate, returns, votes) counts filled trades at their date; a hit
+  before it is an `early_hit` and counts on its date. A trade stays in the record until 60 days after its date (60
+  days after its opening dropped a 60-day card the moment it would have counted). Same data after: swing 88 at their
+  date, 53% hit, +60%; event, scout and slow-trend none yet (34, 4 and 1 early hits); event's weight 2x to 0.5x.
+- **One simulation at a time.** Odds rows carry the `clock` that made the chance; older rows are told apart by the
+  moment the setting changed (the commit of 2026-12-02 09:01:43 UTC). Swing cards said 8 to 20% per opening day on the
+  daily clock, 44 to 64% on the hourly one, so a blend graded one model by the other's cards. The verdict counts the
+  clock in use; the other is shown apart (`earlier_model`). Dec 6: 3 hourly cards at their date (83 to come, 26 of
+  them already at the target); the daily clock's 87 said 12% and 49% happened.
+- **Day by day.** One day's cards share its market (research/AGENDA.md, rule 7). Per opening date the gap is
+  happened minus said over its votes; from 5 dates on, a 90% t-interval of the gaps (`research_stats.day_cluster_ci`).
+  "Too optimistic" or "too cautious" needs |z| > 2 and that interval on the same side of zero; otherwise "honest so
+  far" (|z| <= 2) or "too early". `calibrate.find_refit` uses the same gate.
+- **Changed terms are a new claim.** One idea (kind and item) is one trade while it runs, unless a repeat's target is
+  more than 25% above or below the target of every trade still running on it: then it is logged as a new trade under
+  its day's id. The Black Market cap trades of Nov 28 aim at 3g to 30g by Jan 27; the cards now aim at about 2.2 times
+  the price. A repeat whose card was already shown that day waits for the next day's id, so it is graded against its
+  own card's chance.
 
 ## Forecast v2 (`forecast.model: v2`; off until the owner switches it)
 Dec 2, 2026. The legacy forecast (`forecast.model: legacy`, the default) starts every horizon from the 12-hour median

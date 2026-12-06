@@ -1483,7 +1483,7 @@ do
 			craft = rows({ i = N, n = S, pn = S, r = N, c = N, pr = S }),
 			wc = rec({ b = N, x = N, a = N, s = N, p = rec({ u = S, n = S, g = N, s = S }) }),
 			goal = rec({ n = S, s = S, g = N, pr = N }),
-			oc = rec({ v = S, g = N, n = N, s = N, h = N }),
+			oc = rec({ v = S, g = N, n = N, s = N, h = N, w = N, wn = N }),
 			bg = rows({ i = N, n = S, u = N, b = N, us = N, pe = N, p = N, at = N }),
 			n10 = rec({ m = N, riding = rec({ g = N, h = N, e = N, p = N, e10 = N, e50 = N, e90 = N, lv = N }),
 				steps = rows({ k = S, t = S, d = S, m = N, g = N, items = ITEMS }) }),
