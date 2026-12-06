@@ -630,7 +630,7 @@ def _calibrate_gap_scale(tex: dict, df: pd.DataFrame, seed: int = 0, rounds: int
 
 
 def load_texture(path: str | Path | None = None) -> dict:
-    return json.loads(Path(path or TEXTURE_PATH).read_text())
+    return json.loads(Path(path or TEXTURE_PATH).read_text(encoding="utf-8"))
 
 
 # ================================================================================================ planting
@@ -1363,7 +1363,7 @@ def main(argv=None) -> int:
         tex = fit_texture(df, verbose=True)
         tex["targets"] = {k: (round(v, 6) if isinstance(v, float) else [round(x, 5) for x in v])
                           for k, v in texture_stats(df).items()}
-        Path(a.out).write_text(json.dumps(tex, indent=1) + "\n")
+        Path(a.out).write_text(json.dumps(tex, indent=1) + "\n", encoding="utf-8")
         print(f"wrote {a.out}")
     elif a.cmd == "make":
         mk = make_market(days=a.days, n_items=a.items, seed=a.seed, start=a.start, edges=[_edge_arg(e) for e in a.edge],
