@@ -621,6 +621,13 @@ def learn(ctx: Context) -> None:
         recent = [r for r in store.read_scores(months=2)
                   if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
         ctx.forecast_card = forecast_scorecard(recent)
+        try:        # per kind of good: which assumptions cost accuracy (a derived extra: never fails the run)
+            from .forecast import scorecard_by_tag
+            meta = ctx.meta or {}
+            ctx.forecast_card["by_tag"] = scorecard_by_tag(recent, lambda i: ctx.universe.tags_for(i, meta),
+                                                           market_day=s.market_day)
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"scorecard by tag: {type(exc).__name__}")
         learn_shadow(ctx, store, recent)
         try:        # a derived extra: never fails the run
             wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
