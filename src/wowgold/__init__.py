@@ -18,6 +18,7 @@ Layout (see docs/ARCHITECTURE.md):
   crafting   recipe graph, craft-vs-buy margins, cooldown value
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio
+  selling    his own selling record: every auction the addon logged and how it ended (the Bags page)
   plan       the 10-minute daily plan
   research   market research updates: findings -> accept/ignore -> config patches
   forever_watch  research findings for what Classic never had or Forever changed: Forever-only goods, first
