@@ -710,3 +710,48 @@ def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30, min_day
     else:
         verdict = "mixed"
     return {"rows": rows, "verdict": verdict, "n": n, "days": days}
+
+
+def scorecard_by_tag(scores: pd.DataFrame | list[dict] | None, tags_of, min_n: int = 40, min_days: int = 4,
+                     market_day=None) -> dict:
+    """Which kinds of goods the forecasts get right: per demand tag and horizon, on the scored rows that also have a
+    stayed-put price, the typical miss of each, the bias, and `gain`, the mean of (|stayed-put error| - |forecast
+    error|) in log points with its 90% ranges (research_stats.day_cluster_ci: items and forecast days resampled
+    together, and a t-interval on the per-day means). Gain above zero: the forecast beat standing still on that tag.
+    The tags carry the assumptions (event priors, drifts), so a tag whose gain is below zero with its range under
+    zero is an assumption costing accuracy. `tags_of(item) -> set[str]`. Rows need at least `min_n` scores on
+    `min_days` forecast days; `verdict` per row: "helps", "hurts" or "unclear" (the two-way range decides)."""
+    from .research_stats import day_cluster_ci, mean_stat
+
+    df = pd.DataFrame(scores) if not isinstance(scores, pd.DataFrame) else scores.copy()
+    if df is None or df.empty or "log_err" not in df or "naive_err" not in df:
+        return {"rows": []}
+    df["log_err"] = pd.to_numeric(df["log_err"], errors="coerce")
+    df["naive_err"] = pd.to_numeric(df["naive_err"], errors="coerce")
+    df = df.dropna(subset=["log_err", "naive_err", "item", "made"])
+    if df.empty:
+        return {"rows": []}
+    mday = market_day or _utc_day
+    df["day"] = [mday(pd.Timestamp(t).to_pydatetime()) for t in df["made"]]
+    df["gain"] = df["naive_err"].abs() - df["log_err"].abs()
+    tags = {int(i): set(tags_of(int(i)) or ()) for i in df["item"].unique()}
+    rows = []
+    for tag in sorted({t for ts in tags.values() for t in ts}):
+        g = df[df["item"].map(lambda i, t=tag: t in tags[int(i)])]
+        for label, gg in g.groupby("label"):
+            if len(gg) < min_n or gg["day"].nunique() < min_days:
+                continue
+            with np.errstate(invalid="ignore", divide="ignore"):     # a two-way draw can weigh every row 0
+                res = day_cluster_ci(gg["item"].astype(int).to_numpy(), gg["day"].to_numpy(), mean_stat(gg["gain"].to_numpy()))
+            two = res["two_way_range"]
+            verdict = "unclear" if two is None else "helps" if two[0] > 0 else "hurts" if two[1] < 0 else "unclear"
+            rows.append({"tag": tag, "label": str(label), "n": int(len(gg)), "items": int(gg["item"].nunique()),
+                         "days": int(res["days"]),
+                         "miss": round(float(math.expm1(gg["log_err"].abs().median())), 4),
+                         "naive_miss": round(float(math.expm1(gg["naive_err"].abs().median())), 4),
+                         "bias": round(float(math.expm1(gg["log_err"].median())), 4),
+                         "gain": round(res["estimate"], 4),
+                         "gain_range": [round(x, 4) for x in two] if two else None,
+                         "verdict": verdict})
+    rows.sort(key=lambda r: (r["gain"]))
+    return {"rows": rows, "hurts": [f"{r['tag']} {r['label']}" for r in rows if r["verdict"] == "hurts"]}

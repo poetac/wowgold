@@ -133,7 +133,8 @@ def measure(daily_by_house: dict[int, pd.DataFrame], tags_of, priors, events, la
             out["tags"][tag] = {"goods": 0}
             continue
         key = m["house"].astype(str) + ":" + m["item"].astype(str)
-        res = day_cluster_ci(key.to_numpy(), m["day"].to_numpy(), mean_stat(m["resid"].to_numpy() * 7))
+        with np.errstate(invalid="ignore", divide="ignore"):         # a two-way draw can weigh every row 0
+            res = day_cluster_ci(key.to_numpy(), m["day"].to_numpy(), mean_stat(m["resid"].to_numpy() * 7))
         rel = float(m["rel"].mean() * 7)
         per_house = {int(h): round(float(g["resid"].mean() * 7), 4) for h, g in m.groupby("house")}
         sign = np.sign(res["estimate"])

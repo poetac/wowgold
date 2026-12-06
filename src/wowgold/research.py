@@ -321,6 +321,10 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
         control = [i for i in view.index if not (set(view.at[i, "tags"]) & event_tags)
                    and float(view.at[i, "qty_med"] if "qty_med" in view.columns else 0) >= 20]
         for tag, p in profiles.items():
+            # a tag whose peak window has not closed yet is not measured: hyjal_raid peaks 14 days after the Dec 9
+            # unlock, and a week after it the window held one or two days, read as if they were the peak
+            if now < e.start + timedelta(days=p.peak_days + 3):
+                continue
             items = [i for i in view.index if tag in set(view.at[i, "tags"])]
             if len(items) < min_items:
                 continue

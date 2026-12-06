@@ -372,6 +372,11 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   Dec 30 (both ranges above half of Dec 8's reading); **faster than the prior** if the reading is under half by Dec 30
   with its range under it: a shorter `decay_days` or a smaller `persist` goes to the owner as a finding. Whatever
   the verdict, the week counts go into phases.md as the timing of the spring stock window.
+  *Note added Dec 6 (no change to the test):* Dreamfoil, Golden Sansam and Mountain Silversage also carry
+  `hyjal_raid`, whose prior peaks 14 days after the unlock (Dec 23, runup 0.3, confidence 0.2): that second hump is
+  why the forecast and the raid shopping list say these herbs sell best Dec 18 to 29, where STRATEGY.md says sell
+  before the unlock. The Dec 16 raid study cannot see a Dec 23 peak. The Sunday readings of Dec 27 and Jan 3 are the
+  first that can: say beside them whether those three rose into Dec 21-25 against the other flask herbs.
 - **C3 The test realm as the earliest signal.** (Stated Dec 5, 2026.) From January, the weekly research session reads
   the test realm's client builds (the same `wago` tables, the PTR product) for new items, recipes and spells. A new
   raid consumable, resistance good or crafting material gets a stated test here before its update ships, and its
@@ -574,3 +579,12 @@ change in the advice still goes to him as a finding.
     recorded market days (Dec 2 to 4); P2 2 of 5; S2 4 of 5 raw pairs. None read today.
 - 2026-12-05, after the evening session: the owner liked the H7 build ("keep adding more things like that"),
   written under "What gets built when a bar is met". Finding `R20261205-2159-01` stays pending until he answers it.
+- 2026-12-06: the research update's event study (`find_event_studies`) measured a tag as soon as one day of its
+  peak window existed: for `hyjal_raid` (peak Dec 23) the Sunday run of Dec 20 or 27 would have read a day or two as
+  the peak and proposed a new prior. It now waits until the window has closed (tests/test_event_studies.py). The
+  forecast scorecard now reads per demand tag (`forecast.scorecard_by_tag`, the dashboard's "By kind of good"): on
+  Nov 28 to Dec 4 no tag's forecasts lose to standing still past doubt; 14 of 90 tag and horizon pairs beat it (leveling
+  +1d by 4.0 log points x100, 2.1 to 6.3). Checked and fine: the scan-to-API switch is unbiased at the median on the
+  one overlap day (Nov 27, 7,059 goods: 0.3%), though 18% of goods differ by more than 20% that day, so a single
+  good's move across the switch is noise; the joke-listing hours on house 114 (8 in a week, 3 goods) are filtered by
+  the medians and liquidity tests of every advice path.

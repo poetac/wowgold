@@ -1345,7 +1345,29 @@ function forecastCard(fc) {
            { key: "bias", label: "Bias", num: true, fmt: x => pctEl(x.bias) },
            { key: "covered", label: "Inside the range", num: true, fmt: x => x.covered === null ? "-" : `${Math.round(x.covered * 100)}%` }], rows),
     h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came, over every scored forecast. Miss, same rows: the same, only on the forecasts that also have a stayed-put price, so it compares fairly with the next column. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident."),
+    tagCard(fc.by_tag),
     shadowCard(fc.shadow)];
+}
+
+function tagCard(bt) {
+  // per kind of good (forecast.scorecard_by_tag): the tags carry the assumptions, so a tag whose forecasts lose to
+  // standing still, with its range under zero, is an assumption costing accuracy
+  const rows = (bt && bt.rows) || [];
+  if (!rows.length) return null;
+  const sure = rows.filter(r => r.verdict !== "unclear");
+  const pct = v => v === undefined || v === null ? "-" : `${(v * 100).toFixed(1)}%`;
+  const hurts = rows.filter(r => r.verdict === "hurts");
+  const lead = hurts.length ? `Worse than standing still, past doubt: ${hurts.map(r => `${r.tag} (${r.label})`).join(", ")}.`
+    : `No kind of good is forecast worse than standing still past doubt (${rows.length} tag and horizon pairs scored).`;
+  return h("details", { class: "table" }, h("summary", null, "By kind of good"),
+    h("p", { class: "small" }, lead),
+    sure.length ? table([{ key: "tag", label: "Tag" }, { key: "label", label: "Ahead" }, { key: "n", label: "Scored", num: true },
+           { key: "days", label: "Days", num: true },
+           { key: "miss", label: "Miss", num: true, fmt: x => pct(x.miss) },
+           { key: "naive_miss", label: "If it stayed put", num: true, fmt: x => pct(x.naive_miss) },
+           { key: "gain", label: "Gain", num: true, fmt: x => `${(x.gain * 100).toFixed(1)} (${x.gain_range ? x.gain_range.map(v => (v * 100).toFixed(1)).join(" to ") : "-"})` },
+           { key: "verdict", label: "Verdict" }], sure) : null,
+    h("p", { class: "small muted" }, "Gain: how much closer the forecast came than \"the price stays put\", in log points x100, with its 90% range over goods and forecast days. Only tags whose range clears zero are listed; the rest are too close to call."));
 }
 
 function shadowCard(sh) {

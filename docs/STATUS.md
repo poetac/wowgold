@@ -48,6 +48,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 6, Phoenix: gaps, round 2 (owner: "keep going")
+- The research update's event study no longer reads a tag before its peak window closes (`hyjal_raid` peaks Dec 23:
+  the Sunday runs would have proposed a prior from one or two days). The forecast scorecard reads per demand tag on
+  the dashboard ("By kind of good"); no tag loses to standing still past doubt yet. Why the studies disagree on when
+  to sell herbs (the `hyjal_raid` second peak) is written under C2, which now checks it Dec 27 and Jan 3.
+  `docs/notes/gap-audit-2026-12-05.md`, "Round 2".
+
 ### Dec 5, evening Phoenix: gaps in the analyses and studies (owner: find them and fix them)
 - Write-up: `docs/notes/gap-audit-2026-12-05.md`. **A public instrument flaw**: one joke listing (9,999,999,999c,
   the last Dense Sharpening Stone after a sweep) put house 111's market index at x1,000,000 for Dec 1; 23 such
