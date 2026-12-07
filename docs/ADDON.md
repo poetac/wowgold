@@ -126,8 +126,15 @@ A merchant always pays an item's vendor price, so that is the lowest an item can
 - **The game client is the ground truth.** Forever changes some vendor prices, so offline datasets go stale. Every item
   the addon sees (bags, bank, mail, your auctions, tooltips you hover, the toolkit's flip candidates, wagers and
   quests) has the price the client reports written to `WowGoldDB.vendor[itemID] = {p = copper, t = time, c = character}`;
-  0 means a merchant won't buy it. The table keeps the 5,000 most recently seen items. The toolkit merges it into
+  0 means a merchant won't buy it. The table keeps the 10,000 most recently seen items. The toolkit merges it into
   `static/vendor_sell_client.json` on the data branch.
+- **Every item on the market, after login** (Dec 7). The data file lists the items to price in `vc`: the latest
+  snapshot's flips and suspect items, what you hold, then every item on the market (those your client hasn't priced
+  first). About 25 seconds after login the addon asks the client for each (`GetItemInfo`, read-only), 8 every quarter
+  second, and writes the answer down; one the server sends later is written when it arrives. An item priced in the
+  last 20 hours is skipped, so the first login of a day takes about 4 minutes in the background for ~7,500 items.
+  Why: on Dec 7 five flip alerts were built on the game data files' 2g 50s for camping reagents a merchant pays 50s
+  for. The toolkit now counts a flip as money only at your client's price; any other is marked unconfirmed.
 - **Flips.** When Auctionator's last scan saw an item listed at least 10% (and 2c) under what a merchant pays, buying
   it and selling it to a merchant is free gold. Bag items read "vendor your N, don't post them". A price only the toolkit
   knows is marked *not confirmed in game* (hover the item to confirm it); old scans are greyed. Without the panel, chat
@@ -308,6 +315,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `scout` | pending findings `{id, t = title, s = summary}` |
 | `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
 | `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
+| `vc` | item ids whose merchant price the addon asks the client for after login, most needed first (`site.addon_vendor_check`) |
 | `fw` | the flip watch list `{i, n, v = merchant price, r = share of looks under the floor, g = usual profit, k = times seen, c = usual cheapest}` |
 | `fwc`, `fwr` | the watch list's settings `{mp = min profit, m = margin}`; the trial so far `{b = bought, s = sold, p = profit, d = since}` |
 | `done` | `{[target] = action or true}`: decisions the toolkit processed |

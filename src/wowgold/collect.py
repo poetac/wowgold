@@ -116,9 +116,11 @@ def biggest_markets(stats: pd.DataFrame, n: int = OWN_MARKETS) -> pd.Index:
 def collect_house(
     client: BlizzardClient, store: Store, settings: Settings, house: int, lm_state: dict, tracked: list[int] | set[int], force: bool = False,
     vendor: dict[int, int] | None = None, names: dict[int, str] | None = None, fetched: tuple | None = None,
+    confirmed: set[int] | None = None,
 ) -> dict:
     """`fetched`: the two answers (item auctions, commodities) when the caller already holds this snapshot. The
-    Hardcore watch has just downloaded a house the moment it sees it open: asking again would only risk losing it."""
+    Hardcore watch has just downloaded a house the moment it sees it open: asking again would only risk losing it.
+    `confirmed`: items whose merchant price his own game client gave (metadata.client_priced), marked on the flips."""
     key = str(house)
     prev_lm = lm_state.get(key, {}) if not force else {}
     if not isinstance(prev_lm, dict):     # a hand-edited or damaged entry: start this house afresh, don't fail it forever
@@ -190,7 +192,7 @@ def collect_house(
     n_flips = None
     if vendor and house == settings.primary_house:
         try:    # a derived extra (state/flips.json): a bug in it must never cost the primary house its snapshot
-            n_flips = write_flips(store, df, vendor, names or {}, snap_ts, house)
+            n_flips = write_flips(store, df, vendor, names or {}, snap_ts, house, confirmed=confirmed)
         except Exception as exc:  # noqa: BLE001
             log.warning("flips not written: %s", type(exc).__name__)
             store.warnings.append(f"flips {house}: {type(exc).__name__}")
@@ -292,9 +294,11 @@ def collect_house(
 
 
 def write_flips(store: Store, df: pd.DataFrame, vendor: dict[int, int], names: dict[int, str], ts: datetime,
-                house: int, margin: float = 0.05) -> int:
+                house: int, margin: float = 0.05, confirmed: set[int] | None = None) -> int:
     """state/flips.json: listings under a trusted merchant price in this snapshot (the Quest Log, Discord and the
-    addon read it), plus the items whose vendor price the market contradicts (for the addon to check)."""
+    addon read it), plus the items whose vendor price the market contradicts (for the addon to check). With
+    `confirmed` (the items his own game client priced) each row says whether its price is his client's: Nixxle and
+    the dashboard mark the others unconfirmed (Dec 7: five flips on the data files' 2g 50s weren't there)."""
     flips, suspect = merchant_flips(df, vendor, margin=margin)
     try:        # every look is kept for the watch list (flipwatch); a derived extra that never fails the snapshot
         from .flipwatch import record
@@ -310,6 +314,8 @@ def write_flips(store: Store, df: pd.DataFrame, vendor: dict[int, int], names: d
                         "buy_under": int(v * (1 - margin)), "units": int(r["units"]), "listings": int(r["listings"]),
                         "cheapest": int(r["cheapest"]), "profit": int(round(float(r["profit"]))),
                         "share": round(float(r["share"]), 3)})
+            if confirmed is not None:
+                out[-1]["confirmed"] = int(item) in confirmed
         return out
 
     store.write_json("state/flips.json", {"generated": now_utc().isoformat(timespec="seconds"), "ts": ts.isoformat(),
@@ -319,7 +325,7 @@ def write_flips(store: Store, df: pd.DataFrame, vendor: dict[int, int], names: d
 
 
 def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tracked: set[int], force: bool = False) -> dict:
-    from .metadata import apply_client_vendor, trusted_vendor
+    from .metadata import apply_client_vendor, client_priced, trusted_vendor
 
     store = Store(paths.data, paths.cache)
     lm_state = store.read_json("state/last_modified.json", {}) or {}
@@ -328,6 +334,7 @@ def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tra
         lm_state = {}
     meta = apply_client_vendor(store.load_items_meta(), store)
     vendor = trusted_vendor(meta)
+    confirmed = client_priced(meta)
     names = {int(i): m.get("name") for i, m in meta.items() if m.get("name")}
     from . import hardcore
     from .blizzard import BudgetExceeded
@@ -341,7 +348,7 @@ def run_collection(client: BlizzardClient, settings: Settings, paths: Paths, tra
             return {"house": house, "status": "skipped", "why": "time budget"}
         try:
             return collect_house(client, store, settings, house, lm_state, tracked, force=force, vendor=vendor,
-                                 names=names, fetched=fetched)
+                                 names=names, fetched=fetched, confirmed=confirmed)
         except BudgetExceeded:  # the API is slow today: keep what we have, the next run fetches the rest
             out_of_time = True
             return {"house": house, "status": "skipped", "why": "time budget"}

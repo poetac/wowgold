@@ -17,7 +17,7 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `status` | gold on your synced characters, riding progress (with a date once the pace is known), the War Chest (or "opens after riding"), how old the prices are, what's waiting on you |
 | `quests` | the whole Quest Log: the next 10 minutes, the sell batch (one line when the trip isn't worth making yet), staked wagers, cooldowns, alerts worth 50s+ |
 | `wagers` | the wager cards, numbered: buy ≤, target by date, chance, if it hits / bad week once bought / expected, in the game's money format |
-| `flips` | merchant flips: AH listings under what a merchant pays, the flip watch list (for *Search flips* in game) and the flip trial so far |
+| `flips` | merchant flips: AH listings under what a merchant pays (a price his own game client hasn't given is marked *unconfirmed* and listed last), the flip watch list (for *Search flips* in game) and the flip trial so far |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
 | `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make; `report 2` is the next page |
 | `alerts` | what reaches you (the floor, leveling mode) and your 👍/👎/🕒 on market alerts so far, by kind |
@@ -200,7 +200,9 @@ none in leveling mode), the alerts that cleared the floor, and the next event's 
 A market alert is sent only if it is worth at least the floor to you after the 5% cut (owner, Dec 4-5:
 `alerts.floor_gold`, **1g**, 10g at 60; `alerts.floor_held_gold`, **50s** to sell what you already hold into a
 spike, 5g at 60). Everything under it is a quiet line on the dashboard. A wager's "Sell target hit" is sent only when
-selling now makes the held-stock floor over what you paid.
+selling now makes the held-stock floor over what you paid. A merchant flip is sent only at a merchant price your own
+game client gave (Dec 7: five alerts on the game data files' 2g 50s for reagents a merchant pays 50s for); any other
+is a quiet line marked *unconfirmed* until the addon has priced it after your next login.
 
 **Leveling mode** (`alerts.mode: auto`, on below level 60, `alerts.gold_level`): buy-side ideas (crashes, Blackwater,
 the Black Market) stay on the dashboard even once the War Chest opens, and the morning brief leaves out the wagers.

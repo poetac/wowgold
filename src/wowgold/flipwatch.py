@@ -98,6 +98,19 @@ def watch_list(store, house: int, now: datetime, min_profit: int = 100, days: fl
              "per_look": round(float(r["per_look"]), 1)} for i, r in g.iterrows()]
 
 
+def recheck(items: list[dict], meta: dict[int, dict], confirmed: set[int]) -> list[dict]:
+    """The watch list at today's merchant prices: an item that a merchant now pays less for than the price that put
+    it on the list is dropped (his client gave a lower one, as for Dec 7's camping reagents), and each of the rest
+    says whether his own client gave its price (`confirmed`, metadata.client_priced)."""
+    out = []
+    for w in items or []:
+        m = meta.get(int(w["item"])) or {}
+        if m.get("sell") is not None and int(m["sell"]) < int(w["vendor"]):
+            continue
+        out.append(dict(w, confirmed=int(w["item"]) in confirmed))
+    return out
+
+
 def results(events: pd.DataFrame | None) -> dict:
     """The experiment so far, from the addon's events: flips bought (units, cost), sold to a merchant (units, what
     the merchant paid, what those units had cost) and the profit, overall and per item."""

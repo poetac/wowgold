@@ -476,14 +476,34 @@ def apply_client_db(meta: dict[int, dict], store: Store) -> dict[int, dict]:
     return meta
 
 
+def table_changes(store: Store) -> dict[int, datetime]:
+    """When Forever's client tables last changed each item's merchant price (static/vendor_changes.jsonl, source
+    "client-db": the later of the build's date and the day we saw it)."""
+    out: dict[int, datetime] = {}
+    for c in store.read_jsonl(VENDOR_CHANGES):
+        if c.get("source") != "client-db" or c.get("field", "sell") != "sell":
+            continue
+        try:
+            i = int(c["item"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        t = max((x for x in (_seen(c.get("build_created")), _seen(c.get("seen"))) if x), default=None)
+        if t and (i not in out or t > out[i]):
+            out[i] = t
+    return out
+
+
 def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
     """The merchant floor, by trust: Forever's client tables over the API and the dataset (apply_client_db), then
     the prices the owner's game client reported (synced by the addon) over everything, unless the client tables
-    have a newer build that says otherwise (a hotfix the owner hasn't hovered since)."""
-    meta = apply_client_db(meta, store)
-    from .wago import current_build
+    changed that item's price after his client gave it (a build he hasn't logged in on since).
 
-    built = _seen((current_build(store) or {}).get("created_at"))
+    Until Dec 7 any newer build beat an older price from his client, changed or not. A price fixed on the server
+    (a hotfix) never reaches the tables, so each new build would bring the tables' old price back over his client's
+    for up to a week (the sync refreshes an unchanged price weekly): the five camping reagents of Dec 7 would have
+    come back at 2g 50s with the next build."""
+    meta = apply_client_db(meta, store)
+    changed_at = table_changes(store)
     client = store.read_json(VENDOR_CLIENT, {}) or {}
     if not isinstance(client, dict):     # this runs before any step: a wrong shape here would stop every run
         client = {}
@@ -493,9 +513,9 @@ def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
         row = dict(meta.get(i) or {"id": i})
-        seen = _seen(e.get("seen"))
-        if (row.get("sell_source") == "client-db" and built and seen and seen < built and row.get("sell") != p):
-            row["addon_sell"] = p           # hovered before the newest build changed it: the build is newer
+        seen, changed = _seen(e.get("seen")), changed_at.get(i)
+        if row.get("sell_source") == "client-db" and changed and seen and seen < changed and row.get("sell") != p:
+            row["addon_sell"] = p           # given before a build changed it: the build is newer
             meta[i] = row
             continue
         row["sell"] = p
@@ -503,6 +523,15 @@ def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
         row["sell_seen"] = e.get("seen")
         meta[i] = row
     return meta
+
+
+def client_priced(meta: dict[int, dict]) -> set[int]:
+    """Items whose merchant price is the one his own game client gave (vendor_trust "addon"): the only prices a
+    merchant flip reaches his phone on. Forever's client tables and the item API agree with his client on about 99%
+    of the items both price (Dec 7: 740 of 750 and 679 of 687), but not always where it counts: on Dec 7 both read
+    2g 50s for five camping reagents new in Forever, a merchant paid far less, and five flip alerts claimed about
+    53g that wasn't there."""
+    return {int(i) for i, m in meta.items() if vendor_trust(m) == "addon"}
 
 
 def trusted_vendor(meta: dict[int, dict]) -> dict[int, int]:

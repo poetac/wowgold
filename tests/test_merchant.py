@@ -145,3 +145,106 @@ def test_the_watch_list_reaches_the_addon_data_file():
     assert d["fw"] == [{"i": 5530, "n": "Blinding Powder", "v": 125, "r": 0.6, "g": 270, "k": 3, "c": 80}]
     assert d["fwc"] == {"mp": 100, "m": 0.05} and d["fwr"] == {"b": 15, "s": 5, "p": 125, "d": "2026-11-28"}
     assert site.addon_flip_watch(None) == {}
+
+
+# --------------------------------------------------------------------------- whose merchant price (Dec 7)
+# Five flip alerts on camping reagents new in Forever claimed about 53g: the game's data files and Blizzard's item API
+# priced them at 2g 50s, his own game client says a merchant pays 50s.
+SCREAMS, FINGER, ESSENCE, RUNECLOTH = 273131, 273125, 273129, 14047
+
+
+def test_a_flip_alert_needs_his_own_clients_merchant_price():
+    meta = {SCREAMS: {"sell": 25_000, "sell_source": "client-db"},                       # the data files' price
+            RUNECLOTH: {"sell": 400, "sell_source": "addon"},                            # his client's price
+            FINGER: {"sell": 5_000, "sell_source": "addon"}}                             # his client gave 50s since
+    confirmed = metadata.client_priced(meta)
+    assert confirmed == {RUNECLOTH, FINGER}
+    flips = [{"item": SCREAMS, "name": "Bottled Screams", "vendor": 25_000, "buy_under": 23_750, "units": 237,
+              "listings": 30, "cheapest": 4_000, "profit": 982_000},
+             {"item": FINGER, "name": "Lich's Index Finger", "vendor": 25_000, "buy_under": 23_750, "units": 164,
+              "listings": 20, "cheapest": 6_000, "profit": 633_230},
+             {"item": RUNECLOTH, "name": "Runecloth", "vendor": 400, "buy_under": 380, "units": 20, "listings": 2,
+              "cheapest": 250, "profit": 2_500}]
+    kept = anomalies.confirm_flips(flips, meta, confirmed)
+    # the finger's flip was on 2g 50s, which his client has since contradicted: gone (the next snapshot counts it at 50s)
+    assert [(f["item"], f["confirmed"]) for f in kept] == [(SCREAMS, False), (RUNECLOTH, True)]
+    alerts = anomalies.from_flips(kept, "2026-12-07", set(), min_profit=2_000)
+    # a market-view alert on an item his client priced, but most of whose listings sit under that price now
+    alerts.append({"type": "vendor_arb", "item": ESSENCE, "name": "Essence of Anarchy", "headline": "Essence of Anarchy "
+                   "listed under its vendor price", "action": "Buy and vendor.", "severity": 0.9,
+                   "numbers": {"vendor": 25_000, "profit": 351_511}})
+    assert anomalies.merchant_check(alerts, confirmed | {ESSENCE}, {ESSENCE}) == 2
+    by = {a["item"]: a for a in alerts}
+    screams = by[SCREAMS]
+    assert screams["quiet"] and screams["worth"] == 0 and screams["unconfirmed"]
+    assert screams["headline"].endswith("(unconfirmed)")
+    assert screams["action"].startswith("Unconfirmed: 2g 50s comes from the game's data files, and your game client "
+                                        "hasn't priced it yet")
+    assert by[ESSENCE]["action"].startswith("Most of its listings sit under 2g 50s")
+    assert not by[RUNECLOTH].get("quiet") and not by[RUNECLOTH].get("unconfirmed")
+    # quiet and worth nothing: never a headline alert, so never a Discord push
+    from wowgold.plan import split_alerts
+    loud, quiet = split_alerts(alerts, set(), floor=100)
+    assert [a["item"] for a in loud] == [RUNECLOTH] and {a["item"] for a in quiet} == {SCREAMS, ESSENCE}
+
+
+def test_the_snapshot_says_which_flips_his_client_priced_and_nixxle_marks_the_rest(tmp_path):
+    store = Store(tmp_path / "d", tmp_path / "c")
+    df = book([(1, SCREAMS, 237, 4_000, "LONG", "c"), (2, SCREAMS, 9_000, 30_000, "LONG", "c"),
+               (3, RUNECLOTH, 20, 250, "LONG", "c"), (4, RUNECLOTH, 980, 900, "LONG", "c")])
+    ts = datetime(2026, 12, 7, 22, 4, tzinfo=timezone.utc)
+    names = {SCREAMS: "Bottled Screams", RUNECLOTH: "Runecloth"}
+    assert write_flips(store, df, {SCREAMS: 25_000, RUNECLOTH: 400}, names, ts, 114, confirmed={RUNECLOTH}) == 2
+    doc = store.read_json("state/flips.json")
+    assert {f["item"]: f["confirmed"] for f in doc["flips"]} == {SCREAMS: False, RUNECLOTH: True}
+    write_flips(store, df, {SCREAMS: 25_000, RUNECLOTH: 400}, names, ts, 114)
+    assert all("confirmed" not in f for f in store.read_json("state/flips.json")["flips"])   # not known: not marked
+    write_flips(store, df, {SCREAMS: 25_000, RUNECLOTH: 400}, names, ts, 114, confirmed={RUNECLOTH})
+
+    from wowgold.discord_bot import Bot
+
+    class Site:
+        def get(self, name):
+            return {}
+
+    b = Bot.__new__(Bot)
+    b.site, b.store = Site(), store
+    said = b.cmd_flips([])
+    lines = said.splitlines()
+    runecloth = next(i for i, l in enumerate(lines) if l.startswith("• Runecloth"))
+    screams = next(i for i, l in enumerate(lines) if l.startswith("• Bottled Screams"))
+    assert runecloth < screams and "unconfirmed" not in lines[runecloth] and "up to" in lines[runecloth]
+    assert lines[screams] == "• Bottled Screams: the game's data files say a merchant pays 2g 50s · 237 seen · *unconfirmed*"
+    assert "*Unconfirmed*: your game client hasn't priced it yet" in said
+
+
+def test_the_watch_list_drops_an_item_a_merchant_now_pays_less_for():
+    from wowgold import flipwatch
+
+    items = [{"item": SCREAMS, "name": "Bottled Screams", "vendor": 25_000}, {"item": RUNECLOTH, "name": "Runecloth",
+                                                                               "vendor": 400},
+             {"item": 5530, "name": "Blinding Powder", "vendor": 125}]
+    meta = {SCREAMS: {"sell": 5_000, "sell_source": "addon"}, RUNECLOTH: {"sell": 400, "sell_source": "addon"},
+            5530: {"sell": 150, "sell_source": "client-db"}}       # raised since: still worth a look
+    out = flipwatch.recheck(items, meta, {SCREAMS, RUNECLOTH})
+    assert [(w["item"], w["confirmed"]) for w in out] == [(RUNECLOTH, True), (5530, False)]
+
+
+def test_the_addon_is_sent_every_item_to_price_flips_first_then_his_bags_then_the_market():
+    from wowgold import site
+
+    view = pd.DataFrame({"mkt": [100, 5_000, 300, 10], "qty": [10, 100, 1_000, 5]}, index=[2589, 4306, 14047, 15301])
+    inv = pd.DataFrame({"item": [4375, 2589], "qty": [35, 4]})
+    doc = {"flips": [{"item": 15301, "profit": 9}, {"item": SCREAMS, "profit": 982_000}],
+           "suspect": [{"item": ESSENCE, "profit": 351_511}]}
+    meta = {4306: {"sell": 150, "sell_source": "addon"}, 14047: {"sell": 400, "sell_source": "client-db"},
+            2589: {"sell": 13, "source": "wow-classic-items"}}
+    vc = site.addon_vendor_check(doc, inv, view, meta)
+    # flips by profit, the suspect, his bags, the market his client hasn't priced (by gold traded), then the rest
+    assert vc == [SCREAMS, 15301, ESSENCE, 4375, 2589, 14047, 4306]
+    assert site.addon_vendor_check(doc, inv, view, meta, limit=3) == [SCREAMS, 15301, ESSENCE]
+    assert site.addon_vendor_check(None, None, pd.DataFrame(), None) == []
+    plan = {"headline": "", "minutes": 0, "sell": [], "buy": [], "hold": [], "alerts": []}
+    text = site.addon_data(datetime(2026, 12, 7, tzinfo=timezone.utc), None, pd.DataFrame(), pd.DataFrame(), plan, [],
+                           [], pd.DataFrame(), {}, "api", vendor_check=vc)
+    assert f'"vc":[{SCREAMS},15301,{ESSENCE},4375,2589,14047,4306]' in text

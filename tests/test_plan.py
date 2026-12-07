@@ -792,6 +792,12 @@ def test_a_town_trip_under_the_floor_waits_for_one_worth_making():
     flips = [{"item": 14047, "name": "Runecloth", "profit": 2_500}]
     step = P.next10(_trip_plan({5: 8, 6: 2}, flips=flips))["steps"][0]
     assert step["kind"] == "ah" and step["gold"] == b["gold"] + 2_500 and "Merchant flips: buy Runecloth" in step["detail"]
+    # a flip on a merchant price his own client hasn't given doesn't (Dec 7: 98g of Bottled Screams on the data files'
+    # 2g 50s, a merchant pays 50s)
+    screams = [{"item": 273131, "name": "Bottled Screams", "profit": 982_000, "confirmed": False}]
+    assert [s["kind"] for s in P.next10(_trip_plan({5: 8, 6: 2}, flips=screams))["steps"]] == ["riding"]
+    step = P.next10(_trip_plan({5: 8, 6: 2}, flips=screams + [dict(flips[0], confirmed=True)]))["steps"][0]
+    assert step["gold"] == b["gold"] + 2_500 and "Bottled Screams" not in step["detail"]
     # at 60 the floor is ten times higher (alerts.floor_held_gold): a 13g trip clears, a 4g one waits
     at60 = S(dict(SETTINGS, alerts={"floor_gold": {1: 1.0, 60: 10.0}, "floor_held_gold": {1: 0.5, 60: 5.0}}))
     assert _trip_plan({1: 14}, level=60, settings=at60)["sell_batch"]["clears"]

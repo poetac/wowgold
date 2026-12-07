@@ -902,12 +902,24 @@ function oddsCheck(oc) {
 }
 function flipsBlock(flips, max = 8) {
   if (!flips || !flips.length) return null;
+  // sure money only at the price his own game client gave: the others come last, marked (Dec 7: five flips on the
+  // game data files' 2g 50s weren't there)
+  const rows = [...flips].sort((a, b) => (a.confirmed === false) - (b.confirmed === false)).slice(0, max);
+  const unsure = rows.filter(f => f.confirmed === false).length;
   return [h("h2", null, "Merchant flips"),
-    h("p", { class: "small muted" }, `Listings under what a vendor pays, in the snapshot from ${ago(flips[0].seen)}. Buy them, sell them to any merchant. Check the tooltip's merchant price first: Forever changes vendor prices.`),
-    h("ul", { class: "list compact" }, flips.slice(0, max).map(f => h("li", null, h("span"),
-      h("span", { class: "what" }, itemLink(f.item, f.name), ` ×${f.units}`),
-      h("span", { class: "price" }, "+", money(f.profit)),
-      h("div", { class: "why" }, "Buy every listing under ", money(f.buy_under), "; a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""}).`))))];
+    h("p", { class: "small muted" }, `Listings under what a vendor pays, in the snapshot from ${ago(flips[0].seen)}. Buy them, sell them to any merchant.`,
+      unsure ? ` ${unsure === 1 ? "One is" : `${unsure} are`} unconfirmed: that merchant price comes from the game's data files, and your game client hasn't priced it yet (the addon asks it after you log in). Hover it at a merchant before you buy any.`
+        : " Each merchant price here is the one your game client gave."),
+    h("ul", { class: "list compact" }, rows.map(f => f.confirmed === false
+      // no gold figure on a price nobody has confirmed: the 98g "profit" of Dec 7 was a merchant paying 50s, not 2g 50s
+      ? h("li", { class: "muted" }, h("span"),
+          h("span", { class: "what" }, itemLink(f.item, f.name), ` ×${f.units}`),
+          h("span", { class: "price" }, "unconfirmed"),
+          h("div", { class: "why" }, "The game's data files say a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""} under it); your game client hasn't priced it yet.`))
+      : h("li", null, h("span"),
+          h("span", { class: "what" }, itemLink(f.item, f.name), ` ×${f.units}`),
+          h("span", { class: "price" }, "+", money(f.profit)),
+          h("div", { class: "why" }, "Buy every listing under ", money(f.buy_under), "; a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""}).`))))];
 }
 
 function bargainsBlock(bs, max = 6, maxCost = null) {

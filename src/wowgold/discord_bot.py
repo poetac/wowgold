@@ -851,14 +851,23 @@ class Bot:
         return _fit(lines, more="the dashboard has the rest.", keep_last=1)
 
     def cmd_flips(self, args) -> str:
-        fl = sorted(self.flips(), key=lambda f: -(f.get("profit") or 0))
+        # the ones at a price his own game client gave come first; the rest are marked (Dec 7: five flips on the data
+        # files' 2g 50s weren't there)
+        fl = sorted(self.flips(), key=lambda f: (f.get("confirmed") is False, -(f.get("profit") or 0)))
         if not fl:
             lines = ["No merchant flips in the last snapshot: everything's above the merchant floor."]
         else:
             lines = ["**Merchant flips** (buy on the AH, sell to any merchant)"]
             for f in fl[:8]:
+                if f.get("confirmed") is False:     # no gold figure on a price nobody has confirmed
+                    lines.append(f"• {f.get('name')}: the game's data files say a merchant pays {fmt(f.get('vendor'))}"
+                                 f" · {f.get('units', '?')} seen · *unconfirmed*")
+                    continue
                 lines.append(f"• {f.get('name')}: buy under {fmt(f.get('buy_under'))}, merchant pays {fmt(f.get('vendor'))}"
                              f" · {f.get('units', '?')} seen · up to {fmt(f.get('profit'))}")
+            if any(f.get("confirmed") is False for f in fl[:8]):
+                lines.append("*Unconfirmed*: your game client hasn't priced it yet (the addon asks it after you log in), "
+                             "and the data files miss server changes. Hover one at a merchant before you buy any.")
             lines.append("They go fast: check the AH before you count on one.")
         fw = (self.site.get("plan.json") or {}).get("flip_watch") or {}
         items = fw.get("items") or []

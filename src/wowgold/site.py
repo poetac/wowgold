@@ -459,6 +459,40 @@ def addon_flips(flips, limit: int = 40) -> list[dict]:
     return out[:limit]
 
 
+def addon_vendor_check(flips_doc, inv, view, meta: dict[int, dict] | None = None, limit: int = 8000) -> list[int]:
+    """Items whose merchant price the addon asks his game client for after login (WowGoldData.vc), in this order: the
+    latest snapshot's flips and suspect items (a flip alert waits for his client's price, anomalies.merchant_check),
+    what he holds, then every item on the market, those his client hasn't priced first (Forever's client tables don't
+    list about 1,300 of them, mostly gear priced by the Classic dataset alone) and by the gold traded in each. The
+    addon skips one it priced in the last 20 hours, so the first login of a day checks each about once."""
+    from .metadata import vendor_trust
+
+    meta = meta or {}
+    out, seen = [], set()
+
+    def add(i) -> None:
+        i = _int(i)
+        if i and i > 0 and i not in seen:
+            seen.add(i)
+            out.append(i)
+
+    doc = flips_doc if isinstance(flips_doc, dict) else {}
+    for key in ("flips", "suspect"):
+        for f in sorted((f for f in doc.get(key) or [] if isinstance(f, dict)), key=lambda f: -(_int(f.get("profit")) or 0)):
+            add(f.get("item"))
+    if inv is not None and not getattr(inv, "empty", True) and "item" in inv:
+        for i in inv["item"]:
+            add(i)
+    if view is not None and not view.empty and {"mkt", "qty"} <= set(view.columns):
+        value = (pd.to_numeric(view["mkt"], errors="coerce").fillna(0)
+                 * pd.to_numeric(view["qty"], errors="coerce").fillna(0)).sort_values(ascending=False, kind="stable")
+        mine = [int(i) for i in value.index if vendor_trust(meta.get(int(i))) == "addon"]
+        done = set(mine)
+        for i in [int(i) for i in value.index if int(i) not in done] + mine:
+            add(i)
+    return out[:limit]
+
+
 def addon_short_goal(name: str) -> str:
     """A goal's name short enough for a progress bar: "Apprentice riding + first mount (level 40)" -> "Riding (40)"."""
     low = name.lower()
@@ -503,11 +537,12 @@ def whole_sentences(text, n: int) -> str:
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
                manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
                source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None,
-               flip_watch=None) -> str:
+               flip_watch=None, vendor_check=None) -> str:
     """The addon's WowGold_Data.lua. Quest Log pages (all optional): `wagers` wager cards (list, or {"wagers": [...]}),
     `scout` pending research findings (list, or an update dict with "findings"), `lab` the Arena summary dict,
     `flips` merchant flips (list, or {"flips": [...]}), `decided` processed decisions ({target: action} or a list of
-    {"uid", "target", "action"})."""
+    {"uid", "target", "action"}), `vendor_check` the items whose merchant price the addon asks his client for
+    (addon_vendor_check)."""
     def epoch(dt) -> int:
         if dt is None or (isinstance(dt, float) and math.isnan(dt)):
             return 0
@@ -639,6 +674,7 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "scout": addon_scout(scout),
         "arena": addon_arena(lab),
         "flips": addon_flips(flips),
+        "vc": [int(i) for i in vendor_check or []],
     }
     data.update(addon_flip_watch(flip_watch))
     data["done"], data["doneUids"] = addon_done(decided)

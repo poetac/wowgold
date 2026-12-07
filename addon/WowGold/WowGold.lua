@@ -15,7 +15,7 @@ WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
 local DECISION_CAP = 500
-local VENDOR_CAP = 5000
+local VENDOR_CAP = 10000   -- every item on the market (about 7,500 on Dec 7) has its merchant price checked
 local ITEMS_CAP = 3000      -- item names the client gave (the toolkit keeps every one it was sent; the oldest go)
 WG.ITEMS_CAP = ITEMS_CAP
 WG.DATA_SCHEMA = 1          -- the data file's schema this version reads (a newer toolkit's file says so at login)
@@ -805,6 +805,67 @@ function WG:ResolveWanted()
 	return #resolveQueue
 end
 
+-------------------------------------------------------------------------------- merchant prices of every item we track
+-- The toolkit's merchant prices come from the game's data files and Blizzard's item API, and a price changed on the
+-- server (a hotfix) reaches neither: on Dec 7 five flip alerts were built on 2g 50s a merchant didn't pay. A flip
+-- alert now needs this client's price, so after login the addon asks the client for every item in WowGoldData.vc
+-- (flips first, then what you hold, then the market) a few per tick, the way it asks for names, and writes each
+-- answer down with WG.RecordVendor. One priced within the last 20 hours isn't asked again. GetItemInfo only reads.
+local vendorQueue, vendorTries, vendorWaiting, vendorTicker = {}, {}, {}, nil
+local VENDOR_FRESH = 20 * 3600
+
+local function vendorSome()
+	local done = 0
+	while done < 8 and #vendorQueue > 0 do
+		local id = table.remove(vendorQueue, 1)
+		if WG.RecordVendor(id) == nil then
+			-- not cached yet: the client has asked the server; the answer (GET_ITEM_INFO_RECEIVED) or a later tick records it
+			vendorWaiting[id] = true
+			vendorTries[id] = (vendorTries[id] or 0) + 1
+			if vendorTries[id] < 4 then table.insert(vendorQueue, id) end
+		else
+			vendorWaiting[id] = nil
+		end
+		done = done + 1
+	end
+	if #vendorQueue == 0 and vendorTicker then
+		vendorTicker:Cancel()
+		vendorTicker = nil
+	end
+end
+WG.VendorSome = vendorSome
+
+-- An item the walker asked for arrived from the server: write its price down now.
+function WG.VendorArrived(itemID, ok)
+	if not (itemID and vendorWaiting[itemID]) or ok == false then return end
+	if WG.RecordVendor(itemID) ~= nil then vendorWaiting[itemID] = nil end
+end
+
+function WG:CheckVendorPrices()
+	local vc = WG.Data().vc
+	if type(vc) ~= "table" or not DB then return 0 end
+	DB.vendor = DB.vendor or {}
+	local cutoff, queued = now() - VENDOR_FRESH, {}
+	for _, id in ipairs(vendorQueue) do queued[id] = true end
+	for _, id in ipairs(vc) do
+		local e = DB.vendor[id]
+		if type(id) == "number" and not queued[id] and not (type(e) == "table" and (e.t or 0) >= cutoff) then
+			table.insert(vendorQueue, id)
+			queued[id] = true
+		end
+	end
+	if #vendorQueue > 0 and not vendorTicker and C_Timer and C_Timer.NewTicker then
+		vendorTicker = C_Timer.NewTicker(0.25, function()
+			local ok, err = pcall(vendorSome)
+			if not ok then
+				WG:ReportError("timer:vendor", err)
+				if vendorTicker then vendorTicker:Cancel(); vendorTicker = nil end   -- once, not four times a second
+			end
+		end)
+	end
+	return #vendorQueue
+end
+
 local pendingBags = false
 
 local handlers = {}
@@ -848,6 +909,7 @@ function handlers.PLAYER_LOGIN()
 	-- bag contents and gold can arrive a moment after login: look again
 	WG.After(5, "login", function() snapshotMoney(); WG:ScanBags() end)
 	WG.After(15, "names", function() WG:ResolveWanted() end)
+	WG.After(25, "vendor", function() WG:CheckVendorPrices() end)
 end
 
 function handlers.PLAYER_LEVEL_UP(level)
@@ -866,6 +928,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
 end
 
 function handlers.GET_ITEM_INFO_RECEIVED(itemID, ok)
+	WG.VendorArrived(itemID, ok)
 	if WG.OnItemInfo then WG:OnItemInfo(itemID, ok) end
 end
 

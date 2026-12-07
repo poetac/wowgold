@@ -133,21 +133,28 @@ def test_a_new_build_logs_floor_changes_as_news_and_new_items(store, tmp_path):
 
 def test_trust_order_addon_then_client_tables_then_api_then_dataset(store, tmp_path):
     fake = FakeWago()
+    W.sync(store, tmp_path / "cache", now=datetime(2026, 11, 20, 12, tzinfo=timezone.utc), fetch=fake, pause=0)
     fake.latest = {"product": "wowf", "version": "1.60.1.71139", "created_at": "2026-11-25 19:13:07"}
-    W.sync(store, tmp_path / "cache", now=datetime(2026, 11, 26, tzinfo=timezone.utc), fetch=fake, pause=0,
-           backfill_since=None)
+    fake.builds.append({**fake.latest, "is_bgdl": False})
+    W.sync(store, tmp_path / "cache", now=datetime(2026, 11, 26, tzinfo=timezone.utc), fetch=fake, pause=0)
     meta = {
         4390: {"id": 4390, "name": "Iron Grenade", "sell": 500, "source": "wow-classic-items"},   # stale dataset
         2892: {"id": 2892, "name": "Deadly Poison", "sell": 30},                                  # API, before the change
         2447: {"id": 2447, "name": "Peacebloom", "sell": 10, "source": "wow-classic-items"},
+        17: {"id": 17, "name": "Martin Fury", "sell": 1},
         999: {"id": 999, "name": "Old Thing", "sell": 77, "source": "wow-classic-items"},         # only the dataset
     }
-    # the owner hovered Peacebloom after the build (wins) and the grenade before it (the newer build wins)
+    # the owner hovered Peacebloom after the newest build (wins); the grenade before the Nov 13 build cut its price
+    # (that build wins); Martin Fury before the newest build, which didn't change it: the server's price (a hotfix
+    # the tables never had) stays his client's (Dec 7: five camping reagents the tables still price at 2g 50s)
     store.write_json(M.VENDOR_CLIENT, {"2447": {"sell": 11, "seen": "2026-11-27T05:00:00+00:00"},
-                                       "4390": {"sell": 499, "seen": "2026-11-20T05:00:00+00:00"}})
+                                       "4390": {"sell": 499, "seen": "2026-11-10T05:00:00+00:00"},
+                                       "17": {"sell": 0, "seen": "2026-11-20T05:00:00+00:00"}})
     meta = M.apply_client_vendor(meta, store)
     assert (meta[2447]["sell"], M.vendor_trust(meta[2447])) == (11, "addon")
     assert (meta[4390]["sell"], M.vendor_trust(meta[4390])) == (125, "client-db") and meta[4390]["addon_sell"] == 499
+    assert (meta[17]["sell"], M.vendor_trust(meta[17])) == (0, "addon")
+    assert M.client_priced(meta) == {2447, 17}
     assert meta[2892]["sell"] == 0 and meta[2892]["sell_was"] == 30                 # the poison's floor is gone
     assert meta[289081]["name"] == "Elixir of Endless Wisdom" and meta[289081]["quality"] == "UNCOMMON"  # named
     assert meta[289081]["class_id"] == 0 and meta[289081]["subclass_id"] == 2
