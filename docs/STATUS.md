@@ -55,6 +55,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 7, evening: daily study (scheduled session)
+Market day Dec 6 added to `reagents_and_products.py` (eight full days). H7 holds at every horizon; its purchase a
+day later turned up on the newest base day and is back at the line, not tradeable; X7's first held-out week
+(Nov 29 to Dec 6) is positive, one of the five it needs (read after Dec 11). B1 stays across zero. **P1 read**
+(`research/studies/listing_fates.py`, Dec 2 to 6; the recorder's check matched all five raw pairs): the post first
+in line at the lowest goes first on 7 of 7 houses (largely built into the walk), so the posting advice stands; on
+house 114 a matched post is passed within the hour about one time in three, 40% of new posts undercut and 20%
+match, and pulls at the lowest are about 5% of what leaves there, so sold_lo's cancel doubt is small at the front.
+S2's last pair read, verdict unchanged. Nothing clears a bar; no finding. Next: P2 once Dec 7 closes (its five days
+are Dec 3 to 7), X7 after Dec 11. The private lab's daily scoring ran.
+
 ### Dec 6, evening: daily study (scheduled session)
 Market day Dec 5 added to `reagents_and_products.py` (seven full days). H7 holds (held out 7 of 7 at every horizon,
 now to a week); its purchase a day later weakened again (49% won, median -1.0%, falling each base day since Nov 28);
