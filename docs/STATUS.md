@@ -26,6 +26,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
 - [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
       and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour.
+      Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
+      hasn't given stays a quiet line marked unconfirmed.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
 - [ ] **A heartbeat that runs while the Mac sleeps**, before the raids open Dec 9 (the raid study scores Dec 9-16):
@@ -54,6 +56,13 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 7, evening Phoenix: wrong merchant prices in the flip alerts (owner: "completely wrong", "30+ gold discrepancies")
+Five flip alerts that afternoon on Forever's camping reagents claimed about 53g on a merchant price of 2g 50s (the
+client tables and the item API); his client says 50s. A flip now counts only at his own client's price (any other is
+a quiet line marked unconfirmed, on every screen), the addon prices every item on the market in the background after
+login, and a newer client build no longer brings back a price it never changed. Why and the numbers: DECISIONS.md,
+Dec 7. Waiting on him: the addon update.
 
 ### Dec 7, evening: daily study (scheduled session)
 Market day Dec 6 added to `reagents_and_products.py` (eight full days). H7 holds at every horizon; its purchase a

@@ -765,6 +765,53 @@ def test_names_new_items_from_the_client(wow):
     assert 999999 not in items and wow.eval("ASKED[999999]") == 4
 
 
+def test_checks_the_merchant_price_of_every_item_it_is_sent_in_the_background(wow):
+    """Dec 7: five flip alerts were built on the game data files' 2g 50s for camping reagents a merchant pays 50s for.
+    After login the addon asks the client for the merchant price of every item in WowGoldData.vc (a few per tick),
+    records each in WowGoldDB.vendor, writes down one the server answers later (GET_ITEM_INFO_RECEIVED), and skips
+    one it priced in the last 20 hours. GetItemInfo only reads."""
+    g = wow.globals()
+    wow.execute("""
+      ASKED = {}
+      TICKERS = {}
+      C_Timer.NewTicker = function(d, fn) local t = { fn = fn, Cancel = function(self) self.cancelled = true end }; table.insert(TICKERS, t); return t end
+      LATE = { [273131] = true }
+      GetItemInfo = function(id)
+        ASKED[id] = (ASKED[id] or 0) + 1
+        if LATE[id] then return nil end                          -- not cached: the server answers later
+        if id == 999999 then return nil end                      -- never answers
+        local sell = ({ [273125] = 5000, [2589] = 13, [17202] = 0 })[id] or 7
+        return "Thing " .. id, "link", 1, 1, 0, "a", "b", 20, "", 0, sell, 7, 5, 0
+      end
+      WowGoldData = { dataAsOf = T, plan = {}, vc = { 273125, 273131, 2589, 17202, 999999, 4306, 4306 } }
+    """)
+    g.FIRE("ADDON_LOADED", "WowGold")
+    wow.execute("WowGoldDB.vendor = { [4306] = { p = 150, t = T - 3600, c = 'Ada' } }")   # priced an hour ago
+    g.FIRE("PLAYER_LOGIN")   # the mock C_Timer.After runs at once: the walk starts
+    for _ in range(6):
+        wow.execute("for _, t in ipairs(TICKERS) do if not t.cancelled then t.fn() end end")
+    v = _to_py(wow.eval("WowGoldDB.vendor"))
+    assert v[273125]["p"] == 5000 and v[2589]["p"] == 13 and v[17202]["p"] == 0   # 0: a merchant won't buy it
+    assert 273131 not in v and 999999 not in v and wow.eval("ASKED[999999]") == 4
+    assert not wow.eval("ASKED[4306]")                                            # priced within 20 hours
+    # the server's answer arrives: written down at once
+    wow.execute("LATE[273131] = nil")
+    g.FIRE("GET_ITEM_INFO_RECEIVED", 273131, True)
+    assert _to_py(wow.eval("WowGoldDB.vendor"))[273131]["p"] == 7
+    # an item nobody asked about isn't recorded on arrival
+    g.FIRE("GET_ITEM_INFO_RECEIVED", 555, True)
+    assert 555 not in _to_py(wow.eval("WowGoldDB.vendor"))
+    # a second walk the same day asks nothing again
+    wow.execute("ASKED = {}")
+    assert wow.eval("WowGold:CheckVendorPrices()") == 1                           # only the one never answered
+    for _ in range(6):
+        wow.execute("for _, t in ipairs(TICKERS) do if not t.cancelled then t.fn() end end")
+    assert set(_to_py(wow.eval("ASKED")) or {}) == {999999}
+    # without a list nothing happens
+    wow.execute("WowGoldData.vc = nil")
+    assert wow.eval("WowGold:CheckVendorPrices()") == 0
+
+
 def test_nudges_for_a_fresh_auctionator_scan_once_a_day(wow):
     g = wow.globals()
     wow.execute("""
@@ -912,10 +959,10 @@ def test_vendor_record_is_capped_keeping_the_newest(wow):
     wow.execute('GetItemInfo = function(id) return "X", "l", 1, 1, 0, "a", "b", 1, "", 0, 7, 7, 5, 0 end')
     g.FIRE("ADDON_LOADED", "WowGold")
     g.FIRE("PLAYER_LOGIN")
-    wow.execute("for id = 100001, 105400 do T = T + 1; WowGold.RecordVendor(id) end")
+    wow.execute("for id = 100001, 110400 do T = T + 1; WowGold.RecordVendor(id) end")
     v = _to_py(wow.eval("WowGoldDB.vendor"))
-    assert 5000 <= len(v) <= 5250
-    assert 105400 in v and 100001 not in v and 4375 not in v  # the oldest sightings went first
+    assert 10000 <= len(v) <= 10250      # every item on the market (about 7,500 on Dec 7) fits
+    assert 110400 in v and 100001 not in v and 4375 not in v  # the oldest sightings went first
 
 
 # --------------------------------------------------------------------------- Goblin Ledger: the ledger window

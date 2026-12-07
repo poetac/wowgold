@@ -33,7 +33,7 @@ from .forecast import BAND_SCALE, Priors, forecast_items, log_forecasts, score_f
 from .forecast import scorecard as forecast_scorecard
 from .forecast import shadow_scorecard
 from .lab import arena as lab_arena
-from .metadata import (apply_client_vendor, crawl_recipes, load_recipes, refresh_vendor_prices,
+from .metadata import (apply_client_vendor, client_priced, crawl_recipes, load_recipes, refresh_vendor_prices,
                        resolve_names_via_search, trusted_vendor, update_item_metadata)
 from .store import Store
 from .universe import Universe, compute_tracked, norm
@@ -79,6 +79,7 @@ class Context:
     lab: dict = field(default_factory=dict)
     flips: list = field(default_factory=list)
     flip_watch: list = field(default_factory=list)
+    vendor_check: list = field(default_factory=list)    # items whose merchant price the addon asks his client for
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
@@ -527,16 +528,27 @@ def analyze(ctx: Context) -> None:
                                              ctx.now.strftime("%Y-%m-%d"),
                                              merchant=store.read_json("static/vendor_prices.json", {}) or {})
         # the merchant floor: flips in the latest snapshot (every item) and vendor prices Blizzard just changed
-        ctx.flips = anomalies_mod.fresh_flips(store.read_json("state/flips.json", {}), ctx.now)
+        flips_doc = store.read_json("state/flips.json", {}) or {}
+        ctx.flips = anomalies_mod.fresh_flips(flips_doc, ctx.now)
+        # what a merchant pays him is his own client's word (metadata.client_priced): a flip on any other price is
+        # marked unconfirmed, and one whose price his client has since given differently is gone
+        confirmed = client_priced(ctx.meta)
+        ctx.flips = anomalies_mod.confirm_flips(ctx.flips, ctx.meta, confirmed)
         have = {a["item"] for a in ctx.anomalies if a["type"] == "vendor_arb"}
         day = ctx.now.strftime("%Y-%m-%d")
         ctx.anomalies += anomalies_mod.from_flips(ctx.flips, day, have,
                                                   float(s.get("anomalies.min_flip_gold", 0.2)) * 10_000)
         ctx.anomalies += anomalies_mod.from_vendor_changes(store.read_jsonl("static/vendor_changes.jsonl")[-200:], ctx.now, day)
+        ctx.health["merchant_check"] = anomalies_mod.merchant_check(ctx.anomalies, confirmed,
+                                                                    anomalies_mod.fresh_suspect(flips_doc, ctx.now))
+        # what the addon asks his client for after login: the flips above, what he holds, the market
+        ctx.vendor_check = site.addon_vendor_check(flips_doc, ledger.holdings(ctx.inv), ctx.view, ctx.meta)
         try:        # the items most often under the floor, for the addon's one-click "Search flips"
             from . import flipwatch
-            ctx.flip_watch = flipwatch.watch_list(store, s.primary_house, ctx.now, int(s.get("flips.min_profit", 100)),
-                                                  float(s.get("flips.watch_days", 14)), int(s.get("flips.watch_max", 40)))
+            ctx.flip_watch = flipwatch.recheck(
+                flipwatch.watch_list(store, s.primary_house, ctx.now, int(s.get("flips.min_profit", 100)),
+                                     float(s.get("flips.watch_days", 14)), int(s.get("flips.watch_max", 40))),
+                ctx.meta, confirmed)
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"flip watch: {type(exc).__name__}")
         ctx.anomalies.sort(key=lambda a: -a["severity"])
@@ -809,7 +821,8 @@ def build_site(ctx: Context) -> None:
         lua = site.addon_data(ctx.now, ctx.data_ts, ctx.view, ctx.fc_summary, plan, ctx.manual_bets, ctx.auto_bets,
                               ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"),
                               wagers=ctx.wagers, scout=pending_by_type(ctx.paths.research, None), lab=ctx.lab,
-                              flips=ctx.flips, decided=decided, flip_watch=plan.get("flip_watch"))
+                              flips=ctx.flips, decided=decided, flip_watch=plan.get("flip_watch"),
+                              vendor_check=ctx.vendor_check)
         (out / "addon").mkdir(parents=True, exist_ok=True)
         tmp = out / "addon" / "WowGold_Data.lua.tmp"
         tmp.write_text(lua, encoding="utf-8")

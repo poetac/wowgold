@@ -264,6 +264,58 @@ def fresh_flips(doc: dict | None, now: datetime, max_age_hours: float = 3.0) -> 
     return [dict(f, seen=doc["ts"]) for f in doc["flips"]]
 
 
+def confirm_flips(flips: list[dict], meta: dict[int, dict], confirmed: set[int]) -> list[dict]:
+    """The snapshot's flips at today's merchant prices: one whose price his client has since given differently is
+    dropped (the next snapshot counts it at the new price), and each of the rest says whether its price is the one
+    his own game client gave (`confirmed`, metadata.client_priced): the plan's ten minutes count only those."""
+    out = []
+    for f in flips or []:
+        m = meta.get(int(f["item"])) or {}
+        if m.get("sell") is not None and int(m["sell"]) != int(f["vendor"]):
+            continue
+        out.append(dict(f, confirmed=int(f["item"]) in confirmed))
+    return out
+
+
+def fresh_suspect(doc: dict | None, now: datetime, max_age_hours: float = 3.0) -> set[int]:
+    """Items of the latest snapshot (state/flips.json "suspect") most of whose listed units sit under the merchant
+    price we have for them: the market says that price is wrong (merchant_flips)."""
+    doc = doc or {}
+    return {int(f["item"]) for f in fresh_flips({"ts": doc.get("ts"), "flips": doc.get("suspect")}, now, max_age_hours)
+            if f.get("item")}
+
+
+def merchant_check(alerts: list[dict], confirmed: set[int], suspect: set[int] | None = None) -> int:
+    """A merchant flip is sure money only at a price a merchant pays him: the one his own game client gave
+    (`confirmed`, metadata.client_priced). Every other flip is a quiet line worth nothing, with words, until the addon
+    has asked his client (it prices every item it is sent, see site.addon_vendor_check). Dec 7: five flip alerts on
+    camping reagents new in Forever, priced at 2g 50s by the game's data files and Blizzard's item API, claimed about
+    53g; a merchant paid far less, and 160 to 240 units of three of them had sat under that price for hours.
+    `suspect`: items most of whose listed units sit under the price (snapshot.merchant_flips): the market says it is
+    wrong even when his client gave it (a hotfix since he last looked). A flip already quiet keeps its own words (the
+    Classic dataset's). Returns how many were quieted."""
+    suspect = suspect or set()
+    n = 0
+    for a in alerts:
+        if a.get("type") != "vendor_arb" or a.get("quiet"):
+            continue
+        item = int(a.get("item") or 0)
+        vendor = fmt((a.get("numbers") or {}).get("vendor") or 0)
+        if item in suspect:
+            why = (f"Most of its listings sit under {vendor}, so a merchant most likely pays less than that now. "
+                   "Hover it at a merchant before you buy any.")
+        elif item not in confirmed:
+            why = (f"Unconfirmed: {vendor} comes from the game's data files, and your game client hasn't priced it yet "
+                   "(the addon asks it the next time you log in). Hover it at a merchant before you buy any.")
+        else:
+            continue
+        a["quiet"], a["worth"], a["unconfirmed"] = True, 0, True
+        a["headline"] = f"{a.get('headline')} (unconfirmed)"
+        a["action"] = why
+        n += 1
+    return n
+
+
 def cheap_units(r: pd.Series, line: float) -> tuple[int, float]:
     """(units surely listed under `line`, the most each of them can cost), read from the hourly book columns: the
     lowest listing, the units within 5% of it, the prices a tenth, a quarter and half of the units are listed

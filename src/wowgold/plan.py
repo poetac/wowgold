@@ -966,7 +966,9 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     farm = plan.get("farm") or {}
     cands = []
     batch = plan.get("sell_batch")
-    flips = [f for f in (plan.get("flips") or []) if int(f.get("profit") or 0) >= 2_000][:3]
+    # a flip counts toward a trip only at a price his own client gave (anomalies.merchant_check): Dec 7, five flips on
+    # the data files' 2g 50s claimed about 53g a merchant didn't pay
+    flips = [f for f in (plan.get("flips") or []) if f.get("confirmed", True) and int(f.get("profit") or 0) >= 2_000][:3]
     # one floor per town trip: what it sells and its flips together (sell_batch carries the floor); under it the
     # lines wait on the dashboard and in the Quest Log for a trip that is worth making
     trip_floor = int((batch or {}).get("floor") or plan.get("alert_floor_held") or 0)

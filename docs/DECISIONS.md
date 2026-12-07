@@ -1006,3 +1006,30 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **A wager's units are goods even when he could use the item**; only what he holds beyond the wager is a supply.
 - **A curated line's tag field holds tags only** (lowercase words with underscores); anything else is read as the
   note and named by `wowgold config check`.
+
+## 2026-12-07: a merchant flip counts only at his own client's price (owner: "the last few market alerts were completely wrong")
+- **What happened.** Five flip alerts on Dec 7 (2:07 to 3:11 pm Phoenix) on camping reagents new in Forever (Lich's
+  Index Finger, Golem Heart, Maker's Spark, Essence of Anarchy, Bottled Screams) claimed about 53g, 36g of it on the
+  finger. Forever's client tables (build 71309) and Blizzard's item API both say a merchant pays 2g 50s; his game
+  client, hovered at 3:24 to 3:31 pm, says 50s. A price changed on the server (a hotfix) reaches neither the data
+  files nor the API, only the client. The market had said so for hours (hundreds of units listed under 2g 50s), and
+  the market-view path didn't read the snapshot's suspect list.
+- **How good each source is, against his client** (every item both price): the client tables 740 of 750 (98.7%), the
+  item API 679 of 687 (98.8%), the Classic dataset 87 of 101 (86%). Since Nov 28 only seven items were ever flips of
+  1g or more: these five (wrong) and Runecloth and Document Box (his client's price, real). The tables lack about
+  1,300 of the ~7,500 items on the market (mostly gear), priced by the Classic dataset alone.
+- **A flip is money only at his client's price** (`metadata.client_priced`, `anomalies.merchant_check`): any other
+  is a quiet line worth nothing, marked *unconfirmed*, on the dashboard, in Nixxle's `flips` and in the snapshot's
+  `state/flips.json` (`confirmed` per row); his ten minutes count only confirmed flips. An item most of whose listings
+  sit under the price is unconfirmed even when his client gave it (a change since he last looked).
+- **The addon prices every item on the market after login** (`WowGoldData.vc`, `WG:CheckVendorPrices`): flips and
+  suspect items first, then his bags, then the market (unpriced first), 8 every quarter second with `GetItemInfo`
+  (read-only, nothing clicked), skipping one priced in the last 20 hours. Its record keeps 10,000 items (was 5,000).
+  Options weighed: the item API (same data files, about half of Forever's new items missing, Actions-only), the client
+  tables (the good default, but never a hotfix), the Classic dataset (soft), the market as a lie detector (it can only
+  doubt a price). Only his client knows what a merchant pays today.
+- **A newer build beats his client's price only where it changed that item** (`metadata.table_changes`). Before, any
+  newer build that differed won: a hotfixed price would have come back with each build for up to a week (the sync
+  refreshes an unchanged price weekly).
+- **The flip watch list drops an item a merchant now pays less for** than the price that listed it (`flipwatch.recheck`).
+
