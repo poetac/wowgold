@@ -548,7 +548,10 @@ function alertCard(a) {
     h("div", { class: "head" }, h("span", { "aria-hidden": "true" }, good ? "✓" : "!"), a.item ? itemLink(a.item, a.headline) : a.headline,
       a.worth ? h("span", { class: "badge" }, "worth ≈ ", money(a.worth)) : null),
     h("div", { class: "small muted" }, a.detail),
-    h("div", { class: "do" }, h("b", null, "Do: "), a.action));
+    h("div", { class: "do" }, h("b", null, "Do: "), a.action),
+    a.evidence && a.evidence.length ? h("details", { class: "small muted" },
+      h("summary", null, "Evidence", a.confidence ? ` · confidence ${a.confidence}` : ""),
+      h("ul", null, ...a.evidence.map(x => h("li", null, x)))) : null);
 }
 
 const ADVICE = { hold: "hold", rising: "rising", sell: "sell now", steady: "sell as you go", vendor: "vendor it", split: "sell half" };

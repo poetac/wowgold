@@ -1033,3 +1033,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   refreshes an unchanged price weekly).
 - **The flip watch list drops an item a merchant now pays less for** than the price that listed it (`flipwatch.recheck`).
 
+
+## 2026-12-08: accuracy first; an alert is sent only on verified inputs and carries its evidence (owner: "focusing solely on improving our data analytics for ensuring that we actually have accuracy")
+- **Measured** (`docs/notes/accuracy-audit-2026-12-07.md`): of 34 spike alerts sent Nov 28 to Dec 7, 2 kept 90% of
+  their price three hours on; the median kept 40%. Over every spike hour on house 114 (1,423 first hours) the lowest
+  listing three hours on was half the alert's (median 0.51). A spike alert counted at its own lowest overstated its
+  worth about twice, and said spikes "rarely hold more than a few days".
+- **A spike is counted at half its lowest listing** (`anomalies.SPIKE_KEEP_3H`), what is left by the time he can act.
+  The four spike alerts of Dec 6 and 7 (74s to 97s each) would each have been 18s to 41s: quiet lines. The Dec 5
+  Craftsman's Writ alert he liked would be one too (about 22s); that is his to revisit.
+- **An alert reaches his phone only on verified inputs** (`anomalies.attach_evidence`): a snapshot under 90 minutes
+  old, a merchant price his client gave, a day of hourly history and measured sales for a spike or crash. Otherwise
+  it is a quiet line that says what is missing. Sell targets need the fresh snapshot too.
+- **Every alert shows its evidence and confidence** on Discord and the dashboard: each number's source and age.

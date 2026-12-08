@@ -117,7 +117,11 @@ class Discord:
         for key, a in todo:
             check = ("\n_Nixxle is checking: you've turned down this kind of alert. "
                      "👍 if you want these back._") if a.get("probe") else ""
-            embed = {"title": a["headline"][:250], "description": f"{a['detail']}\n**Do:** {a['action']}{check}"[:3900],
+            ev = "".join(f"\n• {x}" for x in a.get("evidence") or [])
+            conf = f"\n**Confidence:** {a['confidence']}" if a.get("confidence") else ""
+            evidence = f"\n**Evidence:**{ev}{conf}" if ev or conf else ""
+            embed = {"title": a["headline"][:250],
+                     "description": f"{a['detail']}\n**Do:** {a['action']}{check}{evidence}"[:3900],
                      "color": COLORS.get(a["type"], 0x7F8C8D), "footer": footer(uid_of(a, day)),
                      **({"url": site_url} if site_url else {})}
             if not self.post({"username": "Nixxle", "content": "Market alert", "embeds": [embed]}):

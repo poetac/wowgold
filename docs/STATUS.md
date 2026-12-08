@@ -57,6 +57,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 8, Phoenix: accuracy audit (owner: accuracy before everything else)
+Every market alert sent since Nov 28 was checked against what the house did next (`docs/notes/accuracy-audit-2026-12-07.md`).
+Spike alerts were the worst: 34 sent, 2 kept their price three hours on. A spike now counts at half its lowest listing,
+an alert is sent only on verified inputs (fresh snapshot, his client's merchant price, a day of history, measured
+sales), and each alert shows its evidence and confidence. Open: the sales count includes cancels (S2, P1), deposits
+and holdings' floors still use table merchant prices until his client gives them.
+
 ### Dec 7, evening Phoenix: wrong merchant prices in the flip alerts (owner: "completely wrong", "30+ gold discrepancies")
 Five flip alerts that afternoon on Forever's camping reagents claimed about 53g on a merchant price of 2g 50s (the
 client tables and the item API); his client says 50s. A flip now counts only at his own client's price (any other is
