@@ -146,7 +146,7 @@ def test_noise_of_nov_and_dec_2026_stays_off_his_phone():
     assert {a["headline"] for a in quiet} >= {"Skinning Knife spiked", "Magefist spiked", "Market moved", "Golden Sansam spiked"}
     # a spike buyers do take at the price, on stock he holds and does not keep, still gets through
     sell = {"type": "spike", "item": 3, "headline": "Dye spiked", "action": "x", "severity": 0.9,
-            "numbers": {"min": 20_000, "median": 9_000, "held": 7, "sold_day": 40}}
+            "numbers": {"min": 30_000, "median": 9_000, "held": 7, "sold_day": 40}}
     loud, _ = P.split_alerts([sell], set())
     assert [a["headline"] for a in loud] == ["Dye spiked"]
 
@@ -670,10 +670,15 @@ def test_selling_what_he_holds_into_a_spike_has_the_lower_floor():
     """Owner, Dec 5: spikes on stock he holds alert from 50s (the Craftsman's Writ alert, about 50s, was "a great
     alert"); everything else keeps the 1g floor."""
     writ = {"type": "spike", "item": 264121, "headline": "Craftsman's Writ spiked", "action": "x", "severity": 1.0,
-            "numbers": {"min": 333, "median": 35, "held": 18, "sold_day": 36}}
+            "numbers": {"min": 666, "median": 35, "held": 18, "sold_day": 36}}
     flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 6000}}
     loud, quiet = P.split_alerts([writ, flip], set(), floor=10_000, held_floor=5_000)
     assert [a["headline"] for a in loud] == ["Craftsman's Writ spiked"] and [a["headline"] for a in quiet] == ["Flip"]
+    # the Dec 5 writ alert itself (3s 33c against 35c, 18 held) said about 51s; three hours on the lowest was 1s 99c
+    # and none had sold at the spike. Counted at what a spike keeps three hours on, it is about 22s: a quiet line
+    writ["numbers"]["min"] = 333
+    loud, quiet = P.split_alerts([writ], set(), floor=10_000, held_floor=5_000)
+    assert not loud and quiet[0]["worth"] == int(18 * (0.5 * 333 - 35) * 0.95)
     cfg = type("S", (), {"get": staticmethod(lambda k, d=None: {"alerts.floor_held_gold": {1: 0.5, 60: 5.0}}.get(k, d))})()
     assert P.alert_floor(cfg, 39, "alerts.floor_held_gold") == 5_000 and P.alert_floor(cfg, 60, "alerts.floor_held_gold") == 50_000
 
@@ -693,7 +698,7 @@ def test_leveling_mode_until_60_keeps_buy_ideas_off_his_phone():
     bw = {"type": "cross_house", "item": 7, "headline": "Blackwater", "action": "z", "severity": 0.8, "worth": 30_000}
     flip = {"type": "vendor_arb", "item": 5, "headline": "Flip", "action": "y", "severity": 0.9, "numbers": {"profit": 25_000}}
     sell = {"type": "spike", "item": 3, "headline": "Dye spiked", "action": "x", "severity": 0.9,
-            "numbers": {"min": 20_000, "median": 9_000, "held": 7, "sold_day": 40}}
+            "numbers": {"min": 30_000, "median": 9_000, "held": 7, "sold_day": 40}}
     loud, _ = P.split_alerts([crash, bw, flip, sell], set(), paused=False)
     assert {a["headline"] for a in loud} == {"Crash", "Blackwater", "Flip", "Dye spiked"}       # gold mode, War Chest open
     loud, quiet = P.split_alerts([crash, bw, flip, sell], set(), paused=False, leveling=True)

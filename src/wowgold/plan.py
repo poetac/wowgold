@@ -537,7 +537,10 @@ def alert_worth(a: dict) -> int:
         units = float(n.get("held") or 0)
         if "sold_day" in n:
             units = min(units, float(n.get("sold_day") or 0))
-        return int(units * max(0.0, float(n.get("min") or 0) - float(n.get("median") or 0)) * 0.95)
+        # and at what is left of the spike three hours on (anomalies.SPIKE_KEEP_3H): 34 spike alerts reached his phone
+        # by Dec 7, 2 kept 90% of their price three hours on (docs/notes/accuracy-audit-2026-12-07.md)
+        from .anomalies import spike_gain
+        return int(spike_gain(units, float(n.get("min") or 0), float(n.get("median") or 0)))
     if t in ("supply_drop", "supply_surge"):
         return 0    # "hold" or "wait": information, no gold of its own (Dec 4 audit: all six such alerts were worth 0)
     return int(a.get("worth") or 0)
