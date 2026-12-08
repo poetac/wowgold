@@ -699,3 +699,10 @@ change in the advice still goes to him as a finding.
     (5.2% to 5.6%), so the doubt S2 sent to P1d is small there. Details under P1.
   - S2's Dec 6 pair read to complete the record: x - y -0.028, under zero on 5 of 5 days; verdict unchanged.
   - Nothing new clears a bar for building; P1a keeps the posting advice as it is; no finding raised.
+- 2026-12-08, daily session: **no new full market day.** Market day Dec 7 closed with 15 of 24 hourly snapshots on
+  all seven houses (none in the hours of 10:00, 11:00, 19:00, 01:00, 02:00, 05:00, 06:00, 08:00 and 09:00 UTC: no
+  heartbeat ran), under the 20 the study needs, so `reagents_and_products.py` still reads Nov 28 to Dec 6 less Dec 1
+  and A to C were skipped. What it costs the stated tests: P2 needs five full days from Dec 3 and has four (Dec 3
+  to 6); market day Dec 8 is already short too (nothing from 10:00 to 13:59 UTC), so P2 waits for Dec 9. X7's
+  held-out base day Nov 30 has no week (its sale day is Dec 7), so its fifth base day is now Dec 5 and the read
+  moves from the run after Dec 11 to the run after Dec 12, if those days are full.

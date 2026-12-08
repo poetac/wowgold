@@ -57,6 +57,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 8, evening: daily study (scheduled session)
+No new full market day: Dec 7 has 15 of 24 hourly snapshots on every house and Dec 8 has already missed 10:00 to
+13:59 UTC, both from gaps in the heartbeat. The study was not rerun; P2 now waits for Dec 9 and X7's read moves to
+after Dec 12 (research/AGENDA.md, Log). A heartbeat that runs while the Mac sleeps would have saved both days. The
+private lab's daily block ran (nothing to score on a short day).
+
 ### Dec 7, evening Phoenix: wrong merchant prices in the flip alerts (owner: "completely wrong", "30+ gold discrepancies")
 Five flip alerts that afternoon on Forever's camping reagents claimed about 53g on a merchant price of 2g 50s (the
 client tables and the item API); his client says 50s. A flip now counts only at his own client's price (any other is
