@@ -706,3 +706,9 @@ change in the advice still goes to him as a finding.
   to 6); market day Dec 8 is already short too (nothing from 10:00 to 13:59 UTC), so P2 waits for Dec 9. X7's
   held-out base day Nov 30 has no week (its sale day is Dec 7), so its fifth base day is now Dec 5 and the read
   moves from the run after Dec 11 to the run after Dec 12, if those days are full.
+- 2026-12-09, daily session: **no new full market day again.** Market day Dec 8 closed with 11 of 24 hourly
+  snapshots on all seven houses (14:00, 16:00 to 21:00, 23:00, 00:00, 01:00 and 05:00 UTC; the release archives
+  agree), under the 20 the study needs, so A to C were skipped and the readings stand as of Dec 7. Market day Dec 9
+  has already missed 10:00 to 12:59 UTC, so it can reach 21 hours at most: enough for the study's 20 if the
+  heartbeat holds through 09:00 UTC tomorrow. P2 waits for that day; X7's fifth held-out base day (Dec 5, sold
+  Dec 12) still needs Dec 12 to be full.
