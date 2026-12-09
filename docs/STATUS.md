@@ -57,6 +57,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 9, evening: daily study (scheduled session)
+No new full market day for the second run in a row: Dec 8 closed with 11 of 24 hourly snapshots on every house, so
+the study was not rerun and the readings stand as of Dec 7 (research/AGENDA.md, Log). Dec 9 has already lost three
+morning hours and can still count if the heartbeat runs through tomorrow 2 am Phoenix. The gaps fall in the hours
+the Mac sleeps: a heartbeat that runs without it (docs/ALWAYS-ON.md, or the PC) is what these tests are waiting on.
+The private lab's daily block ran (hashes checked; nothing to score on a short day).
+
 ### Dec 8, evening: daily study (scheduled session)
 No new full market day: Dec 7 has 15 of 24 hourly snapshots on every house and Dec 8 has already missed 10:00 to
 13:59 UTC, both from gaps in the heartbeat. The study was not rerun; P2 now waits for Dec 9 and X7's read moves to
