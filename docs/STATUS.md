@@ -57,6 +57,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 10, evening: daily study (scheduled session)
+No new full market day for the third run in a row: Dec 9 closed with 17 of 24 hourly snapshots on every house
+(nothing from 3 to 6 am and 10 pm to 2 am Phoenix, the hours the Mac sleeps), so the study was not rerun and the
+readings stand as of Dec 7 (research/AGENDA.md, Log). P2 still waits for a fifth full day and X7 for a full Dec 12.
+Dec 10 has already lost three hours and can still count if the heartbeat holds through 2 am Phoenix. The private
+lab's daily block ran.
+
 ### Dec 9, evening: daily study (scheduled session)
 No new full market day for the second run in a row: Dec 8 closed with 11 of 24 hourly snapshots on every house, so
 the study was not rerun and the readings stand as of Dec 7 (research/AGENDA.md, Log). Dec 9 has already lost three
