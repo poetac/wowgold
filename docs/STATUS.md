@@ -57,6 +57,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 11, Phoenix: the raids opened (owner: "the market moved in extreme ways. update our plans accordingly")
+A reading of house 114 from the unlock (Dec 9, 23:00 UTC) to 16:30 UTC Dec 11, data current to that hour:
+`docs/notes/raid-launch-2026-12-11.md` (script `research/studies/raid_launch_reading.py`). Healer elixirs, mana
+potions, flasks and flask herbs rose 35-90%; cooldown products fell 20-42%; raid fish, fire resistance and leather
+did not lift. The Dec 8 hotfix made Craftsman's Writs one-time quests, so the writ wagers are lost. The plan: sell
+Kingsblood, fish and leather as gathered; hold no skins for C1; the raid kit after riding now costs about 35-40g. No
+prior or test changed (E1, C1, C2, LC4 keep their dates). STRATEGY.md has an "After the unlock" section.
+
 ### Dec 10, evening: daily study (scheduled session)
 No new full market day for the third run in a row: Dec 9 closed with 17 of 24 hourly snapshots on every house
 (nothing from 3 to 6 am and 10 pm to 2 am Phoenix, the hours the Mac sleeps), so the study was not rerun and the
