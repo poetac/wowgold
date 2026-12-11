@@ -57,6 +57,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 11, evening: daily study (scheduled session)
+Market day Dec 10 was full (21 of 24 hours), the first since Dec 6, so the study was rerun on nine days
+(research/AGENDA.md, Log). The cross-house gap still closes (30% the same day, 40% by four days), but the week-long
+cheap-house purchase weakened: its second held-out week (Dec 3 to 10, the raids' first days inside it) came out
+flat, so that test has two of its five weeks and no verdict. The price tide by hour grew to 7.6%. P2 (listing length
+and post size) has its five days; how it is read was written down first, and it is read in the next run, once
+market day Dec 11 is archived. The private lab's daily block ran.
+
 ### Dec 10, evening: daily study (scheduled session)
 No new full market day for the third run in a row: Dec 9 closed with 17 of 24 hourly snapshots on every house
 (nothing from 3 to 6 am and 10 pm to 2 am Phoenix, the hours the Mac sleeps), so the study was not rerun and the
