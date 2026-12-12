@@ -1,0 +1,51 @@
+{
+ "houses": [
+  {
+   "house": 114,
+   "status": "unchanged"
+  },
+  {
+   "house": 117,
+   "status": "unchanged"
+  },
+  {
+   "house": 111,
+   "status": "unchanged"
+  },
+  {
+   "house": 113,
+   "status": "unchanged"
+  },
+  {
+   "house": 120,
+   "status": "unchanged"
+  },
+  {
+   "house": 124,
+   "status": "unchanged"
+  },
+  {
+   "house": 116,
+   "status": "unchanged"
+  }
+ ],
+ "ts": "2026-12-12T00:13:58.674672+00:00",
+ "watch": {
+  "houses": {
+   "112": {
+    "n_comm": 0,
+    "n_items": 0
+   },
+   "115": {
+    "n_comm": 0,
+    "n_items": 0
+   },
+   "118": {
+    "n_comm": 0,
+    "n_items": 0
+   }
+  },
+  "looked": "2026-12-11T23:30:56+00:00",
+  "snapshot": "2026-12-11T23:30:00+00:00"
+ }
+}

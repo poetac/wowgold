@@ -1,0 +1,228 @@
+{"ev": 3618, "id": "event:6889:2026-11-28", "p_double": 0.59, "p_half": 0.006, "p_hit": 0.153, "p_profit": 0.887, "qty": 12, "trust": 35}
+{"ev": 1879, "id": "event:15997:2026-11-28", "p_double": 0.516, "p_half": 0.0, "p_hit": 0.433, "p_profit": 0.978, "qty": 49, "trust": 36}
+{"ev": 964, "id": "event:13931:2026-11-28", "p_double": 0.231, "p_half": 0.001, "p_hit": 0.465, "p_profit": 0.849, "qty": 12, "trust": 38}
+{"ev": 685, "id": "wild-cap:249427:2026-11-28", "p_double": 0.323, "p_half": 0.0, "p_hit": 0.301, "p_profit": 0.51, "qty": 14, "trust": 35}
+{"ev": 571, "id": "wild-cap:249391:2026-11-28", "p_double": 0.336, "p_half": 0.0, "p_hit": 0.312, "p_profit": 0.524, "qty": 12, "trust": 35}
+{"ev": 289, "id": "swing:13757:2026-11-28", "p_double": 0.051, "p_half": 0.0, "p_hit": 0.072, "p_profit": 0.577, "qty": 145, "trust": 42}
+{"ev": 279, "id": "swing:2447:2026-11-28", "p_double": 0.14, "p_half": 0.003, "p_hit": 0.158, "p_profit": 0.795, "qty": 22, "trust": 42}
+{"ev": 53, "id": "swing:7912:2026-11-28", "p_double": 0.256, "p_half": 0.0, "p_hit": 0.621, "p_profit": 0.962, "qty": 1, "trust": 42}
+{"ev": 1249, "id": "event:12808:2026-11-28", "p_double": 0.468, "p_half": 0.058, "p_hit": 0.554, "p_profit": 0.771, "qty": 0, "trust": 34}
+{"ev": 284, "id": "wild-cap:249429:2026-11-28", "p_double": 0.319, "p_half": 0.36, "p_hit": 0.293, "p_profit": 0.459, "qty": 0, "trust": 35}
+{"ev": 7, "id": "wild-cap:249425:2026-11-28", "p_double": 0.156, "p_half": 0.0, "p_hit": 0.135, "p_profit": 0.351, "qty": 0, "trust": 35}
+{"ev": 0, "id": "swing:17056:2026-11-28", "p_double": 0.002, "p_half": 0.001, "p_hit": 0.006, "p_profit": 0.364, "qty": 0, "trust": 42}
+{"ev": 0, "id": "wild-cap:249428:2026-11-28", "p_double": 0.0, "p_half": 0.0, "p_hit": 0.0, "p_profit": 0.188, "qty": 0, "trust": 35}
+{"ev": 0, "id": "wild-cap:249426:2026-11-28", "p_double": 0.184, "p_half": 0.36, "p_hit": 0.158, "p_profit": 0.383, "qty": 0, "trust": 35}
+{"ev": -3, "id": "swing:279960:2026-11-28", "p_double": 0.056, "p_half": 0.11, "p_hit": 0.134, "p_profit": 0.399, "qty": 0, "trust": 42}
+{"ev": -36, "id": "wild-cap:249274:2026-11-28", "p_double": 0.183, "p_half": 0.416, "p_hit": 0.168, "p_profit": 0.375, "qty": 0, "trust": 35}
+{"ev": -45, "id": "wild-cap:249424:2026-11-28", "p_double": 0.147, "p_half": 0.395, "p_hit": 0.126, "p_profit": 0.347, "qty": 0, "trust": 35}
+{"ev": -63, "id": "swing:8836:2026-11-28", "p_double": 0.01, "p_half": 0.018, "p_hit": 0.033, "p_profit": 0.388, "qty": 0, "trust": 38}
+{"ev": 1747, "id": "swing:4306:2026-11-28", "p_double": 0.451, "p_half": 0.0, "p_hit": 0.808, "p_profit": 1.0, "qty": 22, "trust": 42}
+{"ev": 706, "id": "event:250068:2026-11-28", "p_double": 0.323, "p_half": 0.017, "p_hit": 0.507, "p_profit": 0.768, "qty": 1, "trust": 38}
+{"ev": 310, "id": "event:13759:2026-11-28", "p_double": 0.293, "p_half": 0.07, "p_hit": 0.498, "p_profit": 0.672, "qty": 7, "trust": 38}
+{"ev": 40, "id": "swing:2589:2026-11-28", "p_double": 0.687, "p_half": 0.0, "p_hit": 0.815, "p_profit": 1.0, "qty": 4, "trust": 42}
+{"ev": 2075, "id": "swing:8393:2026-11-28", "p_double": 0.158, "p_half": 0.011, "p_hit": 0.248, "p_profit": 0.733, "qty": 0, "trust": 42}
+{"ev": 2344, "id": "swing:8393:2026-11-27", "p_double": 0.134, "p_fill": 1.0, "p_half": 0.027, "p_hit": 0.244, "p_hit_given_fill": 0.244, "p_profit": 0.812, "qty": 0, "trust": 42}
+{"ev": 945, "id": "event:250068:2026-11-27", "p_double": 0.477, "p_fill": 1.0, "p_half": 0.056, "p_hit": 0.842, "p_hit_given_fill": 0.842, "p_profit": 0.913, "qty": 0, "trust": 38}
+{"ev": 410, "id": "wild-cap:249429:2026-11-27", "p_double": 0.467, "p_fill": 1.0, "p_half": 0.772, "p_hit": 0.42, "p_hit_given_fill": 0.42, "p_profit": 0.481, "qty": 0, "trust": 38}
+{"ev": 270, "id": "scout:crafted-tier-fel-leather:2026-11-27", "p_double": 0.397, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.678, "p_hit_given_fill": 0.678, "p_profit": 0.706, "qty": 0, "trust": 34}
+{"ev": 211, "id": "scout:winter-veil-small-egg:2026-11-27", "p_double": 0.927, "p_fill": 1.0, "p_half": 0.061, "p_hit": 0.888, "p_hit_given_fill": 0.888, "p_profit": 0.961, "qty": 0, "trust": 41}
+{"ev": 166, "id": "scout:dmf-dec-vibrant-plume:2026-11-27", "p_double": 0.197, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.545, "p_hit_given_fill": 0.545, "p_profit": 0.635, "qty": 0, "trust": 41}
+{"ev": 115, "id": "scout:crafted-tier-runecloth:2026-11-27", "p_double": 0.405, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.807, "p_hit_given_fill": 0.807, "p_profit": 0.814, "qty": 0, "trust": 41}
+{"ev": 98, "id": "event:6889:2026-11-27", "p_double": 0.343, "p_fill": 1.0, "p_half": 0.137, "p_hit": 0.148, "p_hit_given_fill": 0.148, "p_profit": 0.59, "qty": 0, "trust": 35}
+{"ev": 71, "id": "swing:4306:2026-11-27", "p_double": 0.27, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.509, "p_hit_given_fill": 0.509, "p_profit": 1.0, "qty": 0, "trust": 42}
+{"ev": 70, "id": "event:13467:2026-11-27", "p_double": 0.142, "p_fill": 1.0, "p_half": 0.087, "p_hit": 0.244, "p_hit_given_fill": 0.244, "p_profit": 0.45, "qty": 0, "trust": 35}
+{"ev": 66, "id": "scout:dmf-dec-torn-bear-pelt:2026-11-27", "p_double": 0.553, "p_fill": 1.0, "p_half": 0.194, "p_hit": 0.529, "p_hit_given_fill": 0.529, "p_profit": 0.67, "qty": 0, "trust": 41}
+{"ev": 62, "id": "wild-cap:249391:2026-11-27", "p_double": 0.499, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.455, "p_hit_given_fill": 0.455, "p_profit": 0.534, "qty": 0, "trust": 35}
+{"ev": 59, "id": "scout:faire-raid-dense-stone:2026-11-27", "p_double": 0.203, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.6, "p_hit_given_fill": 0.6, "p_profit": 0.653, "qty": 0, "trust": 34}
+{"ev": 55, "id": "wild-cap:249427:2026-11-27", "p_double": 0.425, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.386, "p_hit_given_fill": 0.386, "p_profit": 0.482, "qty": 0, "trust": 35}
+{"ev": 24, "id": "event:15997:2026-11-27", "p_double": 0.321, "p_fill": 1.0, "p_half": 0.004, "p_hit": 0.666, "p_hit_given_fill": 0.666, "p_profit": 0.919, "qty": 0, "trust": 36}
+{"ev": 18, "id": "wild-cap:249428:2026-11-27", "p_double": 0.077, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.065, "p_hit_given_fill": 0.065, "p_profit": 0.171, "qty": 0, "trust": 38}
+{"ev": 12, "id": "swing:2447:2026-11-27", "p_double": 0.113, "p_fill": 1.0, "p_half": 0.017, "p_hit": 0.149, "p_hit_given_fill": 0.149, "p_profit": 0.835, "qty": 0, "trust": 42}
+{"ev": 1, "id": "swing:13757:2026-11-27", "p_double": 0.049, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.062, "p_hit_given_fill": 0.062, "p_profit": 0.503, "qty": 0, "trust": 42}
+{"ev": 0, "id": "swing:17056:2026-11-27", "p_double": 0.004, "p_fill": 1.0, "p_half": 0.017, "p_hit": 0.019, "p_hit_given_fill": 0.019, "p_profit": 0.344, "qty": 0, "trust": 42}
+{"ev": -5, "id": "swing:279960:2026-11-27", "p_double": 0.025, "p_fill": 1.0, "p_half": 0.075, "p_hit": 0.071, "p_hit_given_fill": 0.071, "p_profit": 0.348, "qty": 0, "trust": 42}
+{"ev": -38, "id": "wild-cap:249425:2026-11-27", "p_double": 0.198, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.172, "p_hit_given_fill": 0.172, "p_profit": 0.246, "qty": 0, "trust": 38}
+{"ev": -53, "id": "wild-cap:249274:2026-11-27", "p_double": 0.309, "p_fill": 1.0, "p_half": 0.805, "p_hit": 0.275, "p_hit_given_fill": 0.275, "p_profit": 0.335, "qty": 0, "trust": 35}
+{"ev": -161, "id": "wild-cap:249424:2026-11-27", "p_double": 0.135, "p_fill": 1.0, "p_half": 0.659, "p_hit": 0.117, "p_hit_given_fill": 0.117, "p_profit": 0.212, "qty": 0, "trust": 35}
+{"ev": -197, "id": "wild-cap:249426:2026-11-27", "p_double": 0.197, "p_fill": 1.0, "p_half": 0.746, "p_hit": 0.172, "p_hit_given_fill": 0.172, "p_profit": 0.258, "qty": 0, "trust": 38}
+{"ev": 18, "id": "swing:8153:2026-11-27", "p_double": 0.2, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.302, "p_hit_given_fill": 0.302, "p_profit": 0.887, "qty": 0, "trust": 42}
+{"ev": -1, "id": "swing:211786:2026-11-27", "p_double": 0.003, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.003, "p_hit_given_fill": 0.003, "p_profit": 0.284, "qty": 0, "trust": 39}
+{"ev": -12, "id": "swing:250945:2026-11-27", "p_double": 0.024, "p_fill": 1.0, "p_half": 0.059, "p_hit": 0.052, "p_hit_given_fill": 0.052, "p_profit": 0.316, "qty": 0, "trust": 38}
+{"ev": 43, "id": "swing:10978:2026-11-27", "p_double": 0.018, "p_fill": 1.0, "p_half": 0.002, "p_hit": 0.046, "p_hit_given_fill": 0.046, "p_profit": 0.681, "qty": 0, "trust": 42}
+{"ev": 36, "id": "event:8153:2026-11-27", "p_double": 0.998, "p_fill": 1.0, "p_half": 0.01, "p_hit": 0.898, "p_hit_given_fill": 0.898, "p_profit": 0.997, "qty": 0, "trust": 35}
+{"ev": 7, "id": "event:6359:2026-11-27", "p_double": 0.639, "p_fill": 1.0, "p_half": 0.006, "p_hit": 0.643, "p_hit_given_fill": 0.643, "p_profit": 0.926, "qty": 0, "trust": 36}
+{"ev": -2, "id": "swing:8365:2026-11-27", "p_double": 0.026, "p_fill": 1.0, "p_half": 0.089, "p_hit": 0.086, "p_hit_given_fill": 0.086, "p_profit": 0.329, "qty": 0, "trust": 42}
+{"ev": -59, "id": "swing:7191:2026-11-27", "p_double": 0.034, "p_fill": 1.0, "p_half": 0.082, "p_hit": 0.099, "p_hit_given_fill": 0.099, "p_profit": 0.353, "qty": 0, "trust": 39}
+{"ev": 472, "id": "event:248823:2026-11-27", "p_double": 0.27, "p_fill": 1.0, "p_half": 0.293, "p_hit": 0.436, "p_hit_given_fill": 0.436, "p_profit": 0.56, "qty": 0, "trust": 34}
+{"ev": 848, "id": "event:13461:2026-11-27", "p_double": 0.092, "p_fill": 1.0, "p_half": 0.036, "p_hit": 0.718, "p_hit_given_fill": 0.718, "p_profit": 0.791, "qty": 0, "trust": 35}
+{"ev": 6, "id": "swing:3928:2026-11-27", "p_double": 0.044, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.033, "p_hit_given_fill": 0.033, "p_profit": 0.414, "qty": 0, "trust": 42}
+{"ev": 809, "id": "event:13461:2026-11-28", "p_double": 0.093, "p_fill": 1.0, "p_half": 0.025, "p_hit": 0.69, "p_hit_given_fill": 0.69, "p_profit": 0.78, "qty": 0, "trust": 35}
+{"ev": 496, "id": "event:248823:2026-11-28", "p_double": 0.263, "p_fill": 1.0, "p_half": 0.319, "p_hit": 0.43, "p_hit_given_fill": 0.43, "p_profit": 0.558, "qty": 0, "trust": 34}
+{"ev": 262, "id": "scout:crafted-tier-fel-leather:2026-11-28", "p_double": 0.368, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.628, "p_hit_given_fill": 0.628, "p_profit": 0.66, "qty": 0, "trust": 34}
+{"ev": 206, "id": "scout:winter-veil-small-egg:2026-11-28", "p_double": 0.911, "p_fill": 1.0, "p_half": 0.082, "p_hit": 0.89, "p_hit_given_fill": 0.89, "p_profit": 0.957, "qty": 0, "trust": 41}
+{"ev": 179, "id": "scout:dmf-dec-vibrant-plume:2026-11-28", "p_double": 0.195, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.537, "p_hit_given_fill": 0.537, "p_profit": 0.643, "qty": 0, "trust": 41}
+{"ev": 110, "id": "scout:crafted-tier-runecloth:2026-11-28", "p_double": 0.389, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.828, "p_hit_given_fill": 0.828, "p_profit": 0.832, "qty": 0, "trust": 41}
+{"decision": "placed", "ev": 94, "id": "event:6889:2026-11-28", "p_double": 0.325, "p_fill": 1.0, "p_half": 0.191, "p_hit": 0.173, "p_hit_given_fill": 0.173, "p_profit": 0.571, "qty": 0, "trust": 35}
+{"ev": 92, "id": "wild-cap:249391:2026-11-28", "p_double": 0.652, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.605, "p_hit_given_fill": 0.605, "p_profit": 0.673, "qty": 0, "trust": 35}
+{"ev": 86, "id": "event:13467:2026-11-28", "p_double": 0.144, "p_fill": 1.0, "p_half": 0.103, "p_hit": 0.238, "p_hit_given_fill": 0.238, "p_profit": 0.459, "qty": 0, "trust": 35}
+{"ev": 79, "id": "scout:dmf-dec-torn-bear-pelt:2026-11-28", "p_double": 0.557, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.527, "p_hit_given_fill": 0.527, "p_profit": 1.0, "qty": 0, "trust": 41}
+{"ev": 54, "id": "scout:faire-raid-dense-stone:2026-11-28", "p_double": 0.177, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.574, "p_hit_given_fill": 0.574, "p_profit": 0.629, "qty": 0, "trust": 34}
+{"ev": 7, "id": "swing:3928:2026-11-28", "p_double": 0.03, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.037, "p_hit_given_fill": 0.037, "p_profit": 0.422, "qty": 0, "trust": 42}
+{"ev": -1, "id": "swing:7191:2026-11-28", "p_double": 0.241, "p_fill": 1.0, "p_half": 0.079, "p_hit": 0.11, "p_hit_given_fill": 0.11, "p_profit": 0.402, "qty": 0, "trust": 39}
+{"ev": -2, "id": "swing:211786:2026-11-28", "p_double": 0.0, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.0, "p_hit_given_fill": 0.0, "p_profit": 0.273, "qty": 0, "trust": 39}
+{"ev": -8, "id": "swing:250945:2026-11-28", "p_double": 0.146, "p_fill": 1.0, "p_half": 0.068, "p_hit": 0.047, "p_hit_given_fill": 0.047, "p_profit": 0.347, "qty": 0, "trust": 38}
+{"ev": -9, "id": "wild-cap:249425:2026-11-28", "p_double": 0.179, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.158, "p_hit_given_fill": 0.158, "p_profit": 0.238, "qty": 0, "trust": 38}
+{"ev": -21, "id": "wild-cap:249429:2026-11-28", "p_double": 0.315, "p_fill": 1.0, "p_half": 0.869, "p_hit": 0.287, "p_hit_given_fill": 0.287, "p_profit": 0.341, "qty": 0, "trust": 38}
+{"ev": -66, "id": "wild-cap:249274:2026-11-28", "p_double": 0.284, "p_fill": 1.0, "p_half": 0.844, "p_hit": 0.259, "p_hit_given_fill": 0.259, "p_profit": 0.321, "qty": 0, "trust": 35}
+{"ev": -191, "id": "wild-cap:249424:2026-11-28", "p_double": 0.116, "p_fill": 1.0, "p_half": 0.698, "p_hit": 0.096, "p_hit_given_fill": 0.096, "p_profit": 0.197, "qty": 0, "trust": 35}
+{"ev": -244, "id": "wild-cap:249426:2026-11-28", "p_double": 0.191, "p_fill": 1.0, "p_half": 0.779, "p_hit": 0.163, "p_hit_given_fill": 0.163, "p_profit": 0.252, "qty": 0, "trust": 38}
+{"ev": 13, "id": "swing:5479:2026-11-28", "p_double": 0.2, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.149, "p_hit_given_fill": 0.149, "p_profit": 0.39, "qty": 0, "trust": 42}
+{"ev": -2, "id": "swing:7965:2026-11-28", "p_double": 0.193, "p_fill": 1.0, "p_half": 0.091, "p_hit": 0.177, "p_hit_given_fill": 0.177, "p_profit": 0.429, "qty": 0, "trust": 42}
+{"ev": -58, "id": "swing:12216:2026-11-28", "p_double": 0.026, "p_fill": 1.0, "p_half": 0.011, "p_hit": 0.025, "p_hit_given_fill": 0.025, "p_profit": 0.285, "qty": 0, "trust": 41}
+{"ev": -62, "id": "swing:15423:2026-11-28", "p_double": 0.039, "p_fill": 1.0, "p_half": 0.011, "p_hit": 0.045, "p_hit_given_fill": 0.045, "p_profit": 0.319, "qty": 0, "trust": 42}
+{"ev": 413, "id": "event:18254:2026-11-28", "p_double": 0.392, "p_fill": 1.0, "p_half": 0.067, "p_hit": 0.829, "p_hit_given_fill": 0.829, "p_profit": 0.903, "qty": 0, "trust": 36}
+{"ev": 501, "id": "event:8836:2026-11-28", "p_double": 0.226, "p_fill": 1.0, "p_half": 0.061, "p_hit": 0.801, "p_hit_given_fill": 0.801, "p_profit": 0.864, "qty": 0, "trust": 38}
+{"ev": 5, "id": "swing:11754:2026-11-28", "p_double": 0.367, "p_fill": 1.0, "p_half": 0.014, "p_hit": 0.513, "p_hit_given_fill": 0.513, "p_profit": 0.93, "qty": 0, "trust": 42}
+{"ev": 4, "id": "swing:12205:2026-11-28", "p_double": 0.053, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.006, "p_hit_given_fill": 0.006, "p_profit": 0.503, "qty": 0, "trust": 42}
+{"ev": -1, "id": "swing:3464:2026-11-28", "p_double": 0.096, "p_fill": 1.0, "p_half": 0.03, "p_hit": 0.036, "p_hit_given_fill": 0.036, "p_profit": 0.34, "qty": 0, "trust": 42}
+{"ev": 465, "id": "event:8845:2026-11-28", "p_double": 0.062, "p_fill": 1.0, "p_half": 0.019, "p_hit": 0.614, "p_hit_given_fill": 0.614, "p_profit": 0.737, "qty": 0, "trust": 39}
+{"ev": 35, "id": "swing:4363:2026-11-28", "p_double": 0.151, "p_fill": 1.0, "p_half": 0.026, "p_hit": 0.062, "p_hit_given_fill": 0.062, "p_profit": 0.519, "qty": 0, "trust": 42}
+{"ev": 12, "id": "swing:7974:2026-11-28", "p_double": 0.211, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.051, "p_hit_given_fill": 0.051, "p_profit": 0.691, "qty": 0, "trust": 42}
+{"ev": 2106, "id": "event:7077:2026-11-28", "p_double": 0.192, "p_fill": 1.0, "p_half": 0.034, "p_hit": 0.606, "p_hit_given_fill": 0.606, "p_profit": 0.777, "qty": 0, "trust": 39}
+{"ev": 67, "id": "swing:4306:2026-11-28", "p_double": 0.367, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.32, "p_hit_given_fill": 0.32, "p_profit": 1.0, "qty": 0, "trust": 42}
+{"ev": 247, "id": "event:9036:2026-11-28", "p_double": 0.708, "p_fill": 1.0, "p_half": 0.028, "p_hit": 0.707, "p_hit_given_fill": 0.707, "p_profit": 0.939, "qty": 0, "trust": 38}
+{"ev": 160, "id": "event:7070:2026-11-28", "p_double": 0.109, "p_fill": 1.0, "p_half": 0.051, "p_hit": 0.769, "p_hit_given_fill": 0.769, "p_profit": 0.821, "qty": 0, "trust": 40}
+{"ev": 131, "id": "swing:248684:2026-11-28", "p_double": 0.279, "p_fill": 1.0, "p_half": 0.036, "p_hit": 0.218, "p_hit_given_fill": 0.218, "p_profit": 0.643, "qty": 0, "trust": 40}
+{"ev": 336, "id": "event:15414:2026-11-28", "p_double": 0.138, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.73, "p_hit_given_fill": 0.73, "p_profit": 0.763, "qty": 0, "trust": 38}
+{"ev": 145, "id": "event:14047:2026-11-28", "p_double": 0.193, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.69, "p_hit_given_fill": 0.69, "p_profit": 0.852, "qty": 0, "trust": 42}
+{"ev": 124, "id": "swing:3182:2026-11-28", "p_double": 0.09, "p_fill": 1.0, "p_half": 0.005, "p_hit": 0.059, "p_hit_given_fill": 0.059, "p_profit": 0.696, "qty": 0, "trust": 45}
+{"ev": -22, "id": "swing:4233:2026-11-28", "p_double": 0.035, "p_fill": 1.0, "p_half": 0.017, "p_hit": 0.025, "p_hit_given_fill": 0.025, "p_profit": 0.341, "qty": 0, "trust": 45}
+{"ev": 870, "id": "event:15993:2026-11-28", "p_double": 0.378, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.814, "p_hit_given_fill": 0.814, "p_profit": 0.903, "qty": 0, "trust": 39}
+{"ev": 421, "id": "event:13463:2026-11-28", "p_double": 0.203, "p_fill": 1.0, "p_half": 0.021, "p_hit": 0.602, "p_hit_given_fill": 0.602, "p_profit": 0.814, "qty": 0, "trust": 41}
+{"ev": 16, "id": "event:8153:2026-11-28", "p_double": 0.827, "p_fill": 1.0, "p_half": 0.017, "p_hit": 0.904, "p_hit_given_fill": 0.904, "p_profit": 0.981, "qty": 0, "trust": 40}
+{"ev": 554, "id": "event:12808:2026-11-28", "p_double": 0.239, "p_fill": 1.0, "p_half": 0.111, "p_hit": 0.722, "p_hit_given_fill": 0.722, "p_profit": 0.813, "qty": 0, "trust": 40}
+{"ev": 129, "id": "event:13928:2026-11-28", "p_double": 0.274, "p_fill": 1.0, "p_half": 0.065, "p_hit": 0.835, "p_hit_given_fill": 0.835, "p_profit": 0.896, "qty": 0, "trust": 42}
+{"ev": 67, "id": "event:12207:2026-11-28", "p_double": 0.22, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.792, "p_hit_given_fill": 0.792, "p_profit": 0.863, "qty": 0, "trust": 42}
+{"ev": 1120, "id": "event:13459:2026-11-28", "p_double": 0.17, "p_fill": 1.0, "p_half": 0.067, "p_hit": 0.784, "p_hit_given_fill": 0.784, "p_profit": 0.84, "qty": 0, "trust": 41}
+{"ev": 519, "id": "event:250955:2026-11-28", "p_double": 0.508, "p_fill": 1.0, "p_half": 0.038, "p_hit": 0.808, "p_hit_given_fill": 0.808, "p_profit": 0.919, "qty": 0, "trust": 42}
+{"ev": 53, "id": "event:12184:2026-11-28", "p_double": 0.104, "p_fill": 1.0, "p_half": 0.007, "p_hit": 0.589, "p_hit_given_fill": 0.589, "p_profit": 0.799, "qty": 0, "trust": 42}
+{"ev": 5, "id": "swing:8153:2026-11-28", "p_double": 0.294, "p_fill": 1.0, "p_half": 0.037, "p_hit": 0.184, "p_hit_given_fill": 0.184, "p_profit": 0.656, "qty": 0, "trust": 40}
+{"ev": 402, "id": "event:7068:2026-11-28", "p_double": 0.062, "p_fill": 1.0, "p_half": 0.034, "p_hit": 0.561, "p_hit_given_fill": 0.561, "p_profit": 0.682, "qty": 0, "trust": 52}
+{"ev": 12, "id": "swing:5470:2026-11-28", "p_double": 0.2, "p_fill": 1.0, "p_half": 0.042, "p_hit": 0.185, "p_hit_given_fill": 0.185, "p_profit": 0.549, "qty": 0, "trust": 46}
+{"ev": -114, "id": "swing:264146:2026-11-28", "p_double": 0.179, "p_fill": 1.0, "p_half": 0.076, "p_hit": 0.124, "p_hit_given_fill": 0.124, "p_profit": 0.397, "qty": 0, "trust": 41}
+{"ev": 72, "id": "swing:4655:2026-11-28", "p_double": 0.367, "p_fill": 1.0, "p_half": 0.016, "p_hit": 0.202, "p_hit_given_fill": 0.202, "p_profit": 0.835, "qty": 0, "trust": 46}
+{"ev": -61, "id": "swing:8393:2026-11-28", "p_double": 0.211, "p_fill": 1.0, "p_half": 0.068, "p_hit": 0.117, "p_hit_given_fill": 0.117, "p_profit": 0.403, "qty": 0, "trust": 46}
+{"ev": 71, "id": "event:3357:2026-11-28", "p_double": 0.196, "p_fill": 1.0, "p_half": 0.012, "p_hit": 0.801, "p_hit_given_fill": 0.801, "p_profit": 0.907, "qty": 0, "trust": 50}
+{"ev": 43, "id": "swing:249726:2026-11-28", "p_double": 0.064, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.035, "p_hit_given_fill": 0.035, "p_profit": 0.471, "qty": 0, "trust": 45}
+{"ev": -222, "id": "swing:8217:2026-11-28", "p_double": 0.035, "p_fill": 1.0, "p_half": 0.012, "p_hit": 0.028, "p_hit_given_fill": 0.028, "p_profit": 0.291, "qty": 0, "trust": 43}
+{"ev": 283, "id": "event:248823:2026-11-29", "p_double": 0.159, "p_fill": 1.0, "p_half": 0.129, "p_hit": 0.307, "p_hit_given_fill": 0.307, "p_profit": 0.483, "qty": 0, "trust": 46}
+{"ev": 237, "id": "event:12808:2026-11-29", "p_double": 0.065, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.538, "p_hit_given_fill": 0.538, "p_profit": 0.678, "qty": 0, "trust": 48}
+{"ev": 177, "id": "scout:crafted-tier-fel-leather:2026-11-29", "p_double": 0.28, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.642, "p_hit_given_fill": 0.642, "p_profit": 0.677, "qty": 0, "trust": 43}
+{"ev": 130, "id": "event:13467:2026-11-29", "p_double": 0.157, "p_fill": 1.0, "p_half": 0.125, "p_hit": 0.3, "p_hit_given_fill": 0.3, "p_profit": 0.471, "qty": 0, "trust": 46}
+{"ev": 121, "id": "scout:dmf-dec-vibrant-plume:2026-11-29", "p_double": 0.059, "p_fill": 0.582, "p_half": 0.0, "p_hit": 0.266, "p_hit_given_fill": 0.456, "p_profit": 0.523, "qty": 0, "trust": 51}
+{"ev": 107, "id": "scout:crafted-tier-runecloth:2026-11-29", "p_double": 0.345, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.763, "p_hit_given_fill": 0.763, "p_profit": 0.775, "qty": 0, "trust": 51}
+{"ev": 72, "id": "scout:dmf-dec-torn-bear-pelt:2026-11-29", "p_double": 0.51, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.491, "p_hit_given_fill": 0.491, "p_profit": 0.655, "qty": 0, "trust": 51}
+{"ev": 61, "id": "scout:faire-raid-dense-stone:2026-11-29", "p_double": 0.115, "p_fill": 0.778, "p_half": 0.0, "p_hit": 0.524, "p_hit_given_fill": 0.674, "p_profit": 0.61, "qty": 0, "trust": 43}
+{"ev": 2, "id": "scout:winter-veil-small-egg:2026-11-29", "p_double": 0.004, "p_fill": 0.025, "p_half": 0.001, "p_hit": 0.006, "p_hit_given_fill": 0.235, "p_profit": 0.015, "qty": 0, "trust": 51}
+{"ev": 1, "id": "swing:4233:2026-11-29", "p_double": 0.026, "p_fill": 1.0, "p_half": 0.009, "p_hit": 0.036, "p_hit_given_fill": 0.036, "p_profit": 0.457, "qty": 0, "trust": 42}
+{"ev": -2, "id": "swing:211786:2026-11-29", "p_double": 0.006, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.001, "p_hit_given_fill": 0.001, "p_profit": 0.273, "qty": 0, "trust": 39}
+{"ev": -4, "id": "wild-cap:249391:2026-11-29", "p_double": 0.216, "p_fill": 1.0, "p_half": 0.57, "p_hit": 0.184, "p_hit_given_fill": 0.184, "p_profit": 0.358, "qty": 0, "trust": 45}
+{"ev": -14, "id": "swing:12205:2026-11-29", "p_double": 0.026, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.006, "p_hit_given_fill": 0.006, "p_profit": 0.268, "qty": 0, "trust": 42}
+{"ev": -15, "id": "wild-cap:249425:2026-11-29", "p_double": 0.129, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.105, "p_hit_given_fill": 0.105, "p_profit": 0.215, "qty": 0, "trust": 45}
+{"ev": -63, "id": "swing:12216:2026-11-29", "p_double": 0.026, "p_fill": 1.0, "p_half": 0.008, "p_hit": 0.025, "p_hit_given_fill": 0.025, "p_profit": 0.273, "qty": 0, "trust": 41}
+{"ev": -202, "id": "swing:264146:2026-11-29", "p_double": 0.179, "p_fill": 1.0, "p_half": 0.09, "p_hit": 0.072, "p_hit_given_fill": 0.072, "p_profit": 0.367, "qty": 0, "trust": 36}
+{"ev": -244, "id": "swing:249726:2026-11-29", "p_double": 0.053, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.026, "p_hit_given_fill": 0.026, "p_profit": 0.293, "qty": 0, "trust": 40}
+{"ev": -255, "id": "wild-cap:249426:2026-11-29", "p_double": 0.154, "p_fill": 1.0, "p_half": 0.656, "p_hit": 0.134, "p_hit_given_fill": 0.134, "p_profit": 0.24, "qty": 0, "trust": 45}
+{"ev": -346, "id": "wild-cap:249424:2026-11-29", "p_double": 0.133, "p_fill": 1.0, "p_half": 0.712, "p_hit": 0.111, "p_hit_given_fill": 0.111, "p_profit": 0.215, "qty": 0, "trust": 45}
+{"ev": -379, "id": "wild-cap:249274:2026-11-29", "p_double": 0.146, "p_fill": 1.0, "p_half": 0.705, "p_hit": 0.126, "p_hit_given_fill": 0.126, "p_profit": 0.22, "qty": 0, "trust": 45}
+{"ev": -441, "id": "wild-cap:249429:2026-11-29", "p_double": 0.133, "p_fill": 1.0, "p_half": 0.691, "p_hit": 0.114, "p_hit_given_fill": 0.114, "p_profit": 0.229, "qty": 0, "trust": 45}
+{"ev": 14, "id": "swing:12190:2026-11-29", "p_double": 0.195, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.03, "p_hit_given_fill": 0.03, "p_profit": 0.359, "qty": 0, "trust": 41}
+{"ev": -3, "id": "swing:247239:2026-11-29", "p_double": 0.064, "p_fill": 1.0, "p_half": 0.018, "p_hit": 0.022, "p_hit_given_fill": 0.022, "p_profit": 0.375, "qty": 0, "trust": 38}
+{"ev": -3, "id": "swing:260792:2026-11-29", "p_double": 0.235, "p_fill": 1.0, "p_half": 0.078, "p_hit": 0.086, "p_hit_given_fill": 0.086, "p_profit": 0.384, "qty": 0, "trust": 40}
+{"ev": -5, "id": "swing:249872:2026-11-29", "p_double": 0.064, "p_fill": 1.0, "p_half": 0.015, "p_hit": 0.013, "p_hit_given_fill": 0.013, "p_profit": 0.344, "qty": 0, "trust": 42}
+{"ev": -13, "id": "swing:264092:2026-11-29", "p_double": 0.207, "p_fill": 1.0, "p_half": 0.076, "p_hit": 0.074, "p_hit_given_fill": 0.074, "p_profit": 0.395, "qty": 0, "trust": 39}
+{"ev": 504, "id": "event:8839:2026-11-29", "p_double": 0.21, "p_fill": 1.0, "p_half": 0.006, "p_hit": 0.614, "p_hit_given_fill": 0.614, "p_profit": 0.881, "qty": 0, "trust": 50}
+{"ev": 362, "id": "event:8838:2026-11-29", "p_double": 0.166, "p_fill": 1.0, "p_half": 0.011, "p_hit": 0.527, "p_hit_given_fill": 0.527, "p_profit": 0.816, "qty": 0, "trust": 48}
+{"ev": 10, "id": "swing:7974:2026-11-29", "p_double": 0.154, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.065, "p_hit_given_fill": 0.065, "p_profit": 0.68, "qty": 0, "trust": 38}
+{"ev": 101, "id": "event:6048:2026-11-29", "p_double": 0.168, "p_fill": 1.0, "p_half": 0.006, "p_hit": 0.609, "p_hit_given_fill": 0.609, "p_profit": 0.854, "qty": 0, "trust": 49}
+{"ev": 748, "id": "event:13458:2026-11-29", "p_double": 0.061, "p_fill": 1.0, "p_half": 0.024, "p_hit": 0.639, "p_hit_given_fill": 0.639, "p_profit": 0.74, "qty": 0, "trust": 48}
+{"ev": 2, "id": "event:6371:2026-11-29", "p_double": 0.059, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.512, "p_hit_given_fill": 0.512, "p_profit": 0.643, "qty": 0, "trust": 48}
+{"ev": 32, "id": "event:9036:2026-11-29", "p_double": 0.06, "p_fill": 1.0, "p_half": 0.025, "p_hit": 0.51, "p_hit_given_fill": 0.51, "p_profit": 0.669, "qty": 0, "trust": 49}
+{"ev": 1056, "id": "event:7069:2026-11-29", "p_double": 0.058, "p_fill": 1.0, "p_half": 0.016, "p_hit": 0.618, "p_hit_given_fill": 0.618, "p_profit": 0.751, "qty": 0, "trust": 53}
+{"decision": "placed", "ev": 232, "id": "event:6889:2026-11-29", "p_double": 0.309, "p_fill": 1.0, "p_half": 0.111, "p_hit": 0.143, "p_hit_given_fill": 0.143, "p_profit": 0.632, "qty": 0, "trust": 50}
+{"decision": "placed", "ev": 5, "id": "event:15997:2026-11-29", "p_double": 0.045, "p_fill": 1.0, "p_half": 0.019, "p_hit": 0.624, "p_hit_given_fill": 0.624, "p_profit": 0.779, "qty": 0, "trust": 52}
+{"ev": 45, "id": "event:12207:2026-11-29", "p_double": 0.082, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.601, "p_hit_given_fill": 0.601, "p_profit": 0.796, "qty": 0, "trust": 53}
+{"ev": 63, "id": "event:12184:2026-11-29", "p_double": 0.095, "p_fill": 1.0, "p_half": 0.011, "p_hit": 0.586, "p_hit_given_fill": 0.586, "p_profit": 0.816, "qty": 0, "trust": 52}
+{"ev": 1, "id": "wild-reset:1288:2026-11-29", "p_double": 0.026, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.0, "p_hit_given_fill": 0.0, "p_profit": 0.333, "qty": 0, "trust": 49}
+{"ev": 35, "id": "event:12223:2026-11-29", "p_double": 0.221, "p_fill": 1.0, "p_half": 0.004, "p_hit": 0.555, "p_hit_given_fill": 0.555, "p_profit": 0.908, "qty": 0, "trust": 53}
+{"ev": 13, "id": "event:7974:2026-11-29", "p_double": 0.075, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.598, "p_hit_given_fill": 0.598, "p_profit": 0.765, "qty": 0, "trust": 52}
+{"ev": 1, "id": "wild-reset:13930:2026-11-29", "p_double": 0.214, "p_fill": 1.0, "p_half": 0.028, "p_hit": 0.0, "p_hit_given_fill": 0.0, "p_profit": 0.543, "qty": 0, "trust": 38}
+{"ev": 1335, "id": "event:15416:2026-11-29", "p_double": 0.045, "p_fill": 1.0, "p_half": 0.019, "p_hit": 0.48, "p_hit_given_fill": 0.48, "p_profit": 0.697, "qty": 0, "trust": 52}
+{"ev": 281, "id": "event:15414:2026-11-29", "p_double": 0.046, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.476, "p_hit_given_fill": 0.476, "p_profit": 0.67, "qty": 0, "trust": 53}
+{"ev": 402, "id": "event:12803:2026-11-29", "p_double": 0.032, "p_fill": 1.0, "p_half": 0.026, "p_hit": 0.481, "p_hit_given_fill": 0.481, "p_profit": 0.611, "qty": 0, "trust": 54}
+{"ev": 798, "id": "event:12820:2026-11-29", "p_double": 0.098, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.616, "p_hit_given_fill": 0.616, "p_profit": 0.82, "qty": 0, "trust": 56}
+{"ev": 421, "id": "event:10620:2026-11-29", "p_double": 0.096, "p_fill": 1.0, "p_half": 0.006, "p_hit": 0.6, "p_hit_given_fill": 0.6, "p_profit": 0.821, "qty": 0, "trust": 56}
+{"ev": 90, "id": "event:12202:2026-11-29", "p_double": 0.074, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.572, "p_hit_given_fill": 0.572, "p_profit": 0.75, "qty": 0, "trust": 55}
+{"ev": 1376, "id": "event:8392:2026-11-29", "p_double": 0.385, "p_fill": 1.0, "p_half": 0.048, "p_hit": 0.799, "p_hit_given_fill": 0.799, "p_profit": 0.904, "qty": 0, "trust": 54}
+{"ev": 254, "id": "event:4402:2026-11-29", "p_double": 0.163, "p_fill": 1.0, "p_half": 0.074, "p_hit": 0.699, "p_hit_given_fill": 0.699, "p_profit": 0.809, "qty": 0, "trust": 54}
+{"ev": 22, "id": "event:10940:2026-11-29", "p_double": 0.166, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.684, "p_hit_given_fill": 0.684, "p_profit": 0.829, "qty": 0, "trust": 54}
+{"ev": 109, "id": "event:4625:2026-11-29", "p_double": 0.035, "p_fill": 1.0, "p_half": 0.016, "p_hit": 0.483, "p_hit_given_fill": 0.483, "p_profit": 0.629, "qty": 0, "trust": 54}
+{"ev": 150, "id": "event:7070:2026-11-29", "p_double": 0.058, "p_fill": 1.0, "p_half": 0.007, "p_hit": 0.553, "p_hit_given_fill": 0.553, "p_profit": 0.752, "qty": 0, "trust": 58}
+{"ev": 90, "id": "event:14047:2026-11-29", "p_double": 0.057, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.57, "p_hit_given_fill": 0.57, "p_profit": 0.754, "qty": 0, "trust": 58}
+{"ev": 29, "id": "event:3712:2026-11-29", "p_double": 0.045, "p_fill": 1.0, "p_half": 0.015, "p_hit": 0.572, "p_hit_given_fill": 0.572, "p_profit": 0.726, "qty": 0, "trust": 57}
+{"ev": 84, "id": "event:13755:2026-11-29", "p_double": 0.33, "p_fill": 1.0, "p_half": 0.059, "p_hit": 0.799, "p_hit_given_fill": 0.799, "p_profit": 0.898, "qty": 0, "trust": 58}
+{"ev": 781, "id": "event:7077:2026-11-29", "p_double": 0.037, "p_fill": 1.0, "p_half": 0.016, "p_hit": 0.491, "p_hit_given_fill": 0.491, "p_profit": 0.655, "qty": 0, "trust": 58}
+{"ev": 137, "id": "event:7081:2026-11-29", "p_double": 0.115, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.769, "p_hit_given_fill": 0.769, "p_profit": 0.879, "qty": 0, "trust": 57}
+{"ev": 346, "id": "event:7067:2026-11-29", "p_double": 0.059, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.615, "p_hit_given_fill": 0.615, "p_profit": 0.749, "qty": 0, "trust": 60}
+{"ev": 588, "id": "wild-cap:249425:2026-11-30", "p_double": 0.529, "p_fill": 1.0, "p_half": 0.68, "p_hit": 0.491, "p_hit_given_fill": 0.491, "p_profit": 0.6, "qty": 0, "trust": 51}
+{"ev": 444, "id": "wild-cap:249274:2026-11-30", "p_double": 0.445, "p_fill": 1.0, "p_half": 0.476, "p_hit": 0.408, "p_hit_given_fill": 0.408, "p_profit": 0.565, "qty": 0, "trust": 51}
+{"ev": 342, "id": "wild-cap:249429:2026-11-30", "p_double": 0.283, "p_fill": 1.0, "p_half": 0.435, "p_hit": 0.254, "p_hit_given_fill": 0.254, "p_profit": 0.486, "qty": 0, "trust": 51}
+{"ev": 273, "id": "wild-cap:249424:2026-11-30", "p_double": 0.508, "p_fill": 1.0, "p_half": 0.689, "p_hit": 0.465, "p_hit_given_fill": 0.465, "p_profit": 0.586, "qty": 0, "trust": 51}
+{"ev": 185, "id": "wild-cap:249426:2026-11-30", "p_double": 0.251, "p_fill": 1.0, "p_half": 0.368, "p_hit": 0.223, "p_hit_given_fill": 0.223, "p_profit": 0.476, "qty": 0, "trust": 51}
+{"ev": 149, "id": "scout:dmf-dec-vibrant-plume:2026-11-30", "p_double": 0.002, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.505, "p_hit_given_fill": 0.505, "p_profit": 0.579, "qty": 0, "trust": 54}
+{"ev": 101, "id": "wild-cap:249391:2026-11-30", "p_double": 0.529, "p_fill": 1.0, "p_half": 0.687, "p_hit": 0.495, "p_hit_given_fill": 0.495, "p_profit": 0.605, "qty": 0, "trust": 51}
+{"ev": 58, "id": "scout:crafted-tier-runecloth:2026-11-30", "p_double": 0.007, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.417, "p_hit_given_fill": 0.417, "p_profit": 0.626, "qty": 0, "trust": 54}
+{"ev": 46, "id": "scout:crafted-tier-fel-leather:2026-11-30", "p_double": 0.01, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.224, "p_hit_given_fill": 0.224, "p_profit": 0.476, "qty": 0, "trust": 46}
+{"ev": 45, "id": "scout:winter-veil-small-egg:2026-11-30", "p_double": 0.15, "p_fill": 0.274, "p_half": 0.014, "p_hit": 0.174, "p_hit_given_fill": 0.635, "p_profit": 0.24, "qty": 0, "trust": 54}
+{"ev": 33, "id": "scout:faire-raid-dense-stone:2026-11-30", "p_double": 0.047, "p_fill": 0.748, "p_half": 0.0, "p_hit": 0.335, "p_hit_given_fill": 0.447, "p_profit": 0.476, "qty": 0, "trust": 46}
+{"ev": 15, "id": "swing:8959:2026-11-30", "p_double": 0.209, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.07, "p_hit_given_fill": 0.07, "p_profit": 0.388, "qty": 0, "trust": 50}
+{"ev": 0, "id": "swing:250944:2026-11-30", "p_double": 0.193, "p_fill": 1.0, "p_half": 0.073, "p_hit": 0.086, "p_hit_given_fill": 0.086, "p_profit": 0.416, "qty": 0, "trust": 44}
+{"ev": 0, "id": "swing:248613:2026-11-30", "p_double": 0.224, "p_fill": 1.0, "p_half": 0.068, "p_hit": 0.136, "p_hit_given_fill": 0.136, "p_profit": 0.426, "qty": 0, "trust": 45}
+{"ev": 0, "id": "scout:dmf-dec-torn-bear-pelt:2026-11-30", "p_double": 0.0, "p_fill": 0.0, "p_half": 0.0, "p_hit": 0.0, "p_hit_given_fill": 0.0, "p_profit": 0.0, "qty": 0, "trust": 54}
+{"ev": -2, "id": "swing:12224:2026-11-30", "p_double": 0.09, "p_fill": 1.0, "p_half": 0.031, "p_hit": 0.045, "p_hit_given_fill": 0.045, "p_profit": 0.374, "qty": 0, "trust": 47}
+{"ev": -3, "id": "swing:7279:2026-11-30", "p_double": 0.03, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.008, "p_hit_given_fill": 0.008, "p_profit": 0.314, "qty": 0, "trust": 45}
+{"ev": -15, "id": "swing:4366:2026-11-30", "p_double": 0.0, "p_fill": 1.0, "p_half": 0.005, "p_hit": 0.004, "p_hit_given_fill": 0.004, "p_profit": 0.305, "qty": 0, "trust": 46}
+{"ev": -48, "id": "swing:12216:2026-11-30", "p_double": 0.006, "p_fill": 1.0, "p_half": 0.003, "p_hit": 0.004, "p_hit_given_fill": 0.004, "p_profit": 0.286, "qty": 0, "trust": 49}
+{"ev": -53, "id": "swing:1080:2026-11-30", "p_double": 0.035, "p_fill": 1.0, "p_half": 0.015, "p_hit": 0.012, "p_hit_given_fill": 0.012, "p_profit": 0.341, "qty": 0, "trust": 47}
+{"ev": -172, "id": "swing:10586:2026-11-30", "p_double": 0.086, "p_fill": 1.0, "p_half": 0.021, "p_hit": 0.049, "p_hit_given_fill": 0.049, "p_profit": 0.351, "qty": 0, "trust": 45}
+{"ev": 13, "id": "swing:11630:2026-11-30", "p_double": 0.367, "p_fill": 1.0, "p_half": 0.019, "p_hit": 0.168, "p_hit_given_fill": 0.168, "p_profit": 0.847, "qty": 0, "trust": 52}
+{"ev": 1, "id": "swing:17056:2026-11-30", "p_double": 0.119, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.045, "p_hit_given_fill": 0.045, "p_profit": 0.574, "qty": 0, "trust": 52}
+{"ev": 911, "id": "event:7077:2026-11-30", "p_double": 0.029, "p_fill": 1.0, "p_half": 0.013, "p_hit": 0.466, "p_hit_given_fill": 0.466, "p_profit": 0.663, "qty": 0, "trust": 60}
+{"ev": 721, "id": "event:15414:2026-11-30", "p_double": 0.291, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.71, "p_hit_given_fill": 0.71, "p_profit": 0.865, "qty": 0, "trust": 60}
+{"decision": "placed", "ev": 303, "id": "event:6889:2026-11-30", "p_double": 0.442, "p_fill": 1.0, "p_half": 0.28, "p_hit": 0.177, "p_hit_given_fill": 0.177, "p_profit": 0.645, "qty": 0, "trust": 58}
+{"ev": 39, "id": "event:9036:2026-11-30", "p_double": 0.195, "p_fill": 1.0, "p_half": 0.084, "p_hit": 0.735, "p_hit_given_fill": 0.735, "p_profit": 0.823, "qty": 0, "trust": 59}
+{"ev": 1717, "id": "event:13444:2026-11-30", "p_double": 0.082, "p_fill": 1.0, "p_half": 0.006, "p_hit": 0.59, "p_hit_given_fill": 0.59, "p_profit": 0.805, "qty": 0, "trust": 62}
+{"ev": 51, "id": "event:12184:2026-11-30", "p_double": 0.085, "p_fill": 1.0, "p_half": 0.004, "p_hit": 0.549, "p_hit_given_fill": 0.549, "p_profit": 0.807, "qty": 0, "trust": 61}
+{"ev": 315, "id": "event:10620:2026-11-30", "p_double": 0.056, "p_fill": 1.0, "p_half": 0.007, "p_hit": 0.581, "p_hit_given_fill": 0.581, "p_profit": 0.761, "qty": 0, "trust": 62}
+{"ev": 179, "id": "event:12808:2026-11-30", "p_double": 0.033, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.453, "p_hit_given_fill": 0.453, "p_profit": 0.648, "qty": 0, "trust": 60}
+{"ev": 170, "id": "event:4402:2026-11-30", "p_double": 0.088, "p_fill": 1.0, "p_half": 0.062, "p_hit": 0.655, "p_hit_given_fill": 0.655, "p_profit": 0.732, "qty": 0, "trust": 60}
+{"ev": 119, "id": "event:4625:2026-11-30", "p_double": 0.033, "p_fill": 1.0, "p_half": 0.018, "p_hit": 0.504, "p_hit_given_fill": 0.504, "p_profit": 0.665, "qty": 0, "trust": 60}
+{"ev": 8, "id": "swing:5633:2026-11-30", "p_double": 0.035, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.015, "p_hit_given_fill": 0.015, "p_profit": 0.536, "qty": 0, "trust": 56}
+{"ev": 963, "id": "event:12803:2026-11-30", "p_double": 0.09, "p_fill": 1.0, "p_half": 0.07, "p_hit": 0.651, "p_hit_given_fill": 0.651, "p_profit": 0.733, "qty": 0, "trust": 60}
+{"ev": 28, "id": "swing:4481:2026-11-30", "p_double": 0.163, "p_fill": 1.0, "p_half": 0.045, "p_hit": 0.085, "p_hit_given_fill": 0.085, "p_profit": 0.456, "qty": 0, "trust": 53}
+{"ev": 20, "id": "event:12223:2026-11-30", "p_double": 0.085, "p_fill": 1.0, "p_half": 0.007, "p_hit": 0.594, "p_hit_given_fill": 0.594, "p_profit": 0.811, "qty": 0, "trust": 61}
+{"ev": 3, "id": "swing:248690:2026-11-30", "p_double": 0.243, "p_fill": 1.0, "p_half": 0.077, "p_hit": 0.112, "p_hit_given_fill": 0.112, "p_profit": 0.44, "qty": 0, "trust": 55}
+{"ev": 270, "id": "event:249429:2026-11-30", "p_double": 0.057, "p_fill": 1.0, "p_half": 0.019, "p_hit": 0.657, "p_hit_given_fill": 0.657, "p_profit": 0.772, "qty": 0, "trust": 62}
+{"ev": 91, "id": "swing:4479:2026-11-30", "p_double": 0.211, "p_fill": 1.0, "p_half": 0.015, "p_hit": 0.157, "p_hit_given_fill": 0.157, "p_profit": 0.711, "qty": 0, "trust": 56}
+{"ev": 2, "id": "swing:5503:2026-11-30", "p_double": 0.053, "p_fill": 1.0, "p_half": 0.003, "p_hit": 0.019, "p_hit_given_fill": 0.019, "p_profit": 0.531, "qty": 0, "trust": 56}
+{"ev": 534, "id": "event:11404:2026-11-30", "p_double": 0.084, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.191, "p_hit_given_fill": 0.191, "p_profit": 0.634, "qty": 0, "trust": 62}
+{"ev": 175, "id": "event:4582:2026-11-30", "p_double": 0.071, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.193, "p_hit_given_fill": 0.193, "p_profit": 1.0, "qty": 0, "trust": 62}
+{"ev": 88, "id": "swing:213546:2026-11-30", "p_double": 0.367, "p_fill": 1.0, "p_half": 0.026, "p_hit": 0.17, "p_hit_given_fill": 0.17, "p_profit": 0.829, "qty": 0, "trust": 54}
+{"ev": 21, "id": "event:5134:2026-11-30", "p_double": 0.076, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.184, "p_hit_given_fill": 0.184, "p_profit": 0.608, "qty": 0, "trust": 62}
+{"ev": 212, "id": "event:5117:2026-11-30", "p_double": 0.08, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.178, "p_hit_given_fill": 0.178, "p_profit": 1.0, "qty": 0, "trust": 64}
+{"ev": 43, "id": "swing:11184:2026-11-30", "p_double": 0.358, "p_fill": 1.0, "p_half": 0.034, "p_hit": 0.136, "p_hit_given_fill": 0.136, "p_profit": 0.706, "qty": 0, "trust": 50}
+{"ev": -1, "id": "wild-reset:17056:2026-11-30", "p_double": 0.068, "p_fill": 1.0, "p_half": 0.026, "p_hit": 0.0, "p_hit_given_fill": 0.0, "p_profit": 0.344, "qty": 0, "trust": 38}
+{"ev": 1026, "id": "event:7068:2026-11-30", "p_double": 0.147, "p_fill": 1.0, "p_half": 0.003, "p_hit": 0.42, "p_hit_given_fill": 0.42, "p_profit": 0.891, "qty": 0, "trust": 64}
+{"ev": 12, "id": "swing:5637:2026-11-30", "p_double": 0.172, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.088, "p_hit_given_fill": 0.088, "p_profit": 0.652, "qty": 0, "trust": 57}
+{"ev": 25, "id": "event:11407:2026-11-30", "p_double": 0.07, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.183, "p_hit_given_fill": 0.183, "p_profit": 1.0, "qty": 0, "trust": 66}
+{"ev": 248, "id": "event:19933:2026-11-30", "p_double": 0.059, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.175, "p_hit_given_fill": 0.175, "p_profit": 0.596, "qty": 0, "trust": 66}

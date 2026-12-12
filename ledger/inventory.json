@@ -1,0 +1,353 @@
+{
+ "chars": {
+  "Edgarr": {
+   "auctions": {
+    "at": 1796875651,
+    "list": []
+   },
+   "bags": {
+    "at": 1797023582,
+    "free": 28,
+    "items": {
+     "12037": 2,
+     "15002": 1,
+     "1645": 39,
+     "20744": 1,
+     "211527": 1,
+     "213543": 1,
+     "213545": 2,
+     "248692": 1,
+     "249399": 1,
+     "263973": 1,
+     "265066": 1,
+     "268344": 1,
+     "268632": 15,
+     "271630": 4,
+     "274922": 4,
+     "3355": 1,
+     "3356": 12,
+     "3357": 1,
+     "3404": 2,
+     "3772": 5,
+     "3820": 4,
+     "4234": 49,
+     "4235": 3,
+     "4304": 13,
+     "4306": 81,
+     "4338": 6,
+     "4603": 22,
+     "5827": 1,
+     "6289": 14,
+     "6291": 5,
+     "6299": 12,
+     "6308": 11,
+     "6355": 2,
+     "6358": 16,
+     "6359": 9,
+     "6362": 21,
+     "6365": 1,
+     "6412": 1,
+     "6948": 1,
+     "7005": 1,
+     "8170": 2
+    },
+    "slots": 80
+   },
+   "bank": {
+    "at": 1796775442,
+    "items": {
+     "20558": 1,
+     "277507": 1,
+     "3434": 5,
+     "4634": 2,
+     "6355": 2,
+     "6893": 1,
+     "7146": 1
+    }
+   },
+   "class": "PRIEST",
+   "cooldowns": {},
+   "faction": "Horde",
+   "level": 42,
+   "mail": {
+    "at": 1796916149,
+    "expires": {},
+    "items": {},
+    "money": 0
+   },
+   "money": 650865,
+   "moneyAt": 1797023581,
+   "name": "Edgarr",
+   "professions": [
+    {
+     "max": 225,
+     "name": "Herbalism",
+     "rank": 162
+    },
+    {
+     "max": 300,
+     "name": "Skinning",
+     "rank": 260
+    },
+    {
+     "max": 225,
+     "name": "First Aid",
+     "rank": 210
+    },
+    {
+     "max": 300,
+     "name": "Fishing",
+     "rank": 300
+    },
+    {
+     "max": 300,
+     "name": "Cooking",
+     "rank": 289
+    }
+   ],
+   "race": "Scourge",
+   "realm": "",
+   "recipes": {
+    "Cooking": [
+     "Basic Campfire",
+     "Charred Wolf Meat",
+     "Herb Baked Egg",
+     "Bear Brisket",
+     "Roasted Boar Meat",
+     "Spiced Wolf Meat",
+     "Twice-Spiced Raptor Slice",
+     "Crispy Bat Wing",
+     "Tasty Raptor Bites",
+     "Cooked Glossy Mightfish",
+     "Mithril Headed Trout",
+     "Longjaw Mud Snapper",
+     "Brilliant Smallfish",
+     "Slitherskin Mackerel",
+     "Hot Smoked Bass",
+     "Filet of Redgill",
+     "Bristle Whisker Catfish"
+    ],
+    "First Aid": [
+     "First Aid Kit",
+     "Mageweave Bandage",
+     "Heavy Silk Bandage",
+     "Silk Bandage",
+     "Heavy Wool Bandage",
+     "Wool Bandage",
+     "Heavy Linen Bandage",
+     "Linen Bandage",
+     "Anti-Venom",
+     "Lesser Healing Potion",
+     "Minor Healing Potion"
+    ],
+    "Fishing": [
+     "Fish Bowl"
+    ],
+    "Herbalism": [
+     "Incense Candle"
+    ],
+    "Skinning": [
+     "Camp Chair"
+    ]
+   }
+  },
+  "Glas": {
+   "auctions": {
+    "at": 1796775207,
+    "list": []
+   },
+   "bags": {
+    "at": 1796828206,
+    "free": 38,
+    "items": {
+     "1205": 20,
+     "16210": 1,
+     "213564": 12,
+     "248930": 1,
+     "275069": 10,
+     "3253": 6,
+     "3254": 5,
+     "3382": 3,
+     "3385": 6,
+     "6264": 1,
+     "6372": 5,
+     "6462": 1,
+     "6948": 1,
+     "7005": 1
+    },
+    "slots": 56
+   },
+   "bank": {
+    "at": 1796775161,
+    "items": {
+     "213564": 10,
+     "264078": 21,
+     "264121": 12,
+     "275069": 5,
+     "3385": 5,
+     "3434": 5
+    }
+   },
+   "class": "MAGE",
+   "cooldowns": {},
+   "faction": "Horde",
+   "level": 16,
+   "mail": {
+    "at": 1796828051,
+    "expires": {},
+    "items": {},
+    "money": 0
+   },
+   "money": 3149,
+   "moneyAt": 1796828206,
+   "name": "Glas",
+   "professions": [
+    {
+     "max": 150,
+     "name": "Tailoring",
+     "rank": 126
+    },
+    {
+     "max": 75,
+     "name": "Skinning",
+     "rank": 75
+    },
+    {
+     "max": 75,
+     "name": "First Aid",
+     "rank": 59
+    },
+    {
+     "max": 75,
+     "name": "Cooking",
+     "rank": 5
+    }
+   ],
+   "race": "Scourge",
+   "realm": "",
+   "recipes": {
+    "Enchanting": [
+     "Enchanted Lute",
+     "Enchanted Leather",
+     "Enchanted Thorium",
+     "Dust to Motes",
+     "Runed Truesilver Rod",
+     "Runed Golden Rod",
+     "Runed Silver Rod",
+     "Runed Copper Rod",
+     "Wizard Oil",
+     "Lesser Mana Oil",
+     "Enchant Chest - Stats",
+     "Enchant Chest - Superior Intellect",
+     "Enchant Chest - Superior Stamina",
+     "Enchant Chest - Lesser Stats",
+     "Enchant Chest - Greater Intellect",
+     "Enchant Chest - Greater Stamina",
+     "Enchant Chest - Minor Stats",
+     "Enchant Chest - Intellect",
+     "Enchant Chest - Lesser Absorption",
+     "Enchant Chest - Stamina",
+     "Enchant Chest - Lesser Stamina",
+     "Enchant Chest - Minor Absorption",
+     "Enchant Chest - Inferior Stamina",
+     "Enchant Bracer - Greater Strength",
+     "Enchant Bracer - Intellect",
+     "Enchant Bracer - Strength",
+     "Enchant Bracer - Stamina",
+     "Enchant Bracer - Spirit",
+     "Enchant Bracer - Lesser Intellect",
+     "Enchant Bracer - Lesser Stamina",
+     "Enchant Bracer - Minor Agility",
+     "Enchant Bracer - Minor Stamina",
+     "Enchant Bracer - Minor Deflect",
+     "Enchant Bracer - Inferior Stamina",
+     "Enchant Gloves - Greater Agility",
+     "Enchant Gloves - Minor Haste",
+     "Enchant Gloves - Strength",
+     "Enchant Gloves - Agility",
+     "Enchant Boots - Agility",
+     "Enchant Boots - Minor Speed",
+     "Enchant Boots - Stamina",
+     "Enchant Boots - Lesser Stamina",
+     "Enchant Boots - Lesser Agility",
+     "Enchant Boots - Minor Agility",
+     "Enchant Boots - Minor Stamina",
+     "Enchant 2H Weapon - Greater Impact",
+     "Enchant 2H Weapon - Impact",
+     "Enchant 2H Weapon - Lesser Impact",
+     "Enchant 2H Weapon - Minor Impact",
+     "Enchant Weapon - Fiery Weapon",
+     "Enchant Weapon - Greater Striking",
+     "Enchant Weapon - Striking",
+     "Enchant Weapon - Lesser Striking",
+     "Enchant Weapon - Minor Striking",
+     "Enchant Shield - Greater Stamina",
+     "Enchant Shield - Greater Spirit",
+     "Enchant Shield - Spirit",
+     "Enchant Shield - Lesser Stamina",
+     "Enchant Shield - Lesser Spirit",
+     "Enchant Shield - Minor Stamina",
+     "Enchant Necklace - Agility",
+     "Enchant Necklace - Deflection",
+     "Enchant Necklace - Healing Power",
+     "Enchant Necklace - Spell Power",
+     "Enchant Necklace - Strength",
+     "Enchant Cloak - Greater Defense",
+     "Enchant Cloak - Resistance",
+     "Enchant Cloak - Fire Resistance",
+     "Enchant Cloak - Defense",
+     "Enchant Cloak - Lesser Fire Resistance",
+     "Enchant Cloak - Lesser Protection",
+     "Enchant Cloak - Minor Protection",
+     "Enchant Cloak - Minor Resistance",
+     "Greater Mystic Wand",
+     "Lesser Mystic Wand",
+     "Greater Magic Wand",
+     "Lesser Magic Wand",
+     "Novice's Practice Wand"
+    ],
+    "First Aid": [
+     "Linen Bandage",
+     "Minor Healing Potion"
+    ],
+    "Skinning": [
+     "Camp Chair"
+    ],
+    "Tailoring": [
+     "Bolt of Silk Cloth",
+     "Bolt of Woolen Cloth",
+     "Bolt of Linen Cloth",
+     "Small Silk Pack",
+     "Red Woolen Bag",
+     "Woolen Bag",
+     "Linen Bag",
+     "Woolen Reagent Bag",
+     "Linen Reagent Bag",
+     "Linen Cloak",
+     "Azure Silk Hood",
+     "Filigreed Silky Circlet",
+     "Silky Circlet",
+     "Double-stitched Woolen Shoulders",
+     "Greater Adept's Robe",
+     "Green Woolen Vest",
+     "Barbaric Linen Vest",
+     "Filigreed Silky Gown",
+     "Heavy Woolen Gloves",
+     "Linen Belt",
+     "Novice Arcanist's Sash",
+     "Silky Leggings",
+     "Heavy Woolen Pants",
+     "Simple Kilt",
+     "Filigreed Silky Leggings",
+     "Handstitched Linen Britches",
+     "Simple Linen Pants",
+     "Woolen Boots",
+     "Linen Boots",
+     "Brown Linen Shirt",
+     "White Linen Shirt"
+    ]
+   }
+  }
+ },
+ "updated": "2026-12-12T00:14:01.868956+00:00"
+}
