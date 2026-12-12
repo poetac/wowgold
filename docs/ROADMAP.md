@@ -1,5 +1,9 @@
 # Roadmap
 
+**Dec 11: the reset in DECISIONS.md (Dec 11) orders the work now**: riding, leveling, the addon update and a PC
+heartbeat, then small real stakes scored on real gold; new builds pause until riding plus 30 days. The lists below
+are kept for after that.
+
 Ordered by expected value for where he is: leveling 39 to 60 (first raid week Tue Jan 12), riding at 40, and gold
 work only where it beats what normal play pays an hour (owner, Dec 4). Move an item to STATUS.md's log when started.
 Refreshed Dec 5, 2026: the items done since Nov 28 are struck below or gone (the Auctionator import, the first real
