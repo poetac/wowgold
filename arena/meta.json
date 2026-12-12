@@ -2,7 +2,7 @@
  "created": "2026-12-04T10:09:23+00:00",
  "crowned_ever": 0,
  "cut": 0.05,
- "days": 8,
+ "days": 9,
  "epoch": "api",
  "hedge": {},
  "houses": [
@@ -15,7 +15,7 @@
   124
  ],
  "judged_ever": 0,
- "last_day": "2026-12-10",
+ "last_day": "2026-12-11",
  "libs": {
   "numpy": "2.5.5",
   "pandas": "3.1.1"
