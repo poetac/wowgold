@@ -21009,3 +21009,4 @@
 {"fetched": "2026-12-12", "id": 1473, "missing": true}
 {"binding": "ON_EQUIP", "buy": 75993, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-12", "id": 15138, "inv_type": "CLOAK", "level": 60, "name": "Onyxia Scale Cloak", "quality": "RARE", "req_level": 55, "sell": 15198, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"fetched": "2026-12-12", "id": 18612, "missing": true}
+{"binding": "ON_EQUIP", "buy": 49999, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-12", "id": 279270, "inv_type": "CLOAK", "level": 65, "name": "Cloak of Earth and Sky", "quality": "EPIC", "req_level": 60, "sell": 9999, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
