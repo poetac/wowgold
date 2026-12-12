@@ -803,7 +803,17 @@
    "target": "spike:13930:2026-12-11"
   },
   "1581169924313849949": {
+   "counts": {
+    "\ud83d\udc4d": 1,
+    "\ud83d\udc4e": 1,
+    "\ud83d\udd52": 1
+   },
    "kind": "alert",
+   "label": {
+    "clock": false,
+    "down": false,
+    "up": false
+   },
    "posted": "2026-12-12T04:44:46.673000+00:00",
    "target": "spike:264121:2026-12-12"
   }
@@ -819,10 +829,20 @@
   "11-28 05:03 diagnosis: Nixxle isn't in any server yet. Finish the invite: Developer Portal > OAuth2 > URL Generator, tick 'bot' and the permissions, open the generated link, pick your server, Authorize."
  ],
  "greeted": true,
- "last_change": "2026-12-12T04:45:52.350850+00:00",
+ "last_change": "2026-12-12T04:46:18.450121+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
+ "outbox": {
+  "decided": [],
+  "replies": [],
+  "report": {
+   "applied": [],
+   "failed": [],
+   "skipped": []
+  },
+  "summary": []
+ },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
