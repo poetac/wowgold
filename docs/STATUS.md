@@ -4,7 +4,11 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 6, 2026)
+## Where things stand (Dec 11, 2026)
+- **Reset, Dec 11 (owner adopted it as written; DECISIONS.md, Dec 11).** In order: riding by about Dec 18 (about
+  65g 40s at the Dec 11 sync), leveling at his pace with the raid date set from it at 45, the addon update and a PC
+  heartbeat this week, then 5g of real stakes scored on real gold after riding, and research only where a study names
+  the decision it changes. New modules, swarm waves, dashboards and Discord features pause until riding plus 30 days.
 - **His priority is leveling.** poetac is a level 39 Undead Priest; at about 2.5 hours a day he reaches 60 around
   Jan 4, and the first raid week he can make is Tue Jan 12 (the "Fastest path to raiding" plan). Gold work is worth
   his time only where it beats what normal play pays an hour (owner, Dec 4): that is the alert floor (1g, 10g at
@@ -56,6 +60,15 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 11, evening: two-week retrospective and the reset (owner: "what we've done wrong ... and reset our goals")
+The retrospective is the owner's Claude Doc "wowgold: two-week retrospective and proposed reset". Gold Nov 28 to
+Dec 11: +55g, from the Dec 5 to 8 stock clear-out (about 28g), questing past 40, and no AH buys for use since Dec 4;
+wagers and trades net about +40s. Wrong: holding raid fish, fire resistance and leather for the raid; the writs (Dec 8
+hotfix); stale Mooncloth; wrong numbers that reached him (Dec 7 flips); the heartbeat gaps; the addon still 0.3.0;
+studies re-read daily with no decision attached. Right: raid consumables and Small Flame Sac rose as called, the
+cross-house gap, the afternoon selling window, the posting advice, the negative results on flipping. He adopted the
+five goals as written (DECISIONS.md, Dec 11).
 
 ### Dec 11, evening: daily study (scheduled session)
 Market day Dec 10 was full (21 of 24 hours), the first since Dec 6, so the study was rerun on nine days
