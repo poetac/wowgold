@@ -61,6 +61,15 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 12, evening: daily study (scheduled session)
+Market day Dec 11 was full (23 of 24 hours), so the study was rerun on ten days (research/AGENDA.md, Log). The
+cross-house gap still closes (29% the same day, 38% a week later), but the week-long cheap-house purchase weakened
+again: its third held-out week (Dec 4 to 11) lost 3% after the cut, still 3.5 points better than buying anything.
+Its last two weeks (bases Dec 5 and 6) are read in the run of Dec 14. P2 was read once: posting about 2 hours of a
+good's sales at a time pays better than 8 hours, and the hour of posting makes no difference; that is one finding
+waiting for the owner (R20261212-2154-01). 24-hour against 8-hour listings missed its bar by a hair. From today the
+slow-moving ideas (H1 to H6, H8, B1) are read on Sundays, as the reset asked. The private lab's daily block ran.
+
 ### Dec 11, evening: two-week retrospective and the reset (owner: "what we've done wrong ... and reset our goals")
 The retrospective is the owner's Claude Doc "wowgold: two-week retrospective and proposed reset". Gold Nov 28 to
 Dec 11: +55g, from the Dec 5 to 8 stock clear-out (about 28g), questing past 40, and no AH buys for use since Dec 4;
