@@ -829,20 +829,10 @@
   "11-28 05:03 diagnosis: Nixxle isn't in any server yet. Finish the invite: Developer Portal > OAuth2 > URL Generator, tick 'bot' and the permissions, open the generated link, pick your server, Authorize."
  ],
  "greeted": true,
- "last_change": "2026-12-12T11:12:22.274488+00:00",
+ "last_change": "2026-12-12T11:12:25.478719+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
