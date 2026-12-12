@@ -21005,3 +21005,5 @@
 {"binding": "ON_EQUIP", "buy": 94646, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-12", "id": 279251, "inv_type": "RELIC", "level": 65, "name": "Idol of the Ursine Twins", "quality": "EPIC", "req_level": 60, "sell": 18929, "stackable": false, "subclass": "Idol", "subclass_id": 8}
 {"binding": null, "buy": 15, "class": "Miscellaneous", "class_id": 15, "equippable": false, "fetched": "2026-12-12", "id": 286279, "inv_type": "NON_EQUIP", "level": 1, "name": "Anduin Wrynn's Gold Coin", "quality": "POOR", "req_level": 0, "sell": 4, "stackable": true, "subclass": "Junk", "subclass_id": 0}
 {"binding": null, "buy": 354, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-12", "id": 798, "inv_type": "LEGS", "level": 10, "name": "Rough Leather Pants", "quality": "COMMON", "req_level": 5, "sell": 70, "stackable": false, "subclass": "Leather", "subclass_id": 2}
+{"fetched": "2026-12-12", "id": 1299, "missing": true}
+{"fetched": "2026-12-12", "id": 1473, "missing": true}
