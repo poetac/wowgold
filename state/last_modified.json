@@ -1,51 +1,51 @@
 {
  "111": {
-  "auctions": "Sat, 12 Dec 2026 13:29:47 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:47 GMT",
-  "n_comm": 94042,
-  "n_items": 140609,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:49 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:49 GMT",
+  "n_comm": 90781,
+  "n_items": 137572,
+  "ts": "2026-12-12T14:29:00+00:00"
  },
  "113": {
-  "auctions": "Sat, 12 Dec 2026 13:29:48 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:48 GMT",
-  "n_comm": 96718,
-  "n_items": 142761,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:49 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:49 GMT",
+  "n_comm": 95000,
+  "n_items": 138938,
+  "ts": "2026-12-12T14:29:00+00:00"
  },
  "114": {
-  "auctions": "Sat, 12 Dec 2026 13:29:48 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:48 GMT",
-  "n_comm": 99451,
-  "n_items": 147164,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:50 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:50 GMT",
+  "n_comm": 94212,
+  "n_items": 143587,
+  "ts": "2026-12-12T14:29:00+00:00"
  },
  "116": {
-  "auctions": "Sat, 12 Dec 2026 13:29:40 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:40 GMT",
-  "n_comm": 19722,
-  "n_items": 12722,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:40 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:40 GMT",
+  "n_comm": 18555,
+  "n_items": 12542,
+  "ts": "2026-12-12T14:29:00+00:00"
  },
  "117": {
-  "auctions": "Sat, 12 Dec 2026 13:29:40 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:40 GMT",
-  "n_comm": 23837,
-  "n_items": 20244,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:41 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:41 GMT",
+  "n_comm": 23362,
+  "n_items": 20411,
+  "ts": "2026-12-12T14:29:00+00:00"
  },
  "120": {
-  "auctions": "Sat, 12 Dec 2026 13:29:40 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:40 GMT",
-  "n_comm": 22151,
-  "n_items": 25479,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:41 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:41 GMT",
+  "n_comm": 22253,
+  "n_items": 24942,
+  "ts": "2026-12-12T14:29:00+00:00"
  },
  "124": {
-  "auctions": "Sat, 12 Dec 2026 13:29:41 GMT",
-  "commodities": "Sat, 12 Dec 2026 13:29:41 GMT",
-  "n_comm": 28454,
-  "n_items": 31024,
-  "ts": "2026-12-12T13:29:00+00:00"
+  "auctions": "Sat, 12 Dec 2026 14:29:41 GMT",
+  "commodities": "Sat, 12 Dec 2026 14:29:41 GMT",
+  "n_comm": 27460,
+  "n_items": 30332,
+  "ts": "2026-12-12T14:29:00+00:00"
  }
 }
