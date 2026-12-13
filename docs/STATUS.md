@@ -14,7 +14,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   about 0.36 levels a day; 60 by Jan 12 needs about 0.5, and Dec 9 to 12 ran faster. Herbs beat fish now.
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
-  mount (riding60, 1100g) is tracked, not reserved, until he says otherwise. Play money's gate was riding, so the
+  mount (riding60, 1100g) is tracked, not reserved (his choice, Dec 13). Play money's gate was riding, so the
   War Chest reopens (5g, 1g a bet, limit orders only), reviewed about Jan 11.
 - **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
   the decision it changes, and new modules, swarm waves, dashboards and Discord features paused until riding plus 30
@@ -52,8 +52,6 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Seven War Chest choices, due now that riding is bought** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
       "Open choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under
       5g, buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
-- [ ] **The epic mount (riding60, 1100g)**: tracked but not reserved. Say whether it becomes the next mount-first
-      goal (`reserve: true`), which would put the plan back into saving for it.
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
       cheap" (Dec 5): two nights as Holy, core and extras, Greater Fire Protection Potion for Onyxia. A changed
       quantity goes there (or tell a session).

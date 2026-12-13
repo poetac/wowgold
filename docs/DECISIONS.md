@@ -1092,7 +1092,7 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
      Chest choices that were due "before riding is bought" are due now.
   5. **Research on a budget** stands as the reset wrote it.
 - **The epic mount** (riding60, 1100g) is tracked but not reserved (`reserve: false`), so the plan does not go back to
-  a saving mode for it. Whether it becomes the next mount-first goal is the owner's choice, still open.
+  a saving mode for it. The owner chose this on Dec 13 ("Track it, don't save for it").
 - **Stop**: the riding meter and the riding row while no reserve goal is open (they come back when one is); the
   reset's "Stop" list stands, and its clock ("riding plus 30 days") started on Dec 12, so it runs to about Jan 11,
   the same day the War Chest is reviewed.

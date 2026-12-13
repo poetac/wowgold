@@ -105,7 +105,7 @@ capital:
       name: Journeyman riding + epic mount (level 60)
       gold: 1100
       # Dec 13 (owner: "focus on the new goal of overall gold making and fast leveling"): tracked, not reserved, so the
-      # plan does not go back to a saving mode for a 1100g goal. Set reserve: true to make it the next mount-first goal.
+      # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
       reserve: false
       done: false
   # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,

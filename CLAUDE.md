@@ -21,7 +21,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 1. **Mount first.** Bets never use gold reserved for the next goal in `config/settings.yaml: capital.reserve_goals`.
    Owner, Nov 28: "From now on mount is top priority": the plan keeps pressing for an open reserve goal and is not
    softened. Riding at 40 (riding40) was bought Dec 12; the next reserve goal is whatever settings marks
-   `reserve: true` (the epic mount, riding60, is tracked but not reserved until the owner says so).
+   `reserve: true` (the epic mount, riding60, is tracked but not reserved: owner, Dec 13).
 2. **Play money** is a fixed carve-out (`capital.play_money`, 5g, max 1g per bet, max 25% in wild bets). Losing it is
    acceptable; learning is the point. Every suggestion is paper-traded either way. It was paused until riding (owner,
    Nov 28: `paused_until: riding40`, "reopens when riding is bought, with no second condition") and **reopened Dec
