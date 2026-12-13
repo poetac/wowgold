@@ -1,5 +1,9 @@
 # Roadmap
 
+**Dec 13: direction A (DECISIONS.md, Dec 13)**: big dated predictions, one event about a month, scored once each, on
+a reliable hourly archive; a thin personal helper beside it. The short-horizon trading search (swarm, lab) stops.
+The Dec 11 reset's order still holds for his own goals (leveling, the heartbeat, the addon update).
+
 **Dec 11: the reset in DECISIONS.md (Dec 11) orders the work now**: riding, leveling, the addon update and a PC
 heartbeat, then small real stakes scored on real gold; new builds pause until riding plus 30 days. The lists below
 are kept for after that.

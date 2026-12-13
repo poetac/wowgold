@@ -5,6 +5,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
 ## Where things stand (Dec 11, 2026)
+- **Direction, Dec 13 (owner's tap after the audit; DECISIONS.md, Dec 13)**: big dated predictions scored once each
+  on a reliable archive, plus a thin helper (addon, morning line, gold scoreboard). No new short-horizon trading work.
 - **Reset, Dec 11 (owner adopted it as written; DECISIONS.md, Dec 11).** In order: riding by about Dec 18 (about
   65g 40s at the Dec 11 sync), leveling at his pace with the raid date set from it at 45, the addon update and a PC
   heartbeat this week, then 5g of real stakes scored on real gold after riding, and research only where a study names
