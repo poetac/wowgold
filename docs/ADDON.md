@@ -15,7 +15,8 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 
 ## Opening it
 - **The coin by the minimap**: click opens or closes the ledger, right-click opens the settings, drag moves it round
-  the edge (remembered). Its tooltip is the day at a glance (headline, riding fund, War Chest, what's waiting).
+  the edge (remembered). Its tooltip is the day at a glance (headline, the reserve goal's fund when there is one, else your level against
+  60 and the gold made this week, War Chest, what's waiting).
 - **The addon compartment** (the button that lists addons by the minimap): the same.
 - **A key**: Options > Keybindings > AddOns > Goblin Ledger: open or close the ledger, open Wagers, open Flips, show or
   hide the auction house panel. Nothing is bound by default.
@@ -39,8 +40,9 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 ## When you log in
 Two lines in chat at most, a few seconds after the login chatter, once per login (nothing on loading screens; after a
 `/reload` only "N decisions saved for the toolkit" when there are some). From "Your next 10 minutes" when the data file
-has it: `riding 14g / 90g (~12 days) · today: post 6 items at the auction house (~29s), skin Thick Leather in Desolace`
-and `Also: 2 wagers to decide, 1 merchant flip. /gl`. From older files: gold to the goal, then
+has it: `level 44 of 60 by ~Jan 9 · +12g this week · today: post 6 items at the auction house (~29s), skin Thick
+Leather in Desolace` and `Also: 2 wagers to decide, 1 merchant flip. /gl` (with a riding goal, as before Dec 12, the
+line leads with it instead: `riding 14g / 90g (~12 days) · today: ...`). From older files: gold to the goal, then
 `Today (~14 min): sell 6, buy 4, 2 flips, decide 3 wagers, 4 alerts. /gl`. A line says so when the data is over 36 hours
 old. Settings can turn it off.
 
@@ -52,18 +54,24 @@ before you buy."
 ## The ledger window
 A native window (the game's `ButtonFrameTemplate`: portrait, title, close button, inset) with a parchment page, tabs
 along the bottom like the character sheet, a resize grip, and Escape to close. It opens where the game's left-hand
-windows do (not over your character) and remembers its place, size, scale and page. Above the page: the riding fund
-as a bar (your gold on every character, live), the War Chest (play money) left, the data age, a gear for the settings,
+windows do (not over your character) and remembers its place, size, scale and page. Above the page: a bar, the reserve
+goal's fund when there is one (your gold on every character, live), else your level against the target ("Level 44 /
+60 · raid Jan 12", the live level; hover for the pace and what the raid week needs), the War Chest (play money) left, the data age, a gear for the settings,
 and today's headline (one line; hover for all of it). Each page has a one-line summary (two when it needs them) and,
 where it helps, a sort button. Hover a line for the item's own tooltip plus the details; click it at the auction house
 to search it in Auctionator; shift-click to link the item in chat. Section titles fold and unfold (remembered). Text
 never runs under a control and is never cut off: a line is as tall as its wrapped text needs at the window's width.
 Lists build only the rows that fit and scroll with the wheel or the bar.
 
-- **Quests**: in this order: *Your next 10 minutes* (the toolkit's steps, each with its minutes and gold; an auction
-  house step has a Search button for all its items; then the riding goal with the days to go at this week's pace;
-  once your gold reaches the goal, the riding row comes first and says what is left: the level the goal names
-  against your highest character, or getting the gold onto the one who trains),
+- **Quests**: in this order: *Your next 10 minutes* (first, since riding was bought on Dec 12, the leveling row:
+  "Level 44 of 60", your live level, with "about Jan 9 at your pace; Jan 12 needs 0.52 a day" under it, orange and
+  "(behind)" when the pace falls short, and the pace, the levels a day needed and the raid week in its tooltip; then
+  the gold row: "Gold: 123g 45s · +12g this week" with your gold on every character, live, and the gold a day since
+  the week's first day; then the toolkit's steps, each with its minutes and gold, leaving out its leveling and gold
+  steps the live rows already say; an auction house step has a Search button for all its items; with a riding goal
+  in the data, the riding goal with the days to go at this week's pace, and once your gold reaches it the riding row
+  comes first and says what is left: the level the goal names against your highest character, or getting the gold
+  onto the one who trains),
   *Sell*, *Farm today*, *Wagers to place* and *Long shots* (the staked wager cards you haven't skipped, with the card's
   quantity and max price, and Auctionator's last price when it's in range), then *Hold*, *Workshop* and *Alerts* (the
   last three folded until you open them).
@@ -96,7 +104,7 @@ shows after you decide something: it reloads the interface so the Mac sync uploa
 ## At the auction house
 A slim panel docks beside the auction house window (right of it, or left when the screen has no room; both the
 current `AuctionHouseFrame` and the classic `AuctionFrame`): the War Chest left (live: today's buys from the purchase
-log come off it), the riding bar, then *Buy today* (the same list as the Quests page and Auctionator's shopping list,
+log come off it), the reserve goal's bar when there is one, then *Buy today* (the same list as the Quests page and Auctionator's shopping list,
 ✓ when you placed it), *Bargains*, *Merchant flips* and *Sell today*, each with a Search button, plus **Search all**
 (the day's buys, bargains and flips in one Auctionator search) and **Open ledger**. Its close button hides it until
 the next visit (`/gl panel` brings it back). After a search the "now" prices update. A toast pops up for a big merchant
@@ -306,7 +314,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `plan.headline`, `plan.minutes` | today's line |
 | `plan.sell`, `plan.buy`, `plan.hold`, `plan.wild` | `{i, n, q, p (price / max), t (target), w (why)}`; zero-quantity rows are dropped |
 | `plan.farm`, `plan.craft`, `plan.alerts` | as before |
-| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day, e10/e50/e90 = P10/P50/P90 days to riding, lv = P50 days to level 40 (0 once there)}}`; the four outlook keys are integers and each is left out when unknown or later than a year |
+| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager"/"leveling"/"gold", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day, e10/e50/e90 = P10/P50/P90 days to riding, lv = P50 days to level 40 (0 once there)}, lv = {l = synced level, t = target level, b = "YYYY-MM-DD" to reach it by, p = pace and n = needed, levels a day x100, e = days to the target at the pace, d = days left, o = 1 on track / 0 not}, gd = {h = gold at sync, w = made this week (can be negative), p = per day, s = "YYYY-MM-DD" the week counts from}}`; the four outlook keys are integers and each is left out when unknown or later than a year; any key of `lv` and `gd` may be missing |
 | `plan.wc` | War Chest `{b = budget, x = exposure, a = available, s = staked, p = paused {u = goal id, n = name, g = gold, s = "riding"}}` |
 | `plan.goal` | reserve goal `{n = name, s = short name ("Riding (40)"), g = gold, pr = progress 0..1}` |
 | `plan.oc` | odds check `{v = verdict ("too early", "honest so far", "too optimistic", "too cautious"), g = graded, n = needed, s = said, h = happened}` |
@@ -331,12 +339,12 @@ round trip through the toolkit's parser and `ledger.ingest_sync`.
 
 ## What to check in a screenshot (view-only; you open the screens)
 1. **Login** (right after the loading screen): at most two Goblin Ledger lines in chat, coin icons in the amounts, the
-   riding line first. Nothing more on later loading screens.
+   level line first (the riding line when a riding goal is back). Nothing more on later loading screens.
 2. **Minimap**: the gold coin sits on the minimap's edge (round border, no square box). Hovering it: the day-at-a-glance
    tooltip. Also in the addon compartment list.
 3. **`/gl` (Quests)**: the window opens at the left (not over your character), with the round coin portrait, the
    "Goblin Ledger" title, six tabs along the bottom edge like the character sheet (the current one raised, counts in
-   brackets), the gold riding bar with its text inside, the War Chest line and "data ..." in the header, the headline on
+   brackets), the bar with its text inside (blue "Level 44 / 60 · raid Jan 12" with no reserve goal, gold for a goal), the War Chest line and "data ..." in the header, the headline on
    one line under them, and a parchment page with dark text: section titles in brown with -/+ fold icons, item icons on
    the left, no line running under the Sort button or the buttons, no "..." anywhere, the scroll bar only when the page is
    longer than the window. The em dash for zero ("bad week —") renders as a dash, not a box.
@@ -344,7 +352,7 @@ round trip through the toolkit's parser and `ledger.ingest_sync`.
    (or the paused line and "watching" when the War Chest waits for riding), the odds check line at the top.
 5. **Drag the corner** to resize and the title to move: rows re-wrap; `/reload` and `/gl` come back in the same place.
 6. **At the auction house**: the panel docks flush against the right edge of the auction house window, the same height,
-   with the War Chest line, the riding bar, sections with Search buttons, and Search all / Open ledger at the bottom.
+   with the War Chest line, the goal bar (only when there is a reserve goal), sections with Search buttons, and Search all / Open ledger at the bottom.
    Click one Search: Auctionator's Shopping tab shows that item. A big flip or bargain shows the toast under the panel.
 7. **Hover a row** (any page): the item's own tooltip, then our lines. **Shift-click** a row with the chat box open:
    the item link goes in.

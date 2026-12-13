@@ -455,14 +455,18 @@ async function viewToday(paint) {
   const steps = n10.steps || [];
   const sells = plan.sell || [], crafts = plan.craft || [], alerts = plan.alerts || [], quiet = plan.quiet_alerts || [];
   const farm = plan.farm || {};
-  const heroText = steps.filter(st => st.kind !== "riding").length ? "Your next 10 minutes" : "Nothing urgent today: go fish";
+  // the meters (riding while a reserve goal is open; leveling and gold after it) are scoreboards, not things to do
+  const METERS = ["riding", "leveling", "gold"];
+  const heroText = steps.filter(st => !METERS.includes(st.kind)).length ? "Your next 10 minutes" : "Nothing urgent today: go fish";
 
   const stepEl = (st, i) => h("li", { class: `step ${st.kind}` },
     h("div", { class: "stephead" }, h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)),
       h("span", { class: "title" }, st.title),
-      st.kind === "riding" ? null : h("span", { class: "meta" }, st.minutes ? `${st.minutes} min` : null,
+      METERS.includes(st.kind) ? null : h("span", { class: "meta" }, st.minutes ? `${st.minutes} min` : null,
         st.gold ? [st.minutes ? ", " : "", "about ", money(st.gold)] : null)),
-    st.kind === "riding" ? ridingMeter(n10.riding, cap) : null,
+    st.kind === "riding" ? ridingMeter(n10.riding, cap)
+      : st.kind === "leveling" ? levelingMeter(n10.leveling)
+      : st.kind === "gold" ? goldBoard(n10.gold) : null,
     h("p", { class: "stepwhy" }, st.detail));
   const next = steps.length ? h("ol", { class: "next10", "aria-label": "Your next 10 minutes" }, steps.map(stepEl))
     : h("p", { class: "empty" }, "Once the addon syncs your bags and skills, this is where your ten minutes start.");
@@ -540,6 +544,34 @@ function ridingMeter(r, cap) {
       h("div", { class: "fill", style: `width:${pct}%` })),
     h("span", { class: "small muted" }, `${pct}% of ${moneyText(r.goal)}`, r.eta_days ? `, about ${r.eta_days} days at this week's pace` : "",
       ". Bets never touch it."));
+}
+
+// leveling to 60 (owner, Dec 13): a bar from level 1 to the target, the day at his pace against the raid week
+function levelingMeter(lv) {
+  if (!lv || lv.level == null || !lv.target) return null;
+  const pct = Math.min(100, Math.round(lv.level / lv.target * 100));
+  const track = lv.on_track === true ? h("span", { class: "adv rising" }, "on track")
+    : lv.on_track === false ? h("span", { class: "adv behind" }, "behind") : null;
+  // the title already says the level: the caption says the date at his pace, or the days the raid week leaves
+  const eta = lv.done ? `Level ${lv.target} reached.`
+    : lv.eta ? `About ${dayLabel(lv.eta)} at your pace` + (lv.by ? `; the raid week starts ${dayLabel(lv.by)}.` : ".")
+    : lv.days_left != null && lv.by ? `${lv.days_left} day${lv.days_left === 1 ? "" : "s"} to the raid week of ${dayLabel(lv.by)}.` : "";
+  return h("div", { class: "meter" },
+    h("div", { class: "track", role: "meter", "aria-valuemin": 0, "aria-valuemax": lv.target, "aria-valuenow": lv.level,
+               "aria-label": `Level ${lv.level} of ${lv.target}` },
+      h("div", { class: "fill", style: `width:${pct}%` })),
+    h("span", { class: "small muted" }, `${eta} `), track);
+}
+
+// the gold scoreboard: gold now, the change this week (from the last goal purchase on) and copper a day
+function goldBoard(gd) {
+  if (!gd || gd.have == null) return null;
+  const tile = (label, value) => h("div", { class: "tile" }, h("div", { class: "small muted" }, label), h("div", { class: "value" }, value));
+  const since = gd.short && gd.since ? `Since ${dayLabel(gd.since)}` : "This week";
+  return h("div", { class: "scoreboard", role: "group", "aria-label": "Gold scoreboard" },
+    tile("Gold now", money(gd.have)),
+    tile(since, gd.week ? signedMoney(gd.week) : "even"),
+    tile("A day", gd.pace_day != null ? signedMoney(gd.pace_day) : "after 3 days"));
 }
 
 function alertCard(a) {

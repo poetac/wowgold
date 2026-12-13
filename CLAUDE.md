@@ -3,25 +3,30 @@
 Read this first, then `docs/STATUS.md` (where things stand) and `docs/DECISIONS.md` (why they are that way).
 `docs/REVIEW-2026-11-28.md` is the reevaluation of Nov 28; it ends with the owner's decisions. Two of them steer
 everything: the long-term edge is the point (forecasts, wagers, the Arena and the scoring behind them keep being
-built; saving for riding does not freeze that work), and until riding is bought his gold goes to riding.
+built; saving for a goal does not freeze that work), and while a reserve goal is open his gold goes to it (riding
+was bought Dec 12, 2026; since Dec 13 the goals are fast leveling and gold making, `docs/DECISIONS.md`).
 
 ## What this is
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
 player: **poetac**, Horde, **Normal ruleset, US** (auction house id **114**). Main: Undead Priest (Herbalism, Skinning,
 Cooking, Fishing); alt: Undead Mage (Tailoring). Plays on a Mac and a Windows PC; often has only ~10 minutes a day at the keyboard
-(fishes on stroller walks). Low on gold as of Nov 2026, saving 90g for riding at 40 (Forever: 100g with the first
-mount included, 90g at Honored with Undercity).
+(fishes on stroller walks). Bought Apprentice Riding on Dec 12, 2026 at level 44 (his gold fell from 66g to about 1g).
+Now (owner, Dec 13): level to 60 fast for the raid week of Jan 12 and make gold overall (`capital.goals`); the plan
+leads with a leveling step and a weekly gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
 score of every forecast and bet, and let the owner accept or ignore each proposed change to the assumptions.
 
 ## Rules that never change without the owner saying so
 1. **Mount first.** Bets never use gold reserved for the next goal in `config/settings.yaml: capital.reserve_goals`.
-   Owner, Nov 28: "From now on mount is top priority": the plan keeps pressing for riding and is not softened.
+   Owner, Nov 28: "From now on mount is top priority": the plan keeps pressing for an open reserve goal and is not
+   softened. Riding at 40 (riding40) was bought Dec 12; the next reserve goal is whatever settings marks
+   `reserve: true` (the epic mount, riding60, is tracked but not reserved until the owner says so).
 2. **Play money** is a fixed carve-out (`capital.play_money`, 5g, max 1g per bet, max 25% in wild bets). Losing it is
-   acceptable; learning is the point. Every suggestion is paper-traded either way. **Paused until riding** (owner,
-   Nov 28: `paused_until: riding40`): no real stakes until riding is bought; the training dummy keeps learning. It
-   reopens when riding is bought, with no second condition (owner, Nov 28).
+   acceptable; learning is the point. Every suggestion is paper-traded either way. It was paused until riding (owner,
+   Nov 28: `paused_until: riding40`, "reopens when riding is bought, with no second condition") and **reopened Dec
+   12** when riding was bought, under the Dec 11 reset's terms (limit orders only, never a thin good, never above
+   craft cost or into a spike; a weekly scoreboard of realized profit; reviewed about Jan 11).
 3. **Never automate game actions.** The addon may show buttons you click: every game action is one click of yours
    and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the only action
    the addon itself takes is "Sell flips" at a merchant, on your click, selling only what you bought as a flip (like

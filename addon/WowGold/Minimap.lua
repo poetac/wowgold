@@ -34,8 +34,18 @@ function WG.SummaryTooltip(tip, hints)
 	end
 	local g = WG.GoalInfo()
 	if g then
-		tip:AddDoubleLine(g.short or "Mount fund", string.format("%s / %s (%s)", coins(g.have), coins(g.need), W.Pct(g.pr)),
+		tip:AddDoubleLine(g.short or "Goal", string.format("%s / %s (%s)", coins(g.have), coins(g.need), W.Pct(g.pr)),
 			1, 0.82, 0, 1, 1, 1)
+	end
+	local QL = WG.QuestLog
+	local lv = not g and QL and QL.Leveling and QL.Leveling()
+	if lv then
+		local right = string.format("%d / %d", lv.level, lv.target)
+		if lv.togo > 0 and lv.eta and lv.pace and lv.etaLabel then right = right .. " by ~" .. lv.etaLabel
+		elseif lv.togo > 0 and lv.byLabel then right = right .. " by " .. lv.byLabel end
+		tip:AddDoubleLine("Level", right, 1, 0.82, 0, 1, 1, 1)
+		local gd = QL.Gold and QL.Gold()
+		if gd and gd.week then tip:AddDoubleLine("Gold this week", coins(gd.week, true), 1, 0.82, 0, 1, 1, 1) end
 	end
 	local c = WG.ChestInfo()
 	if c and c.paused then

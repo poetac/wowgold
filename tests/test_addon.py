@@ -1172,6 +1172,103 @@ def test_with_the_gold_in_hand_riding_comes_first_and_says_what_stands_in_the_wa
     assert f"about {day(9)} ({day(5)} to {day(20)}); level 40 in about 4 days" in riding[0]
 
 
+LEVEL_DATA = """
+  WowGoldData.plan.goal = nil
+  WowGoldData.plan.n10 = { m = 10, steps = {
+      { k = "leveling", t = "Level 44 of 60", d = "0.61 a day.", m = 0 },
+      { k = "gold", t = "Gold: 123g", d = "+12g this week.", m = 0 },
+      { k = "farm", t = "Skin Thick Leather in Desolace", d = "About 7s each.", m = 8, g = 4200 } },
+    lv = { l = 44, t = 60, b = date("%Y-%m-%d", T + 31 * 86400), p = 61, n = 52, e = 26, d = 31, o = 1 },
+    gd = { h = 1000000, w = 120000, p = 17000, s = date("%Y-%m-%d", T - 6 * 86400) } }
+  MONEY = 1234567
+  UnitLevel = function() return 44 end
+"""
+
+
+def _day(wow, n):
+    return wow.eval(f'(function() local t = date("*t", time() + {n} * 86400); '
+                    f'return ({{"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"}})[t.month] .. " " .. t.day end)()')
+
+
+def test_after_riding_the_ledger_leads_with_leveling_and_gold(wow):
+    """Dec 12: riding bought. No reserve goal and no n10.riding: "Your next 10 minutes" opens with the level against 60
+    by the first raid week (live level), then the gold row; the header bar is the level; the login line leads with the
+    level and the week's gold; nothing says "Mount" or "riding"."""
+    g = wow.globals()
+    wow.execute(QUEST_DATA + LEVEL_DATA)
+    login(wow)
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    by, eta, since = _day(wow, 31), _day(wow, 26), _day(wow, -6)
+    assert rows[0].startswith("## Your next 10 minutes")
+    assert rows[1].startswith(f"Level 44 of 60 | about {eta} at your pace; {by} needs 0.52 a day | 16 to go"), rows[1]
+    assert rows[2].startswith(f"Gold: 123g 45s · +12g this week | about 1g 70s a day since {since}"), rows[2]
+    # the synced leveling and gold steps aren't repeated under the live rows
+    assert rows[3].startswith("1. Skin Thick Leather in Desolace") and not any(r.startswith("1. Level") for r in rows)
+    assert not any("iding" in r or "ount" in r for r in rows if not r.startswith("## "))
+    # the header: the level bar
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    assert wow.eval("GoblinLedgerQuestLog.goal:IsShown()")
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.goal.text.text_value")) == f"Level 44 / 60 · raid {by}"
+    assert wow.eval("GoblinLedgerQuestLog.goal.value") == pytest.approx(44 / 60)
+    tip = [PLAIN(wow, x) for x in _list(wow.eval(
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerQuestLog.goal; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    assert not any("Mount" in t or "riding" in t.lower() for t in tip), tip
+    assert any("0.61 levels a day" in t for t in tip) and any("On track" in t for t in tip), tip
+    # the login line
+    lines = [PLAIN(wow, x) for x in _list(wow.eval("WowGold.SummaryLines()"))]
+    assert lines[0].startswith(f"level 44 of 60 by ~{eta} · +12g this week · today: skin Thick Leather in Desolace (~42s)"), lines
+    assert "iding" not in lines[0]
+    # the minimap tooltip: the level and the week's gold, no mount fund
+    mm = [PLAIN(wow, x) for x in _list(wow.eval(
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerMinimapButton; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    assert f"Level=44 / 60 by ~{eta}" in mm and "Gold this week=+12g" in mm, mm
+    # a level up since the sync: the live level, and the numbers worked out again from the 15 levels left
+    wow.execute("UnitLevel = function() return 45 end")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert rows[1].startswith(f"Level 45 of 60 | about {_day(wow, 25)} at your pace; {by} needs 0.48 a day | 15 to go"), rows[1]
+    # behind the pace the raid week needs: said, in the row and the tooltip
+    wow.execute("WowGoldData.plan.n10.lv.p = 30; UnitLevel = function() return 44 end")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert f"at your pace (behind); {by} needs 0.52 a day" in rows[1], rows[1]
+    # level 60: done
+    wow.execute("UnitLevel = function() return 60 end")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert rows[1].startswith(f"Level 60 of 60 | level 60 reached; the first raid week starts {by}"), rows[1]
+    assert [PLAIN(wow, x) for x in _list(wow.eval("WowGold.SummaryLines()"))][0].startswith("level 60 of 60 reached · +12g")
+    # with a reserve goal again (a future one), the bar is the goal's, as before
+    wow.execute('WowGoldData.plan.goal = { n = "Epic mount (level 60)", s = "Epic (60)", g = 10000000, pr = 0.1 }')
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.goal.text.text_value")).startswith("Epic (60) ")
+
+
+def test_leveling_and_gold_rows_cope_with_missing_keys_and_keep_the_riding_path(wow):
+    """Any key of n10.lv / n10.gd may be missing; a data file with only n10.riding (a future reserve goal) still gets
+    the riding row and line, and the leveling row joins it without taking the login line's lead."""
+    wow.execute(QUEST_DATA + """
+      WowGoldData.plan.n10 = { m = 10, steps = {}, lv = { t = 60 }, gd = { w = -5000 } }
+      UnitLevel = function() return 44 end
+    """)
+    login(wow)
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert rows[1].startswith("Level 44 of 60 | no pace yet | 16 to go"), rows
+    assert rows[2].startswith("Gold: 123g 45s · -50s this week"), rows
+    # a broken lv (the data file's shape check drops it) shows nothing rather than throwing
+    wow.execute('WowGoldData.plan.n10.lv = "soon"')
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert not any(r.startswith("Level ") for r in rows)
+    # riding present: its row and the "riding ..." login line stay as they were
+    wow.execute(LEVEL_DATA + """
+      WowGoldData.plan.goal = { n = "Apprentice riding + first mount (level 40)", s = "Riding (40)", g = 1200000, pr = 0.1 }
+      WowGoldData.plan.n10.riding = { g = 1000000, h = 140000, e = 12, p = 70000 }
+      MONEY = 180000
+    """)
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert any(r.startswith("Riding: 14g of 100g") for r in rows) and rows[1].startswith("Level 44 of 60")
+    lines = [PLAIN(wow, x) for x in _list(wow.eval("WowGold.SummaryLines()"))]
+    assert lines[0].startswith("riding 14g / 100g (~13 days) · today: skin Thick Leather"), lines
+
+
 def test_old_data_says_so_in_the_ledger_and_at_the_auction_house(wow):
     """A plan from three days ago reads like today's unless something says otherwise: the header's age turns orange,
     the Quests page names the day and leads with a warning, and the auction house panel says to check the prices."""

@@ -25,14 +25,18 @@ chart. Series colors validated with the dataviz validator in both modes against 
 3:1, relieved by direct labels and the table view). One y-axis per chart: supply and sales are separate charts.
 
 **Layout:** the Quest Log leads with **your next 10 minutes** (`plan.next10`): at most three numbered steps that fit
-ten minutes at the keyboard (one auction house batch, one farming loop with a place, riding progress with a meter and
-a projected date), ranked by gold per minute of his time. The same steps lead Nixxle's `today`, the morning brief and
-the addon's first lines. Then the War Chest line (paused until riding: "opens after riding"), alerts worth 50s or more
+ten minutes at the keyboard (one auction house batch, one farming loop with a place, and the goal step), ranked by
+gold per minute of his time. Since Dec 13 (riding bought Dec 12) the goal step is the leveling step (level against
+60, levels a day over 10 days, the date at that pace, what Jan 12 needs, on track or not) beside the gold scoreboard
+(gold now, gold made this week from the last goal purchase, gold a day); riding progress with a meter shows only while
+a reserve goal is open. The same steps lead Nixxle's `today`, the morning brief and
+the addon's first lines. Then the War Chest line (open since riding was bought), alerts worth 50s or more
 to him as cards (the rest collapse into one quiet line), and the lists behind the steps: Sell (one batch line, his own
 supplies kept and shown apart), Farm today (loops, fishing on a walk, training prompts), merchant flips and bargains,
 optional wagers, Hold, cooldowns; what's coming on the right.
 
-**The riding outlook** (`riding.py`, `plan.next10.riding.outlook`): riding at 40 opens when two gates are both open,
+**The riding outlook** (`riding.py`, `plan.next10.riding.outlook`; shown only while a reserve goal is open, so not
+since riding was bought on Dec 12): riding at 40 opens when two gates are both open,
 the gold (the riding fund, never the War Chest money set aside) and the level. A seeded Monte Carlo draws his daily
 income from his own synced gold days (gaps spread over their days, one-off sales and purchases clipped to the usual,
 shrunk toward a stated 40s-a-day guess until a week is synced) and his levelling pace from his synced levels (a stated

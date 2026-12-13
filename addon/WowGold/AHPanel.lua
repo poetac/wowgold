@@ -270,7 +270,7 @@ local function renderNow(keep)
 	end
 	local g = WG.GoalInfo()
 	if g then
-		W.SetBar(panel.goal, g.pr, { 0.85, 0.68, 0.1 }, string.format("%s %s / %s (%s)", g.short or "Mount fund",
+		W.SetBar(panel.goal, g.pr, { 0.85, 0.68, 0.1 }, string.format("%s %s / %s (%s)", g.short or "Goal",
 			W.Plain(coins(g.have)), W.Plain(coins(g.need)), W.Pct(g.pr)))
 		panel.goal:Show()
 	else

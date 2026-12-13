@@ -133,6 +133,7 @@ local function splitAlert(a)
 end
 
 local STEP_ICON = { ah = W.COIN_ICON, wager = W.COIN_ICON, riding = "Interface\\Icons\\Ability_Mount_RidingHorse",
+	leveling = "Interface\\Icons\\Ability_Rogue_Sprint", gold = W.COIN_ICON,
 	farm = "Interface\\Icons\\INV_Misc_Herb_07", craft = "Interface\\Icons\\INV_Misc_Food_15",
 	fish = "Interface\\Icons\\Trade_Fishing" }
 
@@ -195,9 +196,116 @@ function QL.RidingReady(r)
 	return "you have the gold: buy it at the riding trainer"
 end
 
+-- The leveling goal, live (n10.lv from the last sync: {l = level, t = target, b = "YYYY-MM-DD" to reach it by,
+-- p = pace and n = needed levels a day x100, e = days to the target at that pace, d = days left, o = 1 on track}).
+-- Your level now is the game's own (or the synced one, if higher: an alt logged in); while it is still the synced
+-- level the toolkit's own numbers stand, after a level up they are worked out again from the levels left.
+local function parseDay(s)
+	local y, m, d = tostring(s or ""):match("^(%d%d%d%d)-(%d%d)-(%d%d)$")
+	y, m, d = tonumber(y), tonumber(m), tonumber(d)
+	if not (y and m and d and m >= 1 and m <= 12) then return nil end
+	return y, m, d
+end
+-- Days since 1970-01-01 of a calendar date (Howard Hinnant's days_from_civil): whole days between two dates, with
+-- no clock or time zone in it.
+local function civilDays(y, m, d)
+	if m <= 2 then y = y - 1 end
+	local era = math.floor(y / 400)
+	local yoe = y - era * 400
+	local mp = (m + 9) % 12
+	local doy = math.floor((153 * mp + 2) / 5) + d - 1
+	local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+	return era * 146097 + doe - 719468
+end
+function QL.DayLabel(s)
+	local _, m, d = parseDay(s)
+	return m and (MONTHS[m] .. " " .. d) or nil
+end
+function QL.Leveling()
+	local n10 = (WG.Data().plan or {}).n10
+	local lv = type(n10) == "table" and n10.lv
+	if type(lv) ~= "table" then return nil end
+	local target = (type(lv.t) == "number" and lv.t > 0) and lv.t or 60
+	local synced = type(lv.l) == "number" and lv.l or nil
+	local live = UnitLevel and tonumber(UnitLevel("player")) or nil
+	local level = math.max(live or 0, synced or 0)
+	if level <= 0 then return nil end
+	local togo = math.max(0, target - level)
+	local left = type(lv.d) == "number" and lv.d or nil
+	local y, m, d = parseDay(lv.b)
+	if y then
+		local now = date("*t", time())
+		left = math.max(0, civilDays(y, m, d) - civilDays(now.year, now.month, now.day))
+	end
+	local pace = (type(lv.p) == "number" and lv.p > 0) and lv.p / 100 or nil
+	local same = synced ~= nil and level == synced
+	local need = (same and type(lv.n) == "number") and lv.n / 100 or nil
+	if not need and left and left > 0 then need = togo / left end
+	local eta = (same and type(lv.e) == "number") and lv.e or nil
+	if not eta and pace then eta = togo / pace end
+	if togo == 0 then eta, need = 0, 0 end
+	local ok
+	if togo == 0 then ok = true
+	elseif pace and need then ok = pace >= need
+	elseif lv.o ~= nil then ok = lv.o == 1 end
+	return { level = level, target = target, togo = togo, by = lv.b, byLabel = QL.DayLabel(lv.b), left = left,
+		pace = pace, need = need, eta = eta, etaLabel = eta and dayIn(eta) or nil, ok = ok }
+end
+
+local function perDay(x) return string.format("%.2f", x) end
+
+-- "about Jan 9 at your pace; Jan 12 needs 0.52 a day"
+function QL.LevelingSub(v)
+	if not v then return nil end
+	if v.togo == 0 then
+		return "level " .. v.target .. " reached" .. (v.byLabel and ("; the first raid week starts " .. v.byLabel) or "")
+	end
+	local parts = {}
+	if v.eta and v.pace then
+		table.insert(parts, "about " .. v.etaLabel .. " at your pace" .. (v.ok == false and " (behind)" or ""))
+	end
+	if v.need and v.byLabel then table.insert(parts, v.byLabel .. " needs " .. perDay(v.need) .. " a day") end
+	if #parts == 0 then return "no pace yet" end
+	return table.concat(parts, "; ")
+end
+
+function QL.LevelingDetail(v)
+	local out = { string.format("Your level now, live, against level %d%s.", v.target,
+		v.byLabel and (" by " .. v.byLabel .. ", the first raid week") or "") }
+	if v.togo == 0 then return out end
+	if v.pace then
+		table.insert(out, string.format("Your pace: %s levels a day (the toolkit's count from your XP since the last syncs).", perDay(v.pace)))
+	end
+	if v.need and v.left then
+		table.insert(out, string.format("Needed: %s a day for the %d level%s in the %d day%s left.", perDay(v.need), v.togo,
+			v.togo == 1 and "" or "s", math.floor(v.left + 0.5), math.floor(v.left + 0.5) == 1 and "" or "s"))
+	end
+	if v.ok == true then
+		table.insert(out, "On track: keep this pace and you're there before the raid week.")
+	elseif v.ok == false then
+		table.insert(out, "Behind: a little more each day (rested XP, dungeons, quest hubs) closes the gap.")
+	end
+	return out
+end
+
+-- Your gold (n10.gd from the last sync: {h = gold, w = made this week, p = per day, s = "YYYY-MM-DD" the week counts
+-- from}). The total is live (every character's gold as the addon last saw it, this one's now), else the synced one.
+function QL.Gold()
+	local n10 = (WG.Data().plan or {}).n10
+	local gd = type(n10) == "table" and n10.gd
+	if type(gd) ~= "table" then return nil end
+	local live = WG.TotalGold and WG.TotalGold() or 0
+	local have = (live and live > 0) and live or gd.h
+	if type(have) ~= "number" and type(gd.w) ~= "number" then return nil end
+	return { have = have, week = type(gd.w) == "number" and gd.w or nil, day = type(gd.p) == "number" and gd.p or nil,
+		since = gd.s, sinceLabel = QL.DayLabel(gd.s) }
+end
+
 function QL.Next10Rows(rows)
 	local n10 = (WG.Data().plan or {}).n10
-	if type(n10) ~= "table" or not ((n10.steps and #n10.steps > 0) or QL.Riding()) then return false end
+	if type(n10) ~= "table" then return false end
+	local lv, gd = QL.Leveling(), QL.Gold()
+	if not ((n10.steps and #n10.steps > 0) or QL.Riding() or lv or gd) then return false end
 	local minutes = n10.m and n10.m > 0 and string.format("~%d min", n10.m) or nil
 	if not header(rows, "q_next", "Your next 10 minutes", minutes) then return true end
 	-- mount first: with the gold in hand, riding is the first thing on the page
@@ -219,10 +327,32 @@ function QL.Next10Rows(rows)
 			detail = { "Your gold on every character, live, against the riding goal.", "Mount first: wagers never touch this gold." } })
 	end
 	if ready then ridingRow() end
+	-- the goal since riding (Dec 12): level 60 by the first raid week, and gold
+	if lv then
+		table.insert(rows, { icon = STEP_ICON.leveling, text = string.format("Level %d of %d", lv.level, lv.target),
+			right = lv.togo > 0 and string.format("%d to go", lv.togo) or nil,
+			sub = (lv.ok == false and lv.togo > 0) and W.Color(W.ORANGE, QL.LevelingSub(lv)) or QL.LevelingSub(lv),
+			detail = QL.LevelingDetail(lv) })
+	end
+	if gd then
+		local text = "Gold: " .. (gd.have and coins(gd.have) or "?")
+		local sub, detail = nil, { "Your gold on every character, live (as the addon last saw each one)." }
+		if gd.week then
+			text = text .. " · " .. coins(gd.week, true) .. " this week"
+			local since = gd.sinceLabel and (" since " .. gd.sinceLabel) or ""
+			table.insert(detail, "Made this week" .. since .. ": " .. coins(gd.week, true) .. " (the toolkit's count at the last sync).")
+			if gd.day then sub = "about " .. W.Plain(coins(gd.day)) .. " a day" .. since end
+		elseif gd.day then
+			sub = "about " .. W.Plain(coins(gd.day)) .. " a day"
+		end
+		table.insert(rows, { icon = STEP_ICON.gold, text = text, sub = sub, detail = detail })
+	end
 	local shown = 0
 	for _, st in ipairs(n10.steps or {}) do
 		-- the riding step comes from the last sync; the live riding row below shows your gold right now instead
 		if st.k == "riding" and QL.Riding() then st = nil end
+		-- the same for the leveling and gold steps: the live rows above say them
+		if st and ((st.k == "leveling" and lv) or (st.k == "gold" and gd)) then st = nil end
 		if st then
 		shown = shown + 1
 		local i = shown
@@ -971,18 +1101,31 @@ local function build()
 		f.portraitIcon = icon
 	end
 	W.CloseOnEscape(NAME)
-	-- header: mount fund, War Chest, data age, today's headline
+	-- header: the reserve goal's bar (or, with no goal, your level against 60), War Chest, data age, today's headline
 	local left = tpl == "ButtonFrameTemplate" and 64 or 54
 	f.goal = W.Bar(f, 230, 14)
 	f.goal:SetPoint("TOPLEFT", f, "TOPLEFT", left, -29)
 	f.goal:EnableMouse(true)
 	f.goal:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
 		local g = WG.GoalInfo()
-		if not (g and GameTooltip) then return end
+		if g then
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			GameTooltip:SetText(g.name or "Reserve goal")
+			GameTooltip:AddLine(string.format("%s of %s across your characters: %s to go.", coins(g.have), coins(g.need), coins(g.togo)), 1, 1, 1, true)
+			GameTooltip:AddLine("Goal first: wagers never touch this gold.", 0.6, 0.9, 1, true)
+			GameTooltip:Show()
+			return
+		end
+		local lv = QL.Leveling()
+		if not lv then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-		GameTooltip:SetText(g.name or "Mount fund")
-		GameTooltip:AddLine(string.format("%s of %s across your characters: %s to go.", coins(g.have), coins(g.need), coins(g.togo)), 1, 1, 1, true)
-		GameTooltip:AddLine("Mount first: wagers never touch this gold.", 0.6, 0.9, 1, true)
+		GameTooltip:SetText(string.format("Level %d of %d", lv.level, lv.target))
+		local sub = QL.LevelingSub(lv)
+		if sub then GameTooltip:AddLine(sub:gsub("^%l", string.upper) .. ".", 1, 1, 1, true) end
+		for i, line in ipairs(QL.LevelingDetail(lv)) do
+			if i > 1 then GameTooltip:AddLine(line, 0.6, 0.9, 1, true) end
+		end
 		GameTooltip:Show()
 	end)
 	f.goal:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -1119,9 +1262,16 @@ local function renderHeader()
 	local d = WG.Data()
 	local p = d.plan or {}
 	local g = WG.GoalInfo()
+	local lv = not g and QL.Leveling()
 	if g then
-		W.SetBar(win.goal, g.pr, { 0.85, 0.68, 0.1 }, string.format("%s %s / %s", g.short or "Mount fund",
+		W.SetBar(win.goal, g.pr, { 0.85, 0.68, 0.1 }, string.format("%s %s / %s", g.short or "Goal",
 			W.Plain(coins(g.have)), W.Plain(coins(g.need))))
+		win.goal:Show()
+	elseif lv then
+		-- no reserve goal (riding bought, Dec 12): the bar is your level against the target, blue like the XP bar
+		local label = string.format("Level %d / %d", lv.level, lv.target)
+		if lv.byLabel then label = label .. " · raid " .. lv.byLabel end
+		W.SetBar(win.goal, lv.level / lv.target, { 0.35, 0.45, 0.95 }, label)
 		win.goal:Show()
 	else
 		win.goal:Hide()

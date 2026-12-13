@@ -332,7 +332,8 @@ function WG.TodoCounts()
 	return t
 end
 
--- From "Your next 10 minutes": "riding 14g / 100g (~12 days) · today: post 6 items (~29s), skin Thick Leather".
+-- From "Your next 10 minutes": "riding 14g / 100g (~12 days) · today: post 6 items (~29s), skin Thick Leather", or
+-- with no riding goal "level 44 of 60 by ~Jan 9 · +12g this week · today: ...".
 local function next10Lines(n10)
 	local QL = WG.QuestLog
 	local parts = {}
@@ -342,11 +343,31 @@ local function next10Lines(n10)
 			or (r.eta == 0 and " (you have the gold)" or "")
 		table.insert(parts, "riding " .. fmt(r.have) .. " / " .. fmt(r.goal) .. eta)
 	end
+	-- no riding goal (bought Dec 12): the level goal and the week's gold lead the line instead
+	local lv = not r and QL and QL.Leveling and QL.Leveling()
+	if lv then
+		local s = string.format("level %d of %d", lv.level, lv.target)
+		if lv.togo == 0 then
+			s = s .. " reached"
+		elseif lv.eta and lv.pace and lv.etaLabel then
+			s = s .. " by ~" .. lv.etaLabel
+		elseif lv.byLabel then
+			s = s .. " by " .. lv.byLabel
+		end
+		table.insert(parts, s)
+		local gd = QL.Gold and QL.Gold()
+		if gd and gd.week then
+			table.insert(parts, (gd.week > 0 and "+" or "") .. fmt(gd.week) .. " this week")
+		end
+	end
+	local liveLv = QL and QL.Leveling and QL.Leveling()
+	local liveGd = QL and QL.Gold and QL.Gold()
 	local steps = {}
 	for _, st in ipairs(n10.steps or {}) do
 		if #steps >= 2 then break end
 		-- the riding step is the line's own first part (live gold): not said twice ("riding 10g / 90g ... riding: 10g of 90g")
-		if st.k ~= "riding" then
+		-- the leveling and gold steps are said by the live rows (and, with no riding goal, by the line's lead)
+		if st.k ~= "riding" and not (st.k == "leveling" and liveLv) and not (st.k == "gold" and liveGd) then
 			local t = (st.t or ""):gsub("^%u", string.lower)
 			if st.g and st.g ~= 0 then t = t .. " (~" .. fmt(st.g) .. ")" end
 			table.insert(steps, t)

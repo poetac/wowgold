@@ -1,6 +1,7 @@
 """Nixxle (two-way Discord) and the decision inbox. No network: Discord and GitHub are faked."""
 
 import json
+import re
 import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -188,6 +189,15 @@ def unpause(w):
     p.write_text("\n".join(l for l in p.read_text(encoding="utf-8").splitlines() if "paused_until:" not in l) + "\n", encoding="utf-8")
 
 
+def reopen_riding(w):
+    """Riding was bought Dec 12 (riding40 done in the real config): these tests are about the War Chest while it waits
+    for riding, so the copy marks riding40 open again."""
+    p = w["paths"].config / "settings.yaml"
+    text, n = re.subn(r"(- id: riding40\n(?:[ \t]+[^\n]*\n)*?[ \t]+)done: true", r"\1done: false", p.read_text(encoding="utf-8"), count=1)
+    assert n == 1
+    p.write_text(text, encoding="utf-8")
+
+
 def warm(w):
     """First poll: sets the cursor, greets, posts cards. Returns after clearing what was sent."""
     run(w)
@@ -347,7 +357,7 @@ def test_warchest_and_goals(world):
     fake.say(OWNER, "warchest 5000")
     fake.say(OWNER, "war chest 10")
     fake.say(OWNER, "goal done nope")
-    fake.say(OWNER, "mount done")
+    fake.say(OWNER, "goal done dualspec40")      # riding40 is done in the real config since Dec 12
     run(w)
     said = fake.bot_said()
     assert "between 0 and 1000" in said and "no reserve goal 'nope'" in said
@@ -356,6 +366,7 @@ def test_warchest_and_goals(world):
     from wowgold.config import load_yaml
     s = load_yaml(w["paths"].config / "settings.yaml")
     assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "riding40")["done"] is True
+    assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "dualspec40")["done"] is True
     recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["type"] for r in recs} == {"setting"} and len(recs) == 2
     assert any(r["patch"][0].get("old") == 5 and r["patch"][0].get("value") == 10 for r in recs)
@@ -761,6 +772,7 @@ def test_the_war_chest_waits_for_riding():
 
 def test_warchest_while_paused_points_to_mount_done(world):
     w, fake = world, world["fake"]
+    reopen_riding(w)
     warm(w)
     fake.say(OWNER, "warchest 10", at=NOW + timedelta(minutes=1))
     run(w, now=NOW + timedelta(minutes=2))

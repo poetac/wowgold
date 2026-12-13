@@ -1068,3 +1068,39 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   hotfix page before any alert or bet; the raid kit plan tied to the new raid date.
 - **This replaces** the ROADMAP's "Now" ordering; the Nov 28 decisions (long-term edge is the point, mount first)
   stand, with the edge work now gated on clean days and a scored bankroll rather than more builds.
+
+## 2026-12-13: after riding, the goals are fast leveling and gold making (owner's ask)
+- **Why.** Riding is bought. His gold history fell from 66g 8s (Dec 11) to 1g 12s (Dec 12) and his level history
+  reads 44 on Dec 12 (38 on Dec 1, 40 on Dec 5, 42 on Dec 11), so the reset's first goal was met on Dec 12, six days
+  before its Dec 18 target. Mount first did its job: every screen pressed for riding until it was bought. On Dec 13
+  the owner asked: "lets update goblin ledger to focus on the new goal of overall gold making and fast leveling".
+  The Dec 12 analysis put his pace at about 0.36 levels a day at that point; 60 by Jan 12 from 44 needs about 0.5 a
+  day, and Dec 9 to 12 ran faster than that. Herbs now beat fish (Kingsblood pays at Herbalism 163; Goldthorn opens
+  at 170).
+- **The goals, in order** (owner, Dec 13):
+  1. **Level to 60 fast**, with the raid week of Tue Jan 12 as the target (`capital.goals.leveling`). Measured by the
+     pace from his level history (levels a day over the last 10 days), the date at that pace, and what Jan 12 needs.
+     Gold work never costs leveling time: the owner's Dec 4 rule stands (gold work only where it beats what normal
+     play pays an hour).
+  2. **Make gold overall.** The weekly gold scoreboard (the reset's "Start") is the headline number: gold now, gold
+     made this week counted from the riding purchase, gold a day. Herbs gathered while questing are sold on one town
+     trip; the alert floor stays as it is (1g, 10g at 60; 50s to sell stock he holds).
+  3. **The two blockers stay**: the addon update in game (the synced copy is still 0.3.0) and the PC heartbeat.
+  4. **Small real stakes reopen** (the reset's goal 4): riding was play money's only gate (`paused_until: riding40`,
+     owner Nov 28, "with no second condition"), so the War Chest opens with 5g, 1g a bet, limit orders only, never a
+     thin good, never above craft cost or into a spike, and a weekly scoreboard of realized profit. The seven War
+     Chest choices that were due "before riding is bought" are due now.
+  5. **Research on a budget** stands as the reset wrote it.
+- **The epic mount** (riding60, 1100g) is tracked but not reserved (`reserve: false`), so the plan does not go back to
+  a saving mode for it. Whether it becomes the next mount-first goal is the owner's choice, still open.
+- **Stop**: the riding meter and the riding row while no reserve goal is open (they come back when one is); the
+  reset's "Stop" list stands, and its clock ("riding plus 30 days") started on Dec 12, so it runs to about Jan 11,
+  the same day the War Chest is reviewed.
+- **Keep**: mount first as a rule (bets never use gold reserved for an open reserve goal); no automation; the alert
+  floor; the one-trip sell list; hourly collection and the scored books.
+- **Start**: the plan ("Your next 10 minutes"), the dashboard, Nixxle's morning brief and the addon lead with a
+  leveling step (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs, on track or
+  not) and the gold scoreboard. This is a refocus of screens that already exist, not a new module, so it fits the
+  reset's pause. The addon shows it once the update is installed in game.
+- **This replaces** the reset's goal 1 (riding, met Dec 12) and its goal 2's "at a pace he enjoys": leveling is now
+  the first goal with a date. The Nov 28 decisions stand (long-term edge is the point; mount first, met for riding).
