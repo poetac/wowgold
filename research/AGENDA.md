@@ -687,6 +687,11 @@ change in the advice still goes to him as a finding.
   -0.12, 117 -0.07, 120 +0.05, 124 +0.09 (3 up, 4 down; on the stated rule that is "does not" so far, but five days
   hold no verdict, which is read on Dec 1 to Jan 31). House 114: 0.75 on Dec 1, 0.70 to 0.72 since, while the gold
   spent on both groups rose (endgame +64%, leveling +96% from Dec 1 to Dec 5). C2 starts Dec 20.
+- 2026-12-13, weekly research: **LC3, second Sunday reading** (`server_lifecycle.py --index`, market days Dec 1-12).
+  The endgame share rose on all seven houses; slopes a week: 111 +0.08, 113 +0.07, 114 +0.07, 116 +0.12, 117 +0.09,
+  120 +0.10, 124 +0.09 (7 up; on the stated rule that is "rises" so far, the verdict is read on Dec 1 to Jan 31).
+  House 114: 0.70 to 0.72 on Dec 2-5, 0.78 on Dec 7, a peak of 0.85 on Dec 9 (the raid unlock), 0.79 on Dec 11-12.
+  The rise is the raid week's; whether it holds past the run-up is what the next Sundays read. C2 starts Dec 20.
 - 2026-12-06, daily session: `reagents_and_products.py` with market day Dec 5 added (seven full days, Nov 28 to
   Dec 5 less Dec 1; same-day readings pool six, a day later five pairs, 2 days three, 4 days two, and the first
   week-later pair, Nov 28 to Dec 5). Readings are in the table under "Dec 6". What moved:

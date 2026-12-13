@@ -61,6 +61,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 13, afternoon: weekly market research (scheduled session)
+Update `research/updates/20261213-1946.yaml`, 14 findings for the owner. From the news: the Dec 11 alchemy hotfix
+(flasks and elixirs need about a third fewer raiding herbs, 30-minute stat elixirs last an hour, the Undermine crate
+gives Dark Rune and Death Lotus) and the Dec 10 raid nerfs, each proposed as a calendar marker. Measured: the herbs
+the hotfix cuts fell 22% and the changed potions and elixirs 36% within a day (market day Dec 12 vs Dec 10), Death
+Lotus 66%; the raid shopping list gets cheaper on its own. The second Darkmoon Faire's drops rose +26%, not the
+first's +71%: dmf_drop's prior proposed down from 0.55 to 0.4. LC3's second reading: the endgame share rose on all
+seven houses. No Hardcore date; Winter Veil Dec 15 still from the client only. Details in research/history
+(forever.md, patterns.md, analogs.yaml, `scripts/dec_events.py`).
+
 ### Dec 12, evening: daily study (scheduled session)
 Market day Dec 11 was full (23 of 24 hours), so the study was rerun on ten days (research/AGENDA.md, Log). The
 cross-house gap still closes (29% the same day, 38% a week later), but the week-long cheap-house purchase weakened

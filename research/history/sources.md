@@ -79,3 +79,8 @@
   read through timesaver.gg's summary, https://timesaver.gg/blog/wow-forever-class-tuning): class changes only.
   Hardcore date: kami-labs.fr's tracker (https://kami-labs.fr/en/wow-forever/mode-hardcore-wow-forever-date/) found
   no announcement as of Dec 1. Both are references for dates, not data.
+- Added Dec 13, 2026: Blizzard forum "Adjustments to Consumables are Now Live - December 11"
+  (https://us.forums.blizzard.com/en/wow/t/2447585) gives each recipe's old and new reagents, which the hotfix list
+  (https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026) only summarises; read both.
+  Raid tuning: Warcraft Tavern's hotfix write-ups and its Aggrend interview (Dec 10), Icy Veins on Onyxia (Dec 9),
+  PC Gamer and Massively OP (Dec 11). Item durations for Forever-only consumables: warcraft.wiki.gg. References, not data.
