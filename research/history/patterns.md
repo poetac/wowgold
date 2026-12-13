@@ -79,6 +79,11 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
   day; crafted turn-ins did not move (they were still losing their launch premium). The accepted profile
   (+73% on day 2, gone in 5 days) fits the drops; one tag for both kinds overstates the crafted ones, and no
   patch op can take a tag away (a code change for a session).
+- Forever's second Faire (Mulgore, Dec 7-14, measured Dec 13, `dec_events.py`): the six drops rose less, +26% on
+  day 2 (15 hours covered) and +11% on day 3 against the day before, with Small Furry Paw down and Torn Bear Pelt
+  doubling again; the fifteen crafted turn-ins rose +20% to +23% (range +4% to +32% on day 3) where they fell in
+  November. Two faires: drops average about +47% at the peak, crafted somewhere between -12% and +23%. Proposed:
+  dmf_drop runup 0.55 to 0.4 (finding of Dec 13); crafted read again at the third Faire (Jan 4).
 
 ## 9. New rulesets and seasons pull players, and their spending, away from the old houses
 - Evidence: Hardcore (Aug 2023) lifted Era; SoD (Nov 2023) then drained Hardcore and Era; Anniversary drew from
