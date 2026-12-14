@@ -986,6 +986,12 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
                                            updates_dir=ctx["paths"].research / "updates")
         except Exception as exc:  # noqa: BLE001 (a measurement that cannot run must not stop the update)
             print(f"event studies skipped: {type(exc).__name__}: {exc}")
+    # unannounced shocks: goods moving at the same hour on most Normal houses, proposed as calendar entries (shocks.py)
+    if ctx.get("market_shocks", True):
+        try:
+            findings += __import__("wowgold.shocks", fromlist=["find_market_shocks"]).find_market_shocks(ctx)
+        except Exception as exc:  # noqa: BLE001 (a measurement that cannot run must not stop the update)
+            print(f"market shocks skipped: {type(exc).__name__}: {exc}")
     findings += find_forecast_bias(ctx["store"])
     findings += find_market_drift(ctx.get("daily"), ctx["settings"], ctx.get("meta"))
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])

@@ -469,8 +469,48 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
                                          core + extra, px)
     r["hold_sell"] = call_record.demote(r["hold_sell"], r["call_record"])
 
+    # a shock of the last day on a good he uses or sells (shocks.py): 25%+ on most of the 7 Normal houses only
+    try:
+        r["shocks"] = shock_watch(store, settings, Path(config_dir), [ln["name"] for ln in core + extra], as_of, cal)
+    except Exception:  # noqa: BLE001 (a callout that cannot be measured is simply not made)
+        r["shocks"] = []
+
     r["callouts"] = callouts(r)
     return r
+
+
+SHOCK_TAGS = {"enchanting_mat": "enchanting", "farm_leather": "leather", "farm_cloth": "cloth"}
+
+
+def shock_watch(store: Store, settings: Settings, config_dir: Path, kit_names: list[str], as_of: date,
+                cal: Calendar | None = None) -> list[dict]:
+    """The raid kit's goods, enchanting materials, leather and cloth that moved 25%+ at the same hour on most of the
+    7 Normal houses in the 24 hours before the end of `as_of` (shocks.recent)."""
+    from . import shocks
+
+    meta = store.load_items_meta()
+    by_name: dict[str, list[int]] = {}
+    for i, m in meta.items():
+        if (m or {}).get("name"):
+            by_name.setdefault(norm(m["name"]), []).append(int(i))
+    watch = {i: "raid kit" for n in kit_names for i in by_name.get(norm(n), [])}
+    uni = Universe.load(config_dir / "universe.yaml")
+    uni.resolve(meta)
+    for i, m in meta.items():
+        if m.get("stackable"):
+            for t in uni.tags_for(int(i), meta) & set(SHOCK_TAGS):
+                watch.setdefault(int(i), SHOCK_TAGS[t])
+    end = min(datetime.now(timezone.utc), datetime(as_of.year, as_of.month, as_of.day, tzinfo=timezone.utc)
+              + timedelta(days=1))
+    events = cal.occurrences(end - timedelta(days=3), end + timedelta(days=1)) if cal is not None else []
+    out, names = [], set()
+    for x in shocks.recent(store, settings.hourly_houses, end, watch, allow=shocks.commodities(meta) or None,
+                           events=events):
+        x["name"] = (meta.get(x["item"]) or {}).get("name") or f"item {x['item']}"
+        if x["name"] not in names:      # one line a good, whichever of its ids moved most
+            names.add(x["name"])
+            out.append(x)
+    return out
 
 
 def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list,
@@ -545,6 +585,14 @@ def callouts(r: dict) -> list[str]:
     if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
         out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
                    "Drop Skinning for Tailoring once Enchanting is near 250.")
+    moved = r.get("shocks") or []
+    if moved:
+        top = moved[:3]
+        who = ", ".join(f"{x['name']} {x['change']:+.0%}" for x in top) + (f" and {len(moved) - 3} more"
+                                                                           if len(moved) > 3 else "")
+        out.append(f"Market shock in the last day: {who} at the same hour on most Normal houses "
+                   f"({', '.join(sorted({x['why'] for x in top}))}), with no calendar event behind it: most often a "
+                   "stealth hotfix or a drop or vendor change, not noise. Check the patch notes before you buy or sell.")
     unreliable = call_record.callout(r.get("call_record"))
     if unreliable:
         out.append(unreliable)
