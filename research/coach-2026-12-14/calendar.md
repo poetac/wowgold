@@ -61,7 +61,9 @@ No prices were collected from any outside site.
   [IV](https://www.icy-veins.com/wow-forever/news/wow-forever-just-landed-one-of-retails-more-controversial-systems/)). No change found through Dec 14.
 - **Mounts**: Apprentice 100g (incl. racial mount), Journeyman 1,000g, extra epic mounts 200g each; 10% off at Honored
   (90/900). Paladin/Warlock get Journeyman free from class quests (Nov 25). B ([guided.news](https://guided.news/en/news/wow-forever-riding-costs-racial-training-new-mounts/); wiki lists 90/900 = the discounted figures).
-  Dual spec 50g at 40. Main gold sinks of the year: Journeyman + epic (1,200g, or 1,100g discounted) per level-60 character.
+  Dual spec 50g at 40. Main gold sinks of the year: Journeyman with the first epic mount (1,000g, or 900g discounted) per level-60 character.
+  _Corrected Dec 14 (consistency review): this line said 1,200g / 1,100g, adding a 200g mount the price already includes
+  (timesaver.gg: the follow-up quest gives the first epic mount; 200g is for each further one)._
 - **Merchant factions**: recipes added "in every future patch" (Zierhut, podcast Ep. 8, Nov 19, B); easier rep was
   promised and partly delivered Dec 8 (one-time writs, new rep quests, cheaper recipes). Expect a new recipe batch
   with each seasonal update (Mar, summer) - new demand for dyes, bolts, bars. ([WT](https://www.warcrafttavern.com/forever/news/blizzard-taking-a-hard-look-at-merchants-favor-factions-in-wow-forever/))

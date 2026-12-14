@@ -1162,6 +1162,17 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **One way of doing it**: the tab reads the same build as the markdown and the Discord coach, cut at the markdown's
   headings, so a new coach section needs no site work. It is a screen on the existing dashboard, not a new module.
 
+## Dec 14, 2026: one source for the goal numbers (consistency review)
+- **Why**: the night's threads stated the same facts differently: the epic mount at 1,100g (settings), 1,000g (the
+  coach's ETAs) and 900g (facts.md); the Tailoring switch at 135g, 95g, ~73g and 40g; Mooncloth at 230 on the page
+  and 250 in a Discord callout. docs/notes/consistency-2026-12-14.md has the table and a red team of the headlines.
+- **What**: `config/settings.yaml` holds them once: `riding60.gold: 900` (`list_gold: 1000`; Honored with Undercity,
+  the first epic mount included; timesaver.gg, guided.news) and `capital.goals.tailoring_switch` (`gold: 40`,
+  `to_skill: 230`). `coach.goal_numbers` reads them for the coach page and the Discord coach; the constants are only
+  fallbacks, and `tests/test_one_source.py` keeps the readers free of literal prices. The research calendar.md line
+  (1,200 / 1,100g) and the baselines table (1,100g) carry a correction note; the frozen prediction card keeps its text.
+- **The switch gold** is 40g: the owner approved PR 87's four-batch reading (research/tailoring-2026-12-14); the key
+  holds it and `coach.TAILORING_TRIGGER_G` is only the fallback.
 ## 2026-12-14: the record reads v3 and the card factory runs weekly from Jan 11; only placed cards are wagers
 - **Weekly factory cards (decision card, Dec 14; his first tap was a mis-click he corrected in words).** Yes:
   `RECORD_RULES = "v3"` (research/predictions/README.md rule 12) and `wowgold predict factory` each week from the
