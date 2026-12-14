@@ -1251,3 +1251,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Rule from now on**: a new Discord callout ships only after `wowgold replay --with` shows it right more often than
   not and worth the 50s floor on the history we have, or, when the history cannot test it, only if it is a fact (a
   rank, a goal reached) rather than a market call.
+
+
+## 2026-12-14: the consumables list in the addon, from one file (owner: "incorporate the consumables purchasing list into the addon")
+- **Asked**: the consumables list he reads in his Claude Doc, in the game at the auction house.
+- **Built**: `config/consumables.yaml` (kits by class and level; a kit may name a shopping list, so the raid list has
+  one source), read by the run (`consumables.py`, plan `consumables`, data file `cons`) and shown by the addon
+  (`Consumables.lua`, 0.5.0) and the Shopping page. The addon picks the lines for the level it sees in the game, so
+  the list changes at 49, 55 and 60 without a sync.
+- **Not a wager and not a shopping call**: a kit says what to carry and what is missing; the raid list's buy-or-wait
+  stays on the Shopping page. The Auctionator list caps each line at 25% over its usual price, the raid list's spike
+  rule. The Dec 11 reset paused new modules until about Jan 11; the owner's ask is read as lifting that for this work.
+
