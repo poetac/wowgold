@@ -566,13 +566,24 @@ def _errors(rows: pd.DataFrame) -> pd.DataFrame:
     has = lo.notna() & hi.notna()
     r["cov"] = np.where(has, ((r["p10"] <= r["actual"]) & (r["actual"] <= r["p90"])).astype(float), np.nan)
     r["width"] = np.where(has, hi - lo, np.nan)
-    pin = []
-    for q, lq in zip(QS, (lo, np.log(r["median"].astype(float)), hi)):
-        d = la - lq
-        pin.append(np.maximum(q * d, (q - 1) * d))
-    r["pin10"], r["pin50"], r["pin90"] = pin
-    r["crps"] = np.where(has, (2.0 / 3.0) * (r["pin10"] + r["pin50"] + r["pin90"]), np.nan)
+    lm = np.log(r["median"].astype(float))
+    r["pin10"], r["pin50"], r["pin90"] = (pinball(q, lq, la) for q, lq in zip(QS, (lo, lm, hi)))
+    r["crps"] = np.where(has, wis(lo, lm, hi, la), np.nan)
     return r
+
+
+def pinball(q: float, qhat, y):
+    """The pinball (quantile) loss of the q quantile `qhat` at outcome `y` (scalars or arrays)."""
+    d = y - qhat
+    return np.maximum(q * d, (q - 1) * d)
+
+
+def wis(q10, q50, q90, y):
+    """The weighted interval score of a median and one 80% interval (Bracher et al. 2021, K = 1):
+    (1/3)|y - q50| + (1/15) IS_0.2, which is the mean of the doubled pinball losses at 0.1, 0.5 and 0.9 and the CRPS
+    approximation this backtest reports. One formula for the backtest's `crps` and the prediction cards
+    (wowgold.predictions). Inputs on the scale scored (log prices here); scalars or arrays."""
+    return (2.0 / 3.0) * (pinball(0.1, q10, y) + pinball(0.5, q50, y) + pinball(0.9, q90, y))
 
 
 def _summ(g: pd.DataFrame, ref: pd.DataFrame | None = None) -> dict:

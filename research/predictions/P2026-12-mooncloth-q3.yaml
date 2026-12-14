@@ -1,0 +1,45 @@
+id: P2026-12-mooncloth-q3
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: summer-2027 (profession and Legacy updates; date not announced)
+question: Where will Mooncloth trade on house 114 in the second week of September 2027, after the summer update?
+target:
+  goods: ["Mooncloth"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-09-06, 2027-09-12]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 268
+forecast: {q10: -1.40, q50: -0.60, q90: 0.05}
+baseline_spread: 0.6
+reasoning: >
+  Outside view: cooldown crafts fade but do not collapse in the analogs (Classic Mooncloth 0.65-0.9x of month
+  2 at month 13; Arcanite flat in month 2, then down after supply grew). Inside view: by September most active
+  players are 60, tailors at 230 are many, and Forever adds recipes every patch (the summer update names professions
+  explicitly), which can add a Mooncloth sink as easily as remove one. Median about 26g (-0.60), q10 about 12g,
+  q90 about 50g.
+baselines: [no_change, no_change_spread]
+decision: >
+  Whether Tailoring keeps its slot after the summer update or gives it to another profession. Below about 15g a
+  cooldown (q10 territory) the Mooncloth income is under 4g a day and the slot is worth reconsidering; at the
+  median it still pays about 6g a day. Worth: the slot's income for the following half year.
+worth_10g: yes
+score_on: 2027-09-16
+
+frozen:
+  at: '2026-12-14T01:43:36Z'
+  commit: dcb77cb05bb8e8a60fc36bff15598a9cd2ebbfe0
+  grader_sha256: 5891617ea105d68aecd147862a5bbd824f25f56b0f352fdcf0ab3fd28a8df311
+  lead_days: 266.34
+  ids:
+    Mooncloth: 14342
+  base:
+    Mooncloth:
+      114: 474850.0
+  baseline_spread: 0.6

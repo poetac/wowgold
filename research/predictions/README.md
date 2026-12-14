@@ -1,0 +1,57 @@
+# Prediction cards
+
+A card is one question about prices a quarter to a year ahead, written before the event, frozen, and scored once.
+The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predictions.py`.
+
+## The rules
+1. **One YAML file per card**, `research/predictions/<id>.yaml` (`P<yyyy-mm>-<slug>`), committed through a PR
+   before its `freeze_deadline`. The fields and their meaning are in the module's docstring and in
+   `wowgold predict check`'s messages. Play calls (`kind: play_call`) are rule 14.
+2. **The target is computed from daily rows only**: one column, a base window and a target window of market days
+   (10:00 UTC start), the median over valid days, one measure (`log_change`, or `level` for one good), read
+   `absolute` or against the house's own price level (`control`, as LC1 to LC4). Several houses pool as the mean.
+3. **A valid day** is decided in the card: the house was seen for `hours_min` hours or more (its snapshots that day,
+   never more than `hours_covered` or 24) and the item was listed in `item_obs_min` snapshots or more. A window needs
+   `min_valid_days`; a short target window is extended once by `extend_days`, then the good drops out of that house.
+   A card with under half of its goods scored is VOID. Voids are counted in every summary.
+4. **Market surprises never void a card.** A hotfix, a buff or a ban wave is a miss.
+5. **The forecast** is q10, q50 and q90 on the log scale (copper for `level` cards; the grader takes logs), and
+   optionally `p_up`, scored with Brier and never the headline.
+6. **The decision line is required.** A card that changes no decision is research and goes to AGENDA.
+7. **Freeze**: `wowgold predict freeze <card>` after the base window closes, before the deadline, and with a lead of
+   at least half the horizon. It appends a `frozen:` block (item ids, base values per good and house, the grader's
+   sha256, the git commit, the lead) and the card's sha256 to `freeze.sha256`. Commit both through a PR. The card is
+   never edited after that; a correction is a new card, and the old one is still scored.
+8. **Score once**: `wowgold predict score <id>` on or after `score_on`. It refuses a card whose file no longer
+   matches `freeze.sha256`, and a card already in `scores/`. There is no `--force`. It recomputes the base window and
+   reports any difference from the frozen values as a data incident; the frozen values are the ones scored.
+9. **The score** for a good is the weighted interval score (WIS, Bracher et al. 2021) on the log scale:
+   (1/3)|y - q50| + (1/15)·IS, IS = (q90 - q10) + 10(q10 - y)⁺ + 10(y - q90)⁺, the backtest's CRPS formula. A card's
+   score against a baseline is the median over its goods of log(WIS_card / WIS_baseline): below 0 beats it.
+10. **Baselines**: `no_change` (no change, the card's own spread), `no_change_spread` (no change, ±
+    `baseline_spread`, frozen; `baseline_spread: auto` is resolved at freeze to the 10/90 half-width of same-horizon
+    daily log changes of the card's goods up to the base window, a shorter horizon h scaled by √(horizon/h) while the
+    archive is short, h stated in `frozen.baseline_spread_ref`) and `priors` (the tag drift of `config/priors.yaml`
+    plus the change of the calendar's event effects from the base window's midpoint to the target's, ± the spread
+    widened by the forecast's event-effect sd; frozen as `frozen.priors`, never recomputed when scoring; the market's
+    own drift is left out). `analog` is not implemented yet.
+    Caution (Dec 14): while the archive holds only weeks, `auto` scales 7-day changes of daily medians by
+    √(horizon/7), which gave ±1.2 to ±1.9 in log for quarter-to-year cards: a band so wide that beating it says
+    nothing. Until the archive covers the horizon, write the spread by hand (0.4 to 0.6 so far).
+11. **Verdict** against no_change: BEAT (< -0.05), TIE, LOST (> +0.05) or VOID (reason), with the coverage word
+    (below q10, inside, above q90) and the score against the other baselines.
+12. **The record** (`wowgold predict summary`): cards whose target windows overlap and that share a good or a house
+    are one cluster ("one window, one vote"). The 90% t-interval on the cluster scores (K - 1 degrees of freedom,
+    Ibragimov-Müller) reads SKILL SHOWN (entirely below 0), NO SKILL (entirely above -0.05) or NOT YET; below 16
+    clusters it is always NOT YET. Coverage counts are printed beside their expected 90% ranges (10/80/10%).
+13. **A new grader never overwrites a score.** A change to `predictions.py` changes its hash; a score records both
+    the frozen and the current hash. When they disagree on a card, a dated line in `LOG.md` says which stands and why.
+14. **Play calls** (`kind: play_call`, scoring.md section 4): `call` and `default` (his stated habit), one `house`,
+    `quantities` {good: qty}, `value_rule` `buy_timing` or `sell_timing`, `base_window`, `decision_date`,
+    `call_window`, `default_window`, optional `alternatives` {name: window}, `ex_ante` q10/q50/q90 in gold (q50 of
+    10g or more), and the card's dates. A window's price is a card's window value. Freeze (base prices) and
+    score-once are a card's. The score, in gold: value against the default (buy: Σq(p_default - p_call); sell:
+    0.95·Σq(p_call - p_default)), regret against the best window in hindsight, WIS of the ex-ante forecast, and
+    GOOD (> +1g), NEUTRAL or BAD (< -1g). `followed` stays `unknown` until a later version reads his purchases.
+15. **`wowgold predict summary`** adds the play calls' gold and the next five score dates; `--line` prints the one
+    line for STATUS.md.

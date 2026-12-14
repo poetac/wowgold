@@ -1,0 +1,55 @@
+id: P2026-12-raid-kit-q1
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: none (between tiers; the spring raids are guessed for early April)
+question: What will a Holy priest's core raid kit cost on house 114 in the first week of March, against Dec 11-12?
+target:
+  goods: ["Major Mana Potion", "Greater Mageblood Elixir", "Dark Rune", "Sage's Tea"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-03-01, 2027-03-07]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 80
+forecast: {q10: -0.45, q50: -0.10, q90: 0.25}
+baseline_spread: 0.4
+reasoning: >
+  Outside view: in the analogs raid consumables do not decay much between tiers and peak in the weeks before
+  a new raid, not after it; Forever's own record says the opposite pressure too: every economy hotfix so far cut
+  costs (Dec 1, Dec 11 a third fewer herbs), and supply grew about 40% a week before the raids. The basket doubled
+  into Dec 9 and gave it back by Dec 12, with Major Mana Potion still +74% over late November. More raiders reach 60
+  through February. Median a little lower (-10%), band -36% to +28%. Lesser Mana Oil is left out (few listings).
+baselines: [no_change, no_change_spread]
+decision: >
+  Whether to stock raid consumables ahead or buy each week as needed. At the median, stocking ten weeks of the
+  core kit now (about 260g) saves nothing and ties up the epic mount savings; the call is to buy weekly. If the
+  outcome lands above q90 (+25%), weekly buying cost about 6g a week more than stocking. Worth: 8-10 raid weeks of a
+  26g kit.
+worth_10g: yes
+score_on: 2027-03-11
+
+frozen:
+  at: '2026-12-14T01:43:37Z'
+  commit: dcb77cb05bb8e8a60fc36bff15598a9cd2ebbfe0
+  grader_sha256: 5891617ea105d68aecd147862a5bbd824f25f56b0f352fdcf0ab3fd28a8df311
+  lead_days: 77.34
+  ids:
+    Major Mana Potion: 13444
+    Greater Mageblood Elixir: 250341
+    Dark Rune: 20520
+    Sage's Tea: 249870
+  base:
+    Major Mana Potion:
+      114: 16531.0
+    Greater Mageblood Elixir:
+      114: 14282.5
+    Dark Rune:
+      114: 15199.0
+    Sage's Tea:
+      114: 2387.0
+  baseline_spread: 0.4

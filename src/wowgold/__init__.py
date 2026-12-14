@@ -40,6 +40,7 @@ Layout (see docs/ARCHITECTURE.md):
   calibrate  the wager model's fitted parameters and calibration maps (config/model.yaml), the untested flag,
              the refit finding; calibrate_fit replays the history causally to fit them (docs/MODEL.md)
   research_stats  day-level ranges, days needed and anytime-valid readings for research/studies (AGENDA rule 7)
+  predictions  long-horizon prediction cards: check, freeze, score once with WIS, the record (research/predictions)
 """
 
 __version__ = "0.1.0"

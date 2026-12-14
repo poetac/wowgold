@@ -1,0 +1,39 @@
+# Template, not a card: instantiate.py fills every {L+n}, {TODAY} and {YYYY-MM} (L = the market day the Hardcore
+# houses open, 10:00 UTC start) and writes research/predictions/P<yyyy-mm>-hc-ench-low.yaml. Never freeze a template.
+id: P{YYYY-MM}-hc-ench-low
+stated: "{TODAY}"
+freeze_deadline: "{L+6}T10:00Z"
+event: hardcore-launch (calendar.yaml); low-level greens disenchanted while enchanters level
+question: >
+  Four weeks after the Hardcore houses open, where will the lowest enchanting materials trade against the first
+  three full market days?
+target:
+  goods: ["Strange Dust", "Lesser Magic Essence", "Greater Magic Essence", "Small Glimmering Shard",
+          "Lesser Astral Essence"]
+  houses: [115, 112]
+  column: min_med
+  base_window: ["{L+1}", "{L+3}"]
+  target_window: ["{L+28}", "{L+34}"]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 12, item_obs_min: 6}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 28
+forecast: {q10: -0.55, q50: 0.05, q90: 0.60, p_up: 0.55}
+baseline_spread: 0.5
+reasoning: >
+  On Normal (house 114) the five rose from L+4 to L+28..34, median +0.22, range +0.12 (Small Glimmering Shard) to
+  +0.64 (Lesser Magic Essence): the low greens stopped dropping once the crowd left the starter levels while
+  enchanters kept leveling (the same shape as pattern 2). On Hardcore every death starts a new character that
+  loots and disenchants level 5-20 greens again, so the supply that ran out on Normal keeps coming; and at L+1..3
+  the shard and the astral essence (level 20-25 greens) may still carry a frontier premium. Median +0.05, band
+  -0.55..+0.60.
+baselines: [no_change, no_change_spread]
+decision: >
+  The enchanting_mat prior's launch shape: a rise on Hardcore too keeps the "low enchanting materials rise in the
+  first month" drift for every new economy; flat or down marks it as a crowd-leaves-the-starter-levels effect that
+  rerolls cancel, and the research update scopes it to rulesets without permadeath. Project record; not a trade.
+worth_10g: no
+score_on: "{L+39}"

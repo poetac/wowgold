@@ -1,0 +1,123 @@
+id: P2026-12-raid-kit-q3
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: summer-2027 (revamped raid, likely Molten Core, guessed Jul 14 to Aug 4)
+question: What will a Holy priest's core raid kit cost on house 114 in the second week of September 2027, against Dec 11-12?
+target:
+  goods: ["Major Mana Potion", "Greater Mageblood Elixir", "Dark Rune", "Sage's Tea"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-09-06, 2027-09-12]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 268
+forecast: {q10: -0.60, q50: -0.15, q90: 0.30}
+baseline_spread: 0.60
+reasoning: >
+  Outside view: consumables do not fall much between tiers in the analogs, and gold gets more plentiful over
+  a year, while Forever's hotfixes have only ever cut costs. Supply grows with every level 60 gatherer and Dire
+  Maul-style farms (Classic 2019's Major Mana Potion was pushed down by tribute runs). September is about a month
+  after the summer raid opens, past its run-up. Median -14%, band -45% to +35%.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  Whether 'consumables without thinking about cost' needs a production profession at 60 (Alchemy in place of
+  one of Enchanting or Tailoring). If the kit lands at or below the median, buying stays under a quarter of a week's
+  income at 20g a day and no switch is needed; above q90 the decision is reopened. Worth: a profession slot, and
+  about 30g a raid week.
+worth_10g: yes
+score_on: 2027-09-16
+
+frozen:
+  at: '2026-12-14T03:34:11Z'
+  commit: 2bc898addd6f9429df1ab991a50332e1fdb9c18b
+  grader_sha256: dc70a999d44bc86b1197e2e767940cd23b3b325aaea3079552ae157737d87832
+  lead_days: 266.27
+  ids:
+    Major Mana Potion: 13444
+    Greater Mageblood Elixir: 250341
+    Dark Rune: 20520
+    Sage's Tea: 249870
+  base:
+    Major Mana Potion:
+      114: 16531.0
+    Greater Mageblood Elixir:
+      114: 14282.5
+    Dark Rune:
+      114: 15199.0
+    Sage's Tea:
+      114: 2387.0
+  baseline_spread: 0.6
+  priors:
+    Major Mana Potion:
+    - -1.500265
+    - -0.624583
+    - 0.251098
+    Greater Mageblood Elixir:
+    - -1.500265
+    - -0.624583
+    - 0.251098
+    Dark Rune:
+    - -1.567536
+    - -0.549583
+    - 0.46837
+    Sage's Tea:
+    - -1.500265
+    - -0.624583
+    - 0.251098
+  priors_detail:
+    from: '2026-12-12T10:00:00+00:00'
+    to: '2027-09-09T22:00:00+00:00'
+    spread: 0.6
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Major Mana Potion:
+        tags:
+        - curated
+        - event_driven
+        - potion
+        - raid_caster
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.469286
+        event: -0.155298
+        event_sd: 0.368649
+      Greater Mageblood Elixir:
+        tags:
+        - curated
+        - elixir
+        - event_driven
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.469286
+        event: -0.155298
+        event_sd: 0.368649
+      Dark Rune:
+        tags:
+        - curated
+        - dungeon_drop
+        - endgame_crafting
+        - farm_elemental
+        - raid_consumable
+        - trade_goods
+        drift: -0.469286
+        event: -0.080298
+        event_sd: 0.475292
+      Sage's Tea:
+        tags:
+        - curated
+        - food
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.469286
+        event: -0.155298
+        event_sd: 0.368649

@@ -1,0 +1,54 @@
+id: P2026-12-enchanting-endgame-q1
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: none (more level 60 players disenchanting; the Dec 14 raid item rework)
+question: Where will the endgame enchanting materials trade on house 114 in mid-February, against Dec 11-12?
+target:
+  goods: ["Large Brilliant Shard", "Greater Eternal Essence", "Illusion Dust", "Nexus Crystal"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-02-15, 2027-02-21]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 68
+forecast: {q10: -0.70, q50: -0.25, q90: 0.10}
+baseline_spread: 0.4
+reasoning: >
+  Outside view: level 60 raw materials fall as level 60 supply grows (SoD Arcanite -90% in three months of
+  level 60; Classic Arcane Crystal -50% at AQ), unless a new sink arrives. Inside view: on 114 the group is already
+  -17% against the house level since Nov 28-29, down on 6 of 7 houses (Large Brilliant -31%, Illusion Dust a tenth
+  of its Nov 11 price), and the Dec 14 raid item rework releases loot held back for a week. A sink can come from
+  the 300 enchants sold for Merchant's Favor (Honored), which need these mats. Median -22%, band -50% to +11%.
+baselines: [no_change, no_change_spread]
+decision: >
+  When to buy the last 50 points of Enchanting (about 53g, mostly these materials) and whether to sell or hold
+  what he disenchants. At the median, waiting to February saves about 12g and selling his own shards as they come
+  beats holding them. Worth: about 12g, more if he disenchants his own greens at 60.
+worth_10g: yes
+score_on: 2027-02-25
+
+frozen:
+  at: '2026-12-14T01:43:34Z'
+  commit: dcb77cb05bb8e8a60fc36bff15598a9cd2ebbfe0
+  grader_sha256: 5891617ea105d68aecd147862a5bbd824f25f56b0f352fdcf0ab3fd28a8df311
+  lead_days: 63.34
+  ids:
+    Large Brilliant Shard: 14344
+    Greater Eternal Essence: 16203
+    Illusion Dust: 16204
+    Nexus Crystal: 20725
+  base:
+    Large Brilliant Shard:
+      114: 20445.5
+    Greater Eternal Essence:
+      114: 34772.0
+    Illusion Dust:
+      114: 1513.0
+    Nexus Crystal:
+      114: 494373.0
+  baseline_spread: 0.4

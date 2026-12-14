@@ -425,6 +425,87 @@ def cmd_selftest(a) -> int:
     return st_main()
 
 
+def _predict_ctx(a):
+    from datetime import datetime, timezone
+
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    return p, Store(p.data, p.cache), Path(a.dir) if a.dir else p.research / "predictions", datetime.now(timezone.utc)
+
+
+def cmd_predict(a) -> int:
+    """Prediction cards (research/predictions/README.md): check, freeze, score once, summary."""
+    from . import predictions as pr
+    p, store, pdir, now = _predict_ctx(a)
+    try:
+        if a.pcmd == "check":
+            card = pr.load_card(a.card)
+            problems = pr.validate(card)
+            for x in problems:
+                print(f"problem: {x}")
+            if card.get("kind") == "play_call":
+                ids = pr.resolve_goods(list(card.get("quantities") or {}), store.load_items_meta())
+                if not problems:
+                    base = pr.call_prices(store, {**card, "extend_days": 0}, ids,
+                                          {"base": pr._window(card["base_window"])})["prices"]["base"]
+                    for n in ids:
+                        v = base.get(n)
+                        print(f"base {card.get('column', 'min_med')} {n} on {card['house']}: "
+                              + (f"{v:.0f}c ({v / 10000:.2f}g)" if v else "short"))
+                print(f"{card.get('id')}: a play call, " + ("ok" if not problems else f"{len(problems)} problem(s)"))
+                return 1 if problems else 0
+            t = card.get("target") or {}
+            ids = pr.resolve_goods(t.get("goods") or [], store.load_items_meta())
+            print("goods: " + ", ".join(f"{n} = {i}" for n, i in ids.items()))
+            if not problems:
+                hv = pr.house_values(store, card, ids)
+                for h, vals in hv["base"].items():
+                    for n, i in ids.items():
+                        v = vals.get(i)
+                        print(f"base {t['column']} {n} on {h}: " + (f"{v:.0f}c ({v / 10000:.2f}g)" if v else "short"))
+                for h, c in hv["control"].items():
+                    print(f"control on {h} (base to target window, so far): {c:+.4f}")
+            print("card ok" if not problems else f"{len(problems)} problem(s)")
+            return 1 if problems else 0
+        if a.pcmd == "freeze":
+            fz = pr.freeze(Path(a.card), pdir, store, now, p.repo)
+            print(json.dumps(fz, indent=1))
+            return 0
+        if a.pcmd == "score":
+            res = pr.score(a.id, pdir, store, now)
+            print(f"{a.id}: {res['line']}")
+            for x in res["data_incidents"]:
+                print(f"DATA INCIDENT: {x}")
+            return 0
+        s = pr.summary(pdir)
+        if a.line:
+            print(pr.status_line(s, now.date()))
+            return 0
+        for r in s["rows"]:
+            print(f"{r['id']}  lead {r['lead_days']} d  {r['line']}")
+        ct = s["clusters"]
+        ci = f"[{ct['ci'][0]:+.3f}, {ct['ci'][1]:+.3f}]" if ct["ci"] else "none yet"
+        print(f"{s['cards']} scored, {s['void']} void; {ct['k']} clusters, 90% interval of the score against "
+              f"no_change {ci}; coverage {s['coverage']} (expected 90% ranges {s['coverage_expected_90pct']})")
+        print(f"record: {s['word']}")
+        c = s["calls"]
+        print(f"play calls: {c['scored']} scored, {c['void']} void; {c['value_g']:+.2f}g against the defaults, "
+              f"regret {c['regret_g']:.2f}g; {c['verdicts']}")
+        print(f"{s['frozen']} frozen; next score dates: "
+              + (", ".join(f"{r['score_on']} {r['id']}" for r in s["next"]) or "none"))
+        return 0
+    except pr.CardError as exc:
+        print(f"refused: {exc}")
+        return 2
+
+
+def cmd_coach(a) -> int:
+    """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
+    from .coach import main as coach_main
+    return coach_main(a.out, a.as_of)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="wowgold", description="WoW Forever auction house intelligence")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -576,6 +657,21 @@ def main(argv: list[str] | None = None) -> int:
     he.add_argument("--notify", action="store_true", help="post each new problem to Discord once")
     he.add_argument("--strict", action="store_true", help="exit 1 when there is a problem worth an alert")
     he.set_defaults(fn=cmd_health)
+
+    pd_ = sub.add_parser("predict", help="long-horizon prediction cards (research/predictions/README.md)")
+    pd_.add_argument("--dir", help="the cards' directory (default research/predictions)")
+    pdsub = pd_.add_subparsers(dest="pcmd", required=True)
+    pdsub.add_parser("check", help="validate a card; print its goods and base values").add_argument("card")
+    pdsub.add_parser("freeze", help="freeze a card: base values, grader hash, sha256").add_argument("card")
+    pdsub.add_parser("score", help="score a frozen card once, after score_on").add_argument("id")
+    pdsub.add_parser("summary", help="the record: verdicts, void rate, cluster t-interval, play calls' gold") \
+        .add_argument("--line", action="store_true", help="one plain line for docs/STATUS.md")
+    pd_.set_defaults(fn=cmd_predict)
+
+    co = sub.add_parser("coach", help="the coach page: long goals, raid kit, profession signals, big calls only")
+    co.add_argument("--out", help="write the markdown page here (default: print it)")
+    co.add_argument("--as-of", dest="as_of", help="read the data as of this day (YYYY-MM-DD; default today, UTC)")
+    co.set_defaults(fn=cmd_coach)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)
