@@ -83,8 +83,10 @@ class Context:
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
+    fc_shadow_model: str | None = None   # ... and its engine (legacy, v2, v3): the log's namespace learn/forecasts_<model>
     fc_call: dict | None = None      # the forecast step's own arguments and fit: shopping_points asks it again by the day
     war_chest: dict = field(default_factory=dict)
+    window_bets: list | None = None  # capital.link placed_only: the bets the 72-hour window would link (unplaced_line)
     arena: object = None
     data_ts: datetime | None = None
     health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
@@ -336,13 +338,14 @@ def analyze(ctx: Context) -> None:
         fc_model = str(s.get("forecast.model", "legacy"))
         fc_cross = s.get("forecast.cross_house", "off")
         fc_cross = "off" if fc_cross in (None, False) else str(fc_cross)     # YAML reads a bare off as false
-        # forecast.shadow (default v2): while the live model is legacy, v2 also runs on the same inputs and its points
-        # are only logged and scored (learn/forecasts_v2, learn/scores_v2), so real scores decide the switch
+        # forecast.shadow (default v2): an engine other than the live one (legacy, v2, v3) also runs on the same
+        # inputs and its points are only logged and scored (learn/forecasts_<model>, learn/scores_<model>), so real
+        # scores decide a switch. The shadow naming the live engine runs nothing (v2 beside a live v2: the default)
         fc_shadow = s.get("forecast.shadow", "v2")
         fc_shadow = "off" if fc_shadow in (None, False) else str(fc_shadow)
-        shadow_on = fc_model == "legacy" and fc_shadow == "v2"
+        shadow_model = fc_shadow if fc_shadow in SHADOW_MODELS and fc_shadow != fc_model else None
         others = None
-        if (fc_model == "v2" or shadow_on) and fc_cross == "offset":
+        if (fc_model == "v2" or shadow_model in ("v2", "v3")) and fc_cross == "offset":
             others = forecast_others(store, s, house, days, ctx.now)
         v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
         # one set of arguments for the live call, the shadow and the shopping lists' day-by-day path (shopping_points:
@@ -359,8 +362,9 @@ def analyze(ctx: Context) -> None:
         ctx.fc_call = call
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
-        if shadow_on:
-            shadow_forecast(ctx, kw, drift)
+        if shadow_model:
+            shadow_forecast(ctx, kw, drift, model=shadow_model, fit=call["fit"], store=store,
+                            live=(ctx.fc_summary, ctx.fc_points) if fc_model == "v2" else None)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -470,9 +474,12 @@ def analyze(ctx: Context) -> None:
         # sized once, the cards he placed and has not bought among the rest: together they stay within what is free,
         # and a tap moves no other card. (Until Dec 6 a placement sized every card again out of what was left after
         # its stake, the placed card included, so its stake counted twice: a Bauxite ×7 Nixxle had posted fell to ×0.)
+        # the craft-cost guard (capital.play_money.guards, arena audit P2) needs what each card's good costs to make
+        made = (craft_costs(ctx, [b.get("item") for b in ctx.best + ctx.wild + extra])
+                if wagers.stake_guards(s).get("max_entry_over_craft") else None)
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
                              trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
-                             skipped=skipped)
+                             skipped=skipped, craft_costs=made)
         wagers.apply_decisions(cards, decisions, ctx.now)
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
@@ -484,6 +491,9 @@ def analyze(ctx: Context) -> None:
         # a card he placed and has not bought is still free gold (Today, `status` and the game say so), counted once
         # among the staked cards
         ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
+        unplaced = unplaced_line(ctx)
+        if unplaced:
+            ctx.war_chest["unplaced"] = unplaced
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade reaches its date
         day = s.market_day(ctx.now)
         seen = odds_logged(store, day)
@@ -570,6 +580,12 @@ def analyze(ctx: Context) -> None:
         ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
                                                 ctx.inv, ctx.events, ctx.now,
                                                 ZoneInfo(s.get("time.timezone", "America/Phoenix")))
+        since = scoreboard_since(s)
+        if since:
+            # the reset's weekly scoreboard (Dec 11; arena audit P4): realized per wager and week, beside doing nothing
+            ctx.plan["wager_scoreboard"] = ledger.wager_scoreboard(
+                ctx.auto_bets, ctx.events, ctx.inv, ctx.now, since, float(s.get("game.fees.faction_cut", 0.05)),
+                int(s.get("capital.goals.gold.week_days", 7) or 7), ctx.plan["my_wagers"])
         # a crafted item's card and wager say what it costs to make today: makers answer a high price with supply
         if ctx.recipes and ctx.book is not None:
             by_product = crafting.index_recipes(ctx.recipes)
@@ -712,36 +728,65 @@ def v2_options(raw, health: dict | None = None) -> dict:
         return {}
 
 
-def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:
-    """forecast.shadow: run forecast v2 on the live forecast's inputs (`kw`: forecast_items' keyword arguments but the
-    model). Its points go to ctx.fc_points_shadow, to be logged and scored only. Never raises: a failure is recorded
-    in ctx.health["forecast_shadow"] and the live forecast stands."""
+SHADOW_MODELS = ("legacy", "v2", "v3")     # what forecast.shadow may name (configcheck accepts these and off)
+
+
+def shadow_forecast(ctx: Context, kw: dict, drift: float, model: str = "v2", fit: dict | None = None,
+                    store=None, live: tuple | None = None) -> None:
+    """forecast.shadow: run the engine `model` on the live forecast's inputs (`kw`: forecast_items' keyword arguments
+    but the model). Its points go to ctx.fc_points_shadow, to be logged and scored only. `fit`: the live call's fit
+    dict, so a v3 shadow beside a live v2 reuses v2's level model instead of fitting it again. A v3 shadow is
+    calibrated on the last days of its own scored rows (`store`'s learn/scores_v3; the prior's band before any has
+    resolved, or without a store). `live`: the live v2 call's (summary, points) on the same `kw`, which a v3 shadow
+    takes as its v2 instead of running v2 again (forecast_items(model="v3") is v2 then forecast_v3.apply: the same
+    points, about 9 s less on the live house). Never raises: a failure is recorded in ctx.health["forecast_shadow"] and the live
+    forecast stands."""
+    ctx.fc_shadow_model = model
     try:
-        _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift, model="v2", **kw)
+        extra, info = {}, {}
+        if model == "v3":
+            from . import forecast_v3
+            cal = None
+            if store is not None:
+                cal = forecast_v3.fit_calibration(
+                    forecast_v3.resolved_from_scores(store.read_monthly("learn/scores_v3", 2)), ctx.now)
+                info["calibration_rows"] = int(cal.n)
+            extra["v3_calib"] = cal
+        if model == "v3" and live is not None and live[0] is not None and live[1] is not None:
+            from . import forecast_v3
+            _, pts = forecast_v3.apply(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, live[0], live[1],
+                                       calib=extra["v3_calib"], recurring=bool(kw.get("recurring", False)))
+        else:
+            if fit is not None and model in ("v2", "v3"):
+                extra["fit"] = fit
+            _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
+                                    model=model, **kw, **extra)
         ctx.fc_points_shadow = pts
-        ctx.health["forecast_shadow"] = {"model": "v2", "points": int(len(pts)) if pts is not None else 0}
+        ctx.health["forecast_shadow"] = {"model": model, "points": int(len(pts)) if pts is not None else 0, **info}
     except Exception as exc:  # noqa: BLE001
         ctx.fc_points_shadow = None
-        ctx.health["forecast_shadow"] = {"model": "v2", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        ctx.health["forecast_shadow"] = {"model": model, "error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
 def learn_shadow(ctx: Context, store, recent: list[dict]) -> None:
-    """forecast.shadow: log the shadow's points once per market day (learn/forecasts_v2), score them like the live
-    ones (learn/scores_v2) and put the paired comparison beside the forecast scorecard (`recent`: the live model's
-    scores of the last 28 days). Nothing when no shadow ran; never raises."""
+    """forecast.shadow: log the shadow's points once per market day (learn/forecasts_<model>), score them like the
+    live ones (learn/scores_<model>) and put the paired comparison beside the forecast scorecard (`recent`: the live
+    model's scores of the last 28 days). Nothing when no shadow ran; never raises."""
     if ctx.fc_points_shadow is None:
         return
     s = ctx.settings
+    model = getattr(ctx, "fc_shadow_model", None) or "v2"
+    ns = f"_{model}"
     try:
         log_forecasts(store, ctx.fc_points_shadow, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
-                      market_day=s.market_day, ns="_v2")
-        sv = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day, ns="_v2")
-        recent_v2 = [r for r in store.read_monthly("learn/scores_v2", 2)
+                      market_day=s.market_day, ns=ns, model=model)
+        sv = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day, ns=ns)
+        recent_sh = [r for r in store.read_monthly(f"learn/scores{ns}", 2)
                      if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
-        ctx.forecast_card["shadow"] = shadow_scorecard(recent, recent_v2, market_day=s.market_day)
-        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["scored"] = int(len(sv))
+        ctx.forecast_card["shadow"] = shadow_scorecard(recent, recent_sh, market_day=s.market_day, model=model)
+        ctx.health.setdefault("forecast_shadow", {"model": model})["scored"] = int(len(sv))
     except Exception as exc:  # noqa: BLE001
-        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        ctx.health.setdefault("forecast_shadow", {"model": model})["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def learn(ctx: Context) -> None:
@@ -750,7 +795,7 @@ def learn(ctx: Context) -> None:
     s, store = ctx.settings, ctx.store
     with ctx.step("learn"):
         log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
-                      market_day=s.market_day)
+                      market_day=s.market_day, model=(ctx.fc_call or {}).get("model"))
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
         sst = store.read_json("state/scored_until.json", {}) or {}
@@ -1092,11 +1137,66 @@ def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: i
 def load_bets(ctx) -> list[dict]:
     """The owner's purchase-linked bets, each with its real cost and the card he placed for it (the terms at the
     click: from the decision itself, or ledger/placed_terms.yaml for the first two), and what is still held."""
-    store = ctx.store
-    bets = ledger.load_autobets(store, ctx.events, store.read_jsonl("ledger/wager_decisions.jsonl"),
-                                ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"),
-                                ledger.load_exits(ctx.paths.ledger / "exits.yaml"))
+    store, s = ctx.store, ctx.settings
+    # capital.link (arena audit P1): "window", any purchase a card named in the 72 hours before it, or "placed_only",
+    # only a card he placed; capital.play_money.show_limit (P3): each purchase carries its card's limit
+    per_bet = int(float(s.get("capital.play_money.max_per_bet_gold", 1.0)) * 10_000)
+    limits = ledger.card_limits(store) if s.get("capital.play_money.show_limit", False) is True else None
+    decisions = store.read_jsonl("ledger/wager_decisions.jsonl")
+    terms = ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml")
+    exits = ledger.load_exits(ctx.paths.ledger / "exits.yaml")
+    link = ledger.link_mode(s)
+    bets = ledger.load_autobets(store, ctx.events, decisions, terms, exits,
+                                link=link, max_per_bet=per_bet, limits=limits)
+    # placed_only (red team Dec 14c, F21): the buys the 72-hour window would have made wagers, kept to list the ones
+    # he bought on a card's tip without Place (the War Chest's line; nothing counts them otherwise)
+    ctx.window_bets = (ledger.load_autobets(store, ctx.events, decisions, terms, exits, link="window")
+                       if link == "placed_only" else None)
     return ledger.open_auto_bets(bets, ctx.inv)
+
+
+def unplaced_line(ctx) -> dict | None:
+    """The War Chest's "bought on a card's tip without Place" (ledger.unplaced_tips) under capital.link: placed_only;
+    None in the window mode, where those buys are wagers already."""
+    if ctx.window_bets is None:
+        return None
+    s = ctx.settings
+    pm = s.get("capital.play_money", {}) or {}
+    u = ledger.unplaced_tips(ctx.window_bets, ctx.auto_bets, ctx.now, 7,
+                             int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000),
+                             int(float(pm.get("budget_gold", 0) or 0) * 10_000) or None,
+                             {int(c["item"]) for c in ctx.wagers or [] if c.get("item")})
+    if u:
+        u["tz"] = str(s.get("time.timezone", "America/Phoenix"))
+    return u
+
+
+def craft_costs(ctx, items) -> dict[int, int]:
+    """{item: what one costs to make at today's reagent prices} for the craft-cost stake guard
+    (capital.play_money.guards.max_entry_over_craft): the cheapest recipe whose every reagent the market prices."""
+    if not ctx.recipes or ctx.book is None:
+        return {}
+    by_product = crafting.index_recipes(ctx.recipes)
+    out = {}
+    for i in {int(x) for x in items if x}:
+        if i in by_product:
+            made = crafting.make_cost(i, ctx.book, by_product)
+            if made and made.get("cost"):
+                out[i] = int(made["cost"])
+    return out
+
+
+def scoreboard_since(s) -> str | None:
+    """The day the weekly wager scoreboard counts from (capital.play_money.scoreboard): its `since` when given, else
+    the day play money reopened (the goal it waited for, `paused_until`, its `done_on`)."""
+    v = s.get("capital.play_money.scoreboard", False)
+    if isinstance(v, dict) and v.get("since"):
+        return str(v["since"])[:10]
+    if v is not True and not isinstance(v, dict):
+        return None
+    until = s.get("capital.play_money.paused_until")
+    goal = next((g for g in s.get("capital.reserve_goals", []) or [] if g.get("id") == until), None) if until else None
+    return str(goal.get("done_on"))[:10] if goal and goal.get("done_on") else None
 
 
 def card_estimates(cards: list[dict] | None) -> list[dict]:

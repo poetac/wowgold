@@ -188,6 +188,48 @@ def test_sell_or_hold_section(tmp_path, monkeypatch):
     assert r["callouts"][0] in text
 
 
+def test_goal_day_added_back():
+    """The day a reserve goal was bought keeps the rest of its income (riding, Dec 12, 2026: -58.4g with a 90g goal
+    is +31.6g of income); a drop on any other day still counts 0, and a drop larger than the goal's price too."""
+    d = [date(2026, 12, 10) + timedelta(days=i) for i in range(4)]
+    pts = [(d[0], 600_000), (d[1], 660_000), (d[2], 76_000), (d[3], 136_000)]
+    buy = {d[2]: 900_000}
+    p = coach.saving_pace(pts, 7, buy)
+    assert p["per_day"] == (60_000 + (76_000 - 660_000 + 900_000) + 60_000) / 3
+    assert p["added_back"] == 900_000 and p["skipped"] == 0
+    p0 = coach.saving_pace(pts, 7)
+    assert p0["per_day"] == 120_000 / 3 and p0["skipped"] == 76_000 - 660_000
+    # the goal cost less than the drop: not read as income, the drop counts 0 as before
+    p1 = coach.saving_pace(pts, 7, {d[2]: 300_000})
+    assert p1["per_day"] == 120_000 / 3 and p1["added_back"] == 0
+    # only goals marked done with a day and a price
+    goals = [{"id": "riding40", "gold": 90, "done": True, "done_on": "2026-12-12"},
+             {"id": "riding60", "gold": 1100, "done": False},
+             {"id": "x", "gold": "a lot", "done": True, "done_on": "2026-12-01"},
+             {"id": "y", "gold": 50, "done": True}]
+    assert coach.goal_purchases(goals) == {date(2026, 12, 12): 900_000}
+
+
+def test_income_at_60_starts_at_60():
+    """reach_day's `then`: the first income until its day, the second from it."""
+    d0 = date(2026, 12, 13)
+    one = coach.reach_day(d0, 0, 100 * 10_000, 10_000, then=(d0 + timedelta(days=10), 20 * 10_000))
+    assert one == d0 + timedelta(days=14)          # 9 days at 1g, then 20g a day: 9 + 5 x 20 = 109g on day 14
+    assert coach.reach_day(d0, 0, 100 * 10_000, 10_000, then=(d0, 20 * 10_000)) == d0 + timedelta(days=5)
+
+
+def test_mount_cases_phase_in_the_income_at_60(tmp_path):
+    r, text = run(tmp_path)
+    cs = {c["name"]: c for c in r["cases"]}
+    ph = cs["his pace, then assumed at 60"]
+    assert ph["then"] == (r["level_eta"][7], coach.AT60_INCOME_G * 10_000)
+    assert ph["per_day"] == r["pace"][7]["per_day"]
+    # the at-60 income from the level-60 day is later than it would be from today, and earlier than never earning it
+    today = coach.reach_day(r["gold_day"], r["gold"], coach.EPIC_MOUNT_GOLD * 10_000, coach.AT60_INCOME_G * 10_000)
+    assert today < ph["no_raid"] < cs["his 7-day pace"]["no_raid"]
+    assert "then 20.0g/day" in text
+
+
 def test_the_page_and_discord_say_the_leveling_bars_date(tmp_path):
     """Dec 14 (the cross-check): the page said 60 on Jan 7-16 while the bar said Dec 24. Both read
     plan.leveling_status now: the hours he plays first, his own pace beside it, both counted in XP."""

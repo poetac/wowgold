@@ -673,6 +673,10 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     chest = plan.get("war_chest") or {}
     if "wc" in p and _int(chest.get("staked")) is not None:
         p["wc"]["s"] = _int(chest.get("staked"))
+    un = chest.get("unplaced") if isinstance(chest.get("unplaced"), dict) else None
+    if "wc" in p and un and _int(un.get("buys")):
+        # capital.link placed_only (F21): buys on a card's tip without Place, which the chest does not count
+        p["wc"]["np"] = {"n": _int(un["buys"]), "c": _int(un.get("cost")) or 0, "d": _int(un.get("days")) or 7}
     oc = chest.get("odds_check")
     if isinstance(oc, dict) and oc.get("verdict"):
         p["oc"] = {"v": str(oc["verdict"])[:30], "g": _int(oc.get("graded")) or 0, "n": _int(oc.get("needed")) or 0}

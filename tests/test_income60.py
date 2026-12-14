@@ -152,7 +152,7 @@ def test_coach_page_has_the_section(tmp_path):
     assert r["income60"] is not None
     text = coach.render(r)
     assert "## Income at 60" in text and "Epic mount (900g)" in text and "| mount date |" in text
-    assert r["cases"][2]["name"].startswith("the income plan")
+    assert "the income plan" in r["cases"][2]["name"]   # "his pace, then the income plan at 60 (mid week)"
 
 
 def test_sixty_from_his_stated_hours():
@@ -164,3 +164,22 @@ def test_sixty_from_his_stated_hours():
     assert eta["high"] == date(2026, 12, 14) + __import__("datetime").timedelta(days=-(-hours // (40 / 7)))
     assert eta["high"] <= eta["mid"] <= eta["low"]
     assert income60.xp_eta(46, 0.5, date(2026, 12, 14), None) is None
+
+
+def test_mooncloth_price_falls_to_its_floor():
+    c = cfg()
+    moon = next(s for s in c["sources"] if s["id"] == "mooncloth")
+    moon.update(price_factor=[1, 1, 1], decay_per_week=[0.1, 0.1, 0.1], floor_gold=[15, 15, 15])
+    row = {r["id"]: r for r in income60.price_sources(c, pricer())}["mooncloth"]
+    today = income60.cast_value(row, 1, 0)
+    assert today == pytest.approx(row["per_unit"][1])
+    import math
+    assert income60.cast_value(row, 1, 4) == pytest.approx(0.95 * 400_000 * math.exp(-0.4) - 10_000)
+    assert income60.cast_value(row, 1, 100) == pytest.approx(0.95 * 15 * C - 10_000)    # the floor, less Felcloth
+    # a falling price buys the mount later than a flat one
+    flat = income60.simulate(date(2026, 12, 14), 200 * C, 60, date(2026, 12, 14), 0, 140 * C, 70 * C, True, None,
+                             None, None, 900 * C)
+    falling = income60.simulate(date(2026, 12, 14), 200 * C, 60, date(2026, 12, 14), 0,
+                                lambda d: 70 * C + 70 * C * math.exp(-0.1 * (d - date(2026, 12, 14)).days / 7),
+                                70 * C, True, None, None, None, 900 * C)
+    assert falling["mount"] > flat["mount"]

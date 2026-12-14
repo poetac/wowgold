@@ -1,0 +1,612 @@
+created: '2026-12-14T09:45:25.915349+00:00'
+trigger: session
+data_as_of: '2026-12-14T07:29:00+00:00'
+findings:
+  - type: tag_drift
+    title: 'pre_raid_bis: prices ran -32% a week off the priors'
+    summary: 'Over 12 market days on the seven houses, 45 goods tagged pre_raid_bis moved -34.0% a week against the market
+      index, where the priors expected -2.4% (drift -5.0%, events +2.6%): -31.6% a week off (90% range over goods and days
+      -47.2% to -16.4%; the same sign on 6 of 7 houses). An event prior moved these goods in the window, so this names no
+      single number to change; the event study after the event does.'
+    evidence:
+      goods: 45
+      rows: 1244
+      days: 12
+      measured_week: -0.3402
+      prior_week: -0.05
+      event_week: 0.0263
+      residual_week: -0.3165
+      item_range:
+        - -0.3547
+        - -0.2783
+      two_way_range:
+        - -0.4718
+        - -0.1635
+      t_range:
+        - -0.4635
+        - -0.152
+      per_day:
+        '2026-11-29': -0.3234
+        '2026-11-30': 0.1213
+        '2026-12-01': -0.5522
+        '2026-12-02': -0.1679
+        '2026-12-03': -0.5243
+        '2026-12-04': -0.3205
+        '2026-12-05': -0.5027
+        '2026-12-06': -0.5281
+        '2026-12-07': -0.0956
+        '2026-12-10': 0.2166
+        '2026-12-11': -0.1959
+        '2026-12-12': -0.8204
+      per_house:
+        111: -0.3049
+        113: -0.3144
+        114: -0.2657
+        116: -1.0347
+        120: -1.4672
+        124: -0.4332
+      houses_same_sign: 6
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261214-0945-01
+  - type: tag_drift
+    title: 'raid_consumable: prices ran -10% a week off the priors'
+    summary: 'Over 12 market days on the seven houses, 170 goods tagged raid_consumable moved -2.9% a week against the market
+      index, where the priors expected +7.6% (drift -4.0%, events +11.6%): -10.5% a week off (90% range over goods and days
+      -15.3% to -5.4%; the same sign on 7 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 170
+      rows: 11931
+      days: 12
+      measured_week: -0.0288
+      prior_week: -0.0395
+      event_week: 0.1157
+      residual_week: -0.105
+      item_range:
+        - -0.1175
+        - -0.0934
+      two_way_range:
+        - -0.1529
+        - -0.0541
+      t_range:
+        - -0.1565
+        - -0.0543
+      per_day:
+        '2026-11-29': -0.1744
+        '2026-11-30': -0.1065
+        '2026-12-01': 0.0171
+        '2026-12-02': -0.1249
+        '2026-12-03': -0.1693
+        '2026-12-04': -0.14
+        '2026-12-05': -0.1967
+        '2026-12-06': -0.158
+        '2026-12-07': -0.0176
+        '2026-12-10': 0.1191
+        '2026-12-11': -0.098
+        '2026-12-12': -0.2152
+      per_house:
+        111: -0.0293
+        113: -0.053
+        114: -0.0987
+        116: -0.0833
+        117: -0.1341
+        120: -0.1996
+        124: -0.1627
+      houses_same_sign: 7
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261214-0945-02
+  - title: 'Calendar: the fourth class in the Dec 15 tuning is the Priest (Penance +100%, Power Word: Shield 60% cheaper with
+      Soul Warding)'
+    summary: "Blizzard's post \"Class Tuning Incoming - December 15\" (Kaivax, Dec 12) buffs the healing of three classes
+      \"who have fallen behind in group content at max level\": Paladin, Priest and Shaman, plus Warrior in a reply. The Priest
+      lines: Soul Warding's mana discount on Power Word: Shield goes from 15% to 60%, Penance base healing +100%, Power Infusion
+      always applies to the Priest as well as the target, and Power Word: Shield benefits from Power Infusion. The pending
+      finding names the event \"Holy Paladin, Restoration Shaman and Warrior buffs (four classes)\" without the Priest. This
+      only corrects that event's name and notes: it changes nothing unless the pending finding \"Calendar: class tuning at
+      the Dec 15 reset\" is accepted too (calendar_set on an id that is not in the calendar does nothing). Market reading,
+      small: cheaper shields and stronger priest heals lower a priest healer's mana use, so a little less demand for mana
+      potions per priest, and priests become more wanted in raid groups."
+    evidence:
+      post: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984/1
+      copy: 
+        https://teamoverpowered.com/forever/news/wow-forever-december-14-15-healer-buffs-warrior-tuning-raid-loot-update/
+      quote: Penance base healing increased by 100%.
+      grade: A
+    confidence: 0.9
+    impact: low
+    patch:
+      - op: calendar_set
+        id: class-tuning-2026-12-15
+        field: name
+        value: 'Class tuning: Paladin, Priest and Shaman healing buffs, Warrior tuning'
+      - op: calendar_set
+        id: class-tuning-2026-12-15
+        field: notes
+        value: 'Forum post 2447984 (Dec 12), at the weekly reset. Priest: Soul Warding discount on Power Word: Shield 15%
+          to 60%, Penance base healing +100%, Power Infusion also on the Priest and on Power Word: Shield. Small: healer mana
+          potions, warrior Strength and Agility elixirs.'
+    type: external
+    status: pending
+    id: R20261214-0945-03
+  - title: 'Moving gold to the alt: by mail only, never through an overpriced auction (economy holds are being reported)'
+    summary: "A player thread of Dec 11 on Blizzard's forums reports a Temporary Economy Hold (trade, mail and auction house
+      locked until Dec 14) after moving 25g to a relative by buying a cheap item at an inflated price on the auction house;
+      other players note that this is the gold sellers' usual method, which is what the hold heuristic looks for. No Blizzard
+      reply (grade C). Blizzard's own description of the holds (Oct 14, in forever.md) fits it. Two more player threads report
+      auction house money missing: a bid that vanished with neither the item nor the outbid gold returned (EU, Dec 1 to Dec
+      13, no fix posted) and sales marked \"awaiting deposit to mailbox\" that never arrived (US, Dec 12). Nothing to change
+      in config: accepting records the caution, so the plan and Nixxle never suggest moving gold between his characters through
+      an auction, and wagers stay on buyouts, not bids. A hold during the epic mount saving would freeze his trading for days."
+    evidence:
+      hold_thread: 
+        https://us.forums.blizzard.com/en/wow/t/wow-forever-temporary-economy-hold-%E2%80%93-25g-family-gift-triggered-restriction/2447154
+      bid_thread: https://eu.forums.blizzard.com/en/wow/t/auction-house-bidding-in-wow-forever-high-priority-bug/647233
+      mail_thread: https://us.forums.blizzard.com/en/wow/t/auction-house-mail-glitch/2448148
+      holds_official: 
+        https://www.warcrafttavern.com/forever/news/blizzard-intensifies-their-battle-against-gold-buying-in-wow-forever/
+      grade: C (player reports), A (the hold system itself)
+    confidence: 0.4
+    impact: low
+    patch:
+      - op: note
+        text: move gold between his own characters by mail, never by an overpriced auction (economy hold risk); buyouts,
+          not bids (bid refunds reported lost, Dec 2026)
+    type: external
+    status: pending
+    id: R20261214-0945-04
+  - title: 'Raid unlock timing: the run-up starts about 10 days out, peaks on the unlock night, and the spike is over in 3
+      days'
+    summary: "On all seven houses the raid consumables of the Dec 9 unlock rose from about day -7 (the kit +23% against the
+      control), most of it in the last two days, and peaked in the 24 hours after the unlock (day 0 on 7 of 7 houses for the
+      kit, 5 of 7 for raid_consumable), not the day before. The kit's dearest hours were the morning of the unlock and the
+      first two raid evenings: a plateau from Dec 8 evening to Dec 11 evening, then the Dec 11 hotfix. With that step taken
+      out, the fitted profile (the prior's own shape) gives lead 10-12 days, peak +0.5 days and a decay of 1-3 days to a level
+      that held through day 4 (persist 0.37-0.61 by tag, about 0.5 once the -4%/week tag drift is counted). The prior's 21-day
+      decay cannot fit: to fall from the peak to day 3 along a 21-day line the persist would have to be -1 to -3. Sizes stay.
+      Accepting moves lead_days 14 to 10, peak_days -1 to 0 and decay_days 21 to 3 for the six raid role tags, so a forecast
+      made a week out expects most of the bump in the last three days and none of it two weeks after."
+    evidence:
+      script: research/studies/raid_unlock_event.py
+      houses: 7
+      fit_lead_days_median:
+        raid_consumable: 12
+        raid_melee: 12
+        raid_caster: 12
+        raid_healer: 5
+        raid_tank: 6
+        raid_hunter: 5
+      fit_peak_days_median:
+        raid_consumable: 0.5
+        raid_melee: -0.5
+        raid_caster: 0.5
+        raid_healer: 0.5
+      fit_decay_days_median:
+        raid_consumable: 2
+        raid_melee: 2
+        raid_caster: 1
+        raid_healer: 2
+        raid_tank: 3
+      fit_persist_median:
+        raid_consumable: 0.37
+        raid_melee: 0.57
+        raid_caster: 0.51
+        raid_healer: 0.61
+      raid_consumable_peak_bin_by_house: -1, 0, -1, 0, 0, 0, 0
+      kit_peak_bin_by_house: 0 on all 7
+      run_up_start_bin_kit_by_house: -8, -5, -8, -2, -1, 0, -5
+      persist_needed_with_21_day_decay: -3.3
+    confidence: 0.5
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_consumable.lead_days
+        value: 10
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_consumable.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_consumable.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_melee.lead_days
+        value: 10
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_melee.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_melee.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_caster.lead_days
+        value: 10
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_caster.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_caster.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_healer.lead_days
+        value: 10
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_healer.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_healer.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_tank.lead_days
+        value: 10
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_tank.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_tank.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_hunter.lead_days
+        value: 10
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_hunter.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_hunter.decay_days
+        value: 3
+        old: 21
+    type: external
+    status: pending
+    id: R20261214-0945-05
+  - title: 'Raid unlock size: healer consumables ran about +60%, not the +32% the prior expects (a lean, not a correction)'
+    summary: "Against the control, the healer goods (19 a house: mana potions, Mageblood, Cleric's Elixir, Sage's Tea, mana
+      oils) peaked at +68% (90% interval with the design effect +46% to +94%; above +26% on 7 of 7 houses) and fitted a runup
+      of 0.46 with the hotfix step out (0.22 to 0.70) against the prior's 0.28. The prior sits inside that interval at its
+      low edge, and this is one event, so the proposal goes halfway in log: 0.28 to 0.37. The other role tags measured inside
+      their intervals (consumable 0.33, melee 0.23, caster 0.25, tank 0.30, hunter 0.15 with -0.03 to 0.33 around the prior's
+      0.25) and stay."
+    evidence:
+      raid_healer_runup_fit:
+        mean: 0.46
+        lo90_deff: 0.22
+        hi90_deff: 0.7
+        n_eff: 6.4
+      raid_healer_peak_by_house_pct: +99, +100, +72, +26, +104, +45, +50
+    confidence: 0.3
+    impact: low
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_healer.runup
+        value: 0.37
+        old: 0.28
+    type: external
+    status: pending
+    id: R20261214-0945-06
+  - title: Fire resistance was front-run and gone by day 3; the minor resistances ran +100% to +200% and kept half
+    summary: "Greater Fire Protection Potion was +29% a week before the unlock (day -7, 7 houses), +25% on the day and +1%
+      by day 2: the Onyxia stock was built early and sold into, as patterns.md 4 says stockpilers do. The resist_fire tag
+      (20 goods, many of them herbs that also carry raid tags) peaked +62% and was -2% by day 3: fitted persist 0.04 against
+      the prior's 0.40. The frost, nature, shadow and arcane goods (Greater Protection Potions and their inputs, 3-8 a house)
+      peaked +100% to +200% on day 0 and were still +43% to +96% on day 4.5; the prior gave them +5% (a boss that needs them
+      was not known; the Hyjal and Barrow Deeps fights evidently use them). For the next raid the resistance it needs is unknown
+      until datamined, so the runup is set well below this event's 0.70-1.07, at 0.35, with a wide sd. Accepting changes resist_fire's
+      persist, peak and decay, and the four minor tags' runup, lead, peak, decay and sd."
+    evidence:
+      greater_fire_protection_path_pct:
+        day_-7: 29
+        day_-3: 25
+        day_-1: 24
+        day_0: 25
+        day_1: 4
+        day_2: 1
+        day_3: 1
+      resist_fire_fit:
+        runup: 0.45
+        persist: 0.04
+        at_day_4_5_pct: -2
+      minor_runup_fit:
+        frost: 0.7
+        nature: 0.72
+        shadow: 1.07
+        arcane: 0.8
+      minor_at_day_4_5_pct:
+        frost: 56
+        nature: 43
+        shadow: 96
+        arcane: 185
+      goods_per_house:
+        frost: 8
+        nature: 8
+        shadow: 8
+        arcane: 3
+    confidence: 0.4
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_fire.persist
+        value: 0.05
+        old: 0.4
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_fire.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_fire.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_frost
+        value:
+          runup: 0.35
+          lead_days: 10
+          peak_days: 0
+          persist: 0.5
+          decay_days: 7
+          sd: 0.5
+          confidence: 0.25
+        old:
+          runup: 0.05
+          lead_days: 7
+          peak_days: 3
+          persist: 0.5
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.2
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_nature
+        value:
+          runup: 0.35
+          lead_days: 10
+          peak_days: 0
+          persist: 0.5
+          decay_days: 7
+          sd: 0.5
+          confidence: 0.25
+        old:
+          runup: 0.05
+          lead_days: 7
+          peak_days: 3
+          persist: 0.5
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.2
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_shadow
+        value:
+          runup: 0.35
+          lead_days: 10
+          peak_days: 0
+          persist: 0.5
+          decay_days: 7
+          sd: 0.5
+          confidence: 0.25
+        old:
+          runup: 0.05
+          lead_days: 7
+          peak_days: 3
+          persist: 0.5
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.2
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_arcane
+        value:
+          runup: 0.35
+          lead_days: 10
+          peak_days: 0
+          persist: 0.5
+          decay_days: 7
+          sd: 0.5
+          confidence: 0.25
+        old:
+          runup: 0.05
+          lead_days: 7
+          peak_days: 3
+          persist: 0.5
+          decay_days: 21
+          sd: 0.3
+          confidence: 0.2
+    type: external
+    status: pending
+    id: R20261214-0945-07
+  - title: Pre-raid BoE gear fell about a third at the unlock instead of getting a last bump
+    summary: "The 89 pre_raid_bis goods a house (gear, one listing at a time) never rose: they were already slipping a week
+      before the unlock (their highest day was day -7 on 7 of 7 houses) and were 34% below the control on day 3 (fit -0.34,
+      interval -0.52 to -0.15). The tag's drift (-5% a week) explains about -0.10 of that over the 15 days; the rest, about
+      -0.24, is the unlock (raid loot replacing them, and bind-on-pickup loot limited to the players present from Dec 7).
+      Accepting replaces the +6% bump and its slow -9% tail with an -18% slide from day -7 to day 3 that stays. The raid items
+      update of Dec 14 (raid drops reworked) may push the same way; it is after this window."
+    evidence:
+      pre_raid_bis_fit:
+        runup: -0.34
+        lo90: -0.52
+        hi90: -0.15
+        at_day_4_5_pct: -36
+      peak_bin_by_house: -6, -7, -7, -7, -7, -6, -7
+      drift_part_log: -0.1
+    confidence: 0.45
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.pre_raid_bis
+        value:
+          runup: -0.2
+          lead_days: 10
+          peak_days: 3
+          persist: 1.0
+          decay_days: 7
+          sd: 0.2
+          confidence: 0.35
+        old:
+          runup: 0.06
+          lead_days: 10
+          peak_days: -2
+          persist: -1.5
+          decay_days: 45
+          sd: 0.2
+          confidence: 0.3
+    type: external
+    status: pending
+    id: R20261214-0945-08
+  - title: 'Crafting and gathering tags at the unlock: herbs ran far above their prior, endgame crafting kept nothing, elementals
+      fell'
+    summary: "farm_herb (39 herbs a house) peaked +69% on day 0 (+53% to +86%; houses 0.32 correlated, so about 2.4 effective
+      houses) and fitted 0.50 against 0.08; herbs the Dec 8 and Dec 11 hotfixes did not name ran +56%, above the raid consumables
+      made from them (+27%). Raised to 0.35 (halfway in log, below the interval) with the raid timing. endgame_crafting fitted
+      its runup (0.11 against 0.08) but kept none of it by day 3 (persist -0.04 against 0.60; the Dec 14 priors retro found
+      this bump hurt). enchanting_mat ran +33% at day 0 and kept about half (fit 0.24, persist 0.58, decay 7) against 0.15
+      peaking day 2 with a 28-day tail; inside it, shards and Nexus Crystal fell 15-32% from the unlock (new supply from disenchanted
+      raid loot) while essences held. farm_elemental peaked +15% on day -6 and was -6% by day 3 (Elemental Fire -48%, Essence
+      of Water -32%): fit 0.01 (-0.14 to 0.16) against 0.10, set to 0. hyjal_raid (6 goods, mostly the four Hyjal herbs) was
+      +80% on day 0 and +50% on day 4.5: the prior's peak on day 14 did not come first; peak moved to 0 with a 7-day decay
+      (re-read after Dec 23 for a second wave). Accepting applies all of these."
+    evidence:
+      farm_herb_fit:
+        runup: 0.5
+        lo90: 0.41
+        hi90: 0.59
+        n_eff: 2.4
+        persist: 0.43
+      endgame_crafting_fit:
+        runup: 0.11
+        lo90: 0.06
+        hi90: 0.16
+        persist: -0.04
+      enchanting_mat_fit:
+        runup: 0.24
+        lo90: 0.16
+        hi90: 0.33
+        lead: 6
+        peak: 0
+        decay: 7
+        persist: 0.58
+      farm_elemental_fit:
+        runup: 0.01
+        lo90: -0.14
+        hi90: 0.16
+      hyjal_raid_fit:
+        runup: 0.59
+        lo90: 0.29
+        hi90: 0.89
+        peak: 0.0
+        at_day_4_5_pct: 50
+      shards_day3_pct:
+        large_brilliant: -32
+        nexus: -14
+    confidence: 0.4
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_herb.runup
+        value: 0.35
+        old: 0.08
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_herb.peak_days
+        value: 0
+        old: -1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_herb.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.endgame_crafting.persist
+        value: 0.0
+        old: 0.6
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.endgame_crafting.decay_days
+        value: 3
+        old: 21
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.enchanting_mat
+        value:
+          runup: 0.2
+          lead_days: 6
+          peak_days: 0
+          persist: 0.6
+          decay_days: 7
+          sd: 0.15
+          confidence: 0.35
+        old:
+          runup: 0.15
+          lead_days: 10
+          peak_days: 2
+          persist: 0.7
+          decay_days: 28
+          sd: 0.15
+          confidence: 0.35
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_elemental.runup
+        value: 0.0
+        old: 0.1
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.hyjal_raid.peak_days
+        value: 0
+        old: 14
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.hyjal_raid.decay_days
+        value: 7
+        old: 28
+    type: external
+    status: pending
+    id: R20261214-0945-09
