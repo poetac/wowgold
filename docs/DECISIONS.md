@@ -1152,3 +1152,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Two tables the coach page did not carry**: the priest's trainer ranks 46 to 60 (method.gg, Forever prices; the
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
+
+## 2026-12-14: the record reads v3 and the card factory runs weekly from Jan 11; only placed cards are wagers
+- **Weekly factory cards (decision card, Dec 14; his first tap was a mis-click he corrected in words).** Yes:
+  `RECORD_RULES = "v3"` (research/predictions/README.md rule 12) and `wowgold predict factory` each week from the
+  period of Jan 11, 2027, run by a scheduled session every Tuesday. The factory's record could give a first verdict
+  around late May 2027; the hand-written cards are still graded one by one and their own record reads NOT YET for
+  years. Before any factory card, the herbs left factory.yaml's goods (he dropped Herbalism for Enchanting, Dec 14).
+- **Only the cards he placed are play-money wagers (decision card, Dec 14).** `capital.link: placed_only`: a buy is
+  a wager only when he placed a card for it (Place in the addon or ✅ on Discord); any other buy, like the Dec 13
+  feathers, is a plain purchase. That frees about 4g 45s of the 5g to be staked again. His own Nov 28 rule: a wager is
+  a purchase plus the card he placed.

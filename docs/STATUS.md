@@ -84,6 +84,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, morning: round 13, two engines tested, two decisions in (owner's yes on the record and the wagers)
+- **His two answers** (docs/DECISIONS.md): `RECORD_RULES = "v3"` with weekly factory cards from the period of Jan 11
+  (a scheduled session each Tuesday from Jan 12; factory.yaml lost the herbs before any card), and
+  `capital.link: placed_only` (only cards he placed are wagers; about 4g 45s of the 5g can be staked again).
+- **Step engine (research/studies/2026-12-14-step-engine.md): no.** A changepoint forecaster beat no change by only
+  2-4% on the final week and failed the pre-registered rule; v2 and v3 beat no change by 12-15% at +1 and +3 days.
+  The lifecycle study's "no change is best" holds for baskets over weeks, not for one good a few days out.
+- **Interval widths (research/studies/2026-12-14-interval-widths.md): study only.** The live engine's 80% band is
+  about right on average (77-79% in the raid week); its 50% band is too wide and its 95% band too narrow, gear's
+  bands too wide, consumables' and event goods' too narrow. A calibration layer cut WIS by under 1% but did not help
+  the 80% band in the raid week, so nothing changed in src. Its table of widths for new cards is in the study.
+
 ### Dec 14, morning: round 12, the long view (owner: "keep going - i want more and deeper and better")
 - **Lifecycle curves** (`research/studies/2026-12-14-lifecycle-curves.md`): after the launch shake-out (Nov 4 to
   about Nov 25) prices move in steps (the raid week, the hotfixes), not drifts; out of sample no change was best or
