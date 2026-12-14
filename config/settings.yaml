@@ -144,6 +144,10 @@ capital:
     prior_weight_days: 7        # the prior counts as a week of synced days
     days_per_level: 4           # a guess for 37-40 at ~10 minutes a day plus quests on walks; his levels replace it
     level_spread: 0.4           # log-normal spread of his levelling pace (P10-P90 about x0.6 to x1.7)
+  # Which purchases are play-money wagers (ledger.link_mode). placed_only: only a buy he placed a card for (Place
+  # in the addon or ✅ on Discord); any other buy is a plain purchase. Owner, Dec 14, 2026 (decision card; his own
+  # Nov 28 rule: a wager is a purchase plus the card he placed). Before: "window", any buy within 72 h of a card.
+  link: placed_only
   # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
   play_money:
     enabled: true

@@ -15,6 +15,7 @@ import pandas as pd
 
 from .ledger import bet_cost as ledger_bet_cost
 from .ledger import exposure as ledger_exposure
+from .ledger import unplaced_words as ledger_unplaced_words
 from .ledger import wager_key as ledger_wager_key
 from . import crosshouse
 from . import riding as riding_mod
@@ -1366,6 +1367,8 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
         lines.append("War Chest opens after riding; the training dummy keeps learning.")
     elif pm.get("budget"):
         lines.append(f"War Chest (play money): {fmt(pm.get('available'))} of {fmt(pm.get('budget'))} free")
+    # capital.link placed_only: buys on a card's tip without Place, which neither the chest nor the cap sees (F21)
+    lines += ledger_unplaced_words((plan.get("war_chest") or {}).get("unplaced"), fmt)
     fields = []
     b = plan.get("sell_batch") or {}
     if plan.get("sell") and b.get("clears", True):

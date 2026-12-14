@@ -9,12 +9,14 @@ Every switch is absent by default and then changes nothing: the defaults are tod
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import datetime, timezone
 
 import pandas as pd
 
 from wowgold import ledger, pipeline
+from wowgold import plan as P
 from wowgold import wagers as W
 from wowgold.config import Settings
 from wowgold.money import fmt
@@ -112,6 +114,76 @@ def test_repeated_buys_on_one_placed_card_are_one_wager_against_the_cap(tmp_path
     row = next(r for r in book if r["item"] == 4589)
     words = ledger.bet_words(row, fmt)
     assert "One wager of 2 buys, 3g 69s 89c in all: " + fmt(26989) + " over the " + fmt(10_000) + " a wager may take." in words
+
+
+# --------------------------------------------------------------------------- F21: bought on a card's tip without Place
+def _unplaced(store, now=NOW, decisions=(PLACED_EGGS,), card_items=None):
+    win, _ = _load(store, decisions=decisions)
+    placed, _ = _load(store, decisions=decisions, link="placed_only", max_per_bet=10_000)
+    return ledger.unplaced_tips(win, placed, now, 7, 10_000, 50_000, card_items), win, placed
+
+
+def test_window_mode_has_no_unplaced_line(tmp_path):
+    store = _store(tmp_path)
+    win, _ = _load(store)
+    # in the window every tip-linked buy is a wager already: nothing is left over, nothing is said
+    assert ledger.unplaced_tips(win, win, NOW, 7, 10_000, 50_000) is None
+    assert ledger.unplaced_words(None, fmt) == []
+
+    class Ctx:
+        window_bets = None
+    assert pipeline.unplaced_line(Ctx()) is None
+    plan = {"capital": {"play_money": {"budget": 50_000, "available": 40_000}}, "next10": {"steps": []},
+            "war_chest": {"budget": 50_000, "staked": 0}}
+    text = P.discord_brief(plan, None)["embeds"][0]["description"]
+    assert "War Chest (play money): 4g of 5g free" in text and "without Place" not in text
+    assert "np" not in _addon_chest(plan)
+
+
+def test_placed_only_lists_the_buys_made_on_a_cards_tip_without_place(tmp_path):
+    store = _store(tmp_path)
+    u, _, placed = _unplaced(store)
+    assert [b["item"] for b in placed] == [6889]
+    assert u["buys"] == 2 and u["cost"] == 16119 + 20870 and u["days"] == 7
+    (g,) = u["cards"]
+    assert g["card"] == "swing:4589:2026-12-10" and g["name"] == "Long Elegant Feather" and g["qty"] == 20
+    assert g["cap"] == 10_000 and g["cap_used"] == 10_000 and g["over_cap"] == 26989 and g["of_budget"] == 0.74
+    # NOW is Dec 14 12:00 UTC: a Place still links the later buy (Dec 13 21:40) until a day after it
+    assert g["place_until"] == _iso(T_FEATHER_2 + 24 * 3600)[:16] + "+00:00"
+    words = ledger.unplaced_words(dict(u, tz="America/Phoenix"), fmt)
+    assert words[0] == ("Bought on a card's tip without Place (last 7 days): 2 buys, 3g 69s 89c. Not counted as "
+                        "wagers: they use none of the War Chest or of the cap on one wager.")
+    assert words[1].startswith("Long Elegant Feather ×20: 3g 69s 89c in 2 buys, card swing:4589:2026-12-10; "
+                               "as one wager 2g 69s 89c over the 1g cap, 74% of the War Chest.")
+    assert "Place on today's card for it before Dec 14, 2:40 pm" in words[1]
+    # no card of the item today, or a day after the last buy: no Place offer, the rest stands
+    u2, _, _ = _unplaced(store, card_items={6889})
+    assert u2["cards"][0]["place_until"] is None and "Place on" not in ledger.unplaced_words(u2, fmt)[1]
+    later = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+    u3, _, _ = _unplaced(store, now=later)
+    assert u3["cards"][0]["place_until"] is None and u3["cost"] == 36989
+    # a week later they are gone from the line; a Place he clicks removes them from it at once
+    assert _unplaced(store, now=datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc))[0] is None
+    placed_feather = {"wager": "swing:4589:2026-12-14", "action": "place", "at": "2026-12-14T11:00:00+00:00",
+                      "source": "addon", "uid": "u2"}
+    assert _unplaced(store, decisions=[PLACED_EGGS, placed_feather])[0] is None
+
+
+def _addon_chest(plan) -> dict:
+    """The War Chest the addon reads (WowGold_Data.lua's plan.wc)."""
+    from wowgold import site
+    from wowgold.luaparse import parse_savedvariables
+    text = site.addon_data(NOW, None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {}, "api")
+    return json.loads(parse_savedvariables(text)["WowGoldDataRaw"])["plan"]["wc"]
+
+
+def test_the_unplaced_line_reaches_the_brief_and_the_addon(tmp_path):
+    u, _, _ = _unplaced(_store(tmp_path))
+    plan = {"capital": {"play_money": {"budget": 50_000, "available": 50_000}}, "next10": {"steps": []},
+            "war_chest": {"budget": 50_000, "staked": 0, "unplaced": dict(u, tz="America/Phoenix")}}
+    text = P.discord_brief(plan, None)["embeds"][0]["description"]
+    assert "Bought on a card's tip without Place (last 7 days): 2 buys, 3g 69s 89c." in text
+    assert _addon_chest(plan)["np"] == {"n": 2, "c": 36989, "d": 7}
 
 
 # ------------------------------------------------------------------------------------------------------------- P2

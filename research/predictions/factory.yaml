@@ -2,7 +2,8 @@
 # Pre-registered: written Dec 15, 2026, before any factory card. `wowgold predict factory --month YYYY-MM` copies this
 # file into research/predictions/factory/<YYYY-MM>/rule.yaml with the month's first card and refuses a different
 # file while that month has cards. A change to this file applies from a month with no cards yet; say why in LOG.md.
-# Not run until the owner says yes to RECORD_RULES "v3" (the factory's cards are read only under v3).
+# The owner said yes to RECORD_RULES "v3" and to this factory on Dec 14, 2026: it runs weekly from the period of
+# Jan 11, 2027 (the factory's cards are read only under v3).
 version: 1
 rule: sell_or_hold            # hold_sell.assess on the base day: the coach's sell-or-hold call, seven Normal houses
 houses: [114]                 # the cards' house (the drift's agreement count reads all seven, as the coach does)
@@ -26,19 +27,8 @@ forecast:
   band_days: 28               # ... over the 28 days to the base day (a band that follows the market's volatility)
   band_min: 0.03
   band_max: 1.0
-goods:                        # hold_sell.GOODS as of Dec 15, 2026: what he gathers (herbs, leathers, fish)
-  - Sungrass
-  - Blindweed
-  - Purple Lotus
-  - Arthas' Tears
-  - Ghost Mushroom
-  - Gromsblood
-  - Golden Sansam
-  - Dreamfoil
-  - Mountain Silversage
-  - Plaguebloom
-  - Icecap
-  - Black Lotus
+goods:                        # what he gathers: hold_sell.GOODS less the herbs (he dropped Herbalism for Enchanting,
+                              # Dec 14, 2026; changed before any factory card, LOG.md)
   - Thick Leather
   - Thick Hide
   - Rugged Leather

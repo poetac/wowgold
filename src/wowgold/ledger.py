@@ -25,6 +25,7 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -872,6 +873,96 @@ def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dic
                 b["wager_cost"], b["wager_buys"] = total, len(bs)
                 if max_per_bet is not None and total > max_per_bet:
                     b["over_cap"] = total - int(max_per_bet)
+    return out
+
+
+PLACE_AFTER_H = 24      # placed_decision: a Place clicked up to a day after a buy still links it
+
+
+def unplaced_tips(window_bets: list[dict], placed_bets: list[dict], now: datetime, days: int = 7,
+                  max_per_bet: int | None = None, budget: int | None = None,
+                  card_items: set[int] | None = None) -> dict | None:
+    """Under capital.link: placed_only, the buys of the last `days` that the 72-hour window would have linked to a card
+    but no card he placed matches (red team Dec 14c, F21): bought on a card's tip without clicking Place. They are
+    plain purchases now, counted nowhere against the 1g a wager may take or the War Chest, so this lists them for him
+    to place or let go. `window_bets`: load_autobets with link="window"; `placed_bets`: the same with "placed_only".
+
+    {days, buys, cost, cards: [{card, kind, item, name, buys, qty, cost, first, last, cap, cap_used, over_cap,
+    of_budget, place_until}]}, one entry per card (the window's link: a re-issued card is one), newest first; None when
+    there are none. `cap_used` / `over_cap`: the part of `max_per_bet` that card's buys would have used as one wager
+    and what they took over it; `of_budget`: their share of `budget`. `place_until`: while the existing Place (the
+    addon's button or ✅ on Discord, on a card of the same item among today's, `card_items`) still links the latest
+    of them (placed_decision: up to a day after a buy); None once that has passed or no card of the item is shown."""
+    placed = {b.get("event_key") for b in placed_bets or [] if b.get("event_key")}
+    end = pd.Timestamp(now)
+    since = end - pd.Timedelta(days=days)
+    groups: dict[str, dict] = {}
+    for b in sorted(window_bets or [], key=lambda b: str(b.get("opened") or "")):
+        at = _ts(b.get("opened"))
+        if b.get("event_key") in placed or at is None or at < since or at > end:
+            continue
+        cost = (int(round(float(b["cost"]))) if b.get("cost") is not None
+                else int(b.get("entry", 0) or 0) * int(b.get("qty") or 0))
+        key = wager_key(b.get("suggestion")) or f"item:{b.get('item')}"
+        g = groups.setdefault(key, {"card": "", "kind": b.get("kind"), "item": b.get("item"), "name": b.get("name"),
+                                    "buys": 0, "qty": 0, "cost": 0, "first": at.isoformat(timespec="minutes")})
+        g["buys"] += 1
+        g["qty"] += int(b.get("qty") or 0)
+        g["cost"] += cost
+        g["last"] = at.isoformat(timespec="minutes")
+        g["card"] = str(b.get("suggestion") or "")            # the newest card it was linked to
+    if not groups:
+        return None
+    cards = []
+    for g in groups.values():
+        if max_per_bet:
+            g["cap"] = int(max_per_bet)
+            g["cap_used"], g["over_cap"] = min(g["cost"], g["cap"]), max(0, g["cost"] - g["cap"])
+        if budget:
+            g["of_budget"] = round(g["cost"] / int(budget), 3)
+        until = _ts(g["last"]) + pd.Timedelta(hours=PLACE_AFTER_H)
+        shown = card_items is None or int(g.get("item") or 0) in card_items
+        g["place_until"] = until.isoformat(timespec="minutes") if until > end and shown else None
+        cards.append(g)
+    cards.sort(key=lambda g: g["last"], reverse=True)
+    return {"days": days, "buys": sum(g["buys"] for g in cards), "cost": sum(g["cost"] for g in cards), "cards": cards}
+
+
+def unplaced_words(u: dict | None, fmt, when=None) -> list[str]:
+    """The War Chest's line about buys made on a card's tip without Place (unplaced_tips) in words: a head line, then
+    one line per card. `when(iso)` writes a time in the owner's zone (default: the UTC minute as it is)."""
+    if not u or not u.get("cards"):
+        return []
+    if when is None:
+        tz = u.get("tz")
+
+        def when(v) -> str:      # the owner's time when the line carries his zone, else UTC
+            t = _ts(v)
+            if t is None:
+                return str(v)
+            try:
+                t = t.tz_convert(ZoneInfo(tz)) if tz else t
+            except (KeyError, ValueError):
+                tz_label = " UTC"
+            else:
+                tz_label = "" if tz else " UTC"
+            return t.strftime("%b %d, %I:%M %p").replace(" 0", " ").replace("AM", "am").replace("PM", "pm") + tz_label
+    n = u["buys"]
+    out = [f"Bought on a card's tip without Place (last {u['days']} days): {n} buy{'s' if n != 1 else ''}, "
+           f"{exact_money(u['cost'])}. Not counted as wagers: they use none of the War Chest or of the cap on one wager."]
+    for g in u["cards"]:
+        s = (f"{g.get('name') or 'item ' + str(g.get('item'))} ×{g['qty']}: {exact_money(g['cost'])} in {g['buys']} "
+             f"buy{'s' if g['buys'] != 1 else ''}, card {g['card']}")
+        if g.get("cap"):
+            s += (f"; as one wager {exact_money(g['over_cap'])} over the {fmt(g['cap'])} cap" if g.get("over_cap")
+                  else f"; as one wager {fmt(g['cap_used'])} of the {fmt(g['cap'])} cap")
+        if g.get("of_budget") is not None:
+            s += f", {round(g['of_budget'] * 100)}% of the War Chest"
+        s += "."
+        if g.get("place_until"):
+            s += (f" Place on today's card for it before {when(g['place_until'])} makes the buys of the day before "
+                  "your click a wager; otherwise they stay plain purchases.")
+        out.append(s)
     return out
 
 

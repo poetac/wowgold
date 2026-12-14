@@ -50,7 +50,9 @@ def run(tmp: Path, store, now="2026-12-15T12:00", month="2026-12", rule=None):
 
 def test_the_committed_rule_is_sound_and_its_grid_keeps_each_week_to_itself():
     rule, h = fa.load_rule(REPO / "research" / "predictions" / "factory.yaml")
-    assert len(h) == 64 and rule["goods"] == [g for v in HS.GOODS.values() for g in v]
+    # what he gathers: the herbs left on Dec 14, 2026 (Herbalism dropped for Enchanting), before any factory card
+    kept, _ = HS.goods_for(["Skinning", "Fishing"])
+    assert len(h) == 64 and rule["goods"] == [g for v in kept.values() for g in v]
     starts = fa.periods(rule, "2027-01")
     assert [d.isoformat() for d in starts] == ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]
     spans = [(fa.windows(rule, d)["base"][0], fa.windows(rule, d)["target"][1]) for d in starts]

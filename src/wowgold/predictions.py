@@ -69,8 +69,9 @@ MIN_CLUSTERS = 16      # no record verdict but NOT YET before this many independ
 # a market day, whatever their goods and houses (every house and good moves with the game and the calendar, and a
 # log change is the sum of the days between its windows); and the card factory's cards (`source: factory`,
 # research/predictions/factory.yaml) are a record of their own beside the hand-written cards'. No card's grade
-# depends on the rules: only `skill_vote`, `clusters` and `record` read them. Saying yes to v3 is this one line.
-RECORD_RULES = "v1"
+# depends on the rules: only `skill_vote`, `clusters` and `record` read them. The owner said yes to v3 and to the
+# weekly factory cards from Jan 11, 2027 (Dec 14, 2026, docs/DECISIONS.md); v1 and v2 stay readable by name.
+RECORD_RULES = "v3"
 RECORD_RULE_SETS = ("v1", "v2", "v3")
 TRACKS = ("hand", "factory")   # v3's two records; v1 and v2 read the hand-written cards only
 SPAN_PAD_DAYS = 7              # a score file without `span` (none is written before v3): the target's end + this

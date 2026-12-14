@@ -1,0 +1,42 @@
+# External findings of the step-engine study of Dec 14, 2026 (research/studies/2026-12-14-step-engine.md, script
+# research/studies/step_engine.py). Read by `wowgold research run --trigger session --external <this file>`.
+# Every number is measured on Forever's own seven Normal houses: 16 daily origins (Nov 28 to Dec 12) of the hourly
+# archives and the data branch's later rows, about 1,150 tracked goods a house, the actual = the median mkt within
+# 3 hours of the target. WIS on log prices (backtest.wis); "inside" = the share of outcomes in the 10-90 band.
+# The step engine failed its pre-registered rule, so nothing is proposed for the settings: this is a note.
+
+- title: 'Step-aware forecaster: 2-4% better than no change, 10-13% worse than v2/v3; not added. Keep v2 live and v3 as the shadow'
+  summary: 'The lifecycle study found that prices move in steps and that no change was the best long-run shape for
+    most baskets. A forecaster built on that (the level since each good''s last detected shift, half way to no
+    change; a band from the regime''s noise plus a step arriving at the house''s own step rate, raised 3x over a
+    scheduled event''s days) was raced against no change, legacy, v2 and v3 on all seven houses at +1, +3, +7 and +14
+    days. It failed the rule set before the test: on the test split (houses 114, 117, 120, 124, targets to Dec 7)
+    its WIS was 1.023, 0.991 and 0.981 of no change''s at +1, +3 and +7 days, no interval clear of zero, and its band
+    held 63%, 72% and 56% (80% wanted). On the held-out final week (Dec 8-13, the raid unlock and two hotfixes) it was
+    0.979, 0.963 and 0.966 of no change, inside 74-79%. v2 and v3 beat no change by far more in both: v3 0.854, 0.871,
+    0.872 on test and 0.845, 0.853, 0.923 on the final week, at 76-82% inside (v3 on every house; v2 and v3 on every
+    target day of the final week).
+    So the lifecycle study''s "no change was best" holds for baskets over weeks against drift shapes. It does not
+    make no change, or a level-since-the-last-step, a better 1-14 day forecast than the engines already running. One
+    lead: the calendar bump took the step engine''s +1-day coverage in the raid week from 63% to 74% at no cost in
+    WIS. That is one event; worth re-checking at Winter Veil before it becomes a v3 option. Accepting records this
+    reading and changes nothing; ignoring changes nothing.'
+  evidence:
+    script: research/studies/step_engine.py --stage final
+    houses: [114, 111, 113, 116, 117, 120, 124]
+    origins_per_house: 16
+    test_wis_ratio_to_no_change: {step: {h1: 1.023, h3: 0.991, h7: 0.981}, v2: {h1: 0.872, h3: 0.880, h7: 0.871},
+                                  v3: {h1: 0.854, h3: 0.871, h7: 0.872}, legacy: {h1: 0.998, h3: 0.987, h7: 0.918}}
+    test_inside: {step: {h1: 0.63, h3: 0.72, h7: 0.56}, no_change: {h1: 0.82, h3: 0.84, h7: 0.94},
+                  v3: {h1: 0.82, h3: 0.82, h7: 0.81}}
+    test_step_minus_no_change_90pct: {h1: [-0.0167, 0.0280], h3: [-0.0524, 0.0475], h7: one block}
+    final_week_wis_ratio_to_no_change: {step: {h1: 0.979, h3: 0.963, h7: 0.966, h14: 0.956},
+                                        v3: {h1: 0.845, h3: 0.853, h7: 0.923, h14: 0.840}}
+    final_week_inside: {step: {h1: 0.74, h3: 0.79, h7: 0.78, h14: 0.52}, v3: {h1: 0.77, h3: 0.77, h7: 0.76, h14: 0.79}}
+    event_bump_final_week_h1: {inside_with: 0.74, inside_without: 0.63, wis_ratio_with: 0.979, wis_ratio_without: 1.002}
+    rule: '(a) failed, (b) failed, (c) passed: not better'
+  confidence: 0.6
+  impact: review
+  patch:
+    - op: note
+      text: 'research/studies/2026-12-14-step-engine.md: no step engine; v2 live and v3 shadow stay'

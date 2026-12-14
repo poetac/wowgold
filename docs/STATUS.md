@@ -95,6 +95,57 @@ and skill (40g, 230, owner approved via PR 87) live in `config/settings.yaml`, r
 lands Dec 23 to 31 on his own XP record (Dec 22-25 needs 30-40 hours at a guide's rate); PR 81's Jan 21 mount date
 is a scenario resting on 23 unmeasured dungeon hours a week and a flat Mooncloth price. Asks for PRs 78, 80, 81, 87
 are in the note.
+### Dec 14, morning: round 16, buys without Place on the War Chest, and the night-gap sales rate
+- **War Chest (red team F21):** under `placed_only`, buys made on a card's tip without Place now get their own line
+  (dashboard, morning brief, Discord status, the addon's minimap tooltip): what he paid, the card, how far over the 1g
+  cap it would have been. On real data: Long Elegant Feather x20, 3g 69s 89c in 2 buys on Dec 13, not counted as
+  wagers. A Place on a card of the same item within 24 hours still links a buy (the existing flow; no new action).
+- **Gap-aware sales (research/studies/2026-12-14-gap-aware-sales.md): not adopted.** A lost night reads high because
+  the measured hours' rate is spread evenly over the day, and 3-9 am Phoenix is the quietest stretch. An hour-of-day
+  profile fixes house and tier totals (Dec 13's +11% to 0%) but makes single slow goods slightly noisier, so it
+  failed its pre-registered rule. Keeping one collection run inside the night fixes it for every good; the
+  consumers of sales read 7-day windows, which shrink one lost night to about 1.5%.
+
+### Dec 14, morning: round 15, where the live forecast's error sits, and a red team of rounds 13-14
+- **v2 error anatomy (research/studies/2026-12-14-v2-error-anatomy.md): no single fix, the band is what's left.**
+  47% of v2's WIS is the median's miss (about 70% of that is noise no forecast can reach), 29% band width, 24%
+  misses outside the band. No slice holds more than 4.4% of the error. Three pre-registered fixes (blend toward no
+  change, a volatility-scaled band, a band by kind) each failed the rule on held-out days. The band that follows a
+  good's own volatility is what v3 already does, so the finding is to run v3 as the shadow (`forecast.shadow: v3`;
+  today `v2`, which runs nothing): research update 20261214-1514, for his decision.
+- **Red team (research/studies/REDTEAM-2026-12-14c.md): 23 findings, no verdict changes.** Fixed: a 3-hour look-ahead
+  in the step study's calibrations (v3 moved by 0.002 or less), wording in three write-ups. `placed_only` checked end
+  to end: the War Chest goes from 0 of 5g free to 5g of 5g. For Jan 7: the Winter Veil test's base is stale (Small
+  Egg was already +0.27 above it by Dec 13), so read each good against its Dec 13 level before the headline. Open:
+  buys made from a card without Place now count nowhere against the 1g cap (F21, a War Chest line suggested); the
+  factory must not run between Jan 5 and Jan 6 22:00 UTC or it freezes Jan 4 cards (F22; the scheduled run is Tuesdays
+  from Jan 12, after that window).
+
+### Dec 14, morning: round 14, a test frozen before Winter Veil and the cost of the Mac's sleep
+- **Winter Veil (research/studies/2026-12-14-winter-veil-preregistration.md): frozen at 14:46 UTC, a day before the
+  holiday opens.** The priors' moves for Small Egg, Ice Cold Milk and the raid basket against no change and a
+  no-Winter-Veil engine, on all seven Normal houses, base Dec 10-13, windows Dec 16-19 and Dec 22-26 deciding, with
+  an analyst's column beside it. Score once on or after Jan 7, 2027 (`winter_veil_test.py --score`; a scheduled
+  session does it). Seen while freezing: `winter_veil_cooking`'s run-up is 0 in config/priors.yaml, so Small Egg's
+  move comes from the holiday tag alone; left as it is, for the test to judge.
+- **Collection gaps (research/studies/2026-12-14-collection-gaps.md): prices are fine, sales are not.** A gappy
+  day's `min_med` is off about 3% (bias +0.4%), an eighth of a normal day's move; the cards' 18-hour valid-day rule
+  drops more truth than it saves (dropping a gappy day moves a 3-day window 12-15%, keeping it under 1%). A night
+  gap over 6 hours makes sales per day read 9-14% high; one or two collection runs inside the night fix most of it.
+  Three findings for his decision, no code changed.
+
+### Dec 14, morning: round 13, two engines tested, two decisions in (owner's yes on the record and the wagers)
+- **His two answers** (docs/DECISIONS.md): `RECORD_RULES = "v3"` with weekly factory cards from the period of Jan 11
+  (a scheduled session each Tuesday from Jan 12; factory.yaml lost the herbs before any card), and
+  `capital.link: placed_only` (only cards he placed are wagers; about 4g 45s of the 5g can be staked again).
+- **Step engine (research/studies/2026-12-14-step-engine.md): no.** A changepoint forecaster beat no change by only
+  2-4% on the final week and failed the pre-registered rule; v2 and v3 beat no change by 12-15% at +1 and +3 days.
+  The lifecycle study's "no change is best" holds for baskets over weeks, not for one good a few days out.
+- **Interval widths (research/studies/2026-12-14-interval-widths.md): study only.** The live engine's 80% band is
+  about right on average (77-79% in the raid week); its 50% band is too wide and its 95% band too narrow, gear's
+  bands too wide, consumables' and event goods' too narrow. A calibration layer cut WIS by under 1% but did not help
+  the 80% band in the raid week, so nothing changed in src. Its table of widths for new cards is in the study.
+
 ### Dec 14, night: Tailoring re-priced from Forever's recipe table; the trigger is 40g, not 135g
 `research/tailoring-2026-12-14/`: Forever's whole Tailoring list (Wowhead's Forever spell data: colours, reagents,
 fees), house 114's Dec 11-13 prices, Forever's merchant prices for the crafted pieces and Forever's observed disenchant
