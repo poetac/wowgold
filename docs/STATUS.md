@@ -97,6 +97,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, day: consumables for a Holy priest, checked against his own buffs (owner: "not list anything i wouldn't ever use")
+- `research/coach-2026-12-14/priest-consumables.md`: Forever's stacking rules (an elixir adds nothing to a stat that
+  Fortitude, Divine Spirit or Arcane Intellect already gives; food, alcohol and Blasted Lands buffs do stack), the
+  Forever tooltips of every healer good, what is left out and why, and prices on 114. Blizzard's Dec 11 hotfix
+  (opened this time) confirms stat elixirs last 1 hour.
+- Raid list (`config/shopping.yaml`): out Elixir of the Sages, Major Mender's Potion, Magic Resistance Potion; in
+  Elixir of the Whale for its crit. The owner's readable version is his Claude Doc "Consumables for a Holy priest".
+- Open: no Blizzard post states the stacking rules (Wowhead's test plus five guides); Mark of the Wild against an
+  Intellect or Spirit elixir is assumed. A one-minute check in game settles each (the character sheet before and
+  after drinking).
 ### Dec 14, night: the coach as the dashboard's first tab (owner: one place to open while playing)
 A **Coach** tab leads the dashboard and is where the page (and the installed phone app) opens: what to do next, then
 goals and dates, then the coach's deeper sections folded (docs/DESIGN.md, "The Coach tab"). `coach_site.py` writes
