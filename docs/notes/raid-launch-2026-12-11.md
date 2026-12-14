@@ -76,3 +76,26 @@ Mount first still holds: Edgarr has about 59g of the 90g for riding, so nothing 
 ## When to read again
 The Dec 16 raid study scores E1 and H10; C2's weekly readings (Sundays) say how fast the lift fades, which sets
 whether Jan 8 to 11 really is the buying window.
+
+## Dec 14: what raiders use, and the shopping list
+_Owner, Dec 14: "add whatever potions people are actually using in the raids - there are plenty of reports online
+now"._
+
+**What the reports say** (Blizzard's Forever forums, Dec 10 to 13): healers run out of mana on Barrow Deeps and
+Hyjal even "slamming mana pots and runes on CD"; "full consumes" are called the norm, and one guild put Chillhowl at
+about 200g a player. Blizzard cut boss health and damage 10-30% across both raids on Dec 10 ("many of the early
+bosses ... simply do too much damage"). Guides updated Dec 13 (Wowhead, conquestcapped, talentsforever) give the
+same healer bag as the list: Greater Mageblood, Greater Cleric's, Sage's Tea, Lesser Mana Oil, Major Mana Potion,
+Dark Rune, with Flask of Distilled Wisdom optional; protection potions for a boss's damage school. Market sales a day
+on house 114 (24 h to 07:29 UTC Dec 14) agree: Major Healing Potion 4,800, Major Mana 3,100, Greater Mageblood 2,600,
+Superior Mana 2,600, Dark Rune 1,900; Major Mender's Potion only 80 (Wowhead: weaker than a mana potion for most
+healers). One site says a Dec 11 hotfix made 30-minute elixirs last an hour; Blizzard's hotfix posts don't say so,
+so the list doesn't count on it.
+
+**Added to `config/shopping.yaml`** (two nights): Superior Mana Potion 6 (core), Dark Rune 4 to 6 (core), Major
+Healing Potion 2, Greater Nature Protection Potion 1 and Greater Frost Protection Potion 1 (extras), Magic Resistance
+Potion 2 for Onyxia. Demonic Rune stays watched (it binds when picked up).
+
+**Prices have already come down** since Dec 11: Major Mana 1g 88s (was 2g 38s), Greater Mageblood 1g 46s (2g 91s),
+Greater Cleric's 95s (2g 49s), Dark Rune 1g 50s (2g 01s). The new core costs about 36g at these prices (the old core
+would be about 28g); the extras about 10g; the Onyxia trip about 4g.
