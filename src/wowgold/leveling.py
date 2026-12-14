@@ -3,8 +3,10 @@
 A route (`config/routes/<profession>.yaml`) lists the steps from skill 1 to a goal recipe, such as Tailoring to
 Mooncloth for the owner's Mage. Each run prices the steps still ahead of the character's synced skill: materials at
 the auction house's lowest listing, NPC goods (threads, dyes) at the vendor's price, and bolts as the raw cloth they
-take. It also prices the goal: what one craft nets after its reagents and the AH cut, and how many crafts (and days,
-given the cooldown) repay the leveling at today's price and at lower prices.
+take. Each crafted piece is sold back to a merchant at the price Forever's client gives (the leveling gear has no
+buyers on the auction house), so a plan reports what it buys, what comes back and the net. It also prices the goal:
+what one craft nets after its reagents and the AH cut, and how many crafts (and days, given the cooldown) repay the
+net cost of the leveling at today's price and at lower prices.
 
 Advice for a human; nothing here buys or crafts anything.
 """
@@ -46,8 +48,12 @@ def _price(name: str, ids: dict[str, int], view: pd.DataFrame | None, vendor: di
 
 
 def plan(route: dict, skill: int | None, view: pd.DataFrame | None, ids: dict[str, int], vendor: dict,
-         cut: float = 0.05) -> dict:
-    """Price the rest of a route from `skill` (None: from the start) and the goal craft's payoff."""
+         cut: float = 0.05, sells: dict[int, int] | None = None) -> dict:
+    """Price the rest of a route from `skill` (None: from the start) and the goal craft's payoff.
+
+    `sells`: merchant price (copper) of each crafted piece, from Forever's client only (Classic's differ: Crimson Silk
+    Pantaloons sell for 24s on Forever, 40s in Classic). A piece with no known price counts as worth nothing."""
+    sells = sells or {}
     start = int(skill or 1)
     bolts = {b: (spec["cloth"], int(spec["qty"])) for b, spec in (route.get("bolts") or {}).items()}
 
@@ -59,7 +65,7 @@ def plan(route: dict, skill: int | None, view: pd.DataFrame | None, ids: dict[st
         return _price(name, ids, view, vendor)
 
     steps, need, made, missing = [], {}, {}, set()
-    cum = 0.0
+    cum = back_total = 0.0
     for lo, hi, recipe, crafts, mats in route["steps"]:
         lo, hi, crafts = int(lo), int(hi), int(crafts)
         if start >= hi:
@@ -78,8 +84,10 @@ def plan(route: dict, skill: int | None, view: pd.DataFrame | None, ids: dict[st
         for m, q in (mats or {}).items():
             need[m] = need.get(m, 0) + float(q) * left
         cum += cost
+        back = 0.0 if recipe in bolts else float(sells.get(ids.get(recipe.lower()), 0) or 0) * left
+        back_total += back
         steps.append({"from": max(lo, start), "to": hi, "recipe": recipe, "crafts": left, "cost": round(cost),
-                      "cum": round(cum), "done": False, "bolt": recipe in bolts})
+                      "back": round(back), "cum": round(cum), "done": False, "bolt": recipe in bolts})
     # bolts made on the way feed later steps; any shortfall is made from raw cloth (no skill, same cloth)
     for b, (cloth, k) in bolts.items():
         short = need.pop(b, 0) - made.get(b, 0)
@@ -92,12 +100,14 @@ def plan(route: dict, skill: int | None, view: pd.DataFrame | None, ids: dict[st
                          "src": src, "cost": round(p * q) if p is not None else None})
     shopping.sort(key=lambda r: -(r["cost"] or 0))
     total = round(sum(r["cost"] or 0 for r in shopping))
+    net = max(0, total - round(back_total))
     return {
         "profession": route["profession"], "character": route.get("character"),
         "character_label": route.get("character_label"), "skill": skill,
         "skill_known": skill is not None, "from": start, "source": route.get("source"), "url": route.get("url"),
         "facts": list(route.get("facts") or []), "steps": steps, "shopping": shopping, "cost_left": total,
-        "missing_prices": sorted(missing), "goal": _goal(route.get("goal") or {}, total, ids, view, vendor, cut),
+        "back_left": round(back_total), "net_left": net,
+        "missing_prices": sorted(missing), "goal": _goal(route.get("goal") or {}, net, ids, view, vendor, cut),
     }
 
 
@@ -147,12 +157,15 @@ def build(routes: list[dict], reach: dict[str, dict], craft_profs: list[str], vi
         n = (m or {}).get("name")
         if n and n.lower() not in ids:
             ids[n.lower()] = int(i)
+    # merchant prices from Forever's own client (its table or his hover), never the Classic dataset's
+    sells = {int(i): int(m["sell"]) for i, m in (meta or {}).items()
+             if m and m.get("sell") and m.get("sell_source") in ("client-db", "addon")}
     out = []
     for r in routes:
         if r["profession"] not in craft_profs:
             continue
         rr = (reach or {}).get(r["profession"]) or {}
-        p = plan(r, rr.get("skill"), view, ids, vendor, cut)
+        p = plan(r, rr.get("skill"), view, ids, vendor, cut, sells)
         p["char_name"] = rr.get("char")
         p["char_level"] = rr.get("level")
         p["blocked"] = blockers(rr.get("skill"), int((r.get("goal") or {}).get("skill") or 0) or None, rr.get("level"))

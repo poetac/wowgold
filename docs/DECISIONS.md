@@ -1163,3 +1163,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   a wager only when he placed a card for it (Place in the addon or ✅ on Discord); any other buy, like the Dec 13
   feathers, is a plain purchase. That frees about 4g 45s of the 5g to be staked again. His own Nov 28 rule: a wager is
   a purchase plus the card he placed.
+
+## 2026-12-14: the coach reads his character instead of asking
+- **Why**: the gear, talent, reputation and profession plans of Dec 14 each had to ask him for facts the client
+  knows. The addon now records them (0.4.0), read only, and the coach's Character section reads them.
+- **Read only, as rule 3 says**: the sheet only asks the client questions; `test_never_acts_in_the_game` now also
+  forbids equipping, learning talents and repairing.
+- **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
+  recipes onto his alt).
+- **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
