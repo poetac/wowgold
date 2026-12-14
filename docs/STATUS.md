@@ -61,6 +61,19 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, morning: tools for the coach (owner: "a long session to further research and improve our tools")
+`wowgold coach` writes one plain page for the long goals (gold and level pace, the epic mount date under three
+income cases, the raid kit's cost and share of income, the Mooncloth cooldown's value, open predictions, the next
+90 days); it has no schedule or Discord yet. The prediction grader gained a `priors` baseline (what the config
+already implies, frozen at freeze), a reference-class spread (`baseline_spread: auto`, too wide while the archive is
+short: see the predictions README), play calls scored in gold against his stated habit, and `predict summary
+--line`. Four more cards frozen (the spring raid run-up, Flask of Distilled Wisdom in June, the raid kit and the
+endgame enchanting materials in September): nine in all. Research update 20261214-0320: 13 findings from the coach
+research (calendar markers, 2027 holidays and the third tier, the epic mount at 900g as a note, raid_consumable and
+endgame_crafting drifts, a phase_announcement event type); five proposals dropped where our data disagreed.
+`research/predictions/hardcore/`: card templates from Normal's launch month, filled by `instantiate.py` once
+Hardcore has a date (the Normal-side card must be frozen before launch day).
+
 ### Dec 14, early: research for the long-term coach (owner: "push forward with more research")
 Five parallel research passes for the turn to a long-term coach (`research/coach-2026-12-14/`, its README lists
 them): Forever's dated calendar to Dec 2027 with 15 corrections to calendar.yaml and forever.md (not applied), long

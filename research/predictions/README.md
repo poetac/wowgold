@@ -35,6 +35,9 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     plus the change of the calendar's event effects from the base window's midpoint to the target's, ± the spread
     widened by the forecast's event-effect sd; frozen as `frozen.priors`, never recomputed when scoring; the market's
     own drift is left out). `analog` is not implemented yet.
+    Caution (Dec 14): while the archive holds only weeks, `auto` scales 7-day changes of daily medians by
+    √(horizon/7), which gave ±1.2 to ±1.9 in log for quarter-to-year cards: a band so wide that beating it says
+    nothing. Until the archive covers the horizon, write the spread by hand (0.4 to 0.6 so far).
 11. **Verdict** against no_change: BEAT (< -0.05), TIE, LOST (> +0.05) or VOID (reason), with the coverage word
     (below q10, inside, above q90) and the score against the other baselines.
 12. **The record** (`wowgold predict summary`): cards whose target windows overlap and that share a good or a house
