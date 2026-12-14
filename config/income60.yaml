@@ -52,8 +52,8 @@ sources:
     baskets:                   # greens and blues he wins and disenchants (an enchanter's share is often larger)
       green_56_60: [0.4, 0.7, 1.2]
       blue_56_65: [0.1, 0.3, 0.5]
-    lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (Truefaith 170g, Flask of Distilled Wisdom 250g US
-                               # listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
+    lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (the Truefaith Vestments pattern 170g, Flask of Distilled Wisdom 250g
+                               # US listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
     grade: C
     sources:
       - "player reports: about 8g a player a run (research/coach-2026-12-14/facts.md section 7)"
@@ -178,13 +178,17 @@ sources:
 setup:
   - id: tailoring
     name: Drop Skinning, Tailoring to 230 and the Mooncloth pattern
-    gold: 95                   # the most cash out at once (77g materials in three stages, fees, pattern, margin)
+    # The gold to have saved first is config/settings.yaml capital.goals.tailoring_switch.gold (one source, Dec 14
+    # consistency review); `gold` here is only the fallback. What it costs once its crafts are sold back: about 32g
+    # (`wowgold profession tailoring --to 230`, Dec 14: materials net, recipes, ranks) plus the 2g pattern.
+    gold: 40
+    cost_gold: 34
     min_level: 50              # Everlook and a moonwell are 48-60 zones: go at about 50 (profession plan)
     unlocks: mooncloth
     done_when: {Tailoring: 230}
 
-# Epic mount: Journeyman Riding with the first epic mount, 900g at Honored with Undercity (research/coach-2026-12-14/
-# facts.md section 5). An Undead priest leveling in Horde zones is usually Honored by 60; at Friendly it is 1,000g.
+# Epic mount: read from config/settings.yaml capital.reserve_goals riding60 (900g at Honored with Undercity, the first
+# epic mount included). This is only the fallback when the coach passes none.
 mount_gold: 900
 
 # His own log replaces the estimates once it holds this much at level 60 (ledger/loot, ledger/quests on the data
