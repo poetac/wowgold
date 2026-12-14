@@ -30,6 +30,14 @@
 - Dec 9, 2026: The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13 bosses), Onyxia's Lair (40; needs the
   Drakefire Amulet; the only published prep hint is fire resistance). Group loot. New tier sets and an unrevealed
   legendary reward (timesaver.gg; expcarry; Warcraft Tavern; magicgameworld).
+- **Dec 6-13 news (checked Dec 13, 2026, weekly research).** Raids opened Dec 9 as announced. Onyxia is retuned
+  up for Forever's player power and her Deep Breath changed (Icy Veins, Dec 9, citing two designers; no fire
+  resistance number published). Lead designer Aggrend, Dec 10: launch night "likely overshot a bit"; nerfs to follow
+  (Warcraft Tavern). Dec 10 hotfix: all enemy melee in the Barrow Deeps and Hyjal Summit 25% lower, 10-20% health off
+  several bosses; Dec 11: Hyjal's Anara Chillwind spell damage 35% lower, two spells now resistible (Blizzard's hotfix
+  list; PC Gamer; Massively OP, Dec 11). Hardcore: still no date (roadmap "winter"); Winter Veil: Dec 15 from the
+  client calendar, no Blizzard post yet (kami-labs, Gfinity Dec 7, which lists new Forever holiday recipes and pets).
+  No auction house, Black Market or ban-wave news.
 - **Dec 5-6 news (checked Dec 6, 2026, weekly research).** No hotfix entries after Dec 4 on Blizzard's Forever
   hotfix page; no auction house, Black Market, drop-rate, respawn, gold or raid-tuning change, no ban wave, no
   Hardcore date (still "sometime after launch"). Blizzard's forum post "Class Tuning Incoming" (Kaivax, Dec 4) lists
@@ -74,6 +82,25 @@
   past Classic cadence, guessed early March and late May/early June.
 
 ## Hotfixes that touch the economy
+- **Dec 7-11 (checked Dec 13, 2026, weekly research; https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026).**
+  Dec 7: bind-on-pickup boss loot only for players present at the kill (Dire Maul's Tribute chest too); Black
+  Dragonflight Molt drops for the whole party; more Badlands buzzards. Dec 8: Craftsman's Writs are one-time quests,
+  no longer daily (journeyman up to 1g, expert 2g 50s at level 20, artisan 6g at 35); reputation recipes cheaper with
+  more reputation; Gyrofreeze Ice Reflector back at Xizzer Fizzbolt, Stormshroud Pants at Leonard Porter and Werg
+  Thickblade; healthstones, mana biscuits and similar heal about 25% more. Dec 9: world buffs (Warchief's Blessing)
+  apply in all capitals. Dec 10: raid nerfs (above); Rend, Pyroguard and Valthalak elite again in Blackrock Spire.
+  Dec 11 (forum post "Adjustments to Consumables are Now Live", 22:06 UTC, https://us.forums.blizzard.com/en/wow/t/2447585):
+  30-minute stat elixirs last an hour, Winterfall and Distilled Firewater 30 minutes; the four flasks take about a
+  third fewer raiding herbs (Flask of the Titans: Gromsblood 30 to 20, Stonescale Oil 10 to 6; Distilled Wisdom and
+  Supreme Power: Dreamfoil 30 to 20; Chromatic Resistance: Icecap 30 to 20), about twenty elixirs and potions one
+  herb fewer (Major Mana Potion: Dreamfoil 3 to 2, Icecap 2 to 1; Greater Mageblood Elixir: Blindweed 3 to 2,
+  Arthas' Tears 2 to 1), several switch from Imbued to Crystal Vial; the Damaged Undermine Supply Crate gives more
+  raiding herbs plus Dark Rune and Death Lotus, and no more Raw Winter Squid, Stonescale Eel, Devilsaur Leather or
+  Huge Emerald; disenchanting crafted raid items no longer yields Malleable Essence of Nature. Greater Mageblood
+  Elixir is Forever-only, 20 mana per 5 seconds for 30 minutes (warcraft.wiki.gg); whether it counts as a stat
+  elixir for the new hour is not stated: check the tooltip.
+  Measured (dec_events.py, market day Dec 12 vs Dec 10): the ten herbs cut -22%, the changed products -36%, Death
+  Lotus -66%, Dark Rune -33%, commodities with no raid tag -6% (analogs.yaml `alchemy_hotfix_2026_12_11`).
 - Dec 1: bandages, food and healing potions restore 25% more health; drinks restore 25% more mana (mana potions not
   named); Stamina gives 15 health a point above 20; outdoor enemies hit 20% harder, 50+ dungeons 10%. Recipes: Pincer
   Bites and Skywall Souffle take Mild Spices instead of Simple Flour, Skywall Souffle also one Small Egg; SAF-T Tabs

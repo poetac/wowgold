@@ -582,3 +582,39 @@ forever:
     reading: "no price response; more units sold from supply that was already listed (food's listing fell 12%).
       Cheap crafted goods absorb a demand bump without a price move; the potion rise of early December is the raid
       run-up's (mana potions, which the hotfix did not name, led it)"
+  # Added 2026-12-13 (weekly research session): the second Darkmoon Faire and the Dec 11 alchemy hotfix. Log changes,
+  # group median minus control median, 90% interval from resampling items.
+  # Reproduce: WOWGOLD_DATA=<copy of the data branch> python research/history/scripts/dec_events.py
+  darkmoon_faire_2026_12:
+    event: "darkmoon-faire (Mulgore, Mon Dec 7 to Mon Dec 14)"
+    house: 114
+    made: '2026-12-13'
+    base: "market day Dec 6; price = the day's average market price (mkt_avg), as november_events.py"
+    control: "commodities near their merchant price, not turn-ins (n=258)"
+    prior: "dmf_drop runup 0.55 (+73%) at day 2; dmf_turnin 0.0"
+    drops: {n: 6, day2_dec8: 0.235, day2_lo90: -0.206, day2_hi90: 0.407, day3_dec9: 0.108, days5_6: 0.039,
+            x_merchant_day2: 2.7, note: "Dec 8 covered 15 hours; Torn Bear Pelt +100%, Small Furry Paw -41% on day 2"}
+    crafted: {n: 15, day2_dec8: 0.183, day2_lo90: 0.001, day2_hi90: 0.235, day3_dec9: 0.208, day3_lo90: 0.036,
+              day3_hi90: 0.274, days5_6: 0.04, supply_day2: 0.798}
+    reading: "drops rose about a third as much as at the first Faire (Nov: +71% on day 3); crafted turn-ins rose this
+      time (Nov: -12%, still shedding their launch premium). Faded by days 5-6, as the prior's 5-day decay says"
+  alchemy_hotfix_2026_12_11:
+    event: "Dec 11 alchemy hotfix (forum post 22:06 UTC): fewer raiding herbs in flasks, elixirs and potions; 30-minute
+      stat elixirs last 1 hour; the Undermine crate gives raiding herbs, Dark Rune and Death Lotus"
+    house: 114
+    made: '2026-12-13'
+    windows: {before: "market day Dec 10", after: "market day Dec 12 (22 hours)", left_out: "Dec 11 (straddles the post)"}
+    price: "median over the day's hours of the lowest listing (min_med)"
+    control: "commodities with no raid tag, not named, not herbs (n=969; price -6.3%)"
+    confounders: "the raid nerfs of Dec 10 (enemy melee -25%) and the fade of the raid run-up fall in the same window"
+    herbs_cut: {n: 10, price: -0.252, vs_control: -0.189, lo90: -0.461, hi90: -0.13, vs_other_herbs: -0.116,
+                other_lo90: -0.399, other_hi90: 0.023, supply_vs_other_herbs: 0.299}
+    other_herbs: {n: 29, vs_control: -0.072, lo90: -0.202, hi90: -0.006}
+    products_changed: {n: 26, price: -0.449, vs_control: -0.386, lo90: -0.477, hi90: -0.316, vs_unchanged_potions: -0.181,
+                       unchanged_lo90: -0.281, unchanged_hi90: -0.084, supply_vs_control: 0.158}
+    crate_adds: {dark_rune: -0.40, death_lotus: -1.08, vs_control: -0.683}
+    crate_removes: {n: 4, vs_control: 0.094, devilsaur_leather: 0.46}
+    stonescale_oil_imbued_vial: {vs_control: 0.017}
+    reading: "an early read, one day each side: the herbs the recipes need less of and the cheaper products fell at
+      once, well beyond the control and beyond other herbs and unchanged potions; the new crate supply of Death Lotus
+      and Dark Rune was priced in within a day. Read again with a longer window (the Dec 16 raid study)"

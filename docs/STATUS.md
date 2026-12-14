@@ -4,7 +4,11 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 6, 2026)
+## Where things stand (Dec 11, 2026)
+- **Reset, Dec 11 (owner adopted it as written; DECISIONS.md, Dec 11).** In order: riding by about Dec 18 (about
+  65g 40s at the Dec 11 sync), leveling at his pace with the raid date set from it at 45, the addon update and a PC
+  heartbeat this week, then 5g of real stakes scored on real gold after riding, and research only where a study names
+  the decision it changes. New modules, swarm waves, dashboards and Discord features pause until riding plus 30 days.
 - **His priority is leveling.** poetac is a level 39 Undead Priest; at about 2.5 hours a day he reaches 60 around
   Jan 4, and the first raid week he can make is Tue Jan 12 (the "Fastest path to raiding" plan). Gold work is worth
   his time only where it beats what normal play pays an hour (owner, Dec 4): that is the alert floor (1g, 10g at
@@ -56,6 +60,71 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 13, evening: daily study (scheduled session)
+Market day Dec 12 has 20 of 24 hours but only one of its last four, so the rerun on eleven days gained no new pair
+at any horizon (research/AGENDA.md, Log). X7's base day Dec 5 gets no week: its fifth held-out day is now Dec 10,
+read after market day Dec 17 closes, past this study's last run. Sunday reading of the slow ideas: nothing moved
+past its range; B1 now shows a house of another realm moving with his as much as the Alliance house does, so it
+measures the market moving together. G1 (his own listings as known answers for the sales count) was read: neither
+bar, his expired listings never counted sold (0 of 5), 10 of 14 sales counted in sold_lo. No finding. The private
+lab's daily block ran.
+
+### Dec 13, afternoon: weekly market research (scheduled session)
+Update `research/updates/20261213-1946.yaml`, 14 findings for the owner. From the news: the Dec 11 alchemy hotfix
+(flasks and elixirs need about a third fewer raiding herbs, 30-minute stat elixirs last an hour, the Undermine crate
+gives Dark Rune and Death Lotus) and the Dec 10 raid nerfs, each proposed as a calendar marker. Measured: the herbs
+the hotfix cuts fell 22% and the changed potions and elixirs 36% within a day (market day Dec 12 vs Dec 10), Death
+Lotus 66%; the raid shopping list gets cheaper on its own. The second Darkmoon Faire's drops rose +26%, not the
+first's +71%: dmf_drop's prior proposed down from 0.55 to 0.4. LC3's second reading: the endgame share rose on all
+seven houses. No Hardcore date; Winter Veil Dec 15 still from the client only. Details in research/history
+(forever.md, patterns.md, analogs.yaml, `scripts/dec_events.py`).
+
+### Dec 12, evening: daily study (scheduled session)
+Market day Dec 11 was full (23 of 24 hours), so the study was rerun on ten days (research/AGENDA.md, Log). The
+cross-house gap still closes (29% the same day, 38% a week later), but the week-long cheap-house purchase weakened
+again: its third held-out week (Dec 4 to 11) lost 3% after the cut, still 3.5 points better than buying anything.
+Its last two weeks (bases Dec 5 and 6) are read in the run of Dec 14. P2 was read once: posting about 2 hours of a
+good's sales at a time pays better than 8 hours, and the hour of posting makes no difference; that is one finding
+waiting for the owner (R20261212-2154-01). 24-hour against 8-hour listings missed its bar by a hair. From today the
+slow-moving ideas (H1 to H6, H8, B1) are read on Sundays, as the reset asked. The private lab's daily block ran.
+
+### Dec 11, evening: two-week retrospective and the reset (owner: "what we've done wrong ... and reset our goals")
+The retrospective is the owner's Claude Doc "wowgold: two-week retrospective and proposed reset". Gold Nov 28 to
+Dec 11: +55g, from the Dec 5 to 8 stock clear-out (about 28g), questing past 40, and no AH buys for use since Dec 4;
+wagers and trades net about +40s. Wrong: holding raid fish, fire resistance and leather for the raid; the writs (Dec 8
+hotfix); stale Mooncloth; wrong numbers that reached him (Dec 7 flips); the heartbeat gaps; the addon still 0.3.0;
+studies re-read daily with no decision attached. Right: raid consumables and Small Flame Sac rose as called, the
+cross-house gap, the afternoon selling window, the posting advice, the negative results on flipping. He adopted the
+five goals as written (DECISIONS.md, Dec 11).
+
+### Dec 11, evening: daily study (scheduled session)
+Market day Dec 10 was full (21 of 24 hours), the first since Dec 6, so the study was rerun on nine days
+(research/AGENDA.md, Log). The cross-house gap still closes (30% the same day, 40% by four days), but the week-long
+cheap-house purchase weakened: its second held-out week (Dec 3 to 10, the raids' first days inside it) came out
+flat, so that test has two of its five weeks and no verdict. The price tide by hour grew to 7.6%. P2 (listing length
+and post size) has its five days; how it is read was written down first, and it is read in the next run, once
+market day Dec 11 is archived. The private lab's daily block ran.
+
+### Dec 10, evening: daily study (scheduled session)
+No new full market day for the third run in a row: Dec 9 closed with 17 of 24 hourly snapshots on every house
+(nothing from 3 to 6 am and 10 pm to 2 am Phoenix, the hours the Mac sleeps), so the study was not rerun and the
+readings stand as of Dec 7 (research/AGENDA.md, Log). P2 still waits for a fifth full day and X7 for a full Dec 12.
+Dec 10 has already lost three hours and can still count if the heartbeat holds through 2 am Phoenix. The private
+lab's daily block ran.
+
+### Dec 9, evening: daily study (scheduled session)
+No new full market day for the second run in a row: Dec 8 closed with 11 of 24 hourly snapshots on every house, so
+the study was not rerun and the readings stand as of Dec 7 (research/AGENDA.md, Log). Dec 9 has already lost three
+morning hours and can still count if the heartbeat runs through tomorrow 2 am Phoenix. The gaps fall in the hours
+the Mac sleeps: a heartbeat that runs without it (docs/ALWAYS-ON.md, or the PC) is what these tests are waiting on.
+The private lab's daily block ran (hashes checked; nothing to score on a short day).
+
+### Dec 8, evening: daily study (scheduled session)
+No new full market day: Dec 7 has 15 of 24 hourly snapshots on every house and Dec 8 has already missed 10:00 to
+13:59 UTC, both from gaps in the heartbeat. The study was not rerun; P2 now waits for Dec 9 and X7's read moves to
+after Dec 12 (research/AGENDA.md, Log). A heartbeat that runs while the Mac sleeps would have saved both days. The
+private lab's daily block ran (nothing to score on a short day).
 
 ### Dec 8, Phoenix: accuracy audit (owner: accuracy before everything else)
 Every market alert sent since Nov 28 was checked against what the house did next (`docs/notes/accuracy-audit-2026-12-07.md`).
