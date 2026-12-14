@@ -58,7 +58,7 @@ DAILY_COLUMNS = [
 ]
 # what a scored forecast keeps (learn/scores/YYYY-MM.jsonl): enough to grade by horizon and to find biases
 SCORE_FIELDS = ("item", "label", "h_days", "made", "target", "median", "p10", "p90", "effect", "actual", "actual_from",
-                "log_err", "naive_err", "covered")
+                "log_err", "naive_err", "covered", "model")     # model: the engine, on rows logged from Dec 14, 2026
 FILE_WARN_BYTES = 40 * 2**20     # health alert: rotate it before GitHub's 50 MiB warning
 FILE_BLOCK_BYTES = 90 * 2**20    # refuse to commit: GitHub rejects every push once a file passes 100 MiB
 # health alert on the whole working tree (docs/RECOVERY.md "Size"): it peaks near 300 MB a month at today's rate
@@ -355,7 +355,7 @@ class Store:
           they're over (UTC days before the market day `today`: no snapshot writes to them again; loaders read both)
         * a month of daily rows (and of listing fates, learn/fates/, and own listings) is gzipped once it's over
           (closed months never change; loaders read both)
-        * a month of forecasts (learn/forecasts, learn/forecasts_v2: ~34 MB a month, near the 40 MB file warning)
+        * a month of forecasts (learn/forecasts and a shadow's learn/forecasts_<model>: ~34 MB a month, near the 40 MB file warning)
           is gzipped once it's over, like daily rows; learn/scores months older than `learn_keep_months` are gzipped.
           Every reader takes both forms (Store.monthly_files / read_monthly)
         Returns what was done. Idempotent."""
@@ -400,7 +400,8 @@ class Store:
         # forecasts are logged under the month they were made in, so a month is never written again once it's over
         # (the 3rd: as for daily rows, a run still finishing the month's last day can't meet its file gone)
         closed = this_month if t.day >= 3 else (t.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
-        for sub, before in (("learn/forecasts", closed), ("learn/forecasts_v2", closed), ("learn/scores", old_month)):
+        for sub, before in (("learn/forecasts", closed), ("learn/forecasts_v2", closed), ("learn/forecasts_v3", closed),
+                            ("learn/forecasts_legacy", closed), ("learn/scores", old_month)):
             for p in sorted((self.root / sub).glob("*.jsonl")) if (self.root / sub).exists() else []:
                 if p.stem < before:
                     self._gzip_jsonl(p)

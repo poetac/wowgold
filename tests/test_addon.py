@@ -340,10 +340,6 @@ function GetFactionInfoByID(id)
   for _, f in ipairs(FACTIONS) do if f.id == id then return f.name, "", f.s, f.lo, f.hi, f.v end end
   local f = FOLDED[id]; if f then return f.name, "", f.s, f.lo, f.hi, f.v end
 end
--- currencies (the modern table API; a header row is skipped)
-CURRENCIES = { { name = "Trade", isHeader = true }, { name = "Merchant's Favor", isHeader = false, quantity = 135 } }
-C_CurrencyInfo = { GetCurrencyListSize = function() return #CURRENCIES end,
-                   GetCurrencyListInfo = function(i) return CURRENCIES[i] end }
 C_QuestLog = { GetTitleForQuestID = function(id) return id == 1 and "Lost in Battle" or nil end }
 function GetRealZoneText() return ZONE end
 function GetSubZoneText() return SUBZONE end
@@ -682,7 +678,6 @@ def test_level_xp_and_reputation_reach_the_character_record(wow):
     assert (ch["level"], ch["xp"], ch["xpMax"], ch["xpRested"]) == (38, 41000, 61000, 3000)
     assert ch["reps"][68] == {"n": "Undercity", "s": 6, "v": 12500, "lo": 9000, "hi": 21000}
     assert ch["reps"][530]["n"] == "Darkspear Trolls" and set(ch["reps"]) == {68, 76, 530}
-    assert ch["currencies"] == {"Merchant's Favor": 135} and ch["currenciesAt"]
     prog = _list(wow.eval("WowGoldDB.progress"))
     assert [r["k"] for r in prog].count("xp") == 1 and {r["f"] for r in prog if r["k"] == "rep"} == {68, 76, 530}
     # XP from a kill five minutes later updates the record but is too soon for a sample; fifteen minutes is not
@@ -2086,7 +2081,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.3.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.4.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section
@@ -2135,7 +2130,9 @@ def test_never_acts_in_the_game(wow):
 
     forbidden = re.compile(r"\b(PlaceBid|PostItem|PostCommodity|CancelAuction|StartCommoditiesPurchase|ConfirmCommoditiesPurchase|"
                            r"SendMail|SendChatMessage|PickupContainerItem|UseContainerItem|TakeInboxMoney|TakeInboxItem|"
-                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName)\s*\(")
+                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName|"
+                           r"EquipItemByName|PickupInventoryItem|UseInventoryItem|AutoEquipCursorItem|LearnTalent|"
+                           r"LearnPreviewTalents|RepairAllItems)\s*\(")
     for f in addon_files():
         src = (ADDON / f).read_text(encoding="utf-8")
         if f == "Flips.lua":   # exactly one sale call, in F.Sell, which only the button's OnClick calls
@@ -2394,7 +2391,6 @@ def test_income_logs_and_progress_reach_the_data_branch(wow, tmp_path):
     ch = store.read_json("ledger/inventory.json")["chars"]["Ada-Normal"]
     assert (ch["level"], ch["xp"], ch["xpMax"], ch["xpRested"]) == (38, 41000, 61000, 3000)
     assert ch["reps"]["68"] == {"name": "Undercity", "standing": 6, "value": 12500, "min": 9000, "max": 21000}
-    assert ch["currencies"] == {"Merchant's Favor": 135}
     # uploaded again with one more node: only the new row is added; an older upload can't take the XP back
     wow.execute("T = T + 60; XP = 50000")
     g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 2366)

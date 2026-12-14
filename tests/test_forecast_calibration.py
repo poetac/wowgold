@@ -52,6 +52,17 @@ def test_a_sold_out_target_or_a_gap_too_wide_keeps_the_daily_fallback(tmp_path):
     assert sc.iloc[0]["actual_from"] == "daily"
 
 
+def test_an_item_missing_from_snapshots_that_were_taken_is_not_a_gap(tmp_path):
+    """REDTEAM 2026-12-14b F1: the archive writes no row for an item while it is unlisted (only the hour it sold out),
+    so an item absent near its target while the house was seen is sold out, not a heartbeat gap. The nine
+    `hourly_bridge` rows scored on the data branch by Dec 14 were all of this kind (targets Dec 13 ~10:05 UTC, the
+    house seen at 07:30)."""
+    h = _hourly([(T - pd.Timedelta(hours=5), 1, 100.0), (T + pd.Timedelta(hours=5), 1, 144.0),
+                 (T - pd.Timedelta(hours=2), 2, 50.0)])            # another item seen 2 h before the target
+    sc = score_forecasts(_store(tmp_path), h, NOW, DAILY)
+    assert sc.iloc[0]["actual_from"] == "daily" and sc.iloc[0]["actual"] == 200
+
+
 def test_bridge_actual_skips_unpriced_rows_and_needs_both_sides():
     rows = _hourly([(T - pd.Timedelta(hours=2), 1, 0.0), (T - pd.Timedelta(hours=4), 1, 100.0),
                     (T + pd.Timedelta(hours=4), 1, 400.0)])
@@ -59,14 +70,14 @@ def test_bridge_actual_skips_unpriced_rows_and_needs_both_sides():
     assert bridge_actual(rows[rows["ts"] < T], T) is None
 
 
-def _scores(store, days, err_of_day, items=200):
+def _scores(store, days, err_of_day, items=200, h=14):
     rows = []
     for k, day in enumerate(days):
         made = pd.Timestamp(f"{day}T10:30:00Z")
         e = err_of_day(k)
         for i in range(items):
-            rows.append({"item": i, "label": "+14d", "h_days": 14.0, "made": made.isoformat(),
-                         "target": (made + pd.Timedelta(days=14)).isoformat(), "median": 100, "p10": 80, "p90": 130,
+            rows.append({"item": i, "label": f"+{h}d", "h_days": float(h), "made": made.isoformat(),
+                         "target": (made + pd.Timedelta(days=h)).isoformat(), "median": 100, "p10": 80, "p90": 130,
                          "actual": 110, "log_err": e + (i % 5 - 2) * 0.01, "covered": True})
     store.append_scores(rows)
 
@@ -82,10 +93,57 @@ def test_forecast_bias_counts_forecast_days_not_rows(tmp_path):
 def test_forecast_bias_needs_a_steady_bias_over_enough_days(tmp_path):
     days = [f"2026-12-{d:02d}" for d in range(1, 11)]
     steady = Store(tmp_path / "s" / "d", tmp_path / "s" / "c")
-    _scores(steady, days, lambda k: 0.10 + (k % 2) * 0.01)
+    _scores(steady, days, lambda k: 0.10 + (k % 2) * 0.01, h=1)
     out = find_forecast_bias(steady)
     assert len(out) == 1 and out[0]["evidence"]["days"] == 10 and out[0]["confidence"] < 0.8
-    # one event: most days near zero, a few large ones; the median day is not biased and the range spans zero
+    ev = out[0]["evidence"]
+    assert ev["blocks"] == 10 and ev["block_days"] == 1
+    assert ev["mean_range"][0] < ev["mean_log_err"] < ev["mean_range"][1]
+    # the patch is built from the same center as the gate and the interval
+    assert out[0]["patch"][0]["value"] == round(ev["mean_log_err"] / 1 * 7 * 0.5, 4)
+    assert "90% interval of that mean" in out[0]["summary"] and "range of the daily errors" not in out[0]["summary"]
+    # one event: most days near zero, a few large ones; the range spans zero
     event = Store(tmp_path / "e" / "d", tmp_path / "e" / "c")
-    _scores(event, days, lambda k: 0.4 if k in (3, 4) else (-0.02 if k % 2 else 0.02))
+    _scores(event, days, lambda k: 0.4 if k in (3, 4) else (-0.02 if k % 2 else 0.02), h=1)
     assert find_forecast_bias(event) == []
+
+
+def test_forecast_bias_counts_overlapping_days_as_blocks(tmp_path):
+    """REDTEAM 2026-12-14b F2: ten days of 14-day forecasts are about one fortnight seen ten times. The same steady
+    bias that fires at +1 day is one block at +14 days, and no finding."""
+    days = [f"2026-12-{d:02d}" for d in range(1, 11)]
+    st = Store(tmp_path / "d", tmp_path / "c")
+    _scores(st, days, lambda k: 0.10 + (k % 2) * 0.01, h=14)
+    assert find_forecast_bias(st) == []
+    # +3 days over 10 days: 4 blocks of 3 (the last holds one day), enough to read
+    st3 = Store(tmp_path / "d3", tmp_path / "c3")
+    _scores(st3, days, lambda k: 0.10 + (k % 2) * 0.01, h=3)
+    (f,) = find_forecast_bias(st3)
+    assert f["evidence"]["blocks"] == 4 and f["evidence"]["block_days"] == 3
+
+
+def test_forecast_day_blocks_widen_for_autocorrelated_days():
+    """A slow wave across the days (each day like the one before) is fewer independent observations than days: the
+    effective n is cut and the interval is wider than the naive t-interval over the days."""
+    import math
+
+    import numpy as np
+
+    from wowgold.research import forecast_day_blocks
+    from wowgold.research_stats import t_ppf
+
+    idx = [f"2026-12-{d:02d}" for d in range(1, 21)]
+    rng, x = np.random.default_rng(5), [0.0]
+    for _ in range(19):
+        x.append(0.6 * x[-1] + rng.normal(0, 0.02))       # AR(1), rho 0.6
+    wave = pd.Series(0.05 + np.array(x), index=idx)
+    st = forecast_day_blocks(wave, 1.0)
+    assert st["blocks"] == 20 and st["rho"] > 0.3 and 2 <= st["n_eff"] < 10
+    naive = t_ppf(0.95, 19) * wave.std(ddof=1) / math.sqrt(20)
+    assert (st["hi"] - st["lo"]) / 2 > 1.3 * naive
+    assert abs(st["mean"] - wave.mean()) < 1e-12
+    # a gap in the days leaves its block slot empty; blocks follow the calendar, not the row count
+    gappy = pd.Series([0.1, 0.1, 0.2, 0.2], index=["2026-12-01", "2026-12-02", "2026-12-07", "2026-12-08"])
+    g = forecast_day_blocks(gappy, 3.0)
+    assert g["blocks"] == 2 and abs(g["mean"] - 0.15) < 1e-12
+    assert forecast_day_blocks(gappy, 14.0)["lo"] is None          # one block: no interval

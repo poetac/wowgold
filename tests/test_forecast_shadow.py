@@ -58,7 +58,8 @@ def test_the_shadow_setting_defaults_to_v2_and_is_checked():
     assert raw["forecast"]["shadow"] == "v2" and raw["forecast"]["model"] in ("legacy", "v2")   # the owner switched to v2 on Dec 2
     assert not settings_errors(raw)
     assert not settings_errors({"forecast": {"shadow": False}})          # YAML reads a bare off as false
-    assert len(settings_errors({"forecast": {"shadow": "v3"}})) == 1
+    assert not settings_errors({"forecast": {"shadow": "v3"}}) and not settings_errors({"forecast": {"shadow": "legacy"}})
+    assert len(settings_errors({"forecast": {"shadow": "v4"}})) == 1
 
 
 def test_namespace_defaults_keep_the_live_paths(tmp_path):

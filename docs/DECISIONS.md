@@ -1153,6 +1153,26 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
 
+## 2026-12-14: the record reads v3 and the card factory runs weekly from Jan 11; only placed cards are wagers
+- **Weekly factory cards (decision card, Dec 14; his first tap was a mis-click he corrected in words).** Yes:
+  `RECORD_RULES = "v3"` (research/predictions/README.md rule 12) and `wowgold predict factory` each week from the
+  period of Jan 11, 2027, run by a scheduled session every Tuesday. The factory's record could give a first verdict
+  around late May 2027; the hand-written cards are still graded one by one and their own record reads NOT YET for
+  years. Before any factory card, the herbs left factory.yaml's goods (he dropped Herbalism for Enchanting, Dec 14).
+- **Only the cards he placed are play-money wagers (decision card, Dec 14).** `capital.link: placed_only`: a buy is
+  a wager only when he placed a card for it (Place in the addon or ✅ on Discord); any other buy, like the Dec 13
+  feathers, is a plain purchase. That frees about 4g 45s of the 5g to be staked again. His own Nov 28 rule: a wager is
+  a purchase plus the card he placed.
+
+## 2026-12-14: the coach reads his character instead of asking
+- **Why**: the gear, talent, reputation and profession plans of Dec 14 each had to ask him for facts the client
+  knows. The addon now records them (0.4.0), read only, and the coach's Character section reads them.
+- **Read only, as rule 3 says**: the sheet only asks the client questions; `test_never_acts_in_the_game` now also
+  forbids equipping, learning talents and repairing.
+- **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
+  recipes onto his alt).
+- **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
+
 ## 2026-12-14: reputations and Merchant's Favor are priced from the data (owner: "tool buildout, scope expansion")
 - **Why**: his healer recipes (Enchant Necklace - Healing Power, the 300 enchants, Gilded Sandals, Wicked Smoothie)
   cost Merchant's Favor and a standing with Durotar Supply and Logistics, and the epic mount is 100g cheaper at
@@ -1164,7 +1184,7 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Built**: `config/trade_factions.yaml` (facts with sources and grades, hand-edited when Blizzard changes them;
   not a prior, so no research update is needed), `src/wowgold/favor.py` (`wowgold favor`: every crate's cheapest
   bundle and Favor price, writs by cost per rep, the Honored road, Revered/Exalted, the Favor wish list priced,
-  Undercity's cloth donations), a section of the coach page, and the addon reads currencies (Merchant's Favor).
+  Undercity's cloth donations), a section of the coach page; Merchant's Favor is read from the addon 0.4.0 character sheet (currency 3402).
   The Dec 11 reset paused new modules until about Jan 11; the owner's go tonight ("spend the rest of the night ...
   tool buildout, scope expansion") is read as lifting that for this work, as the coach itself was on Dec 14.
 - **Assumed, to be measured**: a writ's tier (from its item's level), the coin pouch (a quarter of its maximum, until

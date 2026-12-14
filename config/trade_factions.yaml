@@ -137,3 +137,4 @@ faction_names:
   watchers: ["The Watchers"]
   hyjal: ["Guardians of Hyjal"]
 currency_names: ["Merchant's Favor"]
+currency_id: 3402   # synced by the addon's character sheet (0.4.0) as inventory.json chars[].currency["3402"]

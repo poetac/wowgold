@@ -472,6 +472,11 @@ def cmd_predict(a) -> int:
             fz = pr.freeze(Path(a.card), pdir, store, now, p.repo)
             print(json.dumps(fz, indent=1))
             return 0
+        if a.pcmd == "factory":
+            from . import factory as fa
+            rep = fa.run(a.month, pdir, store, now, p.repo, p.config, Path(a.rule) if a.rule else None)
+            print(fa.report_text(rep))
+            return 0
         if a.pcmd == "score":
             res = pr.score(a.id, pdir, store, now)
             print(f"{a.id}: {res['line']}")
@@ -489,6 +494,12 @@ def cmd_predict(a) -> int:
         print(f"{s['cards']} scored, {s['void']} void; {ct['k']} clusters, 90% interval of the score against "
               f"no_change {ci}; coverage {s['coverage']} (expected 90% ranges {s['coverage_expected_90pct']})")
         print(f"record: {s['word']}")
+        fac = (s.get("tracks") or {}).get("factory")
+        if fac is not None:
+            ft = fac["clusters"]
+            fci = f"[{ft['ci'][0]:+.3f}, {ft['ci'][1]:+.3f}]" if ft["ci"] else "none yet"
+            print(f"factory record ({s['factory']['frozen']} frozen): {fac['cards']} scored, {fac['void']} void; "
+                  f"{ft['k']} clusters, 95% interval {fci}; {fac['word']}")
         c = s["calls"]
         print(f"play calls: {c['scored']} scored, {c['void']} void; {c['value_g']:+.2f}g against the defaults, "
               f"regret {c['regret_g']:.2f}g; {c['verdicts']}")
@@ -510,6 +521,36 @@ def cmd_coach(a) -> int:
     """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
     from .coach import main as coach_main
     return coach_main(a.out, a.as_of)
+
+
+def cmd_forecast_shadow_report(a) -> int:
+    """The live forecasts against the shadow model's (forecast.shadow) on paired scored rows: WIS ratio, coverage,
+    by horizon, with day-clustered ranges (forecast.shadow_report)."""
+    from datetime import timedelta
+
+    from .config import Paths, Settings, now_utc
+    from .forecast import shadow_report, shadow_report_text
+    from .store import Store
+    p = Paths()
+    store, settings = Store(p.data, p.cache), Settings.load(p)
+    model = a.model or str(settings.get("forecast.shadow", "v2") or "off")
+    if model in ("off", "False"):
+        print("forecast.shadow is off: name a shadow with --model (legacy, v2, v3)", file=sys.stderr)
+        return 2
+    since = (now_utc() - timedelta(days=a.days)).isoformat()
+    months = max(2, a.days // 28 + 2)
+    live = [r for r in store.read_scores(months=months) if str(r.get("target", "")) >= since]
+    shadow = [r for r in store.read_monthly(f"learn/scores_{model}", months) if str(r.get("target", "")) >= since]
+    rep = shadow_report(live, shadow, market_day=settings.market_day, model=model)
+    print(json.dumps(rep, indent=1) if a.json else shadow_report_text(rep))
+    return 0
+
+
+def cmd_profession(a) -> int:
+    """A profession's cheapest leveling path priced from the latest snapshots (profpath.py)."""
+    from .profpath import main as prof_main
+    return prof_main(a.name, a.start, a.target, a.level, a.house, a.faction, a.out, a.json, a.sources,
+                     a.max_visits, a.trip_gold, a.detour, a.char)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -670,6 +711,10 @@ def main(argv: list[str] | None = None) -> int:
     pdsub.add_parser("check", help="validate a card; print its goods and base values").add_argument("card")
     pdsub.add_parser("freeze", help="freeze a card: base values, grader hash, sha256").add_argument("card")
     pdsub.add_parser("score", help="score a frozen card once, after score_on").add_argument("id")
+    fa_ = pdsub.add_parser("factory", help="write and freeze the month's due factory cards (research/predictions/"
+                                           "factory.yaml; read only under RECORD_RULES v3)")
+    fa_.add_argument("--month", required=True, help="YYYY-MM: the month whose periods are written")
+    fa_.add_argument("--rule", help="the rule file (default <dir>/factory.yaml)")
     pdsub.add_parser("summary", help="the record: verdicts, void rate, cluster t-interval, play calls' gold") \
         .add_argument("--line", action="store_true", help="one plain line for docs/STATUS.md")
     pd_.set_defaults(fn=cmd_predict)
@@ -683,6 +728,31 @@ def main(argv: list[str] | None = None) -> int:
     fv.add_argument("--as-of", dest="as_of", help="price as of this day (YYYY-MM-DD), default today")
     fv.add_argument("--rows", type=int, default=25, help="writs to list (default 25)")
     fv.set_defaults(fn=cmd_favor)
+
+    pf = sub.add_parser("profession", help="the cheapest path to level a profession, priced from the latest data")
+    pf.add_argument("name", help="a file in config/professions/ (enchanting, tailoring)")
+    pf.add_argument("--from", dest="start", type=int, help="start skill (default: his synced skill, else 1)")
+    pf.add_argument("--to", dest="target", type=int, help="target skill (default: the profession's cap)")
+    pf.add_argument("--level", type=int, help="character level (default: synced)")
+    pf.add_argument("--house", type=int, help="auction house id (default: the primary)")
+    pf.add_argument("--faction", choices=["horde", "alliance"], help="default: synced, else horde")
+    pf.add_argument("--sources", help="recipe sources to use (default trainer,vendor; add favor, drop)")
+    pf.add_argument("--max-visits", dest="max_visits", type=int, default=3, help="visits to try per far trainer")
+    pf.add_argument("--trip-gold", dest="trip_gold", type=float, default=1.0,
+                    help="take an extra trainer trip only when it saves this much gold (default 1)")
+    pf.add_argument("--char", help="main, alt or a character's name (default: the one with the profession, else main)")
+    pf.add_argument("--detour", action="append", default=[], help="a vendor stop to include (e.g. Desolace)")
+    pf.add_argument("--out", help="write the markdown plan here (default: print it)")
+    pf.add_argument("--json", help="also write the plan as JSON here")
+    pf.set_defaults(fn=cmd_profession)
+
+    fc = sub.add_parser("forecast", help="the forecasts' own instruments")
+    fcsub = fc.add_subparsers(dest="fccmd", required=True)
+    fsr = fcsub.add_parser("shadow-report", help="live against the shadow model: WIS ratio, coverage, by horizon")
+    fsr.add_argument("--model", choices=["legacy", "v2", "v3"], help="the shadow (default: settings forecast.shadow)")
+    fsr.add_argument("--days", type=int, default=28, help="scored targets of the last this many days (default 28)")
+    fsr.add_argument("--json", action="store_true")
+    fsr.set_defaults(fn=cmd_forecast_shadow_report)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

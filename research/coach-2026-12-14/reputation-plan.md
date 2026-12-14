@@ -91,8 +91,8 @@ Leather, 51 Thick Leather (bags and bank).
 | Durotar Supply Revered (writs after the quests) | ~37g | nothing on his list |
 
 ## What to read off in game (or update the addon and it syncs)
-The addon already reads every reputation it can see, and from this update it also reads currencies (Merchant's
-Favor). His installed copy is older, so until the update reaches the game, these numbers by hand:
+The addon already reads every reputation it can see, and version 0.4.0 also reads Merchant's
+Favor. His installed copy is older, so until the update reaches the game, these numbers by hand:
 1. **Reputation window** (U): open every header (Horde, Other, and any Forever header), then for each of these the
    standing and the number shown, for example "Friendly 4,250 / 6,000": **Undercity**, **Durotar Supply and
    Logistics** (absent = never touched), **The Watchers**, **Guardians of Hyjal**, **Barkskin Burrow**.

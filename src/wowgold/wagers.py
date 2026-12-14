@@ -504,19 +504,88 @@ def source_weight(record: dict | None) -> tuple[float, str]:
     return float(min(2.0, max(1.0, 1 + 3 * shrunk))), words
 
 
+GUARD_KEYS = ("no_kinds", "min_daily_sold", "max_entry_over_median", "max_entry_over_craft")
+
+
+def stake_guards(settings) -> dict:
+    """capital.play_money.guards: the Dec 11 reset's terms as stake rules (arena audit P2). Each is absent by
+    default, and an absent one is no guard:
+      no_kinds: [wild-reset]          no stake on a card of these kinds (long shots on thin books)
+      min_daily_sold: 5               no stake on a good with fewer measured sales a day (an estimate is not one)
+      max_entry_over_median: 1.5      no stake when the entry is over this times the 7-day median lowest listing
+      max_entry_over_craft: 1.0       no stake when the entry is over this times what its materials cost to make
+                                      (the cheapest recipe the market prices every reagent of)"""
+    g = (settings.get("capital.play_money.guards", None) if hasattr(settings, "get") else None) or {}
+    if not isinstance(g, dict):
+        return {}
+    out: dict = {}
+    kinds = g.get("no_kinds")
+    if isinstance(kinds, str):
+        kinds = [kinds]
+    if isinstance(kinds, list) and kinds:
+        out["no_kinds"] = [str(k) for k in kinds]
+    for k in GUARD_KEYS[1:]:
+        v = g.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            out[k] = float(v)
+    return out
+
+
+def guard_reason(c: dict, guards: dict | None, craft_costs: dict[int, int] | None = None) -> dict | None:
+    """The first of the reset's guards (`stake_guards`) a card fails, as {rule, why}, or None. The card is still
+    shown and paper-traded; it only takes no stake."""
+    if not guards:
+        return None
+    r = c.get("_view") or {}
+    if c.get("kind") in (guards.get("no_kinds") or []):
+        return {"rule": "kind", "why": f"a {c['kind']} long shot on a thin book, which the Dec 11 reset rules out"}
+    need = guards.get("min_daily_sold")
+    if need:
+        sold = r.get("sold_day_lo")
+        measured = sold is not None and not (isinstance(sold, float) and math.isnan(sold))
+        n = float(sold) if measured else 0.0
+        if n < need:
+            got = f"about {n:.0f} measured sales a day" if measured else "no measured sales"
+            return {"rule": "thin", "why": f"{got}, under the {need:g} the Dec 11 reset asks of a good"}
+    x = guards.get("max_entry_over_median")
+    if x:
+        med = r.get("min_b50")
+        if med is None or (isinstance(med, float) and math.isnan(med)):
+            med = r.get("b50")
+        if med is not None and not (isinstance(med, float) and math.isnan(med)) and float(med) > 0 \
+                and c["entry"] > x * float(med):
+            return {"rule": "spike", "why": f"buying at {fmt(c['entry'])} is {c['entry'] / float(med):.1f}x its 7-day "
+                                            f"median of {fmt(int(round(float(med))))}: into a spike"}
+    y = guards.get("max_entry_over_craft")
+    made = (craft_costs or {}).get(int(c.get("item") or 0))
+    if y and made and c["entry"] > y * float(made):
+        return {"rule": "craft", "why": f"buying at {fmt(c['entry'])} is over the {fmt(int(made))} its materials cost "
+                                        f"to make"}
+    return None
+
+
 def size_stakes(cards: list[dict], available: int, max_per_bet: int, wild_cap: int, records: dict,
                 min_ev: int = MIN_EV, event_cap: int | None = None, kelly: float = KELLY,
-                max_open: int | None = None, wild_open: int = 0) -> None:
+                max_open: int | None = None, wild_open: int = 0, guards: dict | None = None,
+                craft_costs: dict[int, int] | None = None) -> None:
     """Stakes by quarter Kelly on each wager's simulated edge x its source's weight, then the caps: per wager, a
     tryout cap for unproven sources, long shots share a quarter of the chest, one event at most 40% of it, and the
     total within what's free. A stake whose expected gold is under `min_ev` isn't worth a trip to the AH.
     A card on an item he already holds a wager on (`held`) takes no stake: the per-wager cap is per item, and the
     card is today's estimate for what he holds. `wild_open`: what the long shots he holds cost, part of the quarter.
+    `guards` (stake_guards: the Dec 11 reset's terms; empty: none) give a card no stake and say why in `guard`, with
+    `craft_costs` ({item: what one costs to make}) for the craft-cost guard.
     Writes stake, qty and the gold numbers (per-unit results x qty) into each card."""
     want: dict[str, float] = {}
     for c in cards:
         u = c["_unit"]
         c.pop("small", None)
+        if guards:
+            c.pop("guard", None)
+            g = guard_reason(c, guards, craft_costs)
+            if g:
+                c["guard"] = g
+                continue
         edge_ok = u["mean"] >= MIN_EDGE * c["entry"] * max(u.get("p_fill", 1.0), 1e-9)
         if c.get("waiting") or c.get("snipe") or not edge_ok or (c.get("held") or {}).get("qty"):
             continue
@@ -742,7 +811,8 @@ def card_from_bet(b: dict, view: pd.DataFrame, fc_points: pd.DataFrame | None, m
 def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, meta: dict, settings, now: datetime,
           capital: dict, records: dict, trusted: dict[int, int], extra: list[dict] | None = None,
           fc_summary: pd.DataFrame | None = None, exclude: set[int] | None = None, out: dict | None = None,
-          held: dict[int, dict] | None = None, skipped: set[str] | None = None) -> list[dict]:
+          held: dict[int, dict] | None = None, skipped: set[str] | None = None,
+          craft_costs: dict[int, int] | None = None) -> list[dict]:
     """Wager cards for the suggested bets (and any extra ones: scout wagers, hired Gladiators), sized from the War
     Chest. Sorted: staked wagers by expected gold, then the rest. Snipes (one-off cheap listings) are left out:
     they're bargains to grab at the AH, not wagers. `exclude`: items you gather yourself (farm them, don't buy them).
@@ -750,7 +820,8 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     `capital.play_money.open_wild`: what the long shots he holds cost (they count against the wild quarter).
     `out` receives the War Chest's joint risk (all staked cards on the same simulated weeks, without the ones he
     skipped: `skipped`, from `skipped_keys`) and the simulation clock the cards were made with (`clock`: the odds
-    check grades that clock's cards)."""
+    check grades that clock's cards). `craft_costs` ({item: cost to make one}) feed the craft-cost guard
+    (capital.play_money.guards, `stake_guards`)."""
     pm = settings.get("capital.play_money", {}) or {}
     max_per_bet = int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000)
     budget = int(float(pm.get("budget_gold", 5)) * 10_000)
@@ -791,7 +862,7 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     max_open = settings.get("capital.play_money.max_open_bets") if hasattr(settings, "get") else None
     size_stakes(cards, available, max_per_bet, wild_cap, records, min_ev=min_ev, event_cap=event_cap,
                 max_open=None if max_open is None else max(0, int(max_open) - open_now),
-                wild_open=int(pm.get("open_wild") or 0))
+                wild_open=int(pm.get("open_wild") or 0), guards=stake_guards(settings), craft_costs=craft_costs)
     for c in cards:
         c.setdefault("p_reach", c["p_hit"])                    # on offer today: the card's chance is the holder's too
     paused = ((capital or {}).get("play_money") or {}).get("paused")
@@ -819,6 +890,8 @@ def headline(c: dict) -> str:
                 f"{fmt(c['ev'])} expected.")
     if c.get("paused"):
         why = "the War Chest waits for riding (paper-traded meanwhile)"
+    elif c.get("guard"):
+        why = c["guard"]["why"]
     elif c.get("small"):
         why = "too little gold to be worth a trip to the AH"
     elif c.get("source_weight"):

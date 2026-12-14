@@ -84,6 +84,10 @@ def check(paths: Paths | None = None) -> list[str]:
         goals = _get(raw, "capital.reserve_goals") if isinstance(raw, dict) else None
         goals = {str(g["id"]) for g in goals if isinstance(g, dict) and g.get("id")} if isinstance(goals, list) else None
         errors += shopping_errors(guard("config/shopping.yaml", lambda: load_yaml(cfg / "shopping.yaml", {}) or {}), goals)
+    if (cfg / "income60.yaml").exists():
+        from .income60 import problems as income60_problems
+        raw60 = guard("config/income60.yaml", lambda: load_yaml(cfg / "income60.yaml", {}) or {})
+        errors += [f"config/income60.yaml: {p}" for p in income60_problems(raw60 or {})]
     return errors
 
 
@@ -276,7 +280,7 @@ def settings_errors(raw: dict) -> list[str]:
             out.append(f"settings: {key} must be a fraction between 0 and 1")
     for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted")),
                          ("forecast.model", ("legacy", "v2")), ("forecast.cross_house", ("off", "offset")),
-                         ("forecast.shadow", ("off", "v2"))):
+                         ("forecast.shadow", ("off", "legacy", "v2", "v3"))):
         v = g(key)
         if key in ("forecast.cross_house", "forecast.shadow") and v is False:     # YAML reads a bare off as false
             continue

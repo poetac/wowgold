@@ -48,7 +48,7 @@ INV = {"chars": {"m": {"level": 46, "professions": [{"name": "Enchanting", "rank
                        "reps": {"68": {"name": "Undercity", "standing": 5, "value": 7000, "min": 3000, "max": 9000},
                                 "2001": {"name": "Durotar Supply and Logistics", "standing": 4, "value": 0,
                                          "min": 0, "max": 3000}},
-                       "currencies": {"Merchant's Favor": 40}},
+                       "currency": {"3402": {"name": "Merchant's Favor", "quantity": 40}}},
                  "alt": {"level": 16}}}
 
 

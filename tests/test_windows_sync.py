@@ -393,7 +393,7 @@ def _install(tmp_path: Path, wow: Path, *extra: str, **env) -> tuple[Path, list]
     e = _env(LOCALAPPDATA=str(local), SystemRoot="C:\\Windows", **env)
     script = REPO / "windows/install-sync.ps1"
     args = " ".join(extra)
-    p = _ps(["-Command", STUBS + f"; & '{script}' -WowDir '{wow}' -NoToken {args}"
+    p = _ps(["-Command", STUBS + f"; & '{script}' -WowDir '{wow}' -NoToken -NoPull {args}"
              + f'; $global:calls | ForEach-Object {{ $_[0] + [char]9 + $_[1] }} | Set-Content -Path "{out}"'], e, tmp_path)
     assert p.returncode == 0, p.stdout + p.stderr
     return local / "WowGold" / "sync", [tuple(l.split("\t", 1)) for l in out.read_text(encoding="utf-8").splitlines() if l]

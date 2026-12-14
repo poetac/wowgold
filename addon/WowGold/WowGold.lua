@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.3.0"
+WG.version = "0.4.0"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
@@ -568,16 +568,48 @@ function WG:ScanProfessions()
 			if name and not isHeader and max and max > 1 then table.insert(profs, { name = name, rank = rank, max = max }) end
 		end
 	end
-	if #profs > 0 then CHAR.professions = profs end
+	if #profs > 0 then CHAR.professions = profs; WG:PruneRecipes() end
+end
+
+-- Your own profession's name, or nil for every window that isn't yours. A window opened from someone's link in chat,
+-- a guild member's list or an NPC crafter lists that other crafter's recipes as "learned": they are not this
+-- character's (an alt read 78 Enchanting recipes it never had from such a window, Dec 14). The name must also be one
+-- of this character's own professions as the skill list reads them.
+local function ownProfession()
+	local T = C_TradeSkillUI
+	for _, f in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
+		if T[f] and safe(T[f]) then return nil end
+	end
+	if not T.GetBaseProfessionInfo then return nil end
+	local info = safe(T.GetBaseProfessionInfo)
+	local name = type(info) == "table" and info.professionName or nil
+	if type(name) ~= "string" or name == "" then return nil end
+	if type(CHAR.professions) == "table" and #CHAR.professions > 0 then
+		for _, p in ipairs(CHAR.professions) do
+			if type(p) == "table" and p.name == name then return name end
+		end
+		return nil
+	end
+	return name
+end
+WG.OwnProfession = ownProfession
+
+-- Recipes kept under a profession this character no longer has (or never had: see ownProfession) are dropped.
+function WG:PruneRecipes()
+	if not CHAR or type(CHAR.recipes) ~= "table" or type(CHAR.professions) ~= "table" or #CHAR.professions == 0 then
+		return
+	end
+	local mine = {}
+	for _, p in ipairs(CHAR.professions) do if type(p) == "table" and p.name then mine[p.name] = true end end
+	for name in pairs(CHAR.recipes) do
+		if not mine[name] then CHAR.recipes[name] = nil end
+	end
 end
 
 function WG:ScanTradeSkill()
 	if not CHAR or not C_TradeSkillUI or not C_TradeSkillUI.GetAllRecipeIDs then return end
-	local profName
-	if C_TradeSkillUI.GetBaseProfessionInfo then
-		local info = safe(C_TradeSkillUI.GetBaseProfessionInfo)
-		profName = info and info.professionName
-	end
+	local profName = ownProfession()
+	if not profName then return end
 	local ids = safe(C_TradeSkillUI.GetAllRecipeIDs) or {}
 	local learned = {}
 	CHAR.cooldowns = CHAR.cooldowns or {}
@@ -902,7 +934,6 @@ function handlers.PLAYER_LOGIN()
 	if GetMoney and (GetMoney() or 0) > 0 then WG.lastMoney = GetMoney() end
 	WG:ScanXP(true)
 	WG:ScanReputation()
-	WG:ScanCurrencies()
 	WG:ScanBags()
 	WG:ScanProfessions()
 	WG:PruneDecisions(d.doneUids)
@@ -1332,35 +1363,6 @@ function WG:ScanReputation()
 	end
 	CHAR.reps, CHAR.repsAt = reps, t
 end
-
--- Currencies the client lists (Forever's Merchant's Favor, which buys the trade factions' recipes): name -> count.
--- Read only, like the reputations; the toolkit prices the Favor a goal still needs from it.
-local CURRENCY_CAP = 200
-function WG:ScanCurrencies()
-	if not (CHAR and DB) then return end
-	local C = C_CurrencyInfo
-	local n = 0
-	if C and C.GetCurrencyListSize then n = safe(C.GetCurrencyListSize) or 0
-	elseif GetCurrencyListSize then n = safe(GetCurrencyListSize) or 0 end
-	local out, found = {}, false
-	for i = 1, math.min(tonumber(n) or 0, CURRENCY_CAP) do
-		local name, header, count
-		if C and C.GetCurrencyListInfo then
-			local info = safe(C.GetCurrencyListInfo, i)
-			if type(info) == "table" then name, header, count = info.name, info.isHeader, info.quantity end
-		elseif GetCurrencyListInfo then
-			-- Classic order: name, isHeader, isExpanded, isUnused, isWatched, count
-			local ok, nm, isHeader, _, _, _, cnt = pcall(GetCurrencyListInfo, i)
-			if ok then name, header, count = nm, isHeader, cnt end
-		end
-		if type(name) == "string" and name ~= "" and not header and type(count) == "number" then
-			out[name] = count
-			found = true
-		end
-	end
-	if found then CHAR.currencies, CHAR.currenciesAt = out, now() end
-end
-function handlers.CURRENCY_DISPLAY_UPDATE() WG:ScanCurrencies() end
 
 function handlers.PLAYER_XP_UPDATE(unit)
 	if unit == nil or unit == "player" then WG:ScanXP() end

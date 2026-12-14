@@ -244,8 +244,16 @@ def his_state(inv: dict, cfg: dict) -> dict:
         return None
 
     city = cfg.get("city") or {}
-    cur = main.get("currencies") or {}
-    favor = next((cur[n] for n in cfg.get("currency_names") or [] if n in cur), None)
+    favor = None
+    cur = main.get("currency")   # addon 0.4.0 (Character.lua): {id: {name, quantity, ...}}
+    if isinstance(cur, dict):
+        rec = cur.get(str(cfg.get("currency_id", 3402)))
+        if not isinstance(rec, dict):
+            rec = next((r for r in cur.values() if isinstance(r, dict)
+                        and (r.get("name") or r.get("n")) in (cfg.get("currency_names") or [])), None)
+        if isinstance(rec, dict):
+            q = rec.get("quantity", rec.get("q"))
+            favor = int(q) if isinstance(q, (int, float)) and not isinstance(q, bool) else None
     skills = {p.get("name"): p.get("rank") for p in main.get("professions") or [] if isinstance(p, dict)}
     return {"level": main.get("level"), "city": find([city.get("name", "")], city.get("faction_id")),
             "trade": find(names.get("trade") or []), "watchers": find(names.get("watchers") or []),
