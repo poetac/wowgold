@@ -620,6 +620,12 @@ def analyze(ctx: Context) -> None:
         except Exception as exc:  # noqa: BLE001  the taps are a refinement: never a reason to lose the plan
             log.warning("alert feedback: %s", type(exc).__name__)
             ctx.health.setdefault("warnings", []).append(f"alert feedback: {type(exc).__name__}")
+        # every headline alert says where its numbers come from and how sure they are; one on an input that is not
+        # verified (an old snapshot, a merchant price his client never gave, no sales measured) stays a quiet line
+        ctx.plan["alerts"], ctx.plan["quiet_alerts"] = anomalies_mod.attach_evidence(
+            ctx.plan["alerts"], ctx.plan["quiet_alerts"], ctx.view, ctx.data_ts, ctx.now, client_priced(ctx.meta),
+            ctx.meta, ZoneInfo(s.get("time.timezone", "America/Phoenix")))
+        ctx.plan["quiet_alerts"] = ctx.plan["quiet_alerts"][:8]
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
@@ -977,7 +983,10 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
             alert_feedback.record_sent(ctx.store, disc.sent_alerts, ctx.now, day,
                                        extra={"mode": ctx.plan.get("alert_mode"), "floor": ctx.plan.get("alert_floor"),
                                               "floor_held": ctx.plan.get("alert_floor_held")})
-        n += disc.targets_hit(ctx.plan.get("sell", []), int(ctx.plan.get("alert_floor_held") or 0))
+        # a sell target is about the house now, like any market alert: not on a snapshot over 90 minutes old
+        fresh = ctx.data_ts is not None and (ctx.now - ctx.data_ts) <= timedelta(minutes=anomalies_mod.MAX_ALERT_DATA_MIN)
+        if fresh:
+            n += disc.targets_hit(ctx.plan.get("sell", []), int(ctx.plan.get("alert_floor_held") or 0))
         tz = ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix"))
         local = ctx.now.astimezone(tz)
         if local.hour >= int(ctx.settings.get("time.daily_brief_local_hour", 7)):
