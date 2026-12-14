@@ -1152,3 +1152,13 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Two tables the coach page did not carry**: the priest's trainer ranks 46 to 60 (method.gg, Forever prices; the
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
+
+## 2026-12-14: the coach reads his character instead of asking
+- **Why**: the gear, talent, reputation and profession plans of Dec 14 each had to ask him for facts the client
+  knows. The addon now records them (0.4.0), read only, and the coach's Character section reads them.
+- **Read only, as rule 3 says**: the sheet only asks the client questions; `test_never_acts_in_the_game` now also
+  forbids equipping, learning talents and repairing.
+- **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
+  recipes onto his alt).
+- **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
+

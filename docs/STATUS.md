@@ -36,7 +36,10 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
+- [ ] **Update the addon in game**: on the PC, in the wowgold folder, `powershell -ExecutionPolicy Bypass -File
+      windows\install-sync.ps1` (it now pulls the new version itself), then `/reload`. 0.4.0 adds the character
+      sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
+      copy is older. His installed copy (0.3.0) lacks the income
       and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour,
       and since Dec 13 it is what shows the leveling meter and the gold scoreboard in game.
       Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
@@ -84,14 +87,21 @@ hour once the addon update syncs.
 
 ## Log
 
-### Dec 14, night: priest talent plan through 60 (owner: level 46-47, healing dungeons, Holy raider at 60)
-- The owner's Claude Doc "Priest talent plan, level 47 to 60 and raiding": the leveling order from 47 (Holy hybrid
-  14/32/5 at 60, Spirit Tap and Meditation first, Prayer of Mending at 58), the 17/34/0 raid build, dungeon
-  (21/30/0) and battleground (19/32/0) variants, one reset at 60, dual spec (50g) later, and which trainer ranks
-  44 to 60 to buy (~69g), hold for 60 (~16g) or skip (~51g).
-- The facts behind it, graded: `research/coach-2026-12-14/priest-talents.md`. Open: the Dec 15 tuning (Penance
-  healing +100%, Soul Warding 60%) may move the raid build toward Discipline; recheck about Jan 5, before the reset.
-- The owner says he dropped Herbalism for Enchanting (Dec 14); `owner`/profession settings were not changed here.
+### Dec 14: the character sheet in the addon (0.4.0) and the coach's Character section
+Goblin Ledger records what he wears (item, enchant, healing bonus from the tooltip, durability), his talents (points
+per tree, ranks, points unspent) and his currencies (Merchant's Favor, 3402), read only, in `Character.lua`; level,
+XP, reputations and profession skills were already recorded but his installed 0.3.0 predates the reputations. Every
+call is guarded and `sheetApi` (also in `/gl debug` and bug reports) names which answered, so the first sync with
+0.4.0 says what Forever's client allows; the talent read assumes Classic trees (`GetTalentInfo(tab, i)`) and says
+"missing" or "C_ClassTalents only" otherwise. The ingest keeps each part as of its own time. `wowgold coach` has a
+Character section (`character.py`): upgrades per slot against `config/gear.yaml` (the gear thread's list; none until
+it merges), worn-out pieces, unspent points, Undercity to Honored (the 900g mount), Durotar Supply and Logistics,
+Merchant's Favor against what it buys, the next profession rank, and the update step when the synced addon is older.
+Fixed: a profession window he only looked at (a link in chat, a guild list, an NPC crafter, or a profession the
+character lacks) no longer writes recipes onto his character; his alt's 78 Enchanting recipes and his main's
+Herbalism entry go at the next ingest. `install-sync.ps1` now pulls the clone first, so updating is one run and a
+`/reload`. Not known until his first 0.4.0 sync: whether Forever's client has Classic talent calls and
+`C_TooltipInfo`.
 
 ### Dec 14, morning: round 12, the long view (owner: "keep going - i want more and deeper and better")
 - **Lifecycle curves** (`research/studies/2026-12-14-lifecycle-curves.md`): after the launch shake-out (Nov 4 to
@@ -112,6 +122,15 @@ hour once the addon update syncs.
 - **The event finder's wait can chase itself**: a longer read refits a longer decay and the window extends again;
   it reads at the latest at 21 days (`MAX_WINDOW`). A test that sat on that edge failed on one CI runner; it now reads
   past the cap.
+
+### Dec 14, night: priest talent plan through 60 (owner: level 46-47, healing dungeons, Holy raider at 60)
+- The owner's Claude Doc "Priest talent plan, level 47 to 60 and raiding": the leveling order from 47 (Holy hybrid
+  14/32/5 at 60, Spirit Tap and Meditation first, Prayer of Mending at 58), the 17/34/0 raid build, dungeon
+  (21/30/0) and battleground (19/32/0) variants, one reset at 60, dual spec (50g) later, and which trainer ranks
+  44 to 60 to buy (~69g), hold for 60 (~16g) or skip (~51g).
+- The facts behind it, graded: `research/coach-2026-12-14/priest-talents.md`. Open: the Dec 15 tuning (Penance
+  healing +100%, Soul Warding 60%) may move the raid build toward Discipline; recheck about Jan 5, before the reset.
+- The owner says he dropped Herbalism for Enchanting (Dec 14); `owner`/profession settings were not changed here.
 
 ### Dec 14, morning (Phoenix early hours): the side game audited
 (The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their
