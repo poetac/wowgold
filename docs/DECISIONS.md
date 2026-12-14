@@ -1162,3 +1162,22 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **One way of doing it**: the tab reads the same build as the markdown and the Discord coach, cut at the markdown's
   headings, so a new coach section needs no site work. It is a screen on the existing dashboard, not a new module.
 
+## 2026-12-14: the record reads v3 and the card factory runs weekly from Jan 11; only placed cards are wagers
+- **Weekly factory cards (decision card, Dec 14; his first tap was a mis-click he corrected in words).** Yes:
+  `RECORD_RULES = "v3"` (research/predictions/README.md rule 12) and `wowgold predict factory` each week from the
+  period of Jan 11, 2027, run by a scheduled session every Tuesday. The factory's record could give a first verdict
+  around late May 2027; the hand-written cards are still graded one by one and their own record reads NOT YET for
+  years. Before any factory card, the herbs left factory.yaml's goods (he dropped Herbalism for Enchanting, Dec 14).
+- **Only the cards he placed are play-money wagers (decision card, Dec 14).** `capital.link: placed_only`: a buy is
+  a wager only when he placed a card for it (Place in the addon or ✅ on Discord); any other buy, like the Dec 13
+  feathers, is a plain purchase. That frees about 4g 45s of the 5g to be staked again. His own Nov 28 rule: a wager is
+  a purchase plus the card he placed.
+
+## 2026-12-14: the coach reads his character instead of asking
+- **Why**: the gear, talent, reputation and profession plans of Dec 14 each had to ask him for facts the client
+  knows. The addon now records them (0.4.0), read only, and the coach's Character section reads them.
+- **Read only, as rule 3 says**: the sheet only asks the client questions; `test_never_acts_in_the_game` now also
+  forbids equipping, learning talents and repairing.
+- **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
+  recipes onto his alt).
+- **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.

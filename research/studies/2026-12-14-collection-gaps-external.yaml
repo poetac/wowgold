@@ -1,0 +1,81 @@
+# External findings of the collection-gaps study of Dec 14, 2026 (research/studies/2026-12-14-collection-gaps.md,
+# script research/studies/collection_gaps.py). Read by `wowgold research run --trigger session --external <this file>`.
+# Every number is measured on Forever's own seven Normal houses: the 13 real gap patterns of house 114 (market days
+# Nov 30 to Dec 13) knocked out of the six complete market days (Nov 28, 29, Dec 3, 4, 5, 11; 42 house-days, every
+# item of the release archives), errors in log against the full day. No patch: the valid-day rule is a field of each
+# card and of research/predictions/factory.yaml, not of config/, and frozen cards are never edited. These are
+# guidance for new cards and for the collector, for the owner to accept or ignore.
+
+- title: 'New cards: valid day at 12 hours and 8 listings (the factory''s rule), not 18 and 12'
+  summary: 'A day the Mac slept through part of is still a good price day. With the real gap patterns laid on complete
+    days, a day''s min_med moved 3.2% on average (4.8% at 15-17 hours, 6.3% at 12-14), against 25% for the
+    day-to-day change of the same goods between two full days, and its bias was +0.4% (+1.5% on the worst pattern,
+    Dec 8). Dropping such a day costs a card far more than keeping it. In a 3-day window with one gappy day, keeping
+    it moved the window''s median by 0.8-0.9% on average, and dropping it moved it by 12-15%. In a 5-day window the
+    figures are 0.5% against 8%. hours_min 18 drops 4 of the 16 API market days so far on every house (Dec 7, 8, 9,
+    13: one collector serves all seven), and 12 drops one (Dec 8). item_obs_min 12 also drops every good on a day
+    under 12 snapshots and 7-13% of the goods on a 12-17-hour day. A good listed 8-11 times on the day is off by 5.6%
+    against 3.9% for 12-15 listings, and only below 8 does the error climb (7.4% at 4-7, 11% at 1-3). Proposed for
+    cards written from now on: valid_day {hours_min: 12, item_obs_min: 8}, as research/predictions/factory.yaml
+    already has. Frozen cards keep their 18 / 12 and are scored as written. Accepting changes how new cards are
+    written (the predictions README''s guidance). Ignoring keeps 18 / 12 for hand cards.'
+  evidence:
+    script: research/studies/collection_gaps.py
+    reference_house_days: 42
+    min_med_real_patterns: {mean_abs: 0.032, p90_abs: 0.072, bias: 0.004}
+    min_med_by_coverage_mean_abs: {h21_24: 0.018, h18_20: 0.040, h15_17: 0.048, h12_14: 0.063, h9_11: 0.081}
+    day_to_day_min_med: {mean_abs: 0.248, median_abs: 0.095, p90_abs: 0.688}
+    window_3d_one_gappy_mean_abs: {kept: 0.009, dropped: 0.153, consecutive_kept: 0.008, consecutive_dropped: 0.118}
+    window_5d_one_gappy_mean_abs: {kept: 0.005, dropped: 0.080}
+    days_failing_18h_of_16: 4
+    days_failing_12h_of_16: 1
+    goods_falling_under_12_obs: {h18_20: 0.034, h15_17: 0.068, h12_14: 0.128}
+    min_med_error_by_listings: {obs1_3: 0.110, obs4_7: 0.074, obs8_11: 0.056, obs12_15: 0.039, obs16_24: 0.037}
+  confidence: 0.6
+  impact: low
+  patch: []
+
+- title: 'Collection: no gap of 5 snapshots or more at night; sales per day read 9-14% high when the night is lost'
+  summary: 'Prices barely care which hours are missed. Each single hour costs min_med about 1%, and a lost night costs
+    prices less than a lost afternoon of the same length. Sales do care. A gap over 6 hours is not diffed, so its sales
+    are lost, and the day''s rate (sales over hours_covered x 24) stands for the hours that were seen. Losing 11-14
+    night hours (from 10 pm Phoenix) made the house''s total sales rate read 9-14% high, and the real Dec 13 pattern
+    read +12%. One good''s rate moved 20% on average at 15-17 hours and 33% at 12-14. Five missed snapshots in a row
+    already cross the limit: the gap is 6.0x hours. A tick inside the night fixes most of it. With two ticks inside
+    14 missed hours, the house total went from +14% to -4%, and one good''s sales error fell from 53% to 20%.
+    What follows: the night watch and the outside tick (docs/ALWAYS-ON.md) are the fix that matters, and a
+    gap-aware price adjustment is not. An hour-of-day profile correction of min_med was tested and made it worse
+    (3.2% to 3.8% average error). Accepting records that the scheduling goal is "no 5 missed snapshots in a row"
+    rather than "every hour". Ignoring changes nothing either.'
+  evidence:
+    script: research/studies/collection_gaps.py
+    single_hour_min_med_mean_abs: [0.007, 0.011]
+    night_vs_day_14h_min_med_mean_abs: {night: 0.066, day: 0.126}
+    house_sales_total_log: {night_11h: 0.092, night_12h: 0.118, night_14h: 0.138, real_dec13: 0.123, split_14h: -0.038}
+    good_sale_rate_mean_abs: {h15_17: 0.198, h12_14: 0.329, night_14h: 0.529, split_14h: 0.197}
+    adjustment_min_med_mean_abs: {raw: 0.032, adjusted: 0.038}
+  confidence: 0.55
+  impact: low
+  patch: []
+
+- title: 'Gappy days and the forecast scores: the bridge is unbiased; min_low is the column to avoid on a short day'
+  summary: 'The forecast scorer reads the median mkt within 3 hours of the target. Across a gap it bridges the two
+    sides (since Dec 14). On house 114''s complete days with 7-12-hour gaps centred on the target, the bridge was off
+    by a median of 2.0-4.0% with a bias of -1% to +0.1%. The old fallback, the day''s mkt_avg, was off by 4% and
+    biased +3.5 to +4%. Against the +1d forecast''s own median error of 13.6%, a bridged score adds little, and only
+    0.02-0.04% of December''s scores were bridged. Among the daily columns, mkt_avg (bias -0.1%) and min_med (+0.4%;
+    half the goods unchanged) are the robust levels, and mkt_last holds unless the day''s end is missing. min_low,
+    the day''s single lowest price, can only rise when hours are lost: +2.3% on the real patterns and +7-10% with 9-12
+    night hours missed. The quantities and sales (qty_avg, d25_avg: 5% average, -1.2% bias) are the least robust.
+    Nothing to change: no card or forecast reads min_low as its target. Recorded so that a new card or study does not
+    pick min_low, or a day''s sales rate, from a gappy day.'
+  evidence:
+    script: research/studies/collection_gaps.py
+    bridge_median_abs: {gap7: 0.020, gap9: 0.027, gap12: 0.040}
+    bridge_bias: {gap7: 0.001, gap9: -0.002, gap12: -0.011}
+    daily_fallback: {median_abs: [0.037, 0.041], bias: [0.035, 0.040]}
+    live_plus1d_median_abs_err: 0.136
+    real_pattern_bias: {min_med: 0.004, mkt_avg: -0.001, mkt_last: -0.001, min_low: 0.023, qty_avg: -0.012}
+  confidence: 0.6
+  impact: low
+  patch: []

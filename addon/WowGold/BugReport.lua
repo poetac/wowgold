@@ -37,6 +37,15 @@ function B.Context()
 	end
 	if #errs > 0 then c.errors = errs end
 	c.auctionator = (Auctionator and Auctionator.API and Auctionator.API.v1) and true or nil
+	-- which client calls the character sheet found (Character.lua): what this client allows, in one short line
+	local ch = WG.Char and WG.Char()
+	if ch and type(ch.sheetApi) == "table" then
+		local bits = {}
+		for _, k in ipairs({ "gear", "talents", "currency" }) do
+			if ch.sheetApi[k] then table.insert(bits, k .. "=" .. tostring(ch.sheetApi[k])) end
+		end
+		if #bits > 0 then c.sheet = table.concat(bits, " ") end
+	end
 	return c
 end
 

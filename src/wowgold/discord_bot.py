@@ -30,6 +30,7 @@ import requests
 
 from . import bugs, contrib, inbox
 from .crafting import make_words
+from .ledger import unplaced_words
 from . import alert_feedback
 from .money import fmt
 
@@ -770,6 +771,8 @@ class Bot:
             pmc = (self.settings_raw().get("capital") or {}).get("play_money") or {}
             if pmc:
                 lines.append(f"War Chest (play money): {pmc.get('budget_gold')}g, at most {pmc.get('max_per_bet_gold')}g a wager")
+        # capital.link placed_only: buys on a card's tip without Place, which nothing else counts (F21)
+        lines += unplaced_words((plan.get("war_chest") or {}).get("unplaced"), fmt)
         age = self._prices_age(plan, summ)
         if age:
             lines.append(age)

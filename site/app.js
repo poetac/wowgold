@@ -854,6 +854,21 @@ function myWagersBlock(plan) {
       money(cost, true), " in.", known.length ? [" Sold at today's lowest listings, after the 5% cut: ", signedMoney(gain), "."] : null) : null,
     h("div", { class: "bets" }, open.map(r => myWagerCard(r, holds[r.item])), settled.map(r => myWagerCard(r)))];
 }
+function unplacedBlock(u) {
+  // capital.link placed_only (red team Dec 14c, F21): buys a card named in the 72 hours before them, made without
+  // Place. They are plain purchases: the War Chest and the cap on one wager don't see them, so they are listed here.
+  if (!u || !(u.cards || []).length) return null;
+  const n = u.buys || 0;
+  return h("div", { class: "unplaced" },
+    h("p", { class: "small" }, `Bought on a card's tip without Place (last ${u.days} days): ${n} buy${n === 1 ? "" : "s"}, `, money(u.cost, true),
+      ". Not counted as wagers: they use none of the War Chest or of the cap on one wager."),
+    h("ul", { class: "small" }, u.cards.map(g => h("li", null,
+      `${g.name || "item " + g.item} ×${g.qty}: `, money(g.cost, true), ` in ${g.buys} buy${g.buys === 1 ? "" : "s"}, card ${g.card}`,
+      g.cap ? (g.over_cap ? ["; as one wager ", money(g.over_cap, true), " over the ", money(g.cap), " cap"]
+        : ["; as one wager ", money(g.cap_used), " of the ", money(g.cap), " cap"]) : null,
+      g.of_budget != null ? `, ${Math.round(g.of_budget * 100)}% of the War Chest.` : ".",
+      g.place_until ? ` Place on today's card for it before ${savedWhen(g.place_until)} makes the buys of the day before your click a wager; otherwise they stay plain purchases.` : null))));
+}
 function warChestBlock(wc, pm, mine) {
   if (!wc) return null;
   if (pm && pm.paused) {
@@ -861,6 +876,7 @@ function warChestBlock(wc, pm, mine) {
       h("p", { class: "banner" }, mine
         ? "War Chest (play money) opens after riding. Until then no new stake: the cards below are paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."
         : "War Chest (play money) opens after riding. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."),
+      unplacedBlock(wc.unplaced),
       oddsCheck(wc.odds_check));
   }
   const used = (wc.staked || 0) + (wc.exposure || 0);
@@ -876,6 +892,7 @@ function warChestBlock(wc, pm, mine) {
           h("div", { class: "fill", style: `width:${pctUsed}%` })), h("span", { class: "small muted" }, `${pctUsed}% of it`))),
     j ? h("p", { class: "small" }, `All ${j.cards} staked wagers together: about `, signedMoney(j.ev), " expected; a bad week (1 in 10) ", lossMoney(j.bad_week),
       `; ${Math.round((j.p_lose_1g || 0) * 100)}% chance of losing more than 1g in total. They share the same market and events, so they tend to win or lose together.`) : null,
+    unplacedBlock(wc.unplaced),
     oddsCheck(wc.odds_check),
     (wc.sources || []).length ? h("details", { class: "table" }, h("summary", null, "How the stakes are split"),
       h("p", { class: "small muted" }, "Each wager's stake is its expected edge times its source's weight. A source earns weight by winning on the training dummy (paper record); a new one gets a small tryout. No wager gets more than your per-wager cap, and long shots share at most a quarter of the chest."),
@@ -1333,7 +1350,9 @@ function levelingBlock(lp) {
     blocked.length ? h("p", { class: "banner" }, `Blocked until ${name} levels up: `, blocked.map((b, i) => [i ? "; " : "", `past ${b.at} needs ${b.rank} ${lp.profession} at level ${b.level}`]),
       lp.char_level ? ` (${name} is ${lp.char_level}).` : ".", " Until then, level it only with cloth you loot; don't buy materials for steps you can't reach yet.") : null,
     h("p", { class: "lede" }, lp.cost_left > 0
-      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices, less whatever cloth ${name} loots on the way.`]
+      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices`,
+        lp.back_left > 0 ? [", about ", money(lp.back_left), " back from selling the pieces to a merchant (net ", money(lp.net_left), ")"] : null,
+        `, less whatever cloth ${name} loots on the way.`]
       : `${who} has the skill for ${g.recipe}.`),
     now.price ? h("p", null, `${g.product} sells for `, money(now.price), ` today and nets about `, money(now.net),
       ` a craft after ${moneyText(g.reagent_cost)} of reagents and the 5% cut, one craft every ${(g.cooldown_hours / 24).toFixed(1)} days`,
