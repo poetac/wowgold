@@ -1153,6 +1153,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
 
+## 2026-12-14: a patch watch for the facts the plans rest on (owner: "keep adding to your scope for the night")
+- **Why.** Forever changed under the plans four times in a week (Dec 8 crates, Dec 10 raid nerfs, Dec 11 herb cut,
+  Dec 15 healer tuning announced); the weekly research update read them days late.
+- **What.** A list of the game facts each plan rests on (`config/patch_watch.yaml`), checked against Blizzard's own
+  posts in every collect run (at most hourly) and by a daily session. Blizzard is the only source of truth; a fact
+  from a guide is marked unconfirmed until a Blizzard line names it.
+- **What it may change.** The session edits the fact list and writes notes; anything the plan assumes elsewhere in
+  config/ goes to the owner as a research finding (rule 5). Discord gets a callout only when a Blizzard post names a
+  fact (the Dec 14 rule: value per message).
+- **The reset's pause.** This is a new module and Discord message during the Dec 11 pause (to about Jan 11); it
+  waits on the owner's merge, which is the decision.
+
 ## Dec 14, 2026: one source for the goal numbers (consistency review)
 - **Why**: the night's threads stated the same facts differently: the epic mount at 1,100g (settings), 1,000g (the
   coach's ETAs) and 900g (facts.md); the Tailoring switch at 135g, 95g, ~73g and 40g; Mooncloth at 230 on the page
@@ -1195,6 +1207,24 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Result**: about 45 hours of play from late 46; 60 about Dec 22-25 at 30-40 hours a week, before the raid week of
   Jan 12. The route and the chains to start on the way are in docs/notes/leveling-46-60-2026-12-14.md.
 - **Within the pause**: it changes the existing meter; `xp.py` is its table and arithmetic, not a new screen.
+
+## 2026-12-14: reputations and Merchant's Favor are priced from the data (owner: "tool buildout, scope expansion")
+- **Why**: his healer recipes (Enchant Necklace - Healing Power, the 300 enchants, Gilded Sandals, Wicked Smoothie)
+  cost Merchant's Favor and a standing with Durotar Supply and Logistics, and the epic mount is 100g cheaper at
+  Honored with Undercity. The project had only touched these in passing.
+- **What the research found** (`research/coach-2026-12-14/reputation-plan.md`): since Blizzard's Dec 8 hotfix crates
+  pay Favor and no reputation; three one-time quests (4 crates, 3 writs) take Neutral to Honored; writs are one-time
+  per writ, and writs and their items both trade on the AH, so rep costs about 20-30 copper a point bought that way,
+  against about 110 by receipts. With the crates and leather he holds, Honored costs about 1.6g cash.
+- **Built**: `config/trade_factions.yaml` (facts with sources and grades, hand-edited when Blizzard changes them;
+  not a prior, so no research update is needed), `src/wowgold/favor.py` (`wowgold favor`: every crate's cheapest
+  bundle and Favor price, writs by cost per rep, the Honored road, Revered/Exalted, the Favor wish list priced,
+  Undercity's cloth donations), a section of the coach page; Merchant's Favor is read from the addon 0.4.0 character sheet (currency 3402).
+  The Dec 11 reset paused new modules until about Jan 11; the owner's go tonight ("spend the rest of the night ...
+  tool buildout, scope expansion") is read as lifting that for this work, as the coach itself was on Dec 14.
+- **Assumed, to be measured**: a writ's tier (from its item's level), the coin pouch (a quarter of its maximum, until
+  his own quest log shows it), Artisan crate Favor 20/40 and the silver back (one guide each).
+
 
 ## 2026-12-14: the callouts replayed before more are added (owner: "as active as it can be useful")
 - **Asked**: would the coach's callouts have been worth his time, and which new ones earn a message? Answered by

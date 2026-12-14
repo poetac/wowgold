@@ -18,6 +18,8 @@ Sections:
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
      materials over 14 days.
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
+  3b. Trade factions: what a Merchant's Favor and a point of Durotar Supply reputation cost today (favor.py), the
+     road to Honored, the Favor his recipes need, Undercity's cloth donations.
   5. Sell or hold: the goods he gathers (hold_sell.py, the hold-or-sell study of Dec 14 kept live): the call per
      good on the last valid days of the seven Normal houses, at most ten lines.
   5b. How these calls have done (call_record.py): the sell-or-hold calls and the kit's evening rule replayed on the
@@ -56,7 +58,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, character, hold_sell, income60, shopping
+from . import call_record, character, favor, hold_sell, income60, shopping
 from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
@@ -287,7 +289,7 @@ class Prices:
     """Daily min_med of full market days, per house, read once."""
 
     def __init__(self, store: Store, meta: dict[int, dict], as_of: date):
-        self.store, self.as_of = store, as_of
+        self.store, self.as_of, self.meta = store, as_of, meta or {}
         self.by_name: dict[str, list[int]] = {}
         for i, m in (meta or {}).items():
             if (m or {}).get("name") and not m.get("missing"):
@@ -493,6 +495,16 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         ch = [c for c in (px.change(primary, n, day) for n in names) if c is not None] if day else []
         r["enchant"][grp] = {"change": math.expm1(float(pd.Series(ch).median())) if len(ch) * 2 >= len(names) else None,
                              "n": len(ch), "of": len(names)}
+
+    # 3b. trade factions and Merchant's Favor (favor.py, config/trade_factions.yaml) ------------------------------
+    r["favor"] = None
+    fpath = Path(config_dir) / "trade_factions.yaml"
+    if day and fpath.is_file():
+        try:
+            fcfg = favor.load(fpath)
+            r["favor"] = favor.assess(fcfg, lambda n: px.span_median(primary, n, day), px.meta, inv)
+        except (OSError, KeyError, ValueError, TypeError, yaml.YAMLError):
+            r["favor"] = None
 
     # 4. prediction cards ---------------------------------------------------------------------------------------
     r["cards"], r["unfrozen"] = read_cards(Path(pred_dir), as_of)
@@ -770,6 +782,14 @@ def render(r: dict) -> str:
     a(f"- Enchanting materials over 14 days: endgame {pct(en['endgame']['change'])} "
       f"({en['endgame']['n']} of {en['endgame']['of']} goods), leveling {pct(en['leveling']['change'])} "
       f"({en['leveling']['n']} of {en['leveling']['of']}).")
+    a("")
+    a("## Trade factions and Merchant's Favor")
+    if r.get("favor"):
+        for ln in favor.lines(r["favor"], n_writs=3):
+            a(ln)
+        a("- Full tables: `wowgold favor`.")
+    else:
+        a(f"- {UNKNOWN} (no prices, or config/trade_factions.yaml missing).")
     a("")
     a("## Prediction cards")
     if r["cards"]:

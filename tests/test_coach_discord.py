@@ -183,3 +183,16 @@ def test_rank_up_from_the_profession_files():
     assert cd.rank_up(cfg, "Skinning", 279, 300, 46) is None             # no file: nothing said
     r = r_of(chars=[{"level": 46, "profs": [("Enchanting", 75, 75), ("Skinning", 279, 300)]}], _config=cfg)
     assert "coach:rank:Enchanting:Journeyman" in keys(r)
+    from wowgold.favor import Crate
+    crate = Crate("Waylaid Crate: Expert Textiles", "expert", False, 15, "Heavy Leather", 20, 5000, 1600, 750)
+    road = {"cost": 40_000, "crates": 4, "writs": 3, "rep": 9825, "favor": 165, "crate": crate}
+    tgt = {"name": "Recipe: Wicked Smoothie", "favor": 90, "standing": "honored", "skill_ok": True, "why": "drink"}
+    fa = {"road": road, "me": {"trade": None, "favor": None}, "targets": [tgt]}
+    k = keys(r_of(favor=fa))
+    assert "coach:trade_honored" in k and not any(x.startswith("coach:favor_buy") for x in k)
+    assert "coach:trade_honored" not in keys(r_of(favor=fa, gold=1))            # can't afford it
+    done = {**fa, "me": {"trade": {"standing": 6}, "favor": 120}}
+    k = keys(r_of(favor=done))
+    assert "coach:trade_honored" not in k and "coach:favor_buy:Recipe: Wicked Smoothie" in k
+    poor = {**fa, "me": {"trade": {"standing": 6}, "favor": 50}}
+    assert not any(x.startswith("coach:favor_buy") for x in keys(r_of(favor=poor)))
