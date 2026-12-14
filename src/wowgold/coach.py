@@ -8,7 +8,10 @@ Sections:
   1. Goals: gold now, saving pace (7 and 21 days), level and level pace, professions at the latest sync, the epic
      mount date under three income cases (with and without a weekly raid kit; the at-60 income counts only from the
      level-60 date), and the Tailoring trigger date.
-  1b. Income at 60 (income60.py, config/income60.yaml): every income source priced on the house, ranked by gold an
+  1b. Character (character.py): from the addon sync, gear and the upgrades config/gear.yaml lists for his level,
+     talents, Undercity and supply-faction standing, Merchant's Favor, the next profession rank to train, and the
+     one step to update the addon when the synced copy is older than the repository's.
+  1c. Income at 60 (income60.py, config/income60.yaml): every income source priced on the house, ranked by gold an
      hour, a mid week's plan, and the epic mount's date range under three cases and three weekly hours.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
@@ -53,7 +56,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, hold_sell, income60, shopping
+from . import call_record, character, hold_sell, income60, shopping
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -361,6 +364,7 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
             r["level_eta"][w] = None
     inv = store.read_json("ledger/inventory.json", {}) or {}
     r["chars"] = professions(inv)
+    r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
     r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
     goals = {str(x.get("id")): x for x in goal_list}
     r["config_epic_gold"] = (goals.get(EPIC_GOAL_ID) or {}).get("gold")
@@ -677,6 +681,11 @@ def render(r: dict) -> str:
         a(f"- **Tailoring trigger ({TAILORING_TRIGGER_G}g)**: {_eta(t7[0])} at the 7-day pace "
           f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
     a("")
+    if r.get("character") is not None:
+        a("## Character")
+        for ln in character.lines(r["character"]):
+            a(ln)
+        a("")
     if r.get("income60"):
         for ln in income60.lines(r["income60"]):
             a(ln)

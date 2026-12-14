@@ -126,7 +126,8 @@ def add(store, reports: list, *, who: str, source: str, now: datetime | None = N
             day["all"] += 1
         have.add(uid)
         ctx = {}
-        for k, n in (("v", 20), ("build", 20), ("page", 20), ("addon", 10), ("z", 40), ("dataError", 200)):
+        for k, n in (("v", 20), ("build", 20), ("page", 20), ("addon", 10), ("z", 40), ("dataError", 200),
+                     ("sheet", 120)):
             if r.get(k) not in (None, ""):
                 ctx[k] = scrub(_clean(r.get(k), n, oneline=True), names)
         if isinstance(r.get("dataAgeH"), (int, float)) and abs(r["dataAgeH"]) < 1e6:
@@ -187,7 +188,7 @@ def body(r: dict) -> str:
     addon = {"ledger": "Goblin Ledger", "scout": "Goblin Scout"}.get(c.get("addon"), c.get("addon"))
     if addon or c.get("v"):
         facts.append(("addon", f"{addon or '?'} {c.get('v', '')}".strip()))
-    for k, label in (("build", "client build"), ("page", "page"), ("z", "zone")):
+    for k, label in (("build", "client build"), ("page", "page"), ("z", "zone"), ("sheet", "character sheet calls")):
         if c.get(k):
             facts.append((label, str(c[k])))
     if c.get("dataAgeH") is not None:
