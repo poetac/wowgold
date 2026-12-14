@@ -97,5 +97,5 @@ Healing Potion 2, Greater Nature Protection Potion 1 and Greater Frost Protectio
 Potion 2 for Onyxia. Demonic Rune stays watched (it binds when picked up).
 
 **Prices have already come down** since Dec 11: Major Mana 1g 88s (was 2g 38s), Greater Mageblood 1g 46s (2g 91s),
-Greater Cleric's 95s (2g 49s), Dark Rune 1g 50s (2g 01s). The new core costs about 36g at these prices (the old core
-would be about 28g); the extras about 10g; the Onyxia trip about 4g.
+Greater Cleric's 95s (2g 49s), Dark Rune 1g 50s (2g 01s). What the kit costs is the dashboard's number (the Shopping
+page and the Coach page price every line each run): this note gives none of its own, so the two cannot drift.
