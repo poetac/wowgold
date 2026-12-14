@@ -12,6 +12,39 @@ Something has to start the `collect` workflow every hour. GitHub's own schedule 
 The fix is a scheduler outside GitHub that knocks every 10 minutes. Everything on GitHub's side is built; what is left
 is one token and one scheduler job, about 10 minutes of clicking.
 
+## Dec 14, 2026: why the nights are lost, and the night watch
+**Measured** (Actions API, all 5,851 runs since Nov 27; primary house 114's hourly files on the data branch):
+- GitHub's schedule does fire, but about 4 times a day for the whole repository instead of 360: 33 scheduled
+  `collect` runs in 16 days (about 2 a day against the 72 that `4,24,44 * * * *` asks for, 2.9%) and 33 scheduled
+  `discord` runs (about 2 a day against 288). Gaps between scheduled runs: median 4.6 h, up to 18 h. The two
+  workflows take turns almost strictly (discord, collect, discord, ...), as if the repository got one scheduled run
+  at a time. Every one ran on main as `poetac`, so "the schedule belongs to the bot account" (RUNBOOK) is not the
+  cause, and the cron minutes are already off the hour (GitHub: "High load times include the start of every hour",
+  "some queued jobs may be dropped"). Other repositories report the same thinning in 2026 (a */10 cron: 5 runs of
+  76). Nothing in the workflows blocks a scheduled run: no `if:` on the event, no skip, no path filter; the
+  data-writer group queues (`queue: max`) and never cancels.
+- No `tick` run and no PC-started run exist yet: the outside tick and the PC heartbeat are not set up. 1,111 of the
+  1,334 collect runs came from the Mac; they took 299 of the 326 snapshots, the schedule 12.
+- Closed market days Nov 28 to Dec 12: 53 of 360 hours lost (15%). Full (20+ hours): 11 of 15; 24 of 24: 3.
+  Short: Dec 1 (18: 10-14, 15-17 UTC), Dec 7 (15: 10-12, 19-20, 01-03, 05-07, 08-10), Dec 8 (11: 10-14, 15-16, 22-23,
+  02-05, 06-10), Dec 9 (17: 10-13, 05-09). Dec 13 lost 10-16 (a 9.4 h gap, 08:01 to 17:26). The lost hours sit at
+  05:00 to 13:00 UTC (39 of 53), the owner's night (22:00 to 06:00 Phoenix), when the Mac sleeps.
+
+**The fix in the repository: the night watch** (`.github/workflows/watch.yml`). Each scheduled collect or Nixxle run
+(and the watch's own cron at :17 and :47, one more chance at the schedule) starts it; it asks `tick.py`'s question
+every 10 minutes and starts `collect (night watch)` and `discord (night watch)` when due, for up to 5 h 30 min. It
+stands down once the owner's computer has started runs in each 20-minute stretch of the last hour (after at least an
+hour of watching). One watch runs, one more waits and takes over. It never starts itself and the runs it starts never
+start a watch, so there are at most as many watches as GitHub's scheduled runs; no loop. Cost: nothing (standard
+runners are free on a public repository); a mostly sleeping job holds one of the 20 concurrent job slots.
+**Replayed on Nov 28 to Dec 12** (the real scheduled runs and Mac ticks): about 120 watch hours, 37 of the 53 lost
+hours recovered, 15 of 15 days full, 8 of 15 at 24 of 24. Not covered: a night that falls between two scheduled runs
+more than about 5.5 h apart, and the minutes before a watch starts.
+
+**What still needs the owner:** the outside tick below (one token, one cron-job.org job, 10 minutes) is the only fix
+that does not depend on GitHub's schedule; the watch is a stopgap that leans on the same thin schedule. The PC
+heartbeat (`windows/`) would add a second computer awake at other hours.
+
 ## How it works
 1. The scheduler calls GitHub's API: "start the workflow `tick.yml` on main" (a `workflow_dispatch`).
 2. `tick` (`.github/workflows/tick.yml`, about 15 seconds) writes nothing and holds no lock. It reads the newest

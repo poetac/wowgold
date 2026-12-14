@@ -14,6 +14,8 @@ FILES = sorted(WF.glob("*.yml"))
 # the workflows that push to the data branch: one concurrency group, queued, never cancelled (a cancelled writer can
 # lose a snapshot or an applied decision)
 DATA_WRITERS = {"collect", "discord", "research", "research-apply"}
+# jobs allowed past an hour: the night watch mostly sleeps between its 10-minute rounds (GitHub stops a job at 6 h)
+LONG_JOBS = {("watch", "watch"): 350}
 
 
 def _load(p: Path) -> dict:
@@ -36,7 +38,8 @@ def test_workflow_shape(path):
     conc = d.get("concurrency") or {}
     assert conc or all(j.get("concurrency") for j in d["jobs"].values()), "no concurrency group"
     for name, job in d["jobs"].items():
-        assert isinstance(job.get("timeout-minutes"), int) and 0 < job["timeout-minutes"] <= 60, f"{name}: timeout-minutes"
+        limit = LONG_JOBS.get((path.stem, name), 60)
+        assert isinstance(job.get("timeout-minutes"), int) and 0 < job["timeout-minutes"] <= limit, f"{name}: timeout-minutes"
         for st in job.get("steps") or []:
             uses = st.get("uses")
             if uses and not uses.startswith("./"):

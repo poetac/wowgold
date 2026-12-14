@@ -10,6 +10,7 @@ done in one session with five parallel workers, then checked against each other 
 | `analogs.md` | Months 1 to 12 of past fresh Classic servers as ratios, and proposed long-horizon priors (not applied) |
 | `baselines.md` | Our own archive, measured on market days to Dec 12: Mooncloth, enchanting materials, the raid kit, the lifecycle baskets, his own saving pace, data health; a table of frozen baselines |
 | `facts.md` | The game facts behind the profession plan, checked against Forever sources |
+| `profession-plan.md` | The profession plan re-priced on Dec 11-12 prices: Tailoring to 230 (Mooncloth), Enchanting to 250, what to sell, the order this month |
 | `scoring.md` | How long-horizon predictions are stated, frozen and scored; the design `research/predictions/` implements |
 | `scripts/` | The scripts behind `baselines.md` (they read a copy of the data branch at `/tmp/datastore`; derived numbers only) |
 

@@ -15,7 +15,7 @@ on:
         options: [full, analyze, force]
         default: full
       source:
-        description: "who asked: empty by hand; external = the outside tick (tick.yml, docs/ALWAYS-ON.md); mac / pc = the owner's heartbeat"
+        description: "who asked: empty by hand; external = the outside tick (tick.yml, docs/ALWAYS-ON.md); watch = the night watch (watch.yml); mac / pc = the owner's heartbeat"
         type: string
         default: ""
   push:
@@ -28,7 +28,7 @@ on:
 
 # The run's title says what started it (the Mac and PC heartbeats send source mac / pc with their workflow_dispatch), so the health check (src/wowgold/health.py) can tell the Mac's ticks from the
 # outside scheduler's in the Actions API (its `display_title`): "Mac asleep, outside tick alive" vs "nothing runs".
-run-name: ${{ inputs.source == 'external' && 'collect (external tick)' || inputs.source == 'mac' && 'collect (tick from the Mac)' || inputs.source == 'pc' && 'collect (tick from the PC)' || github.event_name == 'repository_dispatch' && format('collect ({0} from the Mac)', github.event.action) || github.event_name == 'push' && github.event.head_commit.message || github.event_name == 'workflow_dispatch' && format('collect ({0})', inputs.mode) || format('collect ({0})', github.event_name) }}
+run-name: ${{ inputs.source == 'external' && 'collect (external tick)' || inputs.source == 'watch' && 'collect (night watch)' || inputs.source == 'mac' && 'collect (tick from the Mac)' || inputs.source == 'pc' && 'collect (tick from the PC)' || github.event_name == 'repository_dispatch' && format('collect ({0} from the Mac)', github.event.action) || github.event_name == 'push' && github.event.head_commit.message || github.event_name == 'workflow_dispatch' && format('collect ({0})', inputs.mode) || format('collect ({0})', github.event_name) }}
 
 # Every workflow that writes the data branch (collect, discord, research, research-apply) shares this group, so they
 # never push at the same time. `queue: max` keeps up to 100 runs waiting instead of the default single pending slot,
@@ -57,6 +57,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # GitHub's schedule fired (a few times a day, most often at night): start the night watch, which keeps collect
+      # and Nixxle going for up to 5 h 30 min while the owner's computer sleeps (watch.yml, docs/ALWAYS-ON.md).
+      - name: Start the night watch
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run watch.yml
 
       - name: Keep the webhook out of the logs
         env:
