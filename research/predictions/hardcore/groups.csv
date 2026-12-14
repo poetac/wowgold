@@ -1,0 +1,182 @@
+group,band,item,id,item_level
+cloth,1-5 Linen,Linen Cloth,2589,5
+cloth,2-15 Wool,Wool Cloth,2592,15
+cloth,3-25 Silk,Silk Cloth,4306,30
+cloth,4-35 Mageweave,Mageweave Cloth,4338,40
+cloth,5-50 Runecloth,Runecloth,14047,50
+bolt,1-5 Linen,Bolt of Linen Cloth,2996,10
+bolt,2-15 Wool,Bolt of Woolen Cloth,2997,25
+bolt,3-25 Silk,Bolt of Silk Cloth,4305,35
+bolt,4-35 Mageweave,Bolt of Mageweave,4339,45
+bolt,5-50 Runecloth,Bolt of Runecloth,14048,55
+ore,1 Copper,Copper Ore,2770,10
+ore,2 Tin,Tin Ore,2771,20
+ore,3 Iron,Iron Ore,2772,30
+ore,4 Mithril,Mithril Ore,3858,40
+ore,5 Thorium,Thorium Ore,10620,40
+bar,1 Copper,Copper Bar,2840,10
+bar,2 Tin/Bronze,Tin Bar,3576,20
+bar,2 Tin/Bronze,Bronze Bar,2841,20
+bar,3 Iron,Iron Bar,3575,30
+bar,3 Iron,Steel Bar,3859,35
+bar,4 Mithril,Mithril Bar,3860,40
+bar,5 Thorium,Thorium Bar,12359,50
+stone,1 Copper,Rough Stone,2835,5
+stone,2 Tin/Bronze,Coarse Stone,2836,15
+stone,3 Iron,Heavy Stone,2838,25
+stone,4 Mithril,Solid Stone,7912,35
+stone,5 Thorium,Dense Stone,12365,45
+herb,1 skill 1-70,Peacebloom,2447,5
+herb,1 skill 1-70,Silverleaf,765,5
+herb,1 skill 1-70,Earthroot,2449,5
+herb,1 skill 1-70,Mageroyal,785,10
+herb,2 skill 70-150,Briarthorn,2450,15
+herb,2 skill 70-150,Stranglekelp,3820,20
+herb,2 skill 70-150,Bruiseweed,2453,20
+herb,2 skill 70-150,Wild Steelbloom,3355,22
+herb,2 skill 70-150,Grave Moss,3369,24
+herb,2 skill 70-150,Kingsblood,3356,24
+herb,3 skill 150-205,Liferoot,3357,30
+herb,3 skill 150-205,Fadeleaf,3818,32
+herb,3 skill 150-205,Goldthorn,3821,34
+herb,3 skill 150-205,Khadgar's Whisker,3358,37
+herb,3 skill 150-205,Wintersbite,3819,39
+herb,3 skill 150-205,Firebloom,4625,41
+herb,4 skill 205-250,Purple Lotus,8831,42
+herb,4 skill 205-250,Arthas' Tears,8836,44
+herb,4 skill 205-250,Sungrass,8838,46
+herb,4 skill 205-250,Blindweed,8839,47
+herb,4 skill 205-250,Ghost Mushroom,8845,47
+herb,4 skill 205-250,Gromsblood,8846,50
+herb,5 skill 250-300,Golden Sansam,13464,52
+herb,5 skill 250-300,Dreamfoil,13463,54
+herb,5 skill 250-300,Mountain Silversage,13465,56
+herb,5 skill 250-300,Plaguebloom,13466,57
+herb,5 skill 250-300,Icecap,13467,58
+leather,1 Light,Light Leather,2318,10
+leather,2 Medium,Medium Leather,2319,20
+leather,3 Heavy,Heavy Leather,4234,30
+leather,4 Thick,Thick Leather,4304,40
+leather,5 Rugged,Rugged Leather,8170,50
+lowlevel_gather,pattern 2,Linen Cloth,2589,5
+lowlevel_gather,pattern 2,Wool Cloth,2592,15
+lowlevel_gather,pattern 2,Copper Ore,2770,10
+lowlevel_gather,pattern 2,Copper Bar,2840,10
+lowlevel_gather,pattern 2,Tin Ore,2771,20
+lowlevel_gather,pattern 2,Rough Stone,2835,5
+lowlevel_gather,pattern 2,Peacebloom,2447,5
+lowlevel_gather,pattern 2,Silverleaf,765,5
+lowlevel_gather,pattern 2,Earthroot,2449,5
+lowlevel_gather,pattern 2,Mageroyal,785,10
+lowlevel_gather,pattern 2,Briarthorn,2450,15
+lowlevel_gather,pattern 2,Bruiseweed,2453,20
+lowlevel_gather,pattern 2,Light Leather,2318,10
+lowlevel_gather,pattern 2,Medium Leather,2319,20
+bag,1 6-slot,Small Brown Pouch,4496,5
+bag,1 6-slot,Linen Bag,4238,5
+bag,2 8-slot,Woolen Bag,4240,15
+bag,2 8-slot,Red Linen Bag,5762,5
+bag,3 10-slot,Small Silk Pack,4245,25
+bag,3 10-slot,Green Woolen Bag,4241,15
+bag,4 12-slot,Mageweave Bag,10050,35
+bag,4 12-slot,Red Woolen Bag,5763,15
+bag,5 14-slot,Runecloth Bag,14046,52
+potion,heal 1,Minor Healing Potion,118,5
+potion,heal 2,Lesser Healing Potion,858,13
+potion,heal 3,Healing Potion,929,22
+potion,heal 4,Greater Healing Potion,1710,31
+potion,heal 5,Superior Healing Potion,3928,45
+potion,heal 6,Major Healing Potion,13446,55
+potion,mana 1,Minor Mana Potion,2455,15
+potion,mana 2,Lesser Mana Potion,3385,24
+potion,mana 3,Mana Potion,3827,32
+potion,mana 4,Greater Mana Potion,6149,41
+potion,mana 5,Superior Mana Potion,13443,51
+potion,mana 6,Major Mana Potion,13444,59
+bandage,1 Linen,Linen Bandage,1251,1
+bandage,1 Linen,Heavy Linen Bandage,2581,1
+bandage,2 Wool,Wool Bandage,3530,1
+bandage,2 Wool,Heavy Wool Bandage,3531,1
+bandage,3 Silk,Silk Bandage,6450,1
+bandage,3 Silk,Heavy Silk Bandage,6451,1
+bandage,4 Mageweave,Mageweave Bandage,8544,1
+bandage,4 Mageweave,Heavy Mageweave Bandage,8545,1
+bandage,5 Runecloth,Runecloth Bandage,14529,52
+bandage,5 Runecloth,Heavy Runecloth Bandage,14530,58
+enchanting,1 dust,Strange Dust,10940,10
+enchanting,2 dust,Soul Dust,11083,25
+enchanting,3 dust,Vision Dust,11137,35
+enchanting,4 dust,Dream Dust,11176,45
+enchanting,5 dust,Illusion Dust,16204,55
+enchanting,1 essence,Lesser Magic Essence,10938,10
+enchanting,1 essence,Greater Magic Essence,10939,15
+enchanting,2 essence,Lesser Astral Essence,10998,20
+enchanting,2 essence,Greater Astral Essence,11082,25
+enchanting,3 essence,Lesser Mystic Essence,11134,30
+enchanting,3 essence,Greater Mystic Essence,11135,35
+enchanting,4 essence,Lesser Nether Essence,11174,40
+enchanting,4 essence,Greater Nether Essence,11175,45
+enchanting,5 essence,Lesser Eternal Essence,16202,50
+enchanting,5 essence,Greater Eternal Essence,16203,55
+enchanting,1 shard,Small Glimmering Shard,10978,20
+enchanting,1 shard,Large Glimmering Shard,11084,25
+enchanting,2 shard,Small Glowing Shard,11138,30
+enchanting,2 shard,Large Glowing Shard,11139,35
+enchanting,3 shard,Small Radiant Shard,11177,40
+enchanting,3 shard,Large Radiant Shard,11178,45
+enchanting,4 shard,Small Brilliant Shard,14343,50
+enchanting,4 shard,Large Brilliant Shard,14344,55
+endgame,endgame,Arcane Crystal,12363,60
+endgame,endgame,Black Lotus,13468,60
+endgame,endgame,Mooncloth,14342,55
+endgame,endgame,Arcanite Bar,12360,55
+endgame,endgame,Greater Eternal Essence,16203,55
+endgame,endgame,Large Brilliant Shard,14344,55
+endgame,endgame,Nexus Crystal,20725,60
+endgame,endgame,Essence of Fire,7078,55
+endgame,endgame,Essence of Earth,7076,55
+endgame,endgame,Essence of Water,7080,55
+endgame,endgame,Essence of Air,7082,55
+endgame,endgame,Essence of Undeath,12808,55
+endgame,endgame,Living Essence,12803,55
+card_hc_starter,card,Peacebloom,2447,5
+card_hc_starter,card,Silverleaf,765,5
+card_hc_starter,card,Earthroot,2449,5
+card_hc_starter,card,Mageroyal,785,10
+card_hc_starter,card,Light Leather,2318,10
+card_hc_starter,card,Copper Ore,2770,10
+card_hc_starter,card,Copper Bar,2840,10
+card_hc_starter,card,Rough Stone,2835,5
+card_hc_starter,card,Linen Cloth,2589,5
+card_hc_band2,card,Wool Cloth,2592,15
+card_hc_band2,card,Briarthorn,2450,15
+card_hc_band2,card,Bruiseweed,2453,20
+card_hc_band2,card,Wild Steelbloom,3355,22
+card_hc_band2,card,Kingsblood,3356,24
+card_hc_band2,card,Medium Leather,2319,20
+card_hc_band2,card,Tin Ore,2771,20
+card_hc_band2,card,Bronze Bar,2841,20
+card_hc_band2,card,Coarse Stone,2836,15
+card_hc_crafted,card,Lesser Healing Potion,858,13
+card_hc_crafted,card,Healing Potion,929,22
+card_hc_crafted,card,Minor Mana Potion,2455,15
+card_hc_crafted,card,Lesser Mana Potion,3385,24
+card_hc_crafted,card,Woolen Bag,4240,15
+card_hc_crafted,card,Small Silk Pack,4245,25
+card_hc_ench_low,card,Strange Dust,10940,10
+card_hc_ench_low,card,Lesser Magic Essence,10938,10
+card_hc_ench_low,card,Greater Magic Essence,10939,15
+card_hc_ench_low,card,Small Glimmering Shard,10978,20
+card_hc_ench_low,card,Lesser Astral Essence,10998,20
+card_normal_leveling,card,Wool Cloth,2592,15
+card_normal_leveling,card,Mageweave Cloth,4338,40
+card_normal_leveling,card,Iron Ore,2772,30
+card_normal_leveling,card,Mithril Ore,3858,40
+card_normal_leveling,card,Light Leather,2318,10
+card_normal_leveling,card,Heavy Leather,4234,30
+card_normal_leveling,card,Thick Leather,4304,40
+card_normal_leveling,card,Briarthorn,2450,15
+card_normal_leveling,card,Kingsblood,3356,24
+card_normal_leveling,card,Goldthorn,3821,34
+card_normal_leveling,card,Fadeleaf,3818,32
+card_normal_leveling,card,Copper Bar,2840,10

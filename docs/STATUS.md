@@ -5,6 +5,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
 ## Where things stand (Dec 13, 2026)
+- **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
+  quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
 - **Riding is bought (Dec 12).** His gold history fell from 66g 8s on Dec 11 to 1g 12s on Dec 12, and his level
   history reads 44 that day. The reset's first goal was met six days before its Dec 18 target.
 - **The goals now (owner, Dec 13; DECISIONS.md, Dec 13)**: level to 60 fast, with the raid week of Tue Jan 12 as the
@@ -68,6 +70,31 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, morning: tools for the coach (owner: "a long session to further research and improve our tools")
+`wowgold coach` writes one plain page for the long goals (gold and level pace, the epic mount date under three
+income cases, the raid kit's cost and share of income, the Mooncloth cooldown's value, open predictions, the next
+90 days); it has no schedule or Discord yet. The prediction grader gained a `priors` baseline (what the config
+already implies, frozen at freeze), a reference-class spread (`baseline_spread: auto`, too wide while the archive is
+short: see the predictions README), play calls scored in gold against his stated habit, and `predict summary
+--line`. Four more cards frozen (the spring raid run-up, Flask of Distilled Wisdom in June, the raid kit and the
+endgame enchanting materials in September): nine in all. Research update 20261214-0320: 13 findings from the coach
+research (calendar markers, 2027 holidays and the third tier, the epic mount at 900g as a note, raid_consumable and
+endgame_crafting drifts, a phase_announcement event type); five proposals dropped where our data disagreed.
+`research/predictions/hardcore/`: card templates from Normal's launch month, filled by `instantiate.py` once
+Hardcore has a date (the Normal-side card must be frozen before launch day).
+
+### Dec 14, early: research for the long-term coach (owner: "push forward with more research")
+Five parallel research passes for the turn to a long-term coach (`research/coach-2026-12-14/`, its README lists
+them): Forever's dated calendar to Dec 2027 with 15 corrections to calendar.yaml and forever.md (not applied), long
+horizon analogs from past fresh servers, month-scale baselines from the archive, the game facts behind the
+profession plan, and how to score long-horizon predictions. Built from the last: `research/predictions/` and
+`wowgold predict check|freeze|score|summary` (`src/wowgold/predictions.py`, WIS on the log scale against no-change,
+score once, no `--force`; 17 tests). Five cards frozen against market days Dec 11-12 on house 114 (Mooncloth in March
+and September, the Holy priest raid kit and Runecloth in March, the endgame enchanting materials in February), each
+with the decision it changes. Plan facts: the epic mount is 900g at Honored with Undercity (mount included), not
+about 1,100g; Mooncloth is learned at Tailoring 230 on Forever, with a 95 h cooldown; Mooncloth fell 25% in the raid
+week while its listed supply tripled. Calendar and prior changes wait for a research update the owner decides.
+
 ### Dec 13, evening: daily study (scheduled session)
 Market day Dec 12 has 20 of 24 hours but only one of its last four, so the rerun on eleven days gained no new pair
 at any horizon (research/AGENDA.md, Log). X7's base day Dec 5 gets no week: its fifth held-out day is now Dec 10,
@@ -123,6 +150,14 @@ flat, so that test has two of its five weeks and no verdict. The price tide by h
 and post size) has its five days; how it is read was written down first, and it is read in the next run, once
 market day Dec 11 is archived. The private lab's daily block ran.
 
+### Dec 11, Phoenix: the raids opened (owner: "the market moved in extreme ways. update our plans accordingly")
+A reading of house 114 from the unlock (Dec 9, 23:00 UTC) to 16:30 UTC Dec 11, data current to that hour:
+`docs/notes/raid-launch-2026-12-11.md` (script `research/studies/raid_launch_reading.py`). Healer elixirs, mana
+potions, flasks and flask herbs rose 35-90%; cooldown products fell 20-42%; raid fish, fire resistance and leather
+did not lift. The Dec 8 hotfix made Craftsman's Writs one-time quests, so the writ wagers are lost. The plan: sell
+Kingsblood, fish and leather as gathered; hold no skins for C1; the raid kit after riding now costs about 35-40g. No
+prior or test changed (E1, C1, C2, LC4 keep their dates). STRATEGY.md has an "After the unlock" section.
+
 ### Dec 10, evening: daily study (scheduled session)
 No new full market day for the third run in a row: Dec 9 closed with 17 of 24 hourly snapshots on every house
 (nothing from 3 to 6 am and 10 pm to 2 am Phoenix, the hours the Mac sleeps), so the study was not rerun and the
@@ -142,6 +177,13 @@ No new full market day: Dec 7 has 15 of 24 hourly snapshots on every house and D
 13:59 UTC, both from gaps in the heartbeat. The study was not rerun; P2 now waits for Dec 9 and X7's read moves to
 after Dec 12 (research/AGENDA.md, Log). A heartbeat that runs while the Mac sleeps would have saved both days. The
 private lab's daily block ran (nothing to score on a short day).
+
+### Dec 8, Phoenix: accuracy audit (owner: accuracy before everything else)
+Every market alert sent since Nov 28 was checked against what the house did next (`docs/notes/accuracy-audit-2026-12-07.md`).
+Spike alerts were the worst: 34 sent, 2 kept their price three hours on. A spike now counts at half its lowest listing,
+an alert is sent only on verified inputs (fresh snapshot, his client's merchant price, a day of history, measured
+sales), and each alert shows its evidence and confidence. Open: the sales count includes cancels (S2, P1), deposits
+and holdings' floors still use table merchant prices until his client gives them.
 
 ### Dec 7, evening Phoenix: wrong merchant prices in the flip alerts (owner: "completely wrong", "30+ gold discrepancies")
 Five flip alerts that afternoon on Forever's camping reagents claimed about 53g on a merchant price of 2g 50s (the

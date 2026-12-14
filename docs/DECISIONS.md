@@ -1034,6 +1034,19 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **The flip watch list drops an item a merchant now pays less for** than the price that listed it (`flipwatch.recheck`).
 
 
+## 2026-12-08: accuracy first; an alert is sent only on verified inputs and carries its evidence (owner: "focusing solely on improving our data analytics for ensuring that we actually have accuracy")
+- **Measured** (`docs/notes/accuracy-audit-2026-12-07.md`): of 34 spike alerts sent Nov 28 to Dec 7, 2 kept 90% of
+  their price three hours on; the median kept 40%. Over every spike hour on house 114 (1,423 first hours) the lowest
+  listing three hours on was half the alert's (median 0.51). A spike alert counted at its own lowest overstated its
+  worth about twice, and said spikes "rarely hold more than a few days".
+- **A spike is counted at half its lowest listing** (`anomalies.SPIKE_KEEP_3H`), what is left by the time he can act.
+  The four spike alerts of Dec 6 and 7 (74s to 97s each) would each have been 18s to 41s: quiet lines. The Dec 5
+  Craftsman's Writ alert he liked would be one too (about 22s); that is his to revisit.
+- **An alert reaches his phone only on verified inputs** (`anomalies.attach_evidence`): a snapshot under 90 minutes
+  old, a merchant price his client gave, a day of hourly history and measured sales for a spike or crash. Otherwise
+  it is a quiet line that says what is missing. Sell targets need the fresh snapshot too.
+- **Every alert shows its evidence and confidence** on Discord and the dashboard: each number's source and age.
+
 ## 2026-12-11: the reset after two weeks (owner adopted the proposal as written)
 - **Why.** A retrospective of the project (the owner's Claude Doc "wowgold: two-week retrospective and proposed
   reset", Dec 11) found the gold since Nov 28 (10g 18s to about 65g 40s) came from selling stock he held, questing
@@ -1069,6 +1082,28 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **This replaces** the ROADMAP's "Now" ordering; the Nov 28 decisions (long-term edge is the point, mount first)
   stand, with the edge work now gated on clean days and a scored bankroll rather than more builds.
 
+## 2026-12-13: the direction after the audit: a long-term coach and play caller (owner's tap, then his words)
+- **Why.** The audit of Dec 13 (the owner's Claude Doc "wowgold audit: on track, or time to pivot?") weighed about
+  three weeks of building against what it earned: wagers and trades net about +40s, and the gold came from questing
+  and selling held stock (DECISIONS.md, Dec 11). Moves over hours are where an hourly snapshot is always behind; what
+  only this project has is a long hourly archive of seven houses, his own log and an event calendar.
+- **The direction** (his tap, option A, then: "a general coach and long term play caller to help make longer term
+  wins"; "long term ... 1/4 year at minimum and more like 3/4-1 year between goal setting and achieved outcome"; "I
+  want this project to continue being a fun side game"): big calls, each written down before the event and scored
+  once after, and a coach for goals a quarter to a year out.
+- **His long goals** (Dec 13): an epic mount, without a rush; raid consumables bought "without any thought about
+  cost"; two crafting professions in place of Skinning and Herbalism, chosen for healing in dungeons and raids
+  (under discussion: Enchanting first in the Herbalism slot, Tailoring later in the Skinning slot, each paused near
+  250 until the last 50 points pay); casual raiding and dungeons, maybe battlegrounds at 60.
+- **Discord**: he likes "the daily callouts for large things", but most notifications have not been actionable. A
+  callout is something that changes a decision for weeks; small market alerts are not the goal.
+- **Stop**: the search for short-horizon (1 to 24 hour) trading signals: no new swarm waves or trader families; the
+  lab is a finished chapter and its daily block is retired. The daily study ends Dec 16 as scheduled.
+- **Keep**: hourly collection (a heartbeat that runs without the Mac comes first), the scoring and the frozen exams,
+  the scheduled event studies, X7 to its five weeks in the Sunday run, the cross-house price beside every item.
+- **Measured by Mar 1**: 90% or more full market days; calls written before and scored after, better than "prices
+  stay the same" on most; at least one call worth 10g or more to him; three or fewer open asks of him at a time.
+
 ## 2026-12-13: after riding, the goals are fast leveling and gold making (owner's ask)
 - **Why.** Riding is bought. His gold history fell from 66g 8s (Dec 11) to 1g 12s (Dec 12) and his level history
   reads 44 on Dec 12 (38 on Dec 1, 40 on Dec 5, 42 on Dec 11), so the reset's first goal was met on Dec 12, six days
@@ -1102,5 +1137,8 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   leveling step (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs, on track or
   not) and the gold scoreboard. This is a refocus of screens that already exist, not a new module, so it fits the
   reset's pause. The addon shows it once the update is installed in game.
+- **With the direction of the same day** (the entry above): the leveling meter and the gold scoreboard are his
+  short goals on the existing screens; the coach and its calls a quarter to a year out (the epic mount among them)
+  sit above them.
 - **This replaces** the reset's goal 1 (riding, met Dec 12) and its goal 2's "at a pace he enjoys": leveling is now
   the first goal with a date. The Nov 28 decisions stand (long-term edge is the point; mount first, met for riding).

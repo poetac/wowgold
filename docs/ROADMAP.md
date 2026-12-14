@@ -1,5 +1,10 @@
 # Roadmap
 
+**Dec 13: a long-term coach and play caller (DECISIONS.md, Dec 13)**: calls a quarter to a year out (the epic mount,
+raid consumables without a thought for cost, the profession switch), each written before and scored once, on a
+reliable hourly archive. The short-horizon trading search (swarm, lab) stops.
+The Dec 11 reset's order still holds for his own goals (leveling, the heartbeat, the addon update).
+
 **Dec 13: riding was bought on Dec 12, and the goals are now fast leveling and gold making** (DECISIONS.md, Dec
 13). The plan, the dashboard, Nixxle and the addon lead with his leveling pace against 60 by Tue Jan 12 and a weekly
 gold scoreboard. The rest of the Dec 11 reset stands: the addon update and a PC heartbeat, small real stakes scored

@@ -1,0 +1,125 @@
+id: P2026-12-raid-runup-q2
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: spring-2027 (spring raids; the day is a guess, about Apr 7)
+question: Will healer raid consumables on house 114 run up in the week before the spring raids (guessed Apr 7), against Dec 11-12?
+target:
+  goods: ["Major Mana Potion", "Greater Mageblood Elixir", "Flask of Distilled Wisdom", "Greater Cleric's Elixir"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-03-31, 2027-04-06]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 110
+forecast: {q10: -0.35, q50: 0.10, q90: 0.55}
+baseline_spread: 0.45
+reasoning: >
+  Outside view: in the analogs raid consumables peak in the weeks before a new raid (Black Lotus +167% in the
+  month before Blackwing Lair on the Anniversary realms; flasks about three times dearer the week before than the
+  week after). Forever's own Dec 9 opening: the Holy priest basket doubled from Nov 28 to the opening day and gave
+  it back within three days, so on Forever the peak came on the day, not a week ahead. The base (Dec 11-12) is just
+  after the Dec 11 hotfix that cut herb needs by a third. If the spring raid date slips past Apr 7 the window lands
+  earlier in the run-up, and Blizzard keeps cutting consumable costs. Median +10%, band -30% to +73%.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  When to buy the spring raids' first kit. If the median holds, buying in early March (the Mar 1-7 card says
+  about -10%) instead of the run-up week saves about 20% on a kit with a flask a night, about 15g a raid week for
+  the first two weeks; above q90 it saves 40% or more. Worth: 10 to 30g.
+worth_10g: yes
+score_on: 2027-04-10
+
+frozen:
+  at: '2026-12-14T03:34:12Z'
+  commit: 2bc898addd6f9429df1ab991a50332e1fdb9c18b
+  grader_sha256: dc70a999d44bc86b1197e2e767940cd23b3b325aaea3079552ae157737d87832
+  lead_days: 107.27
+  ids:
+    Major Mana Potion: 13444
+    Greater Mageblood Elixir: 250341
+    Flask of Distilled Wisdom: 13511
+    Greater Cleric's Elixir: 250333
+  base:
+    Major Mana Potion:
+      114: 16531.0
+    Greater Mageblood Elixir:
+      114: 14282.5
+    Flask of Distilled Wisdom:
+      114: 297141.0
+    Greater Cleric's Elixir:
+      114: 11695.0
+  baseline_spread: 0.45
+  priors:
+    Major Mana Potion:
+    - -0.920917
+    - -0.343598
+    - 0.233722
+    Greater Mageblood Elixir:
+    - -0.920917
+    - -0.343598
+    - 0.233722
+    Flask of Distilled Wisdom:
+    - -0.920917
+    - -0.343598
+    - 0.233722
+    Greater Cleric's Elixir:
+    - -0.920917
+    - -0.343598
+    - 0.233722
+  priors_detail:
+    from: '2026-12-12T10:00:00+00:00'
+    to: '2027-04-03T22:00:00+00:00'
+    spread: 0.45
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Major Mana Potion:
+        tags:
+        - curated
+        - event_driven
+        - potion
+        - raid_caster
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.242143
+        event: -0.101455
+        event_sd: 0.209033
+      Greater Mageblood Elixir:
+        tags:
+        - curated
+        - elixir
+        - event_driven
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.242143
+        event: -0.101455
+        event_sd: 0.209033
+      Flask of Distilled Wisdom:
+        tags:
+        - curated
+        - event_driven
+        - flask
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.242143
+        event: -0.101455
+        event_sd: 0.209033
+      Greater Cleric's Elixir:
+        tags:
+        - curated
+        - elixir
+        - event_driven
+        - raid_consumable
+        - raid_healer
+        - sticky_demand
+        drift: -0.242143
+        event: -0.101455
+        event_sd: 0.209033

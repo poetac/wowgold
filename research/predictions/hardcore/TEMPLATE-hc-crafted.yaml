@@ -1,0 +1,41 @@
+# Template, not a card: instantiate.py fills every {L+n}, {TODAY} and {YYYY-MM} (L = the market day the Hardcore
+# houses open, 10:00 UTC start) and writes research/predictions/P<yyyy-mm>-hc-crafted.yaml. Never freeze a template.
+id: P{YYYY-MM}-hc-crafted
+stated: "{TODAY}"
+freeze_deadline: "{L+6}T10:00Z"
+event: hardcore-launch (calendar.yaml); crafters level their professions and dump the products
+question: >
+  Four weeks after the Hardcore houses open, where will the low-level potions and bags that crafters make while
+  leveling trade, against the first three full market days?
+target:
+  goods: ["Lesser Healing Potion", "Healing Potion", "Minor Mana Potion", "Lesser Mana Potion", "Woolen Bag",
+          "Small Silk Pack"]
+  houses: [115, 112]
+  column: min_med
+  base_window: ["{L+1}", "{L+3}"]
+  target_window: ["{L+28}", "{L+34}"]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 12, item_obs_min: 6}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 28
+forecast: {q10: -1.30, q50: -0.60, q90: 0.00, p_up: 0.08}
+baseline_spread: 0.5
+reasoning: >
+  On Normal (house 114) all six fell from L+4 to L+28..34, median -0.81 (-56%), range -0.96 to -0.33, and by
+  L+24 they sat at their merchant sell price or within half again of it on the three faction houses (Lesser Healing Potion 25c
+  = sell 25c every day; Healing Potion 80-99c, sell 75c; Small Silk Pack 2,000-2,100c, sell 2,000c; Woolen Bag
+  350-415c, sell 300c). The merchant is a floor; profession leveling floods it. On Hardcore the base is earlier
+  (more premium to lose) but a dead character costs a week, so healing and mana potions are bought by everyone
+  and may hold above the floor. Median -0.60 (-45%), band -1.30..0.00: a good already at its floor on L+1..3 reads
+  near 0, the top of the band.
+baselines: [no_change, no_change_spread]
+decision: >
+  Whether the forecaster gets a vendor-floor rule for crafted leveling goods (three weeks into an economy, price =
+  merchant sell price +0 to 30%). On Normal that rule prices the Tailoring alt's leveling crafts (Woolen Bag,
+  Small Silk Pack) at the merchant and sends them there instead of posting them (no deposit, no minutes at the
+  auction house); a hit here on a second economy is what lets the research update propose it.
+worth_10g: no
+score_on: "{L+39}"

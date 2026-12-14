@@ -1,0 +1,118 @@
+id: P2026-12-enchanting-endgame-q3
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: summer-2027 (profession updates named in the roadmap)
+question: Where will the endgame enchanting materials trade on house 114 in the second week of September 2027, against Dec 11-12?
+target:
+  goods: ["Large Brilliant Shard", "Greater Eternal Essence", "Illusion Dust", "Nexus Crystal"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-09-06, 2027-09-12]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 268
+forecast: {q10: -1.10, q50: -0.45, q90: 0.15}
+baseline_spread: 0.60
+reasoning: >
+  Outside view: level 60 materials fall as level 60 supply grows (Season of Discovery's Arcanite -90% in three
+  months), then jump when a new recipe needs them (Arcanite x4-6 on Naxxramas demand). Forever adds recipes every
+  patch and the summer update names professions, so a new sink is plausible. On 114 the group is -17% against the
+  house since late November. Median -36%, band -67% to +16%.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  Whether to sell his own disenchanted shards and essences as they come or keep them for Torch of Light (6 Large
+  Brilliant Shard, a Nexus Crystal, 5 Lesser Eternal Essence) and his own 300 enchants. At the median, selling as
+  they come and buying back in September is cheaper. Worth: Torch of Light's materials alone are about 70g today.
+worth_10g: yes
+score_on: 2027-09-16
+
+frozen:
+  at: '2026-12-14T03:34:09Z'
+  commit: 2bc898addd6f9429df1ab991a50332e1fdb9c18b
+  grader_sha256: dc70a999d44bc86b1197e2e767940cd23b3b325aaea3079552ae157737d87832
+  lead_days: 266.27
+  ids:
+    Large Brilliant Shard: 14344
+    Greater Eternal Essence: 16203
+    Illusion Dust: 16204
+    Nexus Crystal: 20725
+  base:
+    Large Brilliant Shard:
+      114: 20445.5
+    Greater Eternal Essence:
+      114: 34772.0
+    Illusion Dust:
+      114: 1513.0
+    Nexus Crystal:
+      114: 494373.0
+  baseline_spread: 0.6
+  priors:
+    Large Brilliant Shard:
+    - -1.567536
+    - -0.549583
+    - 0.46837
+    Greater Eternal Essence:
+    - -0.867749
+    - 0.009737
+    - 0.887222
+    Illusion Dust:
+    - -1.582135
+    - -0.549583
+    - 0.482968
+    Nexus Crystal:
+    - -0.867749
+    - 0.009737
+    - 0.887222
+  priors_detail:
+    from: '2026-12-12T10:00:00+00:00'
+    to: '2027-09-09T22:00:00+00:00'
+    spread: 0.6
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Large Brilliant Shard:
+        tags:
+        - curated
+        - enchanting_mat
+        - endgame_crafting
+        - raid_consumable
+        - sticky_demand
+        drift: -0.469286
+        event: -0.080298
+        event_sd: 0.475292
+      Greater Eternal Essence:
+        tags:
+        - curated
+        - enchanting_mat
+        - endgame_crafting
+        - sticky_demand
+        drift: 0.0
+        event: 0.009737
+        event_sd: 0.37008
+      Illusion Dust:
+        tags:
+        - curated
+        - enchanting_mat
+        - endgame_crafting
+        - profession_leveling
+        - raid_consumable
+        - sticky_demand
+        drift: -0.469286
+        event: -0.080298
+        event_sd: 0.485698
+      Nexus Crystal:
+        tags:
+        - curated
+        - enchanting_mat
+        - endgame_crafting
+        - epic
+        - sticky_demand
+        drift: 0.0
+        event: 0.009737
+        event_sd: 0.37008

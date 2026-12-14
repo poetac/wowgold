@@ -21,6 +21,22 @@ import pandas as pd
 from .money import fmt
 
 
+# What a spike leaves him if he lists within three hours of the alert: the share of the alert's lowest price the lowest
+# listing still had three hours on (house 114, Nov 27 to Dec 7, every first hour of a spike of 2.5x or more on a good
+# with 10+ listed: 1,423 cases on 602 goods, median 0.51, one in eight kept 90%). Of the 34 spike alerts that reached
+# his phone, 2 kept 90% of their price three hours on; the median kept 40%. A spike is worth only what is left of it
+# by the time he can act (docs/notes/accuracy-audit-2026-12-07.md).
+SPIKE_KEEP_3H = 0.5
+# A market alert is about the auction house now: a snapshot older than this is not a reason to leave a party.
+MAX_ALERT_DATA_MIN = 90
+
+
+def spike_gain(units: float, mn: float, median: float, cut: float = 0.05) -> float:
+    """Gold (copper) selling `units` into a spike adds over selling them at the usual price, at the price measured to
+    be left three hours after the alert (SPIKE_KEEP_3H), never at the alert's own lowest listing."""
+    return max(0.0, float(units)) * max(0.0, SPIKE_KEEP_3H * float(mn) - float(median)) * (1 - cut)
+
+
 def _g(c: float) -> float:
     return c / 10_000.0
 
@@ -130,7 +146,7 @@ def detect(
             # listing says nothing about demand and listing his own there would be a dud. Recipes keep their
             # alerts: many are sold by one merchant, in one place or a few at a time, and do trade above his price)
             # only what buyers take at that price counts (none measured: none)
-            gain_held = min(held, sold_day) * max(0.0, mn - med_min) * (1 - cut)
+            gain_held = spike_gain(min(held, sold_day), mn, med_min, cut)
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held and gain_held >= 5_000 else 0))
             nums = {"min": mn, "median": med_min, "ratio": ratio, "held": held, "sold_day": sold_day}
             rts = r.get("reset_ts")
@@ -149,7 +165,8 @@ def detect(
                 detail = (f"Lowest {fmt(mn)} vs 7-day median {fmt(med_min)}; {int(qty)} listed"
                           + (f" (usually {int(qty_med)})." if qty_med and qty < 0.8 * qty_med else "."))
                 # equal prices sell newest-first in Forever: match the lowest instead of undercutting by a copper
-                act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest). Spikes rarely last."
+                act = (f"You hold {held}: list some now at {fmt(mn)} (match the lowest). Most spikes lose half their "
+                       "price within three hours."
                        if held else "Don't buy into a spike.")
             a = _mk("spike", item, name, day, sev, headline, detail, act, nums)
             if not held or gain_held < 5_000:     # worth under 50s to you: a quiet line
@@ -362,6 +379,8 @@ def from_flips(flips: list[dict], day: str, have: set[int], min_profit: float = 
                        f"Buy every listing under {fmt(f['buy_under'])} and sell them to any vendor: about "
                        f"{fmt(f['profit'])} profit, no risk (check the price on the tooltip first).",
                        {"min": f["cheapest"], "vendor": f["vendor"], "units": f["units"], "profit": f["profit"]}))
+        if f.get("seen"):
+            out[-1]["seen"] = f["seen"]        # the snapshot it was seen in: its evidence says how old it is
     return out
 
 
@@ -387,3 +406,105 @@ def from_vendor_changes(changes: list[dict], now: datetime, day: str, hours: flo
                         if down else "Look for AH listings under the new price."),
                        {"old": old, "new": new}))
     return out
+
+
+def _when(ts, tz) -> str:
+    t = pd.Timestamp(ts)
+    if t.tzinfo is None:
+        t = t.tz_localize("UTC")
+    t = t.tz_convert(tz) if tz is not None else t
+    return f"{t.hour % 12 or 12}:{t.minute:02d} {'am' if t.hour < 12 else 'pm'}"
+
+
+def _num(r, k) -> float | None:
+    if r is None:
+        return None
+    v = r.get(k) if hasattr(r, "get") else None
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else v
+
+
+def evidence(a: dict, row, data_ts, now: datetime, confirmed: set[int], meta: dict[int, dict] | None = None,
+             tz=None) -> dict:
+    """Where every number of a market alert comes from, how sure it is, and what is not verified.
+
+    {"lines": [...], "confidence": "high" | "medium" | "unverified", "problems": [...]}. An alert with a problem is not
+    verified and never reaches his phone (attach_evidence): the snapshot is over MAX_ALERT_DATA_MIN old; a merchant
+    price his own client has not given; a "usual price" from under a day of hourly history; a spike or crash on a
+    good whose sales were never measured. Medium: verified, from one to four days of hourly history."""
+    meta = meta or {}
+    n = a.get("numbers") or {}
+    t = a.get("type")
+    item = int(a.get("item") or 0)
+    lines, problems = [], []
+    seen = a.get("seen") or data_ts
+    if seen is not None:
+        st = pd.Timestamp(seen)
+        st = st.tz_localize("UTC") if st.tzinfo is None else st
+        age = (pd.Timestamp(now) - st).total_seconds() / 60
+        listed = _num(row, "qty")
+        near = _num(row, "d5")
+        if n.get("min"):
+            lines.append(f"Price: lowest {fmt(n['min'])} in the {_when(st, tz)} snapshot, {age:.0f} min before this"
+                         + (f"; {int(listed):,} listed" if listed else "")
+                         + (f", {int(near):,} within 5% of the lowest" if near is not None else "") + ".")
+        if age > MAX_ALERT_DATA_MIN:
+            problems.append(f"the newest snapshot is {age / 60:.1f} hours old")
+    else:
+        problems.append("no snapshot time")
+    hours = _num(row, "snap_hours") or _num(row, "hours")
+    if t in ("spike", "crash"):
+        if n.get("median"):
+            lines.append(f"Usual: {fmt(n['median'])}, the 7-day median of the lowest listing"
+                         + (f", from {int(hours)} hourly snapshots." if hours else "."))
+        if not hours or hours < 24:
+            problems.append("under a day of hourly history for its usual price")
+        sold = n.get("sold_day")
+        if sold:
+            lines.append(f"Sales: about {sold:,.0f} a day at the usual price, counted from the hourly snapshots "
+                         "(sales at the spike price itself are not measured).")
+        else:
+            problems.append("no sales measured")
+    if t == "spike":
+        lines.append(f"Counted at {fmt(SPIKE_KEEP_3H * float(n.get('min') or 0))}, half the lowest: spikes kept about "
+                     "half their price three hours on (1,423 measured, Nov 27 to Dec 7).")
+    if t == "vendor_arb":
+        m = meta.get(item) or {}
+        if item in confirmed and not a.get("unconfirmed"):
+            day = str(m.get("sell_seen") or "")[:10]
+            lines.append(f"Merchant price: {fmt(n.get('vendor') or 0)}, from your own game client"
+                         + (f" on {day}." if day else "."))
+        else:
+            problems.append("its merchant price is not one your game client gave")
+    if t == "cross_house" and (not hours or hours < 24):
+        problems.append("under a day of hourly history on your house")
+    conf = "unverified" if problems else ("medium" if t in ("spike", "crash", "cross_house") and hours and hours < 96
+                                          else "high")
+    return {"lines": lines, "confidence": conf, "problems": problems}
+
+
+def attach_evidence(loud: list[dict], quiet: list[dict], view: pd.DataFrame | None, data_ts, now: datetime,
+                    confirmed: set[int], meta: dict[int, dict] | None = None, tz=None) -> tuple[list[dict], list[dict]]:
+    """Every headline alert carries its evidence and confidence (evidence); one whose inputs are not verified becomes a
+    quiet line that says what is missing. Dec 7: five flip alerts on merchant prices his client had never given claimed
+    about 53g that wasn't there; nothing reaches his phone now on an input that isn't checked."""
+    out_loud, demoted = [], []
+    for a in loud:
+        if a.get("type") in ("market_move",):
+            out_loud.append(a)
+            continue
+        row = None
+        if view is not None and not view.empty and int(a.get("item") or 0) in view.index:
+            row = view.loc[int(a["item"])]
+        ev = evidence(a, row, data_ts, now, confirmed, meta, tz)
+        a = dict(a, evidence=ev["lines"], confidence=ev["confidence"])
+        if ev["problems"]:
+            a.update(quiet=True, unverified=ev["problems"],
+                     action=f"{a.get('action', '')} Not sent: {'; '.join(ev['problems'])}.".strip())
+            demoted.append(a)
+        else:
+            out_loud.append(a)
+    return out_loud, demoted + list(quiet)
