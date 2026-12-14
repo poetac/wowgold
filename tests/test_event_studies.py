@@ -11,11 +11,12 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from wowgold import event_study as es
 from wowgold.calendar import Calendar, Event
 from wowgold.forecast import Priors, Profile, profile_effect
-from wowgold.research import event_study_proposals, find_event_studies
+from wowgold.research import _pending_paths, event_study_proposals, find_event_studies
 
 START = datetime(2026, 12, 9, 23, 0, tzinfo=timezone.utc)
 HOUSES = [111, 113, 114, 116, 117, 120, 124]
@@ -265,3 +266,48 @@ def test_the_vectorized_fit_matches_the_scalar_profile():
     f = es.fit_profile(xs, truth, [-12, -11, -10])
     assert f["lead_days"] == 6 and f["peak_days"] == 0.5 and f["decay_days"] == 3
     assert f["runup"] == pytest.approx(0.3, abs=1e-9) and f["persist"] == pytest.approx(0.4, abs=1e-9)
+
+
+# ------------------------------------------------------------------ red team of Dec 15, 2026 (R5-R7)
+def test_a_path_a_pending_finding_already_patches_is_left_alone(study, tmp_path):
+    """R7: a session's external finding pending on the same path (R20261214-0945-05 on the Dec 9 raids' timing) is
+    not met by a second value from the finder; once it is decided the path is free again."""
+    path = "event_types.raid_unlock.tags.raid_consumable.lead_days"
+    upd = tmp_path / "20261214-0945.yaml"
+    upd.write_text(yaml.safe_dump({"findings": [
+        {"id": "R1", "type": "external", "status": "pending", "patch": [{"op": "set", "path": path, "value": 10}]},
+        {"id": "R2", "type": "external", "status": "ignored",
+         "patch": [{"op": "set", "path": path.replace("lead_days", "peak_days"), "value": 0}]}]}), encoding="utf-8")
+    pending = _pending_paths(tmp_path)
+    assert pending == {path: "R1"}
+    f = event_study_proposals({**study, "name": "the raids"}, _priors(), "raid_unlock", pending=pending)[0]
+    ops = {o["path"].rsplit(".", 1)[-1] for o in f["patch"]}
+    assert "lead_days" not in ops and "peak_days" in ops
+    assert "R1" in f["evidence"]["params"]["lead_days"]["not_proposed"]
+    # a pending replacement of the whole tag entry holds every parameter under it
+    whole = {"event_types.raid_unlock.tags.raid_consumable": "R3"}
+    assert event_study_proposals({**study, "name": "the raids"}, _priors(), "raid_unlock", pending=whole) == []
+
+
+def test_a_lead_whose_run_up_starts_in_the_base_is_not_proposed():
+    """R6: with the data starting 10 days out, a 12-day lead puts the run-up's start before the base ends: censored,
+    so not proposed (the Dec 9 study's raid consumable lead, 12 of a possible 14)."""
+    true = dict(TRUE, lead_days=12)
+    st = _study(_market(first_day=-10.0, true=true), _priors(lead_days=5))
+    t = st["tags"]["raid_consumable"]
+    assert t["window"][0] == -10
+    f = event_study_proposals({**st, "name": "the raids"}, _priors(lead_days=5), "raid_unlock")[0]
+    row = f["evidence"]["params"]["lead_days"]
+    assert "proposed" not in row and row["not_proposed"].startswith("not identified")
+    assert "runup" in {o["path"].rsplit(".", 1)[-1] for o in f["patch"]}
+
+
+def test_persist_is_not_proposed_across_a_sign_change_of_the_runup(study):
+    """R5: persist is a share of the bump; a prior dip measured as a rise would flip its meaning."""
+    priors = _priors(runup=-0.10, persist=-1.5)
+    tags = {"raid_consumable": {**study["tags"]["raid_consumable"],
+                                "prior": priors.tag_profiles("raid_unlock")["raid_consumable"]}}
+    f = event_study_proposals({**study, "tags": tags, "name": "the raids"}, priors, "raid_unlock")[0]
+    ops = {o["path"].rsplit(".", 1)[-1]: o for o in f["patch"]}
+    assert ops["runup"]["value"] > 0 and "persist" not in ops
+    assert f["evidence"]["params"]["persist"]["not_proposed"].startswith("the runup changes sign")

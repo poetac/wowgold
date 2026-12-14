@@ -131,6 +131,27 @@ def test_the_calibration_drops_resolved_rows_whose_target_is_after_the_origin():
     assert a.q == b.q and a.n == b.n == 400
 
 
+def test_long_horizons_calibrate_apart_from_the_seven_day_bin():
+    """Red team Dec 15 (R4): the live shadow logs +14 and +30 days, which the race never had; their residuals (wide:
+    the scale is extrapolated from the 7-day lag) must not widen the +7 days' quantiles."""
+    assert [v3.hbin_of(h) for h in (1, 3, 7, 14, 30)] == [0, 1, 2, 3, 3]
+    now = pd.Timestamp("2026-12-10T10:30Z")
+    rng = np.random.default_rng(3)
+    o = v3.options({"k_cell": 1.0, "k0": 1.0})
+
+    def rows(h, sd, n):
+        return pd.DataFrame({"target": [now - pd.Timedelta(hours=1 + k % 100) for k in range(n)], "h": float(h),
+                             "lmed_v2": 0.0, "move": 0.0, "scale": 0.1, "event": 0, "slow": 0, "median": 5000.0,
+                             "la": 0.1 * rng.normal(0, sd, n)})
+    seven = rows(7, 1.0, 3000)
+    a = v3.fit_calibration(seven, now, o)
+    b = v3.fit_calibration(pd.concat([seven, rows(30, 3.0, 3000)], ignore_index=True), now, o)
+    k7 = (2,) + (None,) * len(o["cells"])
+    assert abs(b.q[k7][1] - a.q[k7][1]) < 0.02 and abs(b.q[k7][0] - a.q[k7][0]) < 0.02
+    k30 = (3,) + (None,) * len(o["cells"])
+    assert b.q[k30][1] > 2 * a.q[k7][1]
+
+
 def test_the_event_cell_widens_the_band_near_an_event():
     now = pd.Timestamp("2026-12-10T10:30Z")
     o = v3.options({"k_cell": 50.0, "cells": ("event",)})
