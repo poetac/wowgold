@@ -34,6 +34,41 @@
 - Dec 9, 2026: The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13 bosses), Onyxia's Lair (40; needs the
   Drakefire Amulet; the only published prep hint is fire resistance). Group loot. New tier sets and an unrevealed
   legendary reward (timesaver.gg; expcarry; Warcraft Tavern; magicgameworld).
+- **Raid readiness (checked Dec 14, 2026, for the owner's raid guide; sources opened that day).** Entry: Hyjal
+  Summit and the Barrow Deeps need only level 60; Onyxia needs the Drakefire Amulet in every raider's bags. Horde
+  chain: a new Forever quest, Blood and Thunder, leads to Warlord Goretooth (Kargath, from 55), then the classic chain:
+  LBRS documents, Rend in UBRS (Seal of Ascension needed by one player), 20 Black Dragonspawn Eyes, four elite drakes,
+  Drakkisath; about 8-12 hours (https://www.method.gg/wow-forever/onyxias-lair-attunement-in-wow-forever-how-to-get-the-drakefire-amulet).
+  Brooch of the Wardens: 5 Corrupted Shards (one per first-five boss, bind on pickup) plus Intricate Filigree and
+  Nelanna's Enchanted Jewel, sold at Honored with The Watchers (9,000 from Neutral; Skycoach, timesaver; Blizzard still
+  says only "enough reputation", grade B). Watchers rep: 770 per first-five boss kill, 1,500 per Unsullied Owl
+  Statuette, trash only to Friendly (Method, Dec 11): about 3,850 a clear, Honored on the second or third. Whether one
+  brooch opens the door for the raid is unknown; no guild had killed the last three by Dec 11. Healers: players call
+  3 the norm for the 10 (Blizzard forum, Dec 11), guides 4-5 in Hyjal and 8-12 at Onyxia; Blizzard said Dec 10 that
+  healing needs ran higher than intended. Onyxia's hidden enrage went 10 to 12 minutes on Dec 10 (hotfix data, not a
+  post); she is tauntable and has no fire immunity in Forever (Warcraft Tavern). No Raid Finder: raids form in the
+  group listing (playstyle tags Learning, Relaxed, Competitive, Carry Offered). Sources disagree on the Barrow Deeps
+  boss count (8, or 9 with Umbrinoth on Icy Veins) and on whether Kathris is her own Hyjal boss or Gharalis's second
+  half. The owner's guide: "Raid readiness for a fresh 60 Holy priest" (project document, Dec 14).
+- **Dec 12-14 news (checked Dec 14, 2026, news sweep; research/news/2026-12-14-sweep.md).** The fourth class in
+  the Dec 15 tuning is the Priest (Blizzard forum post "Class Tuning Incoming - December 15", Dec 12: "we're
+  looking improve the healing of three classes who have fallen behind in group content at max level", Paladin, Priest
+  and Shaman, plus a Warrior reply): Soul Warding's mana discount on Power Word: Shield 15% to 60%, Penance base
+  healing +100%, Power Infusion always applies to the Priest too, and Power Word: Shield benefits from it (no spec
+  named; https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984/1). Dec 11:
+  Mage, Priest and Warlock shields and Drain Life stronger at ranks below the top (Power Word: Shield +6.9% one rank
+  below max, up to 30% at lower ranks; max rank unchanged; Wowhead news 384196). The raid items rework (blue post Dec
+  12, "We expect this work to be complete on Monday, December 14"; "a majority of drops from the raids will be
+  affected") had no hotfix entry yet at about 08:00 UTC Dec 14 (Blizzard's article and forum thread end at Dec 11).
+  Raid drop of note for healers: Moonwoven Leggings (278203), cloth, spell power doubled at night (datamined 21:00 to
+  05:30 server time; Wowhead news 384169). A 40-player summon fight, Altairus on Zephras Isle (Dawn Waker chain,
+  started by Baron Marinous in Darkshore with 20 Mathystral Amulet Fragments from Ruins of Mathystra naga; reward
+  Eluvi'tor and a pet), found by players Dec 12-13; Blizzard has said nothing; whether the fragments trade is not
+  stated (Icy Veins, Dec 12 and 13). Emergency realm restarts Dec 10 at 11 pm Pacific for "a critical issue"
+  (Wowhead news 384176). Hardcore: still no date (no Blizzard post after the Sep 21 "sometime after launch"; kami-labs
+  Dec 1, wowforevertierlist Dec 8, timesaver Dec 9). Winter Veil: still no Blizzard post; fan pages of Dec 7-13 give
+  Dec 15 06:00 realm time to Jan 2 and presents from Dec 25, all from the client calendar. No auction house, Black
+  Market, ban-wave, Black Lotus, Arcanite or Mooncloth-cooldown news.
 - **Dec 6-13 news (checked Dec 13, 2026, weekly research).** Raids opened Dec 9 as announced. Onyxia is retuned
   up for Forever's player power and her Deep Breath changed (Icy Veins, Dec 9, citing two designers; no fire
   resistance number published). Lead designer Aggrend, Dec 10: launch night "likely overshot a bit"; nerfs to follow
@@ -109,9 +144,22 @@
   elixir for the new hour is not stated: check the tooltip.
   Measured (dec_events.py, market day Dec 12 vs Dec 10): the ten herbs cut -22%, the changed products -36%, Death
   Lotus -66%, Dark Rune -33%, commodities with no raid tag -6% (analogs.yaml `alchemy_hotfix_2026_12_11`).
+- **Dec 7-8 lines the entry above lacked (checked Dec 14, 2026, news sweep; Wowhead's copy of Blizzard's hotfix
+  article 24315281 and Warcraft Tavern, Dec 8 and 9).** Dec 7: Pattern: Cenarion Herb Bag shows on Mishta's vendor
+  list again; Potion of Demon Slaying and Potion of Beast Slaying now give Ranged Attack Power too. Dec 8: writ
+  rewards, journeyman 175 reputation (was 75), expert 225 (was 125), artisan 300 (was 200); writs drop slightly more
+  often against Waylaid Crates; stocking Wool, Silk, Mageweave, Runecloth and Golden Power Cores gave a lower-tier
+  turn-in crate than intended, fixed; the two new quests are "You're Hired!" (3 more stocked Waylaid Crates: 3000
+  reputation, 25 Merchant's Favor, a Sealed Journeyman Writ) and "Special Deliveries" (3 writs: 4000 reputation, 30
+  Merchant's Favor, a Sealed Journeyman, Expert or Artisan Writ; writs done before count); Mooncloth Boots is now
+  learned from the quest "Sacred Cloth", and a tailor missing it relearns it from Meilosh above 240 Tailoring;
+  Healthstones heal 25% more and Lesser Arcanum of Constitution gives 50% more health (tooltip later); the reputation
+  recipes' required levels were raised to match each profession tier. Not in Blizzard's text and not verified: a fan
+  site's reading that Golden Statue, Gold Ring, Silver Necklace, Huge Quartz Gem and Gold Nugget became bind on
+  pickup on Dec 7 (foreverchanges.pro; grade C, research/news/2026-12-14-sweep.md).
 - Dec 1: bandages, food and healing potions restore 25% more health; drinks restore 25% more mana (mana potions not
   named); Stamina gives 15 health a point above 20; outdoor enemies hit 20% harder, 50+ dungeons 10%. Recipes: Pincer
-  Bites and Skywall Souffle take Mild Spices instead of Simple Flour, Skywall Souffle also one Small Egg; SAF-T Tabs
+  Bites and Skywall Souffle take Mild Spices instead of Simple Flour, Skywall Souffle "now only requires one Small Egg" (corrected Dec 14, 2026: this said "also one Small Egg", which reads as an egg added; Warcraft Tavern's copy of the Dec 1 list); SAF-T Tabs
   and SAF-T Copper Bomb take Linen Cloth (https://worldofwarcraft.blizzard.com/en-us/news/24315281). Dec 3: nothing
   economic (Discombobulator Ray, Dire Maul Tribute buffs end at death, BRD quest drop for Horde). Dec 4: class damage
   changes (hunters down; druids, mages, shamans, warriors), nothing for priests.
@@ -327,6 +375,11 @@ will use.
   empty, its auction house could be linked with another's (RP and RP-PvP were the example); a fallback with no plan,
   date or threshold (https://www.playnews.gg/en/news/wow-forever-blizzard-changes-everything-and-plans-to-link-auction-houses-if-a-ruleset-dries-up,
   Oct 30). A link would close the price gaps between rulesets (patterns.md #10).
+- Black Market at launch (added Dec 14, 2026, news sweep): Rivendare's Deathcharger "has already been removed from
+  the offerings"; the auction side focuses on selected dungeon drops and set pieces with few mounts and pets, and rare
+  resources such as Black Lotus are capped by a fixed-price vendor instead (Zierhut and Greenfield to MrGM, recapped by
+  Wowhead; https://guided.news/en/news/wow-forever-black-market-dungeon-set-pieces-deathcharger/, Nov 7). The 3,000g
+  mount bid below is the beta's.
 - Black Market (beta, Sep 23): one-day bid auctions; starting bids of 100g for pets and TCG items, 400g for Tier 0
   pieces, 3,000g for rare mounts (https://www.icy-veins.com/wow-forever/news/wow-forever-just-landed-one-of-retails-more-controversial-systems/).
   A Nov 22 outside analysis gives 45g, not 50g, for Black Lotus and Arcane Crystal at Mister Graphed

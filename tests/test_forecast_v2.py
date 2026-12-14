@@ -168,13 +168,13 @@ def test_settings_switches_are_checked():
         return {"forecast": fc}
     assert not [e for e in check_settings(raw(model="v2", cross_house="offset")) if "forecast" in e]
     assert not [e for e in check_settings(raw(model="legacy", cross_house=False)) if "forecast" in e]
-    assert any("forecast.model" in e for e in check_settings(raw(model="v3")))
+    assert any("forecast.model" in e for e in check_settings(raw(model="v3")))     # v3 is an engine, not a setting
     assert any("forecast.cross_house" in e for e in check_settings(raw(model="v2", cross_house="gap")))
     assert any("v2 only" in e for e in check_settings(raw(model="legacy", cross_house="offset")))
     with pytest.raises(ValueError):
         forecast_items(pd.DataFrame({"mkt": [1.0]}), pd.DataFrame(), Calendar([], []), Priors({}),
                        datetime(2026, 12, 2, tzinfo=timezone.utc), datetime(2026, 11, 4, tzinfo=timezone.utc),
-                       model="v3")
+                       model="v9")      # an unknown engine (v3 is a candidate engine since Dec 14, 2026)
 
 
 def test_backtest_registers_v2():
