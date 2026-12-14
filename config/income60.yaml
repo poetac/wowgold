@@ -86,8 +86,14 @@ sources:
     fun: true
     hours_between: 95          # B: Forever's 95 h (our client tables)
     minutes: [20, 15, 10]      # D: a moonwell trip and a post
-    price_factor: [0.5, 0.8, 1.0]   # D: Mooncloth fell 26% Nov 28 to Dec 12 while listed units tripled (STATUS,
-                                    # Dec 14): the low case is half today's price, the mid 80% of it
+    # The price falls with time (Dec 14 consistency review: a flat mid was too kind). Mooncloth fell 26% Nov 28 to
+    # Dec 12 while listed units tripled, and 19% in the 14 days to Dec 12 (about 0.10 a week, log), and the analogs
+    # expect 15-26g by February (research/coach-2026-12-14/analogs.md). Each case starts at price_factor x today's
+    # price, falls decay_per_week (log) a week, and stops at floor_gold (D: where tier-set crafting demand holds it).
+    # Mid: today's 49g reads about 24g by Feb 1 and 15g from March.
+    price_factor: [0.8, 1.0, 1.0]
+    decay_per_week: [0.15, 0.10, 0.05]
+    floor_gold: [10, 15, 20]
     makes: {Mooncloth: 1}
     takes: {Felcloth: 2}
     needs: {Tailoring: 230}
