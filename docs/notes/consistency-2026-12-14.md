@@ -46,9 +46,11 @@ gold history to Dec 13; level history to Dec 13; full market days to Dec 12).
   21-day pace: Jan 7 to Jan 16), while the meter and Nixxle say Dec 24 at 35 hours: three dates in one tree. Make the
   coach page read the same function as `plan.leveling_status` (hours a week, with his recent pace beside it), and show
   the measured-pace date as the range's late end.
-- **PR 81 (income at 60)**: read the switch gold from `capital.goals.tailoring_switch.gold` (it hard-codes 95g in the
-  write-up and the sim) and the mount from `riding60.gold` (it already uses 900g); let the Mooncloth mid decay; say
-  "Pattern: Truefaith Vestments" in the lottery note; the PR body's Jan 17 differs from its page's Jan 21.
+- **PR 81 (income at 60, merged during this review)**: done here: the sim now gates the switch on
+  `capital.goals.tailoring_switch.gold` and the mount on `riding60.gold` (via `coach.goal_numbers`), and deducts what
+  the switch costs once its crafts are sold back (`cost_gold: 34`, PR 85's 32g net plus the pattern) rather than the
+  whole 95g; the lottery note names the Truefaith pattern. Left for its thread: let the Mooncloth mid decay instead
+  of holding 80% of today. Mid-case mount on Dec 14's data: Jan 18 (was Jan 21).
 - **PR 78 (raid list)**: in the note, quote the coach page's price for the new list (29.6g core, 38.8g full on Dec
   12's medians) or name the window of the 36g.
 - **PR 85 (profession tool)**: no conflict; its route agrees with the research route within a few gold. Its

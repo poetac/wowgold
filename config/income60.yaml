@@ -1,0 +1,196 @@
+# Income at level 60: what each hour pays a Holy priest who doesn't want to farm (owner, Dec 13-14: casual raids and
+# dungeons at 60, maybe battlegrounds, few arenas, gathering is boring; "it should stay a fun side game").
+# Read by src/wowgold/income60.py, shown on the coach page ("Income at 60"). The write-up with every source is
+# research/studies/2026-12-14-income-at-60.md.
+#
+# Each number is a three-case range, [low, mid, high]: "low" is a slow, unlucky week, "mid" the plan's central guess,
+# "high" a good one. Every item named here is priced live: the daily median of the hourly lowest listing on house 114,
+# less the 5% cut (or its vendor price when that is higher). Fixed gold (coin, vendor items, quest gold) is written in
+# gold. Nothing here is measured from his own play yet: the addon's loot and quest logs (#16) replace the dungeon and
+# quest figures once they hold enough level-60 rows (`measured` below), and the page says which ones did.
+#
+# Grades as in research/coach-2026-12-14: A Blizzard, B Wowhead / wiki / major guide sites, C player reports and
+# gold-seller guides (numbers from drop math), D our own estimate.
+
+# What a week at 60 looks like for him, before his own hours are measured. Owner, Dec 14: "im expecting to play
+# about 30-40 hours this week", with plenty of free time in the weeks after. The mid case is 30 hours at 60; the grid
+# also shows a quieter 15 and the top of his range, 40.
+week:
+  hours: [15, 30, 40]          # low / mid / high case
+  raid_nights: 2               # Holy, two nights a week (config/shopping.yaml prices the kit for two nights)
+  raid_night_hours: 3
+  fun_only: true               # fill the rest with fun sources only (dungeons); `farm` sources are the fallback
+
+# Disenchanting baskets: what one item gives, on the Classic table (assumed on Forever: no changed table found,
+# research/coach-2026-12-14/facts.md section 4). Expected units of each output per item disenchanted.
+baskets:
+  green_56_60:                 # a level 56-60 green: 75% 2-5 Illusion Dust, 20% 1-2 Greater Eternal, 5% Large Brilliant
+    Illusion Dust: 2.625
+    Greater Eternal Essence: 0.30
+    Large Brilliant Shard: 0.05
+  blue_56_65:                  # a level 56-65 blue: a Large Brilliant Shard (Nexus Crystal about 0.5%)
+    Large Brilliant Shard: 0.995
+    Nexus Crystal: 0.005
+  satchel_mats:                # the Undermine Satchel's non-gold rolls: one of these (mmonerds, C)
+    Arcane Crystal: 0.34
+    Black Lotus: 0.33
+    Large Brilliant Shard: 0.33
+
+sources:
+  - id: dungeon
+    name: Dungeon runs as the healer (Stratholme, Scholomance, Dire Maul, BRD, UBRS)
+    kind: hourly
+    fun: true
+    unit: run
+    minutes: [75, 60, 45]      # D: a clear plus forming the group; 50+ dungeons are 10% harder since Dec 1 (A)
+    gold: [1.5, 3.0, 5.0]      # D: his share of the coin, the greys and the BoP leftovers sold to a merchant
+    costs: [1.0, 0.7, 0.4]     # D: repairs as the healer
+    items:                     # his share a run (one of five on greed rolls); priced live
+      Runecloth: [6, 10, 15]
+      Righteous Orb: [0.1, 0.25, 0.5]        # Stratholme live side; vendor 2g, so never worth less (meta `sell`)
+      Essence of Undeath: [0.3, 0.8, 1.5]    # Stratholme undead side, Scholomance
+    baskets:                   # greens and blues he wins and disenchants (an enchanter's share is often larger)
+      green_56_60: [0.4, 0.7, 1.2]
+      blue_56_65: [0.1, 0.3, 0.5]
+    lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (the Truefaith Vestments pattern 170g, Flask of Distilled Wisdom 250g
+                               # US listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
+    grade: C
+    sources:
+      - "player reports: about 8g a player a run (research/coach-2026-12-14/facts.md section 7)"
+      - https://timesaver.gg/blog/wow-forever-best-dungeons-for-gold
+      - https://us.forums.blizzard.com/en/wow/t/how-are-folks-level-60-and-with-over-1k-gold-in-3-weeks/2430888
+    note: >-
+      Forever caps instances at 5 an hour (Nov 20 hotfix, A). Dungeon crafting materials sell to a vendor for 80%
+      less since Dec 9 (Golem Heart 2.5g to 50s, C), so the old vendor value of a run is gone.
+
+  - id: in_demand
+    name: Weekly "In Demand" quest (Pix Xizzix, Booty Bay)
+    kind: weekly
+    fun: true
+    per_week: 1                # once a character a week; its three bosses come in runs he does anyway
+    minutes: [30, 20, 15]      # D: the turn-in and the walk to Booty Bay; the runs count as dungeon hours
+    gold: [13, 19, 25]         # C: the satchel's vendor item: about half a Gold Nugget (10g), then 20g, 40g, rarely
+                               # 100g (Gold Ring) or 300g (Golden Statue); BoP since Dec 9, so the vendor price is it
+    baskets:
+      satchel_mats: [0.10, 0.15, 0.15]       # the share of satchels that hold a material instead
+    needs_runs: 3              # the week's three bosses are in three runs (two dungeon wings and UBRS, or DM x3)
+    grade: C
+    sources:
+      - https://mmonerds.com/guides/wow-forever-pix-xizzix-weekly-quests/
+      - https://warcraftmaps.com/gold/dailies-and-weeklies
+      - https://instant-carry.com/blog/blizzard-nerfs-endgame-dungeon-crafting-material-vendor-prices-by-80-in-wow-forever/
+
+  - id: mooncloth
+    name: Mooncloth cooldown (Tailoring 230, every 95 hours)
+    kind: cooldown
+    fun: true
+    hours_between: 95          # B: Forever's 95 h (our client tables)
+    minutes: [20, 15, 10]      # D: a moonwell trip and a post
+    price_factor: [0.5, 0.8, 1.0]   # D: Mooncloth fell 26% Nov 28 to Dec 12 while listed units tripled (STATUS,
+                                    # Dec 14): the low case is half today's price, the mid 80% of it
+    makes: {Mooncloth: 1}
+    takes: {Felcloth: 2}
+    needs: {Tailoring: 230}
+    grade: B
+    sources:
+      - research/coach-2026-12-14/facts.md
+      - /mnt/project-files/analysis/profession-plan-2026-12-14.md (the 95g switch)
+
+  - id: raid
+    name: Raid nights (Barrow Deeps, Hyjal, Onyxia)
+    kind: raid
+    fun: true
+    gold: [1.0, 2.0, 4.0]      # D: his share of boss coin and greys a night; loot goes to gear, not gold
+    grade: D
+    note: >-
+      The kit (config/shopping.yaml) is the cost side, priced by the coach page every raid week. If his raid names
+      him the disenchanter, shards and Nexus Crystals usually go to the raid, not to him: not counted.
+
+  - id: quests60
+    name: Leftover quests in the 55-60 zones
+    kind: pool
+    fun: true
+    pool_hours: [8, 15, 25]    # D: zones he skipped (Winterspring, Silithus, the Plaguelands); used up once
+    gold_per_hour: [5, 9, 14]  # D: quest gold (raised at 48+ on Nov 10, A; no XP-to-gold at 60 on Forever) and loot
+    grade: D
+
+  - id: enchant_services
+    name: Enchanting for others in town (tips)
+    kind: weekly
+    fun: true
+    per_week: 1
+    minutes: [0, 0, 0]         # done while waiting for a group
+    gold: [0, 2, 6]            # D: tips for enchants people bring their own materials for; nothing measured
+    grade: D
+
+  - id: open_world
+    name: Solo farming open-world mobs (Eastern Plaguelands, Winterspring)
+    kind: hourly
+    fun: false
+    unit: hour
+    minutes: [60, 60, 60]
+    gold: [5, 9, 14]           # C: forevergold.dad's Horde estimates (13-23 g/h, US Normal prices, Dec 13) for a
+                               # steady killer, roughly halved for a Holy priest's kill speed
+    grade: C
+    sources:
+      - https://forevergold.dad/farm/level-60
+
+  - id: maraudon
+    name: Solo Inner Maraudon resets as Shadow
+    kind: hourly
+    fun: false
+    unit: hour
+    minutes: [60, 60, 60]
+    gold: [20, 35, 45]         # C: conquestcapped's 45 g/h from drop math (9g a run, 5 runs an hour); needs a
+                               # Shadow respec (dual spec on Forever: not confirmed)
+    grade: C
+    sources:
+      - https://conquestcapped.com/guides/wow-forever/priest-gold-farm/
+
+  - id: battlegrounds
+    name: Battlegrounds
+    kind: hourly
+    fun: true
+    unit: hour
+    minutes: [60, 60, 60]
+    gold: [0, 0, 0]            # A: honor and rank, no gold (Warsong flag honor 180 since Dec 10)
+    grade: A
+    note: Worth it for gear and fun, not for the mount.
+
+  - id: crates
+    name: Waylaid Crates and Merchant's Favor
+    kind: weekly
+    fun: true
+    per_week: 1
+    minutes: [0, 0, 0]
+    gold: [0, 0, 0]            # B: crates give Favor and reputation, no gold (one report: 7s 50c); writs are one-time
+                               # since Dec 8 (A), the Artisan one up to 6g once
+    grade: B
+    note: Favor buys recipes (the Friendly necklace enchants, Healing Power at 210); not an income.
+
+# One-time costs the plan pays when it can (the profession plan of Dec 14).
+setup:
+  - id: tailoring
+    name: Drop Skinning, Tailoring to 230 and the Mooncloth pattern
+    # The gold to have saved first is config/settings.yaml capital.goals.tailoring_switch.gold (one source, Dec 14
+    # consistency review); `gold` here is only the fallback. What it costs once its crafts are sold back: about 32g
+    # (`wowgold profession tailoring --to 230`, Dec 14: materials net, recipes, ranks) plus the 2g pattern.
+    gold: 95
+    cost_gold: 34
+    min_level: 50              # Everlook and a moonwell are 48-60 zones: go at about 50 (profession plan)
+    unlocks: mooncloth
+    done_when: {Tailoring: 230}
+
+# Epic mount: read from config/settings.yaml capital.reserve_goals riding60 (900g at Honored with Undercity, the first
+# epic mount included). This is only the fallback when the coach passes none.
+mount_gold: 900
+
+# His own log replaces the estimates once it holds this much at level 60 (ledger/loot, ledger/quests on the data
+# branch). Dungeons are recognized by zone name.
+measured:
+  min_runs: 5
+  run_gap_minutes: 20          # a pause this long between loot windows ends a run
+  min_quests: 20
+  dungeon_zones: [Stratholme, Scholomance, Dire Maul, Blackrock Depths, Blackrock Spire, Lower Blackrock Spire,
+                  Upper Blackrock Spire, Sunken Temple, The Temple of Atal'Hakkar, Maraudon, Zul'Farrak,
+                  Blackmaw Hold, Shaper's Terrace, Alcaz Prison]
