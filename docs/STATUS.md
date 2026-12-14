@@ -87,6 +87,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, late morning: round 17, v3 ready to shadow; how prices meet a new raid tier
+- **v3 shadow readiness (research/studies/2026-12-14-v3-shadow-readiness.md): ready.** Under a second a run, about
+  3.5 MB a day of logs; nothing he sees changes but the Research page's shadow card. No look-ahead in the live path.
+  Fixed: the shadow report's ranges now draw blocks of days (a day's ratio carries over, lag-1 about 0.7), shadow
+  scores are gzipped after their month, and an item's "driver" tag no longer changes between runs on a tie. A verdict
+  at +1 day needs about 9-12 forecast days. He accepted the shadow (Dec 14); it goes on with the research apply.
+- **Phase unlocks (research/history/phase-unlocks.md): no date for the spring raids.** Blizzard's stated minimum of
+  four months between tiers makes Apr 7 the earliest day; no content comes between; there is no test realm, so every
+  resistance at the next tier is a surprise like Dec 9's. Forever cuts its cost spikes within days, so the Dec 9 decay
+  (about 3 days), not Classic's weeks, is the analog. Research update 20261214-1711 (4 findings) for his decision.
+
 ### Dec 14, morning: round 16, buys without Place on the War Chest, and the night-gap sales rate
 - **War Chest (red team F21):** under `placed_only`, buys made on a card's tip without Place now get their own line
   (dashboard, morning brief, Discord status, the addon's minimap tooltip): what he paid, the card, how far over the 1g
