@@ -1,0 +1,73 @@
+id: P2026-12-felcloth-q3
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: the summer update (Jul 14 in the repo, ~Aug 4 by cadence; both grade C) comes after or at the window
+question: What will Felcloth, two of which go into every Mooncloth, cost on house 114 in Jul 5-11, against Dec 12?
+target:
+  goods: ["Felcloth"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-12, 2026-12-12]
+  target_window: [2027-07-05, 2027-07-11]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 1, target: 4}
+  extend_days: 3
+horizon_days: 208
+forecast: {q10: -0.50, q50: 0.0, q90: 0.55}
+baseline_spread: 0.5
+reasoning: >
+  Base: the last day seen (Dec 12, 20 h). Felcloth fell on all seven houses after Dec 6 (114: 0.70g Nov 28-30, 0.91g
+  Dec 2-6, 0.69/0.63/0.66g Dec 10-12; other houses -20% to -57%), the week the Dec 8 build cut the Mooncloth in the
+  Bottomless Reagent Bag from 12 to 4 and raids opened; a five-day window ending now would straddle that fall. Since
+  Dec 10 it is steady (Dec 13-14 hourly lows 0.59-0.67g). The backfill shows Nov 11-27 lows of 0.39-1.06g on 114,
+  noisy around 0.6-0.7g: today's price is where November was. Forward, two forces of about equal size: demand grows
+  with every tailor who reaches 230 and runs the Mooncloth cooldown (crafted Tier 1 asks for Mooncloth, analogs.md
+  section 4.4), and supply grows with every level-60 crowd farming Felwood and Winterspring; the analogs give no
+  series (one Classic level, about 3.5g at month 13, on a different gold scale). The proposed endgame-raw prior is
+  -0.03 a week to week 12, -0.005 after (about -0.3 to July); the cooldown-demand side says flat or up. Median flat,
+  band -39% to +73%, skewed up for a Tier 1 or summer recipe that asks for Mooncloth or Felcloth.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  How Felcloth is bought for the Mooncloth cooldown (profession plan section 1: profit a cooldown = 0.95 x Mooncloth
+  - 2 Felcloth). At the median (flat) buy two at a time before each cooldown and keep no stock: a stock ties up gold
+  for nothing. Above q90 (+73%), a 90-Felcloth stock bought in January for six months of cooldowns (about 60g at the
+  base) would have saved about 44g by July; below q10 (-39%) buying per cooldown saved about 23g. Worth: 20-45g.
+worth_10g: yes
+score_on: 2027-07-15
+
+frozen:
+  at: '2026-12-14T04:47:18Z'
+  commit: 845489e7368e21fe7b887389bd5f6e323e3f47d0
+  grader_sha256: 9dd9a92b9d9c36185938aae458f2402d7cc1fb491e756996b0b15083d69cfc77
+  lead_days: 203.22
+  ids:
+    Felcloth: 14256
+  base:
+    Felcloth:
+      114: 6600.0
+  baseline_spread: 0.5
+  priors:
+    Felcloth:
+    - -0.632503
+    - -0.057498
+    - 0.517507
+  priors_detail:
+    from: '2026-12-12T22:00:00+00:00'
+    to: '2027-07-08T22:00:00+00:00'
+    spread: 0.5
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Felcloth:
+        tags:
+        - bot_heavy
+        - curated
+        - endgame_crafting
+        - farm_cloth
+        drift: 0.0
+        event: -0.057498
+        event_sd: 0.164121

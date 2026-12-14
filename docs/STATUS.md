@@ -70,6 +70,21 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, afternoon: sell or hold, six more cards, the forecast bands audited (owner: "keep pushing")
+**Sell or hold** (`research/studies/2026-12-14-hold-or-sell.md`): leather (Thick, Rugged, the scales) and the level 50+
+fish fell 6-22% a week on 114 and on most of the seven houses while listings grew about 30% a week: sell every trip,
+never stock (high confidence). Flask herbs doubled into the Dec 9 raids; holding them measures nothing yet: sell
+within the week (low confidence, read again about Dec 20). **Six more cards** frozen (`research/predictions/
+ROUND5-cards.md`: high herbs in March, leather in April, disenchant output in May, Felcloth in July, Greater Fire
+Protection in August, Black Lotus in a year), each its own cluster: fifteen cards, seven votes of the sixteen the
+record needs. high-herbs-q1 would BEAT if prices stood at Dec 12 (flagged in the file). **Forecast bands**
+(`research/studies/2026-12-14-forecast-calibration.md`, 32,689 scored forecasts): v2's median is unbiased at 1-7
+days and beats v1 at +1 and +3 days; its 10-90% band held 73-77% (on target on calm days, 70-75% in the raid week).
+Two method flaws fixed: a target in a snapshot gap was scored on the next 24 hours' average (now bridged between the
+snapshots on either side), and the forecast-bias finding counted rows, not forecast days (R20261213-1946-01 rests on
+three days; today it finds nothing). Proposals only: don't accept that finding; an event band term of about 1.25,
+re-measured in the Jan 12 raid week; a legacy shadow beside v2 (pipeline.py, not touched).
+
 ### Dec 14, midday: our assumptions and the grader checked before anything is scored (owner: "keep pushing")
 **Priors retro** (`research/studies/2026-12-14-priors-retro.md`): replayed from Nov 8-10 and Nov 27, the event and drift
 priors tie "no change" at one to two weeks and lose at five; resist_fire, dmf_drop, pre_raid_bis and endgame_crafting

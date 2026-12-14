@@ -1,0 +1,119 @@
+id: P2026-12-high-herbs-q1
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: the spring update (~Mar 3, grade C) and the run-up to the spring raids (~Apr 7, grade C)
+question: >
+  What will the high herbs he would pick at 50-60 (Mountain Silversage, Plaguebloom, Icecap) sell for on house 114
+  in Mar 15-21, against Dec 2-6?
+target:
+  goods: ["Mountain Silversage", "Plaguebloom", "Icecap"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-02, 2026-12-06]
+  target_window: [2027-03-15, 2027-03-21]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 5, target: 4}
+  extend_days: 3
+horizon_days: 102
+forecast: {q10: -0.50, q50: -0.05, q90: 0.55}
+baseline_spread: 0.5
+reasoning: >
+  Base: Dec 2-6, five valid days (21-24 h each) between the Dec 1 consumables hotfix and the Dec 7-8 hotfixes; the
+  three herbs sat at 0.14-0.16g, 0.20-0.24g and 0.15-0.18g on 114. After it the Dec 9 raids and the Dec 11 flask cut
+  (flask herbs 30 -> 20) moved them both ways (Dec 10-12: Silversage 0.14/0.12/0.11, Plaguebloom 0.21/0.17/0.17,
+  Icecap 0.24/0.20/0.14), and the hourly lows of Dec 13-14 I have seen are back inside the base range (Silversage
+  0.14-0.19, Plaguebloom 0.17-0.23, Icecap 0.16-0.24): no net move since the base, so the base gives no free BEAT.
+  Dreamfoil, Golden Sansam and Gromsblood were left out on purpose: they doubled or rose 40% since Dec 6 and stay up
+  (Dreamfoil 0.70-0.86g on Dec 13-14 against 0.36g), a move I have watched. Evidence: our 7-house archive puts the
+  three at the same level within about 20% on every house (Dec 2-6 medians 0.14-0.19 / 0.18-0.35 / 0.15-0.24); the
+  backfill shows the launch decay from 0.6-0.96g (Nov 11) to 0.11-0.18g by Nov 20-27, then +10-15% into the raids.
+  Daily log sd on 114 is 0.09-0.21. Forward: more herbalists reach 60 through Q1 (analogs.md pattern 4: the top
+  band falls about 20% once level-60 supply builds), Blizzard's hotfixes so far always cut herb demand (Dec 1, Dec
+  11); against that the spring update and the raid announcement 2-6 weeks before the spring raids lift raid herbs
+  +40% to +120% in the analogs (patterns 3 and 7), and Mar 15-21 may sit inside that run-up or before it (both
+  dates are grade C). So a median a little lower than the base, a band skewed up for the run-up: -39% to +73%.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  The Herbalism slot. The profession plan swaps Herbalism for Enchanting now and sells herbs on each town trip until
+  then. If this card's median holds (-5%), banking the high herbs he would pick at 50-60 for a March sale pays
+  nothing and the swap goes ahead now. Above q90 (+73%), keeping Herbalism to 60 and banking about 200 high herbs
+  from January (about 34g at the base) would have earned about 25g more than selling them at once; that is the case
+  for keeping it on the alt later, not for delaying the main's Enchanting. Worth: about 25g either way.
+worth_10g: yes
+score_on: 2027-03-25
+
+frozen:
+  at: '2026-12-14T04:47:14Z'
+  commit: 845489e7368e21fe7b887389bd5f6e323e3f47d0
+  grader_sha256: 9dd9a92b9d9c36185938aae458f2402d7cc1fb491e756996b0b15083d69cfc77
+  lead_days: 91.22
+  ids:
+    Mountain Silversage: 13465
+    Plaguebloom: 13466
+    Icecap: 13467
+  base:
+    Mountain Silversage:
+      114: 1492.0
+    Plaguebloom:
+      114: 2099.0
+    Icecap:
+      114: 1599.0
+  baseline_spread: 0.5
+  priors:
+    Mountain Silversage:
+    - -2.075424
+    - -0.439974
+    - 1.195476
+    Plaguebloom:
+    - -1.036644
+    - -0.479974
+    - 0.076697
+    Icecap:
+    - -2.075424
+    - -0.439974
+    - 1.195476
+  priors_detail:
+    from: '2026-12-04T22:00:00+00:00'
+    to: '2027-03-18T22:00:00+00:00'
+    spread: 0.5
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Mountain Silversage:
+        tags:
+        - bot_heavy
+        - curated
+        - endgame_crafting
+        - farm_herb
+        - hyjal_raid
+        - raid_consumable
+        drift: -0.26
+        event: -0.179974
+        event_sd: 0.9
+      Plaguebloom:
+        tags:
+        - bot_heavy
+        - curated
+        - endgame_crafting
+        - farm_herb
+        - profession_leveling
+        - raid_consumable
+        drift: -0.26
+        event: -0.219974
+        event_sd: 0.141437
+      Icecap:
+        tags:
+        - bot_heavy
+        - curated
+        - endgame_crafting
+        - farm_herb
+        - hyjal_raid
+        - raid_consumable
+        - resist_frost
+        drift: -0.26
+        event: -0.179974
+        event_sd: 0.9
