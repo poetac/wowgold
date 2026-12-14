@@ -4,6 +4,7 @@ snapshot and none is waiting, and Nixxle unless one is waiting or just ran, so e
 from __future__ import annotations
 
 import ast
+import re
 import json
 import shutil
 import subprocess
@@ -67,7 +68,7 @@ def test_the_command_writes_github_output_lines_and_survives_broken_files(tmp_pa
     bad.write_text('{"message": "Not Found"', encoding="utf-8")
     assert tick.main(["--last-modified", str(lm), "--collect-runs", str(bad), "--discord-runs", str(tmp_path / "none")]) == 0
     out = capsys.readouterr()
-    assert out.out.splitlines() == ["collect=false", "nixxle=true"] and "5 minutes old" in out.err
+    assert out.out.splitlines() == ["collect=false", "nixxle=true", "owner_steady=false"] and "5 minutes old" in out.err
     tick.main(["--last-modified", str(bad)])
     assert capsys.readouterr().out.splitlines()[0] == "collect=true"      # fail open
 
@@ -129,3 +130,55 @@ def test_after_the_day_boundary_one_collect_is_enough():
     assert tick.decide(_lm(snap), [before], None, now=now)["collect"]
     d = tick.decide(_lm(snap), [started, before], None, now=now)
     assert not d["collect"] and "since the market day ended" in d["collect_why"]
+
+
+def _owner_run(minutes_ago, event="repository_dispatch", title="collect (collect-tick from the Mac)"):
+    return {"status": "completed", "event": event, "display_title": title,
+            "created_at": (NOW - timedelta(minutes=minutes_ago)).isoformat().replace("+00:00", "Z")}
+
+
+def test_the_owner_is_steady_only_with_a_run_in_each_third_of_the_last_hour():
+    # the Mac's rhythm: collect about every 15 minutes, Nixxle about every 5
+    mac = [_owner_run(m) for m in (2, 17, 32, 47)]
+    assert tick.owner_steady(mac, None, now=NOW)[0]
+    assert tick.owner_steady(None, {"workflow_runs": [_owner_run(m, title="discord (nixxle-tick from the Mac)")
+                                                      for m in range(1, 60, 5)]}, now=NOW)[0]
+    # the PC's heartbeat counts too
+    pc = [_owner_run(m, "workflow_dispatch", "collect (tick from the PC)") for m in (5, 25, 45)]
+    assert tick.owner_steady(pc, None, now=NOW)[0]
+    # the Mac fell asleep 30 minutes ago; or it just woke up
+    steady, why = tick.owner_steady([_owner_run(m) for m in (31, 46)], None, now=NOW)
+    assert not steady and "1 of the last three" in why
+    assert not tick.owner_steady([_owner_run(1)], None, now=NOW)[0]
+    # runs nobody's computer started never count: the schedule, the outside tick, the watch itself, a push
+    others = [{**_owner_run(m, "schedule", "collect (schedule)")} for m in (2, 22, 42)]
+    others += [_owner_run(m, "workflow_dispatch", t) for m in (3, 23, 43)
+               for t in ("collect (external tick)", "collect (night watch)", "collect (full)")]
+    assert not tick.owner_steady(others, None, now=NOW)[0]
+    assert not tick.owner_steady(None, {"message": "Not Found"}, now=NOW)[0]
+
+
+def test_the_night_watch_is_bounded_and_started_only_by_the_schedule():
+    """watch.yml keeps collect going after one of GitHub's rare scheduled runs: it never starts itself, the runs it
+    starts never start a watch, and it writes nothing."""
+    d = _wf("watch.yml")
+    assert set(d["on"]) == {"workflow_dispatch", "schedule"}
+    for c in d["on"]["schedule"]:
+        assert all(int(m) % 60 not in (0, 59, 1) for m in c["cron"].split()[0].split(","))   # off the top of the hour
+    assert d["permissions"] == {"contents": "read", "actions": "write"}
+    assert d["concurrency"] == {"group": "watch", "cancel-in-progress": False}      # one at a time, one waiting
+    job = d["jobs"]["watch"]
+    assert job["timeout-minutes"] < 360                                              # GitHub's 6-hour job limit
+    runs = "\n".join(st.get("run") or "" for st in job["steps"])
+    assert "gh workflow run collect.yml -f source=watch" in runs
+    assert "gh workflow run discord.yml -f source=watch" in runs
+    assert "watch.yml" not in runs                                                   # never starts itself
+    assert "git push" not in runs and "commit-push" not in runs
+    loop_end = int(re.search(r'"\$elapsed" -ge (\d+) \]; then\s+echo "::notice title=Watch::window', runs).group(1))
+    assert loop_end + 600 + 120 < job["timeout-minutes"] * 60                        # ends itself before the limit
+    for name in ("collect.yml", "discord.yml"):
+        w = _wf(name)
+        assert "'watch'" in w["run-name"] and "night watch" in w["run-name"]
+        starts = [st for j in w["jobs"].values() for st in j.get("steps") or [] if "watch.yml" in (st.get("run") or "")]
+        assert len(starts) == 1 and starts[0]["if"] == "github.event_name == 'schedule'"
+        assert starts[0].get("continue-on-error") is True

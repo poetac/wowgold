@@ -1,0 +1,69 @@
+name: watch
+
+# The night watch (docs/ALWAYS-ON.md "The night watch"): GitHub's schedule fires for this repository only about four
+# times a day (Dec 14 count: 33 scheduled collect runs in 16 days against 72 a day asked for), but it does fire, and
+# most often while the owner sleeps. Each scheduled collect or Nixxle run starts this workflow; it then asks
+# tick.py's question every 10 minutes (is a snapshot due? is Nixxle due?) and starts collect and Nixxle when it is, for
+# up to 5 h 30 min, and stands down early once the owner's computer has been ticking steadily for an hour.
+#
+# Bounded by design: it never starts itself, and the runs it starts are workflow_dispatch runs (titled "night watch"),
+# which never start a watch. So the number of watches is at most the number of GitHub's scheduled runs. One watch at a
+# time; one more waits and takes over when the running one ends (the default single pending slot), so two scheduled
+# runs close together cover two windows in a row. It holds no lock and writes nothing: the collect runs it starts
+# queue in the data-writer group as usual. Costs nothing: standard runners are free on a public repository.
+on:
+  workflow_dispatch:
+  schedule:
+    # its own chance at GitHub's schedule, at odd minutes away from the top of the hour (GitHub: "High load times
+    # include the start of every hour")
+    - cron: "17,47 * * * *"
+
+run-name: watch (${{ github.event_name == 'schedule' && 'scheduled' || 'from a scheduled run' }})
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read   # the data branch's state/last_modified.json
+  actions: write   # start collect and discord
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    # GitHub-hosted jobs stop at 6 hours; the loop starts its last round before 5 h 30 min and ends by 5 h 41 min
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: src/wowgold/tick.py
+          sparse-checkout-cone-mode: false
+
+      # Every API read may fail (a GitHub blip): tick.py then decides without it (collect: fail open). A failed start
+      # is retried at the next round.
+      - name: Watch until the owner's computer is back or the window ends
+        run: |
+          start=$(date +%s)
+          while :; do
+            gh api -H "Accept: application/vnd.github.raw" "repos/$GH_REPO/contents/state/last_modified.json?ref=data" > lm.json || true
+            gh api "repos/$GH_REPO/actions/workflows/collect.yml/runs?per_page=30" > collect-runs.json || true
+            gh api "repos/$GH_REPO/actions/workflows/discord.yml/runs?per_page=30" > discord-runs.json || true
+            PYTHONPATH=src python3 -m wowgold.tick --last-modified lm.json --collect-runs collect-runs.json \
+              --discord-runs discord-runs.json > gate.txt 2> why.txt || true
+            echo "$(date -u +%H:%MZ) $(cat why.txt)"
+            if grep -qx 'collect=true' gate.txt; then gh workflow run collect.yml -f source=watch || true; fi
+            if grep -qx 'nixxle=true' gate.txt; then gh workflow run discord.yml -f source=watch || true; fi
+            elapsed=$(( $(date +%s) - start ))
+            if grep -qx 'owner_steady=true' gate.txt && [ "$elapsed" -ge 3600 ]; then
+              echo "::notice title=Watch::stood down after $((elapsed / 60)) minutes: $(cat why.txt)"
+              break
+            fi
+            if [ "$elapsed" -ge 19800 ]; then
+              echo "::notice title=Watch::window over after $((elapsed / 60)) minutes"
+              break
+            fi
+            sleep 600
+          done

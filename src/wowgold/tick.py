@@ -12,6 +12,10 @@ runs of collect and Nixxle) and starts only what is worth starting:
 - **Nixxle** (discord.yml: decisions, answers, the health check), unless one is waiting or one started in the last
   `NIXXLE_RECENT_MIN` minutes (the Mac is awake and ticking it).
 
+The night watch (`.github/workflows/watch.yml`, docs/ALWAYS-ON.md "The night watch") asks the same question every 10
+minutes for up to about six hours after one of GitHub's rare scheduled runs, and stands down early once the owner's
+computer has been ticking steadily for an hour (`owner_steady`).
+
 So ticks that arrive more often than needed, or overlap, cost one small job each and add at most one waiting collect
 run and one waiting Nixxle run to the queue, never a pile. Standard library only: the workflow runs it without
 installing anything (`PYTHONPATH=src python3 -m wowgold.tick ...`).
@@ -26,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 
 DUE_AFTER_MIN = 50          # a snapshot this old may have a successor (they come 60 minutes apart)
 NIXXLE_RECENT_MIN = 4       # a Nixxle run started this recently makes another one pointless
+OWNER_STEADY_MIN = 60       # the owner's computer started a run in each third of the last hour: the watch can rest
 WAITING = {"queued", "pending", "waiting", "requested"}   # not started yet (the concurrency queue says "pending")
 
 
@@ -89,6 +94,26 @@ def decide(last_modified, collect_runs, discord_runs, now: datetime | None = Non
     return out
 
 
+def _from_owner(r: dict) -> bool:
+    """A run the owner's Mac or PC started (the same reading as wowgold.health.run_source's "mac")."""
+    if r.get("event") == "repository_dispatch":
+        return True
+    title = str(r.get("display_title") or "")
+    return r.get("event") == "workflow_dispatch" and ("from the Mac)" in title or "from the PC)" in title)
+
+
+def owner_steady(collect_runs, discord_runs, now: datetime | None = None) -> tuple[bool, str]:
+    """Is the owner's computer awake and ticking? Yes when it started a collect or Nixxle run in each of the last
+    three 20-minute stretches (it ticks collect about every 15 minutes and Nixxle about every 5)."""
+    now = now or datetime.now(timezone.utc)
+    times = [t for r in _runs(collect_runs) + _runs(discord_runs) if _from_owner(r) and (t := _ts(r.get("created_at")))]
+    third = timedelta(minutes=OWNER_STEADY_MIN / 3)
+    quiet = [k for k in range(3) if not any(now - third * (k + 1) <= t < now - third * k for t in times)]
+    if quiet:
+        return False, f"the owner's computer started nothing in {len(quiet)} of the last three 20-minute stretches"
+    return True, f"the owner's computer has started runs all through the last {OWNER_STEADY_MIN} minutes"
+
+
 def _load(path: str | None):
     if not path:
         return None
@@ -110,7 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     # GITHUB_OUTPUT lines: one word each, so nothing in them can break the file's format
     print(f"collect={'true' if d['collect'] else 'false'}")
     print(f"nixxle={'true' if d['nixxle'] else 'false'}")
-    print(f"collect: {d['collect_why']}; Nixxle: {d['nixxle_why']}", file=sys.stderr)
+    steady, steady_why = owner_steady(_load(a.collect_runs), _load(a.discord_runs))
+    print(f"owner_steady={'true' if steady else 'false'}")
+    print(f"collect: {d['collect_why']}; Nixxle: {d['nixxle_why']}; {steady_why}", file=sys.stderr)
     return 0
 
 

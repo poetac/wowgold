@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "who asked: empty by hand or from collect; external = the outside tick (tick.yml, docs/ALWAYS-ON.md); mac / pc = the owner's heartbeat"
+        description: "who asked: empty by hand or from collect; external = the outside tick (tick.yml, docs/ALWAYS-ON.md); watch = the night watch (watch.yml); mac / pc = the owner's heartbeat"
         type: string
         default: ""
   # also woken by the Mac sync (about every 5 minutes while it's awake), the outside tick and after every collect run
@@ -21,7 +21,7 @@ on:
     types: [nixxle-tick]
 
 # The title says what started the run (the health check reads it: Mac ticks vs the outside scheduler's).
-run-name: ${{ inputs.source == 'external' && 'discord (external tick)' || inputs.source == 'mac' && 'discord (tick from the Mac)' || inputs.source == 'pc' && 'discord (tick from the PC)' || github.event_name == 'repository_dispatch' && format('discord ({0} from the Mac)', github.event.action) || 'discord' }}
+run-name: ${{ inputs.source == 'external' && 'discord (external tick)' || inputs.source == 'watch' && 'discord (night watch)' || inputs.source == 'mac' && 'discord (tick from the Mac)' || inputs.source == 'pc' && 'discord (tick from the PC)' || github.event_name == 'repository_dispatch' && format('discord ({0} from the Mac)', github.event.action) || 'discord' }}
 
 # The data branch's writers share one group (collect, discord, research, research-apply): no two of them push at
 # once. queue: max keeps waiting runs instead of cancelling them.
@@ -45,6 +45,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # GitHub's schedule fired (a few times a day, most often at night): start the night watch, which keeps collect
+      # and Nixxle going for up to 5 h 30 min while the owner's computer sleeps (watch.yml, docs/ALWAYS-ON.md).
+      - name: Start the night watch
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run watch.yml
 
       - name: Keep the webhook out of the logs
         env:
