@@ -28,7 +28,9 @@ The verdict rule was written before the numbers were read:
   HOLD        114's absolute API drift is +3% a week or better, 5 or more houses rose, and the launch drift (where
               there is one) is not negative; the hold runs to the next event the good answers to;
   NO EDGE     otherwise: sell when it suits him (a batch a week saves minutes and costs nothing on average).
-The call: the rule's verdict, except that a HOLD on a good tagged raid_consumable or farm_herb becomes SELL WEEKLY.
+The call: the rule's verdict, except that a HOLD on a good tagged raid_consumable or farm_herb becomes SELL WEEKLY
+(since Dec 14 the rule, the exception and the goods live in src/wowgold/hold_sell.py, which the coach page runs on the
+latest days; the exception there is tied to a raid opening of config/calendar.yaml inside the window, here Dec 9).
 Its W0 to W1 window straddles the Dec 9 raid unlock, and these goods rose with it, so the "drift" is the run-up (pattern 4: front-run, peaking at or near the
 unlock), already in today's price, and the days after the unlock (Dec 10-12, the hotfix inside) are too few to
 measure a forward drift. This exception was added after the table was first read (the write-up says so).
@@ -65,19 +67,7 @@ FULL_SCAN_ITEMS = 4000
 NOW_DAYS = ["2026-12-11", "2026-12-12"]
 HOTFIX_PRE, HOTFIX_POST = "2026-12-10", "2026-12-12"
 API_FROM, API_TO = "2026-11-28", "2026-12-12"
-CUT = 0.03                                 # +-3% a week
-
-# What a level 45-60 Undead priest with Herbalism, Skinning and Fishing brings home (zones: Feralas, Tanaris, the
-# Hinterlands, Un'Goro, Felwood, Azshara, Western/Eastern Plaguelands, Burning Steppes, Winterspring, Silithus).
-GOODS = {
-    "herb": ["Sungrass", "Blindweed", "Purple Lotus", "Arthas' Tears", "Ghost Mushroom", "Gromsblood",
-             "Golden Sansam", "Dreamfoil", "Mountain Silversage", "Plaguebloom", "Icecap", "Black Lotus"],
-    "leather": ["Thick Leather", "Thick Hide", "Rugged Leather", "Rugged Hide", "Devilsaur Leather",
-                "Heavy Scorpid Scale", "Turtle Scale", "Worn Dragonscale", "Warbear Leather"],
-    "fish": ["Raw Spotted Yellowtail", "Oily Blackmouth", "Firefin Snapper", "Raw Rockscale Cod",
-             "Raw Greater Sagefish", "Raw Mithril Head Trout", "Stonescale Eel", "Raw Redgill",
-             "Raw Nightfin Snapper", "Raw Sunscale Salmon", "Raw Whitescale Salmon"],
-}
+# The goods, the +-3% cut and the rule are the package's (wowgold.hold_sell), shared with the coach page.
 
 
 def money(c: float | None) -> str:
@@ -106,6 +96,8 @@ def main() -> None:
     os.environ["WOWGOLD_DATA"] = str(data)
     os.environ.setdefault("WOWGOLD_CACHE", str(data) + "_cache")
     from wowgold import auctionator as A
+    from wowgold import hold_sell as HS
+    from wowgold.calendar import Calendar
     from wowgold.config import Paths
     from wowgold.ledger import load_events
     from wowgold.predictions import control_change, coverage, valid_house_days
@@ -119,8 +111,8 @@ def main() -> None:
     for i, m in sorted(meta.items()):
         if m.get("name") and not m.get("missing"):
             ids.setdefault(norm(m["name"]), int(i))
-    goods = [(g, n, ids[norm(n)]) for g, names in GOODS.items() for n in names if norm(n) in ids]
-    missing = [n for names in GOODS.values() for n in names if norm(n) not in ids]
+    goods = [(g, n, ids[norm(n)]) for g, names in HS.GOODS.items() for n in names if norm(n) in ids]
+    missing = [n for names in HS.GOODS.values() for n in names if norm(n) not in ids]
     if missing:
         print("not in the item table:", ", ".join(missing))
 
@@ -224,32 +216,21 @@ def main() -> None:
         r["sold"] = float(sales["sold_day_lo"].get(i, np.nan)) if len(sales) else np.nan
         rows.append(r)
     t = pd.DataFrame(rows)
+    openings = HS.raid_openings(Calendar.load(p.config / "calendar.yaml").events, W0[0], W1[-1])
+    print("raid openings inside W0 to W1: " + (", ".join(e.id for e in openings) or "none"))
 
     def verdict(r) -> tuple[str, str]:
-        api, n = r["api"], r["houses"]
-        if not np.isfinite(api) or n < 4:
-            return "too thin", "low"
-        up = n - r["h_down"]
-        if api <= np.log(1 - CUT) and r["h_down"] >= 5:
-            v = "SELL DAILY"
-            sign = -1
-        elif api >= np.log(1 + CUT) and up >= 5 and not (np.isfinite(r["launch"]) and r["launch"] < 0):
-            v = "HOLD"
-            sign = 1
-        else:
-            v, sign = "NO EDGE", 0
-        if sign == 0:
-            return v, "-"
+        v = HS.rule(r["api"], r["houses"], r["h_down"], r["launch"])
+        if v == HS.THIN:
+            return v, "low"
+        sign = {HS.SELL_DAILY: -1, HS.HOLD: 1}.get(v, 0)
         checks = [np.sign(r["h_med"]) == sign, np.isfinite(r["slope"]) and np.sign(r["slope"]) == sign,
                   (not np.isfinite(r["launch"])) or np.sign(r["launch"]) == sign]
-        if r["n_days"] < 8:
-            return v, "low"
-        return v, {3: "high", 2: "medium"}.get(sum(checks), "low")
+        return v, HS.confidence(v, checks, r["n_days"])
 
     t[["verdict", "conf"]] = t.apply(lambda r: pd.Series(verdict(r)), axis=1)
-    hold_raid = (t["verdict"] == "HOLD") & t["raid"]
-    t["call"] = t["verdict"].where(~hold_raid, "SELL WEEKLY")
-    t["call_conf"] = t["conf"].where(~hold_raid, "low")
+    calls = [HS.call(r.verdict, r.conf, r.raid, openings) for r in t.itertuples()]
+    t["call"], t["call_conf"] = [c for c, _ in calls], [c for _, c in calls]
 
     print("\n## The table (drifts per week; houses = the seven Normal houses' API drift)\n")
     print("| good | 114 Dec 12 | Dec 13 prov. | 114 vs other 6 | launch drift (114) | API drift 114 | vs house level "
