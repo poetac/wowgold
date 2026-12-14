@@ -58,14 +58,19 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # GitHub's schedule fired (a few times a day, most often at night): start the night watch, which keeps collect
-      # and Nixxle going for up to 5 h 30 min while the owner's computer sleeps (watch.yml, docs/ALWAYS-ON.md).
-      - name: Start the night watch
-        if: github.event_name == 'schedule'
+      # Keep the night watch alive (watch.yml, docs/ALWAYS-ON.md): it relays from window to window around the clock
+      # and collects whenever the owner's computer is quiet. A tick of the owner's computer or one of GitHub's rare
+      # scheduled runs starts one only when none is running or waiting, so a broken chain is mended at once.
+      - name: Keep the night watch alive
+        if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || inputs.source == 'mac' || inputs.source == 'pc'
         continue-on-error: true
         env:
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run watch.yml
+          SOURCE: ${{ github.event_name != 'schedule' && 'owner' || '' }}
+        run: |
+          alive=$(gh api "repos/$GH_REPO/actions/workflows/watch.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$alive" = "0" ]; then gh workflow run watch.yml -f source="$SOURCE"; else echo "a watch is running or waiting"; fi
 
       - name: Keep the webhook out of the logs
         env:

@@ -182,7 +182,7 @@ def _selftest(monkeypatch, shadow, fail_v3=False):
 
 
 # wall-clock fields: the step timings (summary.json) and the inventory's write time differ between any two runs
-_CLOCK = {"seconds", "updated"}
+_CLOCK = {"seconds", "updated", "forecast_seconds"}   # forecast_seconds: the shopping step's timing (flaky at 0.01 vs 0.02)
 
 
 def _content(root: Path) -> dict:
