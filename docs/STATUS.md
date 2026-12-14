@@ -74,6 +74,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14: the coach on Discord (owner: "as active as it can be useful ... hourly updates if they were actually valuable")
+A daily coach card at 8 am Phoenix and hourly callouts sent once per change, each with one thing to do and what it
+is worth (`coach_discord.py`, docs/DISCORD.md "The coach"). On Dec 14's data the card reads 25g, +9g a day this
+week, level 46, 60 around Dec 30, Enchanting 1 to 130 at about 3g 85s of materials (affordable), 51 Thick Leather
+to sell; the callouts were the level 46 healing ranks (3g 40s), Enchanting 1 to 130, and the Thick Leather.
+
 ### Dec 14, night: reputations and Merchant's Favor (owner: "tool buildout, scope expansion")
 `wowgold favor` and a coach section price the trade faction from the data (`src/wowgold/favor.py`,
 `config/trade_factions.yaml`); the plan is `research/coach-2026-12-14/reputation-plan.md`. Since Dec 8: crates pay

@@ -1143,6 +1143,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **This replaces** the reset's goal 1 (riding, met Dec 12) and its goal 2's "at a pace he enjoys": leveling is now
   the first goal with a date. The Nov 28 decisions stand (long-term edge is the point; mount first, met for riding).
 
+## 2026-12-14: the coach on Discord, judged by value per message (owner: "as active as it can be useful")
+- **His words**: "I want discord as active as it can be useful. I'd be happy with hourly updates if they were
+  actually valuable." The bar is value per message, not quiet.
+- **What goes out**: one coach card a day (8 am Phoenix) and callouts checked hourly, each sent once when its state
+  changes, each with a **Do:** line and the gold or healing rank at stake. No message repeats a state; an hour with
+  no change sends nothing. Market alerts keep their floors (Dec 4-5) and are unchanged.
+- **Two tables the coach page did not carry**: the priest's trainer ranks 46 to 60 (method.gg, Forever prices; the
+  ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
+  Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
+
 ## 2026-12-14: reputations and Merchant's Favor are priced from the data (owner: "tool buildout, scope expansion")
 - **Why**: his healer recipes (Enchant Necklace - Healing Power, the 300 enchants, Gilded Sandals, Wicked Smoothie)
   cost Merchant's Favor and a standing with Durotar Supply and Logistics, and the epic mount is 100g cheaper at
