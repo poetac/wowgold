@@ -68,6 +68,25 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 13, evening: daily study (scheduled session)
+Market day Dec 12 has 20 of 24 hours but only one of its last four, so the rerun on eleven days gained no new pair
+at any horizon (research/AGENDA.md, Log). X7's base day Dec 5 gets no week: its fifth held-out day is now Dec 10,
+read after market day Dec 17 closes, past this study's last run. Sunday reading of the slow ideas: nothing moved
+past its range; B1 now shows a house of another realm moving with his as much as the Alliance house does, so it
+measures the market moving together. G1 (his own listings as known answers for the sales count) was read: neither
+bar, his expired listings never counted sold (0 of 5), 10 of 14 sales counted in sold_lo. No finding. The private
+lab's daily block ran.
+
+### Dec 13, afternoon: weekly market research (scheduled session)
+Update `research/updates/20261213-1946.yaml`, 14 findings for the owner. From the news: the Dec 11 alchemy hotfix
+(flasks and elixirs need about a third fewer raiding herbs, 30-minute stat elixirs last an hour, the Undermine crate
+gives Dark Rune and Death Lotus) and the Dec 10 raid nerfs, each proposed as a calendar marker. Measured: the herbs
+the hotfix cuts fell 22% and the changed potions and elixirs 36% within a day (market day Dec 12 vs Dec 10), Death
+Lotus 66%; the raid shopping list gets cheaper on its own. The second Darkmoon Faire's drops rose +26%, not the
+first's +71%: dmf_drop's prior proposed down from 0.55 to 0.4. LC3's second reading: the endgame share rose on all
+seven houses. No Hardcore date; Winter Veil Dec 15 still from the client only. Details in research/history
+(forever.md, patterns.md, analogs.yaml, `scripts/dec_events.py`).
+
 ### Dec 13: Goblin Ledger refocused on leveling and gold
 Riding was bought on Dec 12 (gold history 66g 8s to 1g 12s, level 44), and on Dec 13 the owner asked:
 "lets update goblin ledger to focus on the new goal of overall gold making and fast leveling" (DECISIONS.md, Dec 13).
