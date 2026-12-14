@@ -52,6 +52,17 @@ def test_a_sold_out_target_or_a_gap_too_wide_keeps_the_daily_fallback(tmp_path):
     assert sc.iloc[0]["actual_from"] == "daily"
 
 
+def test_an_item_missing_from_snapshots_that_were_taken_is_not_a_gap(tmp_path):
+    """REDTEAM 2026-12-14b F1: the archive writes no row for an item while it is unlisted (only the hour it sold out),
+    so an item absent near its target while the house was seen is sold out, not a heartbeat gap. The nine
+    `hourly_bridge` rows scored on the data branch by Dec 14 were all of this kind (targets Dec 13 ~10:05 UTC, the
+    house seen at 07:30)."""
+    h = _hourly([(T - pd.Timedelta(hours=5), 1, 100.0), (T + pd.Timedelta(hours=5), 1, 144.0),
+                 (T - pd.Timedelta(hours=2), 2, 50.0)])            # another item seen 2 h before the target
+    sc = score_forecasts(_store(tmp_path), h, NOW, DAILY)
+    assert sc.iloc[0]["actual_from"] == "daily" and sc.iloc[0]["actual"] == 200
+
+
 def test_bridge_actual_skips_unpriced_rows_and_needs_both_sides():
     rows = _hourly([(T - pd.Timedelta(hours=2), 1, 0.0), (T - pd.Timedelta(hours=4), 1, 100.0),
                     (T + pd.Timedelta(hours=4), 1, 400.0)])

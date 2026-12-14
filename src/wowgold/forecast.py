@@ -210,6 +210,8 @@ def forecast_items(
     v2_opts: dict | None = None,
     only: set[int] | None = None,
     fit: dict | None = None,
+    v3_opts: dict | None = None,
+    v3_calib=None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out.
@@ -241,9 +243,23 @@ def forecast_items(
     dict the caller keeps for one run. The call that fits v2's level model leaves it there, and a later call given the
     same dict and the same hourly rows and switches uses it instead of fitting again (about 2 s on the live house).
     Together they make a second call for a few items and other horizons cheap: the shopping list's day-by-day path
-    (pipeline.shopping_points). Pass `fit` back only with the same view, calendar, priors and `others`."""
+    (pipeline.shopping_points). Pass `fit` back only with the same view, calendar, priors and `others`.
+
+    `model` "v3" is a candidate, not a setting (forecast_v3.py; research/studies/2026-12-14-forecast-v3-race.md): v2
+    runs as above and forecast_v3.apply replaces its bands (each good's realized volatility, calibrated on v3's own
+    resolved forecasts: `v3_calib`, a forecast_v3.Calibration, None for the prior's) and, with `v3_opts` shrink < 1,
+    keeps only part of the event and drift move in the median."""
+    if model == "v3":
+        from . import forecast_v3
+        summ, pts = forecast_items(view, hourly, calendar, priors, now, launch, market_drift_week, horizons=horizons,
+                                   band_scale=band_scale, catch_up=catch_up, recurring=recurring,
+                                   drift_mode=drift_mode, best_target=best_target, best_max_days=best_max_days,
+                                   model="v2", cross_house=cross_house, others=others, v2_opts=v2_opts, only=only,
+                                   fit=fit)
+        return forecast_v3.apply(view, hourly, calendar, priors, now, summ, pts, opts=v3_opts, calib=v3_calib,
+                                 recurring=recurring)
     if model not in ("legacy", "v2"):
-        raise ValueError(f"forecast.model must be legacy or v2, not {model!r}")
+        raise ValueError(f"forecast.model must be legacy, v2 or v3, not {model!r}")
     if cross_house not in ("off", "offset"):
         raise ValueError(f"forecast.cross_house must be off or offset, not {cross_house!r}")
     if drift_mode not in ("legacy", "clamped"):
@@ -551,13 +567,19 @@ def bridge_actual(rows: pd.DataFrame, t, hours: float = BRIDGE_HOURS) -> float |
     return float(math.exp((1 - w) * math.log(float(b["mkt"])) + w * math.log(float(a["mkt"]))))
 
 
+def _seen(snaps: pd.DatetimeIndex, t, hours: float) -> bool:
+    """Whether any snapshot of the house was taken within `hours` of `t` (snaps: sorted snapshot times)."""
+    i = snaps.searchsorted(pd.Timestamp(t) - pd.Timedelta(hours=hours))
+    return bool(i < len(snaps) and snaps[i] <= pd.Timestamp(t) + pd.Timedelta(hours=hours))
+
+
 def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
                     market_day=None, grace_hours: float = SCORE_GRACE_HOURS, ns: str = "",
                     bridge_hours: float = BRIDGE_HOURS) -> pd.DataFrame:
     """Score logged forecasts whose target time has passed. Appends to learn/scores/YYYY-MM.jsonl.
 
-    Actuals come from hourly snapshots around the target time (`actual_from: hourly`). When no snapshot at all fell
-    within 3 hours of the target (a gap: no heartbeat ran) but the item has snapshots, the last priced one before the
+    Actuals come from hourly snapshots around the target time (`actual_from: hourly`). When no snapshot of any item
+    fell within 3 hours of the target (a gap: no heartbeat ran) but the item has snapshots, the last priced one before the
     target and the first after it, each within `bridge_hours`, are interpolated in log (`hourly_bridge`). For items
     with no hourly data (Auctionator backfill only), or a gap too wide to bridge, the actual is the target's MARKET day
     row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked `actual_from: daily`. Before Dec 14,
@@ -586,6 +608,9 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
         dd = dd.drop_duplicates(["item", "day"], keep="first").set_index(["item", "day"])["mkt_avg"]
     # each forecast has one target time; targets that fell in (until, now - 3h] are taken once, and the ones that
     # found no actual are retried from `pending` (never both: a pending target is at or before `until`)
+    # the house's snapshot times: a gap is an hour no snapshot of any item was taken (the heartbeat slept), never an
+    # item missing from snapshots that were taken (sold out or unlisted: REDTEAM 2026-12-14b, F1)
+    snaps = pd.DatetimeIndex(sorted(hourly["ts"].unique())) if have_hourly else None
     state = store.read_json(f"state/scored_until{ns}.json", {}) or {}
     pending = set(state.get("pending") or [])
     unscored = dict(state.get("unscored") or {})
@@ -617,7 +642,7 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
                 # learn step at round(), every run, since the window it retries never moved on)
                 if sub["mkt"].notna().any():
                     actual = float(sub["mkt"].median())
-                elif sub.empty and not rows_i.empty:
+                elif sub.empty and not rows_i.empty and not _seen(snaps, t, 3.0):
                     # no snapshot at all near the target (the heartbeat slept): bridge the gap from the snapshots on
                     # either side before falling back to the market day's average (forecast_calibration study)
                     v = bridge_actual(rows_i, t, bridge_hours)

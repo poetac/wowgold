@@ -70,6 +70,47 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, late night: round 8 (owner: "keep going - i want more and deeper and better")
+- **News sweep** (`research/news/2026-12-14-sweep.md`): no Hardcore date (the calendar's Jan 20 stays a guess); the
+  Dec 15 class tuning buffs the Priest too (Power Word: Shield 60% cheaper with Soul Warding, Penance +100%); the
+  raid items rework was due Dec 14 and had not landed by 08:00 UTC; no hotfix after Dec 11.
+- **The Dec 9 raid unlock** (`research/studies/2026-12-14-raid-unlock-event.md`, seven houses): the kit's run-up
+  began about a week out with most of it in the last two days, peaked on the unlock night and was over in about 3.5
+  days; the Dec 11 hotfix took a third of the rise. For Jan 12 (not an unlock): buy the kit weekly, before 5 pm, don't
+  stock. For the next unlock: buy 8 days out, never in the last 3 (about 20g saved per kit-week on Dec 9). Method
+  flaw found: the broad "untagged goods" control rose 15-25% into the unlock and hides a fifth of an event's effect
+  (written up; `find_event_studies` not changed yet).
+- **Research update 20261214-0945** (9 findings, pending the owner): unlock timing (lead 10 days, peak day 0, decay
+  3), healer consumables larger, fire resistance front-run, pre-raid gear falls at an unlock, the herb and crafting
+  tags, two tag drifts, and the two news findings.
+- **The record's rules, simulated** (`research/studies/2026-12-14-record-rules.md`): `RECORD_RULES = "v2"` (a
+  symmetric standstill vote, one cluster per house and freeze day, exclusive verdict words) never shows skill for a
+  no-skill or lucky forecaster and doubles the power of today's rules; implemented, default still `v1`, the owner's
+  choice before Feb 25 (grader f7d00f93; no card's grade changes).
+
+### Dec 14, night: round 7, deeper (owner: "keep going - i want more and deeper and better")
+- **Gold per minute** (`research/studies/2026-12-14-gold-per-minute.md`): his synced sessions show 285-587 minutes
+  logged in a day on Dec 11-13 (Mac only), not ten. Measured: a selling trip 55-110 s/min, questing about 2.5 s/min,
+  cloth and skins on the way about 1 s/min; disenchanting greens loses to the vendor. At 50-60 Mooncloth is the best
+  keyboard minute by far (one transmute every 95 h, about 45g). The market absorbs his volume (84% of units posted
+  sold). Epic mount: about Jan 28 at 3-5 h a day, early April at 1-2 h. Coach pace fixes: the day riding was bought
+  no longer counts as zero income, and the at-60 income starts at the level-60 date.
+- **When to buy** (`2026-12-14-buy-timing.md`): the raid kit costs 3-12% more from 6 to 10 pm Phoenix (Major Mana
+  +6.8%, all seven houses, every week, held out); any hour from 1 am to 5 pm is as good as another. Leather and fish
+  list best mid-morning (held out, 9 of 9 leathers). Weekdays can't be measured yet. No code reads
+  `priors.yaml: weekly_cycle`.
+- **Forecast v3 candidate** (`2026-12-14-forecast-v3-race.md`, `src/wowgold/forecast_v3.py`, off): bands from each
+  good's own realized volatility, calibrated on its own resolved misses. On the held-out houses WIS 0.974 / 0.981 /
+  0.996 of v2's at +1 / +3 / +7 days at the same coverage; it does not fix the raid-week under-coverage. Proposal:
+  run it as a shadow beside v2 (needs pipeline code) before any switch.
+- **Red team of rounds 5-6** (`2026-12-14-redteam-hold-sell.md`, `research/predictions/REDTEAM-2026-12-14b.md`):
+  fixed: the standstill check now reads the last day closed at the freeze, not the base's end (grader ffdacc82;
+  high-herbs-q1 now votes 0 if it BEATs), and the gap bridge no longer runs for sold-out items. In the sell-or-hold
+  rule: a call needs its slope 2 standard errors from zero, "pennies" is under 25c (it hid Thick Leather), and herbs
+  are no longer read (Herbalism dropped). Proposals for the owner before the first score (Feb 25): a BEAT voted 0 by
+  standstill while a LOST keeps its score biases the record toward NO SKILL (S2); the six round-5 cards are worth
+  about 2.4 votes, not 6 (S3).
+
 ### Dec 14, night: the income plan at 60 (owner: research and tool buildout through the night)
 `config/income60.yaml` + `src/wowgold/income60.py`, on the coach page as "Income at 60" (write-up:
 `research/studies/2026-12-14-income-at-60.md`): every level-60 source for a Holy priest who doesn't farm, priced on
