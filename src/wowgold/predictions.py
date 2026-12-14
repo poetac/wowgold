@@ -60,6 +60,13 @@ CALL_MARGIN_G = 1.0    # GOOD above +1g against the default, BAD below -1g
 CALL_MIN_G = 10.0      # only calls whose ex-ante median is 10g or more are issued (scoring.md section 4)
 MARGIN = 0.05          # BEAT below -MARGIN, LOST above +MARGIN (log WIS ratio)
 MIN_CLUSTERS = 16      # no record verdict but NOT YET before this many independent windows
+# The record's rules (README rule 12; research/studies/2026-12-14-record-rules.md). "v1": the rules of Dec 14, 2026.
+# "v2", pending the owner's decision: every card votes against no_change re-centred at the standstill level (a seen
+# move earns nothing either way, REDTEAM-2026-12-14b S2), cards sharing a house and a freeze day are one cluster (S3),
+# and SKILL SHOWN / NO SKILL are exclusive, with the pooled guard over clusters at the same standstill (S8). No card's
+# grade depends on it: only `skill_vote`, `clusters` and `record` read it.
+RECORD_RULES = "v1"
+RECORD_RULE_SETS = ("v1", "v2")
 CONTROL_MIN_LISTED, CONTROL_MIN_DAYS = 20, 2
 PRICE_COLUMNS = [c for c in DAILY_COLUMNS if c not in ("day", "item", "obs", "hours_covered", "sold_sure")]
 
@@ -478,6 +485,52 @@ def grade(card: dict, ys: dict[str, float], centres: dict[str, float] | None = N
     return res
 
 
+def recentred(card: dict, ys: dict[str, float], still: dict[str, float]) -> dict:
+    """Per good scored: the WIS at the outcome y of no_change re-centred at the standstill level s (the price seen at
+    the freeze, on the outcome's scale): the card's own band moved so that its median is s, and, where the card
+    carries it, no_change_spread around s (s +- frozen.baseline_spread). The record's vote and guard under v2 read
+    them (pure: no data, no files; the card's grade never does)."""
+    t, f = card["target"], card["forecast"]
+    q = [f["q10"], f["q50"], f["q90"]]
+    if t["measure"] == "level":
+        q = [math.log(v) for v in q]
+    fz = card.get("frozen") or {}
+    spread = fz.get("baseline_spread", card.get("baseline_spread"))
+    out = {}
+    for g in (str(x) for x in t["goods"]):
+        if g not in ys or g not in still:
+            continue
+        y, m = ys[g], still[g]
+        row = {"y": round(m, 6), "wis_no_change": round(float(wis(*(x - q[1] + m for x in q), y)), 6)}
+        if "no_change_spread" in card["baselines"] and isinstance(spread, (int, float)):
+            row["wis_no_change_spread"] = round(float(wis(m - spread, m, m + spread, y)), 6)
+        out[g] = row
+    return out
+
+
+def score_record(card: dict, ys: dict[str, float], still: dict[str, float], centres: dict[str, float] | None = None,
+                 still_day: str | None = None, still_centres: dict[str, float] | None = None) -> dict:
+    """The part of a score file the record reads, from per-good outcomes `ys` and standstill outcomes `still` (pure:
+    `score` writes it with the data's numbers; the study and the tests call it with simulated ones)."""
+    t, fz = card["target"], card.get("frozen") or {}
+    g0 = grade(card, still, still_centres if still_centres is not None else centres)
+    ids = fz.get("ids") or {}
+    return {"id": card["id"], "target_window": [_day(x) for x in t["target_window"]],
+            "base_window": [_day(x) for x in t["base_window"]],
+            "items": sorted(int(v) for v in ids.values()) if ids else sorted(str(g) for g in t["goods"]),
+            "houses": list(t["houses"]), "frozen_at": fz.get("at"),
+            "standstill": {"from": still_day or seen_until(card), "verdict": g0["verdict"], "line": g0["line"],
+                           "per_good": recentred(card, ys, still)},
+            **grade(card, ys, centres)}
+
+
+def _rules(rules: str | None) -> str:
+    r = rules or RECORD_RULES
+    if r not in RECORD_RULE_SETS:
+        raise ValueError(f"record rules {r!r}: one of {', '.join(RECORD_RULE_SETS)}")
+    return r
+
+
 RECORD_LEVEL = 0.95     # the record's two-sided interval (Dec 14 red team, R10: the t-test is proven conservative to ~8%)
 
 
@@ -491,20 +544,32 @@ def cluster_t(values, level: float = RECORD_LEVEL) -> dict:
     return {"k": k, "mean": float(v.mean()), "ci": [float(v.mean() - half), float(v.mean() + half)]}
 
 
-def skill_vote(s: dict) -> float:
-    """A card's vote in the record: its score against no_change, except that a BEAT that standing still at the last
+def skill_vote(s: dict, rules: str | None = None) -> float:
+    """A card's vote in the record. v1: its score against no_change, except that a BEAT that standing still at the last
     valid day seen at the freeze (`standstill_values`) also earns counts as 0 (a TIE): the forecaster had already seen
-    that move (R8)."""
+    that move (R8). v2: the median over goods of log(WIS_card / WIS of no_change re-centred at the standstill level),
+    so a seen move earns nothing either way (REDTEAM-2026-12-14b S2); a score without the standstill per good (none was
+    written before v2) votes as under v1."""
+    if _rules(rules) == "v2":
+        sp, per = (s.get("standstill") or {}).get("per_good") or {}, s.get("per_good") or {}
+        r = [math.log(per[g]["wis"] / sp[g]["wis_no_change"]) for g in per if g in sp]
+        if r:
+            return float(np.median(r))
     v = float(s["scores"]["no_change"])
     if s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT":
         return 0.0
     return v
 
 
-def clusters(scores: list[dict]) -> list[float]:
-    """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster, and
-    so are cards that share a good on a house and the same base window (a base read on a moving day moves them all the
-    same way, R6). A cluster is worth the mean of its cards' votes (`skill_vote`)."""
+def freeze_day(s: dict) -> str | None:
+    """The market day in which a scored card was frozen (`frozen_at`; a market day starts 10:00 UTC)."""
+    at = s.get("frozen_at")
+    return (_when(at) - timedelta(hours=10)).date().isoformat() if at else None
+
+
+def cluster_groups(scores: list[dict], rules: str | None = None) -> list[list[int]]:
+    """The record's clusters as lists of indices into `scores` (`clusters`)."""
+    v2 = _rules(rules) == "v2"
     parent = list(range(len(scores)))
 
     def root(i):
@@ -517,13 +582,23 @@ def clusters(scores: list[dict]) -> list[float]:
             overlap = a["target_window"][0] <= b["target_window"][1] and b["target_window"][0] <= a["target_window"][1]
             shared_good = set(a["items"]) & set(b["items"])
             same_base = a.get("base_window") is not None and a.get("base_window") == b.get("base_window")
-            if overlap and (shared_good or set(a["houses"]) & set(b["houses"])) or \
-                    same_base and shared_good and set(a["houses"]) & set(b["houses"]):
+            shared_house = set(a["houses"]) & set(b["houses"])
+            same_day = v2 and freeze_day(a) is not None and freeze_day(a) == freeze_day(b)
+            if overlap and (shared_good or shared_house) or same_base and shared_good and shared_house or \
+                    same_day and shared_house:
                 parent[root(i)] = root(j)
-    groups: dict[int, list[float]] = {}
-    for i, s in enumerate(scores):
-        groups.setdefault(root(i), []).append(skill_vote(s))
-    return [float(np.mean(v)) for v in groups.values()]
+    groups: dict[int, list[int]] = {}
+    for i in range(len(scores)):
+        groups.setdefault(root(i), []).append(i)
+    return list(groups.values())
+
+
+def clusters(scores: list[dict], rules: str | None = None) -> list[float]:
+    """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster, and
+    so are cards that share a good on a house and the same base window (a base read on a moving day moves them all the
+    same way, R6). Under v2 so are cards that share a house and a freeze day (one forecaster, one day, one price
+    level: REDTEAM-2026-12-14b S3). A cluster is worth the mean of its cards' votes (`skill_vote`)."""
+    return [float(np.mean([skill_vote(scores[i], rules) for i in g])) for g in cluster_groups(scores, rules)]
 
 
 def _binom_range(n: int, p: float) -> list[int]:
@@ -538,10 +613,31 @@ def _binom_range(n: int, p: float) -> list[int]:
     return [lo or 0, hi]
 
 
-def record(scores: list[dict]) -> dict:
-    """The record over scored cards: void rate, coverage counts, the cluster t-interval and the record's word."""
+def pooled_clusters(live: list[dict], groups: list[list[int]]) -> float | None:
+    """v2's guard: log(sum over clusters of the cards' mean WIS / the same for no_change_spread re-centred at the
+    standstill level), each cluster the mean of its cards that carry the baseline (None when no card does)."""
+    num, den = 0.0, 0.0
+    for g in groups:
+        pairs = []
+        for i in g:
+            per, sp = live[i].get("per_good") or {}, (live[i].get("standstill") or {}).get("per_good") or {}
+            base = {k: (sp.get(k) or {}).get("wis_no_change_spread", per[k].get("wis_no_change_spread"))
+                    for k in per}
+            if per and all(v is not None for v in base.values()):
+                pairs.append((np.mean([r["wis"] for r in per.values()]), np.mean(list(base.values()))))
+        if pairs:
+            num += float(np.mean([a for a, _ in pairs]))
+            den += float(np.mean([b for _, b in pairs]))
+    return float(math.log(num / den)) if den > 0 else None
+
+
+def record(scores: list[dict], rules: str | None = None) -> dict:
+    """The record over scored cards: void rate, coverage counts, the cluster t-interval and the record's word, under
+    the record's rules (`RECORD_RULES` unless `rules` names a set)."""
+    rules = _rules(rules)
     live = [s for s in scores if s["verdict"] != "VOID"]
-    ct = cluster_t(clusters(live))
+    groups = cluster_groups(live, rules)
+    ct = cluster_t([float(np.mean([skill_vote(live[i], rules) for i in g])) for g in groups])
     n = len(live)
     cov = {w: sum(s["coverage"] == w for s in live) for w in ("below q10", "inside", "above q90")}
     pooled = {}
@@ -551,14 +647,23 @@ def record(scores: list[dict]) -> dict:
                  if s.get("per_good") and all(f"wis_{b}" in r for r in s["per_good"].values())]
         if pairs:
             pooled[b] = float(math.log(sum(a for a, _ in pairs) / sum(c for _, c in pairs)))
-    word = "NOT YET"
+    word, extra = "NOT YET", {}
+    if rules == "v2":
+        extra["pooled_clusters"] = pooled_clusters(live, groups)
     if ct["k"] >= MIN_CLUSTERS and ct["ci"]:
-        # skill needs both readings: the cluster interval below 0 against no_change (the direction) and the pooled WIS
-        # below the fixed-width baseline where the cards carry one (proper in the band's width, R3)
-        fixed_ok = pooled.get("no_change_spread", -1.0) < 0
-        word = "SKILL SHOWN" if ct["ci"][1] < 0 and fixed_ok else "NO SKILL" if ct["ci"][0] > -MARGIN else "NOT YET"
+        lo, hi = ct["ci"]
+        if rules == "v1":
+            # skill needs both readings: the cluster interval below 0 against no_change (the direction) and the
+            # pooled WIS below the fixed-width baseline where the cards carry one (proper in the band's width, R3)
+            fixed_ok = pooled.get("no_change_spread", -1.0) < 0
+            word = "SKILL SHOWN" if hi < 0 and fixed_ok else "NO SKILL" if lo > -MARGIN else "NOT YET"
+        else:
+            # exclusive (S8): SKILL SHOWN = interval below 0 and the cluster-pooled WIS below no_change_spread at the
+            # standstill level; NO SKILL = interval above -MARGIN and reaching 0; NOT YET otherwise
+            fixed_ok = (extra["pooled_clusters"] if extra["pooled_clusters"] is not None else -1.0) < 0
+            word = "SKILL SHOWN" if hi < 0 and fixed_ok else "NO SKILL" if lo > -MARGIN and hi >= 0 else "NOT YET"
     still = sum(s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT" for s in live)
-    return {"standstill_beats": still, "cards": len(scores), "void": len(scores) - n, "pooled": pooled, "void_rate": round((len(scores) - n) / len(scores), 3)
+    return {"rules": rules, **extra, "standstill_beats": still, "cards": len(scores), "void": len(scores) - n, "pooled": pooled, "void_rate": round((len(scores) - n) / len(scores), 3)
             if scores else None, "coverage": cov,
             "coverage_expected_90pct": {"below q10": _binom_range(n, 0.1), "inside": _binom_range(n, 0.8),
                                         "above q90": _binom_range(n, 0.1)} if n else None,
@@ -781,14 +886,19 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
                 incidents.append(f"{n} on {h}: base {v} at freeze, {now_v} today")
     ys, centres = outcomes(card, ids, frozen_base, hv["target"], hv["control"])
     still_day, still = standstill_values(store, card, ids)
-    g0 = grade(card, *outcomes(card, ids, frozen_base, still, {h: 0.0 for h in hv["control"]}))
+    ys0, c0 = outcomes(card, ids, frozen_base, still, {h: 0.0 for h in hv["control"]})
+    notes = card.pop("_notes")
+    rec = score_record(card, ys, ys0, centres, still_day, c0)
+    g0 = rec["standstill"]
     res = {"id": card_id, "scored_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "lead_days": fz.get("lead_days"),
-           "target_window": [_day(x) for x in t["target_window"]], "base_window": [_day(x) for x in t["base_window"]],
+           "target_window": rec["target_window"], "base_window": rec["base_window"],
            "items": sorted(ids.values()), "hash_first_committed": _first_hash_commit(pdir, known[0]),
-           "houses": list(t["houses"]), "grader_sha256": sha256(GRADER), "grader_sha256_frozen": fz.get("grader_sha256"),
+           "houses": list(t["houses"]), "frozen_at": fz.get("at"), "grader_sha256": sha256(GRADER),
+           "grader_sha256_frozen": fz.get("grader_sha256"),
            "extended": hv["extended"], "short": hv["short"], "control": hv["control"],
-           "data_incidents": incidents, "validation_notes": card.pop("_notes"),
-           "standstill": {"from": still_day, "verdict": g0["verdict"], "line": g0["line"]}, **grade(card, ys, centres)}
+           "data_incidents": incidents, "validation_notes": notes,
+           **{k: v for k, v in rec.items() if k not in ("id", "target_window", "base_window", "items", "houses",
+                                                        "frozen_at")}}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, sort_keys=False) + "\n", encoding="utf-8")
     note = f"; DATA INCIDENT: {len(incidents)} base values moved" if incidents else ""

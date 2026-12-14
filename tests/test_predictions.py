@@ -1,5 +1,6 @@
 """The prediction-card grader's self-tests (research/predictions/README.md; scoring.md section 2): known answers
 before any card is frozen."""
+import hashlib
 import importlib.util
 import json
 import math
@@ -545,3 +546,135 @@ def test_the_record_interval_is_95_percent():
     v = [-0.1, -0.3, 0.05, -0.2, -0.15]
     assert pr.cluster_t(v)["ci"][0] < pr.cluster_t(v, level=0.9)["ci"][0]
     assert pr.RECORD_LEVEL == 0.95
+
+
+# ------------------------------------------------------------------ the record's rules, v1 (default) and v2 (pending)
+# research/studies/2026-12-14-record-rules.md; REDTEAM-2026-12-14b.md S2, S3, S8
+CARDS = Path(__file__).resolve().parents[1] / "research" / "predictions"
+FROZEN_GRADES = "fc5e42f42f0b7f22a03001004f54725d578a1ce49fe510f259ef6175b9c73e2a"   # grader 80878d1's, same draws
+
+
+def _rounded(x):
+    if isinstance(x, float):
+        return round(x, 9)
+    if isinstance(x, dict):
+        return {k: _rounded(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_rounded(v) for v in x]
+    return x
+
+
+def _ruled(i, ys, still, at="2026-12-14T04:47:00Z", window=None, house=None, **fc):
+    """A scored one-good card from an outcome and a standstill outcome (log change), through `score_record`."""
+    w = window or [f"2027-{1 + i // 28:02d}-{1 + i % 28:02d}"] * 2
+    c = card(id=f"c{i}", goods=["Mooncloth"], houses=[house or 100 + i], target_window=w,
+             forecast=fc or {"q10": -0.3, "q50": 0.0, "q90": 0.3},
+             frozen={"at": at, "ids": {"Mooncloth": 1000 + i}, "baseline_spread": 0.3})
+    return pr.score_record(c, {"Mooncloth": ys}, {"Mooncloth": still})
+
+
+def test_record_rules_default_to_v1_and_name_a_known_set():
+    assert pr.RECORD_RULES == "v1" and pr.record([])["rules"] == "v1"
+    assert pr.record([], rules="v2")["rules"] == "v2"
+    with pytest.raises(ValueError, match="record rules"):
+        pr.record([], rules="v3")
+
+
+def test_no_frozen_card_grade_changes_under_either_rule_set(monkeypatch):
+    """The 15 frozen cards, 200 simulated outcome sets each: grade() is the committed grader's (80878d1) under v1 and
+    under v2, and the grade inside the record's row is grade() itself."""
+    cards = [pr.load_card(p) for p in sorted(CARDS.glob("P2026-12-*.yaml"))]
+    assert len(cards) == 15
+    for rules in pr.RECORD_RULE_SETS:
+        monkeypatch.setattr(pr, "RECORD_RULES", rules)
+        rng, h = np.random.default_rng(1214), hashlib.sha256()
+        for c in cards:
+            goods = [str(g) for g in c["target"]["goods"]]
+            for _ in range(200):
+                ys = {g: float(rng.normal(c["forecast"]["q50"], 0.8)) for g in goods if rng.random() > 0.15}
+                g = pr.grade(c, ys)
+                h.update(json.dumps(_rounded(g), sort_keys=True).encode())
+                if ys:
+                    row = pr.score_record(c, ys, {k: 0.0 for k in ys})
+                    assert {k: row[k] for k in g} == g
+        assert h.hexdigest() == FROZEN_GRADES
+
+
+def test_v2_vote_is_symmetric_where_v1_zeroes_only_a_beat():
+    """S2: a card centred on the move it saw (standstill at -0.3, his median -0.3) earns nothing either way under v2;
+    under v1 a BEAT is zeroed and a LOST keeps its score."""
+    lucky = {"q10": -0.6, "q50": -0.3, "q90": 0.0}
+    beat, lost = _ruled(1, -0.3, -0.3, **lucky), _ruled(2, 0.3, -0.3, **lucky)
+    assert beat["verdict"] == "BEAT" and beat["standstill"]["verdict"] == "BEAT" and lost["verdict"] == "LOST"
+    assert pr.skill_vote(beat, "v1") == 0.0 and pr.skill_vote(lost, "v1") > 0.05
+    assert pr.skill_vote(beat, "v2") == pytest.approx(0.0) and pr.skill_vote(lost, "v2") == pytest.approx(0.0)
+    # with no move seen the two votes are the same number
+    quiet = _ruled(3, 0.2, 0.0, q10=-0.1, q50=0.2, q90=0.5)
+    assert pr.skill_vote(quiet, "v2") == pytest.approx(pr.skill_vote(quiet, "v1"), abs=1e-4)   # WIS kept to 6 places
+    # a score written without the standstill per good votes as under v1
+    old = {k: v for k, v in beat.items() if k != "standstill"} | {"standstill": {"verdict": "BEAT"}}
+    assert pr.skill_vote(old, "v2") == 0.0
+
+
+def test_v2_counts_one_cluster_per_house_and_freeze_day():
+    """S3: cards frozen on one market day on one house share a forecaster, a day and a price level."""
+    a, b = _ruled(1, 0.1, 0.0, house=114), _ruled(2, -0.1, 0.0, house=114)
+    assert len(pr.clusters([a, b], "v1")) == 2 and len(pr.clusters([a, b], "v2")) == 1
+    later = _ruled(3, 0.1, 0.0, house=114, at="2026-12-14T10:00:00Z")      # market day Dec 14, not Dec 13
+    other = _ruled(4, 0.1, 0.0, house=111)
+    assert len(pr.clusters([a, later, other], "v2")) == 3
+    assert pr.freeze_day(a) == "2026-12-13" and pr.freeze_day(later) == "2026-12-14"
+
+
+def test_v2_bands_are_exclusive():
+    """S8: an interval inside (-0.05, 0) met both v1 definitions; v2 says SKILL SHOWN only below 0 and NO SKILL only
+    above -0.05 and reaching 0."""
+    def rec(votes, guard_wis):
+        rows = []
+        for i, v in enumerate(votes):
+            r = {**_scored(i, v), "frozen_at": f"2026-12-{1 + i % 28:02d}T12:00:00Z", "houses": [114],
+                 "per_good": {"x": {"wis": 0.3, "wis_no_change_spread": 0.3}},
+                 "standstill": {"verdict": "TIE", "per_good": {"x": {"y": 0.0, "wis_no_change": 0.3 / math.exp(v),
+                                                                     "wis_no_change_spread": guard_wis}}}}
+            rows.append(r)
+        return rows
+    inside = [-0.025 + 0.002 * (i - 8) for i in range(16)]                 # mean -0.025, interval in (-0.05, 0)
+    assert pr.record(rec(inside, 0.4), "v2")["word"] == "SKILL SHOWN"
+    assert pr.record(rec(inside, 0.2), "v2")["word"] == "NOT YET"         # the guard fails: not NO SKILL either
+    assert pr.record(rec(inside, 0.2), "v1")["word"] == "NO SKILL"        # v1's reading of the same overlap
+    around = [0.0 + 0.004 * (i - 8) for i in range(16)]
+    r = pr.record(rec(around, 0.4), "v2")
+    assert r["clusters"]["ci"][0] > -0.05 and r["clusters"]["ci"][1] >= 0 and r["word"] == "NO SKILL"
+    assert r["pooled_clusters"] == pytest.approx(math.log(0.3 / 0.4))
+
+
+def test_v2_guard_pools_over_clusters_at_the_standstill_level():
+    """S8: pooled WIS against no_change_spread re-centred at what was seen, each cluster weighted once."""
+    a, b = _ruled(1, -0.3, -0.3, house=114), _ruled(2, -0.3, -0.3, house=114)   # one cluster under v2
+    c = _ruled(3, 0.2, 0.0, house=111)
+    wa = (a["per_good"]["Mooncloth"]["wis"] + b["per_good"]["Mooncloth"]["wis"]) / 2
+    sa = (a["standstill"]["per_good"]["Mooncloth"]["wis_no_change_spread"]
+          + b["standstill"]["per_good"]["Mooncloth"]["wis_no_change_spread"]) / 2
+    want = math.log((wa + c["per_good"]["Mooncloth"]["wis"])
+                    / (sa + c["standstill"]["per_good"]["Mooncloth"]["wis_no_change_spread"]))
+    assert pr.record([a, b, c], "v2")["pooled_clusters"] == pytest.approx(want)
+    assert "pooled_clusters" not in pr.record([a, b, c], "v1")
+
+
+def test_score_writes_what_v2_reads(tmp_path):
+    """score() records the freeze time and, per good, the WIS of the baselines re-centred at the standstill level."""
+    store = make_store(tmp_path / "ds", DAYS, lift=lambda d, i: -0.3 * (d >= "2026-12-12" and i in GOODS))
+    pdir = tmp_path / "pred"
+    path = write(pdir, card(base_window=["2026-12-11", "2026-12-12"], min_valid_days={"base": 2, "target": 4},
+                            forecast={"q10": -0.4, "q50": -0.15, "q90": 0.1}))
+    pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+    assert res["frozen_at"] == "2026-12-14T12:00:00Z"
+    sp = res["standstill"]["per_good"]["Mooncloth"]
+    y, s = res["per_good"]["Mooncloth"]["y"], sp["y"]
+    assert s == pytest.approx(-0.15, abs=0.02)                 # Dec 13 against a Dec 11-12 base (0 and -0.3)
+    assert sp["wis_no_change"] == pytest.approx(wis(s - 0.25, s, s + 0.25, y), abs=1e-6)
+    assert sp["wis_no_change_spread"] == pytest.approx(wis(s - 0.3, s, s + 0.3, y), abs=1e-6)
+    want = np.median([math.log(res["per_good"][g]["wis"] / res["standstill"]["per_good"][g]["wis_no_change"])
+                      for g in res["per_good"]])
+    assert pr.skill_vote(res, "v1") == 0.0 and pr.skill_vote(res, "v2") == pytest.approx(want)
