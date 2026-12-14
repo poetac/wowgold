@@ -354,12 +354,26 @@ def house_values(store: Store, card: dict, ids: dict[str, int]) -> dict:
     return out
 
 
+def seen_until(card: dict) -> str:
+    """The last market day that had closed when the card was frozen (`frozen.at`; a market day closes 10:00 UTC the
+    next day), never before the base window's last day; the base window's last day for a card without `frozen.at`."""
+    end = _day(card["target"]["base_window"][1])
+    at = (card.get("frozen") or {}).get("at")
+    if not at:
+        return end
+    closed = ((_when(at) - timedelta(hours=10)).date() - timedelta(days=1)).isoformat()
+    return max(end, closed)
+
+
 def standstill_values(store: Store, card: dict, ids: dict[str, int]) -> tuple[str, dict]:
-    """The price of each good on the last valid day of the base window, per house: what the forecaster saw when the
-    card was frozen. Scored as an outcome it says whether a card's verdict needed any move after the base window."""
+    """The price of each good on its last valid day from the base window's start to the last market day closed at the
+    freeze (`seen_until`), per house: what the forecaster saw when the card was frozen. Scored as an outcome it says
+    whether a card's verdict needed any move after the freeze. Before Dec 14, 2026 (REDTEAM-2026-12-14b.md S1) it
+    read the base window's last valid day, which for a base that ends days before the freeze (Dec 2-6, frozen Dec 14)
+    missed the moves the forecaster had watched in between."""
     t = card["target"]
     col, vd = t["column"], t["valid_day"]
-    base = span(*(_day(x) for x in t["base_window"]))
+    base = span(_day(t["base_window"][0]), seen_until(card))
     out, last = {}, base[0]
     for h in t["houses"]:
         d = valid_house_days(store.load_daily(int(h)), vd["hours_min"], col)
@@ -478,8 +492,9 @@ def cluster_t(values, level: float = RECORD_LEVEL) -> dict:
 
 
 def skill_vote(s: dict) -> float:
-    """A card's vote in the record: its score against no_change, except that a BEAT that standing still at the base
-    window's last valid day also earns counts as 0 (a TIE): the forecaster had already seen that move (R8)."""
+    """A card's vote in the record: its score against no_change, except that a BEAT that standing still at the last
+    valid day seen at the freeze (`standstill_values`) also earns counts as 0 (a TIE): the forecaster had already seen
+    that move (R8)."""
     v = float(s["scores"]["no_change"])
     if s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT":
         return 0.0
@@ -779,7 +794,7 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     note = f"; DATA INCIDENT: {len(incidents)} base values moved" if incidents else ""
     note += "; grader changed since freeze" if res["grader_sha256"] != res["grader_sha256_frozen"] else ""
     if res["verdict"] == "BEAT" == g0["verdict"]:
-        note += f"; BEAT also by standing still at {still_day} (the base window's last valid day): counted as a TIE"
+        note += f"; BEAT also by standing still at {still_day} (the last valid day seen at the freeze): counted as a TIE"
     first = res["hash_first_committed"]
     if first and _when(first) > _when(card["freeze_deadline"]):
         note += f"; its hash line was first committed {first}, after the freeze deadline {card['freeze_deadline']}"

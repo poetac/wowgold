@@ -51,7 +51,8 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     nothing. Until the archive covers the horizon, write the spread by hand (0.4 to 0.6 so far).
 11. **Verdict** against no_change: BEAT (< -0.05), TIE, LOST (> +0.05) or VOID (reason), with the coverage word
     (below q10, inside, above q90) and the score against the other baselines. Beside it, `standstill`: the verdict
-    the card would get had every good stayed at its last valid base day (what the forecaster saw at the freeze); a
+    the card would get had every good stayed at its last valid day up to the last market day closed at the freeze
+    (what the forecaster saw; before Dec 14 it read the base window's last day, REDTEAM-2026-12-14b.md S1); a
     BEAT that standing still also earns is said so in LOG.md (Dec 14 red team: a two-day base on a falling day).
 12. **The record** (`wowgold predict summary`): cards whose target windows overlap and that share a good or a house
     are one cluster ("one window, one vote"), and so are cards that share a good on a house and the same base window

@@ -483,8 +483,32 @@ def test_score_flags_a_beat_that_standing_still_would_also_earn(tmp_path):
     pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
     res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
     assert res["verdict"] == "BEAT" and res["per_good"]["Mooncloth"]["y"] == pytest.approx(-0.15, abs=0.02)
-    assert res["standstill"]["from"] == "2026-12-12" and res["standstill"]["verdict"] == "BEAT"
+    # frozen Dec 14 12:00: Dec 13 had closed, and it is the last day he saw (the same -0.3 as Dec 12)
+    assert res["standstill"]["from"] == "2026-12-13" and res["standstill"]["verdict"] == "BEAT"
     assert "BEAT also by standing still" in (pdir / "LOG.md").read_text(encoding="utf-8")
+
+
+def test_standstill_reads_what_was_seen_at_the_freeze_not_the_base_end(tmp_path):
+    """REDTEAM-2026-12-14b S1: a base that ends days before the freeze (Dec 2-6, frozen Dec 14) hid the moves the
+    forecaster watched in between; standing still is read at the last market day closed at the freeze."""
+    store = make_store(tmp_path / "ds", DAYS, lift=lambda d, i: -0.3 * (d >= "2026-12-11" and i in GOODS))
+    pdir = tmp_path / "pred"
+    path = write(pdir, card(base_window=["2026-12-08", "2026-12-10"], min_valid_days={"base": 3, "target": 4},
+                            forecast={"q10": -0.55, "q50": -0.3, "q90": -0.05}))
+    pr.freeze(path, pdir, store, _utc("2026-12-14T04:47"), Path("."))
+    res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+    assert res["verdict"] == "BEAT"
+    # Dec 13 closes Dec 14 10:00, after the freeze: Dec 12 is the last day seen, already -0.3
+    assert res["standstill"]["from"] == "2026-12-12" and res["standstill"]["verdict"] == "BEAT"
+    assert pr.skill_vote(res) == 0.0
+
+
+def test_seen_until_is_the_last_market_day_closed_at_the_freeze():
+    c = card(base_window=["2026-12-02", "2026-12-06"])
+    assert pr.seen_until(c) == "2026-12-06"                                       # not frozen: the base's end
+    assert pr.seen_until({**c, "frozen": {"at": "2026-12-14T04:47:14Z"}}) == "2026-12-12"
+    assert pr.seen_until({**c, "frozen": {"at": "2026-12-14T10:00:00Z"}}) == "2026-12-13"
+    assert pr.seen_until({**c, "frozen": {"at": "2026-12-06T12:00:00Z"}}) == "2026-12-06"   # never before the base
 
 
 def test_cards_sharing_a_good_house_and_base_are_one_vote_across_windows():
