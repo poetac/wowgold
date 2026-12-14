@@ -341,6 +341,26 @@ def _studied_params(updates_dir: Path) -> set[tuple[str, str, str]]:
     return out
 
 
+def _pending_paths(updates_dir: Path) -> dict[str, str]:
+    """{config path: finding id} for every op of a still pending finding of any type (an external finding written by
+    a session included). An event study does not propose a path one of them already patches: two pending values for
+    one path would be applied in whatever order the owner accepts them, the last silently winning (red team of
+    Dec 15, 2026, R7: the Dec 9 raids' timing was pending from R20261214-0945-05 when the finder first ran)."""
+    out: dict[str, str] = {}
+    for p in sorted(updates_dir.glob("*.yaml")) if updates_dir and updates_dir.exists() else []:
+        try:
+            doc = _yaml.load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        for f in doc.get("findings") or []:
+            if f.get("status") != "pending":
+                continue
+            for op in f.get("patch") or []:
+                if op.get("path"):
+                    out.setdefault(str(op["path"]), str(f.get("id")))
+    return out
+
+
 def _round_param(name: str, v: float) -> float | int:
     if name == "lead_days":
         return int(max(0, round(v)))
@@ -352,13 +372,16 @@ def _round_param(name: str, v: float) -> float | int:
     return round(float(v), 2)
 
 
-def event_study_proposals(study: dict, priors: Priors, event_type: str, done: set | None = None) -> list[dict]:
+def event_study_proposals(study: dict, priors: Priors, event_type: str, done: set | None = None,
+                          pending: dict | None = None) -> list[dict]:
     """The findings of one event study (event_study.study_event): per tag, the parameters whose houses' interval
-    excludes the prior, each moved toward the measurement by the evidence (event_study.shrink)."""
+    excludes the prior, each moved toward the measurement by the evidence (event_study.shrink). `pending`: config
+    paths a pending finding already patches (`_pending_paths`), left alone."""
     from . import event_study as es
 
     out = []
     done = done or set()
+    pending = pending or {}
     for tag, t in study.get("tags", {}).items():
         p, emph, res = t["prior"], t["emphasis"], t["group"]
         m = es.measured_params(res)
@@ -400,6 +423,16 @@ def event_study_proposals(study: dict, priors: Priors, event_type: str, done: se
                     why = "not identified: too few days after the fitted decay"
                 elif abs(post_runup) < es.MIN_RUNUP:
                     why = "the runup it would be a share of is too small"
+                elif post_runup * prior_eff["runup"] < 0:
+                    # persist is the kept level's share of the bump: across a sign change of the bump the share
+                    # flips meaning (pre_raid_bis, Dec 15: -1.5 would have become +2.5 for about the same kept level)
+                    why = "the runup changes sign: a share of it is not comparable with the prior's"
+            elif name == "lead_days":
+                # the run-up starts at peak - lead; a start inside or before the base bins is censored: the base is
+                # read on the rise itself, and every longer lead fits about as well (red team Dec 15, R6)
+                peak_m = (m.get("peak_days") or {}).get("point", prior_eff["peak_days"])
+                if peak_m - q["point"] < t["window"][0] + 3:
+                    why = "not identified: the fitted run-up starts inside or before the base days"
             if name == "decay_days":
                 value = math.exp(post)
             elif name == "persist":
@@ -416,6 +449,10 @@ def event_study_proposals(study: dict, priors: Priors, event_type: str, done: se
             if name == "persist":
                 row.update({"kept_measured": round(float(meas_s), 3), "kept_prior": round(float(prior_s), 3),
                             "note": "lo90/hi90 are the kept level's (runup x persist)"})
+            held = next((fid for pp, fid in pending.items() if f"{path}.{name}" == pp or
+                         f"{path}.{name}".startswith(pp + ".")), None)    # the path, or a whole entry above it
+            if held and excludes and not why:
+                why = f"a pending finding ({held}) already proposes it"
             if excludes and not why and (study["event"], tag, name) not in done:
                 if value != old:
                     row["proposed"] = value
@@ -482,6 +519,7 @@ def find_event_studies(store, calendar: Calendar, priors: Priors, universe: Univ
     houses = [int(h) for h in (houses or [114])]
     end = pd.Timestamp(now)
     done = _studied_params(updates_dir) if updates_dir else set()
+    pending = _pending_paths(updates_dir) if updates_dir else {}
     meta = meta or {}
     stack = {int(i): bool(m.get("stackable", True)) for i, m in meta.items()}
     cache: dict[int, set] = {}
@@ -505,7 +543,7 @@ def find_event_studies(store, calendar: Calendar, priors: Priors, universe: Univ
         st["name"] = e.short or e.name.split(" - ")[0]
         if not st.get("tags"):
             continue
-        out += event_study_proposals(st, priors, e.type, done)
+        out += event_study_proposals(st, priors, e.type, done, pending)
     return out
 
 
@@ -948,6 +986,12 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
                                            updates_dir=ctx["paths"].research / "updates")
         except Exception as exc:  # noqa: BLE001 (a measurement that cannot run must not stop the update)
             print(f"event studies skipped: {type(exc).__name__}: {exc}")
+    # unannounced shocks: goods moving at the same hour on most Normal houses, proposed as calendar entries (shocks.py)
+    if ctx.get("market_shocks", True):
+        try:
+            findings += __import__("wowgold.shocks", fromlist=["find_market_shocks"]).find_market_shocks(ctx)
+        except Exception as exc:  # noqa: BLE001 (a measurement that cannot run must not stop the update)
+            print(f"market shocks skipped: {type(exc).__name__}: {exc}")
     findings += find_forecast_bias(ctx["store"])
     findings += find_market_drift(ctx.get("daily"), ctx["settings"], ctx.get("meta"))
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])

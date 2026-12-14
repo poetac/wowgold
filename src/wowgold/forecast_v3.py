@@ -234,8 +234,10 @@ class Calibration:
 
 
 def hbin_of(h_days: float) -> int:
-    """Horizon bins of the calibration: up to 2 days | up to 5 | longer (the scored +1, +3, +7 days)."""
-    return 0 if h_days <= 2.0 else (1 if h_days <= 5.0 else 2)
+    """Horizon bins of the calibration: up to 2 days | up to 5 | up to 10 | longer. The race scored +1, +3 and +7
+    days only; the live shadow also logs +14 and +30 days, whose residuals (their scale extrapolated from the 7-day
+    lag by (H / L) ** beta) went into the +7 days' bin until the red team of Dec 15, 2026 (R4) gave them their own."""
+    return 0 if h_days <= 2.0 else (1 if h_days <= 5.0 else (2 if h_days <= 10.0 else 3))
 
 
 def _cell_values(df: pd.DataFrame, opts: dict) -> list:

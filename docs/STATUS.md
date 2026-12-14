@@ -70,6 +70,22 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, early morning: round 10 (owner: "keep going - i want more and deeper and better")
+- **Do the other houses lead 114?** No (`research/studies/2026-12-14-lead-lag.md`): a move on 4+ other houses told
+  nothing about 114's next 1-24 hours on held-out days (edge +0%, 90% range -4 to +4). The big houses (111, 113, 114)
+  lead the small ones; 114 leads most. Nothing built.
+- **Unannounced shocks** (`src/wowgold/shocks.py`, `2026-12-14-market-shocks.md`): simultaneous moves on 6 of 7
+  houses (bursts 5 of 7). It caught the Faire, the camp-reagent vendor cut (22 hours before the client build), the
+  raid unlock and the Dec 11 hotfix (+1.9 h after the post); chance rate about one calendar proposal in 7 weeks. The
+  research run now proposes a dated `market_rule` entry for a shock the calendar lacks; the coach calls out a 25%+
+  shock on his kit, enchanting materials, leather or cloth that no calendar event explains. Leads: Document Box left
+  every house on Dec 8; the Dec 7 bind-on-pickup change (grade C) is confirmed by listings.
+- **Red team of rounds 7-9** (`2026-12-15-redteam-rounds-7-9.md`): fixed the v3 calibration bins for +14/+30 days,
+  and the event finder no longer proposes a lead it cannot see, a persist across a sign flip, or a path a pending
+  finding already sets (its Dec 14 output drops from 9 findings to 2). The coach's call record says its sell-or-hold
+  calls to Dec 13 are in-sample. **The record-rules choice is withdrawn for now** (R19): v2 as coded clusters coarser
+  than simulated, and the first verdict is about 2028 under either rule; re-simulate before asking the owner.
+
 ### Dec 15, early: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
 - **Forecast shadow, any engine** (`pipeline.py`, `forecast_v3.py`): `forecast.shadow` may name legacy, v2 or v3
   beside the live model; off as configured today (v2 beside v2 runs nothing). `forecast.shadow: v3` logs

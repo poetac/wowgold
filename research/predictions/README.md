@@ -65,7 +65,7 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     a band narrower than the forecaster believes). Coverage counts are printed beside their expected 90% ranges
     (10/80/10%). These four changes (Dec 14 red team, R3, R6, R8, R10) were made before any card was scored; by the
     new cluster rule the nine first cards are one vote.
-    **Pending (owner's decision before Feb 25, 2027):** `RECORD_RULES` in `predictions.py` is `"v1"`, the rule above.
+    **Pending, not ready to decide (Dec 15 red team R19: v2 as coded clusters coarser than simulated; first verdict about 2028):** `RECORD_RULES` in `predictions.py` is `"v1"`, the rule above.
     `"v2"` (research/studies/2026-12-14-record-rules.md, REDTEAM-2026-12-14b.md S2, S3, S8) changes the record and no
     card's grade: every card votes against no_change re-centred at the standstill level (the card's band moved to
     the price seen at the freeze), so a seen move earns nothing up or down; cards sharing a house and a freeze day

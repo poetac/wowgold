@@ -70,6 +70,8 @@ EVENING = range(18, 22)   # 6 to 10 pm Phoenix
 KIT_MIN_GOODS = 3         # a day's kit needs this many goods priced both ways
 KIT_MIN_EVE_HOURS, KIT_MIN_REST_HOURS = 2, 8   # ... and snapshots in this many evening and other hours
 KIT_STUDY_LAST = "2026-12-14"   # the buy-timing study read days to this one
+RULE_TUNED_LAST = "2026-12-13"  # the sell-or-hold rule (hold_sell.py) was written on data to this day: calls judged
+                                # on days to it are in-sample (Dec 15 red team, R13)
 HOURLY_DAYS = 45
 
 KIT = "KIT OUTSIDE EVENING"
@@ -357,6 +359,8 @@ def lines(rec: dict | None) -> list[str]:
     s = rec["summary"]
     days = [c["day"] for c in rec["calls"] if c.get("right") is not None]
     span = f"calls of {_short(min(days))} to {_short(max(days))}" if days else "no call old enough yet"
+    if days and min(days) <= RULE_TUNED_LAST:        # the rule was written on these days: not a fresh test
+        span += f", in-sample to {_short(RULE_TUNED_LAST)}"
     out = [f"## How these calls have done (house {rec['house']}; sell or hold: {span}, each judged on the next "
            f"{FWD_DAYS} market days)"]
     none = []
