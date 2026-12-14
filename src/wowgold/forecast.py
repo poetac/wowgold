@@ -533,13 +533,38 @@ def _fc_key(r: dict) -> str:
     return f"{r.get('item')}|{r.get('label')}|{r.get('made')}|{r.get('target')}"
 
 
+BRIDGE_HOURS = 12.0      # score_forecasts: the furthest snapshot on each side of a gap that may bridge it
+
+
+def bridge_actual(rows: pd.DataFrame, t, hours: float = BRIDGE_HOURS) -> float | None:
+    """The price at `t` across a gap in the snapshots: the last priced snapshot (`mkt` > 0) before `t` and the first
+    after it, each within `hours`, interpolated in log by time. None without both. `rows`: one item's `ts`, `mkt`."""
+    t = pd.Timestamp(t)
+    p = rows[rows["mkt"].notna() & (rows["mkt"] > 0)]
+    before = p[(p["ts"] < t) & (p["ts"] >= t - pd.Timedelta(hours=hours))]
+    after = p[(p["ts"] > t) & (p["ts"] <= t + pd.Timedelta(hours=hours))]
+    if before.empty or after.empty:
+        return None
+    b = before.loc[before["ts"].idxmax()]
+    a = after.loc[after["ts"].idxmin()]
+    w = (t - b["ts"]) / (a["ts"] - b["ts"])
+    return float(math.exp((1 - w) * math.log(float(b["mkt"])) + w * math.log(float(a["mkt"]))))
+
+
 def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFrame | None = None,
-                    market_day=None, grace_hours: float = SCORE_GRACE_HOURS, ns: str = "") -> pd.DataFrame:
+                    market_day=None, grace_hours: float = SCORE_GRACE_HOURS, ns: str = "",
+                    bridge_hours: float = BRIDGE_HOURS) -> pd.DataFrame:
     """Score logged forecasts whose target time has passed. Appends to learn/scores/YYYY-MM.jsonl.
 
-    Actuals come from hourly snapshots around the target time; for items with no hourly data (Auctionator backfill
-    only) from the target's MARKET day row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked
-    `actual_from: daily`. The naive forecast to beat ("the price stays put") is the price known when the forecast was
+    Actuals come from hourly snapshots around the target time (`actual_from: hourly`). When no snapshot at all fell
+    within 3 hours of the target (a gap: no heartbeat ran) but the item has snapshots, the last priced one before the
+    target and the first after it, each within `bridge_hours`, are interpolated in log (`hourly_bridge`). For items
+    with no hourly data (Auctionator backfill only), or a gap too wide to bridge, the actual is the target's MARKET day
+    row (`market_day`: timestamp -> 'YYYY-MM-DD', days start 10:00 UTC), marked `actual_from: daily`. Before Dec 14,
+    2026 a gap went straight to the daily row: a market day starts at 10:00 UTC and the forecasts were made just after
+    it, so a target in a morning gap was scored on the average of the 24 hours after it, another quantity (the two
+    whole +3d sets of Dec 5 and 6, targets in the raid unlock: their bias read +0.10 and +0.15 log, +0.03 and +0.07
+    bridged; research/studies/2026-12-14-forecast-calibration.md). The naive forecast to beat ("the price stays put") is the price known when the forecast was
     made: hourly snapshots at or before `made`, else the last market day that had closed by then.
 
     A forecast whose target found no actual yet (a gap in the snapshots, or a market day not closed yet) is kept in
@@ -586,11 +611,18 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             seen.add(key)
             src, actual = "hourly", None
             if have_hourly:
-                sub = hourly[(hourly["item"] == r["item"]) & (hourly["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3)))]
+                rows_i = hourly[hourly["item"] == r["item"]]
+                sub = rows_i[rows_i["ts"].between(t - pd.Timedelta(hours=3), t + pd.Timedelta(hours=3))]
                 # an item sold out around its target has rows without a price: no actual (a NaN one stopped the
                 # learn step at round(), every run, since the window it retries never moved on)
                 if sub["mkt"].notna().any():
                     actual = float(sub["mkt"].median())
+                elif sub.empty and not rows_i.empty:
+                    # no snapshot at all near the target (the heartbeat slept): bridge the gap from the snapshots on
+                    # either side before falling back to the market day's average (forecast_calibration study)
+                    v = bridge_actual(rows_i, t, bridge_hours)
+                    if v is not None:
+                        src, actual = "hourly_bridge", v
             if actual is None and dd is not None:
                 v = dd.get((int(r["item"]), mday(t)))
                 if v is not None and not pd.isna(v):

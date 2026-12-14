@@ -362,25 +362,49 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
     return out
 
 
-def find_forecast_bias(store, min_n: int = 30) -> list[dict]:
+def find_forecast_bias(store, min_n: int = 30, min_days: int = 7, day_boundary_hour: int = 10) -> list[dict]:
+    """A horizon whose forecasts run steadily low or high: the median error of each forecast day (the market day the
+    forecast was made), their median at least 0.08 (log) from zero and their 90% t-range over the days clear of zero,
+    on at least `min_days` forecast days.
+
+    The forecasts of one day share that day's market move: a thousand items on two days are two observations. Before
+    Dec 14, 2026 this counted rows (`min_n` only) and took its confidence from them, so the 14-day forecasts of three
+    days whose targets all fell in the raid fortnight (made Nov 28-30, targets Dec 12-14) read "14-day forecasts run 9%
+    low" at confidence 0.8 (R20261213-1946-01; research/studies/2026-12-14-forecast-calibration.md)."""
+    from .research_stats import t_ppf
+
     scores = store.read_scores(months=3)
     if len(scores) < min_n:
         return []
     df = pd.DataFrame(scores)
+    if not {"log_err", "made", "h_days"} <= set(df.columns):
+        return []
+    df["log_err"] = pd.to_numeric(df["log_err"], errors="coerce")
+    df = df.dropna(subset=["log_err", "made", "h_days"])
+    made = pd.to_datetime(df["made"].astype(str), utc=True, errors="coerce")
+    df = df.assign(day=(made - pd.Timedelta(hours=day_boundary_hour)).dt.strftime("%Y-%m-%d")).dropna(subset=["day"])
     out = []
     for h, g in df.groupby("h_days"):
         if len(g) < min_n:
             continue
-        bias = float(g["log_err"].median())
-        cover = float(g["covered"].mean())
-        if abs(bias) >= 0.08:
+        per_day = g.groupby("day")["log_err"].median()
+        days = len(per_day)
+        if days < max(min_days, 2):
+            continue
+        bias = float(per_day.median())
+        hw = t_ppf(0.95, days - 1) * float(per_day.std(ddof=1)) / math.sqrt(days)
+        lo, hi = float(per_day.mean()) - hw, float(per_day.mean()) + hw
+        cover = float(g["covered"].astype(bool).mean()) if "covered" in g else float("nan")
+        if abs(bias) >= 0.08 and (lo > 0 or hi < 0):
             out.append(_finding(
                 "forecast_bias", f"{h:g}-day forecasts run {'low' if bias > 0 else 'high'} by {abs(math.expm1(bias)):.0%}",
-                f"Median error over {len(g)} scored forecasts; {cover:.0%} landed inside the 10-90% band (target: 80%). "
+                f"Median error per forecast day over {days} days ({len(g)} scored forecasts; 90% range of the daily "
+                f"errors {lo:+.3f} to {hi:+.3f} log); {cover:.0%} landed inside the 10-90% band (target: 80%). "
                 "Accepting adds a correction to the default drift.",
-                {"h_days": h, "n": len(g), "median_log_err": round(bias, 4), "coverage": round(cover, 3)},
+                {"h_days": h, "n": len(g), "days": days, "median_log_err": round(bias, 4),
+                 "day_range": [round(lo, 4), round(hi, 4)], "coverage": round(cover, 3)},
                 [{"op": "set", "file": "config/priors.yaml", "path": "lifecycle_drift_per_week.default",
-                  "value": round(bias / max(h, 1) * 7 * 0.5, 4), "old": None}], min(0.8, 0.3 + len(g) / 300), "medium"))
+                  "value": round(bias / max(h, 1) * 7 * 0.5, 4), "old": None}], min(0.8, 0.3 + days / 30), "medium"))
     return out
 
 
