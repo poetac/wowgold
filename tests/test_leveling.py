@@ -75,8 +75,29 @@ def test_build_uses_owner_professions_and_reach():
 def test_the_shipped_tailoring_route_loads():
     routes = leveling.load_routes(Path(__file__).resolve().parents[1] / "config" / "routes")
     t = next(r for r in routes if r["profession"] == "Tailoring")
-    assert t["goal"]["product"] == "Mooncloth" and t["steps"][0][0] == 1 and t["steps"][-1][1] == 250
+    assert t["goal"]["product"] == "Mooncloth" and t["steps"][0][0] == 1 and t["steps"][-1][1] == t["goal"]["skill"]
     prev = 1
     for lo, hi, _, crafts, mats in t["steps"]:
         assert lo == prev and hi > lo and crafts > 0 and mats
         prev = hi
+
+
+def test_crafted_pieces_sold_back_lower_the_net_and_the_payback():
+    sells = {13856: 5112, 13860: 8741}  # Runecloth Belt, Runecloth Cloak: Forever merchant prices
+    ids = dict(IDS, **{"runecloth belt": 13856, "runecloth cloak": 13860})
+    p = leveling.plan(ROUTE, 205, VIEW, ids, VENDOR, sells=sells)
+    assert p["steps"][0]["back"] == 0  # bolts are not sold
+    assert p["back_left"] == 21 * 5112 + 18 * 8741
+    assert p["net_left"] == p["cost_left"] - p["back_left"]
+    gross = leveling.plan(ROUTE, 205, VIEW, ids, VENDOR)
+    assert gross["net_left"] == gross["cost_left"] and gross["back_left"] == 0
+    assert p["goal"]["scenarios"][0]["crafts"] <= gross["goal"]["scenarios"][0]["crafts"]
+
+
+def test_build_takes_merchant_prices_only_from_forevers_client():
+    meta = {i: {"name": n.title()} for n, i in IDS.items()}
+    meta[14227] = {"name": "Ironweb Spider Silk"}
+    meta[13856] = {"name": "Runecloth Belt", "sell": 5112, "sell_source": "client-db"}
+    meta[13860] = {"name": "Runecloth Cloak", "sell": 9999}  # a Classic dataset price: not used
+    out = leveling.build([ROUTE], {"Tailoring": {"skill": 205}}, ["Tailoring"], VIEW, meta, VENDOR)
+    assert out[0]["back_left"] == 21 * 5112

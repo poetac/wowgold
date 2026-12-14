@@ -70,9 +70,12 @@ C = 10_000   # copper per gold
 EPIC_MOUNT_GOLD = 1000
 EPIC_MOUNT_HONORED_GOLD = 900
 EPIC_GOAL_ID = "riding60"
-# The profession plan: Enchanting now to about 250, then drop Skinning for Tailoring once this much is saved (the
-# Tailoring 1-250 route bought outright prices at about 143g, less with looted cloth). No settings key holds it yet.
-TAILORING_TRIGGER_G = 135
+# The profession plan: drop Skinning for Tailoring once this much is saved. Re-priced Dec 14
+# (research/tailoring-2026-12-14): Tailoring 1-230 on Forever's cheapest trainer route buys about 70g of materials on
+# house 114 but gets about 45g back from merchants and disenchanting, in four batches whose largest is about 22g;
+# with ranks (5.6g), recipes (3.5g), the pattern (1.9g) and the first Felcloth, 40g in hand covers every batch with a
+# margin. (The old 135g was Wowhead's route to 250 bought outright with nothing sold back.) No settings key holds it.
+TAILORING_TRIGGER_G = 40
 LEVEL_CAP = 60
 # Assumed income once at 60 (farming plus a cooldown or enchanting income): an assumption, never a measurement.
 AT60_INCOME_G = 20.0
@@ -589,7 +592,7 @@ def callouts(r: dict) -> list[str]:
         out.append("Level 60 reached: decide the last 50 points of Enchanting and Tailoring.")
     if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
         out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
-                   "Drop Skinning for Tailoring once Enchanting is near 250.")
+                   "Drop Skinning and level Tailoring to 230 for Mooncloth (research/tailoring-2026-12-14).")
     moved = r.get("shocks") or []
     if moved:
         top = moved[:3]
