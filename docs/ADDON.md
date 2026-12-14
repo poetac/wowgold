@@ -9,7 +9,7 @@ work; Goblin Ledger adds what Auctionator doesn't know.
 
 Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),
 `Widgets.lua` (templates, coins, rows, the scrolling list), `UI.lua` (tooltip, shared summaries, login, slash commands),
-`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `AHPanel.lua` (the auction house panel and the
+`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `Consumables.lua` (the consumables kits), `AHPanel.lua` (the auction house panel and the
 toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`), plus
 `Bindings.xml` (loaded by the game, not listed in the TOC). Both TOCs list the same files.
 
@@ -30,6 +30,7 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
+| `/gl kit` | the consumables you're short of for your level, in chat (at the auction house it also rebuilds their Auctionator list) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
@@ -113,6 +114,17 @@ a big bargain Auctionator sees still listed: click it for the Flips page, right-
 seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
 after every Place or Skip, so a skip anywhere takes the item off it.
 
+**Consumables (0.5.0; owner, Dec 14).** Under *Buy today* the panel lists the consumables kits for your class and the
+level you are now (`config/consumables.yaml`, the one source; the dashboard's Shopping page shows every line): one
+section per kit, in the file's order (the leveling kit is ranked by value for each gold), each line "have/carry" and
+"buy N" with today's price, marked high when it stands over 25% above its usual price. What you carry is this
+character's bags, bank and mail as last seen, plus what you bought at the auction house since the mailbox was last
+opened (it waits there). A line ends and its upgrade starts at a level (Lesser Mageblood to 54, Greater Mageblood from
+55), so the list follows you as you level; at 60 the raid list joins as its own kit. Auctionator's **"Goblin Ledger
+consumables"** list is rebuilt on every visit with what is missing (optional lines left out; an item in two kits
+counts once, the larger shortfall), each capped 25% over its usual price; **Search all** looks those up too. The item
+tooltip adds "Consumables: carry 10, you have 4".
+
 **Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The panel's tall **Search
 flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
 listed under what a merchant pays (`learn/flips/`, ranked by gold per look), each capped at the client's merchant
@@ -156,8 +168,8 @@ You do every purchase and every sale yourself.
 
 ## The item tooltip
 At most two lines: the market price we track (and its 24-hour change), then the one thing that matters most, in this
-order: the AH is under the merchant floor ("vendor, don't post"), your wager, your target, the forecast. Settings can
-turn it off.
+order: the AH is under the merchant floor ("vendor, don't post"), your wager, your target, the forecast. A consumable
+in your kit adds a third: how many to carry and how many you have. Settings can turn it off.
 
 ## Settings
 Options > AddOns > Goblin Ledger (the game's Settings panel; a small window of its own on a client without it), the
@@ -344,6 +356,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `scout` | pending findings `{id, t = title, s = summary}` |
 | `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
 | `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
+| `cons` | consumables kits (`consumables.addon`): `{k id, n name, c class, p per, w note, l = [{i, n, q carry (none: as needed), a from level, b to level, o optional, w note, u usual price}]}` |
 | `vc` | item ids whose merchant price the addon asks the client for after login, most needed first (`site.addon_vendor_check`) |
 | `fw` | the flip watch list `{i, n, v = merchant price, r = share of looks under the floor, g = usual profit, k = times seen, c = usual cheapest}` |
 | `fwc`, `fwr` | the watch list's settings `{mp = min profit, m = margin}`; the trial so far `{b = bought, s = sold, p = profit, d = since}` |

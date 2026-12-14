@@ -97,6 +97,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, afternoon: the consumables list in the addon (owner: "incorporate the consumables purchasing list into the addon")
+- `config/consumables.yaml` is the one source for the kits by level: the leveling kit (his Claude Doc's ranked list,
+  with each upgrade under the line it replaces at 49 and 55) and, at 60, the raid list from `shopping.yaml`
+  (`list: raid-week-1`, so that list keeps one source). `consumables.py` prices each line; the data file carries it
+  as `cons`; the Shopping page shows every line with its levels.
+- Goblin Ledger 0.5.0 (`Consumables.lua`): the auction house panel shows the kit for his class and live level,
+  have/carry from bags, bank, mail and AH buys since the mailbox; Auctionator list "Goblin Ledger consumables" with
+  what is missing, capped 25% over the usual price; `/gl kit`; a tooltip line. A new file in the TOC: the game needs a
+  full restart, not a /reload.
+- Open: the Doc stays his readable page and does not read the repository; a change to quantities goes in the yaml.
+  Major Mana Potion at 49 is read as 2 for the hardest bosses beside the 3 Superior (the Doc gives no number).
 ### Dec 14, late morning: the War Chest is 25g, up to 5g a wager (owner: "lean into the play of wagers")
 - `capital.play_money`: budget 25g, max 5g a wager, 20 open, and the Dec 11 reset's guards as stake rules (no
   wild-reset long shots, nothing under 5 sales a day, above 1.5x the 7-day median or above craft cost). On the data of

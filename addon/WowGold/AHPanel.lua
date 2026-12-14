@@ -55,6 +55,8 @@ function P.Rows()
 					string.format("Buy up to %d at %s or less; the target is %s.", b.q or 0, coins(b.p), coins(b.t)) } })
 		end
 	end
+	-- the consumables kits for your level, against what you carry (Consumables.lua)
+	local kits = WG.Consumables and WG.Consumables.Rows(rows, after) or 0
 	local bargains = (p.bg or {})
 	if #bargains > 0 and QL.Header(rows, "ah_bargain", "Bargains: grab now if listed", #bargains, after) then
 		for _, b in ipairs(bargains) do
@@ -97,7 +99,7 @@ function P.Rows()
 			table.insert(rows, row)
 		end
 	end
-	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 then
+	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 and kits == 0 then
 		local empty = { kind = "empty", height = 80,
 			text = "Nothing to buy, flip or sell today. The ledger (/gl) has your holds, wagers and the arena." }
 		if WG.ChestPaused() then
@@ -110,7 +112,7 @@ function P.Rows()
 	return rows
 end
 
--- The names "Search all" sends to Auctionator: today's buys, the bargains, then the flips.
+-- The names "Search all" sends to Auctionator: today's buys, the bargains, the consumables you're short of, then the flips.
 function P.SearchTerms()
 	local terms, seen = {}, {}
 	for _, b in ipairs(WG.BuyList()) do
@@ -118,6 +120,9 @@ function P.SearchTerms()
 	end
 	for _, b in ipairs((WG.Data().plan or {}).bg or {}) do
 		if b.n and b.n ~= "" and not seen[b.n] then seen[b.n] = true; table.insert(terms, b.n) end
+	end
+	for _, m in ipairs(WG.Consumables and WG.Consumables.Missing() or {}) do
+		if m.n and not seen[m.n] then seen[m.n] = true; table.insert(terms, m.n) end
 	end
 	if WG.Auctionator() and WG.Merchant then
 		for _, r in ipairs(WG.Merchant.Find()) do
@@ -206,7 +211,7 @@ local function build()
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText("Search all")
-		GameTooltip:AddLine("Today's buys and flips in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
+		GameTooltip:AddLine("Today's buys, the consumables you're short of and the flips in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	f.all:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)

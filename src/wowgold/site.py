@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .consumables import addon as consumables_addon
 
 
 def _clean(o):
@@ -716,6 +717,9 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "flips": addon_flips(flips),
         "vc": [int(i) for i in vendor_check or []],
     }
+    cons = consumables_addon(plan.get("consumables"))
+    if cons:
+        data["cons"] = cons
     data.update(addon_flip_watch(flip_watch))
     data["done"], data["doneUids"] = addon_done(decided)
     return addon_file(data)
