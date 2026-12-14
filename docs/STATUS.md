@@ -89,6 +89,19 @@ Herbalism entry go at the next ingest. `install-sync.ps1` now pulls the clone fi
 `/reload`. Not known until his first 0.4.0 sync: whether Forever's client has Classic talent calls and
 `C_TooltipInfo`.
 
+### Dec 14, night: Enchanting priced step by step, and a command that prices any profession (owner: Enchanting now)
+He dropped Herbalism for Enchanting (skill 1, level 46, 24g 75s). `wowgold profession enchanting --to 250`
+(`src/wowgold/profpath.py`, `config/professions/`) finds the cheapest path from his synced skill: per skill point the
+recipe with the lowest cost per expected point (chance 1 while orange, (grey - s) / (grey - yellow) after), each rod
+made once (Wowhead's Forever tooltips: every enchant needs one; timesaver.gg's route leaves three out), trainer trips
+counted (two visits a few crafts apart are one trip), crafts sold back at the merchant price, bags and bank taken
+off the list. On Dec 14 07:29 UTC prices: Enchanting 1-250 **19g 42s** (12g 22s materials net, 1g 65s recipes, 5g 55s
+ranks), about 300 crafts, Sun Rock at 150 and Uldaman at 200. The same command prices Tailoring 1-230 for the main
+at **32g 30s net** (72g 71s cash before selling the crafts back), well under the 95g target of the Dec 14 plan, and
+finds a Horde vendor for Azure Silk Cloak (Jun'ha, Arathi Highlands; the plan had it Alliance-only). Found: the
+addon records a profession window he only looked at (the alt shows 78 Enchanting recipes it does not have); the
+tool reads recipes only from a character that has the profession.
+
 ### Dec 14: the coach on Discord (owner: "as active as it can be useful ... hourly updates if they were actually valuable")
 A daily coach card at 8 am Phoenix and hourly callouts sent once per change, each with one thing to do and what it
 is worth (`coach_discord.py`, docs/DISCORD.md "The coach"). On Dec 14's data the card reads 25g, +9g a day this
