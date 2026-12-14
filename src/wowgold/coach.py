@@ -578,7 +578,10 @@ def render(r: dict) -> str:
     for e in r["events"] or []:
         name = e.name.split(" - ")[0]
         end = f" to {say_short(e.end.date())}" if e.end else ""
-        a(f"- {say_short(e.start.date())}{end}: {name} ({e.confidence})")
+        # an event whose day is not set (window_days) says so: "around Jan 20, +-45 days", never a bare date
+        when = f"around {say_short(e.start.date())} (date not set, +-{e.window_days} days)" if e.window_days \
+            else f"{say_short(e.start.date())}{end}"
+        a(f"- {when}: {name} ({e.confidence})")
     a("")
     a("_Prices: daily median of the hourly lowest listing on full market days. Paces from his synced gold and level._")
     return "\n".join(L) + "\n"
