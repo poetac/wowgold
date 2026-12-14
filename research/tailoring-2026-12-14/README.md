@@ -4,7 +4,7 @@ The question (owner's thread, Dec 14): the full Tailoring plan from live prices 
 Skinning, plays 30-40 hours a week and is level ~47. Cheapest path per band to 230 and 250, which leveling crafts to
 disenchant, what to stockpile, the day to drop Skinning, how to learn Mooncloth, what else a tailor sells.
 
-**Answer: drop Skinning at the next Undercity visit and level Tailoring 1-230 now.** The road costs about 70g of
+**Answer: level Tailoring 1-230 in one sitting right before the first Everlook trip (Felwood, ~48-50), and drop Skinning that session** (revised Dec 14 afternoon: Skinning keeps earning until then; keeping it to 60 would cost ~90g of Mooncloth, section 5). The road costs about 70g of
 materials but about 49g comes back (merchant and disenchanting), so **about 21g net plus ~9g of ranks and recipes**,
 bought in four batches whose largest is about 25g. That replaces the 95g savings target (and the coach's 135g
 trigger, now 40g). One Mooncloth nets about 45g today, every 95 hours: about 11g a day, which is more than Skinning
@@ -113,17 +113,30 @@ making it; don't hold them.
 it at the first Everlook visit, probably Dec 16-18 at this week's hours. That is **2-4 more cooldowns before Jan 1:
 about 90-180g at today's price, 55-110g at 30g.**
 
-## 5. The day to drop Skinning: the next Undercity visit (Dec 14 or 15)
-- Skinning brought in about **3.7g in December** (Heavy and Thick Leather sold Dec 12-13), and leather is falling
-  (Rugged 19s -> 14s, Thick 6.6s -> 5.2s since Nov 28; the coach says sell leather each day). A day of Mooncloth is
-  worth more than his whole month of skinning.
-- Nothing in Tailoring waits on gold beyond each batch: **batch 1 (1-150) needs ~12g** and returns ~6g; **batch 2**
-  (150-205: cloaks, then leggings) ~37g in two buys of 11g and 25g, returning 26g; Artisan 5g in Tarren Mill at 200;
-  **batch 3** (205-230) ~22g. He had 25g on Dec 13.
-- Order with Enchanting: Tailoring 1-205 first (merchant everything), Enchanting to 175 alongside (~9g, the earlier
-  Enchanting plan), then Runecloth Belts disenchanted: that adds ~8g back. Belts sold to a merchant if Enchanting is
-  behind; the Tailoring plan doesn't wait for it.
-- Sell the leather on hand before unlearning; Skinning 273 is lost for good (relearning starts at 1).
+## 5. The day to drop Skinning: the session you head into Felwood for Timbermaw (level ~48-50)
+Revised Dec 14 afternoon, after the owner asked about keeping Skinning to 60. The only gate on Mooncloth is the
+Everlook trip, so Skinning can stay until the session before it: level Tailoring 1-230 in one sitting (~1 hour,
+~70g bought in batches, ~49g back) right before going to Felwood, and drop Skinning then.
+
+**Keeping Skinning to 60 instead (Dec 23-31) costs about 90g** (range 25-110g):
+- **What Skinning earns him:** his posts Nov 9-Dec 13 come to about 18g of leather in 35 days, **about 0.5g a day**
+  (Light 265, Medium 309, Heavy 303, Thick 71, hides 65, at the prices he listed them); the mail log has only Dec
+  12-13 sales (112 leather, 3.5g net). At 46-60 the skins are Thick and Rugged (Rugged 13-15s, falling from 19s on
+  Nov 28) and Devilsaur in Un'Goro (1.1-1.3g): at 30-40 hours a week, **1-2.5g a day** is a generous range.
+- **What waiting costs:** the first Mooncloth moves from ~Dec 18 to ~Dec 29, **about 2.75 cooldowns** lost. Mooncloth
+  is 52g on Dec 14 (Felcloth 89s): 47.6g a cooldown. On a straight fall to ~20g by Feb 1, those cooldowns are worth
+  **~120g**; if it fell to 20g at once, ~50g. Skinning over the same 11 days: **11-28g**, plus a few Devilsaur skins.
+- **Break-even:** Skinning wins only if a cooldown nets under about 8-10g in late December. The lowest card (q10, ~12g)
+  is for September 2027.
+- **The 900g mount:** ~90g sooner is about 4-5 days earlier at 20g a day at 60, 9 days at 10g a day.
+- Waiting for a "comfortable stash" costs another ~12g a day of Mooncloth on top.
+- The other way to keep Skinning is to drop Enchanting (skill 1, ~nothing invested) instead: Skinning plus Tailoring
+  keeps leather and Mooncloth, and gives up disenchanting (~8g on the Runecloth Belts, more at 60) and his own enchants.
+  That is a goal choice (enchants for the raids), not a gold one.
+
+Gold: batch 1 (1-150) ~12g, returns ~6g; batch 2 (150-205) ~37g in buys of 11g and 25g, returns 26g; Artisan 5g in
+Tarren Mill; batch 3 (205-230) ~22g. He had 24.7g on Dec 14. Sell the leather on hand before unlearning; Skinning 279
+is lost for good.
 
 ## 6. Disenchant or sell (the leveling crafts, at Forever's observed odds)
 
