@@ -87,6 +87,7 @@ Favor only; three one-time quests plus 3 writs reach Honored with Durotar Supply
 AH (no profession needed), about 20-30c a point of rep. His bank holds 2 Expert Textiles crates and the leather to
 fill four: Honored for about 1.6g cash and about 175 Favor (Wicked Smoothie 90, then Necklace Healing Power 120 at
 Enchanting 210). Undercity's Wool/Silk/Mageweave donations: 1,050 rep for 5.4g. The addon now reads currencies.
+The Discord coach calls it out once ("Honored with Durotar Supply is cheap") and again when synced Favor buys a recipe.
 
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he

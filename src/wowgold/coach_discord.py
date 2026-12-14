@@ -30,7 +30,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import coach, hold_sell, ledger
+from . import coach, favor, hold_sell, ledger
 
 log = logging.getLogger(__name__)
 
@@ -197,6 +197,26 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
         out.append({"key": f"coach:held:{x['item']}:{x['call']}", "title": f"Sell your {x['good']}",
                     "text": f"**Do:** {CALL_WORDS[x['call']]}. You hold {x['qty']} ({g(x['value'])} at {g(x['price'])}); "
                             f"{hold_sell.wk(x['drift'])} a week here, {verb} on {n_dir} of {x['houses']} houses."})
+    fa = r.get("favor") or {}
+    road, me = fa.get("road") or {}, fa.get("me") or {}
+    trade = (me.get("trade") or {}).get("standing")
+    if road.get("cost") is not None and (trade is None or trade < favor.STANDING_RANK["honored"]) \
+            and gold is not None and gold >= road["cost"]:
+        bb = road["crate"]
+        out.append({"key": "coach:trade_honored", "title": "Honored with Durotar Supply is cheap",
+                    "text": f"**Do:** at Dokimi (Crossroads camp): hand in {road['crates']} filled crates and "
+                            f"{road['writs']} Craftsman's Writs (buy writ and item on the AH) for the three one-time "
+                            f"quests: about {g(road['cost'])} up front for {road['rep']:,} rep and {road['favor']} Favor "
+                            f"(cheapest crate today: {bb.name.split(': ')[1]} with {bb.bundle_qty} {bb.bundle}). "
+                            "Unlocks Wicked Smoothie and the Friendly healer recipes; `wowgold favor` lists the writs."})
+    have_favor = me.get("favor")
+    for t in fa.get("targets") or []:
+        if have_favor is None or trade is None or not t.get("skill_ok"):
+            continue
+        if have_favor >= t["favor"] and trade >= favor.STANDING_RANK.get(t["standing"], 9):
+            out.append({"key": f"coach:favor_buy:{t['name']}", "title": f"Buy {t['name']}",
+                        "text": f"**Do:** buy {t['name']} for {t['favor']} Merchant's Favor (you have {have_favor}): "
+                                f"{t.get('why', '')}."})
     if gold is not None and gold >= coach.TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
         out.append({"key": "coach:tailoring_trigger", "title": "Tailoring trigger reached",
                     "text": f"**Do:** {g(gold)} saved, the trigger is {coach.TAILORING_TRIGGER_G}g. Drop Skinning for "

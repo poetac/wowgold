@@ -151,3 +151,19 @@ def test_money():
     assert cd.g(25 * C + 600) == "25g 06s"
     assert cd.g(360) == "3s 60c"
     assert cd.g(None) == "unknown"
+
+
+def test_trade_faction_callouts():
+    from wowgold.favor import Crate
+    crate = Crate("Waylaid Crate: Expert Textiles", "expert", False, 15, "Heavy Leather", 20, 5000, 1600, 750)
+    road = {"cost": 40_000, "crates": 4, "writs": 3, "rep": 9825, "favor": 165, "crate": crate}
+    tgt = {"name": "Recipe: Wicked Smoothie", "favor": 90, "standing": "honored", "skill_ok": True, "why": "drink"}
+    fa = {"road": road, "me": {"trade": None, "favor": None}, "targets": [tgt]}
+    k = keys(r_of(favor=fa))
+    assert "coach:trade_honored" in k and not any(x.startswith("coach:favor_buy") for x in k)
+    assert "coach:trade_honored" not in keys(r_of(favor=fa, gold=1))            # can't afford it
+    done = {**fa, "me": {"trade": {"standing": 6}, "favor": 120}}
+    k = keys(r_of(favor=done))
+    assert "coach:trade_honored" not in k and "coach:favor_buy:Recipe: Wicked Smoothie" in k
+    poor = {**fa, "me": {"trade": {"standing": 6}, "favor": 50}}
+    assert not any(x.startswith("coach:favor_buy") for x in keys(r_of(favor=poor)))
