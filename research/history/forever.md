@@ -34,6 +34,22 @@
 - Dec 9, 2026: The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13 bosses), Onyxia's Lair (40; needs the
   Drakefire Amulet; the only published prep hint is fire resistance). Group loot. New tier sets and an unrevealed
   legendary reward (timesaver.gg; expcarry; Warcraft Tavern; magicgameworld).
+- **Raid readiness (checked Dec 14, 2026, for the owner's raid guide; sources opened that day).** Entry: Hyjal
+  Summit and the Barrow Deeps need only level 60; Onyxia needs the Drakefire Amulet in every raider's bags. Horde
+  chain: a new Forever quest, Blood and Thunder, leads to Warlord Goretooth (Kargath, from 55), then the classic chain:
+  LBRS documents, Rend in UBRS (Seal of Ascension needed by one player), 20 Black Dragonspawn Eyes, four elite drakes,
+  Drakkisath; about 8-12 hours (https://www.method.gg/wow-forever/onyxias-lair-attunement-in-wow-forever-how-to-get-the-drakefire-amulet).
+  Brooch of the Wardens: 5 Corrupted Shards (one per first-five boss, bind on pickup) plus Intricate Filigree and
+  Nelanna's Enchanted Jewel, sold at Honored with The Watchers (9,000 from Neutral; Skycoach, timesaver; Blizzard still
+  says only "enough reputation", grade B). Watchers rep: 770 per first-five boss kill, 1,500 per Unsullied Owl
+  Statuette, trash only to Friendly (Method, Dec 11): about 3,850 a clear, Honored on the second or third. Whether one
+  brooch opens the door for the raid is unknown; no guild had killed the last three by Dec 11. Healers: players call
+  3 the norm for the 10 (Blizzard forum, Dec 11), guides 4-5 in Hyjal and 8-12 at Onyxia; Blizzard said Dec 10 that
+  healing needs ran higher than intended. Onyxia's hidden enrage went 10 to 12 minutes on Dec 10 (hotfix data, not a
+  post); she is tauntable and has no fire immunity in Forever (Warcraft Tavern). No Raid Finder: raids form in the
+  group listing (playstyle tags Learning, Relaxed, Competitive, Carry Offered). Sources disagree on the Barrow Deeps
+  boss count (8, or 9 with Umbrinoth on Icy Veins) and on whether Kathris is her own Hyjal boss or Gharalis's second
+  half. The owner's guide: "Raid readiness for a fresh 60 Holy priest" (project document, Dec 14).
 - **Dec 6-13 news (checked Dec 13, 2026, weekly research).** Raids opened Dec 9 as announced. Onyxia is retuned
   up for Forever's player power and her Deep Breath changed (Icy Veins, Dec 9, citing two designers; no fire
   resistance number published). Lead designer Aggrend, Dec 10: launch night "likely overshot a bit"; nerfs to follow
