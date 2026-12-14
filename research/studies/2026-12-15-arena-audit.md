@@ -163,3 +163,97 @@ so the paper record since riding is empty. The odds check (`state/wagers.json`):
 
 `state/wagers.json` and the dashboard files quoted above came from `wowgold run --no-collect --no-alerts --force` on
 a second copy (`WOWGOLD_DATA`, `WOWGOLD_CACHE`, `WOWGOLD_SITE_OUT` pointed at scratch directories).
+
+## Ready for a yes (Dec 14, evening)
+
+P1 to P4 are built. Each is one settings line away, and each is off until he adds that line. With none of the lines
+the code does exactly what it did before. The proof is a run of `wowgold run --no-collect --no-alerts --force` on a
+copy of the data branch (Dec 14, 12:21 UTC), with the clock fixed at 12:30 UTC and `PYTHONHASHSEED=0`, by the code
+before and after the change. Every file of the data copy and of the dashboard came out byte for byte the same. The
+only exceptions are the fields that are wall clock in any run: the inventory's `updated` stamp and the step timings
+in `state/health.json` and `summary.json`. Two runs of the old code differ in those same fields. `wowgold selftest`
+passes the same test: its 111 files are equal, and the gzip files match once unpacked (a gzip header carries the time
+it was written). Tests: `tests/test_audit_switches.py`.
+
+The numbers below come from the same copy and clock, with one line added at a time (in memory; `config/settings.yaml`
+was not touched). Today, with none of them: 5g 63s of the 5g chest is counted "in wagers" (the data has moved since the
+morning: all 30 Mageweave read held again), so 0 is free and none of the 19 cards has a stake.
+
+**P1. Only a placed card is play money.** Add under `capital:`
+
+    link: placed_only            # default: window (any purchase a card named in the 72 hours before it)
+
+A purchase is a wager only when a Place decision matches it (`ledger/wager_decisions.jsonl`). Both the addon's
+Place and the ✅ on Discord write there, through the inbox. The match uses the existing window: the click from 72
+hours before the purchase to a day after it. The first two cards' terms come from `ledger/placed_terms.yaml`. Any
+other purchase is a plain purchase (`ledger.recent_purchases`): it is shown with what he paid and never sold below it.
+The buys of one placed card are one wager (`wager_id`). Each row carries the wager's total and what it took over
+`max_per_bet_gold`, and the plain words say "One wager of N buys, X in all: Y over the 1g a wager may take."
+What it changes today:
+- The book goes from 28 rows to 2, the two cards he placed on Nov 28 (eggs and shells, both settled; history now
+  reads them 48s 46c and 1g 30s over the 1g cap). The feathers (20, 3g 69s), the Mageweave (30, 1g 38s), the 20 writs
+  (55s 34c), the Scroll of Intellect III and the Filet of Redgill become plain purchases.
+- In wagers: 5g 63s becomes 0, and free goes from 0 to 5g. This is more than the 4g 45s the proposal above
+  estimated: the writs had no placed card either, so they leave the chest too.
+- Today's cards take 2g 50s 13c on 5 cards: Fermenter x9 (82s 53c), Goldthorn Tea x50 (85s 50c), Torn Bear Pelt x17
+  (42s 50c), Pyrite x4 (20s 40c), Stranglevine x6 (19s 20c).
+- The sell list stops saying "target reached, list at 23s" for the feathers, because no card of his has a target on
+  them. They show as bought on Dec 13 for 18s 50c each, with posting today netting 21s 85c each. The writs stop
+  reading "a merchant pays 1c"; they show at what he paid (2s 64c each).
+
+**P2. The reset's guards in the stake code.** Add under `capital: play_money:` any of these lines. Each one is its
+own switch, and an absent one is no guard:
+
+    guards:
+      no_kinds: [wild-reset]     # no stake on a long shot on a thin book
+      min_daily_sold: 5          # no stake on a good with fewer measured sales a day (an estimate counts as none)
+      max_entry_over_median: 1.5 # no stake when the entry is over 1.5x the 7-day median lowest listing
+      max_entry_over_craft: 1.0  # no stake when the entry is over what its materials cost (cheapest priced recipe)
+
+A guarded card keeps its odds and its paper trade. Its stake is 0 and it says why: "no stake: buying at 9s 17c is
+over the 9s 2c its materials cost to make" (`card.guard`, `headline`). On today's 19 cards:
+- `no_kinds: [wild-reset]`: Waylaid Crate: Expert Ingots.
+- `max_entry_over_craft: 1.0`: Fermenter (9s 17c against 9s 2c to make) and Goldthorn Tea (1s 71c against 1s 48c).
+- `min_daily_sold: 5`: none. Every card's good has at least 5 measured sales a day.
+- `max_entry_over_median: 1.5`: none. The highest ratio is Pyrite at 1.1x (5s 10c against a median of 4s 64c). The
+  cards that rose 50%+ in a week (Small Egg, Fel Leather, Dense Stone, Bauxite) enter at or under their median:
+  the scout cards wait for their "buy below" price, and Bauxite's 7s 4c entry is 1.01x. The guard reads the card's
+  entry, not the week's rise. If he wants the weekly rise itself ruled out, that is a different rule; say so and it
+  is a fifth line.
+- With the chest spent today, no stake changes. With P1 as well, the 2g 50s moves: Fermenter and Goldthorn Tea drop
+  out, and 2g 53s 92c goes to 8 cards (Torn Bear Pelt x20 50s, Small Furry Paw x40 49s 20c, Vibrant Plume x5 47s 20c,
+  Stranglevine x7 22s 40c, Rosecap x4 21s 84c, Pitchblende x2 21s 76c, Bauxite x3 21s 12c, Pyrite x4 20s 40c).
+
+**P3. What he paid beside the card's limit.** Add under `capital: play_money:`
+
+    show_limit: true
+
+Every linked purchase gets the card's "buy at X or less" (`card_limit`). That is the terms at his click for a card he
+placed, else the card's paper trade. The book shows `limit` and `over_limit` (a percentage), and the plain words say
+", N% over the card's limit of X". Today: feathers 13% and 46% over 14s 27c, Mageweave 107% over 2s 22c, the 20 writs
+116% to 470% over 61c, and Scroll of Intellect III 4% over 2s 79c. The eggs, shells and Filet were bought within
+their limits. With P1 on, only the eggs and shells remain, both within.
+
+**P4. The weekly scoreboard.** Add under `capital: play_money:`
+
+    scoreboard: true             # or {since: 2026-11-28}; default since the day play money reopened (riding, Dec 12)
+
+`plan.json` gets `wager_scoreboard`: one row per wager and week (weeks start at 10:00 UTC from `since`). Each row has
+what was put in, the units sold, the realized result from the mail (after the cut, deposits out), and "doing
+nothing" (0: unspent play money keeps its gold) beside it. Below it, apart, is what is still held at today's lowest
+listing after the cut. `ledger.scoreboard_words` gives the plain lines. Today: "Week of Dec 12: realized +0c, 3g 69s
+put in; doing nothing: +0c." Still held: +15s 19c, not realized. From Nov 28 the weeks read +1g 5s (eggs +1g 92s,
+shells -87s 50c), then +6s 37c (scroll), then 0. In all that is +1g 11s 65c, the same as the book's realized results.
+Mageweave's +1s 98c from this morning is gone. He holds 30 or more Mageweave again (he gathers it too), and held
+units go to an item's oldest wager first, so the book reads the wager as all held. That is the book's existing rule,
+unchanged here. With P1 on, the week since riding is empty: no card was placed.
+
+**What the dashboard and Discord still need** (not changed here: `site/` and the Discord files are another
+session's):
+- `site/app.js`, `wagerCard`: "No stake today." should read `c.guard.why` when a card has one.
+- `myWagerCard` should show `over_limit`/`limit` and `over_cap`/`wager_cost` (the same words as `ledger.limit_words`
+  and `cap_words`).
+- `viewBets` should render `plan.wager_scoreboard`: a table of weeks by wager, with a "doing nothing" column.
+- `discord_bot.cmd_wagers` should append `ledger.scoreboard_words(plan["wager_scoreboard"], fmt, signed)` under
+  "Your wagers". Its card lines could carry the guard's reason the same way.
+- The addon (`site.addon_mine` and `addon_wagers`) carries none of the new fields yet.
