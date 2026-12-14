@@ -59,6 +59,7 @@ import pandas as pd
 import yaml
 
 from . import call_record, character, favor, hold_sell, income60, shopping
+from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -234,7 +235,9 @@ def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
     span = (pts[-1][0] - pts[0][0]).days if len(pts) >= 2 else 0
     if span < MIN_PACE_DAYS:
         return None
-    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1]}
+    xp_day = (xp_mod.total(int(pts[-1][1]), 0.5) - xp_mod.total(int(pts[0][1]), 0.5)) / span
+    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1],
+            "xp_day": xp_day}
 
 
 def reach_day(start: date, have: float, goal: float, per_day: float | None, kit: float | None = None,
@@ -380,10 +383,25 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         if r["level"] is not None and r["level"] >= LEVEL_CAP:
             r["level_eta"][w] = lvl[-1][0]
         elif p and p["per_day"] > 0 and r["level"] is not None:
-            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil((LEVEL_CAP - r["level"]) / p["per_day"]))
+            # counted in XP (wowgold.xp): the levels ahead are bigger than the ones the pace was measured on
+            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil(
+                xp_mod.left(r["level"], 0.5, LEVEL_CAP) / p["xp_day"]))
         else:
             r["level_eta"][w] = None
     inv = store.read_json("ledger/inventory.json", {}) or {}
+    # the leveling bar's own count (plan.leveling_status): XP left at the hours a week he plays, his recent pace
+    # beside it, so the page, Discord and the bar say the same date
+    from . import ledger as ledger_mod
+    from . import plan as plan_mod
+    lv_cfg = settings.get("capital.goals.leveling", {}) or {}
+    name, char = plan_mod.leveling_char(inv)
+    try:
+        samples = plan_mod.xp_samples(ledger_mod.load_income(store, "progress"), name)
+    except Exception:  # noqa: BLE001  a damaged log only loses his own rate, never the page
+        samples = []
+    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl],
+                                             datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12),
+                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
     r["chars"] = professions(inv)
     r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
     r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
@@ -682,8 +700,21 @@ def render(r: dict) -> str:
     lp = [f"{w} days {r['level_pace'][w]['per_day']:.2f}/day" if r["level_pace"][w] else f"{w} days {UNKNOWN}"
           for w in PACE_WINDOWS]
     eta = r["level_eta"]
-    a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
-      f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day).")
+    lv = r.get("leveling") or {}
+    hrs = lv.get("hours")
+    if hrs and lv.get("eta") and lv.get("basis") == "hours":
+        late, mid, early = (date.fromisoformat(x) for x in hrs["dates"])
+        lo, _m, hi = hrs["week"]
+        rate = "his own" if hrs["rate"] == "measured" else "a guide's, until his XP samples sync"
+        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
+          f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
+          f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
+          + (f"{say_short(date.fromisoformat(lv['history']['eta']))} ({lv['history']['window']} days), "
+             if (lv.get("history") or {}).get("eta") else "")
+          + f"{say_short(eta.get(7))} (7 days) to {say_short(eta.get(21))} (21 days), counted in XP.")
+    else:
+        a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
+          f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day), counted in XP.")
     if r["chars"]:
         for i, ch in enumerate(r["chars"][:2]):
             who = "Main" if i == 0 else "Alt"

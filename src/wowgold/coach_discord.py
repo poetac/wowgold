@@ -262,8 +262,16 @@ def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> d
         m += f", {coach.say(at60)} at {coach.AT60_INCOME_G:.0f}g a day at 60." if isinstance(at60, date) else ("." if m else "")
         L.append(f"**Gold** {g(gold)}{pace}.{m}")
     if r.get("level") is not None:
+        lv = r.get("leveling") or {}
         eta = (r.get("level_eta") or {}).get(7)
-        L.append(f"**Level** {r['level']}" + (f", 60 around {coach.say(eta)} at this week's pace." if eta else "."))
+        if lv.get("eta") and lv.get("basis") == "hours":
+            late, mid, early = lv["hours"]["dates"]
+            L.append(f"**Level** {r['level']}, 60 around {coach.say(date.fromisoformat(mid))} at "
+                     f"{lv['hours']['week'][1]:g} hours a week ({coach.say(date.fromisoformat(early))} to "
+                     f"{coach.say(date.fromisoformat(late))})" +
+                     (f"; {coach.say(eta)} at this week's pace." if eta else "."))
+        else:
+            L.append(f"**Level** {r['level']}" + (f", 60 around {coach.say(eta)} at this week's pace." if eta else "."))
     steps = []
     tl = training_level(r.get("level"))
     if tl is not None and r.get("level") is not None and r["level"] - tl <= 1:
