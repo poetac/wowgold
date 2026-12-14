@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from . import calibrate as _cal
+from . import kind_odds
 from .money import fmt
 
 N_PATHS = 2000
@@ -812,7 +813,7 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
           capital: dict, records: dict, trusted: dict[int, int], extra: list[dict] | None = None,
           fc_summary: pd.DataFrame | None = None, exclude: set[int] | None = None, out: dict | None = None,
           held: dict[int, dict] | None = None, skipped: set[str] | None = None,
-          craft_costs: dict[int, int] | None = None) -> list[dict]:
+          craft_costs: dict[int, int] | None = None, kind_fit: dict | None = None) -> list[dict]:
     """Wager cards for the suggested bets (and any extra ones: scout wagers, hired Gladiators), sized from the War
     Chest. Sorted: staked wagers by expected gold, then the rest. Snipes (one-off cheap listings) are left out:
     they're bargains to grab at the AH, not wagers. `exclude`: items you gather yourself (farm them, don't buy them).
@@ -821,8 +822,13 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
     `out` receives the War Chest's joint risk (all staked cards on the same simulated weeks, without the ones he
     skipped: `skipped`, from `skipped_keys`) and the simulation clock the cards were made with (`clock`: the odds
     check grades that clock's cards). `craft_costs` ({item: cost to make one}) feed the craft-cost guard
-    (capital.play_money.guards, `stake_guards`)."""
+    (capital.play_money.guards, `stake_guards`). `kind_fit` (kind_odds.fit, on the paper record so far): each card's
+    chance recalibrated for its kind and capped, with the fill haircut on its profit, before the stakes are sized
+    (settings wagers.kind_odds; research/studies/2026-12-14-card-odds.md). None: the simulation's chances as they are."""
     pm = settings.get("capital.play_money", {}) or {}
+    ko = kind_odds.settings_of(settings)
+    if not ko.get("enabled"):
+        kind_fit = None
     max_per_bet = int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000)
     budget = int(float(pm.get("budget_gold", 5)) * 10_000)
     wild_cap = int(budget * float(pm.get("max_wild_fraction", 0.25)))
@@ -847,9 +853,13 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
                           hourly_noise=hnoise)
         if c and not c["snipe"]:
             c["_unit"] = _cal.calibrated_unit(c["_unit"], c)   # calibrated chances; the raw ones go to c["model"]
+            if kind_fit:
+                c["_unit"] = kind_odds.apply(c["_unit"], c, kind_fit, ko)   # honest per kind (raw in c["model"])
             reach = c.pop("_reach", None)                      # the holder's chance, through the same maps
             if isinstance(reach, dict):
                 reach = _cal.calibrated_unit(reach, {k: c.get(k) for k in ("class", "horizon", "target", "entry", "clock")})["p_hit"]
+            if reach is not None and kind_fit:
+                reach = kind_odds.chance(float(reach), str(c.get("kind")), kind_fit, float(ko["cap"]))
             if reach is not None:
                 c["p_reach"] = round(float(reach), 3)
             _cal.mark_untested(c, _MODEL)                      # past the graded horizon: the odds say so
@@ -1080,6 +1090,9 @@ def odds_rows(cards: list[dict], day: str) -> list[dict]:
              # which simulation made these chances (a card carries `clock` only when the hourly one did): the odds
              # check grades one clock at a time
              "clock": c["clock"] if c.get("clock") in SIM_CLOCKS else "daily"}
+        raw = ((c.get("model") or {}).get("kind_odds") or {}).get("p_hit")
+        if raw is not None:
+            r["p_raw"] = raw       # the simulation's chance before kind_odds: what the per-kind map is fitted on
         if c.get("decision"):
             r["decision"] = c["decision"]
         out.append(r)
