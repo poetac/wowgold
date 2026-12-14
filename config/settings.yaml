@@ -191,6 +191,15 @@ anomalies:
   index_move: 0.08            # market index moved more than 8% in 24h
   realert_hours: 12
 
+# The coach on Discord (owner, Dec 14: "as active as it can be useful ... happy with hourly updates if they were
+# actually valuable"): a daily card and hourly callouts, each with one thing to do (src/wowgold/coach_discord.py).
+coach:
+  discord: true               # false: the coach stays on its page (wowgold coach) only
+  discord_hour: 8             # local hour of the daily coach card (the morning brief is at 7)
+  discord_check_minutes: 55   # callouts are checked at most this often; each state is sent once
+  discord_max_per_check: 4    # callouts a check; the rest wait for the next one
+  held_min_copper: 5000       # a good he holds is called out to sell when he holds this much of it (50s)
+
 alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret
   # The floor (owner, Dec 4, 2026, decision card): an alert reaches his phone and the Quest Log's headlines only if it

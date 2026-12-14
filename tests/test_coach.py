@@ -92,7 +92,8 @@ def test_numbers_and_no_callouts(tmp_path, monkeypatch):
     assert r["pace"][7]["skipped"] == 20_000 - 300_000
     assert abs(r["pace"][21]["per_day"] - 20_000 * 11 / 12) < 1e-6
     assert r["level"] == 44 and abs(r["level_pace"][21]["per_day"] - 0.5) < 1e-9
-    assert r["level_eta"][21] == date(2026, 12, 13) + timedelta(days=32)
+    # counted in XP (Dec 14): 0.5 levels a day in the 30s-40s is 52 days to 60, not the straight line's 32
+    assert r["level_eta"][21] == date(2026, 12, 13) + timedelta(days=52)
     assert r["price_day"] == "2026-12-12"
     assert r["kit_core"] == 8 * 20_000 + 4 * 10_000 and r["kit_extra"] == 4 * 5_000
     assert r["kit_range"]["lo_h"] == 114 and r["kit_range"]["hi"] == 2 * r["kit_core"]

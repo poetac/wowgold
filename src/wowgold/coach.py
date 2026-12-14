@@ -42,6 +42,7 @@ import pandas as pd
 import yaml
 
 from . import hold_sell, shopping
+from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -172,7 +173,9 @@ def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
     span = (pts[-1][0] - pts[0][0]).days if len(pts) >= 2 else 0
     if span < MIN_PACE_DAYS:
         return None
-    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1]}
+    xp_day = (xp_mod.total(int(pts[-1][1]), 0.5) - xp_mod.total(int(pts[0][1]), 0.5)) / span
+    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1],
+            "xp_day": xp_day}
 
 
 def reach_day(start: date, have: float, goal: float, per_day: float | None, kit: float | None = None,
@@ -316,7 +319,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         if r["level"] is not None and r["level"] >= LEVEL_CAP:
             r["level_eta"][w] = lvl[-1][0]
         elif p and p["per_day"] > 0 and r["level"] is not None:
-            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil((LEVEL_CAP - r["level"]) / p["per_day"]))
+            # counted in XP (wowgold.xp): the levels ahead are bigger than the ones the pace was measured on
+            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil(
+                xp_mod.left(r["level"], 0.5, LEVEL_CAP) / p["xp_day"]))
         else:
             r["level_eta"][w] = None
     inv = store.read_json("ledger/inventory.json", {}) or {}

@@ -1143,6 +1143,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **This replaces** the reset's goal 1 (riding, met Dec 12) and its goal 2's "at a pace he enjoys": leveling is now
   the first goal with a date. The Nov 28 decisions stand (long-term edge is the point; mount first, met for riding).
 
+## 2026-12-14: the coach on Discord, judged by value per message (owner: "as active as it can be useful")
+- **His words**: "I want discord as active as it can be useful. I'd be happy with hourly updates if they were
+  actually valuable." The bar is value per message, not quiet.
+- **What goes out**: one coach card a day (8 am Phoenix) and callouts checked hourly, each sent once when its state
+  changes, each with a **Do:** line and the gold or healing rank at stake. No message repeats a state; an hour with
+  no change sends nothing. Market alerts keep their floors (Dec 4-5) and are unchanged.
+- **Two tables the coach page did not carry**: the priest's trainer ranks 46 to 60 (method.gg, Forever prices; the
+  ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
+  Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
+
 ## Dec 14, 2026: the level date is counted in XP and the hours he plays
 - **Why**: the meter of Dec 13 read levels a day over 10 days, so every level counted the same; levels in the 50s
   take up to 2.3x the XP of level 40 (Forever keeps Classic's table), and the straight line promised dates the last
@@ -1154,4 +1164,3 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Result**: about 45 hours of play from late 46; 60 about Dec 22-25 at 30-40 hours a week, before the raid week of
   Jan 12. The route and the chains to start on the way are in docs/notes/leveling-46-60-2026-12-14.md.
 - **Within the pause**: it changes the existing meter; `xp.py` is its table and arithmetic, not a new screen.
-
