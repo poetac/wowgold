@@ -204,12 +204,12 @@ def _content(root: Path) -> dict:
 
 
 def test_the_default_changes_no_byte_and_a_v3_shadow_only_adds_its_own(monkeypatch):
-    """settings.yaml as it is (v2 live, shadow v2: the shadow names the live engine) writes exactly what shadow off
+    """A shadow that names the live engine (v2 live, shadow v2, as settings.yaml was before Dec 14) writes exactly what shadow off
     writes; `forecast.shadow: v3` adds its own log and state files and the scorecard's shadow line, and changes no
     live byte; a v3 that raises inside the whole run leaves no step error and the same live files."""
     runs = {}
     try:
-        for name, shadow, fail in (("default", None, False), ("off", False, False), ("v3", "v3", False),
+        for name, shadow, fail in (("default", "v2", False), ("off", False, False), ("v3", "v3", False),
                                    ("v3_down", "v3", True)):
             runs[name] = _selftest(monkeypatch, shadow, fail)
         content = {k: _content(root) for k, (root, _) in runs.items()}

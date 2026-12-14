@@ -87,6 +87,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, late morning: the owner's yes to every pending finding (41), applied
+- Research updates 20261214-0320, -0945, -1257, -1454 and -1514 applied (docs/DECISIONS.md lists what changed):
+  the raid unlock's priors now follow Dec 9 as measured, lifecycle drifts slow to a floor, cost push is on, the
+  calendar carries the December hotfixes and shocks, and v3 runs as the shadow from the next collect. Three tests
+  that pinned the old shadow setting now pin it explicitly. Still pending: 20261213-1946 and 20261214-1711.
+
 ### Dec 14, late morning: round 17, v3 ready to shadow; how prices meet a new raid tier
 - **v3 shadow readiness (research/studies/2026-12-14-v3-shadow-readiness.md): ready.** Under a second a run, about
   3.5 MB a day of logs; nothing he sees changes but the Research page's shadow card. No look-ahead in the live path.

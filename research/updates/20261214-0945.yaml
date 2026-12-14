@@ -51,8 +51,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261214-0945-01
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - type: tag_drift
     title: 'raid_consumable: prices ran -10% a week off the priors'
     summary: 'Over 12 market days on the seven houses, 170 goods tagged raid_consumable moved -2.9% a week against the market
@@ -103,8 +104,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261214-0945-02
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: 'Calendar: the fourth class in the Dec 15 tuning is the Priest (Penance +100%, Power Word: Shield 60% cheaper with
       Soul Warding)'
     summary: "Blizzard's post \"Class Tuning Incoming - December 15\" (Kaivax, Dec 12) buffs the healing of three classes
@@ -136,8 +138,9 @@ findings:
           to 60%, Penance base healing +100%, Power Infusion also on the Priest and on Power Word: Shield. Small: healer mana
           potions, warrior Strength and Agility elixirs.'
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-03
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: 'Moving gold to the alt: by mail only, never through an overpriced auction (economy holds are being reported)'
     summary: "A player thread of Dec 11 on Blizzard's forums reports a Temporary Economy Hold (trade, mail and auction house
       locked until Dec 14) after moving 25g to a relative by buying a cheap item at an inflated price on the auction house;
@@ -162,8 +165,9 @@ findings:
         text: move gold between his own characters by mail, never by an overpriced auction (economy hold risk); buyouts,
           not bids (bid refunds reported lost, Dec 2026)
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-04
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: 'Raid unlock timing: the run-up starts about 10 days out, peaks on the unlock night, and the spike is over in 3
       days'
     summary: "On all seven houses the raid consumables of the Dec 9 unlock rose from about day -7 (the kit +23% against the
@@ -299,8 +303,9 @@ findings:
         value: 3
         old: 21
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-05
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: 'Raid unlock size: healer consumables ran about +60%, not the +32% the prior expects (a lean, not a correction)'
     summary: "Against the control, the healer goods (19 a house: mana potions, Mageblood, Cleric's Elixir, Sage's Tea, mana
       oils) peaked at +68% (90% interval with the design effect +46% to +94%; above +26% on 7 of 7 houses) and fitted a runup
@@ -324,8 +329,9 @@ findings:
         value: 0.37
         old: 0.28
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-06
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: Fire resistance was front-run and gone by day 3; the minor resistances ran +100% to +200% and kept half
     summary: "Greater Fire Protection Potion was +29% a week before the unlock (day -7, 7 houses), +25% on the day and +1%
       by day 2: the Onyxia stock was built early and sold into, as patterns.md 4 says stockpilers do. The resist_fire tag
@@ -458,8 +464,9 @@ findings:
           sd: 0.3
           confidence: 0.2
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-07
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: Pre-raid BoE gear fell about a third at the unlock instead of getting a last bump
     summary: "The 89 pre_raid_bis goods a house (gear, one listing at a time) never rose: they were already slipping a week
       before the unlock (their highest day was day -7 on 7 of 7 houses) and were 34% below the control on day 3 (fit -0.34,
@@ -498,8 +505,9 @@ findings:
           sd: 0.2
           confidence: 0.3
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-08
+    decided_at: '2026-12-14T17:34:49.862162+00:00'
   - title: 'Crafting and gathering tags at the unlock: herbs ran far above their prior, endgame crafting kept nothing, elementals
       fell'
     summary: "farm_herb (39 herbs a house) peaked +69% on day 0 (+53% to +86%; houses 0.32 correlated, so about 2.4 effective
@@ -608,5 +616,6 @@ findings:
         value: 7
         old: 28
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0945-09
+    decided_at: '2026-12-14T17:34:49.862162+00:00'

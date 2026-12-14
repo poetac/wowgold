@@ -51,8 +51,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261214-0320-01
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - type: tag_drift
     title: 'raid_consumable: prices ran -10% a week off the priors'
     summary: 'Over 12 market days on the seven houses, 170 goods tagged raid_consumable moved -2.9% a week against the market
@@ -103,8 +104,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261214-0320-02
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: the raid items update of Dec 14 (raid drops reworked; raiders were told to keep their drops until then)'
     summary: "Blizzard's blue post of Dec 12 (\"Raid Items Update Incoming\") says a hotfix on Monday Dec 14 reworks most
       raid drops: the first half of each raid gets more useful stats, the second half modest item-level increases, and raiders
@@ -138,8 +140,9 @@ findings:
             Malleable Essence of Nature). Better raid drops may lower demand for pre-raid BoE gear.
           source: https://www.wowhead.com/blue-tracker/topic/us/wow-forever-raid-items-update-incoming-2447823
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-03
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: the Dec 8 cut in the reagents of 191 reputation recipes (-25% in all; Cerulean Dye -44%, Golden Pearl
       -84%)'
     summary: "The Dec 8 hotfix list says the crafting costs of the reputation (Merchant's Favor) recipes were \"significantly
@@ -180,8 +183,9 @@ findings:
             the Dec 9 raids. Same day: writs one-time, two new Merchant's Favor quests."
           source: https://worldofwarcraft.blizzard.com/news/24315281
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-04
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: class tuning at the Dec 15 reset (Holy Paladin, Restoration Shaman, Warrior and one more)'
     summary: "Blizzard's forum post \"Class Tuning Incoming: December 15\" announces buffs for four classes at Tuesday's reset.
       Little for the market: healer mana potions and warrior Strength and Agility elixirs could see a small shift in demand.
@@ -205,8 +209,9 @@ findings:
             Strength and Agility elixirs).'
           source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-05
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: the Dec 9 hotfix (Deflection enchants +5 Defense, world buffs in every capital, Darkmoon decks working)'
     summary: The Dec 9 hotfix made Enchant Bracer - Lesser Deflection and Enchant Necklace - Deflection give +5 Defense 
       (was +2), let world buffs apply in all capitals, and made the Darkmoon Faire decks operational. It lands on the 
@@ -231,8 +236,9 @@ findings:
           source: 
             https://www.warcrafttavern.com/forever/news/world-buffs-in-all-cities-wow-forever-hotfixes-for-december-9/
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-06
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: "Calendar: Harvest Festival, Hallow's End and Winter Veil of 2027 from the client's holiday table"
     summary: "Forever's client holiday table, read by fan sites (talentsforever, zockify, foreverdb; grade B), lists Harvest
       Festival Sep 11-18, 2027, Hallow's End Oct 18 - Nov 2, 2027 (the first in Forever: 2026's ended before launch) and Winter
@@ -287,8 +293,9 @@ findings:
             Bounty are absent from the table."
           source: https://foreverdb.net/events/feast-of-winter-veil
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-07
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: the summer 2027 update could come as late as Aug 4; widen its window from 45 to 60 days'
     summary: "The summer event sits on Jul 14 (+-45 days). Blizzard's 17-week cadence gives two readings: counted from the
       spring update (Mar 3) the summer update lands about Jun 30, counted from the spring raids (Apr 7) its raids land about
@@ -314,8 +321,9 @@ findings:
           likely Molten Core (Blizzard, Oct 22: MC \"will have new mechanics\"; not confirmed for this update). The profession
           and Legacy updates in it are the largest recipe and material risk of the year."
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-08
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: a third 2027 raid tier in late autumn (about Dec 1, 2027) if the cadence holds'
     summary: Blizzard (Zierhut to IGN, reported by Icy Veins Oct 29; grade B) plans three raid tiers and PvP seasons in 
       2027; the third would come in late autumn "if the cadence holds". 17 weeks after the summer raids (about Aug 4) is
@@ -341,8 +349,9 @@ findings:
             holds". Day estimated: 17 weeks after the summer raids (about Aug 4). Nothing about its content is known.'
           source: https://www.icy-veins.com/wow-forever/news/three-new-raid-tiers-and-pvp-seasons-planned-for-2027/
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-09
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Calendar: note the pirate-themed 10-player raid on the spring raids'
     summary: On Dec 3 (Forever podcast Ep. 9) Blizzard showed early footage of a pirate-themed 10-player raid (grade A 
       that it exists). That it is one of the spring raids is Warcraft Tavern's guess, not Blizzard's (grade C). 
@@ -364,8 +373,9 @@ findings:
           event (about Mar 3). Dec 3 (podcast Ep. 9): early footage of a pirate-themed 10-player raid; that it is a spring
           raid is Warcraft Tavern's guess, not Blizzard's."
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-10
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'Track the Winter Veil outfits: Red and Green Winter Clothes and Winter Boots'
     summary: "Winter Veil (from Dec 15) brings three crafted outfits whose recipes exist in Forever's tables: Red and Green
       Winter Clothes (Tailoring: 4 Bolt of Runecloth, 1 Bolt of Woolen Cloth, 2 Red or Green Dye, 1 Rune Thread) and Winter
@@ -394,8 +404,9 @@ findings:
         line: 'Winter Boots | | Winter Veil outfit; Leatherworking: 4 Rugged Leather, 1 Copper Bar, 1 Bolt of Woolen Cloth,
           1 Rune Thread (pattern binds on pickup)'
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-11
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'The epic mount goal is 900g, not 1,100g: Journeyman Riding includes the first epic mount, 10% off at Honored'
     summary: "capital.reserve_goals.riding60 says 1,100g for \"Journeyman riding + epic mount\". Forever's Journeyman Riding
       is 1,000g with the first epic mount included (a follow-up quest at the mount vendor), 900g at Honored with Undercity
@@ -415,8 +426,9 @@ findings:
         text: "Owner's rule: set config/settings.yaml capital.reserve_goals riding60 gold 1100 to 900 (Journeyman Riding with
           the first epic mount, Honored with Undercity) by hand on his yes; research apply cannot touch reserve goals."
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-12
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: "raid_consumable after week 8: drift -1% a week to -0.5% (softened from the analogs' 0%)"
     summary: 'Past servers (analogs.md pattern 3, grade B for the shape, C for the size) show raid consumables peaking in
       the run-up to a tier and drifting slowly between tiers, not falling 35% over 44 weeks as late -0.01 implies; the analogs
@@ -444,8 +456,9 @@ findings:
         value: -0.005
         old: -0.01
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-13
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'New event type phase_announcement: an announced raid or phase bids raid herbs and consumables up over two weeks'
     summary: "Past servers (analogs.md pattern 7, grade B) moved raid inputs more at the announcement than at the unlock:
       Classic's BWL announcement doubled Dreamfoil and Elemental Fire within days and took Black Lotus up 70-110% (log 0.3
@@ -510,8 +523,9 @@ findings:
               confidence: 0.2
         old:
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-14
+    decided_at: '2026-12-14T17:34:48.395867+00:00'
   - title: 'endgame_crafting gets a drift: -3% a week until week 12, then -0.5% (our data agrees)'
     summary: "Past servers (analogs.md pattern 4, grade B) show level-60 raw materials (Runecloth, Thorium, Rugged Leather,
       Arcane Crystal) falling 35-65% once level-60 supply builds, then drifting slowly. endgame_crafting has no drift today
@@ -548,5 +562,6 @@ findings:
           switch_weeks_after_launch: 12
         old:
     type: external
-    status: pending
+    status: accepted
     id: R20261214-0320-15
+    decided_at: '2026-12-14T17:34:48.395867+00:00'

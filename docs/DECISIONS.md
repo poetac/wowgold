@@ -1172,3 +1172,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
   recipes onto his alt).
 - **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
+
+## 2026-12-14: the owner accepted every pending finding of this thread's five research updates (41)
+- **His words**: "accept the findings" (project chat), confirmed on a decision card: "Apply all 41 findings".
+  Updates 20261214-0320, -0945, -1257, -1454 and -1514, applied with `wowgold research apply` and logged in
+  research/decisions.jsonl. Dec 13's update 20261213-1946 (another session's) and 20261214-1711 (phase unlocks, made
+  after his answer) stay pending.
+- **What changed**: the raid unlock's timing and sizes (run-up 10 days out, peak on the night, 3-day decay; healers
+  +37%; the four unannounced resistances +35%; pre-raid gear down a fifth), herbs at the unlock, a
+  `phase_announcement` event type, lifecycle drifts (pre_raid_bis -6% a week to week 13 then 0; cooldown_product -3%
+  to week 13 then 0; raid_consumable 0 then -0.5%; endgame_crafting -3% to week 12 then -0.5%), cost push on (beta
+  0.107), the calendar's hotfixes, market shocks, class tuning and 2027 holidays and tiers, new goods tracked, and
+  `forecast.shadow: v3`. The two drift findings that turn a number into an {early, late} mapping were refused by
+  apply's type guard and written by hand with the same values (logged).
