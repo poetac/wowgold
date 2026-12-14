@@ -206,5 +206,6 @@ def test_the_selftest_with_the_shadow_off_never_runs_v2(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     from wowgold.selftest import main
     assert main() == 0
-    assert models == ["legacy"] and seen["ctx"].fc_points_shadow is None
+    # The main call and, when the simulated market lists a shopping-list good, the shopping step's call: legacy only
+    assert models and set(models) == {"legacy"} and seen["ctx"].fc_points_shadow is None
     assert "forecast_shadow" not in seen["ctx"].health
