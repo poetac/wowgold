@@ -4,323 +4,332 @@ created: '2026-12-14T14:54:44.242929+00:00'
 trigger: session
 data_as_of: '2026-12-14T11:29:00+00:00'
 findings:
-- title: 'Step-aware forecaster: 2-4% better than no change, 10-13% worse than v2/v3; not added. Keep v2 live and v3 as the
-    shadow'
-  summary: 'The lifecycle study found that prices move in steps and that no change was the best long-run shape for most baskets.
-    A forecaster built on that (the level since each good''s last detected shift, half way to no change; a band from the regime''s
-    noise plus a step arriving at the house''s own step rate, raised 3x over a scheduled event''s days) was raced against
-    no change, legacy, v2 and v3 on all seven houses at +1, +3, +7 and +14 days. It failed the rule set before the test: on
-    the test split (houses 114, 117, 120, 124, targets to Dec 7) its WIS was 1.023, 0.991 and 0.981 of no change''s at +1,
-    +3 and +7 days, no interval clear of zero, and its band held 63%, 72% and 56% (80% wanted). On the held-out final week
-    (Dec 8-13, the raid unlock and two hotfixes) it was 0.979, 0.963 and 0.966 of no change, inside 74-79%. v2 and v3 beat
-    no change by far more in both: v3 0.854, 0.871, 0.872 on test and 0.845, 0.853, 0.923 on the final week, at 76-82% inside
-    (v3 on every house; v2 and v3 on every target day of the final week). So the lifecycle study''s "no change was best" holds
-    for baskets over weeks against drift shapes. It does not make no change, or a level-since-the-last-step, a better 1-14
-    day forecast than the engines already running. One lead: the calendar bump took the step engine''s +1-day coverage in
-    the raid week from 63% to 74% at no cost in WIS. That is one event; worth re-checking at Winter Veil before it becomes
-    a v3 option. Accepting records this reading and changes nothing; ignoring changes nothing.'
-  evidence:
-    script: research/studies/step_engine.py --stage final
-    houses:
-    - 114
-    - 111
-    - 113
-    - 116
-    - 117
-    - 120
-    - 124
-    origins_per_house: 16
-    test_wis_ratio_to_no_change:
-      step:
-        h1: 1.023
-        h3: 0.991
-        h7: 0.981
-      v2:
-        h1: 0.872
-        h3: 0.88
-        h7: 0.871
-      v3:
-        h1: 0.854
-        h3: 0.871
-        h7: 0.872
-      legacy:
-        h1: 0.998
-        h3: 0.987
-        h7: 0.918
-    test_inside:
-      step:
-        h1: 0.63
-        h3: 0.72
-        h7: 0.56
-      no_change:
-        h1: 0.82
-        h3: 0.84
-        h7: 0.94
-      v3:
-        h1: 0.82
-        h3: 0.82
-        h7: 0.81
-    test_step_minus_no_change_90pct:
-      h1:
-      - -0.0167
-      - 0.028
-      h3:
-      - -0.0524
-      - 0.0475
-      h7: one block
-    final_week_wis_ratio_to_no_change:
-      step:
-        h1: 0.979
-        h3: 0.963
-        h7: 0.966
-        h14: 0.956
-      v3:
-        h1: 0.845
-        h3: 0.853
-        h7: 0.923
-        h14: 0.84
-    final_week_inside:
-      step:
-        h1: 0.74
-        h3: 0.79
-        h7: 0.78
-        h14: 0.52
-      v3:
-        h1: 0.77
-        h3: 0.77
-        h7: 0.76
-        h14: 0.79
-    event_bump_final_week_h1:
-      inside_with: 0.74
-      inside_without: 0.63
-      wis_ratio_with: 0.979
-      wis_ratio_without: 1.002
-    rule: '(a) failed, (b) failed, (c) passed: not better'
-  confidence: 0.6
-  impact: review
-  patch:
-  - op: note
-    text: 'research/studies/2026-12-14-step-engine.md: no step engine; v2 live and v3 shadow stay'
-  type: external
-  status: pending
-  id: R20261214-1454-03
-- title: 'Forecast bands: keep the engine''s widths for now; the width calibration layer failed its pre-registered test; re-test
-    it after Winter Veil'
-  summary: 'The live engine''s 10-90 band is about right on average (82% held at +1 and +3 days in the calm week Dec 1-7,
-    76-79% in the raid week Dec 8-14, seven houses), but its shape and its kinds of good are wrong in opposite directions:
-    the 50% band it implies held 54-63% (too wide), the 95% band 88-92% (too narrow); gear, epics and world drops were inside
-    86-92%, consumables 70-71% and event-touched goods 68-76% (64-65% at +7 days on 111, 113 and 114). A calibration layer
-    (split-conformal factors on the scaled miss, per horizon and tag group, pooled over the seven houses with partial pooling,
-    an event-window multiplier, fitted with a rolling origin) was tested on the held-out last week with a rule written before
-    that week was read. It brought the 50% and 95% bands to nominal (47% and 94% at +1 day), narrowed gear''s band to 80%
-    with 3-5% lower WIS, and lowered the log WIS by 0.4-0.7% (pooled 0.995, 90% 0.993-0.996; three-band WIS 0.982). But the
-    80% band did not come closer to 80% (77% -> 77%, 76% -> 74%, 79% -> 76% at +1/+3/+7 days): it learned from the calm week,
-    and the raid week needed 14-23% more width, which the event multiplier could learn only after the event''s first targets
-    resolved. By the pre-registered rule it is NOT BETTER, so nothing is switched on and no code ships. Accepting this finding
-    means: keep the bands as they are, and re-run the same test, with the same rule and options, after Winter Veil (from Jan
-    3, 2027), when one event''s resolved rows exist before the next one (the Hardcore launch). Ignoring it drops the re-test.'
-  evidence: {}
-  confidence: 0.5
-  impact: low
-  patch: []
-  type: external
-  status: pending
-  id: R20261214-1454-04
-- title: 'New prediction cards: write 10-90 bands at least as wide as the archive supports for the card''s horizon and tag
-    group'
-  summary: 'Measured on liquid goods of the seven houses (892 goods), a good''s change against its house''s level from a 3-day
-    base window to a 3-day window two weeks later spreads 1.0-1.9 in log (10-90) across the goods of a group (gear 0.48, materials
-    1.02, raid consumables 1.16, consumables 1.68, event-touched goods 1.87), and the spread grows with the horizon like H^0.1
-    to H^0.45. Carried out, a quarter ahead needs about 2.4 for all tracked goods together (gear 0.8, materials 1.7, raid
-    consumables 2.1, event goods 4.7), the same as the lifecycle study''s one-good band (median 2.47 over the fifteen frozen
-    cards). The frozen cards'' 10-90 widths are 0.70-1.45 (median 0.90) at 10 to 47 weeks: about what the archive shows at
-    two weeks. A one-good card can be narrower: a good''s own spread across houses and start days runs from 0.25 (gear) to
-    1.0 and stays flat from 3 to 12 days. The table to write cards with is in the study ("Guidance for new cards"). Accepting
-    means the monthly coach reads that table before writing a card''s q10-q90 and says in the thesis when a card is narrower
-    (on mechanics or analogs). It does not edit any frozen card, freeze.sha256 or the cards'' README rules; if the owner wants
-    the table in the README, that is a separate change through a PR. Ignoring leaves card widths to the forecaster.'
-  evidence:
-    script: research/studies/interval_widths.py (guidance)
-    goods: 892
-    house_goods: 4995
-    pooled_width_12d:
-      all: 1.28
-      gear: 0.48
-      material: 1.02
-      raid_consumable: 1.16
-      consumable: 1.68
-      event: 1.87
-      recipe_10d: 1.09
-    beta:
-      all: 0.31
-      gear: 0.23
-      material: 0.26
-      raid_consumable: 0.28
-      consumable: 0.29
-      event: 0.45
-      other: 0.1
-    extrapolated_quarter:
-      all: 2.42
-      gear: 0.82
-      material: 1.73
-      raid_consumable: 2.06
-      consumable: 2.97
-      event: 4.68
-    own_width_3_to_12d:
-      gear:
-      - 0.23
-      - 0.28
-      material:
-      - 0.54
-      - 0.63
-      raid_consumable:
-      - 0.58
-      - 0.71
-      consumable:
-      - 0.88
-      - 0.99
-    frozen_card_widths:
-      min: 0.7
-      median: 0.9
-      max: 1.45
-    lifecycle_one_good_band_median: 2.47
-  confidence: 0.4
-  impact: medium
-  patch: []
-  type: external
-  status: pending
-  id: R20261214-1454-05
-- title: 'New cards: valid day at 12 hours and 8 listings (the factory''s rule), not 18 and 12'
-  summary: 'A day the Mac slept through part of is still a good price day. With the real gap patterns laid on complete days,
-    a day''s min_med moved 3.2% on average (4.8% at 15-17 hours, 6.3% at 12-14), against 25% for the day-to-day change of
-    the same goods between two full days, and its bias was +0.4% (+1.5% on the worst pattern, Dec 8). Dropping such a day
-    costs a card far more than keeping it. In a 3-day window with one gappy day, keeping it moved the window''s median by
-    0.8-0.9% on average, and dropping it moved it by 12-15%. In a 5-day window the figures are 0.5% against 8%. hours_min
-    18 drops 4 of the 16 API market days so far on every house (Dec 7, 8, 9, 13: one collector serves all seven), and 12 drops
-    one (Dec 8). item_obs_min 12 also drops every good on a day under 12 snapshots and 7-13% of the goods on a 12-17-hour
-    day. A good listed 8-11 times on the day is off by 5.6% against 3.9% for 12-15 listings, and only below 8 does the error
-    climb (7.4% at 4-7, 11% at 1-3). Proposed for cards written from now on: valid_day {hours_min: 12, item_obs_min: 8}, as
-    research/predictions/factory.yaml already has. Frozen cards keep their 18 / 12 and are scored as written. Accepting changes
-    how new cards are written (the predictions README''s guidance). Ignoring keeps 18 / 12 for hand cards.'
-  evidence:
-    script: research/studies/collection_gaps.py
-    reference_house_days: 42
-    min_med_real_patterns:
-      mean_abs: 0.032
-      p90_abs: 0.072
-      bias: 0.004
-    min_med_by_coverage_mean_abs:
-      h21_24: 0.018
-      h18_20: 0.04
-      h15_17: 0.048
-      h12_14: 0.063
-      h9_11: 0.081
-    day_to_day_min_med:
-      mean_abs: 0.248
-      median_abs: 0.095
-      p90_abs: 0.688
-    window_3d_one_gappy_mean_abs:
-      kept: 0.009
-      dropped: 0.153
-      consecutive_kept: 0.008
-      consecutive_dropped: 0.118
-    window_5d_one_gappy_mean_abs:
-      kept: 0.005
-      dropped: 0.08
-    days_failing_18h_of_16: 4
-    days_failing_12h_of_16: 1
-    goods_falling_under_12_obs:
-      h18_20: 0.034
-      h15_17: 0.068
-      h12_14: 0.128
-    min_med_error_by_listings:
-      obs1_3: 0.11
-      obs4_7: 0.074
-      obs8_11: 0.056
-      obs12_15: 0.039
-      obs16_24: 0.037
-  confidence: 0.6
-  impact: low
-  patch: []
-  type: external
-  status: pending
-  id: R20261214-1454-06
-- title: 'Collection: no gap of 5 snapshots or more at night; sales per day read 9-14% high when the night is lost'
-  summary: 'Prices barely care which hours are missed. Each single hour costs min_med about 1%, and a lost night costs prices
-    less than a lost afternoon of the same length. Sales do care. A gap over 6 hours is not diffed, so its sales are lost,
-    and the day''s rate (sales over hours_covered x 24) stands for the hours that were seen. Losing 11-14 night hours (from
-    10 pm Phoenix) made the house''s total sales rate read 9-14% high, and the real Dec 13 pattern read +12%. One good''s
-    rate moved 20% on average at 15-17 hours and 33% at 12-14. Five missed snapshots in a row already cross the limit: the
-    gap is 6.0x hours. A tick inside the night fixes most of it. With two ticks inside 14 missed hours, the house total went
-    from +14% to -4%, and one good''s sales error fell from 53% to 20%. What follows: the night watch and the outside tick
-    (docs/ALWAYS-ON.md) are the fix that matters, and a gap-aware price adjustment is not. An hour-of-day profile correction
-    of min_med was tested and made it worse (3.2% to 3.8% average error). Accepting records that the scheduling goal is "no
-    5 missed snapshots in a row" rather than "every hour". Ignoring changes nothing either.'
-  evidence:
-    script: research/studies/collection_gaps.py
-    single_hour_min_med_mean_abs:
-    - 0.007
-    - 0.011
-    night_vs_day_14h_min_med_mean_abs:
-      night: 0.066
-      day: 0.126
-    house_sales_total_log:
-      night_11h: 0.092
-      night_12h: 0.118
-      night_14h: 0.138
-      real_dec13: 0.123
-      split_14h: -0.038
-    good_sale_rate_mean_abs:
-      h15_17: 0.198
-      h12_14: 0.329
-      night_14h: 0.529
-      split_14h: 0.197
-    adjustment_min_med_mean_abs:
-      raw: 0.032
-      adjusted: 0.038
-  confidence: 0.55
-  impact: low
-  patch: []
-  type: external
-  status: pending
-  id: R20261214-1454-07
-- title: 'Gappy days and the forecast scores: the bridge is unbiased; min_low is the column to avoid on a short day'
-  summary: 'The forecast scorer reads the median mkt within 3 hours of the target. Across a gap it bridges the two sides (since
-    Dec 14). On house 114''s complete days with 7-12-hour gaps centred on the target, the bridge was off by a median of 2.0-4.0%
-    with a bias of -1% to +0.1%. The old fallback, the day''s mkt_avg, was off by 4% and biased +3.5 to +4%. Against the +1d
-    forecast''s own median error of 13.6%, a bridged score adds little, and only 0.02-0.04% of December''s scores were bridged.
-    Among the daily columns, mkt_avg (bias -0.1%) and min_med (+0.4%; half the goods unchanged) are the robust levels, and
-    mkt_last holds unless the day''s end is missing. min_low, the day''s single lowest price, can only rise when hours are
-    lost: +2.3% on the real patterns and +7-10% with 9-12 night hours missed. The quantities and sales (qty_avg, d25_avg:
-    5% average, -1.2% bias) are the least robust. Nothing to change: no card or forecast reads min_low as its target. Recorded
-    so that a new card or study does not pick min_low, or a day''s sales rate, from a gappy day.'
-  evidence:
-    script: research/studies/collection_gaps.py
-    bridge_median_abs:
-      gap7: 0.02
-      gap9: 0.027
-      gap12: 0.04
-    bridge_bias:
-      gap7: 0.001
-      gap9: -0.002
-      gap12: -0.011
-    daily_fallback:
-      median_abs:
-      - 0.037
-      - 0.041
-      bias:
-      - 0.035
-      - 0.04
-    live_plus1d_median_abs_err: 0.136
-    real_pattern_bias:
-      min_med: 0.004
-      mkt_avg: -0.001
-      mkt_last: -0.001
-      min_low: 0.023
-      qty_avg: -0.012
-  confidence: 0.6
-  impact: low
-  patch: []
-  type: external
-  status: pending
-  id: R20261214-1454-08
+  - title: 'Step-aware forecaster: 2-4% better than no change, 10-13% worse than v2/v3; not added. Keep v2 live and v3 as
+      the shadow'
+    summary: 'The lifecycle study found that prices move in steps and that no change was the best long-run shape for most
+      baskets. A forecaster built on that (the level since each good''s last detected shift, half way to no change; a band
+      from the regime''s noise plus a step arriving at the house''s own step rate, raised 3x over a scheduled event''s days)
+      was raced against no change, legacy, v2 and v3 on all seven houses at +1, +3, +7 and +14 days. It failed the rule set
+      before the test: on the test split (houses 114, 117, 120, 124, targets to Dec 7) its WIS was 1.023, 0.991 and 0.981
+      of no change''s at +1, +3 and +7 days, no interval clear of zero, and its band held 63%, 72% and 56% (80% wanted). On
+      the held-out final week (Dec 8-13, the raid unlock and two hotfixes) it was 0.979, 0.963 and 0.966 of no change, inside
+      74-79%. v2 and v3 beat no change by far more in both: v3 0.854, 0.871, 0.872 on test and 0.845, 0.853, 0.923 on the
+      final week, at 76-82% inside (v3 on every house; v2 and v3 on every target day of the final week). So the lifecycle
+      study''s "no change was best" holds for baskets over weeks against drift shapes. It does not make no change, or a level-since-the-last-step,
+      a better 1-14 day forecast than the engines already running. One lead: the calendar bump took the step engine''s +1-day
+      coverage in the raid week from 63% to 74% at no cost in WIS. That is one event; worth re-checking at Winter Veil before
+      it becomes a v3 option. Accepting records this reading and changes nothing; ignoring changes nothing.'
+    evidence:
+      script: research/studies/step_engine.py --stage final
+      houses:
+        - 114
+        - 111
+        - 113
+        - 116
+        - 117
+        - 120
+        - 124
+      origins_per_house: 16
+      test_wis_ratio_to_no_change:
+        step:
+          h1: 1.023
+          h3: 0.991
+          h7: 0.981
+        v2:
+          h1: 0.872
+          h3: 0.88
+          h7: 0.871
+        v3:
+          h1: 0.854
+          h3: 0.871
+          h7: 0.872
+        legacy:
+          h1: 0.998
+          h3: 0.987
+          h7: 0.918
+      test_inside:
+        step:
+          h1: 0.63
+          h3: 0.72
+          h7: 0.56
+        no_change:
+          h1: 0.82
+          h3: 0.84
+          h7: 0.94
+        v3:
+          h1: 0.82
+          h3: 0.82
+          h7: 0.81
+      test_step_minus_no_change_90pct:
+        h1:
+          - -0.0167
+          - 0.028
+        h3:
+          - -0.0524
+          - 0.0475
+        h7: one block
+      final_week_wis_ratio_to_no_change:
+        step:
+          h1: 0.979
+          h3: 0.963
+          h7: 0.966
+          h14: 0.956
+        v3:
+          h1: 0.845
+          h3: 0.853
+          h7: 0.923
+          h14: 0.84
+      final_week_inside:
+        step:
+          h1: 0.74
+          h3: 0.79
+          h7: 0.78
+          h14: 0.52
+        v3:
+          h1: 0.77
+          h3: 0.77
+          h7: 0.76
+          h14: 0.79
+      event_bump_final_week_h1:
+        inside_with: 0.74
+        inside_without: 0.63
+        wis_ratio_with: 0.979
+        wis_ratio_without: 1.002
+      rule: '(a) failed, (b) failed, (c) passed: not better'
+    confidence: 0.6
+    impact: review
+    patch:
+      - op: note
+        text: 'research/studies/2026-12-14-step-engine.md: no step engine; v2 live and v3 shadow stay'
+    type: external
+    status: accepted
+    id: R20261214-1454-03
+    decided_at: '2026-12-14T17:34:53.731871+00:00'
+  - title: 'Forecast bands: keep the engine''s widths for now; the width calibration layer failed its pre-registered test;
+      re-test it after Winter Veil'
+    summary: 'The live engine''s 10-90 band is about right on average (82% held at +1 and +3 days in the calm week Dec 1-7,
+      76-79% in the raid week Dec 8-14, seven houses), but its shape and its kinds of good are wrong in opposite directions:
+      the 50% band it implies held 54-63% (too wide), the 95% band 88-92% (too narrow); gear, epics and world drops were inside
+      86-92%, consumables 70-71% and event-touched goods 68-76% (64-65% at +7 days on 111, 113 and 114). A calibration layer
+      (split-conformal factors on the scaled miss, per horizon and tag group, pooled over the seven houses with partial pooling,
+      an event-window multiplier, fitted with a rolling origin) was tested on the held-out last week with a rule written before
+      that week was read. It brought the 50% and 95% bands to nominal (47% and 94% at +1 day), narrowed gear''s band to 80%
+      with 3-5% lower WIS, and lowered the log WIS by 0.4-0.7% (pooled 0.995, 90% 0.993-0.996; three-band WIS 0.982). But
+      the 80% band did not come closer to 80% (77% -> 77%, 76% -> 74%, 79% -> 76% at +1/+3/+7 days): it learned from the calm
+      week, and the raid week needed 14-23% more width, which the event multiplier could learn only after the event''s first
+      targets resolved. By the pre-registered rule it is NOT BETTER, so nothing is switched on and no code ships. Accepting
+      this finding means: keep the bands as they are, and re-run the same test, with the same rule and options, after Winter
+      Veil (from Jan 3, 2027), when one event''s resolved rows exist before the next one (the Hardcore launch). Ignoring it
+      drops the re-test.'
+    evidence: {}
+    confidence: 0.5
+    impact: low
+    patch: []
+    type: external
+    status: accepted
+    id: R20261214-1454-04
+    decided_at: '2026-12-14T17:34:53.731871+00:00'
+  - title: 'New prediction cards: write 10-90 bands at least as wide as the archive supports for the card''s horizon and tag
+      group'
+    summary: 'Measured on liquid goods of the seven houses (892 goods), a good''s change against its house''s level from a
+      3-day base window to a 3-day window two weeks later spreads 1.0-1.9 in log (10-90) across the goods of a group (gear
+      0.48, materials 1.02, raid consumables 1.16, consumables 1.68, event-touched goods 1.87), and the spread grows with
+      the horizon like H^0.1 to H^0.45. Carried out, a quarter ahead needs about 2.4 for all tracked goods together (gear
+      0.8, materials 1.7, raid consumables 2.1, event goods 4.7), the same as the lifecycle study''s one-good band (median
+      2.47 over the fifteen frozen cards). The frozen cards'' 10-90 widths are 0.70-1.45 (median 0.90) at 10 to 47 weeks:
+      about what the archive shows at two weeks. A one-good card can be narrower: a good''s own spread across houses and start
+      days runs from 0.25 (gear) to 1.0 and stays flat from 3 to 12 days. The table to write cards with is in the study ("Guidance
+      for new cards"). Accepting means the monthly coach reads that table before writing a card''s q10-q90 and says in the
+      thesis when a card is narrower (on mechanics or analogs). It does not edit any frozen card, freeze.sha256 or the cards''
+      README rules; if the owner wants the table in the README, that is a separate change through a PR. Ignoring leaves card
+      widths to the forecaster.'
+    evidence:
+      script: research/studies/interval_widths.py (guidance)
+      goods: 892
+      house_goods: 4995
+      pooled_width_12d:
+        all: 1.28
+        gear: 0.48
+        material: 1.02
+        raid_consumable: 1.16
+        consumable: 1.68
+        event: 1.87
+        recipe_10d: 1.09
+      beta:
+        all: 0.31
+        gear: 0.23
+        material: 0.26
+        raid_consumable: 0.28
+        consumable: 0.29
+        event: 0.45
+        other: 0.1
+      extrapolated_quarter:
+        all: 2.42
+        gear: 0.82
+        material: 1.73
+        raid_consumable: 2.06
+        consumable: 2.97
+        event: 4.68
+      own_width_3_to_12d:
+        gear:
+          - 0.23
+          - 0.28
+        material:
+          - 0.54
+          - 0.63
+        raid_consumable:
+          - 0.58
+          - 0.71
+        consumable:
+          - 0.88
+          - 0.99
+      frozen_card_widths:
+        min: 0.7
+        median: 0.9
+        max: 1.45
+      lifecycle_one_good_band_median: 2.47
+    confidence: 0.4
+    impact: medium
+    patch: []
+    type: external
+    status: accepted
+    id: R20261214-1454-05
+    decided_at: '2026-12-14T17:34:53.731871+00:00'
+  - title: 'New cards: valid day at 12 hours and 8 listings (the factory''s rule), not 18 and 12'
+    summary: 'A day the Mac slept through part of is still a good price day. With the real gap patterns laid on complete days,
+      a day''s min_med moved 3.2% on average (4.8% at 15-17 hours, 6.3% at 12-14), against 25% for the day-to-day change of
+      the same goods between two full days, and its bias was +0.4% (+1.5% on the worst pattern, Dec 8). Dropping such a day
+      costs a card far more than keeping it. In a 3-day window with one gappy day, keeping it moved the window''s median by
+      0.8-0.9% on average, and dropping it moved it by 12-15%. In a 5-day window the figures are 0.5% against 8%. hours_min
+      18 drops 4 of the 16 API market days so far on every house (Dec 7, 8, 9, 13: one collector serves all seven), and 12
+      drops one (Dec 8). item_obs_min 12 also drops every good on a day under 12 snapshots and 7-13% of the goods on a 12-17-hour
+      day. A good listed 8-11 times on the day is off by 5.6% against 3.9% for 12-15 listings, and only below 8 does the error
+      climb (7.4% at 4-7, 11% at 1-3). Proposed for cards written from now on: valid_day {hours_min: 12, item_obs_min: 8},
+      as research/predictions/factory.yaml already has. Frozen cards keep their 18 / 12 and are scored as written. Accepting
+      changes how new cards are written (the predictions README''s guidance). Ignoring keeps 18 / 12 for hand cards.'
+    evidence:
+      script: research/studies/collection_gaps.py
+      reference_house_days: 42
+      min_med_real_patterns:
+        mean_abs: 0.032
+        p90_abs: 0.072
+        bias: 0.004
+      min_med_by_coverage_mean_abs:
+        h21_24: 0.018
+        h18_20: 0.04
+        h15_17: 0.048
+        h12_14: 0.063
+        h9_11: 0.081
+      day_to_day_min_med:
+        mean_abs: 0.248
+        median_abs: 0.095
+        p90_abs: 0.688
+      window_3d_one_gappy_mean_abs:
+        kept: 0.009
+        dropped: 0.153
+        consecutive_kept: 0.008
+        consecutive_dropped: 0.118
+      window_5d_one_gappy_mean_abs:
+        kept: 0.005
+        dropped: 0.08
+      days_failing_18h_of_16: 4
+      days_failing_12h_of_16: 1
+      goods_falling_under_12_obs:
+        h18_20: 0.034
+        h15_17: 0.068
+        h12_14: 0.128
+      min_med_error_by_listings:
+        obs1_3: 0.11
+        obs4_7: 0.074
+        obs8_11: 0.056
+        obs12_15: 0.039
+        obs16_24: 0.037
+    confidence: 0.6
+    impact: low
+    patch: []
+    type: external
+    status: accepted
+    id: R20261214-1454-06
+    decided_at: '2026-12-14T17:34:53.731871+00:00'
+  - title: 'Collection: no gap of 5 snapshots or more at night; sales per day read 9-14% high when the night is lost'
+    summary: 'Prices barely care which hours are missed. Each single hour costs min_med about 1%, and a lost night costs prices
+      less than a lost afternoon of the same length. Sales do care. A gap over 6 hours is not diffed, so its sales are lost,
+      and the day''s rate (sales over hours_covered x 24) stands for the hours that were seen. Losing 11-14 night hours (from
+      10 pm Phoenix) made the house''s total sales rate read 9-14% high, and the real Dec 13 pattern read +12%. One good''s
+      rate moved 20% on average at 15-17 hours and 33% at 12-14. Five missed snapshots in a row already cross the limit: the
+      gap is 6.0x hours. A tick inside the night fixes most of it. With two ticks inside 14 missed hours, the house total
+      went from +14% to -4%, and one good''s sales error fell from 53% to 20%. What follows: the night watch and the outside
+      tick (docs/ALWAYS-ON.md) are the fix that matters, and a gap-aware price adjustment is not. An hour-of-day profile correction
+      of min_med was tested and made it worse (3.2% to 3.8% average error). Accepting records that the scheduling goal is
+      "no 5 missed snapshots in a row" rather than "every hour". Ignoring changes nothing either.'
+    evidence:
+      script: research/studies/collection_gaps.py
+      single_hour_min_med_mean_abs:
+        - 0.007
+        - 0.011
+      night_vs_day_14h_min_med_mean_abs:
+        night: 0.066
+        day: 0.126
+      house_sales_total_log:
+        night_11h: 0.092
+        night_12h: 0.118
+        night_14h: 0.138
+        real_dec13: 0.123
+        split_14h: -0.038
+      good_sale_rate_mean_abs:
+        h15_17: 0.198
+        h12_14: 0.329
+        night_14h: 0.529
+        split_14h: 0.197
+      adjustment_min_med_mean_abs:
+        raw: 0.032
+        adjusted: 0.038
+    confidence: 0.55
+    impact: low
+    patch: []
+    type: external
+    status: accepted
+    id: R20261214-1454-07
+    decided_at: '2026-12-14T17:34:53.731871+00:00'
+  - title: 'Gappy days and the forecast scores: the bridge is unbiased; min_low is the column to avoid on a short day'
+    summary: 'The forecast scorer reads the median mkt within 3 hours of the target. Across a gap it bridges the two sides
+      (since Dec 14). On house 114''s complete days with 7-12-hour gaps centred on the target, the bridge was off by a median
+      of 2.0-4.0% with a bias of -1% to +0.1%. The old fallback, the day''s mkt_avg, was off by 4% and biased +3.5 to +4%.
+      Against the +1d forecast''s own median error of 13.6%, a bridged score adds little, and only 0.02-0.04% of December''s
+      scores were bridged. Among the daily columns, mkt_avg (bias -0.1%) and min_med (+0.4%; half the goods unchanged) are
+      the robust levels, and mkt_last holds unless the day''s end is missing. min_low, the day''s single lowest price, can
+      only rise when hours are lost: +2.3% on the real patterns and +7-10% with 9-12 night hours missed. The quantities and
+      sales (qty_avg, d25_avg: 5% average, -1.2% bias) are the least robust. Nothing to change: no card or forecast reads
+      min_low as its target. Recorded so that a new card or study does not pick min_low, or a day''s sales rate, from a gappy
+      day.'
+    evidence:
+      script: research/studies/collection_gaps.py
+      bridge_median_abs:
+        gap7: 0.02
+        gap9: 0.027
+        gap12: 0.04
+      bridge_bias:
+        gap7: 0.001
+        gap9: -0.002
+        gap12: -0.011
+      daily_fallback:
+        median_abs:
+          - 0.037
+          - 0.041
+        bias:
+          - 0.035
+          - 0.04
+      live_plus1d_median_abs_err: 0.136
+      real_pattern_bias:
+        min_med: 0.004
+        mkt_avg: -0.001
+        mkt_last: -0.001
+        min_low: 0.023
+        qty_avg: -0.012
+    confidence: 0.6
+    impact: low
+    patch: []
+    type: external
+    status: accepted
+    id: R20261214-1454-08
+    decided_at: '2026-12-14T17:34:53.731871+00:00'

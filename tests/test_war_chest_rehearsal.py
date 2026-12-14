@@ -127,8 +127,8 @@ def test_mount_done_opens_the_war_chest_within_its_limits_on_every_screen(market
     assert not pm.get("paused") and pm["available"] > 0
     staked = [c for c in _cards(day) if c.get("qty")]
     assert len(staked) >= 2                                      # the planted wagers carry real stakes now
-    # untried sources: a quarter of the 1g a wager at most (tryout)
-    assert all(c["stake"] <= 2_500 for c in staked if c["kind"] == "scout")
+    # untried sources: a quarter of the 5g a wager at most (tryout; 1g until Dec 14)
+    assert all(c["stake"] <= 12_500 for c in staked if c["kind"] == "scout")
     assert day["first_cards"] == min(len(staked), 5)             # Nixxle posted each one for him to place or skip
 
 

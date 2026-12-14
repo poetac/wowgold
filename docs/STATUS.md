@@ -97,6 +97,29 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, late morning: the War Chest is 25g, up to 5g a wager (owner: "lean into the play of wagers")
+- `capital.play_money`: budget 25g, max 5g a wager, 20 open, and the Dec 11 reset's guards as stake rules (no
+  wild-reset long shots, nothing under 5 sales a day, above 1.5x the 7-day median or above craft cost). On the data of
+  Dec 14 the plan stakes 11 of 12 cards, about 13g in all, the largest about 3g. He was told the odds plainly: the
+  paper record (86% of 397 cards won) grades small lots at the card's limit; his realized record is about +1g 14s.
+
+### Dec 14, late morning: the owner's yes to every pending finding (41), applied
+- Research updates 20261214-0320, -0945, -1257, -1454 and -1514 applied (docs/DECISIONS.md lists what changed):
+  the raid unlock's priors now follow Dec 9 as measured, lifecycle drifts slow to a floor, cost push is on, the
+  calendar carries the December hotfixes and shocks, and v3 runs as the shadow from the next collect. Three tests
+  that pinned the old shadow setting now pin it explicitly. Still pending: 20261213-1946 and 20261214-1711.
+
+### Dec 14, late morning: round 17, v3 ready to shadow; how prices meet a new raid tier
+- **v3 shadow readiness (research/studies/2026-12-14-v3-shadow-readiness.md): ready.** Under a second a run, about
+  3.5 MB a day of logs; nothing he sees changes but the Research page's shadow card. No look-ahead in the live path.
+  Fixed: the shadow report's ranges now draw blocks of days (a day's ratio carries over, lag-1 about 0.7), shadow
+  scores are gzipped after their month, and an item's "driver" tag no longer changes between runs on a tie. A verdict
+  at +1 day needs about 9-12 forecast days. He accepted the shadow (Dec 14); it goes on with the research apply.
+- **Phase unlocks (research/history/phase-unlocks.md): no date for the spring raids.** Blizzard's stated minimum of
+  four months between tiers makes Apr 7 the earliest day; no content comes between; there is no test realm, so every
+  resistance at the next tier is a surprise like Dec 9's. Forever cuts its cost spikes within days, so the Dec 9 decay
+  (about 3 days), not Classic's weeks, is the analog. Research update 20261214-1711 (4 findings) for his decision.
+
 ### Dec 14, day: consumables for a Holy priest, checked against his own buffs (owner: "not list anything i wouldn't ever use")
 - `research/coach-2026-12-14/priest-consumables.md`: Forever's stacking rules (an elixir adds nothing to a stat that
   Fortitude, Divine Spirit or Arcane Intellect already gives; food, alcohol and Blasted Lands buffs do stack), the

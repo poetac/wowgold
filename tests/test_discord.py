@@ -253,7 +253,7 @@ def test_status_without_the_dashboard(world, tmp_path):
     fake.say(OWNER, "status")
     run(w)
     said = fake.bot_said()
-    assert "didn't answer" in said and "War Chest (play money): 5g, at most 1.0g a wager" in said and "no character" not in said
+    assert "didn't answer" in said and "War Chest (play money): 25g, at most 5.0g a wager" in said and "no character" not in said
 
 
 def test_the_quest_log_keeps_a_trip_under_the_floor_to_one_line(world, tmp_path):
@@ -355,21 +355,21 @@ def test_warchest_and_goals(world):
     unpause(w)
     warm(w)
     fake.say(OWNER, "warchest 5000")
-    fake.say(OWNER, "war chest 10")
+    fake.say(OWNER, "war chest 15")
     fake.say(OWNER, "goal done nope")
     fake.say(OWNER, "goal done dualspec40")      # riding40 is done in the real config since Dec 12
     run(w)
     said = fake.bot_said()
     assert "between 0 and 1000" in said and "no reserve goal 'nope'" in said
     cfg = (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
-    assert "budget_gold: 10" in cfg and "# Play money: a fixed carve-out" in cfg   # comments survive
+    assert "budget_gold: 15" in cfg and "# Play money: a fixed carve-out" in cfg   # comments survive
     from wowgold.config import load_yaml
     s = load_yaml(w["paths"].config / "settings.yaml")
     assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "riding40")["done"] is True
     assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "dualspec40")["done"] is True
     recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["type"] for r in recs} == {"setting"} and len(recs) == 2
-    assert any(r["patch"][0].get("old") == 5 and r["patch"][0].get("value") == 10 for r in recs)
+    assert any(r["patch"][0].get("old") == 25 and r["patch"][0].get("value") == 15 for r in recs)   # 25g since Dec 14
 
 
 # ----------------------------------------------------------------------------- reactions
@@ -702,22 +702,22 @@ def test_only_staked_undecided_wagers_get_cards():
 
 def test_a_big_war_chest_change_needs_confirming(world):
     w, fake = world, world["fake"]
-    unpause(w)
+    unpause(w)                                   # 25g since Dec 14: 60 is more than double
     warm(w)
-    fake.say(OWNER, "warchest 40")
+    fake.say(OWNER, "warchest 60")
     run(w)
     said = fake.bot_said()
-    assert "confirm warchest 40" in said
+    assert "confirm warchest 60" in said
     cfg = (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
-    assert "budget_gold: 40" not in cfg
-    fake.say(OWNER, "confirm warchest 40", at=NOW + timedelta(minutes=5))
+    assert "budget_gold: 60" not in cfg
+    fake.say(OWNER, "confirm warchest 60", at=NOW + timedelta(minutes=5))
     run(w, now=NOW + timedelta(minutes=6))
     cfg = (w["paths"].config / "settings.yaml").read_text(encoding="utf-8")
     gold = inbox.owner_gold(w["store"])
-    if gold is not None and gold < 400_000:
-        assert "budget_gold: 40" not in cfg and "on your characters" in fake.bot_said()
+    if gold is not None and gold < 600_000:
+        assert "budget_gold: 60" not in cfg and "on your characters" in fake.bot_said()
     else:
-        assert "budget_gold: 40" in cfg
+        assert "budget_gold: 60" in cfg
 
 
 def test_deferred_poll_says_nothing_until_delivered(world):

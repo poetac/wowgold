@@ -63,18 +63,19 @@ events:
     tier: 2
     source: https://warcraft.wiki.gg/wiki/WoW_Forever
 
-    notes: 'Blizzard (Zierhut to IGN, Oct 2026): updates about every 17 weeks, at least four months between raid tiers, parts of an update unlock 1-3 months in. Dec 9 + 17 weeks = Wed Apr 7. The update itself (zone, dungeons, legendary questline, PvP season 2) is the separate spring-2027-update event, about Mar 3.'
+    notes: "Blizzard (Zierhut to IGN, Oct 2026): updates about every 17 weeks, at least four months between raid tiers, parts of an update unlock 1-3 months in. Dec 9 + 17 weeks = Wed Apr 7. The update itself is the separate spring-2027-update event (about Mar 3). Dec 3 (podcast Ep. 9): early footage of a pirate-themed 10-player raid; that it is a spring raid is Warcraft Tavern's guess, not Blizzard's."
   - id: summer-2027
     name: Summer 2027 update - revamped iconic raid, new raid, 2 dungeons, PvP refresh, professions and Legacy updates
     short: the summer 2027 update
     type: content_patch
     start: 2027-07-14T15:00:00Z
-    window_days: 45
+    window_days: 60
     confidence: announced
     tier: 3
     also_types: [profession_update]
     source: https://warcraft.wiki.gg/wiki/WoW_Forever
 
+    notes: "Season from Blizzard's roadmap; the day is our arithmetic. 17 weeks after the spring update (Mar 3) is about Jun 30; 17 weeks after the spring raids (Apr 7) is about Aug 4 (talentsforever). The revamped iconic raid is most likely Molten Core (Blizzard, Oct 22: MC \"will have new mechanics\"; not confirmed for this update). The profession and Legacy updates in it are the largest recipe and material risk of the year."
   - id: blackmaw-faucet
     name: Blackmaw Hold elite-loot exploit (gold faucet)
     short: Blackmaw faucet
@@ -152,6 +153,97 @@ events:
     confidence: confirmed
     notes: Mana potions not named. Recipes changed the same day (Pincer Bites, Skywall Souffle, SAF-T Tabs, SAF-T Copper Bomb). Read with the raid run-up of Dec 9, which overlaps it.
     source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
+  - id: raid-items-update-2026-12-14
+    name: 'Hotfix: most raid drops reworked (first half of each raid more useful stats, second half modest item-level increases)'
+    short: the raid items update
+    type: market_rule
+    start: '2026-12-14T18:00:00Z'
+    confidence: confirmed
+    notes: Blue post Dec 12 announced it for Monday Dec 14; hour estimated, landing not checked. Raiders were asked to keep drops until then, so fewer were disenchanted Dec 11-14 (Nexus Crystal, Large Brilliant Shard, Malleable Essence of Nature). Better raid drops may lower demand for pre-raid BoE gear.
+    source: https://www.wowhead.com/blue-tracker/topic/us/wow-forever-raid-items-update-incoming-2447823
+  - id: rep-recipes-cheaper-2026-12-08
+    name: "Hotfix: reputation recipes need about 25% fewer reagents (191 recipes); Craftsman's Writs one-time"
+    short: the Dec 8 recipe cost cut
+    type: market_rule
+    start: '2026-12-08T17:00:00Z'
+    confidence: confirmed
+    notes: "Blizzard: costs \"significantly reduced\", no numbers. Client tables, build 71346 (Icy Veins, kami-labs): reagents 5,407 to 4,059; Cerulean Dye 388 to 217 over 100 recipes; Golden Pearl 110 to 18; Bottomless Reagent Bag Mooncloth 12 to 4; Dreamstaff Small Radiant Shard and Magenta Dye 4 to 2; bolts and Thorium Bars down. Overlaps the Dec 9 raids. Same day: writs one-time, two new Merchant's Favor quests."
+    source: https://worldofwarcraft.blizzard.com/news/24315281
+  - id: class-tuning-2026-12-15
+    name: 'Class tuning: Paladin, Priest and Shaman healing buffs, Warrior tuning'
+    short: the Dec 15 class tuning
+    type: market_rule
+    start: '2026-12-15T15:00:00Z'
+    confidence: confirmed
+    notes: 'Forum post 2447984 (Dec 12), at the weekly reset. Priest: Soul Warding discount on Power Word: Shield 15% to 60%, Penance base healing +100%, Power Infusion also on the Priest and on Power Word: Shield. Small: healer mana potions, warrior Strength and Agility elixirs.'
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
+  - id: hotfix-dec9-deflection
+    name: 'Hotfix: Deflection bracer and necklace enchants +5 Defense; world buffs in all capitals; Darkmoon decks work'
+    short: the Dec 9 hotfix
+    type: market_rule
+    start: '2026-12-09T18:00:00Z'
+    confidence: confirmed
+    notes: 'Hour estimated. Same day as the raids (raids-dec9): read as a marker only.'
+    source: https://www.warcrafttavern.com/forever/news/world-buffs-in-all-cities-wow-forever-hotfixes-for-december-9/
+  - id: harvest-festival-2027
+    name: Harvest Festival
+    short: the Harvest Festival
+    type: harvest_festival
+    start: '2027-09-11T17:00:00Z'
+    end: '2027-09-18T17:00:00Z'
+    confidence: estimated
+    notes: 'Forever client holiday table via talentsforever and zockify: Sep 11-18; hour not given (10:00 Pacific assumed). Food from vendors in Classic. No price assumption.'
+    source: https://talentsforever.com/wow-forever-calendar
+  - id: hallows-end-2027
+    name: Hallow's End
+    short: Hallow's End
+    type: hallows_end
+    start: '2027-10-18T17:00:00Z'
+    end: '2027-11-02T17:00:00Z'
+    confidence: estimated
+    notes: 'Forever client holiday table via talentsforever and zockify: Oct 18 - Nov 2; hour not given (10:00 Pacific assumed). The first in Forever. Candy and masks are soulbound in Classic. No price assumption.'
+    source: https://talentsforever.com/wow-forever-calendar
+  - id: winter-veil-2027
+    name: Feast of Winter Veil
+    short: Winter Veil 2027
+    type: holiday
+    holiday: winter_veil
+    start: '2027-12-15T14:00:00Z'
+    end: '2028-01-02T14:00:00Z'
+    confidence: estimated
+    notes: "Forever client holiday table (talentsforever, foreverdb): Dec 15 06:00 server time to Jan 2, as in 2026. Open question: foreverdb also lists a hidden \"Nov 15, 61 days\" schedule. Children's Week, Brewfest and Pilgrim's Bounty are absent from the table."
+    source: https://foreverdb.net/events/feast-of-winter-veil
+  - id: autumn-2027
+    name: Late autumn 2027 raid tier (the third of 2027, if the cadence holds)
+    short: the autumn 2027 raids
+    type: content_patch
+    start: '2027-12-01T16:00:00Z'
+    window_days: 45
+    confidence: announced
+    tier: 4
+    notes: 'Zierhut to IGN (Icy Veins, Oct 29, 2026): three raid tiers in 2027, the third in late autumn "if the cadence holds". Day estimated: 17 weeks after the summer raids (about Aug 4). Nothing about its content is known.'
+    source: https://www.icy-veins.com/wow-forever/news/three-new-raid-tiers-and-pvp-seasons-planned-for-2027/
+  - id: shock-20261208-03
+    name: 'Unannounced market shock: Bottled Screams, Lich''s Index Finger, Essence of Anarchy and 10 more; tags endgame_crafting, consumable'
+    short: the Dec 8 shock
+    type: market_rule
+    start: '2026-12-08T03:00:00Z'
+    confidence: estimated
+    notes: 'No post; found by shocks.py. Bottled Screams, Lich''s Index Finger, Essence of Anarchy, Undeath Engine and 9 more; tags endgame_crafting, consumable: down 35% at the median house (7+ of 7 houses; 14 goods at once at the peak), break about Dec 8 03:00 UTC, seen 03:00; a day later -47%. The price fell with the listings steady: less demand or a cheaper way to make it (a recipe change).'
+  - id: shock-20261213-03
+    name: 'Unannounced market shock: Raw Redgill, Cresting Charm, Greater Arcane Protection Potion and 13 more; tags raid_consumable, raid_melee, event_driven, potion'
+    short: the Dec 13 shock
+    type: market_rule
+    start: '2026-12-13T03:00:00Z'
+    confidence: estimated
+    notes: 'No post; found by shocks.py. Raw Redgill, Cresting Charm, Greater Arcane Protection Potion, Ironfeather and 12 more; tags raid_consumable, raid_melee, event_driven, potion: up 39% at the median house (6+ of 7 houses; 10 goods at once at the peak), break about Dec 13 03:00 UTC, seen 04:00; a day later +18%. The price rose with the listings steady: new demand (a recipe or quest uses it).'
+  - id: shock-20261211-23
+    name: 'Unannounced market shock: Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir and 13 more; tags flask, raid_tank, event_driven, '
+    short: the Dec 11 shock
+    type: market_rule
+    start: '2026-12-11T23:00:00Z'
+    confidence: estimated
+    notes: 'No post; found by shocks.py. Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir, Greater Cleric''s Elixir and 12 more; tags flask, raid_tank, event_driven, sticky_demand: down 25% at the median house (7+ of 7 houses; 15 goods at once at the peak), break about Dec 11 23:00 UTC, seen 00:00; a day later -31%. The price fell with the listings steady: less demand or a cheaper way to make it (a recipe change).'
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)

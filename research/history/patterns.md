@@ -122,3 +122,22 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
 - Strength: weak (one house, one week each, a market moving fast for other reasons).
 - Config: none (market_rule events carry no price profile). Expect breadth, not price, from the next fee change;
   re-check a dungeon or respawn rule after two weeks, not one.
+
+## 14. Content-phase unlocks: known needs are front-run, unknown ones spike at unlock, and Forever cuts spikes fast (added 2026-12-14)
+- Evidence: the analog table in [phase-unlocks.md](phase-unlocks.md). Forever's Dec 9 unlock (seven houses): raid
+  consumables +42%, herbs +69%, peak on day 0, over in about 3.5 days; fire resistance (Blizzard's one hint) bought a
+  week early and gone by day 2, the four unannounced resistances +100% to +200% on the night and half kept at day 4.5;
+  pre-raid BoE gear -34%. Classic: the BWL announcement (33 days ahead) about doubled Black Lotus, Dreamfoil and
+  Elemental Fire within days; AQ's known nature need was built for months; Naxx kept flasks and herbs high for weeks
+  (40-player progression), its new material (Frozen Runes) high for one to two weeks. Forever answered its spike with
+  raid nerfs (Dec 10-11) and recipe cuts (Dec 8, Dec 11) within days.
+- Strength: strong in direction (every source); medium on timing (Forever: one unlock); weak on the size of an
+  announcement shock in Forever (none measured: the first date was public 88 days ahead).
+- What it means for Forever: Blizzard keeps raid content unknown until it opens (no test realm, item stats hidden),
+  so at the spring raids (estimated from Apr 7, more likely mid-to-late April) every resistance is "unknown" and the
+  Dec 9 minor-resistance shape fits all five; the date announcement is a price event of its own; persistence is days,
+  not weeks; the tier below (pre-raid and tier-1 BoE gear, crafted Tier 1 materials) falls.
+- Config: `event_types.content_patch` (inherits raid_unlock at 0.8), the spring-2027 and summer-2027 calendar entries.
+  Status: proposed in `research/studies/2026-12-14-phase-unlock-external.yaml` (spring raids to Apr 21 +-28 days,
+  summer tier to Aug 4, a `phase_announcement` type and an estimated announcement entry, one unknown-resistance profile
+  for content_patch, and a review finding on persistence); none applied.

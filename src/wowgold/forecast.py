@@ -121,7 +121,7 @@ def item_effect(tags: set[str], events: list[Event], priors: Priors, t: datetime
         for et in event_types_of(e):
             profiles = priors.tag_profiles(et)
             best, best_tag, best_p = 0.0, None, None
-            for tag in tags & set(profiles):
+            for tag in sorted(tags & set(profiles)):    # sorted: a tie names the same tag in every process
                 p = profiles[tag]
                 emph = float((e.emphasis or {}).get(tag, 1.0))
                 val = profile_effect(p, (t - e.start).total_seconds() / DAY) * emph
@@ -152,7 +152,7 @@ def effect_change_sd(tags: set[str], events: list[Event], priors: Priors, now: d
             picks = []
             for when in (t, now):
                 best, best_p, best_emph = 0.0, None, 1.0
-                for tag in tags & set(profiles):
+                for tag in sorted(tags & set(profiles)):    # sorted: a tie names the same tag in every process
                     p = profiles[tag]
                     emph = float((e.emphasis or {}).get(tag, 1.0))
                     val = profile_effect(p, (when - e.start).total_seconds() / DAY) * emph
@@ -753,14 +753,41 @@ def shadow_scorecard(live: list[dict] | None, shadow: list[dict] | None, market_
     return {"model": model, "rows": rows, "n": sum(r["n"] for r in rows), "days": max((r["days"] for r in rows), default=0)}
 
 
+SHADOW_BLOCK_MIN = 3     # shadow_report: the shortest block of forecast days its bootstrap resamples (below)
+
+
+def block_weights(D: int, L: int, reps: int, rng) -> np.ndarray:
+    """A moving-block bootstrap over D days in order: `reps` x D counts of how often each day was drawn, from
+    ceil(D / L) blocks of L consecutive days (cut to D). L = 1 is the plain bootstrap of days."""
+    L = max(1, min(int(L), D))
+    k = -(-D // L)
+    starts = rng.integers(0, D - L + 1, size=(reps, k))
+    idx = (starts[:, :, None] + np.arange(L)[None, None, :]).reshape(reps, -1)[:, :D]
+    w = np.zeros((reps, D))
+    np.add.at(w, (np.repeat(np.arange(reps), D), idx.ravel()), 1.0)
+    return w
+
+
+def shadow_block_days(h_days: float | None, days: int, block_min: int = SHADOW_BLOCK_MIN) -> int:
+    """The block length (forecast days) of shadow_report's bootstrap for a horizon: at least `block_min`, and the
+    horizon's length in days (a +7d forecast made on one day shares six days of its path with the next day's), but
+    at most half the days there are (a block as long as the series resamples nothing)."""
+    h = math.ceil(float(h_days)) if h_days is not None and np.isfinite(h_days) else 1
+    return max(1, min(max(int(block_min), h), days // 2))
+
+
 def shadow_report(live: list[dict] | None, shadow: list[dict] | None, market_day=None, model: str = "v3",
-                  reps: int = 2000, level: float = 0.9, seed: int = 7) -> dict:
+                  reps: int = 2000, level: float = 0.9, seed: int = 7, block_min: int = SHADOW_BLOCK_MIN) -> dict:
     """The live model against its shadow on paired scored rows (the same item, label and market day made, as in
     shadow_scorecard), per horizon and pooled: the weighted interval score of each (backtest.wis on log prices: the
     median and the 10-90 band in one number, lower is better) and their ratio shadow / live (sum over rows; < 1: the
     shadow is better), each model's coverage of its 10-90 band (target 80%), and the median |log error|. The ranges
     are day-clustered: whole forecast days (the market day made) are resampled `reps` times, since the forecasts of
-    one day share its market move. `days_better`: forecast days on which the shadow's WIS sum was the lower."""
+    one day share its market move, in moving blocks of consecutive days (`block_days`: shadow_block_days), since
+    neighbouring days do too: a +3d or +7d forecast shares most of its path with the next day's, and in v3's race
+    (research/studies/2026-12-14-v3-shadow-readiness.md) even the +1d days' WIS ratios ran with a lag-1 correlation
+    of about 0.7. Before Dec 14, 2026 the days were drawn one by one, which reads a range two to three times too
+    narrow. `days_better`: forecast days on which the shadow's WIS sum was the lower."""
     from .backtest import wis
 
     mday = market_day or _utc_day
@@ -800,8 +827,8 @@ def shadow_report(live: list[dict] | None, shadow: list[dict] | None, market_day
     rng = np.random.default_rng(seed)
     lo_q, hi_q = (1 - level) / 2 * 100, (1 + level) / 2 * 100
 
-    def summarize(m, name):
-        days, dc = np.unique(day[m], return_inverse=True)
+    def summarize(m, name, h_days):
+        days, dc = np.unique(day[m], return_inverse=True)      # 'YYYY-MM-DD': in date order
         D = len(days)
         per = {v: np.bincount(dc, weights=x[m], minlength=D) for v, x in
                (("wa", wa), ("wb", wb), ("ca", ca), ("cb", cb), ("n", np.ones(len(wa))))}
@@ -813,7 +840,8 @@ def shadow_report(live: list[dict] | None, shadow: list[dict] | None, market_day
              "shadow_miss": round(float(np.median(np.abs(lb[m, 3] - lb[m, 1]))), 4),
              "days_better": int((per["wb"] < per["wa"]).sum())}
         if D >= 2:
-            w = rng.multinomial(D, np.full(D, 1 / D), size=reps).astype(float)
+            r["block_days"] = shadow_block_days(h_days, D, block_min)
+            w = block_weights(D, r["block_days"], reps, rng)
             with np.errstate(divide="ignore", invalid="ignore"):
                 ratio = (w @ per["wb"]) / (w @ per["wa"])
                 cova, covb = (w @ per["ca"]) / (w @ per["n"]), (w @ per["cb"]) / (w @ per["n"])
@@ -822,10 +850,11 @@ def shadow_report(live: list[dict] | None, shadow: list[dict] | None, market_day
                 r[key] = [round(float(x), 4) for x in np.percentile(v, [lo_q, hi_q])] if len(v) else None
         return r
 
-    rows = [summarize(lab == x, x) for x in np.unique(lab)]
+    rows = [summarize(lab == x, x, hd.get(x)) for x in np.unique(lab)]
     rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
     if len(rows) > 1:
-        rows.append(summarize(np.ones(len(keys), dtype=bool), "all"))
+        hmax = max((r["h_days"] for r in rows if r["h_days"] is not None), default=None)
+        rows.append(summarize(np.ones(len(keys), dtype=bool), "all", hmax))
     return {"model": model, "rows": rows, "n": len(keys), "days": int(len(np.unique(day))), "level": level}
 
 
@@ -841,15 +870,15 @@ def shadow_report_text(rep: dict) -> str:
 
     pc = f"{rep.get('level', 0.9):.0%}"
     out = [f"live vs shadow {rep['model']}: {rep['n']} paired forecasts over {rep['days']} forecast days "
-           f"(ranges {pc}, forecast days resampled)",
+           f"(ranges {pc}, forecast days resampled in blocks of consecutive days)",
            "horizon     n  days  WIS live  WIS shadow  ratio  (range)        inside live  (range)    "
-           "inside shadow (range)    days better"]
+           "inside shadow (range)    days better  block"]
     for r in rep["rows"]:
         out.append(f"{r['label']:<8}{r['n']:>6}{r['days']:>6}  {r['wis']:>8.4f}  {r['shadow_wis']:>10.4f}  "
                    f"{r['wis_ratio']:.3f}  ({rng(r.get('wis_ratio_range'))})  "
                    f"{r['covered']:>6.0%}  ({rng(r.get('covered_range'), True)})  "
                    f"{r['shadow_covered']:>6.0%}  ({rng(r.get('shadow_covered_range'), True)})  "
-                   f"{r['days_better']}/{r['days']}")
+                   f"{r['days_better']}/{r['days']}  {r.get('block_days', '-')}")
     out.append("ratio < 1: the shadow scored better (weighted interval score on log prices, lower is better); "
                "inside: share of actuals in the 10-90 band, target 80%.")
     return "\n".join(out)

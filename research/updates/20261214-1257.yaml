@@ -4,549 +4,559 @@ created: '2026-12-14T12:57:01.673376+00:00'
 trigger: session
 data_as_of: '2026-12-14T11:29:00+00:00'
 findings:
-- type: market_shock
-  title: 'Market shock Dec 08 03:00 UTC: Bottled Screams, Lich''s Index Finger, Essence of Anarchy and 10 more; tags endgame_crafting,
-    consumable'
-  summary: 'Bottled Screams, Lich''s Index Finger, Essence of Anarchy, Undeath Engine, Scroll of Intellect III, Sweetpaw Jam,
-    Stag Meat, Alchemy Laboratory and 5 more; tags endgame_crafting, consumable: down 35% at the median house (7+ of 7 houses;
-    14 goods at once at the peak), break about Dec 8 03:00 UTC, seen 03:00; a day later -47%. The price fell with the listings
-    steady: less demand or a cheaper way to make it (a recipe change). No calendar event is within 12 hours of it. Accepting
-    puts it on the calendar as an estimated market_rule event, so the event study measures it and the forecast stops reading
-    it as noise; it changes no prior.'
-  evidence:
-    break: '2026-12-08T03:00:00+00:00'
-    first_alarm: '2026-12-08T03:00:00+00:00'
-    change: -0.354
-    held: -0.47
-    kind: price_only
-    goods_moved: 13
-    goods:
-    - item: 273131
-      name: Bottled Screams
-      change: -0.663
-    - item: 273125
-      name: Lich's Index Finger
-      change: -0.571
-    - item: 273129
-      name: Essence of Anarchy
-      change: -0.462
-    - item: 273130
-      name: Undeath Engine
-      change: -0.418
-    - item: 4419
-      name: Scroll of Intellect III
-      change: -0.398
-    - item: 267341
-      name: Sweetpaw Jam
-      change: -0.357
-    - item: 5471
-      name: Stag Meat
-      change: -0.35
-    - item: 279990
-      name: Alchemy Laboratory
-      change: -0.305
-    - item: 273127
-      name: Golem Heart
-      change: -0.286
-    - item: 277500
-      name: Scroll of Imbue Greater Flame
-      change: -0.276
-    - item: 279959
-      name: Loom
-      change: -0.195
-    - item: 273128
-      name: Maker's Spark
-      change: -0.144
-    goods_read: 587
-    houses: &id001
-    - 114
-    - 117
-    - 111
-    - 113
-    - 120
-    - 124
-    - 116
-  patch:
-  - op: calendar_add
-    event:
-      id: shock-20261208-03
-      name: 'Unannounced market shock: Bottled Screams, Lich''s Index Finger, Essence of Anarchy and 10 more; tags endgame_crafting,
-        consumable'
-      short: the Dec 8 shock
-      type: market_rule
-      start: '2026-12-08T03:00:00Z'
-      confidence: estimated
-      notes: 'No post; found by shocks.py. Bottled Screams, Lich''s Index Finger, Essence of Anarchy, Undeath Engine and 9
-        more; tags endgame_crafting, consumable: down 35% at the median house (7+ of 7 houses; 14 goods at once at the peak),
-        break about Dec 8 03:00 UTC, seen 03:00; a day later -47%. The price fell with the listings steady: less demand or
-        a cheaper way to make it (a recipe change).'
-  confidence: 0.66
-  impact: medium
-  status: pending
-  id: R20261214-1257-01
-- type: market_shock
-  title: 'Market shock Dec 13 03:00 UTC: Raw Redgill, Cresting Charm, Greater Arcane Protection Potion and 13 more; tags raid_consumable,
-    raid_melee, event_driven, potion'
-  summary: 'Raw Redgill, Cresting Charm, Greater Arcane Protection Potion, Ironfeather, Golden Sansam, Dense Weightstone,
-    Magic Dust, Mountain Silversage and 8 more; tags raid_consumable, raid_melee, event_driven, potion: up 39% at the median
-    house (6+ of 7 houses; 10 goods at once at the peak), break about Dec 13 03:00 UTC, seen 04:00; a day later +18%. The
-    price rose with the listings steady: new demand (a recipe or quest uses it). No calendar event is within 12 hours of it.
-    Accepting puts it on the calendar as an estimated market_rule event, so the event study measures it and the forecast stops
-    reading it as noise; it changes no prior.'
-  evidence:
-    break: '2026-12-13T03:00:00+00:00'
-    first_alarm: '2026-12-13T04:00:00+00:00'
-    change: 0.386
-    held: 0.18
-    kind: price_only
-    goods_moved: 16
-    goods:
-    - item: 13758
-      name: Raw Redgill
-      change: 3.126
-    - item: 4481
-      name: Cresting Charm
-      change: 1.11
-    - item: 13461
-      name: Greater Arcane Protection Potion
-      change: 0.806
-    - item: 15420
-      name: Ironfeather
-      change: 0.572
-    - item: 13464
-      name: Golden Sansam
-      change: 0.471
-    - item: 12643
-      name: Dense Weightstone
-      change: 0.469
-    - item: 2091
-      name: Magic Dust
-      change: 0.396
-    - item: 13465
-      name: Mountain Silversage
+  - type: market_shock
+    title: 'Market shock Dec 08 03:00 UTC: Bottled Screams, Lich''s Index Finger, Essence of Anarchy and 10 more; tags endgame_crafting,
+      consumable'
+    summary: 'Bottled Screams, Lich''s Index Finger, Essence of Anarchy, Undeath Engine, Scroll of Intellect III, Sweetpaw
+      Jam, Stag Meat, Alchemy Laboratory and 5 more; tags endgame_crafting, consumable: down 35% at the median house (7+ of
+      7 houses; 14 goods at once at the peak), break about Dec 8 03:00 UTC, seen 03:00; a day later -47%. The price fell with
+      the listings steady: less demand or a cheaper way to make it (a recipe change). No calendar event is within 12 hours
+      of it. Accepting puts it on the calendar as an estimated market_rule event, so the event study measures it and the forecast
+      stops reading it as noise; it changes no prior.'
+    evidence:
+      break: '2026-12-08T03:00:00+00:00'
+      first_alarm: '2026-12-08T03:00:00+00:00'
+      change: -0.354
+      held: -0.47
+      kind: price_only
+      goods_moved: 13
+      goods:
+        - item: 273131
+          name: Bottled Screams
+          change: -0.663
+        - item: 273125
+          name: Lich's Index Finger
+          change: -0.571
+        - item: 273129
+          name: Essence of Anarchy
+          change: -0.462
+        - item: 273130
+          name: Undeath Engine
+          change: -0.418
+        - item: 4419
+          name: Scroll of Intellect III
+          change: -0.398
+        - item: 267341
+          name: Sweetpaw Jam
+          change: -0.357
+        - item: 5471
+          name: Stag Meat
+          change: -0.35
+        - item: 279990
+          name: Alchemy Laboratory
+          change: -0.305
+        - item: 273127
+          name: Golem Heart
+          change: -0.286
+        - item: 277500
+          name: Scroll of Imbue Greater Flame
+          change: -0.276
+        - item: 279959
+          name: Loom
+          change: -0.195
+        - item: 273128
+          name: Maker's Spark
+          change: -0.144
+      goods_read: 587
+      houses: &id001
+        - 114
+        - 117
+        - 111
+        - 113
+        - 120
+        - 124
+        - 116
+    patch:
+      - op: calendar_add
+        event:
+          id: shock-20261208-03
+          name: 'Unannounced market shock: Bottled Screams, Lich''s Index Finger, Essence of Anarchy and 10 more; tags endgame_crafting,
+            consumable'
+          short: the Dec 8 shock
+          type: market_rule
+          start: '2026-12-08T03:00:00Z'
+          confidence: estimated
+          notes: 'No post; found by shocks.py. Bottled Screams, Lich''s Index Finger, Essence of Anarchy, Undeath Engine and
+            9 more; tags endgame_crafting, consumable: down 35% at the median house (7+ of 7 houses; 14 goods at once at the
+            peak), break about Dec 8 03:00 UTC, seen 03:00; a day later -47%. The price fell with the listings steady: less
+            demand or a cheaper way to make it (a recipe change).'
+    confidence: 0.66
+    impact: medium
+    status: accepted
+    id: R20261214-1257-01
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - type: market_shock
+    title: 'Market shock Dec 13 03:00 UTC: Raw Redgill, Cresting Charm, Greater Arcane Protection Potion and 13 more; tags
+      raid_consumable, raid_melee, event_driven, potion'
+    summary: 'Raw Redgill, Cresting Charm, Greater Arcane Protection Potion, Ironfeather, Golden Sansam, Dense Weightstone,
+      Magic Dust, Mountain Silversage and 8 more; tags raid_consumable, raid_melee, event_driven, potion: up 39% at the median
+      house (6+ of 7 houses; 10 goods at once at the peak), break about Dec 13 03:00 UTC, seen 04:00; a day later +18%. The
+      price rose with the listings steady: new demand (a recipe or quest uses it). No calendar event is within 12 hours of
+      it. Accepting puts it on the calendar as an estimated market_rule event, so the event study measures it and the forecast
+      stops reading it as noise; it changes no prior.'
+    evidence:
+      break: '2026-12-13T03:00:00+00:00'
+      first_alarm: '2026-12-13T04:00:00+00:00'
       change: 0.386
-    - item: 12820
-      name: Winterfall Firewater
-      change: 0.377
-    - item: 249870
-      name: Sage's Tea
-      change: 0.371
-    - item: 13458
-      name: Greater Nature Protection Potion
-      change: 0.332
-    - item: 13452
-      name: Elixir of the Mongoose
-      change: 0.286
-    goods_read: 587
-    houses: *id001
-  patch:
-  - op: calendar_add
-    event:
-      id: shock-20261213-03
-      name: 'Unannounced market shock: Raw Redgill, Cresting Charm, Greater Arcane Protection Potion and 13 more; tags raid_consumable,
-        raid_melee, event_driven, potion'
-      short: the Dec 13 shock
-      type: market_rule
-      start: '2026-12-13T03:00:00Z'
-      confidence: estimated
-      notes: 'No post; found by shocks.py. Raw Redgill, Cresting Charm, Greater Arcane Protection Potion, Ironfeather and
-        12 more; tags raid_consumable, raid_melee, event_driven, potion: up 39% at the median house (6+ of 7 houses; 10 goods
-        at once at the peak), break about Dec 13 03:00 UTC, seen 04:00; a day later +18%. The price rose with the listings
-        steady: new demand (a recipe or quest uses it).'
-  confidence: 0.68
-  impact: medium
-  status: pending
-  id: R20261214-1257-02
-- type: market_shock
-  title: 'Market shock Dec 11 23:00 UTC: Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir
-    and 13 more; tags flask, raid_tank, event_driven, sticky_demand'
-  summary: 'Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir, Greater Cleric''s Elixir,
-    Elixir of Greater Fortitude, Elixir of Shadow Power, Death Lotus, Elixir of Wicked Regeneration and 8 more; tags flask,
-    raid_tank, event_driven, sticky_demand: down 25% at the median house (7+ of 7 houses; 15 goods at once at the peak), break
-    about Dec 11 23:00 UTC, seen 00:00; a day later -31%. The price fell with the listings steady: less demand or a cheaper
-    way to make it (a recipe change). No calendar event is within 12 hours of it. Accepting puts it on the calendar as an
-    estimated market_rule event, so the event study measures it and the forecast stops reading it as noise; it changes no
-    prior.'
-  evidence:
-    break: '2026-12-11T23:00:00+00:00'
-    first_alarm: '2026-12-12T00:00:00+00:00'
-    change: -0.25
-    held: -0.31
-    kind: price_only
-    goods_moved: 16
-    goods:
-    - item: 248699
-      name: 'Waylaid Crate: Artisan Curiosities'
-      change: -0.652
-    - item: 250329
-      name: Elixir of the Phalanx
-      change: -0.347
-    - item: 250341
-      name: Greater Mageblood Elixir
-      change: -0.337
-    - item: 250333
-      name: Greater Cleric's Elixir
-      change: -0.314
-    - item: 250335
-      name: Elixir of Greater Fortitude
-      change: -0.299
-    - item: 9264
-      name: Elixir of Shadow Power
-      change: -0.273
-    - item: 248822
-      name: Death Lotus
-      change: -0.264
-    - item: 250336
-      name: Elixir of Wicked Regeneration
-      change: -0.263
-    - item: 13512
-      name: Flask of Supreme Power
-      change: -0.236
-    - item: 7082
-      name: Essence of Air
-      change: -0.231
-    - item: 13511
-      name: Flask of Distilled Wisdom
-      change: -0.222
-    - item: 13510
-      name: Flask of the Titans
-      change: -0.211
-    goods_read: 587
-    houses: *id001
-  patch:
-  - op: calendar_add
-    event:
-      id: shock-20261211-23
-      name: 'Unannounced market shock: Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir
-        and 13 more; tags flask, raid_tank, event_driven, '
-      short: the Dec 11 shock
-      type: market_rule
-      start: '2026-12-11T23:00:00Z'
-      confidence: estimated
-      notes: 'No post; found by shocks.py. Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir,
-        Greater Cleric''s Elixir and 12 more; tags flask, raid_tank, event_driven, sticky_demand: down 25% at the median house
-        (7+ of 7 houses; 15 goods at once at the peak), break about Dec 11 23:00 UTC, seen 00:00; a day later -31%. The price
-        fell with the listings steady: less demand or a cheaper way to make it (a recipe change).'
-  confidence: 0.68
-  impact: medium
-  status: pending
-  id: R20261214-1257-03
-- type: new_mover
-  title: 'Traded every day and not on the list: consumables (5): Scroll of Intellect IV, Heavy Crocolisk Stew, Draught of
-    Detect Demon and 2 more'
-  summary: 'Goods that traded 20g a day or more over the last week (sales at the week''s median price, or at the latest price
-    when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
-    give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings.'
-  evidence:
-    items:
-      Scroll of Intellect IV:
-        gold_day: 44.3
-        sold_day: 303.1
-        item: 10308
-      Heavy Crocolisk Stew:
-        gold_day: 30.7
-        sold_day: 471.7
-        item: 20074
-      Draught of Detect Demon:
-        gold_day: 28.3
-        sold_day: 170.5
-        item: 9233
-      Lil' Smoky:
-        gold_day: 23.1
-        sold_day: 3.5
-        item: 11826
-      Flash Bomb:
-        gold_day: 22.2
-        sold_day: 79.1
-        item: 4852
-  patch:
-  - op: universe_add
-    group: auto_promoted
-    line: 'Scroll of Intellect IV | consumable | promoted automatically: about 44g a day traded'
-  - op: universe_add
-    group: auto_promoted
-    line: 'Heavy Crocolisk Stew | food | promoted automatically: about 31g a day traded'
-  - op: universe_add
-    group: auto_promoted
-    line: 'Draught of Detect Demon | elixir | promoted automatically: about 28g a day traded'
-  - op: universe_add
-    group: auto_promoted
-    line: 'Lil'' Smoky | consumable | promoted automatically: about 23g a day traded'
-  - op: universe_add
-    group: auto_promoted
-    line: 'Flash Bomb | device | promoted automatically: about 22g a day traded'
-  confidence: 0.55
-  impact: medium
-  status: pending
-  id: R20261214-1257-04
-- type: forever_only
-  title: 'Forever-only goods trading daily, not on the list (2): Shafety Sheep, Centaur Banner Deployment Device'
-  summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the curated list.
-    Accepting adds them with their automatic tags under forever_new; a session gives them real tags (what demand drives them)
-    from the patch notes.
-  evidence:
-    items:
-      Shafety Sheep:
-        gold_day: 6.4
-        item: 260800
-      Centaur Banner Deployment Device:
-        gold_day: 5.3
-        item: 269900
-  patch:
-  - op: universe_add
-    group: forever_new
-    line: Shafety Sheep | device | Forever-only (not in Classic); found by the Forever watch at about 6g a day
-  - op: universe_add
-    group: forever_new
-    line: Centaur Banner Deployment Device | | Forever-only (not in Classic); found by the Forever watch at about 5g a day
-  confidence: 0.5
-  impact: medium
-  status: pending
-  id: R20261214-1257-05
-- type: cost_push
-  title: 'Reagent costs lead crafted items: about 11% of a cost jump shows up within 7 days'
-  summary: 'On 28 days of our own history (1317 crafted items), a rise in an item''s crafting cost while the item lagged was
-    followed by the item rising: the regression with item effects gives 0.11 (90% interval [0.0636, 0.1515]), items whose
-    reagents jumped 15%+ beat same-day lookalikes by +13.1%, and the signal ranked later days correctly (IC 0.0628). Accepting
-    adds that catch-up to the forecasts of the items on the Reagent watch, so their wagers and holds see it too.'
-  evidence:
-    days: 28
-    products: 1317
-    sources:
-    - api
-    - scan
-    beta: 0.1075
-    ci90:
-    - 0.0636
-    - 0.1515
-    event:
-      events: 483
-      diff: 0.1235
+      held: 0.18
+      kind: price_only
+      goods_moved: 16
+      goods:
+        - item: 13758
+          name: Raw Redgill
+          change: 3.126
+        - item: 4481
+          name: Cresting Charm
+          change: 1.11
+        - item: 13461
+          name: Greater Arcane Protection Potion
+          change: 0.806
+        - item: 15420
+          name: Ironfeather
+          change: 0.572
+        - item: 13464
+          name: Golden Sansam
+          change: 0.471
+        - item: 12643
+          name: Dense Weightstone
+          change: 0.469
+        - item: 2091
+          name: Magic Dust
+          change: 0.396
+        - item: 13465
+          name: Mountain Silversage
+          change: 0.386
+        - item: 12820
+          name: Winterfall Firewater
+          change: 0.377
+        - item: 249870
+          name: Sage's Tea
+          change: 0.371
+        - item: 13458
+          name: Greater Nature Protection Potion
+          change: 0.332
+        - item: 13452
+          name: Elixir of the Mongoose
+          change: 0.286
+      goods_read: 587
+      houses: *id001
+    patch:
+      - op: calendar_add
+        event:
+          id: shock-20261213-03
+          name: 'Unannounced market shock: Raw Redgill, Cresting Charm, Greater Arcane Protection Potion and 13 more; tags
+            raid_consumable, raid_melee, event_driven, potion'
+          short: the Dec 13 shock
+          type: market_rule
+          start: '2026-12-13T03:00:00Z'
+          confidence: estimated
+          notes: 'No post; found by shocks.py. Raw Redgill, Cresting Charm, Greater Arcane Protection Potion, Ironfeather
+            and 12 more; tags raid_consumable, raid_melee, event_driven, potion: up 39% at the median house (6+ of 7 houses;
+            10 goods at once at the peak), break about Dec 13 03:00 UTC, seen 04:00; a day later +18%. The price rose with
+            the listings steady: new demand (a recipe or quest uses it).'
+    confidence: 0.68
+    impact: medium
+    status: accepted
+    id: R20261214-1257-02
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - type: market_shock
+    title: 'Market shock Dec 11 23:00 UTC: Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir
+      and 13 more; tags flask, raid_tank, event_driven, sticky_demand'
+    summary: 'Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir, Greater Cleric''s Elixir,
+      Elixir of Greater Fortitude, Elixir of Shadow Power, Death Lotus, Elixir of Wicked Regeneration and 8 more; tags flask,
+      raid_tank, event_driven, sticky_demand: down 25% at the median house (7+ of 7 houses; 15 goods at once at the peak),
+      break about Dec 11 23:00 UTC, seen 00:00; a day later -31%. The price fell with the listings steady: less demand or
+      a cheaper way to make it (a recipe change). No calendar event is within 12 hours of it. Accepting puts it on the calendar
+      as an estimated market_rule event, so the event study measures it and the forecast stops reading it as noise; it changes
+      no prior.'
+    evidence:
+      break: '2026-12-11T23:00:00+00:00'
+      first_alarm: '2026-12-12T00:00:00+00:00'
+      change: -0.25
+      held: -0.31
+      kind: price_only
+      goods_moved: 16
+      goods:
+        - item: 248699
+          name: 'Waylaid Crate: Artisan Curiosities'
+          change: -0.652
+        - item: 250329
+          name: Elixir of the Phalanx
+          change: -0.347
+        - item: 250341
+          name: Greater Mageblood Elixir
+          change: -0.337
+        - item: 250333
+          name: Greater Cleric's Elixir
+          change: -0.314
+        - item: 250335
+          name: Elixir of Greater Fortitude
+          change: -0.299
+        - item: 9264
+          name: Elixir of Shadow Power
+          change: -0.273
+        - item: 248822
+          name: Death Lotus
+          change: -0.264
+        - item: 250336
+          name: Elixir of Wicked Regeneration
+          change: -0.263
+        - item: 13512
+          name: Flask of Supreme Power
+          change: -0.236
+        - item: 7082
+          name: Essence of Air
+          change: -0.231
+        - item: 13511
+          name: Flask of Distilled Wisdom
+          change: -0.222
+        - item: 13510
+          name: Flask of the Titans
+          change: -0.211
+      goods_read: 587
+      houses: *id001
+    patch:
+      - op: calendar_add
+        event:
+          id: shock-20261211-23
+          name: 'Unannounced market shock: Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir
+            and 13 more; tags flask, raid_tank, event_driven, '
+          short: the Dec 11 shock
+          type: market_rule
+          start: '2026-12-11T23:00:00Z'
+          confidence: estimated
+          notes: 'No post; found by shocks.py. Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood
+            Elixir, Greater Cleric''s Elixir and 12 more; tags flask, raid_tank, event_driven, sticky_demand: down 25% at
+            the median house (7+ of 7 houses; 15 goods at once at the peak), break about Dec 11 23:00 UTC, seen 00:00; a day
+            later -31%. The price fell with the listings steady: less demand or a cheaper way to make it (a recipe change).'
+    confidence: 0.68
+    impact: medium
+    status: accepted
+    id: R20261214-1257-03
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (5): Scroll of Intellect IV, Heavy Crocolisk Stew, Draught of
+      Detect Demon and 2 more'
+    summary: 'Goods that traded 20g a day or more over the last week (sales at the week''s median price, or at the latest
+      price when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session
+      can give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings.'
+    evidence:
+      items:
+        Scroll of Intellect IV:
+          gold_day: 44.3
+          sold_day: 303.1
+          item: 10308
+        Heavy Crocolisk Stew:
+          gold_day: 30.7
+          sold_day: 471.7
+          item: 20074
+        Draught of Detect Demon:
+          gold_day: 28.3
+          sold_day: 170.5
+          item: 9233
+        Lil' Smoky:
+          gold_day: 23.1
+          sold_day: 3.5
+          item: 11826
+        Flash Bomb:
+          gold_day: 22.2
+          sold_day: 79.1
+          item: 4852
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Scroll of Intellect IV | consumable | promoted automatically: about 44g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Heavy Crocolisk Stew | food | promoted automatically: about 31g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Draught of Detect Demon | elixir | promoted automatically: about 28g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Lil'' Smoky | consumable | promoted automatically: about 23g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Flash Bomb | device | promoted automatically: about 22g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: accepted
+    id: R20261214-1257-04
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (2): Shafety Sheep, Centaur Banner Deployment Device'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Shafety Sheep:
+          gold_day: 6.4
+          item: 260800
+        Centaur Banner Deployment Device:
+          gold_day: 5.3
+          item: 269900
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Shafety Sheep | device | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - op: universe_add
+        group: forever_new
+        line: Centaur Banner Deployment Device | | Forever-only (not in Classic); found by the Forever watch at about 5g
+          a day
+    confidence: 0.5
+    impact: medium
+    status: accepted
+    id: R20261214-1257-05
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - type: cost_push
+    title: 'Reagent costs lead crafted items: about 11% of a cost jump shows up within 7 days'
+    summary: 'On 28 days of our own history (1317 crafted items), a rise in an item''s crafting cost while the item lagged
+      was followed by the item rising: the regression with item effects gives 0.11 (90% interval [0.0636, 0.1515]), items
+      whose reagents jumped 15%+ beat same-day lookalikes by +13.1%, and the signal ranked later days correctly (IC 0.0628).
+      Accepting adds that catch-up to the forecasts of the items on the Reagent watch, so their wagers and holds see it too.'
+    evidence:
+      days: 28
+      products: 1317
+      sources:
+        - api
+        - scan
+      beta: 0.1075
       ci90:
-      - 0.0659
-      - 0.1642
-      hit: 0.571
-    out_of_sample_ic: 0.0628
-    ic_t: 3.08
-    noise:
-      rho1_products: -0.313
-      reliability_products: 0.643
-      rho1_costs: -0.27
-      reliability_costs: 0.718
-    subsets:
-      consumables:
-        n: 2598
-        beta: 0.084
+        - 0.0636
+        - 0.1515
+      event:
+        events: 483
+        diff: 0.1235
         ci90:
-        - 0.0113
-        - 0.1568
-      equipment:
-        n: 4257
-        beta: 0.1244
-        ci90:
-        - 0.0168
-        - 0.232
-      trade goods:
-        n: 656
-        beta: 0.0884
-        ci90:
-        - -0.0436
-        - 0.2205
-      raid-tagged:
-        n: 1031
-        beta: 0.1781
-        ci90:
-        - 0.0412
-        - 0.3151
-      liquid:
-        n: 4460
-        beta: 0.1098
-        ci90:
-        - 0.0715
-        - 0.1481
-      thin:
-        n: 3359
-        beta: 0.0712
-        ci90:
-        - -0.0254
-        - 0.1677
-      crafting at a loss:
-        n: 3832
-        beta: 0.1772
-        ci90:
-        - 0.1246
-        - 0.2298
-      crafting pays:
-        n: 3987
-        beta: 0.0784
-        ci90:
-        - -0.0019
-        - 0.1587
-  patch:
-  - op: set
-    file: config/settings.yaml
-    path: forecast.cost_push
-    value:
-      enabled: true
-      beta: 0.107
-      horizon_days: 7
-    old: null
-  confidence: 0.6
-  impact: medium
-  status: pending
-  id: R20261214-1257-06
-- title: 'pre_raid_bis: falling faster than -5% a week now, slowing toward a floor; -6% a week to week 13, then 0'
-  summary: 'Pre-raid BoE gear (139 goods on house 114) fell from +0.40 against the house level on Nov 16 to -0.22 on Dec 13
-    (base Nov 28-30), down on 7 of 7 houses (-0.29 at the seven-house median since Nov 28). Out of sample the priors'' -5%
-    a week beats no change (6 of 6 houses), but a decay to a floor beats both by far (mean error 0.03 against 0.20 for the
-    prior and 0.25 for no change, fitted to Nov 25 and tested on the days after, the raid days left out): the fitted time
-    constant is 4-5 weeks and the floor -0.65 to -0.76, so another -0.4 to -0.5 is ahead, most of it by February. A flat -5%
-    a week is too slow for the next month (its path, -0.20 at 4 weeks, is at the 73rd percentile of the band) and impossible
-    later: -1.30 at 26 weeks and -2.60 at a year, the 3rd and 0th percentiles. Proposed: -6% a week (the forecast''s drift
-    clamp, DRIFT_MIN) until week 13 (Feb 3), then 0: a path of -0.44 from now, then flat. The Dec 14 raid items update (better
-    raid drops) points the same way. Accepting changes the forecast and the cards'' priors baseline for pre-raid gear; ignoring
-    keeps -5% a week for ever.'
-  evidence:
-    script: research/studies/lifecycle_curves.py --exevent
-    goods_114: 139
-    rel_index_114:
-      nov16: 0.4
-      nov28_30: 0.0
-      dec13: -0.22
-    seven_house_median_nov28_to_dec11_13: -0.29
-    houses_down: 7 of 7
-    oos_fold2_mae:
-      expfloor: 0.033
-      prior_minus_5pct: 0.196
-      no_change: 0.252
-    oos_fold1_houses_prior_better: 6 of 6
-    expfloor_fit:
-      floor: -0.65
-      tau_weeks: 3.9
-    band_from_now:
-      wk13:
-      - -0.77
-      - -0.43
-      - -0.13
-      wk26:
-      - -1.02
-      - -0.47
-      - -0.03
-      wk52:
-      - -1.31
-      - -0.5
-      - 0.1
-    prior_path_percentile:
-      wk4: 73
-      wk13: 20
-      wk26: 3
-      wk52: 0
-  confidence: 0.5
-  impact: medium
-  patch:
-  - op: set
-    file: config/priors.yaml
-    path: lifecycle_drift_per_week.pre_raid_bis
-    value:
-      early: -0.06
-      late: 0.0
-      switch_weeks_after_launch: 13
-    old: -0.05
-  type: external
-  status: pending
-  id: R20261214-1257-09
-- title: 'cooldown_product: keep -3% a week to week 13, then 0 (a year of -3% a week is outside what the curves allow)'
-  summary: 'The cooldown goods (Mooncloth, Arcanite Bar, Cured Rugged Hide and two more) rose about 2.4x against the house
-    level in the first three weeks, then fell 26% between Nov 28-30 and Dec 11-13 (7 of 7 houses), most of it in the raid
-    week and after the Dec 8 recipe cut. Out of sample the -3% a week beats no change near-term (fitted to Dec 2: 0.131 against
-    0.151, 6 of 6 houses; fitted to Nov 25, the raid days left out: 0.160 against 0.194), so the next weeks keep it. But the
-    fitted shapes go flat after the step (no change and a decay to a floor share the weight; the median from now is +0.10
-    at 13 to 52 weeks), and -3% a week compounded over a year is -1.56 (-79%), the 4th percentile of the band (-0.78 at 26
-    weeks, the 11th). The past servers agree (Classic Mooncloth 0.65-0.9x over 11 months, analogs.md pattern 5). Proposed:
-    -3% a week until week 13 (Feb 3), then 0: a path of -0.22 from now. The near-term forecast is unchanged; from February
-    on cooldown goods stop decaying in the forecast. Ignoring keeps -3% a week for ever.'
-  evidence:
-    script: research/studies/lifecycle_curves.py --exevent
-    goods:
-    - Mooncloth
-    - Arcanite Bar
-    - Cured Rugged Hide
-    - Refined Deeprock Salt
-    - Legionite Bar
-    rel_change_nov8_13_to_nov28_30_114: 0.88
-    rel_change_nov28_30_to_dec11_13_7h: -0.3
-    houses_down: 7 of 7
-    oos_mae:
-      fold1_prior: 0.131
-      fold1_none: 0.151
-      fold2_prior: 0.16
-      fold2_none: 0.194
-    band_from_now:
-      wk13:
-      - -0.59
-      - 0.1
-      - 0.77
-      wk26:
-      - -0.81
-      - 0.11
-      - 1.01
-      wk52:
-      - -1.13
-      - 0.1
-      - 1.35
-    prior_path_percentile:
-      wk13: 18
-      wk26: 11
-      wk52: 4
-    analog: research/coach-2026-12-14/analogs.md section 2 pattern 5 (grade C)
-  confidence: 0.35
-  impact: low
-  patch:
-  - op: set
-    file: config/priors.yaml
-    path: lifecycle_drift_per_week.cooldown_product
-    value:
-      early: -0.03
-      late: 0.0
-      switch_weeks_after_launch: 13
-    old: -0.03
-  type: external
-  status: pending
-  id: R20261214-1257-10
-- title: 'raid_consumable early drift: -4% a week to 0 for the last two weeks before the switch (lost to no change everywhere)'
-  summary: 'The raid consumables (162 goods) fell about 5% a week against the house level from Nov 15 to Nov 27, which is
-    what the early -4% a week was set on. Since then they ran up into the Dec 9 unlock and came back, and the early drift
-    has lost to no change in every out-of-sample test: fit to Dec 2, tested Dec 3-13, 0.117 against 0.085 on 114, better on
-    2 of 6 houses; fit to Nov 25, tested to Dec 13, 0.220 against 0.165; with the raid days left out 0.137 against 0.094.
-    Without the raid days the fitted shapes are flat (median from now +0.01 at 4 to 52 weeks), and the early drift''s path
-    (-0.11 by Dec 30) sits at the 18th percentile. The switch to the late drift is at week 8 (Dec 30), so accepting changes
-    the forecast only from now to Dec 30. The late drift is left to the pending R20261214-0320-13. Ignoring keeps -4% a week
-    to Dec 30.'
-  evidence:
-    script: research/studies/lifecycle_curves.py and --exevent
-    goods_114: 162
-    oos_mae:
-      fold1_prior: 0.117
-      fold1_none: 0.085
-      fold1_houses_prior_better: 2 of 6
-      fold2_prior: 0.22
-      fold2_none: 0.165
-      fold2_exevent_prior: 0.137
-      fold2_exevent_none: 0.094
-    band_from_now_wk4:
-    - -0.16
-    - 0.0
-    - 0.16
-    prior_path_wk4: -0.11
-    prior_path_percentile_wk4: 18
-  confidence: 0.35
-  impact: low
-  patch:
-  - op: set
-    file: config/priors.yaml
-    path: lifecycle_drift_per_week.raid_consumable.early
-    value: 0.0
-    old: -0.04
-  type: external
-  status: pending
-  id: R20261214-1257-11
+          - 0.0659
+          - 0.1642
+        hit: 0.571
+      out_of_sample_ic: 0.0628
+      ic_t: 3.08
+      noise:
+        rho1_products: -0.313
+        reliability_products: 0.643
+        rho1_costs: -0.27
+        reliability_costs: 0.718
+      subsets:
+        consumables:
+          n: 2598
+          beta: 0.084
+          ci90:
+            - 0.0113
+            - 0.1568
+        equipment:
+          n: 4257
+          beta: 0.1244
+          ci90:
+            - 0.0168
+            - 0.232
+        trade goods:
+          n: 656
+          beta: 0.0884
+          ci90:
+            - -0.0436
+            - 0.2205
+        raid-tagged:
+          n: 1031
+          beta: 0.1781
+          ci90:
+            - 0.0412
+            - 0.3151
+        liquid:
+          n: 4460
+          beta: 0.1098
+          ci90:
+            - 0.0715
+            - 0.1481
+        thin:
+          n: 3359
+          beta: 0.0712
+          ci90:
+            - -0.0254
+            - 0.1677
+        crafting at a loss:
+          n: 3832
+          beta: 0.1772
+          ci90:
+            - 0.1246
+            - 0.2298
+        crafting pays:
+          n: 3987
+          beta: 0.0784
+          ci90:
+            - -0.0019
+            - 0.1587
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: forecast.cost_push
+        value:
+          enabled: true
+          beta: 0.107
+          horizon_days: 7
+        old:
+    confidence: 0.6
+    impact: medium
+    status: accepted
+    id: R20261214-1257-06
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - title: 'pre_raid_bis: falling faster than -5% a week now, slowing toward a floor; -6% a week to week 13, then 0'
+    summary: 'Pre-raid BoE gear (139 goods on house 114) fell from +0.40 against the house level on Nov 16 to -0.22 on Dec
+      13 (base Nov 28-30), down on 7 of 7 houses (-0.29 at the seven-house median since Nov 28). Out of sample the priors''
+      -5% a week beats no change (6 of 6 houses), but a decay to a floor beats both by far (mean error 0.03 against 0.20 for
+      the prior and 0.25 for no change, fitted to Nov 25 and tested on the days after, the raid days left out): the fitted
+      time constant is 4-5 weeks and the floor -0.65 to -0.76, so another -0.4 to -0.5 is ahead, most of it by February. A
+      flat -5% a week is too slow for the next month (its path, -0.20 at 4 weeks, is at the 73rd percentile of the band) and
+      impossible later: -1.30 at 26 weeks and -2.60 at a year, the 3rd and 0th percentiles. Proposed: -6% a week (the forecast''s
+      drift clamp, DRIFT_MIN) until week 13 (Feb 3), then 0: a path of -0.44 from now, then flat. The Dec 14 raid items update
+      (better raid drops) points the same way. Accepting changes the forecast and the cards'' priors baseline for pre-raid
+      gear; ignoring keeps -5% a week for ever.'
+    evidence:
+      script: research/studies/lifecycle_curves.py --exevent
+      goods_114: 139
+      rel_index_114:
+        nov16: 0.4
+        nov28_30: 0.0
+        dec13: -0.22
+      seven_house_median_nov28_to_dec11_13: -0.29
+      houses_down: 7 of 7
+      oos_fold2_mae:
+        expfloor: 0.033
+        prior_minus_5pct: 0.196
+        no_change: 0.252
+      oos_fold1_houses_prior_better: 6 of 6
+      expfloor_fit:
+        floor: -0.65
+        tau_weeks: 3.9
+      band_from_now:
+        wk13:
+          - -0.77
+          - -0.43
+          - -0.13
+        wk26:
+          - -1.02
+          - -0.47
+          - -0.03
+        wk52:
+          - -1.31
+          - -0.5
+          - 0.1
+      prior_path_percentile:
+        wk4: 73
+        wk13: 20
+        wk26: 3
+        wk52: 0
+    confidence: 0.5
+    impact: medium
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.pre_raid_bis
+        value:
+          early: -0.06
+          late: 0.0
+          switch_weeks_after_launch: 13
+        old: -0.05
+    type: external
+    status: accepted
+    id: R20261214-1257-09
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - title: 'cooldown_product: keep -3% a week to week 13, then 0 (a year of -3% a week is outside what the curves allow)'
+    summary: 'The cooldown goods (Mooncloth, Arcanite Bar, Cured Rugged Hide and two more) rose about 2.4x against the house
+      level in the first three weeks, then fell 26% between Nov 28-30 and Dec 11-13 (7 of 7 houses), most of it in the raid
+      week and after the Dec 8 recipe cut. Out of sample the -3% a week beats no change near-term (fitted to Dec 2: 0.131
+      against 0.151, 6 of 6 houses; fitted to Nov 25, the raid days left out: 0.160 against 0.194), so the next weeks keep
+      it. But the fitted shapes go flat after the step (no change and a decay to a floor share the weight; the median from
+      now is +0.10 at 13 to 52 weeks), and -3% a week compounded over a year is -1.56 (-79%), the 4th percentile of the band
+      (-0.78 at 26 weeks, the 11th). The past servers agree (Classic Mooncloth 0.65-0.9x over 11 months, analogs.md pattern
+      5). Proposed: -3% a week until week 13 (Feb 3), then 0: a path of -0.22 from now. The near-term forecast is unchanged;
+      from February on cooldown goods stop decaying in the forecast. Ignoring keeps -3% a week for ever.'
+    evidence:
+      script: research/studies/lifecycle_curves.py --exevent
+      goods:
+        - Mooncloth
+        - Arcanite Bar
+        - Cured Rugged Hide
+        - Refined Deeprock Salt
+        - Legionite Bar
+      rel_change_nov8_13_to_nov28_30_114: 0.88
+      rel_change_nov28_30_to_dec11_13_7h: -0.3
+      houses_down: 7 of 7
+      oos_mae:
+        fold1_prior: 0.131
+        fold1_none: 0.151
+        fold2_prior: 0.16
+        fold2_none: 0.194
+      band_from_now:
+        wk13:
+          - -0.59
+          - 0.1
+          - 0.77
+        wk26:
+          - -0.81
+          - 0.11
+          - 1.01
+        wk52:
+          - -1.13
+          - 0.1
+          - 1.35
+      prior_path_percentile:
+        wk13: 18
+        wk26: 11
+        wk52: 4
+      analog: research/coach-2026-12-14/analogs.md section 2 pattern 5 (grade C)
+    confidence: 0.35
+    impact: low
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.cooldown_product
+        value:
+          early: -0.03
+          late: 0.0
+          switch_weeks_after_launch: 13
+        old: -0.03
+    type: external
+    status: accepted
+    id: R20261214-1257-10
+    decided_at: '2026-12-14T17:34:51.979092+00:00'
+  - title: 'raid_consumable early drift: -4% a week to 0 for the last two weeks before the switch (lost to no change everywhere)'
+    summary: 'The raid consumables (162 goods) fell about 5% a week against the house level from Nov 15 to Nov 27, which is
+      what the early -4% a week was set on. Since then they ran up into the Dec 9 unlock and came back, and the early drift
+      has lost to no change in every out-of-sample test: fit to Dec 2, tested Dec 3-13, 0.117 against 0.085 on 114, better
+      on 2 of 6 houses; fit to Nov 25, tested to Dec 13, 0.220 against 0.165; with the raid days left out 0.137 against 0.094.
+      Without the raid days the fitted shapes are flat (median from now +0.01 at 4 to 52 weeks), and the early drift''s path
+      (-0.11 by Dec 30) sits at the 18th percentile. The switch to the late drift is at week 8 (Dec 30), so accepting changes
+      the forecast only from now to Dec 30. The late drift is left to the pending R20261214-0320-13. Ignoring keeps -4% a
+      week to Dec 30.'
+    evidence:
+      script: research/studies/lifecycle_curves.py and --exevent
+      goods_114: 162
+      oos_mae:
+        fold1_prior: 0.117
+        fold1_none: 0.085
+        fold1_houses_prior_better: 2 of 6
+        fold2_prior: 0.22
+        fold2_none: 0.165
+        fold2_exevent_prior: 0.137
+        fold2_exevent_none: 0.094
+      band_from_now_wk4:
+        - -0.16
+        - 0.0
+        - 0.16
+      prior_path_wk4: -0.11
+      prior_path_percentile_wk4: 18
+    confidence: 0.35
+    impact: low
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: lifecycle_drift_per_week.raid_consumable.early
+        value: 0.0
+        old: -0.04
+    type: external
+    status: accepted
+    id: R20261214-1257-11
+    decided_at: '2026-12-14T17:34:51.979092+00:00'

@@ -1205,6 +1205,19 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   recipes onto his alt).
 - **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
 
+## 2026-12-14: the owner accepted every pending finding of this thread's five research updates (41)
+- **His words**: "accept the findings" (project chat), confirmed on a decision card: "Apply all 41 findings".
+  Updates 20261214-0320, -0945, -1257, -1454 and -1514, applied with `wowgold research apply` and logged in
+  research/decisions.jsonl. Dec 13's update 20261213-1946 (another session's) and 20261214-1711 (phase unlocks, made
+  after his answer) stay pending.
+- **What changed**: the raid unlock's timing and sizes (run-up 10 days out, peak on the night, 3-day decay; healers
+  +37%; the four unannounced resistances +35%; pre-raid gear down a fifth), herbs at the unlock, a
+  `phase_announcement` event type, lifecycle drifts (pre_raid_bis -6% a week to week 13 then 0; cooldown_product -3%
+  to week 13 then 0; raid_consumable 0 then -0.5%; endgame_crafting -3% to week 12 then -0.5%), cost push on (beta
+  0.107), the calendar's hotfixes, market shocks, class tuning and 2027 holidays and tiers, new goods tracked, and
+  `forecast.shadow: v3`. The two drift findings that turn a number into an {early, late} mapping were refused by
+  apply's type guard and written by hand with the same values (logged).
+
 ## Dec 14, 2026: the level date is counted in XP and the hours he plays
 - **Why**: the meter of Dec 13 read levels a day over 10 days, so every level counted the same; levels in the 50s
   take up to 2.3x the XP of level 40 (Forever keeps Classic's table), and the straight line promised dates the last
@@ -1251,3 +1264,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Rule from now on**: a new Discord callout ships only after `wowgold replay --with` shows it right more often than
   not and worth the 50s floor on the history we have, or, when the history cannot test it, only if it is a fact (a
   rank, a goal reached) rather than a market call.
+
+## 2026-12-14: a bigger play-money pot (owner: "I want to lean into the play of wagers")
+- **His words**: with riding bought and no spending expected before 60, gold is to play with; bigger wagers, more
+  often. His tap: 15g pot, up to 3g a wager.
+- **With it**: the Dec 11 reset's guards become stake rules (`capital.play_money.guards`: no stake on wild-reset long
+  shots, on goods under 5 measured sales a day, above 1.5x the 7-day median, or above craft cost). Bigger lots move
+  thin prices against him, and the paper record (86% of 397 cards won) grades small lots at the card's limit; his own
+  realized record is about +1g 14s.
+- **Then larger**: minutes later he wrote he is "comfortable wagering even more", that his spells are covered, and
+  that this is "a fun way for me to play like I'm a stock market trader ... without any real consequences". So the
+  pot is **25g, up to 5g a wager, up to 20 open** (his card's larger option, about all he had on hand). Trainer ranks
+  46 to 60 (about 50-70g, research/coach-2026-12-14/priest-talents.md) he says he will cover as he levels.
