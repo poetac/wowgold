@@ -1965,6 +1965,36 @@ function shopList(l) {
       { label: all, num: true, nosort: true, fmt: r => money(r[0] ? shopAbout(r[1]) : r[1]) },
       { label: "Likely", num: true, nosort: true, fmt: r => shopRange(r[2], r[3]) }], weeks, { cards: true }))] : null];
 }
+// ------------------------------------------------------------------ consumables (plan.consumables, consumables.py)
+// The kits he carries by level (config/consumables.yaml): the same lines Goblin Ledger's auction house panel shows
+// for the level it sees. Here every line, with its levels; the leveling character's lines in bold.
+function consLevels(ln) {
+  if (ln.lo <= 1 && ln.hi >= 60) return "any level";
+  if (ln.hi >= 60) return `from ${ln.lo}`;
+  if (ln.lo <= 1) return `to ${ln.hi}`;
+  return ln.lo === ln.hi ? `at ${ln.lo}` : `${ln.lo} to ${ln.hi}`;
+}
+function consKit(kit, level) {
+  const now = ln => level && ln.lo <= level && level <= ln.hi;
+  return [h("h3", null, kit.name, kit.per ? h("span", { class: "small muted" }, ` · ${kit.per}`) : null),
+    kit.note ? h("p", { class: "small muted" }, kit.note) : null,
+    h("div", { class: "shoptable" }, table([
+      { label: "Item", nosort: true, fmt: ln => [h(now(ln) ? "b" : "span", null, ln.item ? itemLink(ln.item, ln.name) : ln.name),
+                                                ln.note ? h("span", { class: "shopnote" }, ln.note) : null] },
+      { label: "Carry", num: true, nosort: true, fmt: ln => ln.qty ? String(ln.qty) + (ln.optional ? " (optional)" : "") : "as needed" },
+      { label: "Levels", nosort: true, fmt: consLevels },
+      { label: "Now", num: true, nosort: true, fmt: ln => shopHas(ln.now) ? money(ln.now) : "-" },
+      { label: "Usually", num: true, nosort: true, fmt: ln => shopHas(ln.usual) ? money(ln.usual) : "-" }], kit.lines || [], { cards: true }))];
+}
+function consumablesBlock(c) {
+  const kits = (c || {}).kits || [];
+  if (!kits.length) return null;
+  return [h("h2", null, "Consumables by level"),
+    h("p", { class: "small" }, "What to carry, from config/consumables.yaml. Goblin Ledger's auction house panel shows the lines for your level against what you carry, and keeps an Auctionator list of what is missing.",
+      c.level ? ` Bold: the lines for level ${c.level}.` : ""),
+    (c.unresolved || []).length ? h("p", { class: "banner" }, `No item is called ${c.unresolved.join(", ")} in Forever's item data yet.`) : null,
+    kits.map(k => consKit(k, c.level))];
+}
 async function viewShopping(paint) {
   const plan = await load("plan");
   setFresh(plan.data_as_of, await source());
@@ -1978,7 +2008,8 @@ async function viewShopping(paint) {
     lists.length ? h("p", { class: "small muted shophow" }, "Each now is the lowest listing for as many as you need; where the cheapest listings don't cover them, the rest counts at the typical price. ",
       "The forecast is of the typical price, which sits a little above the lowest listing, so what waiting saves errs low; it is shown to the silver. ",
       "Likely is the range the forecast gives four chances in five. For a total it adds every line's low and every line's high, so it is the widest case. ",
-      "What you already hold in bags, bank and mail is taken off. A price far above where it usually stands is called a spike and is not bought.") : null);
+      "What you already hold in bags, bank and mail is taken off. A price far above where it usually stands is called a spike and is not bought.") : null,
+    consumablesBlock(plan.consumables));
 }
 
 // ------------------------------------------------------------------ coach (data/coach.json, coach_site.py)

@@ -19,7 +19,8 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import (alert_feedback, archive, auctionator, betting, crafting, farming, kind_odds, ledger, leveling, plan as plan_mod, shopping,
+from . import (alert_feedback, archive, auctionator, betting, consumables, crafting, farming, kind_odds, ledger, leveling,
+               plan as plan_mod, shopping,
                site, wagers)
 from . import coach_discord, own_hours, selling
 from .alerts import Discord
@@ -692,6 +693,16 @@ def analyze(ctx: Context) -> None:
             ctx.health["shopping"] = {"lists": len(built["lists"]), "lines": sum(len(x["lines"]) for x in built["lists"]),
                                       "unresolved": len(built["unresolved"]), "forecast_points": int(len(points)),
                                       "forecast_seconds": round(took, 2)}
+    with ctx.step("consumables"):
+        # The kits he carries, by level (config/consumables.yaml): the addon's auction house panel shows the lines for
+        # the level it sees beside what the character carries; the Shopping page shows them all. No call, no wager.
+        kits = consumables.load(ctx.paths.config / "consumables.yaml")
+        if kits:
+            _, lv = plan_mod.leveling_char(ctx.inv)
+            level = int(lv["level"]) if lv and str(lv.get("level") or "").isdigit() else None
+            built = consumables.build(kits, ctx.view, ctx.meta, level)
+            ctx.plan["consumables"] = built
+            ctx.health["consumables"] = {"kits": len(built["kits"]), "unresolved": len(built["unresolved"])}
 
 
 def shopping_points(ctx: Context, items: set[int], days: int) -> pd.DataFrame:

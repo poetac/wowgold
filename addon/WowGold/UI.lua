@@ -183,6 +183,8 @@ function WG.TooltipLines(itemID)
 	elseif f and f.b and p then
 		table.insert(out, { "  Forecast", fmt(f.b) .. " by " .. W.When(f.d), 0.6, 0.9, 1 })
 	end
+	local kit = WG.Consumables and WG.Consumables.TooltipLine(itemID)
+	if kit then table.insert(out, kit) end
 	if #out == 0 then return nil end
 	return out
 end
@@ -458,6 +460,7 @@ function WG:OnAuctionHouse(open)
 	WG.atAH = open and true or false
 	if open then
 		pcall(WG.SyncShoppingList, WG, true)
+		if WG.Consumables then pcall(WG.Consumables.SyncList, true) end
 		pcall(nudgeScan)
 		if not ui.ahPanel and WG.Merchant then
 			-- no panel: the flips go to chat instead
@@ -551,6 +554,7 @@ local HELP = {
 	"/gl opens or closes the ledger (also a key: Keybindings > AddOns, or the coin by the minimap).",
 	"/gl quests | wagers | flips | bags | arena | scout opens a page.",
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
+	"/gl kit lists the consumables you're short of for your level (the auction house panel shows the whole kit).",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -598,6 +602,9 @@ local function slash(msg)
 		WG:Print("scanned bags and professions; /reload to save now")
 	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
+	elseif cmd == "kit" or cmd == "consumables" then
+		for _, l in ipairs(WG.Consumables.ChatLines()) do WG:Print(l) end
+		if WG.atAH then WG.Consumables.SyncList(false) end
 	elseif cmd == "bug" or cmd == "bugs" then
 		if WG.Bug then WG.Bug.Command(rest) end
 	elseif cmd == "help" or cmd == "?" then
