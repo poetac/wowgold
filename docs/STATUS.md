@@ -84,7 +84,9 @@ hour once the addon update syncs.
 
 ## Log
 
-### Dec 15, morning: the side game audited
+### Dec 14, morning (Phoenix early hours): the side game audited
+(The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their
+names is a slip, kept because the grader's comments cite those paths.)
 `research/studies/2026-12-15-arena-audit.md`: the War Chest reopened Dec 12 with 5g and has staked nothing: 5g 31s
 is counted "in wagers", 70% of it feathers bought Dec 13 with no card placed (auto-linked within 72 hours, at 13-46%
 over the card's limit). Since riding: +1s 98c realized (7 Mageweave). The paper record (71% hit) grades cards at
@@ -92,7 +94,7 @@ their limits, not his fills. The Arena honestly says "Not yet" (season 1 had no 
 17). Fixed: a sale mail's deposit refund was counted as wager profit. None of the reset's guards is in the stake
 code yet (proposals P1-P4).
 
-### Dec 15: when can the record say something? (the red team's R19 and P6)
+### Dec 14, morning: when can the record say something? (the red team's R19 and P6)
 - **Re-simulated with the clustering as coded** (`research/studies/2026-12-15-record-grid.md`,
   `record_grid_sim.py`): at two hand cards a month on 114 the first verdict is about Feb-Mar 2028 under v1 (and its
   interval is too narrow: 3-5% false positives for 2.5%), about 2030 under v2. A grid of target weeks speeds v1 by
@@ -103,7 +105,7 @@ code yet (proposals P1-P4).
   factory --month` (`src/wowgold/factory.py`, `research/predictions/factory.yaml`; deterministic, refuses a changed
   rule under a month with cards). No factory card is committed.
 
-### Dec 15, early morning: round 10 (owner: "keep going - i want more and deeper and better")
+### Dec 14, early morning: round 10 (owner: "keep going - i want more and deeper and better")
 - **Do the other houses lead 114?** No (`research/studies/2026-12-14-lead-lag.md`): a move on 4+ other houses told
   nothing about 114's next 1-24 hours on held-out days (edge +0%, 90% range -4 to +4). The big houses (111, 113, 114)
   lead the small ones; 114 leads most. Nothing built.
@@ -126,7 +128,7 @@ code yet (proposals P1-P4).
   with hysteresis: it flips 3-6 times less often on a coin. A no-edge call stays flagged about 40% of days; two
   other rules are in the write-up for the owner. The kit rule's callout no longer claims the page stops a call.
 
-### Dec 15, early: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
+### Dec 14, small hours: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
 - **Forecast shadow, any engine** (`pipeline.py`, `forecast_v3.py`): `forecast.shadow` may name legacy, v2 or v3
   beside the live model; off as configured today (v2 beside v2 runs nothing). `forecast.shadow: v3` logs
   `learn/forecasts_v3/`, scores it with the live scorer, calibrates v3 on its own last 10 days of scores, about +1 s
