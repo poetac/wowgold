@@ -362,17 +362,63 @@ def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataF
     return out
 
 
-def find_forecast_bias(store, min_n: int = 30, min_days: int = 7, day_boundary_hour: int = 10) -> list[dict]:
-    """A horizon whose forecasts run steadily low or high: the median error of each forecast day (the market day the
-    forecast was made), their median at least 0.08 (log) from zero and their 90% t-range over the days clear of zero,
-    on at least `min_days` forecast days.
+def forecast_day_blocks(per_day: pd.Series, h_days: float, level: float = 0.9) -> dict:
+    """The mean of a horizon's per-forecast-day errors and a `level` interval for it that counts how many
+    independent observations the days hold (REDTEAM 2026-12-14b, F2).
+
+    Forecasts made on consecutive days at horizon h share h - 1 days of the same market path, and the day errors were
+    autocorrelated even at +1 day (lag-1 +0.47 to +0.65 on the data branch, Dec 14, 2026). So the days are cut into
+    blocks of ceil(h) consecutive calendar days from the first forecast day (a day with no forecast leaves its slot
+    empty), each block's days averaged, and the t-interval taken over the block means; when those are still
+    positively autocorrelated at lag 1, their count is cut to the effective n = B (1 - rho) / (1 + rho) (never above
+    B, at least 1) and the t-quantile reads df = n_eff - 1. `per_day`: index 'YYYY-MM-DD', the day's median error.
+    Returns {mean, lo, hi, days, blocks, block_days, rho, n_eff}; lo / hi None under two blocks."""
+    from .research_stats import t_ppf
+
+    d = per_day.dropna().sort_index()
+    k = max(1, int(math.ceil(float(h_days) - 1e-9)))
+    out = {"mean": float(d.mean()) if len(d) else float("nan"), "lo": None, "hi": None, "days": int(len(d)),
+           "blocks": 0, "block_days": k, "rho": None, "n_eff": 0.0}
+    if d.empty:
+        return out
+    t = pd.to_datetime(pd.Index(d.index.astype(str)))
+    slot = ((t - t.min()).days // k).to_numpy()
+    blocks = d.groupby(slot).mean()
+    out["mean"] = float(blocks.mean())        # one center: the gate, the interval and the patch all read it
+    B = len(blocks)
+    out["blocks"] = B
+    out["n_eff"] = float(B)
+    if B < 2:
+        return out
+    v = blocks.to_numpy(float)
+    rho = 0.0
+    if B >= 3 and float(np.var(v)) > 0:
+        c = v - v.mean()
+        rho = float(np.dot(c[1:], c[:-1]) / np.dot(c, c))
+        out["rho"] = round(rho, 3)
+    n_eff = B * (1 - rho) / (1 + rho) if rho > 0 else float(B)
+    n_eff = min(float(B), max(1.0, n_eff))
+    out["n_eff"] = round(n_eff, 2)
+    if n_eff < 2:
+        return out
+    hw = t_ppf(0.5 + level / 2, max(1, int(math.floor(n_eff)) - 1)) * float(v.std(ddof=1)) / math.sqrt(n_eff)
+    out["lo"], out["hi"] = out["mean"] - hw, out["mean"] + hw
+    return out
+
+
+def find_forecast_bias(store, min_n: int = 30, min_days: int = 7, day_boundary_hour: int = 10,
+                       min_blocks: int = 3) -> list[dict]:
+    """A horizon whose forecasts run steadily low or high: the mean of the per-forecast-day median errors (taken by
+    blocks of the horizon's length) at least 0.08 (log) from zero and its 90% interval clear of zero, on at least
+    `min_days` forecast days that make at least `min_blocks` blocks (forecast_day_blocks).
 
     The forecasts of one day share that day's market move: a thousand items on two days are two observations. Before
     Dec 14, 2026 this counted rows (`min_n` only) and took its confidence from them, so the 14-day forecasts of three
     days whose targets all fell in the raid fortnight (made Nov 28-30, targets Dec 12-14) read "14-day forecasts run 9%
-    low" at confidence 0.8 (R20261213-1946-01; research/studies/2026-12-14-forecast-calibration.md)."""
-    from .research_stats import t_ppf
-
+    low" at confidence 0.8 (R20261213-1946-01; research/studies/2026-12-14-forecast-calibration.md). Until the red
+    team's F2 and F3 (2026-12-14-redteam-hold-sell.md) the days were then counted as independent although h-day
+    forecasts of consecutive days overlap, and the size gate read the median of the days while the interval was
+    around their mean (and called "the 90% range of the daily errors"); now one center, the mean, with the blocks."""
     scores = store.read_scores(months=3)
     if len(scores) < min_n:
         return []
@@ -391,20 +437,26 @@ def find_forecast_bias(store, min_n: int = 30, min_days: int = 7, day_boundary_h
         days = len(per_day)
         if days < max(min_days, 2):
             continue
-        bias = float(per_day.median())
-        hw = t_ppf(0.95, days - 1) * float(per_day.std(ddof=1)) / math.sqrt(days)
-        lo, hi = float(per_day.mean()) - hw, float(per_day.mean()) + hw
+        st = forecast_day_blocks(per_day, float(h))
+        if st["blocks"] < max(min_blocks, 2) or st["lo"] is None:
+            continue
+        bias, lo, hi = st["mean"], st["lo"], st["hi"]
         cover = float(g["covered"].astype(bool).mean()) if "covered" in g else float("nan")
         if abs(bias) >= 0.08 and (lo > 0 or hi < 0):
             out.append(_finding(
                 "forecast_bias", f"{h:g}-day forecasts run {'low' if bias > 0 else 'high'} by {abs(math.expm1(bias)):.0%}",
-                f"Median error per forecast day over {days} days ({len(g)} scored forecasts; 90% range of the daily "
-                f"errors {lo:+.3f} to {hi:+.3f} log); {cover:.0%} landed inside the 10-90% band (target: 80%). "
-                "Accepting adds a correction to the default drift.",
-                {"h_days": h, "n": len(g), "days": days, "median_log_err": round(bias, 4),
-                 "day_range": [round(lo, 4), round(hi, 4)], "coverage": round(cover, 3)},
+                f"The median error of each forecast day over {days} days ({len(g)} scored forecasts), averaged in "
+                f"{st['blocks']} blocks of {st['block_days']} days (overlapping forecasts share a market path; about "
+                f"{st['n_eff']:g} independent): mean {bias:+.3f} log, 90% interval of that mean {lo:+.3f} to {hi:+.3f}. "
+                f"{cover:.0%} landed inside the 10-90% band (target: 80%). Accepting adds a correction to the "
+                "default drift.",
+                {"h_days": h, "n": len(g), "days": days, "mean_log_err": round(bias, 4),
+                 "median_day_log_err": round(float(per_day.median()), 4),
+                 "mean_range": [round(lo, 4), round(hi, 4)], "blocks": st["blocks"], "block_days": st["block_days"],
+                 "n_eff": st["n_eff"], "rho": st["rho"], "coverage": round(cover, 3)},
                 [{"op": "set", "file": "config/priors.yaml", "path": "lifecycle_drift_per_week.default",
-                  "value": round(bias / max(h, 1) * 7 * 0.5, 4), "old": None}], min(0.8, 0.3 + days / 30), "medium"))
+                  "value": round(bias / max(h, 1) * 7 * 0.5, 4), "old": None}],
+                min(0.8, 0.3 + st["n_eff"] / 30), "medium"))
     return out
 
 

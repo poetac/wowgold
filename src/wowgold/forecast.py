@@ -511,7 +511,7 @@ def cap_band(med: float, p10: float, p90: float, cap: float, p25: float | None =
 
 
 def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] | None = None, market_day=None,
-                  ns: str = "") -> int:
+                  ns: str = "", model: str | None = None) -> int:
     """Append forecast points for scoring (one set per market day per item).
 
     `market_day` (timestamp -> 'YYYY-MM-DD', days start 10:00 UTC: Settings.market_day) names the day; without it the
@@ -519,7 +519,9 @@ def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] |
     every market day up to its date, so the switch skips at most one market day's set and never logs one twice.
 
     `ns` names a separate log for a shadow model (forecast.shadow): "_v2" writes learn/forecasts_v2/ and keeps its own
-    day stamp in state/forecast_log_day_v2.json; the default "" is the live model's log, unchanged."""
+    day stamp in state/forecast_log_day_v2.json (likewise "_v3", "_legacy"); the default "" is the live model's log.
+    `model` (the engine that made the points: legacy, v2, v3) is written into each row as `model`, from Dec 14, 2026;
+    rows logged before have none, and every reader takes both."""
     if points is None or points.empty:
         return 0
     stamp = store.read_json(f"state/forecast_log_day{ns}.json", {}) or {}
@@ -532,7 +534,8 @@ def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] |
         return 0
     p = points if items is None else points[points["item"].isin(items)]
     p = p[p["label"].str.startswith("+")]
-    rows = [dict(r, made=made.isoformat()) for r in p.to_dict("records")]
+    tag = {"model": str(model)} if model else {}
+    rows = [dict(r, made=made.isoformat(), **tag) for r in p.to_dict("records")]
     n = store.append_jsonl(f"learn/forecasts{ns}/{made.strftime('%Y-%m')}.jsonl", rows)
     store.write_json(f"state/forecast_log_day{ns}.json", {"day": day, "basis": basis})
     return n
@@ -541,6 +544,9 @@ def log_forecasts(store, points: pd.DataFrame, made: datetime, items: set[int] |
 def _utc_day(t) -> str:
     return pd.Timestamp(t).strftime("%Y-%m-%d")
 
+
+# v3's own columns, kept in its scored rows (learn/scores_v3): forecast_v3.fit_calibration's inputs
+V3_SCORE_FIELDS = ("median_v2", "move", "scale", "scale_n", "event", "slow")
 
 SCORE_GRACE_HOURS = 48   # a forecast whose target found no actual stays eligible this long past its target
 
@@ -595,7 +601,8 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     skipped for good, so the scorecard only ever saw the targets that had data (survivor bias).
 
     `ns` scores a shadow model's log the same way: "_v2" reads learn/forecasts_v2/, appends to learn/scores_v2/ and
-    keeps its own state/scored_until_v2.json; the default "" is the live model's, unchanged."""
+    keeps its own state/scored_until_v2.json; the default "" is the live model's, unchanged. "_v3" also keeps v3's
+    own columns (V3_SCORE_FIELDS) in its scores: what forecast_v3.fit_calibration reads back (v3_calibration)."""
     mday = market_day or _utc_day
     have_hourly = hourly is not None and not hourly.empty
     have_daily = daily is not None and not daily.empty
@@ -696,7 +703,8 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
     if out:
         if ns:
             from .store import SCORE_FIELDS
-            store.append_monthly(f"learn/scores{ns}", [{k: r[k] for k in SCORE_FIELDS if k in r} for r in out], "target")
+            keep = SCORE_FIELDS + (V3_SCORE_FIELDS if ns == "_v3" else ())
+            store.append_monthly(f"learn/scores{ns}", [{k: r[k] for k in keep if k in r} for r in out], "target")
         else:
             store.append_scores(out)
     st = {"until": max(hi, lo).isoformat(), "pending": sorted(still)}
@@ -743,6 +751,108 @@ def shadow_scorecard(live: list[dict] | None, shadow: list[dict] | None, market_
         rows.append(r)
     rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
     return {"model": model, "rows": rows, "n": sum(r["n"] for r in rows), "days": max((r["days"] for r in rows), default=0)}
+
+
+def shadow_report(live: list[dict] | None, shadow: list[dict] | None, market_day=None, model: str = "v3",
+                  reps: int = 2000, level: float = 0.9, seed: int = 7) -> dict:
+    """The live model against its shadow on paired scored rows (the same item, label and market day made, as in
+    shadow_scorecard), per horizon and pooled: the weighted interval score of each (backtest.wis on log prices: the
+    median and the 10-90 band in one number, lower is better) and their ratio shadow / live (sum over rows; < 1: the
+    shadow is better), each model's coverage of its 10-90 band (target 80%), and the median |log error|. The ranges
+    are day-clustered: whole forecast days (the market day made) are resampled `reps` times, since the forecasts of
+    one day share its market move. `days_better`: forecast days on which the shadow's WIS sum was the lower."""
+    from .backtest import wis
+
+    mday = market_day or _utc_day
+
+    def keyed(rows):
+        out = {}
+        for r in rows or []:
+            try:
+                if r.get("log_err") is None or not r.get("made"):
+                    continue
+                vals = [float(r[k]) for k in ("p10", "median", "p90", "actual")]
+            except (KeyError, TypeError, ValueError):
+                continue
+            if min(vals) <= 0:
+                continue
+            out.setdefault((int(r["item"]), str(r.get("label")), mday(pd.Timestamp(r["made"]).to_pydatetime())),
+                           (r, np.log(vals)))
+        return out
+
+    a, b = keyed(live), keyed(shadow)
+    keys = sorted(set(a) & set(b))
+    if not keys:
+        return {"model": model, "rows": [], "n": 0, "days": 0}
+    lab = np.array([k[1] for k in keys])
+    day = np.array([k[2] for k in keys])
+    la = np.array([a[k][1] for k in keys])
+    lb = np.array([b[k][1] for k in keys])
+    wa = wis(la[:, 0], la[:, 1], la[:, 2], la[:, 3])
+    wb = wis(lb[:, 0], lb[:, 1], lb[:, 2], lb[:, 3])
+    ca = ((la[:, 0] <= la[:, 3]) & (la[:, 3] <= la[:, 2])).astype(float)
+    cb = ((lb[:, 0] <= lb[:, 3]) & (lb[:, 3] <= lb[:, 2])).astype(float)
+    hd = {}
+    for k in keys:
+        h = a[k][0].get("h_days")
+        if h is not None:
+            hd.setdefault(k[1], float(h))
+    rng = np.random.default_rng(seed)
+    lo_q, hi_q = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+
+    def summarize(m, name):
+        days, dc = np.unique(day[m], return_inverse=True)
+        D = len(days)
+        per = {v: np.bincount(dc, weights=x[m], minlength=D) for v, x in
+               (("wa", wa), ("wb", wb), ("ca", ca), ("cb", cb), ("n", np.ones(len(wa))))}
+        r = {"label": name, "h_days": hd.get(name), "n": int(m.sum()), "days": D,
+             "wis": round(float(wa[m].mean()), 4), "shadow_wis": round(float(wb[m].mean()), 4),
+             "wis_ratio": round(float(wb[m].sum() / max(wa[m].sum(), 1e-12)), 4),
+             "covered": round(float(ca[m].mean()), 3), "shadow_covered": round(float(cb[m].mean()), 3),
+             "miss": round(float(np.median(np.abs(la[m, 3] - la[m, 1]))), 4),
+             "shadow_miss": round(float(np.median(np.abs(lb[m, 3] - lb[m, 1]))), 4),
+             "days_better": int((per["wb"] < per["wa"]).sum())}
+        if D >= 2:
+            w = rng.multinomial(D, np.full(D, 1 / D), size=reps).astype(float)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                ratio = (w @ per["wb"]) / (w @ per["wa"])
+                cova, covb = (w @ per["ca"]) / (w @ per["n"]), (w @ per["cb"]) / (w @ per["n"])
+            for key, v in (("wis_ratio_range", ratio), ("covered_range", cova), ("shadow_covered_range", covb)):
+                v = v[np.isfinite(v)]
+                r[key] = [round(float(x), 4) for x in np.percentile(v, [lo_q, hi_q])] if len(v) else None
+        return r
+
+    rows = [summarize(lab == x, x) for x in np.unique(lab)]
+    rows.sort(key=lambda r: r["h_days"] if r["h_days"] is not None else 999)
+    if len(rows) > 1:
+        rows.append(summarize(np.ones(len(keys), dtype=bool), "all"))
+    return {"model": model, "rows": rows, "n": len(keys), "days": int(len(np.unique(day))), "level": level}
+
+
+def shadow_report_text(rep: dict) -> str:
+    """shadow_report as a plain table for the terminal (wowgold forecast shadow-report)."""
+    if not rep.get("rows"):
+        return f"shadow {rep.get('model')}: no paired scored forecasts yet"
+
+    def rng(v, pct=False):
+        if not v:
+            return "-"
+        return f"{v[0]:.0%}-{v[1]:.0%}" if pct else f"{v[0]:.3f}-{v[1]:.3f}"
+
+    pc = f"{rep.get('level', 0.9):.0%}"
+    out = [f"live vs shadow {rep['model']}: {rep['n']} paired forecasts over {rep['days']} forecast days "
+           f"(ranges {pc}, forecast days resampled)",
+           "horizon     n  days  WIS live  WIS shadow  ratio  (range)        inside live  (range)    "
+           "inside shadow (range)    days better"]
+    for r in rep["rows"]:
+        out.append(f"{r['label']:<8}{r['n']:>6}{r['days']:>6}  {r['wis']:>8.4f}  {r['shadow_wis']:>10.4f}  "
+                   f"{r['wis_ratio']:.3f}  ({rng(r.get('wis_ratio_range'))})  "
+                   f"{r['covered']:>6.0%}  ({rng(r.get('covered_range'), True)})  "
+                   f"{r['shadow_covered']:>6.0%}  ({rng(r.get('shadow_covered_range'), True)})  "
+                   f"{r['days_better']}/{r['days']}")
+    out.append("ratio < 1: the shadow scored better (weighted interval score on log prices, lower is better); "
+               "inside: share of actuals in the 10-90 band, target 80%.")
+    return "\n".join(out)
 
 
 def scorecard(scores: pd.DataFrame | list[dict] | None, min_n: int = 30, min_days: int = 7) -> dict:

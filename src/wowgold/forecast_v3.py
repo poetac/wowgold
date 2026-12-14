@@ -26,7 +26,9 @@ sample. v3 changes two things and keeps the rest of v2:
 
 How it is called: `forecast.forecast_items(..., model="v3", v3_opts=..., v3_calib=...)` runs v2 and passes its
 output through `apply`. `v3_calib` is a `Calibration` (`fit_calibration` on resolved rows; None: the prior's).
-Nothing in the live pipeline calls it: settings `forecast.model` and `forecast.shadow` accept legacy / v2 only.
+The live pipeline runs it only as a shadow (settings `forecast.shadow: v3`, off by default; `forecast.model` accepts
+legacy / v2 only): pipeline.shadow_forecast, calibrated on the last `cal_days` of its own scored shadow rows
+(learn/scores_v3, `resolved_from_scores`), the prior's band before any has resolved.
 The race against v2: research/studies/forecast_v3_race.py and 2026-12-14-forecast-v3-race.md.
 """
 from __future__ import annotations
@@ -312,6 +314,28 @@ def fit_calibration(resolved: pd.DataFrame, now, opts: dict | None = None) -> Ca
                     cal.q[(int(b),) + k2 + (None,) * (ext - depth - 1)] = tuple(q)
             parents = nxt
     return cal
+
+
+def resolved_from_scores(rows: list[dict] | None) -> pd.DataFrame:
+    """v3's scored shadow rows (learn/scores_v3: forecast.score_forecasts with ns="_v3", which keeps v3's columns)
+    as fit_calibration's input: `target`, `h`, `lmed_v2`, `move`, `scale`, `scale_n`, `event`, `slow`, `median`,
+    `la`. Rows without v3's columns or an actual are left out."""
+    cols = ["target", "h", "lmed_v2", "move", "scale", "scale_n", "event", "slow", "median", "la"]
+    need = ("target", "h_days", "median_v2", "move", "scale", "median", "actual")
+    df = pd.DataFrame([r for r in rows or [] if all(r.get(k) is not None for k in need)])
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    num = {c: pd.to_numeric(df[c], errors="coerce") for c in ("h_days", "median_v2", "move", "scale", "median", "actual")}
+
+    def zero(c):
+        return pd.to_numeric(df[c], errors="coerce").fillna(0) if c in df else pd.Series(0, index=df.index)
+
+    out = pd.DataFrame({
+        "target": df["target"].astype(str), "h": num["h_days"],
+        "lmed_v2": np.log(num["median_v2"].clip(lower=1)), "move": num["move"].fillna(0.0), "scale": num["scale"],
+        "scale_n": zero("scale_n"), "event": zero("event").astype(int), "slow": zero("slow").astype(int),
+        "median": num["median"], "la": np.log(num["actual"].clip(lower=1))})
+    return out.dropna(subset=["h", "lmed_v2", "scale", "median", "la"]).reset_index(drop=True)
 
 
 # ------------------------------------------------------------------------------------------------ apply
