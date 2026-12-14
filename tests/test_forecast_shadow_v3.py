@@ -230,3 +230,28 @@ def test_the_default_changes_no_byte_and_a_v3_shadow_only_adds_its_own(monkeypat
     finally:
         for root, _ in runs.values():
             shutil.rmtree(root, ignore_errors=True)
+
+
+def test_the_shadow_report_resamples_blocks_of_neighbouring_days():
+    from wowgold.forecast import block_weights, shadow_block_days
+    rng = np.random.default_rng(0)
+    w = block_weights(10, 3, 500, rng)
+    assert w.shape == (500, 10) and (w.sum(axis=1) == 10).all()
+    assert shadow_block_days(1.0, 20) == 3 and shadow_block_days(7.0, 20) == 7 and shadow_block_days(30.0, 20) == 10
+    assert shadow_block_days(1.0, 4) == 2 and shadow_block_days(1.0, 2) == 1
+    # a shadow better on the first days and no better later (the days run together): blocks read a wider range
+    live, sh = [], []
+    for d in range(16):
+        made = f"2026-12-{d + 1:02d}T11:00:00+00:00"
+        e = 0.13 if d < 8 else 0.4
+        for i in range(30):
+            actual = round(100 * float(np.exp(rng.normal(0, 0.1))))
+            base = {"item": i, "label": "+1d", "h_days": 1.0, "made": made, "actual": actual, "log_err": 0.0}
+            live.append(dict(base, median=100, p10=70, p90=140))
+            sh.append(dict(base, median=100, p10=100 * np.exp(-e), p90=100 * np.exp(e)))
+    iid = shadow_report(live, sh, market_day=MDAY, reps=2000, block_min=1)["rows"][0]
+    blk = shadow_report(live, sh, market_day=MDAY, reps=2000)["rows"][0]
+    assert iid["block_days"] == 1 and blk["block_days"] == 3 and iid["wis_ratio"] == blk["wis_ratio"]
+    wi = iid["wis_ratio_range"][1] - iid["wis_ratio_range"][0]
+    wb = blk["wis_ratio_range"][1] - blk["wis_ratio_range"][0]
+    assert wb > 1.3 * wi

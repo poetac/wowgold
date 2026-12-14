@@ -589,15 +589,20 @@ def test_a_closed_month_of_forecasts_is_gzipped_and_still_scored_and_read_the_sa
             {"item": 1, "target": "2026-12-02T12:00:00+00:00", "median": 105, "p10": 85, "p90": 125, "label": "+1d",
              "made": "2026-12-01T12:00:00+00:00"}])
         st.append_jsonl("learn/forecasts_v2/2026-11.jsonl", [{"item": 3}])
+        st.append_jsonl("learn/scores_v3/2026-11.jsonl", [{"item": 4, "target": "2026-11-30T12:00:00+00:00"}])
+        st.append_jsonl("learn/scores_v3/2026-12.jsonl", [{"item": 5, "target": "2026-12-01T12:00:00+00:00"}])
         st.write_json("state/scored_until.json", {"until": "2026-11-30T00:00:00+00:00"})
         return st
 
     plain, rolled = build(tmp_path / "a"), build(tmp_path / "b")
     assert rolled.apply_retention("2026-12-02")["gzipped"] == 0      # the 2nd: the month's last day may still close
-    assert rolled.apply_retention("2026-12-03")["gzipped"] == 2
+    assert rolled.apply_retention("2026-12-03")["gzipped"] == 3
     f = rolled.root / "learn" / "forecasts"
     assert sorted(p.name for p in f.iterdir()) == ["2026-11.jsonl.gz", "2026-12.jsonl"]
     assert (rolled.root / "learn" / "forecasts_v2" / "2026-11.jsonl.gz").exists()
+    # a shadow's scores: the closed month gzipped too, and read_monthly (v3's calibration) reads the same rows
+    assert sorted(p.name for p in (rolled.root / "learn" / "scores_v3").iterdir()) == ["2026-11.jsonl.gz", "2026-12.jsonl"]
+    assert rolled.read_monthly("learn/scores_v3", 2) == plain.read_monthly("learn/scores_v3", 2)
     assert rolled.read_monthly("learn/forecasts") == plain.read_monthly("learn/forecasts")
     assert load_forecasts(rolled) == load_forecasts(plain) and len(load_forecasts(rolled)) == 3
     hourly = pd.DataFrame({"ts": pd.to_datetime(["2026-12-01T12:00Z", "2026-12-01T12:00Z", "2026-12-02T12:00Z"]),

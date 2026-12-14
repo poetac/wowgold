@@ -356,7 +356,8 @@ class Store:
         * a month of daily rows (and of listing fates, learn/fates/, and own listings) is gzipped once it's over
           (closed months never change; loaders read both)
         * a month of forecasts (learn/forecasts and a shadow's learn/forecasts_<model>: ~34 MB a month, near the 40 MB file warning)
-          is gzipped once it's over, like daily rows; learn/scores months older than `learn_keep_months` are gzipped.
+          is gzipped once it's over, like daily rows, and so is a shadow's learn/scores_<model> month; learn/scores
+          months older than `learn_keep_months` are gzipped.
           Every reader takes both forms (Store.monthly_files / read_monthly)
         Returns what was done. Idempotent."""
         from datetime import date as _date
@@ -401,7 +402,10 @@ class Store:
         # (the 3rd: as for daily rows, a run still finishing the month's last day can't meet its file gone)
         closed = this_month if t.day >= 3 else (t.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
         for sub, before in (("learn/forecasts", closed), ("learn/forecasts_v2", closed), ("learn/forecasts_v3", closed),
-                            ("learn/forecasts_legacy", closed), ("learn/scores", old_month)):
+                            ("learn/forecasts_legacy", closed), ("learn/scores", old_month),
+                            # a shadow's scores (only ever read by read_monthly): a v3 shadow's month is ~55 MB plain
+                            # (research/studies/2026-12-14-v3-shadow-readiness.md), gzipped once it's over
+                            ("learn/scores_v2", closed), ("learn/scores_v3", closed), ("learn/scores_legacy", closed)):
             for p in sorted((self.root / sub).glob("*.jsonl")) if (self.root / sub).exists() else []:
                 if p.stem < before:
                     self._gzip_jsonl(p)
