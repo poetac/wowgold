@@ -65,6 +65,15 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     a band narrower than the forecaster believes). Coverage counts are printed beside their expected 90% ranges
     (10/80/10%). These four changes (Dec 14 red team, R3, R6, R8, R10) were made before any card was scored; by the
     new cluster rule the nine first cards are one vote.
+    **Pending (owner's decision before Feb 25, 2027):** `RECORD_RULES` in `predictions.py` is `"v1"`, the rule above.
+    `"v2"` (research/studies/2026-12-14-record-rules.md, REDTEAM-2026-12-14b.md S2, S3, S8) changes the record and no
+    card's grade: every card votes against no_change re-centred at the standstill level (the card's band moved to
+    the price seen at the freeze), so a seen move earns nothing up or down; cards sharing a house and a freeze day
+    (the market day of `frozen.at`) are one cluster, and the 15 frozen cards become 1 vote; SKILL SHOWN needs the
+    interval below 0 and the cluster-weighted pooled WIS below no_change_spread around the seen price, NO SKILL an
+    interval above -0.05 that reaches 0, and nothing else is either. Saying yes is the one line `RECORD_RULES = "v2"`;
+    `record(scores, rules=...)` reads either set at any time. Score files carry `frozen_at` and
+    `standstill.per_good` under both, so a card scored before the decision is read the same way after it.
 13. **A new grader never overwrites a score.** A change to `predictions.py` changes its hash; a score records both
     the frozen and the current hash. When they disagree on a card, a dated line in `LOG.md` says which stands and why.
 14. **Play calls** (`kind: play_call`, scoring.md section 4): `call` and `default` (his stated habit), one `house`,
