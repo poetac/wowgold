@@ -210,6 +210,8 @@ def forecast_items(
     v2_opts: dict | None = None,
     only: set[int] | None = None,
     fit: dict | None = None,
+    v3_opts: dict | None = None,
+    v3_calib=None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (summary per item, forecast points long table). Each point carries `eff_sd`, the part of its spread
     that is uncertainty about the event effect, so a model that treats the event separately can take it out.
@@ -241,9 +243,23 @@ def forecast_items(
     dict the caller keeps for one run. The call that fits v2's level model leaves it there, and a later call given the
     same dict and the same hourly rows and switches uses it instead of fitting again (about 2 s on the live house).
     Together they make a second call for a few items and other horizons cheap: the shopping list's day-by-day path
-    (pipeline.shopping_points). Pass `fit` back only with the same view, calendar, priors and `others`."""
+    (pipeline.shopping_points). Pass `fit` back only with the same view, calendar, priors and `others`.
+
+    `model` "v3" is a candidate, not a setting (forecast_v3.py; research/studies/2026-12-14-forecast-v3-race.md): v2
+    runs as above and forecast_v3.apply replaces its bands (each good's realized volatility, calibrated on v3's own
+    resolved forecasts: `v3_calib`, a forecast_v3.Calibration, None for the prior's) and, with `v3_opts` shrink < 1,
+    keeps only part of the event and drift move in the median."""
+    if model == "v3":
+        from . import forecast_v3
+        summ, pts = forecast_items(view, hourly, calendar, priors, now, launch, market_drift_week, horizons=horizons,
+                                   band_scale=band_scale, catch_up=catch_up, recurring=recurring,
+                                   drift_mode=drift_mode, best_target=best_target, best_max_days=best_max_days,
+                                   model="v2", cross_house=cross_house, others=others, v2_opts=v2_opts, only=only,
+                                   fit=fit)
+        return forecast_v3.apply(view, hourly, calendar, priors, now, summ, pts, opts=v3_opts, calib=v3_calib,
+                                 recurring=recurring)
     if model not in ("legacy", "v2"):
-        raise ValueError(f"forecast.model must be legacy or v2, not {model!r}")
+        raise ValueError(f"forecast.model must be legacy, v2 or v3, not {model!r}")
     if cross_house not in ("off", "offset"):
         raise ValueError(f"forecast.cross_house must be off or offset, not {cross_house!r}")
     if drift_mode not in ("legacy", "clamped"):
