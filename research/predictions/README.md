@@ -101,3 +101,56 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     run inside its window is logged as missed; the goods without a call are logged with the week. Run it at least
     once inside each week's window; commit the month's directory through a PR. Score with `wowgold predict --dir
     research/predictions/factory/<YYYY-MM> score <id>`.
+
+## Guidance for new cards, from the lifecycle study (Dec 14, 2026)
+
+From `research/studies/2026-12-14-lifecycle-curves.md` (script `research/studies/lifecycle_curves.py`; re-run it on
+a fresh copy of the data branch before each monthly run, because six weeks of history is short and these numbers
+will move). This is guidance for the forecaster, not a rule: the rules above win wherever the two differ, and nothing
+here changes a frozen card. Numbers are log changes against the house's own level, from the last closed days, for
+the median good of a basket.
+
+**Medians.**
+- Start from no change. Out of sample, no change was the best or tied-best forecaster for 10 of 17 baskets, and no
+  fitted shape beat it in more than 15 of 34 tests. The house level itself has been flat since Nov 28 (the raid
+  week's bump aside), so an absolute card starts from no change too.
+- Move the median off no change only for the two drifts the archive shows:
+  - pre-raid BoE gear (`pre_raid_bis`): about -0.3 at one month and -0.4 at two to three months. After that, -0.45
+    to -0.5 at six to twelve months: the fall is slowing toward a floor, most of it by February.
+  - low- and mid-level materials (`lowlevel_mat`, mid-level trade goods): +0.05 to +0.10 at one to three months,
+    +0.10 to +0.15 at six to twelve.
+- Everything else is 0 within ±0.05 from the lifecycle: raid consumables and flask herbs between events, both
+  enchanting tiers, Runecloth, leather, Mooncloth and the other cooldown goods, scarce materials, Black Lotus. A
+  median further from no change needs a named event or mechanic in the reasoning: a raid run-up from the raid unlock
+  study, a hotfix, a recipe sink, a supply rule. Such a move is added on top, and the lifecycle does not vouch for it.
+- Do not carry a recent slope forward. The last two weeks' slope beat no change in 12 of 34 tests, and a constant
+  drift since launch in 10 of 34. A year ahead either gives impossible prices.
+- After a step (a raid week, a hotfix), read the base after the step and treat the step as kept, unless a mechanic
+  says it will revert. Forever's falls of late 2026 came as steps, and the curves were flat after them.
+- Clip the q90 of a capped good at log(cap / base) (Black Lotus and Arcane Crystal 50g, `universe.yaml caps`).
+
+**Widths** (q90 - q10, halved, for the median good; from the study's band without the raid days):
+
+| kind of good | 3 months | 6 months | 12 months |
+|---|---|---|---|
+| a broad tag basket (100+ goods: raid_consumable, lowlevel_mat, endgame_crafting) | ±0.20 | ±0.25 | ±0.35 |
+| a small basket of liquid goods (enchanting, leather, Runecloth, herbs, level-60 raw, scarce materials, pre-raid gear) | ±0.35 | ±0.50 | ±0.65 |
+| one volatile good (Mooncloth, Black Lotus, a flask; Felcloth about 1.5 times wider) | ±1.0 | ±1.4 | ±1.8 |
+
+- An absolute card adds the house level's own uncertainty in quadrature: about ±0.2, ±0.27 and ±0.38 at three,
+  six and twelve months. This is likely too wide, because the raid week's one-day bump is in its noise.
+- A card's quantiles apply to every one of its goods, so a basket card must also hold a single good's wander around
+  the basket. The study's "one good" band gives it; it can double the width of a tag basket at six months or more.
+  Prefer a single good, or a few that move together.
+- The 15 cards of Dec 14 used ±0.35 to ±0.73. Six weeks of history put only 17-54% of a good's lifecycle band
+  inside them, where 80% was meant. A narrower band than the table is a claim that the analogs or a mechanic know
+  more than the archive. Say so in the reasoning.
+- The band was roughly honest out of sample at one to three weeks (74% inside the 10-90% band, 79% without the raid
+  days, 80% expected). At a quarter to a year it is a random-walk extrapolation, too wide if prices revert and too
+  narrow if a new sink arrives.
+
+**Before freezing** a new card, place its q50 in the study's band (re-run the script with the card in
+`research/predictions/`). The reasoning should name the event or mechanic behind it when the q50 is below the 33rd or
+above the 67th percentile and 0.25 or more from the lifecycle median. The frozen cards of Dec 14 in that zone are both Mooncloth
+cards, both endgame enchanting cards, the flask and the disenchanting materials. All six lean low, on a supply story
+or the last two weeks' fall.
