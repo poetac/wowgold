@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from wowgold import tag_drift
 from wowgold.analytics import market_index
@@ -125,3 +126,17 @@ def test_the_research_update_finder():
     assert found[0]["patch"][0]["path"] == "lifecycle_drift_per_week.collectible"
     from wowgold.research import validate_op
     assert validate_op(found[0]["patch"][0]) is None
+
+
+def test_the_default_drift_reaches_every_good():
+    """`lifecycle_drift_per_week.default` is where the forecast-bias finding writes its correction; before Dec 14 no
+    code read it, so accepting that finding changed nothing (research/studies/2026-12-14-priors-retro.md)."""
+    from wowgold.forecast import Priors
+
+    p = Priors({"lifecycle_drift_per_week": {"default": 0.02, "collectible": 0.01}})
+    assert p.weekly_drift({"curated", "leveling"}, 5) == pytest.approx(0.02)
+    assert p.weekly_drift({"collectible"}, 5) == pytest.approx(0.03)
+    assert p.weekly_drift({"default"}, 5) == pytest.approx(0.02)          # never counted twice
+    assert Priors({"lifecycle_drift_per_week": {"default": 0.0, "collectible": 0.01}}).weekly_drift(
+        {"collectible"}, 5) == pytest.approx(0.01)                        # today's 0.0 changes no forecast
+    assert Priors({"lifecycle_drift_per_week": {"default": 0.5}}).weekly_drift(set(), 5) == pytest.approx(0.03)

@@ -390,3 +390,134 @@ def test_play_call_freeze_score_once_and_summary(tmp_path, capsys):
     from wowgold.cli import main
     assert main(["predict", "--dir", str(pdir), "summary", "--line"]) == 0
     assert capsys.readouterr().out.startswith("Predictions: 2 frozen, 1 scored")
+
+
+# ------------------------------------------------------------------ red team, Dec 14 (research/predictions/REDTEAM-2026-12-14.md)
+def test_score_refuses_while_the_data_branch_ends_before_the_window(tmp_path):
+    """R1: a stale data checkout (or a day not closed yet) must not VOID a card forever."""
+    store = make_store(tmp_path / "ds", DAYS)
+    pdir = tmp_path / "pred"
+    path = write(pdir, card())
+    pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    stale = make_store(tmp_path / "stale", [d for d in DAYS if d <= "2027-01-12"])
+    with pytest.raises(pr.CardError, match="data branch ends"):
+        pr.score("P2026-12-test", pdir, stale, _utc("2027-01-18T12:00"))
+    assert not (pdir / "scores").exists()
+    assert pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))["verdict"] != "VOID"
+
+
+def test_freeze_refuses_while_the_data_branch_ends_before_the_base_window(tmp_path):
+    store = make_store(tmp_path / "ds", [d for d in DAYS if d <= "2026-12-12"])
+    pdir = tmp_path / "pred"
+    path = write(pdir, card())
+    with pytest.raises(pr.CardError, match="data branch ends"):
+        pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    assert (pdir / "freeze.sha256").read_text(encoding="utf-8") == ""
+
+
+def test_freeze_refuses_a_good_with_no_base_on_any_house(tmp_path):
+    """R5: a good frozen without a base can never score; it would only push the card toward VOID."""
+    store = make_store(tmp_path / "ds", DAYS)
+    for h in (114, 111):
+        f = store.root / "daily" / str(h) / "2026-12.csv"
+        d = pd.read_csv(f)
+        d[d["item"] != 14256].to_csv(f, index=False)          # no Felcloth in December
+    pdir = tmp_path / "pred"
+    path = write(pdir, card())
+    with pytest.raises(pr.CardError, match="Felcloth"):
+        pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+
+
+def test_score_reads_the_freeze_line_not_a_later_one(world):
+    """R2: an edited card with a second hash line appended by hand is still an edited card."""
+    store, pdir, path = world
+    pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    path.write_text(path.read_text(encoding="utf-8").replace("q50: 0.15", "q50: 0.2"), encoding="utf-8")
+    with (pdir / "freeze.sha256").open("a", encoding="utf-8") as fh:
+        fh.write(f"{pr.sha256(path)}  {path.name}\n")
+    with pytest.raises(pr.CardError, match="freeze.sha256"):
+        pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+
+
+def test_a_crlf_checkout_of_a_frozen_card_still_matches(world):
+    """R6: Windows' autocrlf rewrites line ends, not the card."""
+    store, pdir, path = world
+    pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+    assert pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))["verdict"] == "BEAT"
+
+
+def test_a_newer_rule_does_not_lock_out_a_frozen_card(world, monkeypatch):
+    """R4: a card validated at its freeze is scored by the rules it was frozen under; a newer rule is a note."""
+    store, pdir, path = world
+    pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    real = pr.validate
+    monkeypatch.setattr(pr, "validate", lambda c: real(c) + ["a field added in 2027: required"])
+    res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+    assert res["verdict"] == "BEAT" and res["validation_notes"] == ["a field added in 2027: required"]
+
+
+def test_a_play_call_alternative_cannot_take_a_reserved_name():
+    """R7: an alternative named call, default or base replaced that window silently."""
+    for name in ("call", "default", "base"):
+        assert any("alternatives:" in p for p in pr.validate(call(alternatives={name: ["2027-01-11", "2027-01-13"]})))
+
+
+def test_record_reports_the_pooled_wis_ratio():
+    """R3: the median of per-card log ratios rewards a narrow band; the ratio of summed WIS is the proper companion."""
+    a = {**_scored(1, -0.5), "per_good": {"x": {"wis": 0.1, "wis_no_change": 0.2, "wis_no_change_spread": 0.4}}}
+    b = {**_scored(2, 0.2), "per_good": {"y": {"wis": 0.3, "wis_no_change": 0.2, "wis_no_change_spread": 0.2},
+                                         "z": {"wis": 0.5, "wis_no_change": 0.2, "wis_no_change_spread": 0.2}}}
+    r = pr.record([a, b])
+    assert r["pooled"]["no_change"] == pytest.approx(math.log((0.1 + 0.4) / (0.2 + 0.2)))
+    assert r["pooled"]["no_change_spread"] == pytest.approx(math.log((0.1 + 0.4) / (0.4 + 0.2)))
+
+
+def test_score_flags_a_beat_that_standing_still_would_also_earn(tmp_path):
+    """R8: a base window that straddles a fall gives a falling card its BEAT with no move after the freeze. The score
+    says what the card would get had every good stayed at its last valid base day."""
+    store = make_store(tmp_path / "ds", DAYS, lift=lambda d, i: -0.3 * (d >= "2026-12-12" and i in GOODS))
+    pdir = tmp_path / "pred"
+    path = write(pdir, card(base_window=["2026-12-11", "2026-12-12"], min_valid_days={"base": 2, "target": 4},
+                            forecast={"q10": -0.4, "q50": -0.15, "q90": 0.1}))
+    pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+    assert res["verdict"] == "BEAT" and res["per_good"]["Mooncloth"]["y"] == pytest.approx(-0.15, abs=0.02)
+    assert res["standstill"]["from"] == "2026-12-12" and res["standstill"]["verdict"] == "BEAT"
+    assert "BEAT also by standing still" in (pdir / "LOG.md").read_text(encoding="utf-8")
+
+
+def test_cards_sharing_a_good_house_and_base_are_one_vote_across_windows():
+    """R6: the nine first cards share one base window; a base read on a moving day moves them all the same way."""
+    a, b = _scored(1, -0.2, ["2027-03-01", "2027-03-07"]), _scored(2, -0.4, ["2027-09-06", "2027-09-12"])
+    assert len(pr.clusters([a, b])) == 2
+    b["items"], b["houses"] = a["items"], a["houses"]
+    assert len(pr.clusters([a, b])) == 2                              # no base window recorded: windows decide
+    a["base_window"] = b["base_window"] = ["2026-12-11", "2026-12-12"]
+    assert pr.clusters([a, b]) == [pytest.approx(-0.3)]
+    b["houses"] = [999]
+    assert len(pr.clusters([a, b])) == 2                              # a shared good on another house is another vote
+
+
+def test_a_beat_that_standing_still_also_earns_is_not_skill():
+    """R8: such a BEAT votes 0 (a TIE) in the record, and the record counts them."""
+    cards = [{**_scored(i, -0.5), "standstill": {"verdict": "BEAT"}} for i in range(16)]
+    r = pr.record(cards)
+    assert r["standstill_beats"] == 16 and r["clusters"]["mean"] == pytest.approx(0.0) and r["word"] != "SKILL SHOWN"
+    assert pr.skill_vote({**_scored(1, 0.3), "standstill": {"verdict": "BEAT"}}) == pytest.approx(0.3)   # losses count
+
+
+def test_skill_needs_the_pooled_fixed_width_reading_too():
+    """R3: a record of narrow bands can beat no_change card by card and still lose to a fixed width."""
+    def c(i):
+        return {**_scored(i, -0.5 - 0.01 * i), "per_good": {"x": {"wis": 0.3, "wis_no_change": 0.5,
+                                                                  "wis_no_change_spread": 0.2}}}
+    r = pr.record([c(i) for i in range(16)])
+    assert r["clusters"]["ci"][1] < 0 and r["pooled"]["no_change_spread"] > 0 and r["word"] == "NOT YET"
+
+
+def test_the_record_interval_is_95_percent():
+    """R10: wider than the 90% it was."""
+    v = [-0.1, -0.3, 0.05, -0.2, -0.15]
+    assert pr.cluster_t(v)["ci"][0] < pr.cluster_t(v, level=0.9)["ci"][0]
+    assert pr.RECORD_LEVEL == 0.95

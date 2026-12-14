@@ -228,6 +228,8 @@ def validate_call(card: dict) -> list[str]:
         p.append("extend_days: a whole number >= 0")
     if card.get("alternatives") is not None and not isinstance(card.get("alternatives"), dict):
         p.append("alternatives: {name: [first day, last day]}")
+    elif set(map(str, card.get("alternatives") or {})) & {"call", "default", "base"}:
+        p.append("alternatives: call, default and base are the call's own windows, not alternatives' names")
     e = card.get("ex_ante") or {}
     x = [e.get(k) for k in ("q10", "q50", "q90")]
     if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in x):
@@ -352,6 +354,36 @@ def house_values(store: Store, card: dict, ids: dict[str, int]) -> dict:
     return out
 
 
+def standstill_values(store: Store, card: dict, ids: dict[str, int]) -> tuple[str, dict]:
+    """The price of each good on the last valid day of the base window, per house: what the forecaster saw when the
+    card was frozen. Scored as an outcome it says whether a card's verdict needed any move after the base window."""
+    t = card["target"]
+    col, vd = t["column"], t["valid_day"]
+    base = span(*(_day(x) for x in t["base_window"]))
+    out, last = {}, base[0]
+    for h in t["houses"]:
+        d = valid_house_days(store.load_daily(int(h)), vd["hours_min"], col)
+        d = d[d["day"].isin(base) & d["item"].isin(list(ids.values())) & (d["obs"] >= vd["item_obs_min"])]
+        d = d.sort_values("day").groupby("item").last()
+        out[str(h)] = {int(i): float(v) for i, v in d[col].items()}
+        last = max([last, *d["day"].astype(str)])
+    return last, out
+
+
+def require_data(store: Store, houses, day: str, what: str) -> None:
+    """Refuse while a house's daily rows end before `day`: a day is written when it closes, so a stale data checkout
+    or a day not closed yet would read as days the house was not seen (a window short, a card VOID for good)."""
+    short = []
+    for h in houses:
+        days = store.load_daily(int(h))["day"]
+        last = str(days.max()) if len(days) else None
+        if last is None or last < day:
+            short.append(f"{h} (last day {last})")
+    if short:
+        raise CardError(f"the data branch ends before {day} on house {', '.join(short)}: {what} reads days not closed "
+                        f"or not fetched yet; fetch the data branch, or wait for the day to close")
+
+
 # ------------------------------------------------------------------ scoring
 def coverage_word(q10: float, q90: float, y: float) -> str:
     return "below q10" if y < q10 else "above q90" if y > q90 else "inside"
@@ -432,7 +464,10 @@ def grade(card: dict, ys: dict[str, float], centres: dict[str, float] | None = N
     return res
 
 
-def cluster_t(values, level: float = 0.9) -> dict:
+RECORD_LEVEL = 0.95     # the record's two-sided interval (Dec 14 red team, R10: the t-test is proven conservative to ~8%)
+
+
+def cluster_t(values, level: float = RECORD_LEVEL) -> dict:
     """The Ibragimov-Mueller t-interval on cluster means (K - 1 degrees of freedom)."""
     v = np.asarray(values, float)
     k = len(v)
@@ -442,9 +477,19 @@ def cluster_t(values, level: float = 0.9) -> dict:
     return {"k": k, "mean": float(v.mean()), "ci": [float(v.mean() - half), float(v.mean() + half)]}
 
 
+def skill_vote(s: dict) -> float:
+    """A card's vote in the record: its score against no_change, except that a BEAT that standing still at the base
+    window's last valid day also earns counts as 0 (a TIE): the forecaster had already seen that move (R8)."""
+    v = float(s["scores"]["no_change"])
+    if s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT":
+        return 0.0
+    return v
+
+
 def clusters(scores: list[dict]) -> list[float]:
-    """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster,
-    worth the mean of their scores against no_change."""
+    """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster, and
+    so are cards that share a good on a house and the same base window (a base read on a moving day moves them all the
+    same way, R6). A cluster is worth the mean of its cards' votes (`skill_vote`)."""
     parent = list(range(len(scores)))
 
     def root(i):
@@ -455,11 +500,14 @@ def clusters(scores: list[dict]) -> list[float]:
         for j in range(i):
             b = scores[j]
             overlap = a["target_window"][0] <= b["target_window"][1] and b["target_window"][0] <= a["target_window"][1]
-            if overlap and (set(a["items"]) & set(b["items"]) or set(a["houses"]) & set(b["houses"])):
+            shared_good = set(a["items"]) & set(b["items"])
+            same_base = a.get("base_window") is not None and a.get("base_window") == b.get("base_window")
+            if overlap and (shared_good or set(a["houses"]) & set(b["houses"])) or \
+                    same_base and shared_good and set(a["houses"]) & set(b["houses"]):
                 parent[root(i)] = root(j)
     groups: dict[int, list[float]] = {}
     for i, s in enumerate(scores):
-        groups.setdefault(root(i), []).append(s["scores"]["no_change"])
+        groups.setdefault(root(i), []).append(skill_vote(s))
     return [float(np.mean(v)) for v in groups.values()]
 
 
@@ -481,10 +529,21 @@ def record(scores: list[dict]) -> dict:
     ct = cluster_t(clusters(live))
     n = len(live)
     cov = {w: sum(s["coverage"] == w for s in live) for w in ("below q10", "inside", "above q90")}
+    pooled = {}
+    for b in BASELINES:          # log(sum of each card's mean WIS / the same for the baseline): proper in the band
+        pairs = [(np.mean([r["wis"] for r in s["per_good"].values()]),
+                  np.mean([r[f"wis_{b}"] for r in s["per_good"].values()])) for s in live
+                 if s.get("per_good") and all(f"wis_{b}" in r for r in s["per_good"].values())]
+        if pairs:
+            pooled[b] = float(math.log(sum(a for a, _ in pairs) / sum(c for _, c in pairs)))
     word = "NOT YET"
     if ct["k"] >= MIN_CLUSTERS and ct["ci"]:
-        word = "SKILL SHOWN" if ct["ci"][1] < 0 else "NO SKILL" if ct["ci"][0] > -MARGIN else "NOT YET"
-    return {"cards": len(scores), "void": len(scores) - n, "void_rate": round((len(scores) - n) / len(scores), 3)
+        # skill needs both readings: the cluster interval below 0 against no_change (the direction) and the pooled WIS
+        # below the fixed-width baseline where the cards carry one (proper in the band's width, R3)
+        fixed_ok = pooled.get("no_change_spread", -1.0) < 0
+        word = "SKILL SHOWN" if ct["ci"][1] < 0 and fixed_ok else "NO SKILL" if ct["ci"][0] > -MARGIN else "NOT YET"
+    still = sum(s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT" for s in live)
+    return {"standstill_beats": still, "cards": len(scores), "void": len(scores) - n, "pooled": pooled, "void_rate": round((len(scores) - n) / len(scores), 3)
             if scores else None, "coverage": cov,
             "coverage_expected_90pct": {"below q10": _binom_range(n, 0.1), "inside": _binom_range(n, 0.8),
                                         "above q90": _binom_range(n, 0.1)} if n else None,
@@ -580,8 +639,11 @@ def priors_quantiles(card: dict, ids: dict[str, int], meta: dict[int, dict], con
 
 
 # ------------------------------------------------------------------ freeze, score, summary (the CLI's work)
-def sha256(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def sha256(path: Path, raw: bool = False) -> str:
+    """The file's sha256 with CRLF line ends read as LF (a Windows checkout rewrites line ends, not the file); raw=True
+    hashes the bytes as they are."""
+    b = Path(path).read_bytes()
+    return hashlib.sha256(b if raw else b.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def _commit(repo: Path) -> str:
@@ -590,6 +652,17 @@ def _commit(repo: Path) -> str:
                               check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
+
+
+def _first_hash_commit(pdir: Path, digest: str) -> str | None:
+    """When the commit that first added this hash to freeze.sha256 was committed (git's %cI; a PR's squash commit is
+    written by GitHub), so a back-dated `frozen.at` shows (R12). None outside a git checkout or when git cannot say."""
+    try:
+        out = subprocess.run(["git", "-C", str(pdir), "log", f"-S{digest}", "--format=%cI", "--", "freeze.sha256"],
+                             capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out[-1] if out else None
 
 
 def _log(pdir: Path, line: str, now: datetime) -> None:
@@ -630,7 +703,11 @@ def freeze(path: Path, pdir: Path, store: Store, now: datetime, repo: Path, conf
     if lead < card["horizon_days"] / 2:
         raise CardError(f"lead {lead:.1f} days is under half the horizon ({card['horizon_days']} days)")
     ids = resolve_goods(t["goods"], store.load_items_meta())
+    require_data(store, t["houses"], _day(t["base_window"][1]), "the base window")
     hv = house_values(store, card, ids)
+    nobase = [n for n, i in ids.items() if not any(i in v for v in hv["base"].values())]
+    if nobase:
+        raise CardError(f"base window short for {', '.join(nobase)} on every house: nothing frozen")
     fz = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": _commit(repo), "grader_sha256": sha256(GRADER),
           "lead_days": round(lead, 2), "ids": ids,
           "base": {n: {int(h): hv["base"][h][i] for h in hv["base"] if i in hv["base"][h]} for n, i in ids.items()}}
@@ -657,14 +734,17 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     path, out = pdir / f"{card_id}.yaml", pdir / "scores" / f"{card_id}.json"
     if out.exists():
         raise CardError(f"{out} exists: a card is scored once")
-    card = check_card(load_card(path))
+    card = load_card(path)
     fz = card.get("frozen") or {}
     if not fz.get("base"):
         raise CardError("not frozen: run `wowgold predict freeze` first")
     lines = [ln.split() for ln in (pdir / "freeze.sha256").read_text(encoding="utf-8").splitlines() if ln.strip()]
     known = [h for h, *f in lines if f and f[-1].lstrip("*") == path.name]
-    if not known or known[-1] != sha256(path):
-        raise CardError(f"{path.name} does not match freeze.sha256: the card was edited after its freeze")
+    if len(known) != 1 or known[0] not in (sha256(path), sha256(path, raw=True)):
+        raise CardError(f"{path.name} does not match freeze.sha256 (one line, written at its freeze): the card was "
+                        "edited after its freeze")
+    # checked at its freeze; a rule added since is a note, so a newer grader never locks a frozen card out
+    card["_notes"] = validate(card)
     if now.date().isoformat() < _day(card["score_on"]):
         raise CardError(f"not before {card['score_on']}")
     if card.get("kind") == "play_call":
@@ -673,6 +753,7 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     end = _plus(_day(t["target_window"][1]), int(t.get("extend_days", 0) or 0))
     if now < day_start(_plus(end, 1)):
         raise CardError(f"the target window (and its extension) closes {day_start(_plus(end, 1)).isoformat()}")
+    require_data(store, t["houses"], end, "the target window")
     ids = {str(k): int(v) for k, v in fz["ids"].items()}
     hv = house_values(store, card, ids)
     frozen_base = {str(h): {} for h in t["houses"]}
@@ -684,15 +765,24 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
             if now_v is None or abs(now_v - float(v)) > 1e-9:
                 incidents.append(f"{n} on {h}: base {v} at freeze, {now_v} today")
     ys, centres = outcomes(card, ids, frozen_base, hv["target"], hv["control"])
+    still_day, still = standstill_values(store, card, ids)
+    g0 = grade(card, *outcomes(card, ids, frozen_base, still, {h: 0.0 for h in hv["control"]}))
     res = {"id": card_id, "scored_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "lead_days": fz.get("lead_days"),
-           "target_window": [_day(x) for x in t["target_window"]], "items": sorted(ids.values()),
+           "target_window": [_day(x) for x in t["target_window"]], "base_window": [_day(x) for x in t["base_window"]],
+           "items": sorted(ids.values()), "hash_first_committed": _first_hash_commit(pdir, known[0]),
            "houses": list(t["houses"]), "grader_sha256": sha256(GRADER), "grader_sha256_frozen": fz.get("grader_sha256"),
            "extended": hv["extended"], "short": hv["short"], "control": hv["control"],
-           "data_incidents": incidents, **grade(card, ys, centres)}
+           "data_incidents": incidents, "validation_notes": card.pop("_notes"),
+           "standstill": {"from": still_day, "verdict": g0["verdict"], "line": g0["line"]}, **grade(card, ys, centres)}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, sort_keys=False) + "\n", encoding="utf-8")
     note = f"; DATA INCIDENT: {len(incidents)} base values moved" if incidents else ""
     note += "; grader changed since freeze" if res["grader_sha256"] != res["grader_sha256_frozen"] else ""
+    if res["verdict"] == "BEAT" == g0["verdict"]:
+        note += f"; BEAT also by standing still at {still_day} (the base window's last valid day): counted as a TIE"
+    first = res["hash_first_committed"]
+    if first and _when(first) > _when(card["freeze_deadline"]):
+        note += f"; its hash line was first committed {first}, after the freeze deadline {card['freeze_deadline']}"
     _log(pdir, f"score {card_id}: {res['line']}{note}", now)
     return res
 
@@ -751,6 +841,7 @@ def freeze_call(path: Path, pdir: Path, card: dict, store: Store, now: datetime,
     the grader's hash and the commit. No lead rule: a call is about an action at its decision date."""
     _freeze_checks(path, pdir, card, card["base_window"], now)
     ids = resolve_goods(list(card["quantities"]), store.load_items_meta())
+    require_data(store, [card["house"]], _window(card["base_window"])[1], "the base window")
     base = call_prices(store, {**card, "extend_days": 0}, ids, {"base": _window(card["base_window"])})["prices"]["base"]
     short = [n for n in ids if n not in base]
     if short:
@@ -769,6 +860,7 @@ def score_call(card: dict, pdir: Path, out: Path, store: Store, now: datetime) -
     end = _plus(max(w[1] for w in wins.values()), int(card.get("extend_days", 0) or 0))
     if now < day_start(_plus(end, 1)):
         raise CardError(f"the last window (and its extension) closes {day_start(_plus(end, 1)).isoformat()}")
+    require_data(store, [card["house"]], end, "the call's windows")
     fz = card["frozen"]
     ids = {str(k): int(v) for k, v in fz["ids"].items()}
     cp = call_prices(store, card, ids, {"base": _window(card["base_window"]), **wins})
@@ -778,7 +870,7 @@ def score_call(card: dict, pdir: Path, out: Path, store: Store, now: datetime) -
     res = {"id": card["id"], "kind": "play_call", "scored_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "grader_sha256": sha256(GRADER), "grader_sha256_frozen": fz.get("grader_sha256"),
            "prices": cp["prices"], "extended": cp["extended"], "data_incidents": incidents,
-           "followed": "unknown", **grade_call(card, cp["prices"])}
+           "followed": "unknown", "validation_notes": card.pop("_notes"), **grade_call(card, cp["prices"])}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, sort_keys=False) + "\n", encoding="utf-8")
     note = f"; DATA INCIDENT: {len(incidents)} base values moved" if incidents else ""
