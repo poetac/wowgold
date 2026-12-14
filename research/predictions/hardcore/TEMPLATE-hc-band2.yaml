@@ -1,0 +1,42 @@
+# Template, not a card: instantiate.py fills every {L+n}, {TODAY} and {YYYY-MM} (L = the market day the Hardcore
+# houses open, 10:00 UTC start) and writes research/predictions/P<yyyy-mm>-hc-band2.yaml. Never freeze a template.
+id: P{YYYY-MM}-hc-band2
+stated: "{TODAY}"
+freeze_deadline: "{L+6}T10:00Z"
+event: hardcore-launch (calendar.yaml); the leveling wave passes levels 15-30
+question: >
+  Two to three weeks after the Hardcore houses open, where will the level 15-30 gathering materials trade against
+  the first three full market days, when the crowd is still in that band?
+target:
+  goods: ["Wool Cloth", "Briarthorn", "Bruiseweed", "Wild Steelbloom", "Kingsblood", "Medium Leather", "Tin Ore",
+          "Bronze Bar", "Coarse Stone"]
+  houses: [115, 112]
+  column: min_med
+  base_window: ["{L+1}", "{L+3}"]
+  target_window: ["{L+14}", "{L+20}"]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 12, item_obs_min: 6}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 14
+forecast: {q10: -1.00, q50: -0.30, q90: 0.35, p_up: 0.30}
+baseline_spread: 0.5
+reasoning: >
+  On Normal (house 114) the crowd had passed this band before the first full scan (L+4: Runecloth was already
+  listed), and the same goods still fell a median 0.28 (log) by L+13..15 and were back to -5% by L+14..20, with the
+  herbs of skill 70-150 at -0.56 at L+13..15. A tier at the crowd's frontier carries the largest premium (Normal
+  at L+4: Runecloth 66 units then, -3.5 log a month later; Thorium Ore -1.7; skill 250-300 herbs -1.7). Hardcore
+  levels slower, so on L+1..3 this band is the frontier, not behind it: the base is at the peak and the fall that
+  Normal had before L+4 lands inside the card. Median -0.30 (-26%); band -1.00..+0.35 (Wool Cloth rose 0.34
+  and Wild Steelbloom fell 0.77 on Normal over the same span; thin houses). Blackwater (118) left out as in the
+  other Hardcore cards.
+baselines: [no_change, no_change_spread]
+decision: >
+  How the project times the leveling wave (lifecycle_drift_per_week, switch_weeks_after_launch, one number for
+  every ruleset today): if the band falls on Hardcore where it had already fallen on Normal by L+4, the wave runs
+  on the crowd's level, and the research update makes the switch a per-ruleset setting before the next economy
+  opens; if it is flat or up, calendar days are enough and nothing changes. Not a trade for the owner.
+worth_10g: no
+score_on: "{L+25}"

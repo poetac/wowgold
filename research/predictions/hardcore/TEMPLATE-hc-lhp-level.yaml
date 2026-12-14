@@ -1,0 +1,37 @@
+# Template, not a card: instantiate.py fills every {L+n}, {TODAY} and {YYYY-MM} (L = the market day the Hardcore
+# houses open, 10:00 UTC start) and writes research/predictions/P<yyyy-mm>-hc-lhp-level.yaml. Never freeze a template.
+id: P{YYYY-MM}-hc-lhp-level
+stated: "{TODAY}"
+freeze_deadline: "{L+6}T10:00Z"
+event: hardcore-launch (calendar.yaml); does the merchant floor bind where every player drinks potions?
+question: >
+  What will Lesser Healing Potion cost on the Hardcore faction houses four weeks after they open (the median of
+  the daily lowest listings, in copper)? Its merchant sell price is 25c.
+target:
+  goods: ["Lesser Healing Potion"]
+  houses: [115, 112]
+  column: min_med
+  base_window: ["{L+1}", "{L+3}"]
+  target_window: ["{L+28}", "{L+34}"]
+  window_stat: median
+  measure: level
+  against: absolute
+  valid_day: {hours_min: 12, item_obs_min: 6}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 28
+forecast: {q10: 25, q50: 28, q90: 45, p_up: 0.15}
+baseline_spread: 0.5
+reasoning: >
+  On Normal it was 35c at the first full scan (L+4) and 25c, its merchant sell price, on every day from L+24 on
+  the three faction houses (114, 111, 113; 26c on one day on 113); the neutral house (117) ran 25c to 70c. Alchemists make it from
+  skill 55 to about 100 and sell the surplus. On Hardcore more of it is drunk (a death costs a character), which
+  can hold it a few copper above the floor; it cannot stay below 25c for long (a buyer sells it to the merchant).
+  Median 28c, band 25c to 45c. p_up is against the base (L+1..3), which will be above the floor.
+baselines: [no_change, no_change_spread]
+decision: >
+  Same rule as the crafted card, tested on one good with no base premium in the way: whether the forecaster and
+  the Arena treat the merchant sell price as a hard lower bound for crafted consumables (today they do not), which
+  changes the sell prices the Normal plan proposes for anything he crafts near its floor.
+worth_10g: no
+score_on: "{L+39}"
