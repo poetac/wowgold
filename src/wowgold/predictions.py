@@ -464,7 +464,10 @@ def grade(card: dict, ys: dict[str, float], centres: dict[str, float] | None = N
     return res
 
 
-def cluster_t(values, level: float = 0.9) -> dict:
+RECORD_LEVEL = 0.95     # the record's two-sided interval (Dec 14 red team, R10: the t-test is proven conservative to ~8%)
+
+
+def cluster_t(values, level: float = RECORD_LEVEL) -> dict:
     """The Ibragimov-Mueller t-interval on cluster means (K - 1 degrees of freedom)."""
     v = np.asarray(values, float)
     k = len(v)
@@ -474,9 +477,19 @@ def cluster_t(values, level: float = 0.9) -> dict:
     return {"k": k, "mean": float(v.mean()), "ci": [float(v.mean() - half), float(v.mean() + half)]}
 
 
+def skill_vote(s: dict) -> float:
+    """A card's vote in the record: its score against no_change, except that a BEAT that standing still at the base
+    window's last valid day also earns counts as 0 (a TIE): the forecaster had already seen that move (R8)."""
+    v = float(s["scores"]["no_change"])
+    if s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT":
+        return 0.0
+    return v
+
+
 def clusters(scores: list[dict]) -> list[float]:
-    """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster,
-    worth the mean of their scores against no_change."""
+    """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster, and
+    so are cards that share a good on a house and the same base window (a base read on a moving day moves them all the
+    same way, R6). A cluster is worth the mean of its cards' votes (`skill_vote`)."""
     parent = list(range(len(scores)))
 
     def root(i):
@@ -487,11 +500,14 @@ def clusters(scores: list[dict]) -> list[float]:
         for j in range(i):
             b = scores[j]
             overlap = a["target_window"][0] <= b["target_window"][1] and b["target_window"][0] <= a["target_window"][1]
-            if overlap and (set(a["items"]) & set(b["items"]) or set(a["houses"]) & set(b["houses"])):
+            shared_good = set(a["items"]) & set(b["items"])
+            same_base = a.get("base_window") is not None and a.get("base_window") == b.get("base_window")
+            if overlap and (shared_good or set(a["houses"]) & set(b["houses"])) or \
+                    same_base and shared_good and set(a["houses"]) & set(b["houses"]):
                 parent[root(i)] = root(j)
     groups: dict[int, list[float]] = {}
     for i, s in enumerate(scores):
-        groups.setdefault(root(i), []).append(s["scores"]["no_change"])
+        groups.setdefault(root(i), []).append(skill_vote(s))
     return [float(np.mean(v)) for v in groups.values()]
 
 
@@ -513,9 +529,6 @@ def record(scores: list[dict]) -> dict:
     ct = cluster_t(clusters(live))
     n = len(live)
     cov = {w: sum(s["coverage"] == w for s in live) for w in ("below q10", "inside", "above q90")}
-    word = "NOT YET"
-    if ct["k"] >= MIN_CLUSTERS and ct["ci"]:
-        word = "SKILL SHOWN" if ct["ci"][1] < 0 else "NO SKILL" if ct["ci"][0] > -MARGIN else "NOT YET"
     pooled = {}
     for b in BASELINES:          # log(sum of each card's mean WIS / the same for the baseline): proper in the band
         pairs = [(np.mean([r["wis"] for r in s["per_good"].values()]),
@@ -523,7 +536,14 @@ def record(scores: list[dict]) -> dict:
                  if s.get("per_good") and all(f"wis_{b}" in r for r in s["per_good"].values())]
         if pairs:
             pooled[b] = float(math.log(sum(a for a, _ in pairs) / sum(c for _, c in pairs)))
-    return {"cards": len(scores), "void": len(scores) - n, "pooled": pooled, "void_rate": round((len(scores) - n) / len(scores), 3)
+    word = "NOT YET"
+    if ct["k"] >= MIN_CLUSTERS and ct["ci"]:
+        # skill needs both readings: the cluster interval below 0 against no_change (the direction) and the pooled WIS
+        # below the fixed-width baseline where the cards carry one (proper in the band's width, R3)
+        fixed_ok = pooled.get("no_change_spread", -1.0) < 0
+        word = "SKILL SHOWN" if ct["ci"][1] < 0 and fixed_ok else "NO SKILL" if ct["ci"][0] > -MARGIN else "NOT YET"
+    still = sum(s["verdict"] == "BEAT" and (s.get("standstill") or {}).get("verdict") == "BEAT" for s in live)
+    return {"standstill_beats": still, "cards": len(scores), "void": len(scores) - n, "pooled": pooled, "void_rate": round((len(scores) - n) / len(scores), 3)
             if scores else None, "coverage": cov,
             "coverage_expected_90pct": {"below q10": _binom_range(n, 0.1), "inside": _binom_range(n, 0.8),
                                         "above q90": _binom_range(n, 0.1)} if n else None,
@@ -634,6 +654,17 @@ def _commit(repo: Path) -> str:
         return "unknown"
 
 
+def _first_hash_commit(pdir: Path, digest: str) -> str | None:
+    """When the commit that first added this hash to freeze.sha256 was committed (git's %cI; a PR's squash commit is
+    written by GitHub), so a back-dated `frozen.at` shows (R12). None outside a git checkout or when git cannot say."""
+    try:
+        out = subprocess.run(["git", "-C", str(pdir), "log", f"-S{digest}", "--format=%cI", "--", "freeze.sha256"],
+                             capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out[-1] if out else None
+
+
 def _log(pdir: Path, line: str, now: datetime) -> None:
     with (pdir / "LOG.md").open("a", encoding="utf-8") as fh:
         fh.write(f"- {now.date().isoformat()} {line}\n")
@@ -737,7 +768,8 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     still_day, still = standstill_values(store, card, ids)
     g0 = grade(card, *outcomes(card, ids, frozen_base, still, {h: 0.0 for h in hv["control"]}))
     res = {"id": card_id, "scored_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "lead_days": fz.get("lead_days"),
-           "target_window": [_day(x) for x in t["target_window"]], "items": sorted(ids.values()),
+           "target_window": [_day(x) for x in t["target_window"]], "base_window": [_day(x) for x in t["base_window"]],
+           "items": sorted(ids.values()), "hash_first_committed": _first_hash_commit(pdir, known[0]),
            "houses": list(t["houses"]), "grader_sha256": sha256(GRADER), "grader_sha256_frozen": fz.get("grader_sha256"),
            "extended": hv["extended"], "short": hv["short"], "control": hv["control"],
            "data_incidents": incidents, "validation_notes": card.pop("_notes"),
@@ -747,7 +779,10 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     note = f"; DATA INCIDENT: {len(incidents)} base values moved" if incidents else ""
     note += "; grader changed since freeze" if res["grader_sha256"] != res["grader_sha256_frozen"] else ""
     if res["verdict"] == "BEAT" == g0["verdict"]:
-        note += f"; BEAT also by standing still at {still_day} (the base window's last valid day)"
+        note += f"; BEAT also by standing still at {still_day} (the base window's last valid day): counted as a TIE"
+    first = res["hash_first_committed"]
+    if first and _when(first) > _when(card["freeze_deadline"]):
+        note += f"; its hash line was first committed {first}, after the freeze deadline {card['freeze_deadline']}"
     _log(pdir, f"score {card_id}: {res['line']}{note}", now)
     return res
 

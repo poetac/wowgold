@@ -485,3 +485,39 @@ def test_score_flags_a_beat_that_standing_still_would_also_earn(tmp_path):
     assert res["verdict"] == "BEAT" and res["per_good"]["Mooncloth"]["y"] == pytest.approx(-0.15, abs=0.02)
     assert res["standstill"]["from"] == "2026-12-12" and res["standstill"]["verdict"] == "BEAT"
     assert "BEAT also by standing still" in (pdir / "LOG.md").read_text(encoding="utf-8")
+
+
+def test_cards_sharing_a_good_house_and_base_are_one_vote_across_windows():
+    """R6: the nine first cards share one base window; a base read on a moving day moves them all the same way."""
+    a, b = _scored(1, -0.2, ["2027-03-01", "2027-03-07"]), _scored(2, -0.4, ["2027-09-06", "2027-09-12"])
+    assert len(pr.clusters([a, b])) == 2
+    b["items"], b["houses"] = a["items"], a["houses"]
+    assert len(pr.clusters([a, b])) == 2                              # no base window recorded: windows decide
+    a["base_window"] = b["base_window"] = ["2026-12-11", "2026-12-12"]
+    assert pr.clusters([a, b]) == [pytest.approx(-0.3)]
+    b["houses"] = [999]
+    assert len(pr.clusters([a, b])) == 2                              # a shared good on another house is another vote
+
+
+def test_a_beat_that_standing_still_also_earns_is_not_skill():
+    """R8: such a BEAT votes 0 (a TIE) in the record, and the record counts them."""
+    cards = [{**_scored(i, -0.5), "standstill": {"verdict": "BEAT"}} for i in range(16)]
+    r = pr.record(cards)
+    assert r["standstill_beats"] == 16 and r["clusters"]["mean"] == pytest.approx(0.0) and r["word"] != "SKILL SHOWN"
+    assert pr.skill_vote({**_scored(1, 0.3), "standstill": {"verdict": "BEAT"}}) == pytest.approx(0.3)   # losses count
+
+
+def test_skill_needs_the_pooled_fixed_width_reading_too():
+    """R3: a record of narrow bands can beat no_change card by card and still lose to a fixed width."""
+    def c(i):
+        return {**_scored(i, -0.5 - 0.01 * i), "per_good": {"x": {"wis": 0.3, "wis_no_change": 0.5,
+                                                                  "wis_no_change_spread": 0.2}}}
+    r = pr.record([c(i) for i in range(16)])
+    assert r["clusters"]["ci"][1] < 0 and r["pooled"]["no_change_spread"] > 0 and r["word"] == "NOT YET"
+
+
+def test_the_record_interval_is_95_percent():
+    """R10: wider than the 90% it was."""
+    v = [-0.1, -0.3, 0.05, -0.2, -0.15]
+    assert pr.cluster_t(v)["ci"][0] < pr.cluster_t(v, level=0.9)["ci"][0]
+    assert pr.RECORD_LEVEL == 0.95

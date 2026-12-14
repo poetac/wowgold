@@ -70,6 +70,21 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, midday: our assumptions and the grader checked before anything is scored (owner: "keep pushing")
+**Priors retro** (`research/studies/2026-12-14-priors-retro.md`): replayed from Nov 8-10 and Nov 27, the event and drift
+priors tie "no change" at one to two weeks and lose at five; resist_fire, dmf_drop, pre_raid_bis and endgame_crafting
+hurt, enchanting_mat, raid_healer and the resist tags helped a little. Finding R20261213-1946-01 ("14-day forecasts
+run 9% low", +2.05%/wk) would have been worse than no change at five weeks (the bias was the raid fortnight). **Flaw
+fixed:** that finding writes `lifecycle_drift_per_week.default`, which no code read, so accepting it changed nothing;
+`Priors.weekly_drift` now adds `default` to every good (0.0 today: no forecast changes until the owner accepts a value).
+**Grader red team** (`research/predictions/REDTEAM-2026-12-14.md`): score now waits for data instead of voiding,
+reads exactly one freeze line, records `standstill` and `pooled`. Before any card is scored the record's rules
+changed (no card's grade did): a 95% interval; cards sharing a good, a house and a base window are one cluster (the
+nine first cards are one vote); a BEAT that standing still also earns votes as a TIE (raid-kit-q1, raid-kit-q3 and
+flask-q2 would BEAT on Dec 12 prices alone); SKILL SHOWN also needs pooled WIS below `no_change_spread`; score records
+when a card's hash line was first committed. New cards take a base of five or more days (predictions README rule 7;
+the monthly coach task's prompt still says two days and could not be edited from here: the README overrides it).
+
 ### Dec 14, morning: tools for the coach (owner: "a long session to further research and improve our tools")
 `wowgold coach` writes one plain page for the long goals (gold and level pace, the epic mount date under three
 income cases, the raid kit's cost and share of income, the Mooncloth cooldown's value, open predictions, the next

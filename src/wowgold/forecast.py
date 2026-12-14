@@ -71,8 +71,11 @@ class Priors:
         return out
 
     def weekly_drift(self, tags: set[str], weeks_since_launch: float, clamp: bool = True) -> float:
+        """Weekly drift (log) of a good with these tags: the sum of its tags' entries plus the `default` entry, which
+        every good carries (the forecast-bias finding writes its correction there). Before Dec 14, 2026 `default`
+        was read by no code, so accepting that finding changed no forecast (research/studies/2026-12-14-priors-retro.md)."""
         total = 0.0
-        for tag in tags:
+        for tag in [*(t for t in tags if t != "default"), "default"]:
             d = self.drift.get(tag)
             if d is None:
                 continue
