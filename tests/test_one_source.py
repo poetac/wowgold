@@ -14,7 +14,7 @@ C = 10_000
 
 
 def real_settings() -> Settings:
-    return Settings(yaml.safe_load((ROOT / "config" / "settings.yaml").read_text()))
+    return Settings(yaml.safe_load((ROOT / "config" / "settings.yaml").read_text(encoding="utf-8")))
 
 
 def test_settings_state_the_forever_prices():
@@ -52,7 +52,7 @@ def test_settings_change_reaches_both_screens():
 def test_no_hard_coded_goal_numbers_in_the_readers():
     # the readers print what settings say: no literal mount price or switch gold in their text
     for f in ("coach.py", "coach_discord.py"):
-        src = (ROOT / "src" / "wowgold" / f).read_text()
+        src = (ROOT / "src" / "wowgold" / f).read_text(encoding="utf-8")
         body = "\n".join(line.split("#")[0] for line in src.splitlines())
         assert not re.search(r"1,000g, (or )?900g|\b1100g\b|\b135g\b", body), f
 
