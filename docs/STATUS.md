@@ -97,11 +97,22 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, noon: the cards' odds made honest (research/studies/2026-12-14-card-odds.md)
+- The cards showed 0.97-0.998 for event, scout and long-shot cards; cards shown 0.85 hit 0.68, and cards past their
+  date reached their target about two-thirds of the time (not "86% of 397", which counted small gains on expired
+  cards as wins; corrected here and in DECISIONS). New `kind_odds`: each kind's chance is corrected from its own paper
+  record pooled toward all cards, at most 0.9, at most the average card's rate for a kind with under 10 graded ideas,
+  and a hit pays 8% less for fills above the limit; stakes size from it. On by code default (`wagers.kind_odds:
+  {enabled: false}` turns it off): it passed its out-of-time check, narrowly (Brier 0.234 to 0.231 on Dec 7-11).
+  Dec 14's long shots now show 0.54, event cards 0.66-0.72. The Black Market cap thesis does not hold on this data (a
+  material far below its cap rose 50% of the time over a week, like anything else): research update
+  20261214-1827 asks him to stop those cards.
+
 ### Dec 14, late morning: the War Chest is 25g, up to 5g a wager (owner: "lean into the play of wagers")
 - `capital.play_money`: budget 25g, max 5g a wager, 20 open, and the Dec 11 reset's guards as stake rules (no
   wild-reset long shots, nothing under 5 sales a day, above 1.5x the 7-day median or above craft cost). On the data of
   Dec 14 the plan stakes 11 of 12 cards, about 13g in all, the largest about 3g. He was told the odds plainly: the
-  paper record (86% of 397 cards won) grades small lots at the card's limit; his realized record is about +1g 14s.
+  paper record (about two-thirds of cards past their date reached their target) grades small lots at the card's limit; his realized record is about +1g 14s.
 
 ### Dec 14, late morning: the owner's yes to every pending finding (41), applied
 - Research updates 20261214-0320, -0945, -1257, -1454 and -1514 applied (docs/DECISIONS.md lists what changed):

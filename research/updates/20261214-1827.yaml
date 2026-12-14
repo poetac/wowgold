@@ -1,0 +1,92 @@
+# tag_drift findings this run made were dropped by hand: they repeat R20261214-0945-01 and -02.
+created: '2026-12-14T18:27:43.369394+00:00'
+trigger: session
+data_as_of: '2026-12-14T11:29:00+00:00'
+findings:
+- title: 'Stop the wild-cap cards: being far below the Black Market cap did not predict a rise'
+  summary: 'Wild-cap cards say "far below its Black Market cap" and target 2.2x the entry in 60 days, and showed 98-99.8%
+    chances on Dec 14. The cap is a ceiling (a vendor sells at it with no limit), not a reason to rise. On the seven houses
+    from Nov 27 to Dec 13, a capped material under 30% of its cap rose over the next 7 days in 50% of cases (700 material-days,
+    14 items, 8 start days): median change +0.1%, -0.7% against the house''s other goods, 2.2x or more in 10%, down a third
+    or more in 18%. The farther below its own usual price a material sat, the more it bounced, but goods without a cap bounce
+    the same (slope -0.94 against -1.06): that is noise, not the cap. The "5 of 5 hits" are 5 early touches among 44 trades
+    still open (4 items); none has reached its 60-day date, so the record cannot grade the kind before late January. Proposed:
+    no more wild-cap cards (bets.wild_cap false; the open paper trades keep being graded). Accepting removes them from the
+    cards and the long-shot quarter of the War Chest; ignoring keeps them, with their chance capped at the average card''s
+    record (about 55%) by the per-kind odds. A re-thesis (e.g. a raid tier''s recipes draining a material, measured on the
+    sales count) would come as its own study.'
+  evidence:
+    script: research/studies/card_odds.py
+    material_days_under_30pct_cap_7d: 700
+    rose_7d: 0.5
+    median_excess_vs_house_7d: -0.007
+    reached_2_2x_at_7d: 0.1
+    down_a_third_7d: 0.18
+    mean_excess_log_7d_90pct_per_day:
+    - -0.02
+    - 0.115
+    within_item_slope:
+      capped: -0.94
+      uncapped: -1.06
+    paper:
+      trades: 44
+      at_their_date: 0
+      touched_early: 5
+      items_touched: 4
+  confidence: 0.6
+  impact: medium
+  patch:
+  - op: set
+    file: config/settings.yaml
+    path: bets.wild_cap
+    value: false
+  type: external
+  status: pending
+  id: R20261214-1827-02
+- title: 'Write the per-kind odds correction into settings: cap 90%, fill haircut 8%'
+  summary: 'The cards'' chances were too sure: of today''s simulation''s cards graded at their date (197 ideas, Dec 2-11),
+    those that said 80% or more touched their target 68% of the time (39 cards), event cards said 57% and 46% happened, and
+    scout and wild-cap cards (shown 97-99.8% on Dec 14) have no graded record at all. The stakes are sized from the chance,
+    so the chance now comes from a per-kind correction fitted every run on the paper record (a Platt map per kind shrunk toward
+    all kinds; an untested kind at most the average card''s rate, 55% today; no card above 90%), and a hit pays 8% less for
+    fills over the card''s limit (the arena audit''s eight real wagers, median 1.08x). It passed its pre-registered out-of-time
+    check narrowly (Brier 0.2338 to 0.2308, log loss 0.687 to 0.659, better on 3 of 5 test days) and is ON by its code default.
+    Accepting writes the values into config/settings.yaml so they are visible and yours to tune; ignoring leaves the same
+    values as code defaults. Turning it off would be wagers.kind_odds.enabled false.'
+  evidence:
+    script: research/studies/card_odds.py
+    hourly_graded_ideas: 197
+    said_ge_80pct:
+      cards: 39
+      happened: 0.68
+    event:
+      ideas: 13
+      said: 0.57
+      happened: 0.46
+    swing:
+      ideas: 168
+      said: 0.63
+      happened: 0.61
+    oos:
+      cards: 93
+      brier:
+      - 0.2338
+      - 0.2308
+      log_loss:
+      - 0.687
+      - 0.659
+      days_better: 3 of 5
+      verdict: PASS
+  confidence: 0.55
+  impact: medium
+  patch:
+  - op: set
+    file: config/settings.yaml
+    path: wagers.kind_odds
+    value:
+      enabled: true
+      cap: 0.9
+      fill_haircut: 0.08
+  type: external
+  status: pending
+  id: R20261214-1827-03
