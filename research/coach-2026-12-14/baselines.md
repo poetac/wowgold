@@ -237,6 +237,8 @@ From state/gold_history.json, state/level_history.json and the addon's mail log 
   289, First Aid 210; the alt (level 16) has Tailoring 126/150.
 
 Days to 1,100g after reaching 60 (counted from Jan 12; "raid" = a raid week of consumables at today's core+extra, 35g):
+_(Dec 14 consistency review: the mount is 900g for him, config/settings.yaml `riding60`; the dates below are for
+1,100g and so run late. The coach page prices the 900g goal live.)_
 
 | start on Jan 12 | income at 60 | no raid spend | with raid spend (35g/wk) |
 |---|---|---|---|
