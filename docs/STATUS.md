@@ -123,6 +123,15 @@ Herbalism entry go at the next ingest. `install-sync.ps1` now pulls the clone fi
   it reads at the latest at 21 days (`MAX_WINDOW`). A test that sat on that edge failed on one CI runner; it now reads
   past the cap.
 
+### Dec 14, night: priest talent plan through 60 (owner: level 46-47, healing dungeons, Holy raider at 60)
+- The owner's Claude Doc "Priest talent plan, level 47 to 60 and raiding": the leveling order from 47 (Holy hybrid
+  14/32/5 at 60, Spirit Tap and Meditation first, Prayer of Mending at 58), the 17/34/0 raid build, dungeon
+  (21/30/0) and battleground (19/32/0) variants, one reset at 60, dual spec (50g) later, and which trainer ranks
+  44 to 60 to buy (~69g), hold for 60 (~16g) or skip (~51g).
+- The facts behind it, graded: `research/coach-2026-12-14/priest-talents.md`. Open: the Dec 15 tuning (Penance
+  healing +100%, Soul Warding 60%) may move the raid build toward Discipline; recheck about Jan 5, before the reset.
+- The owner says he dropped Herbalism for Enchanting (Dec 14); `owner`/profession settings were not changed here.
+
 ### Dec 14, morning (Phoenix early hours): the side game audited
 (The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their
 names is a slip, kept because the grader's comments cite those paths.)
