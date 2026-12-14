@@ -21,7 +21,11 @@
   Honored with the home faction takes 10% off (90g). Journeyman Riding at 60 is 1,000g
   (https://www.method.gg/wow-forever/how-to-get-a-mount-in-wow-forever-cost-requirement-and-mount-options;
   https://www.warcrafttavern.com/forever/guides/riding/; https://conquestcapped.com/guides/wow-forever/wow-forever-mount-cost/).
-- Darkmoon Faire: the first ran Nov 9-16 in Elwynn Forest; it opens the Monday after the first Friday of each month
+  Added Dec 14, 2026: the first epic mount is included in that price, Honored takes it to 900g, and further epic
+  mounts cost 200g each (timesaver.gg, guided.news; grade C/B, research/coach-2026-12-14/facts.md section 5).
+- Darkmoon Faire: the first ran Nov 9-16 in Elwynn Forest; it opens the Monday after the first Saturday of each month
+  (Forever's client holiday table, as config/calendar.yaml has it; corrected Dec 14, 2026: this line said the first
+  Friday, which differs only in a month that starts on a Saturday, so May 2027's faire opens Mon May 3, not May 10)
   and alternates with Mulgore, so the next is Mon Dec 7 in Mulgore (Gfinity; Warcraft Tavern's Forever Faire guide;
   see launch_wagers research Nov 28 for the price study: turn-ins ran 1.84x their vendor price on day 3, against
   1.09x for 570 control items, and were back at vendor price by the last day).
@@ -85,8 +89,12 @@
 - **Dec 7-11 (checked Dec 13, 2026, weekly research; https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026).**
   Dec 7: bind-on-pickup boss loot only for players present at the kill (Dire Maul's Tribute chest too); Black
   Dragonflight Molt drops for the whole party; more Badlands buzzards. Dec 8: Craftsman's Writs are one-time quests,
-  no longer daily (journeyman up to 1g, expert 2g 50s at level 20, artisan 6g at 35); reputation recipes cheaper with
-  more reputation; Gyrofreeze Ice Reflector back at Xizzer Fizzbolt, Stormshroud Pants at Leonard Porter and Werg
+  no longer daily (journeyman up to 1g, expert 2g 50s at level 20, artisan 6g at 35); the reputation (Merchant's
+  Favor) recipes cost "significantly" less to craft (Blizzard gives no numbers; the client tables of build 71346, read
+  by Icy Veins and kami-labs: 191 recipes, Tailoring 101, reagents 5,407 to 4,059 in all (-25%), Cerulean Dye 388 to
+  217, Golden Pearl 110 to 18, Mooncloth in the Bottomless Reagent Bag 12 to 4); two new reputation and Merchant's
+  Favor quests; Engineering and Tailoring pattern purchases restored (corrected Dec 14, 2026: this line said "cheaper
+  with more reputation", which is not what Blizzard's line says; research/coach-2026-12-14/calendar.md); Gyrofreeze Ice Reflector back at Xizzer Fizzbolt, Stormshroud Pants at Leonard Porter and Werg
   Thickblade; healthstones, mana biscuits and similar heal about 25% more. Dec 9: world buffs (Warchief's Blessing)
   apply in all capitals. Dec 10: raid nerfs (above); Rend, Pyroguard and Valthalak elite again in Blackrock Spire.
   Dec 11 (forum post "Adjustments to Consumables are Now Live", 22:06 UTC, https://us.forums.blizzard.com/en/wow/t/2447585):
