@@ -70,6 +70,19 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, night: the income plan at 60 (owner: research and tool buildout through the night)
+`config/income60.yaml` + `src/wowgold/income60.py`, on the coach page as "Income at 60" (write-up:
+`research/studies/2026-12-14-income-at-60.md`): every level-60 source for a Holy priest who doesn't farm, priced on
+114 each run, ranked by gold an hour, a week's plan, and the epic mount (900g) under three cases and 10/20/30 hours a
+week. On Dec 12 prices: Mooncloth about 64g a week once a tailor, the weekly In Demand satchel about 20g, leftover
+55-60 quests 9g/h, dungeons as the healer 6.6g/h (1.6-18, grade C/D), raids a sink (kit 30g/week), battlegrounds,
+crates and Favor no gold; Enchanting adds about 1g a run (a disenchanted green about equals its vendor price). Mid
+case at his stated 30 h a week, with 60 counted in XP (PR 80's meter, Dec 23-25): **the mount Jan 17, 2027** (Jan 3
+high to Mar 28 low), about 214g a week net of the kit; without Tailoring Jan 23; farming solo as Shadow instead of
+dungeons Dec 30. Before PR 80 lands, 60 comes from his level pace (mount Jan 21). His loot log replaces the dungeon
+estimate after five level-60 runs (needs the addon update). The coach's "assumed at 60" row (20g/day) now reads the
+plan's mid week. `owner.professions` in settings still lists Herbalism (tests read it); the synced professions win.
+
 ### Dec 14, night: Enchanting priced step by step, and a command that prices any profession (owner: Enchanting now)
 He dropped Herbalism for Enchanting (skill 1, level 46, 24g 75s). `wowgold profession enchanting --to 250`
 (`src/wowgold/profpath.py`, `config/professions/`) finds the cheapest path from his synced skill: per skill point the
