@@ -1033,3 +1033,38 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   refreshes an unchanged price weekly).
 - **The flip watch list drops an item a merchant now pays less for** than the price that listed it (`flipwatch.recheck`).
 
+
+## 2026-12-11: the reset after two weeks (owner adopted the proposal as written)
+- **Why.** A retrospective of the project (the owner's Claude Doc "wowgold: two-week retrospective and proposed
+  reset", Dec 11) found the gold since Nov 28 (10g 18s to about 65g 40s) came from selling stock he held, questing
+  past 40, and stopping auction house buys for use; every wager and trade together netted about +40s (eggs +1g 93s,
+  shells -77s, writs about -99s after the Dec 8 hotfix, Mageweave about even). The edge work is limited by clean
+  market days and a bankroll, not by ideas: the heartbeat lost hours on Dec 1 and Dec 7 to 9, the addon in game is
+  still 0.3.0 (the income log, soulbound counts and merchant scan never ran), and owner steps pile up faster than ten
+  minutes a day clears them.
+- **The goals, in order** (owner's tap, Dec 11, "Adopt as written"):
+  1. **Riding**, target Dec 18: sell what he gathers in one town trip around 2 pm Phoenix; no auction house buys
+     for use until then. Measured by the gold history crossing 90g.
+  2. **Level to 60 at a pace he enjoys**; gold work never costs play time. The raid date is set from his measured
+     pace once he reaches 45 (Dec 1 to 11: 0.4 levels a day against the plan's 0.75; Jan 12 looks unlikely).
+  3. **The two blockers, this week**: the addon update (`git pull`, `bash mac/install.sh`, `/reload`) and a heartbeat
+     on the PC. Measured by the synced addon version matching the repository and 7 market days in a row with 24 of
+     24 snapshots.
+  4. **After riding, small real stakes scored on real gold**: play money (5g, 1g a bet) reopens under the existing
+     rules plus limit orders only, never a thin good, never above craft cost or into a spike. A weekly scoreboard of
+     realized profit per bet from the mail against doing nothing; reviewed 30 days after riding (keep, grow, stop).
+  5. **Research on a budget**: every running study names the decision it would change and the date it is read, or
+     it is closed (by Dec 20).
+- **Stop**: new modules, swarm waves, dashboards and Discord features until riding plus 30 days of real results;
+  building anything that needs a step from him while earlier steps are undone (at most three asks open at a time);
+  daily write-ups when nothing changed (H3 to H6 and B1 close with their readings or move to the Sunday run);
+  holding goods for an event spike (sell into the run-up); a daily step that only logs "skipped".
+- **Keep**: hourly collection, copper-exact books, tests stated before the data, red teams; the other houses' price
+  beside every item, the afternoon selling window, match the lowest; the one-trip sell list; mount first; no
+  automation; the raid unlock study (Dec 16), the lifecycle scorings and X7 until its five weeks.
+- **Start**: a weekly gold scoreboard (gold on hand, questing, gathering sales, AH spending, realized profit of each
+  bet and followed advice) as the headline number; an accuracy gate (no gold figure reaches him unless it comes from
+  his client, a sale or the mail; PR #60 does most of it); a patch-risk check on Forever-only goods against the
+  hotfix page before any alert or bet; the raid kit plan tied to the new raid date.
+- **This replaces** the ROADMAP's "Now" ordering; the Nov 28 decisions (long-term edge is the point, mount first)
+  stand, with the edge work now gated on clean days and a scored bankroll rather than more builds.

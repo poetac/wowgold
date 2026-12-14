@@ -1,0 +1,36 @@
+created: '2026-12-12T21:54:11.398905+00:00'
+trigger: session
+data_as_of: '2026-12-12T21:29:00+00:00'
+findings:
+- title: 'Posting advice: post about 2 hours of a good''s sales at a time; the hour you post does not matter'
+  summary: 'Test P2 (research/AGENDA.md), stated Dec 2 and read once on market days Dec 3, 4, 5, 6 and 10 over the seven
+    houses, the 64 goods he posted since Nov 27, with made-up posts at the lowest price. (1) The cap holds: a 24-hour post
+    the size of about 2 hours of a good''s sales earned more per unit sold than one of 8 hours of sales, +7.6% on the certain
+    sales reading (90% range +5.8% to +10.3%) and +0.8% on the middle one (+0.4% to +1.2%), on every one of the five days;
+    the plan says nothing today about how much to post at once. (2) The posting hour stays irrelevant: evening (7 pm to
+    midnight Phoenix) against the other hours, every range includes zero (-0.0%, -0.2% to +0.2% on the middle reading),
+    so the plan''s ''List for 2 h between 4 and 8 pm'' has no support for its hour. A third part, 24-hour against 8-hour
+    listings, came out better for 24 hours on every reading but missed its bar by 0.03 points on the full count, so it is
+    not proposed. Accepting asks a session to change the plan''s posting line (src/wowgold/plan.py: a size hint of about
+    2 hours of the good''s certain sales, and no posting hour); ignoring keeps the advice as it is.'
+  evidence:
+    source: research/studies/p2_listing_length.py, market days 2026-12-03..06 and 2026-12-10, seven houses pooled
+    cap_sure_diff: 0.0761
+    cap_sure_lo: 0.0584
+    cap_sure_hi: 0.103
+    cap_mid_diff: 0.0075
+    cap_mid_lo: 0.0041
+    cap_mid_hi: 0.0118
+    hour_mid_diff: -0.0004
+    hour_mid_lo: -0.0024
+    hour_mid_hi: 0.0017
+    length_count_lo: -0.0003
+  confidence: 0.6
+  impact: low
+  patch:
+  - op: note
+    text: 'P2: plan''s posting line gets a size hint (about 2 hours of the good''s certain sales per post) and drops the
+      posting hour; a code change in plan.py by a session, with tests'
+  type: external
+  status: pending
+  id: R20261212-2154-01
