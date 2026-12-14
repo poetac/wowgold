@@ -65,15 +65,20 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     a band narrower than the forecaster believes). Coverage counts are printed beside their expected 90% ranges
     (10/80/10%). These four changes (Dec 14 red team, R3, R6, R8, R10) were made before any card was scored; by the
     new cluster rule the nine first cards are one vote.
-    **Pending, not ready to decide (Dec 15 red team R19: v2 as coded clusters coarser than simulated; first verdict about 2028):** `RECORD_RULES` in `predictions.py` is `"v1"`, the rule above.
-    `"v2"` (research/studies/2026-12-14-record-rules.md, REDTEAM-2026-12-14b.md S2, S3, S8) changes the record and no
-    card's grade: every card votes against no_change re-centred at the standstill level (the card's band moved to
-    the price seen at the freeze), so a seen move earns nothing up or down; cards sharing a house and a freeze day
-    (the market day of `frozen.at`) are one cluster, and the 15 frozen cards become 1 vote; SKILL SHOWN needs the
-    interval below 0 and the cluster-weighted pooled WIS below no_change_spread around the seen price, NO SKILL an
-    interval above -0.05 that reaches 0, and nothing else is either. Saying yes is the one line `RECORD_RULES = "v2"`;
-    `record(scores, rules=...)` reads either set at any time. Score files carry `frozen_at` and
-    `standstill.per_good` under both, so a card scored before the decision is read the same way after it.
+    **Pending, the owner's decision (Dec 15, research/studies/2026-12-15-record-grid.md, which answers the red team's
+    R19 and P6):** `RECORD_RULES` in `predictions.py` is `"v1"`, the rule above. Re-simulated with the clustering as
+    coded, at two hand cards a month on 114: the first verdict is about Feb-Mar 2028 under v1, with an interval too
+    narrow for cards whose spans overlap (3-5% false positives where 2.5% is promised), and about 2030 under `"v2"`
+    (research/studies/2026-12-14-record-rules.md: the vote re-centred at the price seen at the freeze, one cluster
+    per house and freeze day, exclusive words; 13% of simulated futures not by 2031). The recommendation is `"v3"`:
+    v2's vote and words; cards whose spans (the base window's first day to the target window's last, its extension
+    included) share a market day are one cluster, whatever their goods and houses; and the card factory's cards
+    (rule 16) are a record of their own, which first speaks about late May 2027 if the factory starts Jan 11. Under
+    v3 the hand-written cards' record reads NOT YET for years (at a quarter to a year ahead their spans always
+    overlap); each card is still graded. No card's grade changes under any setting. Saying yes is the one line
+    `RECORD_RULES = "v3"`; `record(scores, rules=...)` reads v1, v2 or v3 at any time. Score files carry `frozen_at`,
+    `standstill.per_good`, `span` and `source` under every setting, so a card scored before the decision is read the
+    same way after it.
 13. **A new grader never overwrites a score.** A change to `predictions.py` changes its hash; a score records both
     the frozen and the current hash. When they disagree on a card, a dated line in `LOG.md` says which stands and why.
 14. **Play calls** (`kind: play_call`, scoring.md section 4): `call` and `default` (his stated habit), one `house`,
@@ -85,3 +90,14 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     GOOD (> +1g), NEUTRAL or BAD (< -1g). `followed` stays `unknown` until a later version reads his purchases.
 15. **`wowgold predict summary`** adds the play calls' gold and the next five score dates; `--line` prints the one
     line for STATUS.md.
+16. **The card factory** (`wowgold predict factory --month YYYY-MM`, `src/wowgold/factory.py`; read by the record
+    only under `RECORD_RULES = "v3"`, so not run before the owner says yes). Each week (base Monday, target Saturday
+    and Sunday, frozen from Tuesday 10:00 to Wednesday 22:00 UTC) it writes one card for each good of
+    `research/predictions/factory.yaml` that the coach's sell-or-hold rule calls on the Monday, from daily rows up to
+    the Monday only, and runs `freeze` on it: `research/predictions/factory/<YYYY-MM>/`, with the month's own
+    freeze.sha256, LOG.md and scores. The rule is pre-registered: copied into the month's directory with its first
+    card, it cannot change while that month has cards (a new rule starts with a new month). The same data and rule
+    give the same cards byte for byte, so any card can be rebuilt from the data branch and checked. A week with no
+    run inside its window is logged as missed; the goods without a call are logged with the week. Run it at least
+    once inside each week's window; commit the month's directory through a PR. Score with `wowgold predict --dir
+    research/predictions/factory/<YYYY-MM> score <id>`.

@@ -576,8 +576,9 @@ def _ruled(i, ys, still, at="2026-12-14T04:47:00Z", window=None, house=None, **f
 def test_record_rules_default_to_v1_and_name_a_known_set():
     assert pr.RECORD_RULES == "v1" and pr.record([])["rules"] == "v1"
     assert pr.record([], rules="v2")["rules"] == "v2"
+    assert pr.record([], rules="v3")["rules"] == "v3"
     with pytest.raises(ValueError, match="record rules"):
-        pr.record([], rules="v3")
+        pr.record([], rules="v4")
 
 
 def test_no_frozen_card_grade_changes_under_either_rule_set(monkeypatch):
@@ -678,3 +679,67 @@ def test_score_writes_what_v2_reads(tmp_path):
     want = np.median([math.log(res["per_good"][g]["wis"] / res["standstill"]["per_good"][g]["wis_no_change"])
                       for g in res["per_good"]])
     assert pr.skill_vote(res, "v1") == 0.0 and pr.skill_vote(res, "v2") == pytest.approx(want)
+
+
+# ------------------------------------------------------------------ v3: spans and the factory's own record
+def _spanned(i, base, target, house=114, source=None, vote=-1, ext=0):
+    """A scored one-good card with the given base and target windows (it beats no_change for vote < 0, else loses)."""
+    c = card(id=f"s{i}", goods=["Mooncloth"], houses=[house], base_window=list(base), target_window=list(target),
+             extend_days=ext, forecast={"q10": -0.15, "q50": 0.15, "q90": 0.45},
+             frozen={"at": f"{base[1]}T12:00:00Z", "ids": {"Mooncloth": 1000 + i}, "baseline_spread": 0.3})
+    if source:
+        c["source"] = source
+    y = (0.15 if vote < 0 else -0.3) + 0.002 * (i % 7)
+    return pr.score_record(c, {"Mooncloth": y}, {"Mooncloth": 0.0})
+
+
+def test_v3_joins_cards_whose_spans_share_a_market_day_whatever_their_goods_and_houses():
+    a = _spanned(1, ["2027-01-04", "2027-01-04"], ["2027-01-09", "2027-01-10"])
+    b = _spanned(2, ["2027-01-08", "2027-01-08"], ["2027-02-01", "2027-02-07"], house=111)    # starts inside a's
+    c = _spanned(3, ["2027-01-11", "2027-01-11"], ["2027-01-16", "2027-01-17"], house=120)    # inside b's
+    d = _spanned(4, ["2027-03-01", "2027-03-01"], ["2027-03-06", "2027-03-07"])
+    assert a["span"] == ["2027-01-04", "2027-01-10"] and a["source"] == "hand"
+    assert len(pr.cluster_groups([a, b, c, d], "v2")) == 4      # no shared good, house, base or freeze day
+    assert sorted(map(sorted, pr.cluster_groups([a, b, c, d], "v3"))) == [[0, 1, 2], [3]]
+    # weeks that touch only end to start are apart; the extension is part of the span
+    e = _spanned(5, ["2027-01-11", "2027-01-11"], ["2027-01-16", "2027-01-17"])
+    assert len(pr.cluster_groups([a, e], "v3")) == 2
+    a3 = _spanned(6, ["2027-01-04", "2027-01-04"], ["2027-01-09", "2027-01-10"], ext=3)
+    assert a3["span"][1] == "2027-01-13" and len(pr.cluster_groups([a3, e], "v3")) == 1
+    # a score file without `span` (written before v3) stands in its target's end plus SPAN_PAD_DAYS
+    old = {k: v for k, v in a.items() if k not in ("span", "source")}
+    assert pr.card_span(old) == ("2027-01-04", "2027-01-17") and len(pr.cluster_groups([old, e], "v3")) == 1
+
+
+def test_v3_keeps_the_factory_a_record_of_its_own_and_v1_v2_ignore_it():
+    weeks = [(f"2027-{1 + i // 4:02d}-{1 + 7 * (i % 4):02d}", f"2027-{1 + i // 4:02d}-{6 + 7 * (i % 4):02d}")
+             for i in range(16)]
+    fac = [_spanned(10 + i, [w0, w0], [w1, w1], source="factory") for i, (w0, w1) in enumerate(weeks)]
+    long_hand = _spanned(99, ["2026-12-12", "2026-12-12"], ["2027-06-01", "2027-06-07"])
+    r3 = pr.record(fac + [long_hand], "v3")
+    assert r3["cards"] == 1 and r3["clusters"]["k"] == 1 and r3["tracks"]["hand"]["cards"] == 1
+    f = r3["tracks"]["factory"]
+    assert f["cards"] == 16 and f["clusters"]["k"] == 16 and f["word"] == "SKILL SHOWN"
+    # the long hand card spans every factory week: in one record they would be one cluster
+    assert len(pr.cluster_groups([dict(s, source="hand") for s in fac] + [long_hand], "v3")) == 1
+    for rules in ("v1", "v2"):
+        r = pr.record(fac + [long_hand], rules)
+        assert r["cards"] == 1 and "tracks" not in r
+    assert pr.record([long_hand], "v1") == {k: v for k, v in pr.record(fac + [long_hand], "v1").items()}
+
+
+def test_v3_reads_the_15_frozen_cards_as_one_cluster_and_votes_as_v2():
+    cards = [pr.load_card(p) for p in sorted(CARDS.glob("P2026-12-*.yaml"))]
+    rng = np.random.default_rng(1215)
+    rows = []
+    for c in cards:
+        goods = [str(g) for g in c["target"]["goods"]]
+        rows.append(pr.score_record(c, {g: float(rng.normal(0, 0.5)) for g in goods},
+                                    {g: float(rng.normal(0, 0.15)) for g in goods}))
+    assert [len(pr.cluster_groups(rows, r)) for r in ("v1", "v2", "v3")] == [7, 1, 1]
+    assert all(pr.skill_vote(s, "v3") == pr.skill_vote(s, "v2") for s in rows)
+    assert all(s["source"] == "hand" for s in rows)
+    r2, r3 = pr.record(rows, "v2"), pr.record(rows, "v3")
+    assert {k: v for k, v in r3.items() if k not in ("rules", "tracks")} == \
+        {k: v for k, v in r2.items() if k != "rules"}
+    assert r3["tracks"]["factory"]["cards"] == 0 and r3["tracks"]["factory"]["word"] == "NOT YET"

@@ -59,6 +59,12 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       quantity goes there (or tell a session).
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
+- [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
+      about Feb-Mar 2028 and counts overlapping cards as separate votes; v2 about 2030. Recommended: `RECORD_RULES =
+      "v3"` (one line in `src/wowgold/predictions.py`) with the weekly card factory (`wowgold predict factory`,
+      README rule 16), which measures the coach's weekly sell-or-hold calls and first speaks about late May 2027 if it
+      starts Jan 11; the quarter-to-year cards stay graded one by one, their record NOT YET for years. A yes also
+      needs a weekly run inside Tuesday 10:00 to Wednesday 22:00 UTC (not scheduled yet).
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
 
@@ -69,6 +75,17 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 15: when can the record say something? (the red team's R19 and P6)
+- **Re-simulated with the clustering as coded** (`research/studies/2026-12-15-record-grid.md`,
+  `record_grid_sim.py`): at two hand cards a month on 114 the first verdict is about Feb-Mar 2028 under v1 (and its
+  interval is too narrow: 3-5% false positives for 2.5%), about 2030 under v2. A grid of target weeks speeds v1 by
+  counting overlapping cards as votes; the other houses as replicates give 10-20% false positives. A weekly card
+  factory on 114 holds 2-3% and speaks after 16 weeks, but only with a band that follows the last 28 days' volatility.
+- **Built, off until the owner says yes**: `RECORD_RULES = "v3"` (v2's vote and words, clusters by span, the factory
+  a record of its own; default v1 unchanged, no card's grade changes: grader b487f9b3, LOG.md) and `wowgold predict
+  factory --month` (`src/wowgold/factory.py`, `research/predictions/factory.yaml`; deterministic, refuses a changed
+  rule under a month with cards). No factory card is committed.
 
 ### Dec 15, early morning: round 10 (owner: "keep going - i want more and deeper and better")
 - **Do the other houses lead 114?** No (`research/studies/2026-12-14-lead-lag.md`): a move on 4+ other houses told
