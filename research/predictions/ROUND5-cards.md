@@ -80,3 +80,11 @@ more before it says anything.
   house), and must not share a good with a frozen card that has the same base window.
 - A base must be five clean days or the last day seen. The Dec 14 raid-items hotfix, the Dec 15 class tuning and
   Winter Veil (Dec 15 to Jan 2) all fall in the next days, so a clean five-day base is unlikely before January.
+
+## Review check before merge (Dec 14)
+Three cards use the Dec 2-6 base, so the forecaster saw a week of prices after it. Graded as if every good stood at
+its Dec 12 daily price (the last closed day): high-herbs-q1 **BEAT** (no_change -0.125; the three herbs read -0.29,
+-0.21 and -0.13 against the base), fire-protection-q3 LOST (+0.120) and black-lotus-y1 LOST (+0.545). So the Dec 12
+level would hand high-herbs-q1 a BEAT. The card's reasoning says why it was kept: Dec 12 was the low of a dip, and
+the Dec 13-14 hourly lows were back inside the base range. Kept as frozen, with this flag. If its score is BEAT and
+the Mar 15-21 prices sit near Dec 12's, read it as a TIE. The Dec 12 base cards are LOST or TIE when graded at the base.
