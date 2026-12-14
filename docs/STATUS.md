@@ -63,6 +63,15 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 13, evening: daily study (scheduled session)
+Market day Dec 12 has 20 of 24 hours but only one of its last four, so the rerun on eleven days gained no new pair
+at any horizon (research/AGENDA.md, Log). X7's base day Dec 5 gets no week: its fifth held-out day is now Dec 10,
+read after market day Dec 17 closes, past this study's last run. Sunday reading of the slow ideas: nothing moved
+past its range; B1 now shows a house of another realm moving with his as much as the Alliance house does, so it
+measures the market moving together. G1 (his own listings as known answers for the sales count) was read: neither
+bar, his expired listings never counted sold (0 of 5), 10 of 14 sales counted in sold_lo. No finding. The private
+lab's daily block ran.
+
 ### Dec 13, afternoon: weekly market research (scheduled session)
 Update `research/updates/20261213-1946.yaml`, 14 findings for the owner. From the news: the Dec 11 alchemy hotfix
 (flasks and elixirs need about a third fewer raiding herbs, 30-minute stat elixirs last an hour, the Undermine crate
