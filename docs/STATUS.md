@@ -87,6 +87,21 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, morning: round 15, where the live forecast's error sits, and a red team of rounds 13-14
+- **v2 error anatomy (research/studies/2026-12-14-v2-error-anatomy.md): no single fix, the band is what's left.**
+  47% of v2's WIS is the median's miss (about 70% of that is noise no forecast can reach), 29% band width, 24%
+  misses outside the band. No slice holds more than 4.4% of the error. Three pre-registered fixes (blend toward no
+  change, a volatility-scaled band, a band by kind) each failed the rule on held-out days. The band that follows a
+  good's own volatility is what v3 already does, so the finding is to run v3 as the shadow (`forecast.shadow: v3`;
+  today `v2`, which runs nothing): research update 20261214-1514, for his decision.
+- **Red team (research/studies/REDTEAM-2026-12-14c.md): 23 findings, no verdict changes.** Fixed: a 3-hour look-ahead
+  in the step study's calibrations (v3 moved by 0.002 or less), wording in three write-ups. `placed_only` checked end
+  to end: the War Chest goes from 0 of 5g free to 5g of 5g. For Jan 7: the Winter Veil test's base is stale (Small
+  Egg was already +0.27 above it by Dec 13), so read each good against its Dec 13 level before the headline. Open:
+  buys made from a card without Place now count nowhere against the 1g cap (F21, a War Chest line suggested); the
+  factory must not run between Jan 5 and Jan 6 22:00 UTC or it freezes Jan 4 cards (F22; the scheduled run is Tuesdays
+  from Jan 12, after that window).
+
 ### Dec 14, morning: round 14, a test frozen before Winter Veil and the cost of the Mac's sleep
 - **Winter Veil (research/studies/2026-12-14-winter-veil-preregistration.md): frozen at 14:46 UTC, a day before the
   holiday opens.** The priors' moves for Small Egg, Ice Cold Milk and the raid basket against no change and a
