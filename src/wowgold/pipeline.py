@@ -19,7 +19,8 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import (alert_feedback, archive, auctionator, betting, consumables, crafting, farming, ledger, leveling, plan as plan_mod, shopping,
+from . import (alert_feedback, archive, auctionator, betting, consumables, crafting, farming, kind_odds, ledger, leveling,
+               plan as plan_mod, shopping,
                site, wagers)
 from . import coach_discord, own_hours, selling
 from .alerts import Discord
@@ -478,9 +479,28 @@ def analyze(ctx: Context) -> None:
         # the craft-cost guard (capital.play_money.guards, arena audit P2) needs what each card's good costs to make
         made = (craft_costs(ctx, [b.get("item") for b in ctx.best + ctx.wild + extra])
                 if wagers.stake_guards(s).get("max_entry_over_craft") else None)
+        odds = []
+        odir = store.root / "learn" / "odds"
+        # as many months as the paper trades are read for: a card is graded on its date, up to two months after it
+        # was shown, and stays graded as long as its trade stays in the record
+        for f in sorted(odir.glob("*.jsonl"))[-betting.PAPER_MONTHS:] if odir.exists() else []:
+            odds += store.read_jsonl(f.relative_to(store.root).as_posix())
+        # honest odds per kind (wagers.kind_odds): the paper record of the cards the simulation in use made so far
+        kfit = None
+        ko = kind_odds.settings_of(s)
+        if ko.get("enabled"):
+            try:
+                kv = kind_odds.votes(kind_odds.graded(ctx.paper, odds, clock=wagers.clock_in_use(s)[0]))
+                kfit = kind_odds.fit(kv, float(ko["prior_votes"]), int(ko["min_votes"]))
+            except Exception as exc:  # noqa: BLE001 - a bad record must not stop the wagers: the raw chances stand
+                log.warning("kind_odds fit failed: %s", type(exc).__name__)
+                ctx.health.setdefault("warnings", []).append(f"wagers: odds per kind not fitted ({type(exc).__name__})")
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
                              trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
-                             skipped=skipped, craft_costs=made)
+                             skipped=skipped, craft_costs=made, kind_fit=kfit)
+        if kfit:
+            kinfo = {"pooled": kfit["pooled"], "kinds": kfit["kinds"], "cap": ko["cap"],
+                                       "fill_haircut": ko["fill_haircut"]}
         wagers.apply_decisions(cards, decisions, ctx.now)
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
@@ -504,12 +524,9 @@ def analyze(ctx: Context) -> None:
         if rows:
             store.append_jsonl(f"learn/odds/{ctx.now.strftime('%Y-%m')}.jsonl", rows)
             store.write_json("state/odds_logged.json", {"day": day, "ids": sorted(seen | {r["id"] for r in rows})})
-        odds = []
-        odir = store.root / "learn" / "odds"
-        # as many months as the paper trades are read for: a card is graded on its date, up to two months after it
-        # was shown, and stays graded as long as its trade stays in the record
-        for f in sorted(odir.glob("*.jsonl"))[-betting.PAPER_MONTHS:] if odir.exists() else []:
-            odds += store.read_jsonl(f.relative_to(store.root).as_posix())
+            odds += rows
+        if kfit:
+            ctx.war_chest["kind_odds"] = kinfo
         ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds, clock=out.get("clock"))
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
                                                "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)
