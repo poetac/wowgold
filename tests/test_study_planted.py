@@ -90,3 +90,24 @@ def test_x1_item_ranges_are_too_narrow_when_the_day_matters(rp, tmp_path):
     assert width["two_way_range"] > 1.5 * width["item_range"]
     assert width["t_range"] > 1.5 * width["item_range"]
     assert max(r["per_day"].values()) - min(r["per_day"].values()) > width["item_range"]
+
+
+def _day_file(d: Path, house: int, day: str, hours, price=100) -> None:
+    """One house's market day with snapshots at the given hours of the market day (0 = 10:00 UTC), two items."""
+    import pandas as pd
+    t0 = pd.Timestamp(day) + pd.Timedelta(hours=10, minutes=29)
+    rows = [{"ts": (t0 + pd.Timedelta(hours=k)).strftime("%Y-%m-%dT%H:%MZ"), "item": it, "n": 9, "qty": 50,
+             "mkt": price * it, "sold_lo": 0, "new_qty": 0} for k in hours for it in (1, 2)]
+    pd.DataFrame(rows).to_csv(d / f"h{house}_{day}.csv.gz", index=False)
+
+
+def test_x7_sale_day_may_be_a_partial_day_with_its_outcome_window_whole(rp, tmp_path):
+    """Market day Dec 13 lost hours 0-5 but kept 20-23: its O prices serve as X7's sale day (AGENDA X7, Dec 14
+    evening). A full day, or a partial day missing an hour of O, does not; load_archives still skips every partial."""
+    _day_file(tmp_path, 114, "2026-12-13", range(6, 24), price=120)          # 18 hours, O whole
+    _day_file(tmp_path, 114, "2026-12-12", [h for h in range(24) if h != 21])  # 23 hours: a full day
+    _day_file(tmp_path, 117, "2026-12-13", [h for h in range(5, 24) if h != 22])  # partial, O missing an hour
+    o = rp.load_outcome_days(str(tmp_path))
+    assert set(map(tuple, o[["house", "item"]].to_numpy())) == {(114, 1), (114, 2)}
+    assert sorted(o["pO"]) == [120, 240] and (o["day"].dt.strftime("%Y-%m-%d") == "2026-12-13").all()
+    assert set(rp.load_archives(str(tmp_path))["day"].dt.strftime("%Y-%m-%d")) == {"2026-12-12"}

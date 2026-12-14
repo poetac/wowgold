@@ -105,9 +105,8 @@ while he plays). The watch now stays alive around the clock: it rests while the 
 and the Mac's collect ticks and the schedule restart it if the chain breaks (docs/ALWAYS-ON.md, "the watch around
 the clock"; off switch `WATCH_RELAY=off`). Replayed on Nov 28 to Dec 13: 12 hours lost by scheduling with the watch
 as it was, 0 with this. For the daily study: X7 reads Dec 13 only as a sale day, from its last four hours (06:00 to
-09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Letting a day with a complete
-outcome window serve as a sale day would restore base day Dec 6's week; that is a change to a stated test, left for
-the owner. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
+09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Since the evening of Dec 14 a day
+with a complete outcome window serves as X7's sale day (AGENDA X7 amendment), which restores base day Dec 6's week. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
 
 ### Dec 14, daily study: no new full market day
 Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,

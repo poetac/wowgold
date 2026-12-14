@@ -88,6 +88,33 @@ def read_day(path: str) -> tuple[int, pd.Timestamp, pd.DataFrame] | None:
     return house, day, f
 
 
+def read_outcome_day(path: str) -> pd.DataFrame | None:
+    """A partial market day (under 20 hours) whose outcome window O was collected in full (all of its 4 hours): its
+    O prices only, to serve as X7's sale day (AGENDA X7, note of Dec 14 evening). Market day Dec 13 lost 10:00-15:59
+    UTC (the window S and part of B) but kept O, so its sale prices read exactly as on a full day. Full days, and
+    days missing any hour of O, give None."""
+    m = re.search(r"h(\d+)_(\d{4}-\d{2}-\d{2})\.csv\.gz$", os.path.basename(path))
+    if not m:
+        return None
+    house, day = int(m.group(1)), pd.Timestamp(m.group(2))
+    d = pd.read_csv(path, usecols=["ts", "item", "mkt"])
+    ts = pd.to_datetime(d["ts"], utc=True).dt.tz_localize(None)
+    d["k"] = ((ts - (day + pd.Timedelta(hours=10))).dt.total_seconds() // 3600).astype(int)
+    d = d[(d["k"] >= 0) & (d["k"] < 24) & (d["mkt"] > 0)]
+    if d["k"].nunique() >= 20 or d.loc[d["k"] >= O_START, "k"].nunique() < 24 - O_START:
+        return None
+    g = d[d["k"] >= O_START].groupby("item")
+    o = g["mkt"].median()[g["k"].nunique() >= 2]
+    return pd.DataFrame({"house": house, "day": day, "item": o.index, "pO": o.to_numpy()})
+
+
+def load_outcome_days(directory: str) -> pd.DataFrame:
+    """Every partial day with a complete outcome window (read_outcome_day), for X7's sale days only."""
+    parts = [r for r in (read_outcome_day(p) for p in sorted(glob.glob(os.path.join(directory, "h*_*.csv.gz"))))
+             if r is not None]
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["house", "day", "item", "pO"])
+
+
 def load_archives(directory: str) -> pd.DataFrame:
     parts = [r[2] for r in (read_day(p) for p in sorted(glob.glob(os.path.join(directory, "h*_*.csv.gz")))) if r]
     if not parts:
@@ -341,8 +368,10 @@ def test_reagents(R: pd.DataFrame, F: pd.DataFrame) -> dict:
     return out
 
 
-def test_realms(F: pd.DataFrame) -> dict:
-    """Any liquid item: a price out of line with the same item on the other houses, and what it did next."""
+def test_realms(F: pd.DataFrame, sale_days: pd.DataFrame | None = None) -> dict:
+    """Any liquid item: a price out of line with the same item on the other houses, and what it did next.
+    `sale_days` (load_outcome_days) adds partial days with a complete outcome window as sale days for the week's
+    purchase only (X7, +7d buy_the_cheap_house); every other reading uses full days alone."""
     L = F[(F["n"] >= LIQ_N) & (F["qS"] >= LIQ_QTY)].copy()
     k = ("item", "day")
     L["dq"] = np.log1p(L["qB"]) - np.log1p(L["qS"])            # how the listed quantity changed during the morning
@@ -373,6 +402,17 @@ def test_realms(F: pd.DataFrame) -> dict:
             if len(b) >= 30:
                 r["buy_the_cheap_house"][f"{int(theta * 100)}%+ below"] = _flip(b)
         r["buy_the_cheap_house"]["any liquid item"] = _flip(u[u["raw"].notna()])
+        if j == 7 and sale_days is not None and len(sale_days):
+            # X7's sale day may be a partial day whose window O was collected in full (AGENDA X7, Dec 14 evening)
+            extra = sale_days.assign(day=sale_days["day"] - pd.Timedelta(days=j)).rename(columns={"pO": "o2"})
+            u = u.merge(extra, on=["house", "day", "item"], how="left")
+            u["raw"] = u["raw"].fillna(np.log(u["o2"]) - np.log(u["pB"]))
+            r["sale_days_partial"] = sorted(str(d.date()) for d in sale_days["day"].unique())
+            for theta in (0.1, 0.2, 0.4):
+                b = u[(u["x"] <= -theta) & u["raw"].notna()]
+                if len(b) >= 30:
+                    r["buy_the_cheap_house"][f"{int(theta * 100)}%+ below"] = _flip(b)
+            r["buy_the_cheap_house"]["any liquid item"] = _flip(u[u["raw"].notna()])
         out[f"+{j}d" if j else "same day"] = r
     return out
 
@@ -624,7 +664,7 @@ def main() -> None:
                     "by_profession": {str(k): int(v) for k, v in R.groupby("profession")["product"].nunique().items()},
                     "sell_under_cost": round(float((np.log(R["pS"] * (1 - CUT)) < np.log(R["cS"])).mean()), 3)},
            "L1_level": test_levels(R), "L2_L3_L4_spread": test_spread(R), "L3_reagents": test_reagents(R, F),
-           "X1_houses": test_realms(F), "W1_writs": test_writs(R, F, meta), "C1_clock": test_clock(a.archives),
+           "X1_houses": test_realms(F, load_outcome_days(a.archives)), "W1_writs": test_writs(R, F, meta), "C1_clock": test_clock(a.archives),
            "B1_factions": test_factions(a.archives)}
     if not a.skip_days:
         res["D1_days"] = test_days(store, recipes, vendor, meta)
