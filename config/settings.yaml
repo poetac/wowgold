@@ -191,6 +191,10 @@ coach:
   discord_check_minutes: 55   # callouts are checked at most this often; each state is sent once
   discord_max_per_check: 4    # callouts a check; the rest wait for the next one
   held_min_copper: 5000       # a good he holds is called out to sell when he holds this much of it (50s)
+  # ... and when a week of waiting puts this much of it at stake (units x price x the weekly drift; 50s). The replay
+  # of Nov 28 to Dec 14 (wowgold replay; research/studies/2026-12-14-callout-replay.md) found the one held callout
+  # right and worth 7s: the value of the stock is not what a message is worth.
+  held_min_stake_copper: 5000
 
 alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret

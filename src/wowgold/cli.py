@@ -500,6 +500,12 @@ def cmd_predict(a) -> int:
         return 2
 
 
+def cmd_replay(a) -> int:
+    """Replay the coach's Discord callouts hour by hour over the history and score each in hindsight (replay.py)."""
+    from .replay import main as replay_main
+    return replay_main(a.start, a.end, a.out, a.quiet, a.with_rules, a.only)
+
+
 def cmd_coach(a) -> int:
     """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
     from .coach import main as coach_main
@@ -679,6 +685,15 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("--out", help="write the markdown page here (default: print it)")
     co.add_argument("--as-of", dest="as_of", help="read the data as of this day (YYYY-MM-DD; default today, UTC)")
     co.set_defaults(fn=cmd_coach)
+
+    rp = sub.add_parser("replay", help="replay the Discord callouts over past weeks and score each in hindsight")
+    rp.add_argument("--from", dest="start", help="first hour, UTC (YYYY-MM-DD[THH:MM]; default 14 days before --to)")
+    rp.add_argument("--to", dest="end", help="last hour, UTC (default now)")
+    rp.add_argument("--out", help="write the markdown report here (default: print it)")
+    rp.add_argument("--quiet", action="store_true", help="no progress lines")
+    rp.add_argument("--with", dest="with_rules", help="candidate rules to add, comma-separated (dip, sell_window)")
+    rp.add_argument("--only", action="store_true", help="the --with rules alone, without the shipped ones")
+    rp.set_defaults(fn=cmd_replay)
 
     pf = sub.add_parser("profession", help="the cheapest path to level a profession, priced from the latest data")
     pf.add_argument("name", help="a file in config/professions/ (enchanting, tailoring)")

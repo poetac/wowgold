@@ -53,7 +53,7 @@ def r_of(**kw):
          "cards": [], "callouts": [], "events": [], "pace": {7: {"per_day": 9 * C}}, "level_eta": {7: date(2026, 12, 30)},
          "cases": [], "trigger": {}, "kit_range": None,
          "hold_sell": {"rows": [
-             {"good": "Thick Leather", "item": 101, "price": 522, "call": hold_sell.SELL_DAILY, "drift": -0.1,
+             {"good": "Thick Leather", "item": 101, "price": 522, "call": hold_sell.SELL_DAILY, "drift": -0.25,
               "houses": 7, "h_down": 6},
              {"good": "Rugged Leather", "item": 102, "price": 1400, "call": hold_sell.HOLD, "drift": 0.05,
               "houses": 7, "h_down": 1}]},
@@ -80,7 +80,7 @@ def test_callouts_now():
     assert "coach:enchant:130" in k                 # about 3.2g of materials at 1s each: affordable
     assert "coach:held:101:SELL DAILY" in k         # 51 Thick Leather, 2g 66s, sell
     assert not any(x.startswith("coach:held:102") for x in k)   # a hold is not called out
-    assert "coach:tailoring_trigger" not in k and "coach:kit_cheap:2026-12-12" not in k
+    assert "coach:tailoring_trigger" not in k and "coach:kit_cheap:2026-12-08" not in k
 
 
 def test_training_only_near_its_level():
@@ -104,7 +104,7 @@ def test_held_floor():
 
 def test_plan_conditions():
     k = keys(r_of(gold=140 * C, kit_core=18 * C, moon=10 * C))
-    assert {"coach:tailoring_trigger", "coach:kit_cheap:2026-12-12", "coach:mooncloth_floor"} <= set(k)
+    assert {"coach:tailoring_trigger", "coach:kit_cheap:2026-12-08", "coach:mooncloth_floor"} <= set(k)
     k = keys(r_of(level=60, gold=950 * C))
     assert "coach:level60" in k and "coach:epic" in k
     k = keys(r_of(cards=[{"id": "P1", "status": "due to score", "decision": "x"}, {"id": "P2", "status": "open",
@@ -151,3 +151,35 @@ def test_money():
     assert cd.g(25 * C + 600) == "25g 06s"
     assert cd.g(360) == "3s 60c"
     assert cd.g(None) == "unknown"
+
+
+def test_held_needs_a_weeks_stake():
+    # 51 units at 5s 22c falling 22% a week: about 5g 90s at stake. At -2% a week: 53s, under a 1g floor.
+    r = r_of()
+    assert "coach:held:101:SELL DAILY" in keys(r)
+    r["hold_sell"]["rows"][0]["drift"] = -0.02
+    assert "coach:held:101:SELL DAILY" not in keys(r, Settings({"coach": {"held_min_stake_copper": 10_000}}))
+    assert "coach:held:101:SELL DAILY" in keys(r, Settings({"coach": {"held_min_stake_copper": 500}}))
+
+
+def test_kit_cheap_once_a_raid_week():
+    a = keys(r_of(kit_core=18 * C, price_day="2026-12-12"))     # Saturday: the week from Tuesday Dec 8
+    b = keys(r_of(kit_core=18 * C, price_day="2026-12-14"))     # Monday: the same week
+    c = keys(r_of(kit_core=18 * C, price_day="2026-12-15"))     # Tuesday: a new week
+    assert "coach:kit_cheap:2026-12-08" in a and "coach:kit_cheap:2026-12-08" in b
+    assert "coach:kit_cheap:2026-12-15" in c
+
+
+def test_rank_up_from_the_profession_files():
+    from wowgold.config import Paths
+    cfg = Paths().config
+    assert cd.rank_up(cfg, "Enchanting", 1, 75, 46) is None              # Journeyman waits for 50
+    j = cd.rank_up(cfg, "Enchanting", 50, 75, 46)
+    assert j["name"] == "Journeyman" and "Undercity" in j["who"]
+    assert cd.rank_up(cfg, "Enchanting", 125, 150, 46)["name"] == "Expert"
+    assert "Uldaman" in cd.rank_up(cfg, "Enchanting", 200, 225, 46)["who"]
+    assert cd.rank_up(cfg, "Enchanting", 200, 225, 30) is None           # Artisan needs level 35
+    assert cd.rank_up(cfg, "Enchanting", 260, 300, 50) is None
+    assert cd.rank_up(cfg, "Skinning", 279, 300, 46) is None             # no file: nothing said
+    r = r_of(chars=[{"level": 46, "profs": [("Enchanting", 75, 75), ("Skinning", 279, 300)]}], _config=cfg)
+    assert "coach:rank:Enchanting:Journeyman" in keys(r)
