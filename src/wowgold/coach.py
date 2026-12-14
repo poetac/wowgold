@@ -6,7 +6,10 @@ sent to Discord, scheduled, or written to the data branch.
 
 Sections:
   1. Goals: gold now, saving pace (7 and 21 days), level and level pace, professions at the latest sync, the epic
-     mount date under three income cases (with and without a weekly raid kit), and the Tailoring trigger date.
+     mount date under three income cases (with and without a weekly raid kit; the at-60 income counts only from the
+     level-60 date), and the Tailoring trigger date.
+  1b. Income at 60 (income60.py, config/income60.yaml): every income source priced on the house, ranked by gold an
+     hour, a mid week's plan, and the epic mount's date range under three cases and three weekly hours.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
@@ -14,6 +17,9 @@ Sections:
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
   5. Sell or hold: the goods he gathers (hold_sell.py, the hold-or-sell study of Dec 14 kept live): the call per
      good on the last valid days of the seven Normal houses, at most ten lines.
+  5b. How these calls have done (call_record.py): the sell-or-hold calls and the kit's evening rule replayed on the
+     archive and scored; a call type whose recent hit range lies below one half is flagged (with hysteresis),
+     and a flagged sell-or-hold call is not made.
   6. The next 90 days of the calendar.
   7. Callouts: at most three, only what changes a decision now.
 
@@ -21,8 +27,14 @@ Every number comes from the data; a missing input prints "unknown".
 
 Methods (stated, so the page can be read without this file):
 - Saving pace: the day-to-day changes of state/gold_history.json inside the window, summed and divided by the days
-  the window's points span. A single change that drops BIG_SPEND_G or more (a planned purchase such as riding) counts
-  as 0, so a goal bought is not read as a fall in income; smaller drops (repairs, training) count.
+  the window's points span. A single change that drops BIG_SPEND_G or more on the day a reserve goal was bought
+  (config `done_on`, `gold`) counts as the change plus the goal's price, so the rest of that day's income is kept
+  (riding on Dec 12, 2026: -58.4g read as +31.6g); any other drop that large counts as 0; smaller drops (repairs,
+  training) count. (Until Dec 14 the goal's day counted 0, which dropped that day's income: study
+  research/studies/2026-12-14-gold-per-minute.md.)
+- The epic mount cases: the 21-day and 7-day paces carried forward, and the measured pace until the level-60 date
+  (7-day level pace, else 21-day) followed by AT60_INCOME_G from that date. (Until Dec 14 the at-60 income was
+  counted from today, at level 45, which put the mount weeks early.)
 - Prices: the daily `min_med` (the median of the day's hourly lowest listings) on a full market day, one whose
   coverage (snapshots, capped by hours covered) reaches FULL_DAY_HOURS. A good with several ids takes the one with
   the most units listed that day.
@@ -41,7 +53,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import hold_sell, shopping
+from . import call_record, hold_sell, income60, shopping
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -144,8 +156,10 @@ def say_short(d: date | None) -> str:
 
 
 # ------------------------------------------------------------------------------------------------- 1. goals
-def saving_pace(points: list[tuple[date, float]], days: int) -> dict | None:
-    """Copper a day over the last `days` (module docstring: drops of BIG_SPEND_G or more count as 0)."""
+def saving_pace(points: list[tuple[date, float]], days: int, purchases: dict[date, float] | None = None) -> dict | None:
+    """Copper a day over the last `days` (module docstring). A drop of BIG_SPEND_G or more on the day a goal was bought
+    (`purchases`: done_on -> the goal's copper) counts as that day's change plus the goal's price: what he earned
+    that day besides the purchase is income. Any other drop that large counts as 0."""
     if len(points) < 2:
         return None
     end = points[-1][0]
@@ -155,13 +169,34 @@ def saving_pace(points: list[tuple[date, float]], days: int) -> dict | None:
     span = (pts[-1][0] - pts[0][0]).days
     if span < MIN_PACE_DAYS:
         return None
-    total, skipped = 0.0, 0.0
-    for (_, a), (_, b) in zip(pts, pts[1:]):
+    total, skipped, added = 0.0, 0.0, 0.0
+    for (_, a), (d, b) in zip(pts, pts[1:]):
         if b - a <= -BIG_SPEND_G * C:
+            cost = (purchases or {}).get(d)
+            if cost and b - a + cost >= 0:
+                total += b - a + cost
+                added += cost
+                continue
             skipped += b - a
             continue
         total += b - a
-    return {"per_day": total / span, "span": span, "skipped": skipped}
+    return {"per_day": total / span, "span": span, "skipped": skipped, "added_back": added}
+
+
+def goal_purchases(goals: list) -> dict[date, float]:
+    """done_on -> copper of every reserve goal marked done with a day and a price (config capital.reserve_goals)."""
+    out: dict[date, float] = {}
+    for x in goals or []:
+        if not isinstance(x, dict) or not x.get("done"):
+            continue
+        d, gold = _day(x.get("done_on")), x.get("gold")
+        try:
+            gold = float(gold)
+        except (TypeError, ValueError):
+            continue
+        if d is not None and math.isfinite(gold) and gold > 0:
+            out[d] = out.get(d, 0.0) + gold * C
+    return out
 
 
 def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
@@ -176,9 +211,10 @@ def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
 
 
 def reach_day(start: date, have: float, goal: float, per_day: float | None, kit: float | None = None,
-              raid_start: date | None = None) -> date | None | str:
+              raid_start: date | None = None, then: tuple[date, float] | None = None) -> date | None | str:
     """The first day the gold reaches `goal`, saving `per_day` (copper) and paying `kit` every raid Tuesday from
-    raid_start. Already there: start. "never" when it is not reached within HORIZON_DAYS; None when unknown."""
+    raid_start; with `then` = (day, copper), saving that from the day on instead (the income at 60 from the day he
+    reaches it). Already there: start. "never" when it is not reached within HORIZON_DAYS; None when unknown."""
     if have is None or per_day is None:
         return None
     if have >= goal:
@@ -186,7 +222,7 @@ def reach_day(start: date, have: float, goal: float, per_day: float | None, kit:
     gold = have
     for i in range(1, HORIZON_DAYS + 1):
         d = start + timedelta(days=i)
-        gold += per_day
+        gold += then[1] if then and d >= then[0] else per_day
         if kit and raid_start and d >= raid_start and d.weekday() == RAID_WEEKDAY:
             gold -= kit
         if gold >= goal:
@@ -308,7 +344,8 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     lvl = _points(store.read_json("state/level_history.json", {}), as_of)
     r["gold"] = gold[-1][1] if gold else None
     r["gold_day"] = gold[-1][0] if gold else None
-    r["pace"] = {w: saving_pace(gold, w) for w in PACE_WINDOWS}
+    goal_list = [x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)]
+    r["pace"] = {w: saving_pace(gold, w, goal_purchases(goal_list)) for w in PACE_WINDOWS}
     r["level"] = int(lvl[-1][1]) if lvl else None
     r["level_pace"] = {w: level_pace(lvl, w) for w in PACE_WINDOWS}
     r["level_eta"] = {}
@@ -322,7 +359,7 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     inv = store.read_json("ledger/inventory.json", {}) or {}
     r["chars"] = professions(inv)
     r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
-    goals = {str(x.get("id")): x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)}
+    goals = {str(x.get("id")): x for x in goal_list}
     r["config_epic_gold"] = (goals.get(EPIC_GOAL_ID) or {}).get("gold")
 
     # 2. raid kit ---------------------------------------------------------------------------------------------
@@ -363,15 +400,29 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
     p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
+    # the income plan at 60 (income60.py, config/income60.yaml): priced sources, a week's plan, the mount range
+    r["income60"] = None
+    inc_path = Path(config_dir) / "income60.yaml"
+    if inc_path.exists():
+        r["income60"] = income60.build(income60.load(inc_path), px, store.load_items_meta(), primary, day, r,
+                                       store=store, as_of=as_of, lvl_points=lvl, settings=settings)
+    at60_name, at60_per = (("the income plan at 60 (mid week)", r["income60"]["plan_mid"]["total"] / 7)
+                           if r["income60"] else ("assumed at 60", AT60_INCOME_G * C))
+    # the income at 60 starts the day he reaches 60 (the 7-day level pace's date, else the 21-day one), and until
+    # then he saves at his measured pace (the 7-day one, else the 21-day one): never the level-60 income at level 45
+    at60_day = r["level_eta"].get(7) or r["level_eta"].get(21)
+    pre60 = p7 if p7 is not None else p21
     r["cases"] = [
         {"name": "his 21-day pace", "per_day": p21},
         {"name": "his 7-day pace", "per_day": p7},
-        {"name": "assumed at 60", "per_day": AT60_INCOME_G * C},
+        {"name": f"his pace, then {at60_name}", "per_day": pre60 if at60_day else None,
+         "then": (at60_day, at60_per) if at60_day else None},
     ]
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
-        cs["no_raid"] = reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"])
-        cs["raid"] = (reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], full_kit, r["raid_start"])
+        th = cs.get("then")
+        cs["no_raid"] = reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], then=th)
+        cs["raid"] = (reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], full_kit, r["raid_start"], then=th)
                       if full_kit is not None else None)
     main = r["chars"][0] if r["chars"] else None
     r["main_tailor"] = bool(main and any(n == "Tailoring" for n, _, _ in main["profs"]))
@@ -412,14 +463,62 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         cal, r["events"] = None, None
 
     # 5. sell or hold (after the calendar: the study's exception reads its raid openings) ---------------------------
-    r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [])
+    profs = [n for c in r.get("chars") or [] for n, *_ in c["profs"]] or None
+    r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [], profs)
+    # 5b. how these calls have done (call_record.py): replayed from the archive; an unreliable call type is not made
+    r["call_record"] = call_record.build(store, Path(config_dir), primary, as_of, cal.events if cal else [],
+                                         core + extra, px)
+    r["hold_sell"] = call_record.demote(r["hold_sell"], r["call_record"])
+
+    # a shock of the last day on a good he uses or sells (shocks.py): 25%+ on most of the 7 Normal houses only
+    try:
+        r["shocks"] = shock_watch(store, settings, Path(config_dir), [ln["name"] for ln in core + extra], as_of, cal)
+    except Exception:  # noqa: BLE001 (a callout that cannot be measured is simply not made)
+        r["shocks"] = []
 
     r["callouts"] = callouts(r)
     return r
 
 
-def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list) -> dict:
-    """hold_sell.assess on the seven Normal houses, the raid goods read from the universe tags (RAID_TAGS)."""
+SHOCK_TAGS = {"enchanting_mat": "enchanting", "farm_leather": "leather", "farm_cloth": "cloth"}
+
+
+def shock_watch(store: Store, settings: Settings, config_dir: Path, kit_names: list[str], as_of: date,
+                cal: Calendar | None = None) -> list[dict]:
+    """The raid kit's goods, enchanting materials, leather and cloth that moved 25%+ at the same hour on most of the
+    7 Normal houses in the 24 hours before the end of `as_of` (shocks.recent)."""
+    from . import shocks
+
+    meta = store.load_items_meta()
+    by_name: dict[str, list[int]] = {}
+    for i, m in meta.items():
+        if (m or {}).get("name"):
+            by_name.setdefault(norm(m["name"]), []).append(int(i))
+    watch = {i: "raid kit" for n in kit_names for i in by_name.get(norm(n), [])}
+    uni = Universe.load(config_dir / "universe.yaml")
+    uni.resolve(meta)
+    for i, m in meta.items():
+        if m.get("stackable"):
+            for t in uni.tags_for(int(i), meta) & set(SHOCK_TAGS):
+                watch.setdefault(int(i), SHOCK_TAGS[t])
+    end = min(datetime.now(timezone.utc), datetime(as_of.year, as_of.month, as_of.day, tzinfo=timezone.utc)
+              + timedelta(days=1))
+    events = cal.occurrences(end - timedelta(days=3), end + timedelta(days=1)) if cal is not None else []
+    out, names = [], set()
+    for x in shocks.recent(store, settings.hourly_houses, end, watch, allow=shocks.commodities(meta) or None,
+                           events=events):
+        x["name"] = (meta.get(x["item"]) or {}).get("name") or f"item {x['item']}"
+        if x["name"] not in names:      # one line a good, whichever of its ids moved most
+            names.add(x["name"])
+            out.append(x)
+    return out
+
+
+def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list,
+                 profs: list[str] | None = None) -> dict:
+    """hold_sell.assess on the seven Normal houses, the raid goods read from the universe tags (RAID_TAGS), for the
+    groups a profession of his still gathers (profs: the synced professions; None keeps every group)."""
+    goods, dropped = hold_sell.goods_for(profs)
     meta = store.load_items_meta()
     raid: set[int] = set()
     try:
@@ -431,7 +530,7 @@ def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, even
         pass
     houses = [primary] + [h for h in hold_sell.HOUSES if h != primary]
     daily = {h: store.load_daily(h, months=3) for h in houses}
-    return hold_sell.assess(daily, meta, as_of, primary, events, raid)
+    return {**hold_sell.assess(daily, meta, as_of, primary, events, raid, goods=goods), "dropped": dropped}
 
 
 def read_cards(pdir: Path, as_of: date) -> tuple[list[dict], int]:
@@ -487,7 +586,18 @@ def callouts(r: dict) -> list[str]:
     if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
         out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
                    "Drop Skinning for Tailoring once Enchanting is near 250.")
-    fall = hold_sell.falling(r.get("hold_sell") or {})
+    moved = r.get("shocks") or []
+    if moved:
+        top = moved[:3]
+        who = ", ".join(f"{x['name']} {x['change']:+.0%}" for x in top) + (f" and {len(moved) - 3} more"
+                                                                           if len(moved) > 3 else "")
+        out.append(f"Market shock in the last day: {who} at the same hour on most Normal houses "
+                   f"({', '.join(sorted({x['why'] for x in top}))}), with no calendar event behind it: most often a "
+                   "stealth hotfix or a drop or vendor change, not noise. Check the patch notes before you buy or sell.")
+    unreliable = call_record.callout(r.get("call_record"))
+    if unreliable:
+        out.append(unreliable)
+    fall = call_record.falling(r)
     if fall:
         names = [x["good"] for x in fall]
         who = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
@@ -526,6 +636,9 @@ def render(r: dict) -> str:
     skipped = [r["pace"][w]["skipped"] for w in PACE_WINDOWS if r["pace"][w] and r["pace"][w]["skipped"]]
     if skipped:
         a(f"  (A one-day drop of {g(-min(skipped))} counts as a purchase, not lost income.)")
+    added = [r["pace"][w].get("added_back") for w in PACE_WINDOWS if r["pace"][w] and r["pace"][w].get("added_back")]
+    if added:
+        a(f"  (A goal bought for {g(max(added))} is added back on its day: the rest of that day's change is income.)")
     lp = [f"{w} days {r['level_pace'][w]['per_day']:.2f}/day" if r["level_pace"][w] else f"{w} days {UNKNOWN}"
           for w in PACE_WINDOWS]
     eta = r["level_eta"]
@@ -550,6 +663,8 @@ def render(r: dict) -> str:
     a("|---|---|---|")
     for cs in r["cases"]:
         rate = f"{g(cs['per_day'])}/day" if cs["per_day"] is not None else UNKNOWN
+        if cs.get("then"):
+            rate += f" to {say_short(cs['then'][0])}, then {g(cs['then'][1])}/day"
         a(f"| {cs['name']} ({rate}) | {_eta(cs['no_raid'])} | {_eta(cs['raid'])} |")
     a("")
     if r["main_tailor"]:
@@ -559,6 +674,10 @@ def render(r: dict) -> str:
         a(f"- **Tailoring trigger ({TAILORING_TRIGGER_G}g)**: {_eta(t7[0])} at the 7-day pace "
           f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
     a("")
+    if r.get("income60"):
+        for ln in income60.lines(r["income60"]):
+            a(ln)
+        a("")
     a(f"## Raid kit ({r['kit_name'] or UNKNOWN}), house {r['house']}, {r['price_day'] or UNKNOWN}")
     core, ext = r["kit_core"], r["kit_extra"]
     a(f"- Core **{g(core)}**, extras {g(ext)}, full kit {g(kit)}."
@@ -600,9 +719,12 @@ def render(r: dict) -> str:
     a("")
     hs = r.get("hold_sell") or {}
     a(hold_sell.heading(hs))
-    for ln in hold_sell.lines(hs):
+    for ln in call_record.sell_lines(hs, r.get("call_record")):
         a(ln)
     a("")
+    if r.get("call_record"):
+        L.extend(call_record.lines(r["call_record"]))
+        a("")
     a(f"## Next {CALENDAR_DAYS} days")
     if r["events"] is None:
         a(f"- Calendar {UNKNOWN}.")
