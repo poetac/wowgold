@@ -418,6 +418,10 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   so it has no outcome window and base day Dec 5 gets no week. X7's held-out base days with a week are now Nov 29,
   Dec 3, 4 and, if market day Dec 13 is full, Dec 6; the fifth is Dec 10 (sold Dec 17), after the daily study's last
   run (Dec 16). The read at five moves to the first session after market day Dec 17 closes.
+  *Note Dec 14 (no change to the test):* market day Dec 13 has 18 hours (none at 10:00 to 15:59 UTC), so base
+  day Dec 6 gets no week either. The held-out base days with a week are Nov 29, Dec 3 and 4; the fourth and fifth
+  are Dec 10 and 11 (sold Dec 17 and 18) if those sale days are full. The read at five moves to the first session
+  after market day Dec 18 closes.
 - **H7 against his own house's history.** Does the gap to the other houses still rank the moves once the item's
   own 7-day median on its house is known? Needs 8 days of API history.
 - **H3, H4 with daily medians.** The 15-hour window is noisy for costs. With day-over-day medians per house the
@@ -819,3 +823,11 @@ change in the advice still goes to him as a finding.
     into sold_lo (71%, 46% to 90%), one short of the 75% line, the other four inside sold_hi. No finding; a labelling
     question in the script (which listing an expiry mail belongs to) is written under G1.
   - Nothing clears a bar for building; no finding raised.
+- 2026-12-14, daily session: **no new full market day.** Market day Dec 13 closed with 18 of 24 hourly snapshots on
+  all seven houses (none at 10:00 to 15:59 UTC; the release archives and the data branch agree), under the 20 the
+  study needs, so A to C were skipped and the readings stand as of Dec 12 (the Sunday reading of Dec 13 included).
+  What it costs: X7's base day Dec 6 gets no week (its sale day is Dec 13), so its held-out base days with a week
+  are Nov 29, Dec 3 and 4; the next two are Dec 10 and 11 (sold Dec 17 and 18), both after this study's last run
+  (Dec 16), so the read at five is left to the first session after market day Dec 18 closes (note under X7).
+  Market day Dec 14 has every hour so far (10:29 to 21:29 UTC). The private lab's daily block is retired (its
+  CLAUDE.md, Dec 14): nothing was run there.

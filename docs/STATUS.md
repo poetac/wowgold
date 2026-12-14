@@ -97,6 +97,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, daily study: no new full market day
+Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,
+so the readings stand as of Dec 12. X7's base day Dec 6 lost its week; its read at five now waits for market day
+Dec 18 (after this study's last run, Dec 16). Market day Dec 14 has every hour so far. Next: the runs of Dec 15 and
+16 (the last). The lab's daily block is retired; nothing ran there.
+
 ### Dec 14, afternoon: the trade faction costs from his synced state
 His first full sync (19:44 UTC): Durotar Supply Neutral 2,000/3,000 (Shipping Label done), Merchant's Favor 90,
 **Undercity already Honored** (16,433: the 900g epic mount price is his; the cloth donations leave the plan).
