@@ -1142,3 +1142,21 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   sit above them.
 - **This replaces** the reset's goal 1 (riding, met Dec 12) and its goal 2's "at a pace he enjoys": leveling is now
   the first goal with a date. The Nov 28 decisions stand (long-term edge is the point; mount first, met for riding).
+
+## 2026-12-14: reputations and Merchant's Favor are priced from the data (owner: "tool buildout, scope expansion")
+- **Why**: his healer recipes (Enchant Necklace - Healing Power, the 300 enchants, Gilded Sandals, Wicked Smoothie)
+  cost Merchant's Favor and a standing with Durotar Supply and Logistics, and the epic mount is 100g cheaper at
+  Honored with Undercity. The project had only touched these in passing.
+- **What the research found** (`research/coach-2026-12-14/reputation-plan.md`): since Blizzard's Dec 8 hotfix crates
+  pay Favor and no reputation; three one-time quests (4 crates, 3 writs) take Neutral to Honored; writs are one-time
+  per writ, and writs and their items both trade on the AH, so rep costs about 20-30 copper a point bought that way,
+  against about 110 by receipts. With the crates and leather he holds, Honored costs about 1.6g cash.
+- **Built**: `config/trade_factions.yaml` (facts with sources and grades, hand-edited when Blizzard changes them;
+  not a prior, so no research update is needed), `src/wowgold/favor.py` (`wowgold favor`: every crate's cheapest
+  bundle and Favor price, writs by cost per rep, the Honored road, Revered/Exalted, the Favor wish list priced,
+  Undercity's cloth donations), a section of the coach page, and the addon reads currencies (Merchant's Favor).
+  The Dec 11 reset paused new modules until about Jan 11; the owner's go tonight ("spend the rest of the night ...
+  tool buildout, scope expansion") is read as lifting that for this work, as the coach itself was on Dec 14.
+- **Assumed, to be measured**: a writ's tier (from its item's level), the coin pouch (a quarter of its maximum, until
+  his own quest log shows it), Artisan crate Favor 20/40 and the silver back (one guide each).
+

@@ -500,6 +500,12 @@ def cmd_predict(a) -> int:
         return 2
 
 
+def cmd_favor(a) -> int:
+    """Merchant's Favor and the trade factions priced from the data (favor.py): crates, writs, Honored, Undercity."""
+    from .favor import main as favor_main
+    return favor_main(a.out, a.as_of, a.rows)
+
+
 def cmd_coach(a) -> int:
     """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
     from .coach import main as coach_main
@@ -672,6 +678,11 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("--out", help="write the markdown page here (default: print it)")
     co.add_argument("--as-of", dest="as_of", help="read the data as of this day (YYYY-MM-DD; default today, UTC)")
     co.set_defaults(fn=cmd_coach)
+    fv = sub.add_parser("favor", help="Merchant's Favor, Durotar Supply and Undercity reputation, priced from the data")
+    fv.add_argument("--out", help="write the page here instead of printing it")
+    fv.add_argument("--as-of", dest="as_of", help="price as of this day (YYYY-MM-DD), default today")
+    fv.add_argument("--rows", type=int, default=25, help="writs to list (default 25)")
+    fv.set_defaults(fn=cmd_favor)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

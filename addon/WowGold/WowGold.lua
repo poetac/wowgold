@@ -902,6 +902,7 @@ function handlers.PLAYER_LOGIN()
 	if GetMoney and (GetMoney() or 0) > 0 then WG.lastMoney = GetMoney() end
 	WG:ScanXP(true)
 	WG:ScanReputation()
+	WG:ScanCurrencies()
 	WG:ScanBags()
 	WG:ScanProfessions()
 	WG:PruneDecisions(d.doneUids)
@@ -1331,6 +1332,35 @@ function WG:ScanReputation()
 	end
 	CHAR.reps, CHAR.repsAt = reps, t
 end
+
+-- Currencies the client lists (Forever's Merchant's Favor, which buys the trade factions' recipes): name -> count.
+-- Read only, like the reputations; the toolkit prices the Favor a goal still needs from it.
+local CURRENCY_CAP = 200
+function WG:ScanCurrencies()
+	if not (CHAR and DB) then return end
+	local C = C_CurrencyInfo
+	local n = 0
+	if C and C.GetCurrencyListSize then n = safe(C.GetCurrencyListSize) or 0
+	elseif GetCurrencyListSize then n = safe(GetCurrencyListSize) or 0 end
+	local out, found = {}, false
+	for i = 1, math.min(tonumber(n) or 0, CURRENCY_CAP) do
+		local name, header, count
+		if C and C.GetCurrencyListInfo then
+			local info = safe(C.GetCurrencyListInfo, i)
+			if type(info) == "table" then name, header, count = info.name, info.isHeader, info.quantity end
+		elseif GetCurrencyListInfo then
+			-- Classic order: name, isHeader, isExpanded, isUnused, isWatched, count
+			local ok, nm, isHeader, _, _, _, cnt = pcall(GetCurrencyListInfo, i)
+			if ok then name, header, count = nm, isHeader, cnt end
+		end
+		if type(name) == "string" and name ~= "" and not header and type(count) == "number" then
+			out[name] = count
+			found = true
+		end
+	end
+	if found then CHAR.currencies, CHAR.currenciesAt = out, now() end
+end
+function handlers.CURRENCY_DISPLAY_UPDATE() WG:ScanCurrencies() end
 
 function handlers.PLAYER_XP_UPDATE(unit)
 	if unit == nil or unit == "player" then WG:ScanXP() end

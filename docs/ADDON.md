@@ -278,6 +278,10 @@ something that isn't a table.
   {[faction id] = {n, s, v, lo, hi}}` with `repsAt` (standing 4 Neutral ... 6 Honored ... 8 Exalted; `lo`/`hi` bound
   the current standing). The cities of both factions (Undercity 68, Orgrimmar 76, Thunder Bluff 81, Darkspear
   Trolls 530, ...) are read by id even when their header is folded in the reputation window.
+- **Currencies** (`currencies = {[name] = count}`, `currenciesAt`; Dec 14): every currency the client lists, read at
+  login and on `CURRENCY_DISPLAY_UPDATE` (`C_CurrencyInfo`, or Classic's `GetCurrencyListInfo`). Forever's
+  Merchant's Favor is the one the toolkit reads (`favor.py`: the Favor a recipe still needs). A trade faction under a
+  folded header is not seen until that header is opened once.
 
 The toolkit (`farming.yield_stats`) splits each activity into sessions at 5-minute gaps and measures, per activity and
 zone, windows per 10 minutes, units a window, gold an hour at today's prices and each scarce material's drop rate,

@@ -425,6 +425,13 @@ def _merge_char(merged: dict, ch: dict) -> None:
                           if isinstance(k, (int, float)) or str(k).isdigit()
                           if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
         merged["repsAt"] = ch["repsAt"]
+    # currencies as of currenciesAt ({name: count}, e.g. Merchant's Favor): the newest reading wins
+    cur = ch.get("currencies")
+    if isinstance(cur, dict) and isinstance(ch.get("currenciesAt"), (int, float)) \
+            and ch["currenciesAt"] >= (merged.get("currenciesAt") or 0):
+        merged["currencies"] = {str(k): int(v) for k, v in cur.items()
+                                if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)}
+        merged["currenciesAt"] = ch["currenciesAt"]
     for k in ("professions", "recipes"):
         if ch.get(k):
             merged[k] = ch[k]
