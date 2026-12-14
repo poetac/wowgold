@@ -45,6 +45,47 @@ more than about 5.5 h apart, and the minutes before a watch starts.
 that does not depend on GitHub's schedule; the watch is a stopgap that leans on the same thin schedule. The PC
 heartbeat (`windows/`) would add a second computer awake at other hours.
 
+## Dec 14, 2026 (evening): the watch around the clock
+**What happened on market day Dec 13** (Actions API; house 114's hourly files): the Mac's last collect tick was
+05:19 UTC (10:19 pm Phoenix) and its next 17:26 UTC. GitHub's schedule fired twice in between (collect at 08:01,
+Nixxle at 13:41 UTC), but the night watch was merged only at 04:07 UTC on Dec 14, so those runs started nothing
+after them. 10:00 to 15:59 UTC (3 to 9 am Phoenix) had no collect run at all: 18 of 24 hours, on all seven houses
+(they share one collector). Nothing failed; nothing ran. With the watch as merged, those two scheduled runs would
+have covered the night (replay below), and the night of Dec 14, its first, kept every hour.
+
+**Why the watch alone was not enough:** it stood down once the Mac had ticked for an hour, so after each Mac session
+it existed again only when GitHub's thin schedule fired (median gap 4.6 h, up to 18 h). A night that started more
+than 5.5 h after a scheduled run, or between two of them, was lost as before.
+
+**The change:** one watch is kept alive all the time.
+- While the owner's computer has ticked in each of the last three 20-minute stretches, the watch **rests**: it reads
+  the state every 10 minutes and starts nothing (no extra runs while the Mac is awake).
+- When the computer goes quiet, the next round (at most about 30 minutes later, inside the hour) starts collect and
+  Nixxle when they are due, exactly as before.
+- At the end of its 5 h 30 min window it **hands over** to one successor (`watch (relay)`), unless another watch is
+  already running or waiting. One retry for a blip.
+- **Mending:** every collect run from the owner's computer (about every 15 minutes while awake) and every scheduled
+  collect or Nixxle run starts a watch when none is running or waiting (`watch (from a tick)`). So a broken chain
+  (a failed handover, a GitHub outage) is mended within 15 minutes of the computer waking, or at the next scheduled
+  run.
+- **Bounds:** one runs, at most one waits (the group's single pending slot); a watch starts at most one successor;
+  the runs it starts never start a watch. **Off switch:** set the repository variable `WATCH_RELAY` to `off`
+  (Settings > Secrets and variables > Actions > Variables) and the chain ends at its next handover; Actions > watch >
+  Disable workflow stops it at once.
+- **Cost:** none in money (standard runners are free on a public repository). It holds one of the 20 concurrent job
+  slots, almost all of it asleep, and makes three small API reads every 10 minutes.
+
+**Replayed on market days Nov 28 to Dec 13** (the real Mac ticks and scheduled runs, Blizzard's real snapshot
+minute; a snapshot counts as kept if some collect run started within its hour): without a watch 58 of 384 hours lost,
+11 of 16 days at 20 hours or more; the watch as it was, 12 lost, 16 of 16 at 20+, 9 at 24; the watch around the
+clock, 0 lost by scheduling, 16 of 16 at 24. (Four more real hours were lost to collect runs that started but missed
+the snapshot: Dec 1, 7 twice, 8. The replay cannot see those.) Relaying alone, without the restarts from the Mac's
+ticks, recovered nothing more on this record: the misses that remained all fell where no watch had been started.
+
+**What it does not cover:** GitHub Actions itself down or refusing to start runs, and a collect run that starts but
+fails. The outside tick below is still the only trigger that does not live on GitHub; with the watch around the
+clock it is a second line, not the first.
+
 ## How it works
 1. The scheduler calls GitHub's API: "start the workflow `tick.yml` on main" (a `workflow_dispatch`).
 2. `tick` (`.github/workflows/tick.yml`, about 15 seconds) writes nothing and holds no lock. It reads the newest

@@ -102,9 +102,10 @@ GitHub's own schedule almost never fires for this repository (three scheduled ru
 `collect` once, `discord` twice), so the Mac sync is the heartbeat: while the Mac is awake it starts `collect` about
 every 15 minutes and Nixxle about every 5. While it sleeps, nothing runs: no snapshots (Blizzard keeps only the
 current one, so those hours are gone), no Discord answers.
-- **The night watch (built, Dec 14):** each of GitHub's rare scheduled runs (about four a day) starts
-  `watch.yml`, which keeps collect and Nixxle going for up to 5 h 30 min until the owner's computer ticks again
-  (docs/ALWAYS-ON.md "Dec 14, 2026"). A stopgap: it leans on the same thin schedule.
+- **The night watch (built Dec 14, around the clock since the evening of Dec 14):** one `watch.yml` run is always
+  alive. It rests while the owner's computer ticks and starts collect and Nixxle when it goes quiet; each 5 h 30 min
+  window hands over to the next, and the Mac's collect ticks and GitHub's scheduled runs restart it if the chain
+  breaks (docs/ALWAYS-ON.md "the watch around the clock"). Off switch: repository variable `WATCH_RELAY=off`.
 - **Owner, 2 minutes (unlikely to help):** GitHub ties a schedule to whoever last edited it. (Dec 14: every scheduled
   run so far ran as `poetac`, so the bot account is probably not the cause.) On github.com (desktop site): open `.github/workflows/collect.yml`, click the pencil,
   change the cron line `"4,24,44 * * * *"` to `"5,25,45 * * * *"`, commit to main. Do the same in `discord.yml`

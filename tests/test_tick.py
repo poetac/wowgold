@@ -158,27 +158,48 @@ def test_the_owner_is_steady_only_with_a_run_in_each_third_of_the_last_hour():
     assert not tick.owner_steady(None, {"message": "Not Found"}, now=NOW)[0]
 
 
-def test_the_night_watch_is_bounded_and_started_only_by_the_schedule():
-    """watch.yml keeps collect going after one of GitHub's rare scheduled runs: it never starts itself, the runs it
-    starts never start a watch, and it writes nothing."""
+def test_the_night_watch_relays_around_the_clock_and_stays_bounded():
+    """watch.yml keeps one watch alive around the clock (Dec 14: a watch that stood down while the Mac was awake
+    could only come back with GitHub's thin schedule). It rests while the owner's computer ticks, hands over to one
+    successor at the end of its window only when no other watch is running or waiting, can be switched off, and
+    writes nothing. The runs it starts never start a watch; collect (the owner's ticks, the schedule) and Nixxle (the
+    schedule) restart a broken chain only when no watch is alive."""
     d = _wf("watch.yml")
     assert set(d["on"]) == {"workflow_dispatch", "schedule"}
+    assert "source" in d["on"]["workflow_dispatch"]["inputs"]
     for c in d["on"]["schedule"]:
         assert all(int(m) % 60 not in (0, 59, 1) for m in c["cron"].split()[0].split(","))   # off the top of the hour
     assert d["permissions"] == {"contents": "read", "actions": "write"}
     assert d["concurrency"] == {"group": "watch", "cancel-in-progress": False}      # one at a time, one waiting
+    assert "'relay'" in d["run-name"] and "'owner'" in d["run-name"]
     job = d["jobs"]["watch"]
     assert job["timeout-minutes"] < 360                                              # GitHub's 6-hour job limit
-    runs = "\n".join(st.get("run") or "" for st in job["steps"])
-    assert "gh workflow run collect.yml -f source=watch" in runs
-    assert "gh workflow run discord.yml -f source=watch" in runs
-    assert "watch.yml" not in runs                                                   # never starts itself
-    assert "git push" not in runs and "commit-push" not in runs
-    loop_end = int(re.search(r'"\$elapsed" -ge (\d+) \]; then\s+echo "::notice title=Watch::window', runs).group(1))
+    steps = job["steps"]
+    loop = next(st["run"] for st in steps if "while :" in (st.get("run") or ""))
+    assert "gh workflow run collect.yml -f source=watch" in loop
+    assert "gh workflow run discord.yml -f source=watch" in loop
+    assert "watch.yml" not in loop                                                   # the loop never starts a watch
+    # it rests (starts nothing) while the owner's computer is steady: both starts sit in the else branch
+    rest = loop.index("owner_steady=true"), loop.index("else"), loop.index("gh workflow run collect.yml"), loop.index("gh workflow run discord.yml")
+    assert rest[0] < rest[1] < rest[2] < rest[3]
+    relay = [st for st in steps if "watch.yml" in (st.get("run") or "")]
+    assert len(relay) == 1 and relay[0]["if"] == "vars.WATCH_RELAY != 'off'"        # the off switch
+    r = relay[0]["run"]
+    assert r.count("-f source=relay") == 2 and 'status != \\"completed\\"' in r and "exit 0" in r
+    assert r.index("exit 0") < r.index("gh workflow run watch.yml")                 # no relay while another is alive
+    for st in steps:
+        assert "git push" not in (st.get("run") or "") and "commit-push" not in (st.get("run") or "")
+    loop_end = int(re.search(r'"\$elapsed" -ge (\d+) \]; then\s+echo "::notice title=Watch::window', loop).group(1))
     assert loop_end + 600 + 120 < job["timeout-minutes"] * 60                        # ends itself before the limit
-    for name in ("collect.yml", "discord.yml"):
+    expect = {"collect.yml": "github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || "
+                             "inputs.source == 'mac' || inputs.source == 'pc'",
+              "discord.yml": "github.event_name == 'schedule'"}
+    for name, cond in expect.items():
         w = _wf(name)
         assert "'watch'" in w["run-name"] and "night watch" in w["run-name"]
         starts = [st for j in w["jobs"].values() for st in j.get("steps") or [] if "watch.yml" in (st.get("run") or "")]
-        assert len(starts) == 1 and starts[0]["if"] == "github.event_name == 'schedule'"
+        assert len(starts) == 1 and starts[0]["if"] == cond
         assert starts[0].get("continue-on-error") is True
+        assert 'select(.status != "completed")' in starts[0]["run"] and '[ "$alive" = "0" ]' in starts[0]["run"]
+    # a watch started by the owner's tick is titled so; a scheduled one is not
+    assert "'owner'" in _wf("collect.yml")["jobs"]["run"]["steps"][1]["env"]["SOURCE"]
