@@ -5,7 +5,8 @@
 #   powershell -ExecutionPolicy Bypass -File windows\install-sync.ps1 -SyncRepo poetac/wowgold-sync   (docs/SYNC_REPO.md)
 # Re-run it to update the addons or the sync script; it keeps the downloaded data file, the token and the settings.
 # -NoToken skips the question about the token (save it later with wowgold-sync.ps1 -SetToken).
-param([string]$WowDir = "", [string]$SyncRepo = "", [switch]$NoToken)
+# In a git clone it first pulls the newest main (fast-forward only), so one run updates the addons; -NoPull skips that.
+param([string]$WowDir = "", [string]$SyncRepo = "", [switch]$NoToken, [switch]$NoPull)
 
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -15,6 +16,15 @@ $Dir = Join-Path (Join-Path $env:LOCALAPPDATA "WowGold") "sync"
 $Target = Join-Path $Dir "wowgold-sync.ps1"
 $Conf = Join-Path $Dir "config.json"
 $TaskName = "WowGold sync"
+
+# ---- 0. the newest version of this clone (a failure is said and the files already here are installed)
+if (-not $NoPull -and (Test-Path -LiteralPath (Join-Path $Root ".git")) -and (Get-Command git -ErrorAction SilentlyContinue)) {
+    try {
+        $out = & git -C $Root pull --ff-only 2>&1
+        if ($LASTEXITCODE -eq 0) { Write-Host "Updated the clone: $(($out | Select-Object -Last 1))" }
+        else { Write-Host "Couldn't update the clone (git pull --ff-only): $(($out | Select-Object -Last 1)). Installing the files already here." -ForegroundColor Yellow }
+    } catch { Write-Host "Couldn't update the clone: $_. Installing the files already here." -ForegroundColor Yellow }
+}
 
 # ---- the game's folder: given, or the usual places (Battle.net installs to Program Files (x86) by default)
 if ($WowDir) { $WowDir = $WowDir.Trim().Trim('"') }

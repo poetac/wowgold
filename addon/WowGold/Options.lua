@@ -237,6 +237,11 @@ function WG:WriteReport()
 	add(string.format("auction house frame: %s; AuctionHouseFrame %s, AuctionFrame %s", tostring(ahName or "closed"),
 		tostring(_G.AuctionHouseFrame ~= nil), tostring(_G.AuctionFrame ~= nil)))
 	add("auctionator API: " .. tostring(WG.Auctionator() ~= nil))
+	local sheet = WG.Char and WG.Char() and WG.Char().sheetApi
+	if type(sheet) == "table" then
+		add(string.format("character sheet: gear %s, talents %s, currency %s", tostring(sheet.gear),
+			tostring(sheet.talents), tostring(sheet.currency)))
+	end
 	add(string.format("tooltip hook: %s; compartment: %s", tostring(WG.tooltipHook), tostring(_G.AddonCompartmentFrame ~= nil)))
 	local mb = WG.MinimapButton and WG.MinimapButton.button
 	add(string.format("minimap: shape %s, angle %s, button %s", tostring((GetMinimapShape and GetMinimapShape()) or "ROUND"),

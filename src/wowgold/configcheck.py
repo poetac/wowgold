@@ -280,7 +280,7 @@ def settings_errors(raw: dict) -> list[str]:
             out.append(f"settings: {key} must be a fraction between 0 and 1")
     for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted")),
                          ("forecast.model", ("legacy", "v2")), ("forecast.cross_house", ("off", "offset")),
-                         ("forecast.shadow", ("off", "v2"))):
+                         ("forecast.shadow", ("off", "legacy", "v2", "v3"))):
         v = g(key)
         if key in ("forecast.cross_house", "forecast.shadow") and v is False:     # YAML reads a bare off as false
             continue

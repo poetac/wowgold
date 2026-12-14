@@ -278,6 +278,27 @@ something that isn't a table.
   {[faction id] = {n, s, v, lo, hi}}` with `repsAt` (standing 4 Neutral ... 6 Honored ... 8 Exalted; `lo`/`hi` bound
   the current standing). The cities of both factions (Undercity 68, Orgrimmar 76, Thunder Bluff 81, Darkspear
   Trolls 530, ...) are read by id even when their header is folded in the reputation window.
+- **The character sheet** (0.4.0, `Character.lua`), read at login, 6 seconds later, and when it changes
+  (`PLAYER_EQUIPMENT_CHANGED`, `CHARACTER_POINTS_CHANGED`, `CURRENCY_DISPLAY_UPDATE`), each with its own time:
+  - `gear = {[slot] = {i, n, e, h, il, q, d, dm}}`, `gearAt`: item id, name, enchant id, healing bonus (the first
+    number after "healing" on the tooltip, `C_TooltipInfo.GetInventoryItem`; else the item's stats), item level,
+    quality, durability. Slots 1-3, 5-18 (no shirt, no tabard). A reading with every slot empty (a character still
+    loading) keeps the last one.
+  - `talents = {tabs = {{n, p, r = {[talent] = rank}}}, free, spent}`, `talentsAt`: Classic trees
+    (`GetTalentInfo(tab, i)`); `free` from `UnitCharacterPoints`.
+  - `currency = {[id] = {n, q, m}}`, `currencyAt`: the currency list, plus Merchant's Favor (3402) by id even when its
+    header is folded.
+  - `sheetApi = {gear, talents, currency}`: which client call answered, or `missing` (also in `/gl debug` and a bug
+    report): the first sync with 0.4.0 says what Forever's client allows.
+  Read only: nothing is equipped, learned, repaired or spent (`test_never_acts_in_the_game` greps for those calls).
+  The coach's **Character** section (`src/wowgold/character.py`) reads it: upgrades per slot against
+  `config/gear.yaml`, unspent talent points, Undercity to Honored, Merchant's Favor against what it buys, the next
+  profession rank to train, and the update step when the synced addon is older than the repository's
+  (`inventory.json: addon_version`).
+- **Recipes are his own** (0.4.0): a profession window opened from a link in chat, a guild list or an NPC crafter
+  (`C_TradeSkillUI.IsTradeSkillLinked` / `IsTradeSkillGuild` / `IsNPCCrafting`), or for a profession the character
+  doesn't have, writes nothing; recipes under a profession he doesn't have are dropped by the addon and by the ingest
+  (an alt showed 78 Enchanting recipes from someone else's window, Dec 14).
 
 The toolkit (`farming.yield_stats`) splits each activity into sessions at 5-minute gaps and measures, per activity and
 zone, windows per 10 minutes, units a window, gold an hour at today's prices and each scarce material's drop rate,

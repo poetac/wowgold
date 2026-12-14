@@ -146,10 +146,30 @@ def test_lines():
 
 
 def test_pennies_are_named_once_not_called():
-    """Big calls only: a good with under 1s a unit a week at stake gets no line or callout of its own."""
+    """Big calls only: a good with under PENNIES a unit a week at stake gets no line or callout of its own."""
     a = HS.assess(daily(), META, AS_OF, events=[RAIDS], raid_ids={2, 4})
     r = dict(by_good(a)["Rugged Leather"], good="Cheap Fish", price=50.0)
     assert HS.stake(r) > -HS.PENNIES
     out = HS.lines({"rows": [r], "n_days": 14})
     assert out == [f"- Pennies either way (under {HS.money(HS.PENNIES)} a unit a week): Cheap Fish."]
     assert HS.falling({"rows": [dict(r, h_fall10=7)]}) == []
+
+
+def test_slope_t_separates_a_trend_from_noise():
+    """Red team H2: a call needs the slope MIN_T standard errors from zero."""
+    days = pd.date_range("2026-12-01", periods=14).strftime("%Y-%m-%d")
+    trend = pd.DataFrame({"day": days, "min_med": [1000 * 0.98 ** k for k in range(14)]})
+    trend["min_med"] *= [1.0, 1.01, 0.99] * 4 + [1.0, 1.01]
+    assert HS.slope_t(trend) < -HS.MIN_T
+    noise = pd.DataFrame({"day": days, "min_med": [1000, 1300, 800, 1250, 850, 1200, 900] * 2})
+    assert abs(HS.slope_t(noise)) < HS.MIN_T
+    assert math.isnan(HS.slope_t(trend.head(HS.MIN_DAYS - 1)))
+
+
+def test_goods_follow_his_professions():
+    """He dropped Herbalism on Dec 14: herbs are no longer read, and the page says so."""
+    keep, dropped = HS.goods_for(["Enchanting", "Skinning", "Fishing", "Cooking"])
+    assert "herb" not in keep and dropped == ["herb"] and set(keep) == {"leather", "fish"}
+    assert HS.goods_for(None) == (dict(HS.GOODS), [])
+    out = HS.lines({"rows": [{"call": HS.NO_EDGE, "good": "Thick Leather"}], "n_days": 14, "dropped": ["herb"]})
+    assert "- Not read: herbs (no character has Herbalism any more)." in out

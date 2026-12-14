@@ -249,6 +249,10 @@ authored "Goblin Ledger sync", not by the GitHub account.
   the shadow scorecard (`research.json` `forecasts.shadow`, docs/MODEL.md "Forecast v2 in the shadow"). A finished
   month of either forecast log is gzipped on the 3rd of the next month (`<YYYY-MM>.jsonl.gz`); read them with
   `Store.read_monthly` / `monthly_files`, not by the `.jsonl` name.
+- `forecasts_<model>/` and `scores_<model>/` in general (Dec 14, 2026): `forecast.shadow` may name any engine other
+  than the live one (`legacy`, `v2`, `v3`; naming the live one runs nothing). `scores_v3/` also keeps v3's columns
+  `median_v2, move, scale, scale_n, event, slow`, which its calibration reads back. From Dec 14 every logged and
+  scored row, live or shadow, carries `model` (the engine); earlier rows have none.
 - `paper/<YYYY-MM>.jsonl`: every suggestion: `id, kind, item, name, opened, entry, qty, target, target_date,
   expected_return, confidence`. Status (hit/expired/open) is computed from hourly history, never stored.
 - `shopping/<YYYY-MM>.jsonl` (from Dec 2026; `shopping.log_rows`, the lists of config/shopping.yaml): one row per open

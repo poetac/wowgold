@@ -1,0 +1,180 @@
+# Tailoring to Mooncloth on the priest, re-priced from Forever's own recipe table (Dec 14, 2026)
+
+The question (owner's thread, Dec 14): the full Tailoring plan from live prices now that the main has Enchanting and
+Skinning, plays 30-40 hours a week and is level ~47. Cheapest path per band to 230 and 250, which leveling crafts to
+disenchant, what to stockpile, the day to drop Skinning, how to learn Mooncloth, what else a tailor sells.
+
+**Answer: drop Skinning at the next Undercity visit and level Tailoring 1-230 now.** The road costs about 70g of
+materials but about 49g comes back (merchant and disenchanting), so **about 21g net plus ~9g of ranks and recipes**,
+bought in four batches whose largest is about 25g. That replaces the 95g savings target (and the coach's 135g
+trigger, now 40g). One Mooncloth nets about 45g today, every 95 hours: about 11g a day, which is more than Skinning
+earned him in all of December. The only gate left is the trip to Everlook for the pattern, which opens in Felwood at
+about level 48-50.
+
+## How it was priced
+- **Recipes:** Forever's whole Tailoring spell list from Wowhead's Forever database (the `g_listviews.spells` data of
+  wowhead.com/forever/spells/professions/tailoring, read in a browser Dec 14 08:35 UTC): skill-up colours
+  (orange/yellow/green/grey), reagents, the item made, the source (trainer, vendor, drop, quest) and the trainer fee.
+  The subset used is `data/forever_tailoring_recipes.txt` (game data (c) Blizzard, via Wowhead).
+- **Prices:** house 114, median of the daily `min_med` (median hourly lowest listing) for market days Dec 11, 12 and 13
+  (Dec 13: 15 hours, provisional, from the hourly files). NPC goods at the vendor price when lower (threads, dyes).
+  Bolts at the cheaper of the bolt on the AH and its cloth (crafting won for all five).
+- **What comes back:** each crafted piece sold to a merchant at **Forever's** price (the client table from wago.tools,
+  overridden by what his client reported), or disenchanted at **Forever's observed odds** (Wowhead's Forever
+  disenchant counts for 31 items, `data/forever_disenchant_observed.json`; the Classic table only for the linen and
+  wool pieces), mats valued at the AH lowest less the 5% cut. The better of the two per piece.
+- **Odds:** a point every craft below yellow, then (grey - skill) / (grey - yellow) (the Classic rule; assumed for
+  Forever). No step below a 40% chance. A 50c cost a craft stands in for the time to buy, click and sell.
+- **Search:** at every skill point, the recipe with the lowest expected net cost a point (`scripts/opt.py`), trainer
+  and vendor recipes only. `scripts/mc.py` replays the route 2,000 times for luck.
+
+Run: `WOWGOLD_DATA=<copy of the data branch> python research/tailoring-2026-12-14/scripts/prices.py`, then
+`.../opt.py 1 230 de 6,5 0.4` (start, end, `vendor` or `de`, sources, minimum chance), `.../mc.py`, `.../sells.py`.
+
+## 1. The route to 230 (all trainer recipes: Undercity, then Tarren Mill for Artisan)
+
+| skill | craft (orange/yellow/green/grey) | crafts | bought | back | then |
+|---|---|---|---|---|---|
+| 1-25 | Bolt of Linen Cloth (0/25/37/50) | 24 | 0.1g | | bolts feed the next steps |
+| 25-72 | Brown Linen Pants (25/50/67/85) | 59 | 0.6g | 0.4g | disenchant (Strange Dust) |
+| 72-82 | Reinforced Linen Cape (35/60/77/95) | 20 | 0.2g | 0.1g | disenchant |
+| 82-97 | Simple Kilt (50/75/92/110) | 27 | 0.7g | 0.4g | disenchant |
+| 97-100 | Woolen Cape (55/80/97/115) | 7 | 0.5g | 0.1g | disenchant |
+| 100-117 | Bolt of Silk Cloth (100/110/115/120) | 21 | | | |
+| 117-120 | Gloves of Meditation (105/125/140/155) | 3 | 0.8g | 0.2g | disenchant |
+| 120-137 | Azure Silk Hood (120/130/135/140) | 21 | 3.6g | 2.9g | **disenchant** (Soul Dust: 14s vs 7s at a merchant) |
+| 137-150 | Small Silk Pack x5, Bolt of Mageweave x12 | 17 | 1.5g | 1.0g | merchant |
+| **1-150** | | **~200** | **~12g** | **~6g** | |
+| 150-178 | Long Silken Cloak (150/170/185/200) | 30 | 11.4g | 7.5g | merchant (25s vs 18s) |
+| 178-204 | Black Mageweave Leggings (170/185/200/215) | 37 | 24.5g | 17.9g | merchant (48s vs 39s) |
+| 204-205 | Black Mageweave Headband | 1 | 1.2g | 0.7g | disenchant |
+| **150-205** | | **68** | **~37g** | **~26g** | |
+| 205-214 | Bolt of Runecloth (205/210/212/215) | 12 | | | |
+| 214-230 | Runecloth Belt (210/225/240/255) | 17 | 21.0g | 17.0g | **disenchant at Enchanting 175** (1.03g vs 51s) |
+| **205-230** | | **29** | **~22g** | **~17g** (9g if sold to a merchant) | |
+| **1-230** | | **~290** | **~70g** | **~49g** | **net ~21g** |
+
+Plus ranks 5.55g (Journeyman 5s, Expert 50s, **Artisan 5g at 200, level 35, Daryl Stack, Tarren Mill**) and recipe
+fees about 3.5g. Biggest lines: 435 Mageweave (22g, 8,200 listed), 303 Runecloth (15g, 12,000 listed), 767 Silk (15g,
+17,000 listed), 16 Rune Thread (7g), 138 Silken Thread (6g). He holds 25 Silk and 22 Mageweave (~1.6g).
+
+Luck (2,000 replays): 275-304 crafts (p10-p90), net 13-15g excluding bolts' cloth: about **±1-2g**. The dashboard's
+route pricer (`src/wowgold/leveling.py`, now with merchant prices; no disenchanting) reads **66g bought, 38g back,
+28g net** for the same route.
+
+**Why it is a third of the old plan.** The old route (Wowhead's "fastest") spent 34g on Robe of Power's elementals at
+160-170 and used Heavy Silken Thread recipes, and nothing was sold back. The silk cloak and the Mageweave leggings do
+the same points with cloth that sits 8,000-17,000 deep, and Forever's merchants pay back 50-75% of their cost.
+
+**Option: Azure Silk Cloak** (140/160/175/190; pattern 15s from Jun'ha, Hammerfall, Arathi Highlands, limited
+stock; Horde) does 149-179 for about **2.5g less** (net 18.8g for 1-230) but needs a Hammerfall stop at skill ~140,
+before the Tarren Mill trip. Worth it only if he passes there; the route above keeps the trainer's Long Silken Cloak
+(`TL_EXCLUDE='Azure Silk Cloak'` reproduces it). The Enchanting thread's `wowgold profession Tailoring` (PR 85,
+timesaver.gg's recipe table) gets the same 32g for the merchant-only version, from an independent recipe source.
+
+**Fallbacks** (if a trainer doesn't list a recipe): Crimson Silk Vest 150-170 (150/170/180/190) and Crimson Silk
+Pantaloons 160-200 (160/180/190/200) price within about 1g of the cloak; Black Mageweave Vest is the same as the
+leggings.
+
+## 2. 230 to 250 (not needed for Mooncloth)
+Runecloth Belt to 244, then **Runecloth Gloves** (Pattern: Runecloth Gloves, Qia, 1g 44s, 230/245/260/275) to 250:
+about 41g bought, 31g back with the belts and gloves disenchanted, **~10g net** (24g if sold to a merchant). Every
+Mooncloth is also a point (orange until 270), so the cooldowns alone take him 230 -> 235 in 20 days: **Gilded Sandals
+(235)** come free if he can wait. 250 matters only for the Mooncloth Bag (255), which nets ~0 (it eats a Mooncloth).
+
+## 3. Mooncloth on Forever (verified Dec 14)
+- **Skill 230**, 2 Felcloth, 1-minute cast beside a moonwell, **cooldown 3.958 days (95 h)**: Wowhead's Forever
+  spell data (it marks the change from Classic's 4 days), method.gg (Dec 12), wowforeverdb (Nov 28), timesaver.gg.
+- **Pattern: Mooncloth, 1g 90s, Qia, Everlook (Winterspring 61.2, 37.2), binds on pickup** (Wowhead's Forever vendor
+  list for Qia; method.gg says 1g 80s, perhaps with a reputation discount; timesaver 2g). Qia also sells Pattern:
+  Runecloth Gloves (1g 44s) and Runecloth Bag (1g 20s).
+- **Getting to Everlook at ~48-50 (Horde):** Timbermaw Hold starts at Hostile 2,500/3,000 and its tunnel lets you
+  through at **Unfriendly, about 500 reputation** (Polestar, Nov 17; wowforeverclasses, Nov 30). The Deadwood Village
+  kills and the Timbermaw Ally chain in Felwood (level 48-50) do it on the way. Then Bloodvenom Post -> the tunnel ->
+  the road east to Everlook (15-20 minutes on foot) and its flight master. Winterspring is a 53-60 zone: stay on the
+  road. Assumed, not verified: the pattern can be bought before the skill is reached (Classic lets you).
+- **Moonwells for a Horde priest:** Ashenvale 60.1, 72.8 (near Splintertree Post), Felwood's corrupted wells (Forever
+  lets them work: Destructoid, method.gg), Nighthaven (Moonglade), Cenarion Hold (Silithus). He levels in Felwood next.
+- **Felcloth:** 63s on 114 (95s on Dec 3, falling; 760-2,300 listed); Jadefire satyrs in Felwood drop it.
+
+## 4. What a cooldown is worth, and when it pays
+
+| Mooncloth sells for | net a cooldown | a day | cooldowns to repay ~30g (route + fees) |
+|---|---|---|---|
+| 49g (Dec 11-13; 53g on Dec 13, provisional) | 45g | 11.4g | 1 |
+| 30g | 27g | 6.8g | 2 |
+| 15g | 13g | 3.3g | 3 |
+
+The frozen card P2026-12-mooncloth-q3 puts Mooncloth at a median ~26g in September 2027 (q10 ~12g). Mooncloth fell
+26% in two weeks (64g -> 46-53g) while listings on 114 doubled; 7 certain sales a day. Sell each one within a day of
+making it; don't hold them.
+
+**What starting now buys.** The old plan (save 95g first) put the first Mooncloth at Dec 26 to Jan 2. This one puts
+it at the first Everlook visit, probably Dec 16-18 at this week's hours. That is **2-4 more cooldowns before Jan 1:
+about 90-180g at today's price, 55-110g at 30g.**
+
+## 5. The day to drop Skinning: the next Undercity visit (Dec 14 or 15)
+- Skinning brought in about **3.7g in December** (Heavy and Thick Leather sold Dec 12-13), and leather is falling
+  (Rugged 19s -> 14s, Thick 6.6s -> 5.2s since Nov 28; the coach says sell leather each day). A day of Mooncloth is
+  worth more than his whole month of skinning.
+- Nothing in Tailoring waits on gold beyond each batch: **batch 1 (1-150) needs ~12g** and returns ~6g; **batch 2**
+  (150-205: cloaks, then leggings) ~37g in two buys of 11g and 25g, returning 26g; Artisan 5g in Tarren Mill at 200;
+  **batch 3** (205-230) ~22g. He had 25g on Dec 13.
+- Order with Enchanting: Tailoring 1-205 first (merchant everything), Enchanting to 175 alongside (~9g, the earlier
+  Enchanting plan), then Runecloth Belts disenchanted: that adds ~8g back. Belts sold to a merchant if Enchanting is
+  behind; the Tailoring plan doesn't wait for it.
+- Sell the leather on hand before unlearning; Skinning 273 is lost for good (relearning starts at 1).
+
+## 6. Disenchant or sell (the leveling crafts, at Forever's observed odds)
+
+| craft | merchant | disenchanted | Enchanting needed | call |
+|---|---|---|---|---|
+| Linen and wool pieces (pants, capes, kilts) | 0.6-1.6s | ~2s (Strange Dust, Lesser Magic Essence) | 1 | disenchant: ~110 pieces give roughly the 99 Strange Dust Enchanting 1-130 needs (Classic table, estimate) |
+| Azure Silk Hood x21 | 7.5s | 13.9s (Soul Dust 75% x1.5) | 50 | disenchant: ~23 of the 78 Soul Dust Enchanting needs |
+| Long Silken Cloak x30 | 25s | 18s | 100 | merchant |
+| Black Mageweave Leggings x37 | 48s | 39s (Vision Dust 78% x3.5) | 125 | merchant; buy the 68 Vision Dust (8.4s) instead |
+| Runecloth Belt x17 | 51s | **1.03g** (Dream Dust 73% x3.6, Lesser Eternal 24% x1.7) | 175 | **disenchant** |
+| Runecloth Gloves (230-250) | 66s | 1.01g | 175 | disenchant |
+
+## 7. Stockpile now? No
+Every leveling material has been flat for two weeks with thousands listed (Silk 1.9-2.0s, Runecloth 4.9-5.1s, Bolt
+of Runecloth 28-30s, Silken Thread 4.6-5.1s, Rune Thread 44-46s against a 50s vendor). Mageweave is the one riser
+(4.4s -> 5.1s since Nov 28): buy it first. Felcloth is falling: buy 2-4 when the pattern is in hand. Buy each batch
+when he crafts it.
+
+## 8. What else a tailor sells (house 114, Dec 11-13, profit after the cut)
+Only Mooncloth (45g, 180 listed, 7 certain sales a day). Everything else a 230-250 tailor can make is under 1g of
+margin or has a handful of listings and no measured sales: Runecloth Bag 0.06g, Red Mageweave Bag 0.18g, Runecloth
+Reagent Bag 0.36g, Felcloth Pants 0.35g, Mooncloth Bag 0.14g (uses a Mooncloth), Mooncloth Reagent Bag 4g on 19
+listings, Shadoweave/Dreamweave/Cindercloth pieces 0.5-1g with 11-80 listed. Bolts net 0-2s. The tailor's other worth
+is his own gear (Nethergeld Cuffs 205, mats ~6.3g; Gilded Sandals 235, ~7.4g; Truefaith later) and the crafted Tier 1
+that eats 2-3 Mooncloth a piece at 300.
+
+## Red team (what could make these numbers wrong)
+1. **Caught and fixed: Classic merchant prices.** The first pass read the crafted pieces' sell prices from the Classic
+   dataset; Forever pays less (Crimson Silk Pantaloons 24s, not 40s; Azure Silk Hood 7.5s, not 12s). That made a
+   92-craft pantaloon run look free. Now only Forever's client table or his own client's prices are used (also in
+   `leveling.py`).
+2. **Caught and fixed: Classic disenchant odds.** Replaced with Forever's observed counts where Wowhead has them
+   (130-2,000 disenchants per item). They are close to Classic for these items; Black Mageweave Shoulders were 20% lower.
+3. **Skill-up odds are the Classic rule.** Wowhead's own route counts agree with it (Runecloth Belt 214-234: 21 crafts;
+   the rule gives 20.6). Luck moves the total by about ±2g.
+4. **Depth:** the largest buy (767 Silk) is 4% of what is listed; 435 Mageweave is 5%. The lowest-listing price will
+   climb a little: allow +5-10% on the 70g.
+5. **Trainer coverage is from Wowhead's "trainer" flag**, not checked at Undercity's trainers (Wowhead's NPC pages
+   asked for a human check). Fallbacks in section 1.
+6. **Mana Potion at 2.2s** for the cloaks looks cheap but is 2 weeks steady on 114 (800-1,550 listed); at 20s it adds 5g.
+7. **Mooncloth's price** is the big unknown: at 15g a cooldown still repays everything in 3 cooldowns (12 days).
+8. **Timbermaw:** two fansites agree on the Unfriendly gate and Hostile start; the route at 48-50 through a 53-60 zone
+   is the risk, not the gold.
+9. Prices are three days (Dec 13 provisional at 15 hours); the route reprices every run on the dashboard.
+
+Sources: [Wowhead Forever Tailoring spells](https://www.wowhead.com/forever/spells/professions/tailoring),
+[Wowhead Forever: Qia](https://www.wowhead.com/forever/npc=11189/qia),
+[method.gg Mooncloth (Dec 12)](https://www.method.gg/wow-forever/how-to-obtain-the-mooncloth-recipe-and-moonwell-locations-in-wow-forever),
+[wowforeverdb Mooncloth](https://wowforeverdb.net/en/guides/mooncloth),
+[timesaver.gg Tailoring guide](https://timesaver.gg/blog/wow-forever-tailoring-guide),
+[Polestar Timbermaw](https://polestar.guide/guides/reputation/timbermaw-hold),
+[wowforeverclasses: Winterspring](https://wowforeverclasses.com/articles/how-to-get-to-winterspring-wow-forever),
+[Wowhead Forever Tailoring route](https://www.wowhead.com/forever/profession-leveling-guides/tailoring),
+[Warcraft Tavern Forever route](https://www.warcrafttavern.com/forever/guides/tailoring-leveling/).
