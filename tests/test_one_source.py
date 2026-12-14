@@ -55,3 +55,15 @@ def test_no_hard_coded_goal_numbers_in_the_readers():
         src = (ROOT / "src" / "wowgold" / f).read_text()
         body = "\n".join(line.split("#")[0] for line in src.splitlines())
         assert not re.search(r"1,000g, (or )?900g|\b1100g\b|\b135g\b", body), f
+
+
+def test_income_sim_gates_on_saved_gold_and_pays_the_net_cost():
+    from wowgold import income60
+    d0 = date(2026, 12, 14)
+    setup = {"gold": 95, "cost": 34, "min_level": 0}
+    r = income60.simulate(d0, 90 * C, 60, d0, 0.0, 70 * C, 70 * C, False, setup, None, None, 1000 * C)
+    # 90g today, 10g a day at 60: 95g is reached on day 1 (100g), the switch takes 34g, not 95g
+    assert r["switch"] == date(2026, 12, 15)
+    no_cost = income60.simulate(d0, 90 * C, 60, d0, 0.0, 70 * C, 70 * C, False, dict(setup, cost=95), None, None,
+                                1000 * C)
+    assert r["mount"] < no_cost["mount"]
