@@ -854,6 +854,38 @@ function myWagersBlock(plan) {
       money(cost, true), " in.", known.length ? [" Sold at today's lowest listings, after the 5% cut: ", signedMoney(gain), "."] : null) : null,
     h("div", { class: "bets" }, open.map(r => myWagerCard(r, holds[r.item])), settled.map(r => myWagerCard(r)))];
 }
+// His trading record (plan.trading_record, ledger.trading_record): every buy on a card's tip, placed or not, scored in
+// real gold. Kept apart from the training dummy (paper record), which grades the cards, not his trades.
+const RESULT_WORDS = { win: "Win", loss: "Loss", open: "Open", gone: "Used" };
+function tradeResult(t) {
+  if (t.result === "win" || t.result === "loss") return h("span", null, t.result === "win" ? "✅ " : "❌ ", RESULT_WORDS[t.result], " ", signedMoney(t.realized || 0));
+  if (t.result === "gone") return h("span", { class: "muted" }, "used, no sale");
+  return h("span", null, `${t.held} held`, t.now ? [": ", signedMoney(t.unrealized || 0), " now"] : null,
+    t.sold_qty ? [`; sold ${t.sold_qty}: `, signedMoney(t.realized || 0)] : null, t.gone ? `; ${t.gone} used` : null);
+}
+function recordBlock(rec) {
+  if (!rec || !(rec.trades || []).length) return null;
+  const t = rec.totals || {}, tip = rec.tip || {};
+  const score = t.settled ? `${t.wins}W ${t.losses}L` : "none closed";
+  return [h("h2", null, "Your trading record"),
+    h("p", { class: "small muted" }, "Real gold only: every buy you made on a card's tip, one row per card, at the Amount Paid on its mail. Sales count after the 5% cut. The training dummy (paper record) further down grades the cards; this grades your trades."),
+    h("div", { class: "purse" },
+      h("div", null, h("span", { class: "k" }, "Banked"), h("span", { class: "v" }, signedMoney(t.realized || 0))),
+      h("div", null, h("span", { class: "k" }, "On the shelf (if sold now)"), h("span", { class: "v" }, signedMoney(t.unrealized || 0))),
+      h("div", null, h("span", { class: "k" }, "Net"), h("span", { class: "v" }, signedMoney(t.net || 0))),
+      h("div", null, h("span", { class: "k" }, "Closed trades"), h("span", { class: "v" }, score, t.win_rate != null ? ` (${Math.round(t.win_rate * 100)}%)` : ""))),
+    h("p", { class: "small" },
+      t.best ? ["Best: ", t.best.name, " ", signedMoney(t.best.realized), ". "] : null,
+      t.worst ? ["Worst: ", t.worst.name, " ", signedMoney(t.worst.realized), ". "] : null,
+      t.over_limit ? ["Slippage: ", money(t.over_limit), ` paid over the cards' limits on ${t.over_trades} trade${t.over_trades === 1 ? "" : "s"}. Buying at the limit is free gold.`] : "Every buy at or under its card's limit.",
+      tip.trades ? [` ${tip.trades} of the ${t.trades} without Place (net `, signedMoney(tip.net || 0), "): scored here, outside the War Chest."] : null),
+    table([{ key: "name", label: "Trade", fmt: r => [itemLink(r.item, r.name), ` ×${r.bought}`, r.placed ? "" : h("span", { class: "muted" }, " (no Place)")] },
+           { key: "first", label: "Bought", fmt: r => dayLabel(String(r.first || "").slice(0, 10)) },
+           { key: "each", label: "Paid each", num: true, fmt: r => r.each != null ? money(Math.round(r.each)) : "-" },
+           { key: "limit", label: "Card's limit", num: true, fmt: r => r.limit ? [money(r.limit), r.over_pct ? h("span", { class: "down" }, ` +${r.over_pct}%`) : ""] : "-" },
+           { key: "sold_net", label: "Sold (after cut)", num: true, fmt: r => r.sold_qty ? [`${r.sold_qty} for `, money(r.sold_net)] : "-" },
+           { key: "result", label: "Result", fmt: tradeResult }], rec.trades, { cards: true })];
+}
 function unplacedBlock(u) {
   // capital.link placed_only (red team Dec 14c, F21): buys a card named in the 72 hours before them, made without
   // Place. They are plain purchases: the War Chest and the cap on one wager don't see them, so they are listed here.
@@ -1012,6 +1044,7 @@ async function viewBets(paint) {
       : "To place one: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy (paper record) either way.");
   paint(
     hero,
+    recordBlock(plan.trading_record),
     (plan.my_wagers || []).length ? [myWagersBlock(plan), h("h2", null, "Today's cards"), lede] : lede,
     warChestBlock(plan.war_chest, pm, book.length > 0),
     solid.length ? h("div", { class: "bets" }, solid.map(wagerCard)) : pm.paused ? null : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),

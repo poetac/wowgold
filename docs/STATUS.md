@@ -97,6 +97,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, evening: his trading record in real gold (owner: "play stock market trader")
+- **Built**: `ledger.trading_record` (plan `trading_record`): every buy a card named in the 72 hours before it, placed
+  or not, one row per card: paid each against the card's "buy at X or less" (slippage over it), sold after the cut,
+  banked, on the shelf at today's lowest listing, win/loss once nothing is held. Placed trades are told from the ones
+  bought on a card's tip without Place, which the War Chest does not count (capital.link: placed_only). Shown on the
+  Wagers page ("Your trading record", above "Your wagers" and apart from the training dummy), on Nixxle's `wagers`
+  and `status` (one line) and in full with `record` (`trades`, `pnl`). No setting; nothing else changes.
+- **What the data can and can't see**: buys (with the mail's Amount Paid) and sales (mail, or the house's snapshots
+  until the mail is read) are already synced, so no addon change is needed. Units used or turned in show as "used"
+  and count in neither result. Held units still go to an item's oldest buy, so a good he also gathers (Mageweave)
+  reads as held.
+
 ### Dec 14, daily study: no new full market day
 Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,
 so the readings stand as of Dec 12. X7's base day Dec 6 lost its week; its read at five now waits for market day

@@ -1287,3 +1287,11 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   that this is "a fun way for me to play like I'm a stock market trader ... without any real consequences". So the
   pot is **25g, up to 5g a wager, up to 20 open** (his card's larger option, about all he had on hand). Trainer ranks
   46 to 60 (about 50-70g, research/coach-2026-12-14/priest-talents.md) he says he will cover as he levels.
+
+## 2026-12-14: a trading record in real gold, apart from the paper record
+- **Why**: with a 25g pot "to play stock market trader", he needs his own scoreline: the paper record grades the
+  cards at their limits, not the trades he made, and under `capital.link: placed_only` the buys he made without Place
+  were counted nowhere.
+- **What**: `ledger.trading_record` scores every buy on a card's tip, placed or not, in real gold (paid against the
+  card's limit, sold after the cut, banked and on the shelf, wins and losses), on the Wagers page and Nixxle's
+  `record`. It is a view: the War Chest, the stakes and the link rule are unchanged.
