@@ -70,6 +70,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
+`wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
+gathers, the slope of the last 14 valid days on 114 and on each of the seven houses, listings growth, and a call
+(sell each day, sell within the week, hold, no edge). Goods with under 1s a unit a week at stake are named once,
+not called. A rise measured across a raid opening on `config/calendar.yaml` reads "sell within the week" (low
+confidence), not hold. A callout fires when a good falls 10%+ a week on 5+ houses. On Dec 14: sell leather and
+scales each day; sell the raid herbs and Black Lotus within the week.
+
 ### Dec 14, afternoon: sell or hold, six more cards, the forecast bands audited (owner: "keep pushing")
 **Sell or hold** (`research/studies/2026-12-14-hold-or-sell.md`): leather (Thick, Rugged, the scales) and the level 50+
 fish fell 6-22% a week on 114 and on most of the seven houses while listings grew about 30% a week: sell every trip,
