@@ -70,6 +70,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, night: Tailoring re-priced from Forever's recipe table; the trigger is 40g, not 135g
+`research/tailoring-2026-12-14/`: Forever's whole Tailoring list (Wowhead's Forever spell data: colours, reagents,
+fees), house 114's Dec 11-13 prices, Forever's merchant prices for the crafted pieces and Forever's observed disenchant
+odds. Cheapest trainer route 1-230 (silk cloaks, Black Mageweave Leggings, Runecloth Belts): **~70g bought, ~49g back,
+~21g net** plus ~9g of ranks and recipes, in batches of at most ~25g. Mooncloth nets ~45g a cooldown (11g a day).
+Call: drop Skinning at the next Undercity visit; the pattern (Qia, 1g 90s, BoP) at the first Everlook trip, which opens
+at Timbermaw Unfriendly (Deadwood kills in Felwood, 48-50). `coach.TAILORING_TRIGGER_G` 135 -> 40;
+`config/routes/tailoring.yaml` is the new route for the priest, goal skill 230; `leveling.plan` now counts what the
+pieces sell back for (Forever's client prices only) and the dashboard shows the net. Cross-checked with PR 85's
+`wowgold profession Tailoring` (32g net merchant-only, same as ours).
+
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
 gathers, the slope of the last 14 valid days on 114 and on each of the seven houses, listings growth, and a call

@@ -1333,7 +1333,9 @@ function levelingBlock(lp) {
     blocked.length ? h("p", { class: "banner" }, `Blocked until ${name} levels up: `, blocked.map((b, i) => [i ? "; " : "", `past ${b.at} needs ${b.rank} ${lp.profession} at level ${b.level}`]),
       lp.char_level ? ` (${name} is ${lp.char_level}).` : ".", " Until then, level it only with cloth you loot; don't buy materials for steps you can't reach yet.") : null,
     h("p", { class: "lede" }, lp.cost_left > 0
-      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices, less whatever cloth ${name} loots on the way.`]
+      ? [`From ${where} to ${lp.profession} ${g.skill}: about `, money(lp.cost_left), ` of materials at today's prices`,
+        lp.back_left > 0 ? [", about ", money(lp.back_left), " back from selling the pieces to a merchant (net ", money(lp.net_left), ")"] : null,
+        `, less whatever cloth ${name} loots on the way.`]
       : `${who} has the skill for ${g.recipe}.`),
     now.price ? h("p", null, `${g.product} sells for `, money(now.price), ` today and nets about `, money(now.net),
       ` a craft after ${moneyText(g.reagent_cost)} of reagents and the 5% cut, one craft every ${(g.cooldown_hours / 24).toFixed(1)} days`,
