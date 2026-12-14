@@ -97,6 +97,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, late morning: the War Chest is 25g, up to 5g a wager (owner: "lean into the play of wagers")
+- `capital.play_money`: budget 25g, max 5g a wager, 20 open, and the Dec 11 reset's guards as stake rules (no
+  wild-reset long shots, nothing under 5 sales a day, above 1.5x the 7-day median or above craft cost). On the data of
+  Dec 14 the plan stakes 11 of 12 cards, about 13g in all, the largest about 3g. He was told the odds plainly: the
+  paper record (86% of 397 cards won) grades small lots at the card's limit; his realized record is about +1g 14s.
+
 ### Dec 14, late morning: the owner's yes to every pending finding (41), applied
 - Research updates 20261214-0320, -0945, -1257, -1454 and -1514 applied (docs/DECISIONS.md lists what changed):
   the raid unlock's priors now follow Dec 9 as measured, lifecycle drifts slow to a floor, cost push is on, the

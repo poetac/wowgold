@@ -162,10 +162,18 @@ capital:
     # Owner, Nov 28: no real stakes until riding is bought. Every card is still paper-traded on the training
     # dummy, so the record keeps building; the War Chest opens when riding40 is marked done.
     paused_until: riding40
-    budget_gold: 5
-    max_per_bet_gold: 1.0
+    # Owner, Dec 14 ("I want to lean into the play of wagers"; his card: 15g / 3g, then "comfortable wagering even
+    # more", "a fun way to play stock market trader without real consequences"): a 25g pot, up to 5g a wager, up to
+    # 20 open, with the Dec 11 reset's guards as stake rules (arena audit P2). Was 5g / 1g / 10, no guards.
+    budget_gold: 25
+    max_per_bet_gold: 5.0
     max_wild_fraction: 0.25   # at most 25% of play money in "wild" bets
-    max_open_bets: 10
+    max_open_bets: 20
+    guards:                   # a card that fails one is still shown and paper-traded; it only takes no stake
+      no_kinds: [wild-reset]        # long shots on thin books
+      min_daily_sold: 5             # a good with fewer measured sales a day
+      max_entry_over_median: 1.5    # buying above 1.5x the 7-day median lowest listing: into a spike
+      max_entry_over_craft: 1.0     # buying above what its materials cost to make
   # When play money graduates (track record proves the system), these limits take over:
   max_fraction_per_item: 0.25
   max_fraction_event_holds: 0.6

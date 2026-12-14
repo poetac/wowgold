@@ -186,7 +186,7 @@ def test_config_check_and_site_check(tmp_path):
     paths = Paths(repo=repo, data=tmp_path / "d", cache=tmp_path / "c", site_out=tmp_path / "s")
     assert check(paths) == []
     cfg = repo / "config" / "settings.yaml"
-    cfg.write_text(cfg.read_text(encoding="utf-8").replace("budget_gold: 5", "budget_gold: lots"), encoding="utf-8")
+    cfg.write_text(cfg.read_text(encoding="utf-8").replace("budget_gold: 25", "budget_gold: lots"), encoding="utf-8")
     assert any("budget_gold" in e for e in check(paths))
     (repo / "config" / "priors.yaml").write_text("event_types: [unclosed", encoding="utf-8")
     assert any("priors.yaml" in e for e in check(paths))
