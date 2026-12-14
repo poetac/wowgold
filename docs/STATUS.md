@@ -84,6 +84,19 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, morning: round 14, a test frozen before Winter Veil and the cost of the Mac's sleep
+- **Winter Veil (research/studies/2026-12-14-winter-veil-preregistration.md): frozen at 14:46 UTC, a day before the
+  holiday opens.** The priors' moves for Small Egg, Ice Cold Milk and the raid basket against no change and a
+  no-Winter-Veil engine, on all seven Normal houses, base Dec 10-13, windows Dec 16-19 and Dec 22-26 deciding, with
+  an analyst's column beside it. Score once on or after Jan 7, 2027 (`winter_veil_test.py --score`; a scheduled
+  session does it). Seen while freezing: `winter_veil_cooking`'s run-up is 0 in config/priors.yaml, so Small Egg's
+  move comes from the holiday tag alone; left as it is, for the test to judge.
+- **Collection gaps (research/studies/2026-12-14-collection-gaps.md): prices are fine, sales are not.** A gappy
+  day's `min_med` is off about 3% (bias +0.4%), an eighth of a normal day's move; the cards' 18-hour valid-day rule
+  drops more truth than it saves (dropping a gappy day moves a 3-day window 12-15%, keeping it under 1%). A night
+  gap over 6 hours makes sales per day read 9-14% high; one or two collection runs inside the night fix most of it.
+  Three findings for his decision, no code changed.
+
 ### Dec 14, morning: round 13, two engines tested, two decisions in (owner's yes on the record and the wagers)
 - **His two answers** (docs/DECISIONS.md): `RECORD_RULES = "v3"` with weekly factory cards from the period of Jan 11
   (a scheduled session each Tuesday from Jan 12; factory.yaml lost the herbs before any card), and
