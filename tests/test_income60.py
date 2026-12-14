@@ -153,3 +153,14 @@ def test_coach_page_has_the_section(tmp_path):
     text = coach.render(r)
     assert "## Income at 60" in text and "Epic mount (900g)" in text and "| mount date |" in text
     assert r["cases"][2]["name"].startswith("the income plan")
+
+
+def test_sixty_from_his_stated_hours():
+    pytest.importorskip("wowgold.xp")          # the level meter's XP count (it lands with the leveling work)
+    from wowgold import xp
+
+    eta = income60.xp_eta(46, 0.5, date(2026, 12, 14), [30, 40])
+    hours = xp.hours_left(46, 0.5)
+    assert eta["high"] == date(2026, 12, 14) + __import__("datetime").timedelta(days=-(-hours // (40 / 7)))
+    assert eta["high"] <= eta["mid"] <= eta["low"]
+    assert income60.xp_eta(46, 0.5, date(2026, 12, 14), None) is None

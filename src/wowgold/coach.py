@@ -370,7 +370,7 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     inc_path = Path(config_dir) / "income60.yaml"
     if inc_path.exists():
         r["income60"] = income60.build(income60.load(inc_path), px, store.load_items_meta(), primary, day, r,
-                                       store=store, as_of=as_of, lvl_points=lvl)
+                                       store=store, as_of=as_of, lvl_points=lvl, settings=settings)
     at60 = ({"name": "the income plan at 60 (mid week)", "per_day": r["income60"]["plan_mid"]["total"] / 7}
             if r["income60"] else {"name": "assumed at 60", "per_day": AT60_INCOME_G * C})
     r["cases"] = [

@@ -12,10 +12,11 @@
 # Grades as in research/coach-2026-12-14: A Blizzard, B Wowhead / wiki / major guide sites, C player reports and
 # gold-seller guides (numbers from drop math), D our own estimate.
 
-# What a week at 60 looks like for him, before his own hours are measured. Hours a week are an assumption: he plans
-# 30-40 hours this week while leveling (owner, Dec 14); at 60 the plan shows 10, 20 and 30.
+# What a week at 60 looks like for him, before his own hours are measured. Owner, Dec 14: "im expecting to play
+# about 30-40 hours this week", with plenty of free time in the weeks after. The mid case is 30 hours at 60; the grid
+# also shows a quieter 15 and the top of his range, 40.
 week:
-  hours: [10, 20, 30]          # low / mid / high case
+  hours: [15, 30, 40]          # low / mid / high case
   raid_nights: 2               # Holy, two nights a week (config/shopping.yaml prices the kit for two nights)
   raid_night_hours: 3
   fun_only: true               # fill the rest with fun sources only (dungeons); `farm` sources are the fallback

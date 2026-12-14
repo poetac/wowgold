@@ -77,10 +77,11 @@ hour once the addon update syncs.
 week. On Dec 12 prices: Mooncloth about 64g a week once a tailor, the weekly In Demand satchel about 20g, leftover
 55-60 quests 9g/h, dungeons as the healer 6.6g/h (1.6-18, grade C/D), raids a sink (kit 30g/week), battlegrounds,
 crates and Favor no gold; Enchanting adds about 1g a run (a disenchanted green about equals its vendor price). Mid
-case: 60 by Dec 30, the Tailoring switch Dec 21, **the mount Jan 30, 2027** at 20 h a week (Jan 8 high to May 3 low);
-without Tailoring Feb 20; farming solo as Shadow instead of dungeons Jan 8. His loot log replaces the dungeon estimate
-after five level-60 runs (needs the addon update). The coach's "assumed at 60" row (20g/day) now reads the plan's mid
-week. `owner.professions` in settings still lists Herbalism (tests read it); the synced professions win.
+case at his stated 30 h a week, with 60 counted in XP (PR 80's meter, Dec 23-25): **the mount Jan 17, 2027** (Jan 3
+high to Mar 28 low), about 214g a week net of the kit; without Tailoring Jan 23; farming solo as Shadow instead of
+dungeons Dec 30. Before PR 80 lands, 60 comes from his level pace (mount Jan 21). His loot log replaces the dungeon
+estimate after five level-60 runs (needs the addon update). The coach's "assumed at 60" row (20g/day) now reads the
+plan's mid week. `owner.professions` in settings still lists Herbalism (tests read it); the synced professions win.
 
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he

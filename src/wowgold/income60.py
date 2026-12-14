@@ -19,8 +19,9 @@ Method (stated so the page can be read without this file):
   60 at his own level pace, then the week's plan a day at a time; the raid kit is paid every raid Tuesday from the
   shopping list's date once he is 60; the Tailoring switch is paid the first day he has its gold and its level, and
   the Mooncloth casts start then. The quest pool is added once at 60 (what its hours pay over the dungeon rate).
-  low / mid / high take the low / mid / high value of every number, his 21 / 7 / 3-day level pace and his 21 / 7 /
-  7-day saving pace.
+  low / mid / high take the low / mid / high value of every number, his 21 / 7 / 7-day saving pace, and the day he
+  reaches 60: counted in XP at the fewest / middle / most of his stated hours a week (`capital.goals.leveling.
+  hours_week`, wowgold.xp) when those are there, else his 21 / 7 / 3-day level pace.
 - His own log replaces the estimates (`measured`): once his loot log holds `min_runs` level-60 runs in a dungeon zone
   (runs split at `run_gap_minutes`), the dungeon's mid becomes his own gold an hour (coin plus every looted item at
   the same prices), and low and high keep their ratio to the mid. His quest log's gold a quest at 60 is shown beside
@@ -313,8 +314,26 @@ def _has(chars: list[dict], need: dict) -> bool:
     return all(isinstance(have.get(p), (int, float)) and have[p] >= v for p, v in need.items())
 
 
+def xp_eta(level: int | None, frac: float, start: date | None, hours_week, table: dict | None = None) -> dict | None:
+    """{low, mid, high}: the days he reaches 60 playing the fewest, the middle and the most of his stated hours a
+    week, counted in XP (wowgold.xp, the level meter's own count). None when xp.py or the hours are missing."""
+    try:
+        from . import xp
+    except ImportError:
+        return None
+    hw = [float(x) for x in (hours_week if isinstance(hours_week, (list, tuple)) else [hours_week])
+          if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0]
+    if level is None or start is None or not hw:
+        return None
+    hours = xp.hours_left(int(level), frac, table=table)
+    lo, hi = min(hw), max(hw)
+    when = {name: start + timedelta(days=math.ceil(hours / (h / 7))) for name, h in
+            (("low", lo), ("mid", (lo + hi) / 2), ("high", hi))}
+    return {**when, "hours": hours, "hours_week": [lo, hi]}
+
+
 def build(cfg: dict, prices, meta: dict, house: int, day: str | None, coach_r: dict, store=None,
-          as_of: date | None = None, lvl_points: list | None = None) -> dict:
+          as_of: date | None = None, lvl_points: list | None = None, settings=None) -> dict:
     """Everything the page's "Income at 60" section says. `coach_r` is coach.build's result (gold, paces, level, kit)."""
     from . import coach
 
@@ -351,6 +370,14 @@ def build(cfg: dict, prices, meta: dict, house: int, day: str | None, coach_r: d
         else:
             etas[w] = None
     r["eta60"] = {"low": etas[21], "mid": etas[7], "high": etas[3] or etas[7]}
+    r["eta60_from"] = "his level pace (21, 7 and 3 days)"
+    lv = settings.get("capital.goals.leveling", {}) if settings is not None else {}
+    lv = lv if isinstance(lv, dict) else {}
+    by_xp = xp_eta(level, 0.5 if (level or 0) < 60 else 0.0, as_of or start, lv.get("hours_week"), lv.get("xp_hour"))
+    if by_xp and (level or 0) < 60:
+        r["eta60"] = {k: by_xp[k] for k in CASES}
+        r["eta60_from"] = (f"his stated {by_xp['hours_week'][0]:.0f}-{by_xp['hours_week'][1]:.0f} hours a week, "
+                           f"about {by_xp['hours']:.0f} hours of XP left")
     pace = coach_r.get("pace") or {}
     saves = {"low": (pace.get(21) or {}).get("per_day"), "mid": (pace.get(7) or {}).get("per_day"),
              "high": (pace.get(7) or {}).get("per_day")}
@@ -403,7 +430,8 @@ def lines(r: dict) -> list[str]:
     h = r["hours"]
     a(f"- **Epic mount ({goal:,.0f}g): {_d(mid)}** at the mid case, {_d(hi)} (high) to {_d(lo)} (low), all at "
       f"{h[1]:.0f} hours a week at 60 (the grid below has {h[0]:.0f} and {h[2]:.0f}). "
-      f"60 by {_d(r['eta60']['mid'])} at his 7-day level pace ({_d(r['eta60']['high'])} to {_d(r['eta60']['low'])}).")
+      f"60 by {_d(r['eta60']['mid'])} ({_d(r['eta60']['high'])} to {_d(r['eta60']['low'])}), from "
+      f"{r.get('eta60_from') or 'his level pace'}.")
     sw = r["case"]["mid"].get("switch")
     if r["tailor"]:
         a("- Tailoring is on the main: the Mooncloth casts are in every week.")
