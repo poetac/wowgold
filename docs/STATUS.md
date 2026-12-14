@@ -65,6 +65,14 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       README rule 16), which measures the coach's weekly sell-or-hold calls and first speaks about late May 2027 if it
       starts Jan 11; the quarter-to-year cards stay graded one by one, their record NOT YET for years. A yes also
       needs a weekly run inside Tuesday 10:00 to Wednesday 22:00 UTC (not scheduled yet).
+- [ ] **A research update between Jan 1 and Jan 7** (any session: "run a research update"): the event finder reads the
+      Dec 9 raids once Dec 31's data close, and the hourly tree drops the unlock's first hours after about Jan 7.
+      The Dec 11 hotfix is not on the calendar yet (the shock finder proposes it): without it, that step folds into
+      the raids' decay.
+- [ ] **The side game** (`research/studies/2026-12-15-arena-audit.md`): the War Chest has staked nothing since Dec 12
+      because purchases with no placed card (the Dec 13 feathers) are linked to cards. Proposal: link only a card he
+      placed, then add the reset's guards (no thin goods, nothing over craft cost, nothing into a spike) to the stake
+      code. Both need his yes.
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
 
@@ -75,6 +83,14 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 15, morning: the side game audited
+`research/studies/2026-12-15-arena-audit.md`: the War Chest reopened Dec 12 with 5g and has staked nothing: 5g 31s
+is counted "in wagers", 70% of it feathers bought Dec 13 with no card placed (auto-linked within 72 hours, at 13-46%
+over the card's limit). Since riding: +1s 98c realized (7 Mageweave). The paper record (71% hit) grades cards at
+their limits, not his fills. The Arena honestly says "Not yet" (season 1 had no trial cells; first judged season Dec
+17). Fixed: a sale mail's deposit refund was counted as wager profit. None of the reset's guards is in the stake
+code yet (proposals P1-P4).
 
 ### Dec 15: when can the record say something? (the red team's R19 and P6)
 - **Re-simulated with the clustering as coded** (`research/studies/2026-12-15-record-grid.md`,
