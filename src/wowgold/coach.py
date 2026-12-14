@@ -450,14 +450,18 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         cal, r["events"] = None, None
 
     # 5. sell or hold (after the calendar: the study's exception reads its raid openings) ---------------------------
-    r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [])
+    profs = [n for c in r.get("chars") or [] for n, *_ in c["profs"]] or None
+    r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [], profs)
 
     r["callouts"] = callouts(r)
     return r
 
 
-def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list) -> dict:
-    """hold_sell.assess on the seven Normal houses, the raid goods read from the universe tags (RAID_TAGS)."""
+def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list,
+                 profs: list[str] | None = None) -> dict:
+    """hold_sell.assess on the seven Normal houses, the raid goods read from the universe tags (RAID_TAGS), for the
+    groups a profession of his still gathers (profs: the synced professions; None keeps every group)."""
+    goods, dropped = hold_sell.goods_for(profs)
     meta = store.load_items_meta()
     raid: set[int] = set()
     try:
@@ -469,7 +473,7 @@ def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, even
         pass
     houses = [primary] + [h for h in hold_sell.HOUSES if h != primary]
     daily = {h: store.load_daily(h, months=3) for h in houses}
-    return hold_sell.assess(daily, meta, as_of, primary, events, raid)
+    return {**hold_sell.assess(daily, meta, as_of, primary, events, raid, goods=goods), "dropped": dropped}
 
 
 def read_cards(pdir: Path, as_of: date) -> tuple[list[dict], int]:
