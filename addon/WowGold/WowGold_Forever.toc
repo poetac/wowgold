@@ -2,7 +2,7 @@
 ## Title: |cffc9a227Goblin Ledger|r
 ## Notes: Your goblin bookkeeper. The ledger (/gl, the minimap coin or a key) with today's quests, wagers and their odds, merchant flips, your bags, the Gurubashi Arena and scout reports; a panel beside the auction house. Reads and logs only; Auctionator does the AH work.
 ## Author: poetac
-## Version: 0.5.0
+## Version: 0.6.0
 ## SavedVariables: WowGoldDB
 ## OptionalDeps: Auctionator
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01

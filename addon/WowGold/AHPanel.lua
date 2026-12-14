@@ -16,6 +16,7 @@ WG.AHPanel = P
 local NAME, TOAST = "GoblinLedgerAHPanel", "GoblinLedgerToast"
 local WIDTH, HEIGHT = 272, 538
 local FOOT = 86          -- below the list: the status line, the Search flips button and the two small buttons
+local RESTOCK_H = 40     -- the Restock button above them, when a consumables kit has something to buy
 P.TOAST_MIN = 5000      -- a flip worth at least 50s in all...
 P.TOAST_EACH = 2000     -- ...or 20s a unit gets a toast
 P.TOAST_SECONDS = 12
@@ -121,8 +122,8 @@ function P.SearchTerms()
 	for _, b in ipairs((WG.Data().plan or {}).bg or {}) do
 		if b.n and b.n ~= "" and not seen[b.n] then seen[b.n] = true; table.insert(terms, b.n) end
 	end
-	for _, m in ipairs(WG.Consumables and WG.Consumables.Missing() or {}) do
-		if m.n and not seen[m.n] then seen[m.n] = true; table.insert(terms, m.n) end
+	for _, m in ipairs(WG.Consumables and WG.Consumables.Plan().lines or {}) do
+		if m.fits and m.n and not seen[m.n] then seen[m.n] = true; table.insert(terms, m.n) end
 	end
 	if WG.Auctionator() and WG.Merchant then
 		for _, r in ipairs(WG.Merchant.Find()) do
@@ -139,7 +140,10 @@ end
 P.Status = status
 
 local function onAction(a)
-	if a and a.search then
+	if a and a.run then
+		local ok, err = pcall(a.run)
+		if not ok then WG:ReportError("ahpanel", err) end
+	elseif a and a.search then
 		if WG.SearchAH(a.search) then status("Searching: " .. a.search)
 		else status("Auctionator didn't take the search.") end
 	end
@@ -178,6 +182,25 @@ local function build()
 	f.status = W.Text(f, "GameFontDisableSmall", "LEFT")
 	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 72)
 	f.status:SetWidth(WIDTH - 24)
+	-- consumables, top down: each click searches the next line (Consumables.lua); right-click skips it
+	f.restock = W.Button(f, "Restock", WIDTH - 16, 36)
+	f.restock:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, FOOT + 2)
+	if f.restock.RegisterForClicks then f.restock:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+	f.restock:SetScript("OnClick", function(_, button)
+		local C = WG.Consumables
+		local _, msg
+		if button == "RightButton" then _, msg = C.Skip() else _, msg = C.SearchNext() end
+		status(msg)
+		P:Refresh(true)
+	end)
+	f.restock:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Restock")
+		WG.Consumables.ButtonTip(GameTooltip)
+		GameTooltip:Show()
+	end)
+	f.restock:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	-- the flip watch list in one Auctionator search, each item capped at its most worth paying: tall for a thumb
 	f.flips = W.Button(f, "Search flips", WIDTH - 16, 36)
 	f.flips:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 33)
@@ -283,7 +306,22 @@ local function renderNow(keep)
 	end
 	local h = panel:GetHeight()
 	if not h or h <= 0 then h = HEIGHT end
-	panel.list:SetSize(WIDTH - 18, h - 64 - FOOT - 6)
+	local C = WG.Consumables
+	local text, can = "Restock", false
+	if C and #C.Kits() > 0 then text, can = C.ButtonText() end
+	local foot = FOOT
+	if C and #C.Kits() > 0 then
+		foot = FOOT + RESTOCK_H
+		panel.restock:SetText(text)
+		if can and WG.Auctionator() then panel.restock:Enable() else panel.restock:Disable() end
+		panel.restock:Show()
+	else
+		panel.restock:Hide()
+	end
+	panel.inset:ClearAllPoints()
+	panel.inset:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -64)
+	panel.inset:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, foot)
+	panel.list:SetSize(WIDTH - 18, h - 64 - foot - 6)
 	panel.list:SetRows(P.Rows(), keep)
 	if WG.Auctionator() then panel.all:Enable() else panel.all:Disable() end
 	local n = #WG.Flips.Watch()
