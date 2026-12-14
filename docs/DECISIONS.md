@@ -1153,6 +1153,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
 
+## 2026-12-14: the coach lives in the dashboard, as its first tab
+- **Why one place**: he plays 30 to 40 hours this week, reads the project from his phone and a second screen, and was
+  losing track of what it does. The coach page existed only as `wowgold coach` (markdown) and a Discord card.
+- **Inside the dashboard, not beside it**: the dashboard already is a phone app (installable, offline copies, bottom
+  bar) published on every run; a second site would mean a second deploy, a second offline cache and a second link.
+  So the coach is a tab (`#coach`) and the landing page; the Quest Log ("your next 10 minutes") stays as a tab.
+- **One way of doing it**: the tab reads the same build as the markdown and the Discord coach, cut at the markdown's
+  headings, so a new coach section needs no site work. It is a screen on the existing dashboard, not a new module.
+
 ## 2026-12-14: a patch watch for the facts the plans rest on (owner: "keep adding to your scope for the night")
 - **Why.** Forever changed under the plans four times in a week (Dec 8 crates, Dec 10 raid nerfs, Dec 11 herb cut,
   Dec 15 healer tuning announced); the weekly research update read them days late.

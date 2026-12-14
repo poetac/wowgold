@@ -165,6 +165,18 @@ def _fixture_site(dst: Path, stale: bool) -> None:
          "turnover_day": 375000, "chg_7d": -0.02}])})
     for name in ("calendar", "research", "lab", "reagents"):
         site.write_json(d / f"{name}.json", {})
+    site.write_json(d / "coach.json", {
+        "as_of": now.date().isoformat(), "price_day": now.date().isoformat(), "synced": None,
+        "todo": [{"key": "coach:train:46", "kind": "train", "title": "Level 46: train your healing ranks",
+                  "text": "**Do:** train Greater Heal 2 (1g 70s).\nCan wait: Smite 7."}],
+        "calls": ["Rugged Leather falls 10%+ a week: sell it each day you log in."],
+        "glance": [{"id": "gold", "label": "Gold", "value": "25.1g", "sub": "+9.3g a day this week"}],
+        "sections": [
+            {"id": "sell-or-hold", "title": "Sell or hold (house 114)", "group": "do",
+             "md": "- **Sell each day you log in**: Rugged Leather 14s <img src=x onerror=alert(1)>.\n  (a note)"},
+            {"id": "goals", "title": "Goals", "group": "goals", "md": "| income | no raid |\n|---|---|\n| 7-day | Mar 29 |"},
+            {"id": "next-90-days", "title": "Next 90 days", "group": "more", "md": "- Dec 15: Feast of Winter Veil"}],
+        "footnote": "Prices: daily median."})
 
 
 @pytest.fixture
@@ -188,7 +200,7 @@ class _Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-PAGES = ["today", "bets", "holdings", "crafting", "market", "arena", "research", "calendar", "status", "item/14047",
+PAGES = ["coach", "coach/goals", "today", "bets", "holdings", "crafting", "market", "arena", "research", "calendar", "status", "item/14047",
          "shopping"]
 
 
@@ -212,6 +224,7 @@ def test_every_page_renders_without_errors(served, stale):
     assert out["desk:bets"]["h1"].startswith("1 wager of yours open")
     assert out["phone:item/14047"]["h1"] == "Runecloth"              # no chart file: the market row stands in
     assert out["phone:shopping"]["h1"] == "Shopping lists"
+    assert out["phone:coach"]["h1"] == "Coach: do next" == out["desk:coach/goals"]["h1"]
     for key in ("phone:today", "desk:today", "phone:shopping", "desk:shopping"):   # every number the list shows is a number
         assert not out[key]["bad"], (key, out[key]["bad"])
     assert not any(r["offline"] for r in out.values())               # online: no offline bar
