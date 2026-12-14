@@ -66,6 +66,10 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
       cheap" (Dec 5): two nights as Holy, core and extras, Greater Fire Protection Potion for Onyxia. A changed
       quantity goes there (or tell a session).
+- [ ] **His reputations and Favor** (or the addon update, which syncs them): Undercity, Durotar Supply and Logistics,
+      The Watchers, Guardians of Hyjal, Barkskin Burrow (standing and number, every header open), Merchant's Favor,
+      which of Shipping Label / You're Hired! / Special Deliveries are done, Diplomat and Performance Bonus ranks
+      (`research/coach-2026-12-14/reputation-plan.md`, "What to read off").
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
 - [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
@@ -361,6 +365,15 @@ and the addon say "about Dec 24 at 35 hours a week", the 30-40 range (Dec 22-25)
 beside it. Route, dungeons as a healer and the chains to start (Onyxia at 55): his doc "Level 46 to 60: route and
 date" and docs/notes/leveling-46-60-2026-12-14.md; facts in research/history/forever.md. He dropped Herbalism for
 Enchanting: `owner.professions` is for the professions thread.
+
+### Dec 14, night: reputations and Merchant's Favor (owner: "tool buildout, scope expansion")
+`wowgold favor` and a coach section price the trade faction from the data (`src/wowgold/favor.py`,
+`config/trade_factions.yaml`); the plan is `research/coach-2026-12-14/reputation-plan.md`. Since Dec 8: crates pay
+Favor only; three one-time quests plus 3 writs reach Honored with Durotar Supply; writs and their items trade on the
+AH (no profession needed), about 20-30c a point of rep. His bank holds 2 Expert Textiles crates and the leather to
+fill four: Honored for about 1.6g cash and about 175 Favor (Wicked Smoothie 90, then Necklace Healing Power 120 at
+Enchanting 210). Undercity's Wool/Silk/Mageweave donations: 1,050 rep for 5.4g. Favor comes from the 0.4.0 character sheet.
+The Discord coach calls it out once ("Honored with Durotar Supply is cheap") and again when synced Favor buys a recipe.
 
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
