@@ -1,0 +1,169 @@
+# Enchanting on WoW Forever: every recipe a leveling path can use, for `wowgold profession` (src/wowgold/profpath.py).
+#
+# Sources (read 2026-12-14):
+# - Skill colours (orange, yellow, green, grey), learn source, trainer fees and reagents: timesaver.gg's Forever
+#   Enchanting page, which credits wow.gg (CC BY 4.0) for skill levels and sources and checks every trainer recipe
+#   against Blizzard's Forever game data. https://timesaver.gg/tools/wow-forever/professions/enchanting
+# - The rod each recipe needs (Tools): Wowhead's Forever spell tooltips (nether.wowhead.com/forever/tooltip/spell/N).
+#   A recipe marked `tool_guess` had no spell id there; its rod is a guess from its neighbours.
+# - Pattern prices for vendor recipes: the Formula item's merchant price in static/items.jsonl (Blizzard's API).
+# Reagents are checked against our own Forever recipe table (static/recipes.jsonl) by tests/test_profpath.py.
+#
+# Left out: Enchant Bracer - Agility (timesaver lists 190 / 1 Vision Dust, Blizzard's Forever recipe table lists 2 Nexus
+# Crystal + Illusion Dust: the two disagree and no source is known).
+# Not covered: raid and dungeon drops at 300 (no leveling value), Alliance-only vendors (kept with `faction:
+# alliance` so the tool can still show them to an Alliance player).
+profession: Enchanting
+cap: 300
+sources:
+  - https://timesaver.gg/tools/wow-forever/professions/enchanting
+  - https://www.wowhead.com/forever/spell=13501 (tools, one per recipe)
+
+# Ranks: train at `at` skill, raise the cap to `cap`, need character `level`. Fees from timesaver.gg (Forever).
+ranks:
+  - {name: Apprentice, at: 1, cap: 75, level: 5, fee: 10}
+  - {name: Journeyman, at: 50, cap: 150, level: 10, fee: 500}
+  - {name: Expert, at: 125, cap: 225, level: 20, fee: 5000}
+  - {name: Artisan, at: 200, cap: 300, level: 35, fee: 50000}
+
+# Trainers. A trainer teaches every trainer recipe whose learn skill is below its `teaches_to` (assumption: Classic's
+# rule; Annora teaches every rank). `stop` names the trip a recipe or a rank costs.
+trainers:
+  horde:
+    - {teaches_to: 75, stop: Undercity, who: "Malcomb Wynn, Undercity 62.4 60.8 (also Vance Undergloom, Tirisfal 61.8 51.6; Jhag, Orgrimmar)"}
+    - {teaches_to: 150, stop: Undercity, who: "Lavinia Crowe, Undercity 62.4 61.6 (also Godan, Orgrimmar; Teg Dawnstrider, Thunder Bluff)"}
+    - {teaches_to: 225, stop: Sun Rock Retreat, who: "Hgarth, Stonetalon Mountains 49.2 57.1 (Sun Rock Retreat)"}
+    - {teaches_to: 300, stop: Uldaman, who: "Annora, Uldaman 66.0 43.0 (inside the dungeon's outer cave, Badlands)"}
+  alliance:
+    - {teaches_to: 75, stop: Stormwind, who: "Betty Quin, Stormwind 53.1 73.8"}
+    - {teaches_to: 150, stop: Stormwind, who: "Lucan Cordell, Stormwind 53.1 74.3"}
+    - {teaches_to: 225, stop: Elwynn Forest, who: "Kitta Firewind, Elwynn Forest 64.9 70.6"}
+    - {teaches_to: 300, stop: Uldaman, who: "Annora, Uldaman 66.0 43.0"}
+
+# Tools: one of each is crafted once (they are recipes below); a recipe that needs one can't be cast without it.
+tools:
+  copper: Runed Copper Rod
+  silver: Runed Silver Rod
+  golden: Runed Golden Rod
+  truesilver: Runed Truesilver Rod
+  arcanite: Runed Arcanite Rod
+
+# Recipes: [name, orange, yellow, green, grey, source, fee (copper), tool, {reagent: qty}, extra]
+# source: trainer | vendor | favor (Merchant's Favor) | drop | unknown. extra (optional): {makes: item, qty: n,
+# where: "...", stop: the trip it costs, faction: horde|alliance, tool_guess: true, pattern: "Formula: ..."}.
+# Learn skill = orange (a recipe listed at 5 is learned at 1). A vendor recipe off the trainer trips is left out
+# unless asked for (`--detour STOP`): the plan prices what each detour would save.
+recipes:
+  - [Runed Copper Rod, 5, 5, 5, 10, trainer, null, null, {Copper Rod: 1, Mote of Magic: 1}, {makes: Runed Copper Rod}]
+  - [Minor Wizard Oil, 5, 30, 30, 65, trainer, null, copper, {Strange Dust: 1, Maple Seed: 1, Empty Vial: 1}, {makes: Minor Wizard Oil}]
+  - [Mote of Magic, 10, 10, 10, 15, trainer, null, copper, {Strange Dust: 1}, {makes: Mote of Magic, qty: 3}]
+  - [Novice's Practice Wand, 10, 10, 10, 15, trainer, null, copper, {Simple Wood: 1, Mote of Magic: 1}, {makes: Novice's Practice Wand}]
+  - [Enchant Chest - Inferior Stamina, 15, 70, 90, 110, trainer, 50, copper, {Strange Dust: 1}]
+  - [Enchant Bracer - Inferior Stamina, 20, 20, 22, 25, trainer, null, copper, {Mote of Magic: 1}]
+  - [Enchanted Lute, 20, 20, 22, 25, trainer, 105, null, {Simple Wood: 1, Strange Dust: 1}, {makes: Enchanted Lute}]
+  - [Enchant Chest - Minor Intellect, 20, 80, 100, 120, vendor, 0, copper, {Lesser Magic Essence: 1}, {faction: alliance, where: "Vaean (Darnassus); Tilli Thistlefuzz (Dun Morogh)"}]
+  - [Enchant Bracer - Minor Deflect, 20, 80, 100, 120, trainer, null, copper, {Lesser Magic Essence: 1}]
+  - [Enchant Chest - Minor Absorption, 40, 90, 110, 130, trainer, 100, copper, {Lesser Magic Essence: 1}]
+  - [Enchant Cloak - Minor Resistance, 45, 95, 115, 135, trainer, 100, copper, {Strange Dust: 1, Lesser Magic Essence: 1}]
+  - [Lesser Magic Wand, 10, 75, 95, 115, trainer, 50, copper, {Simple Wood: 1, Lesser Magic Essence: 1}, {makes: Lesser Magic Wand}]
+  - [Enchant Bracer - Minor Stamina, 50, 100, 120, 140, trainer, 250, copper, {Strange Dust: 2}]
+  - [Enchant Bracer - Minor Spirit, 60, 105, 125, 145, drop, 0, copper, {Lesser Magic Essence: 1}]
+  - [Enchant Chest - Lesser Stamina, 60, 105, 125, 145, trainer, 250, copper, {Strange Dust: 1, Lesser Magic Essence: 1}]
+  - [Enchant Bracer - Minor Intellect, 70, 110, 130, 150, drop, 0, copper, {Lesser Magic Essence: 1}, {tool_guess: true}]
+  - [Enchant Bracer - Minor Strength, 80, 115, 135, 155, drop, 0, copper, {Strange Dust: 3}]
+  - [Enchant Chest - Lesser Intellect, 80, 115, 135, 155, vendor, 400, copper, {Lesser Magic Essence: 2}, {faction: horde, where: "Kithas (Orgrimmar); Lilly (Silverpine Forest)", stop: Orgrimmar, pattern: "Formula: Enchant Chest - Lesser Intellect"}]
+  - [Enchant Bracer - Minor Agility, 80, 115, 135, 155, trainer, 400, copper, {Strange Dust: 1, Lesser Magic Essence: 2}]
+  - [Enchant Cloak - Minor Protection, 90, 110, 130, 150, unknown, 0, copper, {Strange Dust: 2}]
+  - [Enchant Bracer - Minor Healing Power, 90, 120, 140, 160, unknown, 0, copper, {Lesser Magic Essence: 2}, {tool_guess: true}]
+  - [Enchant Weapon - Minor Beastslayer, 90, 120, 140, 160, drop, 0, copper, {Strange Dust: 2, Greater Magic Essence: 1}]
+  - [Enchant Weapon - Minor Striking, 90, 120, 140, 160, trainer, 500, copper, {Strange Dust: 1, Lesser Magic Essence: 1, Small Glimmering Shard: 1}]
+  - [Enchant 2H Weapon - Lesser Intellect, 100, 130, 150, 170, vendor, 500, copper, {Lesser Magic Essence: 4}, {faction: horde, where: "Kithas (Orgrimmar)", stop: Orgrimmar, pattern: "Formula: Enchant 2H Weapon - Lesser Intellect"}]
+  - [Enchant 2H Weapon - Minor Impact, 100, 130, 150, 170, trainer, 500, copper, {Strange Dust: 1, Small Glimmering Shard: 1}]
+  - [Enchant Shield - Minor Stamina, 105, 130, 150, 170, trainer, 600, copper, {Lesser Astral Essence: 1, Strange Dust: 1}]
+  - [Greater Magic Wand, 70, 110, 130, 150, trainer, 200, copper, {Simple Wood: 1, Lesser Magic Essence: 2}, {makes: Greater Magic Wand}]
+  - [Enchant 2H Weapon - Lesser Spirit, 110, 135, 155, 175, drop, 0, copper, {Lesser Astral Essence: 1, Strange Dust: 3}]
+  - [Enchant Cloak - Minor Agility, 110, 135, 155, 175, vendor, 0, silver, {Lesser Astral Essence: 1}, {faction: horde, where: "Kulwia (Stonetalon Mountains, Sun Rock Retreat)", stop: Sun Rock Retreat, pattern: "Formula: Enchant Cloak - Minor Agility"}]
+  - [Enchant Shield - Lesser Protection, 115, 140, 160, 180, drop, 0, silver, {Strange Dust: 1, Small Glimmering Shard: 1}]
+  - [Enchant Cloak - Lesser Protection, 115, 140, 160, 180, trainer, 800, copper, {Strange Dust: 3, Small Glimmering Shard: 1}]
+  - [Enchant Bracer - Lesser Spirit, 120, 145, 165, 185, drop, 0, silver, {Lesser Astral Essence: 1}, {tool_guess: true}]
+  - [Enchant Chest - Stamina, 120, 145, 165, 185, trainer, 1000, silver, {Strange Dust: 2, Lesser Astral Essence: 1}]
+  - [Runed Silver Rod, 100, 130, 150, 170, trainer, 1000, null, {Silver Rod: 1, Strange Dust: 3, Lesser Magic Essence: 4, Shadowgem: 1}, {makes: Runed Silver Rod}]
+  - [Enchant Boots - Minor Agility, 125, 150, 170, 190, vendor, 1000, silver, {Strange Dust: 3, Lesser Astral Essence: 1}, {faction: horde, where: "Nata Dawnstrider (Thunder Bluff); Zixil (Hillsbrad, wanders)", stop: Thunder Bluff, pattern: "Formula: Enchant Boots - Minor Agility"}]
+  - [Enchant Boots - Minor Stamina, 125, 150, 170, 190, unknown, 0, silver, {Strange Dust: 4}]
+  - [Enchant Cloak - Lesser Fire Resistance, 125, 150, 170, 190, trainer, 1250, silver, {Fire Oil: 1, Lesser Astral Essence: 1}]
+  - [Mystic Mushroom, 130, 140, 140, 180, favor, 0, silver, {Small Glimmering Shard: 1, Greater Magic Essence: 2, Strange Dust: 5, Red-speckled Mushroom: 1}, {makes: Mystic Mushroom, where: "45 Merchant's Favor"}]
+  - [Polished Driftwood Icon, 130, 140, 140, 180, favor, 0, silver, {Large Glimmering Shard: 1, Greater Magic Essence: 2, Strange Dust: 3, Simple Wood: 1}, {makes: Polished Driftwood Icon, where: "45 Merchant's Favor"}]
+  - [Enchant Bracer - Lesser Stamina, 130, 155, 175, 195, trainer, 1500, silver, {Soul Dust: 1}]
+  - [Enchant Shield - Lesser Spirit, 130, 155, 175, 195, trainer, 1500, silver, {Lesser Astral Essence: 1, Strange Dust: 2}]
+  - [Arcane Salvager, 140, 140, 140, 145, trainer, null, golden, {Vision Dust: 2, Lesser Nether Essence: 1}, {makes: Arcane Salvager}]
+  - [Orb of Mystic Insight, 140, 140, 140, 180, favor, 0, silver, {Small Glimmering Shard: 2, Greater Astral Essence: 2, Strange Dust: 5}, {makes: Orb of Mystic Insight, where: "45 Merchant's Favor"}]
+  - [Orb of Souls, 140, 140, 140, 180, favor, 0, silver, {Small Glimmering Shard: 2, Greater Astral Essence: 2, Soul Dust: 2}, {makes: Orb of Souls, where: "45 Merchant's Favor"}]
+  - [Enchant Bracer - Lesser Agility, 140, 165, 185, 205, vendor, 0, silver, {Lesser Mystic Essence: 1}, {where: "Gorhak (Desolace)", stop: Desolace, tool_guess: true}]
+  - [Enchant Bracer - Lesser Strength, 140, 165, 185, 205, vendor, 2500, silver, {Soul Dust: 1}, {faction: horde, where: "Kulwia (Stonetalon Mountains, Sun Rock Retreat)", stop: Sun Rock Retreat, pattern: "Formula: Enchant Bracer - Lesser Strength"}]
+  - [Enchant Chest - Lesser Absorption, 140, 165, 185, 205, trainer, 2500, silver, {Strange Dust: 1, Lesser Astral Essence: 1, Large Glimmering Shard: 1}]
+  - [Enchant Weapon - Lesser Striking, 140, 165, 185, 205, trainer, 2000, silver, {Soul Dust: 1, Large Glimmering Shard: 1}]
+  - [Enchant 2H Weapon - Lesser Impact, 145, 170, 190, 210, trainer, 2400, silver, {Soul Dust: 1, Large Glimmering Shard: 1}]
+  - [Enchant Chest - Intellect, 145, 170, 190, 210, trainer, 2400, silver, {Greater Astral Essence: 1}]
+  - [Minor Mana Oil, 150, 160, 160, 180, trainer, null, silver, {Soul Dust: 1, Maple Seed: 2, Leaded Vial: 1}, {makes: Minor Mana Oil}]
+  - [Enchant Bracer - Lesser Intellect, 150, 175, 195, 215, trainer, 2500, silver, {Greater Astral Essence: 1}]
+  - [Enchant Chest - Minor Stats, 150, 175, 195, 215, trainer, 2500, silver, {Lesser Astral Essence: 1, Soul Dust: 1, Large Glimmering Shard: 1}]
+  - [Runed Golden Rod, 150, 175, 195, 215, trainer, 2500, null, {Golden Rod: 1, Iridescent Pearl: 1, Greater Astral Essence: 1, Soul Dust: 1}, {makes: Runed Golden Rod}]
+  - [Enchant Cloak - Defense, 155, 175, 195, 215, trainer, 2600, golden, {Small Glowing Shard: 1, Soul Dust: 1}]
+  - [Enchant Shield - Lesser Stamina, 155, 175, 195, 215, trainer, 2600, golden, {Lesser Mystic Essence: 1}]
+  - [Lesser Mystic Wand, 155, 175, 195, 215, trainer, 2600, golden, {Star Wood: 1, Lesser Mystic Essence: 1}, {makes: Lesser Mystic Wand}]
+  - [Enchant Boots - Lesser Agility, 160, 180, 200, 220, trainer, 2800, golden, {Soul Dust: 1}]
+  - [Enchant Chest - Greater Stamina, 160, 180, 200, 220, trainer, 2700, golden, {Soul Dust: 2}]
+  - [Enchant Bracer - Spirit, 165, 185, 205, 225, trainer, 2800, golden, {Lesser Mystic Essence: 1}]
+  - [Enchant Bracer - Lesser Deflection, 170, 190, 210, 230, vendor, 0, golden, {Lesser Mystic Essence: 1, Soul Dust: 1}, {faction: horde, where: "Keena (Arathi Highlands, Hammerfall)", stop: Arathi Highlands, pattern: "Formula: Enchant Bracer - Lesser Deflection"}]
+  - [Enchant Boots - Lesser Stamina, 170, 190, 210, 230, trainer, 2800, golden, {Soul Dust: 2}]
+  - [Enchant Bracer - Stamina, 170, 190, 210, 230, trainer, 2800, golden, {Soul Dust: 3}]
+  - [Enchant Cloak - Fire Resistance, 175, 195, 215, 235, trainer, 3000, golden, {Lesser Mystic Essence: 1, Elemental Fire: 1}]
+  - [Enchant Bracer - Strength, 180, 200, 220, 240, trainer, 3600, golden, {Vision Dust: 1}]
+  - [Enchant Shield - Spirit, 180, 200, 220, 240, trainer, 3200, golden, {Lesser Mystic Essence: 1, Vision Dust: 1}]
+  - [Enchant Chest - Greater Intellect, 185, 205, 225, 245, trainer, 3800, golden, {Lesser Mystic Essence: 1}]
+  - [Twisted Nether Wand, 185, 205, 205, 245, trainer, null, golden, {Lesser Nether Essence: 1, Dream Dust: 1, Star Wood: 1}, {makes: Twisted Nether Wand}]
+  - [Enchant Boots - Lesser Spirit, 190, 210, 230, 250, drop, 0, golden, {Lesser Mystic Essence: 2}]
+  - [Enchant Weapon - Striking, 195, 215, 235, 255, trainer, 4000, golden, {Greater Mystic Essence: 1, Large Glowing Shard: 1}]
+  - [Lesser Wizard Oil, 200, 210, 210, 230, trainer, null, golden, {Vision Dust: 1, Stranglethorn Seed: 2, Leaded Vial: 1}, {makes: Lesser Wizard Oil}]
+  - [Enchant 2H Weapon - Impact, 200, 220, 240, 260, trainer, 4000, golden, {Vision Dust: 2, Large Glowing Shard: 1}]
+  - [Enchant Chest - Lesser Stats, 200, 220, 240, 260, trainer, 4000, golden, {Greater Mystic Essence: 1, Vision Dust: 1, Large Glowing Shard: 1}]
+  - [Runed Truesilver Rod, 200, 220, 240, 260, trainer, 4000, null, {Truesilver Rod: 1, Black Pearl: 1, Greater Mystic Essence: 1, Vision Dust: 1}, {makes: Runed Truesilver Rod}]
+  - [Enchant Bracer - Lesser Healing Power, 205, 225, 245, 265, vendor, 0, truesilver, {Lesser Mystic Essence: 2}, {where: "Gorhak (Desolace); a quest reward on some sources", stop: Desolace, tool_guess: true}]
+  - [Enchant Cloak - Greater Defense, 205, 225, 245, 265, trainer, 4200, truesilver, {Vision Dust: 1}]
+  - [Enchant Cloak - Resistance, 205, 225, 245, 265, trainer, 4200, truesilver, {Lesser Nether Essence: 1}]
+  - [Enchant Necklace - Healing Power, 210, 225, 245, 265, favor, 0, truesilver, {Greater Nether Essence: 3, Large Radiant Shard: 5, Dream Dust: 4, Pyrite: 4, Rosecap: 4}, {where: "120 Merchant's Favor (Beneris, The Barrens)", tool_guess: true}]
+  - [Enchant Shield - Stamina, 210, 230, 250, 270, drop, 0, truesilver, {Vision Dust: 2}]
+  - [Enchant Bracer - Intellect, 210, 230, 250, 270, trainer, 4400, truesilver, {Lesser Nether Essence: 1}]
+  - [Enchant Gloves - Agility, 210, 230, 250, 270, trainer, 4400, truesilver, {Vision Dust: 1}]
+  - [Enchant Boots - Stamina, 215, 235, 255, 275, trainer, 4600, truesilver, {Vision Dust: 2}]
+  - [Dreambough Wand, 215, 235, 235, 275, trainer, null, truesilver, {Lesser Nether Essence: 2, Vision Dust: 1, Star Wood: 1}, {makes: Dreambough Wand}]
+  - [Enchant Bracer - Greater Spirit, 220, 240, 260, 280, drop, 0, truesilver, {Lesser Nether Essence: 1, Vision Dust: 1}]
+  - [Enchant Chest - Superior Stamina, 220, 240, 260, 280, trainer, 4800, truesilver, {Vision Dust: 3}]
+  - [Enchant Cloak - Lesser Agility, 225, 245, 265, 285, drop, 0, truesilver, {Lesser Nether Essence: 1}]
+  - [Enchant Boots - Minor Speed, 225, 245, 265, 285, trainer, 5000, truesilver, {Small Radiant Shard: 1, Aquamarine: 1, Lesser Nether Essence: 1}]
+  - [Enchant Gloves - Strength, 225, 245, 265, 285, trainer, 5000, truesilver, {Lesser Nether Essence: 1, Vision Dust: 2}]
+  - [Enchant Chest - Superior Intellect, 230, 250, 270, 290, trainer, 5400, truesilver, {Greater Nether Essence: 1}]
+  - [Enchant Shield - Greater Spirit, 230, 250, 270, 290, trainer, 5400, truesilver, {Lesser Nether Essence: 2, Dream Dust: 1}]
+  - [Enchant Bracer - Deflection, 235, 255, 275, 295, vendor, 5800, truesilver, {Lesser Nether Essence: 2, Dream Dust: 1}, {faction: horde, where: "Banalash (Swamp of Sorrows, Stonard)", stop: Swamp of Sorrows, pattern: "Formula: Enchant Bracer - Deflection"}]
+  - [Enchant Boots - Agility, 235, 255, 275, 295, trainer, 5800, truesilver, {Greater Nether Essence: 1}]
+  - [Enchant 2H Weapon - Greater Impact, 240, 260, 280, 300, trainer, 6200, truesilver, {Large Radiant Shard: 1, Dream Dust: 1}]
+  - [Enchant Bracer - Greater Strength, 240, 260, 280, 300, trainer, 6200, truesilver, {Dream Dust: 1, Lesser Nether Essence: 2}]
+  - [Enchant Bracer - Greater Stamina, 245, 265, 285, 305, drop, 0, truesilver, {Dream Dust: 3}]
+  - [Enchant Chest - Stats, 245, 265, 285, 305, trainer, 6200, truesilver, {Large Radiant Shard: 1, Dream Dust: 1, Greater Nether Essence: 1}]
+  - [Enchant Weapon - Greater Striking, 245, 265, 285, 305, trainer, 6200, truesilver, {Large Radiant Shard: 1, Greater Nether Essence: 1}]
+  - [Lesser Eternal Wand, 245, 265, 265, 305, trainer, null, truesilver, {Lesser Eternal Essence: 1, Dream Dust: 1, Star Wood: 1}, {makes: Lesser Eternal Wand}]
+  - [Enchanted Leather, 250, 250, 255, 260, trainer, 10000, truesilver, {Rugged Leather: 1, Lesser Eternal Essence: 1}, {makes: Enchanted Leather}]
+  - [Enchanted Thorium Bar, 250, 250, 255, 260, trainer, 10000, truesilver, {Thorium Bar: 1, Dream Dust: 3}, {makes: Enchanted Thorium Bar}]
+  - [Lesser Mana Oil, 250, 260, 260, 280, trainer, null, truesilver, {Dream Dust: 1, Purple Lotus: 1, Crystal Vial: 1}, {makes: Lesser Mana Oil}]
+  - [Enchant Gloves - Minor Haste, 250, 270, 290, 310, trainer, 6500, truesilver, {Large Radiant Shard: 1, Wildvine: 1}]
+  - [Enchant Gloves - Riding Skill, 250, 270, 290, 310, drop, 0, truesilver, {Large Radiant Shard: 1, Dream Dust: 2}]
+  - [Enchant Bracer - Greater Intellect, 255, 275, 295, 315, drop, 0, truesilver, {Lesser Eternal Essence: 2}, {tool_guess: true}]
+  - [Enchant Boots - Greater Stamina, 260, 280, 300, 320, drop, 0, truesilver, {Dream Dust: 6}, {tool_guess: true}]
+  - [Enchant Shield - Greater Stamina, 265, 285, 305, 325, vendor, 12000, truesilver, {Dream Dust: 6}, {faction: horde, where: "Daniel Bartlett (Tirisfal Glades, Undercity road)", stop: Undercity, pattern: "Formula: Enchant Shield - Greater Stamina"}]
+  - [Smoking Heart of the Mountain, 265, 285, 285, 325, trainer, null, null, {Blood of the Mountain: 1, Essence of Fire: 1, Small Brilliant Shard: 3}, {makes: Smoking Heart of the Mountain}]
+  - [Greater Eternal Wand, 275, 285, 285, 305, trainer, null, truesilver, {Greater Eternal Essence: 2, Illusion Dust: 1, Star Wood: 1}, {makes: Greater Eternal Wand}]
+  - [Wizard Oil, 275, 285, 285, 305, trainer, null, truesilver, {Illusion Dust: 3, Firebloom: 2, Crystal Vial: 1}, {makes: Wizard Oil}]
+  - [Enchant Chest - Major Stamina, 275, 295, 315, 335, vendor, 16000, truesilver, {Illusion Dust: 6, Small Brilliant Shard: 1}, {where: "Qia (Everlook, Winterspring)", stop: Winterspring, pattern: "Formula: Enchant Chest - Major Stamina", tool_guess: true}]
+  - [Enchant Cloak - Superior Defense, 285, 305, 325, 345, vendor, 20000, truesilver, {Illusion Dust: 8}, {where: "Lorelae Wintersong (Moonglade)", stop: Moonglade, pattern: "Formula: Enchant Cloak - Superior Defense", tool_guess: true}]
+  - [Enchant Bracer - Mana Regeneration, 290, 310, 330, 350, vendor, 28250, arcanite, {Illusion Dust: 16, Greater Eternal Essence: 4, Essence of Water: 2}, {where: "Argent Dawn quartermasters (Honored)", stop: Eastern Plaguelands, tool_guess: true}]
+  - [Runed Arcanite Rod, 290, 310, 310, 350, trainer, null, null, {Arcanite Rod: 1, Golden Pearl: 1, Illusion Dust: 10, Greater Eternal Essence: 4, Small Brilliant Shard: 4, Large Brilliant Shard: 2}, {makes: Runed Arcanite Rod}]
