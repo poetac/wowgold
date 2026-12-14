@@ -153,6 +153,19 @@ def test_a_sold_wager_settles_with_what_it_brought(tmp_path):
     assert [r["item"] for r in ledger.bet_book(bets, VIEW, 0.05, gone, ev, late)] == [6889]
 
 
+def test_a_sale_mails_deposit_refund_is_not_profit(tmp_path):
+    """Audit, Dec 15: an "Auction successful" mail pays the price after the cut AND hands back the listing's deposit
+    (net = gross - cut + deposit). The deposit was his own gold, paid at the post, so a wager's sale brought the net
+    less that deposit. Counted as proceeds, his wagers' realized profit read 15s 69c too high on Dec 14."""
+    sold = [{"c": "Main", "e": "sold", "item": 15997, "key": "s1", "qty": 200, "t": T_SHELLS + 86400, "net": 10050,
+             "cut": 526, "deposit": 50, "invoice": "seller", "name": "Thorium Shells"}]
+    inv = {"chars": {"Main": {"name": "Main", "bags": {"items": {"6889": 80, "15997": 300}}}}}
+    bets, ev = _bets(tmp_path, inv=inv, events=EVENTS + sold)
+    shells = next(b for b in ledger.bet_results(bets, ev) if b["item"] == 15997)
+    assert (shells["sold_qty"], shells["sold_net"]) == (200, 10000)
+    assert shells["realized"] == 10000 - 200 * 46
+
+
 def test_what_he_posted_is_on_the_auction_house_not_lost(tmp_path):
     """Nov 30, 10:26 am: he posted 80 eggs at 4s 49c and 500 shells at 30c. The addon's list of his auctions was read
     when the auction house opened and written again, empty, when it closed, so the next plan said both wagers were

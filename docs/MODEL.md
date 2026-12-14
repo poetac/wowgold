@@ -489,6 +489,17 @@ pass, about 8 s a run on the real store (82,000 points). **How the owner switche
 `config/settings.yaml` (a research update or a hand edit logged in `research/decisions.jsonl`). With `model: v2` the
 shadow stops by itself; `forecast.shadow: off` stops it any time.
 
+**Any engine in the shadow** (Dec 14, 2026; off until the owner sets it). `forecast.shadow` may name `legacy`, `v2`
+or `v3`; a shadow naming the live engine runs nothing, so the setting as it stands (`v2` beside a live `v2`) changes
+no byte of a run. `forecast.shadow: v3` runs forecast v3 (research/studies/2026-12-14-forecast-v3-race.md) beside the
+live v2: it takes the live call's v2 points and replaces their bands (about 1 s a run on the real store), logs to
+`learn/forecasts_v3/` with its own columns and scores into `learn/scores_v3/`. Its calibration is fitted at each run
+on its own scored rows of the last 10 days (`forecast_v3.resolved_from_scores` + `fit_calibration`); before any has
+resolved it uses its prior band, as in the race. `forecast.shadow: legacy` keeps a legacy shadow beside v2 (the
+calibration audit's proposal). `wowgold forecast shadow-report [--model v3] [--days 28] [--json]` prints live
+against shadow on paired rows by horizon: each model's weighted interval score and their ratio (below 1: the shadow
+is better), each one's 10-90 coverage, with 90% ranges from resampling whole forecast days.
+
 **The legacy volatility.** The Dec 2 audit moved `vol_daily` to closed market days (house 114: median 0.158 -> 0.121).
 A volatility needs three closed market days, so in the backtest it never existed and every legacy band fell back to
 0.08: coverage 0.45 / 0.44 / 0.44 / 0.52 instead of 0.67 / 0.61 / 0.55 / 0.53 with the old one, CRPS +0.018 / +0.019 /

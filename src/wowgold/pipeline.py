@@ -83,6 +83,7 @@ class Context:
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
+    fc_shadow_model: str | None = None   # ... and its engine (legacy, v2, v3): the log's namespace learn/forecasts_<model>
     fc_call: dict | None = None      # the forecast step's own arguments and fit: shopping_points asks it again by the day
     war_chest: dict = field(default_factory=dict)
     arena: object = None
@@ -336,13 +337,14 @@ def analyze(ctx: Context) -> None:
         fc_model = str(s.get("forecast.model", "legacy"))
         fc_cross = s.get("forecast.cross_house", "off")
         fc_cross = "off" if fc_cross in (None, False) else str(fc_cross)     # YAML reads a bare off as false
-        # forecast.shadow (default v2): while the live model is legacy, v2 also runs on the same inputs and its points
-        # are only logged and scored (learn/forecasts_v2, learn/scores_v2), so real scores decide the switch
+        # forecast.shadow (default v2): an engine other than the live one (legacy, v2, v3) also runs on the same
+        # inputs and its points are only logged and scored (learn/forecasts_<model>, learn/scores_<model>), so real
+        # scores decide a switch. The shadow naming the live engine runs nothing (v2 beside a live v2: the default)
         fc_shadow = s.get("forecast.shadow", "v2")
         fc_shadow = "off" if fc_shadow in (None, False) else str(fc_shadow)
-        shadow_on = fc_model == "legacy" and fc_shadow == "v2"
+        shadow_model = fc_shadow if fc_shadow in SHADOW_MODELS and fc_shadow != fc_model else None
         others = None
-        if (fc_model == "v2" or shadow_on) and fc_cross == "offset":
+        if (fc_model == "v2" or shadow_model in ("v2", "v3")) and fc_cross == "offset":
             others = forecast_others(store, s, house, days, ctx.now)
         v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
         # one set of arguments for the live call, the shadow and the shopping lists' day-by-day path (shopping_points:
@@ -359,8 +361,9 @@ def analyze(ctx: Context) -> None:
         ctx.fc_call = call
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
-        if shadow_on:
-            shadow_forecast(ctx, kw, drift)
+        if shadow_model:
+            shadow_forecast(ctx, kw, drift, model=shadow_model, fit=call["fit"], store=store,
+                            live=(ctx.fc_summary, ctx.fc_points) if fc_model == "v2" else None)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -710,36 +713,65 @@ def v2_options(raw, health: dict | None = None) -> dict:
         return {}
 
 
-def shadow_forecast(ctx: Context, kw: dict, drift: float) -> None:
-    """forecast.shadow: run forecast v2 on the live forecast's inputs (`kw`: forecast_items' keyword arguments but the
-    model). Its points go to ctx.fc_points_shadow, to be logged and scored only. Never raises: a failure is recorded
-    in ctx.health["forecast_shadow"] and the live forecast stands."""
+SHADOW_MODELS = ("legacy", "v2", "v3")     # what forecast.shadow may name (configcheck accepts these and off)
+
+
+def shadow_forecast(ctx: Context, kw: dict, drift: float, model: str = "v2", fit: dict | None = None,
+                    store=None, live: tuple | None = None) -> None:
+    """forecast.shadow: run the engine `model` on the live forecast's inputs (`kw`: forecast_items' keyword arguments
+    but the model). Its points go to ctx.fc_points_shadow, to be logged and scored only. `fit`: the live call's fit
+    dict, so a v3 shadow beside a live v2 reuses v2's level model instead of fitting it again. A v3 shadow is
+    calibrated on the last days of its own scored rows (`store`'s learn/scores_v3; the prior's band before any has
+    resolved, or without a store). `live`: the live v2 call's (summary, points) on the same `kw`, which a v3 shadow
+    takes as its v2 instead of running v2 again (forecast_items(model="v3") is v2 then forecast_v3.apply: the same
+    points, about 9 s less on the live house). Never raises: a failure is recorded in ctx.health["forecast_shadow"] and the live
+    forecast stands."""
+    ctx.fc_shadow_model = model
     try:
-        _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift, model="v2", **kw)
+        extra, info = {}, {}
+        if model == "v3":
+            from . import forecast_v3
+            cal = None
+            if store is not None:
+                cal = forecast_v3.fit_calibration(
+                    forecast_v3.resolved_from_scores(store.read_monthly("learn/scores_v3", 2)), ctx.now)
+                info["calibration_rows"] = int(cal.n)
+            extra["v3_calib"] = cal
+        if model == "v3" and live is not None and live[0] is not None and live[1] is not None:
+            from . import forecast_v3
+            _, pts = forecast_v3.apply(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, live[0], live[1],
+                                       calib=extra["v3_calib"], recurring=bool(kw.get("recurring", False)))
+        else:
+            if fit is not None and model in ("v2", "v3"):
+                extra["fit"] = fit
+            _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
+                                    model=model, **kw, **extra)
         ctx.fc_points_shadow = pts
-        ctx.health["forecast_shadow"] = {"model": "v2", "points": int(len(pts)) if pts is not None else 0}
+        ctx.health["forecast_shadow"] = {"model": model, "points": int(len(pts)) if pts is not None else 0, **info}
     except Exception as exc:  # noqa: BLE001
         ctx.fc_points_shadow = None
-        ctx.health["forecast_shadow"] = {"model": "v2", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        ctx.health["forecast_shadow"] = {"model": model, "error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
 def learn_shadow(ctx: Context, store, recent: list[dict]) -> None:
-    """forecast.shadow: log the shadow's points once per market day (learn/forecasts_v2), score them like the live
-    ones (learn/scores_v2) and put the paired comparison beside the forecast scorecard (`recent`: the live model's
-    scores of the last 28 days). Nothing when no shadow ran; never raises."""
+    """forecast.shadow: log the shadow's points once per market day (learn/forecasts_<model>), score them like the
+    live ones (learn/scores_<model>) and put the paired comparison beside the forecast scorecard (`recent`: the live
+    model's scores of the last 28 days). Nothing when no shadow ran; never raises."""
     if ctx.fc_points_shadow is None:
         return
     s = ctx.settings
+    model = getattr(ctx, "fc_shadow_model", None) or "v2"
+    ns = f"_{model}"
     try:
         log_forecasts(store, ctx.fc_points_shadow, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
-                      market_day=s.market_day, ns="_v2")
-        sv = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day, ns="_v2")
-        recent_v2 = [r for r in store.read_monthly("learn/scores_v2", 2)
+                      market_day=s.market_day, ns=ns, model=model)
+        sv = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day, ns=ns)
+        recent_sh = [r for r in store.read_monthly(f"learn/scores{ns}", 2)
                      if str(r.get("target", "")) >= (ctx.now - timedelta(days=28)).isoformat()]
-        ctx.forecast_card["shadow"] = shadow_scorecard(recent, recent_v2, market_day=s.market_day)
-        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["scored"] = int(len(sv))
+        ctx.forecast_card["shadow"] = shadow_scorecard(recent, recent_sh, market_day=s.market_day, model=model)
+        ctx.health.setdefault("forecast_shadow", {"model": model})["scored"] = int(len(sv))
     except Exception as exc:  # noqa: BLE001
-        ctx.health.setdefault("forecast_shadow", {"model": "v2"})["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        ctx.health.setdefault("forecast_shadow", {"model": model})["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def learn(ctx: Context) -> None:
@@ -748,7 +780,7 @@ def learn(ctx: Context) -> None:
     s, store = ctx.settings, ctx.store
     with ctx.step("learn"):
         log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
-                      market_day=s.market_day)
+                      market_day=s.market_day, model=(ctx.fc_call or {}).get("model"))
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
         sst = store.read_json("state/scored_until.json", {}) or {}
