@@ -9,6 +9,9 @@ Sections:
      mount date under three income cases (with and without a weekly raid kit), and the Tailoring trigger date.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
+  2b. Healing gear (gear.py, config/gear.yaml, the gear research of Dec 14): the auction house pieces he can wear at
+     his synced level priced today against their 7-day median, what opens in the next five levels, and the healing
+     enchants' reagents priced today against his Enchanting rank.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
      materials over 14 days.
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
@@ -41,7 +44,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import hold_sell, shopping
+from . import gear, hold_sell, shopping
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -361,6 +364,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     full_kit = None if r["kit_core"] is None or r["kit_extra"] is None else r["kit_core"] + r["kit_extra"]
     r["kit_full"] = full_kit
 
+    # 2b. healing gear --------------------------------------------------------------------------------------------
+    r["gear"] = gear_section(px, primary, day, Path(config_dir), r["chars"][0] if r["chars"] else None, r["level"])
+
     # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
     p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
     r["cases"] = [
@@ -416,6 +422,33 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     r["callouts"] = callouts(r)
     return r
+
+
+def gear_section(px: Prices, h: int, day: str | None, config_dir: Path, main: dict | None,
+                 level: int | None) -> dict:
+    """gear.assess for the main: his synced level (the level history when the sync has none) and Enchanting rank."""
+    items, enchants, problems = gear.load(config_dir / "gear.yaml")
+    lvl = (main or {}).get("level") or level
+    rank = next((rk for n, rk, _ in (main or {}).get("profs", []) if n == "Enchanting"), None)
+    try:
+        rank = int(rank) if rank is not None else None
+    except (TypeError, ValueError):
+        rank = None
+    if day:
+        def price(n):
+            return px.price(h, n, day)
+
+        def usual(n):
+            return px.span_median(h, n, day, gear.USUAL_DAYS)
+    else:
+        def price(n):
+            return None
+        usual = price
+    tailor = any(n == "Tailoring" for n, _, _ in (main or {}).get("profs", []))
+    out = gear.assess(items, enchants, lvl, rank, price, usual, tailor=tailor)
+    out["problems"], out["day"], out["house"] = problems, day, h
+    out["planned"] = bool(items)
+    return out
 
 
 def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list) -> dict:
@@ -578,6 +611,15 @@ def render(r: dict) -> str:
                           + f" at the {w}-day pace")
     a(f"- Share of a week's income: {'; '.join(shares) if shares else UNKNOWN}.")
     a("")
+    gr = r.get("gear") or {}
+    if gr.get("planned"):
+        a(f"## Healing gear (level {gr['level'] if gr.get('level') is not None else UNKNOWN}), "
+          f"house {gr['house']}, {gr['day'] or UNKNOWN}")
+        for ln in gear.lines(gr):
+            a(ln)
+        for pb in gr.get("problems") or []:
+            a(f"- config/gear.yaml: {pb}")
+        a("")
     a("## Profession signals")
     if r["moon"] is not None:
         a(f"- Mooncloth cooldown: **{g(r['moon'])}** today (Mooncloth {g(r['moon_price'], 2)} less 5%, "

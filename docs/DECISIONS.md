@@ -1142,3 +1142,19 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   sit above them.
 - **This replaces** the reset's goal 1 (riding, met Dec 12) and its goal 2's "at a pace he enjoys": leveling is now
   the first goal with a date. The Nov 28 decisions stand (long-term edge is the point; mount first, met for riding).
+
+## 2026-12-14: a healing gear list on the coach page (owner's ask, Dec 14 night)
+- **Ask**: the owner, Dec 14 night: spend the night on "research and analysis, tool buildout, scope expansion"; he
+  wants the most healing from his priest in dungeons and raids. The thread's brief: the best healing gear per slot
+  before raiding, the enchants, what to pick up from 46 to 60, a short "get these first" list with costs, and add it
+  to the coach where it fits.
+- **Decision**: the list lives in `config/gear.yaml` (data, with its sources in the header) and the coach page reads
+  it through `gear.py`. It only reads: prices on the primary house, his synced level and Enchanting rank. Nothing is
+  bought, posted or sent to Discord, and no wager comes from it.
+- **Why the coach and not the plan**: gear is a call weeks out (what to buy at which level), the coach's horizon; the
+  daily plan keeps leading with leveling and gold.
+- **The reset's pause on new modules** (Dec 11, to about Jan 11) is lifted for this by the owner's ask the same
+  night; `gear.py` is a section of an existing page, not a new screen or Discord feature.
+- **Stats**: Wowhead's Forever tooltips are the source (the Nov 28 calibration); his own tooltip wins, and a line that
+  reads differently in game is fixed in the file.
+
