@@ -411,7 +411,7 @@ def sha256(path: Path) -> str:
 
 def _commit(repo: Path) -> str:
     try:
-        return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
+        return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8",
                               check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"

@@ -191,7 +191,7 @@ def test_freeze_then_score_once(world):
     store, pdir, path = world
     fz = pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
     assert set(fz["base"]["Mooncloth"]) == {114, 111} and fz["ids"]["Mooncloth"] == 14342
-    assert (pdir / "freeze.sha256").read_text().split() == [pr.sha256(path), path.name]
+    assert (pdir / "freeze.sha256").read_text(encoding="utf-8").split() == [pr.sha256(path), path.name]
     with pytest.raises(pr.CardError, match="already frozen"):
         pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
     with pytest.raises(pr.CardError, match="not before"):
@@ -199,8 +199,8 @@ def test_freeze_then_score_once(world):
     res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
     assert res["per_good"]["Mooncloth"]["y"] == pytest.approx(0.2, abs=0.02)
     assert res["verdict"] == "BEAT" and res["coverage"] == "inside" and not res["data_incidents"]
-    assert json.loads((pdir / "scores" / "P2026-12-test.json").read_text())["line"] == res["line"]
-    assert "score P2026-12-test: BEAT" in (pdir / "LOG.md").read_text()
+    assert json.loads((pdir / "scores" / "P2026-12-test.json").read_text(encoding="utf-8"))["line"] == res["line"]
+    assert "score P2026-12-test: BEAT" in (pdir / "LOG.md").read_text(encoding="utf-8")
     with pytest.raises(pr.CardError, match="scored once"):
         pr.score("P2026-12-test", pdir, store, _utc("2027-01-19T12:00"))
     s = pr.summary(pdir)
@@ -213,16 +213,16 @@ def test_freeze_refuses_after_the_deadline_and_before_the_base_closes(world):
         pr.freeze(path, pdir, store, _utc("2026-12-20T10:00"), Path("."))
     with pytest.raises(pr.CardError, match="still open"):
         pr.freeze(path, pdir, store, _utc("2026-12-14T09:00"), Path("."))
-    assert (pdir / "freeze.sha256").read_text() == ""
+    assert (pdir / "freeze.sha256").read_text(encoding="utf-8") == ""
 
 
 def test_score_refuses_an_edited_card_and_flags_a_rewritten_base(world):
     store, pdir, path = world
     pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
-    path.write_text(path.read_text().replace("q50: 0.15", "q50: 0.2"))
+    path.write_text(path.read_text(encoding="utf-8").replace("q50: 0.15", "q50: 0.2"), encoding="utf-8")
     with pytest.raises(pr.CardError, match="freeze.sha256"):
         pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
-    path.write_text(path.read_text().replace("q50: 0.2", "q50: 0.15"))
+    path.write_text(path.read_text(encoding="utf-8").replace("q50: 0.2", "q50: 0.15"), encoding="utf-8")
     f = store.root / "daily" / "114" / "2026-12.csv"
     d = pd.read_csv(f)
     d.loc[d["item"] == 14342, "min_med"] *= 2
