@@ -20,10 +20,14 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
 6. **The decision line is required.** A card that changes no decision is research and goes to AGENDA.
 7. **Freeze**: `wowgold predict freeze <card>` after the base window closes, before the deadline, and with a lead of
    at least half the horizon. It appends a `frozen:` block (item ids, base values per good and house, the grader's
-   sha256, the git commit, the lead) and the card's sha256 to `freeze.sha256`. Commit both through a PR. The card is
+   sha256, the git commit, the lead) and the card's sha256 to `freeze.sha256`. It refuses while the data branch ends
+   before the base window's last day, and a good with no base value on any house (Dec 14 red team). Commit both through a PR. The card is
    never edited after that; a correction is a new card, and the old one is still scored.
 8. **Score once**: `wowgold predict score <id>` on or after `score_on`. It refuses a card whose file no longer
-   matches `freeze.sha256`, and a card already in `scores/`. There is no `--force`. It recomputes the base window and
+   matches the one line `freeze.sha256` has for it (line ends read as LF), a card already in `scores/`, and a card
+   whose houses' daily rows end before the target window (and its extension) ends: a stale data checkout or a day
+   not closed yet waits, it never VOIDs. A rule added to `validate` after a card's freeze is a note in the score, not
+   a refusal. There is no `--force`. It recomputes the base window and
    reports any difference from the frozen values as a data incident; the frozen values are the ones scored.
 9. **The score** for a good is the weighted interval score (WIS, Bracher et al. 2021) on the log scale:
    (1/3)|y - q50| + (1/15)·IS, IS = (q90 - q10) + 10(q10 - y)⁺ + 10(y - q90)⁺, the backtest's CRPS formula. A card's
@@ -39,11 +43,14 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     √(horizon/7), which gave ±1.2 to ±1.9 in log for quarter-to-year cards: a band so wide that beating it says
     nothing. Until the archive covers the horizon, write the spread by hand (0.4 to 0.6 so far).
 11. **Verdict** against no_change: BEAT (< -0.05), TIE, LOST (> +0.05) or VOID (reason), with the coverage word
-    (below q10, inside, above q90) and the score against the other baselines.
+    (below q10, inside, above q90) and the score against the other baselines. Beside it, `standstill`: the verdict
+    the card would get had every good stayed at its last valid base day (what the forecaster saw at the freeze); a
+    BEAT that standing still also earns is said so in LOG.md (Dec 14 red team: a two-day base on a falling day).
 12. **The record** (`wowgold predict summary`): cards whose target windows overlap and that share a good or a house
     are one cluster ("one window, one vote"). The 90% t-interval on the cluster scores (K - 1 degrees of freedom,
     Ibragimov-Müller) reads SKILL SHOWN (entirely below 0), NO SKILL (entirely above -0.05) or NOT YET; below 16
-    clusters it is always NOT YET. Coverage counts are printed beside their expected 90% ranges (10/80/10%).
+    clusters it is always NOT YET. `pooled` beside it: log(sum of the cards' mean WIS / the same for each baseline),
+    the proper companion (a median of per-card log ratios rewards a band narrower than the forecaster believes). Coverage counts are printed beside their expected 90% ranges (10/80/10%).
 13. **A new grader never overwrites a score.** A change to `predictions.py` changes its hash; a score records both
     the frozen and the current hash. When they disagree on a card, a dated line in `LOG.md` says which stands and why.
 14. **Play calls** (`kind: play_call`, scoring.md section 4): `call` and `default` (his stated habit), one `house`,
