@@ -1,0 +1,34 @@
+# External findings of the gap-aware sales study of Dec 14, 2026 (research/studies/2026-12-14-gap-aware-sales.md,
+# script research/studies/gap_aware_sales.py). Read by `wowgold research run --trigger session --external <this file>`.
+# Every number is measured on Forever's own seven Normal houses: the gap patterns of collection_gaps.py knocked out of
+# the six complete market days (dev Nov 28, 29, Dec 3; held out Dec 4, 5, 11), errors in log against the full day.
+# No patch: the pre-registered test failed, so nothing was added to src/ or config/. Guidance for the owner.
+
+- title: 'Sales per day after a lost night: the cause is the flat x24; a gap-aware rate fixes totals, not single goods (not adopted)'
+  summary: 'A gap over 6 hours is not diffed, so its sales and its hours drop out together. The day''s rate is then the
+    measured hours'' rate spread evenly over 24 hours. It reads high when the lost hours are quiet and low when they are
+    busy (an exact identity for a house total). The quiet hours are 3-9 am Phoenix (0.62-0.81 of an average hour).
+    The evening, 5 pm-1 am, is busy (1.07-1.30). A gap-aware rate counts the lost hours at their share of a day''s
+    sales: flat x (1 - lost/24) / (1 - share of the lost hours), with a profile pooled over the seven houses. Held out,
+    it cut the house total''s error on the real patterns from 4.2% to 1.7%: Dec 13 +11.3% to 0.0%, Dec 1 +13.3% to
+    +0.9%. Night blocks went from 7.5% to 3.6% and afternoon blocks from 14.0% to 5.0%, and every tier''s total lost
+    its bias (busy -3.3% to +0.1%). A single good''s daily count after a lost night is mostly chance (39-50% average
+    error), though. The correction raised slow goods'' error by 1.1 points and mid goods'' by 0.5, which failed the
+    pre-registered no-added-noise rule (H3) for all five variants. So it is not added. Keep the night covered (the
+    night watch and the outside tick): that works for every good. The 7-day windows that the liquidity caps,
+    sell-or-hold and flips read already shrink one lost night''s bias to about 1.5%. Accepting files this as guidance:
+    a future house-level or tier-level daily sales signal should use the factor. Ignoring changes nothing.'
+  evidence:
+    script: research/studies/gap_aware_sales.py
+    house_days: 42
+    identity_max_abs_diff: 3.0e-16
+    night_10pm_9am_share: {sales: 0.412, hours: 0.458}
+    profile_phx_3_to_9am: [0.62, 0.81]
+    held_house_total_mean_abs: {real_flat: 0.042, real_pool: 0.017, night_flat: 0.075, night_pool: 0.036, day_flat: 0.140, day_pool: 0.050}
+    held_pattern_bias: {dec13: [0.113, 0.000], dec01: [0.133, 0.009], dec08: [0.019, -0.010]}
+    held_per_good_mean_abs_flat_pool: {slow: [0.386, 0.398], mid: [0.439, 0.444], busy: [0.502, 0.498], fast: [0.285, 0.272]}
+    held_tier_total_bias_flat_pool: {slow: [-0.031, 0.004], mid: [-0.026, 0.008], busy: [-0.033, 0.001], fast: [-0.039, -0.005]}
+    verdict: {H1: pass, H2: pass, H3: fail, H4: pass, H5: pass}
+  confidence: 0.6
+  impact: low
+  patch: []
