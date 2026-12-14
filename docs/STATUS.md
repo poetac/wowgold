@@ -70,6 +70,24 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, late night: round 8 (owner: "keep going - i want more and deeper and better")
+- **News sweep** (`research/news/2026-12-14-sweep.md`): no Hardcore date (the calendar's Jan 20 stays a guess); the
+  Dec 15 class tuning buffs the Priest too (Power Word: Shield 60% cheaper with Soul Warding, Penance +100%); the
+  raid items rework was due Dec 14 and had not landed by 08:00 UTC; no hotfix after Dec 11.
+- **The Dec 9 raid unlock** (`research/studies/2026-12-14-raid-unlock-event.md`, seven houses): the kit's run-up
+  began about a week out with most of it in the last two days, peaked on the unlock night and was over in about 3.5
+  days; the Dec 11 hotfix took a third of the rise. For Jan 12 (not an unlock): buy the kit weekly, before 5 pm, don't
+  stock. For the next unlock: buy 8 days out, never in the last 3 (about 20g saved per kit-week on Dec 9). Method
+  flaw found: the broad "untagged goods" control rose 15-25% into the unlock and hides a fifth of an event's effect
+  (written up; `find_event_studies` not changed yet).
+- **Research update 20261214-0945** (9 findings, pending the owner): unlock timing (lead 10 days, peak day 0, decay
+  3), healer consumables larger, fire resistance front-run, pre-raid gear falls at an unlock, the herb and crafting
+  tags, two tag drifts, and the two news findings.
+- **The record's rules, simulated** (`research/studies/2026-12-14-record-rules.md`): `RECORD_RULES = "v2"` (a
+  symmetric standstill vote, one cluster per house and freeze day, exclusive verdict words) never shows skill for a
+  no-skill or lucky forecaster and doubles the power of today's rules; implemented, default still `v1`, the owner's
+  choice before Feb 25 (grader f7d00f93; no card's grade changes).
+
 ### Dec 14, night: round 7, deeper (owner: "keep going - i want more and deeper and better")
 - **Gold per minute** (`research/studies/2026-12-14-gold-per-minute.md`): his synced sessions show 285-587 minutes
   logged in a day on Dec 11-13 (Mac only), not ten. Measured: a selling trip 55-110 s/min, questing about 2.5 s/min,

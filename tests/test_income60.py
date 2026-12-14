@@ -152,7 +152,7 @@ def test_coach_page_has_the_section(tmp_path):
     assert r["income60"] is not None
     text = coach.render(r)
     assert "## Income at 60" in text and "Epic mount (900g)" in text and "| mount date |" in text
-    assert r["cases"][2]["name"].startswith("the income plan")
+    assert "the income plan" in r["cases"][2]["name"]   # "his pace, then the income plan at 60 (mid week)"
 
 
 def test_sixty_from_his_stated_hours():
