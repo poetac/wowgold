@@ -1,0 +1,172 @@
+"""The profession path search (profpath.py): skill-up odds, tools, trainer trips, fees, and the Enchanting file."""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from wowgold import profpath as pp
+
+REPO = Path(__file__).resolve().parents[1]
+NOW = datetime(2026, 12, 14, 8, tzinfo=timezone.utc)
+
+
+def test_chance_follows_the_grey_formula_and_matches_a_published_count():
+    r = pp.Recipe("Enchant Chest - Inferior Stamina", 15, 70, 90, 110, "trainer", 50, "copper", {"Strange Dust": 1})
+    assert r.chance(14) == 0 and r.chance(15) == 1 and r.chance(69) == 1
+    assert r.chance(70) == pytest.approx(1.0) and r.chance(90) == pytest.approx(0.5) and r.chance(110) == 0
+    # timesaver.gg's Forever route: 23-87 on this recipe takes 69 crafts
+    assert round(sum(1 / r.chance(s) for s in range(23, 87))) == 69
+    assert pp.Recipe("Rod", 5, 5, 5, 10, "trainer", None, None, {}).learn == 1
+
+
+def _market(prices: dict[str, float], vendor_sell: dict[str, float] | None = None) -> pp.Market:
+    names = sorted(set(prices) | set(vendor_sell or {}))
+    meta = {i + 1: {"name": n, "sell": (vendor_sell or {}).get(n, 0)} for i, n in enumerate(names)}
+    ids = {n: i + 1 for i, n in enumerate(names)}
+    rows = [{"ts": pd.Timestamp(NOW) - pd.Timedelta(hours=h), "item": ids[n], "min": p, "qty": 500, "d25": 400}
+            for n, p in prices.items() for h in (1, 2)]
+    return pp.Market(pd.DataFrame(rows), pd.DataFrame(), meta, {}, NOW)
+
+
+def _prof(recipes, far: bool = True) -> pp.Profession:
+    ranks = [{"name": "Apprentice", "at": 1, "cap": 50, "level": 1, "fee": 10},
+             {"name": "Expert", "at": 40, "cap": 100, "level": 10, "fee": 1000}]
+    trainers = {"horde": [{"teaches_to": 50, "stop": "Home", "who": "a"}]
+                + ([{"teaches_to": 100, "stop": "Far", "who": "b"}] if far else [])}
+    return pp.Profession("Test", 100, ranks, trainers, [("rod", "Rod")], recipes)
+
+
+def test_the_tool_is_made_before_the_recipe_that_needs_it_and_far_recipes_wait_for_a_visit():
+    recipes = [
+        pp.Recipe("Cheap", 1, 30, 40, 50, "trainer", 0, None, {"Dust": 2}),
+        pp.Recipe("Rod", 20, 30, 40, 50, "trainer", 0, None, {"Bar": 1}, makes="Rod"),
+        pp.Recipe("Ruled", 10, 60, 70, 80, "trainer", 0, "rod", {"Dust": 1}),     # cheaper, needs the rod
+        pp.Recipe("Late", 45, 90, 95, 100, "trainer", 0, None, {"Dust": 1}),       # taught at the far stop
+    ]
+    prof = _prof(recipes)
+    m = _market({"Dust": 100, "Bar": 300})
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=100, level=60))
+    assert plan["ok"]
+    names = [s["recipe"] for s in plan["steps"]]
+    assert names.index("Rod") < names.index("Ruled")
+    rod = plan["steps"][names.index("Rod")]
+    assert rod["from"] == 20 and rod["tool"]
+    late = plan["steps"][names.index("Late")]
+    far_visit = plan["visits"]["Far"][0]
+    assert 40 <= far_visit <= 50 and late["from"] >= max(45, far_visit)   # Expert is trained in the window 40-50
+    # the shopping list sums the steps and buys the rod's bar once
+    shop = {r["name"]: r for r in plan["shopping"]}
+    assert shop["Bar"]["buy"] == 1
+
+
+def test_held_goods_come_off_the_list_and_fees_are_counted_once():
+    recipes = [pp.Recipe("A", 1, 20, 30, 40, "trainer", 500, None, {"Dust": 1}),
+               pp.Recipe("B", 15, 40, 45, 50, "trainer", 250, None, {"Dust": 1})]
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    m = _market({"Dust": 100})
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=50), held={"Dust": 10})
+    shop = {r["name"]: r for r in plan["shopping"]}
+    assert shop["Dust"]["have"] == 10 and shop["Dust"]["buy"] == shop["Dust"]["qty"] - 10
+    assert plan["fee_total"] == sum(f["fee"] for f in plan["fees"] if f["fee"])
+    assert plan["total"] == pytest.approx(plan["net_mats"] + plan["fee_total"] + plan["rank_total"])
+
+
+def test_a_fee_that_costs_more_than_it_saves_is_dropped():
+    recipes = [pp.Recipe("Plain", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 2}),
+               pp.Recipe("Pricey", 10, 40, 45, 50, "trainer", 100_000, None, {"Dust": 1})]   # 10g fee
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    plan = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=1, target=50))
+    assert {s["recipe"] for s in plan["steps"]} == {"Plain"}
+
+
+def test_crafts_sold_to_a_merchant_lower_the_cost():
+    recipes = [pp.Recipe("Wand", 1, 40, 45, 50, "trainer", 0, None, {"Wood": 1}, makes="Stick"),
+               pp.Recipe("Enchant", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1})]
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    plan = pp.build_plan(prof, _market({"Wood": 120, "Dust": 100}, {"Stick": 60}), pp.Setup(start=1, target=50))
+    assert {s["recipe"] for s in plan["steps"]} == {"Wand"}      # 120 - 60 = 60 a craft beats 100
+    assert plan["sell_back"] > 0
+
+
+def test_bolts_made_on_the_way_feed_later_steps_before_cloth_is_bought():
+    recipes = [pp.Recipe("Bolt", 1, 30, 35, 40, "trainer", 0, None, {"Cloth": 2}, makes="Bolt"),
+               pp.Recipe("Shirt", 1, 5, 30, 55, "trainer", 0, None, {"Bolt": 1}, makes="Shirt")]
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    m = _market({"Cloth": 100, "Bolt": 1000}, {"Shirt": 10, "Bolt": 5})
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=50))
+    steps = {s["recipe"]: s for s in plan["steps"]}
+    assert "Bolt" in steps and "Shirt" in steps
+    made = steps["Bolt"]["crafts"]
+    shirt = steps["Shirt"]["crafts"]
+    cloth = {r["name"]: r for r in plan["shopping"]}["Cloth"]
+    # the shirts take the bolts made first; only the rest of the bolts come from bought cloth
+    assert cloth["qty"] < 2 * (made + shirt) * 1.3
+    assert steps["Bolt"]["sells"] == 0
+
+
+@pytest.mark.parametrize("name", ["enchanting", "tailoring"])
+def test_the_profession_files_are_consistent(name):
+    prof = pp.load_profession(REPO / "config" / "professions" / f"{name}.yaml")
+    assert len(prof.recipes) > 100
+    names = {r.name for r in prof.recipes}
+    for _, tool in prof.tools:
+        assert tool in names                          # every rod can be made
+    for r in prof.recipes:
+        assert r.orange <= r.yellow <= r.green <= r.grey, r.name
+        assert r.source in {"trainer", "vendor", "favor", "drop", "unknown"}, r.name
+        if r.tool:
+            prof.tool_index(r.tool)                   # raises on an unknown rod
+        assert r.reagents, r.name
+    caps = [int(rk["cap"]) for rk in prof.ranks]
+    assert caps == sorted(caps) and caps[-1] == prof.cap
+    stops = pp.far_stops(prof, "horde")
+    if name == "enchanting":
+        assert [s["stop"] for s in stops] == ["Sun Rock Retreat", "Uldaman"]
+        assert stops[0]["window"] == (125, 150) and stops[1]["window"] == (200, 225)
+    else:
+        assert [s["stop"] for s in stops] == ["Tarren Mill"] and stops[0]["window"] == (200, 225)
+        assert len({r.name for r in prof.recipes}) == len(prof.recipes)
+
+
+@pytest.mark.parametrize("name,allowed", [("enchanting", 0), ("tailoring", 4)])
+def test_reagents_match_our_forever_recipe_table_when_it_is_there(name, allowed):
+    """Where the data branch's Forever recipe table is checked out, the file's reagents match it (Tailoring's four
+    Glacial recipes name Frozen Rune, which our item table lacks)."""
+    data = REPO / "datastore" / "static"
+    if not (data / "recipes.jsonl").exists():
+        pytest.skip("no data branch worktree")
+    import json
+    names: dict[int, str] = {}
+    for line in (data / "items.jsonl").read_text().splitlines():
+        d = json.loads(line)
+        if d.get("name"):
+            names.setdefault(int(d["id"]), d["name"].lower())
+    table = {}
+    for line in (data / "recipes.jsonl").read_text().splitlines():
+        d = json.loads(line)
+        if d.get("profession") == name.title() and d.get("source") != "wow-classic-items":
+            table[d["name"]] = {names.get(i, f"?{i}"): q for i, q in d["reagents"]}
+    prof = pp.load_profession(REPO / "config" / "professions" / f"{name}.yaml")
+    checked, off = 0, []
+    for r in prof.recipes:
+        theirs = table.get(r.name)
+        if theirs is None:
+            continue
+        if {k.lower(): v for k, v in r.reagents.items()} != theirs:
+            off.append(r.name)
+        checked += 1
+    assert checked > 100 and len(off) <= allowed, off
+
+
+def test_money_reads_like_the_game():
+    assert pp.g(203456) == "20g 34s" and pp.g(150) == "1s 50c" and pp.g(4500) == "45s" and pp.g(7) == "7c"
+    assert math.isclose(pp.Z90, 1.2816, abs_tol=1e-3)

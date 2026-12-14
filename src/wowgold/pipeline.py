@@ -21,7 +21,7 @@ import pandas as pd
 from . import anomalies as anomalies_mod
 from . import (alert_feedback, archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, shopping,
                site, wagers)
-from . import own_hours, selling
+from . import coach_discord, own_hours, selling
 from .alerts import Discord
 from .analytics import (JUMP_COLUMNS, RESET_COLUMNS, attach_meta, commodity_ids, index_drift_per_week, intraday_week, market_index,
                         market_view)
@@ -993,6 +993,12 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
         if local.hour >= int(ctx.settings.get("time.daily_brief_local_hour", 7)):
             if disc.daily_brief(plan_mod.discord_brief(ctx.plan, site_url), local.strftime("%Y-%m-%d")):
                 n += 1
+        # the coach (owner, Dec 14: "as active as it can be useful"): its daily card, and hourly callouts on a change
+        try:
+            n += coach_discord.send(disc, ctx.store, ctx.settings, ctx.paths, ctx.now, site_url, inv=ctx.inv or None)
+        except Exception as exc:   # the coach never stops the alerts or the run
+            log.warning("coach discord: %s", type(exc).__name__)
+            ctx.health.setdefault("warnings", []).append(f"coach discord: {type(exc).__name__}")
         # stale data is a problem only for the API collector; Auctionator data is as fresh as the owner's last scan
         # (the addon nudges for a scan at the AH instead)
         for b in ctx.health.get("large_files") or []:
