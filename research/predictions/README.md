@@ -65,8 +65,10 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
     a band narrower than the forecaster believes). Coverage counts are printed beside their expected 90% ranges
     (10/80/10%). These four changes (Dec 14 red team, R3, R6, R8, R10) were made before any card was scored; by the
     new cluster rule the nine first cards are one vote.
-    **Pending, the owner's decision (Dec 15, research/studies/2026-12-15-record-grid.md, which answers the red team's
-    R19 and P6):** `RECORD_RULES` in `predictions.py` is `"v1"`, the rule above. Re-simulated with the clustering as
+    **Decided Dec 14, 2026: the owner said yes to `"v3"` and to the weekly factory cards from Jan 11, 2027**
+    (`RECORD_RULES = "v3"` in `predictions.py`; docs/DECISIONS.md). The reasoning as it was put to him
+    (research/studies/2026-12-15-record-grid.md, which answers the red team's R19 and P6; the file's date is a slip
+    for Dec 14): `"v1"` was the rule above. Re-simulated with the clustering as
     coded, at two hand cards a month on 114: the first verdict is about Feb-Mar 2028 under v1, with an interval too
     narrow for cards whose spans overlap (3-5% false positives where 2.5% is promised), and about 2030 under `"v2"`
     (research/studies/2026-12-14-record-rules.md: the vote re-centred at the price seen at the freeze, one cluster
@@ -91,7 +93,8 @@ The grader is `src/wowgold/predictions.py`; its self-tests are `tests/test_predi
 15. **`wowgold predict summary`** adds the play calls' gold and the next five score dates; `--line` prints the one
     line for STATUS.md.
 16. **The card factory** (`wowgold predict factory --month YYYY-MM`, `src/wowgold/factory.py`; read by the record
-    only under `RECORD_RULES = "v3"`, so not run before the owner says yes). Each week (base Monday, target Saturday
+    only under `RECORD_RULES = "v3"`; the owner said yes on Dec 14, 2026, and it runs weekly from the period of
+    Jan 11, 2027). Each week (base Monday, target Saturday
     and Sunday, frozen from Tuesday 10:00 to Wednesday 22:00 UTC) it writes one card for each good of
     `research/predictions/factory.yaml` that the coach's sell-or-hold rule calls on the Monday, from daily rows up to
     the Monday only, and runs `freeze` on it: `research/predictions/factory/<YYYY-MM>/`, with the month's own

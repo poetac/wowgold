@@ -249,6 +249,14 @@ def _scored(i, s, window=None):
             "target_window": w, "items": [i], "houses": [100 + i]}
 
 
+
+@pytest.fixture
+def v1_rules(monkeypatch):
+    """These tests read the record under v1, the rules they were written for (the default is v3 since Dec 14)."""
+    monkeypatch.setattr(pr, "RECORD_RULES", "v1")
+
+
+@pytest.mark.usefixtures("v1_rules")
 def test_record_says_not_yet_below_sixteen_clusters():
     assert pr.record([_scored(i, -0.5 - 0.01 * i) for i in range(15)])["word"] == "NOT YET"
     r = pr.record([_scored(i, -0.5 - 0.01 * i) for i in range(16)])
@@ -256,6 +264,7 @@ def test_record_says_not_yet_below_sixteen_clusters():
     assert pr.record([_scored(i, 0.3 + 0.01 * i) for i in range(16)])["word"] == "NO SKILL"
 
 
+@pytest.mark.usefixtures("v1_rules")
 def test_overlapping_windows_on_shared_goods_are_one_cluster():
     a, b = _scored(1, -0.2, ["2027-03-01", "2027-03-07"]), _scored(2, -0.4, ["2027-03-05", "2027-03-09"])
     b["items"] = a["items"]
@@ -464,6 +473,7 @@ def test_a_play_call_alternative_cannot_take_a_reserved_name():
         assert any("alternatives:" in p for p in pr.validate(call(alternatives={name: ["2027-01-11", "2027-01-13"]})))
 
 
+@pytest.mark.usefixtures("v1_rules")
 def test_record_reports_the_pooled_wis_ratio():
     """R3: the median of per-card log ratios rewards a narrow band; the ratio of summed WIS is the proper companion."""
     a = {**_scored(1, -0.5), "per_good": {"x": {"wis": 0.1, "wis_no_change": 0.2, "wis_no_change_spread": 0.4}}}
@@ -489,6 +499,7 @@ def test_score_flags_a_beat_that_standing_still_would_also_earn(tmp_path):
     assert "BEAT also by standing still" in (pdir / "LOG.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.usefixtures("v1_rules")
 def test_standstill_reads_what_was_seen_at_the_freeze_not_the_base_end(tmp_path):
     """REDTEAM-2026-12-14b S1: a base that ends days before the freeze (Dec 2-6, frozen Dec 14) hid the moves the
     forecaster watched in between; standing still is read at the last market day closed at the freeze."""
@@ -512,6 +523,7 @@ def test_seen_until_is_the_last_market_day_closed_at_the_freeze():
     assert pr.seen_until({**c, "frozen": {"at": "2026-12-06T12:00:00Z"}}) == "2026-12-06"   # never before the base
 
 
+@pytest.mark.usefixtures("v1_rules")
 def test_cards_sharing_a_good_house_and_base_are_one_vote_across_windows():
     """R6: the nine first cards share one base window; a base read on a moving day moves them all the same way."""
     a, b = _scored(1, -0.2, ["2027-03-01", "2027-03-07"]), _scored(2, -0.4, ["2027-09-06", "2027-09-12"])
@@ -524,6 +536,7 @@ def test_cards_sharing_a_good_house_and_base_are_one_vote_across_windows():
     assert len(pr.clusters([a, b])) == 2                              # a shared good on another house is another vote
 
 
+@pytest.mark.usefixtures("v1_rules")
 def test_a_beat_that_standing_still_also_earns_is_not_skill():
     """R8: such a BEAT votes 0 (a TIE) in the record, and the record counts them."""
     cards = [{**_scored(i, -0.5), "standstill": {"verdict": "BEAT"}} for i in range(16)]
@@ -532,6 +545,7 @@ def test_a_beat_that_standing_still_also_earns_is_not_skill():
     assert pr.skill_vote({**_scored(1, 0.3), "standstill": {"verdict": "BEAT"}}) == pytest.approx(0.3)   # losses count
 
 
+@pytest.mark.usefixtures("v1_rules")
 def test_skill_needs_the_pooled_fixed_width_reading_too():
     """R3: a record of narrow bands can beat no_change card by card and still lose to a fixed width."""
     def c(i):
@@ -573,8 +587,9 @@ def _ruled(i, ys, still, at="2026-12-14T04:47:00Z", window=None, house=None, **f
     return pr.score_record(c, {"Mooncloth": ys}, {"Mooncloth": still})
 
 
-def test_record_rules_default_to_v1_and_name_a_known_set():
-    assert pr.RECORD_RULES == "v1" and pr.record([])["rules"] == "v1"
+def test_record_rules_default_to_v3_and_name_a_known_set():
+    assert pr.RECORD_RULES == "v3" and pr.record([])["rules"] == "v3"   # the owner's yes, Dec 14, 2026
+    assert pr.record([], rules="v1")["rules"] == "v1"
     assert pr.record([], rules="v2")["rules"] == "v2"
     assert pr.record([], rules="v3")["rules"] == "v3"
     with pytest.raises(ValueError, match="record rules"):
