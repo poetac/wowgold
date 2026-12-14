@@ -1081,3 +1081,25 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   hotfix page before any alert or bet; the raid kit plan tied to the new raid date.
 - **This replaces** the ROADMAP's "Now" ordering; the Nov 28 decisions (long-term edge is the point, mount first)
   stand, with the edge work now gated on clean days and a scored bankroll rather than more builds.
+
+## 2026-12-13: the direction after the audit: a long-term coach and play caller (owner's tap, then his words)
+- **Why.** The audit of Dec 13 (the owner's Claude Doc "wowgold audit: on track, or time to pivot?") weighed about
+  three weeks of building against what it earned: wagers and trades net about +40s, and the gold came from questing
+  and selling held stock (DECISIONS.md, Dec 11). Moves over hours are where an hourly snapshot is always behind; what
+  only this project has is a long hourly archive of seven houses, his own log and an event calendar.
+- **The direction** (his tap, option A, then: "a general coach and long term play caller to help make longer term
+  wins"; "long term ... 1/4 year at minimum and more like 3/4-1 year between goal setting and achieved outcome"; "I
+  want this project to continue being a fun side game"): big calls, each written down before the event and scored
+  once after, and a coach for goals a quarter to a year out.
+- **His long goals** (Dec 13): an epic mount, without a rush; raid consumables bought "without any thought about
+  cost"; two crafting professions in place of Skinning and Herbalism, chosen for healing in dungeons and raids
+  (under discussion: Enchanting first in the Herbalism slot, Tailoring later in the Skinning slot, each paused near
+  250 until the last 50 points pay); casual raiding and dungeons, maybe battlegrounds at 60.
+- **Discord**: he likes "the daily callouts for large things", but most notifications have not been actionable. A
+  callout is something that changes a decision for weeks; small market alerts are not the goal.
+- **Stop**: the search for short-horizon (1 to 24 hour) trading signals: no new swarm waves or trader families; the
+  lab is a finished chapter and its daily block is retired. The daily study ends Dec 16 as scheduled.
+- **Keep**: hourly collection (a heartbeat that runs without the Mac comes first), the scoring and the frozen exams,
+  the scheduled event studies, X7 to its five weeks in the Sunday run, the cross-house price beside every item.
+- **Measured by Mar 1**: 90% or more full market days; calls written before and scored after, better than "prices
+  stay the same" on most; at least one call worth 10g or more to him; three or fewer open asks of him at a time.
