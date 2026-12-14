@@ -120,7 +120,15 @@ capital:
     leveling:
       target_level: 60
       by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
-      pace_days: 10           # levels a day are read as the slope of his level history over this many days
+      # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
+      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once they sync;
+      # until then the bracket prior in xp.py (about 40k an hour in the 40s, 51k in the 50s). Owner, Dec 14 (at 46):
+      # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
+      hours_week: [30, 40]
+      # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
+      # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
+      pace_days: 5
+      # xp_hour: {40: 40000, 50: 51000}   # set to override the prior per bracket (level floor: XP an hour)
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
@@ -211,6 +219,10 @@ coach:
   discord_check_minutes: 55   # callouts are checked at most this often; each state is sent once
   discord_max_per_check: 4    # callouts a check; the rest wait for the next one
   held_min_copper: 5000       # a good he holds is called out to sell when he holds this much of it (50s)
+  # ... and when a week of waiting puts this much of it at stake (units x price x the weekly drift; 50s). The replay
+  # of Nov 28 to Dec 14 (wowgold replay; research/studies/2026-12-14-callout-replay.md) found the one held callout
+  # right and worth 7s: the value of the stock is not what a message is worth.
+  held_min_stake_copper: 5000
 
 alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret

@@ -17,12 +17,45 @@ CAPITAL = {"reserve_goals": [{"id": "riding40", "name": "Riding", "gold": 90, "r
            "goals": {"leveling": LEVELING, "gold": {"week_days": 7}}}
 
 
-def test_leveling_status_reads_the_slope_over_the_window_and_the_raid_date():
+def test_leveling_status_counts_xp_so_the_bigger_levels_ahead_take_longer():
     lv = P.leveling_status(LEVELS, NOW, LEVELING)
     assert lv["level"] == 44 and lv["target"] == 60 and lv["by"] == "2027-01-12" and lv["days_left"] == 30
-    assert 0.45 < lv["pace_day"] < 0.55                       # the Dec 1 point is outside the 10-day window
-    assert lv["need_day"] == round(16 / 30, 3)
-    assert lv["eta"] == "2027-01-15" and lv["on_track"] is False and lv["done"] is False
+    assert lv["basis"] == "history" and lv["hours"] is None
+    # 0.5 levels a day in the 40s is about 48k XP a day; the levels from 44 to 60 average 160k, so the straight line
+    # through his levels (Jan 15, the meter before Dec 14) was three weeks early
+    assert 45_000 < lv["history"]["xp_day"] < 50_000
+    assert lv["eta"] == lv["history"]["eta"] == "2027-02-04" and lv["on_track"] is False
+    assert 0.28 < lv["pace_day"] < 0.31                       # levels a day at the levels ahead: togo / pace = days
+    assert lv["need_day"] == round(16 / 30, 3) and lv["done"] is False
+    assert lv["xp_left"] == 2_480_600                         # halfway through 44 to the start of 60
+
+
+def test_the_hours_he_plays_set_the_date_and_his_recent_pace_stands_beside_it():
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5}
+    lv = P.leveling_status(LEVELS, NOW, cfg, char={"level": 44, "xp": 0, "xpMax": 111_800})
+    hrs = lv["hours"]
+    assert lv["basis"] == "hours" and hrs["rate"] == "prior" and hrs["week"] == [30.0, 35.0, 40.0]
+    assert lv["xp_left"] == 2_536_500 and 50 < hrs["left"] < 60     # the bracket prior: 40k an hour to 50, 51k after
+    late, mid, early = hrs["dates"]
+    assert early < mid < late and lv["eta"] == mid and lv["on_track"] is True
+    assert lv["history"]["window"] == 5 and lv["history"]["eta"] > mid
+    step = P.leveling_step(lv)
+    assert step["title"] == f"Level 44 of 60: about {P.riding_mod.describe_day(mid)} at 35 hours a week"
+    assert "hours of play left (2.5M XP at about" in step["detail"] and "a guide's rate" in step["detail"]
+    assert "At your last 5 days' pace" in step["detail"] and step["detail"].endswith(": on track.")
+    assert site.whole_sentences(step["detail"], 320).endswith("on track.") or len(step["detail"]) > 320
+    assert "at 35 hours a week" in P.next10_meters({"leveling": lv})[0]
+    # his own XP samples replace the guide's rate: 2 hours of 15-minute samples at 60k an hour
+    t0 = 1_797_000_000
+    samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 44, "xp": i * 15_000, "max": 111_800} for i in range(8)]
+    samples += [{"k": "xp", "t": t0 + 8 * 900, "lvl": 45, "xp": 120_000 - 111_800, "max": 117_500}]
+    own = P.leveling_status(LEVELS, NOW, cfg, char={"level": 44, "xp": 0, "xpMax": 111_800}, progress=samples)
+    assert own["hours"]["rate"] == "measured" and own["hours"]["xp_hour"] == 60_000 and own["hours"]["measured_hours"] == 2.0
+    assert own["hours"]["left"] < hrs["left"] and "your own 60k XP an hour" in P.leveling_step(own)["detail"]
+    # the addon gets hours left, the hours a week and the rate
+    m = site.addon_next10({"steps": [], "leveling": own})["lv"]
+    assert m["h"] == round(own["hours"]["left"]) and m["w"] == 35 and m["x"] == 60_000 and m["m"] == 1
+    assert "h" not in site.addon_next10({"steps": [], "leveling": P.leveling_status(LEVELS, NOW, LEVELING)})["lv"]
 
 
 def test_leveling_status_without_enough_points_has_no_pace_and_at_60_is_done():
@@ -82,7 +115,7 @@ def test_addon_next10_exports_the_compact_goal_keys():
     n10 = P.next10({"generated": NOW.isoformat(), "capital": {"gold": 11_274}}, [["2026-12-12", 11_274]],
                    levels=LEVELS, capital_cfg=CAPITAL)
     a = site.addon_next10(n10)
-    assert a["lv"] == {"l": 44, "t": 60, "b": "2027-01-12", "p": 50, "n": 53, "e": 33, "d": 30, "o": 0}
+    assert a["lv"] == {"l": 44, "t": 60, "b": "2027-01-12", "p": 29, "n": 53, "e": 53, "d": 30, "o": 0}   # XP-counted (Dec 14)
     assert a["gd"] == {"h": 11_274, "w": 0, "s": "2026-12-12"}                  # no pace yet: `p` left out
     assert all(isinstance(v, int) for k, v in a["lv"].items() if k != "b")
     # unknown values are left out, and the meters alone are enough for a record
@@ -90,3 +123,22 @@ def test_addon_next10_exports_the_compact_goal_keys():
                               "gold": {"have": 5, "week": -3, "pace_day": 2, "since": "2026-12-12"}})
     assert only["lv"] == {"l": 44, "t": 60} and only["gd"] == {"h": 5, "w": -3, "p": 2, "s": "2026-12-12"}
     assert site.addon_next10({"steps": []}) == {}
+
+
+def test_xp_table_is_classics_and_his_samples_skip_time_away():
+    from wowgold import xp
+    assert xp.total(60) == 4_084_700                          # the "XP to 60" Forever guides publish
+    assert xp.left(59, 0.5) == 104_900 and xp.left(60, 0.0) == 0
+    assert round(xp.TO_NEXT[59] / xp.TO_NEXT[40], 1) == 2.3
+    # 40k an hour below 50, 51k from 50: 49 to 51 is 141,200 / 40k + 147,500 / 51k hours
+    assert abs(xp.hours_left(49, 0.0, 51) - (141_200 / 40_000 + 147_500 / 51_000)) < 1e-9
+    assert xp.hours_left(49, 0.0, 51, xp_hour=50_000) == (141_200 + 147_500) / 50_000
+    t0 = 1_797_000_000
+    rows = [{"k": "xp", "t": t0 + i * 900, "lvl": 50, "xp": i * 12_500, "max": 147_500} for i in range(9)]
+    # a night away: the gap of 10 hours counts as no play, so the rate stays 50k an hour
+    rows += [{"k": "xp", "t": t0 + 8 * 900 + 36_000 + i * 900, "lvl": 50, "xp": 110_000 + i * 12_500, "max": 147_500}
+             for i in range(3)]
+    rows += [{"k": "rep", "t": t0 + 5, "lvl": 50, "xp": 0}, {"k": "xp", "t": "bad"}]
+    got = xp.measured_rate(rows)
+    assert got["xp_hour"] == 50_000 and got["hours"] == 2.5
+    assert xp.measured_rate(rows[:4]) is None                 # under two hours seen: no rate yet

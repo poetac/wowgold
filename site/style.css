@@ -442,3 +442,51 @@ th button { min-height: 36px; }
 /* the item cell wraps its notes, so the numbers stay in view on a desk (other tables keep one line per cell) */
 .shoptable td:first-child { white-space: normal; min-width: 12rem; }
 .shophow { margin-top: 1.2rem; }
+
+/* ---------------------------------------------------------------- coach (#coach): do next, goals and dates, more */
+.chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: -0.4rem 0 0.9rem; padding-bottom: 0.1rem; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; text-decoration: none; color: var(--ink-2); border: 1px solid var(--hair); border-radius: 999px;
+  padding: 0 0.8rem; min-height: 36px; display: inline-flex; align-items: center; font-size: var(--step--1); }
+.chip:hover { color: var(--ink); border-color: var(--axis); }
+.coachtodo .stephead { display: flex; align-items: flex-start; gap: 0.6rem; }
+.coachtodo .stephead .title { font-weight: 700; cursor: pointer; flex: 1; min-height: 1.6rem; }
+.coachtodo .stepwhy { margin: 0.25rem 0 0 2.1rem; }
+.coachtodo .step.done { opacity: 0.5; }
+.coachtodo .step.done .title { text-decoration: line-through; }
+.coachtodo .step { border-left: 3px solid var(--accent); }
+.coachtodo .coach-train { border-left-color: var(--series-3); }
+.coachtodo .coach-enchant { border-left-color: var(--series-1); }
+.coachtodo .coach-sell { border-left-color: var(--series-2); }
+.kico { display: inline-block; width: 1.2em; margin-right: 0.3rem; color: var(--ink-2); text-align: center; }
+.coachcalls { display: grid; gap: 0.5rem; margin: 0.2rem 0 0.6rem; max-width: 46rem; }
+.coachcalls .callout { font-weight: 400; }
+.gtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.6rem; max-width: 60rem; }
+.gtile { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius-m); padding: 0.65rem 0.8rem;
+  display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.gtile .k { color: var(--ink-2); font-size: var(--step--1); }
+.gtile .v { font-size: var(--step-2); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gtile.t-gold .v { color: var(--coin-g); }
+.gtile .s { color: var(--ink-2); font-size: var(--step--1); }
+.coachsec { max-width: 60rem; }
+.coachlist { margin: 0.2rem 0 0.6rem; padding-left: 1.1rem; max-width: 72ch; }
+.coachlist > li { margin: 0.35rem 0; }
+.coachlist > li::marker { color: var(--ink-2); }
+.coachlist .note { display: block; color: var(--ink-2); font-size: var(--step--1); margin-top: 0.15rem; }
+.coachtable { margin: 0.5rem 0 0.9rem; max-width: 60rem; }
+.coachtable td:first-child { white-space: normal; min-width: 11rem; }
+details.coachmore { border-top: 1px solid var(--hair); max-width: 60rem; }
+details.coachmore:last-of-type { border-bottom: 1px solid var(--hair); }
+details.coachmore > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 700; padding: 0.4rem 0; }
+details.coachmore[open] > summary { color: var(--accent); }
+details.coachmore > :not(summary) { margin-left: 0; }
+@media (max-width: 640px) {
+  .coachtodo .stepwhy { margin-left: 0; }
+  .gtiles { grid-template-columns: 1fr 1fr; }
+  .gtile .v { font-size: var(--step-1); }
+  .coachtable td:first-child { min-width: 0; }
+}
+details.coachmore > summary { list-style: none; gap: 0.8rem; }
+details.coachmore > summary::-webkit-details-marker { display: none; }
+details.coachmore > summary::after { content: "+"; margin-left: auto; color: var(--ink-2); font-size: 1.3rem; font-weight: 400; }
+details.coachmore[open] > summary::after { content: "\2212"; }

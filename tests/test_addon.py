@@ -1230,6 +1230,21 @@ def test_after_riding_the_ledger_leads_with_leveling_and_gold(wow):
     wow.execute("WowGoldData.plan.n10.lv.p = 30; UnitLevel = function() return 44 end")
     rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
     assert f"at your pace (behind); {by} needs 0.52 a day" in rows[1], rows[1]
+    # Dec 14: the date at the hours a week he plays, counted in XP: the row says the hours, the tooltip the hours left
+    wow.execute("WowGoldData.plan.n10.lv.p = 61; WowGoldData.plan.n10.lv.h = 48; WowGoldData.plan.n10.lv.w = 35;"
+                "WowGoldData.plan.n10.lv.x = 48461; WowGoldData.plan.n10.lv.m = 0")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert rows[1].startswith(f"Level 44 of 60 | about {eta} at 35 h a week; {by} needs 0.52 a day"), rows[1]
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    tip = [PLAIN(wow, x) for x in _list(wow.eval(
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerQuestLog.goal; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    assert any(t.startswith("About 48 hours of play left at 48k XP an hour (a guide's") for t in tip), tip
+    # a level up since the sync: the synced hours are for the old level, so the row falls back to the pace
+    wow.execute("UnitLevel = function() return 45 end")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert "at 35 h a week" in rows[1] and "Level 45 of 60" in rows[1], rows[1]
+    wow.execute("WowGoldData.plan.n10.lv.h = nil; WowGoldData.plan.n10.lv.w = nil; UnitLevel = function() return 44 end")
     # level 60: done
     wow.execute("UnitLevel = function() return 60 end")
     rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]

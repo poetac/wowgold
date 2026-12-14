@@ -24,6 +24,17 @@ recessive hairline grid, direct end labels, crosshair tooltip with keyboard supp
 chart. Series colors validated with the dataviz validator in both modes against these surfaces (light orange is below
 3:1, relieved by direct labels and the table view). One y-axis per chart: supply and sales are separate charts.
 
+**The Coach tab** (`#coach`, the landing page since Dec 14; `coach_site.py` writes `data/coach.json` each run from
+the same build as `wowgold coach` and the Discord coach): a to-do list first (trainer ranks at his level, the next
+Enchanting stage against his gold, goods he holds whose call is to sell, the coach's own conditions), each with a
+tick box for today on this phone; then the page's calls; then the sections that are things to do (healing gear,
+trade factions, sell or hold); then "Goals and dates" (tiles: gold, level and the date of 60, the epic mount, the
+Tailoring switch, the first raid week) and the Goals section; then everything else folded under "More from the
+coach". The sections are the coach markdown cut at its `## ` headings and drawn by a small renderer (bullets with
+indented notes, tables that stack on a phone, bold, code; all text, never HTML). A heading `SECTION_ORDER` does not
+know lands folded at the end, so a section added to `coach.render` shows up without a site change. Chips under the
+title jump to a section (`#coach/<id>`, which also unfolds it).
+
 **Layout:** the Quest Log leads with **your next 10 minutes** (`plan.next10`): at most three numbered steps that fit
 ten minutes at the keyboard (one auction house batch, one farming loop with a place, and the goal step), ranked by
 gold per minute of his time. Since Dec 13 (riding bought Dec 12) the goal step is the leveling step (level against
@@ -55,7 +66,7 @@ price now, its cheapest day with the price then and its likely range, and the ca
 whole kit; the kit week by week. A forecast is shown to the silver ("about 9s"); today's prices keep their copper.
 Bought to use, never a wager: no stake, no card, no tick box.
 
-**Phone first:** a bottom bar (Today, Wagers, Bags, More) under 640px instead of the scrolling tab row; short tables
+**Phone first:** a bottom bar (Coach, Today, Bags, More; Wagers moved into More on Dec 14) under 640px instead of the scrolling tab row; short tables
 stack into two-line cards (each cell keeps its column label, empty cells disappear); tap targets at least 44px; an
 amber bar on every page when prices are over 3 hours old ("they update while your Mac is awake"). Checklist ticks
 are labeled as a checklist on this phone only: decisions are made in Discord or the addon.

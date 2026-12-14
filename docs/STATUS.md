@@ -11,9 +11,10 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   history reads 44 that day. The reset's first goal was met six days before its Dec 18 target.
 - **The goals now (owner, Dec 13; DECISIONS.md, Dec 13)**: level to 60 fast, with the raid week of Tue Jan 12 as the
   target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
-  step (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs) and a gold scoreboard
-  (gold now, gold made this week counted from the riding purchase, gold a day). The Dec 12 analysis put his pace at
-  about 0.36 levels a day; 60 by Jan 12 needs about 0.5, and Dec 9 to 12 ran faster. Herbs beat fish now.
+  step and a gold scoreboard (gold now, gold made this week counted from the riding purchase, gold a day). Since
+  Dec 14 the leveling step counts XP, not levels (levels in the 50s are up to 2.3x bigger): at the 30-40 hours a week
+  he plays now (owner, Dec 14, at 46) it says 60 about Dec 22-25, about 45 hours of play
+  (docs/notes/leveling-46-60-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
@@ -27,7 +28,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   forecast backtest. Market days Nov 28 to Dec 3 on house 114 covered 18.6 to 24 hours each: a day loses hours when
   no heartbeat runs. Since Dec 6 (round 3): a sales count for every good, the raid shopping list priced every run,
   the training dummy's record counted at each wager's date, and the Hardcore houses watched for their opening.
-- **Scheduled sessions**: daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
+- **Scheduled sessions**: patch watch (daily, 6:41 am Phoenix, from Dec 14; docs/PATCH-WATCH.md), daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
   weekly research (Sundays 12:38 pm), the raid unlock study (Dec 16, 1:10 pm), the lifecycle scorings (Jan 1, Jan
   12, Feb 1, Mar 1, 1:13 pm). **Found Dec 5**: the daily study's scheduled task has delivered no run since it moved
   to this project on Dec 1 (its session's transcript holds only the move), so nothing from it landed after Nov 30.
@@ -42,6 +43,10 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
       copy is older. His installed copy (0.3.0) lacks the income
       and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour,
+
+- [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
+      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour
+      (Dec 14: the level date uses a guide's XP an hour until his own XP samples sync),
       and since Dec 13 it is what shows the leveling meter and the gold scoreboard in game.
       Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
       hasn't given stays a quiet line marked unconfirmed.
@@ -61,6 +66,10 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
       cheap" (Dec 5): two nights as Holy, core and extras, Greater Fire Protection Potion for Onyxia. A changed
       quantity goes there (or tell a session).
+- [ ] **His reputations and Favor** (or the addon update, which syncs them): Undercity, Durotar Supply and Logistics,
+      The Watchers, Guardians of Hyjal, Barkskin Burrow (standing and number, every header open), Merchant's Favor,
+      which of Shipping Label / You're Hired! / Special Deliveries are done, Diplomat and Performance Bonus ranks
+      (`research/coach-2026-12-14/reputation-plan.md`, "What to read off").
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
 - [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
@@ -98,6 +107,24 @@ hour once the addon update syncs.
 - Open: no Blizzard post states the stacking rules (Wowhead's test plus five guides); Mark of the Wild against an
   Intellect or Spirit elixir is assumed. A one-minute check in game settles each (the character sheet before and
   after drinking).
+### Dec 14, night: the coach as the dashboard's first tab (owner: one place to open while playing)
+A **Coach** tab leads the dashboard and is where the page (and the installed phone app) opens: what to do next, then
+goals and dates, then the coach's deeper sections folded (docs/DESIGN.md, "The Coach tab"). `coach_site.py` writes
+`data/coach.json` every pipeline run from one coach build that the Discord coach now shares (`pipeline.coach_build`),
+so the page, the Discord card and `wowgold coach` never disagree. Sections from the coach PRs still open (healing gear,
+trade factions, Character) appear on the tab when they merge, with no site change. The Quest Log stays one tap away.
+
+### Dec 14, night: the patch watch, and the Dec 15 class tuning read (owner: "keep adding to your scope")
+Blizzard's posts read at 09:30 UTC (`docs/notes/patch-2026-12-15.md`): no hotfix after Dec 11; the Dec 15 class
+tuning (Kaivax, Dec 12) is announced, not live: Penance base healing doubled, Soul Warding's shield discount 60%,
+Power Infusion always buffs the priest too and boosts shields. Penance is Discipline row 5 by a fan database (not
+Blizzard), so it costs a deep Holy build about 20 points in Discipline; his talents aren't in the repo (open
+question). No profession, raid, reputation or gold line in it; the raid kit is unchanged (the Dec 11 herb cut is
+already in its prices). New: `config/patch_watch.yaml` (31 facts the plans rest on, each confirmed, unconfirmed or
+announced, with its Blizzard source and the files to recheck), `wowgold patchwatch` (the collect run reads the
+hotfix thread and blue tracker at most hourly; a post that names a fact gets one Nixxle callout and an open hit in
+state/patch_watch.json), and the daily patch watch session (6:41 am Phoenix) that turns hits into notes, fact
+updates and findings. A new module during the Dec 11 reset's pause (to about Jan 11): his call at merge.
 
 ### Dec 14, night: consistency review of the night's plans (owner: "more and deeper and better")
 Every fact two parts of the project stated differently, checked against the data branch: docs/notes/consistency-2026-12-14.md.
@@ -340,11 +367,38 @@ finds a Horde vendor for Azure Silk Cloak (Jun'ha, Arathi Highlands; the plan ha
 addon records a profession window he only looked at (the alt shows 78 Enchanting recipes it does not have); the
 tool reads recipes only from a character that has the profession.
 
+### Dec 14, night: the callouts replayed over the history (owner: "as active as it can be useful")
+`wowgold replay` (`src/wowgold/replay.py`) replays the Discord callouts hour by hour, seeing only what was known each
+hour, and scores each claim strictly; write-up `research/studies/2026-12-14-callout-replay.md`. Nov 28 to Dec 14:
+the coach's rules 2 callouts (both right, 7s), the market alerts that went out 0 of 9 scored right (five vendor flips
+at a wrong merchant price on Dec 7, spikes that fell within 3 hours), a hindsight ceiling of about 35s a day for sell
+timing. Candidate sell windows and buy dips were noise, not shipped. Tuned: held goods by a week's stake, the cheap
+kit once a raid week; new: a profession rank to train. Open: whether spike alerts stay on Discord (his call).
+
 ### Dec 14: the coach on Discord (owner: "as active as it can be useful ... hourly updates if they were actually valuable")
 A daily coach card at 8 am Phoenix and hourly callouts sent once per change, each with one thing to do and what it
 is worth (`coach_discord.py`, docs/DISCORD.md "The coach"). On Dec 14's data the card reads 25g, +9g a day this
 week, level 46, 60 around Dec 30, Enchanting 1 to 130 at about 3g 85s of materials (affordable), 51 Thick Leather
 to sell; the callouts were the level 46 healing ranks (3g 40s), Enchanting 1 to 130, and the Thick Leather.
+
+### Dec 14, night: the level meter counts XP and his hours (owner: 30-40 hours this week, at 46)
+The leveling step drew a straight line through his levels, so level 59 counted like level 41 (it said Jan 15 on his
+old pace; counted in XP that pace was Feb 4). `src/wowgold/xp.py` has Forever's XP table (Classic's: 4,084,700 to
+60), hours left at a bracket prior (40k XP an hour in the 40s, 51k in the 50s) and his own XP an hour from the
+addon's XP samples once they sync. `goals.leveling.hours_week: [30, 40]` (his words), `pace_days` 5. The step, Nixxle
+and the addon say "about Dec 24 at 35 hours a week", the 30-40 range (Dec 22-25) and his last 5 days' pace (Jan 2)
+beside it. Route, dungeons as a healer and the chains to start (Onyxia at 55): his doc "Level 46 to 60: route and
+date" and docs/notes/leveling-46-60-2026-12-14.md; facts in research/history/forever.md. He dropped Herbalism for
+Enchanting: `owner.professions` is for the professions thread.
+
+### Dec 14, night: reputations and Merchant's Favor (owner: "tool buildout, scope expansion")
+`wowgold favor` and a coach section price the trade faction from the data (`src/wowgold/favor.py`,
+`config/trade_factions.yaml`); the plan is `research/coach-2026-12-14/reputation-plan.md`. Since Dec 8: crates pay
+Favor only; three one-time quests plus 3 writs reach Honored with Durotar Supply; writs and their items trade on the
+AH (no profession needed), about 20-30c a point of rep. His bank holds 2 Expert Textiles crates and the leather to
+fill four: Honored for about 1.6g cash and about 175 Favor (Wicked Smoothie 90, then Necklace Healing Power 120 at
+Enchanting 210). Undercity's Wool/Silk/Mageweave donations: 1,050 rep for 5.4g. Favor comes from the 0.4.0 character sheet.
+The Discord coach calls it out once ("Honored with Durotar Supply is cheap") and again when synced Favor buys a recipe.
 
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he

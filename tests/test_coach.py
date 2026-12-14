@@ -93,7 +93,8 @@ def test_numbers_and_no_callouts(tmp_path, monkeypatch):
     assert r["pace"][7]["skipped"] == 20_000 - 300_000
     assert abs(r["pace"][21]["per_day"] - 20_000 * 11 / 12) < 1e-6
     assert r["level"] == 44 and abs(r["level_pace"][21]["per_day"] - 0.5) < 1e-9
-    assert r["level_eta"][21] == date(2026, 12, 13) + timedelta(days=32)
+    # counted in XP (Dec 14): 0.5 levels a day in the 30s-40s is 52 days to 60, not the straight line's 32
+    assert r["level_eta"][21] == date(2026, 12, 13) + timedelta(days=52)
     assert r["price_day"] == "2026-12-12"
     assert r["kit_core"] == 8 * 20_000 + 4 * 10_000 and r["kit_extra"] == 4 * 5_000
     assert r["kit_range"]["lo_h"] == 114 and r["kit_range"]["hi"] == 2 * r["kit_core"]
@@ -229,3 +230,22 @@ def test_mount_cases_phase_in_the_income_at_60(tmp_path):
     today = coach.reach_day(r["gold_day"], r["gold"], coach.EPIC_MOUNT_GOLD * 10_000, coach.AT60_INCOME_G * 10_000)
     assert today < ph["no_raid"] < cs["his 7-day pace"]["no_raid"]
     assert "then 20.0g/day" in text
+
+
+def test_the_page_and_discord_say_the_leveling_bars_date(tmp_path):
+    """Dec 14 (the cross-check): the page said 60 on Jan 7-16 while the bar said Dec 24. Both read
+    plan.leveling_status now: the hours he plays first, his own pace beside it, both counted in XP."""
+    from wowgold import coach_discord
+    store, cfg, pdir = make(tmp_path)
+    s = Settings({**settings().raw, "capital": {**settings().raw["capital"], "goals": {"leveling": {
+        "target_level": 60, "by": "2027-01-12", "hours_week": [30, 40], "pace_days": 5}}}})
+    r = coach.build(store, s, cfg, pdir, date(2026, 12, 14))
+    lv = r["leveling"]
+    assert lv["basis"] == "hours" and lv["level"] == 44
+    late, mid, early = (date.fromisoformat(x) for x in lv["hours"]["dates"])
+    text = coach.render(r)
+    assert f"60 about **{coach.say_short(mid)}** at 35 hours a week" in text
+    assert f"({coach.say_short(early)} at 40, {coach.say_short(late)} at 30)" in text and "At his own pace instead" in text
+    desc = coach_discord.card(r, store, {}, s)["embeds"][0]["description"]
+    line = next(x for x in desc.split("\n") if x.startswith("**Level**"))
+    assert f"60 around {coach.say(mid)} at 35 hours a week" in line and "at this week's pace" in line

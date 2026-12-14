@@ -370,6 +370,15 @@ def addon_next10(n10) -> dict:
             m["b"] = str(lv["by"])
         if isinstance(lv.get("on_track"), bool):
             m["o"] = 1 if lv["on_track"] else 0
+        hrs = lv.get("hours") if isinstance(lv.get("hours"), dict) else {}
+        if _num(hrs.get("left")) is not None and lv.get("basis") == "hours":
+            m["h"] = int(round(_num(hrs["left"])))                       # hours of play left
+            wk = hrs.get("week") or []
+            if len(wk) == 3 and _num(wk[1]) is not None:
+                m["w"] = int(round(_num(wk[1])))                         # at this many hours a week
+            if _int(hrs.get("xp_hour")) is not None:
+                m["x"] = _int(hrs["xp_hour"])                            # XP an hour
+            m["m"] = 1 if hrs.get("rate") == "measured" else 0           # his own rate, or the guide's
         out["lv"] = m
     gd = n10.get("gold")
     if isinstance(gd, dict) and _int(gd.get("have")) is not None:
