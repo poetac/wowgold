@@ -32,16 +32,32 @@ lists:
     # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
     # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
     # auction house.
+    # Dec 14 (owner: "add whatever potions people are actually using in the raids"): raid reports after the Dec 9
+    # unlock (Blizzard's forums: healers "slamming mana pots and runes on CD and still OOMing"; "full consumes" called
+    # the norm) and the Dec 13 guides (Wowhead, conquestcapped, talentsforever). Added: Superior Mana Potion for the
+    # potion cooldowns after the Majors, a third Dark Rune a night, Major Healing Potion, one Nature and one Frost
+    # Protection Potion (Barrow Deeps' spiders spray poison; Chillhowl's Blizzard and Hyjal's Snow Giants are frost),
+    # Magic Resistance Potion for Onyxia. Notes: docs/notes/raid-launch-2026-12-11.md, "Dec 14".
+    # Dec 14, later (owner: "not list anything i wouldn't ever use"): checked against Forever's stacking rule (an
+    # elixir adds nothing to a stat a class buff already gives: Fortitude, Divine Spirit, Arcane Intellect) and the
+    # item tooltips. Out: Elixir of the Sages (18 Intellect and Spirit, both covered by Arcane Intellect and his own
+    # Divine Spirit), Major Mender's Potion (88 healing for 30 sec on the same 2-minute cooldown as a 1,350-2,250 mana
+    # potion), Magic Resistance Potion (one guide: no stack with a shaman's resistance totem). In: Elixir of the Whale,
+    # for its 2% crit only. Since the Dec 11 hotfix stat elixirs last an hour, so 2 a night is two hours of each.
+    # Why each: research/coach-2026-12-14/priest-consumables.md.
     note: Two raid nights as a Holy priest. The extras only when gold allows.
     lines:
       - {item: Major Mana Potion, qty: 8, group: core, note: 4 a night}
-      - {item: Greater Mageblood Elixir, qty: 4, group: core, note: 2 a night}
-      - {item: Dark Rune, qty: 4, group: core, note: 2 a night}
+      - {item: Greater Mageblood Elixir, qty: 4, group: core, note: 2 a night (an hour each)}
+      - {item: Superior Mana Potion, qty: 6, group: core, note: 3 a night after the Majors; two-thirds the mana at under half the price}
+      - {item: Dark Rune, qty: 6, group: core, note: 3 a night; its own cooldown, used beside a potion}
       - {item: Sage's Tea, qty: 4, group: core, note: 2 a night}
       - {item: Lesser Mana Oil, qty: 2, group: core, note: 1 a night}
       - {item: Greater Cleric's Elixir, qty: 4, group: extra, note: 2 a night}
-      - {item: Major Mender's Potion, qty: 2, group: extra, note: 1 a night}
-      - {item: Elixir of the Sages, qty: 2, group: extra, note: 1 a night}
+      - {item: Elixir of the Whale, qty: 2, group: extra, note: 1 a night; only its 2% crit counts beside Divine Spirit (Owl if cheaper)}
+      - {item: Major Healing Potion, qty: 2, group: extra, note: 1 a night for a bad pull}
+      - {item: Greater Nature Protection Potion, qty: 1, group: extra, note: Barrow Deeps' spider bosses (poison)}
+      - {item: Greater Frost Protection Potion, qty: 1, group: extra, note: Chillhowl's Blizzard or Hyjal's Snow Giants}
       # once attuned for Onyxia (late January): its own date, so its own trip
       - {item: Greater Fire Protection Potion, qty: 3, group: later, need_by: 2027-01-26, note: For Onyxia}
       # named in the document, not on your auction house on Dec 5: watched until they are listed, then give them a qty.

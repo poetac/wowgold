@@ -103,7 +103,13 @@ capital:
       done: false
     - id: riding60
       name: Journeyman riding + epic mount (level 60)
-      gold: 1100
+      # Forever: Journeyman Riding is 1,000g with the first epic mount included (a follow-up quest gives it), 10% off
+      # at Honored with the home faction, so 900g for him (Honored with Undercity since Dec 2). Further epic mounts
+      # are 200g each. timesaver.gg "mount cost: gold to save", guided.news; research/history/forever.md. Was 1100g
+      # until Dec 14 (Classic's 900g skill plus a mount, never Forever's price). The coach page, the plan, the
+      # dashboard, the addon and Nixxle all read this number: change it here only.
+      gold: 900
+      list_gold: 1000           # the price before the Honored discount, shown beside it
       # Dec 13 (owner: "focus on the new goal of overall gold making and fast leveling"): tracked, not reserved, so the
       # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
       reserve: false
@@ -114,9 +120,27 @@ capital:
     leveling:
       target_level: 60
       by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
-      pace_days: 10           # levels a day are read as the slope of his level history over this many days
+      # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
+      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once they sync;
+      # until then the bracket prior in xp.py (about 40k an hour in the 40s, 51k in the 50s). Owner, Dec 14 (at 46):
+      # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
+      hours_week: [30, 40]
+      # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
+      # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
+      pace_days: 5
+      # xp_hour: {40: 40000, 50: 51000}   # set to override the prior per bracket (level floor: XP an hour)
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
+    # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
+    # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
+    # four batches, each sold back to a merchant or disenchanted before the next, so the largest batch is about 22-25g;
+    # with ranks (5.6g), recipes (3.5g), the pattern and the first Felcloth, 40g covers it with a margin
+    # (research/tailoring-2026-12-14/README.md; `wowgold profession tailoring --to 230` agrees on the cost). Was 135g
+    # in coach.py (Tailoring to 250 bought outright), then 95g (one batch). The coach page, its Discord card and the
+    # income plan at 60 read this key; nothing else holds the number.
+    tailoring_switch:
+      gold: 40
+      to_skill: 230
   # The riding outlook (wowgold/riding.py): a P10-P90 date range for the first reserve goal, the later of the day the
   # riding fund reaches its gold and the day the character reaches its level. It only shows a range; no advice
   # depends on it. These are stated assumptions, each replaced by his own synced history as it comes in: his gold
@@ -195,6 +219,10 @@ coach:
   discord_check_minutes: 55   # callouts are checked at most this often; each state is sent once
   discord_max_per_check: 4    # callouts a check; the rest wait for the next one
   held_min_copper: 5000       # a good he holds is called out to sell when he holds this much of it (50s)
+  # ... and when a week of waiting puts this much of it at stake (units x price x the weekly drift; 50s). The replay
+  # of Nov 28 to Dec 14 (wowgold replay; research/studies/2026-12-14-callout-replay.md) found the one held callout
+  # right and worth 7s: the value of the stock is not what a message is worth.
+  held_min_stake_copper: 5000
 
 alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret

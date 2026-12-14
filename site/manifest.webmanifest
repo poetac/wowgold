@@ -3,7 +3,7 @@
   "short_name": "Goblin Ledger",
   "description": "Your next 10 minutes, wagers, merchant flips and the Gurubashi Arena for WoW Forever, Horde Normal US.",
   "id": "./",
-  "start_url": "./#today",
+  "start_url": "./#coach",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

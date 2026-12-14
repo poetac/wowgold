@@ -1153,6 +1153,38 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
 
+## 2026-12-14: the coach lives in the dashboard, as its first tab
+- **Why one place**: he plays 30 to 40 hours this week, reads the project from his phone and a second screen, and was
+  losing track of what it does. The coach page existed only as `wowgold coach` (markdown) and a Discord card.
+- **Inside the dashboard, not beside it**: the dashboard already is a phone app (installable, offline copies, bottom
+  bar) published on every run; a second site would mean a second deploy, a second offline cache and a second link.
+  So the coach is a tab (`#coach`) and the landing page; the Quest Log ("your next 10 minutes") stays as a tab.
+- **One way of doing it**: the tab reads the same build as the markdown and the Discord coach, cut at the markdown's
+  headings, so a new coach section needs no site work. It is a screen on the existing dashboard, not a new module.
+
+## 2026-12-14: a patch watch for the facts the plans rest on (owner: "keep adding to your scope for the night")
+- **Why.** Forever changed under the plans four times in a week (Dec 8 crates, Dec 10 raid nerfs, Dec 11 herb cut,
+  Dec 15 healer tuning announced); the weekly research update read them days late.
+- **What.** A list of the game facts each plan rests on (`config/patch_watch.yaml`), checked against Blizzard's own
+  posts in every collect run (at most hourly) and by a daily session. Blizzard is the only source of truth; a fact
+  from a guide is marked unconfirmed until a Blizzard line names it.
+- **What it may change.** The session edits the fact list and writes notes; anything the plan assumes elsewhere in
+  config/ goes to the owner as a research finding (rule 5). Discord gets a callout only when a Blizzard post names a
+  fact (the Dec 14 rule: value per message).
+- **The reset's pause.** This is a new module and Discord message during the Dec 11 pause (to about Jan 11); it
+  waits on the owner's merge, which is the decision.
+
+## Dec 14, 2026: one source for the goal numbers (consistency review)
+- **Why**: the night's threads stated the same facts differently: the epic mount at 1,100g (settings), 1,000g (the
+  coach's ETAs) and 900g (facts.md); the Tailoring switch at 135g, 95g, ~73g and 40g; Mooncloth at 230 on the page
+  and 250 in a Discord callout. docs/notes/consistency-2026-12-14.md has the table and a red team of the headlines.
+- **What**: `config/settings.yaml` holds them once: `riding60.gold: 900` (`list_gold: 1000`; Honored with Undercity,
+  the first epic mount included; timesaver.gg, guided.news) and `capital.goals.tailoring_switch` (`gold: 40`,
+  `to_skill: 230`). `coach.goal_numbers` reads them for the coach page and the Discord coach; the constants are only
+  fallbacks, and `tests/test_one_source.py` keeps the readers free of literal prices. The research calendar.md line
+  (1,200 / 1,100g) and the baselines table (1,100g) carry a correction note; the frozen prediction card keeps its text.
+- **The switch gold** is 40g: the owner approved PR 87's four-batch reading (research/tailoring-2026-12-14); the key
+  holds it and `coach.TAILORING_TRIGGER_G` is only the fallback.
 ## 2026-12-14: the record reads v3 and the card factory runs weekly from Jan 11; only placed cards are wagers
 - **Weekly factory cards (decision card, Dec 14; his first tap was a mis-click he corrected in words).** Yes:
   `RECORD_RULES = "v3"` (research/predictions/README.md rule 12) and `wowgold predict factory` each week from the
@@ -1185,3 +1217,50 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   0.107), the calendar's hotfixes, market shocks, class tuning and 2027 holidays and tiers, new goods tracked, and
   `forecast.shadow: v3`. The two drift findings that turn a number into an {early, late} mapping were refused by
   apply's type guard and written by hand with the same values (logged).
+
+## Dec 14, 2026: the level date is counted in XP and the hours he plays
+- **Why**: the meter of Dec 13 read levels a day over 10 days, so every level counted the same; levels in the 50s
+  take up to 2.3x the XP of level 40 (Forever keeps Classic's table), and the straight line promised dates the last
+  levels can't keep (Jan 15 on his old pace; Feb 4 counted in XP). The owner, Dec 14, at 46: "im leveling much
+  faster now ... im expecting to play about 30-40 hours this week".
+- **What**: the date is the hours left (XP left at an XP-an-hour rate) at the hours a week he plays
+  (`goals.leveling.hours_week`, his words), with his last 5 days' pace beside it. The rate is a stated prior from a
+  guide (40k an hour in the 40s, 51k in the 50s) until the addon's XP samples sync; then his own replaces it.
+- **Result**: about 45 hours of play from late 46; 60 about Dec 22-25 at 30-40 hours a week, before the raid week of
+  Jan 12. The route and the chains to start on the way are in docs/notes/leveling-46-60-2026-12-14.md.
+- **Within the pause**: it changes the existing meter; `xp.py` is its table and arithmetic, not a new screen.
+
+## 2026-12-14: reputations and Merchant's Favor are priced from the data (owner: "tool buildout, scope expansion")
+- **Why**: his healer recipes (Enchant Necklace - Healing Power, the 300 enchants, Gilded Sandals, Wicked Smoothie)
+  cost Merchant's Favor and a standing with Durotar Supply and Logistics, and the epic mount is 100g cheaper at
+  Honored with Undercity. The project had only touched these in passing.
+- **What the research found** (`research/coach-2026-12-14/reputation-plan.md`): since Blizzard's Dec 8 hotfix crates
+  pay Favor and no reputation; three one-time quests (4 crates, 3 writs) take Neutral to Honored; writs are one-time
+  per writ, and writs and their items both trade on the AH, so rep costs about 20-30 copper a point bought that way,
+  against about 110 by receipts. With the crates and leather he holds, Honored costs about 1.6g cash.
+- **Built**: `config/trade_factions.yaml` (facts with sources and grades, hand-edited when Blizzard changes them;
+  not a prior, so no research update is needed), `src/wowgold/favor.py` (`wowgold favor`: every crate's cheapest
+  bundle and Favor price, writs by cost per rep, the Honored road, Revered/Exalted, the Favor wish list priced,
+  Undercity's cloth donations), a section of the coach page; Merchant's Favor is read from the addon 0.4.0 character sheet (currency 3402).
+  The Dec 11 reset paused new modules until about Jan 11; the owner's go tonight ("spend the rest of the night ...
+  tool buildout, scope expansion") is read as lifting that for this work, as the coach itself was on Dec 14.
+- **Assumed, to be measured**: a writ's tier (from its item's level), the coin pouch (a quarter of its maximum, until
+  his own quest log shows it), Artisan crate Favor 20/40 and the silver back (one guide each).
+
+
+## 2026-12-14: the callouts replayed before more are added (owner: "as active as it can be useful")
+- **Asked**: would the coach's callouts have been worth his time, and which new ones earn a message? Answered by
+  replaying them hour by hour over Nov 28 to Dec 14 (`wowgold replay`, `research/studies/2026-12-14-callout-replay.md`),
+  each claim scored as strictly as the spike audit.
+- **Found**: the shipped rules would have sent 2 callouts in 16 days, both right, one worth 7s: their conditions
+  only came true on Dec 13-14. The 21 market alerts that went out Dec 6-12 scored 0 right, 9 wrong (five vendor
+  flips priced at 2g 50s where his merchant paid 50s; spikes that fell within 3 hours), 12 unscorable. The hindsight
+  ceiling of better sell timing on what he held is about 35s a day; no buy of his was beaten by 50s.
+- **Not shipped**: a sell window on spikes (57 sent, 4 right, 38s) and a buy dip on the plan's goods (17 sent, 4
+  right, 3g 89s): noise at every threshold tried.
+- **Changed**: a held good is called out only when a week of waiting puts 50s at stake (not when the stock is worth
+  50s); the cheap raid kit once a raid week; a new callout for a profession rank to train (Enchanting or Tailoring
+  at 50, 125, 200), a step he can act on within the hour.
+- **Rule from now on**: a new Discord callout ships only after `wowgold replay --with` shows it right more often than
+  not and worth the 50s floor on the history we have, or, when the history cannot test it, only if it is a fact (a
+  rank, a goal reached) rather than a market call.

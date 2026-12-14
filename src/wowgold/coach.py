@@ -18,6 +18,8 @@ Sections:
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
      materials over 14 days.
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
+  3b. Trade factions: what a Merchant's Favor and a point of Durotar Supply reputation cost today (favor.py), the
+     road to Honored, the Favor his recipes need, Undercity's cloth donations.
   5. Sell or hold: the goods he gathers (hold_sell.py, the hold-or-sell study of Dec 14 kept live): the call per
      good on the last valid days of the seven Normal houses, at most ten lines.
   5b. How these calls have done (call_record.py): the sell-or-hold calls and the kit's evening rule replayed on the
@@ -56,7 +58,8 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, character, hold_sell, income60, shopping
+from . import call_record, character, favor, hold_sell, income60, shopping
+from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -65,17 +68,15 @@ from .universe import Universe, norm
 C = 10_000   # copper per gold
 
 # ------------------------------------------------------------------------------------------ goals (owner, Dec 13-14)
-# Journeyman Riding with the first epic mount included: 1,000g, 900g at Honored with Undercity (Forever).
-# config/settings.yaml capital.reserve_goals `riding60` may still say otherwise: the page reports both, edits nothing.
-EPIC_MOUNT_GOLD = 1000
-EPIC_MOUNT_HONORED_GOLD = 900
+# One source for each goal number: config/settings.yaml. The epic mount is capital.reserve_goals `riding60` (gold:
+# what he pays, 900g at Honored with Undercity; list_gold: 1,000g before the discount), the Tailoring switch is
+# capital.goals.tailoring_switch (gold, to_skill). The constants below are only the fallbacks for a settings file that
+# lacks them, and the page says when it used one (Dec 14 consistency review, docs/notes/consistency-2026-12-14.md).
 EPIC_GOAL_ID = "riding60"
-# The profession plan: drop Skinning for Tailoring once this much is saved. Re-priced Dec 14
-# (research/tailoring-2026-12-14): Tailoring 1-230 on Forever's cheapest trainer route buys about 70g of materials on
-# house 114 but gets about 45g back from merchants and disenchanting, in four batches whose largest is about 22g;
-# with ranks (5.6g), recipes (3.5g), the pattern (1.9g) and the first Felcloth, 40g in hand covers every batch with a
-# margin. (The old 135g was Wowhead's route to 250 bought outright with nothing sold back.) No settings key holds it.
-TAILORING_TRIGGER_G = 40
+EPIC_MOUNT_GOLD = 1000            # fallback: Journeyman Riding with the first epic mount, list price (Forever)
+EPIC_MOUNT_HONORED_GOLD = 900     # fallback: the same at Honored with Undercity
+TAILORING_TRIGGER_G = 40          # fallback: gold in hand before the switch (research/tailoring-2026-12-14, PR 87)
+TAILORING_TO_SKILL = 230          # fallback: Mooncloth is learned at Tailoring 230 on Forever
 LEVEL_CAP = 60
 # Assumed income once at 60 (farming plus a cooldown or enchanting income): an assumption, never a measurement.
 AT60_INCOME_G = 20.0
@@ -111,6 +112,27 @@ MOONCLOTH_FLOOR_G = 15    # a cooldown worth less than this no longer pays for t
 NO_CALLS = "No big calls this month."
 
 UNKNOWN = "unknown"
+
+
+# ------------------------------------------------------------------------------------------------- goal numbers
+def goal_numbers(settings: Settings) -> dict:
+    """The epic mount and the Tailoring switch as config/settings.yaml states them (the one source), with the
+    module's fallbacks where a key is missing. Read by the coach page and the Discord coach alike."""
+    goals = {str(x.get("id")): x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)}
+    epic = goals.get(EPIC_GOAL_ID) or {}
+    sw = settings.get("capital.goals.tailoring_switch", {}) or {}
+    gold = epic.get("gold")
+    return {"epic_gold": int(gold) if isinstance(gold, (int, float)) else EPIC_MOUNT_HONORED_GOLD,
+            "epic_list_gold": int(epic.get("list_gold") or EPIC_MOUNT_GOLD),
+            "epic_from_settings": isinstance(gold, (int, float)),
+            "trigger_gold": int(sw.get("gold") or TAILORING_TRIGGER_G),
+            "trigger_skill": int(sw.get("to_skill") or TAILORING_TO_SKILL)}
+
+
+def epic_words(r: dict) -> str:
+    """'1,000g before the Honored discount' when the list price differs, else 'list price'."""
+    lst = r.get("epic_list_gold", EPIC_MOUNT_GOLD)
+    return f"{lst:,}g before the Honored discount" if lst != r.get("epic_gold") else "list price"
 
 
 # ------------------------------------------------------------------------------------------------- small helpers
@@ -213,7 +235,9 @@ def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
     span = (pts[-1][0] - pts[0][0]).days if len(pts) >= 2 else 0
     if span < MIN_PACE_DAYS:
         return None
-    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1]}
+    xp_day = (xp_mod.total(int(pts[-1][1]), 0.5) - xp_mod.total(int(pts[0][1]), 0.5)) / span
+    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1],
+            "xp_day": xp_day}
 
 
 def reach_day(start: date, have: float, goal: float, per_day: float | None, kit: float | None = None,
@@ -265,7 +289,7 @@ class Prices:
     """Daily min_med of full market days, per house, read once."""
 
     def __init__(self, store: Store, meta: dict[int, dict], as_of: date):
-        self.store, self.as_of = store, as_of
+        self.store, self.as_of, self.meta = store, as_of, meta or {}
         self.by_name: dict[str, list[int]] = {}
         for i, m in (meta or {}).items():
             if (m or {}).get("name") and not m.get("missing"):
@@ -359,15 +383,29 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         if r["level"] is not None and r["level"] >= LEVEL_CAP:
             r["level_eta"][w] = lvl[-1][0]
         elif p and p["per_day"] > 0 and r["level"] is not None:
-            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil((LEVEL_CAP - r["level"]) / p["per_day"]))
+            # counted in XP (wowgold.xp): the levels ahead are bigger than the ones the pace was measured on
+            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil(
+                xp_mod.left(r["level"], 0.5, LEVEL_CAP) / p["xp_day"]))
         else:
             r["level_eta"][w] = None
     inv = store.read_json("ledger/inventory.json", {}) or {}
+    # the leveling bar's own count (plan.leveling_status): XP left at the hours a week he plays, his recent pace
+    # beside it, so the page, Discord and the bar say the same date
+    from . import ledger as ledger_mod
+    from . import plan as plan_mod
+    lv_cfg = settings.get("capital.goals.leveling", {}) or {}
+    name, char = plan_mod.leveling_char(inv)
+    try:
+        samples = plan_mod.xp_samples(ledger_mod.load_income(store, "progress"), name)
+    except Exception:  # noqa: BLE001  a damaged log only loses his own rate, never the page
+        samples = []
+    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl],
+                                             datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12),
+                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
     r["chars"] = professions(inv)
     r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
     r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
-    goals = {str(x.get("id")): x for x in goal_list}
-    r["config_epic_gold"] = (goals.get(EPIC_GOAL_ID) or {}).get("gold")
+    r.update(goal_numbers(settings))
 
     # 2. raid kit ---------------------------------------------------------------------------------------------
     lists = shopping.load(Path(config_dir) / "shopping.yaml")
@@ -428,13 +466,13 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
         th = cs.get("then")
-        cs["no_raid"] = reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], then=th)
-        cs["raid"] = (reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], full_kit, r["raid_start"], then=th)
+        cs["no_raid"] = reach_day(start, r["gold"], r["epic_gold"] * C, cs["per_day"], then=th)
+        cs["raid"] = (reach_day(start, r["gold"], r["epic_gold"] * C, cs["per_day"], full_kit, r["raid_start"], then=th)
                       if full_kit is not None else None)
     main = r["chars"][0] if r["chars"] else None
     r["main_tailor"] = bool(main and any(n == "Tailoring" for n, _, _ in main["profs"]))
-    r["trigger"] = {w: (reach_day(start, r["gold"], TAILORING_TRIGGER_G * C, pv),
-                        reach_day(start, r["gold"], TAILORING_TRIGGER_G * C, pv, full_kit, r["raid_start"])
+    r["trigger"] = {w: (reach_day(start, r["gold"], r["trigger_gold"] * C, pv),
+                        reach_day(start, r["gold"], r["trigger_gold"] * C, pv, full_kit, r["raid_start"])
                         if full_kit is not None else None)
                     for w, pv in ((21, p21), (7, p7))}
 
@@ -457,6 +495,16 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         ch = [c for c in (px.change(primary, n, day) for n in names) if c is not None] if day else []
         r["enchant"][grp] = {"change": math.expm1(float(pd.Series(ch).median())) if len(ch) * 2 >= len(names) else None,
                              "n": len(ch), "of": len(names)}
+
+    # 3b. trade factions and Merchant's Favor (favor.py, config/trade_factions.yaml) ------------------------------
+    r["favor"] = None
+    fpath = Path(config_dir) / "trade_factions.yaml"
+    if day and fpath.is_file():
+        try:
+            fcfg = favor.load(fpath)
+            r["favor"] = favor.assess(fcfg, lambda n: px.span_median(primary, n, day), px.meta, inv)
+        except (OSError, KeyError, ValueError, TypeError, yaml.YAMLError):
+            r["favor"] = None
 
     # 4. prediction cards ---------------------------------------------------------------------------------------
     r["cards"], r["unfrozen"] = read_cards(Path(pred_dir), as_of)
@@ -586,13 +634,16 @@ def callouts(r: dict) -> list[str]:
     """At most MAX_CALLOUTS lines, only what changes a decision now, most important first."""
     out = []
     gold = r.get("gold")
-    if gold is not None and gold >= EPIC_MOUNT_HONORED_GOLD * C and (r.get("level") or 0) >= LEVEL_CAP:
-        out.append(f"Epic mount affordable: {g(gold)} saved (1,000g, 900g at Honored with Undercity).")
+    epic = r.get("epic_gold", EPIC_MOUNT_HONORED_GOLD)
+    if gold is not None and gold >= epic * C and (r.get("level") or 0) >= LEVEL_CAP:
+        out.append(f"Epic mount affordable: {g(gold)} saved ({epic:,}g, {epic_words(r)}).")
     if r.get("level") is not None and r["level"] >= LEVEL_CAP:
         out.append("Level 60 reached: decide the last 50 points of Enchanting and Tailoring.")
-    if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
-        out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
-                   "Drop Skinning and level Tailoring to 230 for Mooncloth (research/tailoring-2026-12-14).")
+    trig = r.get("trigger_gold", TAILORING_TRIGGER_G)
+    if gold is not None and gold >= trig * C and not r.get("main_tailor"):
+        out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {trig}g). "
+                   f"Drop Skinning and level Tailoring to {r.get('trigger_skill', TAILORING_TO_SKILL)} for Mooncloth "
+                   "(research/tailoring-2026-12-14).")
     moved = r.get("shocks") or []
     if moved:
         top = moved[:3]
@@ -649,8 +700,21 @@ def render(r: dict) -> str:
     lp = [f"{w} days {r['level_pace'][w]['per_day']:.2f}/day" if r["level_pace"][w] else f"{w} days {UNKNOWN}"
           for w in PACE_WINDOWS]
     eta = r["level_eta"]
-    a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
-      f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day).")
+    lv = r.get("leveling") or {}
+    hrs = lv.get("hours")
+    if hrs and lv.get("eta") and lv.get("basis") == "hours":
+        late, mid, early = (date.fromisoformat(x) for x in hrs["dates"])
+        lo, _m, hi = hrs["week"]
+        rate = "his own" if hrs["rate"] == "measured" else "a guide's, until his XP samples sync"
+        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
+          f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
+          f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
+          + (f"{say_short(date.fromisoformat(lv['history']['eta']))} ({lv['history']['window']} days), "
+             if (lv.get("history") or {}).get("eta") else "")
+          + f"{say_short(eta.get(7))} (7 days) to {say_short(eta.get(21))} (21 days), counted in XP.")
+    else:
+        a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
+          f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day), counted in XP.")
     if r["chars"]:
         for i, ch in enumerate(r["chars"][:2]):
             who = "Main" if i == 0 else "Alt"
@@ -659,11 +723,9 @@ def render(r: dict) -> str:
         a(f"  (synced {say_short(r['synced'])})")
     else:
         a(f"- Professions: {UNKNOWN} (no sync).")
-    cfg = r["config_epic_gold"]
-    flag = ("" if cfg == EPIC_MOUNT_GOLD else f" Config `{EPIC_GOAL_ID}` says {cfg}g: differs." if cfg is not None
-            else f" Config `{EPIC_GOAL_ID}`: {UNKNOWN}.")
+    flag = "" if r["epic_from_settings"] else f" (settings `{EPIC_GOAL_ID}` has no gold: the fallback is used.)"
     kit = r["kit_full"]
-    a(f"- **Epic mount** ({EPIC_MOUNT_GOLD:,}g; {EPIC_MOUNT_HONORED_GOLD}g at Honored Undercity).{flag}")
+    a(f"- **Epic mount** ({r['epic_gold']:,}g, {epic_words(r)}).{flag}")
     a("")
     a(f"| income | no raid | raid kit {g(kit, 0) if kit is not None else UNKNOWN}/week from "
       f"{say_short(r['raid_start'])} |")
@@ -678,7 +740,7 @@ def render(r: dict) -> str:
         a("- Tailoring trigger: Tailoring is already on the main.")
     else:
         t21, t7 = r["trigger"][21], r["trigger"][7]
-        a(f"- **Tailoring trigger ({TAILORING_TRIGGER_G}g)**: {_eta(t7[0])} at the 7-day pace "
+        a(f"- **Tailoring trigger ({r['trigger_gold']}g, to {r['trigger_skill']})**: {_eta(t7[0])} at the 7-day pace "
           f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
     a("")
     if r.get("character") is not None:
@@ -720,6 +782,14 @@ def render(r: dict) -> str:
     a(f"- Enchanting materials over 14 days: endgame {pct(en['endgame']['change'])} "
       f"({en['endgame']['n']} of {en['endgame']['of']} goods), leveling {pct(en['leveling']['change'])} "
       f"({en['leveling']['n']} of {en['leveling']['of']}).")
+    a("")
+    a("## Trade factions and Merchant's Favor")
+    if r.get("favor"):
+        for ln in favor.lines(r["favor"], n_writs=3):
+            a(ln)
+        a("- Full tables: `wowgold favor`.")
+    else:
+        a(f"- {UNKNOWN} (no prices, or config/trade_factions.yaml missing).")
     a("")
     a("## Prediction cards")
     if r["cards"]:

@@ -207,11 +207,20 @@ settings `coach.*`):
   on the next trip, the raid kit against its 30-day median, the Mooncloth cooldown, the next events, the calls.
 - **Callouts**, checked about once an hour, each sent once when its state changes: a new trainer level (the healing
   ranks and their cost, and what can wait), the next Enchanting stage affordable (the last stage only from 60), a
-  good you hold (50s or more of it) whose call is to sell, the Tailoring trigger, the raid kit 25% under its median,
-  the Mooncloth cooldown under 15g, level 60, the epic mount affordable, a prediction card due or scored. At most 4
-  a check; a quiet hour sends nothing.
+  good you hold (50s or more of it) whose call is to sell, when a week of waiting puts 50s or more at stake
+  (`coach.held_min_stake_copper`), a profession rank to train (Enchanting or Tailoring at 50, 125 or 200 with the
+  cap still below: the rank, its trainer and fee), the Tailoring trigger, the raid kit 25% under its median (once a
+  raid week), the Mooncloth cooldown under 15g, level 60, the epic mount affordable, a prediction card due or scored.
+  At most 4 a check; a quiet hour sends nothing.
 
 `coach.discord: false` turns it off; `wowgold coach` prints the whole page.
+
+**Test a rule before it ships**: `wowgold replay --from 2026-11-28 --to 2026-12-14T09:00` replays the callouts hour
+by hour over the data branch, seeing only what was known each hour, and scores every claim from what came after (a
+sell must hold 3 hours with sales, a buy must still be there an hour on and not be beaten within 72 hours). It also
+scores the market alerts that really went out, and lists what the rules missed with hindsight. A new rule is a
+function in `replay.CANDIDATES`, run with `--with name`. The replay of Nov 28 to Dec 14:
+`research/studies/2026-12-14-callout-replay.md`.
 
 ## Market alerts: what reaches this channel
 
