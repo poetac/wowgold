@@ -920,7 +920,11 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[d
                 q, net = getattr(r, "qty", None), getattr(r, "net", None)
                 if q is None or pd.isna(q) or q <= 0 or net is None or pd.isna(net):
                     continue
-                rows.append([r.ts, int(q), float(net) / int(q), None])
+                # the sale's mail carries the listing's deposit back (net = gross - cut + deposit, normalize_events):
+                # that is his own gold, paid when he posted, not what the sale brought
+                dep = pd.to_numeric(getattr(r, "deposit", None), errors="coerce")
+                net = float(net) - (float(dep) if pd.notna(dep) and dep > 0 else 0.0)
+                rows.append([r.ts, int(q), net / int(q), None])
             rows += [[_ts(s["at"]), int(s["qty"]), float(s["unit"]) * (1 - cut), s] for s in seen if int(s["item"]) == item]
             sales[item] = sorted(rows, key=lambda x: x[0], reverse=True)
         return sales[item]
