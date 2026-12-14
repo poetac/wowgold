@@ -195,6 +195,24 @@ minutes (the leveling step and the gold scoreboard first), then the sell batch w
 sells comes to 50s or more after the cut, 5g at 60: the floor for selling what you hold), the wagers the War Chest
 would stake (none in leveling mode), the alerts that cleared the floor, and the next event's note.
 
+## The coach
+
+Owner, Dec 14: "I want discord as active as it can be useful. I'd be happy with hourly updates if they were
+actually valuable." So every coach message names one thing to do and what it is worth (`src/wowgold/coach_discord.py`,
+settings `coach.*`):
+
+- **The coach card**, once a day from 8 am Phoenix (`coach.discord_hour`), titled "Coach, <date>": gold and its pace,
+  the epic mount date, level and the date of 60, the next step and whether you can afford it (the level's healing
+  ranks, the next Enchanting stage priced on today's listings, the Tailoring trigger), what you hold that should go
+  on the next trip, the raid kit against its 30-day median, the Mooncloth cooldown, the next events, the calls.
+- **Callouts**, checked about once an hour, each sent once when its state changes: a new trainer level (the healing
+  ranks and their cost, and what can wait), the next Enchanting stage affordable (the last stage only from 60), a
+  good you hold (50s or more of it) whose call is to sell, the Tailoring trigger, the raid kit 25% under its median,
+  the Mooncloth cooldown under 15g, level 60, the epic mount affordable, a prediction card due or scored. At most 4
+  a check; a quiet hour sends nothing.
+
+`coach.discord: false` turns it off; `wowgold coach` prints the whole page.
+
 ## Market alerts: what reaches this channel
 
 A market alert is sent only if it is worth at least the floor to you after the 5% cut (owner, Dec 4-5:
