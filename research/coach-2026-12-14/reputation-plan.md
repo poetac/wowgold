@@ -5,6 +5,12 @@ house 114, the 3-day median of the daily lowest listing up to Dec 12 (the last f
 reprices every line below from the data on any day; the coach page carries the short version. Facts and their
 sources are in `config/trade_factions.yaml` (grades A Blizzard, B guides agree, C one source).
 
+## Update, Dec 14 afternoon (his first full sync)
+Durotar Supply Neutral 2,000 / 3,000 (Shipping Label done), Merchant's Favor 90, Undercity **Honored** (16,433, 7,433
+into Honored): the epic mount's 900g price is already his, so step 3's cloth donations are not needed. The crates
+and leather of step 1 are gone from his bank (used). Left to Honored: You're Hired! (3 more crates) and Special
+Deliveries (3 writs), about 2.3g up front on Dec 13 prices; `wowgold favor` shows it from his synced state.
+
 ## How the trade faction works now (Dec 8 hotfix, Blizzard)
 - **Durotar Supply and Logistics** (camp west of the Crossroads, the Barrens; Dokimi takes the hand-ins).
 - **Waylaid Crates pay Merchant's Favor, not reputation.** One bundle of trade goods fills a crate (for example 20

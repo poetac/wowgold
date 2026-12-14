@@ -167,23 +167,43 @@ def standing_of(value: float | None, cfg: dict) -> str | None:
     return name
 
 
-def honored_road(cfg: dict, cs: list[Crate], ws: list[Writ]) -> dict:
-    """The three quests from Neutral 0: crates (the cheapest filled crate, bought, as many times as needed), writs
-    (the cheapest distinct ones), the rep and Favor they pay, and the gold it all takes."""
-    qs = cfg.get("quests") or []
+def quests_left(cfg: dict, have: float | None) -> tuple[list[dict], list[dict]]:
+    """(done, left) of the one-time quests, read from his synced rep: they come in order and each pays a fixed sum,
+    so rep at or past a quest's running total means it is done (an inference: rep from older writs or receipts can
+    make a quest look done early; the quest log says for sure)."""
+    done, left, run = [], [], 0
+    for q in cfg.get("quests") or []:
+        run += int(q.get("rep") or 0)
+        (done if have is not None and have >= run else left).append(q)
+    return done, left
+
+
+def honored_road(cfg: dict, cs: list[Crate], ws: list[Writ], have: float | None = None) -> dict:
+    """From his rep now (`have`, Neutral 0 when not synced) to Honored: the one-time quests not done yet (crates: the
+    cheapest filled crate, bought, as many as needed; writs: the cheapest distinct ones), then writs in cost order if
+    the quests fall short, the rep and Favor they pay, and the gold it all takes."""
+    done, qs = quests_left(cfg, have)
+    start = float(have or 0)
+    target = int((cfg.get("standings") or {}).get("honored", 9000))
     n_crates = sum(int(q.get("crates") or 0) for q in qs)
     n_writs = sum(int(q.get("writs") or 0) for q in qs)
     best = cheapest(cs, "bought")
-    picked = ws[:n_writs]
-    rep = sum(int(q.get("rep") or 0) for q in qs) + sum(w.rep for w in picked)
-    favor = sum(int(q.get("favor") or 0) for q in qs) + (best.favor * n_crates if best else 0)
+    picked = list(ws[:n_writs])
+    rep = start + sum(int(q.get("rep") or 0) for q in qs) + sum(w.rep for w in picked)
+    for w in ws[n_writs:]:
+        if rep >= target:
+            break
+        picked.append(w)
+        rep += w.rep
+    favor = sum(int(q.get("favor") or 0) for q in qs) + (best.favor * n_crates if best and n_crates else 0)
     cost = None
-    if best is not None and len(picked) == n_writs:
-        cost = best.outlay * n_crates + sum(w.gross for w in picked)
-    coin = sum(w.coin for w in picked) + (best.back * n_crates if best else 0)
-    target = int((cfg.get("standings") or {}).get("honored", 9000))
-    return {"crates": n_crates, "writs": n_writs, "crate": best, "picked": picked, "rep": rep, "favor": favor,
-            "cost": cost, "back": coin, "honored": rep >= target, "target": target}
+    if (best is not None or not n_crates) and len(picked) >= n_writs:
+        cost = (best.outlay * n_crates if n_crates else 0) + sum(w.gross for w in picked)
+    coin = sum(w.coin for w in picked) + (best.back * n_crates if best and n_crates else 0)
+    return {"crates": n_crates, "writs": len(picked), "crate": best, "picked": picked, "rep": rep, "favor": favor,
+            "cost": cost, "back": coin, "honored": rep >= target, "target": target, "start": start,
+            "done": [str(q.get("name") or q.get("id")) for q in done],
+            "left": [str(q.get("name") or q.get("id")) for q in qs]}
 
 
 def rep_after(cfg: dict, ws: list[Writ], have: float, need: float, skip: int = 0, cpf: float | None = None) -> dict:
@@ -278,9 +298,9 @@ def assess(cfg: dict, price: PriceFn, meta: dict, inv: dict) -> dict:
     ws = writs(cfg, price, meta, me["level"])
     best_bought, best_looted = cheapest(cs, "bought"), cheapest(cs, "looted")
     cpf = best_bought.bought if best_bought else None
-    road = honored_road(cfg, cs, ws)
-    st = cfg.get("standings") or {}
     trade_have = cumulative(me["trade"], cfg)
+    road = honored_road(cfg, cs, ws, trade_have)
+    st = cfg.get("standings") or {}
     after = {k: rep_after(cfg, ws, max(road["rep"], trade_have or 0), float(st[k]), skip=road["writs"], cpf=cpf)
              for k in ("revered", "exalted") if k in st}
     rc = cfg.get("receipt") or {}
@@ -329,11 +349,22 @@ def lines(a: dict, n_writs: int = 5) -> list[str]:
     favor = "unknown" if me["favor"] is None else f"{me['favor']:,}"
     L.append(f"- His standing: Durotar Supply {standing_text(me['trade'])}, Undercity {standing_text(me['city'])}; "
              f"Merchant's Favor {favor}." + ("" if me["reps_synced"] else " (Reputations sync with the addon update.)"))
-    if road["cost"] is not None:
-        L.append(f"- **Honored with Durotar Supply from Neutral: about {g(road['cost'])} up front** "
-                 f"({road['crates']} crates of {bb.name.split(': ')[1]} filled with {bb.bundle_qty} {bb.bundle}, "
-                 f"{road['writs']} writs bought with their items; {road['rep']:,} rep, {road['favor']} Favor), "
-                 f"about {g(road['back'])} of it back from the hand-ins and coin pouches (assumed).")
+    trade_rank = int((me.get("trade") or {}).get("standing") or 0)
+    if trade_rank >= STANDING_RANK["honored"]:
+        L.append("- **Honored with Durotar Supply already**: every recipe on the list is open to Favor; rep past here "
+                 "buys nothing he wants.")
+    elif road["cost"] is not None:
+        frm = "Neutral 0" if not me.get("trade") else f"{int(road['start']):,} rep ({standing_text(me['trade'])})"
+        parts = []
+        if road["crates"] and bb:
+            parts.append(f"{road['crates']} crates of {bb.name.split(': ')[1]} filled with {bb.bundle_qty} {bb.bundle}")
+        if road["writs"]:
+            parts.append(f"{road['writs']} writs bought with their items")
+        done = f" Done, judged from his rep: {', '.join(road['done'])}." if road["done"] else ""
+        L.append(f"- **Honored with Durotar Supply from {frm}: about {g(road['cost'])} up front** "
+                 f"({'; '.join(parts)}; quests left: {', '.join(road['left']) or 'none'}; ends at {int(road['rep']):,} "
+                 f"rep, +{road['favor']} Favor), about {g(road['back'])} of it back from the hand-ins and coin pouches "
+                 f"(assumed).{done}")
     else:
         L.append("- Honored with Durotar Supply: unknown (crates or writs unpriced).")
     if bb:
@@ -360,7 +391,11 @@ def lines(a: dict, n_writs: int = 5) -> list[str]:
             f"({x['standing'].title()}{', skill ' + str(x['skill']) if x.get('skill') else ''})" for x in t)
             + f". All {int(t[-1]['running'])} Favor: {g(t[-1]['gold_to_go'])} at today's cheapest Favor.")
     don = [d for d in a["city"] if not d.get("repeatable")]
-    if don:
+    city_rank = int((me.get("city") or {}).get("standing") or 0)
+    if city_rank >= STANDING_RANK["honored"]:
+        L.append(f"- Undercity: {standing_text(me['city'])}: the {a['honored_saves_g']}g epic mount discount is already "
+                 "his; no cloth donations needed.")
+    elif don:
         tot = sum(d["cost"] for d in don if d["open"] and d["cost"] is not None)
         n = sum(d["rep"] for d in don if d["open"] and d["cost"] is not None)
         L.append(f"- Undercity cloth donations open to him: {n:,} rep for {g(tot)} ("

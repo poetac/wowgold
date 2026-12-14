@@ -255,12 +255,15 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
     if road.get("cost") is not None and (trade is None or trade < favor.STANDING_RANK["honored"]) \
             and gold is not None and gold >= road["cost"]:
         bb = road["crate"]
-        out.append({"key": "coach:trade_honored", "title": "Honored with Durotar Supply is cheap",
-                    "text": f"**Do:** at Dokimi (Crossroads camp): hand in {road['crates']} filled crates and "
-                            f"{road['writs']} Craftsman's Writs (buy writ and item on the AH) for the three one-time "
-                            f"quests: about {g(road['cost'])} up front for {road['rep']:,} rep and {road['favor']} Favor "
-                            f"(cheapest crate today: {bb.name.split(': ')[1]} with {bb.bundle_qty} {bb.bundle}). "
-                            "Unlocks Wicked Smoothie and the Friendly healer recipes; `wowgold favor` lists the writs.",
+        crates = (f"{road['crates']} filled crates (cheapest today: {bb.name.split(': ')[1]} with {bb.bundle_qty} "
+                  f"{bb.bundle}) and " if road["crates"] and bb else "")
+        out.append({"key": f"coach:trade_honored:{len(road.get('left') or [])}",
+                    "title": "Honored with Durotar Supply is cheap",
+                    "text": f"**Do:** at Dokimi (Crossroads camp): hand in {crates}{road['writs']} Craftsman's Writs "
+                            f"(buy writ and item on the AH) for {', '.join(road.get('left') or []) or 'the quests'}: "
+                            f"about {g(road['cost'])} up front, ending at {int(road['rep']):,} rep with "
+                            f"{road['favor']} more Favor. Unlocks Wicked Smoothie and the Friendly healer recipes; "
+                            "`wowgold favor` lists the writs.",
                     "claim": {"rule": "trade_honored", "kind": "step", "cost": road["cost"]}})
     have_favor = me.get("favor")
     for t in fa.get("targets") or []:
