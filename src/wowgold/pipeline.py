@@ -473,9 +473,12 @@ def analyze(ctx: Context) -> None:
         # sized once, the cards he placed and has not bought among the rest: together they stay within what is free,
         # and a tap moves no other card. (Until Dec 6 a placement sized every card again out of what was left after
         # its stake, the placed card included, so its stake counted twice: a Bauxite ×7 Nixxle had posted fell to ×0.)
+        # the craft-cost guard (capital.play_money.guards, arena audit P2) needs what each card's good costs to make
+        made = (craft_costs(ctx, [b.get("item") for b in ctx.best + ctx.wild + extra])
+                if wagers.stake_guards(s).get("max_entry_over_craft") else None)
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
                              trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
-                             skipped=skipped)
+                             skipped=skipped, craft_costs=made)
         wagers.apply_decisions(cards, decisions, ctx.now)
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
@@ -573,6 +576,12 @@ def analyze(ctx: Context) -> None:
         ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
                                                 ctx.inv, ctx.events, ctx.now,
                                                 ZoneInfo(s.get("time.timezone", "America/Phoenix")))
+        since = scoreboard_since(s)
+        if since:
+            # the reset's weekly scoreboard (Dec 11; arena audit P4): realized per wager and week, beside doing nothing
+            ctx.plan["wager_scoreboard"] = ledger.wager_scoreboard(
+                ctx.auto_bets, ctx.events, ctx.inv, ctx.now, since, float(s.get("game.fees.faction_cut", 0.05)),
+                int(s.get("capital.goals.gold.week_days", 7) or 7), ctx.plan["my_wagers"])
         # a crafted item's card and wager say what it costs to make today: makers answer a high price with supply
         if ctx.recipes and ctx.book is not None:
             by_product = crafting.index_recipes(ctx.recipes)
@@ -1122,11 +1131,44 @@ def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: i
 def load_bets(ctx) -> list[dict]:
     """The owner's purchase-linked bets, each with its real cost and the card he placed for it (the terms at the
     click: from the decision itself, or ledger/placed_terms.yaml for the first two), and what is still held."""
-    store = ctx.store
+    store, s = ctx.store, ctx.settings
+    # capital.link (arena audit P1): "window", any purchase a card named in the 72 hours before it, or "placed_only",
+    # only a card he placed; capital.play_money.show_limit (P3): each purchase carries its card's limit
+    per_bet = int(float(s.get("capital.play_money.max_per_bet_gold", 1.0)) * 10_000)
+    limits = ledger.card_limits(store) if s.get("capital.play_money.show_limit", False) is True else None
     bets = ledger.load_autobets(store, ctx.events, store.read_jsonl("ledger/wager_decisions.jsonl"),
                                 ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"),
-                                ledger.load_exits(ctx.paths.ledger / "exits.yaml"))
+                                ledger.load_exits(ctx.paths.ledger / "exits.yaml"),
+                                link=ledger.link_mode(s), max_per_bet=per_bet, limits=limits)
     return ledger.open_auto_bets(bets, ctx.inv)
+
+
+def craft_costs(ctx, items) -> dict[int, int]:
+    """{item: what one costs to make at today's reagent prices} for the craft-cost stake guard
+    (capital.play_money.guards.max_entry_over_craft): the cheapest recipe whose every reagent the market prices."""
+    if not ctx.recipes or ctx.book is None:
+        return {}
+    by_product = crafting.index_recipes(ctx.recipes)
+    out = {}
+    for i in {int(x) for x in items if x}:
+        if i in by_product:
+            made = crafting.make_cost(i, ctx.book, by_product)
+            if made and made.get("cost"):
+                out[i] = int(made["cost"])
+    return out
+
+
+def scoreboard_since(s) -> str | None:
+    """The day the weekly wager scoreboard counts from (capital.play_money.scoreboard): its `since` when given, else
+    the day play money reopened (the goal it waited for, `paused_until`, its `done_on`)."""
+    v = s.get("capital.play_money.scoreboard", False)
+    if isinstance(v, dict) and v.get("since"):
+        return str(v["since"])[:10]
+    if v is not True and not isinstance(v, dict):
+        return None
+    until = s.get("capital.play_money.paused_until")
+    goal = next((g for g in s.get("capital.reserve_goals", []) or [] if g.get("id") == until), None) if until else None
+    return str(goal.get("done_on"))[:10] if goal and goal.get("done_on") else None
 
 
 def card_estimates(cards: list[dict] | None) -> list[dict]:

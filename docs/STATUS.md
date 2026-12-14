@@ -103,6 +103,26 @@ Herbalism entry go at the next ingest. `install-sync.ps1` now pulls the clone fi
 `/reload`. Not known until his first 0.4.0 sync: whether Forever's client has Classic talent calls and
 `C_TooltipInfo`.
 
+### Dec 14, morning: round 12, the long view (owner: "keep going - i want more and deeper and better")
+- **Lifecycle curves** (`research/studies/2026-12-14-lifecycle-curves.md`): after the launch shake-out (Nov 4 to
+  about Nov 25) prices move in steps (the raid week, the hotfixes), not drifts; out of sample no change was best or
+  tied for 10 of 17 baskets. Two drifts are real: pre-raid BoE gear (about -10% a week, slowing to a floor by
+  February) and low/mid materials (+10-15% in a year). The house level is flat. None of the 15 cards is outside the
+  lifecycle band; six lean low (both Mooncloth, both endgame enchanting, flask-q2, disenchant-q2), and the cards are
+  2-3 times narrower than the archive supports. New guidance for the monthly coach's cards: README, "Guidance for
+  new cards".
+- **Research update 20261214-1257** (9 findings, pending the owner): three market shocks as dated calendar entries
+  (the camp-reagent vendor cut Dec 8, the Dec 11 hotfix, a weak Dec 13 one), three lifecycle drift corrections
+  (pre_raid_bis, cooldown_product, raid_consumable early), and the weekly run's new movers and cost push. Two
+  tag-drift findings this run repeated from 20261214-0945 were dropped by hand.
+- **The side game, ready for a yes** (`2026-12-15-arena-audit.md`, "Ready for a yes"): `capital.link: placed_only`
+  frees the 5g (the book goes from 28 rows to the 2 placed cards); `capital.play_money.guards` (wild-reset, thin, spike,
+  craft cost), `show_limit` and `scoreboard` are each one line; with none set the run is byte-identical (checked on
+  the real data and the selftest). The site and Discord need small follow-ups to show the new fields.
+- **The event finder's wait can chase itself**: a longer read refits a longer decay and the window extends again;
+  it reads at the latest at 21 days (`MAX_WINDOW`). A test that sat on that edge failed on one CI runner; it now reads
+  past the cap.
+
 ### Dec 14, morning (Phoenix early hours): the side game audited
 (The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their
 names is a slip, kept because the grader's comments cite those paths.)
