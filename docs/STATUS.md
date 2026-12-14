@@ -97,6 +97,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, afternoon: the trade faction costs from his synced state
+His first full sync (19:44 UTC): Durotar Supply Neutral 2,000/3,000 (Shipping Label done), Merchant's Favor 90,
+**Undercity already Honored** (16,433: the 900g epic mount price is his; the cloth donations leave the plan).
+`favor.honored_road` now starts from his synced rep and skips the quests his rep shows done: You're Hired! (3
+crates) and Special Deliveries (3 writs) remain, about 2.3g up front on Dec 13 prices, about 2.9g back.
+
 ### Dec 14, afternoon: Restock, one button down the consumables list (owner: "an easier experience purchasing the highest value consumables")
 - Goblin Ledger 0.6.0: a **Restock** button on the auction house panel names the next consumable to buy, best value
   first; a click searches it in Auctionator capped 25% over its usual price, a buy moves it on, right-click skips. A

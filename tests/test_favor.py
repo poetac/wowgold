@@ -122,3 +122,20 @@ def test_the_shipped_config_loads_and_has_every_tier():
     assert len(cfg["crates"]) == 30 and set(cfg["favor_per_crate"]) == {"apprentice", "journeyman", "expert", "artisan"}
     assert sum(q["rep"] for q in cfg["quests"]) == 9000
     assert all(c["tier"] in cfg["favor_per_crate"] for c in cfg["crates"].values())
+
+
+def test_road_starts_from_his_synced_rep_and_skips_quests_done():
+    cs, ws = favor.crates(CFG, price), favor.writs(CFG, price, META, 46)
+    road = favor.honored_road(CFG, cs, ws, have=2000)     # Shipping Label done
+    assert road["done"] == ["a"] and road["left"] == ["b", "c"]
+    assert road["crates"] == 3 and road["writs"] == 3 and road["rep"] == 2000 + 7000 + 300 + 225 + 225
+    assert road["favor"] == 55 + 3 * 15 and road["cost"] == 3 * 4000 + (200 + 3000 + 5000)
+    # quests all done but short of Honored: writs fill the gap
+    cfg = {**CFG, "standings": {**CFG["standings"], "honored": 9400}}
+    late = favor.honored_road(cfg, cs, ws, have=9000)
+    assert late["crates"] == 0 and late["writs"] == 2 and late["rep"] == 9525 and late["cost"] == 200 + 3000
+    a = favor.assess(CFG, price, META, {"chars": {"m": {**INV["chars"]["m"], "reps": {
+        "68": {"name": "Undercity", "standing": 6, "value": 16433, "min": 9000, "max": 21000},
+        "2587": {"name": "Durotar Supply and Logistics", "standing": 4, "value": 2000, "min": 0, "max": 3000}}}}})
+    text = "\n".join(favor.lines(a))
+    assert "from 2,000 rep (Neutral 2,000/3,000)" in text and "discount is already his" in text
