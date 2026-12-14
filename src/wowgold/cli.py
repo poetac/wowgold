@@ -506,6 +506,13 @@ def cmd_coach(a) -> int:
     return coach_main(a.out, a.as_of)
 
 
+def cmd_profession(a) -> int:
+    """A profession's cheapest leveling path priced from the latest snapshots (profpath.py)."""
+    from .profpath import main as prof_main
+    return prof_main(a.name, a.start, a.target, a.level, a.house, a.faction, a.out, a.json, a.sources,
+                     a.max_visits, a.trip_gold, a.detour, a.char)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="wowgold", description="WoW Forever auction house intelligence")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -672,6 +679,23 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("--out", help="write the markdown page here (default: print it)")
     co.add_argument("--as-of", dest="as_of", help="read the data as of this day (YYYY-MM-DD; default today, UTC)")
     co.set_defaults(fn=cmd_coach)
+
+    pf = sub.add_parser("profession", help="the cheapest path to level a profession, priced from the latest data")
+    pf.add_argument("name", help="a file in config/professions/ (enchanting, tailoring)")
+    pf.add_argument("--from", dest="start", type=int, help="start skill (default: his synced skill, else 1)")
+    pf.add_argument("--to", dest="target", type=int, help="target skill (default: the profession's cap)")
+    pf.add_argument("--level", type=int, help="character level (default: synced)")
+    pf.add_argument("--house", type=int, help="auction house id (default: the primary)")
+    pf.add_argument("--faction", choices=["horde", "alliance"], help="default: synced, else horde")
+    pf.add_argument("--sources", help="recipe sources to use (default trainer,vendor; add favor, drop)")
+    pf.add_argument("--max-visits", dest="max_visits", type=int, default=3, help="visits to try per far trainer")
+    pf.add_argument("--trip-gold", dest="trip_gold", type=float, default=1.0,
+                    help="take an extra trainer trip only when it saves this much gold (default 1)")
+    pf.add_argument("--char", help="main, alt or a character's name (default: the one with the profession, else main)")
+    pf.add_argument("--detour", action="append", default=[], help="a vendor stop to include (e.g. Desolace)")
+    pf.add_argument("--out", help="write the markdown plan here (default: print it)")
+    pf.add_argument("--json", help="also write the plan as JSON here")
+    pf.set_defaults(fn=cmd_profession)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

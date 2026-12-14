@@ -93,6 +93,38 @@ hour once the addon update syncs.
   standstill while a LOST keeps its score biases the record toward NO SKILL (S2); the six round-5 cards are worth
   about 2.4 votes, not 6 (S3).
 
+### Dec 14, night: the income plan at 60 (owner: research and tool buildout through the night)
+`config/income60.yaml` + `src/wowgold/income60.py`, on the coach page as "Income at 60" (write-up:
+`research/studies/2026-12-14-income-at-60.md`): every level-60 source for a Holy priest who doesn't farm, priced on
+114 each run, ranked by gold an hour, a week's plan, and the epic mount (900g) under three cases and 10/20/30 hours a
+week. On Dec 12 prices: Mooncloth about 64g a week once a tailor, the weekly In Demand satchel about 20g, leftover
+55-60 quests 9g/h, dungeons as the healer 6.6g/h (1.6-18, grade C/D), raids a sink (kit 30g/week), battlegrounds,
+crates and Favor no gold; Enchanting adds about 1g a run (a disenchanted green about equals its vendor price). Mid
+case at his stated 30 h a week, with 60 counted in XP (PR 80's meter, Dec 23-25): **the mount Jan 17, 2027** (Jan 3
+high to Mar 28 low), about 214g a week net of the kit; without Tailoring Jan 23; farming solo as Shadow instead of
+dungeons Dec 30. Before PR 80 lands, 60 comes from his level pace (mount Jan 21). His loot log replaces the dungeon
+estimate after five level-60 runs (needs the addon update). The coach's "assumed at 60" row (20g/day) now reads the
+plan's mid week. `owner.professions` in settings still lists Herbalism (tests read it); the synced professions win.
+
+### Dec 14, night: Enchanting priced step by step, and a command that prices any profession (owner: Enchanting now)
+He dropped Herbalism for Enchanting (skill 1, level 46, 24g 75s). `wowgold profession enchanting --to 250`
+(`src/wowgold/profpath.py`, `config/professions/`) finds the cheapest path from his synced skill: per skill point the
+recipe with the lowest cost per expected point (chance 1 while orange, (grey - s) / (grey - yellow) after), each rod
+made once (Wowhead's Forever tooltips: every enchant needs one; timesaver.gg's route leaves three out), trainer trips
+counted (two visits a few crafts apart are one trip), crafts sold back at the merchant price, bags and bank taken
+off the list. On Dec 14 07:29 UTC prices: Enchanting 1-250 **19g 42s** (12g 22s materials net, 1g 65s recipes, 5g 55s
+ranks), about 300 crafts, Sun Rock at 150 and Uldaman at 200. The same command prices Tailoring 1-230 for the main
+at **32g 30s net** (72g 71s cash before selling the crafts back), well under the 95g target of the Dec 14 plan, and
+finds a Horde vendor for Azure Silk Cloak (Jun'ha, Arathi Highlands; the plan had it Alliance-only). Found: the
+addon records a profession window he only looked at (the alt shows 78 Enchanting recipes it does not have); the
+tool reads recipes only from a character that has the profession.
+
+### Dec 14: the coach on Discord (owner: "as active as it can be useful ... hourly updates if they were actually valuable")
+A daily coach card at 8 am Phoenix and hourly callouts sent once per change, each with one thing to do and what it
+is worth (`coach_discord.py`, docs/DISCORD.md "The coach"). On Dec 14's data the card reads 25g, +9g a day this
+week, level 46, 60 around Dec 30, Enchanting 1 to 130 at about 3g 85s of materials (affordable), 51 Thick Leather
+to sell; the callouts were the level 46 healing ranks (3g 40s), Enchanting 1 to 130, and the Thick Leather.
+
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
 gathers, the slope of the last 14 valid days on 114 and on each of the seven houses, listings growth, and a call

@@ -8,6 +8,8 @@ Sections:
   1. Goals: gold now, saving pace (7 and 21 days), level and level pace, professions at the latest sync, the epic
      mount date under three income cases (with and without a weekly raid kit; the at-60 income counts only from the
      level-60 date), and the Tailoring trigger date.
+  1b. Income at 60 (income60.py, config/income60.yaml): every income source priced on the house, ranked by gold an
+     hour, a mid week's plan, and the epic mount's date range under three cases and three weekly hours.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
@@ -48,7 +50,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import hold_sell, shopping
+from . import hold_sell, income60, shopping
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -395,6 +397,14 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
     p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
+    # the income plan at 60 (income60.py, config/income60.yaml): priced sources, a week's plan, the mount range
+    r["income60"] = None
+    inc_path = Path(config_dir) / "income60.yaml"
+    if inc_path.exists():
+        r["income60"] = income60.build(income60.load(inc_path), px, store.load_items_meta(), primary, day, r,
+                                       store=store, as_of=as_of, lvl_points=lvl, settings=settings)
+    at60_name, at60_per = (("the income plan at 60 (mid week)", r["income60"]["plan_mid"]["total"] / 7)
+                           if r["income60"] else ("assumed at 60", AT60_INCOME_G * C))
     # the income at 60 starts the day he reaches 60 (the 7-day level pace's date, else the 21-day one), and until
     # then he saves at his measured pace (the 7-day one, else the 21-day one): never the level-60 income at level 45
     at60_day = r["level_eta"].get(7) or r["level_eta"].get(21)
@@ -402,8 +412,8 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     r["cases"] = [
         {"name": "his 21-day pace", "per_day": p21},
         {"name": "his 7-day pace", "per_day": p7},
-        {"name": "his pace, then assumed at 60", "per_day": pre60 if at60_day else None,
-         "then": (at60_day, AT60_INCOME_G * C) if at60_day else None},
+        {"name": f"his pace, then {at60_name}", "per_day": pre60 if at60_day else None,
+         "then": (at60_day, at60_per) if at60_day else None},
     ]
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
@@ -606,6 +616,10 @@ def render(r: dict) -> str:
         a(f"- **Tailoring trigger ({TAILORING_TRIGGER_G}g)**: {_eta(t7[0])} at the 7-day pace "
           f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
     a("")
+    if r.get("income60"):
+        for ln in income60.lines(r["income60"]):
+            a(ln)
+        a("")
     a(f"## Raid kit ({r['kit_name'] or UNKNOWN}), house {r['house']}, {r['price_day'] or UNKNOWN}")
     core, ext = r["kit_core"], r["kit_extra"]
     a(f"- Core **{g(core)}**, extras {g(ext)}, full kit {g(kit)}."
