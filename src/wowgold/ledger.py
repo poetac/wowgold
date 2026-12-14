@@ -128,6 +128,11 @@ def ingest_sync(store: Store) -> dict:
             continue
         account = f.parent.name
         report["files"] += 1
+        ver = db.get("addonVersion")
+        if isinstance(ver, str) and re.fullmatch(r"\d+(\.\d+){0,3}", ver) and \
+                (_finite(db.get("writtenAt")) or 0) >= (_finite(inv.get("addon_written")) or 0):
+            # the version of the addon that wrote the newest upload: the coach says when it is behind
+            inv["addon_version"], inv["addon_written"] = ver, _finite(db.get("writtenAt")) or 0
         # characters merge into a copy, kept only when the whole file went in: a file that fails half way must not
         # leave half of its characters in the inventory
         chars = copy.deepcopy(inv["chars"])
@@ -393,6 +398,73 @@ def _count(v) -> int | None:
 XP_KEYS = ("xp", "xpMax", "xpRested")
 
 
+def _ids(d) -> dict:
+    """A Lua table keyed by numbers ({[1] = ...}, or a list when its keys run 1..n) as {int: value}."""
+    if isinstance(d, list):
+        return {i + 1: v for i, v in enumerate(d) if v is not None}
+    if isinstance(d, dict):
+        return {int(k): v for k, v in d.items() if isinstance(k, int) or (isinstance(k, str) and k.isdigit())}
+    return {}
+
+
+def _sheet_gear(raw) -> dict:
+    out = {}
+    for slot, g in _ids(raw).items():
+        if not isinstance(g, dict) or _count(g.get("i")) is None or not 1 <= slot <= 19:
+            continue
+        row = {"item": _count(g["i"])}
+        if isinstance(g.get("n"), str) and g["n"].strip():
+            row["name"] = g["n"][:80]
+        for k, name in (("e", "enchant"), ("h", "healing"), ("il", "ilvl"), ("q", "quality"), ("d", "dur"),
+                        ("dm", "dur_max")):
+            if _count(g.get(k)) is not None:
+                row[name] = _count(g[k])
+        out[str(slot)] = row
+    return out
+
+
+def _sheet_talents(raw) -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    trees = []
+    for _, t in sorted(_ids(raw.get("tabs")).items()):
+        if not isinstance(t, dict):
+            continue
+        ranks = t.get("r") if isinstance(t.get("r"), dict) else {}
+        trees.append({"name": str(t.get("n") or "?")[:40], "points": _count(t.get("p")) or 0,
+                      "ranks": {str(k)[:60]: _count(v) for k, v in ranks.items() if _count(v)}})
+    if not trees:
+        return None
+    return {"trees": trees, "free": _count(raw.get("free")), "spent": sum(t["points"] for t in trees)}
+
+
+def _sheet_currency(raw) -> dict:
+    out = {}
+    for cid, c in _ids(raw).items():
+        if isinstance(c, dict) and _count(c.get("q")) is not None:
+            out[str(cid)] = {"name": str(c.get("n") or "")[:60] or None, "quantity": _count(c["q"]),
+                             **({"max": _count(c["m"])} if _count(c.get("m")) else {})}
+    return out
+
+
+SHEET = {"gear": _sheet_gear, "talents": _sheet_talents, "currency": _sheet_currency}
+
+
+def _merge_sheet(merged: dict, ch: dict) -> None:
+    """The character sheet (addon 0.4.0, Character.lua): gear, talents and currencies, each as of its own time
+    (gearAt, talentsAt, currencyAt), the newest reading winning. sheetApi says which client calls answered."""
+    for k, clean in SHEET.items():
+        at = _finite(ch.get(f"{k}At"))
+        if at is None or at < (_finite(merged.get(f"{k}At")) or 0) or ch.get(k) is None:
+            continue
+        v = clean(ch[k])
+        if v:
+            merged[k], merged[f"{k}At"] = v, at
+    api = ch.get("sheetApi")
+    if isinstance(api, dict):
+        merged["sheetApi"] = {str(k): str(v)[:60] for k, v in api.items() if isinstance(v, str)}
+
+
 def _merge_char(merged: dict, ch: dict) -> None:
     """One character's upload into its merged entry. The file is text that a half-finished write (or a hand) can get
     wrong, so every number is checked: a bad one is left out, never the whole character or the whole file."""
@@ -425,6 +497,7 @@ def _merge_char(merged: dict, ch: dict) -> None:
                           if isinstance(k, (int, float)) or str(k).isdigit()
                           if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
         merged["repsAt"] = ch["repsAt"]
+    _merge_sheet(merged, ch)
     for k in ("professions", "recipes"):
         if ch.get(k):
             merged[k] = ch[k]
@@ -435,6 +508,11 @@ def _merge_char(merged: dict, ch: dict) -> None:
         merged["professions"] = [p for p in (profs.values() if isinstance(profs, dict) else profs) if isinstance(p, dict)]
     elif "professions" in merged:
         merged.pop("professions")
+    if merged.get("professions") and isinstance(merged.get("recipes"), dict):
+        # recipes under a profession he doesn't have: someone else's window (a link in chat, an NPC crafter) that an
+        # addon before 0.4.0 read as his, or a profession dropped since (an alt showed 78 Enchanting recipes, Dec 14)
+        mine = {p.get("name") for p in merged["professions"]}
+        merged["recipes"] = {k: v for k, v in merged["recipes"].items() if k in mine}
     if isinstance(ch.get("cooldowns"), dict):
         cds = merged.setdefault("cooldowns", {})
         cds.update({r: t for r, t in ch["cooldowns"].items() if _finite(t) is not None})
