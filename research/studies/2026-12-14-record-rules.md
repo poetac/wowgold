@@ -1,5 +1,7 @@
 # Which rules should the prediction record use? (simulation study, Dec 14, 2026)
 
+**Not ready to decide (Dec 15 red team, research/studies/2026-12-15-redteam-rounds-7-9.md R19):** the simulation counted one cluster per house and freeze day, but the code also joins cards whose target windows overlap on a shared house, and every card is on 114: today the 15 cards are 1 cluster under v2 (7 under v1). At the current pace of card writing the first verdict is about 2028 under either rule, not soon after Feb 25. The simulation is to be re-run with the clustering as coded, and new cards put on a grid of non-overlapping target weeks, before the owner chooses.
+
 Script: `research/studies/record_rules_sim.py` (synthetic market only; it prints every table below:
 `PYTHONPATH=src python research/studies/record_rules_sim.py --records 2000 --frozen`, about a minute). It answers the
 second red team's S2, S3 and S8 (`research/predictions/REDTEAM-2026-12-14b.md`). The record's rules have to be
