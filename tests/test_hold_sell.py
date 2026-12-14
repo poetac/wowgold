@@ -143,3 +143,13 @@ def test_lines():
     assert sum(ln.startswith("- **") for ln in out) == HS.MAX_LINES
     assert out[-1].startswith("- Sell each day you log in too: G")
     assert HS.lines({"rows": [], "n_days": 0}) == ["- No valid market days to measure: unknown."]
+
+
+def test_pennies_are_named_once_not_called():
+    """Big calls only: a good with under 1s a unit a week at stake gets no line or callout of its own."""
+    a = HS.assess(daily(), META, AS_OF, events=[RAIDS], raid_ids={2, 4})
+    r = dict(by_good(a)["Rugged Leather"], good="Cheap Fish", price=50.0)
+    assert HS.stake(r) > -HS.PENNIES
+    out = HS.lines({"rows": [r], "n_days": 14})
+    assert out == [f"- Pennies either way (under {HS.money(HS.PENNIES)} a unit a week): Cheap Fish."]
+    assert HS.falling({"rows": [dict(r, h_fall10=7)]}) == []

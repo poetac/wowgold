@@ -268,6 +268,9 @@ def lines(a: dict) -> list[str]:
         return ["- No valid market days to measure: unknown."]
     if not rows:
         return ["- None of the goods he gathers is in the item table: unknown."]
+    # big calls only: a good with under PENNIES a unit a week at stake is named once at the end, whatever its call
+    small = [r for r in rows if r["call"] in ORDER and abs(stake(r)) < PENNIES]
+    rows = [r for r in rows if r not in small]
     calls = [c for c in ORDER if any(r["call"] == c for r in rows)]
     per = MAX_LINES // len(calls) if calls else 0
     out = []
@@ -277,8 +280,7 @@ def lines(a: dict) -> list[str]:
             n_dir = r["h_down"] if c == SELL_DAILY else r["houses"] - r["h_down"]
             verb = "falling" if c == SELL_DAILY else "rising"
             st = stake(r)
-            at = ("" if c == SELL_WEEKLY else f" ({'loses' if st < 0 else 'gains'} about {money(abs(st))} a unit"
-                  + ("; pennies" if abs(st) < PENNIES else "") + ")")
+            at = "" if c == SELL_WEEKLY else f" ({'loses' if st < 0 else 'gains'} about {money(abs(st))} a unit)"
             out.append(f"- **{WORDS[c]}**: {r['good']} {money(r['price'])}, {wk(r['drift'])} a week here{at}, "
                        f"{verb} on {n_dir} of {r['houses']} houses, listings {wk(r['supply'])} a week.")
         if len(sel) > per:
@@ -288,6 +290,8 @@ def lines(a: dict) -> list[str]:
             out.append(f"  (The rule alone says hold: these rose on most houses. But the days measured span {names}, "
                        "so the rise is the run-up, already in the price, not a gain you earn by holding. "
                        "Low confidence; it is re-read once the window has passed the opening.)")
+    if small:
+        out.append(f"- Pennies either way (under {money(PENNIES)} a unit a week): {', '.join(r['good'] for r in small)}.")
     rest = [r for r in rows if r["call"] not in ORDER]
     if rest:
         out.append(f"- No edge on {len(rest)} more goods (mixed or flat): sell them when it suits you.")
@@ -304,6 +308,7 @@ def heading(a: dict) -> str:
 
 
 def falling(a: dict) -> list[dict]:
-    """Goods falling FALL_ALARM or more a week on FALL_ALARM_HOUSES or more houses, the most gold a unit lost first."""
-    sel = [r for r in a.get("rows") or [] if r["h_fall10"] >= FALL_ALARM_HOUSES]
+    """Goods falling FALL_ALARM or more a week on FALL_ALARM_HOUSES or more houses, with PENNIES or more a unit a week
+    at stake, the most gold a unit lost first."""
+    sel = [r for r in a.get("rows") or [] if r["h_fall10"] >= FALL_ALARM_HOUSES and abs(stake(r)) >= PENNIES]
     return sorted(sel, key=stake)
