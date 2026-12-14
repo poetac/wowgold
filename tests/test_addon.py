@@ -2081,7 +2081,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.3.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.4.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section
@@ -2130,7 +2130,9 @@ def test_never_acts_in_the_game(wow):
 
     forbidden = re.compile(r"\b(PlaceBid|PostItem|PostCommodity|CancelAuction|StartCommoditiesPurchase|ConfirmCommoditiesPurchase|"
                            r"SendMail|SendChatMessage|PickupContainerItem|UseContainerItem|TakeInboxMoney|TakeInboxItem|"
-                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName)\s*\(")
+                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName|"
+                           r"EquipItemByName|PickupInventoryItem|UseInventoryItem|AutoEquipCursorItem|LearnTalent|"
+                           r"LearnPreviewTalents|RepairAllItems)\s*\(")
     for f in addon_files():
         src = (ADDON / f).read_text(encoding="utf-8")
         if f == "Flips.lua":   # exactly one sale call, in F.Sell, which only the button's OnClick calls
