@@ -102,6 +102,13 @@ hour once the addon update syncs.
   finding already sets (its Dec 14 output drops from 9 findings to 2). The coach's call record says its sell-or-hold
   calls to Dec 13 are in-sample. **The record-rules choice is withdrawn for now** (R19): v2 as coded clusters coarser
   than simulated, and the first verdict is about 2028 under either rule; re-simulate before asking the owner.
+- **Its method proposals P2-P5, done** (the write-up's last section): the event finder reads a tag once, when its
+  window has closed (the decay plus 3 days, at most 21: the Dec 9 raids wait for Dec 31's data and must be read by
+  about Jan 7, before the hourly tree drops the start). Every point is the statistic its interval is centred on, and
+  the control is chosen on listings before the start. A hold call is right when the week's end is above the price it
+  saw (hold 21 of 28), and its gold is a 7-day hold. The unreliable flag reads a 7-day-block range of the hit rate,
+  with hysteresis: it flips 3-6 times less often on a coin. A no-edge call stays flagged about 40% of days; two
+  other rules are in the write-up for the owner. The kit rule's callout no longer claims the page stops a call.
 
 ### Dec 15, early: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
 - **Forecast shadow, any engine** (`pipeline.py`, `forecast_v3.py`): `forecast.shadow` may name legacy, v2 or v3

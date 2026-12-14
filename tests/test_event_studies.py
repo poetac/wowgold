@@ -23,6 +23,7 @@ HOUSES = [111, 113, 114, 116, 117, 120, 124]
 TRUE = {"runup": 0.40, "lead_days": 8, "peak_days": 0.0, "decay_days": 3, "persist": 0.5}
 # tolerances of the recovery test (the fit is on a grid: lead 1-2 days apart, peak half days, decay 1-3 days)
 TOL = {"runup": 0.06, "lead_days": 2.0, "peak_days": 0.5, "decay_days": 1.0}
+LAST_DAY = 22.4       # the prior (peak -1, decay 21) closes its window at day 23 capped at MAX_WINDOW (21): bins to 21
 
 CONTROL = list(range(100, 140))           # trade goods of level 50, no tag
 TAGGED = list(range(200, 225))            # raid_consumable (trade goods too: the control must still leave them out)
@@ -70,14 +71,14 @@ def _calendar():
     return Calendar([Event(id="raids", name="Raids", type="raid_unlock", start=START, short="the raids"), faire], [])
 
 
-def _market(first_day=-14.0, last_day=8.4, seed=7, true=TRUE):
+def _market(first_day=-14.0, last_day=LAST_DAY, seed=7, true=TRUE):
     """Hourly rows per house: ts, item, qty, min (copper)."""
     rng = np.random.default_rng(seed)
     prof = Profile(sd=0, confidence=0, **true)
     hours = np.arange(int(first_day * 24), int(last_day * 24))
     x = hours / 24.0
     effect = np.array([profile_effect(prof, float(v)) for v in x])
-    drift = 0.10 * (x - first_day) / (last_day - first_day)          # every good, every house: inflation
+    drift = 0.10 * (x - first_day) / 22.4                            # every good, every house: inflation
     items = CONTROL + TAGGED + HERB_FAIRE + TURNIN + LOWLEVEL
     base = {i: 1000 * (1 + (i % 17)) for i in items}
     ts = pd.to_datetime([START + timedelta(hours=int(k)) for k in hours], utc=True)
@@ -115,7 +116,7 @@ class _Store:
                                                                 "hours_covered"]))
 
 
-def _study(hourly, priors=None, daily=None, end_day=8.4):
+def _study(hourly, priors=None, daily=None, end_day=LAST_DAY):
     store = _Store(hourly, daily)
     end = pd.Timestamp(START + timedelta(days=end_day))
     meta = _meta()
@@ -148,16 +149,21 @@ def test_the_profile_is_recovered_within_tolerance(study):
     assert abs(t["group"]["across"]["peak"]["mean"] - TRUE["runup"]) < 0.12
 
 
-def test_the_control_holds_no_event_tagged_good(study):
+def test_the_control_holds_no_event_tagged_good(study, market):
     ids = set().union(*map(set, study["control_ids"].values()))
     assert ids and ids <= set(CONTROL)
     assert not ids & set(TAGGED)          # the event's own tag
     assert not ids & set(HERB_FAIRE)      # another event whose window overlaps
     assert not ids & set(TURNIN) and not ids & set(LOWLEVEL)
     assert "dmf_turnin" in study["excluded_tags"] and "raid_consumable" in study["excluded_tags"]
-    # the market drifted, the control carries the drift, and the tag's path against it starts flat
+    # the market moved (drift and the house's own weather), the control carries the move, and the tag's path
+    # against it starts flat
     path = pd.Series(study["control_path"][114])
-    assert path.loc[0] - path.loc[-12] > 0.03
+    d = market[114][market[114]["item"].isin(study["control_ids"][114])]
+    k = np.floor((d["ts"] - pd.Timestamp(START)).dt.total_seconds() / 86400)
+    b = d.assign(k=k).groupby(["item", "k"])["min"].median().unstack("k")
+    moved = float(np.median(np.log(b[0] / b[study["base_bins"]].median(axis=1))))
+    assert abs(moved) > 0.03 and path.loc[0] == pytest.approx(moved, abs=0.01)
     assert study["tags"]["raid_consumable"]["group"]["pooled_path"][-12] == pytest.approx(0, abs=0.03)
 
 
@@ -200,10 +206,15 @@ def test_nothing_is_proposed_when_the_interval_holds_the_prior(market):
 
 
 def test_a_tag_is_measured_only_once_its_window_closed(market):
-    early = _study(market, end_day=1.6)            # the prior peaks on day -1: bins up to day 1 are needed
-    assert "raid_consumable" not in early["tags"] and "raid_consumable" in early["skipped"]
-    later = _study(market, end_day=2.2)
-    assert "raid_consumable" in later["tags"]
+    """P2 (red team Dec 15, R8): not at the prior peak + 2 days, but once the decay (peak -1 + 21 days, capped at
+    MAX_WINDOW) and its margin are in the data."""
+    assert es.MAX_WINDOW == 21
+    for day in (2.2, 8.4, 21.6):
+        early = _study(market, end_day=day)
+        assert "raid_consumable" not in early["tags"]
+        assert early["skipped"]["raid_consumable"].startswith("window open: needs full bins to day 21")
+    later = _study(market, end_day=22.2)
+    assert "raid_consumable" in later["tags"] and later["tags"]["raid_consumable"]["window"][1] == 21
 
 
 def test_the_pre_window_comes_from_daily_api_rows_where_hourly_rows_are_gone(market):
@@ -231,7 +242,7 @@ def test_the_pre_window_comes_from_daily_api_rows_where_hourly_rows_are_gone(mar
 
 def test_find_event_studies_end_to_end(market, tmp_path):
     store = _Store(market)
-    now = START + timedelta(days=8.4)
+    now = START + timedelta(days=LAST_DAY)
     found = find_event_studies(store, _calendar(), _priors(), _Universe(), _meta(), now, houses=HOUSES,
                                updates_dir=tmp_path)
     found = [f for f in found if f["evidence"]["event"] == "raids"]
@@ -311,3 +322,49 @@ def test_persist_is_not_proposed_across_a_sign_change_of_the_runup(study):
     ops = {o["path"].rsplit(".", 1)[-1]: o for o in f["patch"]}
     assert ops["runup"]["value"] > 0 and "persist" not in ops
     assert f["evidence"]["params"]["persist"]["not_proposed"].startswith("the runup changes sign")
+
+
+# ------------------------------------------------------------------ red team of Dec 15, 2026 (P2, P3)
+def test_a_window_waits_for_a_fitted_decay_longer_than_the_prior():
+    """P2: the prior's decay (3 days) closes the window at day 5, but the houses fit a 10-day decay: the tag waits
+    for that decay and its margin, then is read on the longer window."""
+    true = dict(TRUE, decay_days=10, persist=0.2)
+    priors = _priors(decay_days=3, peak_days=-1)
+    m = _market(last_day=15.4, true=true, seed=11)
+    early = _study(m, priors, end_day=9.4)
+    assert "raid_consumable" not in early["tags"]
+    assert "the fitted decay runs to day" in early["skipped"]["raid_consumable"]
+    late = _study(m, priors, end_day=15.4)
+    t = late["tags"]["raid_consumable"]
+    assert t["window"][1] >= 12
+    assert abs(np.exp(es.measured_params(t["group"])["decay_days"]["point"]) - 10) <= 3
+
+
+def test_a_tag_is_not_read_once_the_hours_around_the_start_are_gone(market):
+    """The hourly tree keeps 30 days: a window read after the hours around the start have left it is not read."""
+    gone = {h: d[((d["ts"] - pd.Timestamp(START)).dt.total_seconds() / 86400).between(-1, 1, inclusive="left") == False]  # noqa: E712
+            for h, d in market.items()}
+    st = _study(gone)
+    assert not st["tags"] and "hourly tree" in st["why"]
+
+
+def test_the_control_is_chosen_on_listings_before_the_start(market):
+    """P3 (R10): a good that stops being listed after the start is still a control good (its listings before the
+    event are what picks it); one missing before the start is not."""
+    m = {h: d.copy() for h, d in market.items()}
+    x = {h: (d["ts"] - pd.Timestamp(START)).dt.total_seconds() / 86400 for h, d in m.items()}
+    for h, d in m.items():
+        m[h] = d[~((d["item"] == CONTROL[0]) & (x[h] >= 0)) & ~((d["item"] == CONTROL[1]) & (x[h] < -5))]
+    st = _study(m)
+    ids = set(st["control_ids"][114])
+    assert CONTROL[0] in ids and CONTROL[1] not in ids
+
+
+def test_timing_points_are_the_centre_of_their_intervals(study):
+    """P3 (R9): every parameter's point is the statistic its interval is centred on (the mean of the house fits)."""
+    m = es.measured_params(study["tags"]["raid_consumable"]["group"])
+    for name in ("runup", "lead_days", "peak_days", "decay_days"):
+        q = m[name]
+        assert q["point"] == pytest.approx((q["lo"] + q["hi"]) / 2)
+    q = m["persist"]
+    assert q["kept"] == pytest.approx((q["lo"] + q["hi"]) / 2)

@@ -169,3 +169,73 @@ read on 10 sliding windows.
 
 The record_rules write-up's "16 separate (house, freeze day) groups" is a lower bound. On one house the overlap link
 binds first.
+
+## Done (Dec 15, later): P2 to P5, the method parts
+
+**P2 (R8): a tag is read once, when its window has closed** (`event_study.tag_window_close`, `study_event`). Not
+before the prior's peak + decay + 3 days, or the houses' fitted peak + decay + 3 when the fit runs later (the window
+is then read once more on the longer span), at most `MAX_WINDOW` and before the next event that moves the tag. A decay
+the fit puts past the window's end is "not identified" and not proposed. Chosen over letting a later, fuller run
+supersede the first: one event is one draw of its type, so it is measured once; a second proposal for the same event
+after the first was accepted would move the prior twice on the same evidence. `MAX_WINDOW` falls from 35 to 21 days:
+the hourly tree keeps 30, and a window read up to a week after it closes still needs the hours of bins -2 to 0
+(daily rows fill only the base). A study whose hours around the start have left the tree says so and reads nothing.
+On a copy of the Dec 14 data the finder proposes nothing (before: farm_elemental decay 21 to 9 on bins -12 to 3).
+Every raids-dec9 tag waits for full bins to day 21 (data to Dec 31 23:00 UTC); crafted_tier_mat (prior peak day 21)
+is never read. A research run between Jan 1 and about Jan 7 reads the raids; after that the start's hours are gone.
+Still open: the Dec 11 hotfix is not on the calendar, so the Jan 1 reading will fold its step into the raids' decay.
+
+**P3 (R9, R10).** Every parameter's point is the mean of the house fits, the statistic its interval is centred on
+(persist: the mean kept level over the mean runup); the median stays beside it. A bootstrap of the median over seven
+houses was the other choice: on grid-valued fits it is lumpy and often of zero width, which the design effect cannot
+widen. The control goods are chosen on their listings before the start only, in the finder and the study.
+
+**P4 (R12).** HOLD is right when the week's end is above p0. Its gold is now a 7-day hold sold at the week's end,
+against selling on a random day of that week (it was a 14-day hold, while the call was judged on 7 days). On Dec 14
+data: hold 21 of 28 (was 20), sell each day 10 of 13; the hold's gold, -98c a unit on 28 calls over 3 days, is the
+first figure it has had (the 14-day one had none closed).
+
+**P5 (R14, R15).** The flag reads a day-clustered 90% range of the recent hit rate: the 21 days cut into three 7-day
+blocks, a t interval over the blocks' shares (`call_record.block_range`). It goes on when the range's upper end is
+under 50% and off only when its lower end is over 50%. It needs 12+ calls (the kit: 10 days) in two blocks or more.
+The state is replayed day by day, so nothing is stored. The moving-block `hit_range` was not used: on two or three
+weeks its blocks overlap so much that, for a coin, its upper end fell under 50% in 16% (independent days, 21) to 28%
+(overlapping weeks, 14) of windows, against 5% nominal. Batch means: 5% to 11%. The kit rule's callout now says the
+evening rule has been wrong lately and that nothing on the page changes; a sell-or-hold callout says its goods read
+"not called" until the range's lower end is back above 50%.
+
+`redteam_r79_calls.py --flag-sim`: 3 calls a decision day, all alike; 300 series of 120 decision days; one reading a
+day. "coin": independent decision days, the window the last d of them. "weeks": one decision day a calendar day,
+each judged on the next 7 days of one market, so consecutive days share 6 of 7. Share of days flagged / share of
+days the flag flips:
+
+| model, window | right a day | old (majority) | new (blocks, hysteresis) |
+|---|---|---|---|
+| coin, 7 days | 50% / 60% | 50% / 15%, 29% / 13% | 0 / 0, 0 / 0 (one block: no reading) |
+| coin, 14 days | 50% / 60% | 38% / 11%, 14% / 6% | 46% / 4.5%, 20% / 2.9% |
+| coin, 21 days | 50% / 55% / 60% | 47% / 9%, 29% / 8%, 16% / 5% | 40% / 1.8%, 22% / 1.4%, 11% / 0.9% |
+| weeks, 21 days | 50% / 55% / 60% | 50% / 4.1%, 41% / 4.1%, 32% / 3.7% | 41% / 1.4%, 31% / 1.3%, 21% / 1.1% |
+| coin, 21 days | 35% (a bad call) | 92% / 3.4% | 88% / 0.9% |
+| weeks, 21 days | 35% | 76% / 3.0% | 73% / 1.2% |
+
+Flips (each one a callout) fall 3 to 6 times. The share of days a call with no edge is flagged falls little, from
+about half to about 40%. With both thresholds at 50%, a call that is no better than a coin seldom shows a lower end
+above 50%, so once flagged it stays flagged: the flag now means "shown worse than a coin, and not shown better
+since". The two other rules, on the same series, for the owner to choose from (coin / weeks, 21 days):
+
+| rule | 50% a day | 60% a day | 35% a day |
+|---|---|---|---|
+| blocks, no hysteresis (on while the upper end < 50%) | 5% / 7%, 10% / 4% | 1% / 2%, 4% / 2% | 24% / 19%, 24% / 6% |
+| blocks, off when the point is back over 50% | 25% / 3%, 26% / 2% | 6% / 1%, 14% / 2% | 77% / 2%, 54% / 2% |
+
+Read as flagged / flips, coin first. Still open: the record's displayed 90% ranges (`range`, `hit_range`) use the
+same moving-block bootstrap. They are too narrow on a few weeks of days, are display only, and are unchanged here.
+
+**The Dec 9 study re-run** (`raid_unlock_event.py`, data to Dec 14, archives `arch_v3`): P3's control rule changes it.
+P3's intervals do not, because the study prints no timing interval. The main control grows from 37-43 to 44-56 goods
+a house, and its path moves by a point or two. The tag tables move by 0 to 2 points (the raid kit's peak +102% to
++101%, flask herbs +98% to +97%). The 4-day fits wobble on the grid, as before (not identified at 4 days). The broad
+control (every good with no raid_unlock tag) changes most. It grows from 300-500 to 590-3,400 goods a house, and its
+day -1 rise falls from +15-24% to +6-15%. So the variant read against it rises: raid consumable +21% to +29%, the
+other raid tags by 6 to 8 points. The study's conclusion stands: the broad level hides part of the effect, now
+less of it.

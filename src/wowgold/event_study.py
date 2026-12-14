@@ -12,9 +12,11 @@ update). The method is the study's (research/studies/2026-12-14-raid-unlock-even
   good's path is log(price in bin k / base price).
 - **Control** (`control_good`, `control_ids`): trade goods (item class 7) of level 35 or more that carry none of
   the event's tags nor a tag of any other event whose window overlaps the study's, that are not quest turn-ins
-  (Waylaid Crates, Writs), with a median of 20 or more units listed in the base and a price in every bin of the
-  window. Each choice uses only the item's metadata, its tags and its supply in the base, never a price after the
-  base, so the control cannot be picked for having stayed flat. The control's median path is taken off every
+  (Waylaid Crates, Writs), with a median of 20 or more units listed in the base and a price in every bin before the
+  start (the finder: in CONTROL_MIN_SHARE of them). Each choice uses only the item's metadata, its tags, its supply
+  in the base and its listings before the event, never a price or a listing after the start, so the control cannot
+  be picked for having stayed flat or for having stayed listed (red team of Dec 15, R10: presence was read on every
+  bin of the window, the days after the start included, a selection on survival). The control's median path is taken off every
   good's path on the same house. Not the house level of every untagged good (server_lifecycle's and
   predictions.control_change's): around the Dec 9 unlock that level rose 15-25% (Faire turn-ins, the goods the
   reputation quests bought, cheap potions bought in place of dear ones) and hid about a fifth of the effect.
@@ -29,7 +31,16 @@ update). The method is the study's (research/studies/2026-12-14-raid-unlock-even
 - **Intervals** (`across`): the houses as replicates, a t interval on n - 1 degrees of freedom widened by the design
   effect 1 + (n - 1) rho, where rho (`house_rho`) is the median pairwise correlation across houses of the tag's
   daily path changes before the event: common shocks (one patch schedule, one raid time, the same news) do not
-  average out across houses.
+  average out across houses. The finder's point for every parameter is the mean of the house fits, the statistic
+  the interval is centred on (`measured_params`; red team of Dec 15, R9: timing points were the houses' median
+  inside an interval around their mean). A bootstrap of the median over seven houses was the other choice: on fits
+  that sit on a grid it is lumpy and often of zero width, which no design effect can widen.
+- **When a tag is read** (`tag_window_close`, `study_event`): once its window has closed: the prior's peak + decay +
+  CLOSE_MARGIN days, and, when the houses' fitted peak + decay runs later, that + CLOSE_MARGIN, at most MAX_WINDOW
+  days and before the next event that moves the tag. One event is read once (research._studied_params), so the
+  reading must be the full one: the finder used to read a tag from the prior peak + 2 days, and its first, thinnest
+  window (the Dec 9 raids' decay on 3 days, with the Dec 11 hotfix inside) was then locked in (red team of Dec 15,
+  R8). A decay that the fit puts past the window's end is censored and is not proposed.
 
 Shrinkage (`shrink`, used by the finder): one event is one draw of its type, so the event's own parameter is
 measured with the houses' standard error and sits around the type's typical value with a between-event spread
@@ -163,9 +174,10 @@ def control_good(m: dict | None, tags: set[str], name: str, excluded_tags: set[s
 
 def control_ids(y_house: pd.DataFrame, bq_house: pd.Series, eligible, min_qty: float = CONTROL_MIN_QTY,
                 bins: list[int] | None = None, min_share: float = 1.0) -> list[int]:
-    """The control goods of one house: eligible, `min_qty`+ listed in the base and priced in every bin (the study),
-    or in `min_share` of the bins (the finder: the hourly tree misses a good in a bin with few snapshots)."""
-    yy = y_house if bins is None else y_house.reindex(columns=bins)
+    """The control goods of one house: eligible, `min_qty`+ listed in the base and priced in every bin before the
+    start (the study), or in `min_share` of the given bins (the finder: the hourly tree misses a good in a bin with
+    few snapshots). Presence after the start is never read: that would pick the goods that stayed listed."""
+    yy = y_house.reindex(columns=[c for c in y_house.columns if c < 0] if bins is None else bins)
     share = yy.notna().mean(axis=1)
     full = [i for i in yy.index if bq_house.get(i, 0) >= min_qty and share.loc[i] >= min_share - 1e-9]
     return [i for i in full if eligible(i)]
@@ -384,7 +396,13 @@ MIN_CONTROL = 8              # control goods a house needs to be read
 CONTROL_MIN_SHARE = 0.85     # the finder's control goods: priced in this share of the window's bins or more
 MIN_RUNUP = 0.05             # a bump smaller than this (or an interval that holds 0) has no timing to measure
 NEXT_EVENT_SHARE = 0.25      # a later event that moves a tag by this share of the bump ends that tag's window
-MAX_WINDOW = 35              # days after the start a tag is fitted on, at most
+HOURLY_KEEP_DAYS = 30        # the data branch keeps hourly rows this long (settings tracking.hourly_keep_days)
+RUN_SLACK_DAYS = 7           # a research update runs about weekly: a window may close up to a week before it is read
+MAX_WINDOW = HOURLY_KEEP_DAYS - 2 - RUN_SLACK_DAYS   # days after the start a tag is fitted on, at most (21): read a
+                             # week after it closes, the hourly rows of bins -2 to 0 must still be on the tree (the
+                             # daily rows fill only bins up to FILL_LAST_BIN). Was 35, which the tree never held.
+CLOSE_MARGIN = 3             # days after the decay's end a window needs before it is closed
+START_BINS = (-1, 0)         # the bins around the start whose hourly snapshots a reading needs on three houses
 
 
 def _span(profiles: dict) -> tuple[float, float]:
@@ -421,11 +439,28 @@ def excluded_tags(event, calendar, priors, w0: pd.Timestamp, w1: pd.Timestamp) -
     return tags
 
 
-def tag_window_end(event, tag: str, p, calendar, priors, last_full: int) -> int:
-    """The last bin a tag is fitted on: the data's last full bin, at most peak + decay + 3 days and MAX_WINDOW,
-    and before the ramp of the next event that moves the same tag by NEXT_EVENT_SHARE of this bump or more."""
+def next_event_end(event, tag: str, p, calendar, priors) -> int:
+    """The last bin before the ramp of the next event that moves the same tag by NEXT_EVENT_SHARE of this bump or
+    more, at most MAX_WINDOW."""
+    return tag_window_end(event, tag, p, calendar, priors, MAX_WINDOW, decay_end=MAX_WINDOW)
+
+
+def tag_window_close(event, tag: str, p, calendar, priors, fitted_end: float | None = None) -> int:
+    """The bin by which a tag's window has closed: the prior's peak + decay + CLOSE_MARGIN (or the fitted peak +
+    decay + CLOSE_MARGIN when that is later), at most MAX_WINDOW and before the next event's ramp."""
+    end = p.peak_days + p.decay_days
+    if fitted_end is not None and math.isfinite(fitted_end):
+        end = max(end, fitted_end)
+    return min(int(math.ceil(end)) + CLOSE_MARGIN, next_event_end(event, tag, p, calendar, priors))
+
+
+def tag_window_end(event, tag: str, p, calendar, priors, last_full: int, decay_end: int | None = None) -> int:
+    """The last bin a tag is fitted on: the data's last full bin, at most peak + decay + CLOSE_MARGIN days (or
+    `decay_end`) and MAX_WINDOW, and before the ramp of the next event that moves the same tag by NEXT_EVENT_SHARE
+    of this bump or more."""
     start = pd.Timestamp(event.start)
-    end = min(last_full, int(math.ceil(p.peak_days + p.decay_days)) + 3, MAX_WINDOW)
+    end = min(last_full, int(math.ceil(p.peak_days + p.decay_days)) + CLOSE_MARGIN if decay_end is None else decay_end,
+              MAX_WINDOW)
     for e in calendar.occurrences(event.start, (start + pd.Timedelta(days=MAX_WINDOW + 30)).to_pydatetime(),
                                   include_recurring=True):
         if e.id == event.id:
@@ -487,8 +522,11 @@ def study_event(panel: pd.DataFrame, event, calendar, priors, tags_of, meta: dic
     """Every tag of one event on every house: the control, each tag's measured profile across houses.
 
     panel: house, ts, x (days from event.start), item, qty, min (load_panel_store). tags_of(item) -> set of tags.
-    A tag is measured once the data hold full bins up to its prior peak + `after_peak`. Returns a dict with the
-    window, the control per house and `tags`: tag -> {prior, measured, group} (group_study's result)."""
+    A tag is measured once its window has closed (`tag_window_close`: the prior's peak + decay + CLOSE_MARGIN, or
+    the houses' fitted peak + decay + CLOSE_MARGIN when that runs later; at most MAX_WINDOW, before the next event;
+    never before the prior peak + `after_peak`), and only while the hours around the start are still on the hourly
+    tree. Returns a dict with the window, the control per house and `tags`: tag -> {prior, emphasis, window, group}
+    (group_study's result); `skipped`: tag -> why it was not read yet."""
     start = pd.Timestamp(event.start)
     profiles = _event_profiles(priors, event)
     out = {"event": event.id, "tags": {}, "skipped": {}}
@@ -525,7 +563,7 @@ def study_event(panel: pd.DataFrame, event, calendar, priors, tags_of, meta: dic
     for h in houses:
         yh = y.loc[h]
         ids = control_ids(yh, bq.loc[h], lambda i: control_good(meta.get(i), tags_of(i), names.get(i, ""), excl),
-                          bins=bins, min_share=CONTROL_MIN_SHARE)
+                          bins=[k for k in bins if k < 0], min_share=CONTROL_MIN_SHARE)
         if len(ids) >= MIN_CONTROL:
             ctrl[h], ctrl_n[h] = yh.loc[ids].median(), len(ids)
             out.setdefault("control_ids", {})[h] = [int(i) for i in ids]
@@ -535,25 +573,56 @@ def study_event(panel: pd.DataFrame, event, calendar, priors, tags_of, meta: dic
     if len(ctrl) < 3:
         out["why"] = f"a control on {len(ctrl)} houses only"
         return out
+    # the hours around the start must still be on the hourly tree (30 days kept; daily rows fill only the base)
+    nsnap = snaps_per_bin(panel)
+    seen = sum(1 for h in ctrl if all(nsnap.get(k, pd.Series(dtype=float)).get(h, 0) >= MIN_SNAPS
+                                     for k in START_BINS))
+    if seen < 3:
+        out["why"] = (f"the hours around the start (bins {START_BINS[0]} to {START_BINS[-1]}) are on {seen} houses only: "
+                      f"read too late, after the hourly tree's {HOURLY_KEEP_DAYS} days")
+        return out
     rel = relative(y, ctrl, list(ctrl))
     for tag, p in profiles.items():
         if tags is not None and tag not in tags:
             continue
         need = int(math.ceil(p.peak_days)) + after_peak
-        t_end = tag_window_end(event, tag, p, calendar, priors, last_full)
-        if last_full < need or t_end < need:
-            out["skipped"][tag] = f"window open: needs full bins to day {need}, has {min(last_full, t_end)}"
+        close = max(need, tag_window_close(event, tag, p, calendar, priors))
+        cap = next_event_end(event, tag, p, calendar, priors)
+        if cap < need:
+            out["skipped"][tag] = (f"the window ends by day {cap} (MAX_WINDOW or the next event's ramp), before the "
+                                   f"prior peak + {after_peak} (day {need}): not read")
             continue
-        fit_bins = list(range(b0, t_end + 1))
-        r = rel.reindex(columns=fit_bins)
-        members = {h: tag_members(r.loc[h], {i for i in r.loc[h].index if tag in tags_of(i)}, bq.loc[h], stack)
-                   for h in ctrl}
-        grid = {"leads": tuple(sorted(set(LEADS) | {int(min(p.lead_days, fit_bins[-1] - b0))} - {0})),
-                "peaks": tuple(x / 2 for x in range(-12, max(9, 2 * t_end + 3))),
-                "kept_at": float(t_end) + 0.5}
-        res = group_study(members, fit_bins, base_bins, b0, t_end, **grid)
+        if last_full < close:
+            out["skipped"][tag] = (f"window open: needs full bins to day {close} (the prior's peak + decay + "
+                                   f"{CLOSE_MARGIN}, at most day {cap}), has {last_full}")
+            continue
+        res = None
+        for _ in range(2):           # the prior's window, then once more if the fitted decay runs past it
+            t_end = close
+            fit_bins = list(range(b0, t_end + 1))
+            r = rel.reindex(columns=fit_bins)
+            members = {h: tag_members(r.loc[h], {i for i in r.loc[h].index if tag in tags_of(i)}, bq.loc[h], stack)
+                       for h in ctrl}
+            grid = {"leads": tuple(sorted(set(LEADS) | {int(min(p.lead_days, fit_bins[-1] - b0))} - {0})),
+                    "peaks": tuple(x / 2 for x in range(-12, max(9, 2 * t_end + 3))),
+                    "kept_at": float(t_end) + 0.5}
+            res = group_study(members, fit_bins, base_bins, b0, t_end, **grid)
+            if res is None:
+                break
+            m = measured_params(res)
+            fitted = (m["peak_days"]["point"] + math.exp(m["decay_days"]["point"])
+                      if "peak_days" in m and "decay_days" in m else None)
+            later = tag_window_close(event, tag, p, calendar, priors, fitted)
+            if later <= close:
+                break
+            if last_full < later:
+                res = None
+                out["skipped"][tag] = (f"window open: the fitted decay runs to day {fitted:.0f}; needs full bins to "
+                                       f"day {later}, has {last_full}")
+                break
+            close = later
         if res is None:
-            out["skipped"][tag] = "fewer than 3 houses with 3 or more liquid goods"
+            out["skipped"].setdefault(tag, "fewer than 3 houses with 3 or more liquid goods")
             continue
         emph = float((event.emphasis or {}).get(tag, 1.0))
         out["tags"][tag] = {"prior": p, "emphasis": emph, "window": [b0, t_end], "group": res}
@@ -561,9 +630,11 @@ def study_event(panel: pd.DataFrame, event, calendar, priors, tags_of, meta: dic
 
 
 def measured_params(res: dict) -> dict:
-    """Per parameter: the point (runup: mean of the house fits; timing: median), the 90% interval with the design
-    effect (decay in log days; persist: the interval of the kept level runup x persist, its median as `kept`),
-    its standard error, and the houses behind it."""
+    """Per parameter: the point (the mean of the house fits), the 90% interval around it with the design effect
+    (decay in log days; persist: the interval of the kept level runup x persist, its mean as `kept`, and the point
+    that mean over the mean runup), its standard error, and the houses behind it. The point and the interval's
+    centre are one statistic (red team of Dec 15, R9: timing points were the median inside an interval around the
+    mean); the houses' median is kept beside it as `median`."""
     s = res["across"]
     out = {}
     for name, key in (("runup", "runup"), ("lead_days", "fit_lead"), ("peak_days", "fit_peak"),
@@ -581,16 +652,17 @@ def measured_params(res: dict) -> dict:
                        res["rho"])
             if a.get("n", 0) >= 3:
                 a["median"] = (s.get("fit_persist") or {}).get("median", float("nan"))
-                a["kept_median"] = float(np.median([f["runup"] * f["persist"] for f in fits
-                                                    if f and np.isfinite(f.get("persist", np.nan))]))
         if a.get("n", 0) < 3:
             continue
         t = t_ppf(0.95, a["n"] - 1)
         half = max((a["hi_deff"] - a["lo_deff"]) / 2, MIN_HALF[name])
-        point = a["mean"] if name == "runup" else a["median"]
         centre = a["mean"]
+        point = centre
+        if name == "persist":   # its interval is the kept level's (runup x persist); the point the share it is
+            ru = (s.get("runup") or {}).get("mean", float("nan"))
+            point = centre / ru if np.isfinite(ru) and abs(ru) > 1e-6 else float("nan")
         out[name] = {"point": point, "lo": centre - half, "hi": centre + half, "se": half / t,
-                     "n": a["n"], "n_eff": a["n_eff"]}
-        if name == "persist":   # its interval is the kept level's (runup x persist)
-            out[name]["kept"] = a["kept_median"]
+                     "n": a["n"], "n_eff": a["n_eff"], "median": a.get("median", float("nan"))}
+        if name == "persist":
+            out[name]["kept"] = centre
     return out

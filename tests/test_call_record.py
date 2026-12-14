@@ -76,11 +76,12 @@ def test_replay_scores_only_closed_weeks():
     lea = [c for c in calls if c["good"] == "Rugged Leather"]
     assert lea and all(c["call"] == HS.SELL_DAILY and c["right"] for c in lea)     # it fell, as called
     herb = [c for c in calls if c["good"] == "Dreamfoil"]
-    assert herb and all(c["call"] == HS.HOLD and c["right"] for c in herb)         # +15% a week: above the cut
+    assert herb and all(c["call"] == HS.HOLD and c["right"] for c in herb)         # +15% a week: it rose
     assert not [c for c in calls if c["good"] == "Thick Hide"]                    # flat: no call
-    # the 14-day gold exists only where the fortnight is closed
+    # the gold exists only where its window is closed: 14 days, a hold's 7
     for c in calls:
-        assert (c["saved"] is not None) == ((date.fromisoformat(c["day"]) + timedelta(days=13)) < AS_OF)
+        span = CR.HOLD_DAYS if c["call"] == HS.HOLD else CR.NAIVE_DAYS
+        assert (c["saved"] is not None) == ((date.fromisoformat(c["day"]) + timedelta(days=span - 1)) < AS_OF)
     assert all(c["saved"] > 0 for c in lea + herb if c["saved"] is not None)
 
 
@@ -95,11 +96,14 @@ def test_score_each_call_type():
     assert abs(s["saved"] - (sum(falling[:7]) / 7 - naive) * 0.95) < 1e-9 and s["saved"] > 0
     assert CR.score_call(HS.SELL_DAILY, p0, rising, True, True)["right"] is False
     assert CR.score_call(HS.SELL_DAILY, p0, rising, True, True)["saved"] < 0     # it cost him
-    # hold: right only when the rise beats the auction house cut
+    # hold: right when the week's end is above the price the call saw; a 7-day hold sold at the week's end, against
+    # selling on a random day of that week
     h = CR.score_call(HS.HOLD, p0, rising, True, True)
-    assert h["right"] is True and abs(h["saved"] - (1000 + 30 * 12 - sum(rising) / 14) * 0.95) < 1e-9
-    small = [1000 + 6 * k for k in range(14)]                 # +3.6% at the week's end: under 5%
-    assert CR.score_call(HS.HOLD, p0, small, True, True)["right"] is False
+    assert h["right"] is True and abs(h["saved"] - (1000 + 30 * 5 - sum(rising[:7]) / 7) * 0.95) < 1e-9
+    assert CR.score_call(HS.HOLD, p0, rising, True, False)["saved"] is not None     # needs its 7 days only
+    small = [1000 + 6 * k for k in range(14)]                 # +3% at the week's end, under the 5% cut: still right
+    assert CR.score_call(HS.HOLD, p0, small, True, True)["right"] is True           # (red team Dec 15, R12)
+    assert CR.score_call(HS.HOLD, p0, falling, True, True)["right"] is False
     # sell within the week: right when the week's sales beat holding two weeks
     assert CR.score_call(HS.SELL_WEEKLY, p0, falling, True, True)["right"] is True
     assert CR.score_call(HS.SELL_WEEKLY, p0, rising, True, True)["right"] is False
@@ -155,26 +159,67 @@ def calls_of(call, n_days, per_day, wrong_per_day, last=date(2026, 12, 12), grou
     return out
 
 
-def test_unreliable_flag_needs_more_wrong_than_right_and_enough_calls():
+def calls_by_day(first, right_per_day, call=HS.SELL_DAILY, per_day=4):
+    """One call type's calls from `first` on, day k right on round(right_per_day[k] * per_day) of its calls."""
+    out = []
+    for k, share in enumerate(right_per_day):
+        d = (first + timedelta(days=k)).isoformat()
+        n_right = round(share * per_day)
+        for j in range(per_day):
+            out.append({"day": d, "group": "leather", "good": f"g{j}", "item": j, "call": call,
+                        "right": j < n_right, "saved": 20.0 if j < n_right else -50.0})
+    return out
+
+
+def test_unreliable_flag_needs_its_hit_range_below_half_and_enough_days():
+    """P5 (red team Dec 15, R14): the flag reads the day-clustered 90% hit range of the last 3 weeks, over two
+    7-day blocks or more (batch means): a majority vote on a few days no longer flags a call."""
     as_of = date(2026, 12, 20)
-    bad = calls_of(HS.SELL_DAILY, 6, 3, 2)                      # 12 wrong of 18 on 6 days
-    s = CR.summarize(bad, [], as_of)
-    assert s[HS.SELL_DAILY]["unreliable"] and s[HS.SELL_DAILY]["recent_n"] == 18
-    assert s[HS.SELL_DAILY]["range"] is not None and s[HS.SELL_DAILY]["range"][1] < 0
-    few = calls_of(HS.SELL_DAILY, 3, 3, 2)                      # 9 calls: not enough
+    bad = calls_of(HS.SELL_DAILY, 15, 3, 2)                     # 30 wrong of 45 on 15 days
+    s = CR.summarize(bad, [], as_of)[HS.SELL_DAILY]
+    assert s["unreliable"] and s["recent_n"] == 45 and s["recent_range"][1] < 0.5
+    assert s["range"] is not None and s["range"][1] < 0
+    short = calls_of(HS.SELL_DAILY, 6, 3, 2)                    # 12 wrong of 18, but in one 7-day block
+    assert not CR.summarize(short, [], as_of)[HS.SELL_DAILY]["unreliable"]
+    few = calls_of(HS.SELL_DAILY, 15, 1, 1)[:11]                # 11 calls: not enough
     assert not CR.summarize(few, [], as_of)[HS.SELL_DAILY]["unreliable"]
-    even = calls_of(HS.SELL_DAILY, 6, 4, 2)                     # half wrong: not more wrong than right
+    even = calls_of(HS.SELL_DAILY, 15, 4, 2)                    # half wrong: not more wrong than right
     assert not CR.summarize(even, [], as_of)[HS.SELL_DAILY]["unreliable"]
-    old = calls_of(HS.SELL_DAILY, 6, 3, 2, last=date(2026, 11, 20))   # wrong, but over three weeks ago
+    old = calls_of(HS.SELL_DAILY, 15, 3, 2, last=date(2026, 11, 20))   # wrong, but over three weeks ago
     assert not CR.summarize(old, [], as_of)[HS.SELL_DAILY]["unreliable"]
-    kit = [{"day": (date(2026, 12, 19) - timedelta(days=k)).isoformat(), "right": k % 3 == 0, "saved": -10.0,
-            "evening": 1.0, "outside": 2.0} for k in range(12)]
+    # a few bad days among good ones: the range holds one half, no flag
+    mixed = calls_by_day(date(2026, 11, 26), [0.25 if k % 4 == 0 else 0.75 for k in range(18)])
+    assert not CR.summarize(mixed, [], as_of)[HS.SELL_DAILY]["unreliable"]
+    kit = [{"day": (date(2026, 12, 19) - timedelta(days=k)).isoformat(), "right": k % 7 == 0, "saved": -10.0,
+            "evening": 1.0, "outside": 2.0} for k in range(21)]
     assert CR.summarize([], kit, as_of)[CR.KIT]["unreliable"]
+    assert not CR.summarize([], kit[:9], as_of)[CR.KIT]["unreliable"]    # 9 days: under MIN_KIT_DAYS
+
+
+def test_the_flag_has_hysteresis_and_replays_the_same_on_any_later_day():
+    """Once on, the flag stays on while the range straddles one half and clears only when its lower end is above
+    it; each day's reading uses only the calls closed by that day, so a later build replays the same past."""
+    first = date(2026, 11, 1)
+    shares = [0.25] * 18 + [0.25 if k % 2 else 0.75 for k in range(24)] + [1.0] * 24
+    calls = calls_by_day(first, shares)
+    hist = CR.flag_history(calls, HS.SELL_DAILY, first + timedelta(days=len(shares) + 7))
+    states = [f for _, f in hist]
+    on = states.index(True)
+    assert all(states[on:on + 20])                              # the mediocre stretch does not clear it
+    assert not states[-1]                                       # the good stretch does
+    assert sum(1 for a, b in zip(states, states[1:]) if a != b) == 2
+    s = CR.summarize(calls, [], first + timedelta(days=len(shares) + 7))[HS.SELL_DAILY]
+    assert s["flips"] == 2 and not s["unreliable"]
+    # the same days read the same whatever the day the record is built on
+    mid = first + timedelta(days=40)
+    early = CR.flag_history([c for c in calls if CR._day(c["day"], CR.FWD_DAYS - 1) < mid.isoformat()],
+                            HS.SELL_DAILY, mid)
+    assert early == hist[:len(early)]
 
 
 def test_an_unreliable_call_is_flagged_instead_of_made():
     as_of = date(2026, 12, 20)
-    calls = calls_of(HS.SELL_DAILY, 6, 3, 2)
+    calls = calls_of(HS.SELL_DAILY, 15, 3, 2)
     summ = CR.summarize(calls, [], as_of)
     rec = {"as_of": as_of, "house": 114, "calls": calls, "kit": [], "summary": summ,
            "unreliable": [t for t in CR.TYPES if summ[t]["unreliable"]]}
@@ -190,13 +235,13 @@ def test_an_unreliable_call_is_flagged_instead_of_made():
     assert "**Hold**: Dreamfoil" in text and "Sell each day you log in**: Rugged" not in text
     assert "Not called" in text and "Rugged Leather" in text
     co = CR.callout(rec)
-    assert co and "wrong 12 of 18" in co and "does not make that call" in co
+    assert co and "right 15 of 45" in co and "no longer makes that call" in co and "not called" in co
     r = {"hold_sell": shown, "call_record": rec}
     assert CR.falling(r) == []                                  # the falling callout says "sell each day": held back
     page = coach.callouts(r)
     assert page and page[0] == co and not any("fall 10%" in c or "falls 10%" in c for c in page)
     block = "\n".join(CR.lines(rec))
-    assert "Sell-each-day calls on leather: right 6 of 18" in block and "**Unreliable now.**" in block
+    assert "Sell-each-day calls on leather: right 15 of 45" in block and "**Unreliable now.**" in block
     # Nixxle: the demoted good earns no "sell your ..." callout, and the card carries the page's callout as it is
     inv = {"chars": {}}
     assert cd.held_goods(inv, META, shown, 0) == []
@@ -214,3 +259,18 @@ def test_record_block_reads_on_a_synthetic_market():
     assert "Sell-each-day calls on leather: right" in text and "Hold calls on herbs: right" in text
     assert "saved about" in text and "6 of 6 days" in text
     assert CR.callout(rec) is None and CR.demote({"rows": []}, rec) == {"rows": []}
+
+
+def test_the_kit_rules_callout_says_what_changes():
+    """R15: the page gives no evening advice, so the kit rule's callout must not say the page stops making a call."""
+    as_of = date(2026, 12, 20)
+    kit = [{"day": (date(2026, 12, 19) - timedelta(days=k)).isoformat(), "right": k % 7 == 0, "saved": -10.0,
+            "evening": 1.0, "outside": 2.0} for k in range(21)]
+    summ = CR.summarize([], kit, as_of)
+    rec = {"as_of": as_of, "house": 114, "calls": [], "kit": kit, "summary": summ,
+           "unreliable": [t for t in CR.TYPES if summ[t]["unreliable"]]}
+    assert rec["unreliable"] == [CR.KIT]
+    co = CR.callout(rec)
+    assert "evening rule" in co and "has been wrong lately" in co and "nothing on it changes" in co
+    assert "no longer makes" not in co and "does not make" not in co
+    assert CR.demote({"rows": [{"call": HS.HOLD, "good": "x"}]}, rec)["rows"][0]["call"] == HS.HOLD
