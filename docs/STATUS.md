@@ -106,7 +106,7 @@ hour once the addon update syncs.
   {enabled: false}` turns it off): it passed its out-of-time check, narrowly (Brier 0.234 to 0.231 on Dec 7-11).
   Dec 14's long shots now show 0.54, event cards 0.66-0.72. The Black Market cap thesis does not hold on this data (a
   material far below its cap rose 50% of the time over a week, like anything else): research update
-  20261214-1827 asks him to stop those cards.
+  20261214-1827 asked him to stop those cards; he kept them as long shots (Dec 14), now shown at about 0.54.
 
 ### Dec 14, late morning: the War Chest is 25g, up to 5g a wager (owner: "lean into the play of wagers")
 - `capital.play_money`: budget 25g, max 5g a wager, 20 open, and the Dec 11 reset's guards as stake rules (no
