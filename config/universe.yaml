@@ -495,6 +495,9 @@ groups:
       - "Small Egg | winter_veil_cooking"
       - "Holiday Spices | vendor_reagent"
       - "Ice Cold Milk | vendor_reagent"
+      - 'Red Winter Clothes | | Winter Veil outfit; Tailoring: 4 Bolt of Runecloth, 1 Bolt of Woolen Cloth, 2 Red Dye, 1 Rune Thread (pattern binds on pickup)'
+      - 'Green Winter Clothes | | Winter Veil outfit; Tailoring: 4 Bolt of Runecloth, 1 Bolt of Woolen Cloth, 2 Green Dye, 1 Rune Thread (pattern binds on pickup)'
+      - 'Winter Boots | | Winter Veil outfit; Leatherworking: 4 Rugged Leather, 1 Copper Bar, 1 Bolt of Woolen Cloth, 1 Rune Thread (pattern binds on pickup)'
   - id: derived_reagents
     tags: []
     items:
@@ -1153,6 +1156,11 @@ groups:
       - 'Disgusting Oozeling | collectible | promoted automatically: about 49g a day traded'
       - 'SAF-T Clever Dynamite | device | promoted automatically: about 148g a day traded'
       - 'Big Bag of Enchantment | bag | promoted automatically: about 87g a day traded'
+      - 'Scroll of Intellect IV | consumable | promoted automatically: about 44g a day traded'
+      - 'Heavy Crocolisk Stew | food | promoted automatically: about 31g a day traded'
+      - 'Draught of Detect Demon | elixir | promoted automatically: about 28g a day traded'
+      - 'Lil'' Smoky | consumable | promoted automatically: about 23g a day traded'
+      - 'Flash Bomb | device | promoted automatically: about 22g a day traded'
   - id: forever_new
     tags: []
     items:
@@ -1207,3 +1215,5 @@ groups:
       - Hoof-Shaped Foot Pedal | profession_leveling | Forever Engineering part; ~29g a day
       - Scarce Herb Seeds | farm_herb | Forever herb seeds; ~17g a day
       - 'Waylaid Crate: Apprentice Curiosities | rep_grind | Forever trade-faction crate; ~36g a day'
+      - Shafety Sheep | device | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Centaur Banner Deployment Device | | Forever-only (not in Classic); found by the Forever watch at about 5g a day

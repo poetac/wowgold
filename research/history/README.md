@@ -11,6 +11,7 @@ use should trace back to something here or to Forever's own data, and every chan
 | [forever.md](forever.md) | Forever's rules, roadmap, hotfixes and what its first three weeks actually did |
 | [phases.md](phases.md) | The updates after Dec 9: what is confirmed or hinted, Classic phase-change analogs, the Dec run-up (Dec 5) |
 | [sources.md](sources.md) | Every source mined so far, how much to trust it, and leads not yet followed |
+| [phase-unlocks.md](phase-unlocks.md) | How prices answer a content-phase unlock, by tag: Forever's Dec 9 measured beside Classic, SoD and Anniversary phases (Dec 14) |
 | [analogs.yaml](analogs.yaml) | The quantitative data points in machine-readable form, for calibration and event studies |
 
 How to use it
