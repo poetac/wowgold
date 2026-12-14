@@ -46,6 +46,14 @@ So the edge is not speed (Forever's megaserver AH is crowded with goblins and bo
 - **Don't buy during the rush** (Dec 8-10): that's when we sell.
 - **After:** the event study will say which tags overshot or undershot. That's the payoff of this first event.
 
+## After the unlock (Dec 11 reading, `docs/notes/raid-launch-2026-12-11.md`)
+- **What held:** healer elixirs, mana potions, flasks and flask herbs rose 35-90% and sell more than before; cooldown
+  products (Mooncloth, Arcanite, Cured Rugged Hide) fell 20-42%; Black Lotus stayed at its cap.
+- **What did not:** raid fish, fire resistance goods and leather did not lift. Don't hold them: sell as caught.
+- **Writs:** the Dec 8 hotfix made Craftsman's Writs one-time quests; writ wagers are lost.
+- **The raid kit** (shopping list, after riding) costs about 50% more than on Dec 5; buy in the forecast's window
+  (Jan 8 to 11) and plan 35-40g for the core.
+
 ## Your ten minutes (the farm planner, Nov 28)
 - **Gathering is the income; bets are optional.** Every day starts with one AH batch and one farming loop with a
   place, ranked by gold per minute. Wagers only when minutes are left and the War Chest is open.
