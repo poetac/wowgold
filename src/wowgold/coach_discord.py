@@ -27,8 +27,11 @@ from __future__ import annotations
 import logging
 import math
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
+
+import yaml
 
 from . import coach, favor, hold_sell, ledger
 
@@ -170,6 +173,33 @@ def held_goods(inv: dict, meta: dict, hs: dict, min_copper: float) -> list[dict]
     return sorted(out, key=lambda x: -x["value"])
 
 
+def rank_up(config_dir: Path | None, name: str, rank: int | None, cap: int | None, level: int | None,
+            faction: str = "horde") -> dict | None:
+    """The next rank of a profession he can train now: his skill has reached its `at` (Journeyman at 50, Expert at
+    125, Artisan at 200) and his level its `level`, and his cap is still under its cap. From
+    config/professions/<name>.yaml (ranks and trainers); None when there is no such file or nothing to train."""
+    if config_dir is None or rank is None or cap is None:
+        return None
+    p = Path(config_dir) / "professions" / f"{name.lower()}.yaml"
+    if not p.exists():
+        return None
+    try:
+        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    for rk in sorted(d.get("ranks") or [], key=lambda x: x.get("cap", 0)):
+        if rk.get("cap", 0) > cap and rank >= rk.get("at", 10**6) and (level or 0) >= rk.get("level", 0):
+            who = next((t for t in sorted((d.get("trainers") or {}).get(faction) or [], key=lambda t: t["teaches_to"])
+                        if t["teaches_to"] >= rk["cap"]), None)
+            return {**rk, "who": (who or {}).get("who"), "stop": (who or {}).get("stop")}
+    return None
+
+
+def held_stake(x: dict) -> float:
+    """Copper his units of a good stand to lose (or miss) in a week at the measured drift."""
+    return abs(hold_sell.stake(x)) * x.get("qty", 0)
+
+
 # ---------------------------------------------------------------------------------------------- callouts
 def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
     """Every callout true now, as {key, title, text}; the key changes when the state does."""
@@ -181,7 +211,8 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
         afford = "" if gold is None else (" You have it." if gold >= t["heal_cost"] else f" You have {g(gold)}.")
         out.append({"key": f"coach:train:{tl}", "title": f"Level {tl}: train your healing ranks",
                     "text": f"**Do:** train {', '.join(t['heal'])} ({g(t['heal_cost'])}).{afford}\n"
-                            f"Can wait: {', '.join(t['skip'])} ({g(t['skip_cost'])})."})
+                            f"Can wait: {', '.join(t['skip'])} ({g(t['skip_cost'])}).",
+                    "claim": {"rule": "train", "kind": "step", "cost": t["heal_cost"], "saves": t["skip_cost"]}})
     st = next_stage(skill_of(r, "Enchanting"), level)
     px = r.get("_px")
     if st and px is not None and gold is not None:
@@ -189,14 +220,35 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
         if cost is not None and gold >= cost:
             out.append({"key": f"coach:enchant:{st['to']}", "title": f"Enchanting {st['from']} to {st['to']} is affordable",
                         "text": f"**Do:** buy the materials for Enchanting {st['from']} to {st['to']}: about {g(cost)} "
-                                f"on today's lowest listings, plus trainer fees. You have {g(gold)}. {st['note']}."})
+                                f"on today's lowest listings, plus trainer fees. You have {g(gold)}. {st['note']}.",
+                        "claim": {"rule": "enchant", "kind": "step", "cost": cost}})
+    main = (r.get("chars") or [None])[0]
+    for name, rank, mx in (main or {}).get("profs") or []:
+        try:
+            rank, mx = int(rank), int(mx)
+        except (TypeError, ValueError):
+            continue
+        nx = rank_up(r.get("_config"), str(name), rank, mx, level)
+        if nx:
+            where = f" from {nx['who']}" if nx.get("who") else ""
+            out.append({"key": f"coach:rank:{name}:{nx['name']}", "title": f"{name} {rank}/{mx}: train {nx['name']}",
+                        "text": f"**Do:** train {nx['name']} {name}{where} ({g(nx.get('fee'))}). Past {mx} your "
+                                f"skill stops rising: every point from here waits for it.",
+                        "claim": {"rule": "rank", "kind": "step", "cost": nx.get("fee")}})
     for x in held_goods(r.get("_inv") or {}, meta, r.get("hold_sell") or {},
                         float(settings.get("coach.held_min_copper", 5000))):
+        # the replay of Nov 28 to Dec 14 (research/studies/2026-12-14-callout-replay.md): the one held callout was
+        # right and worth 7s. What a week of waiting costs him, not what the stock is worth, decides a message.
+        if held_stake(x) < float(settings.get("coach.held_min_stake_copper", 5000)):
+            continue
         n_dir = x["h_down"] if x["call"] == hold_sell.SELL_DAILY else x["houses"] - x["h_down"]
         verb = "falling" if x["call"] == hold_sell.SELL_DAILY else "rising on the raid run-up, already in the price,"
         out.append({"key": f"coach:held:{x['item']}:{x['call']}", "title": f"Sell your {x['good']}",
                     "text": f"**Do:** {CALL_WORDS[x['call']]}. You hold {x['qty']} ({g(x['value'])} at {g(x['price'])}); "
-                            f"{hold_sell.wk(x['drift'])} a week here, {verb} on {n_dir} of {x['houses']} houses."})
+                            f"{hold_sell.wk(x['drift'])} a week here, {verb} on {n_dir} of {x['houses']} houses: "
+                            f"about {g(held_stake(x))} a week at stake.",
+                    "claim": {"rule": "held", "kind": "sell_trend", "item": x["item"], "qty": x["qty"],
+                              "price": x["price"]}})
     fa = r.get("favor") or {}
     road, me = fa.get("road") or {}, fa.get("me") or {}
     trade = (me.get("trade") or {}).get("standing")
@@ -208,7 +260,8 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
                             f"{road['writs']} Craftsman's Writs (buy writ and item on the AH) for the three one-time "
                             f"quests: about {g(road['cost'])} up front for {road['rep']:,} rep and {road['favor']} Favor "
                             f"(cheapest crate today: {bb.name.split(': ')[1]} with {bb.bundle_qty} {bb.bundle}). "
-                            "Unlocks Wicked Smoothie and the Friendly healer recipes; `wowgold favor` lists the writs."})
+                            "Unlocks Wicked Smoothie and the Friendly healer recipes; `wowgold favor` lists the writs.",
+                    "claim": {"rule": "trade_honored", "kind": "step", "cost": road["cost"]}})
     have_favor = me.get("favor")
     for t in fa.get("targets") or []:
         if have_favor is None or trade is None or not t.get("skill_ok"):
@@ -216,35 +269,45 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
         if have_favor >= t["favor"] and trade >= favor.STANDING_RANK.get(t["standing"], 9):
             out.append({"key": f"coach:favor_buy:{t['name']}", "title": f"Buy {t['name']}",
                         "text": f"**Do:** buy {t['name']} for {t['favor']} Merchant's Favor (you have {have_favor}): "
-                                f"{t.get('why', '')}."})
+                                f"{t.get('why', '')}.",
+                        "claim": {"rule": "favor_buy", "kind": "step"}})
     trig = r.get("trigger_gold", coach.TAILORING_TRIGGER_G)
     if gold is not None and gold >= trig * C and not r.get("main_tailor"):
         out.append({"key": "coach:tailoring_trigger", "title": "Tailoring trigger reached",
                     "text": f"**Do:** {g(gold)} saved, the trigger is {trig}g. Drop Skinning for Tailoring and "
                             f"level it to {r.get('trigger_skill', coach.TAILORING_TO_SKILL)} for the Mooncloth "
-                            "cooldown."})
+                            "cooldown.",
+                    "claim": {"rule": "tailoring_trigger", "kind": "state"}})
     core, med = r.get("kit_core"), r.get("kit_median")
     if core is not None and med and core <= (1 - coach.KIT_CHEAP_DROP) * med:
-        out.append({"key": f"coach:kit_cheap:{r.get('price_day')}", "title": "Raid kit cheap: buy two weeks",
+        # once a raid week (Tuesday reset to reset), not once a price day: the same cheap kit is one decision
+        pd_ = coach._day(r.get("price_day")) or r["as_of"]
+        week = (pd_ - timedelta(days=(pd_.weekday() - coach.RAID_WEEKDAY) % 7)).isoformat()
+        out.append({"key": f"coach:kit_cheap:{week}", "title": "Raid kit cheap: buy two weeks",
                     "text": f"**Do:** the raid kit's core is {g(core)}, {1 - core / med:.0%} under its 30-day median "
-                            f"({g(med)}): buy two weeks of it."})
+                            f"({g(med)}): buy two weeks of it.",
+                    "claim": {"rule": "kit_cheap", "kind": "state"}})
     moon = r.get("moon")
     if moon is not None and moon < coach.MOONCLOTH_FLOOR_G * C and not r.get("main_tailor"):
         out.append({"key": "coach:mooncloth_floor", "title": "Mooncloth no longer pays for the switch",
                     "text": f"**Do:** rethink Tailoring before dropping Skinning: a cooldown is worth {g(moon)}, under "
-                            f"the {coach.MOONCLOTH_FLOOR_G}g floor."})
+                            f"the {coach.MOONCLOTH_FLOOR_G}g floor.",
+                    "claim": {"rule": "mooncloth_floor", "kind": "state"}})
     if level is not None and level >= coach.LEVEL_CAP:
         out.append({"key": "coach:level60", "title": "Level 60",
                     "text": "**Do:** decide the last 50 points of Enchanting and Tailoring (the coach page's "
-                            "prediction cards say when they pay), and train the level 60 ranks."})
+                            "prediction cards say when they pay), and train the level 60 ranks.",
+                    "claim": {"rule": "level60", "kind": "state"}})
         epic = r.get("epic_gold", coach.EPIC_MOUNT_HONORED_GOLD)
         if gold is not None and gold >= epic * C:
             out.append({"key": "coach:epic", "title": "Epic mount affordable",
-                        "text": f"**Do:** {g(gold)} saved: the epic mount is {epic:,}g ({coach.epic_words(r)})."})
+                        "text": f"**Do:** {g(gold)} saved: the epic mount is {epic:,}g ({coach.epic_words(r)}).",
+                        "claim": {"rule": "epic", "kind": "state"}})
     for c in r.get("cards") or []:
         if c["status"] != "open":
             out.append({"key": f"coach:card:{c['id']}:{c['status'][:12]}", "title": f"Call {c['id']}: {c['status']}",
-                        "text": f"{c['decision']}\n**Do:** read its score on the coach page; it changes that decision."})
+                        "text": f"{c['decision']}\n**Do:** read its score on the coach page; it changes that decision.",
+                        "claim": {"rule": "card", "kind": "state"}})
     return out
 
 
@@ -322,6 +385,7 @@ def build(store, settings, paths, as_of: date, inv: dict | None = None) -> dict:
     meta = store.load_items_meta()
     r["_px"] = coach.Prices(store, meta, as_of)
     r["_inv"] = inv if inv is not None else (store.read_json("ledger/inventory.json", {}) or {})
+    r["_config"] = paths.config
     return r
 
 

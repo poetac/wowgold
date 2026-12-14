@@ -1234,3 +1234,20 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Assumed, to be measured**: a writ's tier (from its item's level), the coin pouch (a quarter of its maximum, until
   his own quest log shows it), Artisan crate Favor 20/40 and the silver back (one guide each).
 
+
+## 2026-12-14: the callouts replayed before more are added (owner: "as active as it can be useful")
+- **Asked**: would the coach's callouts have been worth his time, and which new ones earn a message? Answered by
+  replaying them hour by hour over Nov 28 to Dec 14 (`wowgold replay`, `research/studies/2026-12-14-callout-replay.md`),
+  each claim scored as strictly as the spike audit.
+- **Found**: the shipped rules would have sent 2 callouts in 16 days, both right, one worth 7s: their conditions
+  only came true on Dec 13-14. The 21 market alerts that went out Dec 6-12 scored 0 right, 9 wrong (five vendor
+  flips priced at 2g 50s where his merchant paid 50s; spikes that fell within 3 hours), 12 unscorable. The hindsight
+  ceiling of better sell timing on what he held is about 35s a day; no buy of his was beaten by 50s.
+- **Not shipped**: a sell window on spikes (57 sent, 4 right, 38s) and a buy dip on the plan's goods (17 sent, 4
+  right, 3g 89s): noise at every threshold tried.
+- **Changed**: a held good is called out only when a week of waiting puts 50s at stake (not when the stock is worth
+  50s); the cheap raid kit once a raid week; a new callout for a profession rank to train (Enchanting or Tailoring
+  at 50, 125, 200), a step he can act on within the hour.
+- **Rule from now on**: a new Discord callout ships only after `wowgold replay --with` shows it right more often than
+  not and worth the 50s floor on the history we have, or, when the history cannot test it, only if it is a fact (a
+  rank, a goal reached) rather than a market call.

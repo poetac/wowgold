@@ -357,6 +357,14 @@ finds a Horde vendor for Azure Silk Cloak (Jun'ha, Arathi Highlands; the plan ha
 addon records a profession window he only looked at (the alt shows 78 Enchanting recipes it does not have); the
 tool reads recipes only from a character that has the profession.
 
+### Dec 14, night: the callouts replayed over the history (owner: "as active as it can be useful")
+`wowgold replay` (`src/wowgold/replay.py`) replays the Discord callouts hour by hour, seeing only what was known each
+hour, and scores each claim strictly; write-up `research/studies/2026-12-14-callout-replay.md`. Nov 28 to Dec 14:
+the coach's rules 2 callouts (both right, 7s), the market alerts that went out 0 of 9 scored right (five vendor flips
+at a wrong merchant price on Dec 7, spikes that fell within 3 hours), a hindsight ceiling of about 35s a day for sell
+timing. Candidate sell windows and buy dips were noise, not shipped. Tuned: held goods by a week's stake, the cheap
+kit once a raid week; new: a profession rank to train. Open: whether spike alerts stay on Discord (his call).
+
 ### Dec 14: the coach on Discord (owner: "as active as it can be useful ... hourly updates if they were actually valuable")
 A daily coach card at 8 am Phoenix and hourly callouts sent once per change, each with one thing to do and what it
 is worth (`coach_discord.py`, docs/DISCORD.md "The coach"). On Dec 14's data the card reads 25g, +9g a day this
