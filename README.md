@@ -5,14 +5,16 @@ meant to compound an edge over years: every price, forecast, bet and decision is
 Dashboard: https://poetac.github.io/wowgold/
 
 ## What you get
-- **A 10-minute daily plan**: what to sell, what to buy with a small play-money budget (never the mount fund),
-  what to farm with your gathering professions, what's worth more crafted, and alerts with a suggested action.
+- **A 10-minute daily plan** that leads with your leveling pace (level against 60, levels a day, the date at that
+  pace) and a weekly gold scoreboard, then what to sell, what to buy with a small play-money budget (never gold
+  reserved for a goal), what to farm with your gathering professions, what's worth more crafted, and alerts with a
+  suggested action.
   On a phone-friendly dashboard, in Discord (Nixxle, the bot), and in game (`/gl`).
 - **Farming that fits your character**: per gathering profession, the most valuable things you can actually reach
   at your skill and level (synced by the addon), whether to sell now or hold for an event, what's worth more
   cooked or crafted, and what another 50 skill points would open up.
 - **Wager cards** with calibrated odds (chance it fills, chance it hits, what you could lose), sized from a small
-  War Chest that waits until riding is bought; every card is paper-traded, so the track record keeps itself honest.
+  War Chest (it opened when riding was bought); every card is paper-traded, so the track record keeps itself honest.
 - **The Gurubashi Arena**: hundreds of strategies trade imaginary gold on the real auction houses, each against
   twins that pick look-alike items at random; only those that beat luck in a forward test are offered for hire.
 - **Forecasts** from an event calendar (raid unlocks, holidays, Hardcore, 2027 updates) and priors measured from

@@ -5,30 +5,34 @@ raid consumables without a thought for cost, the profession switch), each writte
 reliable hourly archive. The short-horizon trading search (swarm, lab) stops.
 The Dec 11 reset's order still holds for his own goals (leveling, the heartbeat, the addon update).
 
-**Dec 11: the reset in DECISIONS.md (Dec 11) orders the work now**: riding, leveling, the addon update and a PC
-heartbeat, then small real stakes scored on real gold; new builds pause until riding plus 30 days. The lists below
-are kept for after that.
+**Dec 13: riding was bought on Dec 12, and the goals are now fast leveling and gold making** (DECISIONS.md, Dec
+13). The plan, the dashboard, Nixxle and the addon lead with his leveling pace against 60 by Tue Jan 12 and a weekly
+gold scoreboard. The rest of the Dec 11 reset stands: the addon update and a PC heartbeat, small real stakes scored
+on real gold (the War Chest reopens now), and new builds paused until riding plus 30 days (about Jan 11). The lists
+below are kept for after that.
 
-Ordered by expected value for where he is: leveling 39 to 60 (first raid week Tue Jan 12), riding at 40, and gold
-work only where it beats what normal play pays an hour (owner, Dec 4). Move an item to STATUS.md's log when started.
-Refreshed Dec 5, 2026: the items done since Nov 28 are struck below or gone (the Auctionator import, the first real
-run checks, craft plans from synced recipes).
+Ordered by expected value for where he is: leveling 44 to 60 (first raid week Tue Jan 12), gold made overall, and
+gold work only where it beats what normal play pays an hour (owner, Dec 4). Move an item to STATUS.md's log when
+started. Refreshed Dec 13, 2026: riding at 40 is done (Dec 12); earlier items done since Nov 28 are struck below or
+gone (the Auctionator import, the first real run checks, craft plans from synced recipes).
 
 ## Now (the next sprint picks from these)
-1. ~~**The scheduled studies run again, and say when they don't.**~~ Picked Dec 5 and done (STATUS). Nothing from the daily study has landed since
+1. **Leveling pace and raid readiness from his own log.** Dec 13: the leveling step leads the plan, the dashboard, the
+   brief and the addon (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs).
+   Left: XP an hour and gold an hour from the addon's log (needs the addon update), and a raid-readiness list (the
+   Drakefire Amulet chain's steps done while leveling, The Watchers' standing for the Barrow Deeps, Holy gear for the
+   first raid week). On the dashboard and in one Nixxle line a day, nothing more while he levels.
+2. **Gold making overall** (was "Riding at 40: the shortest honest way to 90g", done Dec 12). The weekly gold
+   scoreboard (gold now, gold made this week from the riding purchase, gold a day) leads beside the leveling step
+   since Dec 13. Left: herbs gathered while questing sold on one town trip, each line against his questing gold an
+   hour, and the scoreboard's split into questing, gathering sales, AH spending and each bet's realized profit once
+   the addon update syncs the income log.
+3. ~~**The scheduled studies run again, and say when they don't.**~~ Picked Dec 5 and done (STATUS). Nothing from the daily study has landed since
    Nov 30 (STATUS "Where things stand"); the raid unlock study (Dec 16) and the lifecycle scorings (Jan-Mar) carry
    the same "push to main" instruction. Fire one run by hand and read why it fails; move every prompt to a branch
    and a pull request (merged when CI is green); add a health line that tells him when a scheduled study has not
    landed for 36 hours. The private lab's board (last day scored: Nov 29) and the frozen posting rule's clean test
    (Nov 30) come back with it.
-2. **Leveling pace and raid readiness from his own log.** XP an hour and gold an hour from the addon's log (needs
-   the addon update), the date he reaches 60 from his real pace, and a raid-readiness list (the Drakefire Amulet
-   chain's steps done while leveling, The Watchers' standing for the Barrow Deeps, Holy gear for the first raid
-   week). On the dashboard and in one Nixxle line a day, nothing more while he levels.
-3. **Riding at 40: the shortest honest way to 90g.** What in his bags and bank sells, what to vendor, which
-   gathered herbs and skins are worth carrying to the auction house on a trip he already makes, each against his
-   questing gold an hour. One list, one trip. (Dec 5: the plan's town trip carries every line from 3s up and is
-   suggested once it clears the 50s floor.)
 4. ~~**The first raid week's shopping list, bought when it is cheap.**~~ Built Dec 6 (STATUS, round 3):
    `config/shopping.yaml`, priced every run by the forecast to Jan 12, the kit's cheapest day, mount first, each
    day's call logged and scored. Left: the raid study of Dec 16 measures the raid spike and its decay; what it finds

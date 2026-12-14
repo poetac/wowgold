@@ -92,7 +92,10 @@ capital:
       gold: 90
       level: 40
       reserve: true
-      done: false
+      # Bought Dec 12, 2026: his gold history fell from 66g 8s (Dec 11) to 1g 12s (Dec 12) at level 44, and he said
+      # he has riding. `done_on` is the day the purchase shows in the gold history: the gold scoreboard counts from it.
+      done: true
+      done_on: 2026-12-12
     - id: dualspec40
       name: Dual specialization (level 40)
       gold: 50
@@ -101,8 +104,19 @@ capital:
     - id: riding60
       name: Journeyman riding + epic mount (level 60)
       gold: 1100
-      reserve: true
+      # Dec 13 (owner: "focus on the new goal of overall gold making and fast leveling"): tracked, not reserved, so the
+      # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
+      reserve: false
       done: false
+  # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
+  # the dashboard, the addon and Nixxle lead with these once no reserve goal is open.
+  goals:
+    leveling:
+      target_level: 60
+      by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
+      pace_days: 10           # levels a day are read as the slope of his level history over this many days
+    gold:
+      week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
   # The riding outlook (wowgold/riding.py): a P10-P90 date range for the first reserve goal, the later of the day the
   # riding fund reaches its gold and the day the character reaches its level. It only shows a range; no advice
   # depends on it. These are stated assumptions, each replaced by his own synced history as it comes in: his gold

@@ -339,6 +339,11 @@ ul.facts li { margin: 0.2rem 0; }
 .stephead .meta { color: var(--ink-2); font-size: var(--step--1); white-space: nowrap; }
 .stepwhy { color: var(--ink-2); margin: 0.35rem 0 0 2.2rem; }
 .next10 .meter { margin: 0.4rem 0 0 2.2rem; width: auto; max-width: 420px; }
+.adv.behind { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, transparent); }
+/* the gold scoreboard of "Your next 10 minutes": three tiles, gold now, this week, a day */
+.scoreboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.4rem 0 0 2.2rem; max-width: 420px; }
+.scoreboard .tile { border: 1px solid var(--hair); border-radius: var(--radius-m); padding: 0.35rem 0.55rem; background: var(--surface); }
+.scoreboard .value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .batch { font-weight: 700; margin: 0.2rem 0 0.5rem; }
 details.quiet { margin: 0.4rem 0 0.8rem; color: var(--ink-2); }
 details.quiet > summary { cursor: pointer; padding: 0.55rem 0; min-height: 44px; display: flex; align-items: center; }
@@ -396,7 +401,7 @@ th button { min-height: 36px; }
   .bottombar .moremenu { position: absolute; right: 0.4rem; bottom: 100%; margin-bottom: 0.4rem; background: var(--raised);
     border: 1px solid var(--hair); border-radius: var(--radius-m); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); min-width: 12rem; padding: 0.3rem 0; }
   .bottombar .moremenu a { flex-direction: row; justify-content: flex-start; padding: 0 1rem; min-height: 48px; font-size: 1rem; color: var(--ink); }
-  .stepwhy, .next10 .meter { margin-left: 0; }
+  .stepwhy, .next10 .meter, .scoreboard { margin-left: 0; }
   .stephead .title { font-size: var(--step-0); }
 
   .stack table, .stack tbody { display: block; width: 100%; }

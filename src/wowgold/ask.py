@@ -85,8 +85,10 @@ How to answer:
 never convert or round it yourself.
 - Use the tools for every number. If the tools don't have it, say you don't know rather than guess. Prices are from \
 the last snapshot; say how old they are when it matters.
-- Riding comes first: the plan saves for the riding skill at level 40 before anything else, and play money (the War \
-Chest) is paused until riding is bought. Never suggest spending the riding reserve.
+- An open reserve goal comes first: while one is open the plan saves for it before anything else; never suggest \
+spending a reserve. Riding at 40 was bought on Dec 12, 2026. Since then his goals are leveling fast to 60 for the \
+first raid week (Jan 12, 2027) and making gold overall, leveling first: gold work is only worth his time where it \
+beats what normal play pays. The War Chest (play money) is open again since riding was bought.
 
 What you can and cannot do:
 - You can only read. You cannot accept or ignore a scout finding, place or skip a wager, change the War Chest or mark \
@@ -104,7 +106,7 @@ TOOLS: list[dict] = [
     {
         "name": "get_plan",
         "description": "Today's plan from the dashboard: the next 10 minutes, what to sell, the wagers the War Chest "
-                       "would stake, cooldowns, alerts, gold on his characters, riding progress, the War Chest, how "
+                       "would stake, cooldowns, alerts, gold on his characters, his goals (leveling, gold, a reserve goal), the War Chest, how "
                        "old the prices are and what is waiting on him. Start here for 'what should I do' questions.",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
@@ -135,7 +137,9 @@ TOOLS: list[dict] = [
     },
     {
         "name": "riding_eta",
-        "description": "Riding savings: the goal, what he has, this week's pace and the estimated days to go.",
+        "description": "His goals: while a reserve goal (riding) is open, the savings toward it (goal, what he has, "
+                       "this week's pace, days to go); otherwise leveling to 60 by the raid week (level, pace, what the "
+                       "date needs, the day at his pace) and the gold scoreboard (gold now, this week, a day).",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
 ]
@@ -199,13 +203,31 @@ class Tools:
         plan = self.bot.site.get("plan.json")
         r = ((plan.get("next10") or {}).get("riding") or {}) if plan else {}
         if not r.get("goal"):
-            return "No riding goal in the plan right now (or the dashboard didn't answer)."
+            return self._goals(plan) or "No goal in the plan right now (or the dashboard didn't answer)."
         out = {"goal": _money(r.get("goal")), "have": _money(r.get("have")),
                "still_to_save": _money(max(int(r["goal"]) - int(r["have"]), 0)) if r.get("have") is not None else None,
                "pace_per_day": _money(r.get("pace_day")), "eta_days": r.get("eta_days")}
         if r.get("have") is None:
             out["note"] = "His gold shows up after the next addon sync."
         return {k: v for k, v in out.items() if v is not None}
+
+    @staticmethod
+    def _goals(plan: dict | None) -> dict | None:
+        """The goals after riding (Dec 13): leveling to 60 by the raid week and the gold scoreboard."""
+        n10 = (plan or {}).get("next10") or {}
+        lv, gd = n10.get("leveling") or {}, n10.get("gold") or {}
+        out = {}
+        if lv.get("level") is not None:
+            out["leveling"] = {k: v for k, v in {
+                "level": lv.get("level"), "target": lv.get("target"), "by": lv.get("by"), "days_left": lv.get("days_left"),
+                "levels_a_day": lv.get("pace_day"), "levels_a_day_needed": lv.get("need_day"),
+                "reaches_target_about": lv.get("eta"), "on_track": lv.get("on_track"), "done": lv.get("done")}.items()
+                if v is not None}
+        if gd.get("have") is not None:
+            out["gold"] = {k: v for k, v in {"have": _money(gd.get("have")), "change": _money(gd.get("week")),
+                                             "counted_since": gd.get("since"), "per_day": _money(gd.get("pace_day"))}.items()
+                           if v is not None}
+        return out or None
 
     def get_item(self, query: str = "") -> dict | str:
         q = str(query or "").strip()

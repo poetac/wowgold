@@ -4,17 +4,23 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 11, 2026)
+## Where things stand (Dec 13, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
-- **Reset, Dec 11 (owner adopted it as written; DECISIONS.md, Dec 11).** In order: riding by about Dec 18 (about
-  65g 40s at the Dec 11 sync), leveling at his pace with the raid date set from it at 45, the addon update and a PC
-  heartbeat this week, then 5g of real stakes scored on real gold after riding, and research only where a study names
-  the decision it changes. New modules, swarm waves, dashboards and Discord features pause until riding plus 30 days.
-- **His priority is leveling.** poetac is a level 39 Undead Priest; at about 2.5 hours a day he reaches 60 around
-  Jan 4, and the first raid week he can make is Tue Jan 12 (the "Fastest path to raiding" plan). Gold work is worth
-  his time only where it beats what normal play pays an hour (owner, Dec 4): that is the alert floor (1g, 10g at
-  60; 50s to sell stock he holds). Mount first still holds: riding at 40 is 90g, play money stays paused until then.
+- **Riding is bought (Dec 12).** His gold history fell from 66g 8s on Dec 11 to 1g 12s on Dec 12, and his level
+  history reads 44 that day. The reset's first goal was met six days before its Dec 18 target.
+- **The goals now (owner, Dec 13; DECISIONS.md, Dec 13)**: level to 60 fast, with the raid week of Tue Jan 12 as the
+  target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
+  step (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs) and a gold scoreboard
+  (gold now, gold made this week counted from the riding purchase, gold a day). The Dec 12 analysis put his pace at
+  about 0.36 levels a day; 60 by Jan 12 needs about 0.5, and Dec 9 to 12 ran faster. Herbs beat fish now.
+- **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
+  50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
+  mount (riding60, 1100g) is tracked, not reserved (his choice, Dec 13). Play money's gate was riding, so the
+  War Chest reopens (5g, 1g a bet, limit orders only), reviewed about Jan 11.
+- **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
+  the decision it changes, and new modules, swarm waves, dashboards and Discord features paused until riding plus 30
+  days (from Dec 12, so about Jan 11). The Dec 13 refocus changes existing screens; it adds no module.
 - **Running**: hourly snapshots of the seven houses while a heartbeat runs (the Mac, or the PC), forecast v2 live
   (Dec 2), wager cards on the hourly clock, the alert floor (#26, #27), Nixxle and the health alerts, the weekly
   forecast backtest. Market days Nov 28 to Dec 3 on house 114 covered 18.6 to 24 hours each: a day loses hours when
@@ -31,7 +37,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
 - [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
-      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour.
+      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour,
+      and since Dec 13 it is what shows the leveling meter and the gold scoreboard in game.
       Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
       hasn't given stays a quiet line marked unconfirmed.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
@@ -44,9 +51,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       old main commit 9c4eb0e), the branch `weekly-squash` (applied Nov 28), and the Dependabot pull refs #3-#8
       (only GitHub Support can drop those). The lab's merged branches `claude/project-thread-n1n66u`, `-tiz6xe`,
       `-upp4ud`, `-yxzumx` (its Branches page). Merged branches here go with the `prune-branches` workflow.
-- [ ] **Seven War Chest choices, before riding is bought** (`docs/notes/war-chest-rehearsal-2026-12-06.md`, "Open
-      choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under 5g,
-      buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
+- [ ] **Seven War Chest choices, due now that riding is bought** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
+      "Open choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under
+      5g, buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
       cheap" (Dec 5): two nights as Holy, core and extras, Greater Fire Protection Potion for Onyxia. A changed
       quantity goes there (or tell a session).
@@ -106,6 +113,16 @@ Lotus 66%; the raid shopping list gets cheaper on its own. The second Darkmoon F
 first's +71%: dmf_drop's prior proposed down from 0.55 to 0.4. LC3's second reading: the endgame share rose on all
 seven houses. No Hardcore date; Winter Veil Dec 15 still from the client only. Details in research/history
 (forever.md, patterns.md, analogs.yaml, `scripts/dec_events.py`).
+
+### Dec 13: Goblin Ledger refocused on leveling and gold
+Riding was bought on Dec 12 (gold history 66g 8s to 1g 12s, level 44), and on Dec 13 the owner asked:
+"lets update goblin ledger to focus on the new goal of overall gold making and fast leveling" (DECISIONS.md, Dec 13).
+`config/settings.yaml` marks riding40 done on Dec 12, keeps the epic mount tracked but not reserved, and adds
+`capital.goals` (60 by Jan 12, pace read over 10 days; the gold week counted from the last goal purchase). The plan's
+"Your next 10 minutes", the dashboard, Nixxle's morning brief and the addon now lead with a leveling step and a gold
+scoreboard; the riding meter and row show only while a reserve goal is open. Play money's gate (riding) is met, so
+the War Chest reopens under the reset's goal 4, and its seven open choices are due. The addon shows the new lines
+once the update is installed in game (the synced copy is still 0.3.0).
 
 ### Dec 12, evening: daily study (scheduled session)
 Market day Dec 11 was full (23 of 24 hours), so the study was rerun on ten days (research/AGENDA.md, Log). The

@@ -569,7 +569,7 @@ ALIASES = {
 HELP = (
     "**Nixxle, your goblin bookkeeper.** Type one word, with or without `!`:\n"
     "`today` your next 10 minutes\n"
-    "`status` gold, riding, War Chest (play money), what's waiting on you\n"
+    "`status` gold, leveling, the goal you save for, War Chest (play money), what's waiting on you\n"
     "`quests` the whole Quest Log: steps, sell batch, cooldowns, alerts\n"
     "`wagers` your wagers, then today's wager cards by number\n"
     "`flips` merchant flips: auction listings under what a merchant pays\n"
@@ -724,9 +724,10 @@ class Bot:
         plan = self.site.get("plan.json")
         if not plan:
             return "The dashboard didn't answer just now: try again in a minute."
-        from .plan import next10_text
+        from .plan import next10_meters, next10_text
 
-        lines = ["**Your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today. Go fish."])
+        lines = (["**Your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today. Go fish."])
+                 + next10_meters(plan.get("next10")))
         held = [h for h in plan.get("hold") or [] if str(h.get("why") or "").startswith("Your wager")]
         if held:
             # his open wagers, so a 10-minute check-in also says what he's sitting on and until when
@@ -752,6 +753,10 @@ class Bot:
             ride = self._riding_line(plan)
             if ride:
                 lines.append(ride)
+            else:
+                # no reserve goal open (riding bought Dec 12): the goals of Dec 13, leveling first, then gold
+                from .plan import next10_meters
+                lines += next10_meters(plan.get("next10"))
         pm = cap.get("play_money") or {}
         if pm.get("paused"):
             book = merge_alike([r for r in plan.get("my_wagers") or [] if r.get("open", True)])   # one per card
@@ -789,9 +794,10 @@ class Bot:
         plan = self.site.get("plan.json")
         if not plan:
             return "No Quest Log yet: the dashboard hasn't published a plan."
-        from .plan import next10_text
+        from .plan import next10_meters, next10_text
 
-        lines = ["**Quest Log: your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today."])
+        lines = (["**Quest Log: your next 10 minutes**"] + (next10_text(plan.get("next10")) or ["Nothing urgent today."])
+                 + next10_meters(plan.get("next10")))
         b = plan.get("sell_batch") or {}
         sells = plan.get("sell") or []
         if sells:

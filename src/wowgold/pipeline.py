@@ -637,7 +637,8 @@ def analyze(ctx: Context) -> None:
         day = s.market_day(ctx.now)
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
                                              levels=plan_mod.track_level(store, ctx.inv, day),
-                                             riding_cfg=s.get("capital.riding_forecast", {}) or {})
+                                             riding_cfg=s.get("capital.riding_forecast", {}) or {},
+                                             capital_cfg=s.get("capital", {}) or {})
     with ctx.step("shopping"):
         # After next10 on purpose: a shopping line is a purchase for use, timed by the forecast. It is on the dashboard
         # only: not in the next 10 minutes, the brief, Nixxle's messages or the addon, and never a wager.

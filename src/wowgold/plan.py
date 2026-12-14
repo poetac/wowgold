@@ -1,15 +1,15 @@
 """The 10-minute daily plan: what to sell, buy, hold and craft right now, within your capital rules.
 
 `next10` is the plan's spine: at most three steps that fit ten minutes at the keyboard (one auction house batch, when
-the town trip is worth making, one farming action with a place, riding progress), ranked by gold per minute of his
-time. Every surface leads with it: the dashboard hero, Nixxle's `today`, the morning brief and the addon's first lines.
+the town trip is worth making, one farming action with a place, the walk's fishing), ranked by gold per minute of his
+time, then the goal meters (riding while a reserve goal is open; leveling to 60 and the gold scoreboard after it). Every surface leads with it: the dashboard hero, Nixxle's `today`, the morning brief and the addon's first lines.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
 
@@ -960,11 +960,167 @@ def riding_status(cap: dict, points: list[list], levels: list[list] | None = Non
     return out
 
 
+# ------------------------------------------------------------------------------------ the goals after riding
+def _slope(pts: list[tuple[date, float]]) -> float | None:
+    """Units a day, the least-squares slope of (day, value) points; None with fewer than 3 points or under 2 days."""
+    if len(pts) < 3:
+        return None
+    xs = [(d - pts[0][0]).days for d, _ in pts]
+    if xs[-1] - xs[0] < 2:
+        return None
+    ys = [float(v) for _, v in pts]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    den = sum((x - mx) ** 2 for x in xs)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den if den else None
+
+
+def _day_points(points) -> list[tuple[date, float]]:
+    """[[day, value], ...] as sorted (date, value) pairs, the malformed ones left out."""
+    out = []
+    for p in points or []:
+        if not isinstance(p, (list, tuple)) or len(p) != 2:
+            continue
+        try:
+            out.append((date.fromisoformat(str(p[0])[:10]), float(p[1])))
+        except (TypeError, ValueError):
+            continue
+    return sorted(out)
+
+
+def _market_today(now: datetime | None, pts: list[tuple[date, float]]) -> date | None:
+    """Today's market day (it starts 10:00 UTC); without a clock, the last day of the history."""
+    if now is not None:
+        n = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+        return (n.astimezone(timezone.utc) - timedelta(hours=10)).date()
+    return pts[-1][0] if pts else None
+
+
+def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict | None) -> dict | None:
+    """Fast leveling to the target level (60) by a date (the first raid week): {level, target, by, days_left, pace_day
+    (levels a day, the least-squares slope of his level history over the last `pace_days` days; None with fewer than 3
+    points or under 2 days), need_day (levels a day the date needs), eta (the day he reaches the target at his pace),
+    on_track, done}. None without a level history or a target."""
+    cfg = cfg or {}
+    pts = _day_points(levels)
+    if not pts or not cfg.get("target_level"):
+        return None
+    level, target = int(pts[-1][1]), int(cfg["target_level"])
+    today = _market_today(now, pts)
+    by = None
+    try:
+        by = date.fromisoformat(str(cfg.get("by"))[:10]) if cfg.get("by") else None
+    except ValueError:
+        by = None
+    out = {"level": level, "target": target, "by": by.isoformat() if by else None,
+           "days_left": (by - today).days if by and today else None, "pace_day": None, "need_day": None,
+           "eta": None, "on_track": None, "done": level >= target, "pace_window": int(cfg.get("pace_days") or 10)}
+    if out["done"]:
+        out["on_track"] = True
+        return out
+    window = out["pace_window"]
+    recent = [p for p in pts if p[0] >= pts[-1][0] - timedelta(days=window)]
+    pace = _slope(recent)
+    out["pace_day"] = None if pace is None else round(pace, 3)
+    left = target - level
+    if out["days_left"] is not None and out["days_left"] > 0:
+        out["need_day"] = round(left / out["days_left"], 3)
+    if pace is not None and pace > 0 and today:
+        eta = today + timedelta(days=int(math.ceil(left / pace)))
+        out["eta"] = eta.isoformat()
+        out["eta_days"] = (eta - today).days
+        if by:
+            out["on_track"] = eta <= by
+    elif pace is not None and by:
+        out["on_track"] = False          # no levels in the window: the date isn't reached at this pace
+    return out
+
+
+def gold_status(points: list[list] | None, capital: dict | None, now: datetime | None = None) -> dict | None:
+    """The gold scoreboard: {have (copper, the latest point), week (the change over the last `goals.gold.week_days`
+    days), pace_day (copper a day, None until 3 points), since (the day the week is counted from)}. Both count only
+    from the latest done goal's `done_on` on, so the purchase of a goal (riding on Dec 12) is not a loss. None without
+    points."""
+    capital = capital or {}
+    pts = _day_points(points)
+    if not pts:
+        return None
+    week_days = int(((capital.get("goals") or {}).get("gold") or {}).get("week_days") or 7)
+    done = []
+    for g in capital.get("reserve_goals") or []:
+        if isinstance(g, dict) and g.get("done") and g.get("done_on"):
+            try:
+                done.append(date.fromisoformat(str(g["done_on"])[:10]))
+            except ValueError:
+                continue
+    floor = max(done) if done else None
+    today = _market_today(now, pts) or pts[-1][0]
+    start = today - timedelta(days=week_days)
+    if floor and floor > start:
+        start = floor
+    counted = [p for p in pts if p[0] >= start] or pts[-1:]
+    base = counted[0]
+    pace = _slope([p for p in pts if floor is None or p[0] >= floor][-14:])
+    return {"have": int(pts[-1][1]), "week": int(pts[-1][1] - base[1]), "since": base[0].isoformat(),
+            "pace_day": None if pace is None else int(round(pace)), "week_days": week_days,
+            "short": bool(floor and floor > today - timedelta(days=week_days))}
+
+
+def leveling_step(lv: dict) -> dict:
+    """The leveling line of "Your next 10 minutes": where his level is, the date at his pace and what the date needs."""
+    by = riding_mod.describe_day(lv.get("by")) if lv.get("by") else None
+    if lv.get("done"):
+        return {"kind": "leveling", "title": f"Level {lv['level']}: you made {lv['target']}",
+                "detail": f"Level {lv['target']} reached" + (f" ahead of the raid week of {by}." if by else "."),
+                "minutes": 0, "gold": None, "items": []}
+    pace, need = lv.get("pace_day"), lv.get("need_day")
+    if lv.get("eta"):
+        title = f"Level {lv['level']} of {lv['target']}: about {riding_mod.describe_day(lv['eta'])} at your pace"
+    else:
+        title = f"Level {lv['level']} of {lv['target']}" + (f" by {by}" if by else "")
+    bits = []
+    if pace is not None:
+        bits.append(f"{pace:.2f} levels a day over the last {lv.get('pace_window') or 'few'} days")
+    if need is not None and by:
+        bits.append(f"the raid week of {by} needs {need:.2f} a day")
+    elif by and lv.get("days_left") is not None and lv["days_left"] <= 0:
+        bits.append(f"the raid week of {by} has come")
+    detail = "; ".join(bits)
+    if lv.get("on_track") is True:
+        detail += ": on track."
+    elif lv.get("on_track") is False:
+        detail += ": behind, so leveling comes before gold work."
+    elif detail:
+        detail += "."
+    if pace is None:
+        detail = (detail + " " if detail else "") + "Your pace shows after 3 days of synced levels."
+    detail = detail[:1].upper() + detail[1:]
+    return {"kind": "leveling", "title": title, "detail": detail, "minutes": 0, "gold": None, "items": []}
+
+
+def gold_step(gd: dict) -> dict:
+    """The gold scoreboard line: gold now, this week's change (from the last goal purchase on) and the pace. Gold work
+    stays below leveling: it is only worth his time where it beats what normal play pays (owner, Dec 4)."""
+    week, since = int(gd.get("week") or 0), gd.get("since")
+    span = f"since {riding_mod.describe_day(since)}" if since else "this week"
+    # "this week" when the count goes a full week back; "since Dec 12" when a goal purchase cut the week short
+    title_span = span if gd.get("short") else "this week"
+    change = f"+{fmt(week)}" if week > 0 else (f"-{fmt(-week)}" if week < 0 else "even")
+    title = f"Gold: {fmt(gd.get('have'))}, {change} {title_span}"
+    if gd.get("pace_day") is not None:
+        detail = f"About {fmt(gd['pace_day'])} a day {span}."
+    else:
+        detail = f"Counted {span}; a pace shows after 3 days of synced gold."
+    detail += " Gold work is worth your time only where it beats what normal play pays: leveling comes first."
+    return {"kind": "gold", "title": title, "detail": detail, "minutes": 0, "gold": None, "items": []}
+
+
 # ------------------------------------------------------------------------------------- your next 10 minutes
 def next10(plan: dict, points: list[list] | None = None, budget: int = 10, levels: list[list] | None = None,
-           riding_cfg: dict | None = None) -> dict:
+           riding_cfg: dict | None = None, capital_cfg: dict | None = None) -> dict:
     """At most three steps that fit `budget` minutes: one auction house batch, one farming action with a place, and
-    riding progress with a projected date. Ranked by gold per minute of his time; wagers only if minutes are left."""
+    the walk's fishing; ranked by gold per minute of his time, wagers only if minutes are left. After them the meters,
+    which take no minutes: riding progress with a projected date while a reserve goal is open; otherwise (riding was
+    bought Dec 12) the goals of `capital_cfg` (settings `capital`): leveling to 60 first, then the gold scoreboard."""
     cap = plan.get("capital") or {}
     farm = plan.get("farm") or {}
     cands = []
@@ -1101,7 +1257,17 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
             detail += " " + line
         steps.append({"kind": "riding", "title": f"Riding: {fmt(have) if have is not None else '?'} of {fmt(goal)}",
                       "detail": detail, "minutes": 0, "gold": None, "items": []})
-    return {"minutes": int(used), "steps": steps[:4], "riding": {k: riding.get(k) for k in ("goal", "have", "eta_days", "pace_day", "outlook")} if riding else None}
+    out = {"minutes": int(used), "steps": steps[:4], "riding": {k: riding.get(k) for k in ("goal", "have", "eta_days", "pace_day", "outlook")} if riding else None,
+           "leveling": None, "gold": None}
+    goals = (capital_cfg or {}).get("goals") or {}
+    if not riding and goals:
+        # no reserve goal open: the meters are the owner's goals of Dec 13, leveling first. They come after the
+        # actions (at most two and the walk), so they never crowd one out; the addon reads up to five steps.
+        lv = leveling_status(levels, now, goals.get("leveling")) if goals.get("leveling") else None
+        gd = gold_status(points, capital_cfg, now) if goals.get("gold") else None
+        out["steps"] = steps[:3] + ([leveling_step(lv)] if lv else []) + ([gold_step(gd)] if gd else [])
+        out["leveling"], out["gold"] = lv, gd
+    return out
 
 
 def walk_step(fishing: dict | None) -> dict | None:
@@ -1153,10 +1319,15 @@ def walk_step(fishing: dict | None) -> dict | None:
             "items": [{"item": f["item"], "name": f["name"], "qty": None, "price": f["price"]} for f in top if f.get("item")]}
 
 
+METER_KINDS = ("leveling", "gold")     # steps that are a scoreboard, not an action: no number, no minutes
+
+
 def next10_text(n10: dict | None) -> list[str]:
-    """Plain lines (Discord, the brief): one per step."""
+    """Plain lines (Discord, the brief): one per step. The goal meters (leveling, gold) are not numbered steps:
+    next10_meters gives their lines."""
     out = []
-    for i, st in enumerate((n10 or {}).get("steps") or [], 1):
+    acts = [st for st in (n10 or {}).get("steps") or [] if st.get("kind") not in METER_KINDS]
+    for i, st in enumerate(acts, 1):
         mins = f" ({st['minutes']} min)" if st.get("minutes") else ""
         # the amount once: a step whose detail already says it ("...: about 10g 95s.") doesn't repeat it in front
         gold = f" ≈ {fmt(st['gold'])}" if st.get("gold") and fmt(st["gold"]) not in str(st.get("detail") or "") else ""
@@ -1164,11 +1335,32 @@ def next10_text(n10: dict | None) -> list[str]:
     return out
 
 
+def next10_meters(n10: dict | None) -> list[str]:
+    """One short line per goal meter (Discord, the brief): "Level 44 → 60: about Jan 9 at your pace; raid week Jan 12,
+    on track." and "Gold: 1g 12s, even since Dec 12." Empty while a reserve goal is open (riding is a step then)."""
+    out = []
+    lv = (n10 or {}).get("leveling") or {}
+    if lv.get("level") is not None:
+        by = f"raid week {riding_mod.describe_day(lv['by'])}" if lv.get("by") else ""
+        if lv.get("done"):
+            out.append(f"**Level {lv['level']}**: {lv['target']} reached" + (f" before the {by}." if by else "."))
+        else:
+            at = f"about {riding_mod.describe_day(lv['eta'])} at your pace" if lv.get("eta") else "pace not known yet"
+            track = {True: ", on track", False: ", behind"}.get(lv.get("on_track"), "")
+            out.append(f"**Level {lv['level']} → {lv['target']}**: {at}" + (f"; {by}{track}." if by else "."))
+    gd = (n10 or {}).get("gold") or {}
+    if gd.get("have") is not None:
+        st = gold_step(gd)
+        pace = f" About {fmt(gd['pace_day'])} a day." if gd.get("pace_day") is not None else ""
+        out.append(f"**{st['title']}**.{pace}")
+    return out
+
+
 def discord_brief(plan: dict, site_url: str | None = None) -> dict:
     """Morning brief as a Discord webhook payload: today's 10 minutes first, then the lists behind them."""
     cap = plan["capital"]
     n10 = plan.get("next10") or {}
-    lines = next10_text(n10) or ["Nothing worth your 10 minutes today. Go fish."]
+    lines = (next10_text(n10) or ["Nothing worth your 10 minutes today. Go fish."]) + next10_meters(n10)
     pm = cap.get("play_money") or {}
     if pm.get("paused"):      # the addon says the same: nothing to stake until riding
         lines.append("War Chest opens after riding; the training dummy keeps learning.")

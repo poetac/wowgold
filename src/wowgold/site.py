@@ -307,7 +307,11 @@ def addon_mine(book, limit: int = 40) -> list[dict]:
 def addon_next10(n10) -> dict:
     """"Your next 10 minutes" for the Quest Log's first section: {m: minutes, steps: [{k: kind, t: title, d: detail,
     m: minutes, g: gold, items: [{i, n, q, p}]}], riding: {g: goal, h: have (copper), e: days to go, p: gold a day,
-    e10, e50, e90: P10/P50/P90 days to riding, lv: P50 days to the level riding needs (0 once there)}}."""
+    e10, e50, e90: P10/P50/P90 days to riding, lv: P50 days to the level riding needs (0 once there)},
+    lv: {l: level, t: target level, b: by ("YYYY-MM-DD"), p: levels a day x100, n: levels a day the date needs x100,
+    e: days to the target at his pace, d: days left to `b`, o: 1 on track / 0 behind},
+    gd: {h: gold now (copper), w: change this week (copper), p: copper a day, s: the day the week counts from}}.
+    The goal meters (lv, gd) are there once no reserve goal is open; a key is left out when unknown."""
     if not isinstance(n10, dict):
         return {}
     steps = []
@@ -352,7 +356,30 @@ def addon_next10(n10) -> dict:
             rr["lv"] = lv
         if rr:
             out["riding"] = rr
-    return out if (steps or out.get("riding")) else {}
+    lv = n10.get("leveling")
+    if isinstance(lv, dict) and _int(lv.get("level")) is not None:
+        m = {"l": _int(lv["level"])}
+        for key, src in (("t", "target"), ("d", "days_left"), ("e", "eta_days")):
+            if _int(lv.get(src)) is not None:
+                m[key] = _int(lv[src])
+        for key, src in (("p", "pace_day"), ("n", "need_day")):
+            v = _num(lv.get(src))
+            if v is not None:
+                m[key] = int(round(v * 100))
+        if lv.get("by") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(lv["by"])):
+            m["b"] = str(lv["by"])
+        if isinstance(lv.get("on_track"), bool):
+            m["o"] = 1 if lv["on_track"] else 0
+        out["lv"] = m
+    gd = n10.get("gold")
+    if isinstance(gd, dict) and _int(gd.get("have")) is not None:
+        m = {"h": _int(gd["have"]), "w": _int(gd.get("week")) or 0}
+        if _int(gd.get("pace_day")) is not None:
+            m["p"] = _int(gd["pace_day"])
+        if gd.get("since") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(gd["since"])):
+            m["s"] = str(gd["since"])
+        out["gd"] = m
+    return out if (steps or out.get("riding") or out.get("lv") or out.get("gd")) else {}
 
 
 def addon_scout(findings, limit: int = 20) -> list[dict]:
