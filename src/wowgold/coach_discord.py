@@ -249,10 +249,12 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
                             f"about {g(held_stake(x))} a week at stake.",
                     "claim": {"rule": "held", "kind": "sell_trend", "item": x["item"], "qty": x["qty"],
                               "price": x["price"]}})
-    if gold is not None and gold >= coach.TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
+    trig = r.get("trigger_gold", coach.TAILORING_TRIGGER_G)
+    if gold is not None and gold >= trig * C and not r.get("main_tailor"):
         out.append({"key": "coach:tailoring_trigger", "title": "Tailoring trigger reached",
-                    "text": f"**Do:** {g(gold)} saved, the trigger is {coach.TAILORING_TRIGGER_G}g. Drop Skinning for "
-                            "Tailoring once Enchanting is near 250, and level it to 250 for the Mooncloth cooldown.",
+                    "text": f"**Do:** {g(gold)} saved, the trigger is {trig}g. Drop Skinning for Tailoring and "
+                            f"level it to {r.get('trigger_skill', coach.TAILORING_TO_SKILL)} for the Mooncloth "
+                            "cooldown.",
                     "claim": {"rule": "tailoring_trigger", "kind": "state"}})
     core, med = r.get("kit_core"), r.get("kit_median")
     if core is not None and med and core <= (1 - coach.KIT_CHEAP_DROP) * med:
@@ -274,9 +276,10 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
                     "text": "**Do:** decide the last 50 points of Enchanting and Tailoring (the coach page's "
                             "prediction cards say when they pay), and train the level 60 ranks.",
                     "claim": {"rule": "level60", "kind": "state"}})
-        if gold is not None and gold >= coach.EPIC_MOUNT_HONORED_GOLD * C:
+        epic = r.get("epic_gold", coach.EPIC_MOUNT_HONORED_GOLD)
+        if gold is not None and gold >= epic * C:
             out.append({"key": "coach:epic", "title": "Epic mount affordable",
-                        "text": f"**Do:** {g(gold)} saved: 1,000g, or 900g at Honored with Undercity.",
+                        "text": f"**Do:** {g(gold)} saved: the epic mount is {epic:,}g ({coach.epic_words(r)}).",
                         "claim": {"rule": "epic", "kind": "state"}})
     for c in r.get("cards") or []:
         if c["status"] != "open":
@@ -315,7 +318,7 @@ def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> d
             steps.append(f"Enchanting {st['from']} to {st['to']}, about {g(cost)} of materials{have}")
     trig = (r.get("trigger") or {}).get(7)
     if not r.get("main_tailor") and trig and isinstance(trig[0], date):
-        steps.append(f"Tailoring at {coach.TAILORING_TRIGGER_G}g around {coach.say(trig[0])}")
+        steps.append(f"Tailoring at {r.get('trigger_gold', coach.TAILORING_TRIGGER_G)}g around {coach.say(trig[0])}")
     if steps:
         L.append("**Next** " + "; ".join(steps) + ".")
     held = held_goods(r.get("_inv") or {}, meta, r.get("hold_sell") or {},

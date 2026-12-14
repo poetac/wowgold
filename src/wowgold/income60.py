@@ -325,7 +325,7 @@ def simulate(start: date, gold: float, level: float, eta60: date | None, save_pe
             if kit and raid_start and at60 and d >= raid_start and d.weekday() == RAID_WEEKDAY:
                 g -= kit
         if not tailor and setup and g >= setup["gold"] * C and lvl >= float(setup.get("min_level") or 0):
-            g -= setup["gold"] * C
+            g -= float(setup.get("cost", setup["gold"])) * C
             tailor, switch = True, d
         if at60 and g >= goal:
             return {"mount": d, "switch": switch}
@@ -373,13 +373,21 @@ def build(cfg: dict, prices, meta: dict, house: int, day: str | None, coach_r: d
     wk = cfg.get("week") or {}
     hours = _tri(wk.get("hours"), 20.0)
     setup = next((s for s in cfg.get("setup") or [] if isinstance(s, dict) and s.get("unlocks")), None)
+    if setup is not None:
+        # the gold to have saved is settings' capital.goals.tailoring_switch (via coach.goal_numbers, the one source);
+        # what the switch costs once the crafts are sold back is the setup's own `cost_gold`
+        setup = dict(setup)
+        if coach_r.get("trigger_gold") is not None:
+            setup["gold"] = coach_r["trigger_gold"]
+        setup["cost"] = float(setup.get("cost_gold") or setup.get("gold") or 0)
     chars = coach_r.get("chars") or []
     tailor_now = bool(setup and _has(chars, setup.get("done_when") or {}))
     if setup and setup.get("unlocks"):
         unlocked = next((s for s in sources if s["id"] == setup["unlocks"]), None)
     else:
         unlocked = None
-    goal = float(cfg.get("mount_gold") or coach.EPIC_MOUNT_HONORED_GOLD) * C
+    # the mount's price is settings' riding60 (coach.goal_numbers); income60.yaml's mount_gold only for old callers
+    goal = float(coach_r.get("epic_gold") or cfg.get("mount_gold") or coach.EPIC_MOUNT_HONORED_GOLD) * C
     r: dict[str, Any] = {"day": day, "house": house, "sources": ranked(sources), "measured": meas,
                          "unpriced": sorted(pricer.missing), "hours": hours, "tailor": tailor_now,
                          "setup": setup, "goal": goal, "kit": coach_r.get("kit_full")}
@@ -476,7 +484,9 @@ def lines(r: dict) -> list[str]:
     if r["tailor"]:
         a("- Tailoring is on the main: the Mooncloth casts are in every week.")
     elif r["setup"]:
-        a(f"- The Tailoring switch ({r['setup']['gold']}g) is paid {_d(sw)} in the mid case. Without it the mount "
+        cost = r["setup"].get("cost", r["setup"]["gold"])
+        a(f"- The Tailoring switch (once {r['setup']['gold']}g is saved; about {cost:,.0f}g once its crafts are sold "
+          f"back) is paid {_d(sw)} in the mid case. Without it the mount "
           f"comes {_d(r['no_tailoring']['mount'])}; farming solo instead of dungeons (the date over fun) "
           f"{_d(r['farm']['mount'])}.")
     a("")

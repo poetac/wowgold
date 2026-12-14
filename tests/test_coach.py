@@ -18,7 +18,8 @@ DAYS = [(date(2026, 11, 20) + timedelta(days=i)).isoformat() for i in range(23)]
 
 def settings() -> Settings:
     return Settings({"game": {"houses": {"primary": 114, "hourly": [114, 111]}},
-                     "capital": {"reserve_goals": [{"id": "riding60", "gold": 1100}]}})
+                     "capital": {"reserve_goals": [{"id": "riding60", "gold": 900, "list_gold": 1000}],
+                                 "goals": {"tailoring_switch": {"gold": 40, "to_skill": 230}}}})
 
 
 def write_daily(root: Path, house: int, price=lambda day, i: PRICE[i]) -> None:
@@ -106,7 +107,8 @@ def test_numbers_and_no_callouts(tmp_path, monkeypatch):
     assert r["cards"][1]["status"].startswith("scored: BEAT")
     assert [e.id for e in r["events"]] == ["wv"]
     assert r["callouts"] == [] and coach.NO_CALLS in text
-    assert "Config `riding60` says 1100g: differs." in text
+    assert "**Epic mount** (900g, 1,000g before the Honored discount)." in text
+    assert "**Tailoring trigger (40g, to 230)**" in text
     assert "leveling unknown (1 of 13)" in text
     assert len(text.splitlines()) <= 60
 
@@ -148,7 +150,7 @@ def test_missing_data_says_unknown(tmp_path):
     assert "Core **unknown**" in text and "Mooncloth cooldown: unknown" in text
     assert "Professions: unknown" in text and "No frozen cards" in text
     assert "| his 21-day pace (unknown) | unknown | unknown |" in text
-    assert "Config `riding60`: unknown." in text
+    assert "has no gold: the fallback is used." in text
 
 
 def test_as_of_cuts_the_history(tmp_path):
