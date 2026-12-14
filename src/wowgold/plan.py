@@ -918,6 +918,24 @@ def track_level(store, inv: dict | None, day: str, keep_days: int = 90) -> list[
     return pts
 
 
+def leveling_char(inv: dict | None) -> tuple[str | None, dict | None]:
+    """(name, record) of his highest character: the one the level history follows (`track_level`)."""
+    chars = {k: v for k, v in ((inv or {}).get("chars") or {}).items() if isinstance(v, dict)}
+    if not chars:
+        return None, None
+    name = max(chars, key=lambda k: int(chars[k].get("level") or 0))
+    return name, chars[name]
+
+
+def xp_samples(df, name: str | None) -> list[dict]:
+    """His XP samples (the addon's progress log, `ledger.load_income(store, "progress")`) for one character."""
+    if df is None or getattr(df, "empty", True) or not name or "k" not in df:
+        return []
+    rows = df[(df["k"] == "xp") & (df.get("c", pd.Series(dtype=str)).astype(str).str.split("-").str[0] == name.split("-")[0])]
+    keep = [c for c in ("t", "lvl", "xp", "max", "k") if c in rows]
+    return rows[keep].to_dict("records")
+
+
 def gold_pace(points: list[list], days: int = 14) -> float | None:
     """Copper a day, the least-squares slope over the last `days` market days; None with fewer than 3 days."""
     pts = sorted(points or [])[-days:]
@@ -995,16 +1013,47 @@ def _market_today(now: datetime | None, pts: list[tuple[date, float]]) -> date |
     return pts[-1][0] if pts else None
 
 
-def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict | None) -> dict | None:
-    """Fast leveling to the target level (60) by a date (the first raid week): {level, target, by, days_left, pace_day
-    (levels a day, the least-squares slope of his level history over the last `pace_days` days; None with fewer than 3
-    points or under 2 days), need_day (levels a day the date needs), eta (the day he reaches the target at his pace),
-    on_track, done}. None without a level history or a target."""
+def _hours_week(cfg: dict) -> tuple[float, float, float] | None:
+    """(low, middle, high) hours of play a week from `goals.leveling.hours_week` (a number or [low, high])."""
+    hw = cfg.get("hours_week")
+    try:
+        if isinstance(hw, (list, tuple)) and len(hw) == 2:
+            lo, hi = sorted(float(x) for x in hw)
+        elif hw is not None:
+            lo = hi = float(hw)
+        else:
+            return None
+    except (TypeError, ValueError):
+        return None
+    if lo <= 0:
+        return None
+    return lo, (lo + hi) / 2, hi
+
+
+def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict | None, char: dict | None = None,
+                    progress: list[dict] | None = None) -> dict | None:
+    """Fast leveling to the target level (60) by a date (the first raid week).
+
+    Counted in experience, not levels: a level in the 50s takes up to 2.3 times the XP of level 40 (`wowgold.xp`), so
+    a straight line through his levels promised dates the last levels can't keep.
+
+    {level, target, by, days_left, need_day (levels a day the date needs), done, on_track, eta, eta_days, basis
+    ("hours": the hours a week he plays, `hours_week`, at his XP an hour; "history": the XP slope of his level
+    history over the last `pace_days` days), pace_day (the headline's pace as levels a day at the levels ahead, so
+    levels to go over it is about the days), xp_left, hours: {left, xp_hour, rate ("measured" from the addon's XP
+    samples, or "prior"), week [low, mid, high], dates [late, mid, early]} or None, history: {xp_day, eta, window} or
+    None}. `char` is the leveling character's record (level, xp, xpMax: how far into the level he is); `progress` his
+    XP samples. None without a level history or a target."""
+    from . import xp as xp_mod
+
     cfg = cfg or {}
     pts = _day_points(levels)
     if not pts or not cfg.get("target_level"):
         return None
     level, target = int(pts[-1][1]), int(cfg["target_level"])
+    frac = 0.5
+    if char and int(char.get("level") or 0) == level and float(char.get("xpMax") or 0) > 0:
+        frac = max(0.0, min(0.99, float(char.get("xp") or 0) / float(char["xpMax"])))
     today = _market_today(now, pts)
     by = None
     try:
@@ -1013,25 +1062,56 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
         by = None
     out = {"level": level, "target": target, "by": by.isoformat() if by else None,
            "days_left": (by - today).days if by and today else None, "pace_day": None, "need_day": None,
-           "eta": None, "on_track": None, "done": level >= target, "pace_window": int(cfg.get("pace_days") or 10)}
+           "eta": None, "on_track": None, "done": level >= target, "pace_window": int(cfg.get("pace_days") or 10),
+           "basis": None, "hours": None, "history": None, "xp_left": 0}
     if out["done"]:
         out["on_track"] = True
         return out
-    window = out["pace_window"]
-    recent = [p for p in pts if p[0] >= pts[-1][0] - timedelta(days=window)]
-    pace = _slope(recent)
-    out["pace_day"] = None if pace is None else round(pace, 3)
-    left = target - level
+    left_xp = xp_mod.left(level, frac, target)
+    out["xp_left"] = int(round(left_xp))
+    togo = target - level
     if out["days_left"] is not None and out["days_left"] > 0:
-        out["need_day"] = round(left / out["days_left"], 3)
-    if pace is not None and pace > 0 and today:
-        eta = today + timedelta(days=int(math.ceil(left / pace)))
-        out["eta"] = eta.isoformat()
-        out["eta_days"] = (eta - today).days
+        out["need_day"] = round(togo / out["days_left"], 3)
+    # his levels so far, as XP: each day's level read as halfway through it (the offset cancels in the slope)
+    window = out["pace_window"]
+    recent = [(d, xp_mod.total(int(v), 0.5)) for d, v in pts if d >= pts[-1][0] - timedelta(days=window)]
+    xp_day = _slope(recent)
+    if xp_day is not None and today:
+        hist = {"xp_day": int(round(xp_day)), "window": window, "eta": None}
+        if xp_day > 0:
+            hist["eta"] = (today + timedelta(days=int(math.ceil(left_xp / xp_day)))).isoformat()
+        out["history"] = hist
+    # the hours he says he plays, at his own XP an hour once the addon has measured it, else the bracket prior
+    weeks = _hours_week(cfg)
+    if weeks and today:
+        seen = xp_mod.measured_rate(progress or [])
+        table = cfg.get("xp_hour") or None
+        if seen:
+            hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=seen["xp_hour"]), seen["xp_hour"], "measured"
+        else:
+            hrs = xp_mod.hours_left(level, frac, target, table=table)
+            rate, basis = (left_xp / hrs if hrs else None), "prior"
+        dates = [(today + timedelta(days=int(math.ceil(hrs / (w / 7.0))))).isoformat() for w in weeks]
+        out["hours"] = {"left": round(hrs, 1), "xp_hour": int(round(rate)) if rate else None, "rate": basis,
+                        "measured_hours": seen["hours"] if seen else None,
+                        "week": [round(w, 1) for w in weeks], "dates": dates}
+    if out["hours"]:
+        eta = date.fromisoformat(out["hours"]["dates"][1])
+        out["basis"] = "hours"
+    elif out["history"] and out["history"]["eta"]:
+        eta = date.fromisoformat(out["history"]["eta"])
+        out["basis"] = "history"
+    else:
+        eta = None
+    if eta and today:
+        days = max(1, (eta - today).days)
+        out["eta"], out["eta_days"] = eta.isoformat(), (eta - today).days
+        out["pace_day"] = round((togo - frac) / days, 3)
         if by:
             out["on_track"] = eta <= by
-    elif pace is not None and by:
-        out["on_track"] = False          # no levels in the window: the date isn't reached at this pace
+    elif out["history"] is not None and by:
+        out["on_track"] = False          # no levels in the window and no hours stated: the date isn't reached
+        out["pace_day"] = 0.0
     return out
 
 
@@ -1066,35 +1146,59 @@ def gold_status(points: list[list] | None, capital: dict | None, now: datetime |
 
 
 def leveling_step(lv: dict) -> dict:
-    """The leveling line of "Your next 10 minutes": where his level is, the date at his pace and what the date needs."""
-    by = riding_mod.describe_day(lv.get("by")) if lv.get("by") else None
+    """The leveling line of "Your next 10 minutes": where his level is, the date at the hours he plays (or at his
+    recent pace) and what the raid date needs."""
+    day = riding_mod.describe_day
+    by = day(lv.get("by")) if lv.get("by") else None
     if lv.get("done"):
         return {"kind": "leveling", "title": f"Level {lv['level']}: you made {lv['target']}",
                 "detail": f"Level {lv['target']} reached" + (f" ahead of the raid week of {by}." if by else "."),
                 "minutes": 0, "gold": None, "items": []}
-    pace, need = lv.get("pace_day"), lv.get("need_day")
-    if lv.get("eta"):
-        title = f"Level {lv['level']} of {lv['target']}: about {riding_mod.describe_day(lv['eta'])} at your pace"
-    else:
-        title = f"Level {lv['level']} of {lv['target']}" + (f" by {by}" if by else "")
-    bits = []
-    if pace is not None:
-        bits.append(f"{pace:.2f} levels a day over the last {lv.get('pace_window') or 'few'} days")
+    hrs, hist, need = lv.get("hours"), lv.get("history"), lv.get("need_day")
+    title = f"Level {lv['level']} of {lv['target']}"
+    if lv.get("eta") and lv.get("basis") == "hours":
+        title += f": about {day(lv['eta'])} at {_h(hrs['week'][1])} hours a week"
+    elif lv.get("eta"):
+        title += f": about {day(lv['eta'])} at your pace"
+    elif by:
+        title += f" by {by}"
+    lines = []
+    if hrs:
+        rate = (f"your own {_k(hrs['xp_hour'])} XP an hour" if hrs["rate"] == "measured"
+                else f"about {_k(hrs['xp_hour'])} XP an hour, a guide's rate until your own XP samples sync")
+        lo, _mid, hi = hrs["week"]
+        late, _m, early = hrs["dates"]
+        lines.append(f"About {round(hrs['left'])} hours of play left ({_k(lv['xp_left'])} XP at {rate}).")
+        if lo != hi:
+            lines.append(f"{_h(lo)} to {_h(hi)} hours a week: {day(early)} to {day(late)}.")
+    if hist:
+        lines.append(f"At your last {hist['window']} days' pace, {day(hist['eta'])}." if hist.get("eta")
+                     else f"No XP in your last {hist['window']} days.")
+    last = None
     if need is not None and by:
-        bits.append(f"the raid week of {by} needs {need:.2f} a day")
+        last = f"The raid week of {by} needs {need:.2f} levels a day"
     elif by and lv.get("days_left") is not None and lv["days_left"] <= 0:
-        bits.append(f"the raid week of {by} has come")
-    detail = "; ".join(bits)
-    if lv.get("on_track") is True:
-        detail += ": on track."
-    elif lv.get("on_track") is False:
-        detail += ": behind, so leveling comes before gold work."
-    elif detail:
-        detail += "."
-    if pace is None:
-        detail = (detail + " " if detail else "") + "Your pace shows after 3 days of synced levels."
-    detail = detail[:1].upper() + detail[1:]
+        last = f"The raid week of {by} has come"
+    track = {True: ": on track.", False: ": behind, so leveling comes before gold work."}.get(lv.get("on_track"), ".")
+    if last:
+        lines.append(last + track)
+    elif track != ".":
+        lines.append(("On track." if lv.get("on_track") else "Behind, so leveling comes before gold work."))
+    if not hrs and not hist:
+        lines.append("Your pace shows after 3 days of synced levels.")
+    detail = " ".join(lines)
     return {"kind": "leveling", "title": title, "detail": detail, "minutes": 0, "gold": None, "items": []}
+
+
+def _h(x: float) -> str:
+    """Hours as a short number: 35, 32.5."""
+    return f"{x:g}"
+
+
+def _k(x: float | None) -> str:
+    """A big count in thousands or millions: 45k, 2.2M."""
+    x = float(x or 0)
+    return f"{x / 1e6:.1f}M" if x >= 1e6 else f"{x / 1e3:.0f}k"
 
 
 def gold_step(gd: dict) -> dict:
@@ -1116,7 +1220,8 @@ def gold_step(gd: dict) -> dict:
 
 # ------------------------------------------------------------------------------------- your next 10 minutes
 def next10(plan: dict, points: list[list] | None = None, budget: int = 10, levels: list[list] | None = None,
-           riding_cfg: dict | None = None, capital_cfg: dict | None = None) -> dict:
+           riding_cfg: dict | None = None, capital_cfg: dict | None = None, char: dict | None = None,
+           progress: list[dict] | None = None) -> dict:
     """At most three steps that fit `budget` minutes: one auction house batch, one farming action with a place, and
     the walk's fishing; ranked by gold per minute of his time, wagers only if minutes are left. After them the meters,
     which take no minutes: riding progress with a projected date while a reserve goal is open; otherwise (riding was
@@ -1263,7 +1368,7 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     if not riding and goals:
         # no reserve goal open: the meters are the owner's goals of Dec 13, leveling first. They come after the
         # actions (at most two and the walk), so they never crowd one out; the addon reads up to five steps.
-        lv = leveling_status(levels, now, goals.get("leveling")) if goals.get("leveling") else None
+        lv = leveling_status(levels, now, goals.get("leveling"), char, progress) if goals.get("leveling") else None
         gd = gold_status(points, capital_cfg, now) if goals.get("gold") else None
         out["steps"] = steps[:3] + ([leveling_step(lv)] if lv else []) + ([gold_step(gd)] if gd else [])
         out["leveling"], out["gold"] = lv, gd
@@ -1345,7 +1450,9 @@ def next10_meters(n10: dict | None) -> list[str]:
         if lv.get("done"):
             out.append(f"**Level {lv['level']}**: {lv['target']} reached" + (f" before the {by}." if by else "."))
         else:
-            at = f"about {riding_mod.describe_day(lv['eta'])} at your pace" if lv.get("eta") else "pace not known yet"
+            at = ("pace not known yet" if not lv.get("eta")
+                  else f"about {riding_mod.describe_day(lv['eta'])} at {_h(lv['hours']['week'][1])} hours a week"
+                  if lv.get("basis") == "hours" else f"about {riding_mod.describe_day(lv['eta'])} at your pace")
             track = {True: ", on track", False: ", behind"}.get(lv.get("on_track"), "")
             out.append(f"**Level {lv['level']} → {lv['target']}**: {at}" + (f"; {by}{track}." if by else "."))
     gd = (n10 or {}).get("gold") or {}

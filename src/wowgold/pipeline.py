@@ -635,10 +635,12 @@ def analyze(ctx: Context) -> None:
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
         day = s.market_day(ctx.now)
+        lv_name, lv_char = plan_mod.leveling_char(ctx.inv)
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
                                              levels=plan_mod.track_level(store, ctx.inv, day),
                                              riding_cfg=s.get("capital.riding_forecast", {}) or {},
-                                             capital_cfg=s.get("capital", {}) or {})
+                                             capital_cfg=s.get("capital", {}) or {}, char=lv_char,
+                                             progress=plan_mod.xp_samples(ledger.load_income(store, "progress"), lv_name))
     with ctx.step("shopping"):
         # After next10 on purpose: a shopping line is a purchase for use, timed by the forecast. It is on the dashboard
         # only: not in the next 10 minutes, the brief, Nixxle's messages or the addon, and never a wager.

@@ -152,6 +152,32 @@
   got a temporary change Nov 22 (9:55 PST) with a proper fix in progress
   (https://us.forums.blizzard.com/en/wow/t/lockbox-exploit-and-economy-hold-heuristic/2426335/4).
 
+## Leveling 46 to 60: checked 2026-12-14 (the leveling thread)
+Facts behind `src/wowgold/xp.py` and docs/notes/leveling-46-60-2026-12-14.md, each page opened Dec 14.
+- **XP table**: Forever keeps Classic's. "XP to 60" is published as 4,084,700, Classic's exact sum
+  (https://wowforeverinfo.com/guides/leveling-horde/; https://lfcarry.com/guides/wow-forever-power-leveling).
+- **Hours**: LFCarry (a boosting service) gives 29 hours for 40-50 and 35 for 50-60 on a quest-led route with one run
+  of each dungeon, 120 for 1-60, "100 to 150" for a strong Classic player; CoachCarry says 140-150 solo for an addon
+  route and that Blizzard publishes no figure (https://www.coachcarry.com/blog/restedxp-vs-dungeon-leveling-in-wow-forever).
+- **Dungeons vs questing**: Aggrend (Oct 8): dungeon XP an hour should be very close to the best questing. Kill XP
+  60% of Classic since Nov 9 (above); dungeon quests lost half their extra XP on Oct 1; a party member more than 12
+  levels above a dungeon enemy zeroes that kill's XP for the whole party (Nov 13-14)
+  (https://wowforeverguides.com/leveling/experience).
+- **Rested**: 5% of a level per 8 hours, capped at 150%; doubles kill XP only. Well Rested (Legacy) has 5 ranks of 4%
+  rate and cap each. Nutritious food +5% kill XP 15 min; Cozy Sleeping Bag +1% a stack (3) kills and quests, 2 h
+  (https://rankedboost.com/world-of-warcraft/forever/buffs/xp-buffs/).
+- **Dungeons 40-60** (Blizzard, http://worldofwarcraft.blizzard.com/en-us/news/24301455; Icy Veins): Krol'dok
+  Stronghold 40-45 (Riverglades), Alcaz Prison 48-53 (Dustwallow), Blackmaw Hold 55-60 (Azshara), Shaper's Terrace
+  58-60 (Un'Goro), with Classic's Uldaman 41-51, Zul'Farrak 44-54, Maraudon 46-55, Sunken Temple 50-60, BRD 52-60,
+  Dire Maul 54-60, LBRS 55-60, Scholomance and Stratholme 58-60, UBRS 59-60.
+- **Zones**: Mount Hyjal is "55 to 60" (games.gg) or "60" (wowforeverinfo, games.gg's own zone table); reached
+  through Darkwhisper Gorge (level 60 elites) south of Everlook. Shen'dralas, south-east of Desolace: no published
+  range (exputer: "40-45 or 45-53"). Riverglades 35/36-44/45.
+- **Keys**: Hyjal Summit and the Barrow Deeps need only level 60; Onyxia the Drakefire Amulet (Kargath, 55, 15
+  quests); Scholomance key from the Bulwark (55); BRD's Shadowforge Key (Dark Iron Legacy, 48/52); Dire Maul's
+  Crescent Key from Pusillin; the UBRS seal's last reward may be missing from the game data
+  (https://conquestcapped.com/guides/wow-forever/wow-forever-attunements/).
+
 ## Where Forever differs from Classic: checked 2026-12-05 (the Forever-coverage audit)
 The audit behind the Forever watch (docs/notes/forever-gap-audit-2026-12-05.md). New facts, with their sources;
 "datamined" means client data, not announced.

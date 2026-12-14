@@ -11,9 +11,10 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   history reads 44 that day. The reset's first goal was met six days before its Dec 18 target.
 - **The goals now (owner, Dec 13; DECISIONS.md, Dec 13)**: level to 60 fast, with the raid week of Tue Jan 12 as the
   target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
-  step (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs) and a gold scoreboard
-  (gold now, gold made this week counted from the riding purchase, gold a day). The Dec 12 analysis put his pace at
-  about 0.36 levels a day; 60 by Jan 12 needs about 0.5, and Dec 9 to 12 ran faster. Herbs beat fish now.
+  step and a gold scoreboard (gold now, gold made this week counted from the riding purchase, gold a day). Since
+  Dec 14 the leveling step counts XP, not levels (levels in the 50s are up to 2.3x bigger): at the 30-40 hours a week
+  he plays now (owner, Dec 14, at 46) it says 60 about Dec 22-25, about 45 hours of play
+  (docs/notes/leveling-46-60-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 1100g) is tracked, not reserved (his choice, Dec 13). Play money's gate was riding, so the
@@ -37,7 +38,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
 - [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
-      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour,
+      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour
+      (Dec 14: the level date uses a guide's XP an hour until his own XP samples sync),
       and since Dec 13 it is what shows the leveling meter and the gold scoreboard in game.
       Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
       hasn't given stays a quiet line marked unconfirmed.
@@ -69,6 +71,16 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 14, night: the level meter counts XP and his hours (owner: 30-40 hours this week, at 46)
+The leveling step drew a straight line through his levels, so level 59 counted like level 41 (it said Jan 15 on his
+old pace; counted in XP that pace was Feb 4). `src/wowgold/xp.py` has Forever's XP table (Classic's: 4,084,700 to
+60), hours left at a bracket prior (40k XP an hour in the 40s, 51k in the 50s) and his own XP an hour from the
+addon's XP samples once they sync. `goals.leveling.hours_week: [30, 40]` (his words), `pace_days` 5. The step, Nixxle
+and the addon say "about Dec 24 at 35 hours a week", the 30-40 range (Dec 22-25) and his last 5 days' pace (Jan 2)
+beside it. Route, dungeons as a healer and the chains to start (Onyxia at 55): his doc "Level 46 to 60: route and
+date" and docs/notes/leveling-46-60-2026-12-14.md; facts in research/history/forever.md. He dropped Herbalism for
+Enchanting: `owner.professions` is for the professions thread.
 
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
