@@ -70,6 +70,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, night: the income plan at 60 (owner: research and tool buildout through the night)
+`config/income60.yaml` + `src/wowgold/income60.py`, on the coach page as "Income at 60" (write-up:
+`research/studies/2026-12-14-income-at-60.md`): every level-60 source for a Holy priest who doesn't farm, priced on
+114 each run, ranked by gold an hour, a week's plan, and the epic mount (900g) under three cases and 10/20/30 hours a
+week. On Dec 12 prices: Mooncloth about 64g a week once a tailor, the weekly In Demand satchel about 20g, leftover
+55-60 quests 9g/h, dungeons as the healer 6.6g/h (1.6-18, grade C/D), raids a sink (kit 30g/week), battlegrounds,
+crates and Favor no gold; Enchanting adds about 1g a run (a disenchanted green about equals its vendor price). Mid
+case: 60 by Dec 30, the Tailoring switch Dec 21, **the mount Jan 30, 2027** at 20 h a week (Jan 8 high to May 3 low);
+without Tailoring Feb 20; farming solo as Shadow instead of dungeons Jan 8. His loot log replaces the dungeon estimate
+after five level-60 runs (needs the addon update). The coach's "assumed at 60" row (20g/day) now reads the plan's mid
+week. `owner.professions` in settings still lists Herbalism (tests read it); the synced professions win.
+
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
 gathers, the slope of the last 14 valid days on 114 and on each of the seven houses, listings growth, and a call

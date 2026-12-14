@@ -84,6 +84,10 @@ def check(paths: Paths | None = None) -> list[str]:
         goals = _get(raw, "capital.reserve_goals") if isinstance(raw, dict) else None
         goals = {str(g["id"]) for g in goals if isinstance(g, dict) and g.get("id")} if isinstance(goals, list) else None
         errors += shopping_errors(guard("config/shopping.yaml", lambda: load_yaml(cfg / "shopping.yaml", {}) or {}), goals)
+    if (cfg / "income60.yaml").exists():
+        from .income60 import problems as income60_problems
+        raw60 = guard("config/income60.yaml", lambda: load_yaml(cfg / "income60.yaml", {}) or {})
+        errors += [f"config/income60.yaml: {p}" for p in income60_problems(raw60 or {})]
     return errors
 
 
