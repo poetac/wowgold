@@ -12,8 +12,10 @@ Sections:
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
      materials over 14 days.
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
-  5. The next 90 days of the calendar.
-  6. Callouts: at most three, only what changes a decision now.
+  5. Sell or hold: the goods he gathers (hold_sell.py, the hold-or-sell study of Dec 14 kept live): the call per
+     good on the last valid days of the seven Normal houses, at most ten lines.
+  6. The next 90 days of the calendar.
+  7. Callouts: at most three, only what changes a decision now.
 
 Every number comes from the data; a missing input prints "unknown".
 
@@ -39,11 +41,11 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import shopping
+from . import hold_sell, shopping
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
-from .universe import norm
+from .universe import Universe, norm
 
 C = 10_000   # copper per gold
 
@@ -401,16 +403,35 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     # 4. prediction cards ---------------------------------------------------------------------------------------
     r["cards"], r["unfrozen"] = read_cards(Path(pred_dir), as_of)
 
-    # 5. calendar -----------------------------------------------------------------------------------------------
+    # 6. calendar -----------------------------------------------------------------------------------------------
     now = datetime(as_of.year, as_of.month, as_of.day, tzinfo=timezone.utc)
     try:
         cal = Calendar.load(Path(config_dir) / "calendar.yaml")
         r["events"] = cal.upcoming(now, days=CALENDAR_DAYS, include_recurring=False)
     except (OSError, KeyError, ValueError, TypeError, yaml.YAMLError):
-        r["events"] = None
+        cal, r["events"] = None, None
+
+    # 5. sell or hold (after the calendar: the study's exception reads its raid openings) ---------------------------
+    r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [])
 
     r["callouts"] = callouts(r)
     return r
+
+
+def sell_or_hold(store: Store, config_dir: Path, primary: int, as_of: date, events: list) -> dict:
+    """hold_sell.assess on the seven Normal houses, the raid goods read from the universe tags (RAID_TAGS)."""
+    meta = store.load_items_meta()
+    raid: set[int] = set()
+    try:
+        uni = Universe.load(config_dir / "universe.yaml")
+        uni.resolve(meta)
+        found, _ = hold_sell.name_ids(meta)
+        raid = {i for _, _, i in found if hold_sell.RAID_TAGS & uni.tags_for(i, meta)}
+    except (OSError, KeyError, ValueError, TypeError, yaml.YAMLError):
+        pass
+    houses = [primary] + [h for h in hold_sell.HOUSES if h != primary]
+    daily = {h: store.load_daily(h, months=3) for h in houses}
+    return hold_sell.assess(daily, meta, as_of, primary, events, raid)
 
 
 def read_cards(pdir: Path, as_of: date) -> tuple[list[dict], int]:
@@ -466,6 +487,13 @@ def callouts(r: dict) -> list[str]:
     if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
         out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
                    "Drop Skinning for Tailoring once Enchanting is near 250.")
+    fall = hold_sell.falling(r.get("hold_sell") or {})
+    if fall:
+        names = [x["good"] for x in fall]
+        who = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        out.append(f"{who} {'falls' if len(names) == 1 else 'fall'} {hold_sell.FALL_ALARM:.0%}+ a week on "
+                   f"{hold_sell.FALL_ALARM_HOUSES}+ of the 7 Normal houses: sell {'it' if len(names) == 1 else 'them'} "
+                   "each day you log in, never hold.")
     core, med = r.get("kit_core"), r.get("kit_median")
     if core is not None and med and core <= (1 - KIT_CHEAP_DROP) * med:
         out.append(f"Raid kit is {1 - core / med:.0%} under its 30-day median ({g(core)} vs {g(med)}): "
@@ -570,6 +598,11 @@ def render(r: dict) -> str:
         more = f" ({r['unfrozen']} not frozen)" if r["unfrozen"] else ""
         a(f"- No frozen cards{more}.")
     a("")
+    hs = r.get("hold_sell") or {}
+    a(hold_sell.heading(hs))
+    for ln in hold_sell.lines(hs):
+        a(ln)
+    a("")
     a(f"## Next {CALENDAR_DAYS} days")
     if r["events"] is None:
         a(f"- Calendar {UNKNOWN}.")
@@ -583,7 +616,8 @@ def render(r: dict) -> str:
             else f"{say_short(e.start.date())}{end}"
         a(f"- {when}: {name} ({e.confidence})")
     a("")
-    a("_Prices: daily median of the hourly lowest listing on full market days. Paces from his synced gold and level._")
+    a("_Prices: daily median of the hourly lowest listing on full market days (sell or hold: on valid days, 18+ hours, "
+      "the price to list at to sell first, not a sale price). Paces from his synced gold and level._")
     return "\n".join(L) + "\n"
 
 

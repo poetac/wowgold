@@ -166,3 +166,22 @@ def test_cli(tmp_path, monkeypatch):
     assert cli.main(["coach", "--out", str(out), "--as-of", "2026-12-14"]) == 0
     assert out.read_text(encoding="utf-8").startswith("# Coach, Dec 14, 2026")
     assert cli.main(["coach", "--as-of", "nope"]) == 2
+
+
+def test_sell_or_hold_section(tmp_path, monkeypatch):
+    # Rugged Leather (a good he gathers) falling 19% a week on five houses: a line and a callout
+    monkeypatch.setitem(ITEMS, 8, "Rugged Leather")
+    monkeypatch.setitem(PRICE, 8, 140_000)
+    fall = lambda d, i: int(PRICE[i] * (0.97 ** DAYS.index(d)) if i == 8 else PRICE[i])  # noqa: E731
+    store, cfg, pdir = make(tmp_path, price=fall)
+    for h in (113, 116, 117):
+        write_daily(store.root, h, fall)
+    r = coach.build(store, settings(), cfg, pdir, date(2026, 12, 14))
+    text = coach.render(r)
+    hs = {x["good"]: x for x in r["hold_sell"]["rows"]}
+    assert hs["Rugged Leather"]["call"] == "SELL DAILY" and hs["Rugged Leather"]["houses"] == 5
+    assert "## Sell or hold (house 114, 14 valid days, Nov 29 to Dec 12)" in text
+    assert "- **Sell each day you log in**: Rugged Leather" in text and "falling on 5 of 5 houses" in text
+    assert r["callouts"] == ["Rugged Leather falls 10%+ a week on 5+ of the 7 Normal houses: "
+                             "sell it each day you log in, never hold."]
+    assert r["callouts"][0] in text
