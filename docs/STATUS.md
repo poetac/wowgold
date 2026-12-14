@@ -88,6 +88,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, day: consumables for a Holy priest, checked against his own buffs (owner: "not list anything i wouldn't ever use")
+- `research/coach-2026-12-14/priest-consumables.md`: Forever's stacking rules (an elixir adds nothing to a stat that
+  Fortitude, Divine Spirit or Arcane Intellect already gives; food, alcohol and Blasted Lands buffs do stack), the
+  Forever tooltips of every healer good, what is left out and why, and prices on 114. Blizzard's Dec 11 hotfix
+  (opened this time) confirms stat elixirs last 1 hour.
+- Raid list (`config/shopping.yaml`): out Elixir of the Sages, Major Mender's Potion, Magic Resistance Potion; in
+  Elixir of the Whale for its crit. The owner's readable version is his Claude Doc "Consumables for a Holy priest".
+- Open: no Blizzard post states the stacking rules (Wowhead's test plus five guides); Mark of the Wild against an
+  Intellect or Spirit elixir is assumed. A one-minute check in game settles each (the character sheet before and
+  after drinking).
+
 ### Dec 14, night: consistency review of the night's plans (owner: "more and deeper and better")
 Every fact two parts of the project stated differently, checked against the data branch: docs/notes/consistency-2026-12-14.md.
 The epic mount is 900g for him (was 1,100g in settings, 1,000g in the coach's dates) and the Tailoring switch gold
