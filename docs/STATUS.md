@@ -59,6 +59,20 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       quantity goes there (or tell a session).
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
+- [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
+      about Feb-Mar 2028 and counts overlapping cards as separate votes; v2 about 2030. Recommended: `RECORD_RULES =
+      "v3"` (one line in `src/wowgold/predictions.py`) with the weekly card factory (`wowgold predict factory`,
+      README rule 16), which measures the coach's weekly sell-or-hold calls and first speaks about late May 2027 if it
+      starts Jan 11; the quarter-to-year cards stay graded one by one, their record NOT YET for years. A yes also
+      needs a weekly run inside Tuesday 10:00 to Wednesday 22:00 UTC (not scheduled yet).
+- [ ] **A research update between Jan 1 and Jan 7** (any session: "run a research update"): the event finder reads the
+      Dec 9 raids once Dec 31's data close, and the hourly tree drops the unlock's first hours after about Jan 7.
+      The Dec 11 hotfix is not on the calendar yet (the shock finder proposes it): without it, that step folds into
+      the raids' decay.
+- [ ] **The side game** (`research/studies/2026-12-15-arena-audit.md`): the War Chest has staked nothing since Dec 12
+      because purchases with no placed card (the Dec 13 feathers) are linked to cards. Proposal: link only a card he
+      placed, then add the reset's guards (no thin goods, nothing over craft cost, nothing into a spike) to the stake
+      code. Both need his yes.
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
 
@@ -70,7 +84,28 @@ hour once the addon update syncs.
 
 ## Log
 
-### Dec 15, early morning: round 10 (owner: "keep going - i want more and deeper and better")
+### Dec 14, morning (Phoenix early hours): the side game audited
+(The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their
+names is a slip, kept because the grader's comments cite those paths.)
+`research/studies/2026-12-15-arena-audit.md`: the War Chest reopened Dec 12 with 5g and has staked nothing: 5g 31s
+is counted "in wagers", 70% of it feathers bought Dec 13 with no card placed (auto-linked within 72 hours, at 13-46%
+over the card's limit). Since riding: +1s 98c realized (7 Mageweave). The paper record (71% hit) grades cards at
+their limits, not his fills. The Arena honestly says "Not yet" (season 1 had no trial cells; first judged season Dec
+17). Fixed: a sale mail's deposit refund was counted as wager profit. None of the reset's guards is in the stake
+code yet (proposals P1-P4).
+
+### Dec 14, morning: when can the record say something? (the red team's R19 and P6)
+- **Re-simulated with the clustering as coded** (`research/studies/2026-12-15-record-grid.md`,
+  `record_grid_sim.py`): at two hand cards a month on 114 the first verdict is about Feb-Mar 2028 under v1 (and its
+  interval is too narrow: 3-5% false positives for 2.5%), about 2030 under v2. A grid of target weeks speeds v1 by
+  counting overlapping cards as votes; the other houses as replicates give 10-20% false positives. A weekly card
+  factory on 114 holds 2-3% and speaks after 16 weeks, but only with a band that follows the last 28 days' volatility.
+- **Built, off until the owner says yes**: `RECORD_RULES = "v3"` (v2's vote and words, clusters by span, the factory
+  a record of its own; default v1 unchanged, no card's grade changes: grader b487f9b3, LOG.md) and `wowgold predict
+  factory --month` (`src/wowgold/factory.py`, `research/predictions/factory.yaml`; deterministic, refuses a changed
+  rule under a month with cards). No factory card is committed.
+
+### Dec 14, early morning: round 10 (owner: "keep going - i want more and deeper and better")
 - **Do the other houses lead 114?** No (`research/studies/2026-12-14-lead-lag.md`): a move on 4+ other houses told
   nothing about 114's next 1-24 hours on held-out days (edge +0%, 90% range -4 to +4). The big houses (111, 113, 114)
   lead the small ones; 114 leads most. Nothing built.
@@ -85,8 +120,15 @@ hour once the addon update syncs.
   finding already sets (its Dec 14 output drops from 9 findings to 2). The coach's call record says its sell-or-hold
   calls to Dec 13 are in-sample. **The record-rules choice is withdrawn for now** (R19): v2 as coded clusters coarser
   than simulated, and the first verdict is about 2028 under either rule; re-simulate before asking the owner.
+- **Its method proposals P2-P5, done** (the write-up's last section): the event finder reads a tag once, when its
+  window has closed (the decay plus 3 days, at most 21: the Dec 9 raids wait for Dec 31's data and must be read by
+  about Jan 7, before the hourly tree drops the start). Every point is the statistic its interval is centred on, and
+  the control is chosen on listings before the start. A hold call is right when the week's end is above the price it
+  saw (hold 21 of 28), and its gold is a 7-day hold. The unreliable flag reads a 7-day-block range of the hit rate,
+  with hysteresis: it flips 3-6 times less often on a coin. A no-edge call stays flagged about 40% of days; two
+  other rules are in the write-up for the owner. The kit rule's callout no longer claims the page stops a call.
 
-### Dec 15, early: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
+### Dec 14, small hours: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
 - **Forecast shadow, any engine** (`pipeline.py`, `forecast_v3.py`): `forecast.shadow` may name legacy, v2 or v3
   beside the live model; off as configured today (v2 beside v2 runs nothing). `forecast.shadow: v3` logs
   `learn/forecasts_v3/`, scores it with the live scorer, calibrates v3 on its own last 10 days of scores, about +1 s

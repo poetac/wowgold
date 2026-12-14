@@ -472,6 +472,11 @@ def cmd_predict(a) -> int:
             fz = pr.freeze(Path(a.card), pdir, store, now, p.repo)
             print(json.dumps(fz, indent=1))
             return 0
+        if a.pcmd == "factory":
+            from . import factory as fa
+            rep = fa.run(a.month, pdir, store, now, p.repo, p.config, Path(a.rule) if a.rule else None)
+            print(fa.report_text(rep))
+            return 0
         if a.pcmd == "score":
             res = pr.score(a.id, pdir, store, now)
             print(f"{a.id}: {res['line']}")
@@ -489,6 +494,12 @@ def cmd_predict(a) -> int:
         print(f"{s['cards']} scored, {s['void']} void; {ct['k']} clusters, 90% interval of the score against "
               f"no_change {ci}; coverage {s['coverage']} (expected 90% ranges {s['coverage_expected_90pct']})")
         print(f"record: {s['word']}")
+        fac = (s.get("tracks") or {}).get("factory")
+        if fac is not None:
+            ft = fac["clusters"]
+            fci = f"[{ft['ci'][0]:+.3f}, {ft['ci'][1]:+.3f}]" if ft["ci"] else "none yet"
+            print(f"factory record ({s['factory']['frozen']} frozen): {fac['cards']} scored, {fac['void']} void; "
+                  f"{ft['k']} clusters, 95% interval {fci}; {fac['word']}")
         c = s["calls"]
         print(f"play calls: {c['scored']} scored, {c['void']} void; {c['value_g']:+.2f}g against the defaults, "
               f"regret {c['regret_g']:.2f}g; {c['verdicts']}")
@@ -694,6 +705,10 @@ def main(argv: list[str] | None = None) -> int:
     pdsub.add_parser("check", help="validate a card; print its goods and base values").add_argument("card")
     pdsub.add_parser("freeze", help="freeze a card: base values, grader hash, sha256").add_argument("card")
     pdsub.add_parser("score", help="score a frozen card once, after score_on").add_argument("id")
+    fa_ = pdsub.add_parser("factory", help="write and freeze the month's due factory cards (research/predictions/"
+                                           "factory.yaml; read only under RECORD_RULES v3)")
+    fa_.add_argument("--month", required=True, help="YYYY-MM: the month whose periods are written")
+    fa_.add_argument("--rule", help="the rule file (default <dir>/factory.yaml)")
     pdsub.add_parser("summary", help="the record: verdicts, void rate, cluster t-interval, play calls' gold") \
         .add_argument("--line", action="store_true", help="one plain line for docs/STATUS.md")
     pd_.set_defaults(fn=cmd_predict)

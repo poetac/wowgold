@@ -13,13 +13,18 @@ daily and hourly rows (nothing is written to the data branch).
    `min_med` on the market days D .. D+13 that are closed (before the page's as-of day) and seen FWD_HOURS hours or
    more (the good listed in FWD_OBS snapshots or more): f[k] for day D+k. p0 is the price the call saw.
      SELL DAILY   right when the price fell: the week's end (median of f[4..6]) under p0.
-     HOLD         right when it rose more than the auction house cut: the week's end over p0 by more than AH_CUT.
+     HOLD         right when it rose: the week's end over p0. The auction house cut is paid whether he sells now or
+                  after the week, so it cancels (red team of Dec 15, R12: judged against the cut, a hold whose trend
+                  ran exactly as called, +3% a week, was scored wrong).
      SELL WEEKLY  right when selling within the week beat holding two: the mean of f[0..6] over the median of
                   f[11..13].
-   Gold a unit, against the naive alternative (selling on a random day of the next 14, the mean of f[0..13]), after
-   the cut: SELL DAILY and SELL WEEKLY sell through the week (the mean of f[0..6]); HOLD holds the fortnight and
-   sells at its end (the median of f[11..13]).
-   A call is right/wrong once its 7 days are closed (SELL WEEKLY: 14), and has a gold figure once all 14 are.
+   Gold a unit after the cut, against a naive alternative: SELL DAILY and SELL WEEKLY sell through the week (the
+   mean of f[0..6]) against selling on a random day of the next 14 (the mean of f[0..13]); HOLD holds the 7 days it
+   is judged on (HOLD_DAYS) and sells at their end (the median of f[4..6], the price it is judged on) against
+   selling on a random day of those 7 (the mean of f[0..6]). Until Dec 15 the hold's gold counted a 14-day hold
+   while its call was judged on 7 days.
+   A call is right/wrong once its 7 days are closed (SELL WEEKLY: 14); it has a gold figure once all 14 are (HOLD:
+   its 7).
 2. **The kit rule** of the buy-timing study (2026-12-14-buy-timing.md): "buy the raid kit outside 6-10 pm Phoenix".
    Each closed Phoenix day seen in KIT_MIN_EVE_HOURS evening hours and KIT_MIN_REST_HOURS others is one call: per
    kit good, the mean hourly `min` on the primary house (each clock hour weighing the same, as the Mac sleeps at
@@ -33,10 +38,18 @@ Intervals: 90% ranges from a moving-block bootstrap over decision days (blocks o
 calls of one day, which share one market, stay together, and overlapping weeks are not counted as separate
 evidence); none under MIN_RANGE_DAYS days.
 
-The flag: a call type wrong more often than right over the last RECENT_DAYS days (calls whose scoring week ended in
-them), with MIN_CALLS calls or more on MIN_CALL_DAYS days or more, is unreliable: the page names it in a callout and
-stops making it (`demote`: its rows say "unreliable" instead of the call, so the page's lines and Nixxle's "sell your
-..." callouts drop it) until its record recovers.
+The flag (red team of Dec 15, R14: a majority vote on the last three weeks flagged a call with no edge in 39-51% of
+windows and flipped on 6-15% of days, each flip a callout): over the last RECENT_DAYS days (calls whose scoring week
+ended in them), with MIN_CALLS calls or more (the kit: MIN_KIT_DAYS days), the day-clustered 90% range of the hit
+rate is read (`block_range`: 7-day blocks of the window, a t interval over their shares; the moving-block `hit_range`
+is far too narrow on three weeks). A call type is flagged unreliable when the whole range lies below one half
+(FLAG_ON), and it stays flagged until the range's lower end is above one half (FLAG_OFF): in between the flag keeps
+its state, so it does not flip with each day's noise. With too few recent calls to read a range it is off (there is
+no recent record to call unreliable). The state is replayed
+day by day from the record (`flag_history`), so nothing is stored, and each day's reading uses only the calls closed
+by that day. A flagged sell-or-hold type is not made: `demote` replaces its rows' call with "unreliable", so the
+page's lines and Nixxle's "sell your ..." callouts drop it until the flag clears. The kit rule's call is made nowhere
+(the page gives no evening advice; the rule lives in the study), so its flag only says the rule has been wrong lately.
 """
 
 from __future__ import annotations
@@ -58,12 +71,16 @@ NAIVE_DAYS = 14           # the naive alternative: a random day of the next 14
 END_DAYS = 3              # each end of a horizon is the median of its last 3 days
 FWD_HOURS, FWD_OBS = 12, 6   # a forward day counts when the house was seen 12+ hours and the good in 6+ snapshots
 MIN_FWD7, MIN_FWD14 = 4, 8   # forward days a 7-day (14-day) horizon needs
+HOLD_DAYS = FWD_DAYS      # a hold is judged, and its gold counted, on a 7-day hold
 AH_CUT = 0.05             # the auction house's cut of a sale
 RECENT_DAYS = 21          # "the last 3 weeks"
-MIN_CALLS, MIN_CALL_DAYS = 12, 5
+MIN_CALLS = 12            # a sell-or-hold type's flag needs this many calls in the last 3 weeks
 MIN_KIT_DAYS = 10         # the kit rule's flag needs this many days in the last 3 weeks
+FLAG_ON, FLAG_OFF = 0.5, 0.5   # flagged when the recent hit range's upper end is under FLAG_ON; cleared only when its
+                               # lower end is over FLAG_OFF (red team of Dec 15, P5)
 BLOCK_DAYS = 7
 MIN_RANGE_DAYS = 5
+FLAG_MIN_BLOCKS = 2       # the flag's range needs two or more 7-day blocks with calls in the window
 BOOT, SEED = 2000, 20261214
 PHX = -7                  # America/Phoenix, no daylight saving
 EVENING = range(18, 22)   # 6 to 10 pm Phoenix
@@ -146,13 +163,15 @@ def score_call(call: str, p0: float | None, f: list[float | None], closed7: bool
         out["right"] = e7 < p0
     elif call == HS.HOLD and closed7 and e7 and p0:
         out["move"] = math.log(e7 / p0)
-        out["right"] = e7 / p0 - 1 > AH_CUT
+        out["right"] = e7 > p0                    # the cut is paid either way (R12)
     elif call == HS.SELL_WEEKLY and closed14 and m7 and e14:
         out["move"] = math.log(e14 / m7)
         out["right"] = m7 > e14
-    value = e14 if call == HS.HOLD else m7
-    if closed14 and naive and value:
-        out["saved"] = (value - naive) * (1 - AH_CUT)
+    if call == HS.HOLD:      # a 7-day hold sold at the end of the week it is judged on, against a day of that week
+        if closed7 and e7 and m7:
+            out["saved"] = (e7 - m7) * (1 - AH_CUT)
+    elif closed14 and naive and m7:
+        out["saved"] = (m7 - naive) * (1 - AH_CUT)
     return out
 
 
@@ -242,27 +261,94 @@ def _blocks(days: list[str], vals: dict[str, list[float]], rng: np.random.Genera
     b = min(BLOCK_DAYS, n)
     starts = n - b + 1
     k = math.ceil(n / b)
-    stats = []
-    for _ in range(BOOT):
-        pick = rng.integers(0, starts, size=k)
-        xs = [x for s in pick for d in days[s:s + b] for x in vals[d]]
-        stats.append(float(np.mean(xs)))
+    pick = np.array([rng.integers(0, starts, size=k) for _ in range(BOOT)])   # the draws of one block at a time
+    s_day = np.array([float(np.sum(vals[d])) for d in days])
+    n_day = np.array([float(len(vals[d])) for d in days])
+    cs, cn = np.concatenate([[0.0], np.cumsum(s_day)]), np.concatenate([[0.0], np.cumsum(n_day)])
+    s_blk, n_blk = cs[b:b + starts] - cs[:starts], cn[b:b + starts] - cn[:starts]   # each block's sum and count
+    stats = s_blk[pick].sum(axis=1) / n_blk[pick].sum(axis=1)
     lo, hi = np.percentile(stats, [5, 95])
     return float(lo), float(hi)
 
 
+def _horizon(t: str) -> int:
+    return 1 if t == KIT else (NAIVE_DAYS if t == HS.SELL_WEEKLY else FWD_DAYS)
+
+
+def _recent(sc: list[dict], horizon: int, on: date) -> list[dict]:
+    """The scored calls whose scoring window ended in the RECENT_DAYS days before `on` (closed by then)."""
+    lo, hi = (on - timedelta(days=RECENT_DAYS)).isoformat(), on.isoformat()
+    return [c for c in sc if lo <= _day(c["day"], horizon - 1) < hi]
+
+
+def block_range(rec: list[dict], horizon: int, on: date) -> tuple[float, float] | None:
+    """The flag's day-clustered 90% range of the hit rate: the window's RECENT_DAYS days cut into BLOCK_DAYS-day
+    blocks counted back from `on` (by the day each call's scoring window ended; a block with no call is left out),
+    each block's share of right calls, and a t interval over the block shares (batch means; None under
+    FLAG_MIN_BLOCKS blocks). Not `_blocks`: on a window of two or three weeks its moving blocks overlap so much that
+    its range is far too narrow (a coin's upper end fell under one half in 16-28% of windows, not 5%; Dec 15)."""
+    from .research_stats import t_ppf
+    blk: dict[int, list[int]] = {}
+    for c in rec:
+        j = ((on - date.fromisoformat(_day(c["day"], horizon - 1))).days - 1) // BLOCK_DAYS   # 0, 1, 2
+        b = blk.setdefault(j, [0, 0])
+        b[0] += bool(c["right"])
+        b[1] += 1
+    shares = np.array([r / n for r, n in blk.values() if n])
+    if len(shares) < FLAG_MIN_BLOCKS:
+        return None
+    m, se = float(shares.mean()), float(shares.std(ddof=1)) / math.sqrt(len(shares))
+    half = t_ppf(0.95, len(shares) - 1) * se
+    return m - half, m + half
+
+
+def flag_reading(sc: list[dict], t: str, on: date) -> dict:
+    """The flag's reading on day `on`: the recent calls' count, right, days and their day-clustered 90% hit range
+    (`block_range`; None when they are under MIN_CALLS calls, or MIN_KIT_DAYS kit days)."""
+    rec = _recent(sc, _horizon(t), on)
+    days = {c["day"] for c in rec}
+    need = MIN_KIT_DAYS if t == KIT else MIN_CALLS
+    ok = len(rec) >= need and (t != KIT or len(days) >= MIN_KIT_DAYS)
+    return {"n": len(rec), "right": sum(bool(c["right"]) for c in rec), "days": len(days),
+            "range": block_range(rec, _horizon(t), on) if ok else None}
+
+
+def flag_step(state: bool, rng: tuple[float, float] | None) -> bool:
+    """One day of the flag: on when the range lies below FLAG_ON, off when it lies above FLAG_OFF, else as it was.
+    With too few recent calls to read a range (None) it is off: nothing lately to call unreliable."""
+    if rng is None:
+        return False
+    if not state and rng[1] < FLAG_ON:
+        return True
+    if state and rng[0] > FLAG_OFF:
+        return False
+    return state
+
+
+def flag_history(sc: list[dict], t: str, as_of: date) -> list[tuple[str, bool]]:
+    """The flag on every day from the first day a scored call of type t closed to as_of, replayed with hysteresis
+    (module docstring): [(day, flagged)]."""
+    if not sc:
+        return []
+    first = date.fromisoformat(min(_day(c["day"], _horizon(t)) for c in sc))
+    out, state = [], False
+    for k in range((as_of - first).days + 1):
+        on = first + timedelta(days=k)
+        state = flag_step(state, flag_reading(sc, t, on)["range"])
+        out.append((on.isoformat(), state))
+    return out
+
+
 def summarize(calls: list[dict], kit: list[dict], as_of: date) -> dict:
     """Per call type: n (scored calls), right, days, by group {group: (right, n)}, saved (mean copper a unit, or a
-    kit), saved_n, range (90%, of the mean saved), hit_range, recent_n, recent_right, recent_days, unreliable."""
+    kit), saved_n, range (90%, of the mean saved), hit_range, recent_n, recent_right, recent_days, recent_range (the
+    flag's reading today), unreliable (the flag with its hysteresis), flips (days the flag changed)."""
     rng = np.random.default_rng(SEED)
-    cutoff = (as_of - timedelta(days=RECENT_DAYS)).isoformat()
     out: dict[str, dict] = {}
     for t in TYPES:
         rows = kit if t == KIT else [c for c in calls if c["call"] == t]
-        horizon = 1 if t == KIT else (NAIVE_DAYS if t == HS.SELL_WEEKLY else FWD_DAYS)
         sc = [c for c in rows if c.get("right") is not None]
         sv = [c for c in rows if c.get("saved") is not None]
-        rec = [c for c in sc if _day(c["day"], horizon - 1) >= cutoff]
         by: dict[str, list[int]] = {}
         for c in sc:
             g = by.setdefault(c.get("group") or "", [0, 0])
@@ -274,17 +360,17 @@ def summarize(calls: list[dict], kit: list[dict], as_of: date) -> dict:
         hit_by_day: dict[str, list[float]] = {}
         for c in sc:
             hit_by_day.setdefault(c["day"], []).append(float(bool(c["right"])))
-        rdays = {c["day"] for c in rec}
-        rright = sum(bool(c["right"]) for c in rec)
-        need_n, need_d = (MIN_KIT_DAYS, MIN_KIT_DAYS) if t == KIT else (MIN_CALLS, MIN_CALL_DAYS)
+        now = flag_reading(sc, t, as_of)
+        hist = flag_history(sc, t, as_of)
         out[t] = {"n": len(sc), "right": sum(bool(c["right"]) for c in sc), "days": len({c["day"] for c in sc}),
                   "by_group": {k: tuple(v) for k, v in by.items() if k},
                   "first": min((c["day"] for c in sc), default=None), "last": max((c["day"] for c in sc), default=None),
                   "made": len(rows), "saved": float(np.mean([c["saved"] for c in sv])) if sv else None,
                   "saved_n": len(sv), "range": _blocks(list(saved_by_day), saved_by_day, rng),
                   "hit_range": _blocks(list(hit_by_day), hit_by_day, rng),
-                  "recent_n": len(rec), "recent_right": rright, "recent_days": len(rdays),
-                  "unreliable": len(rec) >= need_n and len(rdays) >= need_d and rright * 2 < len(rec)}
+                  "recent_n": now["n"], "recent_right": now["right"], "recent_days": now["days"],
+                  "recent_range": now["range"], "unreliable": bool(hist and hist[-1][1]),
+                  "flips": sum(1 for a, b in zip(hist, hist[1:]) if a[1] != b[1])}
         if t == KIT:
             out[t]["fresh_n"] = sum(1 for c in sc if c.get("fresh"))
             out[t]["fresh_right"] = sum(bool(c["right"]) for c in sc if c.get("fresh"))
@@ -374,9 +460,10 @@ def lines(rec: dict | None) -> list[str]:
             (GROUP_WORDS.get(next(iter(x["by_group"])), "") if x["by_group"] else "")
         on = f" on {grp}" if grp and len(x["by_group"]) == 1 else ""
         more = f" ({grp})" if len(x["by_group"]) > 1 else ""
-        gold = (f"; {_saved(x['saved'])} a unit against selling on a random day of the next {NAIVE_DAYS}"
+        span_d = HOLD_DAYS if t == HS.HOLD else NAIVE_DAYS
+        gold = (f"; {_saved(x['saved'])} a unit against selling on a random day of the next {span_d}"
                 f"{_rng(x['range'])}" if x["saved"] is not None else
-                f"; gold against a random day of the next {NAIVE_DAYS}: once {NAIVE_DAYS} days have closed")
+                f"; gold against a random day of the next {span_d}: once {span_d} days have closed")
         flag = " **Unreliable now.**" if x["unreliable"] else ""
         out.append(f"- {NAMES[t]}{on}: right {x['right']} of {x['n']} over {x['days']} "
                    f"day{'s' if x['days'] != 1 else ''}{more}{gold}.{flag}")
@@ -396,17 +483,32 @@ def lines(rec: dict | None) -> list[str]:
     return out[:5]
 
 
+def _hits(x: dict) -> str:
+    r = x.get("recent_range")
+    rng = f", 90% range {r[0]:.0%} to {r[1]:.0%}" if r else ""
+    return f"right {x['recent_right']} of {x['recent_n']}{rng}"
+
+
 def callout(rec: dict | None) -> str | None:
-    """One callout naming every call type wrong more often than right over the last 3 weeks (None when none is)."""
+    """One callout naming every flagged call type (None when none is), and saying what that changes: a sell-or-hold
+    call is no longer made; the kit rule was never made on the page, so only the advice to rely on it changes."""
     if not rec or not rec.get("unreliable"):
         return None
     s = rec["summary"]
-    parts = [f"{NAMES[t].lower() if t != KIT else 'the kit rule (buy outside 6-10 pm)'} were wrong "
-             f"{s[t]['recent_n'] - s[t]['recent_right']} of {s[t]['recent_n']} times"
-             for t in rec["unreliable"]]
-    text = "; ".join(parts).replace("the kit rule (buy outside 6-10 pm) were", "the kit rule was")
-    return (f"Unreliable over the last {RECENT_DAYS // 7} weeks: {text}. The page does not make "
-            f"{'that call' if len(parts) == 1 else 'those calls'} until the record recovers; sell or buy as suits you.")
+    flagged = list(rec["unreliable"])
+    calls = [t for t in flagged if t != KIT]
+    out = []
+    if calls:
+        parts = "; ".join(f"{NAMES[t].lower()} {_hits(s[t])}" for t in calls)
+        out.append(f"Unreliable over the last {RECENT_DAYS // 7} weeks (wrong more often than right, beyond the noise "
+                   f"of a few market days): {parts}. The page no longer makes {'that call' if len(calls) == 1 else 'those calls'}: "
+                   f"{'its' if len(calls) == 1 else 'their'} goods read \"not called\" until the range's lower end is back "
+                   f"above {FLAG_OFF:.0%}. Sell as suits you.")
+    if KIT in flagged:
+        out.append(f"The buy-timing study's evening rule (buy the raid kit outside 6-10 pm Phoenix) has been wrong "
+                   f"lately: {_hits(s[KIT])} days over the last {RECENT_DAYS // 7} weeks. The page never gave that "
+                   f"advice, so nothing on it changes; do not time kit purchases by the evening.")
+    return " ".join(out)
 
 
 def demote(hs: dict, rec: dict | None) -> dict:

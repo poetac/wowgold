@@ -11,8 +11,13 @@ Write-up: research/studies/2026-12-15-redteam-rounds-7-9.md (R8-R11). Derived nu
    all of one day's calls move together), k calls a day, d days in the 3-week window; the share of evaluations that
    flag it (right * 2 < n with n >= 12 on 5+ days), and how often it flips between consecutive days.
 
+3. (Dec 15, P5) The flag as fixed against the old one on a long series of decision days (`flag_sim`): the share of
+   days flagged and of days it flips, for the red team's coin (independent days) and for calls judged on
+   overlapping weeks (one decision day a calendar day).
+
 Usage:
   PYTHONPATH=src python research/studies/redteam_r79_calls.py /tmp/ds_copy --as-of 2026-12-14
+  PYTHONPATH=src python research/studies/redteam_r79_calls.py --flag-sim [--out /tmp/flag_sim.json]
 """
 from __future__ import annotations
 
@@ -87,12 +92,92 @@ def coin(p, k, d, reps=20000, seed=1):
     return float(a.mean()), float((a[:, 1:] != a[:, :-1]).mean())
 
 
+def _mbb(days_right: np.ndarray, rng: np.random.Generator, boot: int = 1000) -> tuple[float, float] | None:
+    """call_record._blocks (the moving-block `hit_range`) on one window, all of a day's calls alike, vectorized."""
+    from wowgold import call_record as CR
+    n = len(days_right)
+    if n < CR.MIN_RANGE_DAYS:
+        return None
+    b = min(CR.BLOCK_DAYS, n)
+    starts, k = n - b + 1, math.ceil(n / b)
+    cs = np.concatenate([[0.0], np.cumsum(days_right.astype(float))])
+    blk = cs[b:b + starts] - cs[:starts]
+    stats = blk[rng.integers(0, starts, size=(boot, k))].sum(axis=1) / (k * b)
+    lo, hi = np.percentile(stats, [5, 95])
+    return float(lo), float(hi)
+
+
+def _batch(days_right: np.ndarray) -> tuple[float, float] | None:
+    """call_record.block_range on one window of decision days: 7-day blocks counted back from its end, a t
+    interval over the blocks' shares."""
+    from wowgold import call_record as CR
+    from wowgold.research_stats import t_ppf
+    x = days_right[::-1].astype(float)
+    shares = np.array([x[i:i + CR.BLOCK_DAYS].mean() for i in range(0, len(x), CR.BLOCK_DAYS)])
+    if len(shares) < CR.FLAG_MIN_BLOCKS:
+        return None
+    half = t_ppf(0.95, len(shares) - 1) * shares.std(ddof=1) / math.sqrt(len(shares))
+    return float(shares.mean() - half), float(shares.mean() + half)
+
+
+def flag_sim(p: float, k: int, d: int, model: str, days: int = 120, reps: int = 300, seed: int = 2) -> dict:
+    """The flag on a long series of decision days, old against new, one evaluation a decision day.
+
+    model "coin": each decision day right with probability p, all k calls of the day together (the red team's
+    model); the window holds the last d decision days.
+    model "weeks": one decision day a calendar day, its calls judged on the market's next 7 days, so consecutive
+    days share 6 of their 7 (a day is right when the sum of 7 daily N(mu, 1) moves is above 0, mu set so that
+    P(right) = p); the window holds the last d days.
+    old: n = k d >= MIN_CALLS, d >= 5, right * 2 < n (as built to Dec 15).
+    mbb: the proposal read literally: the moving-block `hit_range` with call_record's hysteresis.
+    new: call_record's flag (`block_range`, `flag_step`: on when the range's upper end is under one half, off
+    when its lower end is over it).
+    Returns, per rule, the share of days flagged and the share of consecutive days the flag differs (each a mean
+    over the series, after the first window)."""
+    from statistics import NormalDist
+    from wowgold import call_record as CR
+    rng = np.random.default_rng(seed)
+    acc = {r: ([], []) for r in ("old", "mbb", "new")}
+    mu = NormalDist().inv_cdf(p) / math.sqrt(7)
+    for _ in range(reps):
+        if model == "coin":
+            right = rng.random(days + d) < p
+        else:
+            m = rng.normal(mu, 1.0, days + d + 7)
+            right = np.convolve(m, np.ones(7), "valid")[:days + d] > 0
+        seq = {r: [] for r in acc}
+        st = {"mbb": False, "new": False}
+        for t in range(d, d + days):
+            w = right[t - d:t]
+            n = k * d
+            enough = n >= CR.MIN_CALLS
+            seq["old"].append(enough and d >= 5 and k * int(w.sum()) * 2 < n)
+            st["mbb"] = CR.flag_step(st["mbb"], _mbb(w, rng) if enough else None)
+            st["new"] = CR.flag_step(st["new"], _batch(w) if enough else None)
+            seq["mbb"].append(st["mbb"])
+            seq["new"].append(st["new"])
+        for r, v in seq.items():
+            v = np.array(v)
+            acc[r][0].append(v.mean())
+            acc[r][1].append((v[1:] != v[:-1]).mean())
+    return {f"{r}_{w}": round(float(np.mean(a[i])), 3) for r, a in acc.items() for i, w in enumerate(("flagged", "flips"))}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("data", type=Path)
+    ap.add_argument("data", type=Path, nargs="?")
+    ap.add_argument("--flag-sim", action="store_true", help="only the flag's simulation, old rule against new (P5)")
     ap.add_argument("--as-of", default="2026-12-14")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
+    if a.flag_sim:
+        res = {f"{model} p={p} k={k} d={d}": flag_sim(p, k, d, model)
+               for model, ds in (("coin", (7, 14, 21)), ("weeks", (21,))) for p in (0.35, 0.4, 0.5, 0.55, 0.6)
+               for k in (3,) for d in ds}
+        print(json.dumps(res, indent=1))
+        if a.out:
+            a.out.write_text(json.dumps(res, indent=1), encoding="utf-8")
+        return 0
     from wowgold import call_record as CR
     from wowgold import hold_sell as HS
     from wowgold.config import Paths

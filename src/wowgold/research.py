@@ -427,6 +427,12 @@ def event_study_proposals(study: dict, priors: Priors, event_type: str, done: se
                     # persist is the kept level's share of the bump: across a sign change of the bump the share
                     # flips meaning (pre_raid_bis, Dec 15: -1.5 would have become +2.5 for about the same kept level)
                     why = "the runup changes sign: a share of it is not comparable with the prior's"
+            elif name == "decay_days":
+                # a decay that runs to the window's end is censored: the window stops at MAX_WINDOW or the next
+                # event, and any longer decay fits about as well (red team Dec 15, R8)
+                peak_m = (m.get("peak_days") or {}).get("point", prior_eff["peak_days"])
+                if last < peak_m + math.exp(q["point"]) + 1:
+                    why = "not identified: the fitted decay runs to the window's end"
             elif name == "lead_days":
                 # the run-up starts at peak - lead; a start inside or before the base bins is censored: the base is
                 # read on the rise itself, and every longer lead fits about as well (red team Dec 15, R6)
@@ -508,9 +514,11 @@ def find_event_studies(store, calendar: Calendar, priors: Priors, universe: Univ
     """After an event: measure each tag's response on every Normal house (src/wowgold/event_study.py, the method of
     research/studies/2026-12-14-raid-unlock-event.md) and propose the profile parameters the data reject.
 
-    Every dated event of the calendar that started in the last `lookback_days` days is read; a tag once the hourly
-    data hold full bins up to its prior peak + `after_peak` days. The pre-window comes from the hourly API rows (the
-    data branch keeps 30 days), from the API's daily rows where those are gone; never from Auctionator scans."""
+    Every dated event of the calendar that started in the last `lookback_days` days is read; a tag once its window
+    has closed (event_study.tag_window_close: the decay, the prior's or the fitted one, plus a margin; red team of
+    Dec 15, R8): one event is proposed once per parameter, so the reading must be the full one. The pre-window comes
+    from the hourly API rows (the data branch keeps 30 days), from the API's daily rows where those are gone; never
+    from Auctionator scans."""
     from . import event_study as es
 
     out: list[dict] = []

@@ -18,7 +18,8 @@ Sections:
   5. Sell or hold: the goods he gathers (hold_sell.py, the hold-or-sell study of Dec 14 kept live): the call per
      good on the last valid days of the seven Normal houses, at most ten lines.
   5b. How these calls have done (call_record.py): the sell-or-hold calls and the kit's evening rule replayed on the
-     archive and scored; a call type wrong more often than right lately is flagged and not made.
+     archive and scored; a call type whose recent hit range lies below one half is flagged (with hysteresis),
+     and a flagged sell-or-hold call is not made.
   6. The next 90 days of the calendar.
   7. Callouts: at most three, only what changes a decision now.
 

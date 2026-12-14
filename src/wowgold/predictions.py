@@ -63,10 +63,17 @@ MIN_CLUSTERS = 16      # no record verdict but NOT YET before this many independ
 # The record's rules (README rule 12; research/studies/2026-12-14-record-rules.md). "v1": the rules of Dec 14, 2026.
 # "v2", pending the owner's decision: every card votes against no_change re-centred at the standstill level (a seen
 # move earns nothing either way, REDTEAM-2026-12-14b S2), cards sharing a house and a freeze day are one cluster (S3),
-# and SKILL SHOWN / NO SKILL are exclusive, with the pooled guard over clusters at the same standstill (S8). No card's
-# grade depends on it: only `skill_vote`, `clusters` and `record` read it.
+# and SKILL SHOWN / NO SKILL are exclusive, with the pooled guard over clusters at the same standstill (S8).
+# "v3", pending the owner's decision (research/studies/2026-12-15-record-grid.md): v2's vote and words; cards are one
+# cluster when their spans (the base window's first day to the target window's last, its extension included) share
+# a market day, whatever their goods and houses (every house and good moves with the game and the calendar, and a
+# log change is the sum of the days between its windows); and the card factory's cards (`source: factory`,
+# research/predictions/factory.yaml) are a record of their own beside the hand-written cards'. No card's grade
+# depends on the rules: only `skill_vote`, `clusters` and `record` read them. Saying yes to v3 is this one line.
 RECORD_RULES = "v1"
-RECORD_RULE_SETS = ("v1", "v2")
+RECORD_RULE_SETS = ("v1", "v2", "v3")
+TRACKS = ("hand", "factory")   # v3's two records; v1 and v2 read the hand-written cards only
+SPAN_PAD_DAYS = 7              # a score file without `span` (none is written before v3): the target's end + this
 CONTROL_MIN_LISTED, CONTROL_MIN_DAYS = 20, 2
 PRICE_COLUMNS = [c for c in DAILY_COLUMNS if c not in ("day", "item", "obs", "hours_covered", "sold_sure")]
 
@@ -518,7 +525,8 @@ def score_record(card: dict, ys: dict[str, float], still: dict[str, float], cent
     return {"id": card["id"], "target_window": [_day(x) for x in t["target_window"]],
             "base_window": [_day(x) for x in t["base_window"]],
             "items": sorted(int(v) for v in ids.values()) if ids else sorted(str(g) for g in t["goods"]),
-            "houses": list(t["houses"]), "frozen_at": fz.get("at"),
+            "houses": list(t["houses"]), "frozen_at": fz.get("at"), "source": card.get("source", "hand"),
+            "span": [_day(t["base_window"][0]), _plus(_day(t["target_window"][1]), int(t.get("extend_days", 0) or 0))],
             "standstill": {"from": still_day or seen_until(card), "verdict": g0["verdict"], "line": g0["line"],
                            "per_good": recentred(card, ys, still)},
             **grade(card, ys, centres)}
@@ -549,8 +557,8 @@ def skill_vote(s: dict, rules: str | None = None) -> float:
     valid day seen at the freeze (`standstill_values`) also earns counts as 0 (a TIE): the forecaster had already seen
     that move (R8). v2: the median over goods of log(WIS_card / WIS of no_change re-centred at the standstill level),
     so a seen move earns nothing either way (REDTEAM-2026-12-14b S2); a score without the standstill per good (none was
-    written before v2) votes as under v1."""
-    if _rules(rules) == "v2":
+    written before v2) votes as under v1. v3 votes as v2."""
+    if _rules(rules) in ("v2", "v3"):
         sp, per = (s.get("standstill") or {}).get("per_good") or {}, s.get("per_good") or {}
         r = [math.log(per[g]["wis"] / sp[g]["wis_no_change"]) for g in per if g in sp]
         if r:
@@ -567,9 +575,39 @@ def freeze_day(s: dict) -> str | None:
     return (_when(at) - timedelta(hours=10)).date().isoformat() if at else None
 
 
+def card_span(s: dict) -> tuple[str, str]:
+    """A scored card's span: the first day of its base window to the last of its target window and extension (the
+    days whose moves make its outcome). A score file written before v3 has no `span`: its target window's end plus
+    SPAN_PAD_DAYS stands in (longer than any extension, so it can only join more)."""
+    if s.get("span"):
+        return _day(s["span"][0]), _day(s["span"][1])
+    return _day(s["base_window"][0]), _plus(_day(s["target_window"][1]), SPAN_PAD_DAYS)
+
+
+def _span_groups(scores: list[dict]) -> list[list[int]]:
+    """v3: one cluster per run of cards whose spans share a market day (and per track). Sorted by start, a card joins
+    the open run when it starts on or before the run's last day: the connected components of the overlap graph."""
+    groups: list[list[int]] = []
+    for tr in TRACKS:
+        idx = sorted((i for i, s in enumerate(scores) if s.get("source", "hand") == tr), key=lambda i: card_span(scores[i]))
+        end = None
+        for i in idx:
+            a, b = card_span(scores[i])
+            if end is not None and a <= end:
+                groups[-1].append(i)
+                end = max(end, b)
+            else:
+                groups.append([i])
+                end = b
+    return [sorted(g) for g in groups]
+
+
 def cluster_groups(scores: list[dict], rules: str | None = None) -> list[list[int]]:
     """The record's clusters as lists of indices into `scores` (`clusters`)."""
-    v2 = _rules(rules) == "v2"
+    r = _rules(rules)
+    if r == "v3":
+        return _span_groups(scores)
+    v2 = r == "v2"
     parent = list(range(len(scores)))
 
     def root(i):
@@ -597,7 +635,9 @@ def clusters(scores: list[dict], rules: str | None = None) -> list[float]:
     """One window, one vote: cards whose target windows overlap and that share a good or a house are one cluster, and
     so are cards that share a good on a house and the same base window (a base read on a moving day moves them all the
     same way, R6). Under v2 so are cards that share a house and a freeze day (one forecaster, one day, one price
-    level: REDTEAM-2026-12-14b S3). A cluster is worth the mean of its cards' votes (`skill_vote`)."""
+    level: REDTEAM-2026-12-14b S3). Under v3 cards are one cluster when their spans share a market day, whatever their
+    goods and houses, and the card factory's cards cluster apart from the hand-written ones (`_span_groups`). A
+    cluster is worth the mean of its cards' votes (`skill_vote`)."""
     return [float(np.mean([skill_vote(scores[i], rules) for i in g])) for g in cluster_groups(scores, rules)]
 
 
@@ -633,8 +673,19 @@ def pooled_clusters(live: list[dict], groups: list[list[int]]) -> float | None:
 
 def record(scores: list[dict], rules: str | None = None) -> dict:
     """The record over scored cards: void rate, coverage counts, the cluster t-interval and the record's word, under
-    the record's rules (`RECORD_RULES` unless `rules` names a set)."""
+    the record's rules (`RECORD_RULES` unless `rules` names a set). The hand-written cards make the record; the card
+    factory's (`source: factory`) are read only under v3, as a record of their own under `tracks` (v3 also gives the
+    hand-written cards' record there, the same as the top level)."""
     rules = _rules(rules)
+    hand = [s for s in scores if s.get("source", "hand") != "factory"]
+    out = _record(hand, rules)
+    if rules == "v3":
+        fac = [s for s in scores if s.get("source", "hand") == "factory"]
+        out["tracks"] = {"hand": {k: v for k, v in out.items()}, "factory": _record(fac, rules)}
+    return out
+
+
+def _record(scores: list[dict], rules: str) -> dict:
     live = [s for s in scores if s["verdict"] != "VOID"]
     groups = cluster_groups(live, rules)
     ct = cluster_t([float(np.mean([skill_vote(live[i], rules) for i in g])) for g in groups])
@@ -648,7 +699,7 @@ def record(scores: list[dict], rules: str | None = None) -> dict:
         if pairs:
             pooled[b] = float(math.log(sum(a for a, _ in pairs) / sum(c for _, c in pairs)))
     word, extra = "NOT YET", {}
-    if rules == "v2":
+    if rules in ("v2", "v3"):
         extra["pooled_clusters"] = pooled_clusters(live, groups)
     if ct["k"] >= MIN_CLUSTERS and ct["ci"]:
         lo, hi = ct["ci"]
@@ -673,19 +724,23 @@ def record(scores: list[dict], rules: str | None = None) -> dict:
 # ------------------------------------------------------------------ the baselines' numbers, fixed at freeze
 def reference_spread(store: Store, items, houses, horizon_days: float, column: str = "min_med",
                      hours_min: float = 18, item_obs_min: float = 0, until: str | None = None,
-                     min_pairs: int = 20) -> dict:
+                     min_pairs: int = 20, since: str | None = None) -> dict:
     """The reference class's honest width: the symmetric 10/90 half-width, (q90 - q10) / 2, of the log changes of
     these goods over `horizon_days` market days in the archive (daily rows of valid days, every house and good pooled,
     days up to `until`). While the archive is too short for that horizon (fewer than `min_pairs` day pairs), the
     longest shorter horizon h that has them is used and the width is scaled by sqrt(horizon / h), the random walk's
     growth: an assumption, stated in the result (`h_days`, `scale`). Day-to-day changes of daily medians are a little
-    noisier than a card's window medians, so the width leans wide."""
+    noisier than a card's window medians, so the width leans wide. `since`: only days from it (the card factory's
+    trailing window, so its band follows the market's current volatility: research/studies/2026-12-15-record-grid.md);
+    None, as `freeze` calls it, reads the whole archive."""
     series = []
     for h in houses:
         d = valid_house_days(store.load_daily(int(h)), hours_min, column)
         d = d[d["item"].isin([int(i) for i in items]) & (d["obs"] >= item_obs_min)]
         if until:
             d = d[d["day"] <= until]
+        if since:
+            d = d[d["day"] >= since]
         for _, g in d.groupby("item"):
             series.append(pd.Series(np.log(pd.to_numeric(g[column]).to_numpy(float)),
                                     index=pd.to_datetime(g["day"])).sort_index())
@@ -1029,7 +1084,12 @@ def summary(pdir: Path) -> dict:
             if not (sd / f"{c.get('id')}.json").exists():
                 waiting.append({"id": c.get("id"), "score_on": _day(c.get("score_on"))})
     live = [s for s in calls if s.get("value_g") is not None]
-    return {"rows": rows, **record(cards), "frozen": frozen, "scored": len(scores),
+    fac_scores, fac_frozen = [], 0          # the card factory's months (factory.py), read by record() under v3 only
+    for mdir in sorted((pdir / "factory").glob("*")) if (pdir / "factory").is_dir() else []:
+        fac_scores += [json.loads(p.read_text(encoding="utf-8")) for p in sorted((mdir / "scores").glob("*.json"))]
+        fac_frozen += sum(1 for p in mdir.glob("F*.yaml") if "\nfrozen:" in p.read_text(encoding="utf-8"))
+    return {"rows": rows, **record(cards + fac_scores), "frozen": frozen, "scored": len(scores),
+            "factory": {"frozen": fac_frozen, "scored": len(fac_scores)},
             "next": sorted(waiting, key=lambda r: (r["score_on"], r["id"]))[:5],
             "calls": {"scored": len(calls), "void": len(calls) - len(live),
                       "value_g": round(sum(s["value_g"] for s in live), 2),
@@ -1042,6 +1102,9 @@ def status_line(s: dict, today: date) -> str:
     line = f"Predictions: {s['frozen']} frozen, {s['scored']} scored"
     if s["cards"]:
         line += f" ({s['void']} void; record {s['word']})"
+    fac = (s.get("tracks") or {}).get("factory")
+    if fac is not None and fac["cards"]:
+        line += f"; factory {fac['cards']} scored, {fac['clusters']['k']} weeks, {fac['word']}"
     c = s["calls"]
     if c["scored"]:
         line += f"; play calls {c['value_g']:+.2f}g against his defaults over {c['scored']}"
