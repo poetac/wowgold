@@ -22,7 +22,7 @@ failed the pre-registered rule, so it is not added as a shadow.
   1-2% better at +3 and +7. None of these is distinguishable from zero once the days are counted honestly (90%
   intervals all cross 0). Its band was too narrow before the raid week: 63% of outcomes inside at +1 day, 56% at
   +7, where 80% is the target. Two of the rule's three parts failed.
-- **Against the engines that run today it is not close.** v2 (live) and v3 (shadow) beat no change by 12-15% at
+- **Against the engines that run today it is not close.** v2 (live) and v3 (shadow) beat no change by 11-15% at
   +1 and +3 days and by 7-13% at +7 days. That held on the test split and on the final week, for v3 on every
   house, and for both on every target day of the final week. The step engine's median is 0-2% better than no change
   (mean absolute log error). v2's median is 10-12% better at +1 and +3 days.
@@ -38,6 +38,14 @@ failed the pre-registered rule, so it is not added as a shadow.
 
 Nothing for the owner to switch. The note in `2026-12-14-step-engine-external.yaml` records the reading (keep v2
 live and v3 as the shadow; do not read the lifecycle study's "no change" as a forecast to adopt).
+
+**Red team, Dec 14 (`REDTEAM-2026-12-14c.md`).** Two corrections, neither changes the verdict. (1) The calibrations
+(v3's, and the step engine's own) read resolved rows with `target <= origin`, but an actual is the median of the
+snapshots up to 3 h 05 min after its target, so the newest rows read up to 3 hours past the origin. The script now
+waits that long (`CAL_LAG`). The tables below were made before the fix; re-run on houses 114 and 117, v3's ratios
+moved by 0.002 or less, and the step engine with calibration (an ablation, not the chosen engine) by up to 0.07 on
+one house and horizon. (2) `verdict()` also requires the mean difference below 0 at all three horizons, which the
+rule above does not say. It is stricter than the rule and (a) fails either way.
 
 ## The rule, set before the test split was scored
 

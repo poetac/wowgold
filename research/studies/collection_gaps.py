@@ -13,7 +13,7 @@ Method: knock-outs on complete days
                   archives (`h<house>_<day>.csv.gz`, every item): Nov 28, Nov 29, Dec 3, Dec 4, Dec 5, Dec 11
                   (42 house-days). The full day is the truth.
   masks           UTC hours whose snapshots are dropped:
-                    real     the 14 gap patterns the record shows on house 114, market days Nov 30 to Dec 13 (each
+                    real     the 13 gap patterns the record shows on house 114, market days Nov 30 to Dec 13 (each
                              day's missing UTC hours, as seen in the archives and, for Dec 13, the data branch)
                     night    a block of L hours (1..14) from 22:00 Phoenix (05:00 UTC): the Mac asleep overnight
                     day      the same L hours from 12:00 Phoenix (19:00 UTC): the control for "which hours"

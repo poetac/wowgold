@@ -14,7 +14,8 @@ And is the cards' valid-day rule (`hours_min` 18, `item_obs_min` 12; the factory
 1. **A gappy day's prices are close to the full day's.** The 13 real gap patterns of house 114 (Nov 30 to Dec 13)
    were laid onto complete days. The day's `min_med` then moved by 3.2% on average (90th percentile 7.2%). The
    day-to-day change of the same goods between two full days is 25% on average (median 9.5%, 90th percentile 69%).
-   So a gap adds about an eighth of the noise a single day already has. At 15-17 hours the average error is 4.8%;
+   So a gap adds about an eighth of a single day's mean change, or a third of its median change (the mean
+   is pulled up by the few goods that jump; red team F12). At 15-17 hours the average error is 4.8%;
    at 12-14 hours it is 6.3%; at 9-11 hours it is 8.1%. It grows smoothly, with no cliff at 18 hours.
 2. **There is almost no bias.** `min_med` reads +0.4% high on the real patterns, and +1.5% on the worst one (Dec 8,
    13 hours missed). `mkt_avg` reads -0.1%. Most missed hours sit at the two ends of the market day (10 pm-2 am and

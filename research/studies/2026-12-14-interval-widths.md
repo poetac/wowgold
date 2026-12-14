@@ -41,15 +41,17 @@ Every number here is derived; no raw rows.
    it does worse: +7 days held 65% and WIS got 2.8% worse. So nothing is switched on. The owner can order a re-test
    (finding 1 of the external file): the same rule after Winter Veil, when one event's resolved rows will exist
    before the next event.
-5. **For new cards, six weeks of data back much wider bands than the cards carry.** Take a good's change from a
+5. **For new cards, 17 days of daily rows (Nov 27 to Dec 13) back much wider bands than the cards carry.** Take a good's change from a
    3-day base window to a 3-day window two weeks later. Across the goods of a group it spreads 1.0-1.9 in log
    (10-90), with gear at 0.48. The spread grows with the horizon like H^0.1 to H^0.45. Carried out to a quarter ahead,
    all tracked goods together need about 2.4: gear 0.8, materials 1.7, event goods 4.7. That matches the lifecycle study's
    one-good band, whose median over the fifteen frozen cards is 2.47. The frozen cards' own 10-90 widths are 0.70 to
    1.45 (median 0.90) at 10 to 47 weeks: about what the archive shows at **two weeks**. A one-good card can
-   be narrower: a good's own spread across houses and start days runs from 0.25 (gear) to 1.0 and stays
+   be narrower: a good's own spread across houses and start days runs from 0.25 (gear) to 1.0 and looks
    flat from 3 to 12 days. The
-   guidance table below gives the floor the archive backs.
+   guidance table below gives the floor the archive backs. (Red team, `REDTEAM-2026-12-14c.md` F5-F6: the 12-day
+   column rests on 2 start days and the 10-day one on 4, all with targets in the raid week, and a 10-90 width read
+   on 14 values of 2 start days runs low, so "flat" is not shown and the one-good floor is a lower bound.)
 
 ## Pre-registration (written after the dev split, before the test split was read)
 
@@ -372,7 +374,8 @@ its house's level, from a 3-day base window to a 3-day target window H days late
   set of quantiles applies to several goods.
 - **Own** is the median good's own 10-90 width across houses and start days. It is what a one-good card needs.
 - **Past 12 days** the pooled width is the fit w = a H^beta on 3-12 days, carried out. The archive cannot show those
-  horizons yet, because it is only six weeks long.
+  horizons yet, because the daily rows are only 17 days long (Nov 27 to Dec 13): the 10-day column has 4 start
+  days and the 12-day column 2, every one with its target in the raid week (Dec 10-13).
 
 The cross-check is the lifecycle study's one-good band, which comes from curves fitted over six weeks: its median
 is 2.47 across the fifteen frozen cards at 10-47 weeks, and 0.74 for Runecloth.

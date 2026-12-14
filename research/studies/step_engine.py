@@ -69,6 +69,10 @@ DEV = (111, 113, 116)
 HELD = (114, 117, 120, 124)
 HORIZONS = (1.0, 3.0, 7.0, 14.0)
 WINDOW_H = 3.0
+# A resolved row's actual is the median within WINDOW_H hours (+5 min) of its target, so it reads snapshots up to that
+# long after the target: a calibration at origin `now` may read only rows whose target is at or before now minus
+# this lag (REDTEAM-2026-12-14c F1; before, `target <= now` let the newest rows read up to 3 h past the origin).
+CAL_LAG = pd.Timedelta(hours=WINDOW_H, minutes=5)
 FINAL_FROM = "2026-12-08"            # target market days from here on are the held-out final week
 BIN_H = 6
 ENGINES = ("no_change", "no_change_spread", "legacy", "v2", "v3", "step")
@@ -423,7 +427,7 @@ def run_v3(st: dict, env) -> dict:
     for rec in st["recs"]:
         now = rec["origin"]
         res = pd.concat(past, ignore_index=True) if past else None
-        cal = v3.fit_calibration(res, now, o)
+        cal = v3.fit_calibration(res, now - CAL_LAG, o)
         _, p = v3.apply(rec["view"], None, env.calendar, env.priors, now.to_pydatetime(), rec["summary"],
                         rec["points"], opts=o, calib=cal, recurring=env.recurring, scales=rec["scales"])
         out[now] = p
@@ -445,7 +449,7 @@ def run_step(st: dict, env, opts: dict) -> dict:
         pts = rec["points"]
         hz = sorted({float(h) for h in pts["h_days"]})
         res = pd.concat(past, ignore_index=True) if past else None
-        cal = fit_step_calibration(res, now, o)
+        cal = fit_step_calibration(res, now - CAL_LAG, o)
         f = step_forecast(st["bins"], rec["level12"], now, hz, env.calendar, o, cal,
                           items=sorted(set(pts["item"].astype(int))))
         f = f.merge(pts[["item", "h_days", "actual"]].rename(columns={"h_days": "h"}), on=["item", "h"], how="left")
