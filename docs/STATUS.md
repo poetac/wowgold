@@ -26,7 +26,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   forecast backtest. Market days Nov 28 to Dec 3 on house 114 covered 18.6 to 24 hours each: a day loses hours when
   no heartbeat runs. Since Dec 6 (round 3): a sales count for every good, the raid shopping list priced every run,
   the training dummy's record counted at each wager's date, and the Hardcore houses watched for their opening.
-- **Scheduled sessions**: daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
+- **Scheduled sessions**: patch watch (daily, 6:41 am Phoenix, from Dec 14; docs/PATCH-WATCH.md), daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
   weekly research (Sundays 12:38 pm), the raid unlock study (Dec 16, 1:10 pm), the lifecycle scorings (Jan 1, Jan
   12, Feb 1, Mar 1, 1:13 pm). **Found Dec 5**: the daily study's scheduled task has delivered no run since it moved
   to this project on Dec 1 (its session's transcript holds only the move), so nothing from it landed after Nov 30.
@@ -69,6 +69,18 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 14, night: the patch watch, and the Dec 15 class tuning read (owner: "keep adding to your scope")
+Blizzard's posts read at 09:30 UTC (`docs/notes/patch-2026-12-15.md`): no hotfix after Dec 11; the Dec 15 class
+tuning (Kaivax, Dec 12) is announced, not live: Penance base healing doubled, Soul Warding's shield discount 60%,
+Power Infusion always buffs the priest too and boosts shields. Penance is Discipline row 5 by a fan database (not
+Blizzard), so it costs a deep Holy build about 20 points in Discipline; his talents aren't in the repo (open
+question). No profession, raid, reputation or gold line in it; the raid kit is unchanged (the Dec 11 herb cut is
+already in its prices). New: `config/patch_watch.yaml` (31 facts the plans rest on, each confirmed, unconfirmed or
+announced, with its Blizzard source and the files to recheck), `wowgold patchwatch` (the collect run reads the
+hotfix thread and blue tracker at most hourly; a post that names a fact gets one Nixxle callout and an open hit in
+state/patch_watch.json), and the daily patch watch session (6:41 am Phoenix) that turns hits into notes, fact
+updates and findings. A new module during the Dec 11 reset's pause (to about Jan 11): his call at merge.
 
 ### Dec 14, night: the income plan at 60 (owner: research and tool buildout through the night)
 `config/income60.yaml` + `src/wowgold/income60.py`, on the coach page as "Income at 60" (write-up:

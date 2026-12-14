@@ -1152,3 +1152,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Two tables the coach page did not carry**: the priest's trainer ranks 46 to 60 (method.gg, Forever prices; the
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
+
+## 2026-12-14: a patch watch for the facts the plans rest on (owner: "keep adding to your scope for the night")
+- **Why.** Forever changed under the plans four times in a week (Dec 8 crates, Dec 10 raid nerfs, Dec 11 herb cut,
+  Dec 15 healer tuning announced); the weekly research update read them days late.
+- **What.** A list of the game facts each plan rests on (`config/patch_watch.yaml`), checked against Blizzard's own
+  posts in every collect run (at most hourly) and by a daily session. Blizzard is the only source of truth; a fact
+  from a guide is marked unconfirmed until a Blizzard line names it.
+- **What it may change.** The session edits the fact list and writes notes; anything the plan assumes elsewhere in
+  config/ goes to the owner as a research finding (rule 5). Discord gets a callout only when a Blizzard post names a
+  fact (the Dec 14 rule: value per message).
+- **The reset's pause.** This is a new module and Discord message during the Dec 11 pause (to about Jan 11); it
+  waits on the owner's merge, which is the decision.
+
