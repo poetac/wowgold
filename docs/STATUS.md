@@ -70,6 +70,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, night: the coach as the dashboard's first tab (owner: one place to open while playing)
+A **Coach** tab leads the dashboard and is where the page (and the installed phone app) opens: what to do next, then
+goals and dates, then the coach's deeper sections folded (docs/DESIGN.md, "The Coach tab"). `coach_site.py` writes
+`data/coach.json` every pipeline run from one coach build that the Discord coach now shares (`pipeline.coach_build`),
+so the page, the Discord card and `wowgold coach` never disagree. Sections from the coach PRs still open (healing gear,
+trade factions, Character) appear on the tab when they merge, with no site change. The Quest Log stays one tap away.
+
 ### Dec 14, night: the income plan at 60 (owner: research and tool buildout through the night)
 `config/income60.yaml` + `src/wowgold/income60.py`, on the coach page as "Income at 60" (write-up:
 `research/studies/2026-12-14-income-at-60.md`): every level-60 source for a Holy priest who doesn't farm, priced on

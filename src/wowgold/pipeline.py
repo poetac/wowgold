@@ -79,6 +79,7 @@ class Context:
     lab: dict = field(default_factory=dict)
     flips: list = field(default_factory=list)
     flip_watch: list = field(default_factory=list)
+    coach: dict | None = None                           # the coach build of this run (coach_discord.build), shared
     vendor_check: list = field(default_factory=list)    # items whose merchant price the addon asks his client for
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
@@ -816,6 +817,14 @@ def degraded(ctx: Context) -> list[str]:
     return sorted(k for k, v in (ctx.health.get("steps") or {}).items() if not v.get("ok"))
 
 
+def coach_build(ctx: Context) -> dict:
+    """The coach build for his local day, made once a run and shared by the Discord coach and the Coach tab."""
+    if ctx.coach is None:
+        local = ctx.now.astimezone(ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix")))
+        ctx.coach = coach_discord.build(ctx.store, ctx.settings, ctx.paths, local.date(), inv=ctx.inv or None)
+    return ctx.coach
+
+
 def build_site(ctx: Context) -> None:
     out = ctx.paths.site_out
     # the addon's data file first, in its own step: a later failure must not leave the game without it (F29)
@@ -856,6 +865,14 @@ def build_site(ctx: Context) -> None:
         site.write_json(d / "crafting.json", {"generated": ctx.now, "margins": craft,
                                                "cooldowns": crafting.cooldown_table(ctx.craft).to_dict("records") if not ctx.craft.empty else []})
         site.write_json(d / "lab.json", ctx.lab or {"status": "waiting"})
+        # the Coach tab (coach_site.py): the same build as `wowgold coach` and the Discord coach, made once a run
+        try:        # a derived extra: never fails the site
+            from . import coach_site
+            site.write_json(d / "coach.json", coach_site.payload(coach_build(ctx), ctx.store, ctx.meta, ctx.settings,
+                                                                  generated=ctx.now))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("coach page: %s", type(exc).__name__)
+            ctx.health.setdefault("warnings", []).append(f"coach page: {type(exc).__name__}")
         site.write_json(d / "reagents.json", getattr(ctx, "reagents", None) or {"watch": [], "your_mats": [], "study": {"verdict": "no data"}})
         site.write_json(d / "calendar.json", {"events": [e.to_dict() for e in ctx.calendar.occurrences(ctx.now - timedelta(days=30), ctx.now + timedelta(days=240))],
                                                "priors": ctx.priors.raw})
@@ -995,7 +1012,8 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
                 n += 1
         # the coach (owner, Dec 14: "as active as it can be useful"): its daily card, and hourly callouts on a change
         try:
-            n += coach_discord.send(disc, ctx.store, ctx.settings, ctx.paths, ctx.now, site_url, inv=ctx.inv or None)
+            n += coach_discord.send(disc, ctx.store, ctx.settings, ctx.paths, ctx.now, site_url, inv=ctx.inv or None,
+                                    r=coach_build(ctx))
         except Exception as exc:   # the coach never stops the alerts or the run
             log.warning("coach discord: %s", type(exc).__name__)
             ctx.health.setdefault("warnings", []).append(f"coach discord: {type(exc).__name__}")

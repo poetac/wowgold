@@ -1962,8 +1962,110 @@ async function viewShopping(paint) {
       "What you already hold in bags, bank and mail is taken off. A price far above where it usually stands is called a spike and is not bought.") : null);
 }
 
+// ------------------------------------------------------------------ coach (data/coach.json, coach_site.py)
+// One place to open while playing: what to do next, then goals and dates, then the coach page's deeper sections.
+// The sections are the `wowgold coach` markdown cut at its headings; mdBlock renders the small subset it uses
+// (bullets with indented notes, tables, **bold**, `code`), every word as text, never as HTML.
+function mdInline(text) {
+  const out = [];
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > at) out.push(text.slice(at, m.index));
+    out.push(m[1] !== undefined ? h("b", null, m[1]) : h("code", null, m[2]));
+    at = re.lastIndex;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+function mdCells(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim()); }
+function mdBlock(md) {
+  const out = [];
+  const lines = String(md || "").split("\n");
+  let list = null;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (!ln.trim()) { list = null; continue; }
+    if (ln.trim().startsWith("|")) {
+      list = null;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(lines[i++]);
+      i--;
+      const head = mdCells(rows[0]);
+      const body = rows.slice(1).filter(r => !/^\s*\|[\s|:-]+\|\s*$/.test(r)).map(mdCells);
+      out.push(h("div", { class: "tablewrap stack coachtable" }, h("table", null,
+        h("thead", null, h("tr", null, head.map(c => h("th", { scope: "col" }, mdInline(c))))),
+        h("tbody", null, body.map(r => h("tr", null, r.map((c, j) => h("td", { "data-label": head[j] || "" }, mdInline(c)))))))));
+    } else if (/^- /.test(ln)) {
+      if (!list) { list = h("ul", { class: "coachlist" }); out.push(list); }
+      list.append(h("li", null, mdInline(ln.slice(2))));
+    } else if (/^\s{2,}/.test(ln) && list && list.lastChild) {
+      list.lastChild.append(h("span", { class: "note" }, mdInline(ln.trim())));
+    } else {
+      list = null;
+      out.push(h("p", null, mdInline(ln.trim())));
+    }
+  }
+  return out;
+}
+const COACH_ICON = { train: "✚", enchant: "✦", sell: "⇅", card: "◎", goal: "★" };
+async function viewCoach(paint) {
+  const c = await load("coach");
+  const sum = await load("summary").catch(() => ({}));
+  setFresh(sum.data_as_of || c.generated, sum.data_source);
+  const day = c.as_of || new Date().toISOString().slice(0, 10);
+  const doneKey = `wg-coach-done-${day}`;
+  const done = new Set(store(doneKey) || []);
+  const todoEl = (t, i) => {
+    const li = h("li", { class: `step coach-${t.kind}${done.has(t.key) ? " done" : ""}` });
+    const id = `cchk-${i}`;
+    const lines = String(t.text || "").split("\n");
+    li.append(
+      h("div", { class: "stephead" },
+        h("input", { type: "checkbox", class: "check", id, checked: done.has(t.key), "aria-label": `Done today: ${t.title}`,
+          onchange: ev => { if (ev.target.checked) done.add(t.key); else done.delete(t.key); li.classList.toggle("done", ev.target.checked); store(doneKey, [...done]); } }),
+        h("label", { class: "title", for: id }, h("span", { class: "kico", "aria-hidden": "true" }, COACH_ICON[t.kind] || "•"), t.title)),
+      ...lines.map(l => h("p", { class: "stepwhy" }, mdInline(l))));
+    return li;
+  };
+  const todo = c.todo || [];
+  const jumps = (c.sections || []).map(s => h("a", { href: `#coach/${s.id}`, class: "chip" }, s.title.split(" (")[0]));
+  const secEl = s => {
+    const head = h("h2", { id: `c-${s.id}` }, s.title);
+    if (s.group === "more") {
+      return h("details", { class: "coachmore", id: `c-${s.id}` }, h("summary", null, h("span", null, s.title)), mdBlock(s.md));
+    }
+    return h("section", { class: `coachsec ${s.group}` }, head, mdBlock(s.md));
+  };
+  const groups = g => (c.sections || []).filter(s => s.group === g).map(secEl);
+  const dateBits = [c.as_of ? `For ${dayLabel(c.as_of)}` : null, c.price_day ? `prices of ${dayLabel(c.price_day)}` : null,
+    c.synced ? `bags and skills synced ${dayLabel(c.synced)}` : "no addon sync yet"].filter(Boolean);
+  paint(
+    h("h1", { class: "hero" }, todo.length ? "Coach: do next" : "Coach: nothing to do right now"),
+    h("p", { class: "lede" }, dateBits.join(", "), "."),
+    jumps.length ? h("nav", { class: "chips", "aria-label": "Coach sections" }, jumps) : null,
+    todo.length ? h("ol", { class: "next10 coachtodo", "aria-label": "Do next" }, todo.map(todoEl))
+      : h("p", { class: "empty" }, "Nothing changes a decision today: level, fish, and sell what the coach says below."),
+    (c.calls || []).length ? h("div", { class: "coachcalls" }, c.calls.map(x => h("p", { class: "callout" }, mdInline(x)))) : null,
+    groups("do"),
+    h("h2", null, "Goals and dates"),
+    h("div", { class: "gtiles" }, (c.glance || []).map(t => h("div", { class: `gtile t-${t.id}` },
+      h("span", { class: "k" }, t.label), h("span", { class: "v" }, t.value), h("span", { class: "s" }, t.sub)))),
+    groups("goals"),
+    (c.sections || []).some(s => s.group === "more") ? h("h2", null, "More from the coach") : null,
+    groups("more"),
+    c.footnote ? h("p", { class: "small muted", style: "margin-top:1.2rem" }, mdInline(c.footnote)) : null,
+    h("p", { class: "small muted" }, "The ticks are a checklist on this phone only. The same coach writes the daily card in Discord and the `wowgold coach` page."));
+}
+function coachJump(id) {
+  const el = document.getElementById(`c-${id}`);
+  if (!el) return;
+  if (el.tagName === "DETAILS") el.open = true;
+  el.scrollIntoView({ block: "start" });
+}
+
 // ------------------------------------------------------------------ router
-const routes = { today: viewToday, bets: viewBets, arena: viewArena, market: viewMarket, holdings: viewHoldings,
+const routes = { coach: viewCoach, today: viewToday, bets: viewBets, arena: viewArena, market: viewMarket, holdings: viewHoldings,
                  crafting: viewCrafting, research: viewResearch, calendar: viewCalendar, status: viewStatus,
                  shopping: viewShopping };
 let routeSeq = 0;
@@ -1971,14 +2073,15 @@ let routeFailed = false;
 async function route() {
   hideTip();
   const seq = ++routeSeq;
-  const hash = (location.hash || "#today").slice(1);
+  const hash = (location.hash || "#coach").slice(1);
   const [name, arg] = hash.split("/");
   document.querySelectorAll(".tabs a, .bottombar a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === `#${name}` ? "page" : "false"));
   // each visit paints only while it is the latest: a slow page must not cover the one tapped after it
   const mine = (...kids) => { if (seq === routeSeq) paint(...kids); };
   try {
     if (name === "item" && arg) await viewItem(decodeURIComponent(arg), mine);
-    else await (routes[name] || viewToday)(mine);
+    else await (routes[name] || viewCoach)(mine);
+    if (name === "coach" && arg && seq === routeSeq) coachJump(decodeURIComponent(arg));
     if (seq === routeSeq) routeFailed = false;
   } catch (err) {
     if (seq === routeSeq) routeFailed = true;
