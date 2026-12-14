@@ -1,0 +1,153 @@
+"""The coach on Discord (coach_discord.py): what earns a callout, that each state goes out once, and the card."""
+from datetime import date, datetime, timezone
+from types import SimpleNamespace
+
+from wowgold import coach, coach_discord as cd, hold_sell
+from wowgold.config import Settings
+
+C = 10_000
+
+
+class FakeStore:
+    def __init__(self, vend=None):
+        self.vend = vend or {}
+
+    def read_json(self, path, default=None):
+        return self.vend if path == "static/vendor_prices.json" else default
+
+    def load_items_meta(self):
+        return META
+
+
+class FakePrices:
+    def __init__(self, prices):
+        self.prices = prices
+
+    def price(self, h, name, day):
+        return self.prices.get(name, 100)   # 1s a unit
+
+
+class FakeDiscord:
+    def __init__(self):
+        self.state, self.posts, self.enabled = {}, [], True
+
+    def _fresh(self, key, hours):
+        return key not in self.state
+
+    def _mark(self, key):
+        self.state[key] = "x"
+
+    def post(self, payload):
+        self.posts.append(payload)
+        return True
+
+
+META = {101: {"name": "Thick Leather"}, 102: {"name": "Rugged Leather"}, 1: {"name": "Copper Rod"}}
+STAGE1 = {}                                                   # every material at 1s
+
+
+def r_of(**kw):
+    r = {"as_of": date(2026, 12, 14), "house": 114, "gold": 25 * C, "level": 46, "price_day": "2026-12-12",
+         "chars": [{"level": 46, "profs": [("Enchanting", 1, 75), ("Skinning", 279, 300)]}],
+         "main_tailor": False, "kit_core": 23 * C, "kit_median": 25 * C, "moon": 45 * C, "moon_trend": -0.19,
+         "cards": [], "callouts": [], "events": [], "pace": {7: {"per_day": 9 * C}}, "level_eta": {7: date(2026, 12, 30)},
+         "cases": [], "trigger": {}, "kit_range": None,
+         "hold_sell": {"rows": [
+             {"good": "Thick Leather", "item": 101, "price": 522, "call": hold_sell.SELL_DAILY, "drift": -0.1,
+              "houses": 7, "h_down": 6},
+             {"good": "Rugged Leather", "item": 102, "price": 1400, "call": hold_sell.HOLD, "drift": 0.05,
+              "houses": 7, "h_down": 1}]},
+         "_px": FakePrices(STAGE1),
+         "_inv": {"chars": {"a": {"bags": {"items": {"101": 51, "102": 40}}}}}}
+    r.update(kw)
+    return r
+
+
+def keys(r, settings=None):
+    return [c["key"] for c in cd.callouts(r, FakeStore(), META, settings or Settings({}))]
+
+
+def test_training_level_and_costs():
+    assert cd.training_level(45) is None
+    assert cd.training_level(47) == 46
+    t = cd.training(50)
+    assert t["heal_cost"] == 5 * 20_000 and "Flash Heal 6" in t["heal"]
+
+
+def test_callouts_now():
+    k = keys(r_of())
+    assert "coach:train:46" in k
+    assert "coach:enchant:130" in k                 # about 3.2g of materials at 1s each: affordable
+    assert "coach:held:101:SELL DAILY" in k         # 51 Thick Leather, 2g 66s, sell
+    assert not any(x.startswith("coach:held:102") for x in k)   # a hold is not called out
+    assert "coach:tailoring_trigger" not in k and "coach:kit_cheap:2026-12-12" not in k
+
+
+def test_training_only_near_its_level():
+    assert "coach:train:46" not in keys(r_of(level=47 + 1))   # 48 is its own level
+    assert "coach:train:48" in keys(r_of(level=48))
+    assert not any(x.startswith("coach:train") for x in keys(r_of(level=47, chars=[])) if x != "coach:train:46")
+
+
+def test_enchanting_stage_needs_gold_and_level():
+    assert "coach:enchant:130" not in keys(r_of(gold=10))
+    late = r_of(chars=[{"level": 50, "profs": [("Enchanting", 260, 300)]}], level=50)
+    assert not any(x.startswith("coach:enchant") for x in keys(late))       # 250-300 waits for 60
+    sixty = r_of(chars=[{"level": 60, "profs": [("Enchanting", 260, 300)]}], level=60, gold=100_000 * C)
+    assert "coach:enchant:300" in keys(sixty)
+
+
+def test_held_floor():
+    s = Settings({"coach": {"held_min_copper": 30_000}})
+    assert not any(x.startswith("coach:held") for x in keys(r_of(), s))
+
+
+def test_plan_conditions():
+    k = keys(r_of(gold=140 * C, kit_core=18 * C, moon=10 * C))
+    assert {"coach:tailoring_trigger", "coach:kit_cheap:2026-12-12", "coach:mooncloth_floor"} <= set(k)
+    k = keys(r_of(level=60, gold=950 * C))
+    assert "coach:level60" in k and "coach:epic" in k
+    k = keys(r_of(cards=[{"id": "P1", "status": "due to score", "decision": "x"}, {"id": "P2", "status": "open",
+                                                                                     "decision": "y"}]))
+    assert "coach:card:P1:due to score" in k and not any("P2" in x for x in k)
+
+
+def test_card_lines():
+    p = cd.card(r_of(), FakeStore(), META, Settings({}))
+    text = p["embeds"][0]["description"]
+    assert "**Gold** 25g" in text and "**Level** 46" in text
+    assert "Enchanting 1 to 130" in text and "you have it" in text
+    assert "51 Thick Leather" in text and "Rugged Leather" not in text
+    assert "**Calls** " + coach.NO_CALLS in text
+
+
+def test_send_once_per_state(monkeypatch):
+    r = r_of()
+    paths = SimpleNamespace(config=None, research=None)
+    d, s = FakeDiscord(), Settings({"coach": {"discord_max_per_check": 2}})
+    now = datetime(2026, 12, 14, 16, 0, tzinfo=timezone.utc)      # 9 am Phoenix
+    n = cd.send(d, FakeStore(), s, paths, now, r=r)
+    assert n == 3                                                  # the card and 2 of 3 callouts
+    assert d.posts[0]["embeds"][0]["title"].startswith("Coach,")
+    d.state.pop("coach:check")
+    n = cd.send(d, FakeStore(), s, paths, now, r=r)
+    assert n == 1                                                  # the third callout; the card not again
+    d.state.pop("coach:check")
+    assert cd.send(d, FakeStore(), s, paths, now, r=r) == 0       # nothing changed: nothing sent
+
+
+def test_send_quiet_before_the_hour_and_when_off():
+    d = FakeDiscord()
+    early = datetime(2026, 12, 14, 13, 0, tzinfo=timezone.utc)    # 6 am Phoenix
+    paths = SimpleNamespace(config=None, research=None)
+    cd.send(d, FakeStore(), Settings({}), paths, early, r=r_of())
+    assert not any(p["embeds"][0]["title"].startswith("Coach,") for p in d.posts)
+    d2 = FakeDiscord()
+    assert cd.send(d2, FakeStore(), Settings({"coach": {"discord": False}}), paths, early, r=r_of()) == 0
+    assert d2.posts == []
+
+
+def test_money():
+    assert cd.g(25 * C + 600) == "25g 06s"
+    assert cd.g(360) == "3s 60c"
+    assert cd.g(None) == "unknown"
