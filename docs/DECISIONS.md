@@ -1152,3 +1152,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Two tables the coach page did not carry**: the priest's trainer ranks 46 to 60 (method.gg, Forever prices; the
   ranks a Holy priest uses against the ones that can wait) and the Enchanting route by stage (Warcraft Tavern's
   Forever guide), priced live. The last 50 points of Enchanting are called out only from 60, as the plan says.
+
+## Dec 14, 2026: one source for the goal numbers (consistency review)
+- **Why**: the night's threads stated the same facts differently: the epic mount at 1,100g (settings), 1,000g (the
+  coach's ETAs) and 900g (facts.md); the Tailoring switch at 135g, 95g, ~73g and 40g; Mooncloth at 230 on the page
+  and 250 in a Discord callout. docs/notes/consistency-2026-12-14.md has the table and a red team of the headlines.
+- **What**: `config/settings.yaml` holds them once: `riding60.gold: 900` (`list_gold: 1000`; Honored with Undercity,
+  the first epic mount included; timesaver.gg, guided.news) and `capital.goals.tailoring_switch` (`gold: 95`,
+  `to_skill: 230`). `coach.goal_numbers` reads them for the coach page and the Discord coach; the constants are only
+  fallbacks, and `tests/test_one_source.py` keeps the readers free of literal prices. The research calendar.md line
+  (1,200 / 1,100g) and the baselines table (1,100g) carry a correction note; the frozen prediction card keeps its text.
+- **Not decided here**: the switch gold. 95g is the research plan's figure; PR 87 proposes 40g (four batches) for
+  the owner to approve, and sets the same key if he does.
+

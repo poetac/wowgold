@@ -16,7 +16,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   about 0.36 levels a day; 60 by Jan 12 needs about 0.5, and Dec 9 to 12 ran faster. Herbs beat fish now.
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
-  mount (riding60, 1100g) is tracked, not reserved (his choice, Dec 13). Play money's gate was riding, so the
+  mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
+  not reserved (his choice, Dec 13). Play money's gate was riding, so the
   War Chest reopens (5g, 1g a bet, limit orders only), reviewed about Jan 11.
 - **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
   the decision it changes, and new modules, swarm waves, dashboards and Discord features paused until riding plus 30
@@ -69,6 +70,14 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 14, night: consistency review of the night's plans (owner: "more and deeper and better")
+Every fact two parts of the project stated differently, checked against the data branch: docs/notes/consistency-2026-12-14.md.
+The epic mount is 900g for him (was 1,100g in settings, 1,000g in the coach's dates) and the Tailoring switch gold
+and skill (95g, 230) live in `config/settings.yaml`, read by the coach page and the Discord coach. Red team: 60
+lands Dec 23 to 31 on his own XP record (Dec 22-25 needs 30-40 hours at a guide's rate); PR 81's Jan 21 mount date
+is a scenario resting on 23 unmeasured dungeon hours a week and a flat Mooncloth price. Asks for PRs 78, 80, 81, 87
+are in the note.
 
 ### Dec 14: the coach on Discord (owner: "as active as it can be useful ... hourly updates if they were actually valuable")
 A daily coach card at 8 am Phoenix and hourly callouts sent once per change, each with one thing to do and what it

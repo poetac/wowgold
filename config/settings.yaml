@@ -103,7 +103,13 @@ capital:
       done: false
     - id: riding60
       name: Journeyman riding + epic mount (level 60)
-      gold: 1100
+      # Forever: Journeyman Riding is 1,000g with the first epic mount included (a follow-up quest gives it), 10% off
+      # at Honored with the home faction, so 900g for him (Honored with Undercity since Dec 2). Further epic mounts
+      # are 200g each. timesaver.gg "mount cost: gold to save", guided.news; research/history/forever.md. Was 1100g
+      # until Dec 14 (Classic's 900g skill plus a mount, never Forever's price). The coach page, the plan, the
+      # dashboard, the addon and Nixxle all read this number: change it here only.
+      gold: 900
+      list_gold: 1000           # the price before the Honored discount, shown beside it
       # Dec 13 (owner: "focus on the new goal of overall gold making and fast leveling"): tracked, not reserved, so the
       # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
       reserve: false
@@ -117,6 +123,16 @@ capital:
       pace_days: 10           # levels a day are read as the slope of his level history over this many days
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
+    # The profession switch (profession plan, Dec 14): drop Skinning for Tailoring and train it to 230 for the
+    # Mooncloth cooldown once this much gold is saved. 95g = the most cash out at once when the route is bought in
+    # three stages and each stage's crafts are vendored before the next (77g of materials, 5.6g ranks, about 4g
+    # recipes, 2g pattern, 2 Felcloth, flights, a margin): research/coach-2026-12-14/profession-plan.md section 1.
+    # `wowgold profession tailoring --to 230` (PR 85) prices the same switch at about 85g cash all at once on
+    # Dec 14 (72g of materials, 5.6g ranks, 2.7g recipes, the pattern and Felcloth), so 95g covers it. Was 135g in
+    # coach.py until Dec 14 (Tailoring to 250 bought outright). The coach page and its Discord card read this.
+    tailoring_switch:
+      gold: 95
+      to_skill: 230
   # The riding outlook (wowgold/riding.py): a P10-P90 date range for the first reserve goal, the later of the day the
   # riding fund reaches its gold and the day the character reaches its level. It only shows a range; no advice
   # depends on it. These are stated assumptions, each replaced by his own synced history as it comes in: his gold
