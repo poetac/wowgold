@@ -7,6 +7,8 @@ sent to Discord, scheduled, or written to the data branch.
 Sections:
   1. Goals: gold now, saving pace (7 and 21 days), level and level pace, professions at the latest sync, the epic
      mount date under three income cases (with and without a weekly raid kit), and the Tailoring trigger date.
+  1b. Income at 60 (income60.py, config/income60.yaml): every income source priced on the house, ranked by gold an
+     hour, a mid week's plan, and the epic mount's date range under three cases and three weekly hours.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
@@ -41,7 +43,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import hold_sell, shopping
+from . import hold_sell, income60, shopping
 from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
@@ -325,6 +327,19 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         else:
             r["level_eta"][w] = None
     inv = store.read_json("ledger/inventory.json", {}) or {}
+    # the leveling bar's own count (plan.leveling_status): XP left at the hours a week he plays, his recent pace
+    # beside it, so the page, Discord and the bar say the same date
+    from . import ledger as ledger_mod
+    from . import plan as plan_mod
+    lv_cfg = settings.get("capital.goals.leveling", {}) or {}
+    name, char = plan_mod.leveling_char(inv)
+    try:
+        samples = plan_mod.xp_samples(ledger_mod.load_income(store, "progress"), name)
+    except Exception:  # noqa: BLE001  a damaged log only loses his own rate, never the page
+        samples = []
+    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl],
+                                             datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12),
+                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
     r["chars"] = professions(inv)
     r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
     goals = {str(x.get("id")): x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)}
@@ -368,10 +383,18 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
     p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
+    # the income plan at 60 (income60.py, config/income60.yaml): priced sources, a week's plan, the mount range
+    r["income60"] = None
+    inc_path = Path(config_dir) / "income60.yaml"
+    if inc_path.exists():
+        r["income60"] = income60.build(income60.load(inc_path), px, store.load_items_meta(), primary, day, r,
+                                       store=store, as_of=as_of, lvl_points=lvl, settings=settings)
+    at60 = ({"name": "the income plan at 60 (mid week)", "per_day": r["income60"]["plan_mid"]["total"] / 7}
+            if r["income60"] else {"name": "assumed at 60", "per_day": AT60_INCOME_G * C})
     r["cases"] = [
         {"name": "his 21-day pace", "per_day": p21},
         {"name": "his 7-day pace", "per_day": p7},
-        {"name": "assumed at 60", "per_day": AT60_INCOME_G * C},
+        at60,
     ]
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
@@ -534,8 +557,21 @@ def render(r: dict) -> str:
     lp = [f"{w} days {r['level_pace'][w]['per_day']:.2f}/day" if r["level_pace"][w] else f"{w} days {UNKNOWN}"
           for w in PACE_WINDOWS]
     eta = r["level_eta"]
-    a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
-      f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day).")
+    lv = r.get("leveling") or {}
+    hrs = lv.get("hours")
+    if hrs and lv.get("eta") and lv.get("basis") == "hours":
+        late, mid, early = (date.fromisoformat(x) for x in hrs["dates"])
+        lo, _m, hi = hrs["week"]
+        rate = "his own" if hrs["rate"] == "measured" else "a guide's, until his XP samples sync"
+        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
+          f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
+          f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
+          + (f"{say_short(date.fromisoformat(lv['history']['eta']))} ({lv['history']['window']} days), "
+             if (lv.get("history") or {}).get("eta") else "")
+          + f"{say_short(eta.get(7))} (7 days) to {say_short(eta.get(21))} (21 days), counted in XP.")
+    else:
+        a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
+          f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day), counted in XP.")
     if r["chars"]:
         for i, ch in enumerate(r["chars"][:2]):
             who = "Main" if i == 0 else "Alt"
@@ -564,6 +600,10 @@ def render(r: dict) -> str:
         a(f"- **Tailoring trigger ({TAILORING_TRIGGER_G}g)**: {_eta(t7[0])} at the 7-day pace "
           f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
     a("")
+    if r.get("income60"):
+        for ln in income60.lines(r["income60"]):
+            a(ln)
+        a("")
     a(f"## Raid kit ({r['kit_name'] or UNKNOWN}), house {r['house']}, {r['price_day'] or UNKNOWN}")
     core, ext = r["kit_core"], r["kit_extra"]
     a(f"- Core **{g(core)}**, extras {g(ext)}, full kit {g(kit)}."

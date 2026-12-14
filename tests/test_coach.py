@@ -186,3 +186,22 @@ def test_sell_or_hold_section(tmp_path, monkeypatch):
     assert r["callouts"] == ["Rugged Leather falls 10%+ a week on 5+ of the 7 Normal houses: "
                              "sell it each day you log in, never hold."]
     assert r["callouts"][0] in text
+
+
+def test_the_page_and_discord_say_the_leveling_bars_date(tmp_path):
+    """Dec 14 (the cross-check): the page said 60 on Jan 7-16 while the bar said Dec 24. Both read
+    plan.leveling_status now: the hours he plays first, his own pace beside it, both counted in XP."""
+    from wowgold import coach_discord
+    store, cfg, pdir = make(tmp_path)
+    s = Settings({**settings().raw, "capital": {**settings().raw["capital"], "goals": {"leveling": {
+        "target_level": 60, "by": "2027-01-12", "hours_week": [30, 40], "pace_days": 5}}}})
+    r = coach.build(store, s, cfg, pdir, date(2026, 12, 14))
+    lv = r["leveling"]
+    assert lv["basis"] == "hours" and lv["level"] == 44
+    late, mid, early = (date.fromisoformat(x) for x in lv["hours"]["dates"])
+    text = coach.render(r)
+    assert f"60 about **{coach.say_short(mid)}** at 35 hours a week" in text
+    assert f"({coach.say_short(early)} at 40, {coach.say_short(late)} at 30)" in text and "At his own pace instead" in text
+    desc = coach_discord.card(r, store, {}, s)["embeds"][0]["description"]
+    line = next(x for x in desc.split("\n") if x.startswith("**Level**"))
+    assert f"60 around {coach.say(mid)} at 35 hours a week" in line and "at this week's pace" in line
