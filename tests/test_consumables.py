@@ -49,8 +49,8 @@ META = {1: {"name": "Sage Tea"}, 2: {"name": "Mana Potion"}, 3: {"name": "Big Ma
 
 
 def _kits(tmp_path):
-    (tmp_path / "consumables.yaml").write_text(YAML)
-    (tmp_path / "shopping.yaml").write_text(SHOP)
+    (tmp_path / "consumables.yaml").write_text(YAML, encoding="utf-8")
+    (tmp_path / "shopping.yaml").write_text(SHOP, encoding="utf-8")
     return consumables.load(tmp_path / "consumables.yaml")
 
 
