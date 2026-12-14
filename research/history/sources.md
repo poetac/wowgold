@@ -84,3 +84,12 @@
   (https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026) only summarises; read both.
   Raid tuning: Warcraft Tavern's hotfix write-ups and its Aggrend interview (Dec 10), Icy Veins on Onyxia (Dec 9),
   PC Gamer and Massively OP (Dec 11). Item durations for Forever-only consumables: warcraft.wiki.gg. References, not data.
+- Added Dec 14, 2026 (phase-unlock review, research/history/phase-unlocks.md): Icy Veins on the 17-week / "at least
+  four months" cadence (Oct 29); Warcraft Tavern on the pirate raid teaser and "no other content between updates"
+  (Dec 3) and the raid gear buff (Dec 12); Method on no test realm and hidden item stats (Sep 17); the hotfix thread
+  (last entry Dec 11); Warcraft Tavern's Classic and Anniversary phase dates; PC Gamer (Dire Maul notice, Oct 2019);
+  Blizzard Watch (BWL date, Jan 10, 2020); almarsguides phase 4; bittsguides on Frozen Runes; a Classic Naxx forum
+  thread (Dec 16, 2020, flask and herb prices); Dot Esports on SoD phase 3 costs (Apr 14, 2024); MmoGah's phase 6 flip
+  guide (seller: crowd expectation only). References, not data. Opened with nothing usable for phase prices: Wowhead's
+  economy wrap-ups of Dec 29, 2019 and Mar 24, 2024, Icy Veins on Anniversary raid costs (Aug 17, 2025; its chart is
+  an image).
