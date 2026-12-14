@@ -1281,7 +1281,7 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   often. His tap: 15g pot, up to 3g a wager.
 - **With it**: the Dec 11 reset's guards become stake rules (`capital.play_money.guards`: no stake on wild-reset long
   shots, on goods under 5 measured sales a day, above 1.5x the 7-day median, or above craft cost). Bigger lots move
-  thin prices against him, and the paper record (86% of 397 cards won) grades small lots at the card's limit; his own
+  thin prices against him, and the paper record (about two-thirds of the cards past their date reached their target; research/studies/2026-12-14-card-odds.md) grades small lots at the card's limit; his own
   realized record is about +1g 14s.
 - **Then larger**: minutes later he wrote he is "comfortable wagering even more", that his spells are covered, and
   that this is "a fun way for me to play like I'm a stock market trader ... without any real consequences". So the
