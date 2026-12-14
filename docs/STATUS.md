@@ -87,6 +87,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, morning: round 16, buys without Place on the War Chest, and the night-gap sales rate
+- **War Chest (red team F21):** under `placed_only`, buys made on a card's tip without Place now get their own line
+  (dashboard, morning brief, Discord status, the addon's minimap tooltip): what he paid, the card, how far over the 1g
+  cap it would have been. On real data: Long Elegant Feather x20, 3g 69s 89c in 2 buys on Dec 13, not counted as
+  wagers. A Place on a card of the same item within 24 hours still links a buy (the existing flow; no new action).
+- **Gap-aware sales (research/studies/2026-12-14-gap-aware-sales.md): not adopted.** A lost night reads high because
+  the measured hours' rate is spread evenly over the day, and 3-9 am Phoenix is the quietest stretch. An hour-of-day
+  profile fixes house and tier totals (Dec 13's +11% to 0%) but makes single slow goods slightly noisier, so it
+  failed its pre-registered rule. Keeping one collection run inside the night fixes it for every good; the
+  consumers of sales read 7-day windows, which shrink one lost night to about 1.5%.
+
 ### Dec 14, morning: round 15, where the live forecast's error sits, and a red team of rounds 13-14
 - **v2 error anatomy (research/studies/2026-12-14-v2-error-anatomy.md): no single fix, the band is what's left.**
   47% of v2's WIS is the median's miss (about 70% of that is noise no forecast can reach), 29% band width, 24%
