@@ -1162,6 +1162,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **One way of doing it**: the tab reads the same build as the markdown and the Discord coach, cut at the markdown's
   headings, so a new coach section needs no site work. It is a screen on the existing dashboard, not a new module.
 
+## 2026-12-14: a patch watch for the facts the plans rest on (owner: "keep adding to your scope for the night")
+- **Why.** Forever changed under the plans four times in a week (Dec 8 crates, Dec 10 raid nerfs, Dec 11 herb cut,
+  Dec 15 healer tuning announced); the weekly research update read them days late.
+- **What.** A list of the game facts each plan rests on (`config/patch_watch.yaml`), checked against Blizzard's own
+  posts in every collect run (at most hourly) and by a daily session. Blizzard is the only source of truth; a fact
+  from a guide is marked unconfirmed until a Blizzard line names it.
+- **What it may change.** The session edits the fact list and writes notes; anything the plan assumes elsewhere in
+  config/ goes to the owner as a research finding (rule 5). Discord gets a callout only when a Blizzard post names a
+  fact (the Dec 14 rule: value per message).
+- **The reset's pause.** This is a new module and Discord message during the Dec 11 pause (to about Jan 11); it
+  waits on the owner's merge, which is the decision.
+
 ## Dec 14, 2026: one source for the goal numbers (consistency review)
 - **Why**: the night's threads stated the same facts differently: the epic mount at 1,100g (settings), 1,000g (the
   coach's ETAs) and 900g (facts.md); the Tailoring switch at 135g, 95g, ~73g and 40g; Mooncloth at 230 on the page
@@ -1192,3 +1204,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
   recipes onto his alt).
 - **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
+
+## Dec 14, 2026: the level date is counted in XP and the hours he plays
+- **Why**: the meter of Dec 13 read levels a day over 10 days, so every level counted the same; levels in the 50s
+  take up to 2.3x the XP of level 40 (Forever keeps Classic's table), and the straight line promised dates the last
+  levels can't keep (Jan 15 on his old pace; Feb 4 counted in XP). The owner, Dec 14, at 46: "im leveling much
+  faster now ... im expecting to play about 30-40 hours this week".
+- **What**: the date is the hours left (XP left at an XP-an-hour rate) at the hours a week he plays
+  (`goals.leveling.hours_week`, his words), with his last 5 days' pace beside it. The rate is a stated prior from a
+  guide (40k an hour in the 40s, 51k in the 50s) until the addon's XP samples sync; then his own replaces it.
+- **Result**: about 45 hours of play from late 46; 60 about Dec 22-25 at 30-40 hours a week, before the raid week of
+  Jan 12. The route and the chains to start on the way are in docs/notes/leveling-46-60-2026-12-14.md.
+- **Within the pause**: it changes the existing meter; `xp.py` is its table and arithmetic, not a new screen.

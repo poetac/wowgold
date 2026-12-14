@@ -547,6 +547,43 @@ def cmd_profession(a) -> int:
                      a.max_visits, a.trip_gold, a.detour, a.char)
 
 
+def cmd_patchwatch(a) -> int:
+    """Blizzard's posts against the facts the plans rest on (patch_watch.py, docs/PATCH-WATCH.md). Never fails a job."""
+    from . import patch_watch as pw
+    from .config import Paths, Settings
+    from .store import Store
+    p = Paths()
+    store = Store(p.data, p.cache)
+    cfg = pw.load(p.config / "patch_watch.yaml")
+    if a.pwcmd == "close":
+        print(f"closed: {pw.close(store, a.links)}")
+        return 0
+    if a.pwcmd == "stale":
+        print(json.dumps(pw.stale(cfg), indent=1))
+        return 0
+    if a.pwcmd == "list":
+        st = store.read_json(pw.STATE, {}) or {}
+        print(json.dumps({"last_check": st.get("last_check"), "errors": st.get("errors"), "open": st.get("open") or []},
+                         indent=1))
+        return 0
+    try:
+        rep = pw.check(cfg, store, force=a.force)
+    except Exception as exc:   # the watch must never fail the collect run
+        print(f"patch watch failed: {type(exc).__name__}")
+        return 0
+    print(json.dumps({k: (len(v) if k == "new" else v) for k, v in rep.items()}, indent=1))
+    for e in rep["new"]:
+        print(f"- {e['title']}: {', '.join(h['fact'] for h in e['hits'])}")
+    if a.notify:
+        from .alerts import Discord
+        try:
+            disc = Discord(store, Settings.load(p))
+            print(f"callouts sent: {pw.notify(store, disc)}" if disc.enabled else "discord not configured")
+        except Exception as exc:
+            print(f"notify failed: {type(exc).__name__}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="wowgold", description="WoW Forever auction house intelligence")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -675,6 +712,18 @@ def main(argv: list[str] | None = None) -> int:
     nt.add_argument("--key", help="de-duplication key for health messages")
     nt.add_argument("--hours", default="6", help="send the same health message at most once per this many hours")
     nt.set_defaults(fn=cmd_notify)
+
+    pw = sub.add_parser("patchwatch", help="Blizzard's posts against the facts the plans rest on (docs/PATCH-WATCH.md)")
+    pwsub = pw.add_subparsers(dest="pwcmd", required=True)
+    pc = pwsub.add_parser("check", help="read the official feeds (at most once an hour) and keep the posts with hits")
+    pc.add_argument("--force", action="store_true", help="ignore the hourly limit")
+    pc.add_argument("--notify", action="store_true", help="post a Discord callout for each new post with hits")
+    pc.set_defaults(fn=cmd_patchwatch)
+    pwsub.add_parser("list", help="the open hits").set_defaults(fn=cmd_patchwatch)
+    pwsub.add_parser("stale", help="facts not checked lately, announced facts not yet live").set_defaults(fn=cmd_patchwatch)
+    pcl = pwsub.add_parser("close", help="a session handled these posts (by link)")
+    pcl.add_argument("links", nargs="+")
+    pcl.set_defaults(fn=cmd_patchwatch)
 
     ct = sub.add_parser("contrib", help="friends' auction house sightings (Goblin Scout, docs/FRIENDS.md)")
     ctsub = ct.add_subparsers(dest="ctcmd", required=True)
