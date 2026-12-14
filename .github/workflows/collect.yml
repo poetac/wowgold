@@ -253,6 +253,16 @@ jobs:
           print(f"decisions={int(((h.get('ingest') or {}).get('decisions') or 0))}")
           EOF
 
+      # Blizzard's hotfix thread and blue tracker against the facts the plans rest on (config/patch_watch.yaml,
+      # docs/PATCH-WATCH.md): at most one read an hour, a Discord callout for each new post that names one. Its state
+      # (state/patch_watch.json) goes out with the data commit below. Never fails the run.
+      - name: Patch watch
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python -m wowgold patchwatch check --notify
+
       - name: Refuse to commit an oversized file
         if: steps.pipe.outputs.block_commit == 'true'
         run: |
