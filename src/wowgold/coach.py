@@ -1,0 +1,602 @@
+"""The coach page: one plain-English markdown page for the owner's long goals (horizons of 3 to 12 months).
+
+Owner, Dec 13-14: the project becomes a long-term coach and play caller, with only big, decision-changing callouts.
+`wowgold coach [--out FILE] [--as-of DATE]` writes the page from the data branch and the config only. Nothing here is
+sent to Discord, scheduled, or written to the data branch.
+
+Sections:
+  1. Goals: gold now, saving pace (7 and 21 days), level and level pace, professions at the latest sync, the epic
+     mount date under three income cases (with and without a weekly raid kit), and the Tailoring trigger date.
+  2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
+     30-day median and its share of a week's income.
+  3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
+     materials over 14 days.
+  4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
+  5. The next 90 days of the calendar.
+  6. Callouts: at most three, only what changes a decision now.
+
+Every number comes from the data; a missing input prints "unknown".
+
+Methods (stated, so the page can be read without this file):
+- Saving pace: the day-to-day changes of state/gold_history.json inside the window, summed and divided by the days
+  the window's points span. A single change that drops BIG_SPEND_G or more (a planned purchase such as riding) counts
+  as 0, so a goal bought is not read as a fall in income; smaller drops (repairs, training) count.
+- Prices: the daily `min_med` (the median of the day's hourly lowest listings) on a full market day, one whose
+  coverage (snapshots, capped by hours covered) reaches FULL_DAY_HOURS. A good with several ids takes the one with
+  the most units listed that day.
+- Trends: the median price over the last TREND_SPAN_DAYS full days against the same span TREND_DAYS earlier.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import yaml
+
+from . import shopping
+from .calendar import Calendar
+from .config import Paths, Settings
+from .store import Store
+from .universe import norm
+
+C = 10_000   # copper per gold
+
+# ------------------------------------------------------------------------------------------ goals (owner, Dec 13-14)
+# Journeyman Riding with the first epic mount included: 1,000g, 900g at Honored with Undercity (Forever).
+# config/settings.yaml capital.reserve_goals `riding60` may still say otherwise: the page reports both, edits nothing.
+EPIC_MOUNT_GOLD = 1000
+EPIC_MOUNT_HONORED_GOLD = 900
+EPIC_GOAL_ID = "riding60"
+# The profession plan: Enchanting now to about 250, then drop Skinning for Tailoring once this much is saved (the
+# Tailoring 1-250 route bought outright prices at about 143g, less with looted cloth). No settings key holds it yet.
+TAILORING_TRIGGER_G = 135
+LEVEL_CAP = 60
+# Assumed income once at 60 (farming plus a cooldown or enchanting income): an assumption, never a measurement.
+AT60_INCOME_G = 20.0
+RAID_START_FALLBACK = date(2027, 1, 12)   # the first raid week, when the shopping list has no date
+RAID_WEEKDAY = 1                          # Tuesday: the weekly reset, when a week's kit is bought
+HORIZON_DAYS = 3 * 365                    # an ETA further than this reads "not within 3 years"
+
+# ------------------------------------------------------------------------------------------------- methods
+BIG_SPEND_G = 20          # a one-day drop this large is a goal bought (riding), not a fall in income
+PACE_WINDOWS = (7, 21)
+MIN_PACE_DAYS = 3         # a pace needs points spanning at least this many days
+FULL_DAY_HOURS = 12       # a market day counts when its coverage reaches this many hours (the 12-hour rule)
+TREND_DAYS = 14
+TREND_SPAN_DAYS = 3       # each end of a trend is the median of this many full days
+KIT_MEDIAN_DAYS = 30
+KIT_MEDIAN_MIN_DAYS = 10  # a 30-day median needs at least this many priced days
+MOONCLOTH_CUT = 0.95      # Mooncloth sold on the auction house keeps 95% (the 5% faction cut)
+FELCLOTH_PER_CD = 2
+MOONCLOTH = "Mooncloth"
+FELCLOTH = "Felcloth"
+ENCHANT_ENDGAME = ["Large Brilliant Shard", "Greater Eternal Essence", "Illusion Dust", "Nexus Crystal"]
+ENCHANT_LEVELING = ["Strange Dust", "Soul Dust", "Vision Dust", "Dream Dust", "Lesser Mystic Essence",
+                    "Greater Mystic Essence", "Lesser Nether Essence", "Greater Nether Essence",
+                    "Small Glimmering Shard", "Large Glimmering Shard", "Small Glowing Shard", "Large Glowing Shard",
+                    "Small Radiant Shard"]
+CALENDAR_DAYS = 90
+DECISION_CHARS = 110
+
+# ------------------------------------------------------------------------------------------------- callouts
+MAX_CALLOUTS = 3
+KIT_CHEAP_DROP = 0.25     # the raid kit this far under its 30-day median: buy two weeks
+MOONCLOTH_FLOOR_G = 15    # a cooldown worth less than this no longer pays for the Tailoring switch
+NO_CALLS = "No big calls this month."
+
+UNKNOWN = "unknown"
+
+
+# ------------------------------------------------------------------------------------------------- small helpers
+def _day(v: Any) -> date | None:
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    try:
+        return date.fromisoformat(str(v).strip()[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def _points(raw: Any, as_of: date) -> list[tuple[date, float]]:
+    """state/*_history.json -> sorted (day, value) pairs up to as_of, the last value of a day winning."""
+    pts = (raw or {}).get("points") if isinstance(raw, dict) else None
+    out: dict[date, float] = {}
+    for p in pts if isinstance(pts, list) else []:
+        if not isinstance(p, (list, tuple)) or len(p) != 2:
+            continue
+        d = _day(p[0])
+        try:
+            v = float(p[1])
+        except (TypeError, ValueError):
+            continue
+        if d is not None and d <= as_of and math.isfinite(v):
+            out[d] = v
+    return sorted(out.items())
+
+
+def g(c: float | None, nd: int = 1) -> str:
+    """Copper as gold with one decimal ("13.4g"); unknown when missing."""
+    if c is None or (isinstance(c, float) and not math.isfinite(c)):
+        return UNKNOWN
+    return f"{c / C:,.{nd}f}g"
+
+
+def pct(x: float | None) -> str:
+    return UNKNOWN if x is None or not math.isfinite(x) else f"{x * 100:+.0f}%"
+
+
+def say(d: date | None) -> str:
+    return UNKNOWN if d is None else f"{d:%b} {d.day}, {d.year}"
+
+
+def say_short(d: date | None) -> str:
+    return UNKNOWN if d is None else f"{d:%b} {d.day}"
+
+
+# ------------------------------------------------------------------------------------------------- 1. goals
+def saving_pace(points: list[tuple[date, float]], days: int) -> dict | None:
+    """Copper a day over the last `days` (module docstring: drops of BIG_SPEND_G or more count as 0)."""
+    if len(points) < 2:
+        return None
+    end = points[-1][0]
+    pts = [p for p in points if p[0] >= end - timedelta(days=days)]
+    if len(pts) < 2:
+        return None
+    span = (pts[-1][0] - pts[0][0]).days
+    if span < MIN_PACE_DAYS:
+        return None
+    total, skipped = 0.0, 0.0
+    for (_, a), (_, b) in zip(pts, pts[1:]):
+        if b - a <= -BIG_SPEND_G * C:
+            skipped += b - a
+            continue
+        total += b - a
+    return {"per_day": total / span, "span": span, "skipped": skipped}
+
+
+def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
+    if len(points) < 2:
+        return None
+    end = points[-1][0]
+    pts = [p for p in points if p[0] >= end - timedelta(days=days)]
+    span = (pts[-1][0] - pts[0][0]).days if len(pts) >= 2 else 0
+    if span < MIN_PACE_DAYS:
+        return None
+    return {"per_day": (pts[-1][1] - pts[0][1]) / span, "span": span, "gained": pts[-1][1] - pts[0][1]}
+
+
+def reach_day(start: date, have: float, goal: float, per_day: float | None, kit: float | None = None,
+              raid_start: date | None = None) -> date | None | str:
+    """The first day the gold reaches `goal`, saving `per_day` (copper) and paying `kit` every raid Tuesday from
+    raid_start. Already there: start. "never" when it is not reached within HORIZON_DAYS; None when unknown."""
+    if have is None or per_day is None:
+        return None
+    if have >= goal:
+        return start
+    gold = have
+    for i in range(1, HORIZON_DAYS + 1):
+        d = start + timedelta(days=i)
+        gold += per_day
+        if kit and raid_start and d >= raid_start and d.weekday() == RAID_WEEKDAY:
+            gold -= kit
+        if gold >= goal:
+            return d
+    return "never"
+
+
+def _eta(v) -> str:
+    if v == "never":
+        return "not within 3 years"
+    return say(v) if isinstance(v, date) or v is None else str(v)
+
+
+def professions(inv: dict) -> list[dict]:
+    """Each synced character, highest level first: {level, profs: [(name, rank, max)]}. The highest is the main."""
+    out = []
+    for ch in ((inv or {}).get("chars") or {}).values():
+        if not isinstance(ch, dict):
+            continue
+        profs = ch.get("professions") or []
+        if isinstance(profs, dict):
+            profs = list(profs.values())
+        rows = [(str(p.get("name")), p.get("rank"), p.get("max")) for p in profs if isinstance(p, dict) and p.get("name")]
+        try:
+            lvl = int(ch.get("level"))
+        except (TypeError, ValueError):
+            lvl = None
+        out.append({"level": lvl, "profs": rows})
+    return sorted(out, key=lambda c: -(c["level"] or 0))
+
+
+# ------------------------------------------------------------------------------------------------- prices
+class Prices:
+    """Daily min_med of full market days, per house, read once."""
+
+    def __init__(self, store: Store, meta: dict[int, dict], as_of: date):
+        self.store, self.as_of = store, as_of
+        self.by_name: dict[str, list[int]] = {}
+        for i, m in (meta or {}).items():
+            if (m or {}).get("name") and not m.get("missing"):
+                self.by_name.setdefault(norm(m["name"]), []).append(int(i))
+        self._houses: dict[int, pd.DataFrame] = {}
+
+    def house(self, h: int) -> pd.DataFrame:
+        """{day x item} of min_med on full days up to as_of (empty when the house has none)."""
+        if h not in self._houses:
+            d = self.store.load_daily(h, months=3)
+            if d.empty:
+                self._houses[h] = pd.DataFrame()
+            else:
+                d = d[d["day"] <= self.as_of.isoformat()]
+                cov = d.groupby("day").agg(obs=("obs", "max"), hc=("hours_covered", "max"))
+                cov = cov["obs"].astype(float).clip(upper=cov["hc"].fillna(0).astype(float)).clip(upper=24)
+                full = set(cov[cov >= FULL_DAY_HOURS].index)
+                d = d[d["day"].isin(full)]
+                px = pd.to_numeric(d["min_med"], errors="coerce")
+                d = d.assign(px=px.where(px > 0), q=pd.to_numeric(d["qty_avg"], errors="coerce").fillna(0))
+                self._houses[h] = d
+        return self._houses[h]
+
+    def days(self, h: int) -> list[str]:
+        d = self.house(h)
+        return sorted(d["day"].unique()) if not d.empty else []
+
+    def item(self, h: int, name: str) -> int | None:
+        ids = self.by_name.get(norm(name)) or []
+        if not ids:
+            return None
+        d = self.house(h)
+        if not d.empty:
+            on = d[d["item"].isin(ids)].groupby("item")["q"].sum()
+            if len(on):
+                return int(on.idxmax())
+        return min(ids)
+
+    def price(self, h: int, name: str, day: str) -> float | None:
+        i, d = self.item(h, name), self.house(h)
+        if i is None or d.empty:
+            return None
+        r = d[(d["item"] == i) & (d["day"] == day)]["px"].dropna()
+        return float(r.iloc[0]) if len(r) else None
+
+    def span_median(self, h: int, name: str, end: str, n: int = TREND_SPAN_DAYS) -> float | None:
+        """Median price over the last n full days at or before `end` (each within n + 2 calendar days of it)."""
+        i, d = self.item(h, name), self.house(h)
+        if i is None or d.empty:
+            return None
+        lo = (date.fromisoformat(end) - timedelta(days=n + 2)).isoformat()
+        r = d[(d["item"] == i) & (d["day"] <= end) & (d["day"] > lo)].sort_values("day")["px"].dropna().tail(n)
+        return float(r.median()) if len(r) else None
+
+    def change(self, h: int, name: str, day: str, back: int = TREND_DAYS) -> float | None:
+        a = self.span_median(h, name, (date.fromisoformat(day) - timedelta(days=back)).isoformat())
+        b = self.span_median(h, name, day)
+        return math.log(b / a) if a and b else None
+
+
+def kit_cost(px: Prices, h: int, lines: list[dict], day: str) -> tuple[float | None, list[str]]:
+    """Sum of qty x price for lines on day; (None, missing names) when any line is unpriced."""
+    total, missing = 0.0, []
+    for ln in lines:
+        p = px.price(h, ln["name"], day)
+        if p is None:
+            missing.append(ln["name"])
+        else:
+            total += p * ln["qty"]
+    return (None if missing else total), missing
+
+
+# ------------------------------------------------------------------------------------------------- build
+def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as_of: date) -> dict:
+    """Everything the page says, as numbers (copper, dates) and short texts; None where an input is missing."""
+    primary = settings.primary_house
+    houses = [primary] + [h for h in settings.hourly_houses if h != primary]
+    r: dict[str, Any] = {"as_of": as_of, "house": primary}
+
+    # 1. goals ------------------------------------------------------------------------------------------------
+    gold = _points(store.read_json("state/gold_history.json", {}), as_of)
+    lvl = _points(store.read_json("state/level_history.json", {}), as_of)
+    r["gold"] = gold[-1][1] if gold else None
+    r["gold_day"] = gold[-1][0] if gold else None
+    r["pace"] = {w: saving_pace(gold, w) for w in PACE_WINDOWS}
+    r["level"] = int(lvl[-1][1]) if lvl else None
+    r["level_pace"] = {w: level_pace(lvl, w) for w in PACE_WINDOWS}
+    r["level_eta"] = {}
+    for w, p in r["level_pace"].items():
+        if r["level"] is not None and r["level"] >= LEVEL_CAP:
+            r["level_eta"][w] = lvl[-1][0]
+        elif p and p["per_day"] > 0 and r["level"] is not None:
+            r["level_eta"][w] = lvl[-1][0] + timedelta(days=math.ceil((LEVEL_CAP - r["level"]) / p["per_day"]))
+        else:
+            r["level_eta"][w] = None
+    inv = store.read_json("ledger/inventory.json", {}) or {}
+    r["chars"] = professions(inv)
+    r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
+    goals = {str(x.get("id")): x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)}
+    r["config_epic_gold"] = (goals.get(EPIC_GOAL_ID) or {}).get("gold")
+
+    # 2. raid kit ---------------------------------------------------------------------------------------------
+    lists = shopping.load(Path(config_dir) / "shopping.yaml")
+    kit = lists[0] if lists else None
+    r["kit_name"] = kit["name"] if kit else None
+    r["raid_start"] = kit["need_by"] if kit else RAID_START_FALLBACK
+    core = [ln for ln in (kit or {}).get("lines", []) if ln["group"] == "core" and ln["qty"] and not ln["need_by"]]
+    extra = [ln for ln in (kit or {}).get("lines", []) if ln["group"] == "extra" and ln["qty"] and not ln["need_by"]]
+    px = Prices(store, store.load_items_meta(), as_of)
+    days = px.days(primary)
+    day = days[-1] if days else None
+    r["price_day"] = day
+    r["kit_core"] = r["kit_extra"] = r["kit_median"] = None
+    r["kit_missing"], r["kit_range"], r["kit_median_days"] = [], None, 0
+    if day and core:
+        r["kit_core"], miss = kit_cost(px, primary, core, day)
+        r["kit_extra"], miss2 = kit_cost(px, primary, extra, day) if extra else (0.0, [])
+        r["kit_missing"] = miss + miss2
+        per_house = {}
+        for h in houses:
+            hd = px.days(h)
+            hday = day if day in hd else (hd[-1] if hd else None)
+            if hday:
+                v, _ = kit_cost(px, h, core, hday)
+                if v is not None:
+                    per_house[h] = v
+        if len(per_house) >= 2:
+            lo, hi = min(per_house, key=per_house.get), max(per_house, key=per_house.get)
+            r["kit_range"] = {"lo": per_house[lo], "lo_h": lo, "hi": per_house[hi], "hi_h": hi, "n": len(per_house)}
+        start = (date.fromisoformat(day) - timedelta(days=KIT_MEDIAN_DAYS - 1)).isoformat()
+        hist = [v for d in days if d >= start for v in [kit_cost(px, primary, core, d)[0]] if v is not None]
+        r["kit_median_days"] = len(hist)
+        if len(hist) >= KIT_MEDIAN_MIN_DAYS:
+            r["kit_median"] = float(pd.Series(hist).median())
+    full_kit = None if r["kit_core"] is None or r["kit_extra"] is None else r["kit_core"] + r["kit_extra"]
+    r["kit_full"] = full_kit
+
+    # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
+    p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
+    r["cases"] = [
+        {"name": "his 21-day pace", "per_day": p21},
+        {"name": "his 7-day pace", "per_day": p7},
+        {"name": "assumed at 60", "per_day": AT60_INCOME_G * C},
+    ]
+    start = r["gold_day"] or as_of
+    for cs in r["cases"]:
+        cs["no_raid"] = reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"])
+        cs["raid"] = (reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], full_kit, r["raid_start"])
+                      if full_kit is not None else None)
+    main = r["chars"][0] if r["chars"] else None
+    r["main_tailor"] = bool(main and any(n == "Tailoring" for n, _, _ in main["profs"]))
+    r["trigger"] = {w: (reach_day(start, r["gold"], TAILORING_TRIGGER_G * C, pv),
+                        reach_day(start, r["gold"], TAILORING_TRIGGER_G * C, pv, full_kit, r["raid_start"])
+                        if full_kit is not None else None)
+                    for w, pv in ((21, p21), (7, p7))}
+
+    # 3. profession signals -------------------------------------------------------------------------------------
+    r["moon"] = r["moon_trend"] = r["moon_then"] = None
+    if day:
+        m, f = px.price(primary, MOONCLOTH, day), px.price(primary, FELCLOTH, day)
+        if m is not None and f is not None:
+            r["moon"] = MOONCLOTH_CUT * m - FELCLOTH_PER_CD * f
+            r["moon_price"], r["felcloth_price"] = m, f
+        then = (date.fromisoformat(day) - timedelta(days=TREND_DAYS)).isoformat()
+        vals = []
+        for d in (then, day):
+            mm, ff = px.span_median(primary, MOONCLOTH, d), px.span_median(primary, FELCLOTH, d)
+            vals.append(None if mm is None or ff is None else MOONCLOTH_CUT * mm - FELCLOTH_PER_CD * ff)
+        if all(v is not None and v > 0 for v in vals):
+            r["moon_then"], r["moon_trend"] = vals[0], vals[1] / vals[0] - 1
+    r["enchant"] = {}
+    for grp, names in (("endgame", ENCHANT_ENDGAME), ("leveling", ENCHANT_LEVELING)):
+        ch = [c for c in (px.change(primary, n, day) for n in names) if c is not None] if day else []
+        r["enchant"][grp] = {"change": math.expm1(float(pd.Series(ch).median())) if len(ch) * 2 >= len(names) else None,
+                             "n": len(ch), "of": len(names)}
+
+    # 4. prediction cards ---------------------------------------------------------------------------------------
+    r["cards"], r["unfrozen"] = read_cards(Path(pred_dir), as_of)
+
+    # 5. calendar -----------------------------------------------------------------------------------------------
+    now = datetime(as_of.year, as_of.month, as_of.day, tzinfo=timezone.utc)
+    try:
+        cal = Calendar.load(Path(config_dir) / "calendar.yaml")
+        r["events"] = cal.upcoming(now, days=CALENDAR_DAYS, include_recurring=False)
+    except (OSError, KeyError, ValueError, TypeError, yaml.YAMLError):
+        r["events"] = None
+
+    r["callouts"] = callouts(r)
+    return r
+
+
+def read_cards(pdir: Path, as_of: date) -> tuple[list[dict], int]:
+    """Frozen cards (a `frozen:` block and a line in freeze.sha256), with their status; and the count of the rest."""
+    if not pdir.is_dir():
+        return [], 0
+    hashed = set()
+    fp = pdir / "freeze.sha256"
+    if fp.exists():
+        for ln in fp.read_text(encoding="utf-8").splitlines():
+            parts = ln.split()
+            if len(parts) >= 2:
+                hashed.add(parts[-1].lstrip("*"))
+    out, unfrozen = [], 0
+    for p in sorted(pdir.glob("P*.yaml")):
+        try:
+            c = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            unfrozen += 1
+            continue
+        if not isinstance(c, dict) or not c.get("frozen") or p.name not in hashed:
+            unfrozen += 1
+            continue
+        cid = str(c.get("id") or p.stem)
+        dec = re.sub(r"\s+", " ", str(c.get("decision") or "")).strip()
+        first = re.split(r"(?<=[.!?])\s", dec, maxsplit=1)[0]
+        if len(first) > DECISION_CHARS:
+            first = first[:DECISION_CHARS - 3].rsplit(" ", 1)[0] + "..."
+        sp = pdir / "scores" / f"{cid}.json"
+        score_on = _day(c.get("score_on"))
+        if sp.exists():
+            try:
+                s = json.loads(sp.read_text(encoding="utf-8"))
+                status = f"scored: {s.get('line') or s.get('verdict') or UNKNOWN}"
+            except (OSError, ValueError):
+                status = "scored: unreadable"
+        elif score_on and as_of >= score_on:
+            status = "due to score"
+        else:
+            status = "open"
+        out.append({"id": cid, "decision": first or UNKNOWN, "score_on": score_on, "status": status})
+    return out, unfrozen
+
+
+def callouts(r: dict) -> list[str]:
+    """At most MAX_CALLOUTS lines, only what changes a decision now, most important first."""
+    out = []
+    gold = r.get("gold")
+    if gold is not None and gold >= EPIC_MOUNT_HONORED_GOLD * C and (r.get("level") or 0) >= LEVEL_CAP:
+        out.append(f"Epic mount affordable: {g(gold)} saved (1,000g, 900g at Honored with Undercity).")
+    if r.get("level") is not None and r["level"] >= LEVEL_CAP:
+        out.append("Level 60 reached: decide the last 50 points of Enchanting and Tailoring.")
+    if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
+        out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
+                   "Drop Skinning for Tailoring once Enchanting is near 250.")
+    core, med = r.get("kit_core"), r.get("kit_median")
+    if core is not None and med and core <= (1 - KIT_CHEAP_DROP) * med:
+        out.append(f"Raid kit is {1 - core / med:.0%} under its 30-day median ({g(core)} vs {g(med)}): "
+                   "buy two weeks.")
+    moon = r.get("moon")
+    if moon is not None and moon < MOONCLOTH_FLOOR_G * C and not r.get("main_tailor"):
+        out.append(f"Mooncloth cooldown worth only {g(moon)} (floor {MOONCLOTH_FLOOR_G}g): "
+                   "rethink the Tailoring switch before dropping Skinning.")
+    return out[:MAX_CALLOUTS]
+
+
+# ------------------------------------------------------------------------------------------------- render
+def render(r: dict) -> str:
+    L: list[str] = []
+    a = L.append
+    a(f"# Coach, {say(r['as_of'])}")
+    a("")
+    a("## Calls")
+    for c in r["callouts"] or [NO_CALLS]:
+        a(f"- {c}")
+    a("")
+    a("## Goals")
+    gd = f" ({say_short(r['gold_day'])})" if r["gold_day"] else ""
+    paces = []
+    for w in PACE_WINDOWS:
+        p = r["pace"][w]
+        paces.append(f"{w} days {g(p['per_day']) + '/day' if p else UNKNOWN}"
+                     + (f" ({p['span']} days of data)" if p and p["span"] < w else ""))
+    a(f"- Gold: **{g(r['gold'])}**{gd}. Saving pace: {'; '.join(paces)}.")
+    skipped = [r["pace"][w]["skipped"] for w in PACE_WINDOWS if r["pace"][w] and r["pace"][w]["skipped"]]
+    if skipped:
+        a(f"  (A one-day drop of {g(-min(skipped))} counts as a purchase, not lost income.)")
+    lp = [f"{w} days {r['level_pace'][w]['per_day']:.2f}/day" if r["level_pace"][w] else f"{w} days {UNKNOWN}"
+          for w in PACE_WINDOWS]
+    eta = r["level_eta"]
+    a(f"- Level: **{r['level'] if r['level'] is not None else UNKNOWN}**. Pace {'; '.join(lp)}. "
+      f"60 by {say_short(eta.get(7))} (7-day pace) to {say_short(eta.get(21))} (21-day).")
+    if r["chars"]:
+        for i, ch in enumerate(r["chars"][:2]):
+            who = "Main" if i == 0 else "Alt"
+            ps = ", ".join(f"{n} {rk}/{mx}" for n, rk, mx in ch["profs"]) or UNKNOWN
+            a(f"- {who} (level {ch['level'] if ch['level'] is not None else UNKNOWN}): {ps}.")
+        a(f"  (synced {say_short(r['synced'])})")
+    else:
+        a(f"- Professions: {UNKNOWN} (no sync).")
+    cfg = r["config_epic_gold"]
+    flag = ("" if cfg == EPIC_MOUNT_GOLD else f" Config `{EPIC_GOAL_ID}` says {cfg}g: differs." if cfg is not None
+            else f" Config `{EPIC_GOAL_ID}`: {UNKNOWN}.")
+    kit = r["kit_full"]
+    a(f"- **Epic mount** ({EPIC_MOUNT_GOLD:,}g; {EPIC_MOUNT_HONORED_GOLD}g at Honored Undercity).{flag}")
+    a("")
+    a(f"| income | no raid | raid kit {g(kit, 0) if kit is not None else UNKNOWN}/week from "
+      f"{say_short(r['raid_start'])} |")
+    a("|---|---|---|")
+    for cs in r["cases"]:
+        rate = f"{g(cs['per_day'])}/day" if cs["per_day"] is not None else UNKNOWN
+        a(f"| {cs['name']} ({rate}) | {_eta(cs['no_raid'])} | {_eta(cs['raid'])} |")
+    a("")
+    if r["main_tailor"]:
+        a("- Tailoring trigger: Tailoring is already on the main.")
+    else:
+        t21, t7 = r["trigger"][21], r["trigger"][7]
+        a(f"- **Tailoring trigger ({TAILORING_TRIGGER_G}g)**: {_eta(t7[0])} at the 7-day pace "
+          f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
+    a("")
+    a(f"## Raid kit ({r['kit_name'] or UNKNOWN}), house {r['house']}, {r['price_day'] or UNKNOWN}")
+    core, ext = r["kit_core"], r["kit_extra"]
+    a(f"- Core **{g(core)}**, extras {g(ext)}, full kit {g(kit)}."
+      + (f" Not listed: {', '.join(r['kit_missing'])}." if r["kit_missing"] else ""))
+    kr = r["kit_range"]
+    a(f"- Core on {kr['n']} houses: {g(kr['lo'])} ({kr['lo_h']}) to {g(kr['hi'])} ({kr['hi_h']})." if kr
+      else f"- Core on the seven houses: {UNKNOWN}.")
+    med = r["kit_median"]
+    a(f"- 30-day median of the core: {g(med)}" + (f" (today {pct(core / med - 1)})." if med and core else
+                                                    f" ({r['kit_median_days']} priced days)."))
+    shares = []
+    for w in PACE_WINDOWS:
+        p = r["pace"][w]
+        if p and p["per_day"] > 0 and core is not None:
+            shares.append(f"{core / (7 * p['per_day']):.0%} core / "
+                          + (f"{kit / (7 * p['per_day']):.0%} full" if kit is not None else UNKNOWN)
+                          + f" at the {w}-day pace")
+    a(f"- Share of a week's income: {'; '.join(shares) if shares else UNKNOWN}.")
+    a("")
+    a("## Profession signals")
+    if r["moon"] is not None:
+        a(f"- Mooncloth cooldown: **{g(r['moon'])}** today (Mooncloth {g(r['moon_price'], 2)} less 5%, "
+          f"2 Felcloth {g(r['felcloth_price'], 2)} each); "
+          f"14 days ago {g(r['moon_then'])} ({pct(r['moon_trend'])}).")
+    else:
+        a(f"- Mooncloth cooldown: {UNKNOWN}.")
+    en = r["enchant"]
+    a(f"- Enchanting materials over 14 days: endgame {pct(en['endgame']['change'])} "
+      f"({en['endgame']['n']} of {en['endgame']['of']} goods), leveling {pct(en['leveling']['change'])} "
+      f"({en['leveling']['n']} of {en['leveling']['of']}).")
+    a("")
+    a("## Prediction cards")
+    if r["cards"]:
+        for c in r["cards"]:
+            a(f"- {c['id']} ({c['status']}, scores {say_short(c['score_on'])}): {c['decision']}")
+    else:
+        more = f" ({r['unfrozen']} not frozen)" if r["unfrozen"] else ""
+        a(f"- No frozen cards{more}.")
+    a("")
+    a(f"## Next {CALENDAR_DAYS} days")
+    if r["events"] is None:
+        a(f"- Calendar {UNKNOWN}.")
+    elif not r["events"]:
+        a("- Nothing on the calendar.")
+    for e in r["events"] or []:
+        name = e.name.split(" - ")[0]
+        end = f" to {say_short(e.end.date())}" if e.end else ""
+        a(f"- {say_short(e.start.date())}{end}: {name} ({e.confidence})")
+    a("")
+    a("_Prices: daily median of the hourly lowest listing on full market days. Paces from his synced gold and level._")
+    return "\n".join(L) + "\n"
+
+
+def main(out: str | None = None, as_of: str | None = None) -> int:
+    day = _day(as_of) if as_of else datetime.now(timezone.utc).date()
+    if day is None:
+        print(f"--as-of: not a date: {as_of}")
+        return 2
+    paths = Paths()
+    store = Store(paths.data, paths.cache)
+    r = build(store, Settings.load(paths), paths.config, paths.research / "predictions", day)
+    text = render(r)
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text(text, encoding="utf-8")
+        print(f"wrote {out} ({len(text.splitlines())} lines)")
+    else:
+        print(text, end="")
+    return 0

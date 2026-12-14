@@ -484,6 +484,12 @@ def cmd_predict(a) -> int:
         return 2
 
 
+def cmd_coach(a) -> int:
+    """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
+    from .coach import main as coach_main
+    return coach_main(a.out, a.as_of)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="wowgold", description="WoW Forever auction house intelligence")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -644,6 +650,11 @@ def main(argv: list[str] | None = None) -> int:
     pdsub.add_parser("score", help="score a frozen card once, after score_on").add_argument("id")
     pdsub.add_parser("summary", help="the record: verdicts, void rate, cluster t-interval")
     pd_.set_defaults(fn=cmd_predict)
+
+    co = sub.add_parser("coach", help="the coach page: long goals, raid kit, profession signals, big calls only")
+    co.add_argument("--out", help="write the markdown page here (default: print it)")
+    co.add_argument("--as-of", dest="as_of", help="read the data as of this day (YYYY-MM-DD; default today, UTC)")
+    co.set_defaults(fn=cmd_coach)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)
