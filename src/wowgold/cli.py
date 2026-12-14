@@ -445,7 +445,15 @@ def cmd_predict(a) -> int:
             for x in problems:
                 print(f"problem: {x}")
             if card.get("kind") == "play_call":
-                print(f"{card.get('id')}: a play call (not graded yet)")
+                ids = pr.resolve_goods(list(card.get("quantities") or {}), store.load_items_meta())
+                if not problems:
+                    base = pr.call_prices(store, {**card, "extend_days": 0}, ids,
+                                          {"base": pr._window(card["base_window"])})["prices"]["base"]
+                    for n in ids:
+                        v = base.get(n)
+                        print(f"base {card.get('column', 'min_med')} {n} on {card['house']}: "
+                              + (f"{v:.0f}c ({v / 10000:.2f}g)" if v else "short"))
+                print(f"{card.get('id')}: a play call, " + ("ok" if not problems else f"{len(problems)} problem(s)"))
                 return 1 if problems else 0
             t = card.get("target") or {}
             ids = pr.resolve_goods(t.get("goods") or [], store.load_items_meta())
@@ -471,6 +479,9 @@ def cmd_predict(a) -> int:
                 print(f"DATA INCIDENT: {x}")
             return 0
         s = pr.summary(pdir)
+        if a.line:
+            print(pr.status_line(s, now.date()))
+            return 0
         for r in s["rows"]:
             print(f"{r['id']}  lead {r['lead_days']} d  {r['line']}")
         ct = s["clusters"]
@@ -478,6 +489,11 @@ def cmd_predict(a) -> int:
         print(f"{s['cards']} scored, {s['void']} void; {ct['k']} clusters, 90% interval of the score against "
               f"no_change {ci}; coverage {s['coverage']} (expected 90% ranges {s['coverage_expected_90pct']})")
         print(f"record: {s['word']}")
+        c = s["calls"]
+        print(f"play calls: {c['scored']} scored, {c['void']} void; {c['value_g']:+.2f}g against the defaults, "
+              f"regret {c['regret_g']:.2f}g; {c['verdicts']}")
+        print(f"{s['frozen']} frozen; next score dates: "
+              + (", ".join(f"{r['score_on']} {r['id']}" for r in s["next"]) or "none"))
         return 0
     except pr.CardError as exc:
         print(f"refused: {exc}")
@@ -642,7 +658,8 @@ def main(argv: list[str] | None = None) -> int:
     pdsub.add_parser("check", help="validate a card; print its goods and base values").add_argument("card")
     pdsub.add_parser("freeze", help="freeze a card: base values, grader hash, sha256").add_argument("card")
     pdsub.add_parser("score", help="score a frozen card once, after score_on").add_argument("id")
-    pdsub.add_parser("summary", help="the record: verdicts, void rate, cluster t-interval")
+    pdsub.add_parser("summary", help="the record: verdicts, void rate, cluster t-interval, play calls' gold") \
+        .add_argument("--line", action="store_true", help="one plain line for docs/STATUS.md")
     pd_.set_defaults(fn=cmd_predict)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")

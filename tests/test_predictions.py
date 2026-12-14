@@ -143,21 +143,12 @@ def test_level_card_scores_on_log_copper_around_the_base():
 # ------------------------------------------------------------------ the card's schema
 def test_validate_names_each_problem():
     assert pr.validate(card()) == []
-    c = card(forecast={"q10": 0.2, "q50": 0.0, "q90": None}, decision="", baselines=["priors"],
+    c = card(forecast={"q10": 0.2, "q50": 0.0, "q90": None}, decision="", baselines=["analog"],
              target_window=["2026-12-12", "2026-12-14"])
     p = " | ".join(pr.validate(c))
-    for want in ("decision: required", "forecast:", "priors is not implemented yet", "no_change is required",
+    for want in ("decision: required", "forecast:", "analog is not implemented yet", "no_change is required",
                  "windows:", "freeze_deadline: inside the target window"):
         assert want in p
-
-
-def test_play_call_is_recognised_and_not_scored(tmp_path):
-    c = {"id": "C2027-01-kit", "kind": "play_call", "call": "buy early"}
-    assert pr.validate(c) == []
-    pdir = tmp_path / "pred"
-    write(pdir, c)
-    with pytest.raises(pr.CardError, match="not implemented yet"):
-        pr.score("C2027-01-kit", pdir, make_store(tmp_path / "ds", DAYS[:3]), _utc("2027-02-01T12:00"))
 
 
 # ------------------------------------------------------------------ the control, against server_lifecycle
@@ -270,3 +261,132 @@ def test_overlapping_windows_on_shared_goods_are_one_cluster():
     assert pr.clusters([a, b]) == [pytest.approx(-0.3)]
     c = _scored(3, 0.1, ["2027-03-08", "2027-03-09"])
     assert len(pr.clusters([a, c])) == 2
+
+
+# ------------------------------------------------------------------ baselines fixed at freeze: priors, auto spread
+def write_config(root: Path, drift: float) -> Path:
+    """A config with one tag drift (Mooncloth's), no events."""
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "priors.yaml").write_text(yaml.safe_dump({"lifecycle_drift_per_week": {"cloth_test": drift}}),
+                                      encoding="utf-8")
+    (root / "calendar.yaml").write_text("events: []\n", encoding="utf-8")
+    (root / "universe.yaml").write_text(yaml.safe_dump({"groups": [{"id": "g", "items": ["Mooncloth | cloth_test"]}]}),
+                                        encoding="utf-8")
+    (root / "settings.yaml").write_text("forecast: {recurring_events: false}\n", encoding="utf-8")
+    return root
+
+
+def test_priors_baseline_is_frozen_and_never_recomputed(tmp_path):
+    store = make_store(tmp_path / "ds", DAYS, lift=lambda d, i: 0.2 * (d >= "2027-01-01" and i in GOODS))
+    pdir = tmp_path / "pred"
+    path = write(pdir, card(baselines=["no_change", "priors"], forecast={"q10": 0.0, "q50": 0.15, "q90": 0.3}))
+    cfg = write_config(tmp_path / "config", -0.05)
+    fz = pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."), config=cfg)
+    # base midpoint Dec 12 22:00, target midpoint Jan 12 22:00: 31 days of -5% a week; no events, so +-spread
+    d = -0.05 * 31 / 7
+    assert fz["priors"]["Mooncloth"] == pytest.approx([d - 0.3, d, d + 0.3], abs=1e-6)
+    assert fz["priors"]["Felcloth"] == pytest.approx([-0.3, 0.0, 0.3])
+    assert fz["priors_detail"]["goods"]["Mooncloth"]["tags"] == ["cloth_test", "curated"]
+    write_config(tmp_path / "config", -0.5)                 # the assumptions change after the freeze
+    res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+    y = res["per_good"]["Mooncloth"]["y"]
+    assert res["per_good"]["Mooncloth"]["wis_priors"] == pytest.approx(wis(d - 0.3, d, d + 0.3, y), abs=1e-6)
+    assert res["scores"]["priors"] < 0 and "priors" in res["line"]
+
+
+def test_priors_baseline_needs_a_spread():
+    assert "baseline_spread: required" in " ".join(pr.validate(card(baselines=["no_change", "priors"],
+                                                                     baseline_spread=None)))
+    assert pr.validate(card(baselines=["no_change", "priors"], baseline_spread="auto")) == []
+
+
+def test_reference_spread_scales_a_short_archive_by_sqrt_horizon(tmp_path):
+    store = make_store(tmp_path / "ds", DAYS, lift=lambda d, i: 0.02 * int(d[-2:]) * (i in GOODS))
+    # Dec 8-13: 6 days x 3 goods x 2 houses; lag k gives 6 x (6 - k) pairs, so 20 pairs reach lag 2 and no further
+    r = pr.reference_spread(store, GOODS, [114, 111], 28, until="2026-12-13")
+    assert (r["h_days"], r["pairs"], r["scale"]) == (2, 24, round(math.sqrt(14), 4))
+    assert 0.02 < r["q10_h"] < r["q90_h"] < 0.06           # the planted +0.04 every two days, and the noise
+    assert r["half_width"] == pytest.approx((r["q90_h"] - r["q10_h"]) / 2 * math.sqrt(14), abs=1e-6)
+    r2 = pr.reference_spread(store, GOODS, [114, 111], 2, until="2026-12-13")
+    assert r2["scale"] == 1.0 and r2["half_width"] == pytest.approx((r["q90_h"] - r["q10_h"]) / 2, abs=1e-6)
+    with pytest.raises(pr.CardError, match="day pairs"):
+        pr.reference_spread(store, [14342], [114], 28, until="2026-12-13")
+
+
+def test_auto_spread_is_resolved_at_freeze(tmp_path):
+    store = make_store(tmp_path / "ds", DAYS)
+    pdir = tmp_path / "pred"
+    path = write(pdir, card(baseline_spread="auto"))
+    fz = pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    assert fz["baseline_spread"] == fz["baseline_spread_ref"]["half_width"] > 0
+    assert fz["baseline_spread_ref"]["until"] == "2026-12-13"
+    res = pr.score("P2026-12-test", pdir, store, _utc("2027-01-18T12:00"))
+    assert "no_change_spread" in res["scores"]
+
+
+# ------------------------------------------------------------------ play calls
+def call(**over):
+    c = {"id": "C2027-01-cloth", "kind": "play_call", "stated": "2026-12-14", "freeze_deadline": "2026-12-20T10:00Z",
+         "call": "buy the cloth Jan 8-10", "default": "buy it the week of the raid, Jan 14-16 (his habit)",
+         "reasoning": "the raid week lifts cloth", "decision_date": "2027-01-08", "house": 114, "column": "min_med",
+         "valid_day": {"hours_min": 18, "item_obs_min": 12}, "min_valid_days": 2,
+         "base_window": ["2026-12-11", "2026-12-13"], "call_window": ["2027-01-08", "2027-01-10"],
+         "default_window": ["2027-01-14", "2027-01-16"], "alternatives": {"mid": ["2027-01-11", "2027-01-13"]},
+         "quantities": {"Mooncloth": 30, "Felcloth": 20}, "value_rule": "buy_timing",
+         "ex_ante": {"q10": 5, "q50": 10, "q90": 20}, "score_on": "2027-01-18"}
+    c.update(over)
+    return c
+
+
+def test_play_call_value_and_regret_hand_worked():
+    prices = {"call": {"Mooncloth": 400000, "Felcloth": 20000}, "default": {"Mooncloth": 500000, "Felcloth": 25000},
+              "mid": {"Mooncloth": 350000, "Felcloth": 22000}}
+    c = call(quantities={"Mooncloth": 2, "Felcloth": 10}, ex_ante={"q10": 5, "q50": 15, "q90": 30})
+    # buy: call -100g, default -125g, mid -92g -> +25g against the default; mid was 8g better
+    r = pr.grade_call(c, prices)
+    assert (r["value_g"], r["regret_g"], r["best"], r["verdict"]) == (25.0, 8.0, "mid", "GOOD")
+    assert r["wis_g"] == pytest.approx(10 / 3 + 25 / 15, abs=1e-4) and r["ex_ante_coverage"] == "inside"
+    # sell: 0.95 x (100 - 125) = -23.75g; the default was best
+    s = pr.grade_call({**c, "value_rule": "sell_timing"}, prices)
+    assert (s["value_g"], s["regret_g"], s["best"], s["verdict"]) == (-23.75, 23.75, "default", "BAD")
+    assert s["wis_g"] == pytest.approx(38.75 / 3 + (25 + 10 * 28.75) / 15, abs=1e-4)
+    assert pr.grade_call(c, {**prices, "call": {"Mooncloth": 400000}})["verdict"] == "VOID"
+    assert pr.grade_call(c, {**prices, "mid": {}})["regret_g"] == 0.0            # a short alternative drops out
+    assert pr.call_verdict(0.9) == "NEUTRAL"
+
+
+def test_play_call_validation():
+    assert pr.validate(call()) == []
+    p = " | ".join(pr.validate(call(value_rule="hold", ex_ante={"q10": 1, "q50": 5, "q90": 9},
+                                    call_window=["2027-01-07", "2027-01-09"], followed="yes", house=None)))
+    for want in ("value_rule:", "ex_ante.q50: under 10g", "every window's first day", "followed: unknown", "house:"):
+        assert want in p
+
+
+def test_play_call_freeze_score_once_and_summary(tmp_path, capsys):
+    store = make_store(tmp_path / "ds", DAYS, lift=lambda d, i: 0.2 * (d >= "2027-01-14" and i in GOODS))
+    pdir = tmp_path / "pred"
+    path = write(pdir, call())
+    fz = pr.freeze(path, pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    assert set(fz["base"]) == {"Mooncloth", "Felcloth"} and fz["ids"]["Felcloth"] == 14256
+    pr.freeze(write(pdir, card()), pdir, store, _utc("2026-12-14T12:00"), Path("."))
+    with pytest.raises(pr.CardError, match="not before"):
+        pr.score("C2027-01-cloth", pdir, store, _utc("2027-01-17T12:00"))
+    res = pr.score("C2027-01-cloth", pdir, store, _utc("2027-01-18T12:00"))
+    # 30 x 0.815g + 20 x 0.87g = 41.85g of cloth, 22% dearer in the default window
+    assert res["value_g"] == pytest.approx(41.85 * (math.exp(0.2) - 1), rel=0.03)
+    assert res["verdict"] == "GOOD" and res["regret_g"] < 0.5 and res["followed"] == "unknown"
+    assert "score C2027-01-cloth (play call): GOOD" in (pdir / "LOG.md").read_text(encoding="utf-8")
+    with pytest.raises(pr.CardError, match="scored once"):
+        pr.score("C2027-01-cloth", pdir, store, _utc("2027-01-19T12:00"))
+    s = pr.summary(pdir)
+    assert (s["frozen"], s["scored"], s["cards"]) == (2, 1, 0)
+    assert s["calls"]["value_g"] == round(res["value_g"], 2) and s["calls"]["verdicts"]["GOOD"] == 1
+    assert s["next"] == [{"id": "P2026-12-test", "score_on": "2027-01-18"}]
+    line = pr.status_line(s, pr.date(2026, 12, 14))
+    assert line == (f"Predictions: 2 frozen, 1 scored; play calls {s['calls']['value_g']:+.2f}g against his defaults "
+                    "over 1; next scored Jan 18, 2027")
+    assert pr.status_line(s, pr.date(2027, 1, 2)).endswith("next scored Jan 18")
+    from wowgold.cli import main
+    assert main(["predict", "--dir", str(pdir), "summary", "--line"]) == 0
+    assert capsys.readouterr().out.startswith("Predictions: 2 frozen, 1 scored")

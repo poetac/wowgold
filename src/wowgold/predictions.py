@@ -22,8 +22,14 @@ How a window's value is read, per good and house:
 
 Scoring: WIS on the log scale (backtest.wis, one formula with the backtest's CRPS); the card's score against a
 baseline = median over goods of log(WIS_card / WIS_baseline). Baselines: `no_change` (centre = no change, the card's
-own spread) and `no_change_spread` (centre = no change, +-frozen.baseline_spread). Verdict against no_change: BEAT
-(< -0.05), TIE, LOST (> +0.05), or VOID (reason). Play calls (`kind: play_call`) are recognised but not graded yet.
+own spread), `no_change_spread` (centre = no change, +-frozen.baseline_spread; `baseline_spread: auto` is resolved at
+freeze by `reference_spread`) and `priors` (what config/priors.yaml and calendar.yaml imply, computed once at freeze
+by `priors_quantiles` and never at score time). Verdict against no_change: BEAT (< -0.05), TIE, LOST (> +0.05), or
+VOID (reason).
+
+Play calls (`kind: play_call`, scoring.md section 4): advice with an action, a default and named windows, priced on
+the same daily rows of one house (`call_prices`), scored in gold by `grade_call`: the counterfactual value against the
+default, the regret against the best window in hindsight, and the WIS of the call's ex-ante value forecast.
 """
 
 from __future__ import annotations
@@ -46,8 +52,12 @@ from .store import DAILY_COLUMNS, Store
 from .universe import norm
 
 GRADER = Path(__file__).resolve()
-BASELINES = ("no_change", "no_change_spread")
-NOT_YET = ("priors", "analog")
+BASELINES = ("no_change", "no_change_spread", "priors")
+NOT_YET = ("analog",)
+CALL_RULES = ("buy_timing", "sell_timing")
+SELL_CUT = 0.05        # the auction house's cut on a sale
+CALL_MARGIN_G = 1.0    # GOOD above +1g against the default, BAD below -1g
+CALL_MIN_G = 10.0      # only calls whose ex-ante median is 10g or more are issued (scoring.md section 4)
 MARGIN = 0.05          # BEAT below -MARGIN, LOST above +MARGIN (log WIS ratio)
 MIN_CLUSTERS = 16      # no record verdict but NOT YET before this many independent windows
 CONTROL_MIN_LISTED, CONTROL_MIN_DAYS = 20, 2
@@ -98,7 +108,7 @@ def validate(card: dict) -> list[str]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", str(card.get("id") or "")):
         p.append("id: missing, or not letters, digits, '-', '_' and '.'")
     if card.get("kind", "prediction") == "play_call":
-        return p
+        return p + validate_call(card)
     if card.get("kind", "prediction") != "prediction":
         return p + [f"kind: {card.get('kind')!r} is neither prediction nor play_call"]
     for k in ("question", "reasoning", "decision"):
@@ -172,10 +182,81 @@ def validate(card: dict) -> list[str]:
             p.append(f"baselines: unknown {name!r}")
     if "no_change" not in bl:
         p.append("baselines: no_change is required (the verdict is read against it)")
-    if "no_change_spread" in bl:
+    if "no_change_spread" in bl or "priors" in bl:
         s = card.get("baseline_spread", (card.get("frozen") or {}).get("baseline_spread"))
-        if not isinstance(s, (int, float)) or s <= 0:
-            p.append("baseline_spread: required by no_change_spread (half-width on the log scale, > 0)")
+        if s != "auto" and (not isinstance(s, (int, float)) or s <= 0):
+            p.append("baseline_spread: required by no_change_spread and priors (half-width on the log scale, > 0, "
+                     "or auto)")
+    return p
+
+
+def _window(v) -> tuple[str, str]:
+    a, b = (_day(x) for x in v)
+    if a > b:
+        raise ValueError("window ends before it starts")
+    return a, b
+
+
+def call_windows(card: dict) -> dict[str, tuple[str, str]]:
+    """A play call's windows by name: call, default, then the alternatives."""
+    alts = card.get("alternatives") or {}
+    return {"call": _window(card["call_window"]), "default": _window(card["default_window"]),
+            **{str(k): _window(v) for k, v in alts.items()}}
+
+
+def validate_call(card: dict) -> list[str]:
+    """A play call's problems (scoring.md section 4): the same dates and freeze rules as a card, one house."""
+    p: list[str] = []
+    for k in ("call", "default", "reasoning"):
+        if not str(card.get(k) or "").strip():
+            p.append(f"{k}: required")
+    if card.get("value_rule") not in CALL_RULES:
+        p.append(f"value_rule: one of {', '.join(CALL_RULES)}")
+    q = card.get("quantities")
+    if not isinstance(q, dict) or not q or not all(isinstance(v, (int, float)) and v > 0 for v in q.values()):
+        p.append("quantities: {item: quantity above 0}")
+    if not isinstance(card.get("house"), int):
+        p.append("house: one house id")
+    if card.get("column", "min_med") not in PRICE_COLUMNS:
+        p.append(f"column: one of {', '.join(PRICE_COLUMNS)}")
+    vd = card.get("valid_day") or {}
+    if not all(isinstance(vd.get(k), (int, float)) for k in ("hours_min", "item_obs_min")):
+        p.append("valid_day: hours_min and item_obs_min, numbers")
+    if not isinstance(card.get("min_valid_days"), int) or card["min_valid_days"] < 1:
+        p.append("min_valid_days: a whole number >= 1 (every window)")
+    if not isinstance(card.get("extend_days", 0), int) or card.get("extend_days", 0) < 0:
+        p.append("extend_days: a whole number >= 0")
+    if card.get("alternatives") is not None and not isinstance(card.get("alternatives"), dict):
+        p.append("alternatives: {name: [first day, last day]}")
+    e = card.get("ex_ante") or {}
+    x = [e.get(k) for k in ("q10", "q50", "q90")]
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in x):
+        p.append("ex_ante: q10, q50 and q90 in gold, numbers")
+    elif not (x[0] <= x[1] <= x[2] and x[0] < x[2]):
+        p.append("ex_ante: q10 <= q50 <= q90 and q10 < q90")
+    elif x[1] < CALL_MIN_G:
+        p.append(f"ex_ante.q50: under {CALL_MIN_G:g}g: a plan line, not a call")
+    try:
+        _day(card.get("stated"))
+        dl = _when(card.get("freeze_deadline"))
+        score_on, decided = _day(card.get("score_on")), _day(card.get("decision_date"))
+        b0, b1 = _window(card.get("base_window"))
+        wins = call_windows(card)
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return p + ["stated, freeze_deadline, score_on, decision_date: dates; base_window, call_window, "
+                    "default_window (and each alternative): [first day, last day]"]
+    first = min(w[0] for w in wins.values())
+    last = _plus(max(w[1] for w in wins.values()), int(card.get("extend_days", 0) or 0))
+    if not b1 < decided <= first:
+        p.append("dates: base window < decision_date <= every window's first day")
+    if dl < day_start(_plus(b1, 1)):
+        p.append("freeze_deadline: before the base window closes")
+    if dl > day_start(decided):
+        p.append("freeze_deadline: after the decision date")
+    if score_on <= last:
+        p.append("score_on: must come after every window and its extension close")
+    if card.get("followed", "unknown") != "unknown":
+        p.append("followed: unknown (the grader does not read the addon log yet)")
     return p
 
 
@@ -316,7 +397,8 @@ def grade(card: dict, ys: dict[str, float], centres: dict[str, float] | None = N
     if not scored or 2 * len(scored) < len(goods):
         reason = f"{len(scored)} of {len(goods)} goods scored"
         return {**res, "verdict": "VOID", "reason": reason, "coverage": None, "line": f"VOID ({reason})"}
-    spread = (card.get("frozen") or {}).get("baseline_spread", card.get("baseline_spread"))
+    fz = card.get("frozen") or {}
+    spread = fz.get("baseline_spread", card.get("baseline_spread"))
     per, ratios = {}, {b: [] for b in card["baselines"] if b in BASELINES}
     for g in scored:
         y, c = ys[g], centres[g]
@@ -325,7 +407,12 @@ def grade(card: dict, ys: dict[str, float], centres: dict[str, float] | None = N
         for b in ratios:
             m = c if t["measure"] == "level" else 0.0
             shift = m - q[1]           # 0 when the card's median is no change, so the two WIS are equal exactly
-            bq = tuple(x + shift for x in q) if b == "no_change" else (m - spread, m, m + spread)
+            if b == "no_change":
+                bq = tuple(x + shift for x in q)
+            elif b == "priors":        # the log changes frozen at freeze, around the base (never recomputed here)
+                bq = tuple(m + float(x) for x in fz["priors"][g])
+            else:
+                bq = (m - spread, m, m + spread)
             wb = float(wis(*bq, y))
             row[f"wis_{b}"] = round(wb, 6)
             ratios[b].append(math.log(w / wb))   # both > 0: q10 < q90 gives every WIS a width term
@@ -404,6 +491,94 @@ def record(scores: list[dict]) -> dict:
             "clusters": ct, "word": word}
 
 
+# ------------------------------------------------------------------ the baselines' numbers, fixed at freeze
+def reference_spread(store: Store, items, houses, horizon_days: float, column: str = "min_med",
+                     hours_min: float = 18, item_obs_min: float = 0, until: str | None = None,
+                     min_pairs: int = 20) -> dict:
+    """The reference class's honest width: the symmetric 10/90 half-width, (q90 - q10) / 2, of the log changes of
+    these goods over `horizon_days` market days in the archive (daily rows of valid days, every house and good pooled,
+    days up to `until`). While the archive is too short for that horizon (fewer than `min_pairs` day pairs), the
+    longest shorter horizon h that has them is used and the width is scaled by sqrt(horizon / h), the random walk's
+    growth: an assumption, stated in the result (`h_days`, `scale`). Day-to-day changes of daily medians are a little
+    noisier than a card's window medians, so the width leans wide."""
+    series = []
+    for h in houses:
+        d = valid_house_days(store.load_daily(int(h)), hours_min, column)
+        d = d[d["item"].isin([int(i) for i in items]) & (d["obs"] >= item_obs_min)]
+        if until:
+            d = d[d["day"] <= until]
+        for _, g in d.groupby("item"):
+            series.append(pd.Series(np.log(pd.to_numeric(g[column]).to_numpy(float)),
+                                    index=pd.to_datetime(g["day"])).sort_index())
+
+    def changes(k: int) -> np.ndarray:
+        out = [(x.set_axis(x.index - pd.Timedelta(days=k)) - x).dropna().to_numpy() for x in series]
+        return np.concatenate(out) if out else np.array([])
+    horizon = max(1, int(round(horizon_days)))
+    for k in range(horizon, 0, -1):
+        ch = changes(k)
+        if len(ch) >= min_pairs:
+            break
+    else:
+        raise CardError(f"reference spread: fewer than {min_pairs} day pairs of these goods at any horizon")
+    q10, q90 = (float(x) for x in np.quantile(ch, [0.1, 0.9]))
+    scale = math.sqrt(horizon_days / k)
+    return {"half_width": round((q90 - q10) / 2 * scale, 6), "h_days": k, "scale": round(scale, 4),
+            "pairs": int(len(ch)), "q10_h": round(q10, 6), "q90_h": round(q90, 6), "until": until}
+
+
+def _mid(window) -> datetime:
+    a, b = (_day(x) for x in window)
+    return day_start(a) + (day_start(_plus(b, 1)) - day_start(a)) / 2
+
+
+def priors_quantiles(card: dict, ids: dict[str, int], meta: dict[int, dict], config: Path, spread: float) -> dict:
+    """What the project's own assumptions imply for each good, from the base window's midpoint to the target's: the
+    tag drift of config/priors.yaml (`Priors.weekly_drift`, clamped as the forecast clamps it, early/late switching
+    by the weeks since launch, summed day by day) plus the change of the event effect (`item_effect`) between the two
+    midpoints, with the events forecast_items would see at each (60 days back, 30 ahead; recurring ones only with
+    settings forecast.recurring_events and a prior for their type). The market's own drift is measured, not assumed,
+    and is left out. The band: +-sqrt(spread^2 + (1.2816 x band_scale x sd)^2), where spread is the card's frozen
+    baseline_spread and sd the forecast's uncertainty of the event effect's change (`effect_change_sd`); the
+    forecast's other band terms need an item's live volatility and are replaced by the spread.
+    Returns {"priors": {good: [q10, q50, q90]} (log changes), "detail": {...}}; computed once at freeze."""
+    from .calendar import Calendar
+    from .config import load_yaml
+    from .forecast import BAND_SCALE, DAY, Priors, effect_change_sd, event_types_of, item_effect
+    from .pipeline import LAUNCH
+    from .universe import Universe
+    config = Path(config)
+    priors, cal = Priors.load(config / "priors.yaml"), Calendar.load(config / "calendar.yaml")
+    universe = Universe.load(config / "universe.yaml")
+    universe.resolve(meta, prefer=ids.values())
+    recurring = bool(((load_yaml(config / "settings.yaml", {}) or {}).get("forecast") or {}).get("recurring_events"))
+    t = card["target"]
+    t0, t1 = _mid(t["base_window"]), _mid(t["target_window"])
+
+    def events(a: datetime, b: datetime):
+        return [e for e in cal.occurrences(a - timedelta(days=60), b + timedelta(days=30), include_recurring=recurring)
+                if not e.recurring or any(priors.tag_profiles(x) for x in event_types_of(e))]
+    out, detail = {}, {"from": t0.isoformat(), "to": t1.isoformat(), "spread": spread, "band_scale": BAND_SCALE,
+                       "priors_sha256": sha256(config / "priors.yaml"),
+                       "calendar_sha256": sha256(config / "calendar.yaml"), "goods": {}}
+    for name, i in ids.items():
+        tags = universe.tags_for(int(i), meta)
+        drift, x = 0.0, t0
+        while x < t1:
+            step = min(t1, x + timedelta(days=1))
+            weeks = max(0.0, (x - LAUNCH).total_seconds() / (7 * DAY))
+            drift += priors.weekly_drift(tags, weeks) * (step - x).total_seconds() / (7 * DAY)
+            x = step
+        e0, e1 = item_effect(tags, events(t0, t0), priors, t0)[0], item_effect(tags, events(t1, t1), priors, t1)[0]
+        sd = effect_change_sd(tags, events(t0, t1), priors, t0, t1)
+        half = math.sqrt(spread ** 2 + (1.2816 * BAND_SCALE * sd) ** 2)
+        mu = drift + e1 - e0
+        out[name] = [round(mu - half, 6), round(mu, 6), round(mu + half, 6)]
+        detail["goods"][name] = {"tags": sorted(tags), "drift": round(drift, 6), "event": round(e1 - e0, 6),
+                                 "event_sd": round(sd, 6)}
+    return {"priors": out, "detail": detail}
+
+
 # ------------------------------------------------------------------ freeze, score, summary (the CLI's work)
 def sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -422,23 +597,35 @@ def _log(pdir: Path, line: str, now: datetime) -> None:
         fh.write(f"- {now.date().isoformat()} {line}\n")
 
 
-def freeze(path: Path, pdir: Path, store: Store, now: datetime, repo: Path) -> dict:
-    """Write the card's `frozen:` block (ids, base values, grader hash, commit) and append its sha256. Refuses a card
-    already frozen, one whose base window is still open or whose freeze deadline has passed."""
-    path, pdir = Path(path).resolve(), Path(pdir).resolve()
-    card = check_card(load_card(path))
-    if card.get("kind") == "play_call":
-        raise CardError("play calls are not implemented yet")
+def _freeze_checks(path: Path, pdir: Path, card: dict, base_window, now: datetime) -> None:
     if path.parent != pdir or path.name != f"{card['id']}.yaml":
         raise CardError(f"a card is frozen as {pdir}/{card['id']}.yaml")
     if (card.get("frozen") or {}).get("base"):
         raise CardError("already frozen: a card is frozen once (a correction is a new card)")
-    t = card["target"]
-    b1 = _day(t["base_window"][1])
+    b1 = _day(base_window[1])
     if now < day_start(_plus(b1, 1)):
         raise CardError(f"the base window is still open (it closes {day_start(_plus(b1, 1)).isoformat()})")
     if now >= _when(card["freeze_deadline"]):
         raise CardError(f"the freeze deadline {card['freeze_deadline']} has passed: the card is void")
+
+
+def _write_frozen(path: Path, pdir: Path, fz: dict) -> None:
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write("\n" + yaml.safe_dump({"frozen": fz}, sort_keys=False, allow_unicode=True))
+    with (pdir / "freeze.sha256").open("a", encoding="utf-8") as fh:
+        fh.write(f"{sha256(path)}  {path.name}\n")
+
+
+def freeze(path: Path, pdir: Path, store: Store, now: datetime, repo: Path, config: Path | None = None) -> dict:
+    """Write the card's `frozen:` block (ids, base values, grader hash, commit; the resolved baseline_spread and the
+    priors baseline's quantiles when the card asks for them, from `config`, default repo/config) and append its
+    sha256. Refuses a card already frozen, one whose base window is still open or whose freeze deadline has passed."""
+    path, pdir = Path(path).resolve(), Path(pdir).resolve()
+    card = check_card(load_card(path))
+    if card.get("kind") == "play_call":
+        return freeze_call(path, pdir, card, store, now, repo)
+    t = card["target"]
+    _freeze_checks(path, pdir, card, t["base_window"], now)
     lead = (day_start(_day(t["target_window"][0])) - now).total_seconds() / 86400
     if lead < card["horizon_days"] / 2:
         raise CardError(f"lead {lead:.1f} days is under half the horizon ({card['horizon_days']} days)")
@@ -447,13 +634,17 @@ def freeze(path: Path, pdir: Path, store: Store, now: datetime, repo: Path) -> d
     fz = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": _commit(repo), "grader_sha256": sha256(GRADER),
           "lead_days": round(lead, 2), "ids": ids,
           "base": {n: {int(h): hv["base"][h][i] for h in hv["base"] if i in hv["base"][h]} for n, i in ids.items()}}
-    if card.get("baseline_spread") is not None:
+    if card.get("baseline_spread") == "auto":
+        ref = reference_spread(store, ids.values(), t["houses"], card["horizon_days"], t["column"],
+                               t["valid_day"]["hours_min"], t["valid_day"]["item_obs_min"], _day(t["base_window"][1]))
+        fz["baseline_spread"], fz["baseline_spread_ref"] = ref["half_width"], ref
+    elif card.get("baseline_spread") is not None:
         fz["baseline_spread"] = float(card["baseline_spread"])
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write("\n" + yaml.safe_dump({"frozen": fz}, sort_keys=False, allow_unicode=True))
-    digest = sha256(path)
-    with (pdir / "freeze.sha256").open("a", encoding="utf-8") as fh:
-        fh.write(f"{digest}  {path.name}\n")
+    if "priors" in card["baselines"]:
+        pq = priors_quantiles(card, ids, store.load_items_meta(), Path(config or Path(repo) / "config"),
+                              fz["baseline_spread"])
+        fz["priors"], fz["priors_detail"] = pq["priors"], pq["detail"]
+    _write_frozen(path, pdir, fz)
     _log(pdir, f"freeze {card['id']}: lead {lead:.0f} days, base {json.dumps(fz['base'])}", now)
     return fz
 
@@ -466,10 +657,7 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     path, out = pdir / f"{card_id}.yaml", pdir / "scores" / f"{card_id}.json"
     if out.exists():
         raise CardError(f"{out} exists: a card is scored once")
-    card = load_card(path)
-    if card.get("kind") == "play_call":
-        raise CardError("play calls are not implemented yet: nothing scored")
-    check_card(card)
+    card = check_card(load_card(path))
     fz = card.get("frozen") or {}
     if not fz.get("base"):
         raise CardError("not frozen: run `wowgold predict freeze` first")
@@ -479,6 +667,8 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
         raise CardError(f"{path.name} does not match freeze.sha256: the card was edited after its freeze")
     if now.date().isoformat() < _day(card["score_on"]):
         raise CardError(f"not before {card['score_on']}")
+    if card.get("kind") == "play_call":
+        return score_call(card, pdir, out, store, now)
     t = card["target"]
     end = _plus(_day(t["target_window"][1]), int(t.get("extend_days", 0) or 0))
     if now < day_start(_plus(end, 1)):
@@ -507,8 +697,137 @@ def score(card_id: str, pdir: Path, store: Store, now: datetime) -> dict:
     return res
 
 
+# ------------------------------------------------------------------ play calls
+def call_prices(store: Store, card: dict, ids: dict[str, int], windows: dict[str, tuple[str, str]]) -> dict:
+    """Each window's price per good on the call's house: the median of `column` over valid days (as a card's
+    window), a short window extended once by `extend_days`. {"prices": {window: {good: copper}}, "extended": [...]}."""
+    col, vd = card.get("column", "min_med"), card["valid_day"]
+    d = valid_house_days(store.load_daily(int(card["house"])), vd["hours_min"], col)
+    out: dict = {"prices": {}, "extended": []}
+    for w, (a, b) in windows.items():
+        v = window_value(d, ids.values(), span(a, b), col, vd["item_obs_min"], card["min_valid_days"])
+        more = int(card.get("extend_days", 0) or 0)
+        if more and len(v) < len(ids):
+            longer = window_value(d, ids.values(), span(a, _plus(b, more)), col, vd["item_obs_min"],
+                                  card["min_valid_days"])
+            for i in set(longer) - set(v):
+                v[i] = longer[i]
+                out["extended"].append(f"{w}: {i}")
+        out["prices"][w] = {n: v[i] for n, i in ids.items() if i in v}
+    return out
+
+
+def call_verdict(value_g: float) -> str:
+    return "GOOD" if value_g > CALL_MARGIN_G else "BAD" if value_g < -CALL_MARGIN_G else "NEUTRAL"
+
+
+def grade_call(card: dict, prices: dict[str, dict[str, float]]) -> dict:
+    """Score a play call from its windows' prices in copper (pure). A window's value in gold: buy_timing pays
+    -sum q x p, sell_timing gets 0.95 x sum q x p. The counterfactual value = value(call) - value(default) (buy:
+    sum q (p_default - p_call); sell: 0.95 sum q (p_call - p_default)); the regret = the best window's value in
+    hindsight minus the call's (an alternative missing a price drops out of that set); the ex-ante forecast is
+    WIS-scored in gold. VOID when the call or the default window misses a good's price."""
+    q = {str(k): float(v) for k, v in card["quantities"].items()}
+    sign = -1.0 if card["value_rule"] == "buy_timing" else 1.0 - SELL_CUT
+    vals = {w: sign * sum(q[g] * pw[g] for g in q) / 10000 for w, pw in prices.items() if all(g in pw for g in q)}
+    missing = [w for w in ("call", "default") if w not in vals]
+    if missing:
+        reason = f"no price for every good in the {' and '.join(missing)} window"
+        return {"verdict": "VOID", "reason": reason, "value_g": None, "line": f"VOID ({reason})"}
+    cf = vals["call"] - vals["default"]
+    best = max(vals, key=lambda w: (vals[w], w == "call"))
+    e = card["ex_ante"]
+    res = {"values_g": {w: round(v, 4) for w, v in vals.items()}, "value_g": round(cf, 4),
+           "regret_g": round(vals[best] - vals["call"], 4), "best": best,
+           "wis_g": round(float(wis(e["q10"], e["q50"], e["q90"], cf)), 4),
+           "ex_ante_coverage": coverage_word(e["q10"], e["q90"], cf), "verdict": call_verdict(cf)}
+    res["line"] = (f"{res['verdict']} {cf:+.2f}g vs default (regret {res['regret_g']:.2f}g, best {best}; ex-ante "
+                   f"{e['q50']:+g}g, {res['ex_ante_coverage']}, WIS {res['wis_g']:.2f}g)")
+    return res
+
+
+def freeze_call(path: Path, pdir: Path, card: dict, store: Store, now: datetime, repo: Path) -> dict:
+    """Freeze a play call as a card is frozen: the base window's price of every good on its house (all required),
+    the grader's hash and the commit. No lead rule: a call is about an action at its decision date."""
+    _freeze_checks(path, pdir, card, card["base_window"], now)
+    ids = resolve_goods(list(card["quantities"]), store.load_items_meta())
+    base = call_prices(store, {**card, "extend_days": 0}, ids, {"base": _window(card["base_window"])})["prices"]["base"]
+    short = [n for n in ids if n not in base]
+    if short:
+        raise CardError(f"base window short for {', '.join(short)}: nothing frozen")
+    fz = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": _commit(repo), "grader_sha256": sha256(GRADER),
+          "ids": ids, "base": base}
+    _write_frozen(path, pdir, fz)
+    _log(pdir, f"freeze {card['id']} (play call): base {json.dumps(base)}", now)
+    return fz
+
+
+def score_call(card: dict, pdir: Path, out: Path, store: Store, now: datetime) -> dict:
+    """score()'s play-call half, after its once-only, hash and date checks. `followed` stays unknown: reading his
+    purchases from the addon log (a realized value, kept apart from the counterfactual) is a later version's work."""
+    wins = call_windows(card)
+    end = _plus(max(w[1] for w in wins.values()), int(card.get("extend_days", 0) or 0))
+    if now < day_start(_plus(end, 1)):
+        raise CardError(f"the last window (and its extension) closes {day_start(_plus(end, 1)).isoformat()}")
+    fz = card["frozen"]
+    ids = {str(k): int(v) for k, v in fz["ids"].items()}
+    cp = call_prices(store, card, ids, {"base": _window(card["base_window"]), **wins})
+    now_base = cp["prices"].pop("base")
+    incidents = [f"{n}: base {v} at freeze, {now_base.get(n)} today" for n, v in fz["base"].items()
+                 if now_base.get(n) is None or abs(now_base[n] - float(v)) > 1e-9]
+    res = {"id": card["id"], "kind": "play_call", "scored_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "grader_sha256": sha256(GRADER), "grader_sha256_frozen": fz.get("grader_sha256"),
+           "prices": cp["prices"], "extended": cp["extended"], "data_incidents": incidents,
+           "followed": "unknown", **grade_call(card, cp["prices"])}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1, sort_keys=False) + "\n", encoding="utf-8")
+    note = f"; DATA INCIDENT: {len(incidents)} base values moved" if incidents else ""
+    note += "; grader changed since freeze" if res["grader_sha256"] != res["grader_sha256_frozen"] else ""
+    _log(pdir, f"score {card['id']} (play call): {res['line']}{note}", now)
+    return res
+
+
+# ------------------------------------------------------------------ the record
+def _when_label(day: str, today: date) -> str:
+    d = date.fromisoformat(day)
+    return f"{d.strftime('%b')} {d.day}" + (f", {d.year}" if d.year != today.year else "")
+
+
 def summary(pdir: Path) -> dict:
-    sd = Path(pdir) / "scores"
+    """The record over scored cards, the play calls' gold, and what is frozen and waiting (the next score dates)."""
+    pdir = Path(pdir)
+    sd = pdir / "scores"
     scores = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(sd.glob("*.json"))] if sd.exists() else []
+    cards = [s for s in scores if s.get("kind") != "play_call"]
+    calls = [s for s in scores if s.get("kind") == "play_call"]
     rows = [{"id": s["id"], "lead_days": s.get("lead_days"), "line": s["line"]} for s in scores]
-    return {"rows": rows, **record(scores)}
+    frozen, waiting = 0, []
+    for p in sorted(pdir.glob("*.yaml")):
+        try:
+            c = load_card(p)
+        except (yaml.YAMLError, CardError):
+            continue
+        if (c.get("frozen") or {}).get("base"):
+            frozen += 1
+            if not (sd / f"{c.get('id')}.json").exists():
+                waiting.append({"id": c.get("id"), "score_on": _day(c.get("score_on"))})
+    live = [s for s in calls if s.get("value_g") is not None]
+    return {"rows": rows, **record(cards), "frozen": frozen, "scored": len(scores),
+            "next": sorted(waiting, key=lambda r: (r["score_on"], r["id"]))[:5],
+            "calls": {"scored": len(calls), "void": len(calls) - len(live),
+                      "value_g": round(sum(s["value_g"] for s in live), 2),
+                      "regret_g": round(sum(s["regret_g"] for s in live), 2),
+                      "verdicts": {v: sum(s["verdict"] == v for s in live) for v in ("GOOD", "NEUTRAL", "BAD")}}}
+
+
+def status_line(s: dict, today: date) -> str:
+    """summary() as one plain line for docs/STATUS.md (a date in another year than `today` carries its year)."""
+    line = f"Predictions: {s['frozen']} frozen, {s['scored']} scored"
+    if s["cards"]:
+        line += f" ({s['void']} void; record {s['word']})"
+    c = s["calls"]
+    if c["scored"]:
+        line += f"; play calls {c['value_g']:+.2f}g against his defaults over {c['scored']}"
+    if s["next"]:
+        line += f"; next scored {_when_label(s['next'][0]['score_on'], today)}"
+    return line
