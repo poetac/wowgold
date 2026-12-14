@@ -1,0 +1,51 @@
+# The card factory's rule (src/wowgold/factory.py; README rule 16; research/studies/2026-12-15-record-grid.md).
+# Pre-registered: written Dec 15, 2026, before any factory card. `wowgold predict factory --month YYYY-MM` copies this
+# file into research/predictions/factory/<YYYY-MM>/rule.yaml with the month's first card and refuses a different
+# file while that month has cards. A change to this file applies from a month with no cards yet; say why in LOG.md.
+# The owner said yes to RECORD_RULES "v3" and to this factory on Dec 14, 2026: it runs weekly from the period of
+# Jan 11, 2027 (the factory's cards are read only under v3).
+version: 1
+rule: sell_or_hold            # hold_sell.assess on the base day: the coach's sell-or-hold call, seven Normal houses
+houses: [114]                 # the cards' house (the drift's agreement count reads all seven, as the coach does)
+column: min_med
+valid_day: {hours_min: 12, item_obs_min: 8}   # looser than the hand cards' 18 / 12: a one-day base on a short day (the
+                                              # Mac asleep: Dec 7, 15 h) still counts; 12 hourly lows make a median
+min_valid_days: {base: 1, target: 1}
+grid:
+  anchor: 2026-12-07          # a Monday: a period starts every period_days market days from it
+  period_days: 7
+  base: [0, 0]                # the base window: the period's Monday
+  target: [5, 6]              # the target window: its Saturday and Sunday (the span stays inside the week)
+  freeze_hours: 60            # frozen by the Monday's start + 60 h: Wednesday 22:00 UTC (lead 2.5 days, half of 5)
+  score_after: 2              # score_on: the Tuesday after
+forecast:
+  calls: [SELL DAILY, HOLD]   # a card for each good the rule calls; NO EDGE, SELL WEEKLY and too thin make none
+  centre: drift               # q50 = 114's weekly drift x horizon / 7, within +-cap
+  cap: 0.3
+  band: reference_spread      # q10, q90 = q50 -+ the 10/90 half-width of horizon-day changes of the good ...
+  band_houses: all            # ... on the seven Normal houses (seven times the pairs of 114 alone) ...
+  band_days: 28               # ... over the 28 days to the base day (a band that follows the market's volatility)
+  band_min: 0.03
+  band_max: 1.0
+goods:                        # what he gathers: hold_sell.GOODS less the herbs (he dropped Herbalism for Enchanting,
+                              # Dec 14, 2026; changed before any factory card, LOG.md)
+  - Thick Leather
+  - Thick Hide
+  - Rugged Leather
+  - Rugged Hide
+  - Devilsaur Leather
+  - Heavy Scorpid Scale
+  - Turtle Scale
+  - Worn Dragonscale
+  - Warbear Leather
+  - Raw Spotted Yellowtail
+  - Oily Blackmouth
+  - Firefin Snapper
+  - Raw Rockscale Cod
+  - Raw Greater Sagefish
+  - Raw Mithril Head Trout
+  - Stonescale Eel
+  - Raw Redgill
+  - Raw Nightfin Snapper
+  - Raw Sunscale Salmon
+  - Raw Whitescale Salmon

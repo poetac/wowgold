@@ -25,6 +25,7 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -128,6 +129,11 @@ def ingest_sync(store: Store) -> dict:
             continue
         account = f.parent.name
         report["files"] += 1
+        ver = db.get("addonVersion")
+        if isinstance(ver, str) and re.fullmatch(r"\d+(\.\d+){0,3}", ver) and \
+                (_finite(db.get("writtenAt")) or 0) >= (_finite(inv.get("addon_written")) or 0):
+            # the version of the addon that wrote the newest upload: the coach says when it is behind
+            inv["addon_version"], inv["addon_written"] = ver, _finite(db.get("writtenAt")) or 0
         # characters merge into a copy, kept only when the whole file went in: a file that fails half way must not
         # leave half of its characters in the inventory
         chars = copy.deepcopy(inv["chars"])
@@ -393,6 +399,73 @@ def _count(v) -> int | None:
 XP_KEYS = ("xp", "xpMax", "xpRested")
 
 
+def _ids(d) -> dict:
+    """A Lua table keyed by numbers ({[1] = ...}, or a list when its keys run 1..n) as {int: value}."""
+    if isinstance(d, list):
+        return {i + 1: v for i, v in enumerate(d) if v is not None}
+    if isinstance(d, dict):
+        return {int(k): v for k, v in d.items() if isinstance(k, int) or (isinstance(k, str) and k.isdigit())}
+    return {}
+
+
+def _sheet_gear(raw) -> dict:
+    out = {}
+    for slot, g in _ids(raw).items():
+        if not isinstance(g, dict) or _count(g.get("i")) is None or not 1 <= slot <= 19:
+            continue
+        row = {"item": _count(g["i"])}
+        if isinstance(g.get("n"), str) and g["n"].strip():
+            row["name"] = g["n"][:80]
+        for k, name in (("e", "enchant"), ("h", "healing"), ("il", "ilvl"), ("q", "quality"), ("d", "dur"),
+                        ("dm", "dur_max")):
+            if _count(g.get(k)) is not None:
+                row[name] = _count(g[k])
+        out[str(slot)] = row
+    return out
+
+
+def _sheet_talents(raw) -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    trees = []
+    for _, t in sorted(_ids(raw.get("tabs")).items()):
+        if not isinstance(t, dict):
+            continue
+        ranks = t.get("r") if isinstance(t.get("r"), dict) else {}
+        trees.append({"name": str(t.get("n") or "?")[:40], "points": _count(t.get("p")) or 0,
+                      "ranks": {str(k)[:60]: _count(v) for k, v in ranks.items() if _count(v)}})
+    if not trees:
+        return None
+    return {"trees": trees, "free": _count(raw.get("free")), "spent": sum(t["points"] for t in trees)}
+
+
+def _sheet_currency(raw) -> dict:
+    out = {}
+    for cid, c in _ids(raw).items():
+        if isinstance(c, dict) and _count(c.get("q")) is not None:
+            out[str(cid)] = {"name": str(c.get("n") or "")[:60] or None, "quantity": _count(c["q"]),
+                             **({"max": _count(c["m"])} if _count(c.get("m")) else {})}
+    return out
+
+
+SHEET = {"gear": _sheet_gear, "talents": _sheet_talents, "currency": _sheet_currency}
+
+
+def _merge_sheet(merged: dict, ch: dict) -> None:
+    """The character sheet (addon 0.4.0, Character.lua): gear, talents and currencies, each as of its own time
+    (gearAt, talentsAt, currencyAt), the newest reading winning. sheetApi says which client calls answered."""
+    for k, clean in SHEET.items():
+        at = _finite(ch.get(f"{k}At"))
+        if at is None or at < (_finite(merged.get(f"{k}At")) or 0) or ch.get(k) is None:
+            continue
+        v = clean(ch[k])
+        if v:
+            merged[k], merged[f"{k}At"] = v, at
+    api = ch.get("sheetApi")
+    if isinstance(api, dict):
+        merged["sheetApi"] = {str(k): str(v)[:60] for k, v in api.items() if isinstance(v, str)}
+
+
 def _merge_char(merged: dict, ch: dict) -> None:
     """One character's upload into its merged entry. The file is text that a half-finished write (or a hand) can get
     wrong, so every number is checked: a bad one is left out, never the whole character or the whole file."""
@@ -425,6 +498,7 @@ def _merge_char(merged: dict, ch: dict) -> None:
                           if isinstance(k, (int, float)) or str(k).isdigit()
                           if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
         merged["repsAt"] = ch["repsAt"]
+    _merge_sheet(merged, ch)
     for k in ("professions", "recipes"):
         if ch.get(k):
             merged[k] = ch[k]
@@ -435,6 +509,11 @@ def _merge_char(merged: dict, ch: dict) -> None:
         merged["professions"] = [p for p in (profs.values() if isinstance(profs, dict) else profs) if isinstance(p, dict)]
     elif "professions" in merged:
         merged.pop("professions")
+    if merged.get("professions") and isinstance(merged.get("recipes"), dict):
+        # recipes under a profession he doesn't have: someone else's window (a link in chat, an NPC crafter) that an
+        # addon before 0.4.0 read as his, or a profession dropped since (an alt showed 78 Enchanting recipes, Dec 14)
+        mine = {p.get("name") for p in merged["professions"]}
+        merged["recipes"] = {k: v for k, v in merged["recipes"].items() if k in mine}
     if isinstance(ch.get("cooldowns"), dict):
         cds = merged.setdefault("cooldowns", {})
         cds.update({r: t for r, t in ch["cooldowns"].items() if _finite(t) is not None})
@@ -715,13 +794,49 @@ def _with_placed(bet: dict, decisions: list[dict] | None, legacy: dict[str, dict
     return b
 
 
+LINK_MODES = ("window", "placed_only")
+
+
+def link_mode(settings) -> str:
+    """capital.link: which purchases are play-money wagers. "window" (the default, as since Nov 28): any purchase of
+    an item a card named in the 72 hours before it. "placed_only": only a purchase he placed a card for (Place in
+    the addon or ✅ on Discord, both in ledger/wager_decisions.jsonl); any other purchase is a plain purchase
+    (ledger.recent_purchases: shown with what he paid, never told to sell at a loss). Arena audit, Dec 14, P1."""
+    v = str((settings.get("capital.link", "window") if hasattr(settings, "get") else None) or "window").strip()
+    return v if v in LINK_MODES else "window"
+
+
+def card_limits(store: Store, months: int = 6) -> dict[str, int]:
+    """{card id: the card's "buy at X or less"} from the paper log (learn/paper: `entry`, or `entry_max` for scout and
+    Arena cards): the limit a purchase linked to that card is graded against (arena audit P3)."""
+    out: dict[str, int] = {}
+    pdir = store.root / "learn" / "paper"
+    if not pdir.exists():
+        return out
+    for f in sorted(pdir.glob("*.jsonl"))[-months:]:
+        for r in store.read_jsonl(f.relative_to(store.root).as_posix()):
+            v = r.get("entry", r.get("entry_max"))
+            if r.get("id") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+                out.setdefault(str(r["id"]), int(round(float(v))))
+    return out
+
+
 def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dict] | None = None,
-                  legacy_terms: dict[str, dict] | None = None, exits: dict[str, dict] | None = None) -> list[dict]:
+                  legacy_terms: dict[str, dict] | None = None, exits: dict[str, dict] | None = None,
+                  link: str = "window", max_per_bet: int | None = None,
+                  limits: dict[str, int] | None = None) -> list[dict]:
     """Purchases linked to suggestions, without the ones linked from a duplicate "Auction won" invoice. Each carries
     what it really cost (`cost`: the purchase's total, the "Amount Paid" of its mail; rows from before Nov 28 kept
     only a per-unit price rounded down, 46c short on 80 Small Eggs) and, with `decisions`, the card the owner placed
     for it with the terms that card showed at the click (the first two bets were linked to whichever suggestion had
-    been logged last, with other targets than the cards he clicked)."""
+    been logged last, with other targets than the cards he clicked).
+
+    `link` (capital.link, `link_mode`): "placed_only" keeps only the purchases a placed card matches; the others are
+    plain purchases. There the buys of one placed card are one wager (`wager_id`, the card and its click): each of
+    them carries the wager's `wager_cost` and `wager_buys`, and `over_cap`, what the wager took over `max_per_bet`
+    (the 1g a wager may take: 20 writ rows for one card were 20 wagers to the cap; audit A8).
+    `limits` ({card id: limit}, `card_limits`; None: off): each purchase gets `card_limit`, the "buy at X or less" of
+    the card it is linked to (the terms at the click for a card he placed): arena audit P3."""
     twins = set((events.attrs.get("won_twins") if events is not None else None) or [])
     totals = {}
     if events is not None and not events.empty and "key" in events and "total" in events:
@@ -736,10 +851,118 @@ def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dic
             b["cost"] = int(round(totals[b["event_key"]]))
         if b.get("terms") != "placed":
             b = _with_placed(b, decisions, legacy_terms)
+        if link == "placed_only":
+            if not b.get("placed_at") and b.get("terms") != "placed":
+                continue        # no card he placed: a plain purchase (recent_purchases), not play money
+            b["wager_id"] = f"{wager_key(b.get('suggestion'))}@{str(b.get('placed_at') or b.get('opened') or '')[:19]}"
+        if limits is not None:
+            lim = b.get("card_entry") or limits.get(str(b.get("suggestion")))
+            if lim:
+                b["card_limit"] = int(lim)
         ex = (exits or {}).get(wager_key(b.get("suggestion")))
         if ex:      # he decided to close it early (ledger/exits.yaml): no longer held for its target
             b["exit"] = str(ex.get("decided") or "")[:10] or True
         out.append(b)
+    if link == "placed_only":
+        groups: dict[str, list[dict]] = {}
+        for b in out:
+            groups.setdefault(b["wager_id"], []).append(b)
+        for bs in groups.values():
+            total = sum(int(round(float(b["cost"]))) if b.get("cost") is not None else bet_cost(b) for b in bs)
+            for b in bs:
+                b["wager_cost"], b["wager_buys"] = total, len(bs)
+                if max_per_bet is not None and total > max_per_bet:
+                    b["over_cap"] = total - int(max_per_bet)
+    return out
+
+
+PLACE_AFTER_H = 24      # placed_decision: a Place clicked up to a day after a buy still links it
+
+
+def unplaced_tips(window_bets: list[dict], placed_bets: list[dict], now: datetime, days: int = 7,
+                  max_per_bet: int | None = None, budget: int | None = None,
+                  card_items: set[int] | None = None) -> dict | None:
+    """Under capital.link: placed_only, the buys of the last `days` that the 72-hour window would have linked to a card
+    but no card he placed matches (red team Dec 14c, F21): bought on a card's tip without clicking Place. They are
+    plain purchases now, counted nowhere against the 1g a wager may take or the War Chest, so this lists them for him
+    to place or let go. `window_bets`: load_autobets with link="window"; `placed_bets`: the same with "placed_only".
+
+    {days, buys, cost, cards: [{card, kind, item, name, buys, qty, cost, first, last, cap, cap_used, over_cap,
+    of_budget, place_until}]}, one entry per card (the window's link: a re-issued card is one), newest first; None when
+    there are none. `cap_used` / `over_cap`: the part of `max_per_bet` that card's buys would have used as one wager
+    and what they took over it; `of_budget`: their share of `budget`. `place_until`: while the existing Place (the
+    addon's button or ✅ on Discord, on a card of the same item among today's, `card_items`) still links the latest
+    of them (placed_decision: up to a day after a buy); None once that has passed or no card of the item is shown."""
+    placed = {b.get("event_key") for b in placed_bets or [] if b.get("event_key")}
+    end = pd.Timestamp(now)
+    since = end - pd.Timedelta(days=days)
+    groups: dict[str, dict] = {}
+    for b in sorted(window_bets or [], key=lambda b: str(b.get("opened") or "")):
+        at = _ts(b.get("opened"))
+        if b.get("event_key") in placed or at is None or at < since or at > end:
+            continue
+        cost = (int(round(float(b["cost"]))) if b.get("cost") is not None
+                else int(b.get("entry", 0) or 0) * int(b.get("qty") or 0))
+        key = wager_key(b.get("suggestion")) or f"item:{b.get('item')}"
+        g = groups.setdefault(key, {"card": "", "kind": b.get("kind"), "item": b.get("item"), "name": b.get("name"),
+                                    "buys": 0, "qty": 0, "cost": 0, "first": at.isoformat(timespec="minutes")})
+        g["buys"] += 1
+        g["qty"] += int(b.get("qty") or 0)
+        g["cost"] += cost
+        g["last"] = at.isoformat(timespec="minutes")
+        g["card"] = str(b.get("suggestion") or "")            # the newest card it was linked to
+    if not groups:
+        return None
+    cards = []
+    for g in groups.values():
+        if max_per_bet:
+            g["cap"] = int(max_per_bet)
+            g["cap_used"], g["over_cap"] = min(g["cost"], g["cap"]), max(0, g["cost"] - g["cap"])
+        if budget:
+            g["of_budget"] = round(g["cost"] / int(budget), 3)
+        until = _ts(g["last"]) + pd.Timedelta(hours=PLACE_AFTER_H)
+        shown = card_items is None or int(g.get("item") or 0) in card_items
+        g["place_until"] = until.isoformat(timespec="minutes") if until > end and shown else None
+        cards.append(g)
+    cards.sort(key=lambda g: g["last"], reverse=True)
+    return {"days": days, "buys": sum(g["buys"] for g in cards), "cost": sum(g["cost"] for g in cards), "cards": cards}
+
+
+def unplaced_words(u: dict | None, fmt, when=None) -> list[str]:
+    """The War Chest's line about buys made on a card's tip without Place (unplaced_tips) in words: a head line, then
+    one line per card. `when(iso)` writes a time in the owner's zone (default: the UTC minute as it is)."""
+    if not u or not u.get("cards"):
+        return []
+    if when is None:
+        tz = u.get("tz")
+
+        def when(v) -> str:      # the owner's time when the line carries his zone, else UTC
+            t = _ts(v)
+            if t is None:
+                return str(v)
+            try:
+                t = t.tz_convert(ZoneInfo(tz)) if tz else t
+            except (KeyError, ValueError):
+                tz_label = " UTC"
+            else:
+                tz_label = "" if tz else " UTC"
+            return t.strftime("%b %d, %I:%M %p").replace(" 0", " ").replace("AM", "am").replace("PM", "pm") + tz_label
+    n = u["buys"]
+    out = [f"Bought on a card's tip without Place (last {u['days']} days): {n} buy{'s' if n != 1 else ''}, "
+           f"{exact_money(u['cost'])}. Not counted as wagers: they use none of the War Chest or of the cap on one wager."]
+    for g in u["cards"]:
+        s = (f"{g.get('name') or 'item ' + str(g.get('item'))} ×{g['qty']}: {exact_money(g['cost'])} in {g['buys']} "
+             f"buy{'s' if g['buys'] != 1 else ''}, card {g['card']}")
+        if g.get("cap"):
+            s += (f"; as one wager {exact_money(g['over_cap'])} over the {fmt(g['cap'])} cap" if g.get("over_cap")
+                  else f"; as one wager {fmt(g['cap_used'])} of the {fmt(g['cap'])} cap")
+        if g.get("of_budget") is not None:
+            s += f", {round(g['of_budget'] * 100)}% of the War Chest"
+        s += "."
+        if g.get("place_until"):
+            s += (f" Place on today's card for it before {when(g['place_until'])} makes the buys of the day before "
+                  "your click a wager; otherwise they stay plain purchases.")
+        out.append(s)
     return out
 
 
@@ -811,7 +1034,7 @@ MAIL_DAYS = 30      # an "Auction won" mail waits this long; it is deleted then,
 
 
 def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[dict] | None = None,
-                cut: float = 0.05) -> list[dict]:
+                cut: float = 0.05, fills: bool = False) -> list[dict]:
     """Each bet with what its sold units brought: `sold_qty`, `sold_net` (after the cut), `sold_last` and `realized`
     (that net less the units' share of the cost). Wants the bets from open_auto_bets (`qty` still held, `qty_bought`).
     Held units go to an item's oldest bet first, and what he gathered himself sells first, so the units gone from a
@@ -820,7 +1043,9 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[d
 
     `seen` (seen_sales): listings the house's snapshots show gone before their time. Until the mail is read they
     count as sold at the price he asked, after the cut; `sold_seen` says how many of a bet's sold units are of that
-    kind, with the snapshot's minute and its lowest listing."""
+    kind, with the snapshot's minute and its lowest listing.
+
+    `fills`: each bet also gets `fills`, its matched sales as [(time, units, net each)] (the weekly scoreboard)."""
     out = [dict(b) for b in auto_bets]
     seen = [s for s in seen or [] if s.get("item") and s.get("qty") and s.get("unit") and _ts(s.get("at")) is not None]
     if (events is None or events.empty or "e" not in events) and not seen:
@@ -842,7 +1067,11 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[d
                 q, net = getattr(r, "qty", None), getattr(r, "net", None)
                 if q is None or pd.isna(q) or q <= 0 or net is None or pd.isna(net):
                     continue
-                rows.append([r.ts, int(q), float(net) / int(q), None])
+                # the sale's mail carries the listing's deposit back (net = gross - cut + deposit, normalize_events):
+                # that is his own gold, paid when he posted, not what the sale brought
+                dep = pd.to_numeric(getattr(r, "deposit", None), errors="coerce")
+                net = float(net) - (float(dep) if pd.notna(dep) and dep > 0 else 0.0)
+                rows.append([r.ts, int(q), net / int(q), None])
             rows += [[_ts(s["at"]), int(s["qty"]), float(s["unit"]) * (1 - cut), s] for s in seen if int(s["item"]) == item]
             sales[item] = sorted(rows, key=lambda x: x[0], reverse=True)
         return sales[item]
@@ -857,6 +1086,7 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[d
         if not item or gone <= 0 or opened is None:
             continue
         got, net, last, by_house = 0, 0.0, None, None
+        each_sale = []
         for row in sales_of(b):
             if got >= gone or row[0] < opened:
                 break
@@ -865,11 +1095,15 @@ def bet_results(auto_bets: list[dict], events: pd.DataFrame | None, seen: list[d
                 continue
             row[1] -= take
             got, net = got + take, net + take * row[2]
+            if fills:
+                each_sale.append((row[0], take, row[2]))
             last = last or row[0]
             if row[3] is not None:
                 by_house = by_house or {"qty": 0, "unit": int(row[3]["unit"]), "low": row[3].get("low"), "at": row[3]["at"]}
                 by_house["qty"] += take
         b["sold_qty"], b["sold_net"], b["unaccounted"] = got, int(round(net)), gone - got
+        if fills:
+            b["fills"] = each_sale
         if by_house:
             b["sold_seen"] = by_house
         if last is not None:
@@ -940,6 +1174,16 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
             "now": int(round(low)) if low else None, "value": value, "gain": None if value is None else value - cost,
             "breakeven": int(math.ceil(cost / (units * (1 - cut)))) if units else None,
         }
+        if b.get("card_limit"):
+            # what he paid each against the card's "buy at X or less" (capital.play_money.show_limit, audit P3): the
+            # paper record grades the card at its limit, so a buy over it is his trade, not the card's
+            row["limit"] = int(b["card_limit"])
+            paid = float(b["cost"]) / bought if b.get("cost") is not None and bought > 0 else float(b.get("entry") or 0)
+            if paid > row["limit"] + 1:
+                row["over_limit"] = int(round(100 * (paid / row["limit"] - 1)))
+        for k in ("wager_id", "wager_cost", "wager_buys", "over_cap"):
+            if b.get(k) is not None:
+                row[k] = b[k]
         if b.get("sold_qty") or b.get("unaccounted"):
             row.update(sold_qty=int(b.get("sold_qty") or 0), sold_net=int(b.get("sold_net") or 0),
                        realized=int(b.get("realized") or 0), unaccounted=int(b.get("unaccounted") or 0))
@@ -974,6 +1218,86 @@ def bet_book(auto_bets: list[dict], view: pd.DataFrame | None, cut: float = 0.05
     return rows
 
 
+def wager_scoreboard(auto_bets: list[dict], events: pd.DataFrame | None, inv: dict | None, now: datetime,
+                     since, cut: float = 0.05, week_days: int = 7, book: list[dict] | None = None,
+                     day_hour: int = 10) -> dict:
+    """The weekly scoreboard of the Dec 11 reset (arena audit P4; capital.play_money.scoreboard): one row per wager
+    and week, from `since` (a day; weeks start at the market day's hour, 10:00 UTC), with what the units sold that
+    week realized from the mail (after the cut, the deposit refund out: bet_results) and "doing nothing" beside it:
+    0, the play money left unspent keeps its gold. One card is one wager (`wager_id` under capital.link:
+    placed_only, else the card without its day). The newest week also says what the units still held would bring
+    at today's lowest listing after the cut (`book`, bet_book's rows): not realized, said apart.
+    {since, weeks: [{from, to, rows: [{wager, name, bought, sold_qty, realized, nothing}], bought, realized,
+    nothing}], realized, nothing, held_gain, held_cost}; the weeks newest first."""
+    t0 = _ts(since)
+    if t0 is None:
+        return {}
+    start = t0.normalize() + pd.Timedelta(hours=day_hour)
+    end = pd.Timestamp(now)
+    end = end.tz_localize("UTC") if end.tzinfo is None else end.tz_convert("UTC")
+    step = pd.Timedelta(days=max(1, int(week_days)))
+    n = max(1, int(math.ceil((end - start) / step))) if end > start else 1
+    weeks = [{"from": (start + i * step).isoformat(), "to": min(start + (i + 1) * step, end).isoformat(),
+              "rows": {}} for i in range(n)]
+
+    def week_of(ts) -> dict | None:
+        t = _ts(ts)
+        if t is None or t < start or t > end:
+            return None
+        return weeks[min(n - 1, int((t - start) / step))]
+
+    for b in bet_results(auto_bets, events, seen_sales(inv), cut, fills=True):
+        if not b.get("item"):
+            continue
+        key = str(b.get("wager_id") or wager_key(b.get("suggestion")) or b.get("item"))
+        bought = int(b.get("qty_bought") or b.get("qty") or 0)
+        cost = b.get("cost")
+        each = float(cost) / bought if cost is not None and bought > 0 else float(b.get("entry") or 0)
+        name = b.get("name") or f"item {b['item']}"
+        w = week_of(b.get("opened"))
+        if w is not None:
+            r = w["rows"].setdefault(key, {"wager": key, "name": name, "bought": 0, "sold_qty": 0, "realized": 0.0})
+            r["bought"] += int(round(float(cost))) if cost is not None else int(round(each * bought))
+        for ts, q, net_each in b.get("fills") or []:
+            w = week_of(ts)
+            if w is None:
+                continue
+            r = w["rows"].setdefault(key, {"wager": key, "name": name, "bought": 0, "sold_qty": 0, "realized": 0.0})
+            r["sold_qty"] += int(q)
+            r["realized"] += q * (float(net_each) - each)
+    out_weeks = []
+    for w in weeks:
+        rows = sorted(w["rows"].values(), key=lambda r: (-abs(r["realized"]), r["wager"]))
+        for r in rows:
+            r["realized"], r["nothing"] = int(round(r["realized"])), 0
+        out_weeks.append({"from": w["from"], "to": w["to"], "rows": rows, "bought": sum(r["bought"] for r in rows),
+                          "realized": sum(r["realized"] for r in rows), "nothing": 0})
+    held = [r for r in book or [] if r.get("open") and r.get("gain") is not None]
+    return {"since": start.isoformat(), "weeks": out_weeks[::-1], "realized": sum(w["realized"] for w in out_weeks),
+            "nothing": 0, "held_gain": sum(int(r["gain"]) for r in held), "held_cost": sum(int(r["cost"]) for r in held)}
+
+
+def scoreboard_words(sb: dict | None, fmt, signed=None) -> list[str]:
+    """The weekly scoreboard as plain lines (Discord, the brief): one per week, its wagers' realized results beside
+    "doing nothing", then what is still held at today's lowest listing, apart."""
+    def gain(c: int) -> str:
+        return signed(c) if signed else ("+" if c >= 0 else "-") + fmt(abs(c))
+
+    if not sb or not sb.get("weeks"):
+        return []
+    out = []
+    for w in sb["weeks"]:
+        t = _ts(w["from"])
+        head = f"Week of {t:%b} {t.day}" if t is not None else "Week"
+        parts = [f"{r['name']} {gain(int(r['realized']))}" for r in w["rows"] if r.get("sold_qty")]
+        spent = f", {fmt(int(w['bought']))} put in" if w.get("bought") else ""
+        out.append(f"{head}: realized {gain(int(w['realized']))}" + (f" ({', '.join(parts)})" if parts else "")
+                   + f"{spent}; doing nothing: {gain(0)}.")
+    if sb.get("held_cost"):
+        out.append(f"Still held: {gain(int(sb['held_gain']))} at today's lowest listings after the cut (not realized).")
+    return out
+
+
 def seen_words(r: dict, fmt) -> str:
     """The sentence for sold units nobody has taken from the mail yet (bet_book's `sold_seen`), for every screen."""
     sv = r.get("sold_seen") or {}
@@ -984,6 +1308,23 @@ def seen_words(r: dict, fmt) -> str:
     low = f" stood at {fmt(sv['low'])}," if sv.get("low") else " stood"
     return (f" Sold {some}by the look of the auction house:{when} the lowest listing{low} above your "
             f"{fmt(sv['unit'])}, so yours was gone. The mail will say for certain.")
+
+
+def limit_words(r: dict, fmt) -> str:
+    """", N% over the card's limit of X": a bet-book row bought above its card's "buy at X or less" (audit P3)."""
+    if not r.get("over_limit") or not r.get("limit"):
+        return ""
+    return f", {int(r['over_limit'])}% over the card's limit of {fmt(int(r['limit']))}"
+
+
+def cap_words(r: dict, fmt) -> str:
+    """The buys of one placed card are one wager (capital.link: placed_only): what they took over the per-wager cap."""
+    if not r.get("over_cap") or not r.get("wager_cost"):
+        return ""
+    buys = int(r.get("wager_buys") or 1)
+    cap = int(r["wager_cost"]) - int(r["over_cap"])
+    return (f" One wager{f' of {buys} buys' if buys > 1 else ''}, {exact_money(int(r['wager_cost']))} in all: "
+            f"{fmt(int(r['over_cap']))} over the {fmt(cap)} a wager may take.")
 
 
 def bet_words(r: dict, fmt, signed=None, tz=None) -> str:
@@ -1007,10 +1348,10 @@ def bet_words(r: dict, fmt, signed=None, tz=None) -> str:
     each = f" ({fmt(round(r['each']))} each)" if r.get("each") else ""
     if not r.get("open"):
         left = f"; {r['unaccounted']} left your bags unsold" if r.get("unaccounted") else ""
-        return (f"{head}: settled. Paid {exact_money(r['cost'])}{each}, sold {r.get('sold_qty', 0)} for "
+        return (f"{head}: settled. Paid {exact_money(r['cost'])}{each}{limit_words(r, fmt)}, sold {r.get('sold_qty', 0)} for "
                 f"{exact_money(r.get('sold_net', 0))} after the cut: {gain(int(r.get('realized') or 0))}{left}."
-                + seen_words(r, fmt))
-    out = f"{head}: paid {exact_money(r['cost'])}{each}."
+                + cap_words(r, fmt) + seen_words(r, fmt))
+    out = f"{head}: paid {exact_money(r['cost'])}{each}{limit_words(r, fmt)}." + cap_words(r, fmt)
     if r.get("now") is not None and r.get("gain") is not None:
         out += f" Lowest listing {fmt(r['now'])}: {gain(int(r['gain']))} if sold now."
     if r.get("breakeven"):

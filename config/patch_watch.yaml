@@ -50,7 +50,7 @@ facts:
     status: announced
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
     terms: ["penance"]
-    affects: [docs/notes/patch-2026-12-15.md, research/coach-2026-12-14/facts.md]
+    affects: [docs/notes/patch-2026-12-15.md, research/coach-2026-12-14/priest-talents.md]
     checked: 2026-12-14
   - id: soul-warding
     plan: talents
@@ -58,7 +58,7 @@ facts:
     status: announced
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
     terms: ["soul warding"]
-    affects: [docs/notes/patch-2026-12-15.md]
+    affects: [docs/notes/patch-2026-12-15.md, research/coach-2026-12-14/priest-talents.md]
     checked: 2026-12-14
   - id: power-infusion
     plan: talents
@@ -212,7 +212,7 @@ facts:
     checked: 2026-12-14
   - id: herbs
     plan: professions
-    fact: "Raiding herbs sell lower since the Dec 11 recipe cut (about 22% in a day); herbs still beat fish for gathering gold"
+    fact: "Raiding herbs sell lower since the Dec 11 recipe cut (-22% in a day); Herbalism dropped Dec 14: herbs are the kit's cost"
     status: confirmed
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["herbs?", "herbalism", "black lotus", "sungrass", "golden sansam", "mountain silversage", "plaguebloom", "ghost mushroom"]

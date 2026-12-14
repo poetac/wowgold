@@ -39,6 +39,9 @@ Layout (see docs/ARCHITECTURE.md):
   site       dashboard data and the addon data file (an inert JSON string the addon decodes)
   wago       Forever's own client tables per build (wago.tools): names, vendor prices, price-change history
   probe      read-only checks of what the Blizzard API offers for Forever (a manual workflow)
+  event_study  an event's tags on the seven Normal houses against a narrow control: binned paths, the prior's
+             profile fitted per house, intervals widened for the houses' correlation, shrinkage toward the prior
+             (the Dec 9 study's method; research.find_event_studies runs it on every calendar event)
   costpush   the recipe graph both ways, the reagent -> crafted-item lead-lag study and the Reagent watch
   calibrate  the wager model's fitted parameters and calibration maps (config/model.yaml), the untested flag,
              the refit finding; calibrate_fit replays the history causally to fit them (docs/MODEL.md)

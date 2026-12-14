@@ -60,11 +60,27 @@ GOODS: dict[str, list[str]] = {
              "Raw Greater Sagefish", "Raw Mithril Head Trout", "Stonescale Eel", "Raw Redgill",
              "Raw Nightfin Snapper", "Raw Sunscale Salmon", "Raw Whitescale Salmon"],
 }
+GATHERED_BY = {"herb": "Herbalism", "leather": "Skinning", "fish": "Fishing"}   # the profession behind each group
+
+
+def goods_for(profs: Iterable[str] | None, goods: Mapping[str, list[str]] = GOODS) -> tuple[dict, list[str]]:
+    """The groups he still gathers: those whose profession (GATHERED_BY) one of his characters has. None (no synced
+    professions) keeps every group. Returns (goods, the groups left out)."""
+    if profs is None:
+        return dict(goods), []
+    have = {str(p).lower() for p in profs}
+    keep = {g: v for g, v in goods.items() if GATHERED_BY.get(g, "").lower() in have or g not in GATHERED_BY}
+    return keep, [g for g in goods if g not in keep]
+
+
 HOUSES = [114, 111, 113, 116, 117, 120, 124]   # the seven Normal houses, the primary first
 HOURS_MIN, ITEM_OBS_MIN = 18, 12               # the prediction cards' valid day
 WINDOW_DAYS = 14                               # the last valid days a drift is measured over
 LOOKBACK_DAYS = 28                             # none older than this before the as-of day
 MIN_DAYS = 7                                   # a house's slope needs this many valid days of the good
+MIN_T = 2.0                                    # a call needs the primary house's slope this many standard errors from 0
+                                               # (Dec 14 red team H2: six calls had |t| <= 1.4; daily rows are serially
+                                               # correlated, so this is a floor, not a test)
 LOW_DAYS = 8                                   # under this on the primary house: confidence low
 CHECK_DAYS = 3                                 # each end of the window drift (the check)
 CUT = 0.03                                     # +-3% a week
@@ -170,6 +186,23 @@ def slope(s: pd.DataFrame, col: str = "min_med") -> float:
     return float(np.polyfit(x, y, 1)[0] * 7)
 
 
+def slope_t(s: pd.DataFrame, col: str = "min_med") -> float:
+    """The t-statistic of `slope` (NaN under MIN_DAYS positive points or a perfect fit's zero residual)."""
+    v = pd.to_numeric(s[col], errors="coerce")
+    s = s[v > 0]
+    if len(s) < MIN_DAYS:
+        return float("nan")
+    x = (pd.to_datetime(s["day"]) - pd.Timestamp("2026-01-01")).dt.days.to_numpy(float)
+    y = np.log(pd.to_numeric(s[col], errors="coerce").to_numpy(float))
+    b, a = np.polyfit(x, y, 1)
+    res = y - (a + b * x)
+    sxx = float(((x - x.mean()) ** 2).sum())
+    if sxx <= 0:
+        return float("nan")
+    se = math.sqrt(float((res ** 2).sum()) / (len(x) - 2) / sxx)
+    return float(b / se) if se > 0 else float("inf") * np.sign(b)
+
+
 def assess(daily: Mapping[int, pd.DataFrame], meta: Mapping[int, dict], as_of: date, primary: int = HOUSES[0],
            events: Iterable[Any] = (), raid_ids: Iterable[int] = (),
            goods: Mapping[str, list[str]] = GOODS) -> dict:
@@ -190,10 +223,10 @@ def assess(daily: Mapping[int, pd.DataFrame], meta: Mapping[int, dict], as_of: d
         s = s.sort_values("day") if s is not None else None
         r: dict[str, Any] = {"group": grp, "good": name, "item": i, "price": None, "price_day": None,
                              "n_days": 0 if s is None else len(s), "drift": float("nan"), "check": float("nan"),
-                             "supply": float("nan")}
+                             "supply": float("nan"), "t": float("nan")}
         if s is not None and len(s):
             r["price"], r["price_day"] = float(s["min_med"].iloc[-1]), str(s["day"].iloc[-1])
-            r["drift"], r["supply"] = slope(s), slope(s, "qty_avg")
+            r["drift"], r["supply"], r["t"] = slope(s), slope(s, "qty_avg"), slope_t(s)
             if len(s) >= 2 * CHECK_DAYS:
                 a, b = s["min_med"].head(CHECK_DAYS).median(), s["min_med"].tail(CHECK_DAYS).median()
                 r["check"] = float(np.log(b / a)) if a > 0 and b > 0 else float("nan")
@@ -208,6 +241,8 @@ def assess(daily: Mapping[int, pd.DataFrame], meta: Mapping[int, dict], as_of: d
         r["h_fall10"] = sum(v <= math.log(1 - FALL_ALARM) for v in drifts.values())
         r["h_med"] = float(np.median(list(drifts.values()))) if drifts else float("nan")
         r["verdict"] = rule(r["drift"], r["houses"], r["h_down"])
+        if r["verdict"] in (SELL_DAILY, HOLD) and not abs(r["t"]) >= MIN_T:
+            r["verdict"] = NO_EDGE         # the slope is inside its own noise on the primary house
         sign = {SELL_DAILY: -1, HOLD: 1}.get(r["verdict"], 0)
         checks = [math.isfinite(r["h_med"]) and np.sign(r["h_med"]) == sign,
                   math.isfinite(r["check"]) and np.sign(r["check"]) == sign]
@@ -215,13 +250,14 @@ def assess(daily: Mapping[int, pd.DataFrame], meta: Mapping[int, dict], as_of: d
         r["raid_good"] = i in raid_ids
         r["call"], r["call_conf"] = call(r["verdict"], r["conf"], r["raid_good"], openings)
         rows.append(r)
-    return {"rows": rows, "first": first, "last": last, "n_days": len(pdays), "house": primary,
+    return {"rows": rows, "dropped": [], "first": first, "last": last, "n_days": len(pdays), "house": primary,
             "houses": sorted(h for h, w in wins.items() if not w.empty), "openings": openings, "missing": missing}
 
 
 # ------------------------------------------------------------------------------------------ words
 MAX_LINES = 10
-PENNIES = 100                                  # under 1s a unit a week at stake: not worth timing
+PENNIES = 25                                   # under 25c a unit a week at stake: not worth timing (was 1s until the
+                                               # Dec 14 red team, H1: it hid Thick Leather, the leather he sells most)
 WORDS = {SELL_DAILY: "Sell each day you log in", SELL_WEEKLY: "Sell within the week", HOLD: "Hold"}
 
 
@@ -292,6 +328,8 @@ def lines(a: dict) -> list[str]:
                        "Low confidence; it is re-read once the window has passed the opening.)")
     if small:
         out.append(f"- Pennies either way (under {money(PENNIES)} a unit a week): {', '.join(r['good'] for r in small)}.")
+    for g in a.get("dropped") or []:
+        out.append(f"- Not read: {g}s (no character has {GATHERED_BY.get(g, g)} any more).")
     rest = [r for r in rows if r["call"] not in ORDER]
     if rest:
         out.append(f"- No edge on {len(rest)} more goods (mixed or flat): sell them when it suits you.")

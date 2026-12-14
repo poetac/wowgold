@@ -1,0 +1,69 @@
+# External findings of the interval-width study of Dec 14, 2026 (research/studies/2026-12-14-interval-widths.md,
+# script research/studies/interval_widths.py, the layer research/studies/interval_widths_layer.py). Read by
+# `wowgold research run --trigger session --external <this file>`. Every number is measured on Forever's own seven
+# Normal houses: the live engine (forecast.model v2, today's calendar, priors and settings) replayed at one origin
+# per market day from Nov 30 to Dec 12 (223,451 forecasts), the live log of house 114 (learn/scores, 32,711 scored
+# forecasts) and the daily rows Nov 27 to Dec 13. Log prices throughout. Neither finding patches a file: the
+# calibration layer failed the study's pre-registered rule, so there is no switch to propose, and the cards' rules are
+# not touched. Accepting either one records the decision and changes no forecast.
+
+- title: 'Forecast bands: keep the engine''s widths for now; the width calibration layer failed its pre-registered test; re-test it after Winter Veil'
+  summary: 'The live engine''s 10-90 band is about right on average (82% held at +1 and +3 days in the calm week
+    Dec 1-7, 76-79% in the raid week Dec 8-14, seven houses), but its shape and its kinds of good are wrong in
+    opposite directions: the 50% band it implies held 54-63% (too wide), the 95% band 88-92% (too narrow); gear,
+    epics and world drops were inside 86-92%, consumables 70-71% and event-touched goods 68-76% (64-65% at +7 days on
+    111, 113 and 114). A calibration layer (split-conformal factors on the scaled miss, per horizon and tag group,
+    pooled over the seven houses with partial pooling, an event-window multiplier, fitted with a rolling origin) was
+    tested on the held-out last week with a rule written before that week was read. It brought the 50% and 95% bands
+    to nominal (47% and 94% at +1 day), narrowed gear''s band to 80% with 3-5% lower WIS, and lowered the log WIS by
+    0.4-0.7% (pooled 0.995, 90% 0.993-0.996; three-band WIS 0.982). But the 80% band did not come closer to 80% (77%
+    -> 77%, 76% -> 74%, 79% -> 76% at +1/+3/+7 days): it learned from the calm week, and the raid week needed 14-23%
+    more width, which the event multiplier could learn only after the event''s first targets resolved. By the
+    pre-registered rule it is NOT BETTER, so nothing is switched on and no code ships. Accepting this finding means:
+    keep the bands as they are, and re-run the same test, with the same rule and options, after Winter Veil (from
+    Jan 3, 2027), when one event''s resolved rows exist before the next one (the Hardcore launch). Ignoring it drops the
+    re-test.'
+  evidence:
+    script: research/studies/interval_widths.py
+    replay: {houses: 7, forecasts: 223451, origins: 2026-11-30 to 2026-12-12, warmup_left_out: [2026-11-27, 2026-11-28]}
+    engine_80_coverage: {dev_1d: 0.82, dev_3d: 0.83, test_1d: 0.77, test_3d: 0.76, test_7d: 0.79}
+    engine_50_coverage: {dev: [0.62, 0.63], test: [0.54, 0.57]}
+    engine_95_coverage: {dev: [0.91, 0.92], test: [0.88, 0.90]}
+    engine_80_by_tag_all_days: {gear: 0.88, world_drop: 0.91, lowlevel_mat: 0.87, consumable: 0.71, event_driven: 0.73}
+    test_after: {cov80: [0.77, 0.74, 0.76], cov50: [0.47, 0.44, 0.44], cov95: [0.94, 0.92, 0.93],
+                 wis_ratio: [0.993, 0.996, 0.994], wis_ratio_pooled: [0.995, 0.993, 0.996], wis3_pooled: 0.982}
+    rule: '(a) 80% coverage closer to 80% at each of +1/+3/+7 and 50%/95% closer pooled: NOT met; (b) WIS ratio < 1
+      at each horizon and pooled 90% interval below 1: met'
+    event_multiplier_at_data_end: {h1: 1.14, h3: 1.23}
+    live_114_v2_era_80: {h1: 0.77, h3: 0.73, h7: 0.74}
+    live_114_fitted_on_own_log_test_7d: {cov80: 0.65, wis_ratio: 1.028}
+  confidence: 0.5
+  impact: low
+  patch: []
+
+- title: 'New prediction cards: write 10-90 bands at least as wide as the archive supports for the card''s horizon and tag group'
+  summary: 'Measured on liquid goods of the seven houses (892 goods), a good''s change against its house''s level from a
+    3-day base window to a 3-day window two weeks later spreads 1.0-1.9 in log (10-90) across the goods of a group
+    (gear 0.48, materials 1.02, raid consumables 1.16, consumables 1.68, event-touched goods 1.87), and the spread
+    grows with the horizon like H^0.1 to H^0.45. Carried out, a quarter ahead needs about 2.4 for all tracked goods
+    together (gear 0.8, materials 1.7, raid consumables 2.1, event goods 4.7), the same as the lifecycle study''s
+    one-good band (median 2.47 over the fifteen frozen cards). The frozen cards'' 10-90 widths are 0.70-1.45 (median
+    0.90) at 10 to 47 weeks: about what the archive shows at two weeks. A one-good card can be narrower: a good''s own
+    spread across houses and start days runs from 0.25 (gear) to 1.0 and stays flat from 3 to 12 days. The table to
+    write cards with is in the study ("Guidance for new cards"). Accepting means the monthly coach reads that table
+    before writing a card''s q10-q90 and says in the thesis when a card is narrower (on mechanics or analogs). It does
+    not edit any frozen card, freeze.sha256 or the cards'' README rules; if the owner wants the table in the README,
+    that is a separate change through a PR. Ignoring leaves card widths to the forecaster.'
+  evidence:
+    script: research/studies/interval_widths.py (guidance)
+    goods: 892
+    house_goods: 4995
+    pooled_width_12d: {all: 1.28, gear: 0.48, material: 1.02, raid_consumable: 1.16, consumable: 1.68, event: 1.87, recipe_10d: 1.09}
+    beta: {all: 0.31, gear: 0.23, material: 0.26, raid_consumable: 0.28, consumable: 0.29, event: 0.45, other: 0.10}
+    extrapolated_quarter: {all: 2.42, gear: 0.82, material: 1.73, raid_consumable: 2.06, consumable: 2.97, event: 4.68}
+    own_width_3_to_12d: {gear: [0.23, 0.28], material: [0.54, 0.63], raid_consumable: [0.58, 0.71], consumable: [0.88, 0.99]}
+    frozen_card_widths: {min: 0.70, median: 0.90, max: 1.45}
+    lifecycle_one_good_band_median: 2.47
+  confidence: 0.4
+  impact: medium
+  patch: []
