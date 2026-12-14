@@ -307,58 +307,205 @@ def find_runup_checks(view: pd.DataFrame, hourly: pd.DataFrame, calendar: Calend
     return out
 
 
-def find_event_studies(hourly: pd.DataFrame, daily: pd.DataFrame, view: pd.DataFrame, calendar: Calendar, priors: Priors,
-                       now: datetime, min_items: int = 4) -> list[dict]:
-    """After an event: measure the realized bump per tag and propose updating the prior."""
+EVENT_STUDY_LOOKBACK_DAYS = 45   # events that started this long ago or less are studied (their window may be closed)
+
+
+def _event_prior_path(priors: Priors, event_type: str, tag: str) -> tuple[str, dict, float]:
+    """(path prefix in config/priors.yaml, the raw tag entry, the scale the type applies) of a tag of a type: its
+    own entry, or the one it inherits (a content patch's raid tags are raid_unlock's, scaled by `scale`)."""
+    spec = priors.types.get(event_type) or {}
+    scale = float(spec.get("scale", 1.0))
+    if tag in (spec.get("tags") or {}):
+        return f"event_types.{event_type}.tags.{tag}", dict(spec["tags"][tag]), scale
+    parent = spec.get("inherit")
+    if parent and tag in ((priors.types.get(parent) or {}).get("tags") or {}):
+        return f"event_types.{parent}.tags.{tag}", dict(priors.types[parent]["tags"][tag]), scale
+    return f"event_types.{event_type}.tags.{tag}", {}, scale
+
+
+def _studied_params(updates_dir: Path) -> set[tuple[str, str, str]]:
+    """(event, tag, parameter) already proposed by an event study in an earlier update, whatever was decided: one
+    event is measured once per parameter, so a later run cannot move the same prior again on the same evidence."""
+    out: set[tuple[str, str, str]] = set()
+    for p in sorted(updates_dir.glob("*.yaml")) if updates_dir and updates_dir.exists() else []:
+        try:
+            doc = _yaml.load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        for f in doc.get("findings") or []:
+            if f.get("type") != "event_study":
+                continue
+            ev = f.get("evidence") or {}
+            for op in f.get("patch") or []:
+                out.add((str(ev.get("event")), str(ev.get("tag")), str(op.get("path", "")).rsplit(".", 1)[-1]))
+    return out
+
+
+def _round_param(name: str, v: float) -> float | int:
+    if name == "lead_days":
+        return int(max(0, round(v)))
+    if name == "peak_days":
+        r = round(v * 2) / 2
+        return int(r) if float(r).is_integer() else r
+    if name == "decay_days":
+        return int(max(1, round(v)))
+    return round(float(v), 2)
+
+
+def event_study_proposals(study: dict, priors: Priors, event_type: str, done: set | None = None) -> list[dict]:
+    """The findings of one event study (event_study.study_event): per tag, the parameters whose houses' interval
+    excludes the prior, each moved toward the measurement by the evidence (event_study.shrink)."""
+    from . import event_study as es
+
     out = []
-    if view is None or view.empty or daily is None or daily.empty:
+    done = done or set()
+    for tag, t in study.get("tags", {}).items():
+        p, emph, res = t["prior"], t["emphasis"], t["group"]
+        m = es.measured_params(res)
+        if "runup" not in m:
+            continue
+        path, raw, scale = _event_prior_path(priors, event_type, tag)
+        ratio = scale * emph                       # measured runup = raw runup x scale x emphasis
+        prior_eff = {"runup": p.runup * emph, "lead_days": p.lead_days, "peak_days": p.peak_days,
+                     "decay_days": p.decay_days, "persist": p.persist}
+        ru = m["runup"]
+        has_bump = abs(ru["point"]) >= es.MIN_RUNUP and (ru["lo"] > 0 or ru["hi"] < 0)
+        desc = res["across"]
+        last = t["window"][1]
+        rows, ops = {}, []
+        post_runup = prior_eff["runup"]
+        for name in es.PARAMS:
+            if name not in m:
+                continue
+            q = m[name]
+            prior = prior_eff[name]
+            sd = {"runup": p.sd * emph}.get(name, es.TIMING_SD.get(name, 0.3))
+            # decay is measured and shrunk in log days (measured_params gives its point and interval in logs);
+            # persist through the level it keeps (runup x persist), whose sd is the runup's
+            if name == "decay_days":
+                prior_s, meas_s, shown = math.log(max(prior, 0.5)), q["point"], math.exp(q["point"])
+            elif name == "persist":
+                prior_s, meas_s, shown, sd = prior_eff["runup"] * prior, q["kept"], q["point"], p.sd * emph
+            else:
+                prior_s, meas_s, shown = prior, q["point"], q["point"]
+            lo_s, hi_s = q["lo"], q["hi"]
+            excludes = (prior_s < lo_s and meas_s > prior_s) or (prior_s > hi_s and meas_s < prior_s)
+            post, w = es.shrink(prior_s, meas_s, q["se"], sd)
+            why = None
+            if name != "runup" and not has_bump:
+                why = "no bump to time (the runup's interval holds 0)"
+            elif name == "persist":
+                peak_m, decay_m = m.get("peak_days", {}).get("point"), m.get("decay_days", {}).get("point")
+                if peak_m is None or decay_m is None or last < peak_m + math.exp(decay_m) + 1:
+                    why = "not identified: too few days after the fitted decay"
+                elif abs(post_runup) < es.MIN_RUNUP:
+                    why = "the runup it would be a share of is too small"
+            if name == "decay_days":
+                value = math.exp(post)
+            elif name == "persist":
+                value = post / post_runup if abs(post_runup) >= es.MIN_RUNUP else prior
+            elif name == "runup":
+                value = post / ratio if ratio else post
+            else:
+                value = post
+            value = _round_param(name, value)
+            old = _plain(raw.get(name, getattr(p, name) / (ratio if name == "runup" and ratio else 1)))
+            back = (lambda v: math.exp(v)) if name == "decay_days" else (lambda v: v)
+            row = {"measured": round(float(shown), 3), "lo90": round(float(back(lo_s)), 3),
+                   "hi90": round(float(back(hi_s)), 3), "prior": round(float(prior), 3), "weight": round(float(w), 2)}
+            if name == "persist":
+                row.update({"kept_measured": round(float(meas_s), 3), "kept_prior": round(float(prior_s), 3),
+                            "note": "lo90/hi90 are the kept level's (runup x persist)"})
+            if excludes and not why and (study["event"], tag, name) not in done:
+                if value != old:
+                    row["proposed"] = value
+                    ops.append({"op": "set", "file": "config/priors.yaml", "path": f"{path}.{name}", "value": value,
+                                "old": old})
+                    if name == "runup":
+                        post_runup = post
+                else:
+                    row["not_proposed"] = "moved toward the data, it rounds to the prior"
+            elif why:
+                row["not_proposed"] = why
+            elif not excludes:
+                row["not_proposed"] = "the interval holds the prior"
+            else:
+                row["not_proposed"] = "proposed in an earlier update"
+            rows[name] = row
+        if not ops:
+            continue
+        n_eff = float(ru["n_eff"])
+        pk, pb = desc.get("peak") or {}, desc.get("peak_bin") or {}
+        changed = ", ".join(f"{o['path'].rsplit('.', 1)[-1]} {o['old']} to {o['value']}" for o in ops)
+        out.append(_finding(
+            "event_study",
+            f"{study.get('name') or study['event']}: {tag.replace('_', ' ')} peaked {math.expm1(pk.get('mean', 0)):+.0%} "
+            f"on day {pb.get('median', float('nan')):g} (prior {math.expm1(prior_eff['runup']):+.0%} on day "
+            f"{p.peak_days:g})",
+            f"Measured on {ru['n']} houses ({n_eff:.1f} effective; one event, so the houses replicate the market's "
+            f"noise, not the event) against level {es.CONTROL_MIN_LEVEL}+ trade goods with no event tag, bins "
+            f"{t['window'][0]} to {last} around the start. The profile fitted to each house gives runup "
+            f"{ru['point']:+.2f} ({ru['lo']:+.2f} to {ru['hi']:+.2f}), lead {m.get('lead_days', {}).get('point', float('nan')):g} "
+            f"days, peak day {m.get('peak_days', {}).get('point', float('nan')):g}, decay "
+            f"{math.exp(m['decay_days']['point']) if 'decay_days' in m else float('nan'):.0f} days. Only the parameters whose 90% interval "
+            f"excludes the prior are proposed, each moved toward the measurement by at most half (weight "
+            f"sd^2 / (2 sd^2 + se^2)): {changed}.",
+            {"event": study["event"], "tag": tag, "houses": int(ru["n"]), "n_eff": round(n_eff, 1),
+             "rho": round(float(res["rho"]), 2) if math.isfinite(res["rho"]) else None,
+             "goods_per_house": int(np.median(list(res["n_items"].values()))),
+             "control_goods_per_house": int(np.median(list(study["control_n"].values()))),
+             "window_bins": list(t["window"]), "base_bins": list(study["base_bins"]),
+             "peak_log": round(float(pk.get("mean", float("nan"))), 3),
+             "peak_lo90": round(float(pk.get("lo_deff", float("nan"))), 3),
+             "peak_hi90": round(float(pk.get("hi_deff", float("nan"))), 3),
+             "peak_bin_median": pb.get("median"), "emphasis": emph, "params": rows,
+             "method": "src/wowgold/event_study.py"},
+            ops, min(0.7, 0.25 + 0.05 * n_eff), "high" if any(o["path"].endswith("runup") for o in ops) else "medium"))
+    return out
+
+
+def find_event_studies(store, calendar: Calendar, priors: Priors, universe: Universe, meta: dict, now: datetime,
+                       houses: list[int] | None = None, updates_dir: Path | None = None,
+                       lookback_days: int = EVENT_STUDY_LOOKBACK_DAYS, after_peak: int = 2,
+                       events: list[str] | None = None) -> list[dict]:
+    """After an event: measure each tag's response on every Normal house (src/wowgold/event_study.py, the method of
+    research/studies/2026-12-14-raid-unlock-event.md) and propose the profile parameters the data reject.
+
+    Every dated event of the calendar that started in the last `lookback_days` days is read; a tag once the hourly
+    data hold full bins up to its prior peak + `after_peak` days. The pre-window comes from the hourly API rows (the
+    data branch keeps 30 days), from the API's daily rows where those are gone; never from Auctionator scans."""
+    from . import event_study as es
+
+    out: list[dict] = []
+    if store is None:
         return out
-    past = [e for e in calendar.occurrences(now - timedelta(days=45), now, include_recurring=False) if e.start <= now - timedelta(days=7)]
-    d = daily.copy()
-    d["day"] = pd.to_datetime(d["day"], utc=True)
-    for e in past:
-        profiles = priors.tag_profiles(e.type)
-        event_tags = set(profiles)
-        # control group: liquid items with none of this event's tags; their move over the same window is what
-        # "no event" looked like (drift, gold supply), so it is subtracted from each tag's move
-        control = [i for i in view.index if not (set(view.at[i, "tags"]) & event_tags)
-                   and float(view.at[i, "qty_med"] if "qty_med" in view.columns else 0) >= 20]
-        for tag, p in profiles.items():
-            # a tag whose peak window has not closed yet is not measured: hyjal_raid peaks 14 days after the Dec 9
-            # unlock, and a week after it the window held one or two days, read as if they were the peak
-            if now < e.start + timedelta(days=p.peak_days + 3):
-                continue
-            items = [i for i in view.index if tag in set(view.at[i, "tags"])]
-            if len(items) < min_items:
-                continue
-            sub = d[d["item"].isin(items)]
-            pre = sub[sub["day"].between(pd.Timestamp(e.start) - pd.Timedelta(days=p.lead_days + 7), pd.Timestamp(e.start) - pd.Timedelta(days=p.lead_days))]
-            peak = sub[sub["day"].between(pd.Timestamp(e.start) + pd.Timedelta(days=p.peak_days - 2), pd.Timestamp(e.start) + pd.Timedelta(days=p.peak_days + 2))]
-            if pre.empty or peak.empty:
-                continue
-            pb = pre.groupby("item")["mkt_avg"].median()
-            pk = peak.groupby("item")["mkt_avg"].quantile(0.75)  # a robust peak: one odd day can't make it
-            common = pb.index.intersection(pk.index)
-            if len(common) < min_items:
-                continue
-            realized = float(np.median(np.log(pk[common].clip(lower=1) / pb[common].clip(lower=1))))
-            csub = d[d["item"].isin(control)]
-            cpre = csub[csub["day"].between(pre["day"].min(), pre["day"].max())].groupby("item")["mkt_avg"].median()
-            cpk = csub[csub["day"].between(peak["day"].min(), peak["day"].max())].groupby("item")["mkt_avg"].median()
-            cc = cpre.index.intersection(cpk.index)
-            baseline = float(np.median(np.log(cpk[cc].clip(lower=1) / cpre[cc].clip(lower=1)))) if len(cc) >= 20 else 0.0
-            realized -= baseline
-            if abs(realized - p.runup) < max(0.05, 0.3 * abs(p.runup)):
-                continue
-            new = round(0.5 * p.runup + 0.5 * realized, 3)
-            out.append(_finding(
-                "event_study", f"{e.name.split(' - ')[0]}: {tag.replace('_', ' ')} peaked at {math.expm1(realized):+.0%}",
-                f"Measured across {len(common)} items. Our assumption was {math.expm1(p.runup):+.0%}. Accepting moves it to "
-                f"{math.expm1(new):+.0%} for future {e.type.replace('_', ' ')} events.",
-                {"event": e.id, "tag": tag, "items": int(len(common)), "realized_log": round(realized, 4),
-                 "control_items": int(len(cc)), "control_move_log": round(baseline, 4)},
-                [{"op": "set", "file": "config/priors.yaml", "path": f"event_types.{e.type}.tags.{tag}.runup", "value": new, "old": p.runup}],
-                min(0.85, 0.35 + 0.04 * len(common)), "high"))
+    houses = [int(h) for h in (houses or [114])]
+    end = pd.Timestamp(now)
+    done = _studied_params(updates_dir) if updates_dir else set()
+    meta = meta or {}
+    stack = {int(i): bool(m.get("stackable", True)) for i, m in meta.items()}
+    cache: dict[int, set] = {}
+
+    def tags_of(i):
+        if i not in cache:
+            cache[i] = set(universe.tags_for(int(i), meta)) if universe is not None else set()
+        return cache[i]
+
+    for e in calendar.occurrences(now - timedelta(days=lookback_days), now, include_recurring=False):
+        if events is not None and e.id not in events:
+            continue
+        profiles = es._event_profiles(priors, e)
+        if not profiles or e.start > now:
+            continue
+        start = pd.Timestamp(e.start)
+        first = min(-12, int(math.floor(min(p.peak_days - p.lead_days for p in profiles.values()))) - 3)
+        panel = es.load_panel_store(store, houses, start, first, end)
+        daily = {h: store.load_daily(h, months=3) for h in houses}   # the pre-window where hourly rows are gone
+        st = es.study_event(panel, e, calendar, priors, tags_of, meta, stack, end, daily=daily, after_peak=after_peak)
+        st["name"] = e.short or e.name.split(" - ")[0]
+        if not st.get("tags"):
+            continue
+        out += event_study_proposals(st, priors, e.type, done)
     return out
 
 
@@ -793,7 +940,14 @@ def run_update(ctx: dict, trigger: str = "manual") -> Path:
     now: datetime = ctx["now"]
     findings: list[dict] = []
     findings += find_runup_checks(ctx["view"], ctx["hourly"], ctx["calendar"], ctx["priors"], now)
-    findings += find_event_studies(ctx["hourly"], ctx["daily"], ctx["view"], ctx["calendar"], ctx["priors"], now)
+    # each event's tags measured on every Normal house once its window closed (event_study.py)
+    if ctx.get("event_studies", True):
+        try:
+            findings += find_event_studies(ctx.get("store"), ctx["calendar"], ctx["priors"], ctx.get("universe"),
+                                           ctx.get("meta") or {}, now, houses=ctx["settings"].get("game.houses.hourly"),
+                                           updates_dir=ctx["paths"].research / "updates")
+        except Exception as exc:  # noqa: BLE001 (a measurement that cannot run must not stop the update)
+            print(f"event studies skipped: {type(exc).__name__}: {exc}")
     findings += find_forecast_bias(ctx["store"])
     findings += find_market_drift(ctx.get("daily"), ctx["settings"], ctx.get("meta"))
     findings += find_track_record(ctx.get("paper_summary") or {}, ctx["settings"])

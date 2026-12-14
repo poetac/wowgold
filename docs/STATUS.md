@@ -79,7 +79,7 @@ hour once the addon update syncs.
   days; the Dec 11 hotfix took a third of the rise. For Jan 12 (not an unlock): buy the kit weekly, before 5 pm, don't
   stock. For the next unlock: buy 8 days out, never in the last 3 (about 20g saved per kit-week on Dec 9). Method
   flaw found: the broad "untagged goods" control rose 15-25% into the unlock and hides a fifth of an event's effect
-  (written up; `find_event_studies` not changed yet).
+  (fixed the same night: `find_event_studies` runs this method on every calendar event, `src/wowgold/event_study.py`).
 - **Research update 20261214-0945** (9 findings, pending the owner): unlock timing (lead 10 days, peak day 0, decay
   3), healer consumables larger, fire resistance front-run, pre-raid gear falls at an unlock, the herb and crafting
   tags, two tag drifts, and the two news findings.

@@ -351,7 +351,7 @@ score_on: 2027-04-12
 - Each tag's goods move together (one raid, one market): a tag with 100 goods on a house is closer to one observation
   than to a hundred. Tags with 3-9 goods (resist_arcane, raid_tank, hyjal_raid, crafted_tier_mat) are anecdotes.
 
-## What this leaves for the code (not changed here)
+## What this left for the code (done Dec 14: `src/wowgold/event_study.py`)
 
 `research.find_event_studies` measures this event from Dec 16 (seven days after its start; hyjal_raid from Dec 26)
 with: one house (house 114's daily rows, Auctionator's backfill before Nov 27); a pre window of [start - lead - 7,
@@ -360,3 +360,16 @@ percentile of `mkt_avg` over days -3 to +1 as the peak; a control of every untag
 rose 15-25% here); a runup-only proposal, halfway to the measurement whatever the evidence. None of that is a bug,
 but the timing parameters it never proposes were the ones most wrong here. A finder that reads seven houses, a
 narrow control and the profile fit above would be the upgrade; it is left for a session that owns `research.py`.
+
+**Done the same night.** The method above now lives in `src/wowgold/event_study.py`, which this script and
+`research.find_event_studies` share (the script's tables and JSON came out identical before and after the move).
+The finder reads every dated calendar event that started in the last 45 days, on the seven Normal houses, from the
+hourly API rows (the API's daily rows fill a house's pre-window where the hourly tree does not reach: five houses
+keep it only from Dec 2, and it is kept 30 days; Auctionator scans are never read), against this study's control
+built causally from item metadata and tags (trade goods of level 35+, none of the event's tags nor those of any
+other event whose window overlaps, no quest turn-ins, 20+ listed in the base, priced in 85% of the bins). A tag is
+read once the data hold full bins up to its prior peak + 2 days. It fits size and timing per house, widens the
+intervals by the design effect, proposes a parameter only when its interval excludes the prior, and moves it at
+most halfway (the event's spread around its type is taken equal to the prior's sd, so one event never weighs more
+than the prior); a parameter proposed for an event is not proposed again for it. It reads the paths as observed:
+a hotfix inside the window (Dec 11 here) is not taken out, which this study did by hand.

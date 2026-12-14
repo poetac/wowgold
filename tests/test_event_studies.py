@@ -1,39 +1,267 @@
-"""research.find_event_studies: the realized bump per tag after an event, measured only once its peak window closed."""
+"""research.find_event_studies and event_study.py: an event's tags measured on seven houses against a narrow control.
+
+A synthetic market of seven houses, hourly snapshots from day -14 to day +8 around an event, with a known profile
+injected into one tag's goods (forecast.profile_effect's shape), a market-wide drift that the control must take
+out, house-level shocks shared by every good of a house, and noise on every good and snapshot. The finder must
+recover lead, peak, decay and size within tolerance, keep event-tagged goods out of its control, propose only
+what the interval excludes, and wait for a tag's window to close.
+"""
 from datetime import datetime, timedelta, timezone
 
+import numpy as np
 import pandas as pd
+import pytest
 
+from wowgold import event_study as es
 from wowgold.calendar import Calendar, Event
-from wowgold.forecast import Priors
-from wowgold.research import find_event_studies
+from wowgold.forecast import Priors, Profile, profile_effect
+from wowgold.research import event_study_proposals, find_event_studies
 
 START = datetime(2026, 12, 9, 23, 0, tzinfo=timezone.utc)
-PRIORS = Priors({"event_types": {"raid_unlock": {"tags": {
-    "early": {"runup": 0.10, "lead_days": 10, "peak_days": -1},
-    "late": {"runup": 0.30, "lead_days": 14, "peak_days": 14}}}}})
+HOUSES = [111, 113, 114, 116, 117, 120, 124]
+TRUE = {"runup": 0.40, "lead_days": 8, "peak_days": 0.0, "decay_days": 3, "persist": 0.5}
+# tolerances of the recovery test (the fit is on a grid: lead 1-2 days apart, peak half days, decay 1-3 days)
+TOL = {"runup": 0.06, "lead_days": 2.0, "peak_days": 0.5, "decay_days": 1.0}
+
+CONTROL = list(range(100, 140))           # trade goods of level 50, no tag
+TAGGED = list(range(200, 225))            # raid_consumable (trade goods too: the control must still leave them out)
+HERB_FAIRE = list(range(300, 310))        # trade goods with a Darkmoon Faire tag (the Faire overlaps the window)
+TURNIN = [400, 401]                       # "Waylaid" crates: quest turn-ins
+LOWLEVEL = list(range(500, 510))          # level-20 trade goods that rise with the event (the broad level would)
 
 
-def _world(now):
-    items = {i: ("early" if i < 10 else "late" if i < 20 else "plain") for i in range(60)}
-    view = pd.DataFrame({"tags": [[t] for t in items.values()], "qty_med": 100.0}, index=list(items))
-    rows = []
-    day = START - timedelta(days=30)
-    while day <= now:
-        for i, t in items.items():
-            lift = 0.5 if (t == "early" and abs((day - START).days + 1) <= 2) else 0.0
-            rows.append({"day": day.strftime("%Y-%m-%d"), "item": i, "mkt_avg": 1000 * (1 + lift)})
-        day += timedelta(days=1)
-    return view, pd.DataFrame(rows)
+def _meta():
+    m = {}
+    for i in CONTROL + TAGGED + HERB_FAIRE:
+        m[i] = {"name": f"Good {i}", "class_id": 7, "level": 50, "stackable": True}
+    for i in TURNIN:
+        m[i] = {"name": f"Waylaid Supplies {i}", "class_id": 7, "level": 50, "stackable": True}
+    for i in LOWLEVEL:
+        m[i] = {"name": f"Cheap {i}", "class_id": 7, "level": 20, "stackable": True}
+    return m
 
 
-def test_a_tag_is_measured_only_after_its_peak_window():
-    now = START + timedelta(days=13)              # Dec 22: two days of the late tag's window are in
-    view, daily = _world(now)
-    cal = Calendar([Event(id="raids", name="Raids", type="raid_unlock", start=START)], [])
-    found = find_event_studies(pd.DataFrame(), daily, view, cal, PRIORS, now)
-    tags = {f["evidence"]["tag"] for f in found}
-    assert tags == {"early"}                       # "late" peaks Dec 23: its window (Dec 21-25) is still open
-    later = START + timedelta(days=18)
-    view, daily = _world(later)
-    found = find_event_studies(pd.DataFrame(), daily, view, cal, PRIORS, later)
-    assert "late" in {f["evidence"]["tag"] for f in found}     # measured flat against a +35% prior: a finding
+def _tags(i):
+    if i in TAGGED:
+        return {"raid_consumable"}
+    if i in HERB_FAIRE:
+        return {"dmf_turnin"}
+    return set()
+
+
+class _Universe:
+    def tags_for(self, i, meta):
+        return _tags(int(i))
+
+
+def _priors(**override):
+    p = {"runup": 0.10, "lead_days": 14, "peak_days": -1, "persist": 0.5, "decay_days": 21, "sd": 0.25,
+         "confidence": 0.4}
+    p.update(override)
+    return Priors({"event_types": {
+        "raid_unlock": {"tags": {"raid_consumable": p}},
+        "darkmoon_faire": {"tags": {"dmf_turnin": {"runup": 0.3, "lead_days": 0, "peak_days": 2, "persist": 0.0,
+                                                   "decay_days": 5}}}}})
+
+
+def _calendar():
+    faire = Event(id="faire", name="Darkmoon Faire", type="darkmoon_faire", start=START - timedelta(days=2))
+    return Calendar([Event(id="raids", name="Raids", type="raid_unlock", start=START, short="the raids"), faire], [])
+
+
+def _market(first_day=-14.0, last_day=8.4, seed=7, true=TRUE):
+    """Hourly rows per house: ts, item, qty, min (copper)."""
+    rng = np.random.default_rng(seed)
+    prof = Profile(sd=0, confidence=0, **true)
+    hours = np.arange(int(first_day * 24), int(last_day * 24))
+    x = hours / 24.0
+    effect = np.array([profile_effect(prof, float(v)) for v in x])
+    drift = 0.10 * (x - first_day) / (last_day - first_day)          # every good, every house: inflation
+    items = CONTROL + TAGGED + HERB_FAIRE + TURNIN + LOWLEVEL
+    base = {i: 1000 * (1 + (i % 17)) for i in items}
+    ts = pd.to_datetime([START + timedelta(hours=int(k)) for k in hours], utc=True)
+    out = {}
+    for h in HOUSES:
+        shock = np.cumsum(rng.normal(0, 0.008, len(x)))             # the house's own weather, shared by its goods
+        size = rng.normal(1.0, 0.25)                                # houses differ in how hard the event hits
+        frames = []
+        for i in items:
+            wander = np.cumsum(rng.normal(0, 0.003, len(x)))         # each good's own slow walk
+            lvl = np.log(base[i]) + drift + shock + wander + rng.normal(0, 0.10, len(x))
+            if i in TAGGED:
+                lvl = lvl + size * effect + rng.normal(0, 0.02)
+            if i in LOWLEVEL or i in TURNIN:
+                lvl = lvl + 0.5 * effect                            # bought in place of the dear goods
+            if i in HERB_FAIRE:
+                lvl = lvl + 0.3 * (np.abs(x + 1) < 2)
+            frames.append(pd.DataFrame({"ts": ts, "item": i, "qty": 50.0, "min": np.round(np.exp(lvl))}))
+        out[h] = pd.concat(frames, ignore_index=True)
+    return out
+
+
+class _Store:
+    def __init__(self, hourly, daily=None):
+        self.hourly, self.daily = hourly, daily or {}
+
+    def load_hourly(self, house, days=21, items=None, end=None, columns=None):
+        d = self.hourly.get(int(house))
+        if d is None:
+            return pd.DataFrame(columns=["ts", "item", "qty", "min"])
+        return d[d["ts"] <= pd.Timestamp(end)].copy()
+
+    def load_daily(self, house, months=24):
+        return self.daily.get(int(house), pd.DataFrame(columns=["day", "item", "obs", "min_med", "qty_avg",
+                                                                "hours_covered"]))
+
+
+def _study(hourly, priors=None, daily=None, end_day=8.4):
+    store = _Store(hourly, daily)
+    end = pd.Timestamp(START + timedelta(days=end_day))
+    meta = _meta()
+    panel = es.load_panel_store(store, HOUSES, pd.Timestamp(START), -18, end)
+    stack = {i: True for i in meta}
+    cal = _calendar()
+    ev = next(e for e in cal.events if e.id == "raids")
+    return es.study_event(panel, ev, cal, priors or _priors(), _tags, meta, stack, end, daily=daily)
+
+
+@pytest.fixture(scope="module")
+def market():
+    return _market()
+
+
+@pytest.fixture(scope="module")
+def study(market):
+    return _study(market)
+
+
+def test_the_profile_is_recovered_within_tolerance(study):
+    t = study["tags"]["raid_consumable"]
+    m = es.measured_params(t["group"])
+    assert abs(m["runup"]["point"] - TRUE["runup"]) <= TOL["runup"]
+    assert abs(m["lead_days"]["point"] - TRUE["lead_days"]) <= TOL["lead_days"]
+    assert abs(m["peak_days"]["point"] - TRUE["peak_days"]) <= TOL["peak_days"]
+    assert abs(np.exp(m["decay_days"]["point"]) - TRUE["decay_days"]) <= TOL["decay_days"]
+    assert m["runup"]["lo"] < TRUE["runup"] < m["runup"]["hi"]
+    # the study's robust peak (the highest day of each house's path, averaged) sits near the injected size
+    assert abs(t["group"]["across"]["peak"]["mean"] - TRUE["runup"]) < 0.12
+
+
+def test_the_control_holds_no_event_tagged_good(study):
+    ids = set().union(*map(set, study["control_ids"].values()))
+    assert ids and ids <= set(CONTROL)
+    assert not ids & set(TAGGED)          # the event's own tag
+    assert not ids & set(HERB_FAIRE)      # another event whose window overlaps
+    assert not ids & set(TURNIN) and not ids & set(LOWLEVEL)
+    assert "dmf_turnin" in study["excluded_tags"] and "raid_consumable" in study["excluded_tags"]
+    # the market drifted, the control carries the drift, and the tag's path against it starts flat
+    path = pd.Series(study["control_path"][114])
+    assert path.loc[0] - path.loc[-12] > 0.03
+    assert study["tags"]["raid_consumable"]["group"]["pooled_path"][-12] == pytest.approx(0, abs=0.03)
+
+
+def test_control_good_rules():
+    meta = _meta()
+    assert es.control_good(meta[100], set(), "Good 100", {"raid_consumable"})
+    assert not es.control_good(meta[200], {"raid_consumable"}, "Good 200", {"raid_consumable"})
+    assert not es.control_good(meta[400], set(), meta[400]["name"], set())
+    assert not es.control_good(meta[500], set(), "Cheap 500", set())               # below level 35
+    assert not es.control_good({"class_id": 0, "level": 60}, set(), "Food", set())  # not a trade good
+
+
+def test_changes_are_proposed_only_where_the_interval_excludes_the_prior(study):
+    priors = _priors()
+    found = event_study_proposals({**study, "name": "the raids"}, priors, "raid_unlock")
+    assert len(found) == 1
+    f = found[0]
+    ops = {o["path"].rsplit(".", 1)[-1]: o for o in f["patch"]}
+    assert {"runup", "lead_days", "peak_days", "decay_days"} <= set(ops)
+    for o in ops.values():
+        assert o["path"].startswith("event_types.raid_unlock.tags.raid_consumable.")
+        assert o["file"] == "config/priors.yaml"
+    # shrunk toward the prior by one event's evidence: at most halfway
+    assert 0.10 < ops["runup"]["value"] <= 0.10 + 0.5 * (TRUE["runup"] - 0.10) + 0.03
+    assert TRUE["lead_days"] <= ops["lead_days"]["value"] < 14
+    assert -1 < ops["peak_days"]["value"] <= TRUE["peak_days"]
+    assert TRUE["decay_days"] < ops["decay_days"]["value"] < 21
+    assert f["type"] == "event_study" and f["status"] == "pending"
+    # a parameter proposed once for this event is not proposed again
+    again = event_study_proposals({**study, "name": "the raids"}, priors, "raid_unlock",
+                                  done={("raids", "raid_consumable", k) for k in ops})
+    assert not again or not {o["path"].rsplit(".", 1)[-1] for o in again[0]["patch"]} & set(ops)
+
+
+def test_nothing_is_proposed_when_the_interval_holds_the_prior(market):
+    priors = _priors(**{k: TRUE[k] for k in ("runup", "lead_days", "peak_days", "decay_days", "persist")})
+    st = _study(market, priors)
+    assert "raid_consumable" in st["tags"]
+    assert event_study_proposals({**st, "name": "the raids"}, priors, "raid_unlock") == []
+
+
+def test_a_tag_is_measured_only_once_its_window_closed(market):
+    early = _study(market, end_day=1.6)            # the prior peaks on day -1: bins up to day 1 are needed
+    assert "raid_consumable" not in early["tags"] and "raid_consumable" in early["skipped"]
+    later = _study(market, end_day=2.2)
+    assert "raid_consumable" in later["tags"]
+
+
+def test_the_pre_window_comes_from_daily_api_rows_where_hourly_rows_are_gone(market):
+    """Five houses keep hourly rows only from day -8 (like the compact houses before Dec 2): their base comes from
+    the daily rows of API days; a scan day (few hours covered) is never used."""
+    hourly, daily = {}, {}
+    for h, d in market.items():
+        x = (d["ts"] - pd.Timestamp(START)).dt.total_seconds() / 86400
+        if h not in (114, 117):
+            day = (d["ts"] - pd.Timedelta(hours=10)).dt.strftime("%Y-%m-%d")
+            g = d.assign(day=day).groupby(["day", "item"]).agg(min_med=("min", "median"), qty_avg=("qty", "mean"),
+                                                               obs=("min", "size")).reset_index()
+            g["hours_covered"] = 24.0
+            g.loc[g["day"] == g["day"].min(), "hours_covered"] = 2.0   # a scan-like day: not an API day
+            daily[h] = g
+            d = d[x >= -8]
+        hourly[h] = d
+    st = _study(hourly, daily=daily)
+    assert st["filled_from_daily"] > 0 and st["base_bins"][0] <= -11
+    m = es.measured_params(st["tags"]["raid_consumable"]["group"])
+    assert m["runup"]["n"] == 7
+    assert abs(m["runup"]["point"] - TRUE["runup"]) <= TOL["runup"]
+    assert abs(m["peak_days"]["point"] - TRUE["peak_days"]) <= TOL["peak_days"]
+
+
+def test_find_event_studies_end_to_end(market, tmp_path):
+    store = _Store(market)
+    now = START + timedelta(days=8.4)
+    found = find_event_studies(store, _calendar(), _priors(), _Universe(), _meta(), now, houses=HOUSES,
+                               updates_dir=tmp_path)
+    found = [f for f in found if f["evidence"]["event"] == "raids"]
+    assert [f["evidence"]["tag"] for f in found] == ["raid_consumable"]
+    ev = found[0]["evidence"]
+    assert ev["houses"] == 7 and ev["event"] == "raids" and ev["control_goods_per_house"] >= 30
+    assert found[0]["title"].startswith("the raids: raid consumable peaked")
+
+
+def test_an_inherited_tag_is_proposed_on_the_parent_unscaled(study):
+    """A content patch inherits raid_unlock's tags at scale 0.8: its runup is proposed on raid_unlock's entry, the
+    measured size divided by the scale."""
+    priors = Priors({"event_types": {
+        "raid_unlock": {"tags": {"raid_consumable": {"runup": 0.10, "lead_days": 14, "peak_days": -1,
+                                                     "persist": 0.5, "decay_days": 21, "sd": 0.25}}},
+        "content_patch": {"inherit": "raid_unlock", "scale": 0.8}}})
+    tags = {"raid_consumable": {**study["tags"]["raid_consumable"],
+                                "prior": priors.tag_profiles("content_patch")["raid_consumable"]}}
+    found = event_study_proposals({**study, "tags": tags, "name": "spring"}, priors, "content_patch")
+    ops = {o["path"]: o for o in found[0]["patch"]}
+    op = ops["event_types.raid_unlock.tags.raid_consumable.runup"]
+    assert op["old"] == 0.10
+    same = event_study_proposals({**study, "name": "x"}, _priors(), "raid_unlock")[0]
+    plain = next(o for o in same["patch"] if o["path"].endswith("runup"))["value"]
+    assert op["value"] > plain                      # the same measurement is a bigger bump at full scale
+
+
+def test_the_vectorized_fit_matches_the_scalar_profile():
+    xs = np.array([b + 0.5 for b in range(-12, 7)])
+    base_x = np.array([-11.5, -10.5, -9.5])
+    truth = es.profile_curve(0.3, 6, 0.5, 0.4, 3, xs) - es.profile_curve(0.3, 6, 0.5, 0.4, 3, base_x).mean()
+    f = es.fit_profile(xs, truth, [-12, -11, -10])
+    assert f["lead_days"] == 6 and f["peak_days"] == 0.5 and f["decay_days"] == 3
+    assert f["runup"] == pytest.approx(0.3, abs=1e-9) and f["persist"] == pytest.approx(0.4, abs=1e-9)
