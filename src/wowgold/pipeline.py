@@ -86,6 +86,7 @@ class Context:
     fc_shadow_model: str | None = None   # ... and its engine (legacy, v2, v3): the log's namespace learn/forecasts_<model>
     fc_call: dict | None = None      # the forecast step's own arguments and fit: shopping_points asks it again by the day
     war_chest: dict = field(default_factory=dict)
+    window_bets: list | None = None  # capital.link placed_only: the bets the 72-hour window would link (unplaced_line)
     arena: object = None
     data_ts: datetime | None = None
     health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
@@ -490,6 +491,9 @@ def analyze(ctx: Context) -> None:
         # a card he placed and has not bought is still free gold (Today, `status` and the game say so), counted once
         # among the staked cards
         ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
+        unplaced = unplaced_line(ctx)
+        if unplaced:
+            ctx.war_chest["unplaced"] = unplaced
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade reaches its date
         day = s.market_day(ctx.now)
         seen = odds_logged(store, day)
@@ -1136,11 +1140,33 @@ def load_bets(ctx) -> list[dict]:
     # only a card he placed; capital.play_money.show_limit (P3): each purchase carries its card's limit
     per_bet = int(float(s.get("capital.play_money.max_per_bet_gold", 1.0)) * 10_000)
     limits = ledger.card_limits(store) if s.get("capital.play_money.show_limit", False) is True else None
-    bets = ledger.load_autobets(store, ctx.events, store.read_jsonl("ledger/wager_decisions.jsonl"),
-                                ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"),
-                                ledger.load_exits(ctx.paths.ledger / "exits.yaml"),
-                                link=ledger.link_mode(s), max_per_bet=per_bet, limits=limits)
+    decisions = store.read_jsonl("ledger/wager_decisions.jsonl")
+    terms = ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml")
+    exits = ledger.load_exits(ctx.paths.ledger / "exits.yaml")
+    link = ledger.link_mode(s)
+    bets = ledger.load_autobets(store, ctx.events, decisions, terms, exits,
+                                link=link, max_per_bet=per_bet, limits=limits)
+    # placed_only (red team Dec 14c, F21): the buys the 72-hour window would have made wagers, kept to list the ones
+    # he bought on a card's tip without Place (the War Chest's line; nothing counts them otherwise)
+    ctx.window_bets = (ledger.load_autobets(store, ctx.events, decisions, terms, exits, link="window")
+                       if link == "placed_only" else None)
     return ledger.open_auto_bets(bets, ctx.inv)
+
+
+def unplaced_line(ctx) -> dict | None:
+    """The War Chest's "bought on a card's tip without Place" (ledger.unplaced_tips) under capital.link: placed_only;
+    None in the window mode, where those buys are wagers already."""
+    if ctx.window_bets is None:
+        return None
+    s = ctx.settings
+    pm = s.get("capital.play_money", {}) or {}
+    u = ledger.unplaced_tips(ctx.window_bets, ctx.auto_bets, ctx.now, 7,
+                             int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000),
+                             int(float(pm.get("budget_gold", 0) or 0) * 10_000) or None,
+                             {int(c["item"]) for c in ctx.wagers or [] if c.get("item")})
+    if u:
+        u["tz"] = str(s.get("time.timezone", "America/Phoenix"))
+    return u
 
 
 def craft_costs(ctx, items) -> dict[int, int]:

@@ -315,7 +315,10 @@ function WG.ChestInfo()
 			spent = spent + (e.total or ((e.unit or 0) * (e.qty or 1)))
 		end
 	end
-	return { budget = wc.b, free = wc.a, staked = wc.s, spent = spent, left = math.max(0, wc.a - spent), paused = WG.ChestPaused() }
+	-- np: buys on a card's tip without Place (capital.link placed_only): not wagers, so not in the chest
+	local np = type(wc.np) == "table" and (wc.np.n or 0) > 0 and wc.np or nil
+	return { budget = wc.b, free = wc.a, staked = wc.s, spent = spent, left = math.max(0, wc.a - spent), paused = WG.ChestPaused(),
+		unplaced = np }
 end
 
 -- What needs you today (badges, tooltips, the login line).
