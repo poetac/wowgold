@@ -1184,6 +1184,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   recipes onto his alt).
 - **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
 
+## Dec 14, 2026: the level date is counted in XP and the hours he plays
+- **Why**: the meter of Dec 13 read levels a day over 10 days, so every level counted the same; levels in the 50s
+  take up to 2.3x the XP of level 40 (Forever keeps Classic's table), and the straight line promised dates the last
+  levels can't keep (Jan 15 on his old pace; Feb 4 counted in XP). The owner, Dec 14, at 46: "im leveling much
+  faster now ... im expecting to play about 30-40 hours this week".
+- **What**: the date is the hours left (XP left at an XP-an-hour rate) at the hours a week he plays
+  (`goals.leveling.hours_week`, his words), with his last 5 days' pace beside it. The rate is a stated prior from a
+  guide (40k an hour in the 40s, 51k in the 50s) until the addon's XP samples sync; then his own replaces it.
+- **Result**: about 45 hours of play from late 46; 60 about Dec 22-25 at 30-40 hours a week, before the raid week of
+  Jan 12. The route and the chains to start on the way are in docs/notes/leveling-46-60-2026-12-14.md.
+- **Within the pause**: it changes the existing meter; `xp.py` is its table and arithmetic, not a new screen.
+
 ## 2026-12-14: the callouts replayed before more are added (owner: "as active as it can be useful")
 - **Asked**: would the coach's callouts have been worth his time, and which new ones earn a message? Answered by
   replaying them hour by hour over Nov 28 to Dec 14 (`wowgold replay`, `research/studies/2026-12-14-callout-replay.md`),

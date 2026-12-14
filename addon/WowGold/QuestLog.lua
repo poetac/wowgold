@@ -248,8 +248,12 @@ function QL.Leveling()
 	if togo == 0 then ok = true
 	elseif pace and need then ok = pace >= need
 	elseif lv.o ~= nil then ok = lv.o == 1 end
+	-- hours of play left at the hours a week he plays (the toolkit counts XP: the levels in the 50s are bigger)
+	local hours = (same and type(lv.h) == "number" and lv.h >= 0) and lv.h or nil
+	local week = (type(lv.w) == "number" and lv.w > 0) and lv.w or nil
 	return { level = level, target = target, togo = togo, by = lv.b, byLabel = QL.DayLabel(lv.b), left = left,
-		pace = pace, need = need, eta = eta, etaLabel = eta and dayIn(eta) or nil, ok = ok }
+		pace = pace, need = need, eta = eta, etaLabel = eta and dayIn(eta) or nil, ok = ok,
+		hours = hours, week = week, xph = type(lv.x) == "number" and lv.x or nil, own = lv.m == 1 }
 end
 
 local function perDay(x) return string.format("%.2f", x) end
@@ -262,7 +266,8 @@ function QL.LevelingSub(v)
 	end
 	local parts = {}
 	if v.eta and v.pace then
-		table.insert(parts, "about " .. v.etaLabel .. " at your pace" .. (v.ok == false and " (behind)" or ""))
+		local at = v.week and string.format("at %d h a week", v.week) or "at your pace"
+		table.insert(parts, "about " .. v.etaLabel .. " " .. at .. (v.ok == false and " (behind)" or ""))
 	end
 	if v.need and v.byLabel then table.insert(parts, v.byLabel .. " needs " .. perDay(v.need) .. " a day") end
 	if #parts == 0 then return "no pace yet" end
@@ -273,7 +278,12 @@ function QL.LevelingDetail(v)
 	local out = { string.format("Your level now, live, against level %d%s.", v.target,
 		v.byLabel and (" by " .. v.byLabel .. ", the first raid week") or "") }
 	if v.togo == 0 then return out end
-	if v.pace then
+	if v.hours and v.week then
+		local rate = v.xph and string.format(" at %dk XP an hour%s", math.floor(v.xph / 1000 + 0.5),
+			v.own and " (yours)" or " (a guide's, until your XP samples sync)") or ""
+		table.insert(out, string.format("About %d hours of play left%s: %d hours a week makes it %s.", v.hours, rate,
+			v.week, v.etaLabel or "?"))
+	elseif v.pace then
 		table.insert(out, string.format("Your pace: %s levels a day (the toolkit's count from your XP since the last syncs).", perDay(v.pace)))
 	end
 	if v.need and v.left then
