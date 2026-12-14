@@ -1,0 +1,77 @@
+id: P2026-12-fire-protection-q3
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: the summer update's "revamped iconic raid" (likely Molten Core, grade C; Jul 14 or ~Aug 4, grade C)
+question: >
+  What will a Greater Fire Protection Potion cost on house 114 in Aug 16-22, after a summer raid that may well be a
+  fire raid, against Dec 2-6?
+target:
+  goods: ["Greater Fire Protection Potion"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-02, 2026-12-06]
+  target_window: [2027-08-16, 2027-08-22]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 5, target: 4}
+  extend_days: 3
+horizon_days: 256
+forecast: {q10: -0.55, q50: 0.05, q90: 0.85}
+baseline_spread: 0.55
+reasoning: >
+  Base: Dec 2-6, five valid days between the Dec 1 hotfix and the Dec 7-8 hotfixes, steady at 1.01-1.17g on 114
+  (Dec 1 spiked to 1.57g; W0 0.78g). Since then Dec 10-12 read 1.01/0.98/0.98g and the Dec 13-14 hourly lows I have
+  seen 0.95-1.50g: around the base, no net move. Seven houses: Dec 2-6 medians 1.06-2.60g, Dec 10-12 0.85-1.50g;
+  114 is the cheapest large house. The backfill (Nov 15-27) ran 0.43-2.51g, mostly 0.8-1.0g. Cost: Elemental Fire +
+  Dreamfoil + a vial; Elemental Fire fell from 0.55g to 0.20g after Dec 6 while Dreamfoil doubled, so the craft cost
+  sits near 0.8-1.0g, close to the price: little room to fall far below it unless Dreamfoil does. Forward, a fork:
+  Onyxia on farm and Forever's habit of cutting consumable costs push it down (the Classic forecast of 5-10g to under
+  1g by phase 5 is a prediction, not an observation); a summer fire raid (Molten Core revamp is the best reading of
+  "revamped iconic raid", grade C) would bring a run-up and the first weeks of fire-resist demand, +0.5 to +1.0 in
+  the analogs for the named resistance (proposed phase_announcement resist_*: runup 0.5). Aug 16-22 is 2 to 5 weeks
+  after either summer date. A wide band skewed up: -42% to +134%, median +5%.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  His fire-protection supply as a Holy priest (Onyxia from about Jan 12, perhaps a fire raid in summer). At the
+  median (+5%) a stock pays nothing and ties up epic-mount savings: buy each raid week as needed (2-4 a week). Above
+  q90 (+134%), a 40-potion stock bought in January (about 40g at the base) would have saved about 54g in a summer fire
+  raid's first weeks; below q10 (-42%) buying weekly saved about 17g. Worth: 15-50g.
+worth_10g: yes
+score_on: 2027-08-26
+
+frozen:
+  at: '2026-12-14T04:47:19Z'
+  commit: 845489e7368e21fe7b887389bd5f6e323e3f47d0
+  grader_sha256: 9dd9a92b9d9c36185938aae458f2402d7cc1fb491e756996b0b15083d69cfc77
+  lead_days: 245.22
+  ids:
+    Greater Fire Protection Potion: 13457
+  base:
+    Greater Fire Protection Potion:
+      114: 10969.0
+  baseline_spread: 0.55
+  priors:
+    Greater Fire Protection Potion:
+    - -1.474807
+    - -0.593966
+    - 0.286875
+  priors_detail:
+    from: '2026-12-04T22:00:00+00:00'
+    to: '2027-08-19T22:00:00+00:00'
+    spread: 0.55
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Greater Fire Protection Potion:
+        tags:
+        - curated
+        - event_driven
+        - potion
+        - raid_consumable
+        - resist_fire
+        drift: -0.48
+        event: -0.113966
+        event_sd: 0.397666
