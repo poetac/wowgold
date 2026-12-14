@@ -61,6 +61,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, early: research for the long-term coach (owner: "push forward with more research")
+Five parallel research passes for the turn to a long-term coach (`research/coach-2026-12-14/`, its README lists
+them): Forever's dated calendar to Dec 2027 with 15 corrections to calendar.yaml and forever.md (not applied), long
+horizon analogs from past fresh servers, month-scale baselines from the archive, the game facts behind the
+profession plan, and how to score long-horizon predictions. Built from the last: `research/predictions/` and
+`wowgold predict check|freeze|score|summary` (`src/wowgold/predictions.py`, WIS on the log scale against no-change,
+score once, no `--force`; 17 tests). Five cards frozen against market days Dec 11-12 on house 114 (Mooncloth in March
+and September, the Holy priest raid kit and Runecloth in March, the endgame enchanting materials in February), each
+with the decision it changes. Plan facts: the epic mount is 900g at Honored with Undercity (mount included), not
+about 1,100g; Mooncloth is learned at Tailoring 230 on Forever, with a 95 h cooldown; Mooncloth fell 25% in the raid
+week while its listed supply tripled. Calendar and prior changes wait for a research update the owner decides.
+
 ### Dec 13, evening: daily study (scheduled session)
 Market day Dec 12 has 20 of 24 hours but only one of its last four, so the rerun on eleven days gained no new pair
 at any horizon (research/AGENDA.md, Log). X7's base day Dec 5 gets no week: its fifth held-out day is now Dec 10,

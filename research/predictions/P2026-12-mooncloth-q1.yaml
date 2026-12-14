@@ -1,0 +1,48 @@
+id: P2026-12-mooncloth-q1
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: none (drift, a quarter after the first raids)
+question: Where will Mooncloth trade on house 114 in the first week of March 2027, against Dec 11-12?
+target:
+  goods: ["Mooncloth"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-11, 2026-12-12]
+  target_window: [2027-03-01, 2027-03-07]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 2, target: 4}
+  extend_days: 3
+horizon_days: 80
+forecast: {q10: -1.10, q50: -0.45, q90: 0.00}
+baseline_spread: 0.4
+reasoning: >
+  Outside view: Classic 2019 Mooncloth went from 25-33g in month 2 to 18-30g in month 13 (0.65-0.9x), a slow
+  fade; the project's prior (cooldown_product -3% a week) would say about -30% by March. Inside view, Forever: it
+  rose 2.6x into the first raids (24g Nov 16, 64g Nov 28-Dec 6), then fell a quarter in the raid week on 6 of 7
+  houses, while listed units on 114 tripled (84 to 244) and the Dec 8 hotfix cut the Bottomless Reagent Bag from 12
+  Mooncloth to 4. New demand (crafted Tier 1 2-3 each, Truefaith 8) needs Tailoring 300 and reputation, so it
+  arrives slowly, while every new tailor at 230 adds a cooldown. Median about 30g (-0.45), q10 about 16g (the
+  14-day pace continued), q90 no change (the plateau held). The band is wide on purpose.
+baselines: [no_change, no_change_spread]
+decision: >
+  Whether to start Tailoring for Mooncloth before 60. At the median (about 30g) a cooldown is worth about 28g and
+  Tailoring to 230 (about 135g) pays back in 5 cooldowns, about 3 weeks; at q10 in about 10 cooldowns, under 6 weeks. Either way the
+  call is: start Tailoring when 135g is saved, do not wait for 60, and sell each Mooncloth when it is made rather
+  than hold it. Worth: 10 or more cooldowns a quarter at 15-30g each.
+worth_10g: yes
+score_on: 2027-03-11
+
+frozen:
+  at: '2026-12-14T01:43:35Z'
+  commit: dcb77cb05bb8e8a60fc36bff15598a9cd2ebbfe0
+  grader_sha256: 5891617ea105d68aecd147862a5bbd824f25f56b0f352fdcf0ab3fd28a8df311
+  lead_days: 77.34
+  ids:
+    Mooncloth: 14342
+  base:
+    Mooncloth:
+      114: 474850.0
+  baseline_spread: 0.4
