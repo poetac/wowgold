@@ -6,7 +6,8 @@ sent to Discord, scheduled, or written to the data branch.
 
 Sections:
   1. Goals: gold now, saving pace (7 and 21 days), level and level pace, professions at the latest sync, the epic
-     mount date under three income cases (with and without a weekly raid kit), and the Tailoring trigger date.
+     mount date under three income cases (with and without a weekly raid kit; the at-60 income counts only from the
+     level-60 date), and the Tailoring trigger date.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
@@ -21,8 +22,14 @@ Every number comes from the data; a missing input prints "unknown".
 
 Methods (stated, so the page can be read without this file):
 - Saving pace: the day-to-day changes of state/gold_history.json inside the window, summed and divided by the days
-  the window's points span. A single change that drops BIG_SPEND_G or more (a planned purchase such as riding) counts
-  as 0, so a goal bought is not read as a fall in income; smaller drops (repairs, training) count.
+  the window's points span. A single change that drops BIG_SPEND_G or more on the day a reserve goal was bought
+  (config `done_on`, `gold`) counts as the change plus the goal's price, so the rest of that day's income is kept
+  (riding on Dec 12, 2026: -58.4g read as +31.6g); any other drop that large counts as 0; smaller drops (repairs,
+  training) count. (Until Dec 14 the goal's day counted 0, which dropped that day's income: study
+  research/studies/2026-12-14-gold-per-minute.md.)
+- The epic mount cases: the 21-day and 7-day paces carried forward, and the measured pace until the level-60 date
+  (7-day level pace, else 21-day) followed by AT60_INCOME_G from that date. (Until Dec 14 the at-60 income was
+  counted from today, at level 45, which put the mount weeks early.)
 - Prices: the daily `min_med` (the median of the day's hourly lowest listings) on a full market day, one whose
   coverage (snapshots, capped by hours covered) reaches FULL_DAY_HOURS. A good with several ids takes the one with
   the most units listed that day.
@@ -144,8 +151,10 @@ def say_short(d: date | None) -> str:
 
 
 # ------------------------------------------------------------------------------------------------- 1. goals
-def saving_pace(points: list[tuple[date, float]], days: int) -> dict | None:
-    """Copper a day over the last `days` (module docstring: drops of BIG_SPEND_G or more count as 0)."""
+def saving_pace(points: list[tuple[date, float]], days: int, purchases: dict[date, float] | None = None) -> dict | None:
+    """Copper a day over the last `days` (module docstring). A drop of BIG_SPEND_G or more on the day a goal was bought
+    (`purchases`: done_on -> the goal's copper) counts as that day's change plus the goal's price: what he earned
+    that day besides the purchase is income. Any other drop that large counts as 0."""
     if len(points) < 2:
         return None
     end = points[-1][0]
@@ -155,13 +164,34 @@ def saving_pace(points: list[tuple[date, float]], days: int) -> dict | None:
     span = (pts[-1][0] - pts[0][0]).days
     if span < MIN_PACE_DAYS:
         return None
-    total, skipped = 0.0, 0.0
-    for (_, a), (_, b) in zip(pts, pts[1:]):
+    total, skipped, added = 0.0, 0.0, 0.0
+    for (_, a), (d, b) in zip(pts, pts[1:]):
         if b - a <= -BIG_SPEND_G * C:
+            cost = (purchases or {}).get(d)
+            if cost and b - a + cost >= 0:
+                total += b - a + cost
+                added += cost
+                continue
             skipped += b - a
             continue
         total += b - a
-    return {"per_day": total / span, "span": span, "skipped": skipped}
+    return {"per_day": total / span, "span": span, "skipped": skipped, "added_back": added}
+
+
+def goal_purchases(goals: list) -> dict[date, float]:
+    """done_on -> copper of every reserve goal marked done with a day and a price (config capital.reserve_goals)."""
+    out: dict[date, float] = {}
+    for x in goals or []:
+        if not isinstance(x, dict) or not x.get("done"):
+            continue
+        d, gold = _day(x.get("done_on")), x.get("gold")
+        try:
+            gold = float(gold)
+        except (TypeError, ValueError):
+            continue
+        if d is not None and math.isfinite(gold) and gold > 0:
+            out[d] = out.get(d, 0.0) + gold * C
+    return out
 
 
 def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
@@ -176,9 +206,10 @@ def level_pace(points: list[tuple[date, float]], days: int) -> dict | None:
 
 
 def reach_day(start: date, have: float, goal: float, per_day: float | None, kit: float | None = None,
-              raid_start: date | None = None) -> date | None | str:
+              raid_start: date | None = None, then: tuple[date, float] | None = None) -> date | None | str:
     """The first day the gold reaches `goal`, saving `per_day` (copper) and paying `kit` every raid Tuesday from
-    raid_start. Already there: start. "never" when it is not reached within HORIZON_DAYS; None when unknown."""
+    raid_start; with `then` = (day, copper), saving that from the day on instead (the income at 60 from the day he
+    reaches it). Already there: start. "never" when it is not reached within HORIZON_DAYS; None when unknown."""
     if have is None or per_day is None:
         return None
     if have >= goal:
@@ -186,7 +217,7 @@ def reach_day(start: date, have: float, goal: float, per_day: float | None, kit:
     gold = have
     for i in range(1, HORIZON_DAYS + 1):
         d = start + timedelta(days=i)
-        gold += per_day
+        gold += then[1] if then and d >= then[0] else per_day
         if kit and raid_start and d >= raid_start and d.weekday() == RAID_WEEKDAY:
             gold -= kit
         if gold >= goal:
@@ -308,7 +339,8 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     lvl = _points(store.read_json("state/level_history.json", {}), as_of)
     r["gold"] = gold[-1][1] if gold else None
     r["gold_day"] = gold[-1][0] if gold else None
-    r["pace"] = {w: saving_pace(gold, w) for w in PACE_WINDOWS}
+    goal_list = [x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)]
+    r["pace"] = {w: saving_pace(gold, w, goal_purchases(goal_list)) for w in PACE_WINDOWS}
     r["level"] = int(lvl[-1][1]) if lvl else None
     r["level_pace"] = {w: level_pace(lvl, w) for w in PACE_WINDOWS}
     r["level_eta"] = {}
@@ -322,7 +354,7 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     inv = store.read_json("ledger/inventory.json", {}) or {}
     r["chars"] = professions(inv)
     r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
-    goals = {str(x.get("id")): x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)}
+    goals = {str(x.get("id")): x for x in goal_list}
     r["config_epic_gold"] = (goals.get(EPIC_GOAL_ID) or {}).get("gold")
 
     # 2. raid kit ---------------------------------------------------------------------------------------------
@@ -363,15 +395,21 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
     p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
+    # the income at 60 starts the day he reaches 60 (the 7-day level pace's date, else the 21-day one), and until
+    # then he saves at his measured pace (the 7-day one, else the 21-day one): never the level-60 income at level 45
+    at60_day = r["level_eta"].get(7) or r["level_eta"].get(21)
+    pre60 = p7 if p7 is not None else p21
     r["cases"] = [
         {"name": "his 21-day pace", "per_day": p21},
         {"name": "his 7-day pace", "per_day": p7},
-        {"name": "assumed at 60", "per_day": AT60_INCOME_G * C},
+        {"name": "his pace, then assumed at 60", "per_day": pre60 if at60_day else None,
+         "then": (at60_day, AT60_INCOME_G * C) if at60_day else None},
     ]
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
-        cs["no_raid"] = reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"])
-        cs["raid"] = (reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], full_kit, r["raid_start"])
+        th = cs.get("then")
+        cs["no_raid"] = reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], then=th)
+        cs["raid"] = (reach_day(start, r["gold"], EPIC_MOUNT_GOLD * C, cs["per_day"], full_kit, r["raid_start"], then=th)
                       if full_kit is not None else None)
     main = r["chars"][0] if r["chars"] else None
     r["main_tailor"] = bool(main and any(n == "Tailoring" for n, _, _ in main["profs"]))
@@ -526,6 +564,9 @@ def render(r: dict) -> str:
     skipped = [r["pace"][w]["skipped"] for w in PACE_WINDOWS if r["pace"][w] and r["pace"][w]["skipped"]]
     if skipped:
         a(f"  (A one-day drop of {g(-min(skipped))} counts as a purchase, not lost income.)")
+    added = [r["pace"][w].get("added_back") for w in PACE_WINDOWS if r["pace"][w] and r["pace"][w].get("added_back")]
+    if added:
+        a(f"  (A goal bought for {g(max(added))} is added back on its day: the rest of that day's change is income.)")
     lp = [f"{w} days {r['level_pace'][w]['per_day']:.2f}/day" if r["level_pace"][w] else f"{w} days {UNKNOWN}"
           for w in PACE_WINDOWS]
     eta = r["level_eta"]
@@ -550,6 +591,8 @@ def render(r: dict) -> str:
     a("|---|---|---|")
     for cs in r["cases"]:
         rate = f"{g(cs['per_day'])}/day" if cs["per_day"] is not None else UNKNOWN
+        if cs.get("then"):
+            rate += f" to {say_short(cs['then'][0])}, then {g(cs['then'][1])}/day"
         a(f"| {cs['name']} ({rate}) | {_eta(cs['no_raid'])} | {_eta(cs['raid'])} |")
     a("")
     if r["main_tailor"]:
