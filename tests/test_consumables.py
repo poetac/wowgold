@@ -11,7 +11,7 @@ import pytest
 from wowgold import configcheck, consumables, site
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_addon import AH, CLIENT_PRICES, _list, login, wow  # noqa: E402,F401
+from test_addon import AH, CLIENT_PRICES, PLAIN, _list, login, wow  # noqa: E402,F401
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -177,7 +177,7 @@ def test_the_kit_swaps_lines_at_a_new_level_and_a_mage_sees_none(wow):  # noqa: 
     assert any(r.startswith("Greater Mageblood Elixir | buy 5 · 1g 45s each | 0/5") for r in rows), rows
     assert not any(r.startswith("Greater Mana Potion") for r in rows)
     g.SlashCmdList["GOBLINLEDGER"]("kit")
-    assert "Consumables to buy for level 55:" in g.PRINTED and "Greater Mageblood Elixir x5" in g.PRINTED
+    assert "Consumables to buy for level 55, best value first" in g.PRINTED and "Greater Mageblood Elixir x5" in g.PRINTED
     wow.execute('function UnitClass() return "Mage", "MAGE" end; WowGold.AHPanel:Refresh()')
     rows = _panel(wow)
     assert "## Mage kit | 1 short" in rows and not any("Dungeon" in r for r in rows)
@@ -192,3 +192,81 @@ def test_no_kits_in_the_data_file_changes_nothing(wow):  # noqa: F811
     assert wow.eval('AUC.lists["Goblin Ledger consumables"]') is None
     g.SlashCmdList["GOBLINLEDGER"]("kit")
     assert "No consumables kit" in g.PRINTED
+
+
+RESTOCK = """
+  WowGoldData = { dataAsOf = T, generated = T - 60, plan = {},
+    prices = { [9005] = { m = 5200, n = 5000 }, [9001] = { m = 520, n = 500 }, [9006] = { m = 990, n = 900 } },
+    cons = { { k = "leveling", n = "Leveling kit", c = "priest", p = "5 runs + questing", l = {
+        { i = 9005, n = "Superior Healing Potion", q = 10, a = 1, b = 54, u = 4000 },
+        { i = 9001, n = "Greater Mana Potion", q = 10, a = 1, b = 60, u = 480 },
+        { i = 9006, n = "Wicked Smoothie", q = 10, a = 45, b = 60, u = 800 } } } } }
+  function UnitLevel() return 47 end
+  AUC.advanced = {}
+  Auctionator.API.v1.MultiSearchAdvanced = function(c, terms) table.insert(AUC.advanced, terms) end
+"""
+
+
+def _budget_row(lua):
+    return next(r for r in _list(lua.eval("PANEL()")) if r.startswith("Restock budget"))
+
+
+def _restock(lua):
+    return lua.eval("GoblinLedgerAHPanel.restock")
+
+
+def test_restock_works_down_the_list_within_the_budget_one_click_a_line(wow):  # noqa: F811
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + AH + RESTOCK)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    b = _restock(wow)
+    assert b.shown and b.text_value == "Restock: Superior Healing Potion x10" and not b.disabled
+    assert _budget_row(wow) == "Restock budget: no limit | 3 of 3 to buy fit, 6g 40s | [-1g] [+1g]"
+    # one click: the next line, searched in Auctionator capped 25% over its usual price
+    wow.execute("GoblinLedgerAHPanel.restock.scripts.OnClick(GoblinLedgerAHPanel.restock, 'LeftButton')")
+    adv = _list(wow.eval("AUC.advanced"))[-1]
+    assert [(t["searchString"], t["maxPrice"]) for t in map(dict, (x.items() for x in _list(adv)))] == [("Superior Healing Potion", 5000)]
+    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.status.text_value")) == \
+        "Buy 10 Superior Healing Potion at up to 50s each. Right-click Restock to skip it."
+    # bought: the button moves on
+    wow.execute("""C_AuctionHouse.StartCommoditiesPurchase(9005, 10)""")
+    g.FIRE("COMMODITY_PRICE_UPDATED", 5000, 50000)
+    wow.execute("C_AuctionHouse.ConfirmCommoditiesPurchase(9005, 10)")
+    g.FIRE("COMMODITY_PURCHASE_SUCCEEDED")
+    wow.execute("WowGold.AHPanel:Refresh()")
+    assert _restock(wow).text_value == "Restock: Greater Mana Potion x10"
+    # a budget: the top lines that fit; the first that doesn't ends the run
+    wow.execute("WowGold.Consumables.SetBudget(5000)")
+    assert _budget_row(wow) == "Restock budget: 50s | 1 of 2 to buy fit, 50s · 1 wait | [-1g] [+1g]"
+    wow.execute("WowGold.Consumables.SetBudget(500)")
+    assert _restock(wow).text_value == "Restock: done within budget" and _restock(wow).disabled
+    wow.execute("WowGold.Consumables.SetBudget(0)")
+    # right-click skips a line until the auction house closes
+    wow.execute("GoblinLedgerAHPanel.restock.scripts.OnClick(GoblinLedgerAHPanel.restock, 'RightButton')")
+    assert _restock(wow).text_value == "Restock: Wicked Smoothie x10"
+    assert "Skipped Greater Mana Potion" in PLAIN(wow, wow.eval("GoblinLedgerAHPanel.status.text_value"))
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert _restock(wow).text_value == "Restock: Greater Mana Potion x10"
+    # /gl kit budget 2 sets it in gold; the chat list says what is over it
+    g.SlashCmdList["GOBLINLEDGER"]("kit budget 0.6")
+    assert wow.eval("WowGold.UI().kitBudget") == 6000                 # 60s: the Greater Mana fits, not the Smoothie
+    g.SlashCmdList["GOBLINLEDGER"]("kit")
+    assert "Wicked Smoothie x10  (9s each)  - over budget" in PLAIN(wow, g.PRINTED)
+
+
+def test_the_budget_buttons_step_a_gold_and_past_the_total_mean_no_limit(wow):  # noqa: F811
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + AH + RESTOCK)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    wow.execute("""for _, r in ipairs(WowGold.AHPanel.list:Visible()) do
+      if r.data.actions and r.data.actions[1].label == "-1g" then r.data.actions[1].run() end end""")
+    assert wow.eval("WowGold.UI().kitBudget") == 60000                # 6g 40s in all: down to 6g
+    wow.execute("""for _, r in ipairs(WowGold.AHPanel.list:Visible()) do
+      if r.data.actions and r.data.actions[2] and r.data.actions[2].label == "+1g" then r.data.actions[2].run() end end""")
+    assert wow.eval("WowGold.UI().kitBudget") == 70000
+    wow.execute("""for _, r in ipairs(WowGold.AHPanel.list:Visible()) do
+      if r.data.actions and r.data.actions[2] and r.data.actions[2].label == "+1g" then r.data.actions[2].run() end end""")
+    assert wow.eval("WowGold.UI().kitBudget") is None                 # past the total: no limit

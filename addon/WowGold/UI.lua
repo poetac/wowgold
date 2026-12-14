@@ -468,6 +468,7 @@ function WG:OnAuctionHouse(open)
 			if ok and msg then WG:Print(msg) end
 		end
 	end
+	if WG.Consumables then pcall(WG.Consumables.OnAuctionHouse, open) end
 	if WG.AHPanel then
 		local ok, err = pcall(WG.AHPanel.OnAuctionHouse, WG.AHPanel, open)
 		if not ok then WG:ReportError("ahpanel", err) end
@@ -554,7 +555,7 @@ local HELP = {
 	"/gl opens or closes the ledger (also a key: Keybindings > AddOns, or the coin by the minimap).",
 	"/gl quests | wagers | flips | bags | arena | scout opens a page.",
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
-	"/gl kit lists the consumables you're short of for your level (the auction house panel shows the whole kit).",
+	"/gl kit lists the consumables you're short of for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -603,6 +604,13 @@ local function slash(msg)
 	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
 	elseif cmd == "kit" or cmd == "consumables" then
+		local word, n = (rest or ""):match("^(%a+)%s*([%d.]*)$")
+		if word == "budget" then
+			local g = tonumber(n) or 0
+			WG.Consumables.SetBudget(math.floor(g * 10000))
+			WG:Print(g > 0 and ("restock budget: " .. W.Plain(coins(math.floor(g * 10000)))) or "restock budget: no limit")
+			return
+		end
 		for _, l in ipairs(WG.Consumables.ChatLines()) do WG:Print(l) end
 		if WG.atAH then WG.Consumables.SyncList(false) end
 	elseif cmd == "bug" or cmd == "bugs" then

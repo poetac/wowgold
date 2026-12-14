@@ -81,17 +81,20 @@ function C.Kits(lvl, cls)
 	return out
 end
 
--- What to buy: one entry per item ({ i, n, q, u }), the most any kit is short of it (a healing potion in two kits is
--- the same potions). Optional lines are left out.
+-- What to buy: one entry per item ({ i, n, q, u, each, cost }), in the kits' order (the leveling kit is ranked by value
+-- for each gold), the most any kit is short of it (a healing potion in two kits is the same potions). Optional lines
+-- are left out. `each` is today's lowest listing from the data file, else the usual price.
 function C.Missing(kits)
 	local by, order = {}, {}
+	local prices = WG.Data().prices or {}
 	for _, k in ipairs(kits or C.Kits()) do
 		for _, e in ipairs(k.lines) do
 			local l = e.line
 			if not l.o and e.need > 0 then
 				local m = by[l.i]
 				if not m then
-					m = { i = l.i, n = l.n, q = 0, u = l.u }
+					local p = prices[l.i]
+					m = { i = l.i, n = l.n, q = 0, u = l.u, each = (p and p.n) or l.u }
 					by[l.i] = m
 					table.insert(order, m)
 				end
@@ -99,7 +102,108 @@ function C.Missing(kits)
 			end
 		end
 	end
+	for _, m in ipairs(order) do m.cost = m.each and m.each * m.q or nil end
 	return order
+end
+
+-------------------------------------------------------------------------------- restocking (one button, top down)
+-- Work down the list and stop when you've spent enough (owner, Dec 14): the budget (WG.UI().kitBudget, copper; nil =
+-- no limit) keeps the lines that fit in order, the first line that doesn't fit ends the run. The Restock button
+-- searches the next line in Auctionator, capped at the most worth paying; you buy there, the counts update, the button
+-- moves on. Right-click skips a line until the auction house closes.
+C.skipped = {}
+
+function C.Budget() local b = WG.UI().kitBudget; return type(b) == "number" and b > 0 and b or nil end
+function C.SetBudget(copper)
+	WG.UI().kitBudget = (copper and copper > 0) and copper or nil
+	if WG.AHPanel then WG.AHPanel:Refresh(true) end
+end
+C.STEP = 10000          -- the budget buttons move it a gold at a time
+
+-- { lines = { m with .fits }, fit = n, cost = sum of what fits, total = sum of all, budget }
+function C.Plan()
+	local list = C.Missing()
+	local budget = C.Budget()
+	local spent, total, fit, open = 0, 0, 0, true
+	for _, m in ipairs(list) do
+		total = total + (m.cost or 0)
+		if open and (not budget or spent + (m.cost or 0) <= budget) then
+			m.fits = true
+			fit = fit + 1
+			spent = spent + (m.cost or 0)
+		else
+			open = false
+		end
+	end
+	return { lines = list, fit = fit, cost = spent, total = total, budget = budget }
+end
+
+function C.Cap(m) return m.u and math.floor(C.OVER * m.u) or nil end
+
+-- The next line to buy: the first that fits the budget and wasn't skipped.
+function C.Next(plan)
+	for _, m in ipairs((plan or C.Plan()).lines) do
+		if m.fits and not C.skipped[m.i] then return m end
+	end
+	return nil
+end
+
+local function search(terms)
+	local api = WG.Auctionator()
+	if not api then return false end
+	if api.MultiSearchAdvanced then
+		local adv = {}
+		for _, m in ipairs(terms) do table.insert(adv, { searchString = m.n, isExact = true, maxPrice = C.Cap(m) }) end
+		if pcall(api.MultiSearchAdvanced, CALLER, adv) then return true end
+	end
+	local names = {}
+	for _, m in ipairs(terms) do table.insert(names, m.n) end
+	return WG.SearchAll(names)
+end
+
+-- The Restock button: search the next line; the status line says how many to buy and the most to pay.
+function C.SearchNext()
+	local m = C.Next()
+	if not m then return false, "Restocked: nothing left to buy within the budget." end
+	if not search({ m }) then return false, "Auctionator didn't take the search (is the auction house open?)." end
+	local cap = C.Cap(m)
+	return true, string.format("Buy %d %s%s. Right-click Restock to skip it.", m.q, m.n,
+		cap and (" at up to " .. W.Plain(coins(cap)) .. " each") or "")
+end
+
+function C.Skip()
+	local m = C.Next()
+	if not m then return false, "Nothing to skip." end
+	C.skipped[m.i] = true
+	local nxt = C.Next()
+	return true, "Skipped " .. m.n .. (nxt and (". Next: " .. nxt.n .. ".") or ". That was the last one.")
+end
+
+function C.OnAuctionHouse(open) if not open then C.skipped = {} end end
+
+-- What the Restock button says.
+function C.ButtonText()
+	local plan = C.Plan()
+	local m = C.Next(plan)
+	if m then return string.format("Restock: %s x%d", m.n, m.q), true end
+	if #plan.lines == 0 then return "Restock: all stocked", false end
+	return "Restock: done within budget", false
+end
+
+-- Its tooltip: the run, top down, what fits and what waits.
+function C.ButtonTip(tip)
+	local plan = C.Plan()
+	tip:AddLine("Searches the next consumable in Auctionator, capped 25% over its usual price. Buy it there; the "
+		.. "button moves on. Right-click skips one. The top lines do the most for each gold.", 1, 1, 1, true)
+	for _, m in ipairs(plan.lines) do
+		local skipped = C.skipped[m.i]
+		local r, g, b = 1, 0.82, 0
+		if skipped or not m.fits then r, g, b = 0.6, 0.6, 0.6 end
+		tip:AddDoubleLine(m.n .. " x" .. m.q .. (skipped and " (skipped)" or ""),
+			m.cost and W.Plain(coins(m.cost)) or "?", r, g, b, r, g, b)
+	end
+	tip:AddLine(string.format("%s for what fits%s.", W.Plain(coins(plan.cost)),
+		plan.budget and (" (budget " .. W.Plain(coins(plan.budget)) .. ")") or ""), 0.6, 0.9, 1)
 end
 
 local function price(l)
@@ -112,6 +216,20 @@ function C.Rows(rows, after)
 	local QL = WG.QuestLog
 	local kits = C.Kits()
 	if #kits == 0 then return 0 end
+	local plan = C.Plan()
+	if #plan.lines > 0 then
+		local b = plan.budget
+		local waits = #plan.lines - plan.fit
+		table.insert(rows, { kind = "item", icon = "Interface\\Icons\\INV_Misc_Bag_10",
+			text = "Restock budget: " .. (b and W.Plain(coins(b)) or "no limit"),
+			sub = string.format("%d of %d to buy fit, %s%s", plan.fit, #plan.lines, W.Plain(coins(plan.cost)),
+				waits > 0 and (" · " .. waits .. " wait") or ""),
+			actions = { { label = "-1g", run = function() C.SetBudget(math.max(C.STEP, (b or (math.floor(plan.total / C.STEP) + 1) * C.STEP) - C.STEP)) end },
+				{ label = "+1g", run = function() if b then C.SetBudget(b >= plan.total and 0 or b + C.STEP) end end } },
+			detail = { "Work down the list and stop when you've spent enough: the budget keeps the top lines that fit and the "
+				.. "Restock button below buys them in order.", "Everything to buy costs about " .. coins(plan.total) .. " today.",
+				"+1g past the total, or /gl kit budget 0, means no limit." } })
+	end
 	for _, k in ipairs(kits) do
 		local missing = 0
 		for _, e in ipairs(k.lines) do if not e.line.o and e.need > 0 then missing = missing + 1 end end
@@ -152,9 +270,10 @@ function C.SyncList(quiet)
 		return false
 	end
 	local terms = {}
-	for _, m in ipairs(C.Missing()) do
+	for _, m in ipairs(C.Plan().lines) do
+		if not m.fits then break end
 		local ok, str = pcall(api.ConvertToSearchString, CALLER, {
-			searchString = m.n, isExact = true, quantity = m.q, maxPrice = m.u and math.floor(C.OVER * m.u) or nil })
+			searchString = m.n, isExact = true, quantity = m.q, maxPrice = C.Cap(m) })
 		if ok and str then table.insert(terms, str) end
 	end
 	if #terms == 0 then
@@ -175,12 +294,13 @@ function C.ChatLines()
 	if #kits == 0 then
 		return { "No consumables kit for this character yet (the sync brings them; they are for your class and level)." }
 	end
-	local miss = C.Missing(kits)
-	if #miss == 0 then return { "Consumables: stocked for level " .. tostring(level()) .. "." } end
-	local out = { string.format("Consumables to buy for level %d:", level()) }
-	for _, m in ipairs(miss) do
-		local p = WG.Data().prices and WG.Data().prices[m.i]
-		table.insert(out, string.format("  %s x%d%s", m.n, m.q, (p and p.n) and ("  (" .. W.Plain(coins(p.n)) .. " each)") or ""))
+	local plan = C.Plan()
+	if #plan.lines == 0 then return { "Consumables: stocked for level " .. tostring(level()) .. "." } end
+	local out = { string.format("Consumables to buy for level %d, best value first (%s%s):", level(), W.Plain(coins(plan.cost)),
+		plan.budget and (" of a " .. W.Plain(coins(plan.budget)) .. " budget") or "") }
+	for _, m in ipairs(plan.lines) do
+		table.insert(out, string.format("  %s x%d%s%s", m.n, m.q, m.each and ("  (" .. W.Plain(coins(m.each)) .. " each)") or "",
+			m.fits and "" or "  - over budget"))
 	end
 	return out
 end

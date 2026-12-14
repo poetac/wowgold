@@ -97,6 +97,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, afternoon: Restock, one button down the consumables list (owner: "an easier experience purchasing the highest value consumables")
+- Goblin Ledger 0.6.0: a **Restock** button on the auction house panel names the next consumable to buy, best value
+  first; a click searches it in Auctionator capped 25% over its usual price, a buy moves it on, right-click skips. A
+  budget row (-1g/+1g, `/gl kit budget N`) keeps the top lines that fit; the Auctionator list and Search all follow it.
+- Not yet seen in game: a Blizzard patch landed the same afternoon and he could not log in. If the client's interface
+  number changed, the addon list says "out of date" until the TOC is bumped (`/gl debug` reports the build).
 ### Dec 14, noon: the cards' odds made honest (research/studies/2026-12-14-card-odds.md)
 - The cards showed 0.97-0.998 for event, scout and long-shot cards; cards shown 0.85 hit 0.68, and cards past their
   date reached their target about two-thirds of the time (not "86% of 397", which counted small gains on expired

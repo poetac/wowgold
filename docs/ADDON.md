@@ -30,7 +30,7 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
-| `/gl kit` | the consumables you're short of for your level, in chat (at the auction house it also rebuilds their Auctionator list) |
+| `/gl kit` | the consumables you're short of for your level, best value first, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
@@ -124,6 +124,16 @@ opened (it waits there). A line ends and its upgrade starts at a level (Lesser M
 consumables"** list is rebuilt on every visit with what is missing (optional lines left out; an item in two kits
 counts once, the larger shortfall), each capped 25% over its usual price; **Search all** looks those up too. The item
 tooltip adds "Consumables: carry 10, you have 4".
+
+**Restock (0.6.0; owner, Dec 14: "an easier experience purchasing the highest value consumables ... when I stop back in
+a city").** A tall **Restock** button sits above Search flips whenever a kit applies: it names the next thing to buy
+("Restock: Superior Healing Potion x10"), top of the list first (the most value for each gold). A click searches that
+one item in Auctionator, capped 25% over its usual price, and the status line says how many and the most to pay; you
+buy in Auctionator's window, the count updates and the button moves to the next line. Right-click skips a line until
+the auction house closes. The consumables section opens with a **budget** row ("Restock budget: 5g · 4 of 6 to buy
+fit, 4g 10s · 2 wait", -1g / +1g; `/gl kit budget 5`; 0 or past the total is no limit): the lines that fit, in order,
+stop at the first that doesn't, like working down the page and stopping when you've spent enough. The Auctionator list
+and Search all take only what fits; the button's tooltip shows the whole run with each line's cost.
 
 **Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The panel's tall **Search
 flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
