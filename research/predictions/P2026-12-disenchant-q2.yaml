@@ -1,0 +1,112 @@
+id: P2026-12-disenchant-q2
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: none named (the spring raids ~Apr 7, grade C, four weeks before the window)
+question: >
+  What will the enchanting materials from disenchanting level 45-55 greens (Large Radiant Shard, Greater Nether
+  Essence, Dream Dust) sell for on house 114 in May 3-9, against Dec 12?
+target:
+  goods: ["Large Radiant Shard", "Greater Nether Essence", "Dream Dust"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-12, 2026-12-12]
+  target_window: [2027-05-03, 2027-05-09]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 1, target: 4}
+  extend_days: 3
+horizon_days: 145
+forecast: {q10: -0.55, q50: -0.10, q90: 0.35}
+baseline_spread: 0.45
+reasoning: >
+  Base: the last day seen (Dec 12, 20 h), because two of the three are moving: Greater Nether Essence rose on every
+  house (114: 1.27g Nov 28-30 -> 1.50g Dec 2-6 -> 1.84g Dec 10-12, then 1.71g on Dec 12), and Large Radiant Shard,
+  flat at 1.9-2.0g from Nov 15 to Dec 6 on 114, fell 30-45% on six of seven houses on Dec 10-12 (114: 1.44/1.43/1.31).
+  Dream Dust has been flat at 0.19-0.23g since Nov 23 (backfill: 0.62g Nov 8, 0.29g mid-Nov). The Dec 13-14 hourly
+  lows I have seen sit around the base (LRS 1.16-1.69, GNE 1.59-2.29, Dream Dust 0.20-0.25): no net move to forecast.
+  Forward: the analogs have one consistent direction for enchanting materials, essences and shards holding or rising
+  and dusts falling (analogs.md pattern 12, grade C, Forever's own first weeks). These are leveling-band materials,
+  though (level 41-50 disenchants), and more enchanters and more level 45-55 greens pass the band each week (pattern
+  4: -35% to -65% once the crowd has passed, -20% between events at the top). Demand: Necklace/Bracer healing
+  enchants and the Dec 9 Deflection buff. Median -10%, band -42% to +42% (GNE's two-week rise and LRS's fall show
+  how far one of them can move in a fortnight).
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  What Enchanting does with its disenchant output. The plan levels Enchanting to 250 now and notes that disenchanting
+  a level 45-55 green is about even with vendoring it at December prices (baselines.md). At the median (-10%), sell
+  shards, essences and dust as they come, and disenchant only greens whose materials beat the vendor price clearly;
+  Necklace of Healing Power (3 Greater Nether, 5 Large Radiant, 4 Dream Dust, ~13g a cast) is bought as needed, not
+  stocked. Above q90 (+42%), holding four months of his disenchant output (about 40g at the base, at 5-10 greens a
+  week at 60) would have paid about 17g. Worth: 10-20g.
+worth_10g: yes
+score_on: 2027-05-13
+
+frozen:
+  at: '2026-12-14T04:47:16Z'
+  commit: 845489e7368e21fe7b887389bd5f6e323e3f47d0
+  grader_sha256: 9dd9a92b9d9c36185938aae458f2402d7cc1fb491e756996b0b15083d69cfc77
+  lead_days: 140.22
+  ids:
+    Large Radiant Shard: 11178
+    Greater Nether Essence: 11175
+    Dream Dust: 11176
+  base:
+    Large Radiant Shard:
+      114: 13148.0
+    Greater Nether Essence:
+      114: 17086.0
+    Dream Dust:
+      114: 2137.0
+  baseline_spread: 0.45
+  priors:
+    Large Radiant Shard:
+    - -0.616216
+    - -0.063549
+    - 0.489118
+    Greater Nether Essence:
+    - -0.616216
+    - -0.063549
+    - 0.489118
+    Dream Dust:
+    - -1.107076
+    - -0.436012
+    - 0.235052
+  priors_detail:
+    from: '2026-12-12T22:00:00+00:00'
+    to: '2027-05-06T22:00:00+00:00'
+    spread: 0.45
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Large Radiant Shard:
+        tags:
+        - curated
+        - enchanting_mat
+        - profession_leveling
+        - sticky_demand
+        drift: 0.0
+        event: -0.063549
+        event_sd: 0.185442
+      Greater Nether Essence:
+        tags:
+        - curated
+        - enchanting_mat
+        - profession_leveling
+        - sticky_demand
+        drift: 0.0
+        event: -0.063549
+        event_sd: 0.185442
+      Dream Dust:
+        tags:
+        - curated
+        - enchanting_mat
+        - profession_leveling
+        - raid_consumable
+        - resist_arcane
+        - sticky_demand
+        drift: -0.284286
+        event: -0.151726
+        event_sd: 0.287732

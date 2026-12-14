@@ -1,0 +1,79 @@
+id: P2026-12-black-lotus-y1
+stated: 2026-12-14
+freeze_deadline: 2026-12-21T10:00Z
+event: month 12 of the server; the late-autumn tier (~Dec 1, 2027, grade B/C) is about three weeks after the window
+question: What will Black Lotus cost on house 114 in Nov 7-13, 2027, a year on, against Dec 2-6?
+target:
+  goods: ["Black Lotus"]
+  houses: [114]
+  column: min_med
+  base_window: [2026-12-02, 2026-12-06]
+  target_window: [2027-11-07, 2027-11-13]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 18, item_obs_min: 12}
+  min_valid_days: {base: 5, target: 4}
+  extend_days: 3
+horizon_days: 339
+forecast: {q10: -0.40, q50: 0.30, q90: 1.05}
+baseline_spread: 0.6
+reasoning: >
+  Base: Dec 2-6, five valid days between the Dec 1 and Dec 7-8 hotfixes, at 12.15-13.05g on 114 (median about
+  12.45g). After it: Dec 10-12 12.39/12.00/11.00g, and the Dec 13-14 hourly lows I have seen ran 11.7-17.5g, above the
+  base late on Dec 13-14. That last rise is a move I have watched; I have not leaned the median on it (a year's
+  band is much wider than it), and I say so here. Evidence: the backfill has Black Lotus at 31g on Nov 11, 7-10g from
+  Nov 16 to Nov 27, then +40% into the raids (W0 8.89g -> 12.45g); seven houses read 8.7-16.5g on Dec 2-6, with daily
+  log sd 0.08 on 114. The Black Market sells it at 50g with no stock limit (calendar.md, grade B): a ceiling 1.39 in
+  log above the base. Analogs (analogs.md pattern 2, grade B): a spawn-capped raid input rises for 6-9 months, 1.5x
+  by month 3 and about 8x by month 9 in Classic 2019, 2.5-6x by month 4 in Anniversary, about doubling in the month
+  before a tier; a supply fix took it -87%. Forever pulls the other way: Blizzard cuts consumable costs live (Dec 1,
+  Dec 11), more herbalists reach 300, a Hardcore ruleset and The Last Titan (2027) pull players away. Nov 7-13 sits
+  about three weeks before the late-autumn tier, in a possible run-up. Median +35% (about 16.8g), band 8.3g to 35.6g,
+  under the 50g ceiling.
+baselines: [no_change, no_change_spread, priors]
+decision: >
+  Whether Herbalism to 300 (Black Lotus) is part of the epic mount plan (riding60, 1,100g, tracked). The profession
+  plan gives the main's Herbalism slot to Enchanting and later Tailoring. At the median (about 17g) Black Lotus is
+  not a reason to keep a herbalist at 300 on ten minutes a day: the swap stands, and the mount fund leans on the
+  Mooncloth cooldown. Above q90 (36g or more) a herbalist at 60 (the alt, levelled later) picking two Lotus a week
+  would bring about 70g a month toward the mount; below q10 (8g or less) herbs are no mount fund at all. Worth: the
+  choice of the alt's professions, 50g+ over the year.
+worth_10g: yes
+score_on: 2027-11-17
+
+frozen:
+  at: '2026-12-14T04:47:20Z'
+  commit: 845489e7368e21fe7b887389bd5f6e323e3f47d0
+  grader_sha256: 9dd9a92b9d9c36185938aae458f2402d7cc1fb491e756996b0b15083d69cfc77
+  lead_days: 328.22
+  ids:
+    Black Lotus: 13468
+  base:
+    Black Lotus:
+      114: 124499.0
+  baseline_spread: 0.6
+  priors:
+    Black Lotus:
+    - -1.419463
+    - -0.402831
+    - 0.613801
+  priors_detail:
+    from: '2026-12-04T22:00:00+00:00'
+    to: '2027-11-10T22:00:00+00:00'
+    spread: 0.6
+    band_scale: 1.35
+    priors_sha256: 405c296334eed865ca5cbfc1062ac021c615485bb46ad581ae2a488e76c36df4
+    calendar_sha256: 23230b0404bec6218d56b5a9ade5229a4c379139b88b4b25ea445fbb9c924634
+    goods:
+      Black Lotus:
+        tags:
+        - bot_heavy
+        - curated
+        - endgame_crafting
+        - farm_herb
+        - raid_consumable
+        - scarce_material
+        drift: -0.222857
+        event: -0.179974
+        event_sd: 0.474346
