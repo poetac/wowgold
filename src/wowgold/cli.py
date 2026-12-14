@@ -506,6 +506,29 @@ def cmd_coach(a) -> int:
     return coach_main(a.out, a.as_of)
 
 
+def cmd_forecast_shadow_report(a) -> int:
+    """The live forecasts against the shadow model's (forecast.shadow) on paired scored rows: WIS ratio, coverage,
+    by horizon, with day-clustered ranges (forecast.shadow_report)."""
+    from datetime import timedelta
+
+    from .config import Paths, Settings, now_utc
+    from .forecast import shadow_report, shadow_report_text
+    from .store import Store
+    p = Paths()
+    store, settings = Store(p.data, p.cache), Settings.load(p)
+    model = a.model or str(settings.get("forecast.shadow", "v2") or "off")
+    if model in ("off", "False"):
+        print("forecast.shadow is off: name a shadow with --model (legacy, v2, v3)", file=sys.stderr)
+        return 2
+    since = (now_utc() - timedelta(days=a.days)).isoformat()
+    months = max(2, a.days // 28 + 2)
+    live = [r for r in store.read_scores(months=months) if str(r.get("target", "")) >= since]
+    shadow = [r for r in store.read_monthly(f"learn/scores_{model}", months) if str(r.get("target", "")) >= since]
+    rep = shadow_report(live, shadow, market_day=settings.market_day, model=model)
+    print(json.dumps(rep, indent=1) if a.json else shadow_report_text(rep))
+    return 0
+
+
 def cmd_profession(a) -> int:
     """A profession's cheapest leveling path priced from the latest snapshots (profpath.py)."""
     from .profpath import main as prof_main
@@ -696,6 +719,14 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--out", help="write the markdown plan here (default: print it)")
     pf.add_argument("--json", help="also write the plan as JSON here")
     pf.set_defaults(fn=cmd_profession)
+
+    fc = sub.add_parser("forecast", help="the forecasts' own instruments")
+    fcsub = fc.add_subparsers(dest="fccmd", required=True)
+    fsr = fcsub.add_parser("shadow-report", help="live against the shadow model: WIS ratio, coverage, by horizon")
+    fsr.add_argument("--model", choices=["legacy", "v2", "v3"], help="the shadow (default: settings forecast.shadow)")
+    fsr.add_argument("--days", type=int, default=28, help="scored targets of the last this many days (default 28)")
+    fsr.add_argument("--json", action="store_true")
+    fsr.set_defaults(fn=cmd_forecast_shadow_report)
 
     t = sub.add_parser("selftest", help="end-to-end run on synthetic data (no API needed)")
     t.set_defaults(fn=cmd_selftest)

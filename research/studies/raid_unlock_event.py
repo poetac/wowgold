@@ -56,10 +56,8 @@ Run (a copy of the data branch, never the branch itself; about 3 minutes):
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import math
-import os
 import sys
 from pathlib import Path
 
@@ -70,8 +68,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "src"))
-from wowgold.forecast import Profile, profile_effect  # noqa: E402
-from wowgold.research_stats import t_ppf  # noqa: E402
+from wowgold import event_study as es  # noqa: E402
 from wowgold.universe import Universe  # noqa: E402
 
 HOUSES = [111, 113, 114, 116, 117, 120, 124]
@@ -122,142 +119,31 @@ DEC8_REAGENTS = {"Cerulean Dye", "Golden Pearl", "Mooncloth", "Small Radiant Sha
 HOTFIX_NAMED = DEC11_ALL | DEC8_REAGENTS
 
 
-# ------------------------------------------------------------------ data
+# ------------------------------------------------------------------ data and method (src/wowgold/event_study.py)
+# The shared implementation: the weekly finder (research.find_event_studies) runs the same code on every event.
 def load_panel(data: Path, archives: list[Path], cache: Path | None) -> pd.DataFrame:
     """house, ts, x (event days), item, qty, min for every snapshot from the archives, then the tree's later ones."""
-    if cache and cache.exists():
-        return pd.read_pickle(cache)
-    cols = ["ts", "item", "qty", "min"]
-    parts, last = [], {}
-    for h in HOUSES:
-        seen = {}
-        for a in archives:
-            for f in sorted(glob.glob(str(a / f"h{h}_*.csv.gz"))):
-                seen.setdefault(os.path.basename(f), f)
-        for f in sorted(seen.values()):
-            d = pd.read_csv(f, usecols=cols, dtype={"item": "int32", "qty": "float32", "min": "float64"})
-            d["house"] = h
-            parts.append(d)
-        last[h] = max(p["ts"].max() for p in parts if p["house"].iat[0] == h) if seen else ""
-        for f in sorted(glob.glob(str(data / "hourly" / str(h) / "*" / "*.csv*"))):
-            d = pd.read_csv(f, usecols=cols, dtype={"item": "int32", "qty": "float32", "min": "float64"})
-            d = d[d["ts"] > last[h]]
-            if len(d):
-                d["house"] = h
-                parts.append(d)
-    p = pd.concat(parts, ignore_index=True)
-    p = p[p["min"] > 0].dropna(subset=["min"])
-    p["ts"] = pd.to_datetime(p["ts"], utc=True)
-    p = p.drop_duplicates(["house", "ts", "item"])
-    p["x"] = ((p["ts"] - UNLOCK).dt.total_seconds() / 86400).astype("float32")
-    p = p[p["x"] >= FIRST_BIN].reset_index(drop=True)
-    if cache:
-        p.to_pickle(cache)
-    return p
+    return es.load_panel_files(data, archives, HOUSES, UNLOCK, FIRST_BIN, cache)
 
 
 def bin_prices_n(p: pd.DataFrame, min_snaps: int) -> tuple[pd.DataFrame, pd.DataFrame]:
-    q = p.assign(k=np.floor(p["x"]).astype(int))
-    g = q.groupby(["house", "item", "k"])
-    b = g.agg(price=("min", "median"), qty=("qty", "median"), n=("min", "size"))
-    b = b[b["n"] >= min_snaps]
-    return b["price"].unstack("k"), b["qty"].unstack("k")
+    return es.bin_prices(p, min_snaps)
 
 
 def bin_prices(p: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(price, qty) per (house, item) x bin: the median hourly min and qty over the bin's snapshots (6 or more)."""
-    return bin_prices_n(p, MIN_SNAPS)
+    return es.bin_prices(p, MIN_SNAPS)
 
 
-# ------------------------------------------------------------------ paths
 def item_paths(price: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    base_cols = [c for c in BASE_BINS if c in price.columns]
-    ok = price[base_cols].notna().sum(axis=1) >= 2
-    base = price.loc[ok, base_cols].median(axis=1)
-    y = np.log(price.loc[ok].div(base, axis=0))
-    return y, base
-
-
-def profile_curve(runup, lead, peak, persist, decay, xs):
-    p = Profile(runup=runup, lead_days=lead, peak_days=peak, persist=persist, decay_days=decay, sd=0, confidence=0)
-    return np.array([profile_effect(p, float(x)) for x in xs])
-
-
-def fit_profile(xs: np.ndarray, ys: np.ndarray, decay_fixed: float | None = None) -> dict | None:
-    """Least squares of the prior's profile (less its base-bin value) on one path: grid on lead, peak, decay;
-    runup and runup x persist linear. xs are bin centres; the base bins are in xs with ys = their own values."""
-    ok = np.isfinite(ys)
-    xs, ys = xs[ok], ys[ok]
-    if len(xs) < 8:
-        return None
-    base_x = np.array([b + 0.5 for b in BASE_BINS])
-    best = None
-    leads = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14]
-    peaks = [x / 2 for x in range(-12, 9)]
-    decays = [decay_fixed] if decay_fixed else [1, 2, 3, 4, 5, 7, 10, 14, 21, 28]
-    for lead in leads:
-        for peak in peaks:
-            for decay in decays:
-                # g1: the ramp and the part of the decay that goes away; g2: the part that persists
-                g1 = profile_curve(1.0, lead, peak, 0.0, decay, xs) - profile_curve(1.0, lead, peak, 0.0, decay, base_x).mean()
-                g_all = profile_curve(1.0, lead, peak, 1.0, decay, xs) - profile_curve(1.0, lead, peak, 1.0, decay, base_x).mean()
-                g2 = g_all - g1
-                A = np.vstack([g1, g2]).T
-                coef, *_ = np.linalg.lstsq(A, ys, rcond=None)
-                sse = float(((A @ coef - ys) ** 2).sum())
-                if best is None or sse < best[0]:
-                    best = (sse, lead, peak, decay, coef)
-    sse, lead, peak, decay, (a, b) = best
-    runup = float(a)
-    persist = float(b / a) if abs(a) > 1e-6 else float("nan")
-    kept = float(profile_curve(runup, lead, peak, persist, decay, [4.5])[0]) if math.isfinite(persist) else float("nan")
-    return {"runup": runup, "lead_days": lead, "peak_days": peak, "decay_days": decay, "persist": persist,
-            "at_day_4_5": kept, "rmse": math.sqrt(sse / len(xs))}
+    return es.item_paths(price, BASE_BINS)
 
 
 def describe(path: pd.Series) -> dict:
-    """Peak, its bin, the run-up start and the share left on days 3 and 4 of one tag-house path (index: bins)."""
-    after = path[(path.index >= -7) & (path.index <= LAST_FULL)].dropna()
-    if after.empty:
-        return {}
-    kp = int(after.idxmax())
-    pk = float(after.max())
-    start = kp
-    for k in range(kp - 1, FIRST_BIN - 1, -1):
-        v = path.get(k, np.nan)
-        if not np.isfinite(v) or v < 0.25 * pk:
-            break
-        start = k
-    out = {"peak": pk, "peak_bin": kp, "start_bin": start, "lead": kp - start + 1}
-    for k in (2, 3, 4):
-        v = path.get(k, np.nan)
-        out[f"d{k}"] = float(v) if np.isfinite(v) else float("nan")
-        out[f"kept{k}"] = float(v / pk) if np.isfinite(v) and pk > 0.02 else float("nan")
-    out["pre"] = {int(k): float(path.get(k, np.nan)) for k in (-7, -5, -3, -2)}
-    return out
+    return es.describe(path, FIRST_BIN, LAST_FULL)
 
 
-def house_rho(paths: dict[int, pd.Series]) -> float:
-    """Median pairwise correlation across houses of the daily changes of a tag's path, bins -12 to -3."""
-    ch = pd.DataFrame({h: s.reindex(range(FIRST_BIN, -2)).diff() for h, s in paths.items()}).dropna()
-    if len(ch) < 5 or ch.shape[1] < 3:
-        return float("nan")
-    c = ch.corr().values
-    iu = np.triu_indices_from(c, 1)
-    return float(np.nanmedian(c[iu]))
-
-
-def across(vals: list[float], rho: float) -> dict:
-    v = np.array([x for x in vals if np.isfinite(x)])
-    if len(v) < 3:
-        return {"n": int(len(v))}
-    n, mean, sd = len(v), float(v.mean()), float(v.std(ddof=1))
-    t = t_ppf(0.95, n - 1)
-    deff = 1 + (n - 1) * max(rho, 0.0) if np.isfinite(rho) else 1.0
-    half, half_d = t * sd / math.sqrt(n), t * sd / math.sqrt(n / deff)
-    return {"n": n, "mean": mean, "median": float(np.median(v)), "sd": sd, "lo": mean - half, "hi": mean + half,
-            "lo_deff": mean - half_d, "hi_deff": mean + half_d, "n_eff": n / deff, "min": float(v.min()),
-            "max": float(v.max())}
+across, pct = es.across, es.pct
 
 
 def boot_med_diff(a, b, reps=2000):
@@ -269,10 +155,6 @@ def boot_med_diff(a, b, reps=2000):
     d = np.median(RNG.choice(a, (reps, len(a))), axis=1) - np.median(RNG.choice(b, (reps, len(b))), axis=1)
     lo, hi = np.percentile(d, [5, 95])
     return est, float(lo), float(hi)
-
-
-def pct(x: float) -> str:
-    return "n/a" if x is None or not np.isfinite(x) else f"{math.expm1(x) * 100:+.0f}%"
 
 
 # ------------------------------------------------------------------ main
@@ -328,20 +210,15 @@ def main() -> None:
     def broad_ok(i):
         return not (tg(i) & ru_tags) and name.get(i, "") not in HOTFIX_NAMED
 
-    def ctrl_ok(i):
-        m = meta.get(i) or {}
-        lvl = max(m.get("level") or 0, m.get("req_level") or 0)
-        n_ = name.get(i, "")
-        return (broad_ok(i) and not (tg(i) & other_events) and m.get("class_id") == 7 and lvl >= 35
-                and "Waylaid" not in n_ and "Writ" not in n_)
+    def ctrl_ok(i):   # es.control_good: trade goods of level 35+, no event tag, no quest turn-in
+        return broad_ok(i) and es.control_good(meta.get(i), tg(i), name.get(i, ""), ru_tags | other_events)
 
     ctrl, ctrl_broad, ctrl_ids = {}, {}, {}
     for h in HOUSES:
         yh = y.loc[h]
-        full = [i for i in yh.index if bq.loc[(h, i)] >= 20 and yh.loc[i].notna().all()]
-        ctrl_ids[h] = [i for i in full if ctrl_ok(i)]
+        ctrl_ids[h] = es.control_ids(yh, bq.loc[h], ctrl_ok)
         ctrl[h] = (yh.loc[ctrl_ids[h]].median(), len(ctrl_ids[h]))
-        b_ids = [i for i in full if broad_ok(i)]
+        b_ids = es.control_ids(yh, bq.loc[h], broad_ok)
         ctrl_broad[h] = (yh.loc[b_ids].median(), len(b_ids))
     out["control"] = {h: {"n": n, "path": {int(k): round(float(v), 4) for k, v in c.items()}} for h, (c, n) in ctrl.items()}
     out["control_broad"] = {h: {"n": n, "path": {int(k): round(float(v), 4) for k, v in c.items()}}
@@ -408,52 +285,16 @@ def main() -> None:
 
     def members(h, sel, liquid=True, table=None):
         r = (rel if table is None else table).loc[h]
-        ids = [i for i in r.index if sel(i)]
-        if liquid:
-            ids = [i for i in ids if (bq.loc[(h, i)] >= 20 if stack.get(i, True) else bq.loc[(h, i)] >= 1)]
-        ids = [i for i in ids if r.loc[i].reindex([-1, 0]).notna().any()]
-        return r.loc[ids]
+        return es.tag_members(r, {i for i in r.index if sel(i)}, bq.loc[h], stack, liquid)
 
     fit_bins = [b for b in bins if b <= LAST_FULL]
-    xs = np.array([b + 0.5 for b in fit_bins])
     group_rows = {}
 
     def study(label, sel, prior=None, liquid=True, table=None):
-        paths, desc, fits, fits_d, ns = {}, {}, {}, {}, {}
-        for h in HOUSES:
-            m = members(h, sel, liquid, table)
-            if len(m) < 3:
-                continue
-            path = m.median()
-            paths[h], ns[h] = path, len(m)
-            desc[h] = describe(path)
-            yy = path.reindex(fit_bins).values.astype(float)
-            fits[h] = fit_profile(xs, yy)
-            if prior:
-                fits_d[h] = fit_profile(xs, yy, decay_fixed=prior["decay_days"])
-        if len(paths) < 3:
+        res = es.group_study({h: members(h, sel, liquid, table) for h in HOUSES}, fit_bins, BASE_BINS, FIRST_BIN,
+                             LAST_FULL, prior_decay=prior["decay_days"] if prior else None)
+        if res is None:
             return None
-        rho = house_rho(paths)
-        pooled = pd.DataFrame(paths).median(axis=1)
-        res = {"n_items": ns, "rho": rho, "pooled_path": {int(k): round(float(v), 4) for k, v in pooled.items()},
-               "pooled_desc": describe(pooled),
-               "pooled_fit": fit_profile(xs, pooled.reindex(fit_bins).values.astype(float)),
-               "houses": {h: {"desc": desc[h], "fit": fits[h], "fit_prior_decay": fits_d.get(h)} for h in paths}}
-        summ = {}
-        for key, get in [("peak", lambda h: desc[h].get("peak")), ("peak_bin", lambda h: desc[h].get("peak_bin")),
-                         ("lead", lambda h: desc[h].get("lead")), ("start_bin", lambda h: desc[h].get("start_bin")),
-                         ("d3", lambda h: desc[h].get("d3")), ("kept3", lambda h: desc[h].get("kept3")),
-                         ("d4", lambda h: desc[h].get("d4")),
-                         ("runup", lambda h: (fits[h] or {}).get("runup")),
-                         ("fit_peak", lambda h: (fits[h] or {}).get("peak_days")),
-                         ("fit_lead", lambda h: (fits[h] or {}).get("lead_days")),
-                         ("fit_decay", lambda h: (fits[h] or {}).get("decay_days")),
-                         ("fit_persist", lambda h: (fits[h] or {}).get("persist")),
-                         ("at_4_5", lambda h: (fits[h] or {}).get("at_day_4_5")),
-                         ("persist_prior_decay", lambda h: (fits_d.get(h) or {}).get("persist")),
-                         ("runup_prior_decay", lambda h: (fits_d.get(h) or {}).get("runup"))]:
-            summ[key] = across([float(get(h)) if get(h) is not None else np.nan for h in paths], rho)
-        res["across"] = summ
         if prior:
             res["prior"] = prior
         group_rows[label] = res

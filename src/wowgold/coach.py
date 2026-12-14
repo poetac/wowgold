@@ -17,6 +17,8 @@ Sections:
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
   5. Sell or hold: the goods he gathers (hold_sell.py, the hold-or-sell study of Dec 14 kept live): the call per
      good on the last valid days of the seven Normal houses, at most ten lines.
+  5b. How these calls have done (call_record.py): the sell-or-hold calls and the kit's evening rule replayed on the
+     archive and scored; a call type wrong more often than right lately is flagged and not made.
   6. The next 90 days of the calendar.
   7. Callouts: at most three, only what changes a decision now.
 
@@ -50,7 +52,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import hold_sell, income60, shopping
+from . import call_record, hold_sell, income60, shopping
 from .calendar import Calendar
 from .config import Paths, Settings
 from .store import Store
@@ -462,6 +464,10 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     # 5. sell or hold (after the calendar: the study's exception reads its raid openings) ---------------------------
     profs = [n for c in r.get("chars") or [] for n, *_ in c["profs"]] or None
     r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [], profs)
+    # 5b. how these calls have done (call_record.py): replayed from the archive; an unreliable call type is not made
+    r["call_record"] = call_record.build(store, Path(config_dir), primary, as_of, cal.events if cal else [],
+                                         core + extra, px)
+    r["hold_sell"] = call_record.demote(r["hold_sell"], r["call_record"])
 
     r["callouts"] = callouts(r)
     return r
@@ -539,7 +545,10 @@ def callouts(r: dict) -> list[str]:
     if gold is not None and gold >= TAILORING_TRIGGER_G * C and not r.get("main_tailor"):
         out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {TAILORING_TRIGGER_G}g). "
                    "Drop Skinning for Tailoring once Enchanting is near 250.")
-    fall = hold_sell.falling(r.get("hold_sell") or {})
+    unreliable = call_record.callout(r.get("call_record"))
+    if unreliable:
+        out.append(unreliable)
+    fall = call_record.falling(r)
     if fall:
         names = [x["good"] for x in fall]
         who = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
@@ -661,9 +670,12 @@ def render(r: dict) -> str:
     a("")
     hs = r.get("hold_sell") or {}
     a(hold_sell.heading(hs))
-    for ln in hold_sell.lines(hs):
+    for ln in call_record.sell_lines(hs, r.get("call_record")):
         a(ln)
     a("")
+    if r.get("call_record"):
+        L.extend(call_record.lines(r["call_record"]))
+        a("")
     a(f"## Next {CALENDAR_DAYS} days")
     if r["events"] is None:
         a(f"- Calendar {UNKNOWN}.")
