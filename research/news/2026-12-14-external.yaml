@@ -1,0 +1,59 @@
+# External findings of the Dec 14, 2026 news sweep (research/news/2026-12-14-sweep.md): web news on WoW Forever from
+# Dec 1 to Dec 14, 2026, checked against research/history/forever.md and the pending update
+# research/updates/20261214-0320.yaml (its findings are not repeated here). Read by
+# `wowgold research run --trigger session --external research/news/2026-12-14-external.yaml`. Not run: the owner decides.
+#
+# Left out on purpose: the Hardcore date (still none from Blizzard; the calendar's Jan 20 estimate stays), Winter Veil
+# (no Blizzard post; the client calendar's Dec 15 entry is already there), the raid items update (pending; it had not
+# landed by about 08:00 UTC Dec 14), the Dec 7-8 hotfix lines forever.md lacked (recorded there; the Dec 8 marker is
+# pending), the Altairus encounter and Moonwoven Leggings (no tradeable good known), and the grade C AH bug threads
+# (the sweep's write-up carries them as cautions).
+
+- title: 'Calendar: the fourth class in the Dec 15 tuning is the Priest (Penance +100%, Power Word: Shield 60% cheaper with Soul Warding)'
+  summary: 'Blizzard''s post "Class Tuning Incoming - December 15" (Kaivax, Dec 12) buffs the healing of three classes
+    "who have fallen behind in group content at max level": Paladin, Priest and Shaman, plus Warrior in a reply. The
+    Priest lines: Soul Warding''s mana discount on Power Word: Shield goes from 15% to 60%, Penance base healing +100%,
+    Power Infusion always applies to the Priest as well as the target, and Power Word: Shield benefits from Power
+    Infusion. The pending finding names the event "Holy Paladin, Restoration Shaman and Warrior buffs (four classes)"
+    without the Priest. This only corrects that event''s name and notes: it changes nothing unless the pending finding
+    "Calendar: class tuning at the Dec 15 reset" is accepted too (calendar_set on an id that is not in the calendar
+    does nothing). Market reading, small: cheaper shields and stronger priest heals lower a priest healer''s mana use,
+    so a little less demand for mana potions per priest, and priests become more wanted in raid groups.'
+  evidence:
+    post: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984/1
+    copy: https://teamoverpowered.com/forever/news/wow-forever-december-14-15-healer-buffs-warrior-tuning-raid-loot-update/
+    quote: 'Penance base healing increased by 100%.'
+    grade: A
+  confidence: 0.9
+  impact: low
+  patch:
+    - op: calendar_set
+      id: class-tuning-2026-12-15
+      field: name
+      value: 'Class tuning: Paladin, Priest and Shaman healing buffs, Warrior tuning'
+    - op: calendar_set
+      id: class-tuning-2026-12-15
+      field: notes
+      value: 'Forum post 2447984 (Dec 12), at the weekly reset. Priest: Soul Warding discount on Power Word: Shield 15% to 60%, Penance base healing +100%, Power Infusion also on the Priest and on Power Word: Shield. Small: healer mana potions, warrior Strength and Agility elixirs.'
+
+- title: 'Moving gold to the alt: by mail only, never through an overpriced auction (economy holds are being reported)'
+  summary: 'A player thread of Dec 11 on Blizzard''s forums reports a Temporary Economy Hold (trade, mail and auction
+    house locked until Dec 14) after moving 25g to a relative by buying a cheap item at an inflated price on the auction
+    house; other players note that this is the gold sellers'' usual method, which is what the hold heuristic looks for.
+    No Blizzard reply (grade C). Blizzard''s own description of the holds (Oct 14, in forever.md) fits it. Two more
+    player threads report auction house money missing: a bid that vanished with neither the item nor the outbid gold
+    returned (EU, Dec 1 to Dec 13, no fix posted) and sales marked "awaiting deposit to mailbox" that never arrived
+    (US, Dec 12). Nothing to change in config: accepting records the caution, so the plan and Nixxle never suggest
+    moving gold between his characters through an auction, and wagers stay on buyouts, not bids. A hold during the
+    epic mount saving would freeze his trading for days.'
+  evidence:
+    hold_thread: https://us.forums.blizzard.com/en/wow/t/wow-forever-temporary-economy-hold-%E2%80%93-25g-family-gift-triggered-restriction/2447154
+    bid_thread: https://eu.forums.blizzard.com/en/wow/t/auction-house-bidding-in-wow-forever-high-priority-bug/647233
+    mail_thread: https://us.forums.blizzard.com/en/wow/t/auction-house-mail-glitch/2448148
+    holds_official: https://www.warcrafttavern.com/forever/news/blizzard-intensifies-their-battle-against-gold-buying-in-wow-forever/
+    grade: C (player reports), A (the hold system itself)
+  confidence: 0.4
+  impact: low
+  patch:
+    - op: note
+      text: 'move gold between his own characters by mail, never by an overpriced auction (economy hold risk); buyouts, not bids (bid refunds reported lost, Dec 2026)'

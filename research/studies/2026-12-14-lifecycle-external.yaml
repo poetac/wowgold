@@ -1,0 +1,97 @@
+# External findings of the lifecycle study of Dec 14, 2026 (research/studies/2026-12-14-lifecycle-curves.md, script
+# research/studies/lifecycle_curves.py). Read by `wowgold research run --trigger session --external <this file>`.
+# Every number is measured on Forever's own seven Normal houses: the API's daily rows from Nov 28 to Dec 13, and the
+# Auctionator backfill on house 114 from Nov 8. Rel = against the house's own level (every commodity with 20+ listed);
+# log. Each lifecycle_drift_per_week entry is scored as a shape out of sample (fit to Dec 2 / Nov 25, test after), and
+# its path from now is placed in the lifecycle band (a mixture of no change, a fading recent slope, decay to a floor
+# and a power law in weeks; the raid days Dec 2-11 left out).
+# Not proposed (see the write-up's last section): raid_consumable.late (pending R20261214-0320-13; its -0.005 sits
+# inside the band), collectible (pending R20261213-1946-10: its -0.06 a week is at the 0th percentile at 13 weeks;
+# the lifecycle reads about -0.5% a week), endgame_crafting (pending R20261214-0320-15: right sign, too steep, 5th-9th
+# percentile), scarce_material and lowlevel_mat (consistent with the band).
+
+- title: 'pre_raid_bis: falling faster than -5% a week now, slowing toward a floor; -6% a week to week 13, then 0'
+  summary: 'Pre-raid BoE gear (139 goods on house 114) fell from +0.40 against the house level on Nov 16 to -0.22 on Dec
+    13 (base Nov 28-30), down on 7 of 7 houses (-0.29 at the seven-house median since Nov 28). Out of sample the
+    priors'' -5% a week beats no change (6 of 6 houses), but a decay to a floor beats both by far (mean error 0.03
+    against 0.20 for the prior and 0.25 for no change, fitted to Nov 25 and tested on the days after, the raid days left out): the fitted
+    time constant is 4-5 weeks and the floor -0.65 to -0.76, so another -0.4 to -0.5 is ahead, most of it by February.
+    A flat -5% a week is too slow for the next month (its path, -0.20 at 4 weeks, is at the 73rd percentile of the band)
+    and impossible later: -1.30 at 26 weeks and -2.60 at a year, the 3rd and 0th percentiles. Proposed: -6% a week (the
+    forecast''s drift clamp, DRIFT_MIN) until week 13 (Feb 3), then 0: a path of -0.44 from now, then flat. The Dec 14
+    raid items update (better raid drops) points the same way. Accepting changes the forecast and the cards'' priors
+    baseline for pre-raid gear; ignoring keeps -5% a week for ever.'
+  evidence:
+    script: research/studies/lifecycle_curves.py --exevent
+    goods_114: 139
+    rel_index_114: {nov16: 0.40, nov28_30: 0.0, dec13: -0.22}
+    seven_house_median_nov28_to_dec11_13: -0.29
+    houses_down: 7 of 7
+    oos_fold2_mae: {expfloor: 0.033, prior_minus_5pct: 0.196, no_change: 0.252}
+    oos_fold1_houses_prior_better: 6 of 6
+    expfloor_fit: {floor: -0.65, tau_weeks: 3.9}
+    band_from_now: {wk13: [-0.77, -0.43, -0.13], wk26: [-1.02, -0.47, -0.03], wk52: [-1.31, -0.50, 0.10]}
+    prior_path_percentile: {wk4: 73, wk13: 20, wk26: 3, wk52: 0}
+  confidence: 0.5
+  impact: medium
+  patch:
+    - op: set
+      file: config/priors.yaml
+      path: lifecycle_drift_per_week.pre_raid_bis
+      value: {early: -0.06, late: 0.0, switch_weeks_after_launch: 13}
+      old: -0.05
+
+- title: 'cooldown_product: keep -3% a week to week 13, then 0 (a year of -3% a week is outside what the curves allow)'
+  summary: 'The cooldown goods (Mooncloth, Arcanite Bar, Cured Rugged Hide and two more) rose about 2.4x against the
+    house level in the first three weeks, then fell 26% between Nov 28-30 and Dec 11-13 (7 of 7 houses), most of it in
+    the raid week and after the Dec 8 recipe cut. Out of sample the -3% a week beats no change near-term (fitted to Dec 2:
+    0.131 against 0.151, 6 of 6 houses; fitted to Nov 25, the raid days left out: 0.160 against 0.194), so the next weeks keep it. But the fitted shapes go flat
+    after the step (no change and a decay to a floor share the weight; the median from now is +0.10 at 13 to 52 weeks),
+    and -3% a week compounded over a year is -1.56 (-79%), the 4th percentile of the band (-0.78 at 26 weeks, the 11th).
+    The past servers agree (Classic Mooncloth 0.65-0.9x over 11 months, analogs.md pattern 5). Proposed: -3% a week
+    until week 13 (Feb 3), then 0: a path of -0.22 from now. The near-term forecast is unchanged; from February on
+    cooldown goods stop decaying in the forecast. Ignoring keeps -3% a week for ever.'
+  evidence:
+    script: research/studies/lifecycle_curves.py --exevent
+    goods: [Mooncloth, Arcanite Bar, Cured Rugged Hide, Refined Deeprock Salt, Legionite Bar]
+    rel_change_nov8_13_to_nov28_30_114: 0.88
+    rel_change_nov28_30_to_dec11_13_7h: -0.30
+    houses_down: 7 of 7
+    oos_mae: {fold1_prior: 0.131, fold1_none: 0.151, fold2_prior: 0.160, fold2_none: 0.194}
+    band_from_now: {wk13: [-0.59, 0.10, 0.77], wk26: [-0.81, 0.11, 1.01], wk52: [-1.13, 0.10, 1.35]}
+    prior_path_percentile: {wk13: 18, wk26: 11, wk52: 4}
+    analog: research/coach-2026-12-14/analogs.md section 2 pattern 5 (grade C)
+  confidence: 0.35
+  impact: low
+  patch:
+    - op: set
+      file: config/priors.yaml
+      path: lifecycle_drift_per_week.cooldown_product
+      value: {early: -0.03, late: 0.0, switch_weeks_after_launch: 13}
+      old: -0.03
+
+- title: 'raid_consumable early drift: -4% a week to 0 for the last two weeks before the switch (lost to no change everywhere)'
+  summary: 'The raid consumables (162 goods) fell about 5% a week against the house level from Nov 15 to Nov 27, which
+    is what the early -4% a week was set on. Since then they ran up into the Dec 9 unlock and came back, and the early
+    drift has lost to no change in every out-of-sample test: fit to Dec 2, tested Dec 3-13, 0.117 against 0.085 on
+    114, better on 2 of 6 houses; fit to Nov 25, tested to Dec 13, 0.220 against 0.165; with the raid days left out
+    0.137 against 0.094. Without the raid days the fitted shapes are flat (median from now +0.01 at 4 to 52 weeks), and
+    the early drift''s path (-0.11 by Dec 30) sits at the 18th percentile. The switch to the late drift is at week 8
+    (Dec 30), so accepting changes the forecast only from now to Dec 30. The late drift is left to the pending
+    R20261214-0320-13. Ignoring keeps -4% a week to Dec 30.'
+  evidence:
+    script: research/studies/lifecycle_curves.py and --exevent
+    goods_114: 162
+    oos_mae: {fold1_prior: 0.117, fold1_none: 0.085, fold1_houses_prior_better: 2 of 6, fold2_prior: 0.220,
+              fold2_none: 0.165, fold2_exevent_prior: 0.137, fold2_exevent_none: 0.094}
+    band_from_now_wk4: [-0.16, 0.00, 0.16]
+    prior_path_wk4: -0.11
+    prior_path_percentile_wk4: 18
+  confidence: 0.35
+  impact: low
+  patch:
+    - op: set
+      file: config/priors.yaml
+      path: lifecycle_drift_per_week.raid_consumable.early
+      value: 0.0
+      old: -0.04

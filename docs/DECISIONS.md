@@ -1158,10 +1158,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   coach's ETAs) and 900g (facts.md); the Tailoring switch at 135g, 95g, ~73g and 40g; Mooncloth at 230 on the page
   and 250 in a Discord callout. docs/notes/consistency-2026-12-14.md has the table and a red team of the headlines.
 - **What**: `config/settings.yaml` holds them once: `riding60.gold: 900` (`list_gold: 1000`; Honored with Undercity,
-  the first epic mount included; timesaver.gg, guided.news) and `capital.goals.tailoring_switch` (`gold: 95`,
+  the first epic mount included; timesaver.gg, guided.news) and `capital.goals.tailoring_switch` (`gold: 40`,
   `to_skill: 230`). `coach.goal_numbers` reads them for the coach page and the Discord coach; the constants are only
   fallbacks, and `tests/test_one_source.py` keeps the readers free of literal prices. The research calendar.md line
   (1,200 / 1,100g) and the baselines table (1,100g) carry a correction note; the frozen prediction card keeps its text.
-- **Not decided here**: the switch gold. 95g is the research plan's figure; PR 87 proposes 40g (four batches) for
-  the owner to approve, and sets the same key if he does.
+- **The switch gold** is 40g: the owner approved PR 87's four-batch reading (research/tailoring-2026-12-14); the key
+  holds it and `coach.TAILORING_TRIGGER_G` is only the fallback.
+## 2026-12-14: the coach reads his character instead of asking
+- **Why**: the gear, talent, reputation and profession plans of Dec 14 each had to ask him for facts the client
+  knows. The addon now records them (0.4.0), read only, and the coach's Character section reads them.
+- **Read only, as rule 3 says**: the sheet only asks the client questions; `test_never_acts_in_the_game` now also
+  forbids equipping, learning talents and repairing.
+- **Recipes are only his own**: a profession window that isn't his writes nothing (it had written 78 Enchanting
+  recipes onto his alt).
+- **Updating is one run**: `install-sync.ps1` pulls the clone (fast-forward only) before it copies the addons.
 

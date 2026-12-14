@@ -10,7 +10,7 @@ gold history to Dec 13; level history to Dec 13; full market days to Dec 12).
 | fact | stated as | right value | one source | readers |
 |---|---|---|---|---|
 | Epic mount (Journeyman + first epic) | 1,100g (settings `riding60`, STATUS, DECISIONS Dec 13); 1,000g (coach ETA); 1,200 / 1,100g (research calendar.md); 900g (facts.md, PR 81) | **900g** for him (1,000g list; Honored with Undercity since Dec 2; the first epic mount is included, further ones 200g: timesaver.gg, guided.news) | `config/settings.yaml` `capital.reserve_goals[riding60].gold` (+ `list_gold`) | coach page, Discord coach, plan, dashboard, addon (all read the goal) |
-| Gold saved before the Tailoring switch | 135g (coach.py, Discord); 95g (research profession plan, PR 81); ~73g cash / 32g net (PR 85); 40g (project file tailoring-plan-2026-12-14.md) | **95g kept** until the owner decides. All three route pricings agree on the cost (about 70g of materials bought, 21-32g net after vendoring and disenchanting); they differ only in how many batches he buys in (one: ~85g cash with ranks, recipes, pattern and Felcloth; four: ~40g). | `capital.goals.tailoring_switch.gold` (+ `to_skill: 230`) | coach page, Discord coach (and PR 81 should read it) |
+| Gold saved before the Tailoring switch | 135g (coach.py, Discord); 95g (research profession plan, PR 81); ~73g cash / 32g net (PR 85); 40g (project file tailoring-plan-2026-12-14.md) | **40g** (owner approved PR 87's reading, Dec 14). All three route pricings agree on the cost (about 70g of materials bought, 21-32g net after vendoring and disenchanting); they differ only in how many batches he buys in (one: ~85g cash with ranks, recipes, pattern and Felcloth; four: ~40g). | `capital.goals.tailoring_switch.gold` (+ `to_skill: 230`) | coach page, Discord coach (and PR 81 should read it) |
 | Tailoring target skill | "level it to 250 for the Mooncloth cooldown" (Discord callout) | **230** (Mooncloth is learned at 230 on Forever; 250 is the bag) | `tailoring_switch.to_skill` | coach page, Discord coach |
 | Date of level 60 | Dec 30 - Jan 3 (coach page, main); Dec 30 (Discord card, STATUS); Dec 22-25 (PR 80's meter); Jan 7 - Jan 16 (PR 80's own coach page); Dec 23-25 (PR 81) | see the red team below: **Dec 23 to Dec 31** on his own record | PR 80's `xp.py` (once merged) | needs PR 80 to make the coach page read the meter's function |
 | Raid kit, two nights | 23.3g core / 29.9g full (coach, Dec 12); 26g / 35g (baselines.md, W2 basket); ~36g core + ~10g extras (PR 78 note) | the coach page's live price; with PR 78's list: **29.6g core, 38.8g full on Dec 12's medians**, about 33-36g core on Dec 14's book (Major Mana Potion 1.46g Dec 12 median, 1.72-1.85g Dec 14) | `config/shopping.yaml` priced each run | coach page, PR 81's week |
@@ -31,8 +31,8 @@ gold history to Dec 13; level history to Dec 13; full market days to Dec 12).
 3. **The mount at 1,100g was wrong everywhere it was shown**, including the coach's ETAs (they used 1,000g). At 900g
    every date moves earlier: Mar 18 instead of Mar 29 at his 7-day pace (coach page, Dec 14).
 4. **"Tailoring trigger 135g" was the 1-250 route bought outright.** Mooncloth needs 230, and the three route
-   pricings tonight put 1-230 at about 70g bought and 21-32g net. 95g covers buying it all at once; the 40g reading
-   needs four batches with each sold back before the next.
+   pricings tonight put 1-230 at about 70g bought and 21-32g net. 95g covers buying it all at once; 40g, now the
+   setting (owner approved, PR 87), needs four batches with each sold back before the next.
 5. **Mooncloth at 36g a cooldown for months is optimistic.** Our archive: 64g plateau (Nov 27-Dec 7), 49g on Dec 12,
    listed units on 114 up threefold, sold_sure 4-10 a day. baselines.md's two trend cases put a cooldown at 15g or 26g
    on Feb 1. PR 81's mid should decay rather than stay at 0.8 x today.
@@ -56,5 +56,5 @@ gold history to Dec 13; level history to Dec 13; full market days to Dec 12).
 - **PR 85 (profession tool)**: no conflict; its route agrees with the research route within a few gold. Its
   "(thin)" tag on Linen Cloth is correct (1,848 wanted against the units within 25% of the lowest).
 - **PR 87 (Tailoring switch)**: changes `coach.TAILORING_TRIGGER_G` to 40g. Once this lands it sets
-  `capital.goals.tailoring_switch.gold: 40` instead (its thread agreed), if the owner approves the 40g reading.
+  merged with the owner's approval: `capital.goals.tailoring_switch.gold` is 40 here and its constant is the fallback.
 - **PR 84, 83, 86**: nothing conflicting found.

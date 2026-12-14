@@ -79,7 +79,8 @@ def problems(cfg: dict) -> list[str]:
         ids.add(sid)
         if s.get("kind") not in KINDS:
             out.append(f"sources {sid}: kind must be one of {sorted(KINDS)}")
-        for k in ("minutes", "gold", "costs", "lottery", "pool_hours", "gold_per_hour", "price_factor"):
+        for k in ("minutes", "gold", "costs", "lottery", "pool_hours", "gold_per_hour", "price_factor",
+                  "decay_per_week", "floor_gold"):
             v = s.get(k)
             if v is not None and _tri(v, math.nan)[0] != _tri(v, math.nan)[0]:
                 out.append(f"sources {sid}: {k} must be a number or [low, mid, high]")
@@ -129,14 +130,30 @@ def basket_value(basket: dict, pricer: Pricer) -> float:
     return sum(float(q) * (pricer.value(n) or 0.0) for n, q in (basket or {}).items())
 
 
+def _cast_parts(s: dict, pricer: Pricer) -> tuple[float, float]:
+    """A cooldown's (made, took): what its product sells for today, net, and what its reagents cost (copper)."""
+    made = sum(float(q) * (pricer.value(n) or 0.0) for n, q in (s.get("makes") or {}).items())
+    took = sum(float(q) * ((pricer.px.price(pricer.house, n, pricer.day) if pricer.px is not None and pricer.day
+                            else None) or pricer.value(n) or 0.0) for n, q in (s.get("takes") or {}).items())
+    return made, took
+
+
+def cast_value(row: dict, k: int, weeks: float = 0.0) -> float:
+    """Copper one cast pays in case k, `weeks` after the prices' day: the product's price times `price_factor`,
+    falling `decay_per_week` (log) a week down to `floor_gold` (net of the cut), less the reagents; never below 0
+    (he stops casting)."""
+    c = row.get("cast") or {}
+    made = c.get("made", 0.0) * c["factor"][k] * math.exp(-c["decay"][k] * max(weeks, 0.0))
+    if c["floor"][k] > 0:
+        made = max(made, min(c.get("made", 0.0) * c["factor"][k], (1 - CUT) * c["floor"][k] * C))
+    return max(0.0, made - c.get("took", 0.0))
+
+
 def _unit_value(s: dict, k: int, pricer: Pricer, baskets: dict) -> float:
     """Copper one unit of a source pays in case k (a run, a week, a raid night, a cast)."""
     if s.get("kind") == "cooldown":
-        f = _tri(s.get("price_factor"), 1.0)[k]
-        made = sum(float(q) * (pricer.value(n) or 0.0) for n, q in (s.get("makes") or {}).items())
-        took = sum(float(q) * ((pricer.px.price(pricer.house, n, pricer.day) if pricer.px is not None and pricer.day
-                                else None) or pricer.value(n) or 0.0) for n, q in (s.get("takes") or {}).items())
-        return f * made - took
+        made, took = _cast_parts(s, pricer)
+        return _tri(s.get("price_factor"), 1.0)[k] * made - took
     v = _tri(s.get("gold"))[k] * C - _tri(s.get("costs"))[k] * C + _tri(s.get("lottery"))[k] * C
     for n, q in (s.get("items") or {}).items():
         v += _tri(q)[k] * (pricer.value(n) or 0.0)
@@ -168,6 +185,9 @@ def price_sources(cfg: dict, pricer: Pricer, measured: dict | None = None) -> li
                "needs": s.get("needs") or {}, "note": s.get("note"), "measured": None}
         if kind == "cooldown":
             row["per_week_units"] = 168 / float(s["hours_between"])
+            made, took = _cast_parts(s, pricer)
+            row["cast"] = {"made": made, "took": took, "factor": _tri(s.get("price_factor"), 1.0),
+                           "decay": _tri(s.get("decay_per_week")), "floor": _tri(s.get("floor_gold"))}
         elif kind == "weekly":
             row["per_week_units"] = float(s.get("per_week") or 1)
         if kind == "pool":
@@ -275,12 +295,18 @@ def week_plan(sources: list[dict], cfg: dict, k: int, hours: float, tailor: bool
 
 
 # ------------------------------------------------------------------------------------------------- the mount date
+def _at(v, d: date) -> float:
+    """A weekly amount that may change with the day (a function of the day) or not (a number)."""
+    return float(v(d)) if callable(v) else float(v)
+
+
 def simulate(start: date, gold: float, level: float, eta60: date | None, save_per_day: float | None,
              week_tailor: float, week_plain: float, tailor: bool, setup: dict | None, kit: float | None,
-             raid_start: date | None, goal: float, mooncloth_week: float = 0.0, pool_bonus: float = 0.0,
+             raid_start: date | None, goal: float, mooncloth_week=0.0, pool_bonus: float = 0.0,
              ) -> dict:
     """The day the gold first reaches `goal` once he is 60 (module docstring), and the day the Tailoring switch is
-    paid. date: the day; "never" past HORIZON_DAYS; None when an input is missing."""
+    paid. date: the day; "never" past HORIZON_DAYS; None when an input is missing. `week_tailor` and
+    `mooncloth_week` may be functions of the day (the Mooncloth price falling)."""
     if gold is None or eta60 is None or save_per_day is None:
         return {"mount": None, "switch": None}
     g, switch = float(gold), None
@@ -291,9 +317,9 @@ def simulate(start: date, gold: float, level: float, eta60: date | None, save_pe
         lvl = 60 if at60 else level + lvl_rate * i
         if i:
             if at60:
-                g += (week_tailor if tailor else week_plain) / 7
+                g += (_at(week_tailor, d) if tailor else week_plain) / 7
             else:
-                g += save_per_day + (mooncloth_week / 7 if tailor else 0.0)
+                g += save_per_day + (_at(mooncloth_week, d) / 7 if tailor else 0.0)
             if d == eta60:
                 g += pool_bonus
             if kit and raid_start and at60 and d >= raid_start and d.weekday() == RAID_WEEKDAY:
@@ -400,10 +426,22 @@ def build(cfg: dict, prices, meta: dict, house: int, day: str | None, coach_r: d
         bonus = 0.0
         if pool and dungeon and pool["per_hour"][k] is not None and dungeon["per_hour"][k] is not None:
             bonus = max(0.0, pool["pool_hours"][k] * (pool["per_hour"][k] - dungeon["per_hour"][k]))
-        moon_wk = (unlocked["per_week_units"] * unlocked["per_unit"][k]) if unlocked else 0.0
+        price_day = date.fromisoformat(day) if day else start
+
+        def moon_wk(d: date, k: int = k) -> float:
+            if not unlocked:
+                return 0.0
+            return unlocked["per_week_units"] * cast_value(unlocked, k, ((d - price_day).days if price_day else 0) / 7)
+
+        moon_today = next((x["gold"] for x in wt["lines"] if unlocked and x["id"] == unlocked["id"]), 0.0)
+
+        def week_t(d: date) -> float:      # the tailor's week with this day's Mooncloth price in place of today's
+            return wt["total"] - moon_today + (moon_wk(d) * (moon_today / (unlocked["per_week_units"]
+                                               * unlocked["per_unit"][k])) if moon_today and unlocked["per_unit"][k]
+                                               else 0.0)
         name = CASES[k]
         res = simulate(start, coach_r.get("gold"), float(level) if level is not None else 0.0, r["eta60"][name],
-                       saves[name], wt["total"], wp["total"], tailor_now, None if no_tailoring else setup,
+                       saves[name], week_t, wp["total"], tailor_now, None if no_tailoring else setup,
                        coach_r.get("kit_full"), coach_r.get("raid_start"), goal, moon_wk, bonus)
         return {**res, "week": wt if (tailor_now or (res["switch"] and not no_tailoring)) else wp,
                 "week_tailor": wt["total"], "week_plain": wp["total"]}
@@ -436,7 +474,9 @@ def lines(r: dict) -> list[str]:
     a(f"## Income at 60 (house {r['house']}, prices of {r['day'] or 'unknown'})")
     lo, mid, hi = (r["case"][c]["mount"] for c in CASES)
     h = r["hours"]
-    a(f"- **Epic mount ({goal:,.0f}g): {_d(mid)}** at the mid case, {_d(hi)} (high) to {_d(lo)} (low), all at "
+    dm = "his own runs" if (r.get("measured") or {}).get("dungeon") else "an estimate, not measured yet"
+    a(f"- **Epic mount ({goal:,.0f}g): {_d(mid)}** at the mid case, {_d(hi)} (high) to {_d(lo)} (low). The date "
+      f"rests mostly on what an hour of dungeons pays at 60 ({dm}) and on Mooncloth falling. All at "
       f"{h[1]:.0f} hours a week at 60 (the grid below has {h[0]:.0f} and {h[2]:.0f}). "
       f"60 by {_d(r['eta60']['mid'])} ({_d(r['eta60']['high'])} to {_d(r['eta60']['low'])}), from "
       f"{r.get('eta60_from') or 'his level pace'}.")
@@ -457,7 +497,12 @@ def lines(r: dict) -> list[str]:
         rate = ("no time of its own" if ph[1] is None else
                 f"**{_g(ph[1])}** ({_g(ph[0])}-{_g(ph[2])})")
         if s["kind"] == "cooldown":
-            cap = f"{s['per_week_units']:.2f} casts, {_g(s['per_unit'][1])} each"
+            feb = ""
+            if s.get("cast") and r.get("day"):
+                d0 = date.fromisoformat(r["day"])
+                later = date(d0.year + (d0.month >= 2), 2, 1)
+                feb = f", {_g(cast_value(s, 1, (later - d0).days / 7))} by {later:%b} {later.day} (falling)"
+            cap = f"{s['per_week_units']:.2f} casts, {_g(s['per_unit'][1])} each today{feb}"
         elif s["kind"] == "weekly" and s.get("per_run"):
             cap = f"once, {_g(s['per_unit'][1])} (+{_g(s['per_run'][1])} on each of its {s['needs_runs']} runs)"
         elif s["kind"] == "weekly":
@@ -475,8 +520,17 @@ def lines(r: dict) -> list[str]:
     kit = r["kit"]
     parts = "; ".join(f"{x['name'].split(' (')[0]} {x['hours']:.1f} h {_g(x['gold'])}" for x in pm["lines"])
     net = pm["total"] - (kit or 0)
-    a(f"- A mid week ({pm['hours']:.0f} h, as a tailor): {parts}. **{_g(pm['total'])}** before the raid kit "
-      f"({_g(kit)}), **{_g(net)} net**.")
+    moon = next((x for x in r["sources"] if x.get("cast")), None)
+    later = ""
+    if moon and r.get("day") and any(x["id"] == moon["id"] for x in pm["lines"]):
+        d0 = date.fromisoformat(r["day"])
+        feb = date(d0.year + (d0.month >= 2), 2, 1)
+        today_wk = next(x["gold"] for x in pm["lines"] if x["id"] == moon["id"])
+        feb_wk = moon["per_week_units"] * cast_value(moon, 1, (feb - d0).days / 7)
+        later = (f" At {feb:%b} {feb.day}'s expected Mooncloth price the week is {_g(pm['total'] - today_wk + feb_wk)}"
+                 f" ({_g(pm['total'] - today_wk + feb_wk - (kit or 0))} net); the mount date counts the fall.")
+    a(f"- A mid week ({pm['hours']:.0f} h, as a tailor, today's prices): {parts}. **{_g(pm['total'])}** before the "
+      f"raid kit ({_g(kit)}), **{_g(net)} net**.{later}")
     a("")
     a(f"| mount date | {' | '.join(f'{x:.0f} h a week' for x in h)} |")
     a(f"|---|{'---|' * len(h)}")

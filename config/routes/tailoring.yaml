@@ -1,33 +1,41 @@
-# Tailoring to Mooncloth for the owner's alt (Undead Mage). Priced every run at that day's market by
-# src/wowgold/leveling.py and shown on the dashboard's Crafting page.
+# Tailoring to Mooncloth for the owner's priest (the main; the plan moved Tailoring off the alt on Dec 14). Priced
+# every run at that day's market by src/wowgold/leveling.py and shown on the dashboard's Crafting page.
 #
-# Steps: Wowhead's WoW Forever Tailoring leveling guide, "fastest" route, average crafts counted from skill 1
-# (read 2026-11-28). Forever moved many Classic recipes' colours, so Classic routes don't apply. Craft counts are
-# averages: yellow and green recipes don't always give a point.
+# Steps: the cheapest expected route on house 114 (Dec 11-13 prices), found by research/tailoring-2026-12-14/ from
+# Forever's own recipe table (Wowhead's Forever spell list: skill-up colours, reagents, trainer costs, read Dec 14)
+# and Forever's merchant prices for the crafted pieces. Craft counts are the expected crafts under the Classic
+# skill-up odds (a point every craft below yellow, then (grey - skill) / (grey - yellow)); no step is used below a
+# 40% chance. Every recipe here is taught by a trainer (Undercity, then Tarren Mill for Artisan). The old route
+# (Wowhead's "fastest", Robe of Power at 160-170) cost about 3x as much on 114.
 profession: Tailoring
-character: alt
-character_label: your Mage   # until the addon syncs the character's name and level
-source: Wowhead, WoW Forever Tailoring Leveling Guide 1-300 (fastest route), read 2026-11-28
-url: https://www.wowhead.com/forever/profession-leveling-guides/tailoring
+character: main
+character_label: your priest   # until the addon syncs the character's name and level
+source: research/tailoring-2026-12-14 (Forever recipe colours from Wowhead, prices from house 114, Dec 14)
+url: https://github.com/poetac/wowgold/tree/main/research/tailoring-2026-12-14
 
 goal:
-  skill: 250
+  skill: 230
   recipe: Mooncloth
   product: Mooncloth
   reagents: {Felcloth: 2}
-  cooldown_hours: 95      # Forever's cooldown (Wowhead data via timesaver.gg, Nov 12); Classic was 96
-  price_scenarios_gold: [20, 10]   # Mooncloth was 24g on Nov 16 and 57g on Nov 27; it will fall as tailors reach 250
+  cooldown_hours: 95      # Forever's cooldown (Wowhead Forever: 3.958 days); Classic was 96
+  price_scenarios_gold: [30, 15]   # Mooncloth 64g (Nov 30) -> 46-53g (Dec 11-13); the Sept 2027 card's median is ~26g
 
 facts:
-  - Ranks need character level 10 (Journeyman, 75-150), 20 (Expert, 150-225) and 35 (Artisan, 225-300).
-  - "Horde Artisan trainer: Daryl Stack, Tarren Mill (Hillsbrad Foothills) 63.6, 20.8."
-  - "Pattern: Mooncloth: Qia, Everlook (Winterspring) 61.2, 37.2, about 2g, limited stock. One Forever database lists
-    Tailoring 230 for it (Classic: 250); check the tooltip at Qia."
-  - "Mooncloth is made beside a Moonwell: Nighthaven (Moonglade) and Cenarion Hold (Silithus) are neutral."
-  - "Felcloth drops from satyrs: Jadefire Glen and Jadefire Run in Felwood (47-53), Legashi camps in Azshara (51-53),
-    Dire Maul East. Below level 50 it's cheaper to buy (2 per Mooncloth)."
-  - Cloth looted while the Mage levels (Wool, Silk, Mageweave) replaces most of the cloth bought below skill 205;
-    Runecloth only drops from level 50+ humanoids.
+  - "Mooncloth on Forever: Tailoring 230 (orange to 270, so every cooldown is also a skill point), 2 Felcloth, a
+    1-minute cast beside a moonwell, 95 h cooldown. Pattern: Mooncloth, 1g 90s from Qia in Everlook (Winterspring
+    61.2, 37.2), binds on pickup: buy it in person. Qia also sells Pattern: Runecloth Gloves (1g 44s, 230)."
+  - "Everlook for a Horde level ~48-50: Timbermaw Hold starts at Hostile 2,500/3,000 and its tunnel lets you through
+    at Unfriendly (about 500 reputation): the Deadwood Village kills and the Timbermaw Ally chain in Felwood (48-50)
+    do it. Then the tunnel, the road to Everlook, and its flight master."
+  - "Moonwells a Horde priest can use: Ashenvale 60.1, 72.8 (near Splintertree), Felwood's corrupted wells (Forever
+    lets them work), Nighthaven (Moonglade), Cenarion Hold (Silithus)."
+  - "Ranks: Journeyman 5s (skill 50), Expert 50s (125, level 20, Undercity), Artisan 5g (200, level 35, Daryl Stack,
+    Tarren Mill 63.6, 20.8). Recipe fees on this route: about 3.5g."
+  - "Sell every crafted piece to a merchant, except: disenchant the Azure Silk Hoods (Soul Dust, Enchanting 50+) and
+    the Runecloth Belts (about 1g of Dream Dust and Lesser Eternal Essence each vs 51s at a merchant, Enchanting 175)."
+  - "230-250 is not needed for Mooncloth: Runecloth Belt to 244, then Runecloth Gloves (Qia) to 250, about 10-24g net."
+  - Cloth he loots on the way (Silk, Mageweave; Runecloth from level 50 humanoids) replaces cloth on the list.
 
 # Bolts are made from raw cloth; the bolt steps below also feed later steps.
 bolts:
@@ -37,24 +45,20 @@ bolts:
   Bolt of Mageweave: {cloth: Mageweave Cloth, qty: 5}
   Bolt of Runecloth: {cloth: Runecloth, qty: 5}
 
-steps:   # [from skill, to skill, recipe, crafts, {material: per craft}]
-  - [1, 43, Bolt of Linen Cloth, 54, {Linen Cloth: 2}]
-  - [43, 45, Brown Linen Vest, 2, {Bolt of Linen Cloth: 1, Coarse Thread: 1}]
-  - [45, 70, Linen Belt, 33, {Bolt of Linen Cloth: 1, Coarse Thread: 1}]
-  - [70, 75, Reinforced Linen Cape, 7, {Bolt of Linen Cloth: 2, Coarse Thread: 3}]
-  - [75, 81, Bolt of Woolen Cloth, 12, {Wool Cloth: 3}]
-  - [81, 100, Woolen Cape, 27, {Bolt of Woolen Cloth: 1, Fine Thread: 1}]
-  - [100, 110, Bolt of Silk Cloth, 10, {Silk Cloth: 4}]
-  - [110, 125, Double-stitched Woolen Shoulders, 19, {Bolt of Woolen Cloth: 3, Fine Thread: 2}]
-  - [125, 132, Azure Silk Hood, 7, {Bolt of Silk Cloth: 2, Blue Dye: 2, Fine Thread: 1}]
-  - [132, 139, Lesser Wizard's Robe, 8, {Bolt of Silk Cloth: 2, Fine Thread: 2, "Spider's Silk": 2}]
-  - [139, 140, Formal White Shirt, 1, {Bolt of Silk Cloth: 3, Bleach: 2, Fine Thread: 1}]
-  - [140, 149, Bolt of Mageweave, 11, {Mageweave Cloth: 5}]
-  - [149, 160, Earthen Vest, 11, {Bolt of Silk Cloth: 3, Elemental Earth: 1, Fine Thread: 2}]
-  - [160, 170, Robe of Power, 10, {Bolt of Mageweave: 2, Elemental Earth: 2, Elemental Water: 2, Elemental Fire: 2, Elemental Air: 2, Silken Thread: 2}]
-  - [170, 180, Black Mageweave Vest, 10, {Bolt of Mageweave: 2, Silken Thread: 3}]
-  - [180, 190, Orange Mageweave Shirt, 11, {Bolt of Mageweave: 1, Orange Dye: 1, Heavy Silken Thread: 1}]
-  - [190, 205, Black Mageweave Gloves, 17, {Bolt of Mageweave: 2, Heavy Silken Thread: 2}]
-  - [205, 214, Bolt of Runecloth, 11, {Runecloth: 5}]
-  - [214, 234, Runecloth Belt, 21, {Bolt of Runecloth: 3, Rune Thread: 1}]
-  - [234, 250, Runecloth Cloak, 18, {Bolt of Runecloth: 4, Ironweb Spider Silk: 1, Rune Thread: 1}]
+steps:   # [from skill, to skill, recipe, crafts, {material: per craft}]; colours orange/yellow/green/grey
+  - [1, 25, Bolt of Linen Cloth, 24, {Linen Cloth: 2}]                                   # 0/25/37/50
+  - [25, 72, Brown Linen Pants, 59, {Bolt of Linen Cloth: 2, Coarse Thread: 1}]          # 25/50/67/85
+  - [72, 82, Reinforced Linen Cape, 20, {Bolt of Linen Cloth: 2, Coarse Thread: 3}]      # 35/60/77/95
+  - [82, 97, Simple Kilt, 27, {Bolt of Linen Cloth: 4, Fine Thread: 1}]                  # 50/75/92/110
+  - [97, 100, Woolen Cape, 7, {Bolt of Woolen Cloth: 1, Fine Thread: 1}]                 # 55/80/97/115
+  - [100, 117, Bolt of Silk Cloth, 21, {Silk Cloth: 4}]                                  # 100/110/115/120
+  - [117, 120, Gloves of Meditation, 3, {Bolt of Woolen Cloth: 4, Fine Thread: 3, Elixir of Wisdom: 1}]   # 105/125/140/155
+  - [120, 137, Azure Silk Hood, 21, {Bolt of Silk Cloth: 2, Blue Dye: 2, Fine Thread: 1}]                # 120/130/135/140
+  - [137, 140, Small Silk Pack, 3, {Bolt of Silk Cloth: 3, Heavy Leather: 2, Fine Thread: 3}]            # 125/145/160/175
+  - [140, 149, Bolt of Mageweave, 12, {Mageweave Cloth: 5}]                              # 140/145/147/150
+  - [149, 150, Small Silk Pack, 2, {Bolt of Silk Cloth: 3, Heavy Leather: 2, Fine Thread: 3}]
+  - [150, 178, Long Silken Cloak, 30, {Bolt of Silk Cloth: 4, Mana Potion: 1, Silken Thread: 1}]         # 150/170/185/200
+  - [178, 204, Black Mageweave Leggings, 37, {Bolt of Mageweave: 2, Silken Thread: 3}]                   # 170/185/200/215
+  - [204, 205, Black Mageweave Headband, 1, {Bolt of Mageweave: 3, Heavy Silken Thread: 2}]              # 200/205/220/235
+  - [205, 214, Bolt of Runecloth, 12, {Runecloth: 5}]                                    # 205/210/212/215
+  - [214, 230, Runecloth Belt, 17, {Bolt of Runecloth: 3, Rune Thread: 1}]               # 210/225/240/255

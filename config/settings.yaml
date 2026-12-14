@@ -123,15 +123,15 @@ capital:
       pace_days: 10           # levels a day are read as the slope of his level history over this many days
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
-    # The profession switch (profession plan, Dec 14): drop Skinning for Tailoring and train it to 230 for the
-    # Mooncloth cooldown once this much gold is saved. 95g = the most cash out at once when the route is bought in
-    # three stages and each stage's crafts are vendored before the next (77g of materials, 5.6g ranks, about 4g
-    # recipes, 2g pattern, 2 Felcloth, flights, a margin): research/coach-2026-12-14/profession-plan.md section 1.
-    # `wowgold profession tailoring --to 230` (PR 85) prices the same switch at about 85g cash all at once on
-    # Dec 14 (72g of materials, 5.6g ranks, 2.7g recipes, the pattern and Felcloth), so 95g covers it. Was 135g in
-    # coach.py until Dec 14 (Tailoring to 250 bought outright). The coach page and its Discord card read this.
+    # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
+    # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
+    # four batches, each sold back to a merchant or disenchanted before the next, so the largest batch is about 22-25g;
+    # with ranks (5.6g), recipes (3.5g), the pattern and the first Felcloth, 40g covers it with a margin
+    # (research/tailoring-2026-12-14/README.md; `wowgold profession tailoring --to 230` agrees on the cost). Was 135g
+    # in coach.py (Tailoring to 250 bought outright), then 95g (one batch). The coach page, its Discord card and the
+    # income plan at 60 read this key; nothing else holds the number.
     tailoring_switch:
-      gold: 95
+      gold: 40
       to_skill: 230
   # The riding outlook (wowgold/riding.py): a P10-P90 date range for the first reserve goal, the later of the day the
   # riding fund reaches its gold and the day the character reaches its level. It only shows a range; no advice

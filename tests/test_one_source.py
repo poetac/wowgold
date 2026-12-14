@@ -20,7 +20,7 @@ def real_settings() -> Settings:
 def test_settings_state_the_forever_prices():
     n = coach.goal_numbers(real_settings())
     assert n["epic_from_settings"] and n["epic_gold"] == 900 and n["epic_list_gold"] == 1000   # Honored Undercity
-    assert n["trigger_gold"] == 95 and n["trigger_skill"] == 230                              # Mooncloth at 230
+    assert n["trigger_gold"] == 40 and n["trigger_skill"] == 230                              # Mooncloth at 230
 
 
 def test_fallbacks_match_settings():
