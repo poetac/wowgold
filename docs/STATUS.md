@@ -70,6 +70,15 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 14, night: priest talent plan through 60 (owner: level 46-47, healing dungeons, Holy raider at 60)
+- The owner's Claude Doc "Priest talent plan, level 47 to 60 and raiding": the leveling order from 47 (Holy hybrid
+  14/32/5 at 60, Spirit Tap and Meditation first, Prayer of Mending at 58), the 17/34/0 raid build, dungeon
+  (21/30/0) and battleground (19/32/0) variants, one reset at 60, dual spec (50g) later, and which trainer ranks
+  44 to 60 to buy (~69g), hold for 60 (~16g) or skip (~51g).
+- The facts behind it, graded: `research/coach-2026-12-14/priest-talents.md`. Open: the Dec 15 tuning (Penance
+  healing +100%, Soul Warding 60%) may move the raid build toward Discipline; recheck about Jan 5, before the reset.
+- The owner says he dropped Herbalism for Enchanting (Dec 14); `owner`/profession settings were not changed here.
+
 ### Dec 14, evening: sell or hold made live on the coach page (owner: "keep pushing")
 `wowgold coach` has a "Sell or hold" section (`src/wowgold/hold_sell.py`, shared with the study script): per good he
 gathers, the slope of the last 14 valid days on 114 and on each of the seven houses, listings growth, and a call
