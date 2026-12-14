@@ -70,6 +70,23 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, early: round 9, the tools keep their own score (owner: "keep going - i want more and deeper and better")
+- **Forecast shadow, any engine** (`pipeline.py`, `forecast_v3.py`): `forecast.shadow` may name legacy, v2 or v3
+  beside the live model; off as configured today (v2 beside v2 runs nothing). `forecast.shadow: v3` logs
+  `learn/forecasts_v3/`, scores it with the live scorer, calibrates v3 on its own last 10 days of scores, about +1 s
+  a run. Every forecast and score row now carries `model`. `wowgold forecast shadow-report` compares the two.
+  `find_forecast_bias` blocks forecast days by horizon with an effective n for autocorrelation (red team F2, F3);
+  on today's scores still no finding, intervals wider.
+- **Event studies, automatic** (`src/wowgold/event_study.py`, shared with the Dec 9 study script, output unchanged):
+  the weekly finder now reads all seven houses, a narrow control (level 35+ trade goods with no event tag), the
+  hourly pre-window, a robust peak, and fits timing as well as size, shrunk halfway toward the prior and proposed only
+  when the interval excludes it. On raids-dec9 it proposes the hand-made findings' directions at about half their
+  size. It cannot take a hotfix's step out on its own (the calendar does not list the goods a hotfix names).
+- **The coach keeps score of its own calls** (`src/wowgold/call_record.py`): sell-or-hold calls replayed causally and
+  judged over the next 7 market days, the kit rule ("not 6-10 pm") day by day. Dec 5-7: sell-each-day right 10 of 13,
+  hold right 20 of 28, the kit rule 11 of 14 days (in-sample). A call type wrong more often than right over three
+  weeks (12+ calls) is dropped from the page with a callout.
+
 ### Dec 14, late night: round 8 (owner: "keep going - i want more and deeper and better")
 - **News sweep** (`research/news/2026-12-14-sweep.md`): no Hardcore date (the calendar's Jan 20 stays a guess); the
   Dec 15 class tuning buffs the Priest too (Power Word: Shield 60% cheaper with Soul Warding, Penance +100%); the
