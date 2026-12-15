@@ -25,3 +25,4 @@ Minimap.lua
 Options.lua
 BugReport.lua
 Character.lua
+Loot.lua

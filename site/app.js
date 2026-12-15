@@ -472,7 +472,7 @@ async function viewToday(paint) {
     : h("p", { class: "empty" }, "Once the addon syncs your bags and skills, this is where your ten minutes start.");
 
   const warChest = pm.paused
-    ? h("p", { class: "rule" }, "War Chest (play money) opens after riding; until then every wager is paper-traded on the training dummy (paper record), which keeps learning.")
+    ? h("p", { class: "rule" }, `War Chest (play money) opens after ${waitsWord(pm.paused)}; until then every wager is paper-traded on the training dummy (paper record), which keeps learning.`)
     : h("p", { class: "rule" }, "War Chest (play money): ", money(pm.available), " free of ", moneyText(pm.budget), ". ", cap.rule || "");
 
   const loudAlerts = alerts.length ? section("Alerts", alerts.map(alertCard)) : null;
@@ -854,6 +854,38 @@ function myWagersBlock(plan) {
       money(cost, true), " in.", known.length ? [" Sold at today's lowest listings, after the 5% cut: ", signedMoney(gain), "."] : null) : null,
     h("div", { class: "bets" }, open.map(r => myWagerCard(r, holds[r.item])), settled.map(r => myWagerCard(r)))];
 }
+// His trading record (plan.trading_record, ledger.trading_record): every buy on a card's tip, placed or not, scored in
+// real gold. Kept apart from the training dummy (paper record), which grades the cards, not his trades.
+const RESULT_WORDS = { win: "Win", loss: "Loss", open: "Open", gone: "Used" };
+function tradeResult(t) {
+  if (t.result === "win" || t.result === "loss") return h("span", null, t.result === "win" ? "✅ " : "❌ ", RESULT_WORDS[t.result], " ", signedMoney(t.realized || 0));
+  if (t.result === "gone") return h("span", { class: "muted" }, "used, no sale");
+  return h("span", null, `${t.held} held`, t.now ? [": ", signedMoney(t.unrealized || 0), " now"] : null,
+    t.sold_qty ? [`; sold ${t.sold_qty}: `, signedMoney(t.realized || 0)] : null, t.gone ? `; ${t.gone} used` : null);
+}
+function recordBlock(rec) {
+  if (!rec || !(rec.trades || []).length) return null;
+  const t = rec.totals || {}, tip = rec.tip || {};
+  const score = t.settled ? `${t.wins}W ${t.losses}L` : "none closed";
+  return [h("h2", null, "Your trading record"),
+    h("p", { class: "small muted" }, "Real gold only: every buy you made on a card's tip, one row per card, at the Amount Paid on its mail. Sales count after the 5% cut. The training dummy (paper record) further down grades the cards; this grades your trades."),
+    h("div", { class: "purse" },
+      h("div", null, h("span", { class: "k" }, "Banked"), h("span", { class: "v" }, signedMoney(t.realized || 0))),
+      h("div", null, h("span", { class: "k" }, "On the shelf (if sold now)"), h("span", { class: "v" }, signedMoney(t.unrealized || 0))),
+      h("div", null, h("span", { class: "k" }, "Net"), h("span", { class: "v" }, signedMoney(t.net || 0))),
+      h("div", null, h("span", { class: "k" }, "Closed trades"), h("span", { class: "v" }, score, t.win_rate != null ? ` (${Math.round(t.win_rate * 100)}%)` : ""))),
+    h("p", { class: "small" },
+      t.best ? ["Best: ", t.best.name, " ", signedMoney(t.best.realized), ". "] : null,
+      t.worst ? ["Worst: ", t.worst.name, " ", signedMoney(t.worst.realized), ". "] : null,
+      t.over_limit ? ["Slippage: ", money(t.over_limit), ` paid over the cards' limits on ${t.over_trades} trade${t.over_trades === 1 ? "" : "s"}. Buying at the limit is free gold.`] : "Every buy at or under its card's limit.",
+      tip.trades ? [` ${tip.trades} of the ${t.trades} without Place (net `, signedMoney(tip.net || 0), "): scored here, outside the War Chest."] : null),
+    table([{ key: "name", label: "Trade", fmt: r => [itemLink(r.item, r.name), ` ×${r.bought}`, r.placed ? "" : h("span", { class: "muted" }, " (no Place)")] },
+           { key: "first", label: "Bought", fmt: r => dayLabel(String(r.first || "").slice(0, 10)) },
+           { key: "each", label: "Paid each", num: true, fmt: r => r.each != null ? money(Math.round(r.each)) : "-" },
+           { key: "limit", label: "Card's limit", num: true, fmt: r => r.limit ? [money(r.limit), r.over_pct ? h("span", { class: "down" }, ` +${r.over_pct}%`) : ""] : "-" },
+           { key: "sold_net", label: "Sold (after cut)", num: true, fmt: r => r.sold_qty ? [`${r.sold_qty} for `, money(r.sold_net)] : "-" },
+           { key: "result", label: "Result", fmt: tradeResult }], rec.trades, { cards: true })];
+}
 function unplacedBlock(u) {
   // capital.link placed_only (red team Dec 14c, F21): buys a card named in the 72 hours before them, made without
   // Place. They are plain purchases: the War Chest and the cap on one wager don't see them, so they are listed here.
@@ -869,13 +901,21 @@ function unplacedBlock(u) {
       g.of_budget != null ? `, ${Math.round(g.of_budget * 100)}% of the War Chest.` : ".",
       g.place_until ? ` Place on today's card for it before ${savedWhen(g.place_until)} makes the buys of the day before your click a wager; otherwise they stay plain purchases.` : null))));
 }
+// What the War Chest waits for, in a sentence (plan.waits_word): "riding", or the goal's name without its parenthesis
+// ("the Tailoring switch", owner, Dec 15).
+function waitsWord(p) {
+  const name = String((p && (p.name || p.until)) || "").trim();
+  if (!name) return "your goal";
+  if (/riding|mount/i.test(name)) return "riding";
+  return name.replace(/\s*\(.*\)\s*$/, "").trim() || "your goal";
+}
 function warChestBlock(wc, pm, mine) {
   if (!wc) return null;
   if (pm && pm.paused) {
     return h("div", { class: "warchest" },
       h("p", { class: "banner" }, mine
-        ? "War Chest (play money) opens after riding. Until then no new stake: the cards below are paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."
-        : "War Chest (play money) opens after riding. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."),
+        ? `War Chest (play money) opens after ${waitsWord(pm.paused)}. Until then no new stake: the cards below are paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay.`
+        : `War Chest (play money) opens after ${waitsWord(pm.paused)}. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay.`),
       unplacedBlock(wc.unplaced),
       oddsCheck(wc.odds_check));
   }
@@ -1002,16 +1042,17 @@ async function viewBets(paint) {
   const ev = staked.reduce((a, c) => a + (c.ev || 0), 0);
   const hero = pm.paused
     ? (book.length
-        ? h("h1", { class: "hero" }, `${book.length} wager${book.length > 1 ? "s" : ""} of yours open, `, money(bookCost, true), " in. No new stakes until riding.")
-        : h("h1", { class: "hero" }, "Paper wagers only until riding"))
+        ? h("h1", { class: "hero" }, `${book.length} wager${book.length > 1 ? "s" : ""} of yours open, `, money(bookCost, true), ` in. No new stakes until ${waitsWord(pm.paused)}.`)
+        : h("h1", { class: "hero" }, `Paper wagers only until ${waitsWord(pm.paused)}`))
     : h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
         staked.length ? money(ev) : null, staked.length ? " expected." : null);
   // his own wagers come first; the cards (today's suggestions) follow under their own heading
   const lede = h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of lowest listings that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result once you've bought, and trust says how much those numbers deserve belief. ",
-    pm.paused ? (book.length ? "No new stake while the War Chest waits for riding." : "Nothing is staked while the War Chest waits for riding.")
+    pm.paused ? (book.length ? `No new stake while the War Chest waits for ${waitsWord(pm.paused)}.` : `Nothing is staked while the War Chest waits for ${waitsWord(pm.paused)}.`)
       : "To place one: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy (paper record) either way.");
   paint(
     hero,
+    recordBlock(plan.trading_record),
     (plan.my_wagers || []).length ? [myWagersBlock(plan), h("h2", null, "Today's cards"), lede] : lede,
     warChestBlock(plan.war_chest, pm, book.length > 0),
     solid.length ? h("div", { class: "bets" }, solid.map(wagerCard)) : pm.paused ? null : h("p", { class: "empty" }, "Nothing has a 5% expected edge today. No wager beats a bad wager."),
@@ -1523,8 +1564,31 @@ function forecastCard(fc) {
            { key: "bias", label: "Bias", num: true, fmt: x => pctEl(x.bias) },
            { key: "covered", label: "Inside the range", num: true, fmt: x => x.covered === null ? "-" : `${Math.round(x.covered * 100)}%` }], rows),
     h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came, over every scored forecast. Miss, same rows: the same, only on the forecasts that also have a stayed-put price, so it compares fairly with the next column. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident."),
+    edgeCard(fc.edge, "Does the forecast beat the simple baselines?"),
+    edgeCard(fc.edge_shadow, `${(fc.edge_shadow || {}).model || "shadow"} (shadow) against the same baselines`),
     tagCard(fc.by_tag),
     shadowCard(fc.shadow)];
+}
+
+function edgeCard(card, title) {
+  // forecast_scorecard.py: per kind of good and horizon, the forecast's interval score against "no change" and a
+  // weekday baseline, with a day-blocked 90% range; where it is not ADDS, he sees the baseline (forecast.scorecard_fallback)
+  if (!card) return null;
+  const rows = (card.all || []).concat(card.cells || []).filter(r => r.n);
+  if (!rows.length) return h("p", { class: "small muted" }, `${title}: no scored forecasts yet.`);
+  const pct = v => v === undefined || v === null ? "-" : `${(v * 100).toFixed(1)}%`;
+  const rng = r => r.lo === null || r.lo === undefined ? "-" : `${(r.diff * 100).toFixed(1)} (${(r.lo * 100).toFixed(1)} to ${(r.hi * 100).toFixed(1)})`;
+  return h("details", { class: "table", open: true }, h("summary", null, title),
+    h("p", { class: "small" }, card.line || ""),
+    table([{ key: "group", label: "Kind" }, { key: "h", label: "Ahead", fmt: r => `+${r.h}d` },
+           { key: "n", label: "Scored", num: true }, { key: "days", label: "Days", num: true },
+           { key: "mdae_fc", label: "Miss", num: true, fmt: r => pct(r.mdae_fc === undefined ? null : Math.expm1(r.mdae_fc)) },
+           { key: "mdae_nc", label: "If it stayed put", num: true, fmt: r => pct(r.mdae_nc === undefined ? null : Math.expm1(r.mdae_nc)) },
+           { key: "ratio", label: "Score vs baseline", num: true, fmt: r => r.ratio === undefined ? "-" : r.ratio.toFixed(2) },
+           { key: "diff", label: "Gap (range)", num: true, fmt: rng },
+           { key: "verdict", label: "Verdict" },
+           { key: "point", label: "Median alone", fmt: r => (r.point || {}).verdict || "-" }], rows),
+    h("p", { class: "small muted" }, "Score: the forecast's interval score (its median and 10-90 range in one number) over the better of two baselines: the price stays put, or stays put moved by the weekday pattern. Under 1 is better. Gap: the difference per forecast day (x100, log), with its 90% range counted in blocks of days, since neighbouring days share the market's move. ADDS: the range is under zero. NO EDGE or HARMS: those goods and horizons show the baseline and no call acts on the forecast's move; the forecast itself is still scored, so it can earn its way back."));
 }
 
 function tagCard(bt) {
@@ -2003,6 +2067,7 @@ async function viewShopping(paint) {
   const lost = sh.unresolved || [];
   paint(h("h1", { class: "hero" }, "Shopping lists"),
     h("p", { class: "lede" }, "What you need by a date, what it costs today, and the day the forecast says is cheapest. Bought to use, never to sell again: no wager, no stake, nothing from the War Chest."),
+    plan.forecast_edge ? h("p", { class: "small" }, plan.forecast_edge) : null,
     lost.length ? h("p", { class: "banner" }, `No item is called ${lost.join(", ")} in Forever's item data yet. Check the spelling in the list: Forever renamed some goods.`) : null,
     lists.length ? lists.map(shopList) : h("p", { class: "empty" }, "No shopping list yet. Lists are written in config/shopping.yaml: a name, the day you need it, and the items."),
     lists.length ? h("p", { class: "small muted shophow" }, "Each now is the lowest listing for as many as you need; where the cheapest listings don't cover them, the rest counts at the typical price. ",
@@ -2088,11 +2153,17 @@ async function viewCoach(paint) {
     return h("section", { class: `coachsec ${s.group}` }, head, mdBlock(s.md));
   };
   const groups = g => (c.sections || []).filter(s => s.group === g).map(secEl);
+  const dh = c.data_health || {};
   const dateBits = [c.as_of ? `For ${dayLabel(c.as_of)}` : null, c.price_day ? `prices of ${dayLabel(c.price_day)}` : null,
-    c.synced ? `bags and skills synced ${dayLabel(c.synced)}` : "no addon sync yet"].filter(Boolean);
+    dh.save_at ? `skills, bags and gold as of your last logout or /reload, ${ago(dh.save_at)}`
+      : c.synced ? `skills, bags and gold as of your last save in game, ${dayLabel(c.synced)}` : "no addon sync yet"].filter(Boolean);
+  // what is stale or thin (datahealth.py), above the numbers that rest on it; nothing when all is fresh
+  const dhBad = (dh.items || []).filter(x => !x.ok);
   paint(
     h("h1", { class: "hero" }, todo.length ? "Coach: do next" : "Coach: nothing to do right now"),
     h("p", { class: "lede" }, dateBits.join(", "), "."),
+    dhBad.length ? h("div", { class: "banner", role: "status" }, h("b", null, "Check the data first: "),
+      dhBad.map(x => x.text).join("; "), ".") : null,
     jumps.length ? h("nav", { class: "chips", "aria-label": "Coach sections" }, jumps) : null,
     todo.length ? h("ol", { class: "next10 coachtodo", "aria-label": "Do next" }, todo.map(todoEl))
       : h("p", { class: "empty" }, "Nothing changes a decision today: level, fish, and sell what the coach says below."),

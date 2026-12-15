@@ -57,7 +57,10 @@ owner:
   farm_list_size: 6     # gatherables shown per profession
   craft_list_size: 5    # crafts shown per crafting profession
 
-  flight_paths: [Gadgetzan]
+  # Flight points he has: the 21 in DungeonJournal's list on his character, Dec 15, 2026 (75 timed flights, median
+  # 3.7 minutes, longest 9.7). Was [Gadgetzan]. Names as config/gathering.yaml's `base:` spells them; "Crossroads"
+  # twice because both spellings occur (research/studies/2026-12-15-addon-history-redteam.md).
+  flight_paths: [Booty Bay, Brackenwall Village, Camp Mojache, Camp Taurajo, Crossroads, The Crossroads, Freewind Post, Gadgetzan, "Grom'gol Base Camp", Hammerfall, Orgrimmar, Ratchet, "Rog'mar", Shadowprey Village, Splintertree Post, Stonard, Sun Rock Retreat, Tarren Mill, The Sepulcher, Thunder Bluff, Undercity, "Zoram'gar Outpost"]
   walk_minutes: 60
 time:
   timezone: America/Phoenix   # you; no DST
@@ -114,6 +117,19 @@ capital:
       # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
       reserve: false
       done: false
+    - id: tailoring230
+      # Owner, Dec 15: "lets pause the wager pot and push for tailoring faster". The War Chest waits for this goal
+      # (play_money.paused_until): no new stake, every card paper-traded, its 25g no longer set aside. Tracked, not
+      # reserved (reserve: false), so the plan keeps its leveling and gold meters and does not turn into a saving page
+      # with a riding meter. Its gold is the first trip of research/tailoring-2026-12-14/BUYING.md (about 21g at the
+      # peak of trip 1, 24g for trip 2, the pattern 1g 90s); the coach's trigger stays capital.goals.tailoring_switch.
+      # To resume the War Chest: `goal done tailoring230` on Discord, or done: true here (with done_on, the day).
+      name: the Tailoring switch (Tailoring 230 and the Mooncloth pattern)
+      gold: 45
+      first_trip_gold: 21       # the first batch of materials (BUYING.md trip 1): the coach dates it at his rates
+      level: 48
+      reserve: false
+      done: false
   # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
   # the dashboard, the addon and Nixxle lead with these once no reserve goal is open.
   goals:
@@ -121,14 +137,21 @@ capital:
       target_level: 60
       by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
       # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
-      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once they sync;
-      # until then the bracket prior in xp.py (about 40k an hour in the 40s, 51k in the 50s). Owner, Dec 14 (at 46):
+      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once two hours of them
+      # sync; until then `xp_hour` below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
       # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
       hours_week: [30, 40]
       # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
       # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
       pace_days: 5
-      # xp_hour: {40: 40000, 50: 51000}   # set to override the prior per bracket (level floor: XP an hour)
+      # XP per logged-in hour by bracket (level floor: XP an hour), from his /played: RestedXP logs /played at each
+      # level-up. Levels 42-46 (Dec 11-14, riding) took 24.8 logged-in hours for 559,800 XP: 22.5k an hour. /played
+      # counts AFK time too (owner, Dec 14: many AFK hours with the baby), so this is not his active rate: his dungeon
+      # runs, which are full effort, made about 2x his /played rate in the same levels (22k vs 11k at 38-41). The date
+      # is right only if `hours_week` is logged-in hours; it is the same mix of AFK and play as his last week.
+      # The 50s rate is scaled by the guide's 51/40. Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
+      xp_hour: {40: 22500, 50: 28700}
+      xp_hour_from: "your logged-in hours at levels 42-46, AFK included"
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
@@ -159,9 +182,11 @@ capital:
   # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
   play_money:
     enabled: true
-    # Owner, Nov 28: no real stakes until riding is bought. Every card is still paper-traded on the training
-    # dummy, so the record keeps building; the War Chest opens when riding40 is marked done.
-    paused_until: riding40
+    # Owner, Nov 28: no real stakes until riding is bought (riding40, done Dec 12). Owner, Dec 15: "lets pause the
+    # wager pot and push for tailoring faster": paused again until the Tailoring switch. Every card is still
+    # paper-traded on the training dummy, so the record keeps building; the War Chest reopens when tailoring230 is
+    # marked done (`goal done tailoring230` on Discord), with the budget and limits below unchanged.
+    paused_until: tailoring230
     # Owner, Dec 14 ("I want to lean into the play of wagers"; his card: 15g / 3g, then "comfortable wagering even
     # more", "a fun way to play stock market trader without real consequences"): a 25g pot, up to 5g a wager, up to
     # 20 open, with the Dec 11 reset's guards as stake rules (arena audit P2). Was 5g / 1g / 10, no guards.
@@ -255,9 +280,10 @@ alerts:
   feedback: {enabled: true, prior: [3, 2], low: 0.35, demote_p: 0.65, restore_p: 0.40, min_down: 4, min_days: 3, probe: 0.25, mute_hours: 72, half_life_days: 30}
   max_per_run: 8
   mention_on_urgent: false
-  # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales
-  # estimate gives up on a gap over 6 hours, so 4 leaves 2 hours to wake the Mac or run collect by hand.
-  stale_hours: 4
+  # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. 2 means an
+  # hourly snapshot has been missed (Dec 15: said at the first miss, not after four); the sales estimate gives up on
+  # a gap over 6 hours. A hole between two snapshots (an hour lost, collection back since) is said once as well.
+  stale_hours: 2
 
 discord:
   # Ask Nixxle (docs/DISCORD.md "Ask Nixxle"): `ask <question>` in Discord, from you only, answered by Claude with

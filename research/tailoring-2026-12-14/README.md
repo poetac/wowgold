@@ -4,12 +4,48 @@ The question (owner's thread, Dec 14): the full Tailoring plan from live prices 
 Skinning, plays 30-40 hours a week and is level ~47. Cheapest path per band to 230 and 250, which leveling crafts to
 disenchant, what to stockpile, the day to drop Skinning, how to learn Mooncloth, what else a tailor sells.
 
-**Answer: level Tailoring 1-230 in one sitting right before the first Everlook trip (Felwood, ~48-50), and drop Skinning that session** (revised Dec 14 afternoon: Skinning keeps earning until then; keeping it to 60 would cost ~90g of Mooncloth, section 5). The road costs about 70g of
+**Answer: level Tailoring 1-230 in one sitting right before the first Everlook trip (Felwood, ~48-50), and drop Skinning that session, once ~40g is in hand** (rechecked Dec 15 against his sales: leather earns ~6g a week; keeping Skinning to 60 would cost ~110g of Mooncloth, section 5). The road costs about 70g of
 materials but about 49g comes back (merchant and disenchanting), so **about 21g net plus ~9g of ranks and recipes**,
 bought in four batches whose largest is about 25g. That replaces the 95g savings target (and the coach's 135g
 trigger, now 40g). One Mooncloth nets about 45g today, every 95 hours: about 11g a day, which is more than Skinning
 earned him in all of December. The only gate left is the trip to Everlook for the pattern, which opens in Felwood at
 about level 48-50.
+
+## Dec 15: the War Chest paused, gold goes to the switch first (owner: "lets pause the wager pot and push for tailoring faster")
+
+**The War Chest waits for the switch.** `capital.play_money.paused_until: tailoring230`, a tracked goal (45g: trip 1
+and trip 2 of `BUYING.md` with the pattern). No new stake, every card still paper-traded, and its 25g is no longer set
+aside. The plan also stopped selling what the Tailoring list buys (it was telling him to vendor 43 Silk and post 17
+Mageweave). To resume: `goal done tailoring230` on Discord (or `done: true` in settings); the budget and limits are
+unchanged.
+
+**Where the gold stands** (his /reload at 02:20 UTC Dec 15, after he cleared his wager stock at the auction house):
+
+| | gold |
+|---|---|
+| on his characters | 2.7g |
+| sold, in the mail within the hour (Golden Pearls, 141 Light Feathers, page, fish) | ~3g |
+| still listed (12 Glowing Scorpid Blood at 15s, Black Pearls, Motes, one 2g piece) | ~3.9g if it sells |
+| left in bags worth selling now: 9 Frost Protection Potion (~2.7g), 12 Lesser Mana Oil beyond the raid's 2 (~2g), 10 Long Elegant Feather (~1.6g), 12 Craftsman's Writs: Flask of Chromatic Resistance (~2.6g, thin, a few a day) | ~9g |
+| **total within a day or two** | **~18-19g** |
+
+Keep: the 157 Mageweave and 43 Silk (the route), the 6 Superior Mana Potions, 4 Sage's Tea and 2 Lesser Mana Oil the
+raid list holds, his leveling potions. The 62 Soul Dust (~3g) is the reserve if trip 1 is short.
+
+**What it needs:** trip 1 (1-205, any trainer town, the day he drops Skinning) peaks at **~21g** cash with ranks
+(merchant returns from the cloaks and leggings come back inside the sitting). Trip 2 (205-230: Runecloth, Rune Thread,
+belts) is **~24g** less every Runecloth he loots, plus the pattern (1g 90s, Everlook) and 2 Felcloth (~1.5g).
+
+**The fastest path:**
+1. Now: sell the bag goods above; buy nothing that is not on the list.
+2. **Trip 1 the first evening he has ~21g**, about Dec 16 (18-19g from the sale plus a few hours of questing at
+   ~5-8g a day). Sell the leather on hand, unlearn Skinning, train to Artisan, craft 1-205. Buy Mageweave and Silken
+   Thread at or under the "good at" prices in `BUYING.md`.
+3. Level to 48-50 into Felwood (about Dec 16-18 at his pace) and do the Deadwood quests to Unfriendly with Timbermaw.
+4. **Trip 2 once ~24g more is in**, about Dec 19-21; buy the pattern in Everlook; the first Mooncloth the same day
+   (2 Felcloth, a moonwell). From then about 11g a day of cooldowns.
+
+The binding gate is gold, not the level: the pattern's tunnel opens about when trip 2 is funded anyway.
 
 ## How it was priced
 - **Recipes:** Forever's whole Tailoring spell list from Wowhead's Forever database (the `g_listviews.spells` data of
@@ -113,30 +149,34 @@ making it; don't hold them.
 it at the first Everlook visit, probably Dec 16-18 at this week's hours. That is **2-4 more cooldowns before Jan 1:
 about 90-180g at today's price, 55-110g at 30g.**
 
-## 5. The day to drop Skinning: the session you head into Felwood for Timbermaw (level ~48-50)
-Revised Dec 14 afternoon, after the owner asked about keeping Skinning to 60. The only gate on Mooncloth is the
-Everlook trip, so Skinning can stay until the session before it: level Tailoring 1-230 in one sitting (~1 hour,
-~70g bought in batches, ~49g back) right before going to Felwood, and drop Skinning then.
+## 5. The day to drop Skinning: in Felwood (~48-50) with ~40g in hand, whichever comes later
+Rechecked Dec 15 against his addon history (red team, research/studies/2026-12-15-addon-history-redteam.md). The
+only gate on Mooncloth is the Everlook trip, so Skinning stays until he goes; the switch also needs the batches' cash
+(about 25g working capital plus ~9g of ranks and recipes), which the 40g trigger stands for. He had 0.3g on Dec 14
+after Enchanting (now 150), with 25g set aside for wagers.
 
-**Keeping Skinning to 60 instead (Dec 23-31) costs about 90g** (range 25-110g):
-- **What Skinning earns him:** his posts Nov 9-Dec 13 come to about 18g of leather in 35 days, **about 0.5g a day**
-  (Light 265, Medium 309, Heavy 303, Thick 71, hides 65, at the prices he listed them); the mail log has only Dec
-  12-13 sales (112 leather, 3.5g net). At 46-60 the skins are Thick and Rugged (Rugged 13-15s, falling from 19s on
-  Nov 28) and Devilsaur in Un'Goro (1.1-1.3g): at 30-40 hours a week, **1-2.5g a day** is a generous range.
-- **What waiting costs:** the first Mooncloth moves from ~Dec 18 to ~Dec 29, **about 2.75 cooldowns** lost. Mooncloth
-  is 52g on Dec 14 (Felcloth 89s): 47.6g a cooldown. On a straight fall to ~20g by Feb 1, those cooldowns are worth
-  **~120g**; if it fell to 20g at once, ~50g. Skinning over the same 11 days: **11-28g**, plus a few Devilsaur skins.
-- **Break-even:** Skinning wins only if a cooldown nets under about 8-10g in late December. The lowest card (q10, ~12g)
-  is for September 2027.
-- **The 900g mount:** ~90g sooner is about 4-5 days earlier at 20g a day at 60, 9 days at 10g a day.
-- Waiting for a "comfortable stash" costs another ~12g a day of Mooncloth on top.
-- The other way to keep Skinning is to drop Enchanting (skill 1, ~nothing invested) instead: Skinning plus Tailoring
-  keeps leather and Mooncloth, and gives up disenchanting (~8g on the Runecloth Belts, more at 60) and his own enchants.
-  That is a goal choice (enchants for the raids), not a gold one.
+**What Skinning earns, measured:** his auction sales Nov 28-Dec 15 (the mail log, by name) hold **~14g of leather in
+17 days: ~6g a week, ~0.85g a day** (Thick 6.5g, Heavy 5.0g, Heavy Hide 1.2g, Rugged 0.5g), at levels 42-47. The red
+team's 13g a week adds cloth (~7g a week), but cloth is looted, not skinned: it keeps coming without Skinning. The
+Tailoring route uses about 15g of Silk and 22g of Mageweave once, and those are already priced in its 70g; after 230,
+Mooncloth needs only Felcloth, so cloth sales resume. At 50-60, Rugged Leather (7-15s on Dec 15, falling) and
+Devilsaur (1.0-1.1g) could lift leather to **1-2g a day**.
 
-Gold: batch 1 (1-150) ~12g, returns ~6g; batch 2 (150-205) ~37g in buys of 11g and 25g, returns 26g; Artisan 5g in
-Tarren Mill; batch 3 (205-230) ~22g. He had 24.7g on Dec 14. Sell the leather on hand before unlearning; Skinning 279
-is lost for good.
+**Keeping Skinning to 60 (now Dec 30-Jan 6) instead costs about 110g** (range 40-130g):
+- The first Mooncloth moves from ~Dec 19 to ~Jan 2-6: **about 3.5-4.5 cooldowns** lost. Mooncloth is 47-49g on Dec 15
+  (Felcloth 68-74s): ~45g a cooldown. On a straight fall to ~20g by Feb 1 those cooldowns are worth **~140-170g**; if it
+  fell to 20g at once, ~60-80g. Leather over the same 14-18 days: **12-36g**.
+- **What would flip it:** a cooldown netting under about **4-8g** (Mooncloth under ~6-10g) in late December, or no
+  cash for the batches. The first is far below every forecast (the lowest, q10 ~12g, is for Sept 2027).
+- **The 900g mount:** ~110g sooner is about 5-6 days earlier at 20g a day at 60.
+
+**The cash, in practice:** batch 1 (1-150) ~12g, returns ~6g; batch 2 (150-205) ~37g in buys of 11g and 25g, returns
+26g; Artisan 5g in Tarren Mill; batch 3 (205-230) ~22g, returns ~17g with the belts disenchanted (Enchanting 175).
+Working capital about 25g at the peak. Using the 25g wager reserve for it pays back in the first cooldown (45g,
+four days later), which no wager card on the board offers; that is his call. If he keeps the reserve, Skinning runs
+until he has saved ~35-40g, which at 5-8g a day is about the time he reaches Felwood anyway.
+
+Sell the leather on hand before unlearning; Skinning 279 is lost for good.
 
 ## 6. Disenchant or sell (the leveling crafts, at Forever's observed odds)
 

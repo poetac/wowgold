@@ -15,6 +15,9 @@ Sections:
      hour, a mid week's plan, and the epic mount's date range under three cases and three weekly hours.
   2. Raid kit: the shopping list's first list priced on the primary house, its range over the seven houses, its
      30-day median and its share of a week's income.
+  2b. Healing gear (gear.py, config/gear.yaml, the gear research of Dec 14): the auction house pieces he can wear at
+     his synced level priced today against their 7-day median, what opens in the next five levels, and the healing
+     enchants' reagents priced today against his Enchanting rank.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
      materials over 14 days.
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
@@ -58,7 +61,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, character, favor, hold_sell, income60, shopping
+from . import call_record, character, datahealth, favor, gear, hold_sell, income60, rates, shopping
 from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
@@ -73,6 +76,7 @@ C = 10_000   # copper per gold
 # capital.goals.tailoring_switch (gold, to_skill). The constants below are only the fallbacks for a settings file that
 # lacks them, and the page says when it used one (Dec 14 consistency review, docs/notes/consistency-2026-12-14.md).
 EPIC_GOAL_ID = "riding60"
+TAILORING_GOAL_ID = "tailoring230"
 EPIC_MOUNT_GOLD = 1000            # fallback: Journeyman Riding with the first epic mount, list price (Forever)
 EPIC_MOUNT_HONORED_GOLD = 900     # fallback: the same at Honored with Undercity
 TAILORING_TRIGGER_G = 40          # fallback: gold in hand before the switch (research/tailoring-2026-12-14, PR 87)
@@ -126,7 +130,13 @@ def goal_numbers(settings: Settings) -> dict:
             "epic_list_gold": int(epic.get("list_gold") or EPIC_MOUNT_GOLD),
             "epic_from_settings": isinstance(gold, (int, float)),
             "trigger_gold": int(sw.get("gold") or TAILORING_TRIGGER_G),
+            # the first Tailoring trip (tailoring230's first_trip_gold): the gold of the first batch of materials
+            "trip_gold": _num((goals.get(TAILORING_GOAL_ID) or {}).get("first_trip_gold")),
             "trigger_skill": int(sw.get("to_skill") or TAILORING_TO_SKILL)}
+
+
+def _num(v: Any) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
 def epic_words(r: dict) -> str:
@@ -415,7 +425,10 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         r["sessions"] = None
     r["chars"] = professions(inv)
     r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
-    r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
+    # the day the game last saved his character (logout or /reload), not the day it was uploaded: the upload of an
+    # old save is still an old save (datahealth.save_time; Dec 14, Enchanting 120 on the page at 150 in game)
+    saved = datahealth.save_time(inv) if isinstance(inv, dict) else None
+    r["synced"] = saved.date() if saved else None
     r.update(goal_numbers(settings))
 
     # 2. raid kit ---------------------------------------------------------------------------------------------
@@ -454,6 +467,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     full_kit = None if r["kit_core"] is None or r["kit_extra"] is None else r["kit_core"] + r["kit_extra"]
     r["kit_full"] = full_kit
 
+    # 2b. healing gear --------------------------------------------------------------------------------------------
+    r["gear"] = gear_section(px, primary, day, Path(config_dir), r["chars"][0] if r["chars"] else None, r["level"])
+
     # epic mount and Tailoring trigger (after the kit: the ETA pays a kit each raid week) ------------------------
     p21, p7 = (r["pace"][w]["per_day"] if r["pace"][w] else None for w in (21, 7))
     # the income plan at 60 (income60.py, config/income60.yaml): priced sources, a week's plan, the mount range
@@ -474,6 +490,22 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         {"name": f"his pace, then {at60_name}", "per_day": pre60 if at60_day else None,
          "then": (at60_day, at60_per) if at60_day else None},
     ]
+    # his measured gold an hour by activity (rates.py): questing gold at the hours a week he plays, then the income
+    # plan at 60 from the level-60 date those rates give; and the dates they give for every gold goal
+    try:
+        r["rates"] = rates.build(store, settings, Path(config_dir),
+                                 datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12), inv,
+                                 income60.Pricer(px, store.load_items_meta(), primary, day))
+        r["rates_fc"] = rates.forecasts(r["rates"], as_of, r["gold"], settings, goal_numbers(settings), char, at60_per)
+    except Exception:  # noqa: BLE001  a damaged log loses this section, never the page
+        r["rates"] = r["rates_fc"] = None
+    mfc = (r.get("rates_fc") or {})
+    q_rate = ((r.get("rates") or {}).get("questing") or {}).get("gold_hour_c")
+    if q_rate and mfc.get("level60"):
+        hw = mfc["hours_week"]
+        r["cases"].append({"name": "his questing gold an hour (measured), then " + at60_name,
+                           "per_day": q_rate[1] * sum(hw) / 2 / 7, "then": (mfc["level60"]["mid"], at60_per),
+                           "measured": True})
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
         th = cs.get("then")
@@ -544,6 +576,33 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     r["callouts"] = callouts(r)
     return r
+
+
+def gear_section(px: Prices, h: int, day: str | None, config_dir: Path, main: dict | None,
+                 level: int | None) -> dict:
+    """gear.assess for the main: his synced level (the level history when the sync has none) and Enchanting rank."""
+    items, enchants, problems = gear.load(config_dir / "gear.yaml")
+    lvl = (main or {}).get("level") or level
+    rank = next((rk for n, rk, _ in (main or {}).get("profs", []) if n == "Enchanting"), None)
+    try:
+        rank = int(rank) if rank is not None else None
+    except (TypeError, ValueError):
+        rank = None
+    if day:
+        def price(n):
+            return px.price(h, n, day)
+
+        def usual(n):
+            return px.span_median(h, n, day, gear.USUAL_DAYS)
+    else:
+        def price(n):
+            return None
+        usual = price
+    tailor = any(n == "Tailoring" for n, _, _ in (main or {}).get("profs", []))
+    out = gear.assess(items, enchants, lvl, rank, price, usual, tailor=tailor)
+    out["problems"], out["day"], out["house"] = problems, day, h
+    out["planned"] = bool(items)
+    return out
 
 
 SHOCK_TAGS = {"enchanting_mat": "enchanting", "farm_leather": "leather", "farm_cloth": "cloth"}
@@ -690,6 +749,10 @@ def render(r: dict) -> str:
     a = L.append
     a(f"# Coach, {say(r['as_of'])}")
     a("")
+    dh = r.get("data_health") or {}
+    if dh.get("line"):
+        a(("**Check the data first.** " if dh.get("status") == "warn" else "") + f"_{dh['line']}_")
+        a("")
     a("## Calls")
     for c in r["callouts"] or [NO_CALLS]:
         a(f"- {c}")
@@ -716,7 +779,9 @@ def render(r: dict) -> str:
     if hrs and lv.get("eta") and lv.get("basis") == "hours":
         late, mid, early = (date.fromisoformat(x) for x in hrs["dates"])
         lo, _m, hi = hrs["week"]
-        rate = "his own" if hrs["rate"] == "measured" else "a guide's, until his XP samples sync"
+        src = (hrs.get("rate_from") or "").replace("your ", "his ")
+        rate = ("his own" if hrs["rate"] == "measured" else f"his own, from {src or 'his /played history'}"
+                if hrs["rate"] == "played" else "a guide's, until his XP samples sync")
         a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
           f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
           f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
@@ -731,7 +796,7 @@ def render(r: dict) -> str:
             who = "Main" if i == 0 else "Alt"
             ps = ", ".join(f"{n} {rk}/{mx}" for n, rk, mx in ch["profs"]) or UNKNOWN
             a(f"- {who} (level {ch['level'] if ch['level'] is not None else UNKNOWN}): {ps}.")
-        a(f"  (synced {say_short(r['synced'])})")
+        a(f"  (as of his last save in game, {say_short(r['synced'])}: the game writes it at logout or /reload)")
     else:
         a(f"- Professions: {UNKNOWN} (no sync).")
     flag = "" if r["epic_from_settings"] else f" (settings `{EPIC_GOAL_ID}` has no gold: the fallback is used.)"
@@ -751,9 +816,17 @@ def render(r: dict) -> str:
         a("- Tailoring trigger: Tailoring is already on the main.")
     else:
         t21, t7 = r["trigger"][21], r["trigger"][7]
+        sw = (r.get("rates_fc") or {}).get("switch") or {}
+        at_rate = (f" At his measured questing gold an hour: {_eta(sw.get('mid'))} ({_eta(sw.get('early'))} to "
+                   f"{_eta(sw.get('late'))})." if sw.get("mid") else "")
         a(f"- **Tailoring trigger ({r['trigger_gold']}g, to {r['trigger_skill']})**: {_eta(t7[0])} at the 7-day pace "
-          f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
+          f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit)."
+          + at_rate)
     a("")
+    for ln in rates.lines(r.get("rates"), r.get("rates_fc")):
+        a(ln)
+    if r.get("rates"):
+        a("")
     if r.get("sessions"):
         from . import sessions as sessions_mod
         a("## Dungeons vs questing")
@@ -788,6 +861,15 @@ def render(r: dict) -> str:
                           + f" at the {w}-day pace")
     a(f"- Share of a week's income: {'; '.join(shares) if shares else UNKNOWN}.")
     a("")
+    gr = r.get("gear") or {}
+    if gr.get("planned"):
+        a(f"## Healing gear (level {gr['level'] if gr.get('level') is not None else UNKNOWN}), "
+          f"house {gr['house']}, {gr['day'] or UNKNOWN}")
+        for ln in gear.lines(gr):
+            a(ln)
+        for pb in gr.get("problems") or []:
+            a(f"- config/gear.yaml: {pb}")
+        a("")
     a("## Profession signals")
     if r["moon"] is not None:
         a(f"- Mooncloth cooldown: **{g(r['moon'])}** today (Mooncloth {g(r['moon_price'], 2)} less 5%, "

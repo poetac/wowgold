@@ -262,6 +262,17 @@ def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(pc, gh):
     assert [r for r in gh.requests if r["method"] == "PUT" and r["path"].endswith("/WowGoldScout.lua")]
 
 
+def test_accountant_classic_is_uploaded_without_its_guid(pc, gh):
+    home, wow, sv, e, tmp = pc
+    (sv / "Accountant_Classic.lua").write_text(
+        'Accountant_ClassicHistory = {\n["chars"] = {\n["x"] = {\n["guid"] = "Player-1-0A",\n["name"] = "Edgarr-Realm",\n'
+        '},\n},\n}\n', newline="\n", encoding="utf-8")
+    _run(pc, gh)
+    key = next(k for k in gh.files if k.endswith("/Accountant_Classic.lua"))
+    text = gh.files[key]["content"].decode("utf-8")
+    assert "Player-1-0A" not in text and "guid" not in text and '"Edgarr-Realm"' in text
+
+
 def test_a_half_written_file_waits_for_the_next_run(pc, gh):
     home, wow, sv, e, tmp = pc
     (sv / "WowGold.lua").write_text("WowGoldDB = {\n\t[\"chars\"] = {\n", newline="\n", encoding="utf-8")

@@ -349,15 +349,28 @@ jobs:
         with:
           path: _site
 
-      # A dead-man's switch: when HEALTHCHECK_URL is set (healthchecks.io or similar), every good run pings it and the
-      # service alerts the owner after a silence (docs/RUNBOOK.md#scheduling). Skipped when unset.
+      # A dead-man's switch outside GitHub (docs/ALWAYS-ON.md "The alarm that doesn't live on GitHub"): when
+      # HEALTHCHECK_URL is set (healthchecks.io), a run pings it only while the primary house's newest snapshot is
+      # under 75 minutes old. So a silence means no fresh prices, whatever the cause (nothing started, every run
+      # failing, Blizzard's feed stuck, GitHub down), and the service emails after its period and grace (1 h + 1 h).
+      # Skipped when unset. Nixxle's own alerts can't do this: they run on the same GitHub.
       - name: Ping the dead-man's switch
-        if: success()
+        if: always()
         continue-on-error: true
         env:
           HC: ${{ secrets.HEALTHCHECK_URL }}
         run: |
-          if [ -n "$HC" ]; then curl -fsS -m 10 --retry 3 -o /dev/null "$HC" && echo "pinged"; fi
+          [ -n "$HC" ] || exit 0
+          age=$(python3 - <<'PY' || echo 999
+          import json, os
+          from datetime import datetime, timezone
+          lm = json.load(open(os.path.join(os.environ["WOWGOLD_DATA"], "state/last_modified.json")))
+          t = datetime.fromisoformat(str(lm["114"]["ts"]).replace("Z", "+00:00"))
+          print(int((datetime.now(timezone.utc) - t).total_seconds() // 60))
+          PY
+          )
+          if [ "$age" -lt 75 ]; then curl -fsS -m 10 --retry 3 -o /dev/null "$HC" && echo "pinged (snapshot $age min old)"
+          else echo "not pinged: the newest snapshot is $age minutes old"; fi
 
       - name: Fail if the pipeline reported errors
         if: steps.pipe.outputs.exit != '0' || steps.collect.outcome == 'failure'

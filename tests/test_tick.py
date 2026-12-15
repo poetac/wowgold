@@ -183,7 +183,7 @@ def test_the_night_watch_relays_around_the_clock_and_stays_bounded():
     rest = loop.index("owner_steady=true"), loop.index("else"), loop.index("gh workflow run collect.yml"), loop.index("gh workflow run discord.yml")
     assert rest[0] < rest[1] < rest[2] < rest[3]
     relay = [st for st in steps if "watch.yml" in (st.get("run") or "")]
-    assert len(relay) == 1 and relay[0]["if"] == "vars.WATCH_RELAY != 'off'"        # the off switch
+    assert len(relay) == 1 and relay[0]["if"] == "${{ !cancelled() && vars.WATCH_RELAY != 'off' }}"   # off switch; relays after a failed loop too
     r = relay[0]["run"]
     assert r.count("-f source=relay") == 2 and 'status != \\"completed\\"' in r and "exit 0" in r
     assert r.index("exit 0") < r.index("gh workflow run watch.yml")                 # no relay while another is alive

@@ -2054,7 +2054,7 @@ def test_settings_page_registers_and_its_switches_work(wow):
     cat = wow.eval("SETTINGS_ADDON")
     assert cat is not None and cat.name == "Goblin Ledger" and wow.eval("SETTINGS_ADDON.frame == GoblinLedgerOptions")
     checks = wow.eval("GoblinLedgerOptions.checks")
-    assert sorted(checks.keys()) == sorted(["ahPanel", "toast", "ledgerAtAH", "login", "tooltip", "minimap"])
+    assert sorted(checks.keys()) == sorted(["ahPanel", "toast", "ledgerAtAH", "login", "tooltip", "lootHint", "minimap"])
     assert checks.ahPanel.checked and not checks.ledgerAtAH.checked
     wow.execute("local c = GoblinLedgerOptions.checks.tooltip; c.checked = false; c.scripts.OnClick(c)")
     assert wow.eval("WowGoldDB.ui.tooltip") is False

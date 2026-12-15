@@ -200,7 +200,17 @@ hashed that name, which could be reversed; an account still on it moves to a ran
 old file is deleted. The pipeline never stores the alias in the ledger and scrubbed the old one.) Sync commits are
 authored "Goblin Ledger sync", not by the GitHub account.
 
+### `sync/acct-<alias>/Accountant_Classic.lua`
+Accountant Classic's SavedVariables (from Dec 15, 2026), uploaded by the Mac and PC syncs beside `WowGold.lua` at
+most every 10 minutes, with its character GUID lines left out before the upload. Read by `ledger.ingest_accountant`
+into `ledger/accountant/` and `ledger/accountant_days.json` (below); `rates.py` measures gold an hour by activity from it.
+
 ### `ledger/`
+- `accountant/<YYYY-MM>.jsonl`: Accountant Classic's transactions, each once (`t, c` the character's name only, `k`
+  kind: QUEST, LOOT, MERCH, REPAIRS, TAXI, TRAIN, AH, MAIL, TRADE, ...; `a` signed copper, `z` map id, `s` subzone,
+  `n` items sold at once, `key`). `accountant_days.json`: `{name: {YYYY-MM-DD: {min, hours {hour: minutes online},
+  kinds {kind: [in, out]}}}}`, his local day as the game client counts it, the newest upload of a day winning. Never
+  kept: the GUID, the server or realm, the warband.
 - `inventory.json`: `{chars: {<key>: {name, realm, faction, class, race, level, money, moneyAt, professions[], recipes{},
   cooldowns{recipe: readyEpoch}, bags{at, items{id: qty}}, bank{...}, mail{at, items, money, expires{id: epoch}},
   auctions{at, list[]}}}}` (`mail.expires`: when the earliest mail holding that item runs out; an auction's mail is

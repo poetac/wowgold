@@ -95,6 +95,17 @@ def goal_level(goal: dict) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def waits_word(paused: dict | None) -> str:
+    """What the War Chest waits for, in a sentence ("opens after riding", "opens after the Tailoring switch"): the paused
+    goal's name without its parenthesis, "riding" for a riding or mount goal."""
+    name = str((paused or {}).get("name") or (paused or {}).get("until") or "").strip()
+    if not name:
+        return "your goal"
+    if re.search(r"riding|mount", name, re.I):
+        return "riding"
+    return re.sub(r"\s*\(.*\)\s*$", "", name).strip() or "your goal"
+
+
 def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict:
     goals = settings.get("capital.reserve_goals", []) or []
     active = next((g for g in goals if g.get("reserve") and not g.get("done")), None)
@@ -103,11 +114,13 @@ def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict
     budget = int(float(pm.get("budget_gold", 0)) * 10_000) if pm.get("enabled", True) else 0
     safety = int(float(settings.get("capital.safety_buffer_gold", 0) or 0) * 10_000)
     g = gold_copper if gold_copper is not None else None
-    free = None if g is None else max(0, g - reserve - safety - max(0, budget - exposure_play))
-    # the War Chest can wait for a goal (owner's choice): cards are still paper-traded, nothing is staked
+    # the War Chest can wait for a goal (owner's choice): cards are still paper-traded, nothing is staked, and its
+    # budget is not set aside (owner, Dec 15: paused for the Tailoring switch so that gold goes to it)
     until = pm.get("paused_until")
     waiting = next((x for x in goals if x.get("id") == until and not x.get("done")), None) if until else None
     paused = {"until": waiting["id"], "name": waiting["name"], "gold": int(float(waiting["gold"]) * 10_000)} if waiting else None
+    set_aside = 0 if paused else max(0, budget - exposure_play)
+    free = None if g is None else max(0, g - reserve - safety - set_aside)
     return {
         "gold": g,
         "reserve_goal": {"name": active["name"], "gold": reserve, "progress": (None if g is None else round(min(1.0, g / reserve), 3)) if reserve else None,
@@ -164,10 +177,12 @@ def build_plan(
     placed: list[dict] | None = None,
     estimates: list[dict] | None = None,
     bought: dict[int, dict] | None = None,
+    for_lists: dict[int, dict] | None = None,
 ) -> dict:
     """`placed`: wager cards he placed; `estimates`: today's event and scout cards as {id, item, kind, target, by,
     p_hit}, today's view of the wagers he bought into (see _targets_by_item); `bought`: what he bought at the auction
-    house lately that is neither a wager nor a flip (ledger.recent_purchases): never sold for less than he paid."""
+    house lately that is neither a wager nor a flip (ledger.recent_purchases): never sold for less than he paid. `for_lists`:
+    the goods an open shopping list still buys (shopping.keeps): what he holds of them is kept, not sold."""
     cut = float(settings.get("game.fees.faction_cut", 0.05))
     exposure = ledger_exposure(auto_bets)
     exposure += sum(int(b.get("entry_copper", 0) or 0) * int(b.get("qty", 0) or 0) for b in manual_bets
@@ -193,6 +208,18 @@ def build_plan(
         if qty <= 0:
             continue
         r = view.loc[item] if item in view.index else None
+        k = (for_lists or {}).get(int(item))
+        if k and not targets.get(item):
+            # an open shopping list buys it (Dec 15: the Tailoring route's Silk and Mageweave): selling it today and
+            # buying it back for the list costs the cut and the spread both ways
+            units = qty if k.get("qty") is None else min(qty, int(k["qty"]))
+            if units > 0:
+                mk = 0.0 if r is None else float(r.get("mkt") or 0)
+                kept.append({"item": int(item), "name": p["name"], "qty": units, "value": int(round(units * mk * (1 - cut))),
+                             "listed": k.get("list"), "why": f"your {k.get('list')} list needs it: keep it, buying it back costs more"})
+                qty -= units
+                if qty <= 0:
+                    continue
         why_kept = is_supply(int(item), p["name"], meta.get(int(item)), None if r is None else r.get("vendor_buy"), level)
         if why_kept:
             # the units of a wager he bought into are goods whatever the item is: he bought them to sell. Dec 6: Scroll
@@ -305,6 +332,7 @@ def build_plan(
         if hold:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": hold["until"], "why": hold["why"]})
             continue
+        no_edge = _no_edge_words(f, mkt, now, saving)
         # the other houses' price (research H7): words on every line it is 20% or more out of line; a call only under
         # the owner's switch selling.cross_house (off until he accepts the finding)
         peer = crosshouse.gap_words(r.get("peer_gap"), r.get("peer_houses"))
@@ -325,6 +353,8 @@ def build_plan(
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
         if peer:
             why = f"{why} {peer}"
+        if no_edge:
+            why = f"{why} {no_edge}"
         hours, dep, how = duration_note(chunk, post, vendor)
         line = dict(_counted(_line(item, p["name"], chunk, post, "sell", f"{why} {how}", 2), r, post, _jump_words(r, post)),
                     hours=hours, deposit=dep)
@@ -436,6 +466,21 @@ def _forecast_peak(f, price: float) -> float | None:
     if lvl is None:
         return None
     return price * float(f["best_median"]) / lvl
+
+
+def _no_edge_words(f, mkt: float, now: datetime, saving: bool) -> str:
+    """The words for a hold the raw forecast would have called but the forecast scorecard took away (its move falls
+    in a kind of good and horizon where the forecast has not beaten "no change": forecast_scorecard.apply_summary)."""
+    if f is None or f.get("edge") != "none" or f.get("best_median_raw") is None or pd.isna(f.get("best_median_raw")):
+        return ""
+    raw = dict(f)
+    for c in ("best_median", "best_event_part", "best_drift_part"):
+        if f"{c}_raw" in raw:
+            raw[c] = raw[f"{c}_raw"]
+    if not _hold_call(raw, mkt, now, saving):
+        return ""
+    return ("The forecast sees a rise on an event, but it has not beaten 'the price stays put' on this kind of good "
+            "that far ahead: no edge, so no hold for it.")
 
 
 def _hold_call(f, mkt: float, now: datetime, saving: bool) -> dict | None:
@@ -1042,7 +1087,8 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
     ("hours": the hours a week he plays, `hours_week`, at his XP an hour; "history": the XP slope of his level
     history over the last `pace_days` days), pace_day (the headline's pace as levels a day at the levels ahead, so
     levels to go over it is about the days), xp_left, hours: {left, xp_hour, rate ("measured" from the addon's XP
-    samples, or "prior"), week [low, mid, high], dates [late, mid, early]} or None, history: {xp_day, eta, window} or
+    samples, "played" from `xp_hour`, his /played history named by `xp_hour_from` in rate_from, or "prior"),
+    week [low, mid, high], dates [late, mid, early]} or None, history: {xp_day, eta, window} or
     None}. `char` is the leveling character's record (level, xp, xpMax: how far into the level he is); `progress` his
     XP samples. None without a level history or a target."""
     from . import xp as xp_mod
@@ -1091,9 +1137,10 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
             hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=seen["xp_hour"]), seen["xp_hour"], "measured"
         else:
             hrs = xp_mod.hours_left(level, frac, target, table=table)
-            rate, basis = (left_xp / hrs if hrs else None), "prior"
+            rate, basis = (left_xp / hrs if hrs else None), ("played" if table else "prior")
         dates = [(today + timedelta(days=int(math.ceil(hrs / (w / 7.0))))).isoformat() for w in weeks]
         out["hours"] = {"left": round(hrs, 1), "xp_hour": int(round(rate)) if rate else None, "rate": basis,
+                        "rate_from": (cfg.get("xp_hour_from") or "your /played history") if basis == "played" else None,
                         "measured_hours": seen["hours"] if seen else None,
                         "week": [round(w, 1) for w in weeks], "dates": dates}
     if out["hours"]:
@@ -1166,6 +1213,7 @@ def leveling_step(lv: dict) -> dict:
     lines = []
     if hrs:
         rate = (f"your own {_k(hrs['xp_hour'])} XP an hour" if hrs["rate"] == "measured"
+                else f"about {_k(hrs['xp_hour'])} XP an hour, from {hrs.get('rate_from')}" if hrs["rate"] == "played"
                 else f"about {_k(hrs['xp_hour'])} XP an hour, a guide's rate until your own XP samples sync")
         lo, _mid, hi = hrs["week"]
         late, _m, early = hrs["dates"]
@@ -1470,8 +1518,8 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
     n10 = plan.get("next10") or {}
     lines = (next10_text(n10) or ["Nothing worth your 10 minutes today. Go fish."]) + next10_meters(n10)
     pm = cap.get("play_money") or {}
-    if pm.get("paused"):      # the addon says the same: nothing to stake until riding
-        lines.append("War Chest opens after riding; the training dummy keeps learning.")
+    if pm.get("paused"):      # the addon says the same: nothing to stake until the goal it waits for
+        lines.append(f"War Chest opens after {waits_word(pm['paused'])}; the training dummy keeps learning.")
     elif pm.get("budget"):
         lines.append(f"War Chest (play money): {fmt(pm.get('available'))} of {fmt(pm.get('budget'))} free")
     # capital.link placed_only: buys on a card's tip without Place, which neither the chest nor the cap sees (F21)

@@ -209,3 +209,27 @@ def test_a_sold_out_items_day_row_without_a_price_is_not_its_price():
     assert 999 not in v.index
     assert v["mkt"].notna().all() and v["min"].notna().all()
 
+
+
+def test_chunked_price_database_is_read(tmp_path):
+    """Auctionator since late Nov 2026 stores a realm as {serialized = true, "<cbor>", "<cbor>", ...}: every chunk is
+    read and merged (it was taken for a plain table, and 17 days of uploads imported nothing)."""
+    a = {k: v for k, v in DB.items() if k == "4375"}
+    b = {k: v for k, v in DB.items() if k.startswith("gr:")}
+    p = tmp_path / "Auctionator.lua"
+    p.write_text(
+        "AUCTIONATOR_PRICE_DATABASE = {\n[\"__dbversion\"] = 8,\n[\"PvE Horde\"] = {\n"
+        + _lua_bytes(_cbor(a)) + ",\n" + _lua_bytes(_cbor(b)) + ",\n[\"serialized\"] = true,\n},\n}\n",
+        encoding="latin-1")
+    rows = A.daily_rows(A.price_db(A.read_sections(str(p))))
+    assert set(rows["item"]) == {4375, 15935}
+    rep = A.import_file(Store(tmp_path / "data", tmp_path / "cache"), p, today=date(2026, 11, 28))
+    assert rep["days"] == 3 and "warning" not in rep
+
+
+def test_a_database_read_as_no_prices_is_said(tmp_path):
+    p = tmp_path / "Auctionator.lua"
+    p.write_text("AUCTIONATOR_PRICE_DATABASE = {\n[\"PvE Horde\"] = {\n[\"something\"] = {\n[\"new\"] = 1,\n},\n},\n}\n",
+                 encoding="latin-1")
+    rep = A.import_file(Store(tmp_path / "data", tmp_path / "cache"), p, today=date(2026, 11, 28))
+    assert "format may have changed" in rep["warning"]
