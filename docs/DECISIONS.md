@@ -1328,3 +1328,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: keep the guide's rate until the addon's samples sync (only hours away, but a 15-minute sampler
   over one session swings with a dungeon or an AH stop); a flat 22.5k into the 50s (Jan 3 at 35 hours a week).
   Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
+
+## 2026-12-15: one data line before the numbers (owner: "keep pushing to ensure our data analytics is top notch")
+- **Why**: the audit (docs/notes/data-audit-2026-12-15.md) found inputs that went stale or thin with nothing on the
+  screen that used them: his save's age, overnight holes in the snapshots, a weekly job failing for two weeks.
+- **Built**: `datahealth.build`, one line on the screens he already reads (Coach tab banner only when something is
+  off; the coach page and the morning card always), and first-failure alerts for weekly workflows. No new page, no
+  addon change.
+- **Alternatives**: a data-health dashboard tab (one more page to open, the Status tab already exists); alerting a
+  stale save on Discord (a day without play is not a fault, so it stays a line, not an alert).

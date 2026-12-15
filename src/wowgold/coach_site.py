@@ -189,6 +189,8 @@ def payload(r: dict, store, meta: dict, settings, generated=None) -> dict:
         "as_of": _iso(r.get("as_of")),
         "price_day": r.get("price_day"),
         "synced": _iso(r.get("synced")),
+        "data_health": {k: v for k, v in (r.get("data_health") or {}).items() if k in ("status", "line", "items",
+                                                                                         "save_at", "save_age_h")},
         "todo": todo(r, store, meta, settings),
         "calls": list(r.get("callouts") or []),
         "glance": glance(r),

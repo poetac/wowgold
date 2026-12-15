@@ -144,7 +144,7 @@ def ingest_sync(store: Store) -> dict:
                     continue
                 merged = chars.setdefault(str(key), {})
                 merged.pop("account", None)      # never stored: an account alias is the Mac's business
-                _merge_char(merged, ch)
+                _merge_char(merged, ch, _finite(db.get("writtenAt")))
                 report["chars"] += 1
             report["new_events"] += _merge_events(store, db.get("log") or [], account, stats=report)
             for kind, folder in INCOME.items():
@@ -208,7 +208,7 @@ def fold_realmless(chars: dict) -> int:
         a, b = chars.pop(key), chars[twins[0]]
         old, new = (a, b) if _char_stamp(a) <= _char_stamp(b) else (b, a)
         merged = copy.deepcopy(old)
-        _merge_char(merged, new)
+        _merge_char(merged, new, _finite(new.get("profsAt")) or _finite(new.get("savedAt")))
         if b.get("realm"):
             merged["realm"] = b["realm"]
         chars[twins[0]] = merged
@@ -218,7 +218,7 @@ def fold_realmless(chars: dict) -> int:
 
 def _char_stamp(ch: dict) -> float:
     """The newest read in a merged character: its gold's time or any container's."""
-    stamps = [_finite(ch.get("moneyAt"))] + [_finite((ch.get(c) or {}).get("at")) for c in CONTAINERS
+    stamps = [_finite(ch.get("moneyAt")), _finite(ch.get("savedAt"))] + [_finite((ch.get(c) or {}).get("at")) for c in CONTAINERS
                                              if isinstance(ch.get(c), dict)]
     return max([t for t in stamps if t is not None], default=0.0)
 
@@ -470,17 +470,32 @@ def _merge_sheet(merged: dict, ch: dict) -> None:
         merged["sheetApi"] = {str(k): str(v)[:60] for k, v in api.items() if isinstance(v, str)}
 
 
-def _merge_char(merged: dict, ch: dict) -> None:
+def _merge_char(merged: dict, ch: dict, written: float | None = None) -> None:
     """One character's upload into its merged entry. The file is text that a half-finished write (or a hand) can get
-    wrong, so every number is checked: a bad one is left out, never the whole character or the whole file."""
+    wrong, so every number is checked: a bad one is left out, never the whole character or the whole file.
+
+    `written`: the file's writtenAt, the time the game last saved it (at logout or /reload: the game writes addon data
+    at no other time, so a save can be hours older than the upload). It is kept as `savedAt`, the newest save that
+    reached this character, and it gates the readings that carry no time of their own (level, professions,
+    recipes): with two uploads (the Mac's and the PC's copies of one account), the older save never takes them back.
+    Dec 14: a save from before a session showed Enchanting 120 when he was at 150, and nothing said it was old."""
     for k in ("name", "realm", "faction", "class", "race"):
         # an empty name or realm says nothing (Forever's GetRealmName() has answered ""): it never replaces one
         # already known
         if isinstance(ch.get(k), str) and ch[k].strip():
             merged[k] = ch[k]
+    written = written if written and written > 0 else None
+    if written is not None and written >= (_finite(merged.get("savedAt")) or 0):
+        merged["savedAt"] = written
+    # a reading without a time of its own is as old as its save: an older save (or one without writtenAt, after a
+    # newer one) never replaces it
+    fresh = (written or 0) >= (_finite(merged.get("profsAt")) or 0)
     level = _count(ch.get("level"))
-    if level is not None:
+    level_at = _finite(ch.get("xpAt")) or written or 0
+    if level is not None and level_at >= (_finite(merged.get("levelAt")) or 0):
         merged["level"] = level
+        if level_at:
+            merged["levelAt"] = level_at
     money, money_at = _count(ch.get("money")), _finite(ch.get("moneyAt")) or 0
     if money is not None and money_at >= (_finite(merged.get("moneyAt")) or 0):
         merged["money"], merged["moneyAt"] = money, (ch.get("moneyAt") if money_at else 0)
@@ -504,8 +519,10 @@ def _merge_char(merged: dict, ch: dict) -> None:
         merged["repsAt"] = ch["repsAt"]
     _merge_sheet(merged, ch)
     for k in ("professions", "recipes"):
-        if ch.get(k):
+        if ch.get(k) and fresh:
             merged[k] = ch[k]
+    if fresh and written and ch.get("professions"):
+        merged["profsAt"] = written
     if isinstance(merged.get("professions"), (list, dict)):
         # a list of tables (a Lua array with a hole parses as a dict): anything else in it is left out, as the
         # readers below do (farming.training_prompts read a word there as a table and stopped the farming step)

@@ -895,7 +895,8 @@ def coach_build(ctx: Context) -> dict:
     """The coach build for his local day, made once a run and shared by the Discord coach and the Coach tab."""
     if ctx.coach is None:
         local = ctx.now.astimezone(ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix")))
-        ctx.coach = coach_discord.build(ctx.store, ctx.settings, ctx.paths, local.date(), inv=ctx.inv or None)
+        ctx.coach = coach_discord.build(ctx.store, ctx.settings, ctx.paths, local.date(), inv=ctx.inv or None,
+                                        now=ctx.now)
     return ctx.coach
 
 
