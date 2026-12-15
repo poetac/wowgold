@@ -24,10 +24,14 @@ week:
 # Disenchanting baskets: what one item gives, on the Classic table (assumed on Forever: no changed table found,
 # research/coach-2026-12-14/facts.md section 4). Expected units of each output per item disenchanted.
 baskets:
-  green_56_60:                 # a level 56-60 green: 75% 2-5 Illusion Dust, 20% 1-2 Greater Eternal, 5% Large Brilliant
-    Illusion Dust: 2.625
-    Greater Eternal Essence: 0.30
-    Large Brilliant Shard: 0.05
+  green_56_60:                 # a level 56-60 green, Forever's observed odds (B): 74% 1.5 Illusion Dust, 23% 1.6 Greater
+                               # Eternal, 3% Large Brilliant. Wowhead's Forever counts for two such greens (254123, 305
+                               # disenchants; 13864, 37), research/tailoring-2026-12-14/data/forever_disenchant_observed.json,
+                               # the same table the addon's loot hint uses (PR 114). Was Classic's 61-65 row (2.625 dust,
+                               # 0.30 essence, 0.05 shard) until Dec 15: more than twice the dust Forever gives.
+    Illusion Dust: 1.15
+    Greater Eternal Essence: 0.37
+    Large Brilliant Shard: 0.03
   blue_56_65:                  # a level 56-65 blue: a Large Brilliant Shard (Nexus Crystal about 0.5%)
     Large Brilliant Shard: 0.995
     Nexus Crystal: 0.005
@@ -42,7 +46,11 @@ sources:
     kind: hourly
     fun: true
     unit: run
-    minutes: [75, 60, 45]      # D: a clear plus forming the group; 50+ dungeons are 10% harder since Dec 1 (A)
+    minutes: [105, 85, 65]     # C (his own): a clear plus forming the group. His four full-effort 40s dungeons
+                               # (DungeonJournal, levels 37-41) took 49, 82, 87 and 111 minutes from first kill to
+                               # last, before forming or travel; the 50+ dungeons are longer and 10% harder since Dec 1
+                               # (A). Was [75, 60, 45] (D), shorter than any long run he has done.
+                               # research/studies/2026-12-15-addon-history-redteam.md
     gold: [1.5, 3.0, 5.0]      # D: his share of the coin, the greys and the BoP leftovers sold to a merchant
     costs: [1.0, 0.7, 0.4]     # D: repairs as the healer
     items:                     # his share a run (one of five on greed rolls); priced live
@@ -51,9 +59,11 @@ sources:
       Essence of Undeath: [0.3, 0.8, 1.5]    # Stratholme undead side, Scholomance
     baskets:                   # greens and blues he wins and disenchants (an enchanter's share is often larger)
       green_56_60: [0.4, 0.7, 1.2]
-      blue_56_65: [0.1, 0.3, 0.5]
-    lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (Truefaith 170g, Flask of Distilled Wisdom 250g US
-                               # listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
+      blue_56_65: [0.4, 0.8, 1.5]   # his own 40s runs: 7.25 blues rolled a run, 1.75 of them his (DungeonJournal,
+                                    # Dec 15). Mid kept under that: some are upgrades he wears, and 50+ drops are
+                                    # not yet seen. Was [0.1, 0.3, 0.5]
+    lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (the Truefaith Vestments pattern 170g, Flask of Distilled Wisdom 250g
+                               # US listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
     grade: C
     sources:
       - "player reports: about 8g a player a run (research/coach-2026-12-14/facts.md section 7)"
@@ -178,13 +188,17 @@ sources:
 setup:
   - id: tailoring
     name: Drop Skinning, Tailoring to 230 and the Mooncloth pattern
-    gold: 95                   # the most cash out at once (77g materials in three stages, fees, pattern, margin)
+    # The gold to have saved first is config/settings.yaml capital.goals.tailoring_switch.gold (one source, Dec 14
+    # consistency review); `gold` here is only the fallback. What it costs once its crafts are sold back: about 32g
+    # (`wowgold profession tailoring --to 230`, Dec 14: materials net, recipes, ranks) plus the 2g pattern.
+    gold: 40
+    cost_gold: 34
     min_level: 50              # Everlook and a moonwell are 48-60 zones: go at about 50 (profession plan)
     unlocks: mooncloth
     done_when: {Tailoring: 230}
 
-# Epic mount: Journeyman Riding with the first epic mount, 900g at Honored with Undercity (research/coach-2026-12-14/
-# facts.md section 5). An Undead priest leveling in Horde zones is usually Honored by 60; at Friendly it is 1,000g.
+# Epic mount: read from config/settings.yaml capital.reserve_goals riding60 (900g at Honored with Undercity, the first
+# epic mount included). This is only the fallback when the coach passes none.
 mount_gold: 900
 
 # His own log replaces the estimates once it holds this much at level 60 (ledger/loot, ledger/quests on the data

@@ -46,14 +46,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # GitHub's schedule fired (a few times a day, most often at night): start the night watch, which keeps collect
-      # and Nixxle going for up to 5 h 30 min while the owner's computer sleeps (watch.yml, docs/ALWAYS-ON.md).
-      - name: Start the night watch
+      # GitHub's schedule fired (a few times a day, most often at night): make sure the night watch is alive (it relays
+      # around the clock; collect.yml also starts it from the owner's ticks) (watch.yml, docs/ALWAYS-ON.md).
+      - name: Keep the night watch alive
         if: github.event_name == 'schedule'
         continue-on-error: true
         env:
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run watch.yml
+        run: |
+          alive=$(gh api "repos/$GH_REPO/actions/workflows/watch.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$alive" = "0" ]; then gh workflow run watch.yml; else echo "a watch is running or waiting"; fi
 
       - name: Keep the webhook out of the logs
         env:
@@ -202,8 +205,13 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" > runs.json || true
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/runs?per_page=30" > collect-runs.json || true
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tick.yml/runs?per_page=5" > tick-runs.json || true
+          # the weekly and on-demand workflows: past the 100 newest runs within hours, and their first failure is said
+          for wf in forecast-backtest research backup; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf.yml/runs?per_page=5" > "rare-$wf.json" || echo '{}' > "rare-$wf.json"
+          done
           gh api "repos/$GITHUB_REPOSITORY/commits?path=research/AGENDA.md&per_page=5" > study-commits.json || true
           python -m wowgold health --runs runs.json --runs collect-runs.json --runs tick-runs.json \
+            --runs rare-forecast-backtest.json --runs rare-research.json --runs rare-backup.json \
             --study-commits study-commits.json --notify
 
       - name: Push what was said

@@ -48,14 +48,14 @@ def _files(root):
     return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
 
 
-def test_the_shadow_setting_defaults_to_v2_and_is_checked():
+def test_the_shadow_setting_is_v3_and_is_checked():
     from pathlib import Path
 
     from wowgold.config import load_yaml
     from wowgold.configcheck import settings_errors
 
     raw = load_yaml(Path(__file__).resolve().parents[1] / "config" / "settings.yaml", {})
-    assert raw["forecast"]["shadow"] == "v2" and raw["forecast"]["model"] in ("legacy", "v2")   # the owner switched to v2 on Dec 2
+    assert raw["forecast"]["shadow"] == "v3" and raw["forecast"]["model"] in ("legacy", "v2")   # v2 live since Dec 2; v3 shadow since Dec 14
     assert not settings_errors(raw)
     assert not settings_errors({"forecast": {"shadow": False}})          # YAML reads a bare off as false
     assert not settings_errors({"forecast": {"shadow": "v3"}}) and not settings_errors({"forecast": {"shadow": "legacy"}})
@@ -138,6 +138,7 @@ def test_the_selftest_survives_a_failing_v2(monkeypatch):
     def load(*a, **k):
         st = real_load(*a, **k)
         st.raw.setdefault("forecast", {})["model"] = "legacy"       # the shadow only runs beside legacy
+        st.raw["forecast"]["shadow"] = "v2"                        # the v2 shadow is the one this test breaks
         return st
 
     monkeypatch.setattr(Settings, "load", staticmethod(load))
@@ -207,5 +208,6 @@ def test_the_selftest_with_the_shadow_off_never_runs_v2(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     from wowgold.selftest import main
     assert main() == 0
-    assert models == ["legacy"] and seen["ctx"].fc_points_shadow is None
+    # The main call and, when the simulated market lists a shopping-list good, the shopping step's call: legacy only
+    assert models and set(models) == {"legacy"} and seen["ctx"].fc_points_shadow is None
     assert "forecast_shadow" not in seen["ctx"].health

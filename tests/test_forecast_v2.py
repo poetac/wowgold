@@ -187,3 +187,16 @@ def test_others_from_daily_dates_a_row_at_its_market_days_close():
     d = pd.DataFrame({"day": ["2026-11-30"], "item": [5], "mkt_avg": [120.0]})
     o = levelmodel.others_from_daily(d)
     assert o.loc[0, "ts"] == pd.Timestamp("2026-12-01T10:00Z") and o.loc[0, "mkt"] == 120.0
+
+
+def test_a_tie_between_two_tags_names_the_same_driver_in_every_process():
+    # two tags with the same profile give the same effect: the driver named was the set's first, which hash
+    # randomization changed from run to run (a site diff of two runs on the same data, Dec 14, 2026); now sorted
+    pr = fm.priors()
+    cal = fm.calendar()
+    ev = cal.events
+    p = next(iter(pr.tag_profiles(ev[0].type).values()))
+    pr.tag_profiles = lambda et: {"zz_twin": p, "aa_twin": p}
+    peak = ev[0].start - timedelta(days=1)
+    eff, _, drivers = item_effect({"zz_twin", "aa_twin"}, ev[:1], pr, peak)
+    assert abs(eff) > 1e-4 and drivers == [f"{ev[0].id}:aa_twin"]

@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .consumables import addon as consumables_addon
 
 
 def _clean(o):
@@ -370,6 +371,15 @@ def addon_next10(n10) -> dict:
             m["b"] = str(lv["by"])
         if isinstance(lv.get("on_track"), bool):
             m["o"] = 1 if lv["on_track"] else 0
+        hrs = lv.get("hours") if isinstance(lv.get("hours"), dict) else {}
+        if _num(hrs.get("left")) is not None and lv.get("basis") == "hours":
+            m["h"] = int(round(_num(hrs["left"])))                       # hours of play left
+            wk = hrs.get("week") or []
+            if len(wk) == 3 and _num(wk[1]) is not None:
+                m["w"] = int(round(_num(wk[1])))                         # at this many hours a week
+            if _int(hrs.get("xp_hour")) is not None:
+                m["x"] = _int(hrs["xp_hour"])                            # XP an hour
+            m["m"] = 1 if hrs.get("rate") in ("measured", "played") else 0  # his own rate, or the guide's
         out["lv"] = m
     gd = n10.get("gold")
     if isinstance(gd, dict) and _int(gd.get("have")) is not None:
@@ -664,6 +674,10 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     chest = plan.get("war_chest") or {}
     if "wc" in p and _int(chest.get("staked")) is not None:
         p["wc"]["s"] = _int(chest.get("staked"))
+    un = chest.get("unplaced") if isinstance(chest.get("unplaced"), dict) else None
+    if "wc" in p and un and _int(un.get("buys")):
+        # capital.link placed_only (F21): buys on a card's tip without Place, which the chest does not count
+        p["wc"]["np"] = {"n": _int(un["buys"]), "c": _int(un.get("cost")) or 0, "d": _int(un.get("days")) or 7}
     oc = chest.get("odds_check")
     if isinstance(oc, dict) and oc.get("verdict"):
         p["oc"] = {"v": str(oc["verdict"])[:30], "g": _int(oc.get("graded")) or 0, "n": _int(oc.get("needed")) or 0}
@@ -703,6 +717,9 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "flips": addon_flips(flips),
         "vc": [int(i) for i in vendor_check or []],
     }
+    cons = consumables_addon(plan.get("consumables"))
+    if cons:
+        data["cons"] = cons
     data.update(addon_flip_watch(flip_watch))
     data["done"], data["doneUids"] = addon_done(decided)
     return addon_file(data)

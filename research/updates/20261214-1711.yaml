@@ -1,0 +1,176 @@
+# Two tag_drift findings this run made (pre_raid_bis, raid_consumable) were dropped by hand: they repeat
+# R20261214-0945-01 and -02.
+created: '2026-12-14T17:11:55.316043+00:00'
+trigger: session
+data_as_of: '2026-12-14T11:29:00+00:00'
+findings:
+- title: 'Spring raids: "at least four months" makes Apr 7 the earliest day, not the middle; move to Apr 21 22:00 UTC, +-28
+    days'
+  summary: 'Blizzard''s design lead (Icy Veins, Oct 29, 2026): "the correct rate is something closer to once every four months
+    or 17 weeks" and "at least between raid tiers is four months". Dec 9 + 17 weeks is Wed Apr 7, the earliest likely day;
+    the calendar''s +-45 days around Apr 7 puts half its mass before it. The developers also said there will be no other content
+    between the roadmap updates (Warcraft Tavern, Dec 3, the podcast that teased a pirate 10-player raid), and Forever has
+    no test realm for raids, with item stats hidden until they drop (Method, Sep 17, quoting Aggrend), so the spring raids''
+    needs will be learned on unlock night. Classic tiers came 2 to 5.5 months apart, Anniversary 6 to 12 weeks, SoD about
+    9-10 weeks: Forever''s stated pace is slower than any, and none of these went earlier than announced. The Dec 9 unlock
+    was 3 pm Pacific (23:00 UTC); the same hour in April is 22:00 UTC, not the 15:00 the calendar guessed. Accepting moves
+    the start to Wed Apr 21 22:00 UTC with +-28 days (Mar 24 to May 19) and rewrites the notes. No Blizzard date exists yet
+    (searched Dec 14).'
+  evidence:
+    cadence_quote: https://www.icy-veins.com/wow-forever/news/three-new-raid-tiers-and-pvp-seasons-planned-for-2027/ (Oct
+      29, 2026)
+    no_content_between_updates: https://www.warcrafttavern.com/news/future-pirate-themed-10-player-raid-teased-for-wow-forever/
+      (Dec 3, 2026)
+    no_test_realm: https://www.method.gg/wow-forever/no-ptrs-and-new-datamining-restrictions-coming-to-world-of-warcraft-forever
+      (Sep 17, 2026)
+    classic_tier_gaps_months: 2 to 5.5 (Classic 2019-20); Anniversary 1.5 to 3; SoD about 2.3
+    unlock_hour_dec9_utc: 23
+  confidence: 0.45
+  impact: medium
+  patch:
+  - op: calendar_set
+    id: spring-2027
+    field: start
+    value: '2027-04-21T22:00:00Z'
+  - op: calendar_set
+    id: spring-2027
+    field: window_days
+    value: 28
+  - op: calendar_set
+    id: spring-2027
+    field: notes
+    value: 'Zierhut (Icy Veins, Oct 29, 2026): tiers about 17 weeks, "at least" four months apart: Apr 7 is the earliest day,
+      so the start sits two weeks later, +-28 days. Hour as Dec 9 (3 pm Pacific). A pirate 10-player raid teased Dec 3 beside
+      a 20; no content between roadmap updates. No test realm: needs learned on unlock night (research/history/phase-unlocks.md).
+      The update itself is spring-2027-update. Set the day, window 0, when Blizzard posts it.'
+  type: external
+  status: pending
+  id: R20261214-1711-03
+- title: 'Summer raid tier: Jul 14 is less than four months after the spring raids; move to Aug 4, 2027 22:00 UTC'
+  summary: The calendar puts the summer raid tier (summer-2027, a content_patch) on Jul 14, 2027, 14 weeks after the spring
+    raids' earliest day (Apr 7). Blizzard's stated minimum between raid tiers is four months (Icy Veins, Oct 29, 2026), so
+    the earliest summer tier is about Aug 4 (Apr 7 + 17 weeks), later if the spring raids slip. Accepting moves the start
+    to Wed Aug 4, 2027 22:00 UTC and keeps the +-45 days. The summer update's other parts (profession and Legacy updates,
+    dungeons, PvP) may open before the raid; they share this entry today (also_types profession_update), a split for a later
+    session if Blizzard dates them apart.
+  evidence:
+    spring_earliest: '2027-04-07'
+    min_gap_weeks: 17
+    current_start: '2027-07-14T15:00:00Z'
+  confidence: 0.4
+  impact: low
+  patch:
+  - op: calendar_set
+    id: summer-2027
+    field: start
+    value: '2027-08-04T22:00:00Z'
+  type: external
+  status: pending
+  id: R20261214-1711-04
+- title: 'At a new raid tier every resistance is unknown until unlock night: one unknown-resistance profile for content_patch,
+    fire included'
+  summary: 'On Dec 9 the one resistance Blizzard hinted (fire, Onyxia) was bought a week early and gone by day 2, while the
+    four nobody announced ran +100% to +200% on unlock night and held +43% to +96% at day 4.5 (seven houses). In Classic every
+    need was known from 2004 and built for months: Elemental Earth and Nature Protection Potions rose through phase 4 and
+    jumped again when AQ opened (almarsguides); Naxx''s Frozen Runes "start at a ridiculous price" and settle after "the first
+    week or two" (bittsguides). Forever plans no test realm and hides item stats until they drop (Method, Sep 17), so the
+    spring raids'' resistance, if any, is unknown in advance: the Dec 9 minor-resistance shape fits all five, fire included.
+    Expected size is low because most of the five will not be needed (the one a boss needs runs +100-200%): runup 0.38 (x0.8
+    content_patch scale = 0.30), lead 5 days, peak day 1, half kept over 10 days, sd 0.6. Accepting sets these five tags under
+    content_patch; the other tags still inherit raid_unlock (including the pending timing changes). A known resistance (an
+    announcement or hint) is a calendar emphasis, as for Onyxia.'
+  evidence:
+    forever_minor_resist_peak_pct:
+      frost: 128
+      nature: 102
+      shadow: 193
+      arcane: 161
+    forever_minor_resist_day_4_5_pct:
+      frost: 56
+      nature: 43
+      shadow: 96
+      arcane: 185
+    forever_fire:
+      day_-7_pct: 29
+      day_2_pct: 1
+      fit_persist: 0.04
+    classic: 'AQ nature: months-long build, jump at opening; Naxx Frozen Runes: high for 1-2 weeks'
+  confidence: 0.3
+  impact: low
+  patch:
+  - op: set
+    file: config/priors.yaml
+    path: event_types.content_patch.tags
+    value:
+      resist_fire:
+        runup: 0.38
+        lead_days: 5
+        peak_days: 1
+        persist: 0.5
+        decay_days: 10
+        sd: 0.6
+        confidence: 0.2
+      resist_frost:
+        runup: 0.38
+        lead_days: 5
+        peak_days: 1
+        persist: 0.5
+        decay_days: 10
+        sd: 0.6
+        confidence: 0.2
+      resist_nature:
+        runup: 0.38
+        lead_days: 5
+        peak_days: 1
+        persist: 0.5
+        decay_days: 10
+        sd: 0.6
+        confidence: 0.2
+      resist_shadow:
+        runup: 0.38
+        lead_days: 5
+        peak_days: 1
+        persist: 0.5
+        decay_days: 10
+        sd: 0.6
+        confidence: 0.2
+      resist_arcane:
+        runup: 0.38
+        lead_days: 5
+        peak_days: 1
+        persist: 0.5
+        decay_days: 10
+        sd: 0.6
+        confidence: 0.2
+  type: external
+  status: pending
+  id: R20261214-1711-05
+- title: 'For review: Forever answers cost spikes within days, so Classic''s weeks-long raid spikes are the wrong analog for
+    persistence'
+  summary: 'Classic Naxx kept flasks at 400-500g and Plaguebloom at 120g a stack two weeks after it opened (Blizzard forum,
+    Dec 16, 2020): 40-player progression lasted weeks. Forever''s Dec 9 spike lasted three and a half days: Blizzard nerfed
+    the raids on Dec 10 and 11, cut the alchemy recipes on Dec 11 (named products -24%, herbs -16%, Dark Rune and Death Lotus
+    -43% against the unnamed raid goods), after cutting the reputation recipes'' Mooncloth on Dec 8 (-22%), and said it is
+    committed to "minimizing the increase of player power" (Warcraft Tavern, Dec 12). Three cost-cutting hotfixes in eleven
+    days is a policy. For the spring raids (10 and 20 players, no 40) this favours the raid unlock study''s short decay (3
+    days, pending) over the 21-day one, and says a bought stock of consumables carries the risk of a recipe cut within days
+    of any spike. No patch: the timing change is already a pending finding; this one records why the analogs support it, and
+    that a stocking strategy for the spring raids should sell into day 0-1, never hold for a second week.'
+  evidence:
+    classic_naxx_week2:
+      flask_gold: 400-500
+      plaguebloom_stack_gold: 120
+      date: '2020-12-16'
+      source: https://us.forums.blizzard.com/en/wow/t/400-500g-is-kinda-insane-for-1-flask/774511?page=4
+    forever_cost_hotfixes:
+      dec_8_mooncloth_pct: -22
+      dec_11_products_pct: -24
+      dec_11_herbs_pct: -16
+      dec_11_crate_adds_pct: -43
+    forever_spike_days: 3.5
+  confidence: 0.4
+  impact: review
+  patch: []
+  type: external
+  status: pending
+  id: R20261214-1711-06

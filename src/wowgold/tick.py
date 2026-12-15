@@ -13,8 +13,8 @@ runs of collect and Nixxle) and starts only what is worth starting:
   `NIXXLE_RECENT_MIN` minutes (the Mac is awake and ticking it).
 
 The night watch (`.github/workflows/watch.yml`, docs/ALWAYS-ON.md "The night watch") asks the same question every 10
-minutes for up to about six hours after one of GitHub's rare scheduled runs, and stands down early once the owner's
-computer has been ticking steadily for an hour (`owner_steady`).
+minutes around the clock (each 5 h 30 min window hands over to the next) and rests, starting nothing, while the
+owner's computer has been ticking steadily for an hour (`owner_steady`).
 
 So ticks that arrive more often than needed, or overlap, cost one small job each and add at most one waiting collect
 run and one waiting Nixxle run to the queue, never a pile. Standard library only: the workflow runs it without

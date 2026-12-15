@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Goblin Ledger</title>
-<meta name="description" content="Goblin Ledger: your next 10 minutes, leveling pace and gold made, wagers, merchant flips and the Gurubashi Arena for WoW Forever, Horde Normal US.">
+<meta name="description" content="Goblin Ledger: the coach (what to do next, goals and dates), your next 10 minutes, leveling pace and gold made, wagers, merchant flips and the Gurubashi Arena for WoW Forever, Horde Normal US.">
 <link rel="icon" href="assets/coin.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#121726" media="(prefers-color-scheme: dark)">
@@ -22,7 +22,7 @@
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="#today" aria-label="Goblin Ledger, your next 10 minutes">
+  <a class="brand" href="#coach" aria-label="Goblin Ledger, the coach">
     <svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6.2" class="inner"/></svg>
     <span>Goblin Ledger</span>
   </a>
@@ -30,6 +30,7 @@
   <a class="fresh" id="fresh" href="#status" title="Age of the latest auction snapshot">loading</a>
 </header>
 <nav class="tabs" aria-label="Sections">
+  <a href="#coach">Coach</a>
   <a href="#today">Quest Log</a>
   <a href="#bets">Wagers</a>
   <a href="#holdings">Bags</a>
@@ -45,12 +46,13 @@
 <div id="stale" class="stalebar" role="status" hidden></div>
 <main id="view" tabindex="-1"></main>
 <nav class="bottombar" aria-label="Sections">
+  <a href="#coach"><span class="ico" aria-hidden="true">&#9733;</span>Coach</a>
   <a href="#today"><span class="ico" aria-hidden="true">&#9670;</span>Today</a>
-  <a href="#bets"><span class="ico" aria-hidden="true">&#9673;</span>Wagers</a>
   <a href="#holdings"><span class="ico" aria-hidden="true">&#9635;</span>Bags</a>
   <details class="more">
     <summary><span class="ico" aria-hidden="true">&#8943;</span>More</summary>
     <div class="moremenu">
+      <a href="#bets">Wagers</a>
       <a href="#shopping">Shopping</a>
       <a href="#crafting">Workshop</a>
       <a href="#market">Auction House</a>

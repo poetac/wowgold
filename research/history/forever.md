@@ -50,6 +50,10 @@
   group listing (playstyle tags Learning, Relaxed, Competitive, Carry Offered). Sources disagree on the Barrow Deeps
   boss count (8, or 9 with Umbrinoth on Icy Veins) and on whether Kathris is her own Hyjal boss or Gharalis's second
   half. The owner's guide: "Raid readiness for a fresh 60 Holy priest" (project document, Dec 14).
+- **Dec 14 hotfixes (checked Dec 15, 2026, patch watch; https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25).**
+  Hyjal Summit's Underdusk Frenzies hit "significantly" softer; most raid gear from the Barrow Deeps, Hyjal Summit and
+  Onyxia's Lair "modestly improved"; Power Overwhelming no longer leaves raid instances; Winter's Chill scales with
+  Frostbolt's cast time. The Dec 15 class tuning (Penance, Soul Warding, Power Infusion) was not yet confirmed live.
 - **Dec 12-14 news (checked Dec 14, 2026, news sweep; research/news/2026-12-14-sweep.md).** The fourth class in
   the Dec 15 tuning is the Priest (Blizzard forum post "Class Tuning Incoming - December 15", Dec 12: "we're
   looking improve the healing of three classes who have fallen behind in group content at max level", Paladin, Priest
@@ -200,6 +204,32 @@
   got a temporary change Nov 22 (9:55 PST) with a proper fix in progress
   (https://us.forums.blizzard.com/en/wow/t/lockbox-exploit-and-economy-hold-heuristic/2426335/4).
 
+## Leveling 46 to 60: checked 2026-12-14 (the leveling thread)
+Facts behind `src/wowgold/xp.py` and docs/notes/leveling-46-60-2026-12-14.md, each page opened Dec 14.
+- **XP table**: Forever keeps Classic's. "XP to 60" is published as 4,084,700, Classic's exact sum
+  (https://wowforeverinfo.com/guides/leveling-horde/; https://lfcarry.com/guides/wow-forever-power-leveling).
+- **Hours**: LFCarry (a boosting service) gives 29 hours for 40-50 and 35 for 50-60 on a quest-led route with one run
+  of each dungeon, 120 for 1-60, "100 to 150" for a strong Classic player; CoachCarry says 140-150 solo for an addon
+  route and that Blizzard publishes no figure (https://www.coachcarry.com/blog/restedxp-vs-dungeon-leveling-in-wow-forever).
+- **Dungeons vs questing**: Aggrend (Oct 8): dungeon XP an hour should be very close to the best questing. Kill XP
+  60% of Classic since Nov 9 (above); dungeon quests lost half their extra XP on Oct 1; a party member more than 12
+  levels above a dungeon enemy zeroes that kill's XP for the whole party (Nov 13-14)
+  (https://wowforeverguides.com/leveling/experience).
+- **Rested**: 5% of a level per 8 hours, capped at 150%; doubles kill XP only. Well Rested (Legacy) has 5 ranks of 4%
+  rate and cap each. Nutritious food +5% kill XP 15 min; Cozy Sleeping Bag +1% a stack (3) kills and quests, 2 h
+  (https://rankedboost.com/world-of-warcraft/forever/buffs/xp-buffs/).
+- **Dungeons 40-60** (Blizzard, http://worldofwarcraft.blizzard.com/en-us/news/24301455; Icy Veins): Krol'dok
+  Stronghold 40-45 (Riverglades), Alcaz Prison 48-53 (Dustwallow), Blackmaw Hold 55-60 (Azshara), Shaper's Terrace
+  58-60 (Un'Goro), with Classic's Uldaman 41-51, Zul'Farrak 44-54, Maraudon 46-55, Sunken Temple 50-60, BRD 52-60,
+  Dire Maul 54-60, LBRS 55-60, Scholomance and Stratholme 58-60, UBRS 59-60.
+- **Zones**: Mount Hyjal is "55 to 60" (games.gg) or "60" (wowforeverinfo, games.gg's own zone table); reached
+  through Darkwhisper Gorge (level 60 elites) south of Everlook. Shen'dralas, south-east of Desolace: no published
+  range (exputer: "40-45 or 45-53"). Riverglades 35/36-44/45.
+- **Keys**: Hyjal Summit and the Barrow Deeps need only level 60; Onyxia the Drakefire Amulet (Kargath, 55, 15
+  quests); Scholomance key from the Bulwark (55); BRD's Shadowforge Key (Dark Iron Legacy, 48/52); Dire Maul's
+  Crescent Key from Pusillin; the UBRS seal's last reward may be missing from the game data
+  (https://conquestcapped.com/guides/wow-forever/wow-forever-attunements/).
+
 ## Where Forever differs from Classic: checked 2026-12-05 (the Forever-coverage audit)
 The audit behind the Forever watch (docs/notes/forever-gap-audit-2026-12-05.md). New facts, with their sources;
 "datamined" means client data, not announced.
@@ -251,6 +281,12 @@ reach them 2-3 days after the hotfix. `wowgold.wago` keeps this history on the d
   some crafted armor were reduced", Nov 10). 140 items changed price between launch and Nov 25 in all.
 - Build 71139 (Nov 25), not in any hotfix text: the 20 rogue poisons now sell for 0 (Deadly Poison was 30c), and
   Gustberry Juice's vendor buy price rose from 25c to 1s 25c a stack of 5 (its sell price 5c -> 6c).
+- Build 71346 (built Dec 9; checked Dec 15, 2026, weekly research), not in any hotfix text: the six camp-workstation
+  reagents (Bottled Screams, Lich's Index Finger, Essence of Anarchy, Undeath Engine, Golem Heart, Maker's Spark)
+  sell for 50s (was 2g 50s) and list a buy price of 2g (was 10g). It was live before the build: the owner's client
+  read 50s at 22:31 UTC Dec 7. On house 114 their auction price slid from 5.4x to 1.1x the new merchant price in
+  about 18 hours and held there for a week; the workstations fell 40-54% (analogs.yaml
+  workstation_reagents_merchant_cut_2026_12_07). This is the "Dec 8 03:00 shock" that shocks.py found.
 - About 10% of the Classic dataset's vendor prices (499 of 4,814 comparable items) are wrong for Forever, 77 of
   them consumables, trade goods or reagents: Greater Mana Potion 3s -> 1s 20c, Heavy Mageweave Bandage 8s -> 6s,
   Magic Resistance Potion 1s 50c -> 20c, Common Parchment 31c -> 1s 25c. The merchant floor now trusts the owner's

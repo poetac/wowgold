@@ -16,6 +16,7 @@ WG.AHPanel = P
 local NAME, TOAST = "GoblinLedgerAHPanel", "GoblinLedgerToast"
 local WIDTH, HEIGHT = 272, 538
 local FOOT = 86          -- below the list: the status line, the Search flips button and the two small buttons
+local RESTOCK_H = 40     -- the Restock button above them, when a consumables kit has something to buy
 P.TOAST_MIN = 5000      -- a flip worth at least 50s in all...
 P.TOAST_EACH = 2000     -- ...or 20s a unit gets a toast
 P.TOAST_SECONDS = 12
@@ -47,14 +48,19 @@ function P.Rows()
 		for _, b in ipairs(buys) do
 			local state = b.placed and ("|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t") or nil
 			local by = (b.by and b.by > 0) and (" by " .. W.When(b.by)) or ""
-			table.insert(rows, { item = b.i, text = itemName(b.i, b.n) .. " x" .. (b.q or 0)
+			local row = { item = b.i, text = itemName(b.i, b.n) .. " x" .. (b.q or 0)
 					.. (b.long and W.Color(W.GRAY, "  long shot") or ""), right = state,
 				sub = "max " .. W.Plain(coins(b.p)) .. ", sell " .. W.Plain(coins(b.t)) .. by .. QL.NowText(b.i, b.p),
 				search = b.n, actions = { { label = "Search", search = b.n } },
 				detail = { b.w or "", b.placed and "You placed this wager." or "",
-					string.format("Buy up to %d at %s or less; the target is %s.", b.q or 0, coins(b.p), coins(b.t)) } })
+					string.format("Buy up to %d at %s or less; the target is %s.", b.q or 0, coins(b.p), coins(b.t)) } }
+			-- Search is capped at the card's limit and places the wager on the buy (WagerBuy.lua)
+			if WG.WagerBuy then WG.WagerBuy.Decorate(row, b) end
+			table.insert(rows, row)
 		end
 	end
+	-- the consumables kits for your level, against what you carry (Consumables.lua)
+	local kits = WG.Consumables and WG.Consumables.Rows(rows, after) or 0
 	local bargains = (p.bg or {})
 	if #bargains > 0 and QL.Header(rows, "ah_bargain", "Bargains: grab now if listed", #bargains, after) then
 		for _, b in ipairs(bargains) do
@@ -97,7 +103,7 @@ function P.Rows()
 			table.insert(rows, row)
 		end
 	end
-	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 then
+	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 and kits == 0 then
 		local empty = { kind = "empty", height = 80,
 			text = "Nothing to buy, flip or sell today. The ledger (/gl) has your holds, wagers and the arena." }
 		if WG.ChestPaused() then
@@ -110,7 +116,7 @@ function P.Rows()
 	return rows
 end
 
--- The names "Search all" sends to Auctionator: today's buys, the bargains, then the flips.
+-- The names "Search all" sends to Auctionator: today's buys, the bargains, the consumables you're short of, then the flips.
 function P.SearchTerms()
 	local terms, seen = {}, {}
 	for _, b in ipairs(WG.BuyList()) do
@@ -118,6 +124,9 @@ function P.SearchTerms()
 	end
 	for _, b in ipairs((WG.Data().plan or {}).bg or {}) do
 		if b.n and b.n ~= "" and not seen[b.n] then seen[b.n] = true; table.insert(terms, b.n) end
+	end
+	for _, m in ipairs(WG.Consumables and WG.Consumables.Plan().lines or {}) do
+		if m.fits and m.n and not seen[m.n] then seen[m.n] = true; table.insert(terms, m.n) end
 	end
 	if WG.Auctionator() and WG.Merchant then
 		for _, r in ipairs(WG.Merchant.Find()) do
@@ -134,7 +143,14 @@ end
 P.Status = status
 
 local function onAction(a)
-	if a and a.search then
+	if a and a.wager and WG.WagerBuy then
+		local _, msg = WG.WagerBuy.Search(a.wager)
+		status(msg)
+		P:Refresh(true)
+	elseif a and a.run then
+		local ok, err = pcall(a.run)
+		if not ok then WG:ReportError("ahpanel", err) end
+	elseif a and a.search then
 		if WG.SearchAH(a.search) then status("Searching: " .. a.search)
 		else status("Auctionator didn't take the search.") end
 	end
@@ -173,6 +189,45 @@ local function build()
 	f.status = W.Text(f, "GameFontDisableSmall", "LEFT")
 	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 72)
 	f.status:SetWidth(WIDTH - 24)
+	-- today's wager cards, top down: each click searches the next card capped at its limit; its buy places it
+	-- (WagerBuy.lua); right-click passes over one for this visit
+	f.wagers = W.Button(f, "Wager", WIDTH - 16, 36)
+	f.wagers:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, FOOT + 2)
+	if f.wagers.RegisterForClicks then f.wagers:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+	f.wagers:SetScript("OnClick", function(_, button)
+		local B = WG.WagerBuy
+		local _, msg
+		if button == "RightButton" then _, msg = B.Skip() else _, msg = B.SearchNext() end
+		status(msg)
+		P:Refresh(true)
+	end)
+	f.wagers:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Buy wagers")
+		WG.WagerBuy.ButtonTip(GameTooltip)
+		GameTooltip:Show()
+	end)
+	f.wagers:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	-- consumables, top down: each click searches the next line (Consumables.lua); right-click skips it
+	f.restock = W.Button(f, "Restock", WIDTH - 16, 36)
+	f.restock:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, FOOT + 2)
+	if f.restock.RegisterForClicks then f.restock:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+	f.restock:SetScript("OnClick", function(_, button)
+		local C = WG.Consumables
+		local _, msg
+		if button == "RightButton" then _, msg = C.Skip() else _, msg = C.SearchNext() end
+		status(msg)
+		P:Refresh(true)
+	end)
+	f.restock:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Restock")
+		WG.Consumables.ButtonTip(GameTooltip)
+		GameTooltip:Show()
+	end)
+	f.restock:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	-- the flip watch list in one Auctionator search, each item capped at its most worth paying: tall for a thumb
 	f.flips = W.Button(f, "Search flips", WIDTH - 16, 36)
 	f.flips:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 33)
@@ -206,7 +261,7 @@ local function build()
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText("Search all")
-		GameTooltip:AddLine("Today's buys and flips in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
+		GameTooltip:AddLine("Today's buys, the consumables you're short of and the flips in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	f.all:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -278,7 +333,36 @@ local function renderNow(keep)
 	end
 	local h = panel:GetHeight()
 	if not h or h <= 0 then h = HEIGHT end
-	panel.list:SetSize(WIDTH - 18, h - 64 - FOOT - 6)
+	local C = WG.Consumables
+	local text, can = "Restock", false
+	if C and #C.Kits() > 0 then text, can = C.ButtonText() end
+	local foot = FOOT
+	if C and #C.Kits() > 0 then
+		foot = FOOT + RESTOCK_H
+		panel.restock:SetText(text)
+		if can and WG.Auctionator() then panel.restock:Enable() else panel.restock:Disable() end
+		panel.restock:Show()
+	else
+		panel.restock:Hide()
+	end
+	-- the wager button sits above Restock, when there are cards to buy today
+	local B = WG.WagerBuy
+	local wtext, wcan
+	if B then wtext, wcan = B.ButtonText() end
+	if wtext then
+		panel.wagers:ClearAllPoints()
+		panel.wagers:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, foot + 2)
+		foot = foot + RESTOCK_H
+		panel.wagers:SetText(wtext)
+		if wcan and WG.Auctionator() then panel.wagers:Enable() else panel.wagers:Disable() end
+		panel.wagers:Show()
+	else
+		panel.wagers:Hide()
+	end
+	panel.inset:ClearAllPoints()
+	panel.inset:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -64)
+	panel.inset:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, foot)
+	panel.list:SetSize(WIDTH - 18, h - 64 - foot - 6)
 	panel.list:SetRows(P.Rows(), keep)
 	if WG.Auctionator() then panel.all:Enable() else panel.all:Disable() end
 	local n = #WG.Flips.Watch()

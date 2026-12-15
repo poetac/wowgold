@@ -7,7 +7,7 @@ Two separate things a PC can run, each a scheduled task with its own small token
 
 ## The sync
 Every 5 minutes while you are signed in, it does what the Mac sync does (`mac/README.md`):
-- uploads `WowGold.lua` and `WowGoldScout.lua` from `_forever_\WTF\Account\*\SavedVariables` when they change, and
+- uploads `WowGold.lua`, `WowGoldScout.lua` and `Accountant_Classic.lua` (its GUID lines left out) from `_forever_\WTF\Account\*\SavedVariables` when they change, and
   asks GitHub to analyze them;
 - uploads `Auctionator.lua` at most every 6 hours (a release asset);
 - downloads the newest `WowGold_Data.lua` into the addon folder (only the generated, inert shape; the game reads it
@@ -23,7 +23,8 @@ powershell -ExecutionPolicy Bypass -File windows\install-sync.ps1
 ```
 It finds `World of Warcraft\_forever_` (or pass `-WowDir "<path to _forever_>"`), copies both addons (keeping a
 downloaded data file), copies the sync to `%LOCALAPPDATA%\WowGold\sync\`, asks for the token, and creates the task
-"WowGold sync". Run it again to update; it keeps the token and settings. `-SyncRepo poetac/wowgold-sync` points
+"WowGold sync". Run it again to update: in a git clone it first pulls the newest main (`git pull --ff-only`;
+`-NoPull` skips it), so one run installs the new addon (then `/reload` in game); it keeps the token and settings. `-SyncRepo poetac/wowgold-sync` points
 uploads at the private sync repository (docs/SYNC_REPO.md); it is remembered.
 
 **The token**: a fine-grained token with **Contents: Read and write** on the repository the uploads go to (the

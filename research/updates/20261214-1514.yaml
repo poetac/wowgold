@@ -1,0 +1,141 @@
+# Two tag_drift findings this run made (pre_raid_bis, raid_consumable) were dropped by hand: they repeat
+# R20261214-0945-01 and -02, still pending.
+created: '2026-12-14T15:14:45.081862+00:00'
+trigger: session
+data_as_of: '2026-12-14T11:29:00+00:00'
+findings:
+  - title: 'Run forecast v3 as the shadow (forecast.shadow: v3): v2''s reachable error is in volatility-aware bands, which
+      is v3''s design'
+    summary: 'Where the live engine''s error comes from. Its log WIS is 47% median miss, 29% band width and 24% outcomes outside
+      the band, the same at every horizon and on every house. There is no Pareto head: the largest cell (tag group x sales
+      a day x volatility x level shift) holds 4.4% of the error, and half of it needs 29 cells. Most of the median''s miss
+      cannot be forecast. The 6-hour price 3-9 hours before the target still misses the target by 0.20 in log, against v2''s
+      0.29 at +1 day and 0.41 at +7. Level shifts inside the horizon (25% of forecasts) carry 35% of the error, and nothing
+      at the origin, calendar included, told them apart. What can be won is in the band, and it follows each good''s recent
+      volatility: the 80% band held 89% for calm goods and 67% for the most volatile (gear 89%, consumables 70%). With perfect
+      hindsight, a recalibration by slice could reach 0.971 of v2''s WIS, no more. Three fixes were chosen on a dev split
+      and scored once on held-out rows (220,309): a blend toward no change was worse at +1 day, a band scaled by the good''s
+      volatility won 0.9-1.3%, and a band factor by kind of good (gear 0.65) won 0.6-0.9%. Both band fixes failed the significance
+      part of the rule (only +1 day clear of zero; 2-3 effective blocks at +3 and +7 days). Stacked they reach 0.983-0.985,
+      and v3, the same idea per good and calibrated on its own misses, was at 0.974, 0.981 and 0.996 of v2 in its race. Accepting
+      sets forecast.shadow to v3: the pipeline then runs v3 beside the live v2, logs learn/forecasts_v3 and scores it with
+      the live scorer. Nothing shown changes, and the switch to v3 waits for its own record across Winter Veil and the Jan
+      12 raid week. Ignoring keeps the shadow at v2, which runs nothing.'
+    evidence:
+      script: research/studies/v2_error_anatomy.py --stage anatomy, --stage test
+      rows:
+        all: 276434
+        dev: 56125
+        held_out: 220309
+      wis_parts_v2:
+        median: 0.47
+        width: 0.29
+        miss: 0.24
+      v2_over_no_change:
+        all: 0.896
+        h1: 0.884
+        h3: 0.891
+        h7: 0.923
+        h14: 0.878
+      pareto:
+        cells: 171
+        largest_cell_share: 0.044
+        cells_for_half: 29
+        cells_for_80pct: 86
+        worst_10pct_rows_share: 0.42
+      median_abs_log_error:
+        v2:
+          h1: 0.287
+          h3: 0.342
+          h7: 0.414
+        no_change:
+          h1: 0.322
+          h3: 0.381
+          h7: 0.435
+        bin_3_9h_before_target: 0.201
+      level_shift_in_horizon:
+        rows: 0.25
+        wis_share: 0.35
+        inside_80: 0.69
+      inside_80_by_volatility:
+        under_half: 0.89
+        half_to_1: 0.85
+        one_to_2: 0.78
+        over_2: 0.67
+        no_estimate: 0.68
+      inside_80_by_group:
+        gear: 0.89
+        material: 0.83
+        raid_consumable: 0.78
+        event: 0.72
+        consumable: 0.7
+      in_sample_ceiling:
+        band: 0.977
+        median_blend: 0.993
+        both: 0.971
+      held_out_wis_ratio:
+        F1_blend:
+          - 1.0036
+          - 0.9974
+          - 0.9886
+        F2_vol_band:
+          - 0.9874
+          - 0.9899
+          - 0.9915
+        F3_group_band:
+          - 0.9939
+          - 0.9921
+          - 0.9911
+        F2_F3_stacked_not_judged:
+          - 0.9834
+          - 0.984
+          - 0.9848
+      rule: 'F1 (a) not met; F2 and F3 (a) and (c) met, (b) 1 of 3 horizons: all three FAIL'
+      v3_race_wis_over_v2:
+        - 0.974
+        - 0.981
+        - 0.996
+    confidence: 0.6
+    impact: medium
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: forecast.shadow
+        value: v3
+        old: v2
+    type: external
+    status: accepted
+    id: R20261214-1514-03
+    decided_at: '2026-12-14T17:34:54.245377+00:00'
+  - title: 'Thin goods: v2 is no better than no change under 0.5 sales a day; not worth a fix (0.2% of the error)'
+    summary: 'Goods that sell under once every two days are 10% of the forecasts and 14% of v2''s error, at 0.974 of no change''s
+      WIS. Where they also have no 6-hour price history in the last week, v2 loses to no change (1.02-1.05), in 4.7% of forecasts.
+      The excess is 0.2% of v2''s total WIS. A blend of v2''s median toward no change, fitted on dev, made +1 day worse on
+      held-out rows (1.0036) and won only at +7 days (0.989). Liquid goods (15+ sales a day) hold 69% of v2''s gain over no
+      change. Accepting records this reading and changes nothing: the cards and the coach should treat a thin good''s forecast
+      as no better than its last price. Ignoring changes nothing.'
+    evidence:
+      script: research/studies/v2_error_anatomy.py --stage anatomy
+      under_half_sale_a_day:
+        rows: 0.1
+        wis_share: 0.14
+        v2_over_no_change: 0.974
+        inside_80: 0.72
+      cells_losing_to_no_change:
+        rows: 0.047
+        wis_share: 0.075
+        excess_of_total: 0.0021
+      liquid_share_of_gain: 0.69
+      F1_held_out:
+        - 1.0036
+        - 0.9974
+        - 0.9886
+    confidence: 0.6
+    impact: review
+    patch:
+      - op: note
+        text: 'research/studies/2026-12-14-v2-error-anatomy.md: v2 is near no change for goods under 0.5 sales a day'
+    type: external
+    status: accepted
+    id: R20261214-1514-04
+    decided_at: '2026-12-14T17:34:54.245377+00:00'

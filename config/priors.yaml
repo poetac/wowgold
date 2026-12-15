@@ -21,23 +21,23 @@ event_types:
       Blizzard for Onyxia. Natural flasks are raid-zone-specific. Pre-raid BoEs get a last bump, then are
       slowly replaced by raid loot.
     tags:
-      raid_consumable: {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_melee: {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_caster: {runup: 0.30, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_healer: {runup: 0.28, lead_days: 14, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_tank: {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.4}
-      raid_hunter: {runup: 0.25, lead_days: 14, peak_days: -1, persist: 0.45, decay_days: 21, sd: 0.25, confidence: 0.35}
-      resist_fire: {runup: 0.3, lead_days: 14, peak_days: -1, persist: 0.40, decay_days: 21, sd: 0.35, confidence: 0.35}
-      resist_frost: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      resist_nature: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      resist_shadow: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      resist_arcane: {runup: 0.05, lead_days: 7, peak_days: 3, persist: 0.50, decay_days: 21, sd: 0.30, confidence: 0.2}
-      hyjal_raid: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 28, sd: 0.6, confidence: 0.2}
-      enchanting_mat: {runup: 0.15, lead_days: 10, peak_days: 2, persist: 0.70, decay_days: 28, sd: 0.15, confidence: 0.35}
-      endgame_crafting: {runup: 0.08, lead_days: 10, peak_days: 0, persist: 0.60, decay_days: 21, sd: 0.15, confidence: 0.3}
-      pre_raid_bis: {runup: 0.06, lead_days: 10, peak_days: -2, persist: -1.5, decay_days: 45, sd: 0.20, confidence: 0.3}
-      farm_herb: {runup: 0.08, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.15, confidence: 0.3}
-      farm_elemental: {runup: 0.10, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
+      raid_consumable: {runup: 0.30, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_melee: {runup: 0.30, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_caster: {runup: 0.30, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_healer: {runup: 0.37, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_tank: {runup: 0.25, lead_days: 10, peak_days: 0, persist: 0.45, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_hunter: {runup: 0.25, lead_days: 10, peak_days: 0, persist: 0.45, decay_days: 3, sd: 0.25, confidence: 0.35}
+      resist_fire: {runup: 0.3, lead_days: 14, peak_days: 0, persist: 0.05, decay_days: 3, sd: 0.35, confidence: 0.35}
+      resist_frost: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
+      resist_nature: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
+      resist_shadow: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
+      resist_arcane: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
+      hyjal_raid: {runup: 0.3, lead_days: 14, peak_days: 0, persist: 0.6, decay_days: 7, sd: 0.6, confidence: 0.2}
+      enchanting_mat: {runup: 0.2, lead_days: 6, peak_days: 0, persist: 0.6, decay_days: 7, sd: 0.15, confidence: 0.35}
+      endgame_crafting: {runup: 0.08, lead_days: 10, peak_days: 0, persist: 0.0, decay_days: 3, sd: 0.15, confidence: 0.3}
+      pre_raid_bis: {runup: -0.2, lead_days: 10, peak_days: 3, persist: 1.0, decay_days: 7, sd: 0.2, confidence: 0.35}
+      farm_herb: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.15, confidence: 0.3}
+      farm_elemental: {runup: 0.0, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
       crafted_tier_mat: {runup: 0.2, lead_days: 0, peak_days: 21, persist: 0.6, decay_days: 30, sd: 0.3, confidence: 0.3}
   content_patch:
     rationale: New raids repeat the raid_unlock pattern at a smaller scale; new resistances unknown until datamined.
@@ -75,17 +75,25 @@ event_types:
     tags:
       scarce_material: {runup: -1.2, lead_days: 1, peak_days: 1, persist: 0.4, decay_days: 28, sd: 0.4, confidence: 0.35}
       farm_herb: {runup: -0.4, lead_days: 1, peak_days: 1, persist: 0.5, decay_days: 21, sd: 0.3, confidence: 0.3}
+  phase_announcement:
+    rationale: Past servers bid raid herbs, elementals and consumables up 35-120% within 1-3 weeks of a raid or phase announcement (Classic BWL), before the unlock's own run-up. Softened to the low end; Forever's own announcements decide. Use only for an announcement 3+ weeks before its unlock.
+    tags:
+      raid_consumable: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.35, confidence: 0.2}
+      farm_herb: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.35, confidence: 0.2}
+      farm_elemental: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.35, confidence: 0.2}
+      scarce_material: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.4, confidence: 0.2}
 
 lifecycle_drift_per_week:
   early_premium: {early: 0.0, late: 0.0, switch_weeks_after_launch: 3}
-  cooldown_product: -0.03
+  cooldown_product: {early: -0.03, late: 0.0, switch_weeks_after_launch: 13}   # R20261214-1257-10 (owner, Dec 14)
   scarce_material: {early: -0.02, late: 0.01, switch_weeks_after_launch: 8}
   profession_leveling: 0.0
-  pre_raid_bis: -0.05
+  pre_raid_bis: {early: -0.06, late: 0.0, switch_weeks_after_launch: 13}   # R20261214-1257-09 (owner, Dec 14)
   collectible: 0.01
   default: 0.0
-  raid_consumable: {early: -0.04, late: -0.01, switch_weeks_after_launch: 8}
+  raid_consumable: {early: 0.0, late: -0.005, switch_weeks_after_launch: 8}
   lowlevel_mat: {early: 0.03, late: 0.0, switch_weeks_after_launch: 12}
+  endgame_crafting: {early: -0.03, late: -0.005, switch_weeks_after_launch: 12}
 
 weekly_cycle:
   # learned from data once there are 14+ days; until then neutral

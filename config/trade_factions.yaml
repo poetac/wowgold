@@ -1,0 +1,140 @@
+# Forever's trade factions (Horde: Durotar Supply and Logistics, camp west of the Crossroads in the Barrens; Alliance:
+# Azeroth Commerce Authority), Merchant's Favor, and the home-city reputation the epic mount needs.
+# Read by src/wowgold/favor.py, which prices everything here from the auction data on every coach run.
+# Facts were read Dec 13-14, 2026; each block names its sources. Grades: A Blizzard, B two or more guides agree,
+# C one guide or a player report. A fact Blizzard changes later is fixed here by hand and logged in DECISIONS.md.
+#
+# How it works since the Dec 8, 2026 hotfix (Blizzard, us.forums.blizzard.com/t/2403040/21, grade A):
+#   - Waylaid Crates (looted, or bought on the AH) take one bundle of trade goods; filled and handed to Dokimi they
+#     pay Merchant's Favor and a little silver, and NO reputation.
+#   - Reputation comes from three one-time quests (about 9,000, Neutral 0 to Honored), from Craftsman's Writs
+#     (one-time per writ since Dec 8, 175/225/300 rep), and from Forged Delivery Receipts (from Friendly).
+#   - Writs and their requested items both trade on the AH: no profession is needed (conquestcapped, halfbaked
+#     warcraft, forevergoldcraft, grade B).
+
+standings:            # cumulative reputation from the bottom of Neutral (guides; grade B)
+  neutral: 0
+  friendly: 3000
+  honored: 9000
+  revered: 21000
+  exalted: 42000
+
+# Copper of silver paid back per Favor when a crate is handed in: 5 Favor + 2.5s, 10 + 5s, 20 + 10s ... (mobalytics,
+# grade C; the ratio holds for every tier it lists).
+silver_back_per_favor: 50
+
+# Favor per crate: raw / crafted (the uncommon crates: Fabrics, Ingots, Parts) (timesaver.gg Dec 13, conquestcapped,
+# Wowhead; grade B; Artisan 20/40 from timesaver only, grade C). The crate's own quality in the client tables says
+# which it is. Legacy talent Performance Bonus: 5% a rank, up to 15%, chance of double Favor (not counted).
+favor_per_crate:
+  apprentice: [5, 10]
+  journeyman: [10, 20]
+  expert: [15, 30]
+  artisan: [20, 40]
+
+# Bundles each crate accepts (any one fills it). wowforever.ninja (client files of build 1.60.1.70755, read Dec 13),
+# with the Dec 8 fix that Wool, Silk, Mageweave, Runecloth and Golden Power Core stock the right tier. Grade B for the
+# tiers seen in play, C for the rest. Required level: Apprentice and Journeyman 10, Expert 20, Artisan 35.
+crates:
+  "Waylaid Crate: Apprentice Herbs": {tier: apprentice, bundles: {Peacebloom: 20, Silverleaf: 20, Earthroot: 10, Mageroyal: 10, Briarthorn: 10}}
+  "Waylaid Crate: Apprentice Ore": {tier: apprentice, bundles: {Copper Ore: 20, Tin Ore: 20}}
+  "Waylaid Crate: Apprentice Textiles": {tier: apprentice, bundles: {Linen Cloth: 40, Light Leather: 20}}
+  "Waylaid Crate: Apprentice Curiosities": {tier: apprentice, bundles: {Strange Dust: 20, Greater Magic Essence: 4, Small Glimmering Shard: 6, Large Glimmering Shard: 2}}
+  "Waylaid Crate: Apprentice Fabrics": {tier: apprentice, crafted: true, bundles: {Cured Light Hide: 2, Bolt of Linen Cloth: 20}}
+  "Waylaid Crate: Apprentice Ingots": {tier: apprentice, crafted: true, bundles: {Copper Bar: 20, Tin Bar: 20, Bronze Bar: 10}}
+  "Waylaid Crate: Apprentice Parts": {tier: apprentice, crafted: true, bundles: {Handful of Copper Bolts: 16, Copper Tube: 16, Copper Modulator: 4}}
+  "Waylaid Crate: Journeyman Herbs": {tier: journeyman, bundles: {Stranglekelp: 10, Bruiseweed: 10, Wild Steelbloom: 10, Grave Moss: 10, Kingsblood: 10}}
+  "Waylaid Crate: Journeyman Ore": {tier: journeyman, bundles: {Silver Ore: 10, Iron Ore: 20}}
+  "Waylaid Crate: Journeyman Textiles": {tier: journeyman, bundles: {Wool Cloth: 20, Silk Cloth: 40, Medium Leather: 20}}
+  "Waylaid Crate: Journeyman Curiosities": {tier: journeyman, bundles: {Soul Dust: 20, Greater Astral Essence: 4, Small Glowing Shard: 6, Large Glowing Shard: 2}}
+  "Waylaid Crate: Journeyman Fabrics": {tier: journeyman, crafted: true, bundles: {Bolt of Woolen Cloth: 6, Bolt of Silk Cloth: 10, Cured Medium Hide: 2}}
+  "Waylaid Crate: Journeyman Ingots": {tier: journeyman, crafted: true, bundles: {Silver Bar: 10, Iron Bar: 20}}
+  "Waylaid Crate: Journeyman Parts": {tier: journeyman, crafted: true, bundles: {Bronze Tube: 8, Whirring Bronze Gizmo: 7, Bronze Framework: 4, Gold Power Core: 45}}
+  "Waylaid Crate: Earthly Expert Herbs": {tier: expert, bundles: {Liferoot: 20, Fadeleaf: 10, Goldthorn: 10, "Khadgar's Whisker": 10}}
+  "Waylaid Crate: Flowering Expert Herbs": {tier: expert, bundles: {Wintersbite: 10, Firebloom: 10, Purple Lotus: 20, "Arthas' Tears": 10}}
+  "Waylaid Crate: Expert Ore": {tier: expert, bundles: {Gold Ore: 10, Mithril Ore: 20}}
+  "Waylaid Crate: Expert Textiles": {tier: expert, bundles: {Mageweave Cloth: 40, Heavy Leather: 20}}
+  "Waylaid Crate: Expert Curiosities": {tier: expert, bundles: {Vision Dust: 20, Greater Mystic Essence: 4, Small Radiant Shard: 6, Large Radiant Shard: 2}}
+  "Waylaid Crate: Expert Fabrics": {tier: expert, crafted: true, bundles: {Bolt of Mageweave: 8, Cured Heavy Hide: 2}}
+  "Waylaid Crate: Expert Ingots": {tier: expert, crafted: true, bundles: {Mithril Bar: 20, Steel Bar: 15, Gold Bar: 10}}
+  "Waylaid Crate: Expert Parts": {tier: expert, crafted: true, bundles: {Iron Strut: 8, Mithril Tube: 5, Unstable Trigger: 12, Mithril Casing: 5}}
+  "Waylaid Crate: Earthly Artisan Herbs": {tier: artisan, bundles: {Golden Sansam: 10, Sungrass: 20, Blindweed: 10, Ghost Mushroom: 10, Gromsblood: 10}}
+  "Waylaid Crate: Flowering Artisan Herbs": {tier: artisan, bundles: {Dreamfoil: 20, Mountain Silversage: 20, Plaguebloom: 20, Icecap: 20}}
+  "Waylaid Crate: Artisan Ore": {tier: artisan, bundles: {Truesilver Ore: 10, Thorium Ore: 20, Dark Iron Ore: 20}}
+  "Waylaid Crate: Artisan Textiles": {tier: artisan, bundles: {Runecloth: 40, Thick Leather: 20, Rugged Leather: 20}}
+  "Waylaid Crate: Artisan Curiosities": {tier: artisan, bundles: {Dream Dust: 20, Greater Nether Essence: 4, Small Brilliant Shard: 6, Large Brilliant Shard: 2}}
+  "Waylaid Crate: Artisan Fabrics": {tier: artisan, crafted: true, bundles: {Bolt of Runecloth: 8, Cured Thick Hide: 2}}
+  "Waylaid Crate: Artisan Ingots": {tier: artisan, crafted: true, bundles: {Dark Iron Bar: 2, Truesilver Bar: 10, Thorium Bar: 20}}
+  "Waylaid Crate: Artisan Parts": {tier: artisan, crafted: true, bundles: {Thorium Widget: 5, Truesilver Transformer: 5, Thorium Tube: 2}}
+
+# The three one-time quests from Dokimi (Dec 8 hotfix, grade A for the two new ones; Shipping Label from guides, B).
+quests:
+  - {id: shipping_label, name: "Shipping Label", rep: 2000, favor: 50, crates: 1, writs: 0,
+     note: "starts from the first crate filled (or the first writ)"}
+  - {id: youre_hired, name: "You're Hired!", rep: 3000, favor: 25, crates: 3, writs: 0,
+     note: "3 more stocked crates; also gives a Sealed Journeyman's Writ"}
+  - {id: special_deliveries, name: "Special Deliveries", rep: 4000, favor: 30, crates: 0, writs: 3,
+     note: "3 Craftsman's Writs fulfilled after Dec 8 (they also pay their own rep); gives a sealed writ of your choice"}
+
+# Craftsman's Writs since Dec 8 (grade A): one-time per writ, rep per tier, a coin pouch "up to" this much.
+# Distinct writs per tier (conquestcapped, B): 44 Journeyman, 60 Expert, 45 Artisan, about 34,700 rep in all.
+# A writ's tier is not in the client tables we keep: it is estimated from the requested item's level (the cut-offs
+# below give about 45 / 55 / 50 on our 150 writs). The quest text in game says the real tier.
+writs:
+  tiers:
+    journeyman: {rep: 175, coin_max: 10000, min_level: 0}
+    expert: {rep: 225, coin_max: 25000, min_level: 20}
+    artisan: {rep: 300, coin_max: 60000, min_level: 35}
+  tier_by_item_level: {expert: 35, artisan: 45}   # item level at or above: that tier
+  # Share of coin_max a pouch is assumed to pay. Pre-Dec 8 players saw 22-45s of 50s and 50-90s of 1g: about 0.6.
+  # Not measured since: 0.25 is kept low on purpose; the addon logs each quest's money, so his first writs measure it.
+  coin_share: 0.25
+  bundle_items: {"Crafted Solid Shot": 200}       # writs that want more than one of the item
+
+receipt: {name: "Forged Delivery Receipt", favor: 15, rep: 50, needs: friendly,
+          note: "Uncertified Scribe Kurvelk Shadowhoof (Barrens ~49.8, 30.0); turns an EMPTY crate into 50 rep"}
+
+# What he would buy with Favor, ordered by when it unlocks for him (sources: timesaver.gg Dec 13 for Enchanting,
+# wow-professions for Cooking, research/coach-2026-12-14/facts.md for Tailoring). `skill` is the profession rank
+# the recipe needs; `standing` the trade faction's.
+favor_targets:
+  - {name: "Enchant Necklace - Healing Power", favor: 120, standing: friendly, profession: Enchanting, skill: 210,
+     why: "+11 healing on the neck: no other source"}
+  - {name: "Twisting Essence Jar", favor: 120, standing: friendly, profession: Enchanting, skill: 220,
+     why: "off-hand +8 Sta +8 Spi +19 healing (crafted, sellable)"}
+  - {name: "Recipe: Wicked Smoothie", favor: 90, standing: honored, profession: Cooking, skill: null,
+     why: "Spirit drink on Icy Veins' holy priest raid list; he cooks"}
+  - {name: "Pattern: Nethergeld Cuffs", favor: 60, standing: friendly, profession: Tailoring, skill: 205,
+     why: "+20 healing bracers (cost disputed: Wowhead lists 0 Favor)"}
+  - {name: "Pattern: Gilded Sandals", favor: 90, standing: honored, profession: Tailoring, skill: 235,
+     why: "+31 healing boots"}
+  - {name: "Enchant Gloves - Holy Power", favor: 240, standing: honored, profession: Enchanting, skill: 300,
+     why: "healer glove enchant at 300"}
+  - {name: "Enchant 2H Weapon - Mighty Healing Power", favor: 240, standing: honored, profession: Enchanting, skill: 300,
+     why: "+100 healing on a staff at 300"}
+  - {name: "Enchant Off Hand - Wisdom", favor: 240, standing: honored, profession: Enchanting, skill: 300,
+     why: "healer off-hand enchant at 300"}
+
+# Home city (Undercity, faction 68): Honored takes the epic mount from 1,000g to 900g and 10% off its vendors.
+# Cloth donations at Ralston Farnsley (Magic Quarter): each one-time, 60 cloth for 350 rep; then Additional
+# Runecloth, 20 for 75 rep, repeatable (Classic values, warcraft.wiki.gg; Forever lists the same quests, rankedboost:
+# "Additional Runecloth" among 7 repeatables; grade B for existence, C for unchanged values).
+city:
+  faction_id: 68
+  name: Undercity
+  honored_saves_g: 100
+  donations:
+    - {name: "A Donation of Wool", cloth: Wool Cloth, qty: 60, rep: 350, level: 12}
+    - {name: "A Donation of Silk", cloth: Silk Cloth, qty: 60, rep: 350, level: 26}
+    - {name: "A Donation of Mageweave", cloth: Mageweave Cloth, qty: 60, rep: 350, level: 40}
+    - {name: "A Donation of Runecloth", cloth: Runecloth, qty: 60, rep: 350, level: 50}
+    - {name: "Additional Runecloth", cloth: Runecloth, qty: 20, rep: 75, level: 50, repeatable: true}
+
+# Faction names as the reputation window shows them (the addon syncs every faction it can see; a folded header hides
+# its children, so the trade faction may need its header open once).
+faction_names:
+  trade: ["Durotar Supply and Logistics", "Azeroth Commerce Authority"]
+  watchers: ["The Watchers"]
+  hyjal: ["Guardians of Hyjal"]
+currency_names: ["Merchant's Favor"]
+currency_id: 3402   # synced by the addon's character sheet (0.4.0) as inventory.json chars[].currency["3402"]

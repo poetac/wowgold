@@ -84,6 +84,13 @@ def check(paths: Paths | None = None) -> list[str]:
         goals = _get(raw, "capital.reserve_goals") if isinstance(raw, dict) else None
         goals = {str(g["id"]) for g in goals if isinstance(g, dict) and g.get("id")} if isinstance(goals, list) else None
         errors += shopping_errors(guard("config/shopping.yaml", lambda: load_yaml(cfg / "shopping.yaml", {}) or {}), goals)
+    if (cfg / "consumables.yaml").exists():
+        lists = None
+        if (cfg / "shopping.yaml").exists():
+            sraw = guard("config/shopping.yaml", lambda: load_yaml(cfg / "shopping.yaml", {}) or {})
+            lists = {str(x.get("id") or x.get("name")) for x in (sraw or {}).get("lists") or [] if isinstance(x, dict)}
+        errors += consumables_errors(guard("config/consumables.yaml", lambda: load_yaml(cfg / "consumables.yaml", {}) or {}),
+                                     lists)
     if (cfg / "income60.yaml").exists():
         from .income60 import problems as income60_problems
         raw60 = guard("config/income60.yaml", lambda: load_yaml(cfg / "income60.yaml", {}) or {})
@@ -151,8 +158,79 @@ def shopping_errors(raw: Any, goals: set[str] | None = None) -> list[str]:
     return out
 
 
+def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
+    """config/consumables.yaml: a kit needs a name and lines (or a shopping list's id in `list`, which must be one of
+    `lists` where shopping.yaml could be read); `class` a class's English name; a line an item name, a whole quantity
+    of 1 or more where it has one, and levels from 1 to 60 with `from` not above `to`. consumables.load leaves out
+    what is reported here."""
+    if raw is None:
+        return []
+    where = "config/consumables.yaml"
+    if not isinstance(raw, dict):
+        return [f"{where}: not a mapping"]
+    kits = raw.get("kits")
+    if kits is None:
+        return []
+    if not isinstance(kits, list):
+        return [f"{where}: kits must be a list"]
+    from .consumables import CLASSES, MAX_LEVEL
+    from .shopping import slug
+    from .universe import norm
+
+    def level(v) -> bool:
+        return v is None or (isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= MAX_LEVEL)
+
+    out, seen = [], set()
+    for i, kit in enumerate(kits):
+        if not isinstance(kit, dict) or not isinstance(kit.get("name"), str) or not kit["name"].strip():
+            out.append(f"{where}: kits[{i}] needs a name")
+            continue
+        at = f"{where}: kits[{i}] ({kit['name']})"
+        kid = slug(kit.get("id") or kit["name"])
+        if kid in seen:
+            out.append(f"{at}: the id {kid!r} is used twice")
+        seen.add(kid)
+        if kit.get("class") is not None and str(kit["class"]).strip().lower() not in CLASSES:
+            out.append(f"{at}: class must be one of {', '.join(sorted(CLASSES))}, not {kit['class']!r}")
+        for key in ("from", "to"):
+            if not level(kit.get(key)):
+                out.append(f"{at}: {key} must be a level from 1 to {MAX_LEVEL}, not {kit[key]!r}")
+        if kit.get("list") is not None:
+            if lists is not None and str(kit["list"]) not in lists:
+                out.append(f"{at}: list must be a list id in config/shopping.yaml ({', '.join(sorted(lists)) or 'none'}), "
+                           f"not {kit['list']!r}")
+            continue
+        lines = kit.get("lines")
+        if not isinstance(lines, list) or not lines:
+            out.append(f"{at}: needs lines (item, qty) or a shopping list in `list`")
+            continue
+        names = set()
+        for j, ln in enumerate(lines):
+            if not isinstance(ln, dict) or not isinstance(ln.get("item"), str) or not ln["item"].strip():
+                out.append(f"{at}: lines[{j}] needs an item name")
+                continue
+            what = f"{at}: {ln['item']}"
+            qty = ln.get("qty")
+            if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
+                out.append(f"{what}: qty must be a whole number of 1 or more, not {qty!r} (leave it out for 'as needed')")
+            bad = False
+            for key in ("from", "to"):
+                if not level(ln.get(key)):
+                    out.append(f"{what}: {key} must be a level from 1 to {MAX_LEVEL}, not {ln[key]!r}")
+                    bad = True
+            lo = ln.get("from") or kit.get("from") or 1
+            hi = ln.get("to") or kit.get("to") or MAX_LEVEL
+            if not bad and level(lo) and level(hi) and lo > hi:
+                out.append(f"{what}: from ({lo}) is above to ({hi})")
+            key = (norm(ln["item"]), lo, hi)
+            if key in names:
+                out.append(f"{what}: listed twice for the same levels")
+            names.add(key)
+    return out
+
+
 def notes(paths: Paths | None = None) -> list[str]:
-    """What `wowgold config check` says without failing: names on the shopping lists that match no item in the item
+    """What `wowgold config check` says without failing: names on the shopping lists and consumable kits that match no item in the item
     table (static/items.jsonl on the data branch), where a table is at hand. Forever renamed some Classic goods and a
     name can be right before its item was ever listed, so this is never an error. (The curated universe's own
     unmatched names are reported by the run: health `unresolved_names` and a research finding.)"""
@@ -161,8 +239,11 @@ def notes(paths: Paths | None = None) -> list[str]:
     try:
         from . import shopping
 
+        from . import consumables
+
         lists = shopping.load(paths.config / "shopping.yaml")
-        if not lists or not (paths.data / "static" / "items.jsonl").exists():
+        kits = consumables.load(paths.config / "consumables.yaml")
+        if not (lists or kits) or not (paths.data / "static" / "items.jsonl").exists():
             return out
         from .metadata import apply_client_vendor
         from .store import Store
@@ -172,6 +253,9 @@ def notes(paths: Paths | None = None) -> list[str]:
         for name in shopping.unresolved(lists, meta) if meta else []:
             out.append(f"config/shopping.yaml: no item is called {name!r} in the item table yet (a renamed good, a typo, "
                        "or one no house has listed). Its line says so on the page until one is.")
+        for name in consumables.unresolved(kits, meta) if meta else []:
+            out.append(f"config/consumables.yaml: no item is called {name!r} in the item table yet: the addon leaves the "
+                       "line out until one is.")
     except Exception:  # noqa: BLE001  a note is a help: the check's verdict never depends on it
         return out
     return out
@@ -286,6 +370,9 @@ def settings_errors(raw: dict) -> list[str]:
             continue
         if v is not None and v not in allowed:
             out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
+    v = g("forecast.scorecard_fallback")      # forecast_scorecard.mode_of: true = no_edge, false = off
+    if v is not None and v not in (True, False, "no_edge", "harms", "off"):
+        out.append(f"settings: forecast.scorecard_fallback must be true, false, no_edge, harms or off, not {v!r}")
     if g("selling.cross_house") not in (None, True, False):
         out.append(f"settings: selling.cross_house must be true or false, not {g('selling.cross_house')!r}")
     if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":

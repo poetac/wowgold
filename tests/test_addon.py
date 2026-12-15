@@ -1230,6 +1230,21 @@ def test_after_riding_the_ledger_leads_with_leveling_and_gold(wow):
     wow.execute("WowGoldData.plan.n10.lv.p = 30; UnitLevel = function() return 44 end")
     rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
     assert f"at your pace (behind); {by} needs 0.52 a day" in rows[1], rows[1]
+    # Dec 14: the date at the hours a week he plays, counted in XP: the row says the hours, the tooltip the hours left
+    wow.execute("WowGoldData.plan.n10.lv.p = 61; WowGoldData.plan.n10.lv.h = 48; WowGoldData.plan.n10.lv.w = 35;"
+                "WowGoldData.plan.n10.lv.x = 48461; WowGoldData.plan.n10.lv.m = 0")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert rows[1].startswith(f"Level 44 of 60 | about {eta} at 35 h a week; {by} needs 0.52 a day"), rows[1]
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    tip = [PLAIN(wow, x) for x in _list(wow.eval(
+        "(function() GameTooltip.lines = {}; local b = GoblinLedgerQuestLog.goal; b.scripts.OnEnter(b); return GameTooltip.lines end)()"))]
+    assert any(t.startswith("About 48 hours of play left at 48k XP an hour (a guide's") for t in tip), tip
+    # a level up since the sync: the synced hours are for the old level, so the row falls back to the pace
+    wow.execute("UnitLevel = function() return 45 end")
+    rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
+    assert "at 35 h a week" in rows[1] and "Level 45 of 60" in rows[1], rows[1]
+    wow.execute("WowGoldData.plan.n10.lv.h = nil; WowGoldData.plan.n10.lv.w = nil; UnitLevel = function() return 44 end")
     # level 60: done
     wow.execute("UnitLevel = function() return 60 end")
     rows = [wow.eval("WowGold.W.RowPlain")(r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("quests")'))]
@@ -2081,7 +2096,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.3.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.7.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section
@@ -2130,7 +2145,9 @@ def test_never_acts_in_the_game(wow):
 
     forbidden = re.compile(r"\b(PlaceBid|PostItem|PostCommodity|CancelAuction|StartCommoditiesPurchase|ConfirmCommoditiesPurchase|"
                            r"SendMail|SendChatMessage|PickupContainerItem|UseContainerItem|TakeInboxMoney|TakeInboxItem|"
-                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName)\s*\(")
+                           r"DeleteInboxItem|AutoLootMailItem|BuyMerchantItem|RunMacroText|CastSpellByName|"
+                           r"EquipItemByName|PickupInventoryItem|UseInventoryItem|AutoEquipCursorItem|LearnTalent|"
+                           r"LearnPreviewTalents|RepairAllItems)\s*\(")
     for f in addon_files():
         src = (ADDON / f).read_text(encoding="utf-8")
         if f == "Flips.lua":   # exactly one sale call, in F.Sell, which only the button's OnClick calls

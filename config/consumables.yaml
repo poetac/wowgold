@@ -1,0 +1,58 @@
+# Consumables: what to carry, by level. Restocked again and again, never sold, never a wager.
+#
+# The one source for the consumables list (owner, Dec 14: "incorporate the consumables purchasing list into the addon").
+# Goblin Ledger's auction house panel shows the kits for the level you are now, in this order, beside what that character carries
+# (bags, bank and mail), and the dashboard's Shopping page shows the same lines. Change a quantity or a level here and
+# both follow at the next sync. Why each good is on the list (and what was left out): research/coach-2026-12-14/
+# priest-consumables.md and the "Consumables for a Holy priest" page.
+#
+# A kit:
+#   id      a short name, kept once set (the addon remembers which kits you folded by it)
+#   name    what the panel calls it
+#   class   the class it is for (the game's English name: priest, mage, ...). The addon shows it to that class only.
+#   per     what the quantities are for (one line on the panel)
+#   note    one line under the name
+#   lines   item (its name in Forever), qty (how many to carry; left out: optional, bought as needed), from and to
+#           (the levels the line is for, both included; left out: any level), optional: true (shown apart, not
+#           counted as missing), note (what it is for)
+#   list    instead of lines: a list id from config/shopping.yaml, whose lines with a quantity are the kit (the raid
+#           list has one source too). Its own `from` sets the level it starts at.
+#
+# A line that replaces another at a level says so twice: the old one ends at `to: 54`, the new one starts at `from: 55`.
+# A name that matches no item is reported by `wowgold config check` and left out of the addon; never an error.
+
+kits:
+  # The page's list "At the auction house (level 47 onward)", in its order: the higher a line, the more it does for each
+  # gold, so work down it and stop when you've spent enough. Quantities cover about 5 dungeon runs plus questing. An
+  # upgrade sits right under the line it replaces.
+  - id: leveling
+    name: Leveling kit
+    class: priest
+    per: 5 runs + questing
+    note: Top lines do the most for each gold. Potions share one 2-minute cooldown.
+    lines:
+      - {item: Superior Healing Potion, qty: 10, to: 54, note: "Both. 875-1,125 health; saves a wipe or a corpse run"}
+      - {item: Major Healing Potion, qty: 10, from: 55, note: "Both. 1,313-2,188 health, once your health outgrows Superior"}
+      - {item: Lesser Mageblood Elixir, qty: 5, to: 54, note: "Dungeons. 6 mana per 5 sec for an hour. 1 a run"}
+      - {item: Greater Mageblood Elixir, qty: 5, from: 55, note: "Dungeons. 20 mana per 5 sec for an hour. 1 a run"}
+      - {item: Lesser Mana Oil, qty: 5, from: 40, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min"}
+      - {item: Greater Mana Potion, qty: 10, note: "Dungeons. 700-900 mana. 2 a run, early in a fight"}
+      - {item: Morning Glory Dew, qty: 20, from: 45, note: "Both. Plain water; you need it anyway"}
+      - {item: Sage's Tea, qty: 10, from: 45, note: "Dungeons. Same mana as water, then +44 healing and +5% kill XP. 2 a run"}
+      - {item: Bat Hachee, qty: 10, from: 45, to: 54, note: "Questing. +5% kill XP, about 35s an hour; where you mostly kill"}
+      - {item: Sweetpaw Jam, qty: 10, from: 55, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there"}
+      - {item: Wicked Smoothie, qty: 10, from: 45, note: "Questing. Instead of water: +20 Spirit (food stacks with Divine Spirit), +5% kill XP"}
+      - {item: Superior Mana Potion, qty: 3, from: 41, note: "Dungeons. 900-1,500 mana for a boss when you're low"}
+      - {item: Major Mana Potion, qty: 2, from: 49, note: "Dungeons. 1,350-2,250 mana, for the hardest boss fights"}
+      - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, optional: true, note: "Dungeons. +30 healing for an hour, the hardest runs only"}
+      - {item: Greater Cleric's Elixir, qty: 2, from: 55, optional: true, note: "Dungeons. +40 healing for an hour, the hardest runs only"}
+      - {item: Elixir of Greater Intellect, from: 37, to: 59, optional: true, note: "Dungeons. +25 Intellect for an hour, only with no mage in the group"}
+
+  # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its lines with a quantity, the extras optional.
+  - id: raid
+    name: Raid nights
+    class: priest
+    per: two nights
+    note: The Shopping page's raid list; that page says each day whether to buy or wait.
+    list: raid-week-1
+    from: 60

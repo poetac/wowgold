@@ -183,6 +183,8 @@ function WG.TooltipLines(itemID)
 	elseif f and f.b and p then
 		table.insert(out, { "  Forecast", fmt(f.b) .. " by " .. W.When(f.d), 0.6, 0.9, 1 })
 	end
+	local kit = WG.Consumables and WG.Consumables.TooltipLine(itemID)
+	if kit then table.insert(out, kit) end
 	if #out == 0 then return nil end
 	return out
 end
@@ -315,7 +317,10 @@ function WG.ChestInfo()
 			spent = spent + (e.total or ((e.unit or 0) * (e.qty or 1)))
 		end
 	end
-	return { budget = wc.b, free = wc.a, staked = wc.s, spent = spent, left = math.max(0, wc.a - spent), paused = WG.ChestPaused() }
+	-- np: buys on a card's tip without Place (capital.link placed_only): not wagers, so not in the chest
+	local np = type(wc.np) == "table" and (wc.np.n or 0) > 0 and wc.np or nil
+	return { budget = wc.b, free = wc.a, staked = wc.s, spent = spent, left = math.max(0, wc.a - spent), paused = WG.ChestPaused(),
+		unplaced = np }
 end
 
 -- What needs you today (badges, tooltips, the login line).
@@ -455,6 +460,7 @@ function WG:OnAuctionHouse(open)
 	WG.atAH = open and true or false
 	if open then
 		pcall(WG.SyncShoppingList, WG, true)
+		if WG.Consumables then pcall(WG.Consumables.SyncList, true) end
 		pcall(nudgeScan)
 		if not ui.ahPanel and WG.Merchant then
 			-- no panel: the flips go to chat instead
@@ -462,6 +468,8 @@ function WG:OnAuctionHouse(open)
 			if ok and msg then WG:Print(msg) end
 		end
 	end
+	if WG.Consumables then pcall(WG.Consumables.OnAuctionHouse, open) end
+	if WG.WagerBuy then pcall(WG.WagerBuy.OnAuctionHouse, open) end
 	if WG.AHPanel then
 		local ok, err = pcall(WG.AHPanel.OnAuctionHouse, WG.AHPanel, open)
 		if not ok then WG:ReportError("ahpanel", err) end
@@ -548,6 +556,7 @@ local HELP = {
 	"/gl opens or closes the ledger (also a key: Keybindings > AddOns, or the coin by the minimap).",
 	"/gl quests | wagers | flips | bags | arena | scout opens a page.",
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
+	"/gl kit lists the consumables you're short of for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -595,6 +604,16 @@ local function slash(msg)
 		WG:Print("scanned bags and professions; /reload to save now")
 	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
+	elseif cmd == "kit" or cmd == "consumables" then
+		local word, n = (rest or ""):match("^(%a+)%s*([%d.]*)$")
+		if word == "budget" then
+			local g = tonumber(n) or 0
+			WG.Consumables.SetBudget(math.floor(g * 10000))
+			WG:Print(g > 0 and ("restock budget: " .. W.Plain(coins(math.floor(g * 10000)))) or "restock budget: no limit")
+			return
+		end
+		for _, l in ipairs(WG.Consumables.ChatLines()) do WG:Print(l) end
+		if WG.atAH then WG.Consumables.SyncList(false) end
 	elseif cmd == "bug" or cmd == "bugs" then
 		if WG.Bug then WG.Bug.Command(rest) end
 	elseif cmd == "help" or cmd == "?" then

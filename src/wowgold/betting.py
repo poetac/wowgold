@@ -224,9 +224,11 @@ def generate(
                     w["rationale"] = "Upside case doubles or better; " + bet["rationale"]
                     wild.append(w)
 
-        # ---- wild: scarce material far below its Black Market cap
+        # ---- wild: scarce material far below its Black Market cap. The cap is a ceiling, not a reason to rise: on
+        # Nov 27-Dec 13, under 30% of the cap rose in 50% of weeks (research/studies/2026-12-14-card-odds.md);
+        # `bets.wild_cap: false` stops these cards (the owner decides)
         cap = r.get("cap")
-        if cap and not pd.isna(cap) and low < float(cap) * 0.3:
+        if b.get("wild_cap", True) and cap and not pd.isna(cap) and low < float(cap) * 0.3:
             up = float(cap) * 0.9 * (1 - cut) / entry - 1
             qty = _size(entry, r, per_bet * 0.5, liq_days * 3)
             # the target is doubling your money (reachable); the cap is the dream, said once as context

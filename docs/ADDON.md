@@ -9,7 +9,7 @@ work; Goblin Ledger adds what Auctionator doesn't know.
 
 Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),
 `Widgets.lua` (templates, coins, rows, the scrolling list), `UI.lua` (tooltip, shared summaries, login, slash commands),
-`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `AHPanel.lua` (the auction house panel and the
+`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `Consumables.lua` (the consumables kits), `AHPanel.lua` (the auction house panel and the
 toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`), plus
 `Bindings.xml` (loaded by the game, not listed in the TOC). Both TOCs list the same files.
 
@@ -30,6 +30,7 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
+| `/gl kit` | the consumables you're short of for your level, best value first, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
@@ -113,6 +114,42 @@ a big bargain Auctionator sees still listed: click it for the Flips page, right-
 seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
 after every Place or Skip, so a skip anywhere takes the item off it.
 
+**Consumables (0.5.0; owner, Dec 14).** Under *Buy today* the panel lists the consumables kits for your class and the
+level you are now (`config/consumables.yaml`, the one source; the dashboard's Shopping page shows every line): one
+section per kit, in the file's order (the leveling kit is ranked by value for each gold), each line "have/carry" and
+"buy N" with today's price, marked high when it stands over 25% above its usual price. What you carry is this
+character's bags, bank and mail as last seen, plus what you bought at the auction house since the mailbox was last
+opened (it waits there). A line ends and its upgrade starts at a level (Lesser Mageblood to 54, Greater Mageblood from
+55), so the list follows you as you level; at 60 the raid list joins as its own kit. Auctionator's **"Goblin Ledger
+consumables"** list is rebuilt on every visit with what is missing (optional lines left out; an item in two kits
+counts once, the larger shortfall), each capped 25% over its usual price; **Search all** looks those up too. The item
+tooltip adds "Consumables: carry 10, you have 4".
+
+**Restock (0.6.0; owner, Dec 14: "an easier experience purchasing the highest value consumables ... when I stop back in
+a city").** A tall **Restock** button sits above Search flips whenever a kit applies: it names the next thing to buy
+("Restock: Superior Healing Potion x10"), top of the list first (the most value for each gold). A click searches that
+one item in Auctionator, capped 25% over its usual price, and the status line says how many and the most to pay; you
+buy in Auctionator's window, the count updates and the button moves to the next line. Right-click skips a line until
+the auction house closes. The consumables section opens with a **budget** row ("Restock budget: 5g · 4 of 6 to buy
+fit, 4g 10s · 2 wait", -1g / +1g; `/gl kit budget 5`; 0 or past the total is no limit): the lines that fit, in order,
+stop at the first that doesn't, like working down the page and stopping when you've spent enough. The Auctionator list
+and Search all take only what fits; the button's tooltip shows the whole run with each line's cost.
+
+**Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
+paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a
+card: it names the next one with what is left to buy and the stake ("Wager: Peacebloom x20, 2g 40s"), placed cards
+first, long shots last. A click searches that card in Auctionator capped at the card's "buy at X or less" (an older
+Auctionator without the advanced search gets a plain search, and the status line says the cap is on you), and the
+status line says how many and the most to pay. **The buy places the wager**: a purchase of an item the panel searched
+this visit writes the same Place the Wagers page's button writes, with the card's terms (`via: "buy"` on the decision,
+kept in the inbox and the wager log), so nothing has to be remembered afterwards. One Place covers every buy of the
+card (the toolkit links buys from 72 hours after a Place). Buying in parts keeps the button on what is left ("x12");
+a buy over the limit is said in the status line. The "Buy today" rows read "Peacebloom 8/20" once bought, and their
+Search is the same capped search. A buy of a card's item that did **not** come through the panel's search (Mageweave
+for tailoring) stays a plain purchase, as `capital.link: placed_only` wants, but its row says "bought, not placed" with
+a **Place** button (`via: "ask"`). Right-click passes over a card until the auction house closes (not a Skip of the
+card). Nothing is bought for you: the search is your click and the buying is Auctionator's window (rule 3).
+
 **Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The panel's tall **Search
 flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
 listed under what a merchant pays (`learn/flips/`, ranked by gold per look), each capped at the client's merchant
@@ -156,8 +193,8 @@ You do every purchase and every sale yourself.
 
 ## The item tooltip
 At most two lines: the market price we track (and its 24-hour change), then the one thing that matters most, in this
-order: the AH is under the merchant floor ("vendor, don't post"), your wager, your target, the forecast. Settings can
-turn it off.
+order: the AH is under the merchant floor ("vendor, don't post"), your wager, your target, the forecast. A consumable
+in your kit adds a third: how many to carry and how many you have. Settings can turn it off.
 
 ## Settings
 Options > AddOns > Goblin Ledger (the game's Settings panel; a small window of its own on a client without it), the
@@ -278,6 +315,27 @@ something that isn't a table.
   {[faction id] = {n, s, v, lo, hi}}` with `repsAt` (standing 4 Neutral ... 6 Honored ... 8 Exalted; `lo`/`hi` bound
   the current standing). The cities of both factions (Undercity 68, Orgrimmar 76, Thunder Bluff 81, Darkspear
   Trolls 530, ...) are read by id even when their header is folded in the reputation window.
+- **The character sheet** (0.4.0, `Character.lua`), read at login, 6 seconds later, and when it changes
+  (`PLAYER_EQUIPMENT_CHANGED`, `CHARACTER_POINTS_CHANGED`, `CURRENCY_DISPLAY_UPDATE`), each with its own time:
+  - `gear = {[slot] = {i, n, e, h, il, q, d, dm}}`, `gearAt`: item id, name, enchant id, healing bonus (the first
+    number after "healing" on the tooltip, `C_TooltipInfo.GetInventoryItem`; else the item's stats), item level,
+    quality, durability. Slots 1-3, 5-18 (no shirt, no tabard). A reading with every slot empty (a character still
+    loading) keeps the last one.
+  - `talents = {tabs = {{n, p, r = {[talent] = rank}}}, free, spent}`, `talentsAt`: Classic trees
+    (`GetTalentInfo(tab, i)`); `free` from `UnitCharacterPoints`.
+  - `currency = {[id] = {n, q, m}}`, `currencyAt`: the currency list, plus Merchant's Favor (3402) by id even when its
+    header is folded.
+  - `sheetApi = {gear, talents, currency}`: which client call answered, or `missing` (also in `/gl debug` and a bug
+    report): the first sync with 0.4.0 says what Forever's client allows.
+  Read only: nothing is equipped, learned, repaired or spent (`test_never_acts_in_the_game` greps for those calls).
+  The coach's **Character** section (`src/wowgold/character.py`) reads it: upgrades per slot against
+  `config/gear.yaml`, unspent talent points, Undercity to Honored, Merchant's Favor against what it buys, the next
+  profession rank to train, and the update step when the synced addon is older than the repository's
+  (`inventory.json: addon_version`).
+- **Recipes are his own** (0.4.0): a profession window opened from a link in chat, a guild list or an NPC crafter
+  (`C_TradeSkillUI.IsTradeSkillLinked` / `IsTradeSkillGuild` / `IsNPCCrafting`), or for a profession the character
+  doesn't have, writes nothing; recipes under a profession he doesn't have are dropped by the addon and by the ingest
+  (an alt showed 78 Enchanting recipes from someone else's window, Dec 14).
 
 The toolkit (`farming.yield_stats`) splits each activity into sessions at 5-minute gaps and measures, per activity and
 zone, windows per 10 minutes, units a window, gold an hour at today's prices and each scarce material's drop rate,
@@ -314,7 +372,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `plan.headline`, `plan.minutes` | today's line |
 | `plan.sell`, `plan.buy`, `plan.hold`, `plan.wild` | `{i, n, q, p (price / max), t (target), w (why)}`; zero-quantity rows are dropped |
 | `plan.farm`, `plan.craft`, `plan.alerts` | as before |
-| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager"/"leveling"/"gold", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day, e10/e50/e90 = P10/P50/P90 days to riding, lv = P50 days to level 40 (0 once there)}, lv = {l = synced level, t = target level, b = "YYYY-MM-DD" to reach it by, p = pace and n = needed, levels a day x100, e = days to the target at the pace, d = days left, o = 1 on track / 0 not}, gd = {h = gold at sync, w = made this week (can be negative), p = per day, s = "YYYY-MM-DD" the week counts from}}`; the four outlook keys are integers and each is left out when unknown or later than a year; any key of `lv` and `gd` may be missing |
+| `plan.n10` | "Your next 10 minutes": `{m = minutes, steps = {{k = "ah"/"farm"/"craft"/"riding"/"wager"/"leveling"/"gold", t = title, d = detail, m = minutes, g = gold, items = {{i, n, q, p}}}}, riding = {g = goal, h = have, e = days to go, p = gold a day, e10/e50/e90 = P10/P50/P90 days to riding, lv = P50 days to level 40 (0 once there)}, lv = {l = synced level, t = target level, b = "YYYY-MM-DD" to reach it by, p = pace and n = needed, levels a day x100, e = days to the target at the pace, d = days left, o = 1 on track / 0 not, h = hours of play left and w = at this many hours a week (when the date is the hours he plays), x = XP an hour, m = 1 his own measured rate / 0 a guide's}, gd = {h = gold at sync, w = made this week (can be negative), p = per day, s = "YYYY-MM-DD" the week counts from}}`; the four outlook keys are integers and each is left out when unknown or later than a year; any key of `lv` and `gd` may be missing |
 | `plan.wc` | War Chest `{b = budget, x = exposure, a = available, s = staked, p = paused {u = goal id, n = name, g = gold, s = "riding"}}` |
 | `plan.goal` | reserve goal `{n = name, s = short name ("Riding (40)"), g = gold, pr = progress 0..1}` |
 | `plan.oc` | odds check `{v = verdict ("too early", "honest so far", "too optimistic", "too cautious"), g = graded, n = needed, s = said, h = happened}` |
@@ -323,6 +381,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `scout` | pending findings `{id, t = title, s = summary}` |
 | `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
 | `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
+| `cons` | consumables kits (`consumables.addon`): `{k id, n name, c class, p per, w note, l = [{i, n, q carry (none: as needed), a from level, b to level, o optional, w note, u usual price}]}` |
 | `vc` | item ids whose merchant price the addon asks the client for after login, most needed first (`site.addon_vendor_check`) |
 | `fw` | the flip watch list `{i, n, v = merchant price, r = share of looks under the floor, g = usual profit, k = times seen, c = usual cheapest}` |
 | `fwc`, `fwr` | the watch list's settings `{mp = min profit, m = margin}`; the trial so far `{b = bought, s = sold, p = profit, d = since}` |

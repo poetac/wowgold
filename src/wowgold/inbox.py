@@ -208,6 +208,8 @@ def _wager(store, d: dict, now: datetime) -> str:
             terms, origin = clean_terms({k: card.get(k) for k in ("entry", "target", "by", "p_hit", "qty")}), "card"
         if d["action"] == "place" and terms:
             row["terms"], row["terms_from"] = terms, origin
+        if d["action"] == "place" and d.get("via") in ("buy", "ask"):
+            row["via"] = d["via"]
         store.append_jsonl(WAGER_LOG, [row])
     name = f"{card.get('name')} ×{card.get('qty')}" if card else wid
     return f"{'Placed' if d['action'] == 'place' else 'Skipped'} wager {name}"
@@ -235,9 +237,10 @@ def check_setting(key: str, value: Any, raw_settings: dict, gold_copper: int | N
         waiting = next((g for g in cap.get("reserve_goals") or [] if str(g.get("id")) == str(until) and not g.get("done")),
                        None) if until else None
         if waiting:
+            say = "When you've bought it, say `mount done`" if str(until) == "riding40" else \
+                f"When it's done, say `goal done {until}`"
             raise DecisionError(f"The War Chest waits for {waiting.get('name') or until}: no real stakes until then, and "
-                                "every wager is still paper-traded on the training dummy. When you've bought it, say "
-                                "`mount done` and the War Chest opens.")
+                                f"every wager is still paper-traded on the training dummy. {say} and the War Chest opens.")
         if key == BUDGET_KEY:
             if gold_copper is not None and v * 10_000 > gold_copper:
                 raise DecisionError(f"You have {gold_copper / 10_000:.2f}g on your characters, so the War Chest can't be "

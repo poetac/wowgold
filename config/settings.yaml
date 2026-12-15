@@ -57,7 +57,10 @@ owner:
   farm_list_size: 6     # gatherables shown per profession
   craft_list_size: 5    # crafts shown per crafting profession
 
-  flight_paths: [Gadgetzan]
+  # Flight points he has: the 21 in DungeonJournal's list on his character, Dec 15, 2026 (75 timed flights, median
+  # 3.7 minutes, longest 9.7). Was [Gadgetzan]. Names as config/gathering.yaml's `base:` spells them; "Crossroads"
+  # twice because both spellings occur (research/studies/2026-12-15-addon-history-redteam.md).
+  flight_paths: [Booty Bay, Brackenwall Village, Camp Mojache, Camp Taurajo, Crossroads, The Crossroads, Freewind Post, Gadgetzan, "Grom'gol Base Camp", Hammerfall, Orgrimmar, Ratchet, "Rog'mar", Shadowprey Village, Splintertree Post, Stonard, Sun Rock Retreat, Tarren Mill, The Sepulcher, Thunder Bluff, Undercity, "Zoram'gar Outpost"]
   walk_minutes: 60
 time:
   timezone: America/Phoenix   # you; no DST
@@ -103,9 +106,28 @@ capital:
       done: false
     - id: riding60
       name: Journeyman riding + epic mount (level 60)
-      gold: 1100
+      # Forever: Journeyman Riding is 1,000g with the first epic mount included (a follow-up quest gives it), 10% off
+      # at Honored with the home faction, so 900g for him (Honored with Undercity since Dec 2). Further epic mounts
+      # are 200g each. timesaver.gg "mount cost: gold to save", guided.news; research/history/forever.md. Was 1100g
+      # until Dec 14 (Classic's 900g skill plus a mount, never Forever's price). The coach page, the plan, the
+      # dashboard, the addon and Nixxle all read this number: change it here only.
+      gold: 900
+      list_gold: 1000           # the price before the Honored discount, shown beside it
       # Dec 13 (owner: "focus on the new goal of overall gold making and fast leveling"): tracked, not reserved, so the
       # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
+      reserve: false
+      done: false
+    - id: tailoring230
+      # Owner, Dec 15: "lets pause the wager pot and push for tailoring faster". The War Chest waits for this goal
+      # (play_money.paused_until): no new stake, every card paper-traded, its 25g no longer set aside. Tracked, not
+      # reserved (reserve: false), so the plan keeps its leveling and gold meters and does not turn into a saving page
+      # with a riding meter. Its gold is the first trip of research/tailoring-2026-12-14/BUYING.md (about 21g at the
+      # peak of trip 1, 24g for trip 2, the pattern 1g 90s); the coach's trigger stays capital.goals.tailoring_switch.
+      # To resume the War Chest: `goal done tailoring230` on Discord, or done: true here (with done_on, the day).
+      name: the Tailoring switch (Tailoring 230 and the Mooncloth pattern)
+      gold: 45
+      first_trip_gold: 21       # the first batch of materials (BUYING.md trip 1): the coach dates it at his rates
+      level: 48
       reserve: false
       done: false
   # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
@@ -114,9 +136,34 @@ capital:
     leveling:
       target_level: 60
       by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
-      pace_days: 10           # levels a day are read as the slope of his level history over this many days
+      # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
+      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once two hours of them
+      # sync; until then `xp_hour` below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
+      # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
+      hours_week: [30, 40]
+      # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
+      # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
+      pace_days: 5
+      # XP per logged-in hour by bracket (level floor: XP an hour), from his /played: RestedXP logs /played at each
+      # level-up. Levels 42-46 (Dec 11-14, riding) took 24.8 logged-in hours for 559,800 XP: 22.5k an hour. /played
+      # counts AFK time too (owner, Dec 14: many AFK hours with the baby), so this is not his active rate: his dungeon
+      # runs, which are full effort, made about 2x his /played rate in the same levels (22k vs 11k at 38-41). The date
+      # is right only if `hours_week` is logged-in hours; it is the same mix of AFK and play as his last week.
+      # The 50s rate is scaled by the guide's 51/40. Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
+      xp_hour: {40: 22500, 50: 28700}
+      xp_hour_from: "your logged-in hours at levels 42-46, AFK included"
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
+    # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
+    # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
+    # four batches, each sold back to a merchant or disenchanted before the next, so the largest batch is about 22-25g;
+    # with ranks (5.6g), recipes (3.5g), the pattern and the first Felcloth, 40g covers it with a margin
+    # (research/tailoring-2026-12-14/README.md; `wowgold profession tailoring --to 230` agrees on the cost). Was 135g
+    # in coach.py (Tailoring to 250 bought outright), then 95g (one batch). The coach page, its Discord card and the
+    # income plan at 60 read this key; nothing else holds the number.
+    tailoring_switch:
+      gold: 40
+      to_skill: 230
   # The riding outlook (wowgold/riding.py): a P10-P90 date range for the first reserve goal, the later of the day the
   # riding fund reaches its gold and the day the character reaches its level. It only shows a range; no advice
   # depends on it. These are stated assumptions, each replaced by his own synced history as it comes in: his gold
@@ -128,16 +175,30 @@ capital:
     prior_weight_days: 7        # the prior counts as a week of synced days
     days_per_level: 4           # a guess for 37-40 at ~10 minutes a day plus quests on walks; his levels replace it
     level_spread: 0.4           # log-normal spread of his levelling pace (P10-P90 about x0.6 to x1.7)
+  # Which purchases are play-money wagers (ledger.link_mode). placed_only: only a buy he placed a card for (Place
+  # in the addon or ✅ on Discord); any other buy is a plain purchase. Owner, Dec 14, 2026 (decision card; his own
+  # Nov 28 rule: a wager is a purchase plus the card he placed). Before: "window", any buy within 72 h of a card.
+  link: placed_only
   # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
   play_money:
     enabled: true
-    # Owner, Nov 28: no real stakes until riding is bought. Every card is still paper-traded on the training
-    # dummy, so the record keeps building; the War Chest opens when riding40 is marked done.
-    paused_until: riding40
-    budget_gold: 5
-    max_per_bet_gold: 1.0
+    # Owner, Nov 28: no real stakes until riding is bought (riding40, done Dec 12). Owner, Dec 15: "lets pause the
+    # wager pot and push for tailoring faster": paused again until the Tailoring switch. Every card is still
+    # paper-traded on the training dummy, so the record keeps building; the War Chest reopens when tailoring230 is
+    # marked done (`goal done tailoring230` on Discord), with the budget and limits below unchanged.
+    paused_until: tailoring230
+    # Owner, Dec 14 ("I want to lean into the play of wagers"; his card: 15g / 3g, then "comfortable wagering even
+    # more", "a fun way to play stock market trader without real consequences"): a 25g pot, up to 5g a wager, up to
+    # 20 open, with the Dec 11 reset's guards as stake rules (arena audit P2). Was 5g / 1g / 10, no guards.
+    budget_gold: 25
+    max_per_bet_gold: 5.0
     max_wild_fraction: 0.25   # at most 25% of play money in "wild" bets
-    max_open_bets: 10
+    max_open_bets: 20
+    guards:                   # a card that fails one is still shown and paper-traded; it only takes no stake
+      no_kinds: [wild-reset]        # long shots on thin books
+      min_daily_sold: 5             # a good with fewer measured sales a day
+      max_entry_over_median: 1.5    # buying above 1.5x the 7-day median lowest listing: into a spike
+      max_entry_over_craft: 1.0     # buying above what its materials cost to make
   # When play money graduates (track record proves the system), these limits take over:
   max_fraction_per_item: 0.25
   max_fraction_event_holds: 0.6
@@ -191,6 +252,10 @@ coach:
   discord_check_minutes: 55   # callouts are checked at most this often; each state is sent once
   discord_max_per_check: 4    # callouts a check; the rest wait for the next one
   held_min_copper: 5000       # a good he holds is called out to sell when he holds this much of it (50s)
+  # ... and when a week of waiting puts this much of it at stake (units x price x the weekly drift; 50s). The replay
+  # of Nov 28 to Dec 14 (wowgold replay; research/studies/2026-12-14-callout-replay.md) found the one held callout
+  # right and worth 7s: the value of the stock is not what a message is worth.
+  held_min_stake_copper: 5000
 
 alerts:
   discord: true               # needs the DISCORD_WEBHOOK_URL secret
@@ -245,7 +310,8 @@ forecast:
     liquidity: sold_lo        # "sold_sure" / "mix": liquidity buckets from the certain-sale count (or its geometric mean with sold_lo)
     band_growth: tail         # on since Dec 2, 2026 (owner: "use your best judgement"); undo: legacy. "tail": past the longest fitted lag the band grows like the lags near it, at most as t^0.25
     short_shrink: "off"       # "on": up to 12 h, blend toward the last price as far as the house's own past says (median miss)
-  shadow: v2                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
+  shadow: v3                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
+  cost_push: {enabled: true, beta: 0.107, horizon_days: 7}
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,

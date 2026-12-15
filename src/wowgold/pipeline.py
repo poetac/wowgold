@@ -19,7 +19,8 @@ import numpy as np
 import pandas as pd
 
 from . import anomalies as anomalies_mod
-from . import (alert_feedback, archive, auctionator, betting, crafting, farming, ledger, leveling, plan as plan_mod, shopping,
+from . import (alert_feedback, archive, auctionator, betting, consumables, crafting, farming, kind_odds, ledger, leveling,
+               plan as plan_mod, shopping,
                site, wagers)
 from . import coach_discord, own_hours, selling
 from .alerts import Discord
@@ -79,13 +80,17 @@ class Context:
     lab: dict = field(default_factory=dict)
     flips: list = field(default_factory=list)
     flip_watch: list = field(default_factory=list)
+    coach: dict | None = None                           # the coach build of this run (coach_discord.build), shared
     vendor_check: list = field(default_factory=list)    # items whose merchant price the addon asks his client for
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
     fc_shadow_model: str | None = None   # ... and its engine (legacy, v2, v3): the log's namespace learn/forecasts_<model>
     fc_call: dict | None = None      # the forecast step's own arguments and fit: shopping_points asks it again by the day
+    fc_points_raw: pd.DataFrame | None = None   # forecast.scorecard_fallback: the live points as made (logged, scored)
+    fc_edge: dict | None = None      # ... the scorecard and base prices the fallback used (shopping_points applies it too)
     war_chest: dict = field(default_factory=dict)
+    window_bets: list | None = None  # capital.link placed_only: the bets the 72-hour window would link (unplaced_line)
     arena: object = None
     data_ts: datetime | None = None
     health: dict = field(default_factory=lambda: {"steps": {}, "errors": []})
@@ -364,6 +369,9 @@ def analyze(ctx: Context) -> None:
         if shadow_model:
             shadow_forecast(ctx, kw, drift, model=shadow_model, fit=call["fit"], store=store,
                             live=(ctx.fc_summary, ctx.fc_points) if fc_model == "v2" else None)
+        # the forecast scorecard (forecast_scorecard.py): where the live engine has not beaten "no change" on a kind of
+        # good and horizon, he sees the better baseline there and no call acts on its move; the raw points are logged
+        edge_fallback(ctx, store, fc_model)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -473,9 +481,31 @@ def analyze(ctx: Context) -> None:
         # sized once, the cards he placed and has not bought among the rest: together they stay within what is free,
         # and a tap moves no other card. (Until Dec 6 a placement sized every card again out of what was left after
         # its stake, the placed card included, so its stake counted twice: a Bauxite ×7 Nixxle had posted fell to ×0.)
+        # the craft-cost guard (capital.play_money.guards, arena audit P2) needs what each card's good costs to make
+        made = (craft_costs(ctx, [b.get("item") for b in ctx.best + ctx.wild + extra])
+                if wagers.stake_guards(s).get("max_entry_over_craft") else None)
+        odds = []
+        odir = store.root / "learn" / "odds"
+        # as many months as the paper trades are read for: a card is graded on its date, up to two months after it
+        # was shown, and stays graded as long as its trade stays in the record
+        for f in sorted(odir.glob("*.jsonl"))[-betting.PAPER_MONTHS:] if odir.exists() else []:
+            odds += store.read_jsonl(f.relative_to(store.root).as_posix())
+        # honest odds per kind (wagers.kind_odds): the paper record of the cards the simulation in use made so far
+        kfit = None
+        ko = kind_odds.settings_of(s)
+        if ko.get("enabled"):
+            try:
+                kv = kind_odds.votes(kind_odds.graded(ctx.paper, odds, clock=wagers.clock_in_use(s)[0]))
+                kfit = kind_odds.fit(kv, float(ko["prior_votes"]), int(ko["min_votes"]))
+            except Exception as exc:  # noqa: BLE001 - a bad record must not stop the wagers: the raw chances stand
+                log.warning("kind_odds fit failed: %s", type(exc).__name__)
+                ctx.health.setdefault("warnings", []).append(f"wagers: odds per kind not fitted ({type(exc).__name__})")
         cards = wagers.build(ctx.best + ctx.wild, ctx.view, ctx.fc_points, ctx.meta, s, ctx.now, cap, records,
                              trusted_vendor(ctx.meta), extra, ctx.fc_summary, exclude=gather, out=out, held=mine,
-                             skipped=skipped)
+                             skipped=skipped, craft_costs=made, kind_fit=kfit)
+        if kfit:
+            kinfo = {"pooled": kfit["pooled"], "kinds": kfit["kinds"], "cap": ko["cap"],
+                                       "fill_haircut": ko["fill_haircut"]}
         wagers.apply_decisions(cards, decisions, ctx.now)
         # what he sees: one card per item (every card is still paper-traded and graded below); a card that rides
         # along under `also` takes no stake and no max_open_bets slot he never sees
@@ -487,6 +517,9 @@ def analyze(ctx: Context) -> None:
         # a card he placed and has not bought is still free gold (Today, `status` and the game say so), counted once
         # among the staked cards
         ctx.war_chest = wagers.war_chest(ctx.wagers, cap, records, out.get("joint"))
+        unplaced = unplaced_line(ctx)
+        if unplaced:
+            ctx.war_chest["unplaced"] = unplaced
         # keep score of the odds: every card's claims, logged once a day, graded when its paper trade reaches its date
         day = s.market_day(ctx.now)
         seen = odds_logged(store, day)
@@ -496,12 +529,9 @@ def analyze(ctx: Context) -> None:
         if rows:
             store.append_jsonl(f"learn/odds/{ctx.now.strftime('%Y-%m')}.jsonl", rows)
             store.write_json("state/odds_logged.json", {"day": day, "ids": sorted(seen | {r["id"] for r in rows})})
-        odds = []
-        odir = store.root / "learn" / "odds"
-        # as many months as the paper trades are read for: a card is graded on its date, up to two months after it
-        # was shown, and stays graded as long as its trade stays in the record
-        for f in sorted(odir.glob("*.jsonl"))[-betting.PAPER_MONTHS:] if odir.exists() else []:
-            odds += store.read_jsonl(f.relative_to(store.root).as_posix())
+            odds += rows
+        if kfit:
+            ctx.war_chest["kind_odds"] = kinfo
         ctx.war_chest["odds_check"] = wagers.odds_check(ctx.paper, odds, clock=out.get("clock"))
         store.write_json("state/wagers.json", {"generated": ctx.now.isoformat(timespec="seconds"),
                                                "war_chest": ctx.war_chest, "wagers": ctx.wagers[:20]}, indent=None)
@@ -562,10 +592,17 @@ def analyze(ctx: Context) -> None:
         # wagers you placed count as open bets: what you hold for one is held for its target, never sold early
         placed = [c for c in ctx.wagers or [] if c.get("decision") == "placed"]
         bought = ledger.recent_purchases(ctx.events, ctx.auto_bets, ctx.now)
+        # what an open shopping list still buys is kept, not sold (owner, Dec 15: gold goes to the Tailoring switch)
+        try:
+            keep = shopping.keeps(shopping.load(ctx.paths.config / "shopping.yaml"), ctx.meta,
+                                  date.fromisoformat(s.market_day(ctx.now)), s)
+        except Exception as exc:  # noqa: BLE001
+            keep = {}
+            ctx.health.setdefault("warnings", []).append(f"shopping keeps: {type(exc).__name__}")
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
                                        placed=placed, estimates=card_estimates(ctx.wagers),
-                                       bought=bought)
+                                       bought=bought, for_lists=keep)
         # what his auction house buys that are neither flips nor wagers cost a day (the last 21 days): the riding
         # study of Dec 5 found 7g 44s of them in six days, more than his questing netted, the biggest lever on riding
         ctx.plan["use_spend_day"] = int(round(sum(int(b.get("cost") or 0) for b in bought.values()) / 21))
@@ -573,6 +610,15 @@ def analyze(ctx: Context) -> None:
         ctx.plan["my_wagers"] = ledger.bet_book(ctx.auto_bets, ctx.view, float(s.get("game.fees.faction_cut", 0.05)),
                                                 ctx.inv, ctx.events, ctx.now,
                                                 ZoneInfo(s.get("time.timezone", "America/Phoenix")))
+        since = scoreboard_since(s)
+        if since:
+            # the reset's weekly scoreboard (Dec 11; arena audit P4): realized per wager and week, beside doing nothing
+            ctx.plan["wager_scoreboard"] = ledger.wager_scoreboard(
+                ctx.auto_bets, ctx.events, ctx.inv, ctx.now, since, float(s.get("game.fees.faction_cut", 0.05)),
+                int(s.get("capital.goals.gold.week_days", 7) or 7), ctx.plan["my_wagers"])
+        # his trading record (Dec 14, "play stock market trader"): every buy on a card's tip, placed or not, in real
+        # gold, apart from the paper record (ledger.trading_record)
+        ctx.plan["trading_record"] = trading_record(ctx)
         # a crafted item's card and wager say what it costs to make today: makers answer a high price with supply
         if ctx.recipes and ctx.book is not None:
             by_product = crafting.index_recipes(ctx.recipes)
@@ -630,6 +676,9 @@ def analyze(ctx: Context) -> None:
             ctx.meta, ZoneInfo(s.get("time.timezone", "America/Phoenix")))
         ctx.plan["quiet_alerts"] = ctx.plan["quiet_alerts"][:8]
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
+        if ctx.fc_edge:     # one plain line: where the forecast beats "no change", where it shows today's price
+            from .forecast_scorecard import edge_line
+            ctx.plan["forecast_edge"] = edge_line(ctx.fc_edge["card"])
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
                                               ctx.farm["professions"]["craft"], ctx.view, ctx.meta,
@@ -638,10 +687,12 @@ def analyze(ctx: Context) -> None:
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
         day = s.market_day(ctx.now)
+        lv_name, lv_char = plan_mod.leveling_char(ctx.inv)
         ctx.plan["next10"] = plan_mod.next10(ctx.plan, plan_mod.track_gold(store, ctx.inv, day),
                                              levels=plan_mod.track_level(store, ctx.inv, day),
                                              riding_cfg=s.get("capital.riding_forecast", {}) or {},
-                                             capital_cfg=s.get("capital", {}) or {})
+                                             capital_cfg=s.get("capital", {}) or {}, char=lv_char,
+                                             progress=plan_mod.xp_samples(ledger.load_income(store, "progress"), lv_name))
     with ctx.step("shopping"):
         # After next10 on purpose: a shopping line is a purchase for use, timed by the forecast. It is on the dashboard
         # only: not in the next 10 minutes, the brief, Nixxle's messages or the addon, and never a wager.
@@ -660,6 +711,16 @@ def analyze(ctx: Context) -> None:
             ctx.health["shopping"] = {"lists": len(built["lists"]), "lines": sum(len(x["lines"]) for x in built["lists"]),
                                       "unresolved": len(built["unresolved"]), "forecast_points": int(len(points)),
                                       "forecast_seconds": round(took, 2)}
+    with ctx.step("consumables"):
+        # The kits he carries, by level (config/consumables.yaml): the addon's auction house panel shows the lines for
+        # the level it sees beside what the character carries; the Shopping page shows them all. No call, no wager.
+        kits = consumables.load(ctx.paths.config / "consumables.yaml")
+        if kits:
+            _, lv = plan_mod.leveling_char(ctx.inv)
+            level = int(lv["level"]) if lv and str(lv.get("level") or "").isdigit() else None
+            built = consumables.build(kits, ctx.view, ctx.meta, level)
+            ctx.plan["consumables"] = built
+            ctx.health["consumables"] = {"kits": len(built["kits"]), "unresolved": len(built["unresolved"])}
 
 
 def shopping_points(ctx: Context, items: set[int], days: int) -> pd.DataFrame:
@@ -673,7 +734,64 @@ def shopping_points(ctx: Context, items: set[int], days: int) -> pd.DataFrame:
     _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, call["drift"],
                             horizons=tuple(range(1, int(days) + 1)), model=call["model"], only={int(i) for i in items},
                             fit=call["fit"], **call["kw"])
+    e = getattr(ctx, "fc_edge", None)
+    if pts is not None and e:
+        from . import forecast_scorecard as fsc
+        pts = fsc.apply_points(pts, e["card"], e["base"], e["tags_of"], ctx.now, mode=e["mode"])
     return pts if pts is not None else pd.DataFrame()
+
+
+def edge_base(hourly: pd.DataFrame, now: datetime, summary: pd.DataFrame | None = None) -> dict[int, float]:
+    """No change's point for every item: the median mkt of the 3 hours up to `now` (the scorer's stayed-put price,
+    forecast.score_forecasts), else the forecast's own level (the 12-hour median)."""
+    out: dict[int, float] = {}
+    if summary is not None and not summary.empty and "level" in summary:
+        out.update({int(i): float(v) for i, v in summary["level"].items() if v is not None and not pd.isna(v) and v > 0})
+    if hourly is not None and not hourly.empty and {"ts", "item", "mkt"} <= set(hourly.columns):
+        t = pd.Timestamp(now)
+        h = hourly[(hourly["ts"] > t - pd.Timedelta(hours=3)) & (hourly["ts"] <= t) & (hourly["mkt"] > 0)]
+        out.update({int(i): float(v) for i, v in h.groupby("item")["mkt"].median().items()})
+    return out
+
+
+def edge_card(store, settings, now: datetime, universe, meta: dict, model: str = "v2", ns: str = "") -> dict:
+    """The scorecard of one engine from its scored log of the last WINDOW_DAYS days (forecast_scorecard.build)."""
+    from . import forecast_scorecard as fsc
+    rows = store.read_scores(months=2) if not ns else store.read_monthly(f"learn/scores{ns}", 2)
+    df = fsc.frame_from_scores(rows, lambda i: universe.tags_for(i, meta), model=model, now=now)
+    return fsc.build(df, model=model, now=now)
+
+
+def edge_fallback(ctx: Context, store, model: str) -> None:
+    """forecast.scorecard_fallback (on by default: true / no_edge; harms; off): the live points and summary under the
+    scorecard (forecast_scorecard.apply_points / apply_summary). The card is the last learn step's
+    (state/forecast_scorecard.json), built here once when there is none. Never fails the run."""
+    from . import forecast_scorecard as fsc
+    mode = fsc.mode_of(ctx.settings.get("forecast.scorecard_fallback", True))
+    ctx.health["forecast_edge"] = {"mode": mode}
+    if mode == "off" or ctx.fc_points is None or ctx.fc_points.empty:
+        return
+    try:
+        t0 = time.perf_counter()
+        card = store.read_json(fsc.STATE, None)
+        if not isinstance(card, dict) or card.get("model") != model:
+            card = edge_card(store, ctx.settings, ctx.now, ctx.universe, ctx.meta or {}, model=model)
+        meta = ctx.meta or {}
+        tags_of = (lambda i: ctx.universe.tags_for(i, meta))
+        base = edge_base(ctx.hourly, ctx.now, ctx.fc_summary)
+        pts = fsc.apply_points(ctx.fc_points, card, base, tags_of, ctx.now, mode=mode)
+        if pts is not ctx.fc_points and pts is not None and "edge" in pts:
+            ctx.fc_points_raw = ctx.fc_points
+            ctx.fc_points = pts
+            ctx.fc_summary = fsc.apply_summary(ctx.fc_summary, pts)
+            ctx.fc_edge = {"card": card, "base": base, "tags_of": tags_of, "mode": mode}
+            e = pts["edge"].value_counts().to_dict()
+            ctx.health["forecast_edge"].update({"fallback_points": int(e.get("none", 0)),
+                                                "moves_off_points": int(e.get("moves", 0)),
+                                                "points": int(len(pts))})
+        ctx.health["forecast_edge"]["seconds"] = round(time.perf_counter() - t0, 3)
+    except Exception as exc:  # noqa: BLE001
+        ctx.health["forecast_edge"]["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def learn_shopping(ctx: Context) -> None:
@@ -779,7 +897,9 @@ def learn(ctx: Context) -> None:
     shadow model's), archive the intraday curve and the resets. One function so the fuzz harness runs the same step."""
     s, store = ctx.settings, ctx.store
     with ctx.step("learn"):
-        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+        # the points as the engine made them: a fallen-back point is still scored as the forecast's own
+        raw = ctx.fc_points_raw if ctx.fc_points_raw is not None else ctx.fc_points
+        log_forecasts(store, raw, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
                       market_day=s.market_day, model=(ctx.fc_call or {}).get("model"))
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
@@ -797,6 +917,7 @@ def learn(ctx: Context) -> None:
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"scorecard by tag: {type(exc).__name__}")
         learn_shadow(ctx, store, recent)
+        learn_edge(ctx, store)
         try:        # a derived extra: never fails the run
             wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
             if wrote:
@@ -810,6 +931,28 @@ def learn(ctx: Context) -> None:
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
         learn_shopping(ctx)
+
+
+def learn_edge(ctx: Context, store) -> None:
+    """The forecast scorecard, kept fresh every run from the scored logs: the live engine's (state/
+    forecast_scorecard.json, which the next run's fallback reads) and the shadow's, both on the Research page
+    (forecast_card["edge"], ["edge_shadow"]). A derived extra: never fails the run."""
+    from . import forecast_scorecard as fsc
+    try:
+        t0 = time.perf_counter()
+        model = str((ctx.fc_call or {}).get("model") or ctx.settings.get("forecast.model", "legacy"))
+        card = edge_card(store, ctx.settings, ctx.now, ctx.universe, ctx.meta or {}, model=model)
+        store.write_json(fsc.STATE, card)
+        ctx.forecast_card["edge"] = dict(card, line=fsc.edge_line(card),
+                                         mode=fsc.mode_of(ctx.settings.get("forecast.scorecard_fallback", True)))
+        sh = getattr(ctx, "fc_shadow_model", None)
+        if sh and sh != model:
+            sc = edge_card(store, ctx.settings, ctx.now, ctx.universe, ctx.meta or {}, model=sh, ns=f"_{sh}")
+            ctx.forecast_card["edge_shadow"] = dict(sc, line=fsc.edge_line(sc))
+        ctx.health.setdefault("forecast_edge", {})["scorecard"] = {"rows": int(card.get("rows", 0)),
+                                                                   "seconds": round(time.perf_counter() - t0, 3)}
+    except Exception as exc:  # noqa: BLE001
+        ctx.health.setdefault("warnings", []).append(f"forecast scorecard: {type(exc).__name__}")
 
 
 def setup_checklist(ctx: Context) -> list[dict]:
@@ -846,6 +989,15 @@ def nixxle_step(store) -> dict:
 def degraded(ctx: Context) -> list[str]:
     """Steps that failed this run: their part of the plan is missing, so every surface says so instead of 'go fish'."""
     return sorted(k for k, v in (ctx.health.get("steps") or {}).items() if not v.get("ok"))
+
+
+def coach_build(ctx: Context) -> dict:
+    """The coach build for his local day, made once a run and shared by the Discord coach and the Coach tab."""
+    if ctx.coach is None:
+        local = ctx.now.astimezone(ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix")))
+        ctx.coach = coach_discord.build(ctx.store, ctx.settings, ctx.paths, local.date(), inv=ctx.inv or None,
+                                        now=ctx.now)
+    return ctx.coach
 
 
 def build_site(ctx: Context) -> None:
@@ -888,6 +1040,14 @@ def build_site(ctx: Context) -> None:
         site.write_json(d / "crafting.json", {"generated": ctx.now, "margins": craft,
                                                "cooldowns": crafting.cooldown_table(ctx.craft).to_dict("records") if not ctx.craft.empty else []})
         site.write_json(d / "lab.json", ctx.lab or {"status": "waiting"})
+        # the Coach tab (coach_site.py): the same build as `wowgold coach` and the Discord coach, made once a run
+        try:        # a derived extra: never fails the site
+            from . import coach_site
+            site.write_json(d / "coach.json", coach_site.payload(coach_build(ctx), ctx.store, ctx.meta, ctx.settings,
+                                                                  generated=ctx.now))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("coach page: %s", type(exc).__name__)
+            ctx.health.setdefault("warnings", []).append(f"coach page: {type(exc).__name__}")
         site.write_json(d / "reagents.json", getattr(ctx, "reagents", None) or {"watch": [], "your_mats": [], "study": {"verdict": "no data"}})
         site.write_json(d / "calendar.json", {"events": [e.to_dict() for e in ctx.calendar.occurrences(ctx.now - timedelta(days=30), ctx.now + timedelta(days=240))],
                                                "priors": ctx.priors.raw})
@@ -1027,7 +1187,8 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
                 n += 1
         # the coach (owner, Dec 14: "as active as it can be useful"): its daily card, and hourly callouts on a change
         try:
-            n += coach_discord.send(disc, ctx.store, ctx.settings, ctx.paths, ctx.now, site_url, inv=ctx.inv or None)
+            n += coach_discord.send(disc, ctx.store, ctx.settings, ctx.paths, ctx.now, site_url, inv=ctx.inv or None,
+                                    r=coach_build(ctx))
         except Exception as exc:   # the coach never stops the alerts or the run
             log.warning("coach discord: %s", type(exc).__name__)
             ctx.health.setdefault("warnings", []).append(f"coach discord: {type(exc).__name__}")
@@ -1122,11 +1283,83 @@ def archive_intraday(store, hourly: pd.DataFrame | None, now: datetime, house: i
 def load_bets(ctx) -> list[dict]:
     """The owner's purchase-linked bets, each with its real cost and the card he placed for it (the terms at the
     click: from the decision itself, or ledger/placed_terms.yaml for the first two), and what is still held."""
-    store = ctx.store
-    bets = ledger.load_autobets(store, ctx.events, store.read_jsonl("ledger/wager_decisions.jsonl"),
-                                ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml"),
-                                ledger.load_exits(ctx.paths.ledger / "exits.yaml"))
+    store, s = ctx.store, ctx.settings
+    # capital.link (arena audit P1): "window", any purchase a card named in the 72 hours before it, or "placed_only",
+    # only a card he placed; capital.play_money.show_limit (P3): each purchase carries its card's limit
+    per_bet = int(float(s.get("capital.play_money.max_per_bet_gold", 1.0)) * 10_000)
+    limits = ledger.card_limits(store) if s.get("capital.play_money.show_limit", False) is True else None
+    decisions = store.read_jsonl("ledger/wager_decisions.jsonl")
+    terms = ledger.load_placed_terms(ctx.paths.ledger / "placed_terms.yaml")
+    exits = ledger.load_exits(ctx.paths.ledger / "exits.yaml")
+    link = ledger.link_mode(s)
+    bets = ledger.load_autobets(store, ctx.events, decisions, terms, exits,
+                                link=link, max_per_bet=per_bet, limits=limits)
+    # placed_only (red team Dec 14c, F21): the buys the 72-hour window would have made wagers, kept to list the ones
+    # he bought on a card's tip without Place (the War Chest's line; nothing counts them otherwise)
+    ctx.window_bets = (ledger.load_autobets(store, ctx.events, decisions, terms, exits, link="window")
+                       if link == "placed_only" else None)
     return ledger.open_auto_bets(bets, ctx.inv)
+
+
+def trading_record(ctx) -> dict:
+    """ledger.trading_record over every buy a card named in the 72 hours before it (the window link), each with its
+    card's limit; under capital.link: placed_only the buys a placed card matches are told from the others."""
+    limits = ledger.card_limits(ctx.store)
+    if ctx.window_bets is not None:
+        bets = ledger.open_auto_bets(ctx.window_bets, ctx.inv)
+        placed = {b.get("event_key") for b in ctx.auto_bets or [] if b.get("event_key")}
+    else:
+        bets, placed = [dict(b) for b in ctx.auto_bets or []], None
+    for b in bets:
+        lim = b.get("card_limit") or b.get("card_entry") or limits.get(str(b.get("suggestion")))
+        if lim:
+            b["card_limit"] = int(lim)
+    return ledger.trading_record(bets, placed, ctx.events, ctx.inv, ctx.view,
+                                 float(ctx.settings.get("game.fees.faction_cut", 0.05)), ctx.now)
+
+
+def unplaced_line(ctx) -> dict | None:
+    """The War Chest's "bought on a card's tip without Place" (ledger.unplaced_tips) under capital.link: placed_only;
+    None in the window mode, where those buys are wagers already."""
+    if ctx.window_bets is None:
+        return None
+    s = ctx.settings
+    pm = s.get("capital.play_money", {}) or {}
+    u = ledger.unplaced_tips(ctx.window_bets, ctx.auto_bets, ctx.now, 7,
+                             int(float(pm.get("max_per_bet_gold", 1.0)) * 10_000),
+                             int(float(pm.get("budget_gold", 0) or 0) * 10_000) or None,
+                             {int(c["item"]) for c in ctx.wagers or [] if c.get("item")})
+    if u:
+        u["tz"] = str(s.get("time.timezone", "America/Phoenix"))
+    return u
+
+
+def craft_costs(ctx, items) -> dict[int, int]:
+    """{item: what one costs to make at today's reagent prices} for the craft-cost stake guard
+    (capital.play_money.guards.max_entry_over_craft): the cheapest recipe whose every reagent the market prices."""
+    if not ctx.recipes or ctx.book is None:
+        return {}
+    by_product = crafting.index_recipes(ctx.recipes)
+    out = {}
+    for i in {int(x) for x in items if x}:
+        if i in by_product:
+            made = crafting.make_cost(i, ctx.book, by_product)
+            if made and made.get("cost"):
+                out[i] = int(made["cost"])
+    return out
+
+
+def scoreboard_since(s) -> str | None:
+    """The day the weekly wager scoreboard counts from (capital.play_money.scoreboard): its `since` when given, else
+    the day play money reopened (the goal it waited for, `paused_until`, its `done_on`)."""
+    v = s.get("capital.play_money.scoreboard", False)
+    if isinstance(v, dict) and v.get("since"):
+        return str(v["since"])[:10]
+    if v is not True and not isinstance(v, dict):
+        return None
+    until = s.get("capital.play_money.paused_until")
+    goal = next((g for g in s.get("capital.reserve_goals", []) or [] if g.get("id") == until), None) if until else None
+    return str(goal.get("done_on"))[:10] if goal and goal.get("done_on") else None
 
 
 def card_estimates(cards: list[dict] | None) -> list[dict]:

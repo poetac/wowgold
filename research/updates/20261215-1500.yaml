@@ -1,0 +1,124 @@
+created: '2026-12-15T15:00:32.897661+00:00'
+trigger: session
+data_as_of: '2026-12-15T14:29:00+00:00'
+# The run's four data findings are left out: the research workflow's 20261215-1457.yaml, written two minutes
+# earlier from the same data, carries the same four. This update holds the session's three findings.
+findings:
+  - title: 'The Dec 8 shock was a silent merchant price cut: the six camp-workstation reagents now sell to a merchant for
+      50s, not 2g 50s'
+    summary: "The \"Dec 8 03:00 shock\" (calendar shock-20261208-03, no post) has a cause. Bottled Screams, Lich's Index Finger,
+      Essence of Anarchy, Undeath Engine, Golem Heart and Maker's Spark (one each per camp workstation: Loom, Alchemy Laboratory,
+      Anarchist's Workbench, Sewing Machine, Master Forge, Arcane Forge) had their merchant sell price cut from 2g 50s to
+      50s (and their buy price from 10g to 2g). The owner's own game client read 50s at 22:31 UTC on Dec 7; Forever's client
+      tables carry it from build 71346 (built Dec 9); no hotfix post names it. On house 114 the auction price slid from about
+      5.4x the new merchant price to 1.1x in 18 hours, starting about 21:00 UTC Dec 7 (not a step: the old 2g 50s floor went
+      away and sellers undercut down to the new one), and it has stayed there for a week, 76-80% below Dec 7, with listings
+      up 65-145%. The workstations followed at 40-54% below. Accepting moves the event's start to Dec 7 21:00 UTC and writes
+      the cause into its name and notes, so the event study and the shock list read it as a merchant price change, not unexplained
+      demand.\n"
+    evidence:
+      client_tables: 'static/vendor_changes.jsonl on the data branch: build 1.60.1.71346 (created 2026-12-09 00:58 UTC), sell
+        25000 -> 5000 and buy 100000 -> 20000 for items 273125, 273127-273131'
+      owner_client: 'static/vendor_sell_client.json: sell 5000 seen 2026-12-07T22:31:57Z (his game client)'
+      study: 'research/history/scripts/dec8_events.py: workstation reagents -78% vs control [-79%, -72%] Dec 8 18:00-Dec 9
+        18:00, -78% [-79%, -75%] Dec 12-15; path -14% by Dec 7 18:00-24:00, -64% by Dec 8 06:00, x1.1 the merchant price from
+        Dec 9; workstations -40% then -52%'
+      posts_checked: Warcraft Tavern's Dec 7 and Dec 8 hotfix summaries 
+        (https://www.warcrafttavern.com/forever/news/dm-tribute-chest-cant-be-sold-wow-forever-hotfixes-for-december-7/,
+        https://www.warcrafttavern.com/forever/news/craftsmans-writs-pet-adjustments-wow-forever-hotfixes-for-december-8/)
+        name no workstation, reagent or merchant price
+    confidence: 0.85
+    impact: low
+    patch:
+      - op: calendar_set
+        id: shock-20261208-03
+        field: start
+        value: '2026-12-07T21:00:00Z'
+      - op: calendar_set
+        id: shock-20261208-03
+        field: name
+        value: 'Silent merchant price cut: the six camp-workstation reagents sell for 50s (was 2g 50s); the workstations followed'
+      - op: calendar_set
+        id: shock-20261208-03
+        field: notes
+        value: "Cause found Dec 15: merchant sell 2g 50s -> 50s, buy 10g -> 2g for Bottled Screams, Lich's Index Finger, Essence
+          of Anarchy, Undeath Engine, Golem Heart, Maker's Spark (his client Dec 7 22:31 UTC; client build 71346). No post.
+          House 114: an 18-hour slide from 5.4x to 1.1x the new merchant price from about 21:00 UTC Dec 7, held for a week;
+          workstations -40 to -54% (research/history/scripts/dec8_events.py)."
+    type: external
+    status: pending
+    id: R20261215-1500-01
+  - title: 'Camp-workstation reagents: their notes say 2g 50s at a merchant; it is 50s since Dec 7'
+    summary: "The universe lines of the six workstation reagents (group camp_parts) still say they sell to a merchant for
+      2g 50s with the auction house just above. Since Dec 7 it is 50s and the auction house sits at 1.1-1.4x that (55-70s).
+      The notes are what the coach and the dashboard show beside these goods, so a stale note would tell him a 60s listing
+      is a bargain against a 2g 50s floor. Accepting rewrites the six lines with the same tag; no prior changes. (Each line
+      is removed and added back, so they move to the end of their group.)\n"
+    evidence:
+      client_tables: 'static/vendor_changes.jsonl, build 71346: sell 25000 -> 5000 for items 273125, 273127-273131'
+      house_114: 'lowest listing, median of the six, Dec 9-15: x1.0 to x1.4 the merchant price (dec8_events.py path)'
+    confidence: 0.9
+    impact: low
+    patch:
+      - op: universe_remove
+        name: Bottled Screams
+      - op: universe_add
+        group: camp_parts
+        line: Bottled Screams | endgame_crafting | one per Loom; sells to a merchant for 50s since Dec 7 (was 2g 50s), 
+          and the auction house sits just above that
+      - op: universe_remove
+        name: Undeath Engine
+      - op: universe_add
+        group: camp_parts
+        line: Undeath Engine | endgame_crafting | one per Sewing Machine; sells to a merchant for 50s since Dec 7 (was 
+          2g 50s), and the auction house sits just above that
+      - op: universe_remove
+        name: Golem Heart
+      - op: universe_add
+        group: camp_parts
+        line: Golem Heart | endgame_crafting | one per Master Forge; sells to a merchant for 50s since Dec 7 (was 2g 
+          50s), and the auction house sits just above that
+      - op: universe_remove
+        name: Maker's Spark
+      - op: universe_add
+        group: camp_parts
+        line: Maker's Spark | endgame_crafting | one per Arcane Forge; sells to a merchant for 50s since Dec 7 (was 2g 
+          50s), and the auction house sits just above that
+      - op: universe_remove
+        name: Essence of Anarchy
+      - op: universe_add
+        group: camp_parts
+        line: Essence of Anarchy | endgame_crafting | one per Anarchist's Workbench; sells to a merchant for 50s since 
+          Dec 7 (was 2g 50s), and the auction house sits just above that
+      - op: universe_remove
+        name: Lich's Index Finger
+      - op: universe_add
+        group: camp_parts
+        line: Lich's Index Finger | endgame_crafting | one per Alchemy Laboratory; sells to a merchant for 50s since Dec
+          7 (was 2g 50s), and the auction house sits just above that
+    type: external
+    status: pending
+    id: R20261215-1500-02
+  - title: 'For review: the Dec 8 recipe cost cut moved no reagent price within a day; only the dyes fell over the week'
+    summary: "Blizzard's Dec 8 hotfix cut the reagents of 191 reputation recipes by about 25% (calendar rep-recipes-cheaper-2026-12-08,
+      a market_rule with no event response). On house 114 the nine reagents the client tables show cut most moved -1% against
+      commodities with no raid tag in the first day after it (90% interval -9% to +10%; Mooncloth -10%, Golden Pearl -9%,
+      Thorium Bar -9%, Magenta Dye +58%). A week on (Dec 12-15) the group still tracks the control (+1%, -14% to +4%), but
+      the two dyes, whose demand is mostly these recipes, fell: Magenta Dye -54%, Cerulean Dye -26%. Reading: a recipe cost
+      cut reaches a reagent's price only where those recipes are most of its demand, and then over days, not hours. No prior
+      changes: the market_rule type stays without an event response; this is recorded in research/history/analogs.yaml for
+      the next recipe change.\n"
+    evidence:
+      study: 'research/history/scripts/dec8_events.py: before = Dec 7 10:00-Dec 8 10:00 UTC; after = Dec 8 18:00-Dec 9 18:00
+        (ends before the Dec 9 hotfix and raid unlock) and Dec 12 10:00-Dec 15 10:00; lowest listing, n=9 vs 446 control'
+      calendar: config/calendar.yaml rep-recipes-cheaper-2026-12-08 (Blizzard 
+        https://worldofwarcraft.blizzard.com/news/24315281)
+    confidence: 0.5
+    impact: review
+    patch:
+      - op: note
+        text: 'Recipe cost cut of Dec 8: no reagent price response within a day (-1% vs control); dyes fell over the week
+          (Magenta -54%, Cerulean -26%). No prior for market_rule. analogs.yaml rep_recipes_cut_2026_12_08.'
+    type: external
+    status: pending
+    id: R20261215-1500-03

@@ -135,6 +135,27 @@ def item_ids(lists: list[dict], meta: dict[int, dict] | None) -> set[int]:
     return {i for lst in lists or [] for ln in lst.get("lines") or [] for i in by.get(norm(ln["name"]), [])}
 
 
+def keeps(lists: list[dict], meta: dict[int, dict] | None, today: date, settings=None, grace_days: int = 30) -> dict[int, dict]:
+    """The goods an open list still buys, so the plan keeps what he holds of them instead of selling it: {item: {qty,
+    list}}. Owner, Dec 15 ("push for tailoring faster"): the plan told him to sell 43 Silk to a merchant at 1s 50c and
+    post 17 Mageweave the day the Tailoring list buys them at 1s 95c and 5s. A list counts once no goal blocks it
+    (waits_for) and until `grace_days` after its date; `qty` is the line's (None for a named line: keep it all)."""
+    by = _ids_by_name(meta)
+    out: dict[int, dict] = {}
+    for lst in lists or []:
+        if waits_for(lst, settings) is not None or lst["need_by"] + timedelta(days=grace_days) < today:
+            continue
+        for ln in lst.get("lines") or []:
+            for i in by.get(norm(ln["name"]), []):
+                cur = out.get(i)
+                qty = ln.get("qty")
+                if cur is None:
+                    out[i] = {"qty": qty, "list": lst["name"]}
+                elif cur["qty"] is not None:
+                    cur["qty"] = None if qty is None else cur["qty"] + qty
+    return out
+
+
 def unresolved(lists: list[dict], meta: dict[int, dict] | None) -> list[str]:
     """Names on the lists that match no item in the item table (Forever renamed some Classic goods): reported on the
     page and by `wowgold config check`, never fatal."""
@@ -237,6 +258,19 @@ def paths_from(points: pd.DataFrame | None) -> dict[int, list[tuple[int, int, in
     return out
 
 
+def no_edge_from(points: pd.DataFrame | None) -> set[tuple[int, int]]:
+    """{(item, days ahead)} of the "+Nd" points the forecast scorecard took the call away from (forecast_scorecard:
+    `edge` "none", shown at the baseline, or "moves", whose move is not trusted): no "wait" rests on them."""
+    out: set[tuple[int, int]] = set()
+    if points is None or points.empty or "edge" not in points:
+        return out
+    for item, label, e in zip(points["item"], points["label"], points["edge"]):
+        m = _AHEAD.match(str(label))
+        if m and e in ("none", "moves"):
+            out.add((int(item), int(m.group(1))))
+    return out
+
+
 def horizon(lists: list[dict], today: date) -> int:
     """How many days ahead the day-by-day forecast is needed: to the last buy day of the furthest line, at most
     MAX_DAYS; 0 when no line has a day ahead of it."""
@@ -301,10 +335,18 @@ def build(lists: list[dict], view: pd.DataFrame | None, points: pd.DataFrame | N
     day0 = date.fromisoformat(today)
     by_name = _ids_by_name(meta)
     paths = paths_from(points)
+    flat = no_edge_from(points)
+    if flat:        # the days the forecast has no edge on leave the path: a "wait" never points at one
+        paths = {i: [p for p in rows if (i, p[0]) not in flat] for i, rows in paths.items()}
+        no_edge = {i for i, _ in flat if not paths.get(i)}
+        paths = {i: rows for i, rows in paths.items() if rows}
+    else:
+        no_edge = set()
     held = {int(k): int(v) for k, v in (held or {}).items()}
     # goods no one can sell: bind on pickup, quest items (the item data's binding, ledger.NEVER_SOLD)
     bound = {int(i) for i, m in (meta or {}).items() if (m or {}).get("binding") in NEVER_SOLD}
-    out = [_build_list(lst, view, paths, day0, waits_for(lst, settings), by_name, held, bound) for lst in lists or []]
+    out = [_build_list(lst, view, paths, day0, waits_for(lst, settings), by_name, held, bound, no_edge)
+           for lst in lists or []]
     return {"day": today, "lists": out, "unresolved": unresolved(lists, meta)}
 
 
@@ -325,7 +367,7 @@ def _point(row, day0: date) -> dict:
 
 
 def _build_line(ln: dict, lst: dict, view, paths, day0: date, by_name, held, blocked: dict | None,
-                bound: set[int] = frozenset()) -> dict:
+                bound: set[int] = frozenset(), no_edge: set[int] = frozenset()) -> dict:
     need = ln.get("need_by") or lst["need_by"]
     last = need - timedelta(days=1)                 # the last day to buy: the day before he needs it
     left = (last - day0).days
@@ -382,6 +424,13 @@ def _build_line(ln: dict, lst: dict, view, paths, day0: date, by_name, held, blo
             call, say, why = "buy", "Buy now", f"You need it by {_say(need)}: buy it today."
     elif spike:
         call, say, why = "wait", "Not today: a spike", f"{spike_words} Not today." + (f" {then}." if then else "")
+    elif best is None and item in no_edge:
+        # the forecast scorecard: on this kind of good, this far ahead, the forecast has not beaten "the price stays
+        # put", so no day is known to be cheaper than today and nothing is gained by waiting for its dip
+        out["no_edge"] = True
+        call, say = "buy", "No edge: today's price"
+        why = (f"{fmt(px['each'])}{' each' if buy > 1 else ''} today. The forecast has not beaten 'the price stays put' "
+               "on this kind of good that far ahead, so no later day is known to be cheaper: buy when it suits you.")
     elif best is None:
         call, say, why = "wait", "Wait", "No forecast for it this run: look again tomorrow."
     elif px["each"] <= best[1]:
@@ -418,10 +467,10 @@ def _weeks(path: list[list[int]], day0: date) -> list[list]:
 
 
 def _build_list(lst: dict, view, paths, day0: date, blocked: dict | None, by_name, held,
-                bound: set[int] = frozenset()) -> dict:
+                bound: set[int] = frozenset(), no_edge: set[int] = frozenset()) -> dict:
     need, last = lst["need_by"], lst["need_by"] - timedelta(days=1)
     left = (last - day0).days
-    lines = [_build_line(ln, lst, view, paths, day0, by_name, held, blocked, bound) for ln in lst["lines"]]
+    lines = [_build_line(ln, lst, view, paths, day0, by_name, held, blocked, bound, no_edge) for ln in lst["lines"]]
     out = {"id": lst["id"], "name": lst["name"], "note": lst["note"], "need_by": _iso(need), "last_day": _iso(last),
            "days_left": left, "blocked": blocked, "lines": lines}
     live = [ln for ln in lines if ln["call"] != "past"]
