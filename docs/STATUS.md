@@ -55,6 +55,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       hasn't given stays a quiet line marked unconfirmed.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
+- [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
+      ping URL as the repository secret `HEALTHCHECK_URL` (docs/ALWAYS-ON.md, Dec 15). It emails when no fresh
+      prices have come for about 2 hours, even if GitHub itself stops starting runs; nothing else can say that.
 - [ ] **A heartbeat that runs while the Mac sleeps**, before the raids open Dec 9 (the raid study scores Dec 9-16):
       the cron-job.org job of docs/ALWAYS-ON.md (a token with only Actions: read and write), or the PC heartbeat.
 - [ ] **GitHub settings** no session can change: Settings > General > "Automatically delete head branches"; the
@@ -130,6 +133,17 @@ hour once the addon update syncs.
 - Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
   Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
   raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
+
+### Dec 15: the price gaps of Dec 7-9, alerts at the first miss, the Auctionator import mended
+- **Why the coach saw 12 of 17 days full**: Dec 7-9 (and Dec 1, Dec 13) lost hours while the Mac slept, before the
+  night watch existed (Dec 14). Since the watch around the clock, 39 of 39 hours kept (Dec 14 00:30 to Dec 15 14:29
+  UTC). The lost hours can't be backfilled: Blizzard serves only the current snapshot, and his Auctionator scans keep a
+  day's low and high, which those days' daily rows already have (docs/ALWAYS-ON.md, Dec 15).
+- **Auctionator's import had read nothing since Nov 28** (its new chunked format); fixed, and a file that yields no
+  prices is now a warning. The next upload writes Nov 28 to Dec 14 into `backfill/auctionator/`.
+- **Alerts**: "Collection has stopped" at 2 hours (was 4), and a closed hole of one hour or more is said once
+  ("1 hour of prices missed"). The dead-man's switch pings only on fresh prices; it waits on the owner's
+  healthchecks.io check (above). A watch whose loop fails still hands over.
 
 ### Dec 15, daily study: market day Dec 14 full; X7's fourth week lost
 Market day Dec 14 had all 24 hours, so the study read twelve days. The other houses' price still ranks the moves on

@@ -86,6 +86,42 @@ ticks, recovered nothing more on this record: the misses that remained all fell 
 fails. The outside tick below is still the only trigger that does not live on GitHub; with the watch around the
 clock it is a second line, not the first.
 
+## Dec 15, 2026: the gaps of Dec 7-9, the first-miss alert, the alarm outside GitHub
+**Why Dec 7-9 lost hours** (the monthly coach's "12 of 17 days full"): the Mac slept and nothing else started
+collect: the night watch did not exist until Dec 14 (above). Nothing failed. Since the watch around the clock
+(merged Dec 14, 23:07 UTC) every hour of house 114 was kept: Dec 14 00:30 to Dec 15 14:29 UTC, 39 of 39, with the
+watch's own runs taking the Mac's nights (Actions API: relays at 04:41 and 10:13 UTC Dec 15, every run a success).
+
+**Can the lost hours be backfilled? No.** Blizzard's API serves only the current snapshot. The only other source of
+those days is the owner's own Auctionator scans, which keep one low/high/quantity per item per day, not hours or
+sales; and house 114's daily rows already exist for every one of those days (7,420 to 7,472 items on Dec 7-9, built
+from the hours that were kept). What the lost hours carried (intraday prices, the sales count across a hole over 6
+hours) is gone.
+
+**Found on the way: the Auctionator import had read nothing since Nov 28.** Auctionator now stores a realm as
+chunks (`{serialized = true, "<cbor>", ...}`); the reader took that for an old plain table, so 17 days of uploads
+imported no prices and said nothing (`backfill/auctionator/` stopped at Nov 27). Fixed (`auctionator.price_db`), and
+an upload whose database yields no daily prices is now a health warning. Today's upload holds Nov 6 to Dec 14 (full
+scans on 12 of the 17 days); its next import writes them before Auctionator prunes them at 21 days.
+
+**The first miss is said at once** (`wowgold health`, every Nixxle run):
+- "Collection has stopped" at 2 hours without a new snapshot (was 4): one hourly snapshot has been missed.
+- A hole between two snapshots of 1.75 hours or more that closed before any such alert ("1 hour of prices missed")
+  is said once, the hours named. Blizzard's own minute moved once (1.5 h, Dec 9, of 360 gaps since Nov 28), so a
+  shorter gap is not a miss. "Collection is back" now says how many hours were lost.
+
+**The alarm that doesn't live on GitHub.** Nixxle runs on GitHub, started by the same watch and Mac that start
+collect: if GitHub stops starting runs, nothing says so. The collect workflow has had a dead-man's switch since
+Nov 28 (the `HEALTHCHECK_URL` secret, docs/RUNBOOK.md), never set up. It now pings only while house 114's newest
+snapshot is under 75 minutes old, so its silence means "no fresh prices", whatever the cause. To turn it on (owner,
+about 5 minutes): healthchecks.io > sign up (free) > Add Check, name `wowgold prices`, Period 1 hour, Grace 1 hour >
+copy its ping URL > GitHub: Settings > Secrets and variables > Actions > New repository secret `HEALTHCHECK_URL` =
+that URL. Integrations: email is on by default; Discord can be added there. It then emails within about 2 hours of
+the last fresh snapshot.
+
+**Also:** a watch whose loop step fails now still hands over (`!cancelled()`); only cancelling it by hand, or
+`WATCH_RELAY=off`, ends the chain.
+
 ## How it works
 1. The scheduler calls GitHub's API: "start the workflow `tick.yml` on main" (a `workflow_dispatch`).
 2. `tick` (`.github/workflows/tick.yml`, about 15 seconds) writes nothing and holds no lock. It reads the newest

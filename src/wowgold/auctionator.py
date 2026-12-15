@@ -116,8 +116,24 @@ def price_db(sections: dict, realm_key: str = DEFAULT_REALM_KEY) -> dict:
     raw = dbs.get(realm_key) if isinstance(dbs, dict) else None
     if raw is None:
         return {}
+    if isinstance(raw, dict) and raw.get("serialized") is True:
+        # Auctionator since late Nov 2026 splits a realm's CBOR into chunks of ~10,000 items:
+        # {"serialized" = true, "<cbor>", "<cbor>", ...} (the strings are the table's array part, keys 1..n). This
+        # was read as a plain table of six strings, so every upload from Nov 28 to Dec 15 imported no prices at all
+        # and said nothing (backfill/ stopped at Nov 27).
+        out: dict = {}
+        for k in sorted(k for k in raw if isinstance(k, int)):
+            obj = _decode_chunk(raw[k], realm_key)
+            if isinstance(obj, dict):
+                out.update(obj)
+        return out
     if isinstance(raw, dict):  # older Auctionator versions store plain tables
         return raw
+    obj = _decode_chunk(raw, realm_key)
+    return obj if isinstance(obj, dict) else {}
+
+
+def _decode_chunk(raw, realm_key: str):
     if not isinstance(raw, str):
         raise ValueError(f"Auctionator's price database for {realm_key!r} is a {type(raw).__name__}, not CBOR text")
     try:
@@ -125,7 +141,7 @@ def price_db(sections: dict, realm_key: str = DEFAULT_REALM_KEY) -> dict:
     except (IndexError, struct.error, RecursionError, UnicodeError) as exc:
         # bytes cut short (a file uploaded while the game wrote it): one error the caller can name, not an IndexError
         raise ValueError(f"Auctionator's price database for {realm_key!r} is cut short or garbled ({type(exc).__name__})") from exc
-    return obj if isinstance(obj, dict) else {}
+    return obj
 
 
 def realm_keys(sections: dict) -> list[str]:
@@ -300,6 +316,11 @@ def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_K
     store.write_json("state/auctionator.json", st)
     out = {"realms": realms, "items": int(rows["item"].nunique()) if not rows.empty else 0,
            "days": int(rows["day"].nunique()) if not rows.empty else 0, "files_written": written, "new_posts": n_posts}
+    if realm_key in realms and rows.empty and db:
+        # a database this file has but no day of prices read from it: a format this reader doesn't know (the chunked
+        # one went unnoticed for 17 days)
+        out["warning"] = (f"{len(db)} entries for {realm_key!r} but no daily prices read from them: Auctionator's "
+                          "format may have changed (auctionator.price_db)")
     if realms and realm_key not in realms:
         # Auctionator names its realm from the game; a new name (Forever's realm reads "" at times, and a ruleset
         # rename would do the same) means this file holds no prices for us: say so instead of importing nothing
