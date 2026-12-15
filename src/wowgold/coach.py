@@ -412,6 +412,17 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl],
                                              datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12),
                                              lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
+    # dungeons against questing (sessions.py): Dungeon Journal's runs beside his XP samples, the last two weeks
+    try:
+        from . import sessions as sessions_mod
+        r["sessions"] = sessions_mod.build(
+            ledger_mod.load_income(store, "runs"), ledger_mod.load_income(store, "progress"),
+            ledger_mod.load_income(store, "quests"), ledger_mod.load_income(store, "money"),
+            ledger_mod.load_income(store, "loot"), store.load_items_meta(), char, name,
+            [[d.isoformat(), v] for d, v in lvl], datetime.combine(as_of, datetime.min.time(), timezone.utc)
+            + timedelta(days=1))
+    except Exception:  # noqa: BLE001  a damaged log only loses this section, never the page
+        r["sessions"] = None
     r["chars"] = professions(inv)
     r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
     # the day the game last saved his character (logout or /reload), not the day it was uploaded: the upload of an
@@ -815,6 +826,12 @@ def render(r: dict) -> str:
     for ln in rates.lines(r.get("rates"), r.get("rates_fc")):
         a(ln)
     if r.get("rates"):
+        a("")
+    if r.get("sessions"):
+        from . import sessions as sessions_mod
+        a("## Dungeons vs questing")
+        for ln in sessions_mod.lines(r["sessions"]):
+            a(ln)
         a("")
     if r.get("character") is not None:
         a("## Character")

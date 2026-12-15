@@ -1335,6 +1335,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
   the search is his click and the buying is Auctionator's window.
 
+## 2026-12-15: dungeons against questing from his own addons (owner: "see if you can access its data"; "remember ive played a lot of afk hours")
+- Dungeon runs are read from Dungeon Journal and questing history from RestedXP rather than tracked anew: both already
+  hold weeks of his play. Goblin Ledger copies their numbers only; party members, loot winners, the journal's export
+  key and RestedXP's comms data are never copied (the repository is public).
+- RestedXP's /played includes AFK time (owner, Dec 14), so its questing pace is shown as a range: a floor (every
+  minute counted) and a focused figure (the best quarter of the recent questing-only levels). Dungeon runs are taken as
+  timed (nearly always full effort). Levels with a dungeon run inside them are left out of the questing side.
+- Gold an hour is coin plus merchant value on both sides, so they compare; disenchant or auction value is extra on both.
+
 ## 2026-12-14: the level meter uses his own /played rate, not the guide's (coordinator's pick; owner decides at merge)
 - **Why**: RestedXP's per-level /played shows 22.5k XP an hour at levels 42-46 (24.8 hours for 559,800 XP), not the
   guide's 40k, per logged-in hour (AFK with the baby included, owner Dec 14; his full-effort dungeon runs made

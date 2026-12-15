@@ -46,9 +46,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       copy is older. An older installed copy lacks the income and XP log (#16) and the soulbound counts (#27), which
       measure his leveling pace and gold an hour, the in-game leveling meter and gold scoreboard (Dec 13), and the
       market pricing after login (Dec 7).
-- [ ] **Try the waiting addon PRs in game** (Dec 15 rule: no new addon buttons or in-game features merge untested):
-      PR 114 (disenchant / auction / vendor line on gear tooltips, `/gl loot`, 0.8.0) and PR 118 (Dungeon Journal
-      and RestedXP copied live, 0.9.0). Each lists what is untested in the real client.
+- [ ] **Try Goblin Ledger 0.9.0 in game** (merged before the test on the owner's word, Dec 15): the disenchant /
+      auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
+      (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
@@ -96,6 +96,16 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 15: dungeons against questing, from Dungeon Journal and RestedXP (Goblin Ledger 0.9.0)
+He asked whether his dungeon runs pay better than questing. Two addons he already runs keep the answer: Dungeon
+Journal (24 timed runs on the main: start, end, kill XP, coin, merchant value of loot) and RestedXP Guides (/played
+and XP by zone for every level 11-47). Goblin Ledger 0.9.0 copies their numbers only (no party, roll or other player
+names) and takes an XP sample at every loading screen; `sessions.py` puts dungeons and questing side by side on the
+coach page ("Dungeons vs questing") and the Discord card. First reading, before any dungeon quest turn-in is counted:
+the last four runs (levels 38-41) 22k kill XP and 3g 53s an hour; questing at 42-46 from RestedXP 22k an hour with
+every AFK minute in /played counted, 31k in his most focused levels. His own live questing samples replace the
+RestedXP range once they hold an hour.
 
 ### Dec 15: disenchant, auction or vendor on gear (Goblin Ledger 0.8.0)
 Enchanting is 150 on the priest (last sync). Gear tooltips now say which pays most and what each is worth,

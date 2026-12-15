@@ -670,6 +670,65 @@ def test_gold_changes_are_logged_with_a_reason_and_coin_joins_its_loot(wow):
     assert [(r["q"], r["title"], r["xp"], r["money"], r["lvl"]) for r in q] == [(1, "Lost in Battle", 2450, 1500, 38)]
 
 
+def test_dungeon_journal_runs_are_copied_without_other_players(wow):
+    """Dungeon Journal's run log (another addon's per-character SavedVariables) is copied into WowGoldDB.runs: the
+    run's time, kill XP, coin and merchant value, never its party or loot rolls; its dungeon quest ids go on the
+    character. A loading screen takes an XP sample, so dungeon time and questing time split at the door."""
+    wow.execute("""
+    ForeverDungeonJournalCharacterDB = { rpgQuests = { [1109] = true, [96988] = true }, runLog = { nextID = 3, runs = {
+      { id = 1, dungeon = "Razorfen Downs", created = 1000, endedAt = 3910, completed = true, closed = true,
+        money = 11696, itemValue = 28672, otherXP = 40, deaths = 0,
+        party = { ["Someone-Realm"] = "PRIEST" }, exits = { { t = 2000, back = 2100, why = "released" } },
+        kills = { { m = "Death's Head Geomancer", t = 1010, x = 300 }, { m = "Boar", t = 1020, x = 200 },
+                  { t = 1030 }, { m = "Amnennar", t = 3900, x = 900, loot = { { w = "Someone", n = 27, id = 5 } } } } },
+      { id = 2, dungeon = "Zul'Farrak", created = 5000, lastSeen = 5600, kills = {} } } } }
+    """)
+    g = login(wow)
+    runs = _list(wow.eval("WowGoldDB.runs"))
+    assert [r["dg"] for r in runs] == ["Razorfen Downs", "Zul'Farrak"]
+    r = runs[0]
+    assert (r["c"], r["id"], r["t"], r["t1"], r["kills"], r["kxp"], r["oxp"], r["coin"], r["iv"], r["away"], r["done"]) == \
+        ("Ada", 1, 1000, 3910, 3, 1400, 40, 11696, 28672, 100, True)
+    assert set(r) <= {"c", "id", "dg", "t", "t1", "done", "open", "kills", "kxp", "oxp", "coin", "iv", "away", "deaths"}
+    assert runs[1]["open"] is True and runs[1]["t1"] == 5600
+    assert sorted(_list(wow.eval("WowGoldDB.chars['Ada-Normal'].dungeonQuests"))) == [1109, 96988]
+    # copied again at the next loading screen, replacing this character's rows (no duplicates)
+    n = len([x for x in _list(wow.eval("WowGoldDB.progress")) if x["k"] == "xp"])
+    g.FIRE("PLAYER_ENTERING_WORLD", False, False)
+    assert len(_list(wow.eval("WowGoldDB.runs"))) == 2
+    assert len([x for x in _list(wow.eval("WowGoldDB.progress")) if x["k"] == "xp"]) == n + 1
+    # without the journal nothing breaks and nothing is written
+    wow.execute("ForeverDungeonJournalCharacterDB = nil")
+    g.FIRE("PLAYER_LOGOUT")
+    assert len(_list(wow.eval("WowGoldDB.runs"))) == 2
+    assert _list(wow.eval("WowGoldDB.uiErrors")) == []
+
+
+def test_restedxp_levels_are_copied_as_numbers(wow):
+    """RestedXP's per-level record (/played at start and end, its local dates, XP by zone) becomes CHAR.levelLog;
+    its comms table is never read."""
+    wow.execute("""
+    local clock = time
+    time = function(d) if d then return os.time(d) end return clock() end   -- the game's time() takes a date table too
+    RXPCComms = { players = { ["Someone"] = { secret = true } } }
+    RXPCTrackingData = { profiles = { ["Ada Normal"] = { levels = { [44] = {
+        timestamp = { started = 593215, finished = 620822,
+                      dateStarted = { year = 2026, month = 12, monthDay = 12, hour = 9, minute = 5 },
+                      dateFinished = { year = 2026, month = 12, monthDay = 13, hour = 15, minute = 39 } },
+        mobs = { ["Feralas"] = { xp = 50996, count = 180 } },
+        quests = { ["Feralas"] = { [2980] = 3862, [7730] = 4017 }, ["Tanaris"] = { [3520] = 3862 } } },
+      [45] = { timestamp = { started = 620823 } } } } } }
+    """)
+    login(wow)
+    ll = _to_py(wow.eval("WowGoldDB.chars['Ada-Normal'].levelLog"))
+    row = ll[44]
+    assert (row["s"], row["f"], row["mob"], row["quest"]) == (593215, 620822, {"Feralas": 50996},
+                                                              {"Feralas": 7879, "Tanaris": 3862})
+    assert row["wf"] - row["ws"] == (24 + 6) * 3600 + 34 * 60
+    assert ll[45]["s"] == 620823 and ll[45].get("f") is None
+    assert "Someone" not in repr(_to_py(wow.eval("WowGoldDB")))
+
+
 def test_level_xp_and_reputation_reach_the_character_record(wow):
     """Riding needs level 40 and costs less at Honored with his city: the character record carries level, XP and
     every reputation (a folded city header is read by id), and WowGoldDB.progress keeps samples for a pace."""
@@ -2096,7 +2155,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.8.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.9.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section

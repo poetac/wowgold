@@ -368,6 +368,24 @@ and keeps ranking by the assumed ones: switching is an assumption change, so onc
 assumed value falls outside the measured range, the research update proposes it as a finding (`measured_yield`) for
 you to accept or ignore.
 
+## Dungeons and questing, from two addons you already run (0.9.0)
+Two other addons keep exactly what "is a dungeon worth it?" needs, and their saved variables are globals the game
+loads for every addon, so Goblin Ledger reads them at each loading screen and at logout and copies the numbers only.
+Nothing in either addon changes, and nothing happens when one isn't installed.
+
+| From | Copied to | Fields | Never copied |
+|---|---|---|---|
+| Dungeon Journal (`ForeverDungeonJournalCharacterDB.runLog.runs`) | `WowGoldDB.runs`, one row a run (the last 150 a character, this character's rows replaced each time) | `c, id, dg = dungeon, t = start, t1 = end, done, open, kills, kxp = kill XP, oxp = other XP inside, coin, iv = merchant value of your loot, away = seconds released or outside, deaths` | `party`, loot winners and rolls, `exportKey`, every other player's name |
+| Dungeon Journal (`rpgQuests`) | `chars[...].dungeonQuests` | the ids of the dungeon quests it has seen you do | |
+| RestedXP Guides (`RXPCTrackingData.profiles[<name> <realm>].levels`) | `chars[...].levelLog`, `levelLogAt` | per level: `s`, `f` = /played seconds at start and end, `ws`, `wf` = wall-clock start and end, `mob = {zone = XP}`, `quest = {zone = XP}` | `RXPCComms`, guids, realm data |
+
+A loading screen (into or out of a dungeon) also takes an XP sample, so the 15-minute samples split cleanly at the
+door. The coach's **Dungeons vs questing** section and the Discord card's line (`src/wowgold/sessions.py`) set them
+side by side: the journal's runs (time from first pull to end, kill XP, coin plus merchant value) against questing
+measured from the XP samples outside runs, and, until there are enough of those, RestedXP's questing-only levels.
+RestedXP times a level in /played, AFK included, so its pace is shown as a floor and a "focused" figure (the best
+quarter of those levels).
+
 ## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
 **Inert.** The file is one Lua long string of JSON:
 
