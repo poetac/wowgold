@@ -1305,4 +1305,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   been worse than "no change"; buying early only ties up gold he does not have. The disenchanted Runecloth Belts pay
   back in dust, not gold, so one sitting needs about 44g cash; two trips need about 21g and 24g.
 - **Changed**: a second shopping list (`tailoring-230`) on the dashboard's Shopping page, with a 10% spike line.
-  Proposed, not merged: the owner decides on the PR.
+  The owner said yes (Dec 15).
+
+## 2026-12-14: buying a wager through the panel places it (coordinator, for the owner's "keep pushing for more")
+- **Why**: the real-wager scoreboard (PR 109) found 13 of 15 real trades bought without Place, so the War Chest never
+  counted them under `capital.link: placed_only`, and 5 trades paid 3g 14s over their cards' limits.
+- **Built**: `WagerBuy.lua` (0.7.0), the Restock button's twin: one button down today's War Chest cards, each searched
+  in Auctionator capped at the card's limit; a buy of a card searched from the panel writes the Place (with the card's
+  terms, `via: "buy"`, kept by the inbox and the wager log).
+- **Kept from placed_only**: only a buy through the panel's search places a card. Buying the same item any other way
+  (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
+  the search is his click and the buying is Auctionator's window.
+

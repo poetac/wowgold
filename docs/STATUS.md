@@ -108,6 +108,13 @@ hour once the addon update syncs.
   10%), so the Shopping page prices it daily, takes off what he holds and calls the spikes. No code change.
 - **Open**: move the list's dates to the real switch day; the 40g switch trigger stays (it covers trip 1).
 
+### Dec 14, night: buying a wager places it (Goblin Ledger 0.7.0)
+- The real-wager scoreboard (PR 109) found 13 of his 15 real trades bought without Place, and 5 that paid 3g 14s over
+  their cards' limits. A **Wager** button above Restock on the auction house panel names the next card with what is
+  left to buy and the stake; a click searches it in Auctionator capped at the card's limit, and the buy writes the
+  Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
+  a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
+
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
 was merged only at 04:07 UTC Dec 14, so GitHub's two scheduled runs in that time (08:01, 13:41) started nothing after

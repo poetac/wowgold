@@ -24,10 +24,14 @@ week:
 # Disenchanting baskets: what one item gives, on the Classic table (assumed on Forever: no changed table found,
 # research/coach-2026-12-14/facts.md section 4). Expected units of each output per item disenchanted.
 baskets:
-  green_56_60:                 # a level 56-60 green: 75% 2-5 Illusion Dust, 20% 1-2 Greater Eternal, 5% Large Brilliant
-    Illusion Dust: 2.625
-    Greater Eternal Essence: 0.30
-    Large Brilliant Shard: 0.05
+  green_56_60:                 # a level 56-60 green, Forever's observed odds (B): 74% 1.5 Illusion Dust, 23% 1.6 Greater
+                               # Eternal, 3% Large Brilliant. Wowhead's Forever counts for two such greens (254123, 305
+                               # disenchants; 13864, 37), research/tailoring-2026-12-14/data/forever_disenchant_observed.json,
+                               # the same table the addon's loot hint uses (PR 114). Was Classic's 61-65 row (2.625 dust,
+                               # 0.30 essence, 0.05 shard) until Dec 15: more than twice the dust Forever gives.
+    Illusion Dust: 1.15
+    Greater Eternal Essence: 0.37
+    Large Brilliant Shard: 0.03
   blue_56_65:                  # a level 56-65 blue: a Large Brilliant Shard (Nexus Crystal about 0.5%)
     Large Brilliant Shard: 0.995
     Nexus Crystal: 0.005
