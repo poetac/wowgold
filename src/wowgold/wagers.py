@@ -877,8 +877,9 @@ def build(bets: list[dict], view: pd.DataFrame, fc_points: pd.DataFrame | None, 
         c.setdefault("p_reach", c["p_hit"])                    # on offer today: the card's chance is the holder's too
     paused = ((capital or {}).get("play_money") or {}).get("paused")
     if paused:
+        from .plan import waits_word
         for c in cards:
-            c["paused"] = paused.get("name") or "the next goal"
+            c["paused"] = waits_word(paused) if paused.get("name") else "the next goal"
     joint = joint_risk(cards, skipped)
     cards.sort(key=lambda c: (-(c["qty"] > 0), -c["ev"]))
     for c in cards:
@@ -899,7 +900,7 @@ def headline(c: dict) -> str:
                 f"{chance}, +{fmt(c['upside'])} if it hits, {fmt(bad) if bad else 'nothing lost'} in a bad week once bought, "
                 f"{fmt(c['ev'])} expected.")
     if c.get("paused"):
-        why = "the War Chest waits for riding (paper-traded meanwhile)"
+        why = f"the War Chest waits for {c['paused']} (paper-traded meanwhile)"
     elif c.get("guard"):
         why = c["guard"]["why"]
     elif c.get("small"):
