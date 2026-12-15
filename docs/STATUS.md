@@ -97,6 +97,10 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, afternoon: daily study, no new market day
+- The study ran a second time today; market day Dec 14 was already read this morning (#128) and Dec 15 closes at
+  10:00 UTC Dec 16, so readings stand. One line in the agenda's Log. Next: the last daily run, Dec 16.
+
 ### Dec 15: open work merged, orientation docs made current
 - Merged #132 (gold and XP an hour by activity, Accountant Classic sync), #133 (own selling study), #131 (price gaps
   alerted at once, Auctionator import mended) and #84 (healing gear on the coach page) once CI was green, resolving

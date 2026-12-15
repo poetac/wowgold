@@ -859,3 +859,7 @@ change in the advice still goes to him as a finding.
     time" are left unstated for that reason; a later long-horizon session can take them up.
   - Nothing clears a bar for building; no finding raised. The private lab's daily block is retired (its CLAUDE.md,
     Dec 14): nothing was run there.
+- 2026-12-15, second daily session (14:48 Phoenix): **no new full market day.** The archives' last day is Dec 14,
+  already read this morning (#128); market day Dec 15 closes at 10:00 UTC on Dec 16. A to C skipped, readings stand.
+  The private lab's daily block is retired (its CLAUDE.md, Dec 14): nothing was run there. Tomorrow (Dec 16) is
+  this study's last run.
