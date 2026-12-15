@@ -98,7 +98,7 @@ hour once the addon update syncs.
 
 ## Log
 
-### Dec 15: weekly research (research/updates/20261215-1500.yaml, 7 findings for the owner)
+### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
 - **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
   Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
   slid 78% to just above that in 18 hours and held a week; the workstations fell 40-54%. Two findings move the
@@ -108,6 +108,23 @@ hour once the addon update syncs.
 - Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
   Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
   raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
+
+### Dec 15: monthly coach (scheduled session, its first run)
+- Scored: none. No card's `score_on` has passed (the first is P2026-12-enchanting-endgame-q1, Feb 25, 2027).
+  Summary line: "Predictions: 15 frozen, 0 scored; next scored Feb 25, 2027". Record: NOT YET (v3); factory 0 frozen.
+- Coach page (`wowgold coach`), read against the data: one call (Warbear Leather, Rugged Leather, Heavy Scorpid Scale,
+  Thick Leather and Raw Nightfin Snapper fall 10%+ a week on 5+ of the 7 houses: sell each day he logs in). Gold
+  7.3g; the Tailoring trigger (40g) about Dec 20-22; epic mount (900g) Apr 13, 2027 at his 7-day pace (7.5g/day,
+  no raid kit), about Jan 25-26, 2027 if the level-60 income plan holds (an estimate until his addon logs 60 runs);
+  level 60 about Dec 31. The arithmetic checked (32.7g / 7.5g a day; 893g / 7.5g a day); nothing looked wrong.
+- New cards: none. Every named decision (epic mount via Mooncloth, raid consumables, Enchanting, Tailoring and
+  Mooncloth) and every big event 3-12 months out (spring update, spring raids, summer) already has a card frozen
+  Dec 14. The one uncovered event, the autumn 2027 tier (~Dec 1, 2027, content unknown), names no decision yet and
+  would score after this routine ends; under v3 any new hand card would share a cluster with the 15 anyway.
+  Hardcore has no announced launch date (web search, Dec 15), so its templates stay unfilled.
+- Data health, house 114: since the API archive began (Nov 28 to Dec 14, 17 closed market days), 12 were full
+  (20+ hours), 71%, under the 90% bar. About 60 hours were lost, most on Dec 7-9 (15, 11 and 17 hours) and on
+  Dec 1 (18) and Dec 13 (17): days with no heartbeat running. The always-on heartbeat (Waiting on the owner) fixes it.
 
 ### Dec 15: patch watch, the Dec 14 hotfixes
 - Blizzard's Dec 14 hotfixes (forum 2403040/25): Hyjal's Underdusk Frenzies hit softer and most raid gear is modestly
