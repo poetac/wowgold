@@ -67,7 +67,7 @@ def test_a_gap_is_announced_once_before_the_six_hour_deadline_and_its_end_once(t
     times = _dec1(hole=())[:5]                       # last snapshot 14:04 UTC
     _snapshots(st, times)
     disc = FakeDiscord(st)
-    early = health.report(st, now=times[-1] + timedelta(hours=2))
+    early = health.report(st, now=times[-1] + timedelta(hours=1, minutes=30))
     assert early["status"] == "ok" and health.notify(early, disc) == []
 
     for minutes in (0, 5, 10, 60):                   # every Nixxle run sees it; one message
@@ -90,6 +90,53 @@ def test_a_gap_is_announced_once_before_the_six_hour_deadline_and_its_end_once(t
     assert len(disc.sent) == 2
     assert "Collection is back" in disc.sent[1]["embeds"][0]["title"]
     assert "still counted" in disc.sent[1]["embeds"][0]["description"]
+    assert "4 hours of prices lost" in disc.sent[1]["embeds"][0]["description"]
+
+
+def test_a_missed_hour_is_said_once_at_the_first_miss(tmp_path):
+    """Dec 15: an hour nobody fetched is said when it is noticed, not at the day's close or in the monthly coach.
+    A snapshot is stale at 2 hours (one hour missed), and a short hole that closed before any stale alert is said
+    on its own."""
+    st = _store(tmp_path)
+    times = _dec1(hole=())[:5]                       # 10:04 .. 14:04 UTC
+    _snapshots(st, times)
+    rep = health.report(st, now=times[-1] + timedelta(hours=2, minutes=5))
+    assert any(p["key"] == "stale" for p in rep["problems"])
+
+    # 15:04 never fetched; 16:04 was: one hour lost, no stale alert had been sent
+    later = times + [times[-1] + timedelta(hours=2), times[-1] + timedelta(hours=3)]
+    _snapshots(st, later)
+    disc = FakeDiscord(st)
+    now = later[-1] + timedelta(minutes=10)
+    for _ in range(3):
+        health.notify(health.report(st, now=now), disc, now=now)
+    assert len(disc.sent) == 1
+    e = disc.sent[0]["embeds"][0]
+    assert e["title"] == "1 hour of prices missed" and "7:04 am and 9:04 am" in e["description"]
+    # a day later it is no longer reported (it was then)
+    assert not any(p["key"].startswith("hole:") for p in health.report(st, now=now + timedelta(hours=25))["problems"])
+
+
+def test_blizzards_minute_moving_is_not_a_missed_hour(tmp_path):
+    st = _store(tmp_path)
+    t0 = datetime(2026, 12, 9, 18, 23, tzinfo=UTC)
+    times = [t0, t0 + timedelta(hours=1), t0 + timedelta(hours=2, minutes=30), t0 + timedelta(hours=3, minutes=30)]
+    _snapshots(st, times)
+    rep = health.report(st, now=times[-1] + timedelta(minutes=20))
+    assert not any(p["key"].startswith("hole:") for p in rep["problems"]) and rep["status"] == "ok"
+
+
+def test_a_gap_said_while_open_is_not_said_again_as_a_hole(tmp_path):
+    st = _store(tmp_path)
+    times = _dec1(hole=())[:5]
+    _snapshots(st, times)
+    disc = FakeDiscord(st)
+    now = times[-1] + timedelta(hours=2, minutes=10)
+    health.notify(health.report(st, now=now), disc, now=now)
+    _snapshots(st, times + [times[-1] + timedelta(hours=3)])
+    now = times[-1] + timedelta(hours=3, minutes=10)
+    health.notify(health.report(st, now=now), disc, now=now)
+    assert [m["embeds"][0]["title"] for m in disc.sent] == ["Collection has stopped", "Collection is back"]
 
 
 def test_the_pipelines_own_stale_alert_counts_as_said(tmp_path):
@@ -217,7 +264,7 @@ def test_a_stale_gap_names_what_is_alive_and_a_quiet_outside_tick_is_said_once(t
     assert not any(p["key"].startswith("tick_quiet") for p in early["problems"])
     for minutes in (40, 45, 90):                   # snapshots keep coming (the Mac is awake): only the tick is quiet
         now = last + timedelta(minutes=minutes + 60)
-        _snapshots(st, times + [now - timedelta(minutes=10)])
+        _snapshots(st, times + [t for t in (times[-1] + timedelta(hours=1), times[-1] + timedelta(hours=2)) if t <= now])
         rep = health.report(st, now=now, runs=ticks)
         assert rep["status"] == "warn"
         health.notify(rep, disc, now=now)

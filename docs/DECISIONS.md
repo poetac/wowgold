@@ -1359,3 +1359,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   default): a kind of good and horizon whose last 28 days of scored forecasts are NO EDGE or HARMS against "no change"
   (block-aware interval) shows today's price and band, and its "wait" / "hold for a rise" calls say "no edge". The raw
   forecast is still logged and scored, so a cell earns its way back. research/studies/2026-12-15-forecast-scorecard.md.
+
+## 2026-12-15: a missed hour is said at once; the alarm for "GitHub stopped" lives outside GitHub
+- **Why**: the monthly coach found 12 of 17 market days full, weeks after the misses. The cause (no heartbeat while
+  the Mac slept) was fixed Dec 14 by the watch around the clock; what was missing was hearing about a miss when it
+  happens, and an alarm that does not share GitHub with the collector.
+- **Built**: stale alert at 2 hours (was 4); a closed hole said once; the existing `HEALTHCHECK_URL` ping only while
+  the newest snapshot is under 75 minutes old; the watch relays after a failed loop. Auctionator's chunked database
+  read again (silently empty since Nov 28).
+- **Alternatives**: a second always-on watch on GitHub (shares GitHub's fate, adds job slots); alerting at 1.5 hours
+  (Blizzard moved its minute by 1.5 h once); backfilling the lost hours from Auctionator (it keeps days, not hours,
+  and the daily rows exist already).

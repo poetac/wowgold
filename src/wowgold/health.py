@@ -28,7 +28,11 @@ try:  # the one number the gap warning is about; collect pulls in pandas, the fa
 except Exception:  # pragma: no cover
     MAX_DIFF_GAP_HOURS = 6.0
 
-STALE_HOURS = 4.0          # warn when the newest snapshot is this old: 2 hours before the 6-hour gap loses sales
+STALE_HOURS = 2.0          # warn when the newest snapshot is this old: an hour's snapshot has been missed (Dec 15)
+# A hole between two stored snapshots this long means at least one hourly snapshot was never fetched. Blizzard's own
+# minute moves now and then (1.5 h once, Dec 9, of 360 gaps since Nov 28), so a hole counts from 1.75 h.
+HOLE_HOURS = 1.75
+HOLE_WITHIN_HOURS = 24.0   # holes that ended in the last day are reported (older ones were reported then)
 HOUSE_LAG_HOURS = 3.0      # one house this far behind the newest is reported (Blizzard paused that house)
 FAIL_STREAK = 3            # a workflow failing this many runs in a row is alerted once
 # Workflows that run once a week or on demand: three failures in a row is three weeks, so the first is alerted.
@@ -124,6 +128,16 @@ def market_days(times: list[datetime], now: datetime, boundary_hour: int = 10, d
                     "longest_gap_h": longest,
                     "sales_lost": bool(longest is not None and longest > MAX_DIFF_GAP_HOURS)})
     return out
+
+
+def holes(times: list[datetime], now: datetime, min_gap_h: float = HOLE_HOURS,
+          within_h: float = HOLE_WITHIN_HOURS) -> list[tuple[datetime, datetime]]:
+    """Pairs of consecutive stored snapshots (oldest first) far enough apart that an hourly snapshot between them was
+    never fetched, for holes that ended in the last `within_h` hours. An hour nobody fetched is gone for good, so
+    each one is said at once rather than found at the day's close or in a monthly report."""
+    cut = now - timedelta(hours=within_h)
+    return [(a, b) for a, b in zip(times, times[1:])
+            if b >= cut and (b - a).total_seconds() / 3600 >= min_gap_h]
 
 
 # ------------------------------------------------------------------------------------------- workflow runs
@@ -244,6 +258,13 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
                 if lag >= HOUSE_LAG_HOURS:
                     problems.append({"key": f"house_lag:{h}", "level": "warn",
                                      "text": f"House {h} is {lag:.0f} hours behind the others."})
+    for a, b in holes(times, now):
+        lost = round((b - a).total_seconds() / 3600) - 1
+        problems.append({"key": f"hole:{_iso(a)}", "level": "alert", "since": _iso(a), "until": _iso(b),
+                         "lost": lost, "gap_h": round((b - a).total_seconds() / 3600, 1),
+                         "text": f"{lost} hourly snapshot{'s' if lost != 1 else ''} lost between {_iso(a)} and {_iso(b)}"
+                                 + (" (over 6 hours: its sales are not counted)." if (b - a).total_seconds() / 3600
+                                    > MAX_DIFF_GAP_HOURS else ".")})
     for d in days:
         if d["closed"] and d["sales_lost"]:
             problems.append({"key": f"day_gap:{d['day']}", "level": "info",
@@ -399,11 +420,29 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
         if stale and key == f"watch:stale:{stale['since']}" or back in state or not since or not newest or newest <= since:
             continue
         gap = (newest - since).total_seconds() / 3600
-        msg = (f"Collection is back: a snapshot at {_local(newest, tz)} after a {gap:.1f}-hour gap"
+        lost = max(0, round(gap) - 1)
+        msg = (f"Collection is back: a snapshot at {_local(newest, tz)} after a {gap:.1f}-hour gap, "
+               f"{lost} hour{'s' if lost != 1 else ''} of prices lost"
                + (f" (over {MAX_DIFF_GAP_HOURS:g} hours: the sales in it are not counted)." if gap > MAX_DIFF_GAP_HOURS
                   else " (the sales in it are still counted)."))
         if disc.once(back, "Collection is back", msg, color=0x2ECC71):
             sent.append(back)
+    # A hole between two snapshots: the hours in it are lost. Said once, unless the same gap was already said while it
+    # was open (its "stopped" and "back" messages cover it): a short miss that no stale alert caught is said here.
+    for p in rep["problems"]:
+        if not p["key"].startswith("hole:"):
+            continue
+        key = "watch:" + p["key"]
+        if key in state or f"watch:stale:{p['since']}" in state:
+            continue
+        a, b = _ts(p["since"]), _ts(p["until"])
+        msg = (f"No snapshot was collected between {_local(a, tz)} and {_local(b, tz)}: {p['lost']} hour"
+               f"{'s' if p['lost'] != 1 else ''} of prices lost for good (Blizzard keeps only the current one). "
+               + ("The sales in that gap are not counted. " if p["gap_h"] > MAX_DIFF_GAP_HOURS else "")
+               + "Collect runs were not started, or started and missed the snapshot: see the `watch` and `collect` "
+               "runs of that time in the Actions tab.")
+        if disc.once(key, f"{p['lost']} hour{'s' if p['lost'] != 1 else ''} of prices missed", msg):
+            sent.append(key)
     for p in rep["problems"]:
         if p["key"].startswith("tick_quiet:"):
             key = "watch:" + p["key"]
