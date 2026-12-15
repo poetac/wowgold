@@ -1401,3 +1401,13 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   night; `gear.py` is a section of an existing page, not a new screen or Discord feature.
 - **Stats**: Wowhead's Forever tooltips are the source (the Nov 28 calibration); his own tooltip wins, and a line that
   reads differently in game is fixed in the file.
+
+## 2026-12-15: no new addon buttons until tried in game; orientation in one place
+- **Rule (owner, Dec 15, relayed by the project's coordinator)**: a new addon button or in-game feature does not
+  merge until it has been tried in the real client. Reading saved data or the repository is not held by this. PRs
+  114 (0.8.0) and 118 (0.9.0) stay open for that test.
+- **Orientation**: CLAUDE.md holds the standing decisions of Dec 15 (data analytics first, the strict forecast
+  fallback, the War Chest paused until `tailoring230`, the addon rule), where his character data comes from, and
+  the list of scheduled workflows and sessions, so a new session reads one file. STATUS points to it instead of
+  keeping its own copy of the schedule.
+
