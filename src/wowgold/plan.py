@@ -305,6 +305,7 @@ def build_plan(
         if hold:
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": hold["until"], "why": hold["why"]})
             continue
+        no_edge = _no_edge_words(f, mkt, now, saving)
         # the other houses' price (research H7): words on every line it is 20% or more out of line; a call only under
         # the owner's switch selling.cross_house (off until he accepts the finding)
         peer = crosshouse.gap_words(r.get("peer_gap"), r.get("peer_houses"))
@@ -325,6 +326,8 @@ def build_plan(
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
         if peer:
             why = f"{why} {peer}"
+        if no_edge:
+            why = f"{why} {no_edge}"
         hours, dep, how = duration_note(chunk, post, vendor)
         line = dict(_counted(_line(item, p["name"], chunk, post, "sell", f"{why} {how}", 2), r, post, _jump_words(r, post)),
                     hours=hours, deposit=dep)
@@ -436,6 +439,21 @@ def _forecast_peak(f, price: float) -> float | None:
     if lvl is None:
         return None
     return price * float(f["best_median"]) / lvl
+
+
+def _no_edge_words(f, mkt: float, now: datetime, saving: bool) -> str:
+    """The words for a hold the raw forecast would have called but the forecast scorecard took away (its move falls
+    in a kind of good and horizon where the forecast has not beaten "no change": forecast_scorecard.apply_summary)."""
+    if f is None or f.get("edge") != "none" or f.get("best_median_raw") is None or pd.isna(f.get("best_median_raw")):
+        return ""
+    raw = dict(f)
+    for c in ("best_median", "best_event_part", "best_drift_part"):
+        if f"{c}_raw" in raw:
+            raw[c] = raw[f"{c}_raw"]
+    if not _hold_call(raw, mkt, now, saving):
+        return ""
+    return ("The forecast sees a rise on an event, but it has not beaten 'the price stays put' on this kind of good "
+            "that far ahead: no edge, so no hold for it.")
 
 
 def _hold_call(f, mkt: float, now: datetime, saving: bool) -> dict | None:

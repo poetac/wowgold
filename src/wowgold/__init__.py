@@ -12,6 +12,7 @@ Layout (see docs/ARCHITECTURE.md):
   calendar   content and recurring events
   analytics  history loading, market index, bands, volatility
   forecast   event-driven forecasts from priors, calibration log
+  forecast_scorecard  does the forecast beat no change / a weekday baseline, per kind of good and horizon; the fallback
   anomalies  crashes, spikes and supply shocks with suggested actions
   crosshouse the other houses' price and the gap beside every item (research H7); the sell switch is the owner's
   betting    best bets, wild bets, paper trading (the training dummy)

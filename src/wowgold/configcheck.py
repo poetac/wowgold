@@ -370,6 +370,9 @@ def settings_errors(raw: dict) -> list[str]:
             continue
         if v is not None and v not in allowed:
             out.append(f"settings: {key} must be one of {', '.join(allowed)}, not {v!r}")
+    v = g("forecast.scorecard_fallback")      # forecast_scorecard.mode_of: true = no_edge, false = off
+    if v is not None and v not in (True, False, "no_edge", "harms", "off"):
+        out.append(f"settings: forecast.scorecard_fallback must be true, false, no_edge, harms or off, not {v!r}")
     if g("selling.cross_house") not in (None, True, False):
         out.append(f"settings: selling.cross_house must be true or false, not {g('selling.cross_house')!r}")
     if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
