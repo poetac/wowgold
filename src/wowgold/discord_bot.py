@@ -33,6 +33,7 @@ from .crafting import make_words
 from .ledger import record_words, unplaced_words
 from . import alert_feedback
 from .money import fmt
+from .plan import waits_word
 
 log = logging.getLogger(__name__)
 
@@ -763,7 +764,7 @@ class Bot:
         pm = cap.get("play_money") or {}
         if pm.get("paused"):
             book = merge_alike([r for r in plan.get("my_wagers") or [] if r.get("open", True)])   # one per card
-            lines.append("War Chest (play money): opens after riding. Every wager is paper-traded meanwhile."
+            lines.append(f"War Chest (play money): opens after {waits_word(pm['paused'])}. Every wager is paper-traded meanwhile."
                          + (f" {fmt(pm.get('exposure'))} is in {len(book)} wager{'s' if len(book) != 1 else ''} of yours: `wagers`"
                             if book and pm.get("exposure") else ""))
         elif pm:
@@ -849,7 +850,7 @@ class Bot:
                 "No wager cards right now. I'll post one when the numbers are worth it."
         paused = (((plan.get("capital") or {}).get("play_money") or {}).get("paused")) if plan else None
         staked = "no new stakes" if any(r.get("open", True) for r in book) else "nothing is staked"
-        lines = mine + ["**Wager cards**" + (f" (paper only until riding: {staked})" if paused else "")]
+        lines = mine + ["**Wager cards**" + (f" (paper only until {waits_word(paused)}: {staked})" if paused else "")]
         for i, c in enumerate(ws[:8], 1):
             bad = c.get("downside_if_bought", c.get("downside"))
             # no stake (the War Chest waits): no "×0", which reads as "buy none"; your decision shows like in the addon

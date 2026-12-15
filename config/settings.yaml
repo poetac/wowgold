@@ -117,6 +117,18 @@ capital:
       # plan does not go back to a saving mode for a 1100g goal (his tap, Dec 13: "Track it, don't save for it"). Set reserve: true to make it the next mount-first goal.
       reserve: false
       done: false
+    - id: tailoring230
+      # Owner, Dec 15: "lets pause the wager pot and push for tailoring faster". The War Chest waits for this goal
+      # (play_money.paused_until): no new stake, every card paper-traded, its 25g no longer set aside. Tracked, not
+      # reserved (reserve: false), so the plan keeps its leveling and gold meters and does not turn into a saving page
+      # with a riding meter. Its gold is the first trip of research/tailoring-2026-12-14/BUYING.md (about 21g at the
+      # peak of trip 1, 24g for trip 2, the pattern 1g 90s); the coach's trigger stays capital.goals.tailoring_switch.
+      # To resume the War Chest: `goal done tailoring230` on Discord, or done: true here (with done_on, the day).
+      name: the Tailoring switch (Tailoring 230 and the Mooncloth pattern)
+      gold: 45
+      level: 48
+      reserve: false
+      done: false
   # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
   # the dashboard, the addon and Nixxle lead with these once no reserve goal is open.
   goals:
@@ -169,9 +181,11 @@ capital:
   # Play money: a fixed carve-out for learning. Losing it is acceptable; learning is the point.
   play_money:
     enabled: true
-    # Owner, Nov 28: no real stakes until riding is bought. Every card is still paper-traded on the training
-    # dummy, so the record keeps building; the War Chest opens when riding40 is marked done.
-    paused_until: riding40
+    # Owner, Nov 28: no real stakes until riding is bought (riding40, done Dec 12). Owner, Dec 15: "lets pause the
+    # wager pot and push for tailoring faster": paused again until the Tailoring switch. Every card is still
+    # paper-traded on the training dummy, so the record keeps building; the War Chest reopens when tailoring230 is
+    # marked done (`goal done tailoring230` on Discord), with the budget and limits below unchanged.
+    paused_until: tailoring230
     # Owner, Dec 14 ("I want to lean into the play of wagers"; his card: 15g / 3g, then "comfortable wagering even
     # more", "a fun way to play stock market trader without real consequences"): a 25g pot, up to 5g a wager, up to
     # 20 open, with the Dec 11 reset's guards as stake rules (arena audit P2). Was 5g / 1g / 10, no guards.

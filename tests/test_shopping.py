@@ -602,3 +602,13 @@ def test_the_run_prices_the_lists_and_keeps_them_off_every_other_surface(monkeyp
     assert "Simulated kit zq" not in json.dumps(P.discord_brief(ctx.plan), default=str) and "Simulated kit zq" not in seen["lua"]
     assert "shopping" not in seen["lua"].lower()
     assert not any(b.get("item") == 6049 and "kit" in str(b).lower() for b in ctx.plan.get("buy") or [])
+
+
+def test_keeps_names_what_an_open_list_still_buys():
+    lists = [{"id": "a", "name": "Raid", "need_by": NEED, "after": "riding40", "lines": [
+                 {"name": "Mana Potion", "qty": 8}, {"name": "Dark Rune", "qty": None}]},
+             {"id": "b", "name": "Old", "need_by": date(2026, 11, 1), "after": None, "lines": [{"name": "Sage Tea", "qty": 2}]}]
+    today = date.fromisoformat(TODAY)
+    assert shopping.keeps(lists, META, today, _settings(done=False)) == {}          # the goal it waits for is open
+    got = shopping.keeps(lists, META, today, FREE)
+    assert got == {1: {"qty": 8, "list": "Raid"}, 3: {"qty": None, "list": "Raid"}}  # a list long past its date drops out

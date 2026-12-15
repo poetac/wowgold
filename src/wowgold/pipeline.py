@@ -592,10 +592,17 @@ def analyze(ctx: Context) -> None:
         # wagers you placed count as open bets: what you hold for one is held for its target, never sold early
         placed = [c for c in ctx.wagers or [] if c.get("decision") == "placed"]
         bought = ledger.recent_purchases(ctx.events, ctx.auto_bets, ctx.now)
+        # what an open shopping list still buys is kept, not sold (owner, Dec 15: gold goes to the Tailoring switch)
+        try:
+            keep = shopping.keeps(shopping.load(ctx.paths.config / "shopping.yaml"), ctx.meta,
+                                  date.fromisoformat(s.market_day(ctx.now)), s)
+        except Exception as exc:  # noqa: BLE001
+            keep = {}
+            ctx.health.setdefault("warnings", []).append(f"shopping keeps: {type(exc).__name__}")
         ctx.plan = plan_mod.build_plan(s, ctx.now, ctx.view, ctx.fc_summary, ctx.portfolio, ctx.best, ctx.wild, ctx.anomalies,
                                        ctx.manual_bets, ctx.auto_bets, cds, upcoming, ctx.data_ts, meta=ctx.meta, level=level,
                                        placed=placed, estimates=card_estimates(ctx.wagers),
-                                       bought=bought)
+                                       bought=bought, for_lists=keep)
         # what his auction house buys that are neither flips nor wagers cost a day (the last 21 days): the riding
         # study of Dec 5 found 7g 44s of them in six days, more than his questing netted, the biggest lever on riding
         ctx.plan["use_spend_day"] = int(round(sum(int(b.get("cost") or 0) for b in bought.values()) / 21))

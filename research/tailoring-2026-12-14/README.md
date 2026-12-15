@@ -11,6 +11,42 @@ trigger, now 40g). One Mooncloth nets about 45g today, every 95 hours: about 11g
 earned him in all of December. The only gate left is the trip to Everlook for the pattern, which opens in Felwood at
 about level 48-50.
 
+## Dec 15: the War Chest paused, gold goes to the switch first (owner: "lets pause the wager pot and push for tailoring faster")
+
+**The War Chest waits for the switch.** `capital.play_money.paused_until: tailoring230`, a tracked goal (45g: trip 1
+and trip 2 of `BUYING.md` with the pattern). No new stake, every card still paper-traded, and its 25g is no longer set
+aside. The plan also stopped selling what the Tailoring list buys (it was telling him to vendor 43 Silk and post 17
+Mageweave). To resume: `goal done tailoring230` on Discord (or `done: true` in settings); the budget and limits are
+unchanged.
+
+**Where the gold stands** (his /reload at 02:20 UTC Dec 15, after he cleared his wager stock at the auction house):
+
+| | gold |
+|---|---|
+| on his characters | 2.7g |
+| sold, in the mail within the hour (Golden Pearls, 141 Light Feathers, page, fish) | ~3g |
+| still listed (12 Glowing Scorpid Blood at 15s, Black Pearls, Motes, one 2g piece) | ~3.9g if it sells |
+| left in bags worth selling now: 9 Frost Protection Potion (~2.7g), 12 Lesser Mana Oil beyond the raid's 2 (~2g), 10 Long Elegant Feather (~1.6g), 12 Craftsman's Writs: Flask of Chromatic Resistance (~2.6g, thin, a few a day) | ~9g |
+| **total within a day or two** | **~18-19g** |
+
+Keep: the 157 Mageweave and 43 Silk (the route), the 6 Superior Mana Potions, 4 Sage's Tea and 2 Lesser Mana Oil the
+raid list holds, his leveling potions. The 62 Soul Dust (~3g) is the reserve if trip 1 is short.
+
+**What it needs:** trip 1 (1-205, any trainer town, the day he drops Skinning) peaks at **~21g** cash with ranks
+(merchant returns from the cloaks and leggings come back inside the sitting). Trip 2 (205-230: Runecloth, Rune Thread,
+belts) is **~24g** less every Runecloth he loots, plus the pattern (1g 90s, Everlook) and 2 Felcloth (~1.5g).
+
+**The fastest path:**
+1. Now: sell the bag goods above; buy nothing that is not on the list.
+2. **Trip 1 the first evening he has ~21g**, about Dec 16 (18-19g from the sale plus a few hours of questing at
+   ~5-8g a day). Sell the leather on hand, unlearn Skinning, train to Artisan, craft 1-205. Buy Mageweave and Silken
+   Thread at or under the "good at" prices in `BUYING.md`.
+3. Level to 48-50 into Felwood (about Dec 16-18 at his pace) and do the Deadwood quests to Unfriendly with Timbermaw.
+4. **Trip 2 once ~24g more is in**, about Dec 19-21; buy the pattern in Everlook; the first Mooncloth the same day
+   (2 Felcloth, a moonwell). From then about 11g a day of cooldowns.
+
+The binding gate is gold, not the level: the pattern's tunnel opens about when trip 2 is funded anyway.
+
 ## How it was priced
 - **Recipes:** Forever's whole Tailoring spell list from Wowhead's Forever database (the `g_listviews.spells` data of
   wowhead.com/forever/spells/professions/tailoring, read in a browser Dec 14 08:35 UTC): skill-up colours

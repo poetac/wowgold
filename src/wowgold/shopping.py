@@ -135,6 +135,27 @@ def item_ids(lists: list[dict], meta: dict[int, dict] | None) -> set[int]:
     return {i for lst in lists or [] for ln in lst.get("lines") or [] for i in by.get(norm(ln["name"]), [])}
 
 
+def keeps(lists: list[dict], meta: dict[int, dict] | None, today: date, settings=None, grace_days: int = 30) -> dict[int, dict]:
+    """The goods an open list still buys, so the plan keeps what he holds of them instead of selling it: {item: {qty,
+    list}}. Owner, Dec 15 ("push for tailoring faster"): the plan told him to sell 43 Silk to a merchant at 1s 50c and
+    post 17 Mageweave the day the Tailoring list buys them at 1s 95c and 5s. A list counts once no goal blocks it
+    (waits_for) and until `grace_days` after its date; `qty` is the line's (None for a named line: keep it all)."""
+    by = _ids_by_name(meta)
+    out: dict[int, dict] = {}
+    for lst in lists or []:
+        if waits_for(lst, settings) is not None or lst["need_by"] + timedelta(days=grace_days) < today:
+            continue
+        for ln in lst.get("lines") or []:
+            for i in by.get(norm(ln["name"]), []):
+                cur = out.get(i)
+                qty = ln.get("qty")
+                if cur is None:
+                    out[i] = {"qty": qty, "list": lst["name"]}
+                elif cur["qty"] is not None:
+                    cur["qty"] = None if qty is None else cur["qty"] + qty
+    return out
+
+
 def unresolved(lists: list[dict], meta: dict[int, dict] | None) -> list[str]:
     """Names on the lists that match no item in the item table (Forever renamed some Classic goods): reported on the
     page and by `wowgold config check`, never fatal."""

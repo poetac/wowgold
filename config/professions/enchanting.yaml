@@ -55,7 +55,7 @@ tools:
 # unless asked for (`--detour STOP`): the plan prices what each detour would save.
 recipes:
   - [Runed Copper Rod, 5, 5, 5, 10, trainer, null, null, {Copper Rod: 1, Mote of Magic: 1}, {makes: Runed Copper Rod}]
-  - [Minor Wizard Oil, 5, 30, 30, 65, trainer, null, copper, {Strange Dust: 1, Maple Seed: 1, Empty Vial: 1}, {makes: Minor Wizard Oil}]
+  - [Minor Wizard Oil, 5, 30, 30, 65, vendor, null, copper, {Strange Dust: 1, Maple Seed: 1, Empty Vial: 1}, {makes: Minor Wizard Oil, faction: horde, where: "enchanting supplies (Thaddeus Webb, Undercity; Kithas, Orgrimmar; Nata Dawnstrider, Thunder Bluff)", stop: Undercity, pattern: "Formula: Minor Wizard Oil"}]
   - [Mote of Magic, 10, 10, 10, 15, trainer, null, copper, {Strange Dust: 1}, {makes: Mote of Magic, qty: 3}]
   - [Novice's Practice Wand, 10, 10, 10, 15, trainer, null, copper, {Simple Wood: 1, Mote of Magic: 1}, {makes: Novice's Practice Wand}]
   - [Enchant Chest - Inferior Stamina, 15, 70, 90, 110, trainer, 50, copper, {Strange Dust: 1}]
@@ -104,7 +104,7 @@ recipes:
   - [Enchant Weapon - Lesser Striking, 140, 165, 185, 205, trainer, 2000, silver, {Soul Dust: 1, Large Glimmering Shard: 1}]
   - [Enchant 2H Weapon - Lesser Impact, 145, 170, 190, 210, trainer, 2400, silver, {Soul Dust: 1, Large Glimmering Shard: 1}]
   - [Enchant Chest - Intellect, 145, 170, 190, 210, trainer, 2400, silver, {Greater Astral Essence: 1}]
-  - [Minor Mana Oil, 150, 160, 160, 180, trainer, null, silver, {Soul Dust: 1, Maple Seed: 2, Leaded Vial: 1}, {makes: Minor Mana Oil}]
+  - [Minor Mana Oil, 150, 160, 160, 180, vendor, 3000, silver, {Soul Dust: 1, Maple Seed: 2, Leaded Vial: 1}, {makes: Minor Mana Oil, faction: horde, where: "enchanting supplies, 30s (Thaddeus Webb, Undercity; Kithas, Orgrimmar; Nata Dawnstrider, Thunder Bluff); Hgarth does not teach it (owner at Sun Rock, Dec 15)", stop: Undercity, pattern: "Formula: Minor Mana Oil"}]
   - [Enchant Bracer - Lesser Intellect, 150, 175, 195, 215, trainer, 2500, silver, {Greater Astral Essence: 1}]
   - [Enchant Chest - Minor Stats, 150, 175, 195, 215, trainer, 2500, silver, {Lesser Astral Essence: 1, Soul Dust: 1, Large Glimmering Shard: 1}]
   - [Runed Golden Rod, 150, 175, 195, 215, trainer, 2500, null, {Golden Rod: 1, Iridescent Pearl: 1, Greater Astral Essence: 1, Soul Dust: 1}, {makes: Runed Golden Rod}]
@@ -124,7 +124,7 @@ recipes:
   - [Twisted Nether Wand, 185, 205, 205, 245, trainer, null, golden, {Lesser Nether Essence: 1, Dream Dust: 1, Star Wood: 1}, {makes: Twisted Nether Wand}]
   - [Enchant Boots - Lesser Spirit, 190, 210, 230, 250, drop, 0, golden, {Lesser Mystic Essence: 2}]
   - [Enchant Weapon - Striking, 195, 215, 235, 255, trainer, 4000, golden, {Greater Mystic Essence: 1, Large Glowing Shard: 1}]
-  - [Lesser Wizard Oil, 200, 210, 210, 230, trainer, null, golden, {Vision Dust: 1, Stranglethorn Seed: 2, Leaded Vial: 1}, {makes: Lesser Wizard Oil}]
+  - [Lesser Wizard Oil, 200, 210, 210, 230, vendor, null, golden, {Vision Dust: 1, Stranglethorn Seed: 2, Leaded Vial: 1}, {makes: Lesser Wizard Oil, faction: horde, where: "enchanting supplies (Thaddeus Webb, Undercity; Kithas, Orgrimmar; Nata Dawnstrider, Thunder Bluff): Classic's vendors, unverified on Forever", stop: Undercity, pattern: "Formula: Lesser Wizard Oil"}]
   - [Enchant 2H Weapon - Impact, 200, 220, 240, 260, trainer, 4000, golden, {Vision Dust: 2, Large Glowing Shard: 1}]
   - [Enchant Chest - Lesser Stats, 200, 220, 240, 260, trainer, 4000, golden, {Greater Mystic Essence: 1, Vision Dust: 1, Large Glowing Shard: 1}]
   - [Runed Truesilver Rod, 200, 220, 240, 260, trainer, 4000, null, {Truesilver Rod: 1, Black Pearl: 1, Greater Mystic Essence: 1, Vision Dust: 1}, {makes: Runed Truesilver Rod}]

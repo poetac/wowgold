@@ -472,7 +472,7 @@ async function viewToday(paint) {
     : h("p", { class: "empty" }, "Once the addon syncs your bags and skills, this is where your ten minutes start.");
 
   const warChest = pm.paused
-    ? h("p", { class: "rule" }, "War Chest (play money) opens after riding; until then every wager is paper-traded on the training dummy (paper record), which keeps learning.")
+    ? h("p", { class: "rule" }, `War Chest (play money) opens after ${waitsWord(pm.paused)}; until then every wager is paper-traded on the training dummy (paper record), which keeps learning.`)
     : h("p", { class: "rule" }, "War Chest (play money): ", money(pm.available), " free of ", moneyText(pm.budget), ". ", cap.rule || "");
 
   const loudAlerts = alerts.length ? section("Alerts", alerts.map(alertCard)) : null;
@@ -901,13 +901,21 @@ function unplacedBlock(u) {
       g.of_budget != null ? `, ${Math.round(g.of_budget * 100)}% of the War Chest.` : ".",
       g.place_until ? ` Place on today's card for it before ${savedWhen(g.place_until)} makes the buys of the day before your click a wager; otherwise they stay plain purchases.` : null))));
 }
+// What the War Chest waits for, in a sentence (plan.waits_word): "riding", or the goal's name without its parenthesis
+// ("the Tailoring switch", owner, Dec 15).
+function waitsWord(p) {
+  const name = String((p && (p.name || p.until)) || "").trim();
+  if (!name) return "your goal";
+  if (/riding|mount/i.test(name)) return "riding";
+  return name.replace(/\s*\(.*\)\s*$/, "").trim() || "your goal";
+}
 function warChestBlock(wc, pm, mine) {
   if (!wc) return null;
   if (pm && pm.paused) {
     return h("div", { class: "warchest" },
       h("p", { class: "banner" }, mine
-        ? "War Chest (play money) opens after riding. Until then no new stake: the cards below are paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."
-        : "War Chest (play money) opens after riding. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay."),
+        ? `War Chest (play money) opens after ${waitsWord(pm.paused)}. Until then no new stake: the cards below are paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay.`
+        : `War Chest (play money) opens after ${waitsWord(pm.paused)}. Until then nothing is staked: every card below is paper-traded on the training dummy (paper record), so it keeps learning which kinds of wager pay.`),
       unplacedBlock(wc.unplaced),
       oddsCheck(wc.odds_check));
   }
@@ -1034,13 +1042,13 @@ async function viewBets(paint) {
   const ev = staked.reduce((a, c) => a + (c.ev || 0), 0);
   const hero = pm.paused
     ? (book.length
-        ? h("h1", { class: "hero" }, `${book.length} wager${book.length > 1 ? "s" : ""} of yours open, `, money(bookCost, true), " in. No new stakes until riding.")
-        : h("h1", { class: "hero" }, "Paper wagers only until riding"))
+        ? h("h1", { class: "hero" }, `${book.length} wager${book.length > 1 ? "s" : ""} of yours open, `, money(bookCost, true), ` in. No new stakes until ${waitsWord(pm.paused)}.`)
+        : h("h1", { class: "hero" }, `Paper wagers only until ${waitsWord(pm.paused)}`))
     : h("h1", { class: "hero" }, staked.length ? `${staked.length} wager${staked.length > 1 ? "s" : ""} worth a stake today, about ` : "No wager earns a stake today",
         staked.length ? money(ev) : null, staked.length ? " expected." : null);
   // his own wagers come first; the cards (today's suggestions) follow under their own heading
   const lede = h("p", { class: "lede" }, "Each card is 2,000 simulated weeks of lowest listings that follow the forecast, with the merchant floor under them. The chance is how often the target was reached, the bad week is the 1-in-10 worst result once you've bought, and trust says how much those numbers deserve belief. ",
-    pm.paused ? (book.length ? "No new stake while the War Chest waits for riding." : "Nothing is staked while the War Chest waits for riding.")
+    pm.paused ? (book.length ? `No new stake while the War Chest waits for ${waitsWord(pm.paused)}.` : `Nothing is staked while the War Chest waits for ${waitsWord(pm.paused)}.`)
       : "To place one: ✅ on Nixxle's card in Discord, or Place in the Quest Log in game (/gl). Every card goes on the training dummy (paper record) either way.");
   paint(
     hero,
