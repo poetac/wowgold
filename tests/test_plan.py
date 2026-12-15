@@ -808,3 +808,32 @@ def test_a_town_trip_under_the_floor_waits_for_one_worth_making():
     assert _trip_plan({1: 14}, level=60, settings=at60)["sell_batch"]["clears"]
     assert not _trip_plan({1: 4}, level=60, settings=at60)["sell_batch"]["clears"]
     assert _trip_plan({1: 4}, level=59, settings=at60)["sell_batch"]["clears"]
+
+
+def test_what_an_open_shopping_list_buys_is_kept_not_sold():
+    """Dec 15: the plan told him to post Mageweave and vendor Silk the day the Tailoring list buys them. What a list
+    still needs is kept, up to the list's quantity; the rest is sold as before."""
+    plan = P.build_plan(SETTINGS, NOW, _view(), pd.DataFrame(), _portfolio(), [], [], [], [], [], [], [], NOW, meta=META,
+                        level=37, for_lists={8173: {"qty": 1, "list": "Tailoring 1-230"}})
+    kit = [x for x in plan["kept"] if x["name"] == "Thick Armor Kit"]
+    assert kit and kit[0]["qty"] == 1 and "Tailoring 1-230 list needs it" in kit[0]["why"]
+    sold = {x["name"]: x for x in plan["sell"] + plan["small_stuff"]}
+    assert sold["Thick Armor Kit"]["qty"] == 1                        # the second kit is beyond the list: sold
+
+
+def test_the_war_chest_can_wait_for_a_goal_that_is_not_riding():
+    """Owner, Dec 15: "lets pause the wager pot and push for tailoring faster". The pause names the goal it waits for,
+    and the paused budget is not set aside from the gold he has."""
+    s = S({"capital": {"reserve_goals": [{"id": "riding40", "name": "Riding (level 40)", "gold": 90, "reserve": True, "done": True},
+                                         {"id": "tailoring230", "name": "the Tailoring switch (Tailoring 230)", "gold": 45,
+                                          "reserve": False, "done": False}],
+                       "play_money": {"budget_gold": 25, "paused_until": "tailoring230"}}})
+    cap = P.capital_state(s, 100_000, 0)
+    assert cap["play_money"]["paused"]["until"] == "tailoring230" and cap["play_money"]["available"] == 0
+    assert cap["reserve_goal"] is None and cap["free_for_bets"] == 100_000
+    assert P.waits_word(cap["play_money"]["paused"]) == "the Tailoring switch"
+    assert P.waits_word({"until": "riding40"}) == "riding" and P.waits_word(None) == "your goal"
+    text = P.discord_brief({"capital": cap, "next10": {"steps": []}}, None)["embeds"][0]["description"]
+    assert "War Chest opens after the Tailoring switch;" in text
+    s["capital"]["reserve_goals"][1]["done"] = True                    # `goal done tailoring230`: it opens again
+    assert P.capital_state(s, 100_000, 0)["play_money"]["paused"] is None

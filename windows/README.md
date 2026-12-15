@@ -7,7 +7,7 @@ Two separate things a PC can run, each a scheduled task with its own small token
 
 ## The sync
 Every 5 minutes while you are signed in, it does what the Mac sync does (`mac/README.md`):
-- uploads `WowGold.lua` and `WowGoldScout.lua` from `_forever_\WTF\Account\*\SavedVariables` when they change, and
+- uploads `WowGold.lua`, `WowGoldScout.lua` and `Accountant_Classic.lua` (its GUID lines left out) from `_forever_\WTF\Account\*\SavedVariables` when they change, and
   asks GitHub to analyze them;
 - uploads `Auctionator.lua` at most every 6 hours (a release asset);
 - downloads the newest `WowGold_Data.lua` into the addon folder (only the generated, inert shape; the game reads it

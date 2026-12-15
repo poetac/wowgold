@@ -30,9 +30,10 @@ import requests
 
 from . import bugs, contrib, inbox
 from .crafting import make_words
-from .ledger import unplaced_words
+from .ledger import record_words, unplaced_words
 from . import alert_feedback
 from .money import fmt
+from .plan import waits_word
 
 log = logging.getLogger(__name__)
 
@@ -552,6 +553,7 @@ ALIASES = {
     "quests": "quests", "quest": "quests", "questlog": "quests", "plan": "quests",
     "today": "today", "next": "today", "10": "today", "now": "today",
     "wagers": "wagers", "wager": "wagers", "bets": "wagers",
+    "record": "record", "trades": "record", "pnl": "record", "tape": "record",
     "flips": "flips", "flip": "flips", "merchant": "flips",
     "arena": "arena", "gurubashi": "arena",
     "alerts": "alerts", "alert": "alerts", "taps": "alerts",
@@ -573,6 +575,7 @@ HELP = (
     "`status` gold, leveling, the goal you save for, War Chest (play money), what's waiting on you\n"
     "`quests` the whole Quest Log: steps, sell batch, cooldowns, alerts\n"
     "`wagers` your wagers, then today's wager cards by number\n"
+    "`record` your trading record in real gold: wins, losses, banked, on the shelf, every trade\n"
     "`flips` merchant flips: auction listings under what a merchant pays\n"
     "`arena` the Gurubashi Arena's best trading rules so far\n"
     "`report` scout findings waiting on you (`report 2` for the next page)\n"
@@ -602,7 +605,7 @@ FRIEND_HELP = (
 )
 NOT_BOSS = "Only the boss can change the ledger. `help` shows what you can do here; `bug <what went wrong>` reports a problem."
 FRIEND_PREFIX = "*The boss's ledger, read-only:*"
-OWNERS_VIEW = {"today", "status", "quests", "wagers", "report", "alerts"}   # replies written to the owner ("your gold")
+OWNERS_VIEW = {"today", "status", "quests", "wagers", "record", "report", "alerts"}   # replies written to the owner ("your gold")
 
 
 def parse_command(text: str, bot_id: str | None = None) -> tuple[str, list[str]] | None:
@@ -761,7 +764,7 @@ class Bot:
         pm = cap.get("play_money") or {}
         if pm.get("paused"):
             book = merge_alike([r for r in plan.get("my_wagers") or [] if r.get("open", True)])   # one per card
-            lines.append("War Chest (play money): opens after riding. Every wager is paper-traded meanwhile."
+            lines.append(f"War Chest (play money): opens after {waits_word(pm['paused'])}. Every wager is paper-traded meanwhile."
                          + (f" {fmt(pm.get('exposure'))} is in {len(book)} wager{'s' if len(book) != 1 else ''} of yours: `wagers`"
                             if book and pm.get("exposure") else ""))
         elif pm:
@@ -771,6 +774,9 @@ class Bot:
             pmc = (self.settings_raw().get("capital") or {}).get("play_money") or {}
             if pmc:
                 lines.append(f"War Chest (play money): {pmc.get('budget_gold')}g, at most {pmc.get('max_per_bet_gold')}g a wager")
+        rec = record_words(plan.get("trading_record"), fmt, signed, max_trades=0) if plan else []
+        if rec:
+            lines.append(f"Trading record: {rec[0]} · `record`")
         # capital.link placed_only: buys on a card's tip without Place, which nothing else counts (F21)
         lines += unplaced_words((plan.get("war_chest") or {}).get("unplaced"), fmt)
         age = self._prices_age(plan, summ)
@@ -832,9 +838,11 @@ class Bot:
         from .ledger import bet_words
 
         book = list((plan or {}).get("my_wagers") or [])
+        rec = record_words((plan or {}).get("trading_record"), fmt, signed, max_trades=0)
+        score = ["**Your trading record** (real gold; `record` for every trade)"] + rec[:1] if rec else []
         # the same purchase made one at a time is one line; open wagers before settled ones
         rows = sorted(merge_alike(book), key=lambda r: not r.get("open", True))
-        mine = ["**Your wagers**"] + [f"• {bet_words(r, fmt, signed)}" for r in rows[:6]] if rows else []
+        mine = score + (["**Your wagers**"] + [f"• {bet_words(r, fmt, signed)}" for r in rows[:6]] if rows else [])
         if len(rows) > 6:
             mine.append(f"…and {len(rows) - 6} more of yours on the dashboard.")
         if not ws:
@@ -842,7 +850,7 @@ class Bot:
                 "No wager cards right now. I'll post one when the numbers are worth it."
         paused = (((plan.get("capital") or {}).get("play_money") or {}).get("paused")) if plan else None
         staked = "no new stakes" if any(r.get("open", True) for r in book) else "nothing is staked"
-        lines = mine + ["**Wager cards**" + (f" (paper only until riding: {staked})" if paused else "")]
+        lines = mine + ["**Wager cards**" + (f" (paper only until {waits_word(paused)}: {staked})" if paused else "")]
         for i, c in enumerate(ws[:8], 1):
             bad = c.get("downside_if_bought", c.get("downside"))
             # no stake (the War Chest waits): no "×0", which reads as "buy none"; your decision shows like in the addon
@@ -858,6 +866,16 @@ class Bot:
         lines.append("`place 1` or `skip 1` (or tap the card)." if not paused else
                      "The training dummy (the paper record) keeps score of all of them.")
         return _fit(lines, more="the dashboard has the rest.", keep_last=1)
+
+    def cmd_record(self, args) -> str:
+        """His trading record (ledger.trading_record): every buy on a card's tip, in real gold, apart from the paper
+        record: the scoreline, best and worst, slippage over the cards' limits, then each trade, newest first."""
+        lines = record_words((self.site.get("plan.json") or {}).get("trading_record"), fmt, signed, max_trades=10)
+        if not lines:
+            return "No trades yet. Buy what a wager card names and it lands here by itself, scored in real gold."
+        return _fit(["**Your trading record** (real gold, after the 5% cut)"] + lines
+                    + ["The training dummy (paper record) grades the cards; this grades your trades."],
+                    more="the dashboard has the rest.", keep_last=1)
 
     def cmd_flips(self, args) -> str:
         # the ones at a price his own game client gave come first; the rest are marked (Dec 7: five flips on the data

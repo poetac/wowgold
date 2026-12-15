@@ -4,7 +4,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 13, 2026)
+## Where things stand (Dec 15, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
 - **Riding is bought (Dec 12).** His gold history fell from 66g 8s on Dec 11 to 1g 12s on Dec 12, and his level
@@ -13,54 +13,54 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
   step and a gold scoreboard (gold now, gold made this week counted from the riding purchase, gold a day). Since
   Dec 14 the leveling step counts XP, not levels (levels in the 50s are up to 2.3x bigger): at the 30-40 hours a week
-  he plays now (owner, Dec 14, at 46) it says 60 about Dec 22-25, about 45 hours of play
-  (docs/notes/leveling-46-60-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
+  he plays now (owner, Dec 14, at 46) it said 60 about Dec 22-25 at a guide's rate; at his own rate per
+  logged-in hour (RestedXP /played, levels 42-46: 22.5k, AFK included; his full-effort dungeons ran about 2x that) it
+  says about Dec 30 at 35 logged-in hours a week; his XP a calendar day since Dec 9 also says Dec 30 (docs/notes/leveling-forecast-played-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
-  not reserved (his choice, Dec 13). Play money's gate was riding, so the
-  War Chest reopens (5g, 1g a bet, limit orders only), reviewed about Jan 11.
+  not reserved (his choice, Dec 13). The War Chest reopened at riding (Dec 12), grew to 25g (Dec 14) and is
+  **paused until the Tailoring switch** (`paused_until: tailoring230`, Dec 15).
+- **Dec 15 rules** (CLAUDE.md "Standing decisions"): data analytics first; the strict forecast fallback; no new addon
+  buttons or in-game features merge until tried in the real client.
 - **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
   the decision it changes, and new modules, swarm waves, dashboards and Discord features paused until riding plus 30
   days (from Dec 12, so about Jan 11). The Dec 13 refocus changes existing screens; it adds no module.
-- **Running**: hourly snapshots of the seven houses while a heartbeat runs (the Mac, or the PC), forecast v2 live
+- **Running**: hourly snapshots of the seven houses around the clock (the Mac or PC heartbeat, and the always-on
+  `watch` since Dec 14; a missed hour is alerted at once since Dec 15), forecast v2 live
   (Dec 2), wager cards on the hourly clock, the alert floor (#26, #27), Nixxle and the health alerts, the weekly
   forecast backtest. Market days Nov 28 to Dec 3 on house 114 covered 18.6 to 24 hours each: a day loses hours when
   no heartbeat runs. Since Dec 6 (round 3): a sales count for every good, the raid shopping list priced every run,
   the training dummy's record counted at each wager's date, and the Hardcore houses watched for their opening.
-- **Scheduled sessions**: patch watch (daily, 6:41 am Phoenix, from Dec 14; docs/PATCH-WATCH.md), daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
-  weekly research (Sundays 12:38 pm), the raid unlock study (Dec 16, 1:10 pm), the lifecycle scorings (Jan 1, Jan
-  12, Feb 1, Mar 1, 1:13 pm). **Found Dec 5**: the daily study's scheduled task has delivered no run since it moved
-  to this project on Dec 1 (its session's transcript holds only the move), so nothing from it landed after Nov 30.
-  Fixed the same day: the prompts publish through a branch and a pull request, merged when CI is green (they said
-  "push to main", which the Dec 3 workflow forbids), one run was started by hand to check, and Nixxle says once when
-  the daily study has not written to research/AGENDA.md for 36 hours (`wowgold health --study-commits`, to Dec 17).
+- **Scheduled sessions**: the list and times are in CLAUDE.md, "Scheduled work" (kept there, one place). The daily
+  study's last run is Dec 16; the private lab has had no scheduled work since Dec 14. Nixxle warns when the daily
+  study has not written to research/AGENDA.md for 36 hours (`wowgold health --study-commits`, to Dec 17).
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **Re-install the Mac sync once** (`git pull`, then `bash mac/install.sh`): since Dec 15 it uploads Accountant
+      Classic's file, which measures his questing gold an hour from every session (coach page, "Gold and XP an hour").
 - [ ] **Update the addon in game**: on the PC, in the wowgold folder, `powershell -ExecutionPolicy Bypass -File
       windows\install-sync.ps1` (it now pulls the new version itself), then `/reload`. 0.4.0 adds the character
       sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
-      copy is older. His installed copy (0.3.0) lacks the income
-      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour,
-
-- [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
-      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour
-      (Dec 14: the level date uses a guide's XP an hour until his own XP samples sync),
-      and since Dec 13 it is what shows the leveling meter and the gold scoreboard in game.
-      Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
-      hasn't given stays a quiet line marked unconfirmed.
+      copy is older. An older installed copy lacks the income and XP log (#16) and the soulbound counts (#27), which
+      measure his leveling pace and gold an hour, the in-game leveling meter and gold scoreboard (Dec 13), and the
+      market pricing after login (Dec 7).
+- [ ] **Try the waiting addon PRs in game** (Dec 15 rule: no new addon buttons or in-game features merge untested):
+      PR 114 (disenchant / auction / vendor line on gear tooltips, `/gl loot`, 0.8.0) and PR 118 (Dungeon Journal
+      and RestedXP copied live, 0.9.0). Each lists what is untested in the real client.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
-- [ ] **A heartbeat that runs while the Mac sleeps**, before the raids open Dec 9 (the raid study scores Dec 9-16):
-      the cron-job.org job of docs/ALWAYS-ON.md (a token with only Actions: read and write), or the PC heartbeat.
+- [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
+      ping URL as the repository secret `HEALTHCHECK_URL` (docs/ALWAYS-ON.md, Dec 15). It emails when no fresh
+      prices have come for about 2 hours, even if GitHub itself stops starting runs; nothing else can say that.
 - [ ] **GitHub settings** no session can change: Settings > General > "Automatically delete head branches"; the
       rulesets in docs/DEVELOPING.md; Actions read-only default token; secret scanning and push protection.
 - [ ] **Old refs from before the Nov 28 history scrub**: the tags `archive-2026-11` and `raw-2026-11` (point at the
       old main commit 9c4eb0e), the branch `weekly-squash` (applied Nov 28), and the Dependabot pull refs #3-#8
       (only GitHub Support can drop those). The lab's merged branches `claude/project-thread-n1n66u`, `-tiz6xe`,
       `-upp4ud`, `-yxzumx` (its Branches page). Merged branches here go with the `prune-branches` workflow.
-- [ ] **Seven War Chest choices, due now that riding is bought** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
+- [ ] **Seven War Chest choices, due when the War Chest resumes after `tailoring230`** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
       "Open choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under
       5g, buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
@@ -107,12 +107,154 @@ client: the Soulbound line in tooltip data, `GetAuctionPriceByItemLink`, `C_Item
 `config/income60.yaml`'s `green_56_60` basket counts 2.625 Illusion Dust a green (the 2-5 range of 61-65); Forever's
 observed is about 1.1-1.2 (items 13864 and 254123), so the at-60 disenchanting income is overstated. Not changed here.
 
+### Dec 15, afternoon: daily study, no new market day
+- The study ran a second time today; market day Dec 14 was already read this morning (#128) and Dec 15 closes at
+  10:00 UTC Dec 16, so readings stand. One line in the agenda's Log. Next: the last daily run, Dec 16.
+
+### Dec 15: open work merged, orientation docs made current
+- Merged #132 (gold and XP an hour by activity, Accountant Classic sync), #133 (own selling study), #131 (price gaps
+  alerted at once, Auctionator import mended) and #84 (healing gear on the coach page) once CI was green, resolving
+  the STATUS/DECISIONS conflicts between them by keeping every entry.
+- Left open, waiting on an in-game test (the Dec 15 rule): #114 (Goblin Ledger 0.8.0, disenchant / auction /
+  vendor on gear tooltips) and #118 (0.9.0, Dungeon Journal and RestedXP copied live; it conflicts with main and will
+  need the version bump redone after #114).
+- CLAUDE.md now carries the Dec 15 standing decisions, where his character data comes from, and every scheduled
+  workflow and scheduled session in one list; "Where things stand" here points to it. Duplicate and outdated
+  owner items removed (the addon update was listed twice; the sleeping-Mac heartbeat is done by `watch`).
+- Branch deletion is refused to sessions; `prune-branches` (dry run, Dec 15) lists 29 merged branches it would delete.
+
+
+### Dec 15: gold an hour by activity, measured (coach page; research/studies/2026-12-15-activity-rates.md)
+- Questing at 42-46 paid **1.9g a logged-in hour (1.3-2.3g)**, net of training, repairs and flights, and 22.5k XP;
+  dungeons at 37-41 2.7-4.9g a focused hour; auction sales 4.8g a day. At 30-40 hours a week from 7.3g: the first
+  Tailoring trip (21g) about Dec 17, the 40g switch about Dec 19, level 60 about Dec 31 (Dec 24-Jan 13), the epic mount
+  about Jan 22 (Jan 16-Feb 3, the at-60 income being the plan's).
+- Accountant Classic now syncs (GUID lines left out) and replaces the questing line after 8 hours over 3 questing days.
+  **Owner step on the Mac**: `bash mac/install.sh` once after pulling (it copies the new sync script); the PC's
+  install-sync pulls it itself.
+
+### Dec 15: what actually sells for him (research/studies/2026-12-15-own-selling.md)
+- Done: his own auction results per item, 411 auctions Nov 28 to Dec 15 (script `own_selling.py`, read through
+  `selling.auctions`). Without the writs 88% of finished listings sold; deposits lost on everything unsold were 1.03g
+  in 17 days; commodities sold 91-96% from under the lowest listing to 25% over it. Gathered leather and cloth were
+  30.5g of the 85.7g. The Craftsman's Writs are a copper market (19 of 173 sold, for 1-48c), not a slow one. Today's
+  post: potions +1.0g over cost, feathers at 20s, not 12-16s (this lot cost 20.9s), Soul Dust break-even.
+- Against PR 132's 4.8g a day: right range for sale money, but its `net` counts the deposit back, and about a third
+  of the sale money repaid goods he had bought; the auction house added 3.8g a day over 14 days (5.5g over 7).
+- Next: if the owner agrees, the Bags page's selling record could carry the per-item call (list / vendor / don't
+  list) and the plan's "about Xg" for a post could say the gain over cost beside the gold back.
+
+### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
+- **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
+  Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
+  slid 78% to just above that in 18 hours and held a week; the workstations fell 40-54%. Two findings move the
+  calendar entry and fix the six universe notes (they still say 2g 50s).
+- **The Dec 8 recipe cost cut** moved no reagent within a day; over the week only the dyes fell (Magenta -54%,
+  Cerulean -26%). Recorded in analogs.yaml; no prior (for review).
+- Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
+  Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
+  raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
+
+### Dec 15: the price gaps of Dec 7-9, alerts at the first miss, the Auctionator import mended
+- **Why the coach saw 12 of 17 days full**: Dec 7-9 (and Dec 1, Dec 13) lost hours while the Mac slept, before the
+  night watch existed (Dec 14). Since the watch around the clock, 39 of 39 hours kept (Dec 14 00:30 to Dec 15 14:29
+  UTC). The lost hours can't be backfilled: Blizzard serves only the current snapshot, and his Auctionator scans keep a
+  day's low and high, which those days' daily rows already have (docs/ALWAYS-ON.md, Dec 15).
+- **Auctionator's import had read nothing since Nov 28** (its new chunked format); fixed, and a file that yields no
+  prices is now a warning. The next upload writes Nov 28 to Dec 14 into `backfill/auctionator/`.
+- **Alerts**: "Collection has stopped" at 2 hours (was 4), and a closed hole of one hour or more is said once
+  ("1 hour of prices missed"). The dead-man's switch pings only on fresh prices; it waits on the owner's
+  healthchecks.io check (above). A watch whose loop fails still hands over.
+
+### Dec 15, daily study: market day Dec 14 full; X7's fourth week lost
+Market day Dec 14 had all 24 hours, so the study read twelve days. The other houses' price still ranks the moves on
+all seven houses at every horizon. X7's fourth held-out base day (Dec 6, sold Dec 13) lost 2.0% after the cut while
+any liquid item lost 5.1%: the cheap-house purchase beats the control on 4 of 4 days, but the four pooled are +0.9%
+(-2.7% to +6.5%), across zero. The fifth day (Dec 10, sold Dec 17) is read in the Sunday run. No new test: the rest of
+Next tests is closed, scheduled elsewhere, or short-horizon work stopped on Dec 13. No finding. Next: the last run,
+Dec 16. The lab's daily block is retired; nothing ran there.
+
+### Dec 15: monthly coach (scheduled session, its first run)
+- Scored: none. No card's `score_on` has passed (the first is P2026-12-enchanting-endgame-q1, Feb 25, 2027).
+  Summary line: "Predictions: 15 frozen, 0 scored; next scored Feb 25, 2027". Record: NOT YET (v3); factory 0 frozen.
+- Coach page (`wowgold coach`), read against the data: one call (Warbear Leather, Rugged Leather, Heavy Scorpid Scale,
+  Thick Leather and Raw Nightfin Snapper fall 10%+ a week on 5+ of the 7 houses: sell each day he logs in). Gold
+  7.3g; the Tailoring trigger (40g) about Dec 20-22; epic mount (900g) Apr 13, 2027 at his 7-day pace (7.5g/day,
+  no raid kit), about Jan 25-26, 2027 if the level-60 income plan holds (an estimate until his addon logs 60 runs);
+  level 60 about Dec 31. The arithmetic checked (32.7g / 7.5g a day; 893g / 7.5g a day); nothing looked wrong.
+- New cards: none. Every named decision (epic mount via Mooncloth, raid consumables, Enchanting, Tailoring and
+  Mooncloth) and every big event 3-12 months out (spring update, spring raids, summer) already has a card frozen
+  Dec 14. The one uncovered event, the autumn 2027 tier (~Dec 1, 2027, content unknown), names no decision yet and
+  would score after this routine ends; under v3 any new hand card would share a cluster with the 15 anyway.
+  Hardcore has no announced launch date (web search, Dec 15), so its templates stay unfilled.
+- Data health, house 114: since the API archive began (Nov 28 to Dec 14, 17 closed market days), 12 were full
+  (20+ hours), 71%, under the 90% bar. About 60 hours were lost, most on Dec 7-9 (15, 11 and 17 hours) and on
+  Dec 1 (18) and Dec 13 (17): days with no heartbeat running. The always-on heartbeat (Waiting on the owner) fixes it.
+
+### Dec 15: patch watch, the Dec 14 hotfixes
+- Blizzard's Dec 14 hotfixes (forum 2403040/25): Hyjal's Underdusk Frenzies hit softer and most raid gear is modestly
+  better. `raid-tuning` updated in `config/patch_watch.yaml`, the post handled, `checked_through` moved to Dec 15 01:09
+  UTC; what it means for him: `docs/notes/patch-2026-12-14.md`. No plan file changes; no finding raised. The Dec 15
+  priest tuning is still announced, not confirmed live.
+
+### Dec 15: the forecast's accuracy scorecard, and a fallback where it has no edge (owner: "top notch" analytics)
+- `forecast_scorecard` (research/studies/2026-12-15-forecast-scorecard.md): every run scores the last 28 days of
+  forecasts by kind of good and horizon against "no change" and a weekday baseline, with block-aware intervals:
+  ADDS, NO EDGE or HARMS. Pooled, live v2 is 0.85 / 0.89 of no change's score at +1 / +3 days. Cloth is HARMS (1.65x
+  at +1 day): calm goods give the forecast nothing to win, and Runecloth's raid tag drew a rise and then a "dip" that
+  never came. Small predicted dips (3-10%) don't come; big ones mostly do.
+- Where a cell is NO EDGE or HARMS, the forecast he sees shows today's price and band, and "wait" / "hold for a
+  rise" say "no edge" (raw forecasts are still logged and scored, so a cell can earn its way back). On Dec 15 that is
+  74% of forecast points, mostly 3 days and beyond, where the live record is still short. `forecast.scorecard_fallback`:
+  on (default), `harms` (only where worse past doubt), `off`.
+
+### Dec 15, evening: the War Chest paused for the Tailoring switch
+- Owner: "lets pause the wager pot and push for tailoring faster". `paused_until: tailoring230` (resume with `goal done
+  tailoring230`); the plan keeps what the Tailoring and raid lists buy instead of selling it. The fastest path, from his
+  /reload after clearing his wagers: research/tailoring-2026-12-14/README.md, "Dec 15" (trip 1 about Dec 16, trip 2 and
+  the first Mooncloth about Dec 19-21).
+
+### Dec 15: data audit end to end (docs/notes/data-audit-2026-12-15.md)
+- **Asked** (owner, Dec 15): no new in-game features until the addon is tested in the client; make the data
+  analytics trustworthy and red-team the assumptions against real data.
+- **Found**, ranked: the Coach tab dated his skills and bags from the upload, not the game's save (a logout-old save
+  read as today's); the weekly forecast backtest has failed since Dec 10 (a relative path) and nothing said so; 4
+  overnight holes over 6 hours since Nov 28 (86% of hours collected on 114) never reached the coach; an older save
+  could take back newer skills and level once two computers upload; the addon in game is 0.6.0 against 0.7.0.
+- **Changed**: a data line (`datahealth.py`) first on the Coach tab, the coach page and the morning card (prices'
+  age, the last market day's hours, the save's age with "/reload or log out" past 24 hours, an old addon); save
+  times kept per character (`savedAt`, `profsAt`, `levelAt`); weekly workflows alerted at their first failure; the
+  backtest's path fixed. The Classic-sourced assumptions still standing are listed in the note.
+
+### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
+- **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
+- **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
+  Runecloth 15.5% error against 3.4%), so buy on the day, in the evening (2-4% cheaper), at the "good at" limits;
+  Mageweave (5s 77c) and Silken Thread (6s) were high on Dec 14. He holds 157 Mageweave and 43 Silk. In one sitting
+  the route needs about 44g cash at its peak (disenchanted belts are dust, not gold); split in two trips it needs
+  about 21g on the switch day (1-205) and about 24g before the first Mooncloth (Runecloth Belts).
+- **Changed**: a `tailoring-230` list in `config/shopping.yaml` (need-by Dec 19; the Runecloth trip Dec 22; spikes at
+  10%), so the Shopping page prices it daily, takes off what he holds and calls the spikes. No code change.
+- **Open**: move the list's dates to the real switch day; the 40g switch trigger stays (it covers trip 1).
+
 ### Dec 14, night: buying a wager places it (Goblin Ledger 0.7.0)
 - The real-wager scoreboard (PR 109) found 13 of his 15 real trades bought without Place, and 5 that paid 3g 14s over
   their cards' limits. A **Wager** button above Restock on the auction house panel names the next card with what is
   left to buy and the stake; a click searches it in Auctionator capped at the card's limit, and the buy writes the
   Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
   a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
+
+### Dec 14, evening: his trading record in real gold (owner: "play stock market trader")
+- **Built**: `ledger.trading_record` (plan `trading_record`): every buy a card named in the 72 hours before it, placed
+  or not, one row per card: paid each against the card's "buy at X or less" (slippage over it), sold after the cut,
+  banked, on the shelf at today's lowest listing, win/loss once nothing is held. Placed trades are told from the ones
+  bought on a card's tip without Place, which the War Chest does not count (capital.link: placed_only). Shown on the
+  Wagers page ("Your trading record", above "Your wagers" and apart from the training dummy), on Nixxle's `wagers`
+  and `status` (one line) and in full with `record` (`trades`, `pnl`). No setting; nothing else changes.
+- **What the data can and can't see**: buys (with the mail's Amount Paid) and sales (mail, or the house's snapshots
+  until the mail is read) are already synced, so no addon change is needed. Units used or turned in show as "used"
+  and count in neither result. Held units still go to an item's oldest buy, so a good he also gathers (Mageweave)
+  reads as held.
 
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
@@ -329,6 +471,19 @@ Herbalism entry go at the next ingest. `install-sync.ps1` now pulls the clone fi
 - The facts behind it, graded: `research/coach-2026-12-14/priest-talents.md`. Open: the Dec 15 tuning (Penance
   healing +100%, Soul Warding 60%) may move the raid build toward Discipline; recheck about Jan 5, before the reset.
 - The owner says he dropped Herbalism for Enchanting (Dec 14); `owner`/profession settings were not changed here.
+
+### Dec 14, night: a pre-raid healing gear list, and the coach's "Healing gear" section (owner: spend the night on research and tool buildout)
+He dropped Herbalism for Enchanting and is level 46 to 47. The gear research (Wowhead's Forever tooltips for about
+200 items and 25 enchants, cross-checked on metaforge; prices from 114's daily rows, Dec 6-12) is a Claude Doc,
+"Pre-raid healing gear for poetac". The biggest finding: cheap binds-on-equip pieces carry Forever-buffed healing
+(Cassandra's Grace +44 head at 42 for about 6g; the Stormcloth pieces +15 to +24 at 39-45 for 1-3g each; the
+Earthenweave pieces +22 to +40 at 47-56 for 2-6g each), about +80 healing for 21g now. Maraudon at 49-51 gives a
++116 dagger and a +112 staff (quest) from one boss. `config/gear.yaml` holds the list (items by slot, level, source;
+the healing enchants with reagents) and `wowgold coach` now prints "Healing gear": the auction house pieces he can
+wear at his synced level priced against their 7-day median (cheap or dear today), what opens in the next five
+levels, and each enchant's reagents priced today against his Enchanting rank. Disputes the doc records: Truefaith
+Vestments is +73 in Forever on both databases; the Stormcloth Vest (+58) has no known pattern source and was never
+listed on 114; Enchant Bracer - Lesser Healing Power needs Desolace centaur reputation, not a quest.
 
 ### Dec 14, morning (Phoenix early hours): the side game audited
 (The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their

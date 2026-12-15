@@ -1288,6 +1288,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   pot is **25g, up to 5g a wager, up to 20 open** (his card's larger option, about all he had on hand). Trainer ranks
   46 to 60 (about 50-70g, research/coach-2026-12-14/priest-talents.md) he says he will cover as he levels.
 
+## 2026-12-14: a trading record in real gold, apart from the paper record
+- **Why**: with a 25g pot "to play stock market trader", he needs his own scoreline: the paper record grades the
+  cards at their limits, not the trades he made, and under `capital.link: placed_only` the buys he made without Place
+  were counted nowhere.
+- **What**: `ledger.trading_record` scores every buy on a card's tip, placed or not, in real gold (paid against the
+  card's limit, sold after the cut, banked and on the shelf, wins and losses), on the Wagers page and Nixxle's
+  `record`. It is a view: the War Chest, the stakes and the link rule are unchanged.
+
 ## 2026-12-14: the night watch runs around the clock (coordinator, for the owner's "pump more tokens" ask)
 - **Why**: market day Dec 13 lost six hours (18 of 24 on all seven houses) because no watch existed yet while the Mac
   slept. The watch as merged stood down while the Mac ticked and could only come back with GitHub's schedule (about
@@ -1301,6 +1309,22 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   replied "keep pushing for more"; reversible (AGENDA X7 amendment). Dec 13 kept its outcome window, so base day
   Dec 6 gets its week back.
 
+
+## 2026-12-15: the War Chest waits for the Tailoring switch (owner: "lets pause the wager pot and push for tailoring faster")
+- **Why**: the switch (about 45g over two trips) earns about 11g a day of Mooncloth once done; the War Chest's 25g and
+  new wagers delay it. He cleared his wager stock at the auction house the same evening.
+- **Changed**: `capital.play_money.paused_until: tailoring230`, a new tracked goal (`reserve: false`, so the plan keeps
+  its leveling and gold meters). The pause texts name the goal; a paused budget is not set aside. The plan keeps what
+  an open shopping list still buys instead of selling it (`shopping.keeps`).
+- **Resume**: `goal done tailoring230` on Discord, or `done: true` with `done_on` in settings.
+
+## 2026-12-15: the Tailoring materials are bought on the day, in two trips (research/tailoring-2026-12-14/BUYING.md)
+- **Why**: the route's cloth has been flat for three weeks and thousands deep, and the forecast's dips on it have
+  been worse than "no change"; buying early only ties up gold he does not have. The disenchanted Runecloth Belts pay
+  back in dust, not gold, so one sitting needs about 44g cash; two trips need about 21g and 24g.
+- **Changed**: a second shopping list (`tailoring-230`) on the dashboard's Shopping page, with a 10% spike line.
+  The owner said yes (Dec 15).
+
 ## 2026-12-14: buying a wager through the panel places it (coordinator, for the owner's "keep pushing for more")
 - **Why**: the real-wager scoreboard (PR 109) found 13 of 15 real trades bought without Place, so the War Chest never
   counted them under `capital.link: placed_only`, and 5 trades paid 3g 14s over their cards' limits.
@@ -1310,4 +1334,80 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Kept from placed_only**: only a buy through the panel's search places a card. Buying the same item any other way
   (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
   the search is his click and the buying is Auctionator's window.
+
+## 2026-12-14: the level meter uses his own /played rate, not the guide's (coordinator's pick; owner decides at merge)
+- **Why**: RestedXP's per-level /played shows 22.5k XP an hour at levels 42-46 (24.8 hours for 559,800 XP), not the
+  guide's 40k, per logged-in hour (AFK with the baby included, owner Dec 14; his full-effort dungeon runs made
+  about 2x that). His XP a calendar day since Dec 9 (137k) agrees: about Dec 30, where the meter said Dec 24.
+- **Built**: `goals.leveling.xp_hour: {40: 22500, 50: 28700}` (the 50s rate scaled by the guide's 51/40) and
+  `xp_hour_from`; the meter labels it his own (`rate: "played"`). The addon's own XP samples still win after two hours.
+- **Alternatives**: keep the guide's rate until the addon's samples sync (only hours away, but a 15-minute sampler
+  over one session swings with a dungeon or an AH stop); a flat 22.5k into the 50s (Jan 3 at 35 hours a week).
+  Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
+
+## 2026-12-15: one data line before the numbers (owner: "keep pushing to ensure our data analytics is top notch")
+- **Why**: the audit (docs/notes/data-audit-2026-12-15.md) found inputs that went stale or thin with nothing on the
+  screen that used them: his save's age, overnight holes in the snapshots, a weekly job failing for two weeks.
+- **Built**: `datahealth.build`, one line on the screens he already reads (Coach tab banner only when something is
+  off; the coach page and the morning card always), and first-failure alerts for weekly workflows. No new page, no
+  addon change.
+- **Alternatives**: a data-health dashboard tab (one more page to open, the Status tab already exists); alerting a
+  stale save on Discord (a day without play is not a fault, so it stays a line, not an alert).
+
+## 2026-12-15: the forecast shows today's price wherever it has not proven an edge (owner: "top notch" analytics)
+- **His tap**: "Merge, strict fallback" (decision card, Dec 15). `forecast.scorecard_fallback` stays on (code
+  default): a kind of good and horizon whose last 28 days of scored forecasts are NO EDGE or HARMS against "no change"
+  (block-aware interval) shows today's price and band, and its "wait" / "hold for a rise" calls say "no edge". The raw
+  forecast is still logged and scored, so a cell earns its way back. research/studies/2026-12-15-forecast-scorecard.md.
+
+## 2026-12-15: gold an hour by activity, measured, and the dates it gives (after the owner's "keep going")
+- **Why**: the first Tailoring trip's date and the epic mount forecast rested on a guess for questing gold (the Dec 15
+  play plan: "a rough estimate"). His records already held enough to measure it.
+- **Built**: `rates.py` and the coach page's "Gold and XP an hour, by activity" section: questing (gold history +
+  auction log + RestedXP: 1.9g a logged-in hour, 1.3-2.3g, net of training, repairs and flights; 22.5k XP), dungeons by
+  name (Dungeon Journal), merchant sales, auction sales, disenchanting the blues he wins; and the dates at 30-40 hours a
+  week (first Tailoring trip `first_trip_gold: 21`, the switch, level 60 with the XP range, the epic mount with the
+  income plan from that level-60 date, also a row in the epic mount table). Accountant Classic is wired in: the Mac and
+  PC syncs upload it without its GUID lines, the pipeline keeps its transactions and days (`ledger.ingest_accountant`),
+  and its questing days replace the history line at 8 logged-in hours over 3 days. No addon change.
+  research/studies/2026-12-15-activity-rates.md; numbers in `config/measured_rates.yaml` (measurements, not priors).
+- **Alternatives**: Goblin Ledger's own money log (its `why` is a guess from the open window; Accountant files a
+  purchase at a mailbox as AH, the log as mail) and its XP samples for logged-in time (they stop while no XP comes in;
+  Accountant counts minutes online by hour); per-day questing rates from RestedXP (its /played is known only at
+  level-ups, so a day's hours would be invented: the window's hours are bounded instead).
+
+## 2026-12-15: a missed hour is said at once; the alarm for "GitHub stopped" lives outside GitHub
+- **Why**: the monthly coach found 12 of 17 market days full, weeks after the misses. The cause (no heartbeat while
+  the Mac slept) was fixed Dec 14 by the watch around the clock; what was missing was hearing about a miss when it
+  happens, and an alarm that does not share GitHub with the collector.
+- **Built**: stale alert at 2 hours (was 4); a closed hole said once; the existing `HEALTHCHECK_URL` ping only while
+  the newest snapshot is under 75 minutes old; the watch relays after a failed loop. Auctionator's chunked database
+  read again (silently empty since Nov 28).
+- **Alternatives**: a second always-on watch on GitHub (shares GitHub's fate, adds job slots); alerting at 1.5 hours
+  (Blizzard moved its minute by 1.5 h once); backfilling the lost hours from Auctionator (it keeps days, not hours,
+  and the daily rows exist already).
+
+## 2026-12-14: a healing gear list on the coach page (owner's ask, Dec 14 night)
+- **Ask**: the owner, Dec 14 night: spend the night on "research and analysis, tool buildout, scope expansion"; he
+  wants the most healing from his priest in dungeons and raids. The thread's brief: the best healing gear per slot
+  before raiding, the enchants, what to pick up from 46 to 60, a short "get these first" list with costs, and add it
+  to the coach where it fits.
+- **Decision**: the list lives in `config/gear.yaml` (data, with its sources in the header) and the coach page reads
+  it through `gear.py`. It only reads: prices on the primary house, his synced level and Enchanting rank. Nothing is
+  bought, posted or sent to Discord, and no wager comes from it.
+- **Why the coach and not the plan**: gear is a call weeks out (what to buy at which level), the coach's horizon; the
+  daily plan keeps leading with leveling and gold.
+- **The reset's pause on new modules** (Dec 11, to about Jan 11) is lifted for this by the owner's ask the same
+  night; `gear.py` is a section of an existing page, not a new screen or Discord feature.
+- **Stats**: Wowhead's Forever tooltips are the source (the Nov 28 calibration); his own tooltip wins, and a line that
+  reads differently in game is fixed in the file.
+
+## 2026-12-15: no new addon buttons until tried in game; orientation in one place
+- **Rule (owner, Dec 15, relayed by the project's coordinator)**: a new addon button or in-game feature does not
+  merge until it has been tried in the real client. Reading saved data or the repository is not held by this. PRs
+  114 (0.8.0) and 118 (0.9.0) stay open for that test.
+- **Orientation**: CLAUDE.md holds the standing decisions of Dec 15 (data analytics first, the strict forecast
+  fallback, the War Chest paused until `tailoring230`, the addon rule), where his character data comes from, and
+  the list of scheduled workflows and sessions, so a new session reads one file. STATUS points to it instead of
+  keeping its own copy of the schedule.
 

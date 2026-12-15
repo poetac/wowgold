@@ -128,8 +128,9 @@ current one, so those hours are gone), no Discord answers.
   the outside check below.
   Run it by hand on a data checkout: `WOWGOLD_DATA=datastore wowgold health` (`--json`, `--strict` exits 1 on an alert).
 - **Know when it stops (optional):** create a check at healthchecks.io (free) with a 1-hour period and 1-hour grace,
-  put its ping URL in the repository secret `HEALTHCHECK_URL`; every good collect run pings it, and the service emails
-  you (or posts to Discord) when the pings stop.
+  put its ping URL in the repository secret `HEALTHCHECK_URL`; a collect run pings it while house 114's newest
+  snapshot is under 75 minutes old (since Dec 15), and the service emails you (or posts to Discord) when the pings
+  stop: no fresh prices for about 2 hours, whatever the cause (docs/ALWAYS-ON.md, Dec 15).
 
 ## Weekly forecast backtest
 `.github/workflows/forecast-backtest.yml` (Wednesdays 11:47 UTC when GitHub's schedule fires; by hand: Actions ->

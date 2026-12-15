@@ -205,8 +205,13 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" > runs.json || true
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/runs?per_page=30" > collect-runs.json || true
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tick.yml/runs?per_page=5" > tick-runs.json || true
+          # the weekly and on-demand workflows: past the 100 newest runs within hours, and their first failure is said
+          for wf in forecast-backtest research backup; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf.yml/runs?per_page=5" > "rare-$wf.json" || echo '{}' > "rare-$wf.json"
+          done
           gh api "repos/$GITHUB_REPOSITORY/commits?path=research/AGENDA.md&per_page=5" > study-commits.json || true
           python -m wowgold health --runs runs.json --runs collect-runs.json --runs tick-runs.json \
+            --runs rare-forecast-backtest.json --runs rare-research.json --runs rare-backup.json \
             --study-commits study-commits.json --notify
 
       - name: Push what was said
