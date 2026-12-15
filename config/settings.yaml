@@ -57,7 +57,10 @@ owner:
   farm_list_size: 6     # gatherables shown per profession
   craft_list_size: 5    # crafts shown per crafting profession
 
-  flight_paths: [Gadgetzan]
+  # Flight points he has: the 21 in DungeonJournal's list on his character, Dec 15, 2026 (75 timed flights, median
+  # 3.7 minutes, longest 9.7). Was [Gadgetzan]. Names as config/gathering.yaml's `base:` spells them; "Crossroads"
+  # twice because both spellings occur (research/studies/2026-12-15-addon-history-redteam.md).
+  flight_paths: [Booty Bay, Brackenwall Village, Camp Mojache, Camp Taurajo, Crossroads, The Crossroads, Freewind Post, Gadgetzan, "Grom'gol Base Camp", Hammerfall, Orgrimmar, Ratchet, "Rog'mar", Shadowprey Village, Splintertree Post, Stonard, Sun Rock Retreat, Tarren Mill, The Sepulcher, Thunder Bluff, Undercity, "Zoram'gar Outpost"]
   walk_minutes: 60
 time:
   timezone: America/Phoenix   # you; no DST

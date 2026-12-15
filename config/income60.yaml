@@ -46,7 +46,11 @@ sources:
     kind: hourly
     fun: true
     unit: run
-    minutes: [75, 60, 45]      # D: a clear plus forming the group; 50+ dungeons are 10% harder since Dec 1 (A)
+    minutes: [105, 85, 65]     # C (his own): a clear plus forming the group. His four full-effort 40s dungeons
+                               # (DungeonJournal, levels 37-41) took 49, 82, 87 and 111 minutes from first kill to
+                               # last, before forming or travel; the 50+ dungeons are longer and 10% harder since Dec 1
+                               # (A). Was [75, 60, 45] (D), shorter than any long run he has done.
+                               # research/studies/2026-12-15-addon-history-redteam.md
     gold: [1.5, 3.0, 5.0]      # D: his share of the coin, the greys and the BoP leftovers sold to a merchant
     costs: [1.0, 0.7, 0.4]     # D: repairs as the healer
     items:                     # his share a run (one of five on greed rolls); priced live
@@ -55,7 +59,9 @@ sources:
       Essence of Undeath: [0.3, 0.8, 1.5]    # Stratholme undead side, Scholomance
     baskets:                   # greens and blues he wins and disenchants (an enchanter's share is often larger)
       green_56_60: [0.4, 0.7, 1.2]
-      blue_56_65: [0.1, 0.3, 0.5]
+      blue_56_65: [0.4, 0.8, 1.5]   # his own 40s runs: 7.25 blues rolled a run, 1.75 of them his (DungeonJournal,
+                                    # Dec 15). Mid kept under that: some are upgrades he wears, and 50+ drops are
+                                    # not yet seen. Was [0.1, 0.3, 0.5]
     lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (the Truefaith Vestments pattern 170g, Flask of Distilled Wisdom 250g
                                # US listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
     grade: C
