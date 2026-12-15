@@ -128,14 +128,14 @@ capital:
       # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
       # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
       pace_days: 5
-      # XP an hour by bracket (level floor: XP an hour), measured from his /played: RestedXP logs /played at each
-      # level-up. Levels 42-46 (Dec 11-14, riding, Riverglades to Swamp of Sorrows) took 24.8 hours for 559,800 XP:
-      # 22.5k an hour, half the guide's 40k (levels 30-37 were 9k, 41 was 9k). /played counts every logged-in minute
-      # (auction house and mailbox too), the same hours as `hours_week`. The 50s rate is his 40s rate scaled by the
-      # guide's own 50s/40s ratio (51/40): a guess until he plays a level in the 50s. Notes:
-      # docs/notes/leveling-forecast-played-2026-12-14.md.
+      # XP per logged-in hour by bracket (level floor: XP an hour), from his /played: RestedXP logs /played at each
+      # level-up. Levels 42-46 (Dec 11-14, riding) took 24.8 logged-in hours for 559,800 XP: 22.5k an hour. /played
+      # counts AFK time too (owner, Dec 14: many AFK hours with the baby), so this is not his active rate: his dungeon
+      # runs, which are full effort, made about 2x his /played rate in the same levels (22k vs 11k at 38-41). The date
+      # is right only if `hours_week` is logged-in hours; it is the same mix of AFK and play as his last week.
+      # The 50s rate is scaled by the guide's 51/40. Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
       xp_hour: {40: 22500, 50: 28700}
-      xp_hour_from: "your /played at levels 42-46"
+      xp_hour_from: "your logged-in hours at levels 42-46, AFK included"
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this

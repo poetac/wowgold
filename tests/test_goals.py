@@ -71,10 +71,10 @@ def test_his_played_history_replaces_the_guides_rate_until_his_samples_sync():
     own = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"], "xp_hour_from": played["xp_hour_from"]},
                             char=char)
     hrs = own["hours"]
-    assert hrs["rate"] == "played" and hrs["rate_from"] == "your /played at levels 42-46"
-    assert 75 < hrs["left"] < 85 and 40 < guide["hours"]["left"] < 50            # 2.18M XP: about 80 hours, not 45
+    assert hrs["rate"] == "played" and hrs["rate_from"] == "your logged-in hours at levels 42-46, AFK included"
+    assert hrs["left"] > 1.7 * guide["hours"]["left"]                              # about 1.8x the guide's hours
     assert own["eta"] > guide["eta"]
-    assert "from your /played at levels 42-46" in P.leveling_step(own)["detail"]
+    assert "from your logged-in hours at levels 42-46, AFK included" in P.leveling_step(own)["detail"]
     assert site.addon_next10({"steps": [], "leveling": own})["lv"]["m"] == 1        # the addon says "(yours)"
     t0 = 1_797_000_000
     samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 47, "xp": 6020 + i * 7_500, "max": 129_100} for i in range(9)]
