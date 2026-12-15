@@ -410,8 +410,10 @@ def run_frozen(model: dict, plan: dict[int, dict[str, list[float]]], archives, d
     fcs = list(dict.fromkeys(list(model["forecasters"]) + list(model.get("baselines") or [])))
     for house, days in plan.items():
         out = str(tmp / f"rows_{house}.csv")
-        spec = {"src": str(tree / "src"), "house": house, "days": sorted(days), "archives": str(cut),
-                "data": str(data), "forecasters": fcs,
+        # absolute: the worker runs in `tmp`, where the workflow's relative `--data datastore` names nothing (the
+        # forward test failed on Dec 10 and Dec 14, 2026: "universe 'tracked' needs --data with state/tracked.json")
+        spec = {"src": str(Path(tree / "src").resolve()), "house": house, "days": sorted(days),
+                "archives": str(Path(cut).resolve()), "data": str(Path(data).resolve()), "forecasters": fcs,
                 "horizons": sorted({h for hz in days.values() for h in hz}), "history_days": history_days,
                 "out": out}
         sp = tmp / f"spec_{house}.json"

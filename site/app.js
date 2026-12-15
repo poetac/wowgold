@@ -2121,11 +2121,17 @@ async function viewCoach(paint) {
     return h("section", { class: `coachsec ${s.group}` }, head, mdBlock(s.md));
   };
   const groups = g => (c.sections || []).filter(s => s.group === g).map(secEl);
+  const dh = c.data_health || {};
   const dateBits = [c.as_of ? `For ${dayLabel(c.as_of)}` : null, c.price_day ? `prices of ${dayLabel(c.price_day)}` : null,
-    c.synced ? `bags and skills synced ${dayLabel(c.synced)}` : "no addon sync yet"].filter(Boolean);
+    dh.save_at ? `skills, bags and gold as of your last logout or /reload, ${ago(dh.save_at)}`
+      : c.synced ? `skills, bags and gold as of your last save in game, ${dayLabel(c.synced)}` : "no addon sync yet"].filter(Boolean);
+  // what is stale or thin (datahealth.py), above the numbers that rest on it; nothing when all is fresh
+  const dhBad = (dh.items || []).filter(x => !x.ok);
   paint(
     h("h1", { class: "hero" }, todo.length ? "Coach: do next" : "Coach: nothing to do right now"),
     h("p", { class: "lede" }, dateBits.join(", "), "."),
+    dhBad.length ? h("div", { class: "banner", role: "status" }, h("b", null, "Check the data first: "),
+      dhBad.map(x => x.text).join("; "), ".") : null,
     jumps.length ? h("nav", { class: "chips", "aria-label": "Coach sections" }, jumps) : null,
     todo.length ? h("ol", { class: "next10 coachtodo", "aria-label": "Do next" }, todo.map(todoEl))
       : h("p", { class: "empty" }, "Nothing changes a decision today: level, fish, and sell what the coach says below."),

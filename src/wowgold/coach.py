@@ -58,7 +58,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, character, favor, hold_sell, income60, shopping
+from . import call_record, character, datahealth, favor, hold_sell, income60, shopping
 from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
@@ -404,7 +404,10 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
                                              lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
     r["chars"] = professions(inv)
     r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
-    r["synced"] = _day(inv.get("updated")) if isinstance(inv, dict) else None
+    # the day the game last saved his character (logout or /reload), not the day it was uploaded: the upload of an
+    # old save is still an old save (datahealth.save_time; Dec 14, Enchanting 120 on the page at 150 in game)
+    saved = datahealth.save_time(inv) if isinstance(inv, dict) else None
+    r["synced"] = saved.date() if saved else None
     r.update(goal_numbers(settings))
 
     # 2. raid kit ---------------------------------------------------------------------------------------------
@@ -679,6 +682,10 @@ def render(r: dict) -> str:
     a = L.append
     a(f"# Coach, {say(r['as_of'])}")
     a("")
+    dh = r.get("data_health") or {}
+    if dh.get("line"):
+        a(("**Check the data first.** " if dh.get("status") == "warn" else "") + f"_{dh['line']}_")
+        a("")
     a("## Calls")
     for c in r["callouts"] or [NO_CALLS]:
         a(f"- {c}")
@@ -722,7 +729,7 @@ def render(r: dict) -> str:
             who = "Main" if i == 0 else "Alt"
             ps = ", ".join(f"{n} {rk}/{mx}" for n, rk, mx in ch["profs"]) or UNKNOWN
             a(f"- {who} (level {ch['level'] if ch['level'] is not None else UNKNOWN}): {ps}.")
-        a(f"  (synced {say_short(r['synced'])})")
+        a(f"  (as of his last save in game, {say_short(r['synced'])}: the game writes it at logout or /reload)")
     else:
         a(f"- Professions: {UNKNOWN} (no sync).")
     flag = "" if r["epic_from_settings"] else f" (settings `{EPIC_GOAL_ID}` has no gold: the fallback is used.)"

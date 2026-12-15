@@ -31,6 +31,11 @@ except Exception:  # pragma: no cover
 STALE_HOURS = 4.0          # warn when the newest snapshot is this old: 2 hours before the 6-hour gap loses sales
 HOUSE_LAG_HOURS = 3.0      # one house this far behind the newest is reported (Blizzard paused that house)
 FAIL_STREAK = 3            # a workflow failing this many runs in a row is alerted once
+# Workflows that run once a week or on demand: three failures in a row is three weeks, so the first is alerted.
+# The weekly forecast backtest failed on Dec 10 and Dec 14, 2026 and nothing said so (data audit, Dec 15): its runs
+# were also past the 100 newest runs the check reads, so discord.yml fetches these workflows' own runs.
+RARE_WORKFLOWS = (".github/workflows/forecast-backtest.yml", ".github/workflows/research.yml",
+                  ".github/workflows/backup.yml")
 BAD = {"failure", "timed_out", "startup_failure"}   # "cancelled" is left out: the queue cancels harmlessly
 TICK_QUIET_HOURS = 1.0     # the outside tick comes every 5 to 20 minutes: an hour without one means it has stopped
 TICK_FORGET_HOURS = 48.0   # after two days a silent tick is taken as turned off, not broken
@@ -164,7 +169,8 @@ def summarize_runs(runs: list[dict], now: datetime) -> dict:
     for r in rows:
         name = str(r.get("name") or r.get("path") or "?")
         w = out["workflows"].setdefault(name, {"streak": 0, "streak_open": True, "last_success": None,
-                                               "first_failed": None, "first_failed_at": None})
+                                               "first_failed": None, "first_failed_at": None,
+                                               "path": str(r.get("path") or "")})
         if r.get("status") != "completed":
             continue
         c = r.get("conclusion")
@@ -260,9 +266,10 @@ def report(store, settings=None, now: datetime | None = None, runs: list[dict] |
 
     rs = summarize_runs(runs, now) if runs is not None else None
     for name, w in ((rs or {}).get("workflows") or {}).items():
-        if w["streak"] >= FAIL_STREAK:
+        if w["streak"] >= (1 if w.get("path") in RARE_WORKFLOWS else FAIL_STREAK):
             problems.append({"key": f"fail:{name}:{w['first_failed']}", "level": "alert", "workflow": name,
-                             "text": f"`{name}` has failed {w['streak']} runs in a row (since {w['first_failed_at']})."})
+                             "text": (f"`{name}` failed its last run ({w['first_failed_at']})." if w["streak"] == 1 else
+                                      f"`{name}` has failed {w['streak']} runs in a row (since {w['first_failed_at']}).")})
 
     # The outside tick, once seen, should keep coming: one that stops (an expired token, a job the scheduler disabled
     # after failures) is said once per silence, keyed by its last tick. Never seen: not set up, nothing to say; quiet

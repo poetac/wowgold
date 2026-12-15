@@ -98,6 +98,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: data audit end to end (docs/notes/data-audit-2026-12-15.md)
+- **Asked** (owner, Dec 15): no new in-game features until the addon is tested in the client; make the data
+  analytics trustworthy and red-team the assumptions against real data.
+- **Found**, ranked: the Coach tab dated his skills and bags from the upload, not the game's save (a logout-old save
+  read as today's); the weekly forecast backtest has failed since Dec 10 (a relative path) and nothing said so; 4
+  overnight holes over 6 hours since Nov 28 (86% of hours collected on 114) never reached the coach; an older save
+  could take back newer skills and level once two computers upload; the addon in game is 0.6.0 against 0.7.0.
+- **Changed**: a data line (`datahealth.py`) first on the Coach tab, the coach page and the morning card (prices'
+  age, the last market day's hours, the save's age with "/reload or log out" past 24 hours, an old addon); save
+  times kept per character (`savedAt`, `profsAt`, `levelAt`); weekly workflows alerted at their first failure; the
+  backtest's path fixed. The Classic-sourced assumptions still standing are listed in the note.
+
 ### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
 - **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
 - **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
