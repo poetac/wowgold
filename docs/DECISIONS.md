@@ -1299,3 +1299,10 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Not changed**: X7's 20-hour gate. Dec 13's outcome window was collected, so the study could tolerate the gap for
   X7's sale day, but the test was stated in advance; that change is the owner's call.
 
+
+## 2026-12-15: the Tailoring materials are bought on the day, in two trips (research/tailoring-2026-12-14/BUYING.md)
+- **Why**: the route's cloth has been flat for three weeks and thousands deep, and the forecast's dips on it have
+  been worse than "no change"; buying early only ties up gold he does not have. The disenchanted Runecloth Belts pay
+  back in dust, not gold, so one sitting needs about 44g cash; two trips need about 21g and 24g.
+- **Changed**: a second shopping list (`tailoring-230`) on the dashboard's Shopping page, with a 10% spike line.
+  Proposed, not merged: the owner decides on the PR.
