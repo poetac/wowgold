@@ -62,7 +62,9 @@ def _event_key(e: dict) -> str:
 # next upload. 2 (Dec 5): the API's "missing" line no longer blocks the addon's names.
 NAMES_RULE = 2
 
-INCOME = {"loot": "loot", "money": "money", "quests": "quests", "progress": "progress"}
+INCOME = {"loot": "loot", "money": "money", "quests": "quests", "progress": "progress", "runs": "runs"}
+# `runs` (addon 0.9.0): dungeon runs copied from Dungeon Journal's run log, numbers only (sessions.py reads them). A run
+# still open is uploaded again as it grows; sessions.load_runs keeps the latest copy of each.
 
 
 def _row_key(e: dict) -> str:
@@ -502,6 +504,24 @@ def _merge_char(merged: dict, ch: dict) -> None:
     for k in ("professions", "recipes"):
         if ch.get(k):
             merged[k] = ch[k]
+    dq = ch.get("dungeonQuests")
+    if isinstance(dq, dict):
+        dq = list(dq.values())
+    if isinstance(dq, list) and dq:
+        # the dungeon quests Dungeon Journal knows he has done (ids): a turn-in with one of these is a dungeon's quest
+        merged["dungeonQuests"] = sorted({int(q) for q in dq if isinstance(q, (int, float)) and not isinstance(q, bool)})
+    ll, ll_at = ch.get("levelLog"), _finite(ch.get("levelLogAt"))
+    if isinstance(ll, (dict, list)) and ll_at is not None and ll_at >= (_finite(merged.get("levelLogAt")) or 0):
+        # RestedXP's per-level record (addon 0.9.0): /played seconds at the level's start and end, XP by zone
+        def zones(v):
+            return {str(z)[:60]: int(x) for z, x in (v.items() if isinstance(v, dict) else [])
+                    if _finite(x) is not None}
+        rows = ll.items() if isinstance(ll, dict) else enumerate(ll, 1)
+        merged["levelLog"] = {str(int(k)): {"s": _finite(v.get("s")), "f": _finite(v.get("f")),
+                                            "ws": _finite(v.get("ws")), "wf": _finite(v.get("wf")), "mob": zones(v.get("mob")),
+                                            "quest": zones(v.get("quest"))}
+                              for k, v in rows if isinstance(v, dict) and (isinstance(k, int) or str(k).isdigit())}
+        merged["levelLogAt"] = ll_at
     if isinstance(merged.get("professions"), (list, dict)):
         # a list of tables (a Lua array with a hole parses as a dict): anything else in it is left out, as the
         # readers below do (farming.training_prompts read a word there as a table and stopped the farming step)

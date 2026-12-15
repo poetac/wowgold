@@ -338,6 +338,10 @@ def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> d
                      (f"; {coach.say(eta)} at this week's pace." if eta else "."))
         else:
             L.append(f"**Level** {r['level']}" + (f", 60 around {coach.say(eta)} at this week's pace." if eta else "."))
+    from . import sessions as sessions_mod
+    sl = sessions_mod.card_line(r.get("sessions"))
+    if sl:
+        L.append(sl)
     steps = []
     tl = training_level(r.get("level"))
     if tl is not None and r.get("level") is not None and r["level"] - tl <= 1:

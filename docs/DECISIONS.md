@@ -1299,3 +1299,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Not changed**: X7's 20-hour gate. Dec 13's outcome window was collected, so the study could tolerate the gap for
   X7's sale day, but the test was stated in advance; that change is the owner's call.
 
+## 2026-12-15: dungeons against questing from his own addons (owner: "see if you can access its data"; "remember ive played a lot of afk hours")
+- Dungeon runs are read from Dungeon Journal and questing history from RestedXP rather than tracked anew: both already
+  hold weeks of his play. Goblin Ledger copies their numbers only; party members, loot winners, the journal's export
+  key and RestedXP's comms data are never copied (the repository is public).
+- RestedXP's /played includes AFK time (owner, Dec 14), so its questing pace is shown as a range: a floor (every
+  minute counted) and a focused figure (the best quarter of the recent questing-only levels). Dungeon runs are taken as
+  timed (nearly always full effort). Levels with a dungeon run inside them are left out of the questing side.
+- Gold an hour is coin plus merchant value on both sides, so they compare; disenchant or auction value is extra on both.
+

@@ -97,6 +97,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: dungeons against questing, from Dungeon Journal and RestedXP (Goblin Ledger 0.9.0)
+He asked whether his dungeon runs pay better than questing. Two addons he already runs keep the answer: Dungeon
+Journal (24 timed runs on the main: start, end, kill XP, coin, merchant value of loot) and RestedXP Guides (/played
+and XP by zone for every level 11-47). Goblin Ledger 0.9.0 copies their numbers only (no party, roll or other player
+names) and takes an XP sample at every loading screen; `sessions.py` puts dungeons and questing side by side on the
+coach page ("Dungeons vs questing") and the Discord card. First reading, before any dungeon quest turn-in is counted:
+the last four runs (levels 38-41) 22k kill XP and 3g 53s an hour; questing at 42-46 from RestedXP 22k an hour with
+every AFK minute in /played counted, 31k in his most focused levels. His own live questing samples replace the
+RestedXP range once they hold an hour.
+
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
 was merged only at 04:07 UTC Dec 14, so GitHub's two scheduled runs in that time (08:01, 13:41) started nothing after
