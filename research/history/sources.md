@@ -93,3 +93,10 @@
   guide (seller: crowd expectation only). References, not data. Opened with nothing usable for phase prices: Wowhead's
   economy wrap-ups of Dec 29, 2019 and Mar 24, 2024, Icy Veins on Anniversary raid costs (Aug 17, 2025; its chart is
   an image).
+- Added Dec 15, 2026 (weekly research): the data branch's own client-table history (`static/vendor_changes.jsonl`)
+  and his client's merchant prices (`static/vendor_sell_client.json`) explained an unannounced shock that no post
+  named: check them first when a group of goods falls with steady listings. Warcraft Tavern's Dec 7 and Dec 8 hotfix
+  summaries; Wowhead's and ForeverDB's Winter Veil pages (dates from the client calendar, build 71346 extract of
+  Dec 13 still Dec 15 06:00 realm time; not yet live on Wowhead's page of Dec 13); MMO-Champion and fan sites on the
+  Dec 15 class tuning (announced Dec 12, already filed). The forum hotfix thread's newest readable entry from this
+  session was Dec 10's (the Dec 14 entry was read by the patch watch). References, not data.

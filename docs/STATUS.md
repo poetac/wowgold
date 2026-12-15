@@ -98,6 +98,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: weekly research (research/updates/20261215-1500.yaml, 7 findings for the owner)
+- **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
+  Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
+  slid 78% to just above that in 18 hours and held a week; the workstations fell 40-54%. Two findings move the
+  calendar entry and fix the six universe notes (they still say 2g 50s).
+- **The Dec 8 recipe cost cut** moved no reagent within a day; over the week only the dyes fell (Magenta -54%,
+  Cerulean -26%). Recorded in analogs.yaml; no prior (for review).
+- Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
+  Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
+  raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
+
 ### Dec 15: patch watch, the Dec 14 hotfixes
 - Blizzard's Dec 14 hotfixes (forum 2403040/25): Hyjal's Underdusk Frenzies hit softer and most raid gear is modestly
   better. `raid-tuning` updated in `config/patch_watch.yaml`, the post handled, `checked_through` moved to Dec 15 01:09
