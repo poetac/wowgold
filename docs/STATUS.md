@@ -109,6 +109,14 @@ hour once the addon update syncs.
   Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
   raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
 
+### Dec 15, daily study: market day Dec 14 full; X7's fourth week lost
+Market day Dec 14 had all 24 hours, so the study read twelve days. The other houses' price still ranks the moves on
+all seven houses at every horizon. X7's fourth held-out base day (Dec 6, sold Dec 13) lost 2.0% after the cut while
+any liquid item lost 5.1%: the cheap-house purchase beats the control on 4 of 4 days, but the four pooled are +0.9%
+(-2.7% to +6.5%), across zero. The fifth day (Dec 10, sold Dec 17) is read in the Sunday run. No new test: the rest of
+Next tests is closed, scheduled elsewhere, or short-horizon work stopped on Dec 13. No finding. Next: the last run,
+Dec 16. The lab's daily block is retired; nothing ran there.
+
 ### Dec 15: monthly coach (scheduled session, its first run)
 - Scored: none. No card's `score_on` has passed (the first is P2026-12-enchanting-endgame-q1, Feb 25, 2027).
   Summary line: "Predictions: 15 frozen, 0 scored; next scored Feb 25, 2027". Record: NOT YET (v3); factory 0 frozen.
