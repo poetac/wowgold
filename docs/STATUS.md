@@ -98,6 +98,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
+- **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
+  Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
+  slid 78% to just above that in 18 hours and held a week; the workstations fell 40-54%. Two findings move the
+  calendar entry and fix the six universe notes (they still say 2g 50s).
+- **The Dec 8 recipe cost cut** moved no reagent within a day; over the week only the dyes fell (Magenta -54%,
+  Cerulean -26%). Recorded in analogs.yaml; no prior (for review).
+- Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
+  Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
+  raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
+
 ### Dec 15, daily study: market day Dec 14 full; X7's fourth week lost
 Market day Dec 14 had all 24 hours, so the study read twelve days. The other houses' price still ranks the moves on
 all seven houses at every horizon. X7's fourth held-out base day (Dec 6, sold Dec 13) lost 2.0% after the cut while

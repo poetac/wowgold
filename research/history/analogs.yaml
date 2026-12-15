@@ -618,3 +618,33 @@ forever:
     reading: "an early read, one day each side: the herbs the recipes need less of and the cheaper products fell at
       once, well beyond the control and beyond other herbs and unchanged potions; the new crate supply of Death Lotus
       and Dark Rune was priced in within a day. Read again with a longer window (the Dec 16 raid study)"
+  # Added 2026-12-15 (weekly research session): the Dec 8 recipe cost cut and the Dec 8 shock, whose cause is a silent
+  # merchant price cut. Lowest listing, median over the window's hours; group median minus control median, 90% interval
+  # from resampling items. Reproduce: WOWGOLD_DATA=<copy of the data branch> python research/history/scripts/dec8_events.py
+  rep_recipes_cut_2026_12_08:
+    event: "rep-recipes-cheaper-2026-12-08 (Dec 8 hotfix: 191 reputation recipes need about 25% fewer reagents)"
+    house: 114
+    made: '2026-12-15'
+    windows: {before: "Dec 7 10:00 to Dec 8 10:00 UTC", short: "Dec 8 18:00 to Dec 9 18:00 (before the Dec 9 hotfix
+      and the raid unlock)", long: "Dec 12 10:00 to Dec 15 10:00 (raid weeks and the Dec 11 alchemy hotfix in both)"}
+    control: "commodities and reagents with no raid, flask or potion tag, not named (n=446)"
+    prior: "none (market_rule has no event response)"
+    reagents_cut: {n: 9, short_vs_control: -0.01, lo90: -0.09, hi90: 0.10, long_vs_control: 0.01, long_lo90: -0.15,
+                   long_hi90: 0.04}
+    long_items: {magenta_dye: -0.54, cerulean_dye: -0.26, mooncloth: -0.17, golden_pearl: -0.08, thorium_bar: 0.20,
+                 small_radiant_shard: 0.19, bolts: "-3% to -1%"}
+    reading: "no reagent moved within a day; over the week only the dyes, whose demand is mostly these recipes, fell.
+      A recipe cost cut reaches a reagent only where those recipes are most of its demand, over days"
+  workstation_reagents_merchant_cut_2026_12_07:
+    event: "shock-20261208-03: Bottled Screams, Lich's Index Finger, Essence of Anarchy, Undeath Engine, Golem Heart,
+      Maker's Spark sell to a merchant for 50s, was 2g 50s (buy 10g -> 2g); his client saw it Dec 7 22:31 UTC; client
+      build 71346 (Dec 9); no post"
+    house: 114
+    made: '2026-12-15'
+    reagents: {n: 6, short_vs_control: -1.51, lo90: -1.56, hi90: -1.27, long_vs_control: -1.52, supply_short: 0.90,
+               supply_long: 0.50, pct_short: -0.78, pct_long: -0.78}
+    workstations: {n: 6, short_vs_control: -0.51, lo90: -0.69, hi90: -0.36, long_vs_control: -0.73, pct_short: -0.40,
+                   pct_long: -0.52}
+    path_x_merchant: {dec7_12h: 5.4, dec8_00h: 3.0, dec8_06h: 2.0, dec8_12h: 1.5, dec9_00h: 1.1, dec9_to_dec15: "1.0-1.4"}
+    reading: "a lowered merchant floor is a slide, not a step: sellers undercut from 5.4x to 1.1x the new floor in about
+      18 hours, then held there a week while listings grew; the goods made from them fell about half as far"
