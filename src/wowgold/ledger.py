@@ -168,6 +168,19 @@ def ingest_sync(store: Store) -> dict:
             continue
         inv["chars"] = chars
         state[rel] = sha
+    for f in sorted(sync_dir.glob("*/Accountant_Classic.lua")):
+        rel = f"sync/{f.parent.name}/{f.name}"
+        sha = _sha(f)
+        if state.get(rel) == sha:
+            continue
+        try:
+            n_tx, n_days = ingest_accountant(store, f.read_text(encoding="utf-8", errors="replace"))
+        except (LuaParseError, RecursionError, ValueError) as exc:
+            report["errors"].append(f"{rel}: {type(exc).__name__}: {str(exc)[:200]}")
+            continue
+        report["accountant_tx"] = report.get("accountant_tx", 0) + n_tx
+        report["accountant_days"] = report.get("accountant_days", 0) + n_days
+        state[rel] = sha
     folded = fold_realmless(inv["chars"])
     if folded:
         report["chars_folded"] = folded
@@ -181,6 +194,87 @@ def ingest_sync(store: Store) -> dict:
         store.write_json("state/ingest_names.json", {"rule": NAMES_RULE})
     report["aliases_scrubbed"] = scrub_aliases(store)
     return report
+
+
+ACCOUNTANT_DAYS = "ledger/accountant_days.json"
+ACCOUNTANT_KEYS = ("t", "c", "k", "a", "z", "s", "n")
+
+
+def _acct_char(v) -> str:
+    """Accountant Classic's character key ("PvE (US)|Name-Realm" or "Name-Realm") -> the name alone."""
+    return str(v or "").split("|")[-1].split("-")[0]
+
+
+def ingest_accountant(store: Store, text: str) -> tuple[int, int]:
+    """Accountant Classic's ledger (synced as `Accountant_Classic.lua`; docs/DATA.md) -> (transactions added, days
+    written).
+
+    - `Accountant_ClassicHistory.recent`: one row per change of gold, by kind (`k`: QUEST, LOOT, MERCH, REPAIRS, TAXI,
+      TRAIN, AH, MAIL, TRADE, ...; `a` signed copper, `z` the map id, `s` the subzone, `n` items sold at once), kept
+      once each in `ledger/accountant/<YYYY-MM>.jsonl` with the character's name only.
+    - `Accountant_ClassicHistory.chars[*].days`: per day of the game client's calendar (his local day), gold in and
+      out by kind and the minutes online in each hour (`h[hour].m`), the newest upload of a day winning, in
+      `ACCOUNTANT_DAYS`: {name: {YYYY-MM-DD: {min, hours {hour: minutes}, kinds {kind: [in, out]}}}}.
+    Never kept: the GUID, the server and realm, the warband. Nothing here is acted on in the game."""
+    sv = parse_savedvariables(text)
+    hist = sv.get("Accountant_ClassicHistory") or {}
+    if not isinstance(hist, dict):
+        return 0, 0
+    recent = hist.get("recent") or []
+    if isinstance(recent, dict):
+        recent = [recent[k] for k in sorted(recent)]
+    rows = []
+    for r in recent if isinstance(recent, list) else []:
+        if not isinstance(r, dict) or _finite(r.get("a")) is None or not isinstance(r.get("k"), str):
+            continue
+        row = {k: r[k] for k in ACCOUNTANT_KEYS if k in r and k != "c"}
+        row["c"] = _acct_char(r.get("c"))
+        rows.append(row)
+    n_tx = _merge_events(store, rows, "accountant", folder="accountant", keyfn=_row_key)
+    days = store.read_json(ACCOUNTANT_DAYS, {}) or {}
+    if not isinstance(days, dict):
+        days = {}
+    n_days = 0
+    chars = hist.get("chars") or {}
+    for key, ch in (chars.items() if isinstance(chars, dict) else []):
+        if not isinstance(ch, dict) or not isinstance(ch.get("days"), dict):
+            continue
+        name = _acct_char(ch.get("name") or key)
+        mine = days.setdefault(name, {})
+        for dkey, d in ch["days"].items():
+            ds = str(dkey)
+            if not (len(ds) == 8 and ds.isdigit()) or not isinstance(d, dict):
+                continue
+            hours = {}
+            for hk, hv in (d.get("h") or {}).items() if isinstance(d.get("h"), dict) else []:
+                m = _finite(hv.get("m")) if isinstance(hv, dict) else None
+                if m is not None and str(hk).isdigit():
+                    hours[str(int(hk))] = int(m)
+            kinds = {k: [int(_finite(v.get("i")) or 0), int(_finite(v.get("o")) or 0)]
+                     for k, v in d.items() if isinstance(k, str) and k.isupper() and isinstance(v, dict)}
+            rec = {"min": sum(hours.values()), "hours": hours, "kinds": kinds}
+            day = f"{ds[:4]}-{ds[4:6]}-{ds[6:]}"
+            if mine.get(day) != rec:
+                mine[day] = rec
+                n_days += 1
+    if n_days:
+        store.write_json(ACCOUNTANT_DAYS, days)
+    return n_tx, n_days
+
+
+def load_accountant(store: Store, months: int = 3) -> pd.DataFrame:
+    """Accountant Classic's transactions (`ingest_accountant`), oldest first, with `ts` (UTC)."""
+    d = store.root / "ledger" / "accountant"
+    if not d.exists():
+        return pd.DataFrame()
+    rows = []
+    for f in sorted(d.glob("*.jsonl"))[-months:]:
+        rows.extend(store.read_jsonl(f.relative_to(store.root).as_posix()))
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    df["ts"] = pd.to_datetime(pd.to_numeric(df["t"], errors="coerce"), unit="s", utc=True)
+    return df.dropna(subset=["ts"]).sort_values("ts").reset_index(drop=True)
 
 
 def _rename_from(store: Store, f: Path, report: dict) -> int:
