@@ -58,7 +58,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, character, datahealth, favor, hold_sell, income60, shopping
+from . import call_record, character, datahealth, favor, hold_sell, income60, rates, shopping
 from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
@@ -73,6 +73,7 @@ C = 10_000   # copper per gold
 # capital.goals.tailoring_switch (gold, to_skill). The constants below are only the fallbacks for a settings file that
 # lacks them, and the page says when it used one (Dec 14 consistency review, docs/notes/consistency-2026-12-14.md).
 EPIC_GOAL_ID = "riding60"
+TAILORING_GOAL_ID = "tailoring230"
 EPIC_MOUNT_GOLD = 1000            # fallback: Journeyman Riding with the first epic mount, list price (Forever)
 EPIC_MOUNT_HONORED_GOLD = 900     # fallback: the same at Honored with Undercity
 TAILORING_TRIGGER_G = 40          # fallback: gold in hand before the switch (research/tailoring-2026-12-14, PR 87)
@@ -126,7 +127,13 @@ def goal_numbers(settings: Settings) -> dict:
             "epic_list_gold": int(epic.get("list_gold") or EPIC_MOUNT_GOLD),
             "epic_from_settings": isinstance(gold, (int, float)),
             "trigger_gold": int(sw.get("gold") or TAILORING_TRIGGER_G),
+            # the first Tailoring trip (tailoring230's first_trip_gold): the gold of the first batch of materials
+            "trip_gold": _num((goals.get(TAILORING_GOAL_ID) or {}).get("first_trip_gold")),
             "trigger_skill": int(sw.get("to_skill") or TAILORING_TO_SKILL)}
+
+
+def _num(v: Any) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
 def epic_words(r: dict) -> str:
@@ -466,6 +473,22 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         {"name": f"his pace, then {at60_name}", "per_day": pre60 if at60_day else None,
          "then": (at60_day, at60_per) if at60_day else None},
     ]
+    # his measured gold an hour by activity (rates.py): questing gold at the hours a week he plays, then the income
+    # plan at 60 from the level-60 date those rates give; and the dates they give for every gold goal
+    try:
+        r["rates"] = rates.build(store, settings, Path(config_dir),
+                                 datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12), inv,
+                                 income60.Pricer(px, store.load_items_meta(), primary, day))
+        r["rates_fc"] = rates.forecasts(r["rates"], as_of, r["gold"], settings, goal_numbers(settings), char, at60_per)
+    except Exception:  # noqa: BLE001  a damaged log loses this section, never the page
+        r["rates"] = r["rates_fc"] = None
+    mfc = (r.get("rates_fc") or {})
+    q_rate = ((r.get("rates") or {}).get("questing") or {}).get("gold_hour_c")
+    if q_rate and mfc.get("level60"):
+        hw = mfc["hours_week"]
+        r["cases"].append({"name": "his questing gold an hour (measured), then " + at60_name,
+                           "per_day": q_rate[1] * sum(hw) / 2 / 7, "then": (mfc["level60"]["mid"], at60_per),
+                           "measured": True})
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
         th = cs.get("then")
@@ -749,9 +772,17 @@ def render(r: dict) -> str:
         a("- Tailoring trigger: Tailoring is already on the main.")
     else:
         t21, t7 = r["trigger"][21], r["trigger"][7]
+        sw = (r.get("rates_fc") or {}).get("switch") or {}
+        at_rate = (f" At his measured questing gold an hour: {_eta(sw.get('mid'))} ({_eta(sw.get('early'))} to "
+                   f"{_eta(sw.get('late'))})." if sw.get("mid") else "")
         a(f"- **Tailoring trigger ({r['trigger_gold']}g, to {r['trigger_skill']})**: {_eta(t7[0])} at the 7-day pace "
-          f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit).")
+          f"({_eta(t7[1])} with the raid kit), {_eta(t21[0])} at the 21-day pace ({_eta(t21[1])} with the kit)."
+          + at_rate)
     a("")
+    for ln in rates.lines(r.get("rates"), r.get("rates_fc")):
+        a(ln)
+    if r.get("rates"):
+        a("")
     if r.get("character") is not None:
         a("## Character")
         for ln in character.lines(r["character"]):

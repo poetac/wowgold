@@ -3,6 +3,7 @@
 #  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the sync repository (SYNC_REPO, the
 #     private poetac/wowgold-sync once it is set up: docs/SYNC_REPO.md; until then the public repo's data branch)
 #  1d. uploads WowGoldScout.lua (Goblin Scout: auction house prices seen in game, bug reports) next to it
+#  1e. uploads Accountant_Classic.lua (gold by kind and minutes online; GUID lines left out) next to it
 #  1a. asks GitHub to analyze a new upload (a push to the data branch starts no workflow)
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
@@ -488,6 +489,28 @@ try {
                 $synced = $true
                 Write-Log ("uploaded Goblin Scout for {0} ({1} bytes)" -f $alias, (Get-Item -LiteralPath $snap).Length)
             }
+        }
+
+        # ---- 1e. Accountant Classic's ledger (gold by kind, minutes online by hour), next to WowGold.lua, for gold an
+        # hour by activity (src/wowgold/rates.py). At most every 10 minutes. Its character GUID lines are left out.
+        foreach ($acc in Get-Accounts "Accountant_Classic.lua") {
+            $alias = Get-Alias $acc.Name
+            $sum = Get-Sha1 $acc.Path
+            if ((Get-Stamp "$alias.accountant.sha") -eq $sum) { continue }
+            if ((Get-Age "$alias.accountant.time") -lt $scoutEvery) { continue }
+            $now = Get-Now
+            $snap = Get-Snapshot $acc.Path
+            if (-not $snap) { continue }
+            $sum = Get-Sha1 $snap
+            $clean = [System.IO.Path]::GetTempFileName()
+            [System.IO.File]::WriteAllLines($clean, [string[]](Get-Content -LiteralPath $snap -Encoding UTF8 |
+                Where-Object { $_ -notmatch '\["guid"\] = ' }), (New-Object System.Text.UTF8Encoding($false)))
+            if (Send-File $clean "sync/$alias/Accountant_Classic.lua") {
+                Set-Stamp "$alias.accountant.sha" $sum; Set-Stamp "$alias.accountant.time" "$now"
+                $synced = $true
+                Write-Log ("uploaded Accountant Classic for {0} ({1} bytes)" -f $alias, (Get-Item -LiteralPath $clean).Length)
+            }
+            Remove-Item -LiteralPath $clean -ErrorAction SilentlyContinue
         }
     }
 

@@ -39,6 +39,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **Re-install the Mac sync once** (`git pull`, then `bash mac/install.sh`): since Dec 15 it uploads Accountant
+      Classic's file, which measures his questing gold an hour from every session (coach page, "Gold and XP an hour").
 - [ ] **Update the addon in game**: on the PC, in the wowgold folder, `powershell -ExecutionPolicy Bypass -File
       windows\install-sync.ps1` (it now pulls the new version itself), then `/reload`. 0.4.0 adds the character
       sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
@@ -100,6 +102,26 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 15: gold an hour by activity, measured (coach page; research/studies/2026-12-15-activity-rates.md)
+- Questing at 42-46 paid **1.9g a logged-in hour (1.3-2.3g)**, net of training, repairs and flights, and 22.5k XP;
+  dungeons at 37-41 2.7-4.9g a focused hour; auction sales 4.8g a day. At 30-40 hours a week from 7.3g: the first
+  Tailoring trip (21g) about Dec 17, the 40g switch about Dec 19, level 60 about Dec 31 (Dec 24-Jan 13), the epic mount
+  about Jan 22 (Jan 16-Feb 3, the at-60 income being the plan's).
+- Accountant Classic now syncs (GUID lines left out) and replaces the questing line after 8 hours over 3 questing days.
+  **Owner step on the Mac**: `bash mac/install.sh` once after pulling (it copies the new sync script); the PC's
+  install-sync pulls it itself.
+
+### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
+- **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
+  Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
+  slid 78% to just above that in 18 hours and held a week; the workstations fell 40-54%. Two findings move the
+  calendar entry and fix the six universe notes (they still say 2g 50s).
+- **The Dec 8 recipe cost cut** moved no reagent within a day; over the week only the dyes fell (Magenta -54%,
+  Cerulean -26%). Recorded in analogs.yaml; no prior (for review).
+- Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
+  Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
+  raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
 
 ### Dec 15: the price gaps of Dec 7-9, alerts at the first miss, the Auctionator import mended
 - **Why the coach saw 12 of 17 days full**: Dec 7-9 (and Dec 1, Dec 13) lost hours while the Mac slept, before the

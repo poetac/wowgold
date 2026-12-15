@@ -3,6 +3,7 @@
 #  1. uploads WowGold.lua (the addon's SavedVariables) for every WoW account to the sync repository (SYNC_REPO, the
 #     private poetac/wowgold-sync once it is set up: docs/SYNC_REPO.md; until then the public repo's data branch)
 #  1d. uploads WowGoldScout.lua (Goblin Scout: auction house prices seen in game, bug reports) next to it
+#  1e. uploads Accountant_Classic.lua (gold by kind and minutes online; GUID lines left out) next to it
 #  1b. uploads Auctionator.lua (its price history and your posts) at most every 6 hours, as a release asset
 #  2. downloads the latest addon data file (prices, forecasts, targets, today's plan) into the addon folder
 #  3. once a week, keeps a copy of the newest data backup bundle (derived-*.bundle) in backups/ beside this script
@@ -292,6 +293,32 @@ if [ -n "$TOKEN" ]; then
       SYNCED=1
       log "uploaded Goblin Scout for $alias ($(wc -c < "$snap" | tr -d ' ') bytes)"
     fi
+  done
+fi
+
+# ---- 1e. upload Accountant Classic's ledger (every gold change by kind: quests, loot, merchant, repairs, flights,
+# training, the auction house; and minutes online by hour) next to WowGold.lua, so gold an hour by activity
+# (src/wowgold/rates.py) updates from every session. At most every 10 minutes. Its character GUID lines are left out.
+if [ -n "$TOKEN" ]; then
+  shopt -s nullglob
+  for ac in "$WOW_DIR"/WTF/Account/*/SavedVariables/Accountant_Classic.lua; do
+    acct_dir="$(basename "$(dirname "$(dirname "$ac")")")"
+    alias="$(alias_for "$acct_dir")"
+    sum="$(shasum -a 1 "$ac" | cut -d' ' -f1)"
+    stamp="$STATE/$alias.accountant.sha"; when="$STATE/$alias.accountant.time"
+    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$sum" ]; then continue; fi
+    now="$(date +%s)"
+    if [ "$(age "$when")" -lt "${ACCOUNTANT_EVERY:-600}" ]; then continue; fi
+    snap="$(snapshot "$ac")" || continue
+    sum="$(shasum -a 1 "$snap" | cut -d' ' -f1)"
+    clean="$(mktemp)" || continue
+    grep -v '\["guid"\] = ' "$snap" > "$clean" || true
+    if upload "$clean" "sync/$alias/Accountant_Classic.lua"; then
+      echo "$sum" > "$stamp"; echo "$now" > "$when"
+      SYNCED=1
+      log "uploaded Accountant Classic for $alias ($(wc -c < "$clean" | tr -d ' ') bytes)"
+    fi
+    rm -f -- "$clean"
   done
 fi
 

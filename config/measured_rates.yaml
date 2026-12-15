@@ -1,0 +1,53 @@
+# His gold an hour and XP an hour by activity, measured from the history his addons kept before Accountant Classic.
+# Written by research/studies/activity_rates.py on Dec 15, 2026 (write-up: research/studies/2026-12-15-activity-rates.md)
+# from RestedXP's per-level /played, Dungeon Journal's run log, his gold history and his auction log. Aggregates only.
+# wowgold.rates reads it as the "history" basis and replaces each line with his synced logs once they hold enough
+# hours (`live_min_hours` below): Accountant Classic (gold by kind, minutes online by hour) and Goblin Ledger's XP
+# samples for questing, Dungeon Journal runs (addon 0.9.0) for dungeons. Copper for gold; hours are LOGGED-IN hours
+# (RestedXP's /played counts AFK time: owner, Dec 14, "ive played a lot of afk hours due to the baby"), so every rate
+# here is per logged-in hour, the same unit as capital.goals.leveling.hours_week.
+as_of: 2026-12-15
+
+# A live line needs this many logged-in hours on its kind of day before it replaces the history line (and before
+# its range is shown as measured rather than "too few hours").
+live_min_hours: 8
+live_min_days: 3
+
+questing:
+  # Market days Dec 11-13 (levels 42-46 on RestedXP's guide, riding from Dec 12, no dungeon): gold went 59.5g -> 25.1g;
+  # auction sales +30.4g and purchases -22.0g are taken out and the 90g riding purchase put back, leaving 47.2g earned
+  # outside the auction house: coin, quest rewards and merchant sales, NET of training, repairs and flights.
+  window: [2026-12-11, 2026-12-13]
+  levels: [42, 46]
+  gold_c: 472270
+  # His logged-in hours in the window: RestedXP knows /played only at level-ups, and both ends of the window (3 am
+  # Phoenix) fall inside a level, so the hours lie between 20.5 (none of those levels' time inside) and 35.1 (all of
+  # it); 24.6 is the straight-line share by wall clock.
+  hours: [20.5, 24.6, 35.1]
+  gold_hour_c: [13437, 19189, 23018]       # gold over the high, mid and low hours: 1.3g, 1.9g, 2.3g
+  # XP a logged-in hour, levels 42-46: 559,800 XP over 24.8 hours (22.5k, the rate settings' xp_hour already uses);
+  # low and high are his slowest and fastest level (44: 14.6k, 43: 35.2k).
+  xp_hour: [14579, 22548, 35163]
+  xp_hours: 24.8
+
+# Dungeon Journal runs from level 30 on (a run: 5 kills or more, at least 5 minutes; minutes from the first pull to the
+# end, deaths included, forming the group and the trip there NOT included, so these are focused minutes, not
+# logged-in hours). vendor_c: the merchant value of the items he looted (logged from run 11 on, Nov 24: 0 before);
+# blues_won: rolls his character won. None since Dec 10 (Krol'dok at 41).
+dungeons:
+  - {name: "Scarlet Monastery: Library", runs: 4, minutes: 115, kill_xp: 39163, coin_c: 23989, vendor_c: 62423, blues_won: 1, levels: [34, 36], last: 2026-11-27}
+  - {name: "Scarlet Monastery: Armory", runs: 2, minutes: 48, kill_xp: 15351, coin_c: 12463, vendor_c: 19333, blues_won: 0, levels: [34, 35], last: 2026-11-26}
+  - {name: "Scarlet Monastery: Cathedral", runs: 1, minutes: 37, kill_xp: 9738, coin_c: 7000, vendor_c: 15885, blues_won: 1, levels: [34, 34], last: 2026-11-24}
+  - {name: "Razorfen Downs", runs: 1, minutes: 49, kill_xp: 30964, coin_c: 11696, vendor_c: 28672, blues_won: 2, levels: [37, 37], last: 2026-12-02}
+  - {name: "The Drowned City", runs: 2, minutes: 169, kill_xp: 65032, coin_c: 46274, vendor_c: 57482, blues_won: 3, levels: [38, 38], last: 2026-12-06}
+  - {name: "Krol'dok Stronghold", runs: 1, minutes: 111, kill_xp: 24574, coin_c: 8957, vendor_c: 40893, blues_won: 2, levels: [41, 41], last: 2026-12-10}
+
+# What disenchanting a blue he wins gives, by the blue's level (Classic's table, assumed on Forever: no changed table
+# found; the profession plan carries the same caveat). Priced at the day's lowest listing less the cut; the vendor
+# value of the blue is already in vendor_c, so the gain shown is the shard's value over that.
+disenchant_blue:
+  - {levels: [36, 40], gives: {Small Radiant Shard: 1}}
+  - {levels: [41, 45], gives: {Large Radiant Shard: 1}}
+  - {levels: [46, 50], gives: {Small Brilliant Shard: 1}}
+  - {levels: [51, 55], gives: {Large Brilliant Shard: 1}}
+blue_vendor_c: 5000            # about what a level 35-45 blue fetches at a merchant (vendor_c already counts it)

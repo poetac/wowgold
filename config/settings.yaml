@@ -126,6 +126,7 @@ capital:
       # To resume the War Chest: `goal done tailoring230` on Discord, or done: true here (with done_on, the day).
       name: the Tailoring switch (Tailoring 230 and the Mooncloth pattern)
       gold: 45
+      first_trip_gold: 21       # the first batch of materials (BUYING.md trip 1): the coach dates it at his rates
       level: 48
       reserve: false
       done: false

@@ -1360,6 +1360,22 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   (block-aware interval) shows today's price and band, and its "wait" / "hold for a rise" calls say "no edge". The raw
   forecast is still logged and scored, so a cell earns its way back. research/studies/2026-12-15-forecast-scorecard.md.
 
+## 2026-12-15: gold an hour by activity, measured, and the dates it gives (after the owner's "keep going")
+- **Why**: the first Tailoring trip's date and the epic mount forecast rested on a guess for questing gold (the Dec 15
+  play plan: "a rough estimate"). His records already held enough to measure it.
+- **Built**: `rates.py` and the coach page's "Gold and XP an hour, by activity" section: questing (gold history +
+  auction log + RestedXP: 1.9g a logged-in hour, 1.3-2.3g, net of training, repairs and flights; 22.5k XP), dungeons by
+  name (Dungeon Journal), merchant sales, auction sales, disenchanting the blues he wins; and the dates at 30-40 hours a
+  week (first Tailoring trip `first_trip_gold: 21`, the switch, level 60 with the XP range, the epic mount with the
+  income plan from that level-60 date, also a row in the epic mount table). Accountant Classic is wired in: the Mac and
+  PC syncs upload it without its GUID lines, the pipeline keeps its transactions and days (`ledger.ingest_accountant`),
+  and its questing days replace the history line at 8 logged-in hours over 3 days. No addon change.
+  research/studies/2026-12-15-activity-rates.md; numbers in `config/measured_rates.yaml` (measurements, not priors).
+- **Alternatives**: Goblin Ledger's own money log (its `why` is a guess from the open window; Accountant files a
+  purchase at a mailbox as AH, the log as mail) and its XP samples for logged-in time (they stop while no XP comes in;
+  Accountant counts minutes online by hour); per-day questing rates from RestedXP (its /played is known only at
+  level-ups, so a day's hours would be invented: the window's hours are bounded instead).
+
 ## 2026-12-15: a missed hour is said at once; the alarm for "GitHub stopped" lives outside GitHub
 - **Why**: the monthly coach found 12 of 17 market days full, weeks after the misses. The cause (no heartbeat while
   the Mac slept) was fixed Dec 14 by the watch around the clock; what was missing was hearing about a miss when it
