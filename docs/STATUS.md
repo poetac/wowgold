@@ -97,6 +97,15 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: disenchant, auction or vendor on gear (Goblin Ledger 0.8.0)
+Enchanting is 150 on the priest (last sync). Gear tooltips now say which pays most and what each is worth, whether
+his skill can take it, and "Keep" for a possible upgrade; `/gl loot` sums up the bags; a merchant visit names what to
+disenchant first (`Loot.lua`, docs/ADDON.md). On Dec 13 prices a 46-50 green disenchants for about 66s, a 41-45 one
+about 43s, a 51-55 one about 94s once he has 175. Version 0.8.0 because PR 112 holds 0.7.0. Untested in the real
+client: the Soulbound line in tooltip data, `GetAuctionPriceByItemLink`, `C_Item.IsEquippedItem`. Found on the way:
+`config/income60.yaml`'s `green_56_60` basket counts 2.625 Illusion Dust a green (the 2-5 range of 61-65); Forever's
+observed is about 1.1-1.2 (items 13864 and 254123), so the at-60 disenchanting income is overstated. Not changed here.
+
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
 was merged only at 04:07 UTC Dec 14, so GitHub's two scheduled runs in that time (08:01, 13:41) started nothing after

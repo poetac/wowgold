@@ -189,21 +189,26 @@ function WG.TooltipLines(itemID)
 	return out
 end
 
-local function addItemLines(tooltip, itemID)
+local function addItemLines(tooltip, itemID, link, data)
 	if not (itemID and tooltip and tooltip.AddDoubleLine) then return end
-	if not WG.UI().tooltip then return end
-	local lines = WG.TooltipLines(itemID)
+	local ui = WG.UI()
+	local lines = ui.tooltip and WG.TooltipLines(itemID) or nil
+	-- gear: disenchant, auction or vendor (Loot.lua)
+	local loot = ui.lootHint and WG.Loot and WG.Loot.TooltipLine(itemID, link, WG.Loot.BoundIn(data, tooltip))
+	if loot then lines = lines or {}; table.insert(lines, loot) end
 	if not lines then return end
 	for _, l in ipairs(lines) do tooltip:AddDoubleLine(l[1], l[2], l[3], l[4], l[5], l[3], l[4], l[5]) end
 end
 
 local function onItemTooltip(tooltip, data)
 	local itemID = data and (data.id or data.itemID)
-	if not itemID and tooltip and tooltip.GetItem then
-		local ok, _, link = pcall(tooltip.GetItem, tooltip)
-		itemID = ok and link and tonumber(link:match("item:(%d+)"))
+	local link = data and type(data.hyperlink) == "string" and data.hyperlink or nil
+	if not link and tooltip and tooltip.GetItem then
+		local ok, _, l = pcall(tooltip.GetItem, tooltip)
+		if ok and type(l) == "string" then link = l end
 	end
-	local ok, err = pcall(addItemLines, tooltip, itemID)
+	if not itemID and link then itemID = tonumber(link:match("item:(%d+)")) end
+	local ok, err = pcall(addItemLines, tooltip, itemID, link, data)
 	if not ok and WG.ReportError then WG:ReportError("tooltip", err) end
 end
 
@@ -556,6 +561,7 @@ local HELP = {
 	"/gl quests | wagers | flips | bags | arena | scout opens a page.",
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
 	"/gl kit lists the consumables you're short of for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
+	"/gl loot sorts the gear in your bags into disenchant, auction, vendor and keep, with what each is worth.",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -603,6 +609,8 @@ local function slash(msg)
 		WG:Print("scanned bags and professions; /reload to save now")
 	elseif cmd == "list" then
 		WG:SyncShoppingList(false)
+	elseif cmd == "loot" or cmd == "de" or cmd == "disenchant" then
+		for _, l in ipairs(WG.Loot.ChatLines()) do WG:Print(l) end
 	elseif cmd == "kit" or cmd == "consumables" then
 		local word, n = (rest or ""):match("^(%a+)%s*([%d.]*)$")
 		if word == "budget" then
