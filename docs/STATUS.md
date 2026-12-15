@@ -13,8 +13,9 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
   step and a gold scoreboard (gold now, gold made this week counted from the riding purchase, gold a day). Since
   Dec 14 the leveling step counts XP, not levels (levels in the 50s are up to 2.3x bigger): at the 30-40 hours a week
-  he plays now (owner, Dec 14, at 46) it says 60 about Dec 22-25, about 45 hours of play
-  (docs/notes/leveling-46-60-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
+  he plays now (owner, Dec 14, at 46) it said 60 about Dec 22-25 at a guide's rate; at his own rate per
+  logged-in hour (RestedXP /played, levels 42-46: 22.5k, AFK included; his full-effort dungeons ran about 2x that) it
+  says about Dec 30 at 35 logged-in hours a week; his XP a calendar day since Dec 9 also says Dec 30 (docs/notes/leveling-forecast-played-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,

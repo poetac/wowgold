@@ -57,7 +57,10 @@ owner:
   farm_list_size: 6     # gatherables shown per profession
   craft_list_size: 5    # crafts shown per crafting profession
 
-  flight_paths: [Gadgetzan]
+  # Flight points he has: the 21 in DungeonJournal's list on his character, Dec 15, 2026 (75 timed flights, median
+  # 3.7 minutes, longest 9.7). Was [Gadgetzan]. Names as config/gathering.yaml's `base:` spells them; "Crossroads"
+  # twice because both spellings occur (research/studies/2026-12-15-addon-history-redteam.md).
+  flight_paths: [Booty Bay, Brackenwall Village, Camp Mojache, Camp Taurajo, Crossroads, The Crossroads, Freewind Post, Gadgetzan, "Grom'gol Base Camp", Hammerfall, Orgrimmar, Ratchet, "Rog'mar", Shadowprey Village, Splintertree Post, Stonard, Sun Rock Retreat, Tarren Mill, The Sepulcher, Thunder Bluff, Undercity, "Zoram'gar Outpost"]
   walk_minutes: 60
 time:
   timezone: America/Phoenix   # you; no DST
@@ -133,14 +136,21 @@ capital:
       target_level: 60
       by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
       # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
-      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once they sync;
-      # until then the bracket prior in xp.py (about 40k an hour in the 40s, 51k in the 50s). Owner, Dec 14 (at 46):
+      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once two hours of them
+      # sync; until then `xp_hour` below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
       # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
       hours_week: [30, 40]
       # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
       # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
       pace_days: 5
-      # xp_hour: {40: 40000, 50: 51000}   # set to override the prior per bracket (level floor: XP an hour)
+      # XP per logged-in hour by bracket (level floor: XP an hour), from his /played: RestedXP logs /played at each
+      # level-up. Levels 42-46 (Dec 11-14, riding) took 24.8 logged-in hours for 559,800 XP: 22.5k an hour. /played
+      # counts AFK time too (owner, Dec 14: many AFK hours with the baby), so this is not his active rate: his dungeon
+      # runs, which are full effort, made about 2x his /played rate in the same levels (22k vs 11k at 38-41). The date
+      # is right only if `hours_week` is logged-in hours; it is the same mix of AFK and play as his last week.
+      # The 50s rate is scaled by the guide's 51/40. Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
+      xp_hour: {40: 22500, 50: 28700}
+      xp_hour_from: "your logged-in hours at levels 42-46, AFK included"
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this

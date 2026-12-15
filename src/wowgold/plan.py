@@ -1069,7 +1069,8 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
     ("hours": the hours a week he plays, `hours_week`, at his XP an hour; "history": the XP slope of his level
     history over the last `pace_days` days), pace_day (the headline's pace as levels a day at the levels ahead, so
     levels to go over it is about the days), xp_left, hours: {left, xp_hour, rate ("measured" from the addon's XP
-    samples, or "prior"), week [low, mid, high], dates [late, mid, early]} or None, history: {xp_day, eta, window} or
+    samples, "played" from `xp_hour`, his /played history named by `xp_hour_from` in rate_from, or "prior"),
+    week [low, mid, high], dates [late, mid, early]} or None, history: {xp_day, eta, window} or
     None}. `char` is the leveling character's record (level, xp, xpMax: how far into the level he is); `progress` his
     XP samples. None without a level history or a target."""
     from . import xp as xp_mod
@@ -1118,9 +1119,10 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
             hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=seen["xp_hour"]), seen["xp_hour"], "measured"
         else:
             hrs = xp_mod.hours_left(level, frac, target, table=table)
-            rate, basis = (left_xp / hrs if hrs else None), "prior"
+            rate, basis = (left_xp / hrs if hrs else None), ("played" if table else "prior")
         dates = [(today + timedelta(days=int(math.ceil(hrs / (w / 7.0))))).isoformat() for w in weeks]
         out["hours"] = {"left": round(hrs, 1), "xp_hour": int(round(rate)) if rate else None, "rate": basis,
+                        "rate_from": (cfg.get("xp_hour_from") or "your /played history") if basis == "played" else None,
                         "measured_hours": seen["hours"] if seen else None,
                         "week": [round(w, 1) for w in weeks], "dates": dates}
     if out["hours"]:
@@ -1193,6 +1195,7 @@ def leveling_step(lv: dict) -> dict:
     lines = []
     if hrs:
         rate = (f"your own {_k(hrs['xp_hour'])} XP an hour" if hrs["rate"] == "measured"
+                else f"about {_k(hrs['xp_hour'])} XP an hour, from {hrs.get('rate_from')}" if hrs["rate"] == "played"
                 else f"about {_k(hrs['xp_hour'])} XP an hour, a guide's rate until your own XP samples sync")
         lo, _mid, hi = hrs["week"]
         late, _m, early = hrs["dates"]
