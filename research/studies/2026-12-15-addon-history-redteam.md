@@ -44,12 +44,15 @@ dungeons (levels 37-41) took **49, 82, 87 and 111 minutes** from first kill to l
 travel not counted; the 50+ dungeons are bigger and 10% harder since Dec 1. The mid case is shorter than every long
 run he has done. Proposed `[105, 85, 65]`: dungeon gold an hour at the mid falls by about 30% from time alone.
 
-### 3. Far more blues drop than the plan assumes, which offsets finding 2 if he can disenchant them
+### 3. Far more blues drop than the plan assumes, which offsets most of finding 2
 
 The plan's basket for a 56-65 blue is `[0.1, 0.3, 0.5]` a run (his share). In his four full 40s dungeons **7.25 blues
 were rolled a run and 1.75 a run went to him** (29 and 7; every one of his 20 logged runs had 1 to 10 blues rolled).
 Each 56-65 blue disenchants to a Large Brilliant Shard. Proposed `[0.4, 0.8, 1.5]`: under what he saw, because some
-are upgrades he will wear and no 50+ run is logged yet. It only pays if his Enchanting is high enough to disenchant
+are upgrades he will wear and no 50+ run is logged yet. No Enchanting skill is needed: on Forever any item disenchants from skill 1, the yield set by
+the item (warcrafttavern.com/forever/guides/disenchanting, wow-professions.com/forever/disenchanting-guide; checked
+Dec 15). Those guides key the yield bands by the item's required level, where the income plan's basket names say
+item level: worth a look when the baskets are next revised.
 level 56-65 blues by then (he is at 150): that is the next thing to check before counting on it.
 
 ### 4. The auction house, not questing, is where his gold has come from, and the Tailoring switch drops part of it
@@ -69,7 +72,7 @@ cloth, and it should be checked against Rugged Leather's price at 50, which is w
 | 46 to 60 in about 45 hours, 60 by Dec 22-25 (`docs/notes/leveling-46-60`) | **Wrong** | 81-97 played hours; about Dec 30 at his recent calendar pace, Jan 2-6 at 30 played hours a week |
 | 30-40 hours a week (`goals.leveling.hours_week`) | Holds as /played, not as keyboard time | 51 a week the last five days, 32 since launch, 21 in the week of Dec 1 |
 | A dungeon at 60 takes 45-75 minutes with forming (`income60 dungeon.minutes`) | **Wrong, too short** | 40s full runs 49-111 minutes before forming, median 85 |
-| His share of 56-65 blues: 0.1-0.5 a run (`income60 baskets`) | **Wrong, too low** (with a skill caveat) | 7.25 rolled a run, 1.75 his |
+| His share of 56-65 blues: 0.1-0.5 a run (`income60 baskets`) | **Wrong, too low** | 7.25 rolled a run, 1.75 his |
 | 1.5-5g of coin and greys a run at 60 (`income60 dungeon.gold`) | Plausible | 40s full runs: coin 0.9-2.9g (mean 1.7g) plus 3.2g of loot at vendor value; coin roughly doubles by 60 |
 | Repairs 0.4-1g a run as the healer | Can't test (no repair log) | 1.75 deaths a long run; release-to-return time 5.5% of run time (11 minutes in his worst run) |
 | Instance cap of 5 an hour matters | Doesn't bind for him | His fastest stretch (Scarlet Monastery, level 34) was three runs in about 80 minutes |
