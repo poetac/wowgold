@@ -97,6 +97,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
+- **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
+- **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
+  Runecloth 15.5% error against 3.4%), so buy on the day, in the evening (2-4% cheaper), at the "good at" limits;
+  Mageweave (5s 77c) and Silken Thread (6s) were high on Dec 14. He holds 157 Mageweave and 43 Silk. In one sitting
+  the route needs about 44g cash at its peak (disenchanted belts are dust, not gold); split in two trips it needs
+  about 21g on the switch day (1-205) and about 24g before the first Mooncloth (Runecloth Belts).
+- **Changed**: a `tailoring-230` list in `config/shopping.yaml` (need-by Dec 19; the Runecloth trip Dec 22; spikes at
+  10%), so the Shopping page prices it daily, takes off what he holds and calls the spikes. No code change.
+- **Open**: move the list's dates to the real switch day; the 40g switch trigger stays (it covers trip 1).
+
 ### Dec 14, night: buying a wager places it (Goblin Ledger 0.7.0)
 - The real-wager scoreboard (PR 109) found 13 of his 15 real trades bought without Place, and 5 that paid 3g 14s over
   their cards' limits. A **Wager** button above Restock on the auction house panel names the next card with what is

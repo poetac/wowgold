@@ -1301,6 +1301,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   replied "keep pushing for more"; reversible (AGENDA X7 amendment). Dec 13 kept its outcome window, so base day
   Dec 6 gets its week back.
 
+
+## 2026-12-15: the Tailoring materials are bought on the day, in two trips (research/tailoring-2026-12-14/BUYING.md)
+- **Why**: the route's cloth has been flat for three weeks and thousands deep, and the forecast's dips on it have
+  been worse than "no change"; buying early only ties up gold he does not have. The disenchanted Runecloth Belts pay
+  back in dust, not gold, so one sitting needs about 44g cash; two trips need about 21g and 24g.
+- **Changed**: a second shopping list (`tailoring-230`) on the dashboard's Shopping page, with a 10% spike line.
+  The owner said yes (Dec 15).
+
 ## 2026-12-14: buying a wager through the panel places it (coordinator, for the owner's "keep pushing for more")
 - **Why**: the real-wager scoreboard (PR 109) found 13 of 15 real trades bought without Place, so the War Chest never
   counted them under `capital.link: placed_only`, and 5 trades paid 3g 14s over their cards' limits.
