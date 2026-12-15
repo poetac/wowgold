@@ -144,7 +144,7 @@ def ingest_sync(store: Store) -> dict:
                     continue
                 merged = chars.setdefault(str(key), {})
                 merged.pop("account", None)      # never stored: an account alias is the Mac's business
-                _merge_char(merged, ch)
+                _merge_char(merged, ch, _finite(db.get("writtenAt")))
                 report["chars"] += 1
             report["new_events"] += _merge_events(store, db.get("log") or [], account, stats=report)
             for kind, folder in INCOME.items():
@@ -208,7 +208,7 @@ def fold_realmless(chars: dict) -> int:
         a, b = chars.pop(key), chars[twins[0]]
         old, new = (a, b) if _char_stamp(a) <= _char_stamp(b) else (b, a)
         merged = copy.deepcopy(old)
-        _merge_char(merged, new)
+        _merge_char(merged, new, _finite(new.get("profsAt")) or _finite(new.get("savedAt")))
         if b.get("realm"):
             merged["realm"] = b["realm"]
         chars[twins[0]] = merged
@@ -218,7 +218,7 @@ def fold_realmless(chars: dict) -> int:
 
 def _char_stamp(ch: dict) -> float:
     """The newest read in a merged character: its gold's time or any container's."""
-    stamps = [_finite(ch.get("moneyAt"))] + [_finite((ch.get(c) or {}).get("at")) for c in CONTAINERS
+    stamps = [_finite(ch.get("moneyAt")), _finite(ch.get("savedAt"))] + [_finite((ch.get(c) or {}).get("at")) for c in CONTAINERS
                                              if isinstance(ch.get(c), dict)]
     return max([t for t in stamps if t is not None], default=0.0)
 
@@ -470,17 +470,32 @@ def _merge_sheet(merged: dict, ch: dict) -> None:
         merged["sheetApi"] = {str(k): str(v)[:60] for k, v in api.items() if isinstance(v, str)}
 
 
-def _merge_char(merged: dict, ch: dict) -> None:
+def _merge_char(merged: dict, ch: dict, written: float | None = None) -> None:
     """One character's upload into its merged entry. The file is text that a half-finished write (or a hand) can get
-    wrong, so every number is checked: a bad one is left out, never the whole character or the whole file."""
+    wrong, so every number is checked: a bad one is left out, never the whole character or the whole file.
+
+    `written`: the file's writtenAt, the time the game last saved it (at logout or /reload: the game writes addon data
+    at no other time, so a save can be hours older than the upload). It is kept as `savedAt`, the newest save that
+    reached this character, and it gates the readings that carry no time of their own (level, professions,
+    recipes): with two uploads (the Mac's and the PC's copies of one account), the older save never takes them back.
+    Dec 14: a save from before a session showed Enchanting 120 when he was at 150, and nothing said it was old."""
     for k in ("name", "realm", "faction", "class", "race"):
         # an empty name or realm says nothing (Forever's GetRealmName() has answered ""): it never replaces one
         # already known
         if isinstance(ch.get(k), str) and ch[k].strip():
             merged[k] = ch[k]
+    written = written if written and written > 0 else None
+    if written is not None and written >= (_finite(merged.get("savedAt")) or 0):
+        merged["savedAt"] = written
+    # a reading without a time of its own is as old as its save: an older save (or one without writtenAt, after a
+    # newer one) never replaces it
+    fresh = (written or 0) >= (_finite(merged.get("profsAt")) or 0)
     level = _count(ch.get("level"))
-    if level is not None:
+    level_at = _finite(ch.get("xpAt")) or written or 0
+    if level is not None and level_at >= (_finite(merged.get("levelAt")) or 0):
         merged["level"] = level
+        if level_at:
+            merged["levelAt"] = level_at
     money, money_at = _count(ch.get("money")), _finite(ch.get("moneyAt")) or 0
     if money is not None and money_at >= (_finite(merged.get("moneyAt")) or 0):
         merged["money"], merged["moneyAt"] = money, (ch.get("moneyAt") if money_at else 0)
@@ -504,8 +519,10 @@ def _merge_char(merged: dict, ch: dict) -> None:
         merged["repsAt"] = ch["repsAt"]
     _merge_sheet(merged, ch)
     for k in ("professions", "recipes"):
-        if ch.get(k):
+        if ch.get(k) and fresh:
             merged[k] = ch[k]
+    if fresh and written and ch.get("professions"):
+        merged["profsAt"] = written
     if isinstance(merged.get("professions"), (list, dict)):
         # a list of tables (a Lua array with a hole parses as a dict): anything else in it is left out, as the
         # readers below do (farming.training_prompts read a word there as a table and stopped the farming step)
@@ -1299,6 +1316,161 @@ def scoreboard_words(sb: dict | None, fmt, signed=None) -> list[str]:
                    + f"{spent}; doing nothing: {gain(0)}.")
     if sb.get("held_cost"):
         out.append(f"Still held: {gain(int(sb['held_gain']))} at today's lowest listings after the cut (not realized).")
+    return out
+
+
+def trading_record(bets: list[dict], placed: set[str] | None, events: pd.DataFrame | None, inv: dict | None,
+                   view: pd.DataFrame | None, cut: float = 0.05, now: datetime | None = None) -> dict:
+    """His real trading record: every buy he made on a card's tip, one row per card (the buys of one card, re-issues
+    included, are one trade: `wager_key`), scored in real gold and kept apart from the paper record. Owner, Dec 14:
+    play money is "a fun way to play stock market trader"; this is his tape.
+
+    `bets`: purchases linked to a card in the 72 hours before them (load_autobets with link="window", then
+    open_auto_bets, so `qty` is what is still held), with `card_limit` when known. `placed`: the event keys of the buys
+    a card he placed matches (capital.link: placed_only); those trades are `placed`, the others `tip` (bought on the
+    card's tip without Place). None: every buy counts as placed (the window mode, where they all are wagers).
+
+    Per trade: what he paid (the mail's Amount Paid) and each, the card's "buy at X or less" and what he paid over it
+    (`over_limit`, copper over the limit across its buys, and `over_pct` on the average), what the sold units brought
+    after the cut (bet_results: the deposit refund out), `realized`, and for units still held what they would bring at
+    today's lowest listing after the cut (`unrealized`, apart). Units gone with no sale logged (used, turned in,
+    mailed away) are `gone`: their cost is in neither result. A trade is `settled` when nothing is held; it is a win
+    when its realized result is above 0, and a trade whose units all went without a sale is no win and no loss.
+
+    {trades: [...], newest first, totals: {trades, open, settled, wins, losses, win_rate, realized, unrealized, net,
+    paid, over_limit, over_trades, best, worst}, placed: {...}, tip: {...}} (placed/tip: the same totals for each
+    side)."""
+    rows = bet_results(bets, events, seen_sales(inv), cut)
+    groups: dict[str, list[dict]] = {}
+    for b in rows:
+        if not b.get("item"):
+            continue
+        key = wager_key(b.get("suggestion")) or f"item:{b.get('item')}"
+        groups.setdefault(key, []).append(b)
+    trades = []
+    for key, bs in groups.items():
+        bs.sort(key=lambda b: str(b.get("opened") or ""))
+        item = int(bs[0]["item"])
+        low = None
+        if view is not None and not view.empty and item in view.index and "min" in view:
+            v = view.at[item, "min"]
+            low = float(v) if pd.notna(v) and v > 0 else None
+        t = {"key": key, "item": item, "name": next((b.get("name") for b in bs if b.get("name")), None) or f"item {item}",
+             "kind": bs[-1].get("kind"), "card": str(bs[-1].get("suggestion") or ""), "buys": len(bs),
+             "first": bs[0].get("opened"), "last": bs[-1].get("opened"), "bought": 0, "paid": 0, "held": 0,
+             "held_cost": 0, "sold_qty": 0, "sold_net": 0, "realized": 0, "gone": 0, "over_limit": 0,
+             "placed": placed is None or any(b.get("event_key") in placed for b in bs)}
+        limits = [int(b["card_limit"]) for b in bs if b.get("card_limit")]
+        targets = [int(b["target"]) for b in bs if b.get("target")]
+        for b in bs:
+            bought = int(b.get("qty_bought") or b.get("qty") or 0)
+            cost = int(round(float(b["cost"]))) if b.get("cost") is not None else int(b.get("entry") or 0) * bought
+            t["bought"] += bought
+            t["paid"] += cost
+            t["held"] += int(b.get("qty") or 0) if b.get("status", "open") == "open" else 0
+            t["held_cost"] += bet_cost(b) if b.get("status", "open") == "open" else 0
+            t["sold_qty"] += int(b.get("sold_qty") or 0)
+            t["sold_net"] += int(b.get("sold_net") or 0)
+            t["realized"] += int(b.get("realized") or 0)
+            held = int(b.get("qty") or 0) if b.get("status", "open") == "open" else 0
+            t["gone"] += max(0, bought - held - int(b.get("sold_qty") or 0))     # bet_results skips a log with no sale
+            if b.get("card_limit") and bought:
+                t["over_limit"] += max(0, cost - int(b["card_limit"]) * bought)
+        t["each"] = round(t["paid"] / t["bought"], 1) if t["bought"] else None
+        if limits:
+            t["limit"] = min(limits)
+            if t["each"] and t["each"] > t["limit"] + 1:
+                t["over_pct"] = int(round(100 * (t["each"] / t["limit"] - 1)))
+        if targets:
+            t["target"] = targets[-1]
+        t["now"] = int(round(low)) if low else None
+        t["unrealized"] = int(round(low * t["held"] * (1 - cut))) - t["held_cost"] if (low and t["held"]) else 0
+        t["settled"] = t["held"] <= 0
+        if t["settled"] and t["sold_qty"] > 0:
+            t["result"] = "win" if t["realized"] > 0 else "loss"
+        elif t["settled"]:
+            t["result"] = "gone"
+        else:
+            t["result"] = "open"
+        trades.append(t)
+    trades.sort(key=lambda t: str(t.get("last") or ""), reverse=True)
+
+    def totals(ts: list[dict]) -> dict:
+        won = [t for t in ts if t["result"] == "win"]
+        lost = [t for t in ts if t["result"] == "loss"]
+        done = won + lost
+        out = {"trades": len(ts), "open": sum(1 for t in ts if not t["settled"]), "settled": len(done),
+               "wins": len(won), "losses": len(lost), "win_rate": round(len(won) / len(done), 3) if done else None,
+               "realized": sum(t["realized"] for t in ts), "unrealized": sum(t["unrealized"] for t in ts),
+               "paid": sum(t["paid"] for t in ts), "over_limit": sum(t["over_limit"] for t in ts),
+               "over_trades": sum(1 for t in ts if t["over_limit"] > 0)}
+        out["net"] = out["realized"] + out["unrealized"]
+        scored = [t for t in ts if t["sold_qty"] > 0]
+        if scored:
+            best, worst = max(scored, key=lambda t: t["realized"]), min(scored, key=lambda t: t["realized"])
+            out["best"] = {"name": best["name"], "realized": best["realized"]}
+            if worst is not best:
+                out["worst"] = {"name": worst["name"], "realized": worst["realized"]}
+        return out
+
+    out = {"trades": trades, "totals": totals(trades)}
+    if placed is not None:
+        out["placed"] = totals([t for t in trades if t["placed"]])
+        out["tip"] = totals([t for t in trades if not t["placed"]])
+    if now is not None:
+        out["as_of"] = pd.Timestamp(now).isoformat(timespec="minutes")
+    return out
+
+
+def record_words(rec: dict | None, fmt, signed=None, max_trades: int = 6) -> list[str]:
+    """The trading record in plain lines (Discord, the brief): the scoreline, best and worst, what he paid over the
+    cards' limits, then one line per trade, newest first. Real gold only: the paper record is said elsewhere."""
+    def gain(c: int) -> str:
+        return signed(c) if signed else ("+" if c >= 0 else "-") + fmt(abs(c))
+
+    if not rec or not rec.get("trades"):
+        return []
+    tot = rec["totals"]
+    n = tot["trades"]
+    score = (f"{tot['wins']}W {tot['losses']}L" + (f" ({round(100 * tot['win_rate'])}% win rate)" if tot.get("win_rate") is not None else "")
+             if tot["settled"] else "no trade closed yet")
+    out = [f"{n} trade{'s' if n != 1 else ''} · {score} · banked {gain(tot['realized'])}"
+           + (f" · on the shelf {gain(tot['unrealized'])} if sold now" if tot["open"] else "")
+           + f" · net {gain(tot['net'])}"]
+    bw = []
+    if tot.get("best"):
+        bw.append(f"Best: {tot['best']['name']} {gain(tot['best']['realized'])}")
+    if tot.get("worst"):
+        bw.append(f"Worst: {tot['worst']['name']} {gain(tot['worst']['realized'])}")
+    if bw:
+        out.append(". ".join(bw) + ".")
+    if tot.get("over_limit"):
+        k = tot["over_trades"]
+        out.append(f"Slippage: {fmt(tot['over_limit'])} paid over the cards' limits on {k} trade{'s' if k != 1 else ''}.")
+    tip = rec.get("tip") or {}
+    if tip.get("trades"):
+        out.append(f"{tip['trades']} of them without Place (net {gain(tip['net'])}): scored here, outside the War Chest.")
+    for t in rec["trades"][:max_trades]:
+        lim = ""
+        if t.get("limit"):
+            lim = (f", {t['over_pct']}% over the {fmt(t['limit'])} limit" if t.get("over_pct")
+                   else f", within the {fmt(t['limit'])} limit")
+        head = f"{t['name']} ×{t['bought']}: paid {fmt(round(t['each'] or 0))} each{lim}"
+        if t["result"] in ("win", "loss"):
+            body = f"sold {t['sold_qty']} for {fmt(t['sold_net'])} after the cut: {gain(t['realized'])} {'✅' if t['result'] == 'win' else '❌'}"
+        elif t["result"] == "gone":
+            body = "used or gone without a sale"
+        else:
+            parts = []
+            if t["sold_qty"]:
+                parts.append(f"sold {t['sold_qty']} so far: {gain(t['realized'])}")
+            parts.append(f"{t['held']} held" + (f", {gain(t['unrealized'])} at today's lowest listing" if t.get("now") else ""))
+            body = "; ".join(parts)
+        if t.get("gone") and t["result"] != "gone":
+            body += f"; {t['gone']} used or gone without a sale"
+        out.append(f"• {head}. {body[0].upper() + body[1:]}." + ("" if t["placed"] else " (no Place)"))
+    if len(rec["trades"]) > max_trades:
+        out.append(f"…and {len(rec['trades']) - max_trades} more on the dashboard.")
     return out
 
 

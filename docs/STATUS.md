@@ -104,6 +104,18 @@ hour once the addon update syncs.
   /reload after clearing his wagers: research/tailoring-2026-12-14/README.md, "Dec 15" (trip 1 about Dec 16, trip 2 and
   the first Mooncloth about Dec 19-21).
 
+### Dec 15: data audit end to end (docs/notes/data-audit-2026-12-15.md)
+- **Asked** (owner, Dec 15): no new in-game features until the addon is tested in the client; make the data
+  analytics trustworthy and red-team the assumptions against real data.
+- **Found**, ranked: the Coach tab dated his skills and bags from the upload, not the game's save (a logout-old save
+  read as today's); the weekly forecast backtest has failed since Dec 10 (a relative path) and nothing said so; 4
+  overnight holes over 6 hours since Nov 28 (86% of hours collected on 114) never reached the coach; an older save
+  could take back newer skills and level once two computers upload; the addon in game is 0.6.0 against 0.7.0.
+- **Changed**: a data line (`datahealth.py`) first on the Coach tab, the coach page and the morning card (prices'
+  age, the last market day's hours, the save's age with "/reload or log out" past 24 hours, an old addon); save
+  times kept per character (`savedAt`, `profsAt`, `levelAt`); weekly workflows alerted at their first failure; the
+  backtest's path fixed. The Classic-sourced assumptions still standing are listed in the note.
+
 ### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
 - **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
 - **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
@@ -121,6 +133,18 @@ hour once the addon update syncs.
   left to buy and the stake; a click searches it in Auctionator capped at the card's limit, and the buy writes the
   Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
   a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
+
+### Dec 14, evening: his trading record in real gold (owner: "play stock market trader")
+- **Built**: `ledger.trading_record` (plan `trading_record`): every buy a card named in the 72 hours before it, placed
+  or not, one row per card: paid each against the card's "buy at X or less" (slippage over it), sold after the cut,
+  banked, on the shelf at today's lowest listing, win/loss once nothing is held. Placed trades are told from the ones
+  bought on a card's tip without Place, which the War Chest does not count (capital.link: placed_only). Shown on the
+  Wagers page ("Your trading record", above "Your wagers" and apart from the training dummy), on Nixxle's `wagers`
+  and `status` (one line) and in full with `record` (`trades`, `pnl`). No setting; nothing else changes.
+- **What the data can and can't see**: buys (with the mail's Amount Paid) and sales (mail, or the house's snapshots
+  until the mail is read) are already synced, so no addon change is needed. Units used or turned in show as "used"
+  and count in neither result. Held units still go to an item's oldest buy, so a good he also gathers (Mageweave)
+  reads as held.
 
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch

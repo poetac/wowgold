@@ -1288,6 +1288,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   pot is **25g, up to 5g a wager, up to 20 open** (his card's larger option, about all he had on hand). Trainer ranks
   46 to 60 (about 50-70g, research/coach-2026-12-14/priest-talents.md) he says he will cover as he levels.
 
+## 2026-12-14: a trading record in real gold, apart from the paper record
+- **Why**: with a 25g pot "to play stock market trader", he needs his own scoreline: the paper record grades the
+  cards at their limits, not the trades he made, and under `capital.link: placed_only` the buys he made without Place
+  were counted nowhere.
+- **What**: `ledger.trading_record` scores every buy on a card's tip, placed or not, in real gold (paid against the
+  card's limit, sold after the cut, banked and on the shelf, wins and losses), on the Wagers page and Nixxle's
+  `record`. It is a view: the War Chest, the stakes and the link rule are unchanged.
+
 ## 2026-12-14: the night watch runs around the clock (coordinator, for the owner's "pump more tokens" ask)
 - **Why**: market day Dec 13 lost six hours (18 of 24 on all seven houses) because no watch existed yet while the Mac
   slept. The watch as merged stood down while the Mac ticked and could only come back with GitHub's schedule (about
@@ -1336,3 +1344,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: keep the guide's rate until the addon's samples sync (only hours away, but a 15-minute sampler
   over one session swings with a dungeon or an AH stop); a flat 22.5k into the 50s (Jan 3 at 35 hours a week).
   Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
+
+## 2026-12-15: one data line before the numbers (owner: "keep pushing to ensure our data analytics is top notch")
+- **Why**: the audit (docs/notes/data-audit-2026-12-15.md) found inputs that went stale or thin with nothing on the
+  screen that used them: his save's age, overnight holes in the snapshots, a weekly job failing for two weeks.
+- **Built**: `datahealth.build`, one line on the screens he already reads (Coach tab banner only when something is
+  off; the coach page and the morning card always), and first-failure alerts for weekly workflows. No new page, no
+  addon change.
+- **Alternatives**: a data-health dashboard tab (one more page to open, the Status tab already exists); alerting a
+  stale save on Discord (a day without play is not a fault, so it stays a line, not an alert).

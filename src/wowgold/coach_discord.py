@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from . import coach, favor, hold_sell, ledger
+from . import coach, datahealth, favor, hold_sell, ledger
 
 log = logging.getLogger(__name__)
 
@@ -318,6 +318,10 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
 def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> dict:
     """The coach card's embed: short lines, each with a number from the data."""
     L: list[str] = []
+    dh = r.get("data_health") or {}
+    if dh.get("line"):
+        # first, so a stale save or a hole in the prices is read before the numbers that rest on them
+        L.append(("\u26a0\ufe0f " if dh.get("status") == "warn" else "") + dh["line"])
     gold, p7 = r.get("gold"), (r.get("pace") or {}).get(7)
     if gold is not None:
         pace = f" (+{g(p7['per_day'])} a day this week)" if p7 and p7["per_day"] > 0 else ""
@@ -383,12 +387,14 @@ def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> d
 
 
 # ---------------------------------------------------------------------------------------------- send
-def build(store, settings, paths, as_of: date, inv: dict | None = None) -> dict:
+def build(store, settings, paths, as_of: date, inv: dict | None = None, now: datetime | None = None) -> dict:
     r = coach.build(store, settings, paths.config, paths.research / "predictions", as_of)
     meta = store.load_items_meta()
     r["_px"] = coach.Prices(store, meta, as_of)
     r["_inv"] = inv if inv is not None else (store.read_json("ledger/inventory.json", {}) or {})
     r["_config"] = paths.config
+    # how old each input is (datahealth.py): the first line of the card, the page and the Coach tab
+    r["data_health"] = datahealth.build(store, settings, now, r["_inv"], Path(paths.config).parent)
     return r
 
 
@@ -405,7 +411,7 @@ def send(disc, store, settings, paths, now: datetime, site_url: str | None = Non
     if not (card_due or check_due):
         return 0
     if r is None:
-        r = build(store, settings, paths, local.date(), inv)
+        r = build(store, settings, paths, local.date(), inv, now=now)
     meta = store.load_items_meta()
     n = 0
     if card_due and disc.post(card(r, store, meta, settings, site_url)):

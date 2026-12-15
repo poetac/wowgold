@@ -247,6 +247,7 @@ class Setup:
     tools_have: int = 0                     # tools already made, in order
     exclude: frozenset[str] = frozenset()
     vendor_stops: frozenset[str] = frozenset()   # vendors off the trainer trips worth a detour (by stop name)
+    cap_now: int | None = None              # his current skill cap (the addon's `max`): ranks above it are paid
 
 
 def trainer_for(prof: Profession, faction: str, r: Recipe) -> dict | None:
@@ -722,8 +723,11 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
                          "cost": (p.copper or 0) * buy, "d25": p.d25, "change14": ch, "timing": timing,
                          "leg": row["first_leg"], "when": when, "thin": bool(p.d25 is not None and buy > p.d25)})
     shopping.sort(key=lambda r: (r["leg"], -r["cost"]))
-    ranks = [rk for rk in prof.ranks if setup.start < int(rk["cap"]) and int(rk["at"]) < setup.target
-             and not (setup.start > int(rk["at"]) and setup.start > 1)]
+    if setup.cap_now:   # a rank is still to pay when his cap is below its cap (at 150 of 150, Expert is due)
+        ranks = [rk for rk in prof.ranks if int(rk["cap"]) > setup.cap_now and int(rk["at"]) < setup.target]
+    else:
+        ranks = [rk for rk in prof.ranks if setup.start < int(rk["cap"]) and int(rk["at"]) < setup.target
+                 and not (setup.start > int(rk["at"]) and setup.start > 1)]
     rank_total = float(sum(int(rk["fee"]) for rk in ranks))
     mats = sum(unit(m) * row["exp"] for m, row in need.items())
     sell_back = sum(st["sells"] for st in steps) + surplus_sells
@@ -908,13 +912,13 @@ def pick_char(inv: dict, prof_name: str, which: str | None = None) -> dict:
     return next((c for c in chars if _skill(c, prof_name) is not None), chars[0])
 
 
-def _skill(ch: dict, prof_name: str) -> int | None:
+def _skill(ch: dict, prof_name: str, key: str = "rank") -> int | None:
     profs = ch.get("professions") or []
     if isinstance(profs, dict):
         profs = list(profs.values())
     for p in profs:
         if isinstance(p, dict) and p.get("name") == prof_name:
-            return int(p.get("rank") or 1)
+            return int(p.get(key) or 1)
     return None
 
 
@@ -966,7 +970,8 @@ def main(name: str, start: int | None = None, target: int | None = None, level: 
                   faction=(faction or str(ch.get("faction") or "horde")).lower(),
                   level=level if level is not None else (int(ch["level"]) if ch.get("level") else None),
                   sources=tuple((sources or "trainer,vendor").split(",")), known=known, tools_have=tools_have,
-                  vendor_stops=frozenset(detours or []))
+                  vendor_stops=frozenset(detours or []),
+                  cap_now=_skill(ch, prof.name, "max") if skill is not None and not start else None)
     plan = build_plan(prof, market, setup, held, max_visits, trip_g)
     text = render(plan)
     if out:

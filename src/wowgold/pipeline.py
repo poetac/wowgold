@@ -611,6 +611,9 @@ def analyze(ctx: Context) -> None:
             ctx.plan["wager_scoreboard"] = ledger.wager_scoreboard(
                 ctx.auto_bets, ctx.events, ctx.inv, ctx.now, since, float(s.get("game.fees.faction_cut", 0.05)),
                 int(s.get("capital.goals.gold.week_days", 7) or 7), ctx.plan["my_wagers"])
+        # his trading record (Dec 14, "play stock market trader"): every buy on a card's tip, placed or not, in real
+        # gold, apart from the paper record (ledger.trading_record)
+        ctx.plan["trading_record"] = trading_record(ctx)
         # a crafted item's card and wager say what it costs to make today: makers answer a high price with supply
         if ctx.recipes and ctx.book is not None:
             by_product = crafting.index_recipes(ctx.recipes)
@@ -902,7 +905,8 @@ def coach_build(ctx: Context) -> dict:
     """The coach build for his local day, made once a run and shared by the Discord coach and the Coach tab."""
     if ctx.coach is None:
         local = ctx.now.astimezone(ZoneInfo(ctx.settings.get("time.timezone", "America/Phoenix")))
-        ctx.coach = coach_discord.build(ctx.store, ctx.settings, ctx.paths, local.date(), inv=ctx.inv or None)
+        ctx.coach = coach_discord.build(ctx.store, ctx.settings, ctx.paths, local.date(), inv=ctx.inv or None,
+                                        now=ctx.now)
     return ctx.coach
 
 
@@ -1205,6 +1209,23 @@ def load_bets(ctx) -> list[dict]:
     ctx.window_bets = (ledger.load_autobets(store, ctx.events, decisions, terms, exits, link="window")
                        if link == "placed_only" else None)
     return ledger.open_auto_bets(bets, ctx.inv)
+
+
+def trading_record(ctx) -> dict:
+    """ledger.trading_record over every buy a card named in the 72 hours before it (the window link), each with its
+    card's limit; under capital.link: placed_only the buys a placed card matches are told from the others."""
+    limits = ledger.card_limits(ctx.store)
+    if ctx.window_bets is not None:
+        bets = ledger.open_auto_bets(ctx.window_bets, ctx.inv)
+        placed = {b.get("event_key") for b in ctx.auto_bets or [] if b.get("event_key")}
+    else:
+        bets, placed = [dict(b) for b in ctx.auto_bets or []], None
+    for b in bets:
+        lim = b.get("card_limit") or b.get("card_entry") or limits.get(str(b.get("suggestion")))
+        if lim:
+            b["card_limit"] = int(lim)
+    return ledger.trading_record(bets, placed, ctx.events, ctx.inv, ctx.view,
+                                 float(ctx.settings.get("game.fees.faction_cut", 0.05)), ctx.now)
 
 
 def unplaced_line(ctx) -> dict | None:
