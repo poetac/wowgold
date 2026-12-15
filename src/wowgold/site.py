@@ -379,7 +379,7 @@ def addon_next10(n10) -> dict:
                 m["w"] = int(round(_num(wk[1])))                         # at this many hours a week
             if _int(hrs.get("xp_hour")) is not None:
                 m["x"] = _int(hrs["xp_hour"])                            # XP an hour
-            m["m"] = 1 if hrs.get("rate") == "measured" else 0           # his own rate, or the guide's
+            m["m"] = 1 if hrs.get("rate") in ("measured", "played") else 0  # his own rate, or the guide's
         out["lv"] = m
     gd = n10.get("gold")
     if isinstance(gd, dict) and _int(gd.get("have")) is not None:

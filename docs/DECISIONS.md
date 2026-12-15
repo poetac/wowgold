@@ -1311,3 +1311,11 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
   the search is his click and the buying is Auctionator's window.
 
+## 2026-12-14: the level meter uses his own /played rate, not the guide's (coordinator's pick; owner decides at merge)
+- **Why**: RestedXP's per-level /played shows 22.5k XP an hour at levels 42-46 (24.8 hours for 559,800 XP), not the
+  guide's 40k, so the meter's Dec 24 was about a week early: about 80 hours of play left from 47, not 45.
+- **Built**: `goals.leveling.xp_hour: {40: 22500, 50: 28700}` (the 50s rate scaled by the guide's 51/40) and
+  `xp_hour_from`; the meter labels it his own (`rate: "played"`). The addon's own XP samples still win after two hours.
+- **Alternatives**: keep the guide's rate until the addon's samples sync (only hours away, but a 15-minute sampler
+  over one session swings with a dungeon or an AH stop); a flat 22.5k into the 50s (Jan 3 at 35 hours a week).
+  Notes: docs/notes/leveling-forecast-played-2026-12-14.md.
