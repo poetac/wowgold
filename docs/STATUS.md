@@ -98,6 +98,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: what actually sells for him (research/studies/2026-12-15-own-selling.md)
+- Done: his own auction results per item, 411 auctions Nov 28 to Dec 15 (script `own_selling.py`, read through
+  `selling.auctions`). Without the writs 88% of finished listings sold; deposits lost on everything unsold were 1.03g
+  in 17 days; commodities sold 91-96% from under the lowest listing to 25% over it. Gathered leather and cloth were
+  30.5g of the 85.7g. The Craftsman's Writs are a copper market (19 of 173 sold, for 1-48c), not a slow one. Today's
+  post: potions +1.0g over cost, feathers at 20s, not 12-16s (this lot cost 20.9s), Soul Dust break-even.
+- Against PR 132's 4.8g a day: right range for sale money, but its `net` counts the deposit back, and about a third
+  of the sale money repaid goods he had bought; the auction house added 3.8g a day over 14 days (5.5g over 7).
+- Next: if the owner agrees, the Bags page's selling record could carry the per-item call (list / vendor / don't
+  list) and the plan's "about Xg" for a post could say the gain over cost beside the gold back.
+
 ### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
 - **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
   Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
