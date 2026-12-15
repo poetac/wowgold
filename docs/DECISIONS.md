@@ -1295,3 +1295,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **What**: `ledger.trading_record` scores every buy on a card's tip, placed or not, in real gold (paid against the
   card's limit, sold after the cut, banked and on the shelf, wins and losses), on the Wagers page and Nixxle's
   `record`. It is a view: the War Chest, the stakes and the link rule are unchanged.
+
+## 2026-12-14: the night watch runs around the clock (coordinator, for the owner's "pump more tokens" ask)
+- **Why**: market day Dec 13 lost six hours (18 of 24 on all seven houses) because no watch existed yet while the Mac
+  slept. The watch as merged stood down while the Mac ticked and could only come back with GitHub's schedule (about
+  four runs a day), so nights between scheduled runs were still lost (12 hours of Nov 28 to Dec 13 in a replay).
+- **Changed**: one watch is always alive. It rests while the owner's computer ticks (starts nothing), takes over
+  within the hour when it goes quiet, hands over to one successor every 5 h 30 min, and is restarted by the Mac's
+  collect ticks and by scheduled runs when none is running or waiting. Bounded to one running and one waiting; off
+  switch: repository variable `WATCH_RELAY=off`. Free on a public repository.
+- **Not changed**: X7's 20-hour gate. Dec 13's outcome window was collected, so the study could tolerate the gap for
+  X7's sale day, but the test was stated in advance; that change is the owner's call.
+

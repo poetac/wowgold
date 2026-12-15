@@ -1,24 +1,36 @@
 name: watch
 
-# The night watch (docs/ALWAYS-ON.md "The night watch"): GitHub's schedule fires for this repository only about four
-# times a day (Dec 14 count: 33 scheduled collect runs in 16 days against 72 a day asked for), but it does fire, and
-# most often while the owner sleeps. Each scheduled collect or Nixxle run starts this workflow; it then asks
-# tick.py's question every 10 minutes (is a snapshot due? is Nixxle due?) and starts collect and Nixxle when it is, for
-# up to 5 h 30 min, and stands down early once the owner's computer has been ticking steadily for an hour.
+# The night watch (docs/ALWAYS-ON.md "The night watch"). Blizzard keeps only the current snapshot, so an hour nobody
+# fetches is gone. The owner's computer starts collect while it is awake; GitHub's own schedule fires for this
+# repository only about four times a day. So one watch is kept alive around the clock: every 10 minutes it asks
+# tick.py's question (is a snapshot due? is Nixxle due?) and, unless the owner's computer has been ticking all through
+# the last hour (then it rests and starts nothing), it starts collect and Nixxle when they are due.
 #
-# Bounded by design: it never starts itself, and the runs it starts are workflow_dispatch runs (titled "night watch"),
-# which never start a watch. So the number of watches is at most the number of GitHub's scheduled runs. One watch at a
-# time; one more waits and takes over when the running one ends (the default single pending slot), so two scheduled
-# runs close together cover two windows in a row. It holds no lock and writes nothing: the collect runs it starts
-# queue in the data-writer group as usual. Costs nothing: standard runners are free on a public repository.
+# Around the clock (Dec 14): Dec 13 lost 10:00-15:59 UTC while the Mac slept (05:19 to 17:26 UTC), before any watch
+# existed. A watch that stood down while the Mac was awake could only be restarted by the thin schedule, and a night
+# that fell between scheduled runs was still lost (12 hours of Nov 28 to Dec 13 in the replay). Now each window
+# (5 h 30 min, under GitHub's 6-hour job limit) hands over to the next one (a relay), and every collect tick of the
+# owner's computer and every scheduled run starts a watch when none is running or waiting, so a broken chain is
+# mended within 15 minutes of the computer waking.
+#
+# Bounded: one watch runs and at most one waits (the concurrency group's single pending slot). A watch starts at most
+# one successor, and only when no other watch is running or waiting. The runs it starts (titled "night watch") never
+# start a watch. It writes nothing and holds no lock. Off switch: the repository variable WATCH_RELAY = off ends the
+# chain at the next handover (or Actions > watch > Disable workflow stops it at once). Costs nothing: standard
+# runners are free on a public repository; it holds one of the 20 concurrent job slots, mostly asleep.
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: "who started it: empty by hand or from a scheduled run; owner = a tick of the owner's computer; relay = the previous watch handing over"
+        type: string
+        default: ""
   schedule:
     # its own chance at GitHub's schedule, at odd minutes away from the top of the hour (GitHub: "High load times
     # include the start of every hour")
     - cron: "17,47 * * * *"
 
-run-name: watch (${{ github.event_name == 'schedule' && 'scheduled' || 'from a scheduled run' }})
+run-name: watch (${{ github.event_name == 'schedule' && 'scheduled' || inputs.source == 'relay' && 'relay' || inputs.source == 'owner' && 'from a tick' || 'from a scheduled run' }})
 
 concurrency:
   group: watch
@@ -44,7 +56,7 @@ jobs:
 
       # Every API read may fail (a GitHub blip): tick.py then decides without it (collect: fail open). A failed start
       # is retried at the next round.
-      - name: Watch until the owner's computer is back or the window ends
+      - name: Watch for 5 h 30 min, resting while the owner's computer ticks
         run: |
           start=$(date +%s)
           while :; do
@@ -53,17 +65,32 @@ jobs:
             gh api "repos/$GH_REPO/actions/workflows/discord.yml/runs?per_page=30" > discord-runs.json || true
             PYTHONPATH=src python3 -m wowgold.tick --last-modified lm.json --collect-runs collect-runs.json \
               --discord-runs discord-runs.json > gate.txt 2> why.txt || true
-            echo "$(date -u +%H:%MZ) $(cat why.txt)"
-            if grep -qx 'collect=true' gate.txt; then gh workflow run collect.yml -f source=watch || true; fi
-            if grep -qx 'nixxle=true' gate.txt; then gh workflow run discord.yml -f source=watch || true; fi
-            elapsed=$(( $(date +%s) - start ))
-            if grep -qx 'owner_steady=true' gate.txt && [ "$elapsed" -ge 3600 ]; then
-              echo "::notice title=Watch::stood down after $((elapsed / 60)) minutes: $(cat why.txt)"
-              break
+            if grep -qx 'owner_steady=true' gate.txt; then
+              echo "$(date -u +%H:%MZ) resting: $(cat why.txt)"
+            else
+              echo "$(date -u +%H:%MZ) $(cat why.txt)"
+              if grep -qx 'collect=true' gate.txt; then gh workflow run collect.yml -f source=watch || true; fi
+              if grep -qx 'nixxle=true' gate.txt; then gh workflow run discord.yml -f source=watch || true; fi
             fi
+            elapsed=$(( $(date +%s) - start ))
             if [ "$elapsed" -ge 19800 ]; then
               echo "::notice title=Watch::window over after $((elapsed / 60)) minutes"
               break
             fi
             sleep 600
           done
+
+      # The relay: hand over to the next watch unless one is already running or waiting (this run is the only one in
+      # progress). One retry for a GitHub blip; if both fail, the owner's next tick or the next scheduled run mends it.
+      - name: Hand over to the next watch
+        if: vars.WATCH_RELAY != 'off'
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          others=$(gh api "repos/$GH_REPO/actions/workflows/watch.yml/runs?per_page=20" \
+            --jq "[.workflow_runs[] | select(.status != \"completed\" and .id != $RUN_ID)] | length" || echo 0)
+          if [ "$others" != "0" ]; then
+            echo "::notice title=Watch::another watch is running or waiting ($others): no relay"
+            exit 0
+          fi
+          gh workflow run watch.yml -f source=relay || { sleep 30; gh workflow run watch.yml -f source=relay; }

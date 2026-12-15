@@ -109,6 +109,18 @@ hour once the addon update syncs.
   and count in neither result. Held units still go to an item's oldest buy, so a good he also gathers (Mageweave)
   reads as held.
 
+### Dec 14, evening: the night watch around the clock
+Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
+was merged only at 04:07 UTC Dec 14, so GitHub's two scheduled runs in that time (08:01, 13:41) started nothing after
+them. Nothing failed. The hours cannot be backfilled (Blizzard keeps only the current snapshot; Auctionator scans only
+while he plays). The watch now stays alive around the clock: it rests while the Mac ticks, relays every 5 h 30 min,
+and the Mac's collect ticks and the schedule restart it if the chain breaks (docs/ALWAYS-ON.md, "the watch around
+the clock"; off switch `WATCH_RELAY=off`). Replayed on Nov 28 to Dec 13: 12 hours lost by scheduling with the watch
+as it was, 0 with this. For the daily study: X7 reads Dec 13 only as a sale day, from its last four hours (06:00 to
+09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Letting a day with a complete
+outcome window serve as a sale day would restore base day Dec 6's week; that is a change to a stated test, left for
+the owner. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
+
 ### Dec 14, daily study: no new full market day
 Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,
 so the readings stand as of Dec 12. X7's base day Dec 6 lost its week; its read at five now waits for market day
