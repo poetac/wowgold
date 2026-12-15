@@ -50,7 +50,7 @@ local CHECKS = {
 	{ "ledgerAtAH", "Also open the ledger at the auction house", "The whole Quest Log window, on top of the panel." },
 	{ "login", "Summary in chat when you log in", "Gold to your goal and what to do today, in two lines." },
 	{ "tooltip", "Goblin Ledger line on item tooltips", "The market price we track and, when it matters, a wager or the merchant floor." },
-	{ "lootHint", "Disenchant, auction or vendor on gear", "Green+ gear: which pays most, and if your Enchanting can; at a merchant, what to disenchant." },
+	{ "lootHint", "Disenchant, auction or vendor on gear", "Green+ gear: which pays most and what each is worth; at a merchant, what to disenchant." },
 	{ "minimap", "Coin button by the minimap", "Click: the ledger. Right-click: these settings. Drag it round the edge." },
 }
 

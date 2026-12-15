@@ -74,9 +74,10 @@ def test_a_green_his_enchanting_can_take_is_disenchanted_with_what_each_way_pays
     assert tip(wow, 101) == ["GL Disenchant ~66s 50c=vendor 20s"]
 
 
-def test_too_high_for_his_skill_says_what_it_needs_and_vendors(wow):
+def test_forever_has_no_skill_gate_so_a_51_55_green_disenchants_at_150(wow):
     setup(wow)
-    assert tip(wow, 102) == ["GL Vendor ~35s=DE needs 175 (you 150)"]
+    # 75% x3.5 Dream Dust, 20% x1.5 Lesser Eternal, 5% Small Brilliant, less 5%: 94s 21c
+    assert tip(wow, 102) == ["GL Disenchant ~94s 21c=vendor 35s"]
 
 
 def test_an_upgrade_is_never_sent_to_be_destroyed(wow):
@@ -113,7 +114,7 @@ def test_no_enchanting_means_no_disenchant_and_non_gear_gets_no_line(wow):
     wow.execute(LOOT + 'PROFS = { {"Skinning", nil, 228, 300} }')
     login(wow)
     wow.execute("WowGold.Char().gear = { [9] = { i = 201, il = 50 } }")
-    assert tip(wow, 101) == ["GL Vendor ~20s=DE needs 150 (you 0)"]
+    assert tip(wow, 101) == ["GL Vendor ~20s=DE needs Enchanting"]
     assert tip(wow, 2447) == []
 
 
@@ -137,10 +138,10 @@ def test_gl_loot_sums_up_the_bags_and_a_merchant_names_what_to_disenchant(wow):
     g.PRINTED = ""
     g.SlashCmdList["GOBLINLEDGER"]("loot")
     out = PLAIN(wow, g.PRINTED)
-    assert "Loot in your bags: disenchant 2 (~2g 94s), vendor 1 (~35s), keep 1." in out, out
-    assert "Disenchant: Wrist of the Owl, Oaken Staff" in out and "Keep (may be upgrades): Hood of the Eagle" in out
+    assert "Loot in your bags: disenchant 3 (~3g 88s), keep 1." in out, out
+    assert "Disenchant: Wrist of the Owl, Leather Vest of the Monkey, Oaken Staff" in out and "Keep (may be upgrades): Hood of the Eagle" in out
     assert "Enchanting 150" in out
     g.PRINTED = ""
     g.FIRE("MERCHANT_SHOW")
     out = PLAIN(wow, g.PRINTED)
-    assert "Before you sell: disenchant Wrist of the Owl, Oaken Staff (~2g 94s, a merchant pays 60s)." in out, out
+    assert "Before you sell: disenchant Wrist of the Owl, Leather Vest of the Monkey, Oaken Staff (~3g 88s, a merchant pays 95s)." in out, out

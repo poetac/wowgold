@@ -1,5 +1,5 @@
 -- Goblin Ledger: disenchant, auction or vendor. For every green, blue or purple piece of gear, the item tooltip says
--- which of the three pays most and what each is worth, and whether your Enchanting is high enough to disenchant it.
+-- which of the three pays most and what each is worth (disenchanting only once the character has Enchanting).
 -- /gl loot sums up your bags the same way, and a merchant visit names the pieces worth more disenchanted than sold
 -- (once a visit), so a quick sell-everything doesn't throw them away. It reads and prints only (rule 3).
 --
@@ -8,7 +8,8 @@
 --               Forever's observed odds. Forever's outcomes for 31 items (Wowhead's Forever counts,
 --               research/tailoring-2026-12-14/data/forever_disenchant_observed.json) match Classic within a few
 --               points at 26-45 and 51-60; at 46-50 they show more dust and fewer essences. Weapons (more essence,
---               less dust), epics, and the skill each tier needs are Classic only, not seen on Forever. Each output is priced at the synced market price (the data file's
+--               less dust), blues and epics are Classic only, not seen on Forever. There is no skill gate on
+--               Forever: Enchanting 1 disenchants anything green or blue (Forever guides, Dec 15). Each output is priced at the synced market price (the data file's
 --               `prices`, the lower of the typical and the lowest listing, like the Bags page) or, when the sync
 --               has none, at Auctionator's last scan; less the auction house's 5% cut.
 --   auction     Auctionator's last scan of this exact item (its link, so the suffix counts), less the 5% cut.
@@ -276,7 +277,9 @@ function L.Verdict(item, link, bound)
 	r.upgrade, r.worn = L.Upgrade(info)
 	if r.upgrade then r.call = "keep"; return r end
 	if info.q == 4 then r.call = "epic"; return r end
-	local canDE = r.de and r.need and r.skill >= r.need
+	-- Forever has no skill gate: any green or blue disenchants from Enchanting 1 (wow-professions.com's Forever
+	-- disenchanting guide, Mobalytics, Wowhead's Forever leveling guide); the table's skill column is Classic's, unused
+	local canDE = r.de and r.skill > 0
 	local best, bestV, second = nil, -1, 0
 	local function try(kind, v)
 		if not v then return end
@@ -320,8 +323,8 @@ function L.TooltipLine(item, link, bound)
 	for _, k in ipairs({ "de", "ah", "vendor" }) do
 		if k ~= r.call or r.call == "keep" or r.call == "epic" then
 			local v = valueOf(r, k)
-			if k == "de" and r.need and r.skill < r.need then
-				table.insert(rest, string.format("DE needs %d (you %d)", r.need, r.skill))
+			if k == "de" and r.de and r.skill <= 0 then
+				table.insert(rest, "DE needs Enchanting")
 			elseif v then
 				table.insert(rest, (k == "de" and "DE " or k == "ah" and "AH " or "vendor ") .. fmt(v))
 			end
