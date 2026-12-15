@@ -351,6 +351,17 @@ def test_goblin_scout_is_uploaded_next_to_wowgold_and_throttled(env):
     assert [c["url"].rsplit("/", 1)[1] for c in _run(sync, e) if c["method"] == "PUT"] == ["WowGoldScout.lua"]
 
 
+def test_accountant_classic_is_uploaded_without_its_guid(env):
+    sync, wow, e, log = env
+    ac = wow / "WTF/Account/TESTACCT7/SavedVariables/Accountant_Classic.lua"
+    ac.write_text('Accountant_ClassicHistory = {\n["chars"] = {\n["x"] = {\n["guid"] = "Player-1-0A",\n'
+                  '["name"] = "Edgarr-Realm",\n},\n},\n}\n', encoding="utf-8")
+    calls = _run(sync, e)
+    sent = next(c for c in calls if c["method"] == "PUT" and c["url"].endswith("/Accountant_Classic.lua"))["data_file"]
+    assert "guid" not in sent["content"] and "Player-1-0A" not in sent["content"] and '"Edgarr-Realm"' in sent["content"]
+    assert "TESTACCT7" not in json.dumps(sent)
+
+
 # ----------------------------------------------------------------------------- robustness
 def _puts(calls):
     return [c["url"].rsplit("/", 1)[1] for c in calls if c["method"] == "PUT"]

@@ -39,6 +39,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **Re-install the Mac sync once** (`git pull`, then `bash mac/install.sh`): since Dec 15 it uploads Accountant
+      Classic's file, which measures his questing gold an hour from every session (coach page, "Gold and XP an hour").
 - [ ] **Update the addon in game**: on the PC, in the wowgold folder, `powershell -ExecutionPolicy Bypass -File
       windows\install-sync.ps1` (it now pulls the new version itself), then `/reload`. 0.4.0 adds the character
       sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
@@ -97,6 +99,15 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 15: gold an hour by activity, measured (coach page; research/studies/2026-12-15-activity-rates.md)
+- Questing at 42-46 paid **1.9g a logged-in hour (1.3-2.3g)**, net of training, repairs and flights, and 22.5k XP;
+  dungeons at 37-41 2.7-4.9g a focused hour; auction sales 4.8g a day. At 30-40 hours a week from 7.3g: the first
+  Tailoring trip (21g) about Dec 17, the 40g switch about Dec 19, level 60 about Dec 31 (Dec 24-Jan 13), the epic mount
+  about Jan 22 (Jan 16-Feb 3, the at-60 income being the plan's).
+- Accountant Classic now syncs (GUID lines left out) and replaces the questing line after 8 hours over 3 questing days.
+  **Owner step on the Mac**: `bash mac/install.sh` once after pulling (it copies the new sync script); the PC's
+  install-sync pulls it itself.
 
 ### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
 - **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,

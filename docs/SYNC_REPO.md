@@ -1,6 +1,6 @@
 # The private sync repository (optional)
 
-Until this is set up, the Mac sync uploads your SavedVariables (`WowGold.lua`, `WowGoldScout.lua`) to the public
+Until this is set up, the Mac sync uploads your SavedVariables (`WowGold.lua`, `WowGoldScout.lua`, `Accountant_Classic.lua`) to the public
 repository's `data` branch and your `Auctionator.lua` to its public `sync-auctionator` release, with one token that
 can write the public repository. That token is the weak spot: whoever steals it can push code to `main`, and that
 code runs in Actions with the Blizzard and Discord secrets. And those files are public: your bags, gold, ledger,
