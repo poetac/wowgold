@@ -1386,3 +1386,13 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: a second always-on watch on GitHub (shares GitHub's fate, adds job slots); alerting at 1.5 hours
   (Blizzard moved its minute by 1.5 h once); backfilling the lost hours from Auctionator (it keeps days, not hours,
   and the daily rows exist already).
+
+## 2026-12-15: no new addon buttons until tried in game; orientation in one place
+- **Rule (owner, Dec 15, relayed by the project's coordinator)**: a new addon button or in-game feature does not
+  merge until it has been tried in the real client. Reading saved data or the repository is not held by this. PRs
+  114 (0.8.0) and 118 (0.9.0) stay open for that test.
+- **Orientation**: CLAUDE.md holds the standing decisions of Dec 15 (data analytics first, the strict forecast
+  fallback, the War Chest paused until `tailoring230`, the addon rule), where his character data comes from, and
+  the list of scheduled workflows and sessions, so a new session reads one file. STATUS points to it instead of
+  keeping its own copy of the schedule.
+

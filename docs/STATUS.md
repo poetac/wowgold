@@ -4,7 +4,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 13, 2026)
+## Where things stand (Dec 15, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
 - **Riding is bought (Dec 12).** His gold history fell from 66g 8s on Dec 11 to 1g 12s on Dec 12, and his level
@@ -19,23 +19,22 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
-  not reserved (his choice, Dec 13). Play money's gate was riding, so the
-  War Chest reopens (5g, 1g a bet, limit orders only), reviewed about Jan 11.
+  not reserved (his choice, Dec 13). The War Chest reopened at riding (Dec 12), grew to 25g (Dec 14) and is
+  **paused until the Tailoring switch** (`paused_until: tailoring230`, Dec 15).
+- **Dec 15 rules** (CLAUDE.md "Standing decisions"): data analytics first; the strict forecast fallback; no new addon
+  buttons or in-game features merge until tried in the real client.
 - **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
   the decision it changes, and new modules, swarm waves, dashboards and Discord features paused until riding plus 30
   days (from Dec 12, so about Jan 11). The Dec 13 refocus changes existing screens; it adds no module.
-- **Running**: hourly snapshots of the seven houses while a heartbeat runs (the Mac, or the PC), forecast v2 live
+- **Running**: hourly snapshots of the seven houses around the clock (the Mac or PC heartbeat, and the always-on
+  `watch` since Dec 14; a missed hour is alerted at once since Dec 15), forecast v2 live
   (Dec 2), wager cards on the hourly clock, the alert floor (#26, #27), Nixxle and the health alerts, the weekly
   forecast backtest. Market days Nov 28 to Dec 3 on house 114 covered 18.6 to 24 hours each: a day loses hours when
   no heartbeat runs. Since Dec 6 (round 3): a sales count for every good, the raid shopping list priced every run,
   the training dummy's record counted at each wager's date, and the Hardcore houses watched for their opening.
-- **Scheduled sessions**: patch watch (daily, 6:41 am Phoenix, from Dec 14; docs/PATCH-WATCH.md), daily study (2:47 pm Phoenix, to Dec 16; it also runs the private lab's daily block),
-  weekly research (Sundays 12:38 pm), the raid unlock study (Dec 16, 1:10 pm), the lifecycle scorings (Jan 1, Jan
-  12, Feb 1, Mar 1, 1:13 pm). **Found Dec 5**: the daily study's scheduled task has delivered no run since it moved
-  to this project on Dec 1 (its session's transcript holds only the move), so nothing from it landed after Nov 30.
-  Fixed the same day: the prompts publish through a branch and a pull request, merged when CI is green (they said
-  "push to main", which the Dec 3 workflow forbids), one run was started by hand to check, and Nixxle says once when
-  the daily study has not written to research/AGENDA.md for 36 hours (`wowgold health --study-commits`, to Dec 17).
+- **Scheduled sessions**: the list and times are in CLAUDE.md, "Scheduled work" (kept there, one place). The daily
+  study's last run is Dec 16; the private lab has had no scheduled work since Dec 14. Nixxle warns when the daily
+  study has not written to research/AGENDA.md for 36 hours (`wowgold health --study-commits`, to Dec 17).
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
@@ -44,29 +43,24 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Update the addon in game**: on the PC, in the wowgold folder, `powershell -ExecutionPolicy Bypass -File
       windows\install-sync.ps1` (it now pulls the new version itself), then `/reload`. 0.4.0 adds the character
       sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
-      copy is older. His installed copy (0.3.0) lacks the income
-      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour,
-
-- [ ] **Update the addon in game** (`/reload` after the files change): his installed copy (0.3.0) lacks the income
-      and XP log (#16) and the soulbound counts (#27). It is what measures his leveling pace and his gold an hour
-      (Dec 14: the level date uses a guide's XP an hour until his own XP samples sync),
-      and since Dec 13 it is what shows the leveling meter and the gold scoreboard in game.
-      Since Dec 7 it also prices every item on the market after login: until then a flip on a price his client
-      hasn't given stays a quiet line marked unconfirmed.
+      copy is older. An older installed copy lacks the income and XP log (#16) and the soulbound counts (#27), which
+      measure his leveling pace and gold an hour, the in-game leveling meter and gold scoreboard (Dec 13), and the
+      market pricing after login (Dec 7).
+- [ ] **Try the waiting addon PRs in game** (Dec 15 rule: no new addon buttons or in-game features merge untested):
+      PR 114 (disenchant / auction / vendor line on gear tooltips, `/gl loot`, 0.8.0) and PR 118 (Dungeon Journal
+      and RestedXP copied live, 0.9.0). Each lists what is untested in the real client.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
       ping URL as the repository secret `HEALTHCHECK_URL` (docs/ALWAYS-ON.md, Dec 15). It emails when no fresh
       prices have come for about 2 hours, even if GitHub itself stops starting runs; nothing else can say that.
-- [ ] **A heartbeat that runs while the Mac sleeps**, before the raids open Dec 9 (the raid study scores Dec 9-16):
-      the cron-job.org job of docs/ALWAYS-ON.md (a token with only Actions: read and write), or the PC heartbeat.
 - [ ] **GitHub settings** no session can change: Settings > General > "Automatically delete head branches"; the
       rulesets in docs/DEVELOPING.md; Actions read-only default token; secret scanning and push protection.
 - [ ] **Old refs from before the Nov 28 history scrub**: the tags `archive-2026-11` and `raw-2026-11` (point at the
       old main commit 9c4eb0e), the branch `weekly-squash` (applied Nov 28), and the Dependabot pull refs #3-#8
       (only GitHub Support can drop those). The lab's merged branches `claude/project-thread-n1n66u`, `-tiz6xe`,
       `-upp4ud`, `-yxzumx` (its Branches page). Merged branches here go with the `prune-branches` workflow.
-- [ ] **Seven War Chest choices, due now that riding is bought** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
+- [ ] **Seven War Chest choices, due when the War Chest resumes after `tailoring230`** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
       "Open choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under
       5g, buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
@@ -102,6 +96,19 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 15: open work merged, orientation docs made current
+- Merged #132 (gold and XP an hour by activity, Accountant Classic sync), #133 (own selling study), #131 (price gaps
+  alerted at once, Auctionator import mended) and #84 (healing gear on the coach page) once CI was green, resolving
+  the STATUS/DECISIONS conflicts between them by keeping every entry.
+- Left open, waiting on an in-game test (the Dec 15 rule): #114 (Goblin Ledger 0.8.0, disenchant / auction /
+  vendor on gear tooltips) and #118 (0.9.0, Dungeon Journal and RestedXP copied live; it conflicts with main and will
+  need the version bump redone after #114).
+- CLAUDE.md now carries the Dec 15 standing decisions, where his character data comes from, and every scheduled
+  workflow and scheduled session in one list; "Where things stand" here points to it. Duplicate and outdated
+  owner items removed (the addon update was listed twice; the sleeping-Mac heartbeat is done by `watch`).
+- Branch deletion is refused to sessions; `prune-branches` (dry run, Dec 15) lists 29 merged branches it would delete.
+
 
 ### Dec 15: gold an hour by activity, measured (coach page; research/studies/2026-12-15-activity-rates.md)
 - Questing at 42-46 paid **1.9g a logged-in hour (1.3-2.3g)**, net of training, repairs and flights, and 22.5k XP;
