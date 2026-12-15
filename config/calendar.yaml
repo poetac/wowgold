@@ -151,7 +151,7 @@ events:
     type: market_rule
     start: '2026-12-01T18:00:00Z'
     confidence: confirmed
-    notes: Mana potions not named. Recipes changed the same day (Pincer Bites, Skywall Souffle, SAF-T Tabs, SAF-T Copper Bomb). Read with the raid run-up of Dec 9, which overlaps it.
+    notes: 'Mana potions not named. Recipes changed the same day (Pincer Bites, Skywall Souffle, SAF-T Tabs, SAF-T Copper Bomb). Read with the raid run-up of Dec 9, which overlaps it. Measured Dec 6 (Nov 28-30 vs Dec 2-5, house 114, against commodities with no raid tag): no price rise for the named goods (food and bandages -4%, healing potions -6%, drinks +3%); listed food 12% lower, its sales up 19% against the control. No price prior.'
     source: https://worldofwarcraft.blizzard.com/en-us/news/24315281
   - id: raid-items-update-2026-12-14
     name: 'Hotfix: most raid drops reworked (first half of each raid more useful stats, second half modest item-level increases)'
@@ -224,12 +224,12 @@ events:
     notes: 'Zierhut to IGN (Icy Veins, Oct 29, 2026): three raid tiers in 2027, the third in late autumn "if the cadence holds". Day estimated: 17 weeks after the summer raids (about Aug 4). Nothing about its content is known.'
     source: https://www.icy-veins.com/wow-forever/news/three-new-raid-tiers-and-pvp-seasons-planned-for-2027/
   - id: shock-20261208-03
-    name: 'Unannounced market shock: Bottled Screams, Lich''s Index Finger, Essence of Anarchy and 10 more; tags endgame_crafting, consumable'
+    name: 'Silent merchant price cut: the six camp-workstation reagents sell for 50s (was 2g 50s); the workstations followed'
     short: the Dec 8 shock
     type: market_rule
-    start: '2026-12-08T03:00:00Z'
+    start: '2026-12-07T21:00:00Z'
     confidence: estimated
-    notes: 'No post; found by shocks.py. Bottled Screams, Lich''s Index Finger, Essence of Anarchy, Undeath Engine and 9 more; tags endgame_crafting, consumable: down 35% at the median house (7+ of 7 houses; 14 goods at once at the peak), break about Dec 8 03:00 UTC, seen 03:00; a day later -47%. The price fell with the listings steady: less demand or a cheaper way to make it (a recipe change).'
+    notes: "Cause found Dec 15: merchant sell 2g 50s -> 50s, buy 10g -> 2g for Bottled Screams, Lich's Index Finger, Essence of Anarchy, Undeath Engine, Golem Heart, Maker's Spark (his client Dec 7 22:31 UTC; client build 71346). No post. House 114: an 18-hour slide from 5.4x to 1.1x the new merchant price from about 21:00 UTC Dec 7, held for a week; workstations -40 to -54% (research/history/scripts/dec8_events.py)."
   - id: shock-20261213-03
     name: 'Unannounced market shock: Raw Redgill, Cresting Charm, Greater Arcane Protection Potion and 13 more; tags raid_consumable, raid_melee, event_driven, potion'
     short: the Dec 13 shock
@@ -244,6 +244,22 @@ events:
     start: '2026-12-11T23:00:00Z'
     confidence: estimated
     notes: 'No post; found by shocks.py. Waylaid Crate: Artisan Curiosities, Elixir of the Phalanx, Greater Mageblood Elixir, Greater Cleric''s Elixir and 12 more; tags flask, raid_tank, event_driven, sticky_demand: down 25% at the median house (7+ of 7 houses; 15 goods at once at the peak), break about Dec 11 23:00 UTC, seen 00:00; a day later -31%. The price fell with the listings steady: less demand or a cheaper way to make it (a recipe change).'
+  - id: hotfix-dec11-alchemy
+    name: 'Hotfix: flasks, elixirs and potions need fewer raiding herbs; 30-minute stat elixirs last 1 hour; the Undermine crate gives raiding herbs, Dark Rune and Death Lotus'
+    short: the Dec 11 alchemy hotfix
+    type: market_rule
+    start: '2026-12-11T22:00:00Z'
+    confidence: confirmed
+    notes: Forum post 22:06 UTC Dec 11. Herbs cut in recipes include Gromsblood, Dreamfoil, Icecap, Mountain Silversage, Blindweed, Arthas' Tears, Sungrass, Ghost Mushroom, Golden Sansam, Plaguebloom; Stonescale Oil in Flask of the Titans. Overlaps the raid nerfs of Dec 10 and the raid run-up's fade; read against other herbs and unchanged elixirs.
+    source: https://us.forums.blizzard.com/en/wow/t/2447585
+  - id: raid-nerfs-dec10
+    name: 'Hotfix: Barrow Deeps and Hyjal Summit enemy melee -25%, boss health -10 to -20%'
+    short: the Dec 10 raid nerfs
+    type: market_rule
+    start: '2026-12-10T18:00:00Z'
+    confidence: confirmed
+    notes: Hour estimated (the hotfix list gives the date only). Dec 11 added Anara Chillwind's spell cuts (-35%, Singularity and Starfall resistible). Onyxia's Lair not named.
+    source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)

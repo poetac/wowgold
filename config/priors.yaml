@@ -65,7 +65,7 @@ event_types:
   darkmoon_faire:
     tags:
       dmf_turnin: {runup: 0.0, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
-      dmf_drop: {runup: 0.55, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
+      dmf_drop: {runup: 0.4, lead_days: 0, peak_days: 2, persist: 0.0, decay_days: 5, sd: 0.3, confidence: 0.35}
   ban_wave:
     rationale: Mass bot bans cut supply of botted goods for one to two weeks.
     tags:
@@ -89,8 +89,8 @@ lifecycle_drift_per_week:
   scarce_material: {early: -0.02, late: 0.01, switch_weeks_after_launch: 8}
   profession_leveling: 0.0
   pre_raid_bis: {early: -0.06, late: 0.0, switch_weeks_after_launch: 13}   # R20261214-1257-09 (owner, Dec 14)
-  collectible: 0.01
-  default: 0.0
+  collectible: -0.06
+  default: 0.0205
   raid_consumable: {early: 0.0, late: -0.005, switch_weeks_after_launch: 8}
   lowlevel_mat: {early: 0.03, late: 0.0, switch_weeks_after_launch: 12}
   endgame_crafting: {early: -0.03, late: -0.005, switch_weeks_after_launch: 12}

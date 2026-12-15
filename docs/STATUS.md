@@ -97,6 +97,9 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, evening: research updates decided, addon PRs cleared to merge
+- Owner: go with the session's suggestions on issues 56, 70, 127 and 130, and merge PRs 114 and 118 before the
+  in-game test. Applied all but two findings (DECISIONS.md, Dec 15 evening); the camp-reagent notes now say 50s.
 ### Dec 15: dungeons against questing, from Dungeon Journal and RestedXP (Goblin Ledger 0.9.0)
 He asked whether his dungeon runs pay better than questing. Two addons he already runs keep the answer: Dungeon
 Journal (24 timed runs on the main: start, end, kill XP, coin, merchant value of loot) and RestedXP Guides (/played

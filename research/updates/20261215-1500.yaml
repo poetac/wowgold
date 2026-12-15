@@ -46,8 +46,9 @@ findings:
           House 114: an 18-hour slide from 5.4x to 1.1x the new merchant price from about 21:00 UTC Dec 7, held for a week;
           workstations -40 to -54% (research/history/scripts/dec8_events.py)."
     type: external
-    status: pending
+    status: accepted
     id: R20261215-1500-01
+    decided_at: '2026-12-15T22:49:04.508339+00:00'
   - title: 'Camp-workstation reagents: their notes say 2g 50s at a merchant; it is 50s since Dec 7'
     summary: "The universe lines of the six workstation reagents (group camp_parts) still say they sell to a merchant for
       2g 50s with the auction house just above. Since Dec 7 it is 50s and the auction house sits at 1.1-1.4x that (55-70s).
@@ -97,8 +98,9 @@ findings:
         line: Lich's Index Finger | endgame_crafting | one per Alchemy Laboratory; sells to a merchant for 50s since Dec
           7 (was 2g 50s), and the auction house sits just above that
     type: external
-    status: pending
+    status: accepted
     id: R20261215-1500-02
+    decided_at: '2026-12-15T22:49:04.508339+00:00'
   - title: 'For review: the Dec 8 recipe cost cut moved no reagent price within a day; only the dyes fell over the week'
     summary: "Blizzard's Dec 8 hotfix cut the reagents of 191 reputation recipes by about 25% (calendar rep-recipes-cheaper-2026-12-08,
       a market_rule with no event response). On house 114 the nine reagents the client tables show cut most moved -1% against
@@ -120,5 +122,6 @@ findings:
         text: 'Recipe cost cut of Dec 8: no reagent price response within a day (-1% vs control); dyes fell over the week
           (Magenta -54%, Cerulean -26%). No prior for market_rule. analogs.yaml rep_recipes_cut_2026_12_08.'
     type: external
-    status: pending
+    status: accepted
     id: R20261215-1500-03
+    decided_at: '2026-12-15T22:49:04.508339+00:00'

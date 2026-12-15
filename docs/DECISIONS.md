@@ -1420,3 +1420,16 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   the list of scheduled workflows and sessions, so a new session reads one file. STATUS points to it instead of
   keeping its own copy of the schedule.
 
+
+## 2026-12-15, evening: research updates of Dec 6-15 decided; PRs 114 and 118 merge before the in-game test
+- **Owner, Dec 15**: "go with your suggestions on these and merge the add-on changes now before I try them. We can
+  always fix anything that breaks." This lifts the in-game-test hold for PRs 114 and 118 only; the rule stands for
+  later addon buttons.
+- **Applied** (issues 56, 70, 127, 130): every new good to track, the reagent tags, the Dec 1, Dec 10 and Dec 11 hotfix
+  markers, the Dec 8 shock's cause (the camp-workstation reagents' merchant price 2g 50s -> 50s, and their universe
+  notes), the 14-day default drift (+2.05% a week), collectible drift -6%, cost push beta 0.121, the faire drop run-up
+  0.4, and the notes-only findings.
+- **Ignored**: the Dec 6 7-day default drift (+4.03%; superseded by Dec 13's 14-day reading on the same key) and
+  "confirm Winter Veil" (only the client tables and sites quoting them give Dec 15; stays `estimated` until his own
+  client or a Blizzard post shows it). The merchant floor the pipeline uses was already 50s for all six reagents
+  (his client's prices, synced by the addon); only the notes still said 2g 50s.
