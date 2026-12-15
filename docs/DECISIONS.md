@@ -1299,3 +1299,13 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Not changed**: X7's 20-hour gate. Dec 13's outcome window was collected, so the study could tolerate the gap for
   X7's sale day, but the test was stated in advance; that change is the owner's call.
 
+## 2026-12-14: buying a wager through the panel places it (coordinator, for the owner's "keep pushing for more")
+- **Why**: the real-wager scoreboard (PR 109) found 13 of 15 real trades bought without Place, so the War Chest never
+  counted them under `capital.link: placed_only`, and 5 trades paid 3g 14s over their cards' limits.
+- **Built**: `WagerBuy.lua` (0.7.0), the Restock button's twin: one button down today's War Chest cards, each searched
+  in Auctionator capped at the card's limit; a buy of a card searched from the panel writes the Place (with the card's
+  terms, `via: "buy"`, kept by the inbox and the wager log).
+- **Kept from placed_only**: only a buy through the panel's search places a card. Buying the same item any other way
+  (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
+  the search is his click and the buying is Auctionator's window.
+

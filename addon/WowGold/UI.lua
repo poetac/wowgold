@@ -469,6 +469,7 @@ function WG:OnAuctionHouse(open)
 		end
 	end
 	if WG.Consumables then pcall(WG.Consumables.OnAuctionHouse, open) end
+	if WG.WagerBuy then pcall(WG.WagerBuy.OnAuctionHouse, open) end
 	if WG.AHPanel then
 		local ok, err = pcall(WG.AHPanel.OnAuctionHouse, WG.AHPanel, open)
 		if not ok then WG:ReportError("ahpanel", err) end
