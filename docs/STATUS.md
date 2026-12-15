@@ -98,6 +98,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: patch watch, the Dec 14 hotfixes
+- Blizzard's Dec 14 hotfixes (forum 2403040/25): Hyjal's Underdusk Frenzies hit softer and most raid gear is modestly
+  better. `raid-tuning` updated in `config/patch_watch.yaml`, the post handled, `checked_through` moved to Dec 15 01:09
+  UTC; what it means for him: `docs/notes/patch-2026-12-14.md`. No plan file changes; no finding raised. The Dec 15
+  priest tuning is still announced, not confirmed live.
+
 ### Dec 15: the forecast's accuracy scorecard, and a fallback where it has no edge (owner: "top notch" analytics)
 - `forecast_scorecard` (research/studies/2026-12-15-forecast-scorecard.md): every run scores the last 28 days of
   forecasts by kind of good and horizon against "no change" and a weekday baseline, with block-aware intervals:

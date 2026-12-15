@@ -50,6 +50,10 @@
   group listing (playstyle tags Learning, Relaxed, Competitive, Carry Offered). Sources disagree on the Barrow Deeps
   boss count (8, or 9 with Umbrinoth on Icy Veins) and on whether Kathris is her own Hyjal boss or Gharalis's second
   half. The owner's guide: "Raid readiness for a fresh 60 Holy priest" (project document, Dec 14).
+- **Dec 14 hotfixes (checked Dec 15, 2026, patch watch; https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25).**
+  Hyjal Summit's Underdusk Frenzies hit "significantly" softer; most raid gear from the Barrow Deeps, Hyjal Summit and
+  Onyxia's Lair "modestly improved"; Power Overwhelming no longer leaves raid instances; Winter's Chill scales with
+  Frostbolt's cast time. The Dec 15 class tuning (Penance, Soul Warding, Power Infusion) was not yet confirmed live.
 - **Dec 12-14 news (checked Dec 14, 2026, news sweep; research/news/2026-12-14-sweep.md).** The fourth class in
   the Dec 15 tuning is the Priest (Blizzard forum post "Class Tuning Incoming - December 15", Dec 12: "we're
   looking improve the healing of three classes who have fallen behind in group content at max level", Paladin, Priest
