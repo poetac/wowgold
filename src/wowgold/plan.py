@@ -95,6 +95,17 @@ def goal_level(goal: dict) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def waits_word(paused: dict | None) -> str:
+    """What the War Chest waits for, in a sentence ("opens after riding", "opens after the Tailoring switch"): the paused
+    goal's name without its parenthesis, "riding" for a riding or mount goal."""
+    name = str((paused or {}).get("name") or (paused or {}).get("until") or "").strip()
+    if not name:
+        return "your goal"
+    if re.search(r"riding|mount", name, re.I):
+        return "riding"
+    return re.sub(r"\s*\(.*\)\s*$", "", name).strip() or "your goal"
+
+
 def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict:
     goals = settings.get("capital.reserve_goals", []) or []
     active = next((g for g in goals if g.get("reserve") and not g.get("done")), None)
@@ -103,11 +114,13 @@ def capital_state(settings, gold_copper: int | None, exposure_play: int) -> dict
     budget = int(float(pm.get("budget_gold", 0)) * 10_000) if pm.get("enabled", True) else 0
     safety = int(float(settings.get("capital.safety_buffer_gold", 0) or 0) * 10_000)
     g = gold_copper if gold_copper is not None else None
-    free = None if g is None else max(0, g - reserve - safety - max(0, budget - exposure_play))
-    # the War Chest can wait for a goal (owner's choice): cards are still paper-traded, nothing is staked
+    # the War Chest can wait for a goal (owner's choice): cards are still paper-traded, nothing is staked, and its
+    # budget is not set aside (owner, Dec 15: paused for the Tailoring switch so that gold goes to it)
     until = pm.get("paused_until")
     waiting = next((x for x in goals if x.get("id") == until and not x.get("done")), None) if until else None
     paused = {"until": waiting["id"], "name": waiting["name"], "gold": int(float(waiting["gold"]) * 10_000)} if waiting else None
+    set_aside = 0 if paused else max(0, budget - exposure_play)
+    free = None if g is None else max(0, g - reserve - safety - set_aside)
     return {
         "gold": g,
         "reserve_goal": {"name": active["name"], "gold": reserve, "progress": (None if g is None else round(min(1.0, g / reserve), 3)) if reserve else None,
@@ -164,10 +177,12 @@ def build_plan(
     placed: list[dict] | None = None,
     estimates: list[dict] | None = None,
     bought: dict[int, dict] | None = None,
+    for_lists: dict[int, dict] | None = None,
 ) -> dict:
     """`placed`: wager cards he placed; `estimates`: today's event and scout cards as {id, item, kind, target, by,
     p_hit}, today's view of the wagers he bought into (see _targets_by_item); `bought`: what he bought at the auction
-    house lately that is neither a wager nor a flip (ledger.recent_purchases): never sold for less than he paid."""
+    house lately that is neither a wager nor a flip (ledger.recent_purchases): never sold for less than he paid. `for_lists`:
+    the goods an open shopping list still buys (shopping.keeps): what he holds of them is kept, not sold."""
     cut = float(settings.get("game.fees.faction_cut", 0.05))
     exposure = ledger_exposure(auto_bets)
     exposure += sum(int(b.get("entry_copper", 0) or 0) * int(b.get("qty", 0) or 0) for b in manual_bets
@@ -193,6 +208,18 @@ def build_plan(
         if qty <= 0:
             continue
         r = view.loc[item] if item in view.index else None
+        k = (for_lists or {}).get(int(item))
+        if k and not targets.get(item):
+            # an open shopping list buys it (Dec 15: the Tailoring route's Silk and Mageweave): selling it today and
+            # buying it back for the list costs the cut and the spread both ways
+            units = qty if k.get("qty") is None else min(qty, int(k["qty"]))
+            if units > 0:
+                mk = 0.0 if r is None else float(r.get("mkt") or 0)
+                kept.append({"item": int(item), "name": p["name"], "qty": units, "value": int(round(units * mk * (1 - cut))),
+                             "listed": k.get("list"), "why": f"your {k.get('list')} list needs it: keep it, buying it back costs more"})
+                qty -= units
+                if qty <= 0:
+                    continue
         why_kept = is_supply(int(item), p["name"], meta.get(int(item)), None if r is None else r.get("vendor_buy"), level)
         if why_kept:
             # the units of a wager he bought into are goods whatever the item is: he bought them to sell. Dec 6: Scroll
@@ -1473,8 +1500,8 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
     n10 = plan.get("next10") or {}
     lines = (next10_text(n10) or ["Nothing worth your 10 minutes today. Go fish."]) + next10_meters(n10)
     pm = cap.get("play_money") or {}
-    if pm.get("paused"):      # the addon says the same: nothing to stake until riding
-        lines.append("War Chest opens after riding; the training dummy keeps learning.")
+    if pm.get("paused"):      # the addon says the same: nothing to stake until the goal it waits for
+        lines.append(f"War Chest opens after {waits_word(pm['paused'])}; the training dummy keeps learning.")
     elif pm.get("budget"):
         lines.append(f"War Chest (play money): {fmt(pm.get('available'))} of {fmt(pm.get('budget'))} free")
     # capital.link placed_only: buys on a card's tip without Place, which neither the chest nor the cap sees (F21)

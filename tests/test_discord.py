@@ -190,10 +190,13 @@ def unpause(w):
 
 
 def reopen_riding(w):
-    """Riding was bought Dec 12 (riding40 done in the real config): these tests are about the War Chest while it waits
-    for riding, so the copy marks riding40 open again."""
+    """Riding was bought Dec 12 (riding40 done in the real config) and the War Chest waits for the Tailoring switch since
+    Dec 15: these tests are about the War Chest while it waits for riding, so the copy marks riding40 open again and
+    points the pause at it."""
     p = w["paths"].config / "settings.yaml"
     text, n = re.subn(r"(- id: riding40\n(?:[ \t]+[^\n]*\n)*?[ \t]+)done: true", r"\1done: false", p.read_text(encoding="utf-8"), count=1)
+    assert n == 1
+    text, n = re.subn(r"paused_until: \S+", "paused_until: riding40", text, count=1)
     assert n == 1
     p.write_text(text, encoding="utf-8")
 

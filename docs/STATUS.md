@@ -98,6 +98,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, evening: the War Chest paused for the Tailoring switch
+- Owner: "lets pause the wager pot and push for tailoring faster". `paused_until: tailoring230` (resume with `goal done
+  tailoring230`); the plan keeps what the Tailoring and raid lists buy instead of selling it. The fastest path, from his
+  /reload after clearing his wagers: research/tailoring-2026-12-14/README.md, "Dec 15" (trip 1 about Dec 16, trip 2 and
+  the first Mooncloth about Dec 19-21).
+
 ### Dec 15: data audit end to end (docs/notes/data-audit-2026-12-15.md)
 - **Asked** (owner, Dec 15): no new in-game features until the addon is tested in the client; make the data
   analytics trustworthy and red-team the assumptions against real data.
