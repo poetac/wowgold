@@ -107,6 +107,24 @@ the last four runs (levels 38-41) 22k kill XP and 3g 53s an hour; questing at 42
 every AFK minute in /played counted, 31k in his most focused levels. His own live questing samples replace the
 RestedXP range once they hold an hour.
 
+### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
+- **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
+- **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
+  Runecloth 15.5% error against 3.4%), so buy on the day, in the evening (2-4% cheaper), at the "good at" limits;
+  Mageweave (5s 77c) and Silken Thread (6s) were high on Dec 14. He holds 157 Mageweave and 43 Silk. In one sitting
+  the route needs about 44g cash at its peak (disenchanted belts are dust, not gold); split in two trips it needs
+  about 21g on the switch day (1-205) and about 24g before the first Mooncloth (Runecloth Belts).
+- **Changed**: a `tailoring-230` list in `config/shopping.yaml` (need-by Dec 19; the Runecloth trip Dec 22; spikes at
+  10%), so the Shopping page prices it daily, takes off what he holds and calls the spikes. No code change.
+- **Open**: move the list's dates to the real switch day; the 40g switch trigger stays (it covers trip 1).
+
+### Dec 14, night: buying a wager places it (Goblin Ledger 0.7.0)
+- The real-wager scoreboard (PR 109) found 13 of his 15 real trades bought without Place, and 5 that paid 3g 14s over
+  their cards' limits. A **Wager** button above Restock on the auction house panel names the next card with what is
+  left to buy and the stake; a click searches it in Auctionator capped at the card's limit, and the buy writes the
+  Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
+  a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
+
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
 was merged only at 04:07 UTC Dec 14, so GitHub's two scheduled runs in that time (08:01, 13:41) started nothing after
@@ -115,9 +133,8 @@ while he plays). The watch now stays alive around the clock: it rests while the 
 and the Mac's collect ticks and the schedule restart it if the chain breaks (docs/ALWAYS-ON.md, "the watch around
 the clock"; off switch `WATCH_RELAY=off`). Replayed on Nov 28 to Dec 13: 12 hours lost by scheduling with the watch
 as it was, 0 with this. For the daily study: X7 reads Dec 13 only as a sale day, from its last four hours (06:00 to
-09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Letting a day with a complete
-outcome window serve as a sale day would restore base day Dec 6's week; that is a change to a stated test, left for
-the owner. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
+09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Since the evening of Dec 14 a day
+with a complete outcome window serves as X7's sale day (AGENDA X7 amendment), which restores base day Dec 6's week. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
 
 ### Dec 14, daily study: no new full market day
 Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,

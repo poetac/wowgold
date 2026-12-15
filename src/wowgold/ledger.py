@@ -292,6 +292,10 @@ def _merge_decisions(store: Store, decisions) -> int:
                                  "qty": t.get("q")})
             if terms:
                 row["terms"] = terms
+        if kind == "wager" and action == "place" and d.get("via") in ("buy", "ask"):
+            # how the addon placed it: "buy", by buying through its auction house wager search; "ask", from the
+            # row's Place after a buy of the card's item (WagerBuy.lua)
+            row["via"] = d["via"]
         rows.append(row)
     return _append_inbox(store, rows)
 

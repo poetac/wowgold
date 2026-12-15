@@ -135,6 +135,21 @@ fit, 4g 10s · 2 wait", -1g / +1g; `/gl kit budget 5`; 0 or past the total is no
 stop at the first that doesn't, like working down the page and stopping when you've spent enough. The Auctionator list
 and Search all take only what fits; the button's tooltip shows the whole run with each line's cost.
 
+**Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
+paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a
+card: it names the next one with what is left to buy and the stake ("Wager: Peacebloom x20, 2g 40s"), placed cards
+first, long shots last. A click searches that card in Auctionator capped at the card's "buy at X or less" (an older
+Auctionator without the advanced search gets a plain search, and the status line says the cap is on you), and the
+status line says how many and the most to pay. **The buy places the wager**: a purchase of an item the panel searched
+this visit writes the same Place the Wagers page's button writes, with the card's terms (`via: "buy"` on the decision,
+kept in the inbox and the wager log), so nothing has to be remembered afterwards. One Place covers every buy of the
+card (the toolkit links buys from 72 hours after a Place). Buying in parts keeps the button on what is left ("x12");
+a buy over the limit is said in the status line. The "Buy today" rows read "Peacebloom 8/20" once bought, and their
+Search is the same capped search. A buy of a card's item that did **not** come through the panel's search (Mageweave
+for tailoring) stays a plain purchase, as `capital.link: placed_only` wants, but its row says "bought, not placed" with
+a **Place** button (`via: "ask"`). Right-click passes over a card until the auction house closes (not a Skip of the
+card). Nothing is bought for you: the search is your click and the buying is Auctionator's window (rule 3).
+
 **Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The panel's tall **Search
 flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
 listed under what a merchant pays (`learn/flips/`, ranked by gold per look), each capped at the client's merchant

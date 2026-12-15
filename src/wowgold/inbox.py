@@ -208,6 +208,8 @@ def _wager(store, d: dict, now: datetime) -> str:
             terms, origin = clean_terms({k: card.get(k) for k in ("entry", "target", "by", "p_hit", "qty")}), "card"
         if d["action"] == "place" and terms:
             row["terms"], row["terms_from"] = terms, origin
+        if d["action"] == "place" and d.get("via") in ("buy", "ask"):
+            row["via"] = d["via"]
         store.append_jsonl(WAGER_LOG, [row])
     name = f"{card.get('name')} ×{card.get('qty')}" if card else wid
     return f"{'Placed' if d['action'] == 'place' else 'Skipped'} wager {name}"
