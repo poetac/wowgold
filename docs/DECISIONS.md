@@ -1302,6 +1302,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   Dec 6 gets its week back.
 
 
+## 2026-12-15: the War Chest waits for the Tailoring switch (owner: "lets pause the wager pot and push for tailoring faster")
+- **Why**: the switch (about 45g over two trips) earns about 11g a day of Mooncloth once done; the War Chest's 25g and
+  new wagers delay it. He cleared his wager stock at the auction house the same evening.
+- **Changed**: `capital.play_money.paused_until: tailoring230`, a new tracked goal (`reserve: false`, so the plan keeps
+  its leveling and gold meters). The pause texts name the goal; a paused budget is not set aside. The plan keeps what
+  an open shopping list still buys instead of selling it (`shopping.keeps`).
+- **Resume**: `goal done tailoring230` on Discord, or `done: true` with `done_on` in settings.
+
 ## 2026-12-15: the Tailoring materials are bought on the day, in two trips (research/tailoring-2026-12-14/BUYING.md)
 - **Why**: the route's cloth has been flat for three weeks and thousands deep, and the forecast's dips on it have
   been worse than "no change"; buying early only ties up gold he does not have. The disenchanted Runecloth Belts pay

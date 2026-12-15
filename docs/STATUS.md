@@ -98,6 +98,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, evening: the War Chest paused for the Tailoring switch
+- Owner: "lets pause the wager pot and push for tailoring faster". `paused_until: tailoring230` (resume with `goal done
+  tailoring230`); the plan keeps what the Tailoring and raid lists buy instead of selling it. The fastest path, from his
+  /reload after clearing his wagers: research/tailoring-2026-12-14/README.md, "Dec 15" (trip 1 about Dec 16, trip 2 and
+  the first Mooncloth about Dec 19-21).
+
 ### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
 - **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
 - **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
