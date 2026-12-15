@@ -242,11 +242,11 @@ groups:
       - "Essence of Fire | resist_fire"
       - "Essence of Water | resist_fire"
       - "Essence of Earth | profession_leveling resist_fire"
-      - "Essence of Air | multi_profession profession_leveling resist_fire"
+      - "Essence of Air | hyjal_raid multi_profession profession_leveling resist_fire"
       - "Essence of Undeath | resist_fire"
       - "Living Essence | profession_leveling resist_fire"
       - "Heart of Fire | raid_consumable resist_fire"
-      - "Core of Earth"
+      - "Core of Earth | hyjal_raid"
       - "Globe of Water"
       - "Breath of Wind"
       - "Heart of the Wild | raid_consumable"
@@ -283,7 +283,7 @@ groups:
       - "Truesilver Ore | endgame_crafting"
       - "Truesilver Bar | endgame_crafting profession_leveling"
       - "Mithril Ore | profession_leveling"
-      - "Mithril Bar | multi_profession profession_leveling raid_consumable"
+      - "Mithril Bar | hyjal_raid multi_profession profession_leveling raid_consumable"
       - "Gold Ore | profession_leveling"
       - "Gold Bar | profession_leveling"
       - "Iron Ore | profession_leveling"
@@ -597,20 +597,20 @@ groups:
   - id: camp_parts
     tags: []
     items:
-      - Bottled Screams | endgame_crafting | one per Loom; sells to a merchant for 2g 50c, and the auction house sits just above that
-      - Undeath Engine | endgame_crafting | one per Sewing Machine; sells to a merchant for 2g 50c, and the auction house sits just above that
-      - Golem Heart | endgame_crafting | one per Master Forge; sells to a merchant for 2g 50c, and the auction house sits just above that
-      - Maker's Spark | endgame_crafting | one per Arcane Forge; sells to a merchant for 2g 50c, and the auction house sits just above that
-      - Essence of Anarchy | endgame_crafting | one per Anarchist's Workbench; sells to a merchant for 2g 50c, and the auction house sits just above that
-      - Lich's Index Finger | endgame_crafting | one per Alchemy Laboratory; sells to a merchant for 2g 50c, and the auction house sits just above that
       - Seasonal Fish Steaks | | one per Fishing Hut
       - Thick Logs | | one per Expert Campfire Kit; sells to a merchant for 5g; its buy price in the item data is 20g, which caps it if a merchant sells it like the lesser woods
+      - Bottled Screams | endgame_crafting | one per Loom; sells to a merchant for 50s since Dec 7 (was 2g 50s), and the auction house sits just above that
+      - Undeath Engine | endgame_crafting | one per Sewing Machine; sells to a merchant for 50s since Dec 7 (was 2g 50s), and the auction house sits just above that
+      - Golem Heart | endgame_crafting | one per Master Forge; sells to a merchant for 50s since Dec 7 (was 2g 50s), and the auction house sits just above that
+      - Maker's Spark | endgame_crafting | one per Arcane Forge; sells to a merchant for 50s since Dec 7 (was 2g 50s), and the auction house sits just above that
+      - Essence of Anarchy | endgame_crafting | one per Anarchist's Workbench; sells to a merchant for 50s since Dec 7 (was 2g 50s), and the auction house sits just above that
+      - Lich's Index Finger | endgame_crafting | one per Alchemy Laboratory; sells to a merchant for 50s since Dec 7 (was 2g 50s), and the auction house sits just above that
   - id: forever_materials
     tags: []
     items:
       - 'Viridian Dye | endgame_crafting | Forever dye (Alchemy): 2 Stranglevine (capped at 50g) + 1 Crystal Vial; 15 recipes; 10 per Mooncloth Bag, and the epic robes'
       - 'Cerulean Dye | profession_leveling endgame_crafting | Forever dye (Alchemy): 2 Frilled Lichen (capped at 5g) + 1 Empty Vial; 129 recipes (108 in Tailoring); 3 per Silk Reagent Bag, 2 per Runecloth Bag'
-      - 'Legionite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | Forever transmute (47 h cooldown): 1 Heavy Thorium Bar + 1 Fel Crystal (capped at 50g); 22 recipes, 10 to 20 in each crafted epic (Stalwart Helm 12, Stormcarver 20), 1 in the Azerothium Legplates'
+      - 'Legionite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting hyjal_raid | Forever transmute (47 h cooldown): 1 Heavy Thorium Bar + 1 Fel Crystal (capped at 50g); 22 recipes, 10 to 20 in each crafted epic (Stalwart Helm 12, Stormcarver 20), 1 in the Azerothium Legplates'
       - 'Magenta Dye | profession_leveling endgame_crafting | Forever dye (Alchemy): 2 Rosecap (capped at 20g) + 1 Leaded Vial; 63 recipes (52 in Tailoring); 4 per Runecloth Bag'
       - 'Sulfuric Acid | profession_leveling | Forever (Alchemy): 2 Pyrite (capped at 5g) + 1 Empty Vial; 43 recipes (30 in Blacksmithing, 9 in Leatherworking)'
       - Whimsyfin | farm_fish profession_leveling | Forever fish; Savory Whimsyfin Delight
@@ -678,7 +678,7 @@ groups:
       - 'Bronze Framework | profession_leveling | Engineering: 2 Bronze Bar, 1 Medium Leather, 1 Wool Cloth'
       - 'Mithril Tube | profession_leveling | Engineering: 3 Mithril Bar'
       - 'Handful of Copper Bolts | profession_leveling | Engineering: 1 Copper Bar'
-      - 'Truesilver Transformer | endgame_crafting | Engineering: 2 Truesilver Bar, 2 Elemental Earth, 1 Elemental Air'
+      - 'Truesilver Transformer | endgame_crafting hyjal_raid | Engineering: 2 Truesilver Bar, 2 Elemental Earth, 1 Elemental Air'
       - 'Iron Strut | profession_leveling | Engineering: 2 Iron Bar'
       - 'Inlaid Mithril Cylinder | profession_leveling | Blacksmithing: 5 Mithril Bar, 1 Gold Bar, 1 Truesilver Bar'
       - Volatile Rum | profession_leveling | a drop; Goblin Rocket Fuel
@@ -1161,6 +1161,69 @@ groups:
       - 'Draught of Detect Demon | elixir | promoted automatically: about 28g a day traded'
       - 'Lil'' Smoky | consumable | promoted automatically: about 23g a day traded'
       - 'Flash Bomb | device | promoted automatically: about 22g a day traded'
+      - 'Oil of Immolation | consumable | promoted automatically: about 78g a day traded'
+      - 'Powerful Seaforium Charge | device | promoted automatically: about 70g a day traded'
+      - 'Mageweave Bandage | bandage | promoted automatically: about 53g a day traded'
+      - 'Beer Basted Boar Ribs | food | promoted automatically: about 49g a day traded'
+      - 'Heavy Mageweave Bandage | bandage | promoted automatically: about 46g a day traded'
+      - "Lesser Troll's Blood Elixir | elixir | promoted automatically: about 45g a day traded"
+      - '9-60 Battery Pack | consumable | promoted automatically: about 40g a day traded'
+      - 'Elixir of Defense | elixir | promoted automatically: about 33g a day traded'
+      - 'Ez-Thro Dynamite | device | promoted automatically: about 33g a day traded'
+      - 'Powerful Anti-Venom | consumable | promoted automatically: about 32g a day traded'
+      - 'Bogling Root | consumable | promoted automatically: about 31g a day traded'
+      - 'Medium Armor Kit | item_enhancement | promoted automatically: about 29g a day traded'
+      - 'Heavy Sharpening Stone | consumable | promoted automatically: about 29g a day traded'
+      - 'Elixir of Minor Fortitude | elixir | promoted automatically: about 28g a day traded'
+      - 'Large Seaforium Charge | device | promoted automatically: about 25g a day traded'
+      - 'Scroll of Stamina IV | consumable | promoted automatically: about 25g a day traded'
+      - 'Lean Venison | food | promoted automatically: about 23g a day traded'
+      - 'Mithril Head Trout | food | promoted automatically: about 23g a day traded'
+      - 'Solid Weightstone | consumable | promoted automatically: about 22g a day traded'
+      - 'Goldthorn Tea | food | promoted automatically: about 22g a day traded'
+      - 'Scroll of Agility III | consumable | promoted automatically: about 21g a day traded'
+      - 'Tasty Lion Steak | food | promoted automatically: about 21g a day traded'
+      - 'Undermine Clam Chowder | food | promoted automatically: about 21g a day traded'
+      - 'Explosive Sheep | device | promoted automatically: about 20g a day traded'
+      - 'Tangy Clam Meat | farm_fish lowlevel_mat | promoted automatically: about 73g a day traded'
+      - 'Gold Power Core | endgame_crafting | promoted automatically: about 54g a day traded'
+      - 'Silithid Chitin | farm_leather | promoted automatically: about 48g a day traded'
+      - 'Blood of the Mountain | trade_goods | promoted automatically: about 48g a day traded'
+      - 'Huge Venom Sac | trade_goods | promoted automatically: about 47g a day traded'
+      - 'Long Tail Feather | farm_leather lowlevel_mat | promoted automatically: about 37g a day traded'
+      - 'Green Whelp Scale | farm_leather lowlevel_mat | promoted automatically: about 34g a day traded'
+      - 'Heavy Silithid Carapace | farm_leather | promoted automatically: about 30g a day traded'
+      - 'Black Whelp Scale | farm_leather lowlevel_mat | promoted automatically: about 23g a day traded'
+      - 'Black Vitriol | trade_goods | promoted automatically: about 22g a day traded'
+      - 'Crisp Spider Meat | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
+      - 'Blinding Powder | | promoted automatically: about 44g a day traded'
+      - 'Dimensional Ripper - Everlook | | promoted automatically: about 38g a day traded'
+      - "Cuergo's Treasure Map | | promoted automatically: about 32g a day traded"
+      - 'Ultrasafe Transporter: Gadgetzan | | promoted automatically: about 25g a day traded'
+      - 'Dig Rat | | promoted automatically: about 22g a day traded'
+      - 'SAF-T Ultra Precision Scope | consumable | promoted automatically: about 1687g a day traded'
+      - 'Field Repair Bot 74A | consumable | promoted automatically: about 176g a day traded'
+      - 'Target Dummy | consumable | promoted automatically: about 39g a day traded'
+      - 'Pet Bombling | consumable | promoted automatically: about 36g a day traded'
+      - 'Scroll of Strength III | consumable | promoted automatically: about 33g a day traded'
+      - 'Hot Wolf Ribs | food | promoted automatically: about 25g a day traded'
+      - 'Heavy Kodo Stew | food | promoted automatically: about 24g a day traded'
+      - 'Smoked Sagefish | food | promoted automatically: about 23g a day traded'
+      - 'Elixir of Minor Strength | elixir | promoted automatically: about 22g a day traded'
+      - 'Sagefish Delight | food | promoted automatically: about 21g a day traded'
+      - 'Cenarion Herb Bag | bag | promoted automatically: about 579g a day traded'
+      - 'Felblood Soul Bag | bag epic | promoted automatically: about 215g a day traded'
+      - 'Bottomless Reagent Bag | bag | promoted automatically: about 165g a day traded'
+      - 'Scale of Onyxia | farm_leather | promoted automatically: about 140g a day traded'
+      - 'Light Silithid Carapace | farm_leather | promoted automatically: about 28g a day traded'
+      - 'Heavy Kodo Meat | farm_fish | promoted automatically: about 28g a day traded'
+      - 'Gyromatic Micro-Adjustor | endgame_crafting | promoted automatically: about 26g a day traded'
+      - 'Crafted Heavy Shot | | promoted automatically: about 25g a day traded'
+      - 'Big Bronze Bomb | device | promoted automatically: about 24g a day traded'
+      - 'Elixir of Fire Power | elixir | promoted automatically: about 24g a day traded'
+      - 'Roast Raptor | food | promoted automatically: about 24g a day traded'
+      - 'Giant Clam Scorcho | food | promoted automatically: about 23g a day traded'
+      - 'Coyote Steak | food | promoted automatically: about 20g a day traded'
   - id: forever_new
     tags: []
     items:
@@ -1198,7 +1261,7 @@ groups:
       - Dimensional Transporter - Mt. Hyjal | hyjal_raid collectible | Forever Engineering 300 teleporter to Mount Hyjal; ~43g a day
       - EZ-Thro Thorium Grenade | raid_consumable pvp_consumable | Forever explosive; ~43g a day
       - EZ-Thro Dark Bomb | raid_consumable pvp_consumable | Forever explosive; ~17g a day
-      - EZ-Thro Shell | endgame_crafting | Forever explosive part; ~20g a day
+      - EZ-Thro Shell | endgame_crafting raid_consumable | Forever explosive part; ~20g a day
       - EZ-Thro Fireproof Fuse | endgame_crafting | reagent of Ez-Thro Dynamite II; ~36g a day
       - Unsanctified Grenade | pvp_consumable | Forever explosive; ~25g a day
       - SAF-T Dynamite | leveling | Forever explosive; ~20g a day
@@ -1217,3 +1280,41 @@ groups:
       - 'Waylaid Crate: Apprentice Curiosities | rep_grind | Forever trade-faction crate; ~36g a day'
       - Shafety Sheep | device | Forever-only (not in Classic); found by the Forever watch at about 6g a day
       - Centaur Banner Deployment Device | | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Superior Mender's Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 29g a day
+      - 'Waylaid Crate: Flowering Expert Herbs | consumable | Forever-only (not in Classic); found by the Forever watch at about 11g a day'
+      - Mender's Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Slimy Smoothie | food | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - 'Waylaid Crate: Artisan Parts | consumable | Forever-only (not in Classic); found by the Forever watch at about 10g a day'
+      - Simple Flour | farm_fish lowlevel_mat | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Compact Critter Carrier | consumable | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - No Slip SAF-T Padding | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - 'Waylaid Crate: Flowering Artisan Herbs | consumable | Forever-only (not in Classic); found by the Forever watch at about 9g a day'
+      - 'Waylaid Crate: Earthly Artisan Herbs | consumable | Forever-only (not in Classic); found by the Forever watch at about 8g a day'
+      - SAF-T Copper Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - Excitable Slime | collectible | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - Lesser Frenzy Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 7g a day
+      - Tru-Trigger Frag Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 7g a day
+      - Linen Reagent Bag | bag | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Scroll of Cryoblast | consumable | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Twice-Spiced Raptor Slice | food | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Cookie's Feast | consumable | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Venomous Smoothie | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Pristine Hide of the Beast | epic | Forever-only (not in Classic); found by the Forever watch at about 166g a day
+      - EZ-Thro Mana Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 39g a day
+      - Potent Anti-Venom | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 15g a day
+      - SAF-T Jumbo Dynamite | device | Forever-only (not in Classic); found by the Forever watch at about 14g a day
+      - Fresh Gustberry Bread | food | Forever-only (not in Classic); found by the Forever watch at about 12g a day
+      - Elixir of Minor Force | elixir | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Commonplace Herb Seeds | farm_herb lowlevel_mat | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Reagent Bot | consumable | Forever-only (not in Classic); found by the Forever watch at about 8g a day
+      - Unusual Herb Seeds | farm_herb | Forever-only (not in Classic); found by the Forever watch at about 7g a day
+      - Light Leather Reagent Bag | bag | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Anduin Wrynn's Gold Coin | | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Scroll of Imbue Accuracy | consumable | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Breakfast Omelette | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Uncommon Herb Seeds | farm_herb lowlevel_mat | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Sip of Lemonale | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Stealthman 52 | consumable | Forever-only (not in Classic); found by the Forever watch at about 21g a day
+      - Thunder Applejack | food | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - SAF-T Tabs | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Ruined Gyrostabilizer | | Forever-only (not in Classic); found by the Forever watch at about 6g a day

@@ -19,8 +19,9 @@ findings:
         old:
     confidence: 0.8
     impact: medium
-    status: pending
+    status: ignored
     id: R20261206-1950-01
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (24): Oil of Immolation, Powerful Seaforium Charge, Mageweave
       Bandage and 21 more'
@@ -200,8 +201,9 @@ findings:
         line: 'Explosive Sheep | device | promoted automatically: about 20g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261206-1950-02
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: crafting materials (11): Tangy Clam Meat, Gold Power Core, Silithid Chitin
       and 8 more'
@@ -290,8 +292,9 @@ findings:
         line: 'Crisp Spider Meat | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261206-1950-03
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: new_mover
     title: "Traded every day and not on the list: other goods (5): Blinding Powder, Dimensional Ripper - Everlook, Cuergo's
       Treasure Map and 2 more"
@@ -338,8 +341,9 @@ findings:
         line: 'Dig Rat | | promoted automatically: about 22g a day traded'
     confidence: 0.55
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-04
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: forever_only
     title: "Forever-only goods trading daily, not on the list (19): Superior Mender's Potion, Waylaid Crate: Flowering Expert
       Herbs, Mender's Potion and 16 more"
@@ -478,8 +482,9 @@ findings:
         line: Venomous Smoothie | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261206-1950-05
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: classic_name_shift
     title: "5 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
       Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
@@ -524,8 +529,9 @@ findings:
         text: check curated lines whose Classic item was renamed
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261206-1950-06
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: derived_tag
     title: Core of Earth should carry hyjal_raid
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -540,8 +546,9 @@ findings:
           - hyjal_raid
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-07
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: derived_tag
     title: EZ-Thro Shell should carry raid_consumable
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -556,8 +563,9 @@ findings:
           - raid_consumable
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-08
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: derived_tag
     title: Essence of Air should carry hyjal_raid
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -572,8 +580,9 @@ findings:
           - hyjal_raid
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-09
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: derived_tag
     title: Legionite Bar should carry hyjal_raid
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -588,8 +597,9 @@ findings:
           - hyjal_raid
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-10
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: derived_tag
     title: Mithril Bar should carry hyjal_raid
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -604,8 +614,9 @@ findings:
           - hyjal_raid
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-11
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - type: derived_tag
     title: Truesilver Transformer should carry hyjal_raid
     summary: It is a reagent of a consumable with that demand driver, so it should move with it.
@@ -620,8 +631,9 @@ findings:
           - hyjal_raid
     confidence: 0.5
     impact: low
-    status: pending
+    status: accepted
     id: R20261206-1950-12
+    decided_at: '2026-12-15T22:48:46.972794+00:00'
   - title: 'The Dec 1 hotfix moved sales, not prices: no prior for it'
     summary: "Event study of Blizzard's Dec 1 hotfix (food, drinks, bandages and healing potions restore 25% more) on house
       114, market days Nov 28-30 against Dec 2-5, lowest listing per item, against commodities with no raid tag (n=721, +5%).
@@ -647,5 +659,6 @@ findings:
           commodities with no raid tag): no price rise for the named goods (food and bandages -4%, healing potions -6%, drinks
           +3%); listed food 12% lower, its sales up 19% against the control. No price prior.'
     type: external
-    status: pending
+    status: accepted
     id: R20261206-1950-13
+    decided_at: '2026-12-15T22:48:46.972794+00:00'

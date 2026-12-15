@@ -48,8 +48,9 @@ findings:
         line: 'Coyote Steak | food | promoted automatically: about 20g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261215-1457-01
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (4): Stealthman 52, Thunder Applejack, SAF-T Tabs and 1 more'
     summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
@@ -85,8 +86,9 @@ findings:
         line: Ruined Gyrostabilizer | | Forever-only (not in Classic); found by the Forever watch at about 6g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261215-1457-02
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: forever_only
     title: 1 Forever-only items trade daily and have no name yet
     summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
@@ -100,8 +102,9 @@ findings:
         text: name the unnamed Forever goods (addon sync)
     confidence: 0.35
     impact: low
-    status: pending
+    status: accepted
     id: R20261215-1457-03
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -17% a week off the priors'
     summary: 'Over 14 market days on the seven houses, 49 goods tagged pre_raid_bis moved -31.4% a week against the market
@@ -154,8 +157,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261215-1457-04
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Blizzard Buffing PvP Gear Soon in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -172,8 +176,9 @@ findings:
         text: https://www.wowhead.com/news=384232/blizzard-buffing-pvp-gear-soon-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-05
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Raid Fixes - WoW: Forever Hotfixes for December 14, 2026'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -191,8 +196,9 @@ findings:
         text: https://www.wowhead.com/news=384230/patch-wow-forever-hotfixes-december-14-2026
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-06
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Rallying Cry of the Dragonslayer World Buff is Fantastic for Leveling in Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -211,8 +217,9 @@ findings:
           https://www.wowhead.com/news=384221/rallying-cry-of-the-dragonslayer-world-buff-is-fantastic-for-leveling-in-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-07
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Over 350 Items Buffed from Raids and End-Game in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -238,8 +245,9 @@ findings:
           https://www.wowhead.com/news=384226/over-350-items-buffed-from-onyxia-barrow-deeps-hyjal-summit-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-08
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Holy Paladin, Restoration Shaman and Warrior Buffs Coming Next Week - Upcoming WoW: Forever Class
       Tuning Incom'
@@ -259,8 +267,9 @@ findings:
           https://www.wowhead.com/news=384207/holy-paladin-and-restoration-shaman-buffs-coming-next-week-upcoming-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-09
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: More Changes to Anara Chillwind in Hyjal Summit - WoW: Forever Hotfixes for December 11th'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -278,8 +287,9 @@ findings:
           https://www.wowhead.com/news=384203/more-changes-to-anara-chillwind-in-hyjal-summit-wow-forever-hotfixes-for
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-10
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Blizzard Increasing Item Level of Some Drops in Barrow Deeps and Hyjal Summit Raids'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -298,8 +308,9 @@ findings:
           https://www.wowhead.com/news=384202/blizzard-increasing-item-level-of-some-drops-in-barrow-deeps-and-hyjal-summit
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-11
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Undermine Supply Crates Now Drop More Valuable Rewards'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -317,8 +328,9 @@ findings:
         text: https://www.wowhead.com/news=384201/undermine-supply-crates-now-drop-more-valuable-rewards
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-12
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Adjustments to WoW: Forever Consumables Now Live - Duration Increases and Reductions to Herb Costs'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -335,8 +347,9 @@ findings:
         text: https://www.wowhead.com/news=384200/adjustments-to-wow-forever-consumables-now-live-duration-increases-and
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-13
+    decided_at: '2026-12-15T22:49:02.685721+00:00'
   - type: news
     title: 'News to review: Josh Greenfield Announces Significant Reduction to Consumable Cost Coming in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -355,5 +368,6 @@ findings:
           https://www.wowhead.com/news=384199/josh-greenfield-announces-significantly-reduction-to-consumable-cost-coming-in
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261215-1457-14
+    decided_at: '2026-12-15T22:49:02.685721+00:00'

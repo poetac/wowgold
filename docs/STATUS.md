@@ -97,6 +97,10 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15, evening: research updates decided, addon PRs cleared to merge
+- Owner: go with the session's suggestions on issues 56, 70, 127 and 130, and merge PRs 114 and 118 before the
+  in-game test. Applied all but two findings (DECISIONS.md, Dec 15 evening); the camp-reagent notes now say 50s.
+
 ### Dec 15, afternoon: daily study, no new market day
 - The study ran a second time today; market day Dec 14 was already read this morning (#128) and Dec 15 closes at
   10:00 UTC Dec 16, so readings stand. One line in the agenda's Log. Next: the last daily run, Dec 16.

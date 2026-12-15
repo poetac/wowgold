@@ -19,8 +19,9 @@ findings:
         old:
     confidence: 0.8
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-01
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (10): SAF-T Ultra Precision Scope, Field Repair Bot 74A, Target
       Dummy and 7 more'
@@ -102,8 +103,9 @@ findings:
         line: 'Sagefish Delight | food | promoted automatically: about 21g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-02
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: bags (3): Cenarion Herb Bag, Felblood Soul Bag, Bottomless Reagent Bag'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -135,8 +137,9 @@ findings:
         line: 'Bottomless Reagent Bag | bag | promoted automatically: about 165g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-03
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: crafting materials (4): Scale of Onyxia, Light Silithid Carapace, Heavy
       Kodo Meat and 1 more'
@@ -176,8 +179,9 @@ findings:
         line: 'Gyromatic Micro-Adjustor | endgame_crafting | promoted automatically: about 26g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-04
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: other goods (1): Crafted Heavy Shot'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -195,8 +199,9 @@ findings:
         line: 'Crafted Heavy Shot | | promoted automatically: about 25g a day traded'
     confidence: 0.55
     impact: low
-    status: pending
+    status: accepted
     id: R20261213-1946-05
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (15): Pristine Hide of the Beast, EZ-Thro Mana Bomb, Potent
       Anti-Venom and 12 more'
@@ -308,8 +313,9 @@ findings:
         line: Sip of Lemonale | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-06
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: calendar_check
     title: 'Confirm: Feast of Winter Veil (Dec 15)'
     summary: Confidence is 'estimated'. A Claude session can verify it against Blizzard news; accepting marks it 
@@ -324,8 +330,9 @@ findings:
         value: confirmed
     confidence: 0.3
     impact: low
-    status: pending
+    status: ignored
     id: R20261213-1946-07
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: cost_push
     title: 'Reagent costs lead crafted items: about 12% of a cost jump shows up within 7 days'
     summary: "On 27 days of our own history (1302 crafted items), a rise in an item's crafting cost while the item lagged
@@ -416,8 +423,9 @@ findings:
         old:
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-08
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -32% a week off the priors'
     summary: 'Over 12 market days on the seven houses, 45 goods tagged pre_raid_bis moved -34.0% a week against the market
@@ -467,8 +475,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261213-1946-09
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: tag_drift
     title: 'collectible: drift 0.01 a week is off; measured says -6.0%'
     summary: "Over 12 market days on the seven houses, 30 goods tagged collectible moved -30.8% a week against the market
@@ -524,8 +533,9 @@ findings:
         old: 0.01
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261213-1946-10
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - type: tag_drift
     title: 'raid_consumable: prices ran -10% a week off the priors'
     summary: 'Over 12 market days on the seven houses, 170 goods tagged raid_consumable moved -2.9% a week against the market
@@ -576,8 +586,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261213-1946-11
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - title: 'The Dec 11 alchemy hotfix goes on the calendar: flasks and elixirs need fewer raiding herbs, 30-minute elixirs
       last an hour'
     summary: "Blizzard's forum post of Dec 11 (22:06 UTC, \"Adjustments to Consumables are Now Live\") cut the raiding herbs
@@ -619,8 +630,9 @@ findings:
             herbs and unchanged elixirs.
           source: https://us.forums.blizzard.com/en/wow/t/2447585
     type: external
-    status: pending
+    status: accepted
     id: R20261213-1946-12
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - title: 'The Dec 10 raid nerfs go on the calendar: enemy melee 25% lower in Barrow Deeps and Hyjal Summit'
     summary: A day after the raids opened, Blizzard cut all enemy melee damage in the Barrow Deeps and Hyjal Summit by 
       25% and took 10-20% of the health off several bosses; Dec 11 cut Anara Chillwind's spells by 35% and made two of 
@@ -651,8 +663,9 @@ findings:
             Singularity and Starfall resistible). Onyxia's Lair not named.
           source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
     type: external
-    status: pending
+    status: accepted
     id: R20261213-1946-13
+    decided_at: '2026-12-15T22:48:56.972381+00:00'
   - title: 'Darkmoon Faire drops rose less the second time: +26% at the peak, not +71%'
     summary: "The second faire (Mulgore, from Mon Dec 7) against the first (Elwynn, Nov 9). The six drop turn-ins (pelts,
       plumes, eyes, blood) were a median 26% above the day before it opened on day 2 (Dec 8, 15 hours covered), 11% on day
@@ -678,5 +691,6 @@ findings:
         value: 0.4
         old: 0.55
     type: external
-    status: pending
+    status: accepted
     id: R20261213-1946-14
+    decided_at: '2026-12-15T22:48:56.972381+00:00'

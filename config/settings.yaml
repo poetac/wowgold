@@ -312,7 +312,7 @@ forecast:
     band_growth: tail         # on since Dec 2, 2026 (owner: "use your best judgement"); undo: legacy. "tail": past the longest fitted lag the band grows like the lags near it, at most as t^0.25
     short_shrink: "off"       # "on": up to 12 h, blend toward the last price as far as the house's own past says (median miss)
   shadow: v3                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
-  cost_push: {enabled: true, beta: 0.107, horizon_days: 7}
+  cost_push: {enabled: true, beta: 0.121, horizon_days: 7}
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,
