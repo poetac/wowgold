@@ -1,0 +1,119 @@
+# Healing gear for the main (Holy priest, Horde, Normal), from level 46 to the first raid week (Jan 12, 2027).
+#
+# The research of Dec 14, 2026 (the gear doc "Pre-raid healing gear for poetac"): every stat, required level and
+# binding below was read from Wowhead's Forever tooltips (nether.wowhead.com/forever/tooltip/item/{id}) that day,
+# and Truefaith Vestments, Stormcloth Vest and Cassandra's Grace were cross-checked on metaforge. Guides copied
+# Classic Era numbers in places (Stormcloth Vest +29 in Classic, +58 in Forever): this file keeps the Forever ones.
+# His own tooltip wins over this file: if an item reads differently in game, fix the line.
+#
+# The coach page (coach.py, "Healing gear") reads this file with gear.py:
+#   - the auction house pieces he can wear at his synced level, best per slot, priced on the primary house today
+#     against their 7-day median (`get: ah` only; nothing here is ever bought for him or sent anywhere);
+#   - what opens in the next few levels, any source;
+#   - the healing enchants, their reagents priced today, and whether his Enchanting rank reaches them.
+#
+# An item:
+#   item     its name in Forever (the auction house name for `get: ah`)
+#   slot     head, neck, shoulder, back, chest, wrist, hands, waist, legs, feet, ring, trinket, weapon, off-hand, wand
+#            (ring and trinket keep two per level; `weapon` is a main hand or a staff, compared by healing alone)
+#   healing  the item's healing bonus (Wowhead's "increases healing done by up to N")
+#   use_at   required level (for a quest reward without one: the quest's level)
+#   get      ah (buy it), drop, quest, vendor (Tarnished Undermine Reals and the like), craft (he makes it)
+#   where    one line: the boss, quest giver or vendor
+#   extra    optional: other stats worth reading (Int, Spirit, mp5)
+# An enchant:
+#   name, effect, skill (Enchanting rank), formula (where the formula comes from), reagents {name: qty}
+
+items:
+  # ---- the auction house, levels 39 to 57 (house 114 prices on Dec 6-12 in the doc)
+  - {item: Cassandra's Grace, slot: head, healing: 44, use_at: 42, get: ah, where: "world drop, binds on equip", extra: "+9 Spi"}
+  - {item: Stormcloth Pants, slot: legs, healing: 15, use_at: 39, get: ah, where: "Tailoring, binds on equip", extra: "+15 Spi; 3 Stormcloth pieces: +10 Spi"}
+  - {item: Stormcloth Shoulders, slot: shoulder, healing: 22, use_at: 44, get: ah, where: "Tailoring, binds on equip"}
+  - {item: Stormcloth Boots, slot: feet, healing: 24, use_at: 45, get: ah, where: "Tailoring, binds on equip"}
+  - {item: Stormcloth Headband, slot: head, healing: 24, use_at: 43, get: ah, where: "Tailoring, binds on equip", extra: "+10 Int, +10 Spi"}
+  - {item: Earthenweave Cord, slot: waist, healing: 26, use_at: 47, get: ah, where: "Tailoring, binds on equip", extra: "+11 Spi"}
+  - {item: Dreambough Wand, slot: wand, healing: 7, use_at: 43, get: ah, where: "Enchanting, binds on equip"}
+  - {item: Lesser Eternal Wand, slot: wand, healing: 8, use_at: 49, get: ah, where: "Enchanting, binds on equip"}
+  - {item: Glowing Brightwood Staff, slot: weapon, healing: 150, use_at: 49, get: ah, where: "world drop, binds on equip", extra: "+29 Int, +9 Spi"}
+  - {item: Earthenweave Mantle, slot: shoulder, healing: 26, use_at: 52, get: ah, where: "Tailoring, binds on equip", extra: "+12 Spi"}
+  - {item: Earthenweave Leggings, slot: legs, healing: 37, use_at: 53, get: ah, where: "Tailoring, binds on equip", extra: "+16 Spi"}
+  - {item: Earthenweave Vest, slot: chest, healing: 40, use_at: 54, get: ah, where: "Tailoring, binds on equip", extra: "+17 Spi"}
+  - {item: Earthenweave Cuffs, slot: wrist, healing: 22, use_at: 55, get: ah, where: "Tailoring, binds on equip", extra: "+10 Spi"}
+  - {item: Swarmtender's Footpads, slot: feet, healing: 43, use_at: 53, get: ah, where: "Tailoring (Cenarion Circle pattern), binds on equip; few listed"}
+  - {item: Wisdom of the Timbermaw, slot: waist, healing: 31, use_at: 53, get: ah, where: "Tailoring, binds on equip", extra: "+14 Int, +9 Spi"}
+  - {item: Jeweled Amulet of Cainwyn, slot: neck, healing: 18, use_at: 55, get: ah, where: "world drop, binds on equip", extra: "+18 Int, +10 Spi"}
+  - {item: Hide of the Wild, slot: back, healing: 42, use_at: 57, get: ah, where: "Leatherworking, binds on equip", extra: "+10 Int"}
+  - {item: Mooncloth Shoulders, slot: shoulder, healing: 37, use_at: 56, get: ah, where: "Tailoring, binds on equip", extra: "+11 Spi"}
+  - {item: Mooncloth Circlet, slot: head, healing: 51, use_at: 57, get: ah, where: "Tailoring, binds on equip", extra: "+15 Spi"}
+
+  # ---- dungeons, levels 39 to 60 (Horde can take every one)
+  - {item: Hand of Righteousness, slot: weapon, healing: 94, use_at: 39, get: drop, where: "Scarlet Monastery Cathedral, High Inquisitor Whitemane"}
+  - {item: Band of Bossman, slot: ring, healing: 22, use_at: 40, get: drop, where: "Krol'dok Stronghold, Bossman Toof"}
+  - {item: Big-Belly Belt, slot: waist, healing: 26, use_at: 40, get: drop, where: "Krol'dok Stronghold, Bossman Toof"}
+  - {item: Grimlok's Tribal Vestments, slot: chest, healing: 29, use_at: 42, get: drop, where: "Uldaman, Grimlok", extra: "+14 Spi"}
+  - {item: Jumanza Grips, slot: hands, healing: 18, use_at: 43, get: drop, where: "Zul'Farrak, Witch Doctor Zum'rah", extra: "4 mp5"}
+  - {item: Vinerot Sandals, slot: feet, healing: 18, use_at: 46, get: drop, where: "Maraudon, Razorlash", extra: "+10 Spi"}
+  - {item: Charstone Dirk, slot: weapon, healing: 116, use_at: 49, get: drop, where: "Maraudon, Princess Theradras", extra: "+11 Int"}
+  - {item: Embrace of the Wind Serpent, slot: chest, healing: 33, use_at: 50, get: drop, where: "Sunken Temple, Shade of Hakkar (about 2%)", extra: "+30 Spi"}
+  - {item: Senior Designer's Pantaloons, slot: legs, healing: 37, use_at: 50, get: drop, where: "Blackrock Depths, Fineous Darkvire", extra: "+18 Spi"}
+  - {item: Mantle of Lost Hope, slot: shoulder, healing: 26, use_at: 48, get: drop, where: "Blackrock Depths, Lord Roccor", extra: "+11 Int, 4 mp5"}
+  - {item: Verek's Loyal Wraps, slot: wrist, healing: 20, use_at: 51, get: drop, where: "Blackrock Depths, Verek", extra: "+14 Spi"}
+  - {item: Hands of the Exalted Herald, slot: hands, healing: 31, use_at: 54, get: drop, where: "Blackrock Depths, Princess Moira Bronzebeard", extra: "+13 Int, +12 Spi"}
+  - {item: Second Wind, slot: trinket, healing: 15, use_at: 54, get: drop, where: "Blackrock Depths, Golem Lord Argelmach", extra: "use: mana over 10 s"}
+  - {item: Whipvine Cord, slot: waist, healing: 29, use_at: 54, get: drop, where: "Dire Maul East, Alzzin the Wildshaper", extra: "6 mp5"}
+  - {item: Hammer of Revitalization, slot: weapon, healing: 131, use_at: 56, get: drop, where: "Dire Maul East, Isalien", extra: "5 mp5"}
+  - {item: Padre's Trousers, slot: legs, healing: 37, use_at: 56, get: drop, where: "Dire Maul West, Illyanna Ravenoak (about 20%)", extra: "+20 Int, 7 mp5"}
+  - {item: Brightly Glowing Stone, slot: off-hand, healing: 29, use_at: 58, get: drop, where: "Dire Maul North, King Gordok"}
+  - {item: Animated Chain Necklace, slot: neck, healing: 33, use_at: 57, get: drop, where: "Stratholme (dead side), Ramstein the Gorger (about 11%)", extra: "+7 Spi"}
+  - {item: Robes of the Exalted, slot: chest, healing: 40, use_at: 58, get: drop, where: "Stratholme (dead side), Baron Rivendare (about 14%)", extra: "+25 Spi"}
+  - {item: Bonecreeper Stylus, slot: wand, healing: 11, use_at: 57, get: drop, where: "Scholomance, Darkmaster Gandling"}
+
+  # ---- quests
+  - {item: Resurgence Rod, slot: weapon, healing: 112, use_at: 51, get: quest, where: "Corruption of Earth and Seed: kill Princess Theradras, Selendra near Shadowprey Village", extra: "11 mp5"}
+  - {item: Jewel of the Guard Captain, slot: trinket, healing: 8, use_at: 51, get: quest, where: "Job Opening: Guard Captain of Revantusk Village (Hinterlands)", extra: "tripled in forest and grassland"}
+  - {item: Bad Hat, slot: head, healing: 37, use_at: 56, get: quest, where: "Deadliest Catch: Kurll at Valormok, Azshara (one Mammoth Shark Steak)", extra: "+17 Int, +17 Spi"}
+  - {item: Spirit of Aquementas, slot: off-hand, healing: 21, use_at: 56, get: quest, where: "It's Dangerous to Go Alone, Un'Goro Crater"}
+  - {item: Lorespinner, slot: weapon, healing: 124, use_at: 57, get: quest, where: "Lethtendris's Web: Talo Thornhoof, Camp Mojache", extra: "3 mp5"}
+  - {item: Fordring's Seal, slot: ring, healing: 37, use_at: 60, get: quest, where: "In Dreams, the end of the Western Plaguelands chain"}
+  - {item: Royal Seal of Eldre'Thalas, slot: trinket, healing: 22, use_at: 60, get: quest, where: "Holy Bologna: What the Light Won't Tell You, Dire Maul (priest version)", extra: "+16 Spi underground"}
+
+  # ---- Pix Xizzix, Booty Bay: Tarnished Undermine Reals (one per level 55+ dungeon boss a day, after Show Me the Money!)
+  - {item: Drape of Recovery, slot: back, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", extra: "4 mp5"}
+  - {item: Blessed Band of Light, slot: ring, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", extra: "+8 Spi"}
+  - {item: Penitent's Cinch, slot: waist, healing: 23, use_at: 60, get: vendor, where: "Pix Xizzix, 100 Reals", extra: "+24 Spi"}
+  - {item: Serenity Field, slot: trinket, healing: 21, use_at: 60, get: vendor, where: "Pix Xizzix, 125 Reals", extra: "use: +72 Spi"}
+
+  # ---- his own Tailoring (binds on pickup: only once he trains it)
+  - {item: Nethergeld Shoulders, slot: shoulder, healing: 26, use_at: 42, get: craft, where: "Tailoring 195; pattern: Friendly with Durotar Supply and Logistics, 60 Merchant's Favor"}
+  - {item: Nethergeld Cuffs, slot: wrist, healing: 20, use_at: 45, get: craft, where: "Tailoring 205; pattern: Friendly with Durotar Supply and Logistics, 60 Merchant's Favor", extra: "+7 Int"}
+  - {item: Gilded Waistcord, slot: waist, healing: 29, use_at: 47, get: craft, where: "Tailoring 215; pattern: Friendly with Durotar Supply and Logistics, 60 Merchant's Favor"}
+  - {item: Gilded Gloves, slot: hands, healing: 29, use_at: 50, get: craft, where: "Tailoring 235; pattern drops (sells for about 0.4g)", extra: "+10 Int, +8 Spi"}
+  - {item: Gilded Sandals, slot: feet, healing: 31, use_at: 50, get: craft, where: "Tailoring 235; pattern: Honored with Durotar Supply and Logistics, 90 Merchant's Favor"}
+  - {item: Truefaith Vestments, slot: chest, healing: 73, use_at: 57, get: craft, where: "Tailoring 295; 8 Mooncloth, 2 Righteous Orb, 2 Golden Pearl", extra: "+16 Spi"}
+
+enchants:
+  - name: Necklace - Healing Power
+    effect: +11 healing
+    skill: 210
+    formula: "vendor, Friendly with Durotar Supply and Logistics"
+    reagents: {Greater Nether Essence: 3, Large Radiant Shard: 2, Dream Dust: 4, Pyrite: 4, Rosecap: 4}
+  - name: Weapon - Insight
+    effect: "chance on cast: +100% Spirit for 10 s"
+    skill: 140
+    formula: "vendor, 45 Merchant's Favor"
+    reagents: {Strange Dust: 10, Large Glimmering Shard: 4, Greater Astral Essence: 4, Pyrite: 4, Frilled Lichen: 4}
+  - name: Bracer - Lesser Healing Power
+    effect: +16 healing
+    skill: 205
+    formula: "Exalted with the Magram Clan or Honored with the Gelkis Clan (Desolace)"
+    reagents: {Lesser Mystic Essence: 2}
+  - name: Bracer - Healing Power
+    effect: +24 healing
+    skill: 300
+    formula: "vendor, Argent Dawn"
+    reagents: {Large Brilliant Shard: 2, Illusion Dust: 20, Greater Eternal Essence: 4, Living Essence: 6}
+  - name: Weapon - Healing Power
+    effect: +55 healing
+    skill: 300
+    formula: "drop"
+    reagents: {Large Brilliant Shard: 4, Greater Eternal Essence: 8, Living Essence: 6, Essence of Water: 6, Righteous Orb: 1}

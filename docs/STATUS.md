@@ -458,6 +458,19 @@ Herbalism entry go at the next ingest. `install-sync.ps1` now pulls the clone fi
   healing +100%, Soul Warding 60%) may move the raid build toward Discipline; recheck about Jan 5, before the reset.
 - The owner says he dropped Herbalism for Enchanting (Dec 14); `owner`/profession settings were not changed here.
 
+### Dec 14, night: a pre-raid healing gear list, and the coach's "Healing gear" section (owner: spend the night on research and tool buildout)
+He dropped Herbalism for Enchanting and is level 46 to 47. The gear research (Wowhead's Forever tooltips for about
+200 items and 25 enchants, cross-checked on metaforge; prices from 114's daily rows, Dec 6-12) is a Claude Doc,
+"Pre-raid healing gear for poetac". The biggest finding: cheap binds-on-equip pieces carry Forever-buffed healing
+(Cassandra's Grace +44 head at 42 for about 6g; the Stormcloth pieces +15 to +24 at 39-45 for 1-3g each; the
+Earthenweave pieces +22 to +40 at 47-56 for 2-6g each), about +80 healing for 21g now. Maraudon at 49-51 gives a
++116 dagger and a +112 staff (quest) from one boss. `config/gear.yaml` holds the list (items by slot, level, source;
+the healing enchants with reagents) and `wowgold coach` now prints "Healing gear": the auction house pieces he can
+wear at his synced level priced against their 7-day median (cheap or dear today), what opens in the next five
+levels, and each enchant's reagents priced today against his Enchanting rank. Disputes the doc records: Truefaith
+Vestments is +73 in Forever on both databases; the Stormcloth Vest (+58) has no known pattern source and was never
+listed on 114; Enchant Bracer - Lesser Healing Power needs Desolace centaur reputation, not a quest.
+
 ### Dec 14, morning (Phoenix early hours): the side game audited
 (The write-ups named `2026-12-15-*` and their "red team of Dec 15" were written on Dec 14 UTC; the date in their
 names is a slip, kept because the grader's comments cite those paths.)
