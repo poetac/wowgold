@@ -33,6 +33,7 @@ SECTION_ORDER: list[tuple[str, str]] = [
     ("Trade factions", "do"),
     ("Sell or hold", "do"),
     ("Goals", "goals"),
+    ("Dungeons vs questing", "goals"),
     ("Character", "goals"),
     ("Income at 60", "more"),     # deep: its mount date is on the tiles
     ("Raid kit", "more"),

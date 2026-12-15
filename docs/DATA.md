@@ -226,6 +226,8 @@ into `ledger/accountant/` and `ledger/accountant_days.json` (below); `rates.py` 
   from Dec 2, 2026 carry `auctions`). `cancelled_now` is the game's AUCTION_CANCELED: an auction of his left his list,
   sold, expired or cancelled; `asked` (from Dec 2, 2026) is true only for one he clicked cancel on, and the readers
   (`ledger.gone_events`, `gone_end`) call an older row's early end "sold or cancelled" until a mail says which.
+- `runs/<YYYY-MM>.jsonl` (0.9.0): his dungeon runs, numbers only, copied from Dungeon Journal (docs/ADDON.md "Dungeons and
+  questing"); a run still open is uploaded again as it grows and `sessions.load_runs` keeps its latest copy.
 - `loot/`, `money/`, `quests/`, `progress/<YYYY-MM>.jsonl`: his income logs (docs/ADDON.md "Income"), each row once
   (`key`: a hash of the whole row), read with `ledger.load_income(store, kind)`. `farming.yield_stats` measures his
   own gathering from `loot/` (shown in `plan.json: farm.yields` beside the assumed yields; a finding once there are

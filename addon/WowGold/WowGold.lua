@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.7.0"
+WG.version = "0.9.0"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
@@ -24,6 +24,7 @@ local LOOT_CAP = 2500       -- loot windows (one row each, every item in it)
 local MONEY_CAP = 2500      -- gold changes, with a best guess at why
 local QUEST_CAP = 1000      -- quests turned in
 local PROGRESS_CAP = 1500   -- level / XP samples and reputation changes
+local RUNS_CAP = 150        -- dungeon runs copied from Dungeon Journal's run log (its own cap is 150 a character)
 local AH_MAIL_DAYS = 30
 
 local unpack = unpack or table.unpack
@@ -215,7 +216,7 @@ local function initDB()
 	-- tables only: a damaged or hand-edited SavedVariables file starts that part afresh instead of breaking a screen
 	-- (the income logs loot/money/quests/progress included)
 	for _, k in ipairs({ "chars", "log", "mailSeen", "decisions", "items", "vendor", "flipLots", "scanNudge", "uiErrors",
-		"loot", "money", "quests", "progress" }) do
+		"loot", "money", "quests", "progress", "runs" }) do
 		if type(DB[k]) ~= "table" then DB[k] = {} end
 	end
 	DB.sessionStart = now()
@@ -964,6 +965,10 @@ function handlers.PLAYER_MONEY()
 end
 
 function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
+	-- a loading screen (into or out of a dungeon) gets an XP sample, so dungeon time and questing time split cleanly
+	if WG.ScanXP and not (isInitialLogin or isReloadingUi) then WG:ScanXP(true) end
+	if WG.CopyRunLog then WG.Try("runs", function() WG:CopyRunLog() end) end
+	if WG.CopyLevelLog then WG.Try("levels", function() WG:CopyLevelLog() end) end
 	if WG.OnEnteringWorld then WG:OnEnteringWorld(isInitialLogin, isReloadingUi) end
 end
 
@@ -1277,6 +1282,107 @@ function handlers.QUEST_TURNED_IN(questID, xp, money)
 	trim(DB.quests, QUEST_CAP)
 end
 
+-- Dungeon runs: a copy of Dungeon Journal's run log (the ForeverDungeonJournal addon, if you have it), so the toolkit
+-- can set dungeon runs against questing (XP and gold an hour). The journal already times each run and counts its kill
+-- XP, coin and the merchant value of what you looted; this copies only those numbers. Party members, loot rolls and
+-- every other player's name stay in the journal: they are never copied. Read only: nothing in the journal changes.
+local function runNumber(v) return (type(v) == "number" and v == v) and v or nil end
+local function runList(v)
+	if type(v) ~= "table" then return {} end
+	if #v > 0 then return v end
+	local out = {}
+	for _, x in pairs(v) do table.insert(out, x) end
+	return out
+end
+function WG:CopyRunLog()
+	if not DB then return end
+	local jdb = _G.ForeverDungeonJournalCharacterDB
+	local log = type(jdb) == "table" and type(jdb.runLog) == "table" and jdb.runLog or nil
+	if not log then return end
+	local me = who()
+	local keep = {}
+	for _, r in ipairs(DB.runs) do
+		if type(r) == "table" and r.c ~= me then table.insert(keep, r) end
+	end
+	local mine = {}
+	for _, run in ipairs(runList(log.runs)) do
+		local t0 = type(run) == "table" and runNumber(run.created) or nil
+		if t0 and type(run.dungeon) == "string" then
+			local kills, kxp = 0, 0
+			for _, k in ipairs(runList(run.kills)) do
+				if type(k) == "table" then
+					if type(k.m) == "string" then kills = kills + 1 end
+					kxp = kxp + (runNumber(k.x) or 0)
+				end
+			end
+			local away = 0
+			for _, e in ipairs(runList(run.exits)) do
+				if type(e) == "table" and runNumber(e.t) and runNumber(e.back) and e.back > e.t then away = away + e.back - e.t end
+			end
+			table.insert(mine, { c = me, id = runNumber(run.id), dg = run.dungeon:sub(1, 60), t = t0,
+				t1 = runNumber(run.endedAt) or runNumber(run.lastSeen), done = run.completed and true or nil,
+				open = (not run.closed) and true or nil, kills = kills, kxp = kxp, oxp = runNumber(run.otherXP) or 0,
+				coin = runNumber(run.money) or 0, iv = runNumber(run.itemValue) or 0, away = away,
+				deaths = runNumber(run.deaths) or 0 })
+		end
+	end
+	table.sort(mine, function(a, b) return a.t < b.t end)
+	while #mine > RUNS_CAP do table.remove(mine, 1) end
+	for _, r in ipairs(mine) do table.insert(keep, r) end
+	DB.runs = keep
+	-- the dungeon quests the journal knows you have done: a quest turned in with one of these ids is a dungeon's quest
+	local done = {}
+	for id in pairs(type(jdb.rpgQuests) == "table" and jdb.rpgQuests or {}) do
+		if type(id) == "number" then table.insert(done, id) end
+	end
+	table.sort(done)
+	if CHAR then CHAR.dungeonQuests = done end
+end
+
+-- Questing history: RestedXP Guides (RXPGuides) keeps, per level, the /played seconds when it started and finished and
+-- the XP from mobs and quests by zone. This copies those numbers (zone names and XP only; never its comms or guid
+-- data) as CHAR.levelLog, so the toolkit has his own questing pace for the levels before Goblin Ledger sampled XP.
+function WG:CopyLevelLog()
+	if not CHAR then return end
+	local td = _G.RXPCTrackingData
+	local profiles = type(td) == "table" and type(td.profiles) == "table" and td.profiles or nil
+	if not profiles then return end
+	local me, prof = CHAR.name or who(), nil
+	for key, p in pairs(profiles) do
+		if type(key) == "string" and type(p) == "table" and (key == me or key:sub(1, #me + 1) == me .. " ") then prof = p end
+	end
+	local levels = prof and type(prof.levels) == "table" and prof.levels or nil
+	if not levels then return end
+	local out = {}
+	for lvl = 1, 60 do
+		local v = levels[lvl]
+		local ts = type(v) == "table" and type(v.timestamp) == "table" and v.timestamp or nil
+		if ts then
+			-- the level's wall-clock start and end (RestedXP keeps them as local date tables), so a level that held a
+			-- dungeon run can be told apart from a questing-only one
+			local function epoch(d)
+				if type(d) ~= "table" or not runNumber(d.year) or not runNumber(d.month) or not runNumber(d.monthDay) then return nil end
+				local ok, t = pcall(time, { year = d.year, month = d.month, day = d.monthDay, hour = d.hour or 0, min = d.minute or 0 })
+				return ok and runNumber(t) or nil
+			end
+			local row = { s = runNumber(ts.started), f = runNumber(ts.finished), ws = epoch(ts.dateStarted),
+				wf = epoch(ts.dateFinished), mob = {}, quest = {} }
+			for zone, m in pairs(type(v.mobs) == "table" and v.mobs or {}) do
+				if type(zone) == "string" and type(m) == "table" and runNumber(m.xp) then row.mob[zone:sub(1, 60)] = m.xp end
+			end
+			for zone, q in pairs(type(v.quests) == "table" and v.quests or {}) do
+				if type(zone) == "string" and type(q) == "table" then
+					local sum = 0
+					for _, x in pairs(q) do sum = sum + (runNumber(x) or 0) end
+					row.quest[zone:sub(1, 60)] = sum
+				end
+			end
+			out[lvl] = row
+		end
+	end
+	CHAR.levelLog, CHAR.levelLogAt = out, now()
+end
+
 -- Level, XP and reputations. The character record holds the latest (riding needs level 40, and costs less at
 -- Honored with your home city); WowGoldDB.progress keeps samples over time, so the toolkit can work out a pace.
 local XP_EVERY = 15 * 60  -- seconds between two XP samples while you play (a login and a level up always get one)
@@ -1392,6 +1498,8 @@ function handlers.SKILL_LINES_CHANGED() WG:ScanProfessions() end
 -- bags read empty), which would overwrite good data. PLAYER_MONEY and BAG_UPDATE_DELAYED keep both current.
 function handlers.PLAYER_LOGOUT()
 	if DB then DB.writtenAt = now() end
+	if WG.CopyRunLog then WG.Try("runs", function() WG:CopyRunLog() end) end
+	if WG.CopyLevelLog then WG.Try("levels", function() WG:CopyLevelLog() end) end
 end
 
 frame:SetScript("OnEvent", function(_, event, ...)

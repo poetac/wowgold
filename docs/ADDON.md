@@ -196,10 +196,34 @@ At most two lines: the market price we track (and its 24-hour change), then the 
 order: the AH is under the merchant floor ("vendor, don't post"), your wager, your target, the forecast. A consumable
 in your kit adds a third: how many to carry and how many you have. Settings can turn it off.
 
+## Disenchant, auction or vendor (0.8.0)
+For green, blue and purple gear the tooltip adds one line with the call and what the others pay, for quick decisions
+mid-dungeon: "GL Disenchant ~66s 50c | AH 28s 50c · vendor 20s", "GL Vendor ~20s | DE needs Enchanting", "GL Keep:
+may be an upgrade | ilvl 52 vs your 50", "GL Epic: your call". `/gl loot` sorts the gear in your bags the same way
+with totals, and at a merchant one chat line (once a visit) names the pieces worth more disenchanted than sold, so a
+quick sell doesn't lose them. Nothing is clicked for you. Settings: "Disenchant, auction or vendor on gear" (on).
+- **Disenchant**: the expected outputs (`Loot.lua`: the Classic table by quality and item level; green 46-50 uses
+  Forever's observed odds, 84/14/2% instead of 75/20/5%, from Wowhead's Forever counts in
+  `research/tailoring-2026-12-14/data/forever_disenchant_observed.json`, which match Classic closely at 26-45 and
+  51-60) priced at the synced market (the lower of typical and lowest listing, like the Bags page; Auctionator's scan
+  when the sync has none), less the 5% cut. Weapons swap dust and essence chances; that and blues are Classic, not
+  seen on Forever. Epics are never called for disenchanting.
+- **Auction**: Auctionator's last scan of that exact item (its link, so the suffix counts), less the cut; called only
+  when it beats the next best by 25% and 10s (greens sit for days and cost a deposit). Never for a soulbound copy or a
+  bind-on-pickup piece.
+- **Vendor**: the client's merchant price.
+- **Keep**: a piece your class wears in earnest (armor type by level, its weapons, shields), needing at most 3 levels
+  above yours, with a higher item level than you wear in that slot (the character sheet's last reading; the lower of
+  two rings or trinkets; an empty slot counts as 0). Item level is a rough guide, hence "may be". What you wear gets no
+  line.
+- **Skill**: none needed on Forever: Enchanting 1 disenchants any green or blue (wow-professions.com's Forever
+  disenchanting guide, Mobalytics, Wowhead's Forever leveling guide; Classic's skill per tier doesn't apply). A
+  character without Enchanting gets no disenchant call.
+
 ## Settings
 Options > AddOns > Goblin Ledger (the game's Settings panel; a small window of its own on a client without it), the
 gear in the ledger, right-click on the coin, or `/gl options`: the auction house panel (on), the flip toast (on), also
-open the ledger at the auction house (off), the login summary (on), the tooltip line (on), the minimap coin (on), window
+open the ledger at the auction house (off), the login summary (on), the tooltip line (on), disenchant/auction/vendor on gear (on), the minimap coin (on), window
 scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPlanAtAH` moves to `ledgerAtAH`).
 
 ## Safety and the client
@@ -343,6 +367,24 @@ with a 90% range from resampling sessions. The plan shows them beside the assume
 and keeps ranking by the assumed ones: switching is an assumption change, so once an activity has 5 sessions and the
 assumed value falls outside the measured range, the research update proposes it as a finding (`measured_yield`) for
 you to accept or ignore.
+
+## Dungeons and questing, from two addons you already run (0.9.0)
+Two other addons keep exactly what "is a dungeon worth it?" needs, and their saved variables are globals the game
+loads for every addon, so Goblin Ledger reads them at each loading screen and at logout and copies the numbers only.
+Nothing in either addon changes, and nothing happens when one isn't installed.
+
+| From | Copied to | Fields | Never copied |
+|---|---|---|---|
+| Dungeon Journal (`ForeverDungeonJournalCharacterDB.runLog.runs`) | `WowGoldDB.runs`, one row a run (the last 150 a character, this character's rows replaced each time) | `c, id, dg = dungeon, t = start, t1 = end, done, open, kills, kxp = kill XP, oxp = other XP inside, coin, iv = merchant value of your loot, away = seconds released or outside, deaths` | `party`, loot winners and rolls, `exportKey`, every other player's name |
+| Dungeon Journal (`rpgQuests`) | `chars[...].dungeonQuests` | the ids of the dungeon quests it has seen you do | |
+| RestedXP Guides (`RXPCTrackingData.profiles[<name> <realm>].levels`) | `chars[...].levelLog`, `levelLogAt` | per level: `s`, `f` = /played seconds at start and end, `ws`, `wf` = wall-clock start and end, `mob = {zone = XP}`, `quest = {zone = XP}` | `RXPCComms`, guids, realm data |
+
+A loading screen (into or out of a dungeon) also takes an XP sample, so the 15-minute samples split cleanly at the
+door. The coach's **Dungeons vs questing** section and the Discord card's line (`src/wowgold/sessions.py`) set them
+side by side: the journal's runs (time from first pull to end, kill XP, coin plus merchant value) against questing
+measured from the XP samples outside runs, and, until there are enough of those, RestedXP's questing-only levels.
+RestedXP times a level in /played, AFK included, so its pace is shown as a floor and a "focused" figure (the best
+quarter of those levels).
 
 ## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
 **Inert.** The file is one Lua long string of JSON:
