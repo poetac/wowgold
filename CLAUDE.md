@@ -13,8 +13,8 @@ since Dec 14, when he dropped Herbalism; Skinning, Cooking, Fishing); alt: Undea
 and a Windows PC, 30-40 hours a week in mid-December (owner, Dec 14; much of it AFK with the baby), and fishes on
 stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
 raid week of Jan 12 and make gold overall (`capital.goals`); the next gold step is the Tailoring switch to 230
-(`tailoring230`; 40g in `capital.goals.tailoring_switch`, bought in two trips; for Mooncloth). The plan leads with a leveling step and a weekly gold
-scoreboard.
+(`tailoring230`; 40g in `capital.goals.tailoring_switch`, bought in two trips; for Mooncloth). The plan leads with
+a leveling step and a weekly gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
 score of every forecast and bet, and let the owner accept or ignore each proposed change to the assumptions.
