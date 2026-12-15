@@ -116,6 +116,18 @@ hour once the addon update syncs.
   Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
   a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
 
+### Dec 14, evening: his trading record in real gold (owner: "play stock market trader")
+- **Built**: `ledger.trading_record` (plan `trading_record`): every buy a card named in the 72 hours before it, placed
+  or not, one row per card: paid each against the card's "buy at X or less" (slippage over it), sold after the cut,
+  banked, on the shelf at today's lowest listing, win/loss once nothing is held. Placed trades are told from the ones
+  bought on a card's tip without Place, which the War Chest does not count (capital.link: placed_only). Shown on the
+  Wagers page ("Your trading record", above "Your wagers" and apart from the training dummy), on Nixxle's `wagers`
+  and `status` (one line) and in full with `record` (`trades`, `pnl`). No setting; nothing else changes.
+- **What the data can and can't see**: buys (with the mail's Amount Paid) and sales (mail, or the house's snapshots
+  until the mail is read) are already synced, so no addon change is needed. Units used or turned in show as "used"
+  and count in neither result. Held units still go to an item's oldest buy, so a good he also gathers (Mageweave)
+  reads as held.
+
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
 was merged only at 04:07 UTC Dec 14, so GitHub's two scheduled runs in that time (08:01, 13:41) started nothing after
