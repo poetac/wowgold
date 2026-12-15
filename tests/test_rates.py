@@ -52,7 +52,7 @@ def test_accountant_is_kept_once_by_name_without_guid_or_realm(tmp_path):
     days = s.read_json(ledger.ACCOUNTANT_DAYS)
     assert days == {"Edgarr": {"2026-12-14": {"min": 84, "hours": {"19": 48, "20": 36},
                                               "kinds": {"QUEST": [30000, 0], "TAXI": [0, 1035]}}}}
-    every = "".join(p.read_text() for p in (s.root / "ledger").rglob("*") if p.is_file())
+    every = "".join(p.read_text(encoding="utf-8") for p in (s.root / "ledger").rglob("*") if p.is_file())
     assert "Player-6933" not in every and "Allan" not in every and "PvE" not in every
 
 

@@ -77,7 +77,7 @@ def auction_flows(data: Path, t0: dt.datetime, t1: dt.datetime) -> tuple[int, in
     """(sales net of the cut, purchases) in copper between t0 and t1, from his own auction log."""
     sold = bought = 0
     for f in sorted((data / "ledger" / "events").glob("*.jsonl")):
-        for line in f.read_text().splitlines():
+        for line in f.read_text(encoding="utf-8").splitlines():
             e = json.loads(line)
             if e.get("c") == "auctionator" or not isinstance(e.get("t"), (int, float)):
                 continue
@@ -92,7 +92,7 @@ def auction_flows(data: Path, t0: dt.datetime, t1: dt.datetime) -> tuple[int, in
 
 
 def questing(rxp: dict, data: Path, d_from: str, d_to: str, goal_c: int, utc_offset: float) -> dict:
-    gold = dict(json.loads((data / "state" / "gold_history.json").read_text())["points"])
+    gold = dict(json.loads((data / "state" / "gold_history.json").read_text(encoding="utf-8"))["points"])
     prev = (dt.date.fromisoformat(d_from) - dt.timedelta(days=1)).isoformat()
     t0, t1 = market_end(prev), market_end(d_to)
     anc = anchors(rxp, utc_offset)
