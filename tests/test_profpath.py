@@ -170,3 +170,14 @@ def test_reagents_match_our_forever_recipe_table_when_it_is_there(name, allowed)
 def test_money_reads_like_the_game():
     assert pp.g(203456) == "20g 34s" and pp.g(150) == "1s 50c" and pp.g(4500) == "45s" and pp.g(7) == "7c"
     assert math.isclose(pp.Z90, 1.2816, abs_tol=1e-3)
+
+
+def test_a_rank_is_still_due_when_he_stands_at_his_cap():
+    recipes = [pp.Recipe("Cheap", 1, 30, 40, 50, "trainer", 0, None, {"Dust": 2}),
+               pp.Recipe("Late", 45, 90, 95, 100, "trainer", 0, None, {"Dust": 1})]
+    prof = _prof(recipes)
+    m = _market({"Dust": 100})
+    at_cap = pp.build_plan(prof, m, pp.Setup(start=50, target=100, level=60, cap_now=50))
+    assert [rk["name"] for rk in at_cap["ranks"]] == ["Expert"] and at_cap["rank_total"] == 1000
+    trained = pp.build_plan(prof, m, pp.Setup(start=50, target=100, level=60, cap_now=100))
+    assert trained["ranks"] == [] and trained["rank_total"] == 0
