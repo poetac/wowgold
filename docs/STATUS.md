@@ -97,6 +97,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: disenchant, auction or vendor on gear (Goblin Ledger 0.8.0)
+Enchanting is 150 on the priest (last sync). Gear tooltips now say which pays most and what each is worth,
+and "Keep" for a possible upgrade; `/gl loot` sums up the bags; a merchant visit names what to
+disenchant first (`Loot.lua`, docs/ADDON.md). On Dec 13 prices a 46-50 green disenchants for about 66s, a 41-45 one
+about 43s, a 51-55 one about 94s (Forever has no skill gate: first
+version gated on Classic's skill per tier, removed before merge). Version 0.8.0, after PR 112's 0.7.0. Untested in the real
+client: the Soulbound line in tooltip data, `GetAuctionPriceByItemLink`, `C_Item.IsEquippedItem`. Found on the way:
+`config/income60.yaml`'s `green_56_60` basket counts 2.625 Illusion Dust a green (the 2-5 range of 61-65); Forever's
+observed is about 1.1-1.2 (items 13864 and 254123), so the at-60 disenchanting income is overstated. Not changed here.
+
 ### Dec 15, afternoon: daily study, no new market day
 - The study ran a second time today; market day Dec 14 was already read this morning (#128) and Dec 15 closes at
   10:00 UTC Dec 16, so readings stand. One line in the agenda's Log. Next: the last daily run, Dec 16.
