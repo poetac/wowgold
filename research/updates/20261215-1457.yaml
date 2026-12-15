@@ -1,0 +1,359 @@
+created: '2026-12-15T14:57:43.205884+00:00'
+trigger: manual
+data_as_of: '2026-12-15T14:29:00+00:00'
+findings:
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (5): Big Bronze Bomb, Elixir of Fire Power, Roast Raptor and
+      2 more'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Big Bronze Bomb:
+          gold_day: 23.9
+          sold_day: 477.1
+          item: 4380
+        Elixir of Fire Power:
+          gold_day: 23.7
+          sold_day: 2040.9
+          item: 6373
+        Roast Raptor:
+          gold_day: 23.5
+          sold_day: 736.8
+          item: 12210
+        Giant Clam Scorcho:
+          gold_day: 23.0
+          sold_day: 342.7
+          item: 6038
+        Coyote Steak:
+          gold_day: 20.4
+          sold_day: 611.5
+          item: 2684
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Big Bronze Bomb | device | promoted automatically: about 24g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Elixir of Fire Power | elixir | promoted automatically: about 24g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Roast Raptor | food | promoted automatically: about 24g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Giant Clam Scorcho | food | promoted automatically: about 23g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Coyote Steak | food | promoted automatically: about 20g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261215-1457-01
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (4): Stealthman 52, Thunder Applejack, SAF-T Tabs and 1 more'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Stealthman 52:
+          gold_day: 21.4
+          item: 260827
+        Thunder Applejack:
+          gold_day: 6.2
+          item: 247824
+        SAF-T Tabs:
+          gold_day: 5.9
+          item: 260784
+        Ruined Gyrostabilizer:
+          gold_day: 5.7
+          item: 255154
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Stealthman 52 | consumable | Forever-only (not in Classic); found by the Forever watch at about 21g a day
+      - op: universe_add
+        group: forever_new
+        line: Thunder Applejack | food | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - op: universe_add
+        group: forever_new
+        line: SAF-T Tabs | endgame_crafting | Forever-only (not in Classic); found by the Forever watch at about 6g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Ruined Gyrostabilizer | | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261215-1457-02
+  - type: forever_only
+    title: 1 Forever-only items trade daily and have no name yet
+    summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
+      leaves out). The addon asks the game client for every unnamed item on the market (WowGoldData.want) at login: a /reload
+      in game and the next sync names them. Accepting does nothing."
+    evidence:
+      items:
+        '273948': 900.7
+    patch:
+      - op: note
+        text: name the unnamed Forever goods (addon sync)
+    confidence: 0.35
+    impact: low
+    status: pending
+    id: R20261215-1457-03
+  - type: tag_drift
+    title: 'pre_raid_bis: prices ran -17% a week off the priors'
+    summary: 'Over 14 market days on the seven houses, 49 goods tagged pre_raid_bis moved -31.4% a week against the market
+      index, where the priors expected -14.2% (drift -6.0%, events -8.2%): -17.2% a week off (90% range over goods and days
+      -31.1% to -4.0%; the same sign on 7 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 49
+      rows: 1479
+      days: 14
+      measured_week: -0.3135
+      prior_week: -0.06
+      event_week: -0.0815
+      residual_week: -0.172
+      item_range:
+        - -0.2095
+        - -0.1366
+      two_way_range:
+        - -0.3108
+        - -0.0404
+      t_range:
+        - -0.3035
+        - -0.0382
+      per_day:
+        '2026-11-29': -0.2913
+        '2026-11-30': 0.1607
+        '2026-12-01': -0.506
+        '2026-12-02': -0.1241
+        '2026-12-03': -0.4294
+        '2026-12-04': -0.1914
+        '2026-12-05': -0.3362
+        '2026-12-06': -0.3422
+        '2026-12-07': 0.1085
+        '2026-12-10': 0.384
+        '2026-12-11': 0.0109
+        '2026-12-12': -0.626
+        '2026-12-13': -0.213
+        '2026-12-14': 0.0035
+      per_house:
+        111: -0.1708
+        113: -0.1522
+        114: -0.1195
+        116: -0.8761
+        117: -1.9084
+        120: -1.2868
+        124: -0.316
+      houses_same_sign: 7
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261215-1457-04
+  - type: news
+    title: 'News to review: Blizzard Buffing PvP Gear Soon in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=384232/blizzard-buffing-pvp-gear-soon-in-wow-forever
+      published: Mon, 14 Dec 2026 21:28:18 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Blizzard has announced that they are buffing PvP gear soon in WoW: Forever. Yes. We’ve been working on updates
+          to PvP items. The summary of that work is: Adjusting epic PvP armor to be iLvl 68 Adustin'
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=384232/blizzard-buffing-pvp-gear-soon-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-05
+  - type: news
+    title: 'News to review: Raid Fixes - WoW: Forever Hotfixes for December 14, 2026'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=384230/patch-wow-forever-hotfixes-december-14-2026
+      published: Mon, 14 Dec 2026 19:12:12 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - Blizzard has posted hotfixes for today, which include fixes to raid and raid item buffs! Hotfixes
+        - 'December 14, 2026 Classes Mage Winter’s Chill’s chance to apply with Frostbolt is based on the cast time of the
+          Frostbolt spell compared to the maximum cast time of Frostbolt. Developers’ notes: This '
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=384230/patch-wow-forever-hotfixes-december-14-2026
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-06
+  - type: news
+    title: 'News to review: Rallying Cry of the Dragonslayer World Buff is Fantastic for Leveling in Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=384221/rallying-cry-of-the-dragonslayer-world-buff-is-fantastic-for-leveling-in-forever
+      published: Mon, 14 Dec 2026 18:14:32 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - The Rallying Cry of the Dragonslayer World Buff in Forever provides more stats than the Classic version and is
+          especially potent for leveling! Rallying Cry of the Dragonslayer. With the release of Ony
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384221/rallying-cry-of-the-dragonslayer-world-buff-is-fantastic-for-leveling-in-forever
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-07
+  - type: news
+    title: 'News to review: Over 350 Items Buffed from Raids and End-Game in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=384226/over-350-items-buffed-from-onyxia-barrow-deeps-hyjal-summit-in-wow-forever
+      published: Mon, 14 Dec 2026 15:07:14 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Blizzard has buffed over 350 items from the Barrow Deeps, Hyjal Summit and Onyxia raids in WoW: Forever. Check
+          out all the changes here! Onyxia Shard of the Scale'
+        - 'Sell Price: ➞'
+        - 'Sell Price: ➞'
+        - "Sell Price: ➞ Vis'kag the Bloodletter"
+        - 'Sell Price: ➞ Sapphiron Drape'
+        - 'Sell Price: ➞'
+        - 'Sell Price: ➞'
+        - 'Sell Price: ➞'
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384226/over-350-items-buffed-from-onyxia-barrow-deeps-hyjal-summit-in-wow-forever
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-08
+  - type: news
+    title: 'News to review: Holy Paladin, Restoration Shaman and Warrior Buffs Coming Next Week - Upcoming WoW: Forever Class
+      Tuning Incom'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=384207/holy-paladin-and-restoration-shaman-buffs-coming-next-week-upcoming-wow-forever
+      published: Fri, 11 Dec 2026 23:56:26 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - Blizzard has announced some large Holy Paladin and Restoration Shaman buffs coming next week. Blizzard has now
+          updated their post to include some warrior changes as well. After many players have point
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384207/holy-paladin-and-restoration-shaman-buffs-coming-next-week-upcoming-wow-forever
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-09
+  - type: news
+    title: 'News to review: More Changes to Anara Chillwind in Hyjal Summit - WoW: Forever Hotfixes for December 11th'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=384203/more-changes-to-anara-chillwind-in-hyjal-summit-wow-forever-hotfixes-for
+      published: Fri, 11 Dec 2026 20:24:00 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Blizzard has posted hotfixes for today, which include more changes to the Anara Chillwind encounter in Hyjal Summit.
+          December 11, 2026 Classes Developers’ notes: Several damage absorb spells and Drain'
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384203/more-changes-to-anara-chillwind-in-hyjal-summit-wow-forever-hotfixes-for
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-10
+  - type: news
+    title: 'News to review: Blizzard Increasing Item Level of Some Drops in Barrow Deeps and Hyjal Summit Raids'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=384202/blizzard-increasing-item-level-of-some-drops-in-barrow-deeps-and-hyjal-summit
+      published: Fri, 11 Dec 2026 19:37:25 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - Blizzard has announced that they are improving the item level of drops in the latter half of Barrow Deeps and 
+          Hyjal Summit, and improving the usefulness of items in the first half of the raids. Blizza
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384202/blizzard-increasing-item-level-of-some-drops-in-barrow-deeps-and-hyjal-summit
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-11
+  - type: news
+    title: 'News to review: Undermine Supply Crates Now Drop More Valuable Rewards'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=384201/undermine-supply-crates-now-drop-more-valuable-rewards
+      published: Fri, 11 Dec 2026 17:36:28 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - The Undermine Supply Crates bought with Reals are now much more lucrative and can now drop Dark Runes and 
+          Death Lotus! Tarnished Undermine Real Guide In today's hotfixes, Blizzard has changed the Dama
+        - Thorium Ore x7
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=384201/undermine-supply-crates-now-drop-more-valuable-rewards
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-12
+  - type: news
+    title: 'News to review: Adjustments to WoW: Forever Consumables Now Live - Duration Increases and Reductions to Herb Costs'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: https://www.wowhead.com/news=384200/adjustments-to-wow-forever-consumables-now-live-duration-increases-and
+      published: Fri, 11 Dec 2026 16:16:34 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Blizzard has announced adjustments to WoW: Forever consumables, which increase the duration of some Elixirs and
+          reduce the herb cost of many recipes. Over the first 48 hours of raids and the adjustmen'
+    patch:
+      - op: note
+        text: https://www.wowhead.com/news=384200/adjustments-to-wow-forever-consumables-now-live-duration-increases-and
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-13
+  - type: news
+    title: 'News to review: Josh Greenfield Announces Significant Reduction to Consumable Cost Coming in WoW: Forever'
+    summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
+      assumption, a session turns it into an external finding with a patch. Accepting this does nothing.
+    evidence:
+      link: 
+        https://www.wowhead.com/news=384199/josh-greenfield-announces-significantly-reduction-to-consumable-cost-coming-in
+      published: Fri, 11 Dec 2026 15:00:52 -0600
+      feed: https://www.wowhead.com/news/rss/forever
+      lines:
+        - 'Josh Greenfield has announced on social media that the resource costs of many consumables will be significantly
+          reduced soon in WoW: Forever. Players have recently been discussing the cost of consumab'
+    patch:
+      - op: note
+        text: 
+          https://www.wowhead.com/news=384199/josh-greenfield-announces-significantly-reduction-to-consumable-cost-coming-in
+    confidence: 0.3
+    impact: review
+    status: pending
+    id: R20261215-1457-14
