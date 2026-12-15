@@ -325,7 +325,8 @@ def test_a_few_auctions_that_stay_for_days_never_open_a_house_until_the_bar_is_l
     assert "opened" not in st and [s[0][:10] for s in st["houses"]["115"]["seen"]] == [
         "2027-01-14", "2027-01-15", "2027-01-16", "2027-01-17"]
     hr = _health(paths, settings, api)
-    assert health.notify(hr, FakeDiscord(Store(paths.data, paths.cache))) == []
+    # (runs a day apart leave hourly holes in the primary house, said as missed hours: not this test's subject)
+    assert not [k for k in health.notify(hr, FakeDiscord(Store(paths.data, paths.cache))) if "hardcore" in k]
     assert "house 115 showed 12 auctions at 2027-01-17T17:04Z, under the bar of 100" in health.text(hr)
     assert hardcore.find_launch({"store": Store(paths.data, paths.cache)}) == []
     rep = _run(api.set(hours=73), paths, _settings(paths, watch_min_auctions=10))

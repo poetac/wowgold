@@ -280,9 +280,10 @@ alerts:
   feedback: {enabled: true, prior: [3, 2], low: 0.35, demote_p: 0.65, restore_p: 0.40, min_down: 4, min_days: 3, probe: 0.25, mute_hours: 72, half_life_days: 30}
   max_per_run: 8
   mention_on_urgent: false
-  # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. The sales
-  # estimate gives up on a gap over 6 hours, so 4 leaves 2 hours to wake the Mac or run collect by hand.
-  stale_hours: 4
+  # Nixxle's health check (wowgold health): say once when the newest snapshot is this many hours old. 2 means an
+  # hourly snapshot has been missed (Dec 15: said at the first miss, not after four); the sales estimate gives up on
+  # a gap over 6 hours. A hole between two snapshots (an hour lost, collection back since) is said once as well.
+  stale_hours: 2
 
 discord:
   # Ask Nixxle (docs/DISCORD.md "Ask Nixxle"): `ask <question>` in Discord, from you only, answered by Claude with

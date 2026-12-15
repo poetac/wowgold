@@ -55,6 +55,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       hasn't given stays a quiet line marked unconfirmed.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
+- [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
+      ping URL as the repository secret `HEALTHCHECK_URL` (docs/ALWAYS-ON.md, Dec 15). It emails when no fresh
+      prices have come for about 2 hours, even if GitHub itself stops starting runs; nothing else can say that.
 - [ ] **A heartbeat that runs while the Mac sleeps**, before the raids open Dec 9 (the raid study scores Dec 9-16):
       the cron-job.org job of docs/ALWAYS-ON.md (a token with only Actions: read and write), or the PC heartbeat.
 - [ ] **GitHub settings** no session can change: Settings > General > "Automatically delete head branches"; the
@@ -109,6 +112,17 @@ hour once the addon update syncs.
   **Owner step on the Mac**: `bash mac/install.sh` once after pulling (it copies the new sync script); the PC's
   install-sync pulls it itself.
 
+### Dec 15: what actually sells for him (research/studies/2026-12-15-own-selling.md)
+- Done: his own auction results per item, 411 auctions Nov 28 to Dec 15 (script `own_selling.py`, read through
+  `selling.auctions`). Without the writs 88% of finished listings sold; deposits lost on everything unsold were 1.03g
+  in 17 days; commodities sold 91-96% from under the lowest listing to 25% over it. Gathered leather and cloth were
+  30.5g of the 85.7g. The Craftsman's Writs are a copper market (19 of 173 sold, for 1-48c), not a slow one. Today's
+  post: potions +1.0g over cost, feathers at 20s, not 12-16s (this lot cost 20.9s), Soul Dust break-even.
+- Against PR 132's 4.8g a day: right range for sale money, but its `net` counts the deposit back, and about a third
+  of the sale money repaid goods he had bought; the auction house added 3.8g a day over 14 days (5.5g over 7).
+- Next: if the owner agrees, the Bags page's selling record could carry the per-item call (list / vendor / don't
+  list) and the plan's "about Xg" for a post could say the gain over cost beside the gold back.
+
 ### Dec 15: weekly research (research/updates/20261215-1500.yaml, 3 findings for the owner)
 - **The Dec 8 shock has a cause**: a silent merchant price cut. The six camp-workstation reagents (Bottled Screams,
   Golem Heart and four more) sell to a merchant for 50s since about Dec 7 21:00 UTC (was 2g 50s); their auction price
@@ -119,6 +133,17 @@ hour once the addon update syncs.
 - Web research Dec 14-15: nothing new beyond the patch watch's filing (Dec 14 hotfixes, Dec 15 class tuning). Winter
   Veil: still no Blizzard post; the client calendar says Dec 15 06:00 realm time. Hardcore: still no date. The Dec 9
   raid unlock is left to the Dec 16 study. Script: research/history/scripts/dec8_events.py.
+
+### Dec 15: the price gaps of Dec 7-9, alerts at the first miss, the Auctionator import mended
+- **Why the coach saw 12 of 17 days full**: Dec 7-9 (and Dec 1, Dec 13) lost hours while the Mac slept, before the
+  night watch existed (Dec 14). Since the watch around the clock, 39 of 39 hours kept (Dec 14 00:30 to Dec 15 14:29
+  UTC). The lost hours can't be backfilled: Blizzard serves only the current snapshot, and his Auctionator scans keep a
+  day's low and high, which those days' daily rows already have (docs/ALWAYS-ON.md, Dec 15).
+- **Auctionator's import had read nothing since Nov 28** (its new chunked format); fixed, and a file that yields no
+  prices is now a warning. The next upload writes Nov 28 to Dec 14 into `backfill/auctionator/`.
+- **Alerts**: "Collection has stopped" at 2 hours (was 4), and a closed hole of one hour or more is said once
+  ("1 hour of prices missed"). The dead-man's switch pings only on fresh prices; it waits on the owner's
+  healthchecks.io check (above). A watch whose loop fails still hands over.
 
 ### Dec 15, daily study: market day Dec 14 full; X7's fourth week lost
 Market day Dec 14 had all 24 hours, so the study read twelve days. The other houses' price still ranks the moves on

@@ -82,8 +82,9 @@ jobs:
 
       # The relay: hand over to the next watch unless one is already running or waiting (this run is the only one in
       # progress). One retry for a GitHub blip; if both fail, the owner's next tick or the next scheduled run mends it.
+      # !cancelled(): a watch whose loop step failed still hands over (only cancelling it by hand ends the chain)
       - name: Hand over to the next watch
-        if: vars.WATCH_RELAY != 'off'
+        if: ${{ !cancelled() && vars.WATCH_RELAY != 'off' }}
         env:
           RUN_ID: ${{ github.run_id }}
         run: |

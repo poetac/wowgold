@@ -1201,7 +1201,8 @@ def send_alerts(ctx: Context, site_url: str | None) -> None:
             disc.health(f"The data branch's files add up to {ctx.health['tree_large_mb']} MB. GitHub asks repositories "
                         "to stay under 1 GB: the retention settings need a look (docs/RECOVERY.md, ask a Claude "
                         "session).", key="tree_large", hours=168)
-        if ctx.health.get("data_source") == "api" and ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=4):
+        stale_h = float(ctx.settings.get("alerts.stale_hours", 4))
+        if ctx.health.get("data_source") == "api" and ctx.data_ts and (ctx.now - ctx.data_ts) > timedelta(hours=stale_h):
             disc.health(f"No new auction snapshot for {(ctx.now - ctx.data_ts).total_seconds() / 3600:.0f} hours.",
                         key="stale_snapshot")
         disc.save()
