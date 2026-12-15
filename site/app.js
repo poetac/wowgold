@@ -1564,8 +1564,31 @@ function forecastCard(fc) {
            { key: "bias", label: "Bias", num: true, fmt: x => pctEl(x.bias) },
            { key: "covered", label: "Inside the range", num: true, fmt: x => x.covered === null ? "-" : `${Math.round(x.covered * 100)}%` }], rows),
     h("p", { class: "small muted" }, "Typical miss: the median gap between the forecast and the price that came, over every scored forecast. Miss, same rows: the same, only on the forecasts that also have a stayed-put price, so it compares fairly with the next column. Inside the range should be about 80% (the 10%-90% band); much less means the forecasts are overconfident."),
+    edgeCard(fc.edge, "Does the forecast beat the simple baselines?"),
+    edgeCard(fc.edge_shadow, `${(fc.edge_shadow || {}).model || "shadow"} (shadow) against the same baselines`),
     tagCard(fc.by_tag),
     shadowCard(fc.shadow)];
+}
+
+function edgeCard(card, title) {
+  // forecast_scorecard.py: per kind of good and horizon, the forecast's interval score against "no change" and a
+  // weekday baseline, with a day-blocked 90% range; where it is not ADDS, he sees the baseline (forecast.scorecard_fallback)
+  if (!card) return null;
+  const rows = (card.all || []).concat(card.cells || []).filter(r => r.n);
+  if (!rows.length) return h("p", { class: "small muted" }, `${title}: no scored forecasts yet.`);
+  const pct = v => v === undefined || v === null ? "-" : `${(v * 100).toFixed(1)}%`;
+  const rng = r => r.lo === null || r.lo === undefined ? "-" : `${(r.diff * 100).toFixed(1)} (${(r.lo * 100).toFixed(1)} to ${(r.hi * 100).toFixed(1)})`;
+  return h("details", { class: "table", open: true }, h("summary", null, title),
+    h("p", { class: "small" }, card.line || ""),
+    table([{ key: "group", label: "Kind" }, { key: "h", label: "Ahead", fmt: r => `+${r.h}d` },
+           { key: "n", label: "Scored", num: true }, { key: "days", label: "Days", num: true },
+           { key: "mdae_fc", label: "Miss", num: true, fmt: r => pct(r.mdae_fc === undefined ? null : Math.expm1(r.mdae_fc)) },
+           { key: "mdae_nc", label: "If it stayed put", num: true, fmt: r => pct(r.mdae_nc === undefined ? null : Math.expm1(r.mdae_nc)) },
+           { key: "ratio", label: "Score vs baseline", num: true, fmt: r => r.ratio === undefined ? "-" : r.ratio.toFixed(2) },
+           { key: "diff", label: "Gap (range)", num: true, fmt: rng },
+           { key: "verdict", label: "Verdict" },
+           { key: "point", label: "Median alone", fmt: r => (r.point || {}).verdict || "-" }], rows),
+    h("p", { class: "small muted" }, "Score: the forecast's interval score (its median and 10-90 range in one number) over the better of two baselines: the price stays put, or stays put moved by the weekday pattern. Under 1 is better. Gap: the difference per forecast day (x100, log), with its 90% range counted in blocks of days, since neighbouring days share the market's move. ADDS: the range is under zero. NO EDGE or HARMS: those goods and horizons show the baseline and no call acts on the forecast's move; the forecast itself is still scored, so it can earn its way back."));
 }
 
 function tagCard(bt) {
@@ -2044,6 +2067,7 @@ async function viewShopping(paint) {
   const lost = sh.unresolved || [];
   paint(h("h1", { class: "hero" }, "Shopping lists"),
     h("p", { class: "lede" }, "What you need by a date, what it costs today, and the day the forecast says is cheapest. Bought to use, never to sell again: no wager, no stake, nothing from the War Chest."),
+    plan.forecast_edge ? h("p", { class: "small" }, plan.forecast_edge) : null,
     lost.length ? h("p", { class: "banner" }, `No item is called ${lost.join(", ")} in Forever's item data yet. Check the spelling in the list: Forever renamed some goods.`) : null,
     lists.length ? lists.map(shopList) : h("p", { class: "empty" }, "No shopping list yet. Lists are written in config/shopping.yaml: a name, the day you need it, and the items."),
     lists.length ? h("p", { class: "small muted shophow" }, "Each now is the lowest listing for as many as you need; where the cheapest listings don't cover them, the rest counts at the typical price. ",

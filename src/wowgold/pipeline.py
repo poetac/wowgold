@@ -87,6 +87,8 @@ class Context:
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
     fc_shadow_model: str | None = None   # ... and its engine (legacy, v2, v3): the log's namespace learn/forecasts_<model>
     fc_call: dict | None = None      # the forecast step's own arguments and fit: shopping_points asks it again by the day
+    fc_points_raw: pd.DataFrame | None = None   # forecast.scorecard_fallback: the live points as made (logged, scored)
+    fc_edge: dict | None = None      # ... the scorecard and base prices the fallback used (shopping_points applies it too)
     war_chest: dict = field(default_factory=dict)
     window_bets: list | None = None  # capital.link placed_only: the bets the 72-hour window would link (unplaced_line)
     arena: object = None
@@ -367,6 +369,9 @@ def analyze(ctx: Context) -> None:
         if shadow_model:
             shadow_forecast(ctx, kw, drift, model=shadow_model, fit=call["fit"], store=store,
                             live=(ctx.fc_summary, ctx.fc_points) if fc_model == "v2" else None)
+        # the forecast scorecard (forecast_scorecard.py): where the live engine has not beaten "no change" on a kind of
+        # good and horizon, he sees the better baseline there and no call acts on its move; the raw points are logged
+        edge_fallback(ctx, store, fc_model)
     with ctx.step("crafting"):
         ctx.recipes = load_recipes(store)
         if ctx.recipes and not ctx.view.empty:
@@ -671,6 +676,9 @@ def analyze(ctx: Context) -> None:
             ctx.meta, ZoneInfo(s.get("time.timezone", "America/Phoenix")))
         ctx.plan["quiet_alerts"] = ctx.plan["quiet_alerts"][:8]
         ctx.plan["headline"] = plan_mod.headline_of(ctx.plan)
+        if ctx.fc_edge:     # one plain line: where the forecast beats "no change", where it shows today's price
+            from .forecast_scorecard import edge_line
+            ctx.plan["forecast_edge"] = edge_line(ctx.fc_edge["card"])
         # profession routes priced at today's market (e.g. the Mage's Tailoring to Mooncloth)
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
                                               ctx.farm["professions"]["craft"], ctx.view, ctx.meta,
@@ -726,7 +734,64 @@ def shopping_points(ctx: Context, items: set[int], days: int) -> pd.DataFrame:
     _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, call["drift"],
                             horizons=tuple(range(1, int(days) + 1)), model=call["model"], only={int(i) for i in items},
                             fit=call["fit"], **call["kw"])
+    e = getattr(ctx, "fc_edge", None)
+    if pts is not None and e:
+        from . import forecast_scorecard as fsc
+        pts = fsc.apply_points(pts, e["card"], e["base"], e["tags_of"], ctx.now, mode=e["mode"])
     return pts if pts is not None else pd.DataFrame()
+
+
+def edge_base(hourly: pd.DataFrame, now: datetime, summary: pd.DataFrame | None = None) -> dict[int, float]:
+    """No change's point for every item: the median mkt of the 3 hours up to `now` (the scorer's stayed-put price,
+    forecast.score_forecasts), else the forecast's own level (the 12-hour median)."""
+    out: dict[int, float] = {}
+    if summary is not None and not summary.empty and "level" in summary:
+        out.update({int(i): float(v) for i, v in summary["level"].items() if v is not None and not pd.isna(v) and v > 0})
+    if hourly is not None and not hourly.empty and {"ts", "item", "mkt"} <= set(hourly.columns):
+        t = pd.Timestamp(now)
+        h = hourly[(hourly["ts"] > t - pd.Timedelta(hours=3)) & (hourly["ts"] <= t) & (hourly["mkt"] > 0)]
+        out.update({int(i): float(v) for i, v in h.groupby("item")["mkt"].median().items()})
+    return out
+
+
+def edge_card(store, settings, now: datetime, universe, meta: dict, model: str = "v2", ns: str = "") -> dict:
+    """The scorecard of one engine from its scored log of the last WINDOW_DAYS days (forecast_scorecard.build)."""
+    from . import forecast_scorecard as fsc
+    rows = store.read_scores(months=2) if not ns else store.read_monthly(f"learn/scores{ns}", 2)
+    df = fsc.frame_from_scores(rows, lambda i: universe.tags_for(i, meta), model=model, now=now)
+    return fsc.build(df, model=model, now=now)
+
+
+def edge_fallback(ctx: Context, store, model: str) -> None:
+    """forecast.scorecard_fallback (on by default: true / no_edge; harms; off): the live points and summary under the
+    scorecard (forecast_scorecard.apply_points / apply_summary). The card is the last learn step's
+    (state/forecast_scorecard.json), built here once when there is none. Never fails the run."""
+    from . import forecast_scorecard as fsc
+    mode = fsc.mode_of(ctx.settings.get("forecast.scorecard_fallback", True))
+    ctx.health["forecast_edge"] = {"mode": mode}
+    if mode == "off" or ctx.fc_points is None or ctx.fc_points.empty:
+        return
+    try:
+        t0 = time.perf_counter()
+        card = store.read_json(fsc.STATE, None)
+        if not isinstance(card, dict) or card.get("model") != model:
+            card = edge_card(store, ctx.settings, ctx.now, ctx.universe, ctx.meta or {}, model=model)
+        meta = ctx.meta or {}
+        tags_of = (lambda i: ctx.universe.tags_for(i, meta))
+        base = edge_base(ctx.hourly, ctx.now, ctx.fc_summary)
+        pts = fsc.apply_points(ctx.fc_points, card, base, tags_of, ctx.now, mode=mode)
+        if pts is not ctx.fc_points and pts is not None and "edge" in pts:
+            ctx.fc_points_raw = ctx.fc_points
+            ctx.fc_points = pts
+            ctx.fc_summary = fsc.apply_summary(ctx.fc_summary, pts)
+            ctx.fc_edge = {"card": card, "base": base, "tags_of": tags_of, "mode": mode}
+            e = pts["edge"].value_counts().to_dict()
+            ctx.health["forecast_edge"].update({"fallback_points": int(e.get("none", 0)),
+                                                "moves_off_points": int(e.get("moves", 0)),
+                                                "points": int(len(pts))})
+        ctx.health["forecast_edge"]["seconds"] = round(time.perf_counter() - t0, 3)
+    except Exception as exc:  # noqa: BLE001
+        ctx.health["forecast_edge"]["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def learn_shopping(ctx: Context) -> None:
@@ -832,7 +897,9 @@ def learn(ctx: Context) -> None:
     shadow model's), archive the intraday curve and the resets. One function so the fuzz harness runs the same step."""
     s, store = ctx.settings, ctx.store
     with ctx.step("learn"):
-        log_forecasts(store, ctx.fc_points, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
+        # the points as the engine made them: a fallen-back point is still scored as the forecast's own
+        raw = ctx.fc_points_raw if ctx.fc_points_raw is not None else ctx.fc_points
+        log_forecasts(store, raw, ctx.now, set(ctx.universe.ids()) | {b["item"] for b in ctx.best + ctx.wild},
                       market_day=s.market_day, model=(ctx.fc_call or {}).get("model"))
         sc = score_forecasts(store, ctx.hourly, ctx.now, ctx.daily, market_day=s.market_day)
         ctx.health["scored"] = int(len(sc))
@@ -850,6 +917,7 @@ def learn(ctx: Context) -> None:
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"scorecard by tag: {type(exc).__name__}")
         learn_shadow(ctx, store, recent)
+        learn_edge(ctx, store)
         try:        # a derived extra: never fails the run
             wrote = archive_intraday(store, ctx.hourly, ctx.now, s.primary_house, int(s.get("time.day_boundary_utc_hour", 10)))
             if wrote:
@@ -863,6 +931,28 @@ def learn(ctx: Context) -> None:
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
         learn_shopping(ctx)
+
+
+def learn_edge(ctx: Context, store) -> None:
+    """The forecast scorecard, kept fresh every run from the scored logs: the live engine's (state/
+    forecast_scorecard.json, which the next run's fallback reads) and the shadow's, both on the Research page
+    (forecast_card["edge"], ["edge_shadow"]). A derived extra: never fails the run."""
+    from . import forecast_scorecard as fsc
+    try:
+        t0 = time.perf_counter()
+        model = str((ctx.fc_call or {}).get("model") or ctx.settings.get("forecast.model", "legacy"))
+        card = edge_card(store, ctx.settings, ctx.now, ctx.universe, ctx.meta or {}, model=model)
+        store.write_json(fsc.STATE, card)
+        ctx.forecast_card["edge"] = dict(card, line=fsc.edge_line(card),
+                                         mode=fsc.mode_of(ctx.settings.get("forecast.scorecard_fallback", True)))
+        sh = getattr(ctx, "fc_shadow_model", None)
+        if sh and sh != model:
+            sc = edge_card(store, ctx.settings, ctx.now, ctx.universe, ctx.meta or {}, model=sh, ns=f"_{sh}")
+            ctx.forecast_card["edge_shadow"] = dict(sc, line=fsc.edge_line(sc))
+        ctx.health.setdefault("forecast_edge", {})["scorecard"] = {"rows": int(card.get("rows", 0)),
+                                                                   "seconds": round(time.perf_counter() - t0, 3)}
+    except Exception as exc:  # noqa: BLE001
+        ctx.health.setdefault("warnings", []).append(f"forecast scorecard: {type(exc).__name__}")
 
 
 def setup_checklist(ctx: Context) -> list[dict]:

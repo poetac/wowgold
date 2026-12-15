@@ -1353,3 +1353,9 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   addon change.
 - **Alternatives**: a data-health dashboard tab (one more page to open, the Status tab already exists); alerting a
   stale save on Discord (a day without play is not a fault, so it stays a line, not an alert).
+
+## 2026-12-15: the forecast shows today's price wherever it has not proven an edge (owner: "top notch" analytics)
+- **His tap**: "Merge, strict fallback" (decision card, Dec 15). `forecast.scorecard_fallback` stays on (code
+  default): a kind of good and horizon whose last 28 days of scored forecasts are NO EDGE or HARMS against "no change"
+  (block-aware interval) shows today's price and band, and its "wait" / "hold for a rise" calls say "no edge". The raw
+  forecast is still logged and scored, so a cell earns its way back. research/studies/2026-12-15-forecast-scorecard.md.

@@ -98,6 +98,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: the forecast's accuracy scorecard, and a fallback where it has no edge (owner: "top notch" analytics)
+- `forecast_scorecard` (research/studies/2026-12-15-forecast-scorecard.md): every run scores the last 28 days of
+  forecasts by kind of good and horizon against "no change" and a weekday baseline, with block-aware intervals:
+  ADDS, NO EDGE or HARMS. Pooled, live v2 is 0.85 / 0.89 of no change's score at +1 / +3 days. Cloth is HARMS (1.65x
+  at +1 day): calm goods give the forecast nothing to win, and Runecloth's raid tag drew a rise and then a "dip" that
+  never came. Small predicted dips (3-10%) don't come; big ones mostly do.
+- Where a cell is NO EDGE or HARMS, the forecast he sees shows today's price and band, and "wait" / "hold for a
+  rise" say "no edge" (raw forecasts are still logged and scored, so a cell can earn its way back). On Dec 15 that is
+  74% of forecast points, mostly 3 days and beyond, where the live record is still short. `forecast.scorecard_fallback`:
+  on (default), `harms` (only where worse past doubt), `off`.
+
 ### Dec 15, evening: the War Chest paused for the Tailoring switch
 - Owner: "lets pause the wager pot and push for tailoring faster". `paused_until: tailoring230` (resume with `goal done
   tailoring230`); the plan keeps what the Tailoring and raid lists buy instead of selling it. The fastest path, from his
