@@ -58,6 +58,30 @@ def test_the_hours_he_plays_set_the_date_and_his_recent_pace_stands_beside_it():
     assert "h" not in site.addon_next10({"steps": [], "leveling": P.leveling_status(LEVELS, NOW, LEVELING)})["lv"]
 
 
+def test_his_played_history_replaces_the_guides_rate_until_his_samples_sync():
+    """Dec 14: RestedXP's /played per level put him at 22.5k XP an hour in the 40s (levels 42-46), not the guide's 40k:
+    the settings' `xp_hour` is his history, named as his own, and later than the guide's date. His samples still win."""
+    from wowgold.config import Settings
+
+    played = Settings.load().raw["capital"]["goals"]["leveling"]
+    assert played["xp_hour"] == {40: 22500, 50: 28700}
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5}
+    char = {"level": 47, "xp": 6020, "xpMax": 129_100}
+    guide = P.leveling_status(LEVELS, NOW, cfg, char=char)
+    own = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"], "xp_hour_from": played["xp_hour_from"]},
+                            char=char)
+    hrs = own["hours"]
+    assert hrs["rate"] == "played" and hrs["rate_from"] == "your logged-in hours at levels 42-46, AFK included"
+    assert hrs["left"] > 1.7 * guide["hours"]["left"]                              # about 1.8x the guide's hours
+    assert own["eta"] > guide["eta"]
+    assert "from your logged-in hours at levels 42-46, AFK included" in P.leveling_step(own)["detail"]
+    assert site.addon_next10({"steps": [], "leveling": own})["lv"]["m"] == 1        # the addon says "(yours)"
+    t0 = 1_797_000_000
+    samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 47, "xp": 6020 + i * 7_500, "max": 129_100} for i in range(9)]
+    mine = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"]}, char=char, progress=samples)
+    assert mine["hours"]["rate"] == "measured" and mine["hours"]["xp_hour"] == 30_000
+
+
 def test_leveling_status_without_enough_points_has_no_pace_and_at_60_is_done():
     lv = P.leveling_status([["2026-12-12", 44], ["2026-12-13", 44]], NOW, LEVELING)
     assert lv["pace_day"] is None and lv["eta"] is None and lv["on_track"] is None and lv["need_day"] is not None

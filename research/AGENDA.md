@@ -422,6 +422,14 @@ house's days and follows every reset for 24 hours, so each new archive gives the
   day Dec 6 gets no week either. The held-out base days with a week are Nov 29, Dec 3 and 4; the fourth and fifth
   are Dec 10 and 11 (sold Dec 17 and 18) if those sale days are full. The read at five moves to the first session
   after market day Dec 18 closes.
+  *Amendment Dec 14 evening (sale days only; made by the project's coordinator on the owner's behalf after he saw
+  the question and answered "keep pushing for more"; he can reverse it):* a sale day needs only its outcome window
+  (hours 20 to 23) collected in full, as it would be read on a full day; base days stay full days only. Market day
+  Dec 13 lost hours 0 to 5 and kept 20 to 23, so base day Dec 6 gets its week back: the held-out base days with a
+  week are Nov 29, Dec 3, 4 and 6, and the fifth is Dec 10 (sold Dec 17). `reagents_and_products.py`
+  (`load_outcome_days`, `test_realms(F, sale_days)`) applies it to the +7d purchase only; every other reading is
+  unchanged. Why it is safe: the prices X7 reads on its sale day are the same four hours either way; the missing
+  hours feed only the state and base windows, which a sale day does not use.
 - **H7 against his own house's history.** Does the gap to the other houses still rank the moves once the item's
   own 7-day median on its house is known? Needs 8 days of API history.
 - **H3, H4 with daily medians.** The 15-hour window is noisy for costs. With day-over-day medians per house the

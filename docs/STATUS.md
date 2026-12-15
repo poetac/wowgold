@@ -13,8 +13,9 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
   target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
   step and a gold scoreboard (gold now, gold made this week counted from the riding purchase, gold a day). Since
   Dec 14 the leveling step counts XP, not levels (levels in the 50s are up to 2.3x bigger): at the 30-40 hours a week
-  he plays now (owner, Dec 14, at 46) it says 60 about Dec 22-25, about 45 hours of play
-  (docs/notes/leveling-46-60-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
+  he plays now (owner, Dec 14, at 46) it said 60 about Dec 22-25 at a guide's rate; at his own rate per
+  logged-in hour (RestedXP /played, levels 42-46: 22.5k, AFK included; his full-effort dungeons ran about 2x that) it
+  says about Dec 30 at 35 logged-in hours a week; his XP a calendar day since Dec 9 also says Dec 30 (docs/notes/leveling-forecast-played-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
@@ -97,6 +98,24 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 15: when to buy the Tailoring 1-230 materials (research/tailoring-2026-12-14/BUYING.md)
+- **Asked** (coordinator, for the owner's "more work"): the cheapest way to time the Tailoring purchase.
+- **Found**: nothing on the list is trending and the forecast has not beaten "no change" on these cloths (7 days out:
+  Runecloth 15.5% error against 3.4%), so buy on the day, in the evening (2-4% cheaper), at the "good at" limits;
+  Mageweave (5s 77c) and Silken Thread (6s) were high on Dec 14. He holds 157 Mageweave and 43 Silk. In one sitting
+  the route needs about 44g cash at its peak (disenchanted belts are dust, not gold); split in two trips it needs
+  about 21g on the switch day (1-205) and about 24g before the first Mooncloth (Runecloth Belts).
+- **Changed**: a `tailoring-230` list in `config/shopping.yaml` (need-by Dec 19; the Runecloth trip Dec 22; spikes at
+  10%), so the Shopping page prices it daily, takes off what he holds and calls the spikes. No code change.
+- **Open**: move the list's dates to the real switch day; the 40g switch trigger stays (it covers trip 1).
+
+### Dec 14, night: buying a wager places it (Goblin Ledger 0.7.0)
+- The real-wager scoreboard (PR 109) found 13 of his 15 real trades bought without Place, and 5 that paid 3g 14s over
+  their cards' limits. A **Wager** button above Restock on the auction house panel names the next card with what is
+  left to buy and the stake; a click searches it in Auctionator capped at the card's limit, and the buy writes the
+  Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
+  a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
+
 ### Dec 14, evening: his trading record in real gold (owner: "play stock market trader")
 - **Built**: `ledger.trading_record` (plan `trading_record`): every buy a card named in the 72 hours before it, placed
   or not, one row per card: paid each against the card's "buy at X or less" (slippage over it), sold after the cut,
@@ -117,9 +136,8 @@ while he plays). The watch now stays alive around the clock: it rests while the 
 and the Mac's collect ticks and the schedule restart it if the chain breaks (docs/ALWAYS-ON.md, "the watch around
 the clock"; off switch `WATCH_RELAY=off`). Replayed on Nov 28 to Dec 13: 12 hours lost by scheduling with the watch
 as it was, 0 with this. For the daily study: X7 reads Dec 13 only as a sale day, from its last four hours (06:00 to
-09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Letting a day with a complete
-outcome window serve as a sale day would restore base day Dec 6's week; that is a change to a stated test, left for
-the owner. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
+09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Since the evening of Dec 14 a day
+with a complete outcome window serves as X7's sale day (AGENDA X7 amendment), which restores base day Dec 6's week. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
 
 ### Dec 14, daily study: no new full market day
 Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,

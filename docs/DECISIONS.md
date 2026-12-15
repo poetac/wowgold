@@ -1304,6 +1304,35 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   within the hour when it goes quiet, hands over to one successor every 5 h 30 min, and is restarted by the Mac's
   collect ticks and by scheduled runs when none is running or waiting. Bounded to one running and one waiting; off
   switch: repository variable `WATCH_RELAY=off`. Free on a public repository.
-- **Not changed**: X7's 20-hour gate. Dec 13's outcome window was collected, so the study could tolerate the gap for
-  X7's sale day, but the test was stated in advance; that change is the owner's call.
+- **X7's sale days** (later the same evening): a sale day needs only its outcome window (hours 20-23) in full; base
+  days stay full days. Decided by the project's coordinator on the owner's behalf after he saw the question and
+  replied "keep pushing for more"; reversible (AGENDA X7 amendment). Dec 13 kept its outcome window, so base day
+  Dec 6 gets its week back.
 
+
+## 2026-12-15: the Tailoring materials are bought on the day, in two trips (research/tailoring-2026-12-14/BUYING.md)
+- **Why**: the route's cloth has been flat for three weeks and thousands deep, and the forecast's dips on it have
+  been worse than "no change"; buying early only ties up gold he does not have. The disenchanted Runecloth Belts pay
+  back in dust, not gold, so one sitting needs about 44g cash; two trips need about 21g and 24g.
+- **Changed**: a second shopping list (`tailoring-230`) on the dashboard's Shopping page, with a 10% spike line.
+  The owner said yes (Dec 15).
+
+## 2026-12-14: buying a wager through the panel places it (coordinator, for the owner's "keep pushing for more")
+- **Why**: the real-wager scoreboard (PR 109) found 13 of 15 real trades bought without Place, so the War Chest never
+  counted them under `capital.link: placed_only`, and 5 trades paid 3g 14s over their cards' limits.
+- **Built**: `WagerBuy.lua` (0.7.0), the Restock button's twin: one button down today's War Chest cards, each searched
+  in Auctionator capped at the card's limit; a buy of a card searched from the panel writes the Place (with the card's
+  terms, `via: "buy"`, kept by the inbox and the wager log).
+- **Kept from placed_only**: only a buy through the panel's search places a card. Buying the same item any other way
+  (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
+  the search is his click and the buying is Auctionator's window.
+
+## 2026-12-14: the level meter uses his own /played rate, not the guide's (coordinator's pick; owner decides at merge)
+- **Why**: RestedXP's per-level /played shows 22.5k XP an hour at levels 42-46 (24.8 hours for 559,800 XP), not the
+  guide's 40k, per logged-in hour (AFK with the baby included, owner Dec 14; his full-effort dungeon runs made
+  about 2x that). His XP a calendar day since Dec 9 (137k) agrees: about Dec 30, where the meter said Dec 24.
+- **Built**: `goals.leveling.xp_hour: {40: 22500, 50: 28700}` (the 50s rate scaled by the guide's 51/40) and
+  `xp_hour_from`; the meter labels it his own (`rate: "played"`). The addon's own XP samples still win after two hours.
+- **Alternatives**: keep the guide's rate until the addon's samples sync (only hours away, but a 15-minute sampler
+  over one session swings with a dungeon or an AH stop); a flat 22.5k into the 50s (Jan 3 at 35 hours a week).
+  Notes: docs/notes/leveling-forecast-played-2026-12-14.md.

@@ -705,7 +705,9 @@ def render(r: dict) -> str:
     if hrs and lv.get("eta") and lv.get("basis") == "hours":
         late, mid, early = (date.fromisoformat(x) for x in hrs["dates"])
         lo, _m, hi = hrs["week"]
-        rate = "his own" if hrs["rate"] == "measured" else "a guide's, until his XP samples sync"
+        src = (hrs.get("rate_from") or "").replace("your ", "his ")
+        rate = ("his own" if hrs["rate"] == "measured" else f"his own, from {src or 'his /played history'}"
+                if hrs["rate"] == "played" else "a guide's, until his XP samples sync")
         a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
           f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
           f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
