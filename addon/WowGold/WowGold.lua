@@ -71,6 +71,11 @@ function WG:Log(e, fields)
 		local drop = #DB.log - LOG_CAP
 		for _ = 1, drop do table.remove(DB.log, 1) end
 	end
+	-- a buy of a wager card's item: the panel's wager search places it (WagerBuy.lua)
+	if e == "buy" and WG.WagerBuy then
+		local ok, err = pcall(WG.WagerBuy.OnBuy, row)
+		if not ok then WG:ReportError("wagerbuy", err) end
+	end
 end
 
 function WG:Print(msg)
@@ -641,8 +646,10 @@ local ACTIONS = { research = { accept = true, ignore = true }, wager = { place =
 local sessionUids = {}
 
 -- `terms` (a placed wager only): what its card showed at the click, { e = buy max, t = target, by = day, ph = chance,
--- q = size }. Cards are re-issued with new numbers every run, so the click keeps the ones he agreed to.
-function WG:Decide(kind, target, action, terms)
+-- q = size }. Cards are re-issued with new numbers every run, so the click keeps the ones he agreed to. `via` (a
+-- placed wager only): "buy" when buying it through the auction house panel's wager search placed it (WagerBuy.lua),
+-- "ask" when its row's Place followed a buy; nil for the Wagers page's Place.
+function WG:Decide(kind, target, action, terms, via)
 	if not DB then return nil end
 	if not (ACTIONS[kind] and ACTIONS[kind][action]) or type(target) ~= "string" or target == "" then return nil end
 	DB.decisionSeq = (DB.decisionSeq or 0) + 1
@@ -657,6 +664,7 @@ function WG:Decide(kind, target, action, terms)
 		end
 		if t.t then entry.terms = t end
 	end
+	if action == "place" and (via == "buy" or via == "ask") then entry.via = via end
 	table.insert(DB.decisions, entry)
 	sessionUids[entry.uid] = true
 	while #DB.decisions > DECISION_CAP do table.remove(DB.decisions, 1) end

@@ -19,6 +19,7 @@ Merchant.lua
 Flips.lua
 QuestLog.lua
 Consumables.lua
+WagerBuy.lua
 AHPanel.lua
 Minimap.lua
 Options.lua

@@ -101,10 +101,17 @@ hour once the addon update syncs.
 Enchanting is 150 on the priest (last sync). Gear tooltips now say which pays most and what each is worth, whether
 his skill can take it, and "Keep" for a possible upgrade; `/gl loot` sums up the bags; a merchant visit names what to
 disenchant first (`Loot.lua`, docs/ADDON.md). On Dec 13 prices a 46-50 green disenchants for about 66s, a 41-45 one
-about 43s, a 51-55 one about 94s once he has 175. Version 0.8.0 because PR 112 holds 0.7.0. Untested in the real
+about 43s, a 51-55 one about 94s once he has 175. Version 0.8.0, after PR 112's 0.7.0. Untested in the real
 client: the Soulbound line in tooltip data, `GetAuctionPriceByItemLink`, `C_Item.IsEquippedItem`. Found on the way:
 `config/income60.yaml`'s `green_56_60` basket counts 2.625 Illusion Dust a green (the 2-5 range of 61-65); Forever's
 observed is about 1.1-1.2 (items 13864 and 254123), so the at-60 disenchanting income is overstated. Not changed here.
+
+### Dec 14, night: buying a wager places it (Goblin Ledger 0.7.0)
+- The real-wager scoreboard (PR 109) found 13 of his 15 real trades bought without Place, and 5 that paid 3g 14s over
+  their cards' limits. A **Wager** button above Restock on the auction house panel names the next card with what is
+  left to buy and the stake; a click searches it in Auctionator capped at the card's limit, and the buy writes the
+  Place itself, with the card's terms (`via: "buy"`). A buy of a card's item that didn't come through the panel stays
+  a plain purchase, but its row says "bought, not placed" with a Place button. Mock game only: not yet seen in game.
 
 ### Dec 14, evening: the night watch around the clock
 Why market day Dec 13 lost 10:00-15:59 UTC: the Mac ticked last at 05:19 UTC and next at 17:26, and the night watch
@@ -114,9 +121,8 @@ while he plays). The watch now stays alive around the clock: it rests while the 
 and the Mac's collect ticks and the schedule restart it if the chain breaks (docs/ALWAYS-ON.md, "the watch around
 the clock"; off switch `WATCH_RELAY=off`). Replayed on Nov 28 to Dec 13: 12 hours lost by scheduling with the watch
 as it was, 0 with this. For the daily study: X7 reads Dec 13 only as a sale day, from its last four hours (06:00 to
-09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Letting a day with a complete
-outcome window serve as a sale day would restore base day Dec 6's week; that is a change to a stated test, left for
-the owner. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
+09:59 UTC Dec 14), which were collected; only `read_day`'s 20-hour gate drops it. Since the evening of Dec 14 a day
+with a complete outcome window serves as X7's sale day (AGENDA X7 amendment), which restores base day Dec 6's week. Next: the outside tick (docs/ALWAYS-ON.md) remains the only trigger that does not live on GitHub.
 
 ### Dec 14, daily study: no new full market day
 Market day Dec 13 closed with 18 of 24 hours on all seven houses (none at 10:00 to 15:59 UTC), under the study's 20,

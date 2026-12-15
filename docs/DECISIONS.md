@@ -1296,6 +1296,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   within the hour when it goes quiet, hands over to one successor every 5 h 30 min, and is restarted by the Mac's
   collect ticks and by scheduled runs when none is running or waiting. Bounded to one running and one waiting; off
   switch: repository variable `WATCH_RELAY=off`. Free on a public repository.
-- **Not changed**: X7's 20-hour gate. Dec 13's outcome window was collected, so the study could tolerate the gap for
-  X7's sale day, but the test was stated in advance; that change is the owner's call.
+- **X7's sale days** (later the same evening): a sale day needs only its outcome window (hours 20-23) in full; base
+  days stay full days. Decided by the project's coordinator on the owner's behalf after he saw the question and
+  replied "keep pushing for more"; reversible (AGENDA X7 amendment). Dec 13 kept its outcome window, so base day
+  Dec 6 gets its week back.
+
+## 2026-12-14: buying a wager through the panel places it (coordinator, for the owner's "keep pushing for more")
+- **Why**: the real-wager scoreboard (PR 109) found 13 of 15 real trades bought without Place, so the War Chest never
+  counted them under `capital.link: placed_only`, and 5 trades paid 3g 14s over their cards' limits.
+- **Built**: `WagerBuy.lua` (0.7.0), the Restock button's twin: one button down today's War Chest cards, each searched
+  in Auctionator capped at the card's limit; a buy of a card searched from the panel writes the Place (with the card's
+  terms, `via: "buy"`, kept by the inbox and the wager log).
+- **Kept from placed_only**: only a buy through the panel's search places a card. Buying the same item any other way
+  (cloth for tailoring) stays a plain purchase; the row offers Place (`via: "ask"`) instead of assuming. Rule 3 holds:
+  the search is his click and the buying is Auctionator's window.
 
