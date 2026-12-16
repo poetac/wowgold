@@ -85,6 +85,9 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 16: a read of today's plan on real data
+- The plan's farm step told the main (Skinning 279) "Your Skinning is capped at 75: ... Glas is 75/75": the cap
+  note took any character's training prompt. It now names only the farming character's own cap (`plan.next10`).
 ### Dec 16: raid readiness on the coach page; owner items the sync now answers
 - Coach page, "Raid readiness" (`raid_ready.py`, `config/raid_ready.yaml`; ROADMAP Now 1): each raid's gate against
   his sync. Hyjal level 60 only; the Barrow Deeps' locked wing and The Watchers' raid weeks to Honored (not met yet:

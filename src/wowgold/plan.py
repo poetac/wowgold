@@ -1315,8 +1315,11 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     loop = next((lp for lp in loops if lp.get("safe")), loops[0] if loops else None)
     if loop:
         detail = loop["detail"]
+        # the character who farms this loop (farm.reach); another character's cap is not his (Dec 16: the main at
+        # Skinning 279 was told "Your Skinning is capped at 75" from the level-16 alt's 75/75)
+        who = ((farm.get("reach") or {}).get(loop.get("profession")) or {}).get("char")
         capped = next((t for t in farm.get("training") or [] if t.get("profession") == loop.get("profession")
-                       and t.get("rank", 0) >= t.get("cap", 999)), None)
+                       and t.get("rank", 0) >= t.get("cap", 999) and (who is None or t.get("char") == who)), None)
         if capped:
             detail += f" Your {capped['profession']} is capped at {capped['cap']}: {capped['text']}"
         cands.append({"kind": "farm", "title": loop["title"], "detail": detail, "minutes": int(loop.get("minutes") or 8),
