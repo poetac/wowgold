@@ -1,0 +1,63 @@
+# Raid readiness for the first raid week (Tue Jan 12, 2027): what each of Forever's three raids asks of him besides
+# level 60, read against his synced character (raid_ready.py, the coach page's "Raid readiness").
+#
+# Sources (Dec 16, 2026):
+# - Blizzard, Dec 3 (config/calendar.yaml, raids-open): all three open Dec 9, level 60; Onyxia needs the Drakefire
+#   Amulet; the last three Barrow Deeps bosses need the Brooch of the Wardens.
+# - Onyxia attunement, Horde, Forever: warcrafttavern.com/forever/guides/onyxias-lair-attunement-horde/ (14 quests,
+#   ids from its links, "the minimum level to pick up any of the quests as Horde is level 55"; Classic's chain).
+# - The Watchers: method.gg/wow-forever/the-watchers-reputation-guide-and-all-reputation-rewards-in-wow-forever
+#   (770 a boss for the first five, trash stops at Friendly, Unsullied Owl Statuette 1,500);
+#   research/coach-2026-12-14/reputation-plan.md (Honored for the locked wing, from guides; Blizzard said only
+#   "enough reputation"; Initiate's Signet of Resolve at Friendly, 5g, +22 healing).
+# A quest counts as done when his quest log (Goblin Ledger's turn-ins) holds its id. A line that reads differently in
+# game is fixed here.
+
+raid_start: 2027-01-12
+
+raids:
+  - id: hyjal
+    name: Hyjal Summit
+    size: 20
+    gate: level 60 only
+    note: 5 healers a night; Guardians of Hyjal (650 rep from five summit quests) gates the Tier 1 crafted patterns.
+  - id: barrow
+    name: The Barrow Deeps
+    size: 10
+    gate: level 60; the last three bosses need the Brooch of the Wardens and The Watchers at Honored
+    faction: The Watchers
+    need: 6                    # Honored
+    boss_rep: 770              # each of the first five bosses, once a lockout
+    bosses: 5
+    trash_cap: 5               # trash rep stops at Friendly
+    note: Initiate's Signet of Resolve at Friendly (5g, +22 healing) is the first healer reward.
+  - id: onyxia
+    name: Onyxia's Lair
+    size: 40
+    gate: the Drakefire Amulet (a 14-quest chain from level 55 through Lower and Upper Blackrock Spire and four drakes)
+    chain_from: 55
+    note: Fire resistance advised (Greater Fire Protection Potion is on the shopping list); the amulet adds 15 fire.
+
+# The Horde chain, in order. `run`: the step needs a dungeon group; `group`: an outdoor elite that needs a few players.
+chain:
+  - {q: 4903, name: "Warlord's Command", where: "Warlord Goretooth, Kargath (Badlands)", run: LBRS,
+     do: "kill Omokk, Wyrmthalak and Voone in Lower Blackrock Spire; loot the Important Blackrock Documents"}
+  - {q: 4941, name: "Eitrigg's Wisdom", where: "Eitrigg, then Thrall (Orgrimmar)", do: "talk"}
+  - {q: 4974, name: "For The Horde!", where: "Thrall (Orgrimmar)", run: UBRS, do: "Warchief Rend Blackhand's head"}
+  - {q: 6566, name: "What the Wind Carries", where: "Thrall (Orgrimmar)", do: "talk"}
+  - {q: 6567, name: "The Champion of the Horde", where: "Rexxar, Desolace main road", do: "find Rexxar"}
+  - {q: 6568, name: "The Testament of Rexxar", where: "Myranda the Hag, Sorrow Hill (Western Plaguelands)", do: "talk"}
+  - {q: 6569, name: "Oculus Illusions", where: "Myranda the Hag", run: UBRS,
+     do: "20 Black Dragonspawn Eyes (2 from each elite dragonkin in Upper Blackrock Spire)"}
+  - {q: 6570, name: "Emberstrife", where: "Emberstrife's Den, Wyrmbog (Dustwallow Marsh)", group: true,
+     do: "the Amulet of Draconic Subversion disguise, then take the Tests of Skulls"}
+  - {q: 6584, name: "The Test of Skulls, Chronalis", where: "Caverns of Time entrance (Tanaris)", group: true,
+     do: "Chronalis's skull"}
+  - {q: 6582, name: "The Test of Skulls, Scryer", where: "Mazthoril (Winterspring)", group: true, do: "Scryer's skull"}
+  - {q: 6583, name: "The Test of Skulls, Somnus", where: "east of the Sunken Temple (Swamp of Sorrows)", group: true,
+     do: "Somnus's skull"}
+  - {q: 6585, name: "The Test of Skulls, Axtroz", where: "near Grim Batol (Wetlands)", group: true,
+     do: "Axtroz's skull"}
+  - {q: 6601, name: "Ascension", where: "Rexxar (Desolace)", do: "hand in the Dull Drakefire Amulet"}
+  - {q: 6602, name: "Blood of the Black Dragon Champion", where: "Rexxar (Desolace)", run: UBRS,
+     do: "General Drakkisath's blood"}

@@ -21,7 +21,7 @@ gone (the Auctionator import, the first real run checks, craft plans from synced
    brief and the addon (level against 60, levels a day over 10 days, the date at that pace, what Jan 12 needs).
    Left: XP an hour and gold an hour from the addon's log (needs the addon update), and a raid-readiness list (the
    Drakefire Amulet chain's steps done while leveling, The Watchers' standing for the Barrow Deeps, Holy gear for the
-   first raid week). On the dashboard and in one Nixxle line a day, nothing more while he levels.
+   first raid week). Raid readiness built Dec 16 (coach page: each raid's gate, The Watchers, the Drakefire chain). On the dashboard and in one Nixxle line a day, nothing more while he levels.
 2. **Gold making overall** (was "Riding at 40: the shortest honest way to 90g", done Dec 12). The weekly gold
    scoreboard (gold now, gold made this week from the riding purchase, gold a day) leads beside the leveling step
    since Dec 13. Left: herbs gathered while questing sold on one town trip, each line against his questing gold an

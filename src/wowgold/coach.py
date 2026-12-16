@@ -18,6 +18,8 @@ Sections:
   2b. Healing gear (gear.py, config/gear.yaml, the gear research of Dec 14): the auction house pieces he can wear at
      his synced level priced today against their 7-day median, what opens in the next five levels, and the healing
      enchants' reagents priced today against his Enchanting rank.
+  2c. Raid readiness (raid_ready.py, config/raid_ready.yaml): each raid's gate against his sync: level 60, The
+     Watchers' standing and the raid weeks to Honored, the Drakefire Amulet chain's next step from his turn-ins.
   3. Profession signals: the Mooncloth cooldown's value and its 14-day trend; enchanting endgame against leveling
      materials over 14 days.
   4. Prediction cards: every frozen card, its decision line, score date and status (verdict once scored).
@@ -61,7 +63,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import call_record, character, datahealth, favor, gear, hold_sell, income60, rates, shopping
+from . import call_record, character, datahealth, favor, gear, hold_sell, income60, raid_ready, rates, shopping
 from . import xp as xp_mod
 from .calendar import Calendar
 from .config import Paths, Settings
@@ -506,6 +508,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         r["cases"].append({"name": "his questing gold an hour (measured), then " + at60_name,
                            "per_day": q_rate[1] * sum(hw) / 2 / 7, "then": (mfc["level60"]["mid"], at60_per),
                            "measured": True})
+    # 2c. raid readiness (raid_ready.py): each raid's gate against his sync, the Drakefire chain from his turn-ins
+    r["raid_ready"] = raid_ready_section(store, Path(config_dir), inv, name, char, r["level"],
+                                         (mfc.get("level60") or {}).get("mid") or at60_day)
     start = r["gold_day"] or as_of
     for cs in r["cases"]:
         th = cs.get("then")
@@ -576,6 +581,26 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     r["callouts"] = callouts(r)
     return r
+
+
+def raid_ready_section(store: Store, config_dir: Path, inv: dict, name: str | None, char: dict | None,
+                       level: int | None, level60: date | None) -> dict | None:
+    """raid_ready.assess for the main: his synced reputations and level, and the quest ids in his turn-in log."""
+    path = config_dir / "raid_ready.yaml"
+    if not path.is_file():
+        return None
+    plan, chain, problems = raid_ready.load(path)
+    from . import ledger as ledger_mod
+    try:
+        done = raid_ready.done_quests(ledger_mod.load_income(store, "quests"), name)
+    except Exception:  # noqa: BLE001  a damaged log only loses the chain's progress, never the page
+        done = set()
+    ch = char or {}
+    lvl = ch.get("level") if isinstance(ch.get("level"), int) else level
+    out = raid_ready.assess(plan, chain, lvl, ch.get("reps") if isinstance(ch.get("reps"), dict) else None, done,
+                            level60, synced=bool(ch.get("reps")))
+    out["problems"] = problems
+    return out
 
 
 def gear_section(px: Prices, h: int, day: str | None, config_dir: Path, main: dict | None,
@@ -869,6 +894,14 @@ def render(r: dict) -> str:
             a(ln)
         for pb in gr.get("problems") or []:
             a(f"- config/gear.yaml: {pb}")
+        a("")
+    rr = r.get("raid_ready")
+    if rr:
+        a("## Raid readiness")
+        for ln in raid_ready.lines(rr):
+            a(ln)
+        for pb in rr.get("problems") or []:
+            a(f"- config/raid_ready.yaml: {pb}")
         a("")
     a("## Profession signals")
     if r["moon"] is not None:

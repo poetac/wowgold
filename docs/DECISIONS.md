@@ -1443,3 +1443,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   promotions into the `winter_veil` group, so the Winter Veil prior and decay read them instead of the default drift.
 - **Alternatives**: waiting for Blizzard's hotfix post with the numbers (the marker's date matters more than its
   size, since a `market_rule` carries no prior); leaving the holiday goods untagged until after Winter Veil.
+
+## 2026-12-16: raid readiness on the coach page
+- **Built** (ROADMAP Now 1, left since Dec 13): a "Raid readiness" section of the coach page from his sync and
+  `config/raid_ready.yaml`: the level gate, The Watchers' standing and the raid weeks from the trash's Friendly to
+  Honored (770 a boss, first five bosses), and the Drakefire Amulet chain's next step from the quest ids in his
+  turn-in log. A section of an existing page that only reads (the Dec 14 gear precedent); no addon change.
+- **Alternatives**: asking the addon for `IsQuestFlaggedCompleted` on the chain's ids (an addon change, held by the
+  Dec 15 rule; the turn-in log suffices because the chain starts at 55, after the log began); a Discord line (the
+  pause on new Discord features to about Jan 11).

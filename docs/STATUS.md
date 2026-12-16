@@ -38,15 +38,7 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **Re-install the Mac sync once** (`git pull`, then `bash mac/install.sh`): since Dec 15 it uploads Accountant
-      Classic's file, which measures his questing gold an hour from every session (coach page, "Gold and XP an hour").
-- [ ] **Update the addon in game**: on the PC, in the wowgold folder, `powershell -ExecutionPolicy Bypass -File
-      windows\install-sync.ps1` (it now pulls the new version itself), then `/reload`. 0.4.0 adds the character
-      sheet (gear, talents, Merchant's Favor) and reputations; the coach's Character section says when the synced
-      copy is older. An older installed copy lacks the income and XP log (#16) and the soulbound counts (#27), which
-      measure his leveling pace and gold an hour, the in-game leveling meter and gold scoreboard (Dec 13), and the
-      market pricing after login (Dec 7).
-- [ ] **Try Goblin Ledger 0.9.0 in game** (merged before the test on the owner's word, Dec 15): the disenchant /
+- [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
       auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
       (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
@@ -66,10 +58,6 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
       cheap" (Dec 5): two nights as Holy, core and extras, Greater Fire Protection Potion for Onyxia. A changed
       quantity goes there (or tell a session).
-- [ ] **His reputations and Favor** (or the addon update, which syncs them): Undercity, Durotar Supply and Logistics,
-      The Watchers, Guardians of Hyjal, Barkskin Burrow (standing and number, every header open), Merchant's Favor,
-      which of Shipping Label / You're Hired! / Special Deliveries are done, Diplomat and Performance Bonus ranks
-      (`research/coach-2026-12-14/reputation-plan.md`, "What to read off").
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
 - [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
@@ -97,6 +85,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 16: raid readiness on the coach page; owner items the sync now answers
+- Coach page, "Raid readiness" (`raid_ready.py`, `config/raid_ready.yaml`; ROADMAP Now 1): each raid's gate against
+  his sync. Hyjal level 60 only; the Barrow Deeps' locked wing and The Watchers' raid weeks to Honored (not met yet:
+  about 2 weeks of the first five bosses after the trash's Friendly, so not before about Jan 26); the Drakefire
+  Amulet chain's next step from his quest turn-ins (none before 55; LBRS, UBRS and four drakes).
+- Goblin Ledger 0.9.0, Accountant Classic and his reputations and Merchant's Favor (90) synced on Dec 16, so the
+  "update the addon", "re-install the Mac sync" and "read off his reputations" items are done and removed.
 ### Dec 16: research update of Dec 16 applied (issue 138)
 - The Dec 16 raid nerfs are on the calendar (`raid-nerfs-dec16`, hour estimated); nine goods tracked, two of them
   (Gingerbread Cookie, Preserved Holly) tagged as Winter Veil goods. DECISIONS.md, Dec 16.
