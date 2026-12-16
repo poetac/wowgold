@@ -92,6 +92,9 @@ hour once the addon update syncs.
   Amulet chain's next step from his quest turn-ins (none before 55; LBRS, UBRS and four drakes).
 - Goblin Ledger 0.9.0, Accountant Classic and his reputations and Merchant's Favor (90) synced on Dec 16, so the
   "update the addon", "re-install the Mac sync" and "read off his reputations" items are done and removed.
+- Goblin Ledger 0.9.1: his synced error list held twelve `CHAT_MSG_SYSTEM` errors of Dec 10 ("a secret string
+  value"): the client can hand an addon a string it may not read. Such strings are now skipped (the sale still logs
+  from its mail). No new button; nothing to try in game beyond installing it with the next sync update.
 ### Dec 16: research update of Dec 16 applied (issue 138)
 - The Dec 16 raid nerfs are on the calendar (`raid-nerfs-dec16`, hour estimated); nine goods tracked, two of them
   (Gingerbread Cookie, Preserved Holly) tagged as Winter Veil goods. DECISIONS.md, Dec 16.

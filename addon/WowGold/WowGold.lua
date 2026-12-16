@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.9.0"
+WG.version = "0.9.1"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
@@ -1064,8 +1064,15 @@ function handlers.COMMODITY_PURCHASE_SUCCEEDED()
 end
 function handlers.COMMODITY_PURCHASE_FAILED() pendingCommodity = nil end
 
+-- The client can hand an addon a "secret" string (Dec 10, 2026: twelve "attempt to index local 'msg' (a secret string
+-- value ...)" errors in his uiErrors in one evening): it can't be read, so it is skipped. The sale's mail still logs it.
+local function secret(v)
+	return issecretvalue ~= nil and issecretvalue(v) and true or false
+end
+WG.IsSecret = secret
+
 function handlers.CHAT_MSG_SYSTEM(msg)
-	if type(msg) ~= "string" or not ERR_AUCTION_SOLD_S then return end
+	if type(msg) ~= "string" or secret(msg) or not ERR_AUCTION_SOLD_S then return end
 	local pat = mailPattern(ERR_AUCTION_SOLD_S)
 	local name = pat and msg:match(pat)
 	if name then WG:Log("sold_notice", { name = name, item = WG.nameToID[name] }) end
@@ -1484,6 +1491,7 @@ end
 function handlers.UPDATE_FACTION() WG:ScanReputation() end
 
 function handlers.UI_ERROR_MESSAGE(_, msg)
+	if WG.IsSecret(msg) then return end
 	if ERR_FISH_ESCAPED and msg == ERR_FISH_ESCAPED then
 		local zone, sub = fishingPlace()
 		WG:Log("fish_away", { zone = zone, sub = sub })
