@@ -1,0 +1,32 @@
+# External finding of the Dec 16, 2026 patch watch (docs/notes/patch-2026-12-16.md). Read by
+# `wowgold research run --trigger session --external research/news/2026-12-16-patchwatch-external.yaml --no-news`.
+# Not applied: the owner decides.
+
+- title: 'Calendar: Blizzard cuts the health and damage of almost every raid encounter from Dec 16, and is discussing consumable supply'
+  summary: 'Blizzard''s post "WoW: Forever Additional Raid Adjustments - December 16" (Kaivax, Dec 16 02:13 UTC) says
+    Hyjal Summit and Barrow Deeps were "prohibitively expensive when it comes to consumable usage" and cuts the health
+    and damage of almost every encounter in both from the next day (Umbrinoth excluded). It is the third raid nerf in a
+    week (Dec 10; Dec 15: trash health -15%, a dozen boss abilities -9 to -33%). It adds that the team is
+    "discussing making potential targeted adjustments to the availability of consumables and materials", to be
+    talked about on the January podcast. Market reading: less consumable use per raid night, and a risk of more
+    supply, both pushing raid consumables (mana potions, elixirs, flasks, runes) down. Accepting adds the event, so the
+    forecasts and the raid shopping list (which waits for the cheapest day before Jan 11) read those goods against it.
+    Hour estimated (the post says "tomorrow"; no hotfix post with the numbers yet). Nothing else changes.'
+  evidence:
+    post: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+    dec15_hotfixes: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
+    quote: 'the launch difficulty of the raids missed the mark'
+    grade: A
+  confidence: 0.85
+  impact: medium
+  patch:
+    - op: calendar_add
+      event:
+        id: raid-nerfs-dec16
+        name: 'Hotfix: health and damage of almost every Barrow Deeps and Hyjal Summit encounter cut (Umbrinoth excluded); consumable supply under discussion'
+        short: the Dec 16 raid nerfs
+        type: market_rule
+        start: '2026-12-16T18:00:00Z'
+        confidence: confirmed
+        notes: 'Blue post 02:13 UTC Dec 16 ("tomorrow"); hour estimated, no numbers yet. Follows Dec 10 (melee -25%) and Dec 15 (trash health -15%, boss abilities -9 to -33%). Blizzard is discussing targeted changes to consumable and material availability (January podcast). Expect lower demand for raid consumables.'
+        source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302

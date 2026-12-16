@@ -30,7 +30,16 @@ TRACKER = """<rss><channel>
 
 
 def _cfg():
-    return pw.load(REPO_ROOT / "config" / "patch_watch.yaml")
+    """The real fact list, wound back to the morning of Dec 15 (the tuning announced, not live) so the tests keep
+    their scenario when a patch watch session moves checked_through and confirms facts."""
+    cfg = pw.load(REPO_ROOT / "config" / "patch_watch.yaml")
+    cfg["checked_through"] = "2026-12-15T01:09:30Z"
+    cfg["handled"] = []
+    for f in cfg["facts"]:
+        if f["id"] in ("penance-healing", "soul-warding", "power-infusion"):
+            f["status"] = "announced"
+            f["checked"] = "2026-12-15"
+    return cfg
 
 
 def _store(tmp_path: Path) -> Store:

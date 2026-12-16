@@ -1,0 +1,349 @@
+created: '2026-12-16T13:44:55.392940+00:00'
+trigger: session
+data_as_of: '2026-12-16T13:32:00+00:00'
+findings:
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (4): Gingerbread Cookie, Redridge Goulash, Rumsey Rum Dark and
+      1 more'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Gingerbread Cookie:
+          gold_day: 209.6
+          sold_day: 5254.1
+          item: 17197
+        Redridge Goulash:
+          gold_day: 28.6
+          sold_day: 201.4
+          item: 1082
+        Rumsey Rum Dark:
+          gold_day: 22.4
+          sold_day: 580.8
+          item: 21114
+        Spider Sausage:
+          gold_day: 20.2
+          sold_day: 672.2
+          item: 17222
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Gingerbread Cookie | food | promoted automatically: about 210g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Redridge Goulash | food | promoted automatically: about 29g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Rumsey Rum Dark | food | promoted automatically: about 22g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Spider Sausage | food | promoted automatically: about 20g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261216-1344-01
+  - type: new_mover
+    title: 'Traded every day and not on the list: other goods (1): Preserved Holly'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Preserved Holly:
+          gold_day: 125.8
+          sold_day: 1146.6
+          item: 21213
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Preserved Holly | | promoted automatically: about 126g a day traded'
+    confidence: 0.55
+    impact: low
+    status: pending
+    id: R20261216-1344-02
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (4): Gustberry Juice, Imp in a Jar, Giant Scrambled Eggs and
+      1 more'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Gustberry Juice:
+          gold_day: 60.1
+          item: 252027
+        Imp in a Jar:
+          gold_day: 14.3
+          item: 18688
+        Giant Scrambled Eggs:
+          gold_day: 6.9
+          item: 250078
+        Clever Poultice:
+          gold_day: 6.4
+          item: 255717
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Gustberry Juice | food | Forever-only (not in Classic); found by the Forever watch at about 60g a day
+      - op: universe_add
+        group: forever_new
+        line: Imp in a Jar | | Forever-only (not in Classic); found by the Forever watch at about 14g a day
+      - op: universe_add
+        group: forever_new
+        line: Giant Scrambled Eggs | food | Forever-only (not in Classic); found by the Forever watch at about 7g a day
+      - op: universe_add
+        group: forever_new
+        line: Clever Poultice | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 6g a 
+          day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261216-1344-03
+  - type: forever_only
+    title: 1 Forever-only items trade daily and have no name yet
+    summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
+      leaves out). The addon asks the game client for every unnamed item on the market (WowGoldData.want) at login: a /reload
+      in game and the next sync names them. Accepting does nothing."
+    evidence:
+      items:
+        '273948': 849.8
+    patch:
+      - op: note
+        text: name the unnamed Forever goods (addon sync)
+    confidence: 0.35
+    impact: low
+    status: pending
+    id: R20261216-1344-04
+  - type: first_listing
+    title: 'First listings of goods on the list: Red Winter Clothes'
+    summary: 'Goods on the curated list that had never been listed on any house we collect until this week: a new source opened
+      (a raid, a recipe, a hotfix). Their forecast has no history yet; the event priors carry it. Accepting does nothing.'
+    evidence:
+      items:
+        - item: 34085
+          name: Red Winter Clothes
+          price_g: 5.7
+    patch:
+      - op: note
+        text: 'first listings: Red Winter Clothes'
+    confidence: 0.6
+    impact: medium
+    status: pending
+    id: R20261216-1344-05
+  - type: first_listing
+    title: 'Forever-only goods listed for the first time (2): Imp in a Jar, Hyjal Berries'
+    summary: Items Classic never had, on the market for the first time. Most are thin; the ones that keep trading come 
+      back as forever_only findings with a patch. Accepting does nothing.
+    evidence:
+      items:
+        - item: 18688
+          name: Imp in a Jar
+          price_g: 100.01
+        - item: 249796
+          name: Hyjal Berries
+          price_g: 0.05
+    patch:
+      - op: note
+        text: 'new Forever goods: Imp in a Jar, Hyjal Berries'
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261216-1344-06
+  - type: classic_name_shift
+    title: "6 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
+      Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
+    summary: Forever renamed these Classic items, and some names now belong to a new item. The curated line follows the 
+      name, so its tags and note may describe the Classic item. A session checks each line (and adds the Classic item 
+      under its Forever name when it still matters). Accepting does nothing.
+    evidence:
+      lines:
+        - line: Elixir of Fortitude
+          classic_item: 3825
+          forever_name_of_that_item: Elixir of Lesser Fortitude
+          forever_items_with_this_name:
+            - 250334
+          note: ''
+        - line: Major Troll's Blood Elixir
+          classic_item: 3826
+          forever_name_of_that_item: Troll's Blood Elixir
+          forever_items_with_this_name:
+            - 20004
+          note: possible Forever name
+        - line: Elixir of Greater Defense
+          classic_item: 8951
+          forever_name_of_that_item: Elixir of Defense
+          forever_items_with_this_name:
+            - 13445
+          note: "Forever's name for item 13445 (Classic's Elixir of Superior Defense); Alchemy: 2 Stonescale Oil, 1 Sungrass,
+            1 Crystal V"
+        - line: Discolored Healing Potion
+          classic_item: 4596
+          forever_name_of_that_item: Minor Discolored Healing Potion
+          forever_items_with_this_name:
+            - 247240
+          note: Forever new
+        - line: Elixir of Defense
+          classic_item: 3389
+          forever_name_of_that_item: Elixir of Lesser Defense
+          forever_items_with_this_name:
+            - 8951
+          note: 'promoted automatically: about 33g a day traded'
+        - line: Plated Armorfish
+          classic_item: 13890
+          forever_name_of_that_item: Raw Plated Armorfish
+          forever_items_with_this_name:
+            - 286152
+          note: Forever-only (not in Classic); found by the Forever watch at about 13g a day
+    patch:
+      - op: note
+        text: check curated lines whose Classic item was renamed
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261216-1344-07
+  - type: tag_drift
+    title: 'pre_raid_bis: prices ran -20% a week off the priors'
+    summary: 'Over 15 market days on the seven houses, 49 goods tagged pre_raid_bis moved -31.2% a week against the market
+      index, where the priors expected -11.5% (drift -4.0%, events -7.5%): -19.7% a week off (90% range over goods and days
+      -32.2% to -7.2%; the same sign on 7 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 49
+      rows: 1599
+      days: 15
+      measured_week: -0.3117
+      prior_week: -0.0398
+      event_week: -0.0753
+      residual_week: -0.1966
+      item_range:
+        - -0.2329
+        - -0.1638
+      two_way_range:
+        - -0.3223
+        - -0.0717
+      t_range:
+        - -0.318
+        - -0.0739
+      per_day:
+        '2026-11-29': -0.3118
+        '2026-11-30': 0.1347
+        '2026-12-01': -0.5543
+        '2026-12-02': -0.1472
+        '2026-12-03': -0.4496
+        '2026-12-04': -0.2249
+        '2026-12-05': -0.3564
+        '2026-12-06': -0.3627
+        '2026-12-07': 0.0701
+        '2026-12-10': 0.364
+        '2026-12-11': -0.0088
+        '2026-12-12': -0.6274
+        '2026-12-13': -0.2402
+        '2026-12-14': -0.026
+        '2026-12-15': -0.1981
+      per_house:
+        111: -0.1715
+        113: -0.1794
+        114: -0.1612
+        116: -0.8818
+        117: -1.3802
+        120: -1.2537
+        124: -0.3701
+      houses_same_sign: 7
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261216-1344-08
+  - type: tag_drift
+    title: 'collectible: prices ran -27% a week off the priors'
+    summary: 'Over 15 market days on the seven houses, 31 goods tagged collectible moved -31.2% a week against the market
+      index, where the priors expected -4.0% (drift -4.0%, events +0.0%): -27.2% a week off (90% range over goods and days
+      -51.0% to -1.7%; the same sign on 6 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 31
+      rows: 420
+      days: 15
+      measured_week: -0.3119
+      prior_week: -0.0395
+      event_week: 0.0
+      residual_week: -0.2724
+      item_range:
+        - -0.3733
+        - -0.1752
+      two_way_range:
+        - -0.5105
+        - -0.0173
+      t_range:
+        - -0.4738
+        - -0.0557
+      per_day:
+        '2026-11-29': -0.4522
+        '2026-11-30': -0.4535
+        '2026-12-01': -0.591
+        '2026-12-02': 0.0896
+        '2026-12-03': -1.1281
+        '2026-12-04': -0.0109
+        '2026-12-05': -0.3479
+        '2026-12-06': -0.356
+        '2026-12-07': -0.5527
+        '2026-12-10': 0.6936
+        '2026-12-11': -0.1103
+        '2026-12-12': 0.1124
+        '2026-12-13': -0.9515
+        '2026-12-14': 0.053
+        '2026-12-15': 0.0343
+      per_house:
+        111: -0.2709
+        113: -0.2061
+        114: -0.2886
+        116: 0.1359
+        117: -0.534
+        120: -0.5587
+        124: -0.6312
+      houses_same_sign: 6
+      event_driven: false
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261216-1344-09
+  - title: 'Calendar: Blizzard cuts the health and damage of almost every raid encounter from Dec 16, and is discussing consumable
+      supply'
+    summary: "Blizzard's post \"WoW: Forever Additional Raid Adjustments - December 16\" (Kaivax, Dec 16 02:13 UTC) says Hyjal
+      Summit and Barrow Deeps were \"prohibitively expensive when it comes to consumable usage\" and cuts the health and damage
+      of almost every encounter in both from the next day (Umbrinoth excluded). It is the third raid nerf in a week (Dec 10;
+      Dec 15: trash health -15%, a dozen boss abilities -9 to -33%). It adds that the team is \"discussing making potential
+      targeted adjustments to the availability of consumables and materials\", to be talked about on the January podcast.
+      Market reading: less consumable use per raid night, and a risk of more supply, both pushing raid consumables (mana potions,
+      elixirs, flasks, runes) down. Accepting adds the event, so the forecasts and the raid shopping list (which waits for
+      the cheapest day before Jan 11) read those goods against it. Hour estimated (the post says \"tomorrow\"; no hotfix post
+      with the numbers yet). Nothing else changes."
+    evidence:
+      post: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+      dec15_hotfixes: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
+      quote: the launch difficulty of the raids missed the mark
+      grade: A
+    confidence: 0.85
+    impact: medium
+    patch:
+      - op: calendar_add
+        event:
+          id: raid-nerfs-dec16
+          name: 'Hotfix: health and damage of almost every Barrow Deeps and Hyjal Summit encounter cut (Umbrinoth excluded);
+            consumable supply under discussion'
+          short: the Dec 16 raid nerfs
+          type: market_rule
+          start: '2026-12-16T18:00:00Z'
+          confidence: confirmed
+          notes: Blue post 02:13 UTC Dec 16 ("tomorrow"); hour estimated, no numbers yet. Follows Dec 10 (melee -25%) 
+            and Dec 15 (trash health -15%, boss abilities -9 to -33%). Blizzard is discussing targeted changes to 
+            consumable and material availability (January podcast). Expect lower demand for raid consumables.
+          source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+    type: external
+    status: pending
+    id: R20261216-1344-10

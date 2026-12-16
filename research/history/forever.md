@@ -50,6 +50,16 @@
   group listing (playstyle tags Learning, Relaxed, Competitive, Carry Offered). Sources disagree on the Barrow Deeps
   boss count (8, or 9 with Umbrinoth on Icy Veins) and on whether Kathris is her own Hyjal boss or Gharalis's second
   half. The owner's guide: "Raid readiness for a fresh 60 Holy priest" (project document, Dec 14).
+- **Dec 15 hotfixes and the Dec 16 raid announcement (checked Dec 16, 2026, patch watch;
+  https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26,
+  https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302).** The Dec 15
+  class tuning is live as previewed (Penance base healing +100%, Soul Warding 60%, Power Infusion on the priest and on
+  Power Word: Shield; Holy Shock, Riptide and other Paladin and Shaman healing buffs). Barrow Deeps and Hyjal Summit
+  trash health -15% and about a dozen boss abilities -9 to -33%; Shaper's Terrace bosses drop Tarnished Undermine
+  Reals; "The Wild King Must Die" gives a reward (Rix Xizzix, Booty Bay). Dec 16 (blue post): the raids were
+  "prohibitively expensive" in consumables; health and damage of almost every encounter cut from the next day,
+  Umbrinoth excluded, no numbers yet; Blizzard is "discussing" targeted changes to consumable and material
+  availability, for the January podcast. docs/notes/patch-2026-12-16.md.
 - **Dec 14 hotfixes (checked Dec 15, 2026, patch watch; https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25).**
   Hyjal Summit's Underdusk Frenzies hit "significantly" softer; most raid gear from the Barrow Deeps, Hyjal Summit and
   Onyxia's Lair "modestly improved"; Power Overwhelming no longer leaves raid instances; Winter's Chill scales with

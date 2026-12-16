@@ -97,6 +97,11 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 16: patch watch
+- The Dec 15 class tuning is live (hotfix post #26): Penance, Soul Warding and Power Infusion facts confirmed. Dec 16
+  blue post: a third raid nerf (almost every encounter, numbers pending) and consumable supply "under discussion".
+  Note: docs/notes/patch-2026-12-16.md. One finding for the owner: put the Dec 16 raid nerfs on the calendar
+  (research/updates/20261216-1344.yaml).
 ### Dec 15, evening: research updates decided, addon PRs cleared to merge
 - Owner: go with the session's suggestions on issues 56, 70, 127 and 130, and merge PRs 114 and 118 before the
   in-game test. Applied all but two findings (DECISIONS.md, Dec 15 evening); the camp-reagent notes now say 50s.

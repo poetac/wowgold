@@ -23,9 +23,10 @@ copies of Dec 7-13). The owner's own plan, written from these, is his Claude Doc
 - **Removed as talents:** Improved Prayer of Healing, Healing Focus, Lightwell, Divine Spirit, Unbreakable Will,
   Force of Will, Improved Fortitude (B). Divine Spirit and Lightwell are trainer spells.
 - **Talent spells have trainer ranks** (Penance 3-4, Prayer of Mending 2-3, Holy Nova, Mind Flay) (B: method.gg).
-- **Dec 15 tuning** (A, announced, not yet live: Kaivax, Dec 12, "WoW Forever Class Tuning Incoming - December 15",
-  https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984; opened Dec 14,
-  docs/notes/patch-2026-12-15.md; the patch watch waits for the hotfix post that says it is live): Penance base healing
+- **Dec 15 tuning** (A, live since the Dec 15 maintenance: announced by Kaivax, Dec 12,
+  https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984; confirmed live in the
+  hotfix post of Dec 15, https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26,
+  checked Dec 16 by the patch watch, docs/notes/patch-2026-12-16.md): Penance base healing
   +100%; Soul Warding cuts Power Word: Shield's cost 60% (was 15%); Power Infusion always buffs the priest too, and
   Shield benefits from it. Discipline points are worth more after it: recheck the raid build before a reset at 60.
 
