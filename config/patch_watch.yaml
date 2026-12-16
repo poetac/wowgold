@@ -29,10 +29,13 @@
 # checked_through: posts published before this time are already reflected in the facts and are not called out again
 # (the first run would otherwise flag the last month of the hotfix thread).
 
-checked_through: "2026-12-15T01:09:30Z"
+checked_through: "2026-12-16T02:13:28Z"
 # Posts a session has turned into plan updates (their links). Merging that pull request closes the open hit.
 handled:
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25
+  - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/25
+  - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
+  - https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302/1
 min_interval_minutes: 60
 
 sources:
@@ -47,28 +50,28 @@ facts:
   # ---------------------------------------------------------------- talents (a Holy priest healing raids at 60)
   - id: penance-healing
     plan: talents
-    fact: "Penance (Discipline, row 5 per fan databases) heals for double its base from the Dec 15 maintenance"
-    status: announced
-    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
+    fact: "Penance (Discipline, row 5 per fan databases) heals for double its base since the Dec 15 maintenance"
+    status: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
     terms: ["penance"]
     affects: [docs/notes/patch-2026-12-15.md, research/coach-2026-12-14/priest-talents.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: soul-warding
     plan: talents
-    fact: "Soul Warding cuts Power Word: Shield's mana cost by 60% (was 15%) from Dec 15"
-    status: announced
-    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
+    fact: "Soul Warding cuts Power Word: Shield's mana cost by 60% (was 15%) since Dec 15"
+    status: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
     terms: ["soul warding"]
     affects: [docs/notes/patch-2026-12-15.md, research/coach-2026-12-14/priest-talents.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: power-infusion
     plan: talents
-    fact: "Power Infusion always buffs the priest too, and Power Word: Shield benefits from it, from Dec 15"
-    status: announced
-    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-class-tuning-incoming-december-15/2447984
+    fact: "Power Infusion always buffs the priest too, and Power Word: Shield benefits from it, since Dec 15"
+    status: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
     terms: ["power infusion"]
     affects: [docs/notes/patch-2026-12-15.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: power-word-shield
     plan: leveling
     fact: "Power Word: Shield ranks 1-6 absorb 30% more, 7 +20%, 8 +15%, 9 +7%, 10 unchanged (Dec 11): less downtime while leveling"
@@ -76,15 +79,15 @@ facts:
     source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
     terms: ["power word. shield"]
     affects: [docs/notes/patch-2026-12-15.md, config/settings.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: priest-class
     plan: talents
-    fact: "No other priest change is live or announced past Dec 15 (Holy talents, Prayer of Healing, Greater Heal, Spirit of Redemption)"
+    fact: "No priest change is live or announced beyond the Dec 15 three (Penance, Soul Warding, Power Infusion): Holy talents, Prayer of Healing, Greater Heal, Spirit of Redemption unchanged"
     status: confirmed
-    source: https://us.forums.blizzard.com/en/wow/t/x/2403040
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
     terms: ["priest", "holy priest", "discipline", "spiritual guidance", "spirit of redemption", "prayer of (healing|mending)", "greater heal", "flash heal", "renew", "inner focus", "divine spirit", "lightwell"]
     affects: [docs/notes/patch-2026-12-15.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
 
   # ---------------------------------------------------------------- raid kit (config/shopping.yaml, two nights as Holy)
   - id: mana-potion-recipe
@@ -94,7 +97,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["major mana potion", "mana potions?", "dreamfoil", "icecap"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: mageblood-recipe
     plan: raid_kit
     fact: "Greater Mageblood Elixir takes 2 Blindweed and 1 Arthas' Tears (Dec 11); the kit buys 4"
@@ -102,7 +105,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["mageblood", "blindweed", "arthas' tears"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: elixir-duration
     plan: raid_kit
     fact: "30-minute stat elixirs last an hour since Dec 11 (Cleric's, Sages): one a night is enough for a short night"
@@ -110,7 +113,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["cleric's elixir", "elixir of the sages", "stat elixirs"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: flasks
     plan: raid_kit
     fact: "Flasks work only in the Hyjal raids and take a third fewer herbs (Dec 11); Distilled Wisdom is left out of the kit (about 28g)"
@@ -118,7 +121,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["flasks?", "distilled wisdom", "gromsblood", "stonescale oil"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: runes
     plan: raid_kit
     fact: "Dark Rune trades on the house (the Undermine crate gives it since Dec 11); Demonic Rune binds on pickup"
@@ -126,7 +129,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["dark rune", "demonic rune"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: mana-oil
     plan: raid_kit
     fact: "Lesser Mana Oil is an Enchanting 250 vendor formula; Brilliant Mana Oil needs 300"
@@ -134,7 +137,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 4 (warcraft.wiki.gg, Wowhead)"
     terms: ["mana oil", "wizard oil"]
     affects: [config/shopping.yaml, config/professions]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: fire-resistance
     plan: raid_kit
     fact: "Onyxia is the only raid that asks for fire resistance; the kit buys 3 Greater Fire Protection Potions for Jan 26"
@@ -142,7 +145,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 8 (guides; Blizzard advises fire with no number)"
     terms: ["fire resistance", "fire protection"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: healing-potions
     plan: raid_kit
     fact: "Healing potions are made by First Aid on Forever (Major at 275), and consumables restore 25% more since Dec 1"
@@ -150,17 +153,33 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 6 (Icy Veins, Sep 17); Dec 1 hotfix (forever.md)"
     terms: ["healing potions?", "first aid", "bandages?", "mender's potion"]
     affects: [config/shopping.yaml, config/professions]
-    checked: 2026-12-15
+    checked: 2026-12-16
 
   # ---------------------------------------------------------------- raids (from about Jan 12)
   - id: raid-tuning
     plan: raids
-    fact: "Barrow Deeps and Hyjal Summit enemy melee is 25% lower and several bosses have 10-20% less health (Dec 10-11); Hyjal's Underdusk Frenzies hit far softer and most raid gear is modestly better (Dec 14)"
+    fact: "Barrow Deeps and Hyjal Summit enemy melee is 25% lower and several bosses have 10-20% less health (Dec 10-11); Hyjal's Underdusk Frenzies hit far softer and most raid gear is modestly better (Dec 14); trash has 15% less health and a dozen boss abilities hit 9-33% softer (Dec 15)"
     status: confirmed
-    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
     terms: ["barrow deeps", "hyjal summit", "onyxia", "raid lockouts?"]
     affects: [config/shopping.yaml, research/history/forever.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
+  - id: raid-nerfs-dec16
+    plan: raids
+    fact: "Health and damage of almost every Barrow Deeps and Hyjal Summit encounter cut from Dec 16 (Pacific), Umbrinoth excluded; no numbers yet"
+    status: announced
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+    terms: ["umbrinoth", "barrow deeps", "hyjal summit"]
+    affects: [config/shopping.yaml, docs/notes/patch-2026-12-16.md]
+    checked: 2026-12-16
+  - id: consumables-supply
+    plan: raid_kit
+    fact: "Consumable and raid-material supply is as of Dec 11; Blizzard is 'discussing' targeted changes to it and will talk about consumables on the January podcast (Dec 16)"
+    status: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+    terms: ["consumables?", "consumes", "podcast"]
+    affects: [config/shopping.yaml, config/calendar.yaml, config/gathering.yaml]
+    checked: 2026-12-16
   - id: raid-access
     plan: raids
     fact: "Hyjal Summit and Barrow Deeps need only level 60; Onyxia needs the Drakefire Amulet; Barrow Deeps' last three bosses need the Brooch of the Wardens"
@@ -168,7 +187,7 @@ facts:
     source: "research/history/forever.md (Dec 14: Method, Warcraft Tavern)"
     terms: ["attunement", "drakefire amulet", "brooch of the wardens", "corrupted shards?"]
     affects: [research/history/forever.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: malleable-essence
     plan: professions
     fact: "Disenchanting crafted raid items no longer gives Malleable Essence of Nature (Dec 11); Torch of Light needs 2"
@@ -176,7 +195,7 @@ facts:
     source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
     terms: ["malleable essence", "essence of nature", "torch of light"]
     affects: [config/professions, research/coach-2026-12-14/facts.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
 
   # ---------------------------------------------------------------- professions (Enchanting now, Tailoring and Mooncloth next)
   - id: disenchanting
@@ -186,7 +205,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 4"
     terms: ["disenchant(ing|ed)?", "enchanting", "illusion dust", "eternal essence", "brilliant shard", "nexus crystal", "arcane salvager"]
     affects: [config/income60.yaml, config/professions]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: enchanting-favor-formulas
     plan: professions
     fact: "Necklace Healing Power and the other 210-220 formulas cost 120 Merchant's Favor at Friendly; 240 at Honored for 300"
@@ -194,7 +213,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 4 (timesaver.gg)"
     terms: ["merchant's favor", "formulas?", "necklace enchant"]
     affects: [config/professions, research/coach-2026-12-14/profession-plan.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: mooncloth
     plan: professions
     fact: "Mooncloth: Tailoring 230, a 95-hour cooldown, 2 Felcloth at a moonwell; worth about 64g a week to a tailor at 60"
@@ -202,7 +221,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 1 (guides; the 95 h is our client tables)"
     terms: ["mooncloth", "felcloth", "moonwells?"]
     affects: [config/income60.yaml, config/professions]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: tailoring-healer-gear
     plan: professions
     fact: "Truefaith Vestments (Tailoring 295, 8 Mooncloth) and Pauldrons of Conviction bind on pickup and need no Tailoring to wear"
@@ -210,7 +229,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md sections 2-3"
     terms: ["tailoring", "truefaith", "conviction", "tailor(s|ed)?", "bolts? of", "runecloth"]
     affects: [config/professions, research/coach-2026-12-14/profession-plan.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: herbs
     plan: professions
     fact: "Raiding herbs sell lower since the Dec 11 recipe cut (-22% in a day); Herbalism dropped Dec 14: herbs are the kit's cost"
@@ -218,7 +237,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["herbs?", "herbalism", "black lotus", "sungrass", "golden sansam", "mountain silversage", "plaguebloom", "ghost mushroom"]
     affects: [config/gathering.yaml, config/income60.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: skinning-fishing-crate
     plan: professions
     fact: "The Undermine crate no longer gives Raw Winter Squid, Stonescale Eel, Devilsaur Leather or Huge Emerald (Dec 11): his skins and fish lose a rival supply"
@@ -226,7 +245,7 @@ facts:
     source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
     terms: ["skinning", "devilsaur leather", "rugged leather", "fishing", "stonescale eel", "winter squid", "tastyfish", "extravaganza"]
     affects: [config/gathering.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: cooking
     plan: professions
     fact: "Cooking makes his raid food (Sage's Tea is in the kit); no Forever change to raid food found"
@@ -234,7 +253,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 6"
     terms: ["cooking", "sage's tea", "smoothie", "pamplona", "spices"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
 
   # ---------------------------------------------------------------- reputations
   - id: undercity-honored
@@ -244,7 +263,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 5 (timesaver.gg, guided.news)"
     terms: ["undercity", "riding", "epic mounts?", "journeyman riding"]
     affects: [config/income60.yaml, config/settings.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: watchers
     plan: reputations
     fact: "The Watchers: 770 rep a first-five Barrow Deeps boss, 1,500 an Unsullied Owl Statuette; Honored sells the brooch's parts"
@@ -252,7 +271,7 @@ facts:
     source: "research/history/forever.md (Dec 14: Method)"
     terms: ["the watchers", "owl statuette"]
     affects: [research/history/forever.md]
-    checked: 2026-12-15
+    checked: 2026-12-16
 
   # ---------------------------------------------------------------- gold (config/income60.yaml)
   - id: crates-favor
@@ -262,7 +281,7 @@ facts:
     source: https://www.warcrafttavern.com/forever/news/craftsmans-writs-pet-adjustments-wow-forever-hotfixes-for-december-8/ (quoting Blizzard's Dec 8 hotfixes)
     terms: ["crates?", "writs?", "durotar supply", "supply crate", "undermine"]
     affects: [config/income60.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: in-demand-satchel
     plan: gold
     fact: "The weekly In Demand quest's Undermine Satchel holds a vendor item (10-300g), bind on pickup since Dec 9"
@@ -270,7 +289,7 @@ facts:
     source: "config/income60.yaml (conquestcapped, Wowhead news)"
     terms: ["in demand", "satchel", "pix xizzix", "weekly quests?"]
     affects: [config/income60.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: dungeons
     plan: gold
     fact: "Dungeons 50+ are 10% harder since Dec 1; dungeon gold is his share of coin, greys and leftovers"
@@ -278,7 +297,7 @@ facts:
     source: "research/history/forever.md (Dec 1 hotfix)"
     terms: ["stratholme", "scholomance", "dire maul", "blackrock depths", "blackrock spire", "maraudon", "dungeon difficulty"]
     affects: [config/income60.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: auction-house
     plan: gold
     fact: "The auction house cut, deposits (1 copper floor since Nov 17) and merchant prices are as our tables read them"
@@ -286,7 +305,7 @@ facts:
     source: "research/history/forever.md"
     terms: ["auction house", "deposits?", "merchants?", "vendor price", "sell price", "black market"]
     affects: [config/settings.yaml, config/income60.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
 
   # ---------------------------------------------------------------- leveling (60 by Jan 12)
   - id: leveling-xp
@@ -296,7 +315,7 @@ facts:
     source: "research/history/forever.md"
     terms: ["experience", "xp", "leveling", "rested"]
     affects: [config/settings.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
   - id: winter-veil
     plan: gold
     fact: "Feast of Winter Veil runs Dec 15 to Jan 2 (client calendar only; no Blizzard post found)"
@@ -304,4 +323,4 @@ facts:
     source: "config/calendar.yaml (client holiday table)"
     terms: ["winter veil", "greatfather winter", "smokywood"]
     affects: [config/calendar.yaml]
-    checked: 2026-12-15
+    checked: 2026-12-16
