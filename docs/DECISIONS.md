@@ -1433,3 +1433,13 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   "confirm Winter Veil" (only the client tables and sites quoting them give Dec 15; stays `estimated` until his own
   client or a Blizzard post shows it). The merchant floor the pipeline uses was already 50s for all six reagents
   (his client's prices, synced by the addon); only the notes still said 2g 50s.
+
+## 2026-12-16: research update of Dec 16 decided (issue 138): the Dec 16 raid nerfs on the calendar
+- **Owner**: "go with your suggestions" (Dec 15) and, relayed Dec 16, keep pushing the recommended work while he is
+  away. All ten findings applied: the Dec 16 raid nerfs as a `market_rule` marker (`raid-nerfs-dec16`, 18:00 UTC
+  estimated; no hotfix numbers yet), so forecasts and the raid shopping list read raid consumables against it; nine
+  goods tracked; the notes-only findings recorded.
+- **Tags given by hand**: Gingerbread Cookie (Winter Veil cooking) and Preserved Holly moved from the automatic
+  promotions into the `winter_veil` group, so the Winter Veil prior and decay read them instead of the default drift.
+- **Alternatives**: waiting for Blizzard's hotfix post with the numbers (the marker's date matters more than its
+  size, since a `market_rule` carries no prior); leaving the holiday goods untagged until after Winter Veil.

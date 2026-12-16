@@ -97,6 +97,9 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 16: research update of Dec 16 applied (issue 138)
+- The Dec 16 raid nerfs are on the calendar (`raid-nerfs-dec16`, hour estimated); nine goods tracked, two of them
+  (Gingerbread Cookie, Preserved Holly) tagged as Winter Veil goods. DECISIONS.md, Dec 16.
 ### Dec 16: patch watch
 - The Dec 15 class tuning is live (hotfix post #26): Penance, Soul Warding and Power Infusion facts confirmed. Dec 16
   blue post: a third raid nerf (almost every encounter, numbers pending) and consumable supply "under discussion".

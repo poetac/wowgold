@@ -41,8 +41,9 @@ findings:
         line: 'Spider Sausage | food | promoted automatically: about 20g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261216-1344-01
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: other goods (1): Preserved Holly'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -60,8 +61,9 @@ findings:
         line: 'Preserved Holly | | promoted automatically: about 126g a day traded'
     confidence: 0.55
     impact: low
-    status: pending
+    status: accepted
     id: R20261216-1344-02
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (4): Gustberry Juice, Imp in a Jar, Giant Scrambled Eggs and
       1 more'
@@ -98,8 +100,9 @@ findings:
           day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261216-1344-03
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: forever_only
     title: 1 Forever-only items trade daily and have no name yet
     summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
@@ -113,8 +116,9 @@ findings:
         text: name the unnamed Forever goods (addon sync)
     confidence: 0.35
     impact: low
-    status: pending
+    status: accepted
     id: R20261216-1344-04
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: first_listing
     title: 'First listings of goods on the list: Red Winter Clothes'
     summary: 'Goods on the curated list that had never been listed on any house we collect until this week: a new source opened
@@ -129,8 +133,9 @@ findings:
         text: 'first listings: Red Winter Clothes'
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261216-1344-05
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: first_listing
     title: 'Forever-only goods listed for the first time (2): Imp in a Jar, Hyjal Berries'
     summary: Items Classic never had, on the market for the first time. Most are thin; the ones that keep trading come 
@@ -148,8 +153,9 @@ findings:
         text: 'new Forever goods: Imp in a Jar, Hyjal Berries'
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261216-1344-06
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: classic_name_shift
     title: "6 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
       Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
@@ -200,8 +206,9 @@ findings:
         text: check curated lines whose Classic item was renamed
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261216-1344-07
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -20% a week off the priors'
     summary: 'Over 15 market days on the seven houses, 49 goods tagged pre_raid_bis moved -31.2% a week against the market
@@ -255,8 +262,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261216-1344-08
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - type: tag_drift
     title: 'collectible: prices ran -27% a week off the priors'
     summary: 'Over 15 market days on the seven houses, 31 goods tagged collectible moved -31.2% a week against the market
@@ -310,8 +318,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261216-1344-09
+    decided_at: '2026-12-16T15:37:43.571936+00:00'
   - title: 'Calendar: Blizzard cuts the health and damage of almost every raid encounter from Dec 16, and is discussing consumable
       supply'
     summary: "Blizzard's post \"WoW: Forever Additional Raid Adjustments - December 16\" (Kaivax, Dec 16 02:13 UTC) says Hyjal
@@ -345,5 +354,6 @@ findings:
             consumable and material availability (January podcast). Expect lower demand for raid consumables.
           source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
     type: external
-    status: pending
+    status: accepted
     id: R20261216-1344-10
+    decided_at: '2026-12-16T15:37:43.571936+00:00'

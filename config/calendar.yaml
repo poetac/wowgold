@@ -260,6 +260,14 @@ events:
     confidence: confirmed
     notes: Hour estimated (the hotfix list gives the date only). Dec 11 added Anara Chillwind's spell cuts (-35%, Singularity and Starfall resistible). Onyxia's Lair not named.
     source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
+  - id: raid-nerfs-dec16
+    name: 'Hotfix: health and damage of almost every Barrow Deeps and Hyjal Summit encounter cut (Umbrinoth excluded); consumable supply under discussion'
+    short: the Dec 16 raid nerfs
+    type: market_rule
+    start: '2026-12-16T18:00:00Z'
+    confidence: confirmed
+    notes: Blue post 02:13 UTC Dec 16 ("tomorrow"); hour estimated, no numbers yet. Follows Dec 10 (melee -25%) and Dec 15 (trash health -15%, boss abilities -9 to -33%). Blizzard is discussing targeted changes to consumable and material availability (January podcast). Expect lower demand for raid consumables.
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)
