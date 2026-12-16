@@ -339,7 +339,9 @@ def lines(s: dict | None) -> list[str]:
     if q["measured"]:
         out.append(f"| Questing | {q['hours']:.1f} | {_k(q['xp_hour'])} | {_g(q['gold_hour'])} |")
     else:
-        pr = f"the guide's pace: {_k(s['prior_xp_hour'])}" if s.get("prior_xp_hour") else "not measured yet"
+        # his own RestedXP history, when there is one, is the questing figure, not a guide's (Dec 14 decision)
+        pr = ("not measured live: his RestedXP levels below" if s.get("history") else
+              f"the guide's pace: {_k(s['prior_xp_hour'])}" if s.get("prior_xp_hour") else "not measured yet")
         out.append(f"| Questing | {q['hours']:.1f} measured | {pr} | not measured yet |")
     h = s.get("history")
     if h:

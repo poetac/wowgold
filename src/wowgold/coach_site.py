@@ -89,6 +89,10 @@ def glance(r: dict) -> list[dict]:
     gold, p7 = r.get("gold"), (r.get("pace") or {}).get(7)
     sub = (f"{'+' if p7['per_day'] >= 0 else ''}{coach.g(p7['per_day'])} a day this week" if p7
            else "pace unknown")
+    if p7 and p7.get("skipped"):
+        # a big buy counts as 0 here (coach.saving_pace), so say so: the plan's gold line is the net change (Dec 16:
+        # "+6.8g a day" here beside "+91s since Dec 12" there, after 17.7g of materials and card buys on Dec 14)
+        sub += f", earned (a {coach.g(-p7['skipped'])} spend left out)"
     out.append({"id": "gold", "label": "Gold", "value": coach.g(gold), "sub": sub,
                 "as_of": _iso(r.get("gold_day"))})
     inc = r.get("income60") or {}

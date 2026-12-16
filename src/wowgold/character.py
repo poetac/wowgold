@@ -207,8 +207,10 @@ def lines(r: dict[str, Any]) -> list[str]:
         have = r.get("addon_have") or "older than 0.4.0"
         out.append(f"- **Update Goblin Ledger** (yours: {have}; current: {r['addon_repo']}): on the PC, in the wowgold "
                    "folder, run `powershell -ExecutionPolicy Bypass -File windows\\install-sync.ps1` (it pulls the "
-                   "new version first), then type `/reload` in game. Gear, talents, reputations and Merchant's Favor "
-                   "show here after your next sync.")
+                   "new version first), then type `/reload` in game."
+                   # the character sheet came with 0.4.0: a later update has nothing new to show here (Dec 16)
+                   + (" Gear, talents, reputations and Merchant's Favor show here after your next sync."
+                      if _ver(r.get("addon_have")) < (0, 4, 0) else ""))
     ch = r.get("char")
     if ch is None:
         return out + ["- No character synced yet."]

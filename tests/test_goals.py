@@ -103,6 +103,11 @@ def test_gold_counts_the_week_from_the_riding_purchase_not_before_it():
     later = P.gold_status(pts + [["2026-12-13", 31_274], ["2026-12-14", 61_274]], CAPITAL, NOW.replace(day=14))
     assert later["week"] == 50_000 and later["pace_day"] == 25_000
     assert P.gold_step(later)["title"] == "Gold: 6g 12s, +5g since Dec 12"
+    # Dec 16: one high day no longer turns a gain into a loss a day (the slope said -1g 46s, the week +91s)
+    real = [["2026-12-12", 76_762], ["2026-12-13", 250_604], ["2026-12-14", 73_436], ["2026-12-15", 85_886],
+            ["2026-12-16", 85_886]]
+    dec16 = P.gold_status(pts[:-1] + real, CAPITAL, NOW.replace(day=16))
+    assert dec16["week"] == 9_124 and dec16["pace_day"] == 2_281
     # without a done goal it is the plain last week
     free = P.gold_status(pts, {"goals": {"gold": {"week_days": 7}}}, NOW)
     assert free["since"] == "2026-12-06" and free["week"] == 11_274 - 300_000 and free["short"] is False
@@ -125,6 +130,12 @@ def test_next10_leads_with_leveling_then_gold_after_the_actions_when_no_reserve_
     assert meters[0].startswith("**Level 44 → 60**") and "raid week Jan 12" in meters[0] and meters[1].startswith("**Gold:")
     brief = P.discord_brief({**plan, "next10": n10})["embeds"][0]["description"]
     assert "Level 44 → 60" in brief and "Gold: 1g 12s" in brief
+    # an event that started yesterday is under way (Dec 16: "Feast of Winter Veil in -1 days")
+    ev = {"name": "Feast of Winter Veil", "in_days": -1.2, "prep": "Holiday items get a bump."}
+    fields = P.discord_brief({**plan, "next10": n10, "events": [ev]})["embeds"][0]["fields"]
+    assert fields[-1]["value"].startswith("Feast of Winter Veil under way:")
+    fields = P.discord_brief({**plan, "next10": n10, "events": [{**ev, "in_days": 3.4}]})["embeds"][0]["fields"]
+    assert fields[-1]["value"].startswith("Feast of Winter Veil in 3 days:")
     # without the goals block (old callers) nothing changes
     assert [s["kind"] for s in P.next10(plan, pts, levels=LEVELS)["steps"]] == ["ah", "farm"]
 

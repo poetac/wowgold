@@ -88,6 +88,12 @@ hour once the addon update syncs.
 ### Dec 16: a read of today's plan on real data
 - The plan's farm step told the main (Skinning 279) "Your Skinning is capped at 75: ... Glas is 75/75": the cap
   note took any character's training prompt. It now names only the farming character's own cap (`plan.next10`).
+- The brief's gold line read "+91s since Dec 12. About -1g 46s a day": the pace was a least-squares slope that one
+  high day (Dec 13) pulled down. It is now the counted change over its days (+23s a day). The coach's gold tile, which
+  leaves a big buy out, now says so ("earned, a 17.7g spend left out"), so the two numbers read as different things.
+- "Feast of Winter Veil in -1 days" in the brief and the dashboard: an event that has started reads "under way".
+- The coach's questing row showed "the guide's pace: 40k" beside his own RestedXP rates: his own now lead; the update
+  note for the addon no longer says gear and reputations "show after your next sync" when they already do.
 ### Dec 16: raid readiness on the coach page; owner items the sync now answers
 - Coach page, "Raid readiness" (`raid_ready.py`, `config/raid_ready.yaml`; ROADMAP Now 1): each raid's gate against
   his sync. Hyjal level 60 only; the Barrow Deeps' locked wing and The Watchers' raid weeks to Honored (not met yet:
