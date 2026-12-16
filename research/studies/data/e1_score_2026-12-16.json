@@ -1,0 +1,41 @@
+{
+  "peak_window_end": "2026-12-08 15:00:00+00:00",
+  "scored": 400,
+  "frozen": 409,
+  "raid": {
+    "n": 184,
+    "slope": -0.039,
+    "slope_lo90": -0.288,
+    "slope_hi90": 0.2,
+    "top_minus_bottom_third": 0.191,
+    "thirds_lo90": -0.005,
+    "thirds_hi90": 0.299,
+    "y_median": 0.188
+  },
+  "raid_later": {
+    "n": 84,
+    "slope": 0.379,
+    "slope_lo90": 0.145,
+    "slope_hi90": 0.617,
+    "top_minus_bottom_third": 0.141,
+    "thirds_lo90": 0.015,
+    "thirds_hi90": 0.307,
+    "y_median": 0.0
+  },
+  "control": {
+    "n": 132,
+    "slope": 0.06,
+    "slope_lo90": -0.184,
+    "slope_hi90": 0.286,
+    "top_minus_bottom_third": 0.171,
+    "thirds_lo90": 0.019,
+    "thirds_hi90": 0.325,
+    "y_median": 0.113
+  },
+  "raid_minus_control_slope": {
+    "diff": -0.099,
+    "lo90": -0.436,
+    "hi90": 0.237
+  },
+  "verdict": "undecided: repeat at the next event with a prior"
+}

@@ -458,3 +458,19 @@ From the owner's Auctionator scans (rescaled to the API where days overlap) and 
   against commodities with no raid tag (the prior expects +6% by now, +35% at the Dec 8 peak), healer and caster
   consumables +12-13%, fire resistance goods -3% (a wide interval). Most of it came in one day: the same night hours
   on Nov 28 and Nov 29 show raid consumables +11% and herbs +14%. On plan within the noise; no change proposed.
+
+## The Dec 9 raid unlock through its first raid week (2026-12-16, seven Normal houses)
+Read in market days to Dec 15 (`research/studies/2026-12-16-raid-unlock-week.md`; the hourly reading to day 4 is
+`2026-12-14-raid-unlock-event.md`). Against trade goods with no raid tag, base Nov 28-30:
+- **Raid consumables** +22% by Dec 8, +40% on the unlock day, +15% at the week's end (Dec 13-15); healer goods +32%,
+  +65%, +23%. The priors set on Dec 14 (lead 10, peak 0, decay 3, persist about 0.5) fit them.
+- **Fire resistance kept +9%** (+15% over the week), not the 0 the Dec 14 reading suggested: day 3 was the hotfix's
+  low day, and Onyxia's weekly kills keep buying. Frost, nature, shadow and arcane protection kept +39% to +149%.
+- **Supply rose with the price**: listings of raid goods +50% to +100% by Dec 8, and still there a week later.
+- **The Dec 11 hotfix**: its herbs were back within four days (-3%); its products (-24%) and Dark Rune and Death
+  Lotus (-47%) kept their step.
+- **Pre-raid BoE gear** -30% by the week's end; herbs +25%; enchanting materials +11%; elementals -4%.
+- A Holy priest's weekly kit on house 114 went 18g (Nov 28), 36g (Dec 8), 43g (Dec 9), 23g (Dec 12), then 27-28g.
+- Paper event cards aimed at the unlock: 38 of 50 filled cards hit (median +52%), but 24 of the hits came within two
+  days of the fill, bounces off low listings rather than the run-up. E1 (does a rise already made count against the
+  lift?) scored undecided.
