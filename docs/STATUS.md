@@ -87,6 +87,15 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 16: daily study, the last run; market day Dec 15 full
+Market day Dec 15 had 23 of 24 hours, so the study read thirteen days. The other houses' price still ranks the moves
+on all seven houses at every horizon (28% of a gap closed the same day, 35% a day later, 38% at 4 days). Buying where
+a good is 20%+ under the other houses weakened again: a day later -3.2% after the cut (-5.0% to +0.7% over goods and
+days), 4 days -1.3% (-5.0% to +4.3%); it beats any liquid item on every new day and still loses money while the market
+falls. X7 unchanged (four weeks, +0.9%, across zero); its fifth week (Dec 10 to 17) goes to the Sunday run. No new
+test, no finding. The daily study ends here; the agenda is read on Sundays and by the event sessions. The lab's daily
+block is retired; nothing ran there.
+
 ### Dec 16: the Dec 9 raid unlock through its first raid week (scheduled raid study)
 - Market days to Dec 15 on seven houses (`research/studies/2026-12-16-raid-unlock-week.md`, `raid_unlock_week.py`):
   raid consumables +22% by Dec 8, +40% on the unlock day, +15% at the week's end; the priors decided Dec 14 fit them,
