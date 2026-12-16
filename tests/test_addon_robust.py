@@ -284,3 +284,19 @@ def test_scout_errors_are_capped_and_slash_never_throws(scout):  # noqa: F811
     g.SlashCmdList["GOBLINSCOUT"]("")
     g.SlashCmdList["GOBLINSCOUT"](None)
     assert _list(scout.eval("WowGoldScoutDB.errs"))[-1]["where"] == "slash"
+
+
+def test_a_secret_chat_string_is_skipped(wow):
+    """Dec 10, 2026: the client handed CHAT_MSG_SYSTEM a secret string ("attempt to index local 'msg' (a secret string
+    value ...)", twelve times in one evening). A secret can't be read: it is skipped, with no error and no row."""
+    g = login(wow)
+    sale = "A buyer has been found for your auction of Small Flame Sac."
+    wow.execute('SECRETS = {}; function issecretvalue(v) return SECRETS[v] == true end')
+    wow.execute(f'SECRETS["{sale}"] = true')
+    before = len(_list(wow.eval("WowGoldDB.log")))
+    g.FIRE("CHAT_MSG_SYSTEM", sale)
+    g.FIRE("UI_ERROR_MESSAGE", 0, sale)
+    assert errors(wow) == [] and len(_list(wow.eval("WowGoldDB.log"))) == before
+    wow.execute("SECRETS = {}")
+    g.FIRE("CHAT_MSG_SYSTEM", sale)              # an ordinary string still logs the notice
+    assert [e["e"] for e in _list(wow.eval("WowGoldDB.log"))][-1] == "sold_notice"

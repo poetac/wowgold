@@ -246,6 +246,9 @@ scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPl
   chat with `/gl bug`, so it is never hidden. Goblin Scout does the same into `WowGoldScoutDB.errs` (the last 10,
   counted in `/scout`, sent with a `/scout bug`). `tests/test_addon_robust.py` feeds both what the real client can
   hand them.
+- Secret strings (0.9.1): the client can hand an event a string an addon may not read (Dec 10, 2026: twelve
+  `CHAT_MSG_SYSTEM` errors in one evening). `WG.IsSecret` (`issecretvalue`, where the client has it) skips them in
+  `CHAT_MSG_SYSTEM` and `UI_ERROR_MESSAGE`; a sale skipped that way is still logged from its mail.
 - The saved file stays bounded: the log (6000 rows), seen mail (3000, pruned past 40 days), decisions (500), merchant
   prices (5000), item names (3000, the newest kept), errors and bug reports (12 and 20). A character the game saved
   once without its realm (Forever's `GetRealmName()` reads `""` at times) is folded into its realm entry at login, so
