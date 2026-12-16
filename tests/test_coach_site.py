@@ -103,3 +103,12 @@ def test_payload_is_plain_json(monkeypatch):
     import json
     json.dumps(p)                            # no dates, frames or price objects left in it
     assert p["as_of"] == "2026-12-14" and p["todo"] and p["sections"][0]["group"] == "do"
+
+
+def test_the_gold_tile_says_when_a_big_spend_was_left_out():
+    """Dec 16: the tile said "+6.8g a day" beside the plan's "+91s since Dec 12": the tile leaves big buys out."""
+    from wowgold import coach_site
+    tile = coach_site.glance({"gold": 85_886, "pace": {7: {"per_day": 68_000, "skipped": -177_168}}})[0]
+    assert tile["sub"] == "+6.8g a day this week, earned (a 17.7g spend left out)"
+    plain = coach_site.glance({"gold": 85_886, "pace": {7: {"per_day": 68_000, "skipped": 0.0}}})[0]
+    assert plain["sub"] == "+6.8g a day this week"

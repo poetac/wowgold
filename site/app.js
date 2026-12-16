@@ -519,7 +519,7 @@ async function viewToday(paint) {
   const right = h("div", null,
     section("Coming up", (plan.events || []).length ? h("ul", { class: "events" }, plan.events.map(e => h("li", null,
       h("div", null, h("b", null, e.name), h("span", { class: `conf ${e.confidence}` }, e.confidence)),
-      h("div", { class: "when" }, `${dayLabel(e.start)}, in ${Math.max(0, Math.round(e.in_days))} days`),
+      h("div", { class: "when" }, e.in_days <= 0 ? `${dayLabel(e.start)}, under way` : `${dayLabel(e.start)}, in ${Math.max(1, Math.round(e.in_days))} day${Math.max(1, Math.round(e.in_days)) === 1 ? "" : "s"}`),
       e.prep ? h("div", { class: "small" }, e.prep) : null))) : h("p", { class: "empty" }, "No events in the next month.")),
     (plan.notes || []).length ? section("Notes", plan.notes.map(n => h("p", { class: "small muted" }, n))) : null);
 

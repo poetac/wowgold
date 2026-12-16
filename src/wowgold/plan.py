@@ -1165,7 +1165,7 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
 
 def gold_status(points: list[list] | None, capital: dict | None, now: datetime | None = None) -> dict | None:
     """The gold scoreboard: {have (copper, the latest point), week (the change over the last `goals.gold.week_days`
-    days), pace_day (copper a day, None until 3 points), since (the day the week is counted from)}. Both count only
+    days), pace_day (that change a day, None until 3 points over 2 days), since (the day the week is counted from)}. Both count only
     from the latest done goal's `done_on` on, so the purchase of a goal (riding on Dec 12) is not a loss. None without
     points."""
     capital = capital or {}
@@ -1187,7 +1187,11 @@ def gold_status(points: list[list] | None, capital: dict | None, now: datetime |
         start = floor
     counted = [p for p in pts if p[0] >= start] or pts[-1:]
     base = counted[0]
-    pace = _slope([p for p in pts if floor is None or p[0] >= floor][-14:])
+    # the pace is the counted change over its days, so the line never says "+91s since Dec 12. About -1g 46s a day"
+    # (Dec 16: a least-squares slope through five points was pulled down by one high day, Dec 13, while the change
+    # since riding was up); None until 3 points over 2 days
+    span = (pts[-1][0] - base[0]).days
+    pace = (pts[-1][1] - base[1]) / span if len(counted) >= 3 and span >= 2 else None
     return {"have": int(pts[-1][1]), "week": int(pts[-1][1] - base[1]), "since": base[0].isoformat(),
             "pace_day": None if pace is None else int(round(pace)), "week_days": week_days,
             "short": bool(floor and floor > today - timedelta(days=week_days))}
@@ -1315,8 +1319,11 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     loop = next((lp for lp in loops if lp.get("safe")), loops[0] if loops else None)
     if loop:
         detail = loop["detail"]
+        # the character who farms this loop (farm.reach); another character's cap is not his (Dec 16: the main at
+        # Skinning 279 was told "Your Skinning is capped at 75" from the level-16 alt's 75/75)
+        who = ((farm.get("reach") or {}).get(loop.get("profession")) or {}).get("char")
         capped = next((t for t in farm.get("training") or [] if t.get("profession") == loop.get("profession")
-                       and t.get("rank", 0) >= t.get("cap", 999)), None)
+                       and t.get("rank", 0) >= t.get("cap", 999) and (who is None or t.get("char") == who)), None)
         if capped:
             detail += f" Your {capped['profession']} is capped at {capped['cap']}: {capped['text']}"
         cands.append({"kind": "farm", "title": loop["title"], "detail": detail, "minutes": int(loop.get("minutes") or 8),
@@ -1544,7 +1551,10 @@ def discord_brief(plan: dict, site_url: str | None = None) -> dict:
                        "inline": False})
     if plan.get("events"):
         e = plan["events"][0]
-        fields.append({"name": "Next event", "value": f"{e['name']} in {e['in_days']:.0f} days: {e['prep']}"[:1000], "inline": False})
+        d = float(e.get("in_days") or 0)
+        # an event that started (Dec 16: "Feast of Winter Veil in -1 days") is under way, not in minus days
+        when = "under way" if d <= 0 else "within a day" if d < 1 else f"in {d:.0f} day{'' if round(d) == 1 else 's'}"
+        fields.append({"name": "Next event", "value": f"{e['name']} {when}: {e['prep']}"[:1000], "inline": False})
     embed = {"title": "Goblin Ledger: today's quests", "description": "\n".join(lines)[:4000], "fields": fields, "color": 0xC9A227}
     if site_url:
         embed["url"] = site_url

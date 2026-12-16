@@ -601,6 +601,18 @@ def test_the_walk_gets_its_own_line_with_where_to_fish():
     assert [s["kind"] for s in n10["steps"]] == ["farm", "fish", "riding"] and n10["minutes"] == 8
 
 
+
+def test_a_farm_step_names_only_the_farming_characters_cap():
+    """Dec 16: the main at Skinning 279 was told "Your Skinning is capped at 75" from the level-16 alt's 75/75."""
+    loop = {"safe": True, "title": "Skin beasts", "detail": "x.", "minutes": 8, "gold": 3300, "profession": "Skinning"}
+    alt = {"char": "Glas", "profession": "Skinning", "rank": 75, "cap": 75, "text": "Train Journeyman Skinning."}
+    farm = {"loops": [loop], "training": [alt], "reach": {"Skinning": {"char": "Edgarr", "skill": 279}}}
+    step = P.next10({"capital": {"gold": 100}, "farm": farm})["steps"][0]
+    assert step["kind"] == "farm" and "capped" not in step["detail"]
+    farm["reach"]["Skinning"]["char"] = "Glas"
+    step = P.next10({"capital": {"gold": 100}, "farm": farm})["steps"][0]
+    assert "Your Skinning is capped at 75" in step["detail"]
+
 def test_goods_he_bought_to_resell_are_not_supplies():
     """Dec 5: Craftsman's Writs bought Dec 1 sit in the plan's "kept" list as a recent purchase; their spike is his to
     sell into (the owner: "a great alert"), so only tools and consumables count as supplies."""
