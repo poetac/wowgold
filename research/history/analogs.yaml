@@ -648,3 +648,37 @@ forever:
     path_x_merchant: {dec7_12h: 5.4, dec8_00h: 3.0, dec8_06h: 2.0, dec8_12h: 1.5, dec9_00h: 1.1, dec9_to_dec15: "1.0-1.4"}
     reading: "a lowered merchant floor is a slide, not a step: sellers undercut from 5.4x to 1.1x the new floor in about
       18 hours, then held there a week while listings grew; the goods made from them fell about half as far"
+  # Added 2026-12-16 (the scheduled raid study): the Dec 9 unlock read in market days through its first raid week, seven
+  # Normal houses, against trade goods of level 35+ with no raid tag. Log change against the control, mean over houses
+  # (90% interval widened by the design effect). Reproduce: WOWGOLD_DATA=<copy of the data branch>
+  # python research/studies/raid_unlock_week.py (research/studies/2026-12-16-raid-unlock-week.md)
+  raid_unlock_2026_12_09_week:
+    event: "raids-dec9 (Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40; Dec 9 23:00 UTC = market day Dec 9)"
+    houses: [111, 113, 114, 116, 117, 120, 124]
+    made: '2026-12-16'
+    base: "market days Nov 28-30 (Nov 25-27 have no full API day)"
+    price: "min_med of the daily rollups; supply qty_avg"
+    windows: {runup: "Dec 8", week: "Dec 9-15", end: "Dec 13-15"}
+    tags_pct:   # runup, peak (day), week, end, supply at the end
+      raid_consumable: {runup: 22, peak: 40, peak_day: 0, week: 19, end: 15, end_lo: 4, end_hi: 28, supply_end: 51}
+      raid_healer: {runup: 32, peak: 65, peak_day: 0, week: 31, end: 23, end_lo: 11, end_hi: 36, supply_end: 69}
+      raid_tank: {runup: 11, peak: 57, peak_day: 1, week: 14, end: 2, end_lo: -14, end_hi: 21, supply_end: 96}
+      raid_hunter: {runup: 2, peak: 23, peak_day: 0, week: 3, end: 4, end_lo: -7, end_hi: 16, supply_end: 77}
+      resist_fire: {runup: 26, peak: 57, peak_day: 0, week: 15, end: 9, end_lo: -3, end_hi: 23, supply_end: 50}
+      resist_frost: {runup: 47, peak: 106, peak_day: 0, week: 61, end: 53, end_lo: 27, end_hi: 84, supply_end: 60}
+      resist_nature: {runup: 46, peak: 89, peak_day: 0, week: 47, end: 39, end_lo: 20, end_hi: 61, supply_end: 30}
+      resist_shadow: {runup: 119, peak: 173, peak_day: 1, week: 116, end: 101, end_lo: 72, end_hi: 135, supply_end: 41}
+      resist_arcane: {runup: 79, peak: 168, peak_day: 5, week: 131, end: 149, end_lo: 109, end_hi: 197, supply_end: 69}
+      hyjal_raid: {runup: 14, peak: 42, peak_day: 5, week: 18, end: 24, end_lo: 11, end_hi: 39, supply_end: 76}
+      enchanting_mat: {runup: 10, peak: 32, peak_day: 1, week: 17, end: 11, end_lo: 7, end_hi: 16, supply_end: 17}
+      endgame_crafting: {runup: 5, peak: 11, peak_day: 0, week: 3, end: 2, end_lo: -3, end_hi: 7, supply_end: 26}
+      pre_raid_bis: {runup: -19, peak: -2, peak_day: -7, week: -26, end: -30, end_lo: -40, end_hi: -17, supply_end: 46}
+      farm_herb: {runup: 40, peak: 64, peak_day: 0, week: 31, end: 25, end_lo: 16, end_hi: 35, supply_end: 31}
+      farm_elemental: {runup: 3, peak: 17, peak_day: -6, week: -3, end: -4, end_lo: -9, end_hi: 1, supply_end: 45}
+    dec11_hotfix_over_the_week_pct: {herbs_cut: {dec12: -13, end: -3}, products_changed: {dec12: -23, end: -24},
+                                     crate_adds: {dec12: -46, end: -47}, unnamed_raid_goods_self: {end: -8}}
+    holy_kit_114_gold: {nov28: 18.2, dec05: 26.3, dec08: 35.8, dec09: 43.1, dec10: 39.8, dec12: 23.0, dec13_15: "27.3-27.9"}
+    reading: "the Dec 14 priors (lead 10, peak 0, decay 3, persist about 0.5) fit the role tags, herbs and enchanting
+      materials through day 6; fire resistance kept +9% (Onyxia's weekly kills), not 0; the minor resistances kept
+      0.5-0.9 of a +90% to +170% spike; supply rose 50-100% with the price and stayed; the Dec 11 hotfix's herbs came
+      all the way back in four days while its products and the crate goods held their step"

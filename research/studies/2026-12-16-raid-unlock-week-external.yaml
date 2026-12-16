@@ -1,0 +1,24 @@
+# External findings of the Dec 16 raid study (research/studies/2026-12-16-raid-unlock-week.md): the Dec 9 unlock
+# read in market days through its first raid week (Dec 9-15), seven houses, against trade goods with no raid tag.
+# Fed to `wowgold research run --trigger session --external research/studies/2026-12-16-raid-unlock-week-external.yaml`.
+# One event. The Dec 14 findings on this event (R20261214-0945-05 to -09) were accepted on Dec 14; a parameter they
+# set is not proposed again from the same event unless the week after day 3 contradicts it.
+- title: 'Fire resistance did not go back to zero: it held about +9% through the first raid week (persist 0.05 to 0.2)'
+  summary: >
+    On Dec 14 the resist_fire tag read -2% by day 3 and its persist was cut from 0.40 to 0.05 (accepted). Read in
+    market days to Dec 15, day 3 (Dec 12) was the low point of the Dec 11 hotfix and the short day: the tag came
+    back to +4%, +20% and +10% on Dec 13-15, +9% over the three days (90% -3% to +23%, seven houses) and +15% over
+    the whole week (+6% to +25%), where today's prior says -3%. Onyxia is a weekly 40-player lockout that asks for
+    fire protection on every kill, so the stock the first week drew on has to be rebuilt each week. A persist of
+    about 0.35 fits the week; moved halfway (one event, an interval that only just reaches the prior), 0.20. A
+    forecast for the Jan 12 raid week then expects fire protection goods a little above their late-November level
+    instead of at it. Greater Fire Protection Potion is on his raid shopping list.
+  evidence:
+    measured: "resist_fire, 21 goods on 114, 7 houses: Dec 8 +26% (+14..+38), peak +57% (day 0), week Dec 9-15 +15% (+6..+25), Dec 13-15 +9% (-3..+23); prior at day 5 -3%"
+    daily_path_pct: {dec_08: 22, dec_09: 58, dec_10: 18, dec_11: 15, dec_12: -9, dec_13: 4, dec_14: 20, dec_15: 10}
+    web: "Onyxia: three of four abilities deal fire damage; Greater Fire Protection Potion on raid prep lists (rankedboost.com/world-of-warcraft/forever/raids/raid-prep/)"
+    script: research/studies/raid_unlock_week.py
+  confidence: 0.3
+  impact: low
+  patch:
+    - {op: set, file: config/priors.yaml, path: event_types.raid_unlock.tags.resist_fire.persist, value: 0.2, old: 0.05}

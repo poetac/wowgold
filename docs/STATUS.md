@@ -38,6 +38,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **Research update 20261216-2024** (the Dec 9 raid study's issue): fire resistance's persist 0.05 to 0.20, the
+      Winter Veil first listings, six renamed curated goods, two drift notes. Tick what to accept and close the issue.
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
       auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
       (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
@@ -84,6 +86,17 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 16: the Dec 9 raid unlock through its first raid week (scheduled raid study)
+- Market days to Dec 15 on seven houses (`research/studies/2026-12-16-raid-unlock-week.md`, `raid_unlock_week.py`):
+  raid consumables +22% by Dec 8, +40% on the unlock day, +15% at the week's end; the priors decided Dec 14 fit them,
+  the herbs and the enchanting materials. Fire resistance kept +9% (the prior says -3%): one finding, persist 0.05 to
+  0.20 (`research/updates/20261216-2024.yaml`, for the owner). Supply of raid goods rose 50-100% with the price. The
+  Dec 11 hotfix's herbs came back within four days; its products and Dark Rune kept their step. His kit on 114: 43g on
+  Dec 9, 27-28g Dec 13-15.
+- Agenda E1 scored once: undecided (runs again at the next event with a prior). H10 rerun: leveling goods rose no more
+  than the rest of the list. Paper event cards on the unlock: 38 of 50 hit, most of the hits quick bounces.
+- Nov 25-27 have no full API day and were left out (base Nov 28-30); no market day Nov 28 to Dec 15 had under 15 hours.
 
 ### Dec 16: a read of today's plan on real data
 - The plan's farm step told the main (Skinning 279) "Your Skinning is capped at 75: ... Glas is 75/75": the cap
