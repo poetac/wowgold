@@ -149,7 +149,7 @@ def test_ledger_bug_report_is_saved_with_context_and_a_line_to_paste(tmp_path):
     g.SlashCmdList["GOBLINLEDGER"]("bug the wagers page is empty @everyone")
     db = _to_py(g.WowGoldDB)
     r = db["bugs"][0]
-    assert r["text"] == "the wagers page is empty @everyone" and r["v"] == "0.9.0" and r["build"] == "70399"
+    assert r["text"] == "the wagers page is empty @everyone" and r["v"] == "0.9.1" and r["build"] == "70399"
     assert r["errors"] == ["wagers: attempt to index a nil value"] and r["addon"] == "ledger"
     copy = g.SHOWN[2]
     assert copy.name == "GOBLIN_LEDGER_BUG_COPY" and copy.data.startswith("bug the wagers page is empty")
