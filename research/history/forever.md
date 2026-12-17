@@ -474,3 +474,10 @@ Read in market days to Dec 15 (`research/studies/2026-12-16-raid-unlock-week.md`
 - Paper event cards aimed at the unlock: 38 of 50 filled cards hit (median +52%), but 24 of the hits came within two
   days of the fill, bounces off low listings rather than the run-up. E1 (does a rise already made count against the
   lift?) scored undecided.
+
+## 2026-12-17 (patch watch): the Dec 16 raid nerfs, with numbers
+Blizzard's Dec 16 hotfixes (forum 2403040/27, posted 01:45 UTC Dec 17): Barrow Deeps and Hyjal Summit trash -15%
+health and -10% melee again; every boss 10-60% less health (The Wild King -60%, Ravus and Darlissa and the Time-Lost
+Battalion -40%) and 10-40% less melee, most abilities 20-60% softer; Onyxia -33% health (guards and whelps -30%), the
+first Onyxia line; Umbrinoth not named. Hyjal Berries now drop from Hyjal bears and Deadwood Furbolgs. No profession,
+consumable or herb line.

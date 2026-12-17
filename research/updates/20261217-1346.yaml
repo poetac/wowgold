@@ -1,0 +1,583 @@
+created: '2026-12-17T13:46:08.399662+00:00'
+trigger: session
+data_as_of: '2026-12-17T13:32:00+00:00'
+findings:
+  - type: event_study
+    title: 'the Dec 9 raids: raid consumable peaked +44% on day 0 (prior +35% on day 0)'
+    summary: "Measured on 7 houses (4.5 effective; one event, so the houses replicate the market's noise, not the event) against
+      level 35+ trade goods with no event tag, bins -12 to 6 around the start. The profile fitted to each house gives runup
+      +0.36 (+0.25 to +0.46), lead 9 days, peak day 0.642857, decay 2 days. Only the parameters whose 90% interval excludes
+      the prior are proposed, each moved toward the measurement by at most half (weight sd^2 / (2 sd^2 + se^2)): peak_days
+      0 to 0.5, decay_days 3 to 2."
+    evidence:
+      event: raids-dec9
+      tag: raid_consumable
+      houses: 7
+      n_eff: 4.5
+      rho: 0.09
+      goods_per_house: 140
+      control_goods_per_house: 42
+      window_bins:
+        - -12
+        - 6
+      base_bins:
+        - -12
+        - -11
+        - -10
+      peak_log: 0.362
+      peak_lo90: 0.249
+      peak_hi90: 0.475
+      peak_bin_median: 0.0
+      emphasis: 1.0
+      params:
+        runup:
+          measured: 0.356
+          lo90: 0.252
+          hi90: 0.461
+          prior: 0.3
+          weight: 0.49
+          not_proposed: the interval holds the prior
+        lead_days:
+          measured: 9.0
+          lo90: 4.805
+          hi90: 13.195
+          prior: 10.0
+          weight: 0.4
+          not_proposed: the interval holds the prior
+        peak_days:
+          measured: 0.643
+          lo90: 0.011
+          hi90: 1.275
+          prior: 0.0
+          weight: 0.49
+          proposed: 0.5
+        decay_days:
+          measured: 1.511
+          lo90: 0.928
+          hi90: 2.461
+          prior: 3.0
+          weight: 0.46
+          proposed: 2
+        persist:
+          measured: 0.36
+          lo90: 0.028
+          hi90: 0.228
+          prior: 0.5
+          weight: 0.49
+          kept_measured: 0.128
+          kept_prior: 0.15
+          note: lo90/hi90 are the kept level's (runup x persist)
+          not_proposed: the interval holds the prior
+      method: src/wowgold/event_study.py
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_consumable.peak_days
+        value: 0.5
+        old: 0
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_consumable.decay_days
+        value: 2
+        old: 3
+    confidence: 0.48
+    impact: medium
+    status: pending
+    id: R20261217-1346-01
+  - type: event_study
+    title: 'the Dec 9 raids: raid tank peaked +71% on day 1 (prior +28% on day 0)'
+    summary: "Measured on 7 houses (7.0 effective; one event, so the houses replicate the market's noise, not the event) against
+      level 35+ trade goods with no event tag, bins -12 to 6 around the start. The profile fitted to each house gives runup
+      +0.40 (+0.07 to +0.72), lead 6.85714 days, peak day -0.642857, decay 2 days. Only the parameters whose 90% interval
+      excludes the prior are proposed, each moved toward the measurement by at most half (weight sd^2 / (2 sd^2 + se^2)):
+      lead_days 10 to 9, decay_days 3 to 2."
+    evidence:
+      event: raids-dec9
+      tag: raid_tank
+      houses: 7
+      n_eff: 7.0
+      rho: -0.22
+      goods_per_house: 10
+      control_goods_per_house: 42
+      window_bins:
+        - -12
+        - 6
+      base_bins:
+        - -12
+        - -11
+        - -10
+      peak_log: 0.536
+      peak_lo90: 0.398
+      peak_hi90: 0.673
+      peak_bin_median: 1.0
+      emphasis: 1.0
+      params:
+        runup:
+          measured: 0.397
+          lo90: 0.07
+          hi90: 0.724
+          prior: 0.25
+          weight: 0.41
+          not_proposed: the interval holds the prior
+        lead_days:
+          measured: 6.857
+          lo90: 3.846
+          hi90: 9.868
+          prior: 10.0
+          weight: 0.44
+          proposed: 9
+        peak_days:
+          measured: -0.643
+          lo90: -3.211
+          hi90: 1.925
+          prior: 0.0
+          weight: 0.36
+          not_proposed: the interval holds the prior
+        decay_days:
+          measured: 1.511
+          lo90: 1.022
+          hi90: 2.234
+          prior: 3.0
+          weight: 0.47
+          proposed: 2
+        persist:
+          measured: 0.063
+          lo90: -0.085
+          hi90: 0.135
+          prior: 0.45
+          weight: 0.49
+          kept_measured: 0.025
+          kept_prior: 0.113
+          note: lo90/hi90 are the kept level's (runup x persist)
+          not_proposed: the interval holds the prior
+      method: src/wowgold/event_study.py
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_tank.lead_days
+        value: 9
+        old: 10
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_tank.decay_days
+        value: 2
+        old: 3
+    confidence: 0.6
+    impact: medium
+    status: pending
+    id: R20261217-1346-02
+  - type: event_study
+    title: 'the Dec 9 raids: resist fire peaked +63% on day -1 (prior +48% on day 0)'
+    summary: "Measured on 7 houses (3.4 effective; one event, so the houses replicate the market's noise, not the event) against
+      level 35+ trade goods with no event tag, bins -12 to 6 around the start. The profile fitted to each house gives runup
+      +0.46 (+0.36 to +0.56), lead 13.4286 days, peak day 0.5, decay 2 days. Only the parameters whose 90% interval excludes
+      the prior are proposed, each moved toward the measurement by at most half (weight sd^2 / (2 sd^2 + se^2)): decay_days
+      3 to 2."
+    evidence:
+      event: raids-dec9
+      tag: resist_fire
+      houses: 7
+      n_eff: 3.4
+      rho: 0.17
+      goods_per_house: 20
+      control_goods_per_house: 42
+      window_bins:
+        - -12
+        - 6
+      base_bins:
+        - -12
+        - -11
+        - -10
+      peak_log: 0.486
+      peak_lo90: 0.35
+      peak_hi90: 0.621
+      peak_bin_median: -1.0
+      emphasis: 1.3
+      params:
+        runup:
+          measured: 0.458
+          lo90: 0.359
+          hi90: 0.558
+          prior: 0.39
+          weight: 0.5
+          not_proposed: the interval holds the prior
+        lead_days:
+          measured: 13.429
+          lo90: 12.407
+          hi90: 14.45
+          prior: 14.0
+          weight: 0.49
+          not_proposed: 'not identified: the fitted run-up starts inside or before the base days'
+        peak_days:
+          measured: 0.5
+          lo90: -0.299
+          hi90: 1.299
+          prior: 0.0
+          weight: 0.48
+          not_proposed: the interval holds the prior
+        decay_days:
+          measured: 1.739
+          lo90: 1.137
+          hi90: 2.658
+          prior: 3.0
+          weight: 0.47
+          proposed: 2
+        persist:
+          measured: 0.259
+          lo90: -0.025
+          hi90: 0.263
+          prior: 0.05
+          weight: 0.49
+          kept_measured: 0.119
+          kept_prior: 0.02
+          note: lo90/hi90 are the kept level's (runup x persist)
+          not_proposed: the interval holds the prior
+      method: src/wowgold/event_study.py
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.resist_fire.decay_days
+        value: 2
+        old: 3
+    confidence: 0.42
+    impact: medium
+    status: pending
+    id: R20261217-1346-03
+  - type: event_study
+    title: 'the Dec 9 raids: farm herb peaked +68% on day -1 (prior +42% on day 0)'
+    summary: "Measured on 7 houses (1.8 effective; one event, so the houses replicate the market's noise, not the event) against
+      level 35+ trade goods with no event tag, bins -12 to 6 around the start. The profile fitted to each house gives runup
+      +0.50 (+0.38 to +0.61), lead 12.8571 days, peak day 0.571429, decay 2 days. Only the parameters whose 90% interval excludes
+      the prior are proposed, each moved toward the measurement by at most half (weight sd^2 / (2 sd^2 + se^2)): runup 0.35
+      to 0.42, peak_days 0 to 0.5."
+    evidence:
+      event: raids-dec9
+      tag: farm_herb
+      houses: 7
+      n_eff: 1.8
+      rho: 0.49
+      goods_per_house: 37
+      control_goods_per_house: 42
+      window_bins:
+        - -12
+        - 6
+      base_bins:
+        - -12
+        - -11
+        - -10
+      peak_log: 0.519
+      peak_lo90: 0.419
+      peak_hi90: 0.62
+      peak_bin_median: -1.0
+      emphasis: 1.0
+      params:
+        runup:
+          measured: 0.496
+          lo90: 0.384
+          hi90: 0.608
+          prior: 0.35
+          weight: 0.47
+          proposed: 0.42
+        lead_days:
+          measured: 12.857
+          lo90: 10.561
+          hi90: 15.154
+          prior: 10.0
+          weight: 0.46
+          not_proposed: 'not identified: the fitted run-up starts inside or before the base days'
+        peak_days:
+          measured: 0.571
+          lo90: 0.071
+          hi90: 1.071
+          prior: 0.0
+          weight: 0.49
+          proposed: 0.5
+        decay_days:
+          measured: 1.739
+          lo90: 0.962
+          hi90: 3.143
+          prior: 3.0
+          weight: 0.44
+          not_proposed: the interval holds the prior
+        persist:
+          measured: 0.457
+          lo90: 0.127
+          hi90: 0.327
+          prior: 0.5
+          weight: 0.47
+          kept_measured: 0.227
+          kept_prior: 0.175
+          note: lo90/hi90 are the kept level's (runup x persist)
+          not_proposed: the interval holds the prior
+      method: src/wowgold/event_study.py
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_herb.runup
+        value: 0.42
+        old: 0.35
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.farm_herb.peak_days
+        value: 0.5
+        old: 0
+    confidence: 0.34
+    impact: high
+    status: pending
+    id: R20261217-1346-04
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (2): Mote of Magic, Peace Tea'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Mote of Magic:
+          gold_day: 5.2
+          item: 247786
+        Peace Tea:
+          gold_day: 5.1
+          item: 249865
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Mote of Magic | enchanting_mat | Forever-only (not in Classic); found by the Forever watch at about 5g a 
+          day
+      - op: universe_add
+        group: forever_new
+        line: Peace Tea | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261217-1346-05
+  - type: cost_push
+    title: 'Reagent costs no longer lead crafted items: take the catch-up out of the forecasts'
+    summary: With 31 days of history the effect is gone (-0.0231, 90% interval [-0.1326, 0.0864]). Accepting switches 
+      the cost-push term off; the Reagent watch list stays as a hint.
+    evidence:
+      days: 31
+      products: 1351
+      sources:
+        - api
+        - scan
+      beta: -0.0231
+      ci90:
+        - -0.1326
+        - 0.0864
+      event:
+        events: 795
+        diff: 0.0942
+        ci90:
+          - 0.0478
+          - 0.1367
+        hit: 0.572
+      out_of_sample_ic: -0.0403
+      ic_t: -1.8
+      noise:
+        rho1_products: -0.305
+        reliability_products: 0.656
+        rho1_costs: -0.255
+        reliability_costs: 0.743
+      subsets:
+        consumables:
+          n: 3795
+          beta: -0.0221
+          ci90:
+            - -0.1189
+            - 0.0747
+        equipment:
+          n: 6348
+          beta: -0.1037
+          ci90:
+            - -0.2803
+            - 0.0728
+        trade goods:
+          n: 962
+          beta: -0.0084
+          ci90:
+            - -0.1879
+            - 0.171
+        raid-tagged:
+          n: 1553
+          beta: -0.0038
+          ci90:
+            - -0.2045
+            - 0.1969
+        liquid:
+          n: 6556
+          beta: -0.0432
+          ci90:
+            - -0.1665
+            - 0.0801
+        thin:
+          n: 4997
+          beta: 0.0021
+          ci90:
+            - -0.1056
+            - 0.1098
+        crafting at a loss:
+          n: 5671
+          beta: 0.0643
+          ci90:
+            - -0.0489
+            - 0.1774
+        crafting pays:
+          n: 5882
+          beta: -0.0342
+          ci90:
+            - -0.145
+            - 0.0765
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: forecast.cost_push
+        value:
+          enabled: false
+          beta: 0.121
+          horizon_days: 7
+        old:
+          enabled: true
+          beta: 0.121
+          horizon_days: 7
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261217-1346-06
+  - type: tag_drift
+    title: 'pre_raid_bis: prices ran -19% a week off the priors'
+    summary: 'Over 16 market days on the seven houses, 52 goods tagged pre_raid_bis moved -30.3% a week against the market
+      index, where the priors expected -11.0% (drift -4.0%, events -7.0%): -19.3% a week off (90% range over goods and days
+      -31.0% to -7.4%; the same sign on 7 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 52
+      rows: 1720
+      days: 16
+      measured_week: -0.3033
+      prior_week: -0.0398
+      event_week: -0.07
+      residual_week: -0.1934
+      item_range:
+        - -0.2322
+        - -0.1597
+      two_way_range:
+        - -0.3103
+        - -0.0739
+      t_range:
+        - -0.3084
+        - -0.0789
+      per_day:
+        '2026-11-29': -0.3118
+        '2026-11-30': 0.1327
+        '2026-12-01': -0.5769
+        '2026-12-02': -0.1534
+        '2026-12-03': -0.4496
+        '2026-12-04': -0.2266
+        '2026-12-05': -0.3571
+        '2026-12-06': -0.3646
+        '2026-12-07': 0.0743
+        '2026-12-10': 0.3626
+        '2026-12-11': -0.0069
+        '2026-12-12': -0.6271
+        '2026-12-13': -0.2473
+        '2026-12-14': -0.056
+        '2026-12-15': -0.2039
+        '2026-12-16': -0.087
+      per_house:
+        111: -0.1836
+        113: -0.156
+        114: -0.1633
+        116: -0.8809
+        117: -1.2086
+        120: -1.1535
+        124: -0.3928
+      houses_same_sign: 7
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261217-1346-07
+  - type: tag_drift
+    title: 'collectible: prices ran -34% a week off the priors'
+    summary: 'Over 16 market days on the seven houses, 37 goods tagged collectible moved -38.0% a week against the market
+      index, where the priors expected -4.0% (drift -4.0%, events +0.0%): -34.1% a week off (90% range over goods and days
+      -55.7% to -9.8%; the same sign on 6 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 37
+      rows: 470
+      days: 16
+      measured_week: -0.3802
+      prior_week: -0.0395
+      event_week: 0.0
+      residual_week: -0.3407
+      item_range:
+        - -0.4463
+        - -0.2468
+      two_way_range:
+        - -0.557
+        - -0.0978
+      t_range:
+        - -0.5124
+        - -0.101
+      per_day:
+        '2026-11-29': -0.4524
+        '2026-11-30': -0.4549
+        '2026-12-01': -0.6025
+        '2026-12-02': 0.0854
+        '2026-12-03': -1.1278
+        '2026-12-04': -0.0117
+        '2026-12-05': -0.3485
+        '2026-12-06': -0.3571
+        '2026-12-07': -0.5466
+        '2026-12-10': 0.6929
+        '2026-12-11': -0.1086
+        '2026-12-12': 0.116
+        '2026-12-13': -0.9574
+        '2026-12-14': 0.0251
+        '2026-12-15': 0.0265
+        '2026-12-16': -0.8851
+      per_house:
+        111: -0.3377
+        113: -0.2849
+        114: -0.3404
+        116: 0.2626
+        117: -0.499
+        120: -0.8969
+        124: -0.8462
+      houses_same_sign: 6
+      event_driven: false
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261217-1346-08
+  - title: "Dec 16 raid nerfs: Blizzard's numbers are out, and Onyxia is in them"
+    summary: 'The calendar entry raid-nerfs-dec16 was written from the Dec 16 announcement with no numbers. The hotfix post
+      (Dec 17 01:45 UTC) lists them: trash -15% health and -10% melee again, every boss 10-60% less health and 10-40% less
+      melee, and Onyxia -33% health, which the entry does not name. Accepting updates its name and notes so forecasts read
+      raid consumables (fire protection included) against the whole cut. The start date stays.'
+    evidence:
+      source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-16-2026/2403040/27
+      published: '2026-12-17T01:45:41Z'
+    confidence: 0.9
+    impact: low
+    patch:
+      - op: calendar_set
+        id: raid-nerfs-dec16
+        field: name
+        value: 'Hotfix: every Barrow Deeps and Hyjal Summit boss 10-60% less health, trash -15% again, Onyxia -33% health
+          (Umbrinoth excluded); consumable supply under discussion'
+      - op: calendar_set
+        id: raid-nerfs-dec16
+        field: notes
+        value: 'Hotfix list 01:45 UTC Dec 17 (forum 2403040/27), after the Dec 16 blue post: trash -15% health, -10% melee;
+          bosses -10 to -60% health (Wild King -60%), -10 to -40% melee, most abilities -20 to -60%; Onyxia -33% health. Hour
+          estimated. Follows Dec 10 and Dec 15. Consumable supply under discussion (January podcast). Expect lower demand
+          for raid consumables.'
+    type: external
+    status: pending
+    id: R20261217-1346-09

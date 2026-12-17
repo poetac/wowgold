@@ -87,6 +87,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 17: patch watch, the Dec 16 raid nerfs have numbers
+Blizzard's Dec 16 hotfixes (forum 2403040/27) list the raid cut: trash -15% health again, every boss but Umbrinoth
+10-60% less health and 10-40% less melee, Onyxia -33% health. `raid-nerfs-dec16` is confirmed; nothing for a priest,
+a profession or consumable supply. Note `docs/notes/patch-2026-12-17.md`; the finding to add the numbers to the
+calendar waits in `research/updates/20261217-1346.yaml`.
+
 ### Dec 16: daily study, the last run; market day Dec 15 full
 Market day Dec 15 had 23 of 24 hours, so the study read thirteen days. The other houses' price still ranks the moves
 on all seven houses at every horizon (28% of a gap closed the same day, 35% a day later, 38% at 4 days). Buying where
