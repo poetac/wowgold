@@ -49,7 +49,8 @@ def test_the_hours_he_plays_set_the_date_and_his_recent_pace_stands_beside_it():
     t0 = 1_797_000_000
     samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 44, "xp": i * 15_000, "max": 111_800} for i in range(8)]
     samples += [{"k": "xp", "t": t0 + 8 * 900, "lvl": 45, "xp": 120_000 - 111_800, "max": 117_500}]
-    own = P.leveling_status(LEVELS, NOW, cfg, char={"level": 44, "xp": 0, "xpMax": 111_800}, progress=samples)
+    own = P.leveling_status(LEVELS, NOW, {**cfg, "measured_min_hours": 2, "measured_min_days": 1},
+                            char={"level": 44, "xp": 0, "xpMax": 111_800}, progress=samples)
     assert own["hours"]["rate"] == "measured" and own["hours"]["xp_hour"] == 60_000 and own["hours"]["measured_hours"] == 2.0
     assert own["hours"]["left"] < hrs["left"] and "your own 60k XP an hour" in P.leveling_step(own)["detail"]
     # the addon gets hours left, the hours a week and the rate
@@ -78,8 +79,34 @@ def test_his_played_history_replaces_the_guides_rate_until_his_samples_sync():
     assert site.addon_next10({"steps": [], "leveling": own})["lv"]["m"] == 1        # the addon says "(yours)"
     t0 = 1_797_000_000
     samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 47, "xp": 6020 + i * 7_500, "max": 129_100} for i in range(9)]
-    mine = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"]}, char=char, progress=samples)
+    mine = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"], "measured_min_hours": 2,
+                                           "measured_min_days": 1}, char=char, progress=samples)
     assert mine["hours"]["rate"] == "measured" and mine["hours"]["xp_hour"] == 30_000
+
+
+def test_a_few_hours_of_samples_do_not_replace_his_played_history():
+    """Dec 17: 2.1 hours of XP samples (1.75 of them an evening of professions at 0 XP) read as 7.5k XP an hour and put
+    60 on Feb 12 in the brief and the addon, while the coach page's measured rates called them too few hours (8 over
+    3 days). The same bar holds here: under it his /played history keeps the date."""
+    from wowgold.config import Settings
+
+    played = Settings.load().raw["capital"]["goals"]["leveling"]
+    assert played["measured_min_hours"] == 8 and played["measured_min_days"] == 3
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5, "xp_hour": played["xp_hour"],
+           "measured_min_hours": played["measured_min_hours"], "measured_min_days": played["measured_min_days"]}
+    char = {"level": 47, "xp": 6020, "xpMax": 129_100}
+    t0 = 1_797_000_000
+    idle = [{"k": "xp", "t": t0 + i * 900, "lvl": 47, "xp": 6020, "max": 129_100} for i in range(8)]  # 1.75 h, 0 XP
+    play = [{"k": "xp", "t": t0 + 86_400 + i * 900, "lvl": 47, "xp": 6020 + i * 5_000, "max": 129_100} for i in range(2)]
+    thin = P.leveling_status(LEVELS, NOW, cfg, char=char, progress=idle + play)
+    assert thin["hours"]["rate"] == "played" and thin["hours"]["sampled_hours"] == 2.0
+    base = P.leveling_status(LEVELS, NOW, cfg, char=char)
+    assert thin["eta"] == base["eta"]
+    # eight hours over three days: his own rate wins
+    many = [{"k": "xp", "t": t0 + d * 86_400 + i * 900, "lvl": 47, "xp": 6020 + d * 40_000 + i * 3_000,
+             "max": 129_100} for d in range(3) for i in range(13)]
+    own = P.leveling_status(LEVELS, NOW, cfg, char=char, progress=many)
+    assert own["hours"]["rate"] == "measured" and own["hours"]["measured_hours"] == 9.0
 
 
 def test_leveling_status_without_enough_points_has_no_pace_and_at_60_is_done():

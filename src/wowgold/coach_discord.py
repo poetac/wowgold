@@ -217,11 +217,25 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
     px = r.get("_px")
     if st and px is not None and gold is not None:
         cost, missing = stage_cost(store, meta, px, r["house"], r.get("price_day"), st)
-        if cost is not None and gold >= cost:
+        # the rank the stage climbs past (Artisan at 225 for 200 to 250) is part of its price: Dec 17 called 200 to
+        # 250 affordable at 9g 69s for 7g 12s of materials, beside the 5g Artisan step the stage can't pass without
+        fee, rank = 0, None
+        for name, rk, mx in ((r.get("chars") or [None])[0] or {}).get("profs") or []:
+            if name == "Enchanting":
+                try:
+                    if int(mx) < st["to"]:
+                        rank = rank_up(r.get("_config"), name, int(rk), int(mx), level)
+                except (TypeError, ValueError):
+                    pass
+        if rank and rank.get("fee"):
+            fee = int(rank["fee"])
+        if cost is not None and gold >= cost + fee:
+            fees = (f", plus {g(fee)} for {rank['name']} and the recipe fees" if fee else ", plus trainer fees")
             out.append({"key": f"coach:enchant:{st['to']}", "title": f"Enchanting {st['from']} to {st['to']} is affordable",
                         "text": f"**Do:** buy the materials for Enchanting {st['from']} to {st['to']}: about {g(cost)} "
-                                f"on today's lowest listings, plus trainer fees. You have {g(gold)}. {st['note']}.",
-                        "claim": {"rule": "enchant", "kind": "step", "cost": cost}})
+                                f"on today's lowest listings{fees}. You have {g(gold)}. "
+                                f"{st['note'][:1].upper()}{st['note'][1:]}.",
+                        "claim": {"rule": "enchant", "kind": "step", "cost": cost + fee}})
     main = (r.get("chars") or [None])[0]
     for name, rank, mx in (main or {}).get("profs") or []:
         try:
