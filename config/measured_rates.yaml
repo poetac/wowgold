@@ -15,16 +15,19 @@ live_min_days: 3
 
 questing:
   # Market days Dec 11-13 (levels 42-46 on RestedXP's guide, riding from Dec 12, no dungeon): gold went 59.5g -> 25.1g;
-  # auction sales +30.4g and purchases -22.0g are taken out and the 90g riding purchase put back, leaving 47.2g earned
+  # auction sales +30.4g and purchases -16.6g are taken out and the 90g riding purchase put back, leaving 41.8g earned
   # outside the auction house: coin, quest rewards and merchant sales, NET of training, repairs and flights.
+  # Corrected Dec 17: the purchases were read as 22.0g from the buy hook's clicks, 5.4g of them clicks that bought
+  # nothing (Dec 12 20:57 UTC: three clicks on Runecloth Reagent Bags and two on Green Silk Packs, one "Auction won"
+  # mail each); the mails' Amount Paid is 16.6g. Was 47.2g, 1.9g an hour.
   window: [2026-12-11, 2026-12-13]
   levels: [42, 46]
-  gold_c: 472270
+  gold_c: 418140
   # His logged-in hours in the window: RestedXP knows /played only at level-ups, and both ends of the window (3 am
   # Phoenix) fall inside a level, so the hours lie between 20.5 (none of those levels' time inside) and 35.1 (all of
   # it); 24.6 is the straight-line share by wall clock.
   hours: [20.5, 24.6, 35.1]
-  gold_hour_c: [13437, 19189, 23018]       # gold over the high, mid and low hours: 1.3g, 1.9g, 2.3g
+  gold_hour_c: [11913, 16998, 20397]       # gold over the high, mid and low hours: 1.2g, 1.7g, 2.0g
   # XP a logged-in hour, levels 42-46: 559,800 XP over 24.8 hours (22.5k, the rate settings' xp_hour already uses);
   # low and high are his slowest and fastest level (44: 14.6k, 43: 35.2k).
   xp_hour: [14579, 22548, 35163]

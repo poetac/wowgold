@@ -137,10 +137,14 @@ capital:
       target_level: 60
       by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
       # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
-      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once two hours of them
-      # sync; until then `xp_hour` below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
+      # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once they hold
+      # `measured_min_hours` over `measured_min_days` (the bar config/measured_rates.yaml sets for a live line; Dec 17:
+      # 2.1 hours, most of them a profession evening at 0 XP, had moved 60 from Jan 2 to Feb 12); until then `xp_hour`
+      # below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
       # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
       hours_week: [30, 40]
+      measured_min_hours: 8
+      measured_min_days: 3
       # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since
       # Dec 14: he levels much faster since riding ("in a good groove"), and 10 days reached back into the slow weeks.
       pace_days: 5
