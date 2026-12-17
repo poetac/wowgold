@@ -29,13 +29,14 @@
 # checked_through: posts published before this time are already reflected in the facts and are not called out again
 # (the first run would otherwise flag the last month of the hotfix thread).
 
-checked_through: "2026-12-16T02:13:28Z"
+checked_through: "2026-12-17T01:45:41Z"
 # Posts a session has turned into plan updates (their links). Merging that pull request closes the open hit.
 handled:
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/25
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302/1
+  - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-16-2026/2403040/27
 min_interval_minutes: 60
 
 sources:
@@ -87,7 +88,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
     terms: ["priest", "holy priest", "discipline", "spiritual guidance", "spirit of redemption", "prayer of (healing|mending)", "greater heal", "flash heal", "renew", "inner focus", "divine spirit", "lightwell"]
     affects: [docs/notes/patch-2026-12-15.md]
-    checked: 2026-12-16
+    checked: 2026-12-17
 
   # ---------------------------------------------------------------- raid kit (config/shopping.yaml, two nights as Holy)
   - id: mana-potion-recipe
@@ -97,7 +98,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["major mana potion", "mana potions?", "dreamfoil", "icecap"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: mageblood-recipe
     plan: raid_kit
     fact: "Greater Mageblood Elixir takes 2 Blindweed and 1 Arthas' Tears (Dec 11); the kit buys 4"
@@ -105,7 +106,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["mageblood", "blindweed", "arthas' tears"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: elixir-duration
     plan: raid_kit
     fact: "30-minute stat elixirs last an hour since Dec 11 (Cleric's, Sages): one a night is enough for a short night"
@@ -121,7 +122,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["flasks?", "distilled wisdom", "gromsblood", "stonescale oil"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: runes
     plan: raid_kit
     fact: "Dark Rune trades on the house (the Undermine crate gives it since Dec 11); Demonic Rune binds on pickup"
@@ -145,7 +146,7 @@ facts:
     source: "research/coach-2026-12-14/facts.md section 8 (guides; Blizzard advises fire with no number)"
     terms: ["fire resistance", "fire protection"]
     affects: [config/shopping.yaml]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: healing-potions
     plan: raid_kit
     fact: "Healing potions are made by First Aid on Forever (Major at 275), and consumables restore 25% more since Dec 1"
@@ -158,20 +159,20 @@ facts:
   # ---------------------------------------------------------------- raids (from about Jan 12)
   - id: raid-tuning
     plan: raids
-    fact: "Barrow Deeps and Hyjal Summit enemy melee is 25% lower and several bosses have 10-20% less health (Dec 10-11); Hyjal's Underdusk Frenzies hit far softer and most raid gear is modestly better (Dec 14); trash has 15% less health and a dozen boss abilities hit 9-33% softer (Dec 15)"
+    fact: "Barrow Deeps and Hyjal Summit enemy melee is 25% lower and several bosses have 10-20% less health (Dec 10-11); Hyjal's Underdusk Frenzies hit far softer and most raid gear is modestly better (Dec 14); trash has 15% less health and a dozen boss abilities hit 9-33% softer (Dec 15); every boss but Umbrinoth 10-60% less health and 10-40% less melee, Onyxia 33% less health (Dec 16)"
     status: confirmed
-    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/26
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-16-2026/2403040/27
     terms: ["barrow deeps", "hyjal summit", "onyxia", "raid lockouts?"]
     affects: [config/shopping.yaml, research/history/forever.md]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: raid-nerfs-dec16
     plan: raids
-    fact: "Health and damage of almost every Barrow Deeps and Hyjal Summit encounter cut from Dec 16 (Pacific), Umbrinoth excluded; no numbers yet"
-    status: announced
-    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+    fact: "Live Dec 16: trash in both raids -15% health and -10% melee again; every boss 10-60% less health (Ravus and Darlissa, Time-Lost Battalion -40%, The Wild King -60%) and 10-40% less melee, most abilities 20-60% softer; Onyxia -33% health; Umbrinoth not named"
+    status: confirmed
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-16-2026/2403040/27
     terms: ["umbrinoth", "barrow deeps", "hyjal summit"]
-    affects: [config/shopping.yaml, docs/notes/patch-2026-12-16.md]
-    checked: 2026-12-16
+    affects: [config/shopping.yaml, docs/notes/patch-2026-12-17.md]
+    checked: 2026-12-17
   - id: consumables-supply
     plan: raid_kit
     fact: "Consumable and raid-material supply is as of Dec 11; Blizzard is 'discussing' targeted changes to it and will talk about consumables on the January podcast (Dec 16)"
@@ -179,7 +180,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
     terms: ["consumables?", "consumes", "podcast"]
     affects: [config/shopping.yaml, config/calendar.yaml, config/gathering.yaml]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: raid-access
     plan: raids
     fact: "Hyjal Summit and Barrow Deeps need only level 60; Onyxia needs the Drakefire Amulet; Barrow Deeps' last three bosses need the Brooch of the Wardens"
@@ -187,7 +188,7 @@ facts:
     source: "research/history/forever.md (Dec 14: Method, Warcraft Tavern)"
     terms: ["attunement", "drakefire amulet", "brooch of the wardens", "corrupted shards?"]
     affects: [research/history/forever.md]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: malleable-essence
     plan: professions
     fact: "Disenchanting crafted raid items no longer gives Malleable Essence of Nature (Dec 11); Torch of Light needs 2"
@@ -237,7 +238,7 @@ facts:
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["herbs?", "herbalism", "black lotus", "sungrass", "golden sansam", "mountain silversage", "plaguebloom", "ghost mushroom"]
     affects: [config/gathering.yaml, config/income60.yaml]
-    checked: 2026-12-16
+    checked: 2026-12-17
   - id: skinning-fishing-crate
     plan: professions
     fact: "The Undermine crate no longer gives Raw Winter Squid, Stonescale Eel, Devilsaur Leather or Huge Emerald (Dec 11): his skins and fish lose a rival supply"
