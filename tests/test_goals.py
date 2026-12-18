@@ -204,3 +204,41 @@ def test_xp_table_is_classics_and_his_samples_skip_time_away():
     got = xp.measured_rate(rows)
     assert got["xp_hour"] == 50_000 and got["hours"] == 2.5
     assert xp.measured_rate(rows[:4]) is None                 # under two hours seen: no rate yet
+
+
+def test_rested_bar_is_measured_from_his_samples_and_called_when_questing_leaves_it():
+    """Dec 18: his priest held 63k rested (half of level 47) while questing spent 6k of it in 37k XP; the bar
+    refilled about 22k a day away. The leveling step says so, with the XP it is worth by the raid date."""
+    from wowgold import xp
+    t0, mx = 1_797_000_000, 129_100
+    rows = [{"k": "xp", "t": t0, "lvl": 47, "xp": 6_000, "max": mx, "rest": 10_000},
+            # a day away in an inn: +22k rest, the same XP
+            {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 6_000, "max": mx, "rest": 32_000},
+            # two hours of questing, a sample every 15 minutes: 40k XP, 4k of the rest spent on kills
+            *[{"k": "xp", "t": t0 + 86_400 + i * 900, "lvl": 47, "xp": 6_000 + i * 5_000, "max": mx,
+               "rest": 32_000 - i * 500} for i in range(1, 9)],
+            # samples from before the addon carried the rest are left out
+            {"k": "xp", "t": t0 - 3_600, "lvl": 47, "xp": 6_000, "max": mx}]
+    got = xp.rested_use(rows)
+    assert abs(got["day_frac"] * mx - 22_000) < 1 and got["away_hours"] == 24.0
+    assert got["spent"] == 4_000 and got["gained"] == 40_000 and got["play_hours"] == 2.0
+    # a bar at the cap does not read as a bar that stopped growing
+    capped = [{"k": "xp", "t": t0, "lvl": 47, "xp": 0, "max": mx, "rest": 190_000},
+              {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 0, "max": mx, "rest": 193_650}]
+    assert xp.rested_use(capped)["day_frac"] is None
+    assert xp.rested_use([]) is None
+
+    char = {"level": 47, "xp": 46_000, "xpMax": mx, "xpRested": 28_000}
+    levels = [["2026-12-14", 47], ["2026-12-15", 47], ["2026-12-16", 47], ["2026-12-17", 47], ["2026-12-18", 47]]
+    lv = P.leveling_status(levels, datetime(2026, 12, 18, 18, tzinfo=timezone.utc), LEVELING, char, rows)
+    r = lv["rested"]
+    assert r["xp"] == 28_000 and r["day"] == 22_000 and r["spent"] == 4_000
+    assert r["to_raid"] == 28_000 + 22_000 * lv["days_left"]
+    assert r["cap_days"] == round((1.5 * mx - 28_000) / 22_000, 1)
+    step = P.leveling_step(lv)
+    assert "Rested: 28k XP (22% of a level), and time away adds about 22k a day" in step["detail"]
+    assert "spent 4k of it in 40k XP, so start a session with a dungeon" in step["detail"]
+    assert "about 578k extra XP by Jan 12" in step["detail"]
+    # under a tenth of a level, or no bar synced: no line
+    assert P.rested_line({"xp": 5_000, "of_level": 0.04}) is None
+    assert P.leveling_status(levels, NOW, LEVELING, {"level": 47, "xp": 0, "xpMax": mx}, rows)["rested"] is None

@@ -1464,3 +1464,25 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   its price, such as the kill-XP share or a shared potion cooldown, are judgments, not prices); cooking the Well Fed
   food and teas on the priest (the materials cost more than buying since the Dec 17 hotfix left them alone); the tier
   word in the in-game panel (an addon change, held by the Dec 15 rule until he tries it).
+
+## 2026-12-18: his rested bar in the leveling step
+- **Ask**: the owner, Dec 18: "spend another session figuring out how to provide more value to me".
+- **Finding** (his synced XP samples, Dec 14-18): the priest's rested bar grew from 1.6k to 62.8k (half of level 47)
+  at about 22k a day away, 17% of the level a day, a little over Classic's 15% in an inn. His Dec 16-17 session
+  spent 5.6k of it in about 37k XP, because most of his XP is quest turn-ins, which rested XP does not double.
+  Spent each day on kills, the refill is about 600k XP by Jan 12, over a quarter of the 2.1M that 60 still needs.
+- **Built**: `xp.rested_use` measures the refill and the spend from his samples (time away and play told apart as
+  `measured_rate` does); `plan.leveling_status` carries `rested`, and the leveling step adds one line (the bar, the
+  refill, what his last week spent, and "start a session with a dungeon or a hub of kill quests" when he spent under
+  half of it). The line rides `next10`, so the dashboard, the brief, Nixxle and the addon show it with no addon
+  change. Nothing is bought or posted.
+- **Alternatives**: a separate coach-page section (another screen while he levels); assuming Classic's 5% per 8
+  hours (his own refill is measured, and Forever's may differ).
+
+## 2026-12-18: a 24-hour veto instead of a yes for each finding and fix
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"): recommended research findings and fixes that don't touch the
+  addon, bets or gold are applied or merged 24 hours after a session tells him, unless he says no. Rule 5 still
+  holds: he decides, by vetoing within the day instead of ticking each issue. In-game addon features keep the Dec 15
+  rule (tried in the client first).
+- **Why**: research issues 143, 146 and 149 and PR 147 waited 1-2 days after he had twice said "go with your
+  suggestions".
