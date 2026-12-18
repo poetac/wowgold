@@ -161,7 +161,8 @@ def shopping_errors(raw: Any, goals: set[str] | None = None) -> list[str]:
 def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
     """config/consumables.yaml: a kit needs a name and lines (or a shopping list's id in `list`, which must be one of
     `lists` where shopping.yaml could be read); `class` a class's English name; a line an item name, a whole quantity
-    of 1 or more where it has one, and levels from 1 to 60 with `from` not above `to`. consumables.load leaves out
+    of 1 or more where it has one, levels from 1 to 60 with `from` not above `to`, and a tier from 1 (need) to 4 (probably
+    don't need) where it has one. consumables.load leaves out
     what is reported here."""
     if raw is None:
         return []
@@ -173,7 +174,7 @@ def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
         return []
     if not isinstance(kits, list):
         return [f"{where}: kits must be a list"]
-    from .consumables import CLASSES, MAX_LEVEL
+    from .consumables import CLASSES, MAX_LEVEL, TIERS
     from .shopping import slug
     from .universe import norm
 
@@ -222,6 +223,9 @@ def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
             hi = ln.get("to") or kit.get("to") or MAX_LEVEL
             if not bad and level(lo) and level(hi) and lo > hi:
                 out.append(f"{what}: from ({lo}) is above to ({hi})")
+            tier = ln.get("tier")
+            if tier is not None and (isinstance(tier, bool) or tier not in TIERS):
+                out.append(f"{what}: tier must be one of {', '.join(f'{k} ({v})' for k, v in TIERS.items())}, not {tier!r}")
             key = (norm(ln["item"]), lo, hi)
             if key in names:
                 out.append(f"{what}: listed twice for the same levels")

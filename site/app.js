@@ -2038,6 +2038,7 @@ function consLevels(ln) {
   if (ln.lo <= 1) return `to ${ln.hi}`;
   return ln.lo === ln.hi ? `at ${ln.lo}` : `${ln.lo} to ${ln.hi}`;
 }
+const CONS_TIERS = { 1: "Need", 2: "Worth it", 3: "Nice to have", 4: "Probably don't need" };
 function consKit(kit, level) {
   const now = ln => level && ln.lo <= level && level <= ln.hi;
   return [h("h3", null, kit.name, kit.per ? h("span", { class: "small muted" }, ` · ${kit.per}`) : null),
@@ -2045,6 +2046,7 @@ function consKit(kit, level) {
     h("div", { class: "shoptable" }, table([
       { label: "Item", nosort: true, fmt: ln => [h(now(ln) ? "b" : "span", null, ln.item ? itemLink(ln.item, ln.name) : ln.name),
                                                 ln.note ? h("span", { class: "shopnote" }, ln.note) : null] },
+      { label: "Rank", nosort: true, fmt: ln => CONS_TIERS[ln.tier] || "" },
       { label: "Carry", num: true, nosort: true, fmt: ln => ln.qty ? String(ln.qty) + (ln.optional ? " (optional)" : "") : "as needed" },
       { label: "Levels", nosort: true, fmt: consLevels },
       { label: "Now", num: true, nosort: true, fmt: ln => shopHas(ln.now) ? money(ln.now) : "-" },
@@ -2054,10 +2056,10 @@ function consumablesBlock(c) {
   const kits = (c || {}).kits || [];
   if (!kits.length) return null;
   return [h("h2", null, "Consumables by level"),
-    h("p", { class: "small" }, "What to carry, from config/consumables.yaml. Goblin Ledger's auction house panel shows the lines for your level against what you carry, and keeps an Auctionator list of what is missing.",
-      c.level ? ` Bold: the lines for level ${c.level}.` : ""),
+    h("p", { class: "small" }, "What to carry, from config/consumables.yaml, ranked from what you need to what you probably don't. Goblin Ledger's auction house panel shows the lines for your level against what you carry, and keeps an Auctionator list of what is missing.",
+      c.level ? " Bold: the lines for each character's level now." : ""),
     (c.unresolved || []).length ? h("p", { class: "banner" }, `No item is called ${c.unresolved.join(", ")} in Forever's item data yet.`) : null,
-    kits.map(k => consKit(k, c.level))];
+    kits.map(k => consKit(k, c.levels ? (c.levels[k.cls] || (k.cls ? null : c.level)) : c.level))];
 }
 async function viewShopping(paint) {
   const plan = await load("plan");
