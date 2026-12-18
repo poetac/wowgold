@@ -348,7 +348,13 @@ def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> d
     if r.get("level") is not None:
         lv = r.get("leveling") or {}
         eta = (r.get("level_eta") or {}).get(7)
-        if lv.get("eta") and lv.get("basis") == "hours":
+        if lv.get("eta") and lv.get("basis") == "hours" and lv["hours"].get("week_from") == "played":
+            need = lv["hours"].get("need_week")
+            L.append(f"**Level** {r['level']}, 60 around {coach.say(date.fromisoformat(lv['eta']))} at the "
+                     f"{lv['hours']['week'][1]:g} hours a week you were logged in" +
+                     (f"; the raid week needs {need:g}." if need else ".") +
+                     (f" {coach.say(eta)} at this week's pace." if eta else ""))
+        elif lv.get("eta") and lv.get("basis") == "hours":
             late, mid, early = lv["hours"]["dates"]
             L.append(f"**Level** {r['level']}, 60 around {coach.say(date.fromisoformat(mid))} at "
                      f"{lv['hours']['week'][1]:g} hours a week ({coach.say(date.fromisoformat(early))} to "

@@ -87,6 +87,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 18: the level-60 date at the hours he logs in
+The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
+on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan 2. The step says what Jan 12 needs
+(about 21.7 logged-in hours a week from Dec 18) and is behind. `capital.goals.leveling.hours_from: stated` brings the
+old hours back. Note: the Onyxia amulet (three UBRS runs and the drakes after 60) cannot fit before Jan 12 at this
+pace; the first raid week is Barrow Deeps or Hyjal, which need no attunement.
+
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
 this". Every kit line now has a tier (1 Need to 4 Probably don't need; `config/consumables.yaml`), and lines are kept

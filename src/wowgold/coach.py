@@ -59,6 +59,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yaml
@@ -420,9 +421,12 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         samples = plan_mod.xp_samples(ledger_mod.load_income(store, "progress"), name)
     except Exception:  # noqa: BLE001  a damaged log only loses his own rate, never the page
         samples = []
-    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl],
-                                             datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12),
-                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
+    lv_now = datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12)
+    tz = ZoneInfo(str(settings.get("time.timezone", "America/Phoenix") or "America/Phoenix"))
+    r["played"] = plan_mod.played_week(plan_mod.played_days(store, name), lv_now, tz=tz)
+    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl], lv_now,
+                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples,
+                                             r["played"]) if lvl else None
     # dungeons against questing (sessions.py): Dungeon Journal's runs beside his XP samples, the last two weeks
     try:
         from . import sessions as sessions_mod
@@ -816,8 +820,14 @@ def render(r: dict) -> str:
         src = (hrs.get("rate_from") or "").replace("your ", "his ")
         rate = ("his own" if hrs["rate"] == "measured" else f"his own, from {src or 'his /played history'}"
                 if hrs["rate"] == "played" else "a guide's, until his XP samples sync")
-        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
-          f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
+        if hrs.get("week_from") == "played":
+            need = hrs.get("need_week")
+            when = (f" at the {lo:g} hours a week he was logged in on this character (Accountant Classic, since "
+                    f"{say_short(date.fromisoformat(lv['played']['since']))}"
+                    + (f"; the raid week needs {need:g}" if need else "") + ")")
+        else:
+            when = f" at {(lo + hi) / 2:g} hours a week ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g})"
+        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}**{when}: about {hrs['left']:.0f} hours of play, "
           f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
           + (f"{say_short(date.fromisoformat(lv['history']['eta']))} ({lv['history']['window']} days), "
              if (lv.get("history") or {}).get("eta") else "")

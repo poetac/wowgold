@@ -143,6 +143,11 @@ capital:
       # below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
       # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
       hours_week: [30, 40]
+      # Dec 18: the hours a week come from what he actually logs in on the leveling character (Accountant Classic,
+      # the last 7 days, from 3 days of records; plan.played_week), not from `hours_week` above. His synced days of
+      # Dec 14-17 held about 10 logged-in hours a week on the priest, not 30-40, and his XP samples confirm it (no XP
+      # gained off the record). `hours_week` stays as what he expected and is used only with `hours_from: stated`.
+      hours_from: played
       measured_min_hours: 8
       measured_min_days: 3
       # his recent pace is shown beside it: the XP slope of his level history over this many days. 5 (was 10) since

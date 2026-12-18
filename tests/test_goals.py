@@ -242,3 +242,53 @@ def test_rested_bar_is_measured_from_his_samples_and_called_when_questing_leaves
     # under a tenth of a level, or no bar synced: no line
     assert P.rested_line({"xp": 5_000, "of_level": 0.04}) is None
     assert P.leveling_status(levels, NOW, LEVELING, {"level": 47, "xp": 0, "xpMax": mx}, rows)["rested"] is None
+
+
+# Accountant Classic's days for the priest, Dec 14-17, 2026 (minutes online by local hour), as synced
+ACCT = {"2026-12-14": {"min": 84, "hours": {"19": 48, "20": 36, "21": 0}},
+        "2026-12-15": {"min": 1, "hours": {"21": 1}},
+        "2026-12-16": {"min": 76, "hours": {"11": 12, "15": 13, "23": 51}},
+        "2026-12-17": {"min": 103, "hours": {"0": 60, "1": 36, "20": 5, "21": 2}}}
+DEC18 = datetime(2026, 12, 18, 18, 30, tzinfo=timezone.utc)   # 11:30 am Phoenix, before he plays
+
+
+def test_played_week_counts_his_logged_in_hours_from_the_hour_accountant_started():
+    pw = P.played_week(ACCT, DEC18)
+    # 264 minutes from Dec 14 7 pm (the install) to the end of Dec 17: 3.2 days; this morning has no minutes yet
+    assert pw["hours"] == 4.4 and pw["days"] == 3.2 and pw["since"] == "2026-12-14"
+    assert pw["hours_week"] == 9.6
+    # too few days of records: no measured hours (the stated hours stand)
+    assert P.played_week(ACCT, datetime(2026, 12, 17, 12, tzinfo=timezone.utc)) is None
+    assert P.played_week({}, DEC18) is None and P.played_week(ACCT, None) is None
+    # a day he plays counts by the share of it gone by; days outside the 7-day window drop out
+    later = {**ACCT, "2026-12-18": {"min": 120, "hours": {"9": 60, "10": 60}}}
+    assert P.played_week(later, DEC18)["hours"] == 6.4 and P.played_week(later, DEC18)["days"] == 3.7
+    far = P.played_week(ACCT, datetime(2026, 12, 25, 18, 30, tzinfo=timezone.utc))
+    assert far["since"] == "2026-12-19" and far["hours"] == 0.0 and far["hours_week"] == 0.0
+
+
+def test_the_hours_he_actually_plays_set_the_level_60_date_not_the_hours_he_expected():
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5, "xp_hour": {40: 22500, 50: 28700}}
+    levels = [["2026-12-14", 47], ["2026-12-16", 47], ["2026-12-18", 47]]
+    char = {"level": 47, "xp": 52_440, "xpMax": 129_100}
+    stated = P.leveling_status(levels, DEC18, cfg, char)
+    pw = P.played_week(ACCT, DEC18)
+    lv = P.leveling_status(levels, DEC18, cfg, char, played=pw)
+    assert stated["hours"]["week_from"] == "stated" and stated["on_track"] is True      # Jan 2 at 35 a week
+    assert lv["hours"]["week_from"] == "played" and lv["hours"]["week"] == [9.6, 9.6, 9.6]
+    assert lv["eta"] > "2027-02-01" and lv["on_track"] is False and lv["played"]["since"] == "2026-12-14"
+    # what Jan 12 asks: the hours left over the weeks left, logged in
+    assert abs(lv["hours"]["need_week"] - lv["hours"]["left"] / (lv["days_left"] / 7)) < 0.1
+    assert 20 < lv["hours"]["need_week"] < 25
+    step = P.leveling_step(lv)
+    assert "at your 9.6 hours a week" in step["title"]
+    assert "logged in about 9.6 hours a week on this character since Dec 14" in step["detail"]
+    assert f"the raid week of Jan 12 needs about {lv['hours']['need_week']:g} hours a week (" in step["detail"]
+    assert step["detail"].startswith("You were logged in")
+    assert "levels a day" not in step["detail"] and "Behind, so leveling comes before gold work." in step["detail"]
+    # hours_from: stated keeps what he said
+    assert P.leveling_status(levels, DEC18, {**cfg, "hours_from": "stated"}, char, played=pw)["hours"]["week_from"] == "stated"
+    # a week with no play logged: no date from hours, behind
+    none = P.leveling_status(levels, DEC18, cfg, char, played={**pw, "hours_week": 0.0})
+    assert none["hours"]["dates"][1] is None and none["on_track"] is False
+    assert "no play logged" in P.leveling_step(none)["title"]
