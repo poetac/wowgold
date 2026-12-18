@@ -481,3 +481,13 @@ health and -10% melee again; every boss 10-60% less health (The Wild King -60%, 
 Battalion -40%) and 10-40% less melee, most abilities 20-60% softer; Onyxia -33% health (guards and whelps -30%), the
 first Onyxia line; Umbrinoth not named. Hyjal Berries now drop from Hyjal bears and Deadwood Furbolgs. No profession,
 consumable or herb line.
+
+## 2026-12-18 (patch watch): the Dec 17 hotfixes double the herbs
+Blizzard's Dec 17 hotfixes (forum 2403040/28, posted 01:04 UTC Dec 18), "to decrease the prices and increase the
+availability" of raid consumables: herb nodes give 100% more herbs on average (not scarce or zone herbs); the
+high-level herbs have a 1-3% chance of a bonus Black Lotus; mobs drop mana potions twice as often and food less
+often. Eight Forever food recipes (Prehistoric Pulled Raptor, Soaring Pamplona among them) sell for 5 silver and no
+longer bind on pickup; Formula: Enchant Bracer - Agility no longer binds on pickup; The Wild King's Dec 16 cut was
+40%, not 60% (a typo); Venomhide Ravasaur no longer needs Raptor Riding. House 114 broke at the 01:32 UTC snapshot:
+raid herbs -40 to -60%, Black Lotus about 19g to 10-11g, Major Mana Potion -30 to -39%, Flask of Distilled Wisdom
+37g to 24g by the morning.

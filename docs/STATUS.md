@@ -87,6 +87,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 18: patch watch, the Dec 17 hotfixes double the herbs
+Blizzard's Dec 17 hotfixes (forum 2403040/28) double the herbs a node gives, add a bonus Black Lotus chance to raid
+herbs and double mana potion drops. House 114 fell the same hour: raid herbs -40 to -60%, Major Mana Potion -35%; the
+core raid kit is about 28g, from 35g. Note `docs/notes/patch-2026-12-18.md`; two findings (the calendar event, 3.6
+herbs a node) wait in `research/updates/20261218-1344.yaml`.
+
 ### Dec 17: patch watch, the Dec 16 raid nerfs have numbers
 Blizzard's Dec 16 hotfixes (forum 2403040/27) list the raid cut: trash -15% health again, every boss but Umbrinoth
 10-60% less health and 10-40% less melee, Onyxia -33% health. `raid-nerfs-dec16` is confirmed; nothing for a priest,
