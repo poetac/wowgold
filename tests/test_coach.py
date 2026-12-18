@@ -204,6 +204,11 @@ def test_goal_day_added_back():
     # the goal cost less than the drop: not read as income, the drop counts 0 as before
     p1 = coach.saving_pace(pts, 7, {d[2]: 300_000})
     assert p1["per_day"] == 120_000 / 3 and p1["added_back"] == 0
+    # counted from the purchase on (the week's pace, as the brief's scoreboard): the saving before it is left out
+    assert coach.saving_pace(pts, 7, buy, since=d[2]) is None          # one day since: too short for a pace
+    pts5 = pts + [(d[3] + timedelta(days=i), 136_000 + 10_000 * i) for i in range(1, 4)]
+    p3 = coach.saving_pace(pts5, 7, buy, since=d[2])
+    assert p3["per_day"] == (136_000 + 30_000 - 76_000) / 4 and p3["added_back"] == 0
     # only goals marked done with a day and a price
     goals = [{"id": "riding40", "gold": 90, "done": True, "done_on": "2026-12-12"},
              {"id": "riding60", "gold": 1100, "done": False},

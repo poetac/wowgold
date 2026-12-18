@@ -97,6 +97,24 @@ def test_enchanting_stage_needs_gold_and_level():
     assert "coach:enchant:300" in keys(sixty)
 
 
+def test_enchanting_stage_counts_the_rank_it_needs():
+    """Dec 17: 200 to 250 was "affordable" at 9g 69s for 7g 12s of materials, though it can't pass 225 without the
+    5g Artisan rank the page listed beside it. The rank's fee is part of the stage's price."""
+    from pathlib import Path
+    cfg = Path(__file__).resolve().parents[1] / "config"
+    at200 = dict(chars=[{"level": 47, "profs": [("Enchanting", 200, 225)]}], level=47, _config=cfg)
+    cost = None
+    for gold in (3 * C, 100 * C):
+        got = [c for c in cd.callouts(r_of(gold=gold, **at200), FakeStore(), META, Settings({}))
+               if c["key"] == "coach:enchant:250"]
+        if gold == 3 * C:
+            assert not got                    # 1s a material is about 1g 13s, under 3g, but Artisan is 5g more
+        else:
+            cost = got[0]["claim"]["cost"]
+            assert "plus 5g for Artisan" in got[0]["text"] and "Then pause" in got[0]["text"]
+    assert cost is not None and cost > 5 * C
+
+
 def test_held_floor():
     s = Settings({"coach": {"held_min_copper": 30_000}})
     assert not any(x.startswith("coach:held") for x in keys(r_of(), s))

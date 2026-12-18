@@ -347,7 +347,7 @@ def build_plan(
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": (now + timedelta(days=3)).isoformat(),
                           "why": "Near the bottom of its 7-day range: wait a few days for a better price."})
             continue
-        sells_a_day = f" about {sold_day:.0f} sell a day." if sold_day else ""
+        sells_a_day = f" about {sold_day:,.0f} sell a day." if sold_day else ""
         why = (f"Upper half of its 7-day range;{sells_a_day or ' a good price.'} {all_or_some}" if bp is not None and not pd.isna(bp) and float(bp) >= 0.55
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
@@ -1131,7 +1131,15 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
     # the hours he says he plays, at his own XP an hour once the addon has measured it, else the bracket prior
     weeks = _hours_week(cfg)
     if weeks and today:
+        # his own samples replace the /played table only once they hold as many hours, over as many days, as the
+        # measured rates ask of a live line (config/measured_rates.yaml live_min_hours, live_min_days). Dec 17: 2.1
+        # hours of samples, 1.75 of them a profession evening at 0 XP, read as 7.5k an hour and moved 60 from Jan 2
+        # to Feb 12 on the brief and the addon, while the coach page's own rates still called them too few.
         seen = xp_mod.measured_rate(progress or [])
+        thin = None
+        if seen and (seen["hours"] < float(cfg.get("measured_min_hours", 8))
+                     or seen.get("days", 0) < int(cfg.get("measured_min_days", 3))):
+            thin, seen = seen, None
         table = cfg.get("xp_hour") or None
         if seen:
             hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=seen["xp_hour"]), seen["xp_hour"], "measured"
@@ -1142,6 +1150,7 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
         out["hours"] = {"left": round(hrs, 1), "xp_hour": int(round(rate)) if rate else None, "rate": basis,
                         "rate_from": (cfg.get("xp_hour_from") or "your /played history") if basis == "played" else None,
                         "measured_hours": seen["hours"] if seen else None,
+                        "sampled_hours": thin["hours"] if thin else None,
                         "week": [round(w, 1) for w in weeks], "dates": dates}
     if out["hours"]:
         eta = date.fromisoformat(out["hours"]["dates"][1])

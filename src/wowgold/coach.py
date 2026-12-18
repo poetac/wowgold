@@ -196,14 +196,18 @@ def say_short(d: date | None) -> str:
 
 
 # ------------------------------------------------------------------------------------------------- 1. goals
-def saving_pace(points: list[tuple[date, float]], days: int, purchases: dict[date, float] | None = None) -> dict | None:
-    """Copper a day over the last `days` (module docstring). A drop of BIG_SPEND_G or more on the day a goal was bought
-    (`purchases`: done_on -> the goal's copper) counts as that day's change plus the goal's price: what he earned
-    that day besides the purchase is income. Any other drop that large counts as 0."""
+def saving_pace(points: list[tuple[date, float]], days: int, purchases: dict[date, float] | None = None,
+                since: date | None = None) -> dict | None:
+    """Copper a day over the last `days` (module docstring), from `since` at the earliest. A drop of BIG_SPEND_G or more
+    on the day a goal was bought (`purchases`: done_on -> the goal's copper) counts as that day's change plus the
+    goal's price: what he earned that day besides the purchase is income. Any other drop that large counts as 0."""
     if len(points) < 2:
         return None
     end = points[-1][0]
-    pts = [p for p in points if p[0] >= end - timedelta(days=days)]
+    start = end - timedelta(days=days)
+    if since is not None and since > start:
+        start = since
+    pts = [p for p in points if p[0] >= start]
     if len(pts) < 2:
         return None
     span = (pts[-1][0] - pts[0][0]).days
@@ -387,7 +391,12 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     r["gold"] = gold[-1][1] if gold else None
     r["gold_day"] = gold[-1][0] if gold else None
     goal_list = [x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)]
-    r["pace"] = {w: saving_pace(gold, w, goal_purchases(goal_list)) for w in PACE_WINDOWS}
+    # the week's pace counts from the last goal bought, as the plan's gold scoreboard does (plan.gold_status), so the
+    # page and the brief read one number: Dec 17, "+5.7g a day this week" here (Dec 10-11's saving for riding and the
+    # day he bought it) beside "+2g 1s since Dec 12, about 40s a day" in the brief. The 21 days stay the long view.
+    bought = goal_purchases(goal_list)
+    r["pace"] = {w: saving_pace(gold, w, bought, since=max(bought) if bought and w == PACE_WINDOWS[0] else None)
+                 for w in PACE_WINDOWS}
     r["level"] = int(lvl[-1][1]) if lvl else None
     r["level_pace"] = {w: level_pace(lvl, w) for w in PACE_WINDOWS}
     r["level_eta"] = {}

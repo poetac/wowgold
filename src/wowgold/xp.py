@@ -62,7 +62,7 @@ def hours_left(level: int, frac: float, target: int = CAP, table: dict | None = 
 
 
 def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> dict | None:
-    """{xp_hour, hours, xp, since}: XP an hour logged in, from the addon's XP samples (rows with t, lvl, xp, max, k="xp",
+    """{xp_hour, hours, xp, days (UTC days with counted play), since}: XP an hour logged in, from the addon's XP samples (rows with t, lvl, xp, max, k="xp",
     oldest first, one character). Two samples count toward play time when they are at most `gap_minutes` apart (the
     addon samples every 15 minutes while you play, and at each login and level-up); a longer gap is time away. None
     with less than `min_hours` of play seen."""
@@ -76,6 +76,7 @@ def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> di
             continue
     pts.sort()
     secs = gained = 0.0
+    days: set[int] = set()
     for (t0, l0, x0, _m0), (t1, l1, x1, _m1) in zip(pts, pts[1:]):
         dt = t1 - t0
         if dt <= 0 or dt > gap_minutes * 60 or l1 < l0:
@@ -85,8 +86,9 @@ def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> di
             continue
         secs += dt
         gained += g
+        days.add(int(t1 // 86400))
     hours = secs / 3600.0
     if hours < min_hours or gained <= 0:
         return None
-    return {"xp_hour": gained / hours, "hours": round(hours, 1), "xp": int(gained),
+    return {"xp_hour": gained / hours, "hours": round(hours, 1), "xp": int(gained), "days": len(days),
             "since": int(pts[0][0]) if pts else None}
