@@ -978,7 +978,7 @@ def xp_samples(df, name: str | None) -> list[dict]:
     if df is None or getattr(df, "empty", True) or not name or "k" not in df:
         return []
     rows = df[(df["k"] == "xp") & (df.get("c", pd.Series(dtype=str)).astype(str).str.split("-").str[0] == name.split("-")[0])]
-    keep = [c for c in ("t", "lvl", "xp", "max", "k") if c in rows]
+    keep = [c for c in ("t", "lvl", "xp", "max", "rest", "k") if c in rows]
     return rows[keep].to_dict("records")
 
 
@@ -1151,6 +1151,7 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
         out["basis"] = "history"
     else:
         eta = None
+    out["rested"] = _rested(level, char, progress, out["days_left"], left_xp)
     if eta and today:
         days = max(1, (eta - today).days)
         out["eta"], out["eta_days"] = eta.isoformat(), (eta - today).days
@@ -1160,6 +1161,34 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
     elif out["history"] is not None and by:
         out["on_track"] = False          # no levels in the window and no hours stated: the date isn't reached
         out["pace_day"] = 0.0
+    return out
+
+
+def _rested(level: int, char: dict | None, progress: list[dict] | None, days_left: int | None,
+            xp_left: float) -> dict | None:
+    """His rested bar and what it is worth (Dec 18): rested XP doubles kill XP until spent and refills while he is
+    away, yet his XP is mostly quest turn-ins (62-88% at 45-47), so most of it waits unspent while it refills about
+    a sixth of a level a day. {xp, of_level, day (rest a day away, measured from his samples, else None), spent and
+    gained (rest his play spent against the XP it earned, last 7 days), cap_days (days away until the bar stops
+    growing), to_raid (rest that refills by the raid date, capped at what 60 still needs)} or None without a bar."""
+    from . import xp as xp_mod
+
+    if not char or int(char.get("level") or 0) != level or level >= xp_mod.CAP:
+        return None
+    try:
+        rest, mx = float(char.get("xpRested")), float(char.get("xpMax") or xp_mod.TO_NEXT[level])
+    except (TypeError, ValueError):
+        return None
+    if rest != rest or rest < 0 or mx <= 0:
+        return None
+    use = xp_mod.rested_use(progress or [])
+    day = use["day_frac"] * mx if use and use.get("day_frac") else None
+    cap = xp_mod.REST_CAP * mx
+    out = {"xp": int(rest), "of_level": round(rest / mx, 3), "day": int(round(day)) if day else None,
+           "spent": use["spent"] if use else None, "gained": use["gained"] if use else None,
+           "cap_days": round(max(0.0, cap - rest) / day, 1) if day else None, "to_raid": None}
+    if day and days_left and days_left > 0:
+        out["to_raid"] = int(min(xp_left, rest + day * days_left))
     return out
 
 
@@ -1227,6 +1256,9 @@ def leveling_step(lv: dict) -> dict:
     if hist:
         lines.append(f"At your last {hist['window']} days' pace, {day(hist['eta'])}." if hist.get("eta")
                      else f"No XP in your last {hist['window']} days.")
+    rl = rested_line(lv.get("rested"), by)
+    if rl:
+        lines.append(rl)
     last = None
     if need is not None and by:
         last = f"The raid week of {by} needs {need:.2f} levels a day"
@@ -1241,6 +1273,30 @@ def leveling_step(lv: dict) -> dict:
         lines.append("Your pace shows after 3 days of synced levels.")
     detail = " ".join(lines)
     return {"kind": "leveling", "title": title, "detail": detail, "minutes": 0, "gold": None, "items": []}
+
+
+def rested_line(r: dict | None, by: str | None = None) -> str | None:
+    """One line on his rested bar: what it holds, how fast it refills, and that kills spend it while quest turn-ins
+    don't. None when the bar is under a tenth of the level (nothing to call)."""
+    if not r or r.get("of_level", 0) < 0.1:
+        return None
+    share = r["of_level"]
+    of = ("a full level" if share >= 0.95 else "half a level" if 0.4 <= share <= 0.6
+          else f"{round(share * 100)}% of a level")
+    line = f"Rested: {_k(r['xp'])} XP ({of})"
+    if r.get("day"):
+        line += f", and time away adds about {_k(r['day'])} a day"
+        if r.get("cap_days") is not None and r["cap_days"] < 3:
+            line += (" but it is full now" if r["cap_days"] <= 0 else
+                     f" until it fills in about {max(1, round(r['cap_days']))} days")
+    line += ". Kills count double until it's spent; quest turn-ins don't use it."
+    if r.get("spent") is not None and r.get("gained"):
+        line += f" Your last week's play spent {_k(r['spent'])} of it in {_k(r['gained'])} XP"
+        line += (", so start a session with a dungeon or a hub of kill quests." if r["spent"] < 0.5 * r["xp"]
+                 else ".")
+    if r.get("to_raid") and by:
+        line += f" Spent every day, it is about {_k(r['to_raid'])} extra XP by {by}."
+    return line
 
 
 def _h(x: float) -> str:
