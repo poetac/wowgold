@@ -718,7 +718,7 @@ def analyze(ctx: Context) -> None:
         if kits:
             _, lv = plan_mod.leveling_char(ctx.inv)
             level = int(lv["level"]) if lv and str(lv.get("level") or "").isdigit() else None
-            built = consumables.build(kits, ctx.view, ctx.meta, level)
+            built = consumables.build(kits, ctx.view, ctx.meta, level, consumables.class_levels(ctx.inv))
             ctx.plan["consumables"] = built
             ctx.health["consumables"] = {"kits": len(built["kits"]), "unresolved": len(built["unresolved"])}
 

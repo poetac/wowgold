@@ -1452,3 +1452,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: asking the addon for `IsQuestFlaggedCompleted` on the chain's ids (an addon change, held by the
   Dec 15 rule; the turn-in log suffices because the chain starts at 55, after the log began); a Discord line (the
   pause on new Discord features to about Jan 11).
+
+## 2026-12-18: consumable kits ranked by tier, and a kit for the mage alt
+- **Owner**: "do some analysis on the current consumable suggestion aspect of the addon and tune as necessary. I also
+  want to add a similar section for my mage alt ... always rank by value from 'need this' to 'probably dont need this'".
+- **Built**: a `tier` per kit line (1 Need, 2 Worth it, 3 Nice to have, 4 Probably don't need = optional), lines kept
+  in tier order; the priest's kit retuned from what he bought and used and the Dec 17 prices; a `mage` kit for the Fire
+  alt from level 1 to 60; the Shopping page shows each line's rank and marks each class's kit at that character's
+  level. Why each line sits where it does: `research/coach-2026-12-18/consumables-review.md`.
+- **Alternatives**: a value score computed from prices each run (rejected for now: the effects that make a good worth
+  its price, such as the kill-XP share or a shared potion cooldown, are judgments, not prices); cooking the Well Fed
+  food and teas on the priest (the materials cost more than buying since the Dec 17 hotfix left them alone); the tier
+  word in the in-game panel (an addon change, held by the Dec 15 rule until he tries it).

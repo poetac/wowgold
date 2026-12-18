@@ -13,8 +13,13 @@
 #   per     what the quantities are for (one line on the panel)
 #   note    one line under the name
 #   lines   item (its name in Forever), qty (how many to carry; left out: optional, bought as needed), from and to
-#           (the levels the line is for, both included; left out: any level), optional: true (shown apart, not
-#           counted as missing), note (what it is for)
+#           (the levels the line is for, both included; left out: any level), tier (below), optional: true (shown
+#           apart, not counted as missing), note (what it is for)
+#   tier    how much the line matters, ranked by what it does for each gold (owner, Dec 18: "always rank by value from
+#           'need this' to 'probably dont need this'"): 1 Need, 2 Worth it, 3 Nice to have, 4 Probably don't need
+#           (optional: shown, never counted as missing or restocked). Lines are kept in tier order, the file's order
+#           within a tier, so the Restock button and the Auctionator list work down from tier 1. Left out: 2, or 4
+#           for an optional line.
 #   list    instead of lines: a list id from config/shopping.yaml, whose lines with a quantity are the kit (the raid
 #           list has one source too). Its own `from` sets the level it starts at.
 #
@@ -22,33 +27,36 @@
 # A name that matches no item is reported by `wowgold config check` and left out of the addon; never an error.
 
 kits:
-  # The page's list "At the auction house (level 47 onward)", in its order: the higher a line, the more it does for each
-  # gold, so work down it and stop when you've spent enough. Quantities cover about 5 dungeon runs plus questing. An
-  # upgrade sits right under the line it replaces.
+  # The priest (Holy, Edgarr). Prices are house 114 on Dec 17 (after the Dec 17 hotfix). Quantities cover about 5
+  # dungeon runs plus questing. An upgrade sits right under the line it replaces.
   - id: leveling
     name: Leveling kit
     class: priest
     per: 5 runs + questing
-    note: Top lines do the most for each gold. Potions share one 2-minute cooldown.
+    note: Ranked from what you need to what you probably don't. Potions share one 2-minute cooldown.
     lines:
-      - {item: Superior Healing Potion, qty: 10, to: 54, note: "Both. 875-1,125 health; saves a wipe or a corpse run"}
-      - {item: Major Healing Potion, qty: 10, from: 55, note: "Both. 1,313-2,188 health, once your health outgrows Superior"}
-      - {item: Lesser Mageblood Elixir, qty: 5, to: 54, note: "Dungeons. 6 mana per 5 sec for an hour. 1 a run"}
-      - {item: Greater Mageblood Elixir, qty: 5, from: 55, note: "Dungeons. 20 mana per 5 sec for an hour. 1 a run"}
-      - {item: Lesser Mana Oil, qty: 5, from: 40, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min"}
-      - {item: Greater Mana Potion, qty: 10, note: "Dungeons. 700-900 mana. 2 a run, early in a fight"}
-      - {item: Morning Glory Dew, qty: 20, from: 45, note: "Both. Plain water; you need it anyway"}
-      - {item: Sage's Tea, qty: 10, from: 45, note: "Dungeons. Same mana as water, then +44 healing and +5% kill XP. 2 a run"}
-      - {item: Bat Hachee, qty: 10, from: 45, to: 54, note: "Questing. +5% kill XP, about 35s an hour; where you mostly kill"}
-      - {item: Sweetpaw Jam, qty: 10, from: 55, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there"}
-      - {item: Wicked Smoothie, qty: 10, from: 45, note: "Questing. Instead of water: +20 Spirit (food stacks with Divine Spirit), +5% kill XP"}
-      - {item: Superior Mana Potion, qty: 3, from: 41, note: "Dungeons. 900-1,500 mana for a boss when you're low"}
-      - {item: Major Mana Potion, qty: 2, from: 49, note: "Dungeons. 1,350-2,250 mana, for the hardest boss fights"}
-      - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, optional: true, note: "Dungeons. +30 healing for an hour, the hardest runs only"}
-      - {item: Greater Cleric's Elixir, qty: 2, from: 55, optional: true, note: "Dungeons. +40 healing for an hour, the hardest runs only"}
-      - {item: Elixir of Greater Intellect, from: 37, to: 59, optional: true, note: "Dungeons. +25 Intellect for an hour, only with no mage in the group"}
+      # Need: what keeps you alive and casting, for a few silver.
+      - {item: Superior Healing Potion, qty: 10, to: 54, tier: 1, note: "875-1,125 health for about 3s; saves a wipe or a corpse run"}
+      - {item: Major Healing Potion, qty: 10, from: 55, tier: 1, note: "1,313-2,188 health, once your health outgrows Superior"}
+      - {item: Greater Mana Potion, qty: 10, tier: 1, note: "700-900 mana for about 5s, the most you use (about 28 since Dec 2)"}
+      - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water; you need it anyway"}
+      # Worth it: dungeons, where a run's mana is the limit.
+      - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Dungeons. 6 mana per 5 sec for an hour. 1 a run"}
+      - {item: Lesser Mana Oil, qty: 5, from: 40, tier: 2, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min"}
+      - {item: Sage's Tea, qty: 10, from: 45, tier: 2, note: "Dungeons. Water's mana, then +44 healing and +5% kill XP. Buying beats cooking it (about 32s of mats)"}
+      # Nice to have.
+      - {item: Greater Mageblood Elixir, qty: 3, from: 55, tier: 3, note: "Dungeons. 20 mp5 for an hour, but about 1g 30s each: the hard runs"}
+      - {item: Superior Mana Potion, qty: 2, from: 41, tier: 3, note: "900-1,500 mana for about 67s; a Greater does most of that for 5s. Long boss fights"}
+      - {item: Wicked Smoothie, qty: 10, from: 45, tier: 3, note: "Questing, instead of water: +20 Spirit and +5% kill XP for about 9s more a drink"}
+      - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there"}
+      # Probably don't need.
+      - {item: Bat Hachee, qty: 10, from: 45, to: 54, tier: 4, note: "+5% kill XP, but kills are about a quarter of your XP: about 1% faster for 35s an hour"}
+      - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 1g 77s; the raid kit carries it at 60"}
+      - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, tier: 4, note: "+30 healing for an hour, about 97s: only a run you can't heal"}
+      - {item: Greater Cleric's Elixir, qty: 2, from: 55, tier: 4, note: "+40 healing for an hour: only a run you can't heal"}
+      - {item: Elixir of Greater Intellect, from: 37, to: 59, tier: 4, note: "+25 Intellect for an hour, only with no mage in the group"}
 
-  # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its lines with a quantity, the extras optional.
+  # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its core lines are tier 1, the extras tier 3.
   - id: raid
     name: Raid nights
     class: priest
@@ -56,3 +64,48 @@ kits:
     note: The Shopping page's raid list; that page says each day whether to buy or wait.
     list: raid-week-1
     from: 60
+
+  # The mage alt (Fire, Glas; level 16 on Dec 18, with Tailoring). A mage makes his own water and food, so nothing here
+  # is a drink: the list is what a mage can't conjure. Tooltips are Wowhead's Forever ones (Dec 18); prices are house
+  # 114 on Dec 17. Quantities cover a few evenings of questing. The levels are a fire mage's road to 60: each line hands
+  # over to its upgrade, so the list follows him as he levels.
+  - id: mage
+    name: Mage kit
+    class: mage
+    per: a few evenings
+    note: Ranked from what you need to what you probably don't. Potions share one 2-minute cooldown.
+    lines:
+      # Need: a mage has no heal, and a potion is the way out of a bad pull.
+      - {item: Healing Potion, qty: 5, from: 12, to: 20, tier: 1, note: "You have no heal: this is the way out of a bad pull. About 1s"}
+      - {item: Greater Healing Potion, qty: 5, from: 21, to: 34, tier: 1, note: "You have no heal: the way out of a bad pull. About 3s"}
+      - {item: Superior Healing Potion, qty: 5, from: 35, to: 54, tier: 1, note: "875-1,125 health for about 3s"}
+      - {item: Major Healing Potion, qty: 5, from: 55, tier: 1, note: "1,313-2,188 health, once your health outgrows Superior"}
+      - {item: Lesser Mana Potion, qty: 5, from: 14, to: 21, tier: 1, note: "Mana mid-fight when a pull goes long. Under 1s"}
+      - {item: Mana Potion, qty: 5, from: 22, to: 30, tier: 1, note: "Mana mid-fight when a pull goes long. About 2s"}
+      - {item: Greater Mana Potion, qty: 5, from: 31, tier: 1, note: "700-900 mana for about 5s"}
+      - {item: Scroll of Imbue Lesser Flame, qty: 5, from: 5, to: 24, tier: 1, note: "On a staff: +4 Fire damage for an hour, for 75 copper. The best spell power for each gold"}
+      - {item: Scroll of Imbue Flame, qty: 5, from: 25, to: 45, tier: 1, note: "On a staff: +12 Fire damage for an hour, for 75 copper"}
+      - {item: Scroll of Imbue Greater Flame, qty: 5, from: 46, tier: 1, note: "On a staff: +20 Fire damage for an hour, about 17s"}
+      # Worth it: kill XP (a mage's XP is mostly kills while he grinds) and cheap spell power.
+      - {item: Elixir of Fire Power, qty: 5, from: 18, tier: 2, note: "+10 Fire damage for an hour, about 1s"}
+      - {item: Minor Arcane Elixir, qty: 5, to: 24, tier: 2, note: "+5 spell damage, under 1s (you've drunk about 47)"}
+      - {item: Curiously Tasty Omelet, qty: 10, from: 15, to: 24, tier: 2, note: "Well Fed: +5% kill XP and +5 Stamina, 1s 50c. Roast Raptor gives +5 Intellect for 3s"}
+      - {item: Barbecued Buzzard Wing, qty: 10, from: 25, to: 34, tier: 2, note: "Well Fed: +5% kill XP and +10 Intellect, about 4s"}
+      - {item: Spider Sausage, qty: 10, from: 35, to: 44, tier: 2, note: "Well Fed: +5% kill XP and +15 Stamina, about 3s"}
+      - {item: Rune of Teleportation, qty: 5, from: 20, tier: 2, note: "Teleport: Undercity, so the hearthstone stays set where you quest"}
+      - {item: Scroll of Minor Evocation, qty: 5, to: 39, tier: 2, note: "300 mana in 4 sec, 8-minute cooldown, under 1s: a free drink early on"}
+      # Nice to have.
+      - {item: Bat Hachee, qty: 10, from: 45, tier: 3, note: "Well Fed: +5% kill XP and +20 Intellect, about 9s"}
+      - {item: Minor Mageblood Elixir, qty: 5, from: 5, to: 24, tier: 3, note: "3 mana per 5 sec: fewer stops to drink, about 3s"}
+      - {item: Lesser Mageblood Elixir, qty: 5, from: 25, to: 54, tier: 3, note: "6 mana per 5 sec for an hour, about 14s"}
+      - {item: Lesser Arcane Elixir, qty: 3, from: 25, to: 46, tier: 3, note: "+15 spell damage for an hour, about 19s; the imbue does more for less"}
+      - {item: Scroll of Cryoblast, qty: 5, from: 16, to: 45, tier: 3, note: "115-129 Frost damage around you, 1-minute cooldown, about 2s: a free extra spell on a pack"}
+      - {item: Scroll of Greater Cryoblast, qty: 5, from: 46, tier: 3, note: "448-568 Frost damage around you, about 5s"}
+      - {item: Light Feather, qty: 10, from: 12, tier: 3, note: "Slow Fall. A reagent vendor sells it for 30 copper, less than the auction house"}
+      - {item: Arcane Powder, qty: 20, from: 56, tier: 3, note: "Arcane Brilliance for a group or raid. Reagent vendor 10s, about the same here"}
+      # Probably don't need.
+      - {item: Scroll of Frog Familiar, qty: 3, from: 16, to: 24, tier: 4, note: "+6 Intellect for an hour; whether it adds to Arcane Intellect is untested"}
+      - {item: Minor Troll's Blood Elixir, qty: 3, to: 24, tier: 4, note: "Health regeneration; eating does the same between pulls"}
+      - {item: Rune of Portals, qty: 5, from: 40, tier: 4, note: "Portals for others; tips can pay for the rune"}
+      - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 1g 77s: only the hardest fights"}
+      - {item: Greater Arcane Elixir, qty: 2, from: 47, tier: 4, note: "+35 spell damage for an hour, about 1g 89s: raids"}

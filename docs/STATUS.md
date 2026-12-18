@@ -87,6 +87,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 18: consumables ranked by tier; a kit for the mage alt
+Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
+this". Every kit line now has a tier (1 Need to 4 Probably don't need; `config/consumables.yaml`), and lines are kept
+in tier order so the Restock button and the Auctionator list work down from tier 1. The priest's kit was retuned from
+his own purchases and the Dec 17 prices (Bat Hachee, Major Mana and the Cleric's elixirs down to tier 4; Superior Mana
+to tier 3). New `mage` kit (class mage, Fire, levels 1-60): healing and mana potions, the mage-only staff imbues,
+Fire Power, Well Fed food by level, teleport runes. The shipped addon already filters kits by class, so the mage sees it
+at the next sync; showing the tier word in the panel is a separate addon PR waiting on his in-game test. Write-up:
+`research/coach-2026-12-18/consumables-review.md`.
+
 ### Dec 18: patch watch, the Dec 17 hotfixes double the herbs
 Blizzard's Dec 17 hotfixes (forum 2403040/28) double the herbs a node gives, add a bonus Black Lotus chance to raid
 herbs and double mana potion drops. House 114 fell the same hour: raid herbs -40 to -60%, Major Mana Potion -35%; the
