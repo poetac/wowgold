@@ -1466,3 +1466,11 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   change. Nothing is bought or posted.
 - **Alternatives**: a separate coach-page section (another screen while he levels); assuming Classic's 5% per 8
   hours (his own refill is measured, and Forever's may differ).
+
+## 2026-12-18: a 24-hour veto instead of a yes for each finding and fix
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"): recommended research findings and fixes that don't touch the
+  addon, bets or gold are applied or merged 24 hours after a session tells him, unless he says no. Rule 5 still
+  holds: he decides, by vetoing within the day instead of ticking each issue. In-game addon features keep the Dec 15
+  rule (tried in the client first).
+- **Why**: research issues 143, 146 and 149 and PR 147 waited 1-2 days after he had twice said "go with your
+  suggestions".

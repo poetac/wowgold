@@ -49,6 +49,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
   reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test.
 - **War Chest paused until `goal done tailoring230`** (rule 2).
+- **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
+  own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
+  bets, the War Chest or his gold goals, which still wait for his word.
 
 ## Where his character data comes from
 - `sync/acct-<alias>/WowGold.lua`: Goblin Ledger's SavedVariables (bags, bank, gold, mail, auction log, XP samples,
