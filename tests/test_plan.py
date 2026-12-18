@@ -349,7 +349,7 @@ def test_sell_lines_say_how_long_to_list_and_what_the_deposit_risks():
     assert P.deposit(20, 97, 8) == 388                                         # floor(20 x 97 x 0.2)
     kit = next(x for x in _plan()["sell"] if x["name"] == "Thick Armor Kit")   # 1486c against a 1000c vendor price
     assert kit["hours"] == 2 and kit["deposit"] == 100
-    assert "List for 2 h between 4 and 8 pm (deposit 1s); at other times 8 h (deposit 4s)." in kit["why"]
+    assert "List for 2 h between 8 am and 4 pm (deposit 1s); at other times 8 h (deposit 4s)." in kit["why"]
 
 
 def test_a_price_far_above_the_usual_low_is_not_counted_at_face_value():
