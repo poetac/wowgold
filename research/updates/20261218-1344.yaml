@@ -1,0 +1,417 @@
+created: '2026-12-18T13:44:36.796280+00:00'
+trigger: session
+data_as_of: '2026-12-18T13:32:00+00:00'
+findings:
+  - type: event_study
+    title: 'the Dec 9 raids: raid melee peaked +48% on day 0 (prior +35% on day 0)'
+    summary: "Measured on 7 houses (7.0 effective; one event, so the houses replicate the market's noise, not the event) against
+      level 35+ trade goods with no event tag, bins -12 to 7 around the start. The profile fitted to each house gives runup
+      +0.37 (+0.27 to +0.48), lead 9.14286 days, peak day 1.07143, decay 2 days. Only the parameters whose 90% interval excludes
+      the prior are proposed, each moved toward the measurement by at most half (weight sd^2 / (2 sd^2 + se^2)): peak_days
+      0 to 0.5, decay_days 3 to 2."
+    evidence:
+      event: raids-dec9
+      tag: raid_melee
+      houses: 7
+      n_eff: 7.0
+      rho: -0.02
+      goods_per_house: 25
+      control_goods_per_house: 42
+      window_bins:
+        - -12
+        - 7
+      base_bins:
+        - -12
+        - -11
+        - -10
+      peak_log: 0.39
+      peak_lo90: 0.301
+      peak_hi90: 0.479
+      peak_bin_median: 0.0
+      emphasis: 1.0
+      params:
+        runup:
+          measured: 0.374
+          lo90: 0.271
+          hi90: 0.477
+          prior: 0.3
+          weight: 0.49
+          not_proposed: the interval holds the prior
+        lead_days:
+          measured: 9.143
+          lo90: 6.192
+          hi90: 12.094
+          prior: 10.0
+          weight: 0.44
+          not_proposed: the interval holds the prior
+        peak_days:
+          measured: 1.071
+          lo90: 0.494
+          hi90: 1.649
+          prior: 0.0
+          weight: 0.49
+          proposed: 0.5
+        decay_days:
+          measured: 1.626
+          lo90: 1.0
+          hi90: 2.642
+          prior: 3.0
+          weight: 0.46
+          proposed: 2
+        persist:
+          measured: 0.222
+          lo90: -0.052
+          hi90: 0.217
+          prior: 0.5
+          weight: 0.48
+          kept_measured: 0.083
+          kept_prior: 0.15
+          note: lo90/hi90 are the kept level's (runup x persist)
+          not_proposed: the interval holds the prior
+      method: src/wowgold/event_study.py
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_melee.peak_days
+        value: 0.5
+        old: 0
+      - op: set
+        file: config/priors.yaml
+        path: event_types.raid_unlock.tags.raid_melee.decay_days
+        value: 2
+        old: 3
+    confidence: 0.6
+    impact: medium
+    status: pending
+    id: R20261218-1344-01
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (1): Ornate Spyglass'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Ornate Spyglass:
+          gold_day: 20.8
+          sold_day: 45.3
+          item: 5507
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Ornate Spyglass | consumable | promoted automatically: about 21g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261218-1344-02
+  - type: new_mover
+    title: 'Traded every day and not on the list: crafting materials (2): Jet Black Feather, Raw Sagefish'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Jet Black Feather:
+          gold_day: 24.0
+          sold_day: 1363.0
+          item: 8168
+        Raw Sagefish:
+          gold_day: 20.8
+          sold_day: 3097.2
+          item: 21071
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Jet Black Feather | farm_leather | promoted automatically: about 24g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Raw Sagefish | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261218-1344-03
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (1): Eagle Owl'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Eagle Owl:
+          gold_day: 5.3
+          item: 280803
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Eagle Owl | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261218-1344-04
+  - type: forever_only
+    title: 1 Forever-only items trade daily and have no name yet
+    summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
+      leaves out). The addon asks the game client for every unnamed item on the market (WowGoldData.want) at login: a /reload
+      in game and the next sync names them. Accepting does nothing."
+    evidence:
+      items:
+        '273920': 800.0
+    patch:
+      - op: note
+        text: name the unnamed Forever goods (addon sync)
+    confidence: 0.35
+    impact: low
+    status: pending
+    id: R20261218-1344-05
+  - type: first_listing
+    title: 'Forever-only goods listed for the first time (14): item 14812, Formula: Enchant Bracer - Agility, Hyjal Berries,
+      Recipe: Bat Hachee and 10 more'
+    summary: Items Classic never had, on the market for the first time. Most are thin; the ones that keep trading come 
+      back as forever_only findings with a patch. Accepting does nothing.
+    evidence:
+      items:
+        - item: 14812
+          name: item 14812
+          price_g: 4.0
+        - item: 249488
+          name: 'Formula: Enchant Bracer - Agility'
+          price_g: 40.0
+        - item: 249796
+          name: Hyjal Berries
+          price_g: 0.01
+        - item: 250175
+          name: 'Recipe: Bat Hachee'
+          price_g: 1.86
+        - item: 250176
+          name: 'Recipe: Savory Turtle Stew'
+          price_g: 0.81
+        - item: 250177
+          name: 'Recipe: Flank au Poivre'
+          price_g: 55.0
+        - item: 250178
+          name: 'Recipe: Bear Bruscitti'
+          price_g: 10.0
+        - item: 250180
+          name: 'Recipe: Swiftstrike Steak'
+          price_g: 10.0
+        - item: 250183
+          name: 'Recipe: Prehistoric Pulled Raptor'
+          price_g: 5.65
+        - item: 250189
+          name: 'Recipe: Clam Linguine'
+          price_g: 20.99
+        - item: 273888
+          name: item 273888
+          price_g: 650.0
+        - item: 273896
+          name: item 273896
+          price_g: 590.0
+        - item: 273920
+          name: item 273920
+          price_g: 800.0
+        - item: 284167
+          name: item 284167
+          price_g: 0.45
+    patch:
+      - op: note
+        text: 'new Forever goods: item 14812, Formula: Enchant Bracer - Agility, Hyjal Berries, Recipe: Bat Hachee and 10
+          more'
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261218-1344-06
+  - type: new_client_items
+    title: 'Build 1.60.1.71542 adds 2 tradeable items: Big Bauble Bag, Damaged Undermine Supply Crate'
+    summary: "Datamined from Forever's client tables (wago.tools), not announced: what the next content may bring. A session
+      reads the patch notes, puts the ones that will trade on the list with real tags (an external finding), and marks the
+      rest. Accepting does nothing."
+    evidence:
+      build: 1.60.1.71542
+      created: '2026-12-18T00:58:07+00:00'
+      items:
+        - item: 294110
+          name: Big Bauble Bag
+          class: 1
+          subclass: 0
+          quality: 3
+          ilvl: 60
+        - item: 293714
+          name: Damaged Undermine Supply Crate
+          class: 15
+          subclass: 0
+          quality: 2
+          ilvl: 60
+    patch:
+      - op: note
+        text: review the items of build 1.60.1.71542
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261218-1344-07
+  - type: tag_drift
+    title: 'pre_raid_bis: prices ran -18% a week off the priors'
+    summary: 'Over 17 market days on the seven houses, 53 goods tagged pre_raid_bis moved -28.9% a week against the market
+      index, where the priors expected -10.5% (drift -4.0%, events -6.6%): -18.4% a week off (90% range over goods and days
+      -29.0% to -6.5%; the same sign on 7 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 53
+      rows: 1838
+      days: 17
+      measured_week: -0.2888
+      prior_week: -0.0398
+      event_week: -0.0655
+      residual_week: -0.1835
+      item_range:
+        - -0.2206
+        - -0.1505
+      two_way_range:
+        - -0.29
+        - -0.065
+      t_range:
+        - -0.2938
+        - -0.076
+      per_day:
+        '2026-11-29': -0.3114
+        '2026-11-30': 0.1236
+        '2026-12-01': -0.5821
+        '2026-12-02': -0.1577
+        '2026-12-03': -0.4496
+        '2026-12-04': -0.2294
+        '2026-12-05': -0.3562
+        '2026-12-06': -0.3673
+        '2026-12-07': 0.058
+        '2026-12-10': 0.3627
+        '2026-12-11': -0.0086
+        '2026-12-12': -0.6271
+        '2026-12-13': -0.258
+        '2026-12-14': -0.0613
+        '2026-12-15': -0.2039
+        '2026-12-16': -0.0798
+        '2026-12-17': 0.0053
+      per_house:
+        111: -0.1837
+        113: -0.1349
+        114: -0.1614
+        116: -0.1594
+        117: -1.2086
+        120: -1.1611
+        124: -0.3849
+      houses_same_sign: 7
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261218-1344-08
+  - type: tag_drift
+    title: 'collectible: prices ran -37% a week off the priors'
+    summary: 'Over 17 market days on the seven houses, 38 goods tagged collectible moved -41.2% a week against the market
+      index, where the priors expected -4.0% (drift -4.0%, events +0.0%): -37.3% a week off (90% range over goods and days
+      -58.1% to -14.3%; the same sign on 6 of 7 houses). An event prior moved these goods in the window, so this names no
+      single number to change; the event study after the event does.'
+    evidence:
+      goods: 38
+      rows: 516
+      days: 17
+      measured_week: -0.4122
+      prior_week: -0.0395
+      event_week: 0.0
+      residual_week: -0.3727
+      item_range:
+        - -0.4888
+        - -0.2789
+      two_way_range:
+        - -0.5813
+        - -0.1433
+      t_range:
+        - -0.5275
+        - -0.1351
+      per_day:
+        '2026-11-29': -0.4536
+        '2026-11-30': -0.4642
+        '2026-12-01': -0.607
+        '2026-12-02': 0.0816
+        '2026-12-03': -1.1278
+        '2026-12-04': -0.0154
+        '2026-12-05': -0.3477
+        '2026-12-06': -0.3611
+        '2026-12-07': -0.5622
+        '2026-12-10': 0.6929
+        '2026-12-11': -0.1101
+        '2026-12-12': 0.1162
+        '2026-12-13': -0.9692
+        '2026-12-14': 0.0181
+        '2026-12-15': 0.0257
+        '2026-12-16': -0.8775
+        '2026-12-17': -0.6701
+      per_house:
+        111: -0.3738
+        113: -0.3121
+        114: -0.3729
+        116: 0.2503
+        117: -0.4817
+        120: -0.8471
+        124: -0.9086
+      houses_same_sign: 6
+      event_driven: false
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261218-1344-09
+  - title: 'Dec 17 hotfix: herb nodes give twice as many herbs, raid herbs can hold a Black Lotus, mana potions drop twice
+      as often'
+    summary: "Blizzard's Dec 17 hotfix list (posted 01:04 UTC Dec 18) doubles the average herbs a node gives (not scarce or
+      zone-specific herbs), gives the high-level herbs a 1-3% chance of a bonus Black Lotus, and makes mobs drop mana potions
+      twice as often. Blizzard's note says the aim is cheaper, more available raid consumables. The house moved the same hour:
+      on 114 from the evening of Dec 17 to the morning of Dec 18 Dreamfoil 0.74g to 0.43g, Mountain Silversage 0.15g to 0.06g,
+      Golden Sansam 0.21g to 0.12g, Gromsblood 0.64g to 0.38g, Black Lotus about 19g to 10-11g, Major Mana Potion 1.80g to
+      1.10g, with listings doubling. Accepting adds the event to the calendar as a respawn change (its prior: herbs fall hard
+      and win back about half over a month), so forecasts for herbs and the potions and elixirs made from them stop expecting
+      the old level back soon. The calendar's other hotfixes are market rules with no prior; respawn_change is the type whose
+      prior fits a supply increase.\n"
+    evidence:
+      source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
+      published: '2026-12-18T01:04:17Z'
+      measured: 'house 114 hourly medians, Dec 17 18-24 UTC vs Dec 18 06-14 UTC: Dreamfoil -42%, Mountain Silversage -60%,
+        Golden Sansam -43%, Plaguebloom -43%, Gromsblood -41%, Black Lotus -44%, Major Mana Potion -39%; break at the 01:32
+        UTC snapshot'
+    confidence: 0.85
+    impact: medium
+    patch:
+      - op: calendar_add
+        event:
+          id: hotfix-dec17-herbs
+          name: 'Hotfix: herb nodes give twice the herbs, raid herbs 1-3% bonus Black Lotus, mobs drop mana potions twice
+            as often'
+          short: the Dec 17 herb hotfix
+          type: respawn_change
+          start: '2026-12-18T01:00:00Z'
+          confidence: confirmed
+          notes: 'Forum post 01:04 UTC Dec 18 (Dec 17 hotfixes); prices broke at the 01:32 UTC snapshot. Not scarce or zone/quest
+            herbs. Bonus Black Lotus from Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap,
+            Black Lotus, Demonsage, Marefoil. Blizzard: to lower prices of raid consumables. Follows the Dec 11 recipe cut.'
+          source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
+    type: external
+    status: pending
+    id: R20261218-1344-10
+  - title: 'Herb nodes now give about twice as many herbs: the farm planner should count 3.6 a node, not 1.8'
+    summary: "gathering.yaml counts 1.8 herbs a node (a Classic estimate). Blizzard raised the average herbs a node gives
+      by 100% on Dec 17 (scarce and zone-specific herbs excepted), so the planner undervalues a herb node by half at today's
+      prices. He dropped Herbalism on Dec 14, so this changes what the planner shows, not his route; prices halved the same
+      night, so a node is worth about what it was. Still an estimate until his own gathering is measured.\n"
+    evidence:
+      source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
+      blizzard: The average number of herbs harvested per node has been increased by 100%.
+    confidence: 0.7
+    impact: low
+    patch:
+      - op: gathering_yield
+        field: herbs_per_node
+        value: 3.6
+        old: 1.8
+    type: external
+    status: pending
+    id: R20261218-1344-11
