@@ -87,6 +87,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 18: when to post, measured on house 114; a gold plan to 60
+Owner asked for the best times to post from when his auctions sold, and a gold plan for level 60. His mail times can't
+rank hours (206 of 236 sale mails "arrived" within 30 minutes of his opening the mailbox), so `post_timing.py` ran on
+house 114's hourly rows of Dec 3-17: list 24 h, post at most ~2 hours of sales at once, and if he can choose, post 8 am
+to 4 pm Phoenix (the lowest listing runs +1 to +3% from 6 am to 2 pm and -3 to -4% from 8 pm to midnight). The plan's
+2 h sentence now says "between 8 am and 4 pm" (was "4 and 8 pm", from published studies). Write-up
+`research/studies/2026-12-18-post-hours.md`. The gold plan (a Claude Doc in the project thread "Plan gold for 60 and
+auction timing") puts the Tailoring switch first, the raid kit Jan 2-8, and needs ~156g by Jan 12; class training
+48-60 is the big unknown (40-110g estimated).
+
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
 this". Every kit line now has a tier (1 Need to 4 Probably don't need; `config/consumables.yaml`), and lines are kept
