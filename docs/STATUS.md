@@ -87,6 +87,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 19: a market read after the hotfix; the profession planner lists crafts that sell
+Owner asked for a deep read of the hourly data. Herbs settled at half and potions at two thirds within a day of the
+Dec 17 hotfix; leather, cloth and enchanting materials did not move. The raid kit's core is about 23g (34g before);
+it ran 4-7% cheaper on weekends and 5% cheaper before 6 am Phoenix. The 80-100 goods that triple each evening are
+buyouts that fall back. `wowgold profession` now lists the crafts that sell on the auction house for more than their
+materials (Enchanting's wands: 60s to 1g 26s a craft); its path still counts merchant prices. Study:
+`research/studies/2026-12-19-market-read.md`. Open in game: disenchant 20 Greater Magic Wands and count.
+
 ### Dec 18: the level-60 date at the hours he logs in
 The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
 on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan 2. The step says what Jan 12 needs
