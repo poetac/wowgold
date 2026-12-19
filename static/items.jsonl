@@ -21106,3 +21106,4 @@
 {"binding": "ON_EQUIP", "buy": 185, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-19", "id": 6147, "inv_type": "WAIST", "level": 12, "name": "Ratty Old Belt", "quality": "UNCOMMON", "req_level": 7, "sell": 37, "stackable": false, "subclass": "Leather", "subclass_id": 2}
 {"fetched": "2026-12-19", "id": 266144, "missing": true}
 {"binding": "ON_EQUIP", "buy": 85794, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-19", "id": 279268, "inv_type": "FEET", "level": 65, "name": "Rime-encrusted Boots", "quality": "EPIC", "req_level": 60, "sell": 17158, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
+{"binding": "ON_EQUIP", "buy": 58243, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-19", "id": 15802, "inv_type": "FEET", "level": 56, "name": "Mooncloth Boots", "quality": "RARE", "req_level": 51, "sell": 11648, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
