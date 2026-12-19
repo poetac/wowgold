@@ -178,7 +178,7 @@ function setFresh(asOf, source) {
   el.classList.toggle("stale", stale);
   if (bar) {
     bar.hidden = !stale;
-    bar.textContent = stale ? `Prices are ${ago(asOf).replace(" ago", "")} old: they update while your Mac is awake. Check the lowest price in game before you buy.` : "";
+    bar.textContent = stale ? `Prices are ${ago(asOf).replace(" ago", "")} old: the hourly collector has fallen behind (Status says why). Check the lowest price in game before you buy.` : "";
   }
 }
 let dataSource = null;
@@ -1664,7 +1664,7 @@ async function viewStatus(paint) {
   const fresh = hrs === null ? "No prices yet." : `Prices are ${ago(sm.data_as_of).replace(" ago", "")} old.`;
   paint(
     h("h1", { class: "hero" }, errs.length ? "The last run had problems" : fresh),
-    h("p", { class: "lede" }, errs.length ? `${fresh} ` : "", "They update while your Mac is awake (its sync starts the collector), so they stop overnight when it sleeps. ",
+    h("p", { class: "lede" }, errs.length ? `${fresh} ` : "", "They update every hour around the clock: the watch on GitHub starts the collector, and so does your Mac or PC while it is awake. ",
       `Last run ${ago(sm.generated)}.`, sm.data_source === "auctionator" ? " Prices come from your Auctionator scans until the Blizzard API runs." : ""),
     errs.length ? section("Errors", errs.map(e => h("p", { class: "small bad" }, e))) : null,
     (hs.warnings || []).length ? section("Warnings (the run went on without these)", hs.warnings.map(e => h("p", { class: "small muted" }, e))) : null,
@@ -2213,7 +2213,7 @@ async function route() {
     if (seq === routeSeq) routeFailed = true;
     const missing = err && err.status === 404;
     mine(h("h1", { class: "hero" }, missing ? "This page has no data yet" : "Couldn't load this page"),
-      h("p", { class: "lede" }, missing ? "The pipeline hasn't published it yet. Check Status; the next run comes while your Mac is awake."
+      h("p", { class: "lede" }, missing ? "The pipeline hasn't published it yet. Check Status; the next run comes within the hour."
         : "The data didn't arrive: a weak signal, or a run that was publishing at that moment. Try again in a minute."),
       h("p", null, h("button", { class: "btn", type: "button", onclick: () => { route(); } }, "Try again")),
       h("p", { class: "small muted" }, String((err && err.message) || err)));

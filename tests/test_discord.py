@@ -828,7 +828,7 @@ def test_today_leads_with_the_next_ten_minutes_and_money_reads_like_the_game():
     status = b.cmd_status([])
     assert "Riding: 14g of 90g (16%), about 30 days" in status
     assert "War Chest (play money): opens after riding" in status and "1 wager card" in status   # staked, undecided only
-    assert "Prices are 8 h old" in status and "Mac is awake" in status
+    assert "Prices are 8 h old" in status and "`health` says what stopped" in status
     assert signed(0) == "—" and signed(-1623) == "−16s 23c" and signed(19200) == "+1g 92s"
 
 
