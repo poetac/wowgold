@@ -27,7 +27,11 @@ lists:
   - id: raid-week-1
     name: First raid week
     need_by: 2027-01-12          # Tuesday, the first of two raid nights that week
-    after: riding40              # mount first: nothing from this list before riding is bought
+    # Dec 19 (research/studies/2026-12-19-gold-order.md): nothing from this list before the Tailoring switch. On
+    # Dec 19 the page said "Buy now" for 28g of raid potions to a level 47 with 2g 59s, whose level 60 was forecast
+    # for February. The switch pays for the kit (a Mooncloth nets about 42g); the kit does not pay for the switch.
+    # Was riding40 (mount first: nothing before riding, bought Dec 12).
+    after: tailoring230
     # Source: the owner's document "Raid shopping list, bought cheap" (Dec 5, 2026). Holy priest. Per night: 4 Major
     # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
     # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
@@ -68,7 +72,11 @@ lists:
 
   - id: tailoring-230
     name: Tailoring 1-230 (Mooncloth)
-    need_by: 2026-12-19          # about the day he heads into Felwood at 48-50; move it to the real day
+    # The day he holds the gold for the first sitting (1-205, about 19g): about Dec 28 at his pace of Dec 19, sooner
+    # if he sells the supplies beyond his kits (research/studies/2026-12-19-gold-order.md). Was Dec 19, the day he
+    # was to reach Felwood: the list would have left the Today page on Dec 20 with nothing bought. Move it to the
+    # real day; a list past its date is no longer shown.
+    need_by: 2026-12-28
     after: riding40
     # Dec 15: the materials for Tailoring 1-230 on the agreed route (research/tailoring-2026-12-14/README.md, the
     # trainer's Long Silken Cloak), priced on Dec 12-14 and timed in research/tailoring-2026-12-14/BUYING.md. The

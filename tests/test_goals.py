@@ -358,3 +358,118 @@ def test_attach_budget_rewrites_only_the_gold_step():
     assert n10["steps"][0] == {"kind": "ah", "title": "Post"}
     assert n10["steps"][1]["detail"].startswith("Before Jan 12")
     assert P.attach_budget({"steps": []}, BUDGET_CAPITAL, SHOPPING, DEC19) is None
+
+
+# ---- Dec 19: the buys come due with the levels, the supplies beyond his kits, what the auction house took
+LEVEL_CAPITAL = {**BUDGET_CAPITAL, "goals": {**BUDGET_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
+    "by": "2027-01-12", "lines": [
+        {"id": "tailoring", "name": "the Tailoring switch", "goal": "tailoring_switch", "done_with": "tailoring230"},
+        {"id": "training", "name": "class training", "estimate": True,
+         "levels": {48: 5.6, 50: 14.9, 52: 3.8, 54: 4.0, 56: 8.0, 58: 4.4, 60: 17.0}},
+        {"id": "raid-core", "name": "the raid kit's core", "shopping": "raid-week-1", "groups": ["core"],
+         "from_level": 58}]}}}}
+# level 47, 60 forecast for Feb 19 (62 days out) with 24 days to the raid date: about 39% of the XP left by then
+SLOW = {"level": 47, "target": 60, "on_track": False, "done": False, "xp_left": 2_129_211, "eta_days": 62, "days_left": 24}
+
+
+def test_level_by_is_the_level_his_pace_reaches_by_the_date():
+    assert P.level_by(None) is None
+    assert P.level_by({**SLOW, "on_track": True}) == 60
+    assert P.level_by({**SLOW, "done": True}) == 60
+    assert P.level_by(SLOW) == 53                       # 39% of 2.13M XP from 47 (41% in) ends inside 53
+    assert P.level_by({**SLOW, "eta_days": None}) == 47  # no forecast date: nothing ahead is promised
+    assert P.level_by({**SLOW, "days_left": 62}) == 60
+
+
+def test_the_gold_budget_counts_only_the_levels_his_pace_reaches():
+    gd = {"have": 25_914, "pace_day": -8_475}
+    b = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19, SLOW)
+    assert b["level_by"] == 53
+    assert [(ln["id"], ln["name"], ln["gold"]) for ln in b["lines"]] == [
+        ("tailoring", "the Tailoring switch", 400_000), ("training", "class training to 52", 243_000)]
+    assert b["need"] == 643_000
+    assert [(ln["id"], ln["from_level"], ln["gold"]) for ln in b["later"]] == [
+        ("training", 54, 334_000), ("raid-core", 58, 200_000)]
+    line = P.budget_line(b)
+    assert line.startswith("Before Jan 12 your buys come to about 64g: the Tailoring switch 40g, "
+                           "class training to 52 24g (a guess).")
+    assert line.endswith("Waiting for level 54: class training 33g (a guess). "
+                         "Waiting for level 58: the raid kit's core 20g.")
+    # on track for 60: every level and the raid kit are due
+    fast = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19, {**SLOW, "on_track": True})
+    assert [ln["name"] for ln in fast["lines"]] == ["the Tailoring switch", "class training to 60", "the raid kit's core"]
+    assert fast["later"] == [] and fast["need"] == 400_000 + 577_000 + 200_000
+    # a level he has passed is paid: at 50 the 48 and 50 ranks are no longer counted
+    at50 = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19, {**SLOW, "level": 50, "on_track": True})
+    assert at50["lines"][1]["gold"] == 372_000
+    # without a leveling forecast everything counts, as before
+    plain = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19)
+    assert [ln["name"] for ln in plain["lines"]] == ["the Tailoring switch", "class training", "the raid kit's core"]
+    assert plain["later"] == [] and plain["level_by"] is None
+
+
+KITS = {"level": 47, "levels": {"priest": 47, "mage": 16}, "kits": [
+    {"id": "leveling", "cls": "priest", "lines": [
+        {"item": 250332, "name": "Cleric's Elixir", "qty": 2, "lo": 45, "hi": 54},
+        {"item": 249870, "name": "Sage's Tea", "qty": 10, "lo": 45, "hi": 60},
+        {"item": 20747, "name": "Lesser Mana Oil", "qty": 5, "lo": 40, "hi": 60},
+        {"item": 13446, "name": "Major Healing Potion", "qty": 10, "lo": 55, "hi": 60},
+        {"item": None, "name": "Renamed Potion", "qty": 5, "lo": 1, "hi": 60}]},
+    {"id": "mage", "cls": "mage", "lines": [{"item": 929, "name": "Healing Potion", "qty": 10, "lo": 12, "hi": 30}]}]}
+KEPT = [
+    {"item": 250332, "name": "Cleric's Elixir", "qty": 6, "value": 36_480, "why": "you can use it at your level"},
+    {"item": 6050, "name": "Frost Protection Potion", "qty": 9, "value": 21_606, "why": "you can use it at your level"},
+    {"item": 249870, "name": "Sage's Tea", "qty": 4, "value": 4_165, "listed": "First raid week", "why": "your list needs it"},
+    {"item": 249870, "name": "Sage's Tea", "qty": 16, "value": 16_659, "why": "you can use it at your level"},
+    {"item": 20747, "name": "Lesser Mana Oil", "qty": 12, "value": 16_712, "bought": True, "why": "you bought it on Dec 14"},
+    {"item": 4589, "name": "Long Elegant Feather", "qty": 10, "value": 15_675, "bought": True, "why": "you bought it on Dec 13"},
+    {"item": 8766, "name": "Morning Glory Dew", "qty": 48, "value": 19_198, "why": "a vendor sells it for 8s: use it"},
+    {"item": 6365, "name": "Strong Fishing Pole", "qty": 1, "value": 3_800, "why": "a tool you use"},
+    {"item": 929, "name": "Healing Potion", "qty": 10, "value": 722, "why": "you can use it at your level"},
+    {"item": 3013, "name": "Scroll of Protection", "qty": 1, "value": 25, "why": "you can use it at your level"}]
+
+
+def test_spare_supplies_are_what_he_holds_beyond_his_kits():
+    sp = P.spare_supplies(KEPT, KITS)
+    assert [(x["name"], x["qty"], x["value"]) for x in sp["lines"]] == [
+        ("Cleric's Elixir", 4, 24_320),           # the kit carries 2 of his 6
+        ("Frost Protection Potion", 9, 21_606),   # no kit names it: all spare
+        ("Lesser Mana Oil", 7, 9_749),            # bought on a wager's day, but a kit names it: 12 less the kit's 5
+        ("Sage's Tea", 6, 6_247)]                 # 16 beyond the raid list's 4, less the kit's 10
+    assert sp["value"] == 61_922
+    # a purchase no kit names, vendor water, a tool, the mage's potions inside his kit, a scroll worth 25c: never spare
+    assert {"Long Elegant Feather", "Morning Glory Dew", "Strong Fishing Pole", "Healing Potion",
+            "Scroll of Protection"}.isdisjoint(x["name"] for x in sp["lines"])
+    assert P.spare_supplies(KEPT, None) is None and P.spare_supplies(KEPT, {"kits": []}) is None
+    assert P.spare_supplies([], KITS) is None
+    # at 55 the Cleric's Elixir line has ended: all six are spare
+    assert P.spare_supplies(KEPT, {**KITS, "levels": {"priest": 55, "mage": 16}})["lines"][0]["qty"] == 6
+
+
+def test_the_gold_step_names_the_spare_supplies_and_what_the_auction_house_took():
+    import pandas as pd
+    ev = pd.DataFrame([
+        {"e": "sold", "net": 6_845, "deposit": 800, "ts": pd.Timestamp("2026-12-19T02:49Z")},
+        {"e": "sold", "net": 1_486, "deposit": 156, "ts": pd.Timestamp("2026-12-19T02:49Z")},
+        {"e": "sold", "net": 90_000, "deposit": 0, "ts": pd.Timestamp("2026-12-12T09:59Z")},      # the market day before
+        {"e": "buy", "total": 37_800, "ts": pd.Timestamp("2026-12-19T02:44Z")},
+        {"e": "post", "total": None, "ts": pd.Timestamp("2026-12-19T02:41Z")}])
+    flow = P.auction_flow(ev, "2026-12-12")
+    assert flow == {"sold": 7_375, "bought": 37_800, "since": "2026-12-12"}
+    assert P.auction_flow(ev.iloc[0:0], "2026-12-12") is None and P.auction_flow(ev, None) is None
+    assert P.auction_flow(ev, "2026-12-20") is None
+    n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}], "leveling": SLOW,
+           "gold": {"have": 25_914, "pace_day": -8_475, "week": -50_848, "since": "2026-12-12", "short": True}}
+    b = P.attach_budget(n10, LEVEL_CAPITAL, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS), flow=flow)
+    assert b["spare"]["value"] == 61_922 and b["level_by"] == 53
+    d = n10["steps"][0]["detail"]
+    assert ("The supplies you hold beyond your kits would sell for about 6g 19s (4 Cleric's Elixir, "
+            "9 Frost Protection Potion, 7 Lesser Mana Oil and 1 more). Waiting for level 54") in d
+    assert "Your auctions brought 73s 75c and you bought 3g 78s there." in d
+    # what he can act on comes before the lines that wait
+    assert d.index("The supplies you hold") < d.index("Waiting for level")
+    # no budget in settings: the flow still reaches the gold step
+    bare = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}],
+            "gold": {"have": 25_914, "pace_day": None, "week": 0, "since": "2026-12-12"}}
+    assert P.attach_budget(bare, CAPITAL, SHOPPING, DEC19, flow=flow) is None
+    assert "you bought 3g 78s there" in bare["steps"][0]["detail"]

@@ -38,6 +38,10 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **The order of his buys before Jan 12** (PR "Gold plan order", Dec 19; `research/studies/2026-12-19-gold-order.md`):
+      the Tailoring switch first, class training by level (healing ranks), Enchanting to 225, the raid kit at 58;
+      Enchanting 225-250 deferred, the raid extras and the mage's Tailoring 150 dropped; the raid list waits for
+      `tailoring230`. It changes his gold goals: merge on his word.
 - [ ] **Research update 20261216-2024** (the Dec 9 raid study's issue): fire resistance's persist 0.05 to 0.20, the
       Winter Veil first listings, six renamed curated goods, two drift notes. Tick what to accept and close the issue.
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
