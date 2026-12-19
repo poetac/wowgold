@@ -1504,7 +1504,7 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: his XP a day straight from the samples (Apr 16 at the last 5 days' level pace: one slow week
   decides it); XP-earning hours only (a different unit from the /played rate the date uses).
 
-## Dec 19, 2026: the order of the buys before the raid date (proposed; waits for the owner)
+## Dec 19, 2026: the order of the buys before the raid date (owner, Dec 19: "Ok")
 - **Why**: the Dec 18 budget added every buy to one sum due Jan 12 (138g against a 21g pace). His records say the
   gap is buying (75.7g at the auction house in the week since riding, against 47.6g of sales and about 50g of play),
   that he holds 20g of supplies beyond his kits, and that at his measured hours he is 53 on Jan 12, not 60.

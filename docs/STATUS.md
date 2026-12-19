@@ -38,10 +38,6 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **The order of his buys before Jan 12** (PR "Gold plan order", Dec 19; `research/studies/2026-12-19-gold-order.md`):
-      the Tailoring switch first, class training by level (healing ranks), Enchanting to 225, the raid kit at 58;
-      Enchanting 225-250 deferred, the raid extras and the mage's Tailoring 150 dropped; the raid list waits for
-      `tailoring230`. It changes his gold goals: merge on his word.
 - [ ] **Research update 20261216-2024** (the Dec 9 raid study's issue): fire resistance's persist 0.05 to 0.20, the
       Winter Veil first listings, six renamed curated goods, two drift notes. Tick what to accept and close the issue.
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
@@ -100,7 +96,7 @@ out when `tailoring230` is done. On Dec 18's data: about 138g of buys (class tra
 core 20g; Enchanting 11.5g; extras 6g) against about 21g at 42s a day, so not even training is covered; all of it
 needs about 4g 68s more a day. Upkeep is left out (his pace is net of it). Class training stays a guess: his
 Accountant log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, look like Expert
-Enchanting); his bill at 48 replaces it. Touches his gold goals' screens, so it waits for his word (Dec 18 rule).
+Enchanting); his bill at 48 replaces it. Touches his gold goals' screens; merged on his word (Dec 19: "I approve all").
 
 ### Dec 18: the level-60 date at the hours he logs in
 The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
