@@ -1,0 +1,42 @@
+{"c": "Glas", "items": [{"i": 4659, "q": 1}, {"i": 12223, "q": 1}], "key": "1521aa154a7db727", "lvl": 16, "npc": 1554, "src": "creature", "t": 1797446469, "zone": "Tirisfal Glades"}
+{"c": "Glas", "items": [{"i": 2934, "q": 1}], "key": "488aafb8a788481b", "lvl": 16, "npc": 1554, "src": "skinning", "t": 1797446472, "zone": "Tirisfal Glades"}
+{"c": "Glas", "coin": 9, "items": [{"i": 286326, "q": 1}, {"i": 3013, "q": 1}], "key": "c98a4f7b65b9581d", "lvl": 16, "npc": 276020, "src": "creature", "sub": "Venomweb Vale", "t": 1797446620, "zone": "Tirisfal Glades"}
+{"c": "Glas", "items": [], "key": "c3c8950a2083450a", "lvl": 16, "src": "other", "t": 1797459801, "zone": "The Barrens"}
+{"c": "Glas", "items": [{"i": 2318, "q": 1}], "key": "2eacb7cce3f8b679", "lvl": 16, "npc": 3255, "src": "skinning", "t": 1797459804, "zone": "The Barrens"}
+{"c": "Glas", "items": [{"i": 2318, "q": 2}], "key": "b42778f55d2ed76d", "lvl": 16, "npc": 3246, "src": "skinning", "t": 1797460400, "zone": "The Barrens"}
+{"c": "Edgarr", "items": [{"i": 4235, "q": 1}], "key": "0b2ce6454d3a012c", "lvl": 47, "npc": 5419, "src": "skinning", "t": 1797460857, "zone": "Tanaris"}
+{"c": "Edgarr", "items": [{"i": 4235, "q": 1}], "key": "8cdfba6fb788d1cf", "lvl": 47, "npc": 5419, "src": "skinning", "t": 1797460869, "zone": "Tanaris"}
+{"c": "Edgarr", "items": [{"i": 8167, "q": 1}, {"i": 4304, "q": 1}], "key": "7d0132080f2ea723", "lvl": 47, "npc": 2505, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797491643, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "bb0ca2f525d561f1", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491687, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4304, "q": 1}], "key": "f18073b7d2cd28ee", "lvl": 47, "npc": 2505, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797491696, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 8167, "q": 3}, {"i": 4304, "q": 1}], "key": "75ca8b9b7d1588b0", "lvl": 47, "npc": 7977, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797491702, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "489079ac73d7ff53", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491711, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "6738b04f02cb7b0b", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491727, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "3b0c2bfae38914fd", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491743, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4304, "q": 1}], "key": "a8e780ce137f6044", "lvl": 47, "npc": 2505, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797491759, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "0d0bdeadbb85fd16", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491773, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "528fef27dd6c6550", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491822, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 8170, "q": 1}], "key": "f71c90cb2a71323c", "lvl": 47, "npc": 2505, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797491834, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "d9b441560997ff5a", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491869, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "0ffc48500c8cfbc1", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491877, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "9c7ee54bb2643d27", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491903, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "4263441c71b577f3", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797491922, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "506267666458d8ea", "lvl": 47, "src": "container", "sub": "Revantusk Village", "t": 1797491932, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "c416d4c355a765fa", "lvl": 47, "src": "container", "sub": "Revantusk Village", "t": 1797491957, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 8170, "q": 1}], "key": "9e06a15f07f115f8", "lvl": 47, "npc": 2505, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797491997, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 3900, "q": 1}], "key": "5070e61b290c5167", "lvl": 47, "src": "container", "sub": "The Overlook Cliffs", "t": 1797492062, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4304, "q": 1}], "key": "2f5ed152e0a366da", "lvl": 47, "npc": 2505, "src": "skinning", "sub": "The Overlook Cliffs", "t": 1797492133, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4585, "q": 1}], "key": "fc10568448efcdbe", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797493712, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4585, "q": 1}, {"i": 10285, "q": 1}, {"i": 12205, "q": 1}], "key": "2c040adb17510db6", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797493777, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 12205, "q": 1}], "key": "b55873a473e34d69", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797493809, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 12205, "q": 1}], "key": "1e253542dc061e23", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797493843, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [], "key": "b47f02fa62cb95e0", "lvl": 47, "src": "other", "sub": "Shadra'Alor", "t": 1797493909, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 12205, "q": 1}, {"i": 4585, "q": 1}], "key": "75be6baedb84a9e8", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797493910, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 12205, "q": 1}, {"i": 10285, "q": 1}, {"i": 4585, "q": 1}, {"i": 4337, "q": 1}], "key": "9729112476ea7408", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797493990, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 12205, "q": 1}, {"i": 4585, "q": 1}], "key": "71fc16f909bb1f43", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797494046, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4585, "q": 1}], "key": "02ca6d0aa3070572", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797494134, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 4337, "q": 1}], "key": "7fa722ebe4e61a96", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797494136, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 9322, "q": 1}], "key": "c069b5efe06899f0", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797494202, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [{"i": 12205, "q": 1}], "key": "dd68a5f77fc2e2cd", "lvl": 47, "npc": 2686, "src": "creature", "sub": "Shadra'Alor", "t": 1797494204, "zone": "The Hinterlands"}
+{"c": "Edgarr", "items": [], "key": "f609b847091de47b", "lvl": 47, "src": "other", "sub": "The Merchant Coast", "t": 1797495634, "zone": "The Barrens"}
+{"c": "Edgarr", "items": [{"i": 10556, "q": 1}], "key": "cb70c4635d76dcce", "lvl": 47, "src": "container", "sub": "Ratchet", "t": 1797495712, "zone": "The Barrens"}

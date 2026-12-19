@@ -1,0 +1,1598 @@
+{
+ "addon_version": "0.9.0",
+ "addon_written": 1797567517.0,
+ "chars": {
+  "Edgarr": {
+   "auctions": {
+    "at": 1797301951,
+    "list": []
+   },
+   "bags": {
+    "at": 1797566068,
+    "bound": {
+     "10466": 1,
+     "15002": 1,
+     "211527": 1,
+     "268344": 1,
+     "268520": 1,
+     "3900": 12,
+     "5827": 1,
+     "6948": 1,
+     "737": 1,
+     "9369": 1,
+     "9618": 1,
+     "9978": 1
+    },
+    "free": 43,
+    "items": {
+     "10285": 2,
+     "10466": 1,
+     "12205": 7,
+     "13443": 2,
+     "13445": 2,
+     "13447": 1,
+     "13930": 20,
+     "15002": 1,
+     "17056": 15,
+     "20747": 1,
+     "211527": 1,
+     "249870": 5,
+     "249876": 4,
+     "250067": 5,
+     "250332": 2,
+     "250340": 1,
+     "250935": 1,
+     "268344": 1,
+     "268520": 1,
+     "3900": 12,
+     "3928": 3,
+     "4235": 2,
+     "4304": 5,
+     "4337": 2,
+     "4589": 10,
+     "5765": 1,
+     "5827": 1,
+     "6149": 5,
+     "6365": 1,
+     "6887": 11,
+     "6948": 1,
+     "7005": 1,
+     "737": 1,
+     "8167": 4,
+     "8170": 2,
+     "8766": 39,
+     "9155": 1,
+     "9369": 1,
+     "9618": 1,
+     "9978": 1
+    },
+    "slots": 84
+   },
+   "bank": {
+    "at": 1797304945,
+    "bound": {
+     "11130": 1,
+     "20558": 1,
+     "267089": 1,
+     "277507": 1,
+     "3434": 5,
+     "6218": 1,
+     "6339": 1,
+     "6893": 1,
+     "7146": 1
+    },
+    "items": {
+     "11083": 10,
+     "11130": 1,
+     "13443": 5,
+     "14048": 2,
+     "20558": 1,
+     "20747": 13,
+     "249870": 5,
+     "249876": 6,
+     "250067": 5,
+     "250332": 1,
+     "250340": 4,
+     "250935": 1,
+     "267089": 1,
+     "277507": 1,
+     "3434": 5,
+     "3928": 7,
+     "4306": 43,
+     "4338": 157,
+     "4339": 2,
+     "6050": 9,
+     "6149": 5,
+     "6218": 1,
+     "6339": 1,
+     "6887": 4,
+     "6893": 1,
+     "7146": 1,
+     "8766": 9
+    }
+   },
+   "class": "PRIEST",
+   "cooldowns": {},
+   "currency": {
+    "1792": {
+     "max": 25000,
+     "name": "Honor Points",
+     "quantity": 20
+    },
+    "3402": {
+     "name": "Merchant's Favor",
+     "quantity": 90
+    }
+   },
+   "currencyAt": 1797566069.0,
+   "dungeonQuests": [
+    914,
+    959,
+    962,
+    1013,
+    1014,
+    1048,
+    1051,
+    1098,
+    1102,
+    1109,
+    1113,
+    1144,
+    1221,
+    1394,
+    1491,
+    2341,
+    2342,
+    2768,
+    2770,
+    2841,
+    2843,
+    2846,
+    2865,
+    2936,
+    2950,
+    2951,
+    3042,
+    3341,
+    3446,
+    3447,
+    3527,
+    3528,
+    4788,
+    5722,
+    5723,
+    5728,
+    5761,
+    6521,
+    6522,
+    6561,
+    6563,
+    6626,
+    6921,
+    6922,
+    7068,
+    92401,
+    94968,
+    94972,
+    94974,
+    94975,
+    95216,
+    95682,
+    95697,
+    95776,
+    95789,
+    95791,
+    96078,
+    96774,
+    96775,
+    96984,
+    96986,
+    96987,
+    96988,
+    97196,
+    97197,
+    98823
+   ],
+   "faction": "Horde",
+   "gear": {
+    "1": {
+     "dur": 41,
+     "dur_max": 45,
+     "healing": 8,
+     "ilvl": 50,
+     "item": 9940,
+     "name": "Abjurer's Hood of the Elder",
+     "quality": 2
+    },
+    "10": {
+     "dur": 29,
+     "dur_max": 30,
+     "enchant": 8482,
+     "ilvl": 34,
+     "item": 9395,
+     "name": "Gloves of Old",
+     "quality": 3
+    },
+    "11": {
+     "healing": 9,
+     "ilvl": 45,
+     "item": 275043,
+     "name": "Bloodmaster's Ring",
+     "quality": 3
+    },
+    "12": {
+     "healing": 18,
+     "ilvl": 42,
+     "item": 274295,
+     "name": "Band of Crimson Light",
+     "quality": 3
+    },
+    "15": {
+     "healing": 11,
+     "ilvl": 40,
+     "item": 274613,
+     "name": "Priestess Cloak",
+     "quality": 3
+    },
+    "16": {
+     "dur": 100,
+     "dur_max": 100,
+     "healing": 46,
+     "ilvl": 41,
+     "item": 274606,
+     "name": "Bloodspine Staff",
+     "quality": 3
+    },
+    "18": {
+     "dur": 55,
+     "dur_max": 55,
+     "healing": 7,
+     "ilvl": 43,
+     "item": 270084,
+     "name": "Master Hunter's Wand",
+     "quality": 2
+    },
+    "2": {
+     "healing": 20,
+     "ilvl": 41,
+     "item": 10769,
+     "name": "Glowing Eye of Mordresh",
+     "quality": 3
+    },
+    "3": {
+     "dur": 39,
+     "dur_max": 45,
+     "healing": 6,
+     "ilvl": 50,
+     "item": 14278,
+     "name": "Opulent Mantle of the Channeler",
+     "quality": 2
+    },
+    "5": {
+     "dur": 74,
+     "dur_max": 80,
+     "enchant": 8485,
+     "healing": 20,
+     "ilvl": 31,
+     "item": 6682,
+     "name": "Death Speaker Robes",
+     "quality": 3
+    },
+    "6": {
+     "dur": 30,
+     "dur_max": 30,
+     "healing": 26,
+     "ilvl": 40,
+     "item": 274605,
+     "name": "Briny Sash",
+     "quality": 3
+    },
+    "7": {
+     "dur": 51,
+     "dur_max": 55,
+     "enchant": 8482,
+     "healing": 8,
+     "ilvl": 41,
+     "item": 9999,
+     "name": "Black Mageweave Leggings",
+     "quality": 2
+    },
+    "8": {
+     "dur": 30,
+     "dur_max": 35,
+     "enchant": 8204,
+     "healing": 13,
+     "ilvl": 39,
+     "item": 274294,
+     "name": "Library Walkers",
+     "quality": 2
+    },
+    "9": {
+     "dur": 22,
+     "dur_max": 25,
+     "enchant": 254,
+     "healing": 7,
+     "ilvl": 42,
+     "item": 279883,
+     "name": "Mutinous Cuffs",
+     "quality": 2
+    }
+   },
+   "gearAt": 1797566069.0,
+   "level": 47,
+   "levelAt": 1797566063.0,
+   "levelLog": {
+    "11": {
+     "f": 36828.0,
+     "mob": {
+      "Silverpine Forest": 536
+     },
+     "quest": {},
+     "s": 1.0,
+     "wf": 1793992380.0,
+     "ws": null
+    },
+    "12": {
+     "f": 40923.0,
+     "mob": {
+      "Silverpine Forest": 3709
+     },
+     "quest": {
+      "Silverpine Forest": 5255,
+      "Undercity": 630
+     },
+     "s": 36829.0,
+     "wf": 1794008040.0,
+     "ws": 1793992380.0
+    },
+    "13": {
+     "f": 45448.0,
+     "mob": {
+      "Silverpine Forest": 5363
+     },
+     "quest": {
+      "Silverpine Forest": 5755
+     },
+     "s": 40924.0,
+     "wf": 1794033300.0,
+     "ws": 1794008040.0
+    },
+    "14": {
+     "f": 52443.0,
+     "mob": {
+      "Silverpine Forest": 59,
+      "The Barrens": 4040
+     },
+     "quest": {
+      "Silverpine Forest": 2975,
+      "The Barrens": 4210,
+      "Undercity": 1170
+     },
+     "s": 45449.0,
+     "wf": 1794157440.0,
+     "ws": 1794033300.0
+    },
+    "15": {
+     "f": -1.0,
+     "mob": {
+      "The Barrens": 2972
+     },
+     "quest": {
+      "The Barrens": 2540
+     },
+     "s": 52444.0,
+     "wf": null,
+     "ws": 1794157440.0
+    },
+    "16": {
+     "f": 63553.0,
+     "mob": {
+      "The Barrens": 1154
+     },
+     "quest": {
+      "The Barrens": 5965
+     },
+     "s": 0.0,
+     "wf": 1794169260.0,
+     "ws": null
+    },
+    "17": {
+     "f": 73290.0,
+     "mob": {
+      "The Barrens": 2486
+     },
+     "quest": {
+      "Orgrimmar": 110,
+      "The Barrens": 14010,
+      "Thunder Bluff": 800
+     },
+     "s": 63554.0,
+     "wf": 1794198360.0,
+     "ws": 1794169260.0
+    },
+    "18": {
+     "f": 85020.0,
+     "mob": {
+      "Stonetalon Mountains": 1623,
+      "The Barrens": 6666
+     },
+     "quest": {
+      "The Barrens": 9740
+     },
+     "s": 73291.0,
+     "wf": 1794211920.0,
+     "ws": 1794198360.0
+    },
+    "19": {
+     "f": 92792.0,
+     "mob": {
+      "Ragefire Chasm": 849,
+      "Stonetalon Mountains": 6104
+     },
+     "quest": {
+      "Orgrimmar": 2350,
+      "Stonetalon Mountains": 3520,
+      "The Barrens": 7700
+     },
+     "s": 85021.0,
+     "wf": 1794270480.0,
+     "ws": 1794211920.0
+    },
+    "20": {
+     "f": 106201.0,
+     "mob": {
+      "Stonetalon Mountains": 1142,
+      "The Barrens": 9520
+     },
+     "quest": {
+      "Stonetalon Mountains": 1650,
+      "The Barrens": 10525,
+      "Undercity": 390
+     },
+     "s": 92793.0,
+     "wf": 1794441000.0,
+     "ws": 1794270480.0
+    },
+    "21": {
+     "f": 113191.0,
+     "mob": {
+      "Ashenvale": 3337,
+      "Stonetalon Mountains": 9,
+      "The Barrens": 1476
+     },
+     "quest": {
+      "Ashenvale": 2765,
+      "Stonetalon Mountains": 3650,
+      "The Barrens": 11900,
+      "Thunder Bluff": 410
+     },
+     "s": 106202.0,
+     "wf": 1794518100.0,
+     "ws": 1794441000.0
+    },
+    "22": {
+     "f": 125611.0,
+     "mob": {
+      "Ashenvale": 908,
+      "Silverpine Forest": 7126,
+      "The Barrens": 94,
+      "Wailing Caverns": 5624
+     },
+     "quest": {
+      "Ashenvale": 3750,
+      "Hillsbrad Foothills": 1925,
+      "Silverpine Forest": 3440,
+      "Thunder Bluff": 1015,
+      "Tirisfal Glades": 460,
+      "Undercity": 460
+     },
+     "s": 113192.0,
+     "wf": 1794676200.0,
+     "ws": 1794518100.0
+    },
+    "23": {
+     "f": 137163.0,
+     "mob": {
+      "Shadowfang Keep": 8449
+     },
+     "quest": {
+      "Arathi Highlands": 4500,
+      "Hillsbrad Foothills": 1350,
+      "Loch Modan": 2550,
+      "Shadowfang Keep": 5510,
+      "Stonetalon Mountains": 2150,
+      "Undercity": 1550,
+      "Westfall": 1750
+     },
+     "s": 125612.0,
+     "wf": 1794807120.0,
+     "ws": 1794676200.0
+    },
+    "24": {
+     "f": 147400.0,
+     "mob": {
+      "Shadowfang Keep": 2250,
+      "The Barrens": 9746
+     },
+     "quest": {
+      "Silverpine Forest": 11998,
+      "Undercity": 5768
+     },
+     "s": 137164.0,
+     "wf": 1794864300.0,
+     "ws": 1794807120.0
+    },
+    "25": {
+     "f": 156976.0,
+     "mob": {
+      "Stonetalon Mountains": 585,
+      "The Barrens": 7350
+     },
+     "quest": {
+      "The Barrens": 25437
+     },
+     "s": 147401.0,
+     "wf": 1794876240.0,
+     "ws": 1794864300.0
+    },
+    "26": {
+     "f": 168950.0,
+     "mob": {
+      "Ashenvale": 8580
+     },
+     "quest": {
+      "Ashenvale": 20391,
+      "Stonetalon Mountains": 2266,
+      "The Barrens": 1905
+     },
+     "s": 156977.0,
+     "wf": 1794902520.0,
+     "ws": 1794876240.0
+    },
+    "27": {
+     "f": 180886.0,
+     "mob": {
+      "Ashenvale": 11572,
+      "Thousand Needles": 7400
+     },
+     "quest": {
+      "Ashenvale": 11329,
+      "The Barrens": 4068,
+      "Thousand Needles": 3367,
+      "Thunder Bluff": 2626
+     },
+     "s": 168951.0,
+     "wf": 1795030980.0,
+     "ws": 1794902520.0
+    },
+    "28": {
+     "f": 190476.0,
+     "mob": {
+      "Blackfathom Deeps": 9693,
+      "Thousand Needles": 6685
+     },
+     "quest": {
+      "Ashenvale": 7467,
+      "The Barrens": 2420,
+      "Thousand Needles": 6643,
+      "Thunder Bluff": 8085
+     },
+     "s": 180887.0,
+     "wf": 1795040820.0,
+     "ws": 1795030980.0
+    },
+    "29": {
+     "f": 250328.0,
+     "mob": {
+      "Thousand Needles": 5468
+     },
+     "quest": {
+      "Stranglethorn Vale": 280,
+      "Thousand Needles": 33369,
+      "Thunder Bluff": 4789
+     },
+     "s": 190477.0,
+     "wf": 1795203060.0,
+     "ws": 1795040820.0
+    },
+    "30": {
+     "f": 269630.0,
+     "mob": {
+      "Hillsbrad Foothills": 3139,
+      "Razorfen Kraul": 14906
+     },
+     "quest": {
+      "Hillsbrad Foothills": 2550,
+      "Orgrimmar": 1900,
+      "The Barrens": 1442,
+      "Thunder Bluff": 8755,
+      "Undercity": 13665
+     },
+     "s": 250329.0,
+     "wf": 1795246560.0,
+     "ws": 1795203060.0
+    },
+    "31": {
+     "f": 286830.0,
+     "mob": {
+      "Alterac Mountains": 3888,
+      "Gnomeregan": 15550,
+      "Hillsbrad Foothills": 2876,
+      "Thousand Needles": 248
+     },
+     "quest": {
+      "Gnomeregan": 9115,
+      "Hillsbrad Foothills": 7275,
+      "Orgrimmar": 8291,
+      "Stranglethorn Vale": 1442,
+      "Thousand Needles": 4131,
+      "Undercity": 3476
+     },
+     "s": 269631.0,
+     "wf": 1795291080.0,
+     "ws": 1795246560.0
+    },
+    "32": {
+     "f": 311021.0,
+     "mob": {
+      "Alterac Mountains": 3477,
+      "City of Dalaran": 6620,
+      "Excavation Site: Wetlands": 4416,
+      "Wetlands": 124
+     },
+     "quest": {
+      "City of Dalaran": 9682,
+      "Desolace": 1514,
+      "Hillsbrad Foothills": 11732,
+      "Silverpine Forest": 272,
+      "The Barrens": 669,
+      "Wetlands": 7585
+     },
+     "s": 286831.0,
+     "wf": 1795327680.0,
+     "ws": 1795291080.0
+    },
+    "33": {
+     "f": 325877.0,
+     "mob": {
+      "Thousand Needles": 23746
+     },
+     "quest": {
+      "Hillsbrad Foothills": 9682,
+      "Mulgore": 7158,
+      "Orgrimmar": 7158,
+      "Thousand Needles": 2832,
+      "Thunder Bluff": 1442,
+      "Undercity": 9682
+     },
+     "s": 311022.0,
+     "wf": 1795383060.0,
+     "ws": 1795327680.0
+    },
+    "34": {
+     "f": 350842.0,
+     "mob": {
+      "Ashenvale": 308,
+      "Desolace": 974,
+      "Mulgore": 1958,
+      "Scarlet Monastery": 22418,
+      "Thousand Needles": 1255,
+      "Tirisfal Glades": 208
+     },
+     "quest": {
+      "Desolace": 4119,
+      "Mulgore": 9600,
+      "Orgrimmar": 1390,
+      "Stonetalon Mountains": 3398,
+      "The Barrens": 3553,
+      "Thousand Needles": 11637,
+      "Undercity": 1236
+     },
+     "s": 325878.0,
+     "wf": 1795501080.0,
+     "ws": 1795383060.0
+    },
+    "35": {
+     "f": 395637.0,
+     "mob": {
+      "Scarlet Monastery": 20101,
+      "Stranglethorn Vale": 2612,
+      "Tirisfal Glades": 114
+     },
+     "quest": {
+      "Arathi Highlands": 721,
+      "Dustwallow Marsh": 4017,
+      "Hillsbrad Foothills": 309,
+      "Stranglethorn Vale": 5343,
+      "Tanaris": 3900,
+      "Undercity": 20100
+     },
+     "s": 350843.0,
+     "wf": 1795674540.0,
+     "ws": 1795501080.0
+    },
+    "36": {
+     "f": 412915.0,
+     "mob": {
+      "Scarlet Monastery": 36128,
+      "Stranglethorn Vale": 23768
+     },
+     "quest": {
+      "Stranglethorn Vale": 5458,
+      "Undercity": 5356
+     },
+     "s": 395638.0,
+     "wf": 1795765980.0,
+     "ws": 1795674540.0
+    },
+    "37": {
+     "f": 444430.0,
+     "mob": {
+      "Razorfen Downs": 5084,
+      "Stranglethorn Vale": 14535,
+      "The Barrens": 9054,
+      "Thousand Needles": 134
+     },
+     "quest": {
+      "Dustwallow Marsh": 3120,
+      "Stranglethorn Vale": 34758,
+      "Thousand Needles": 7879
+     },
+     "s": 412916.0,
+     "wf": 1796189460.0,
+     "ws": 1795765980.0
+    },
+    "38": {
+     "f": 1.0,
+     "mob": {
+      "Razorfen Downs": 27030,
+      "The Barrens": 5282
+     },
+     "quest": {
+      "Mulgore": 8858,
+      "The Barrens": 8446,
+      "Undercity": 16400
+     },
+     "s": 444431.0,
+     "wf": null,
+     "ws": 1796189460.0
+    },
+    "39": {
+     "f": 0.0,
+     "mob": {},
+     "quest": {
+      "Stranglethorn Vale": 10763
+     },
+     "s": 2.0,
+     "wf": null,
+     "ws": null
+    },
+    "40": {
+     "f": 527960.0,
+     "mob": {
+      "Riverglades": 33590
+     },
+     "quest": {
+      "Riverglades": 30382
+     },
+     "s": 1.0,
+     "wf": 1796859000.0,
+     "ws": null
+    },
+    "41": {
+     "f": 565102.0,
+     "mob": {
+      "Riverglades": 33641
+     },
+     "quest": {
+      "Riverglades": 29898
+     },
+     "s": 527961.0,
+     "wf": 1797026940.0,
+     "ws": 1796859000.0
+    },
+    "42": {
+     "f": 582330.0,
+     "mob": {
+      "Dustwallow Marsh": 9690,
+      "Riverglades": 19957,
+      "Tanaris": 11662
+     },
+     "quest": {
+      "Dustwallow Marsh": 8291,
+      "Riverglades": 39370,
+      "Tanaris": 6592
+     },
+     "s": 565103.0,
+     "wf": 1797083580.0,
+     "ws": 1797026940.0
+    },
+    "43": {
+     "f": 593214.0,
+     "mob": {
+      "Riverglades": 23019
+     },
+     "quest": {
+      "Riverglades": 74211,
+      "Tanaris": 6128
+     },
+     "s": 582331.0,
+     "wf": 1797107700.0,
+     "ws": 1797083580.0
+    },
+    "44": {
+     "f": 620822.0,
+     "mob": {
+      "Feralas": 50292,
+      "Riverglades": 444,
+      "Tanaris": 260
+     },
+     "quest": {
+      "Feralas": 36439,
+      "Riverglades": 17611,
+      "Tanaris": 4231
+     },
+     "s": 593215.0,
+     "wf": 1797201540.0,
+     "ws": 1797107700.0
+    },
+    "45": {
+     "f": 638962.0,
+     "mob": {
+      "Stranglethorn Vale": 34877
+     },
+     "quest": {
+      "Feralas": 16376,
+      "Orgrimmar": 13698,
+      "Riverglades": 4274,
+      "Stranglethorn Vale": 40931,
+      "Tanaris": 3862
+     },
+     "s": 620823.0,
+     "wf": 1797227400.0,
+     "ws": 1797201540.0
+    },
+    "46": {
+     "f": 654484.0,
+     "mob": {
+      "Stranglethorn Vale": 27079,
+      "Swamp of Sorrows": 20641
+     },
+     "quest": {
+      "Stranglethorn Vale": 45470,
+      "Swamp of Sorrows": 31537
+     },
+     "s": 638963.0,
+     "wf": 1797273360.0,
+     "ws": 1797227400.0
+    },
+    "47": {
+     "f": null,
+     "mob": {
+      "The Hinterlands": 5636
+     },
+     "quest": {
+      "Durotar": 2987,
+      "Dustwallow Marsh": 3708,
+      "Feralas": 1004,
+      "Hillsbrad Foothills": 7725,
+      "Orgrimmar": 669,
+      "Riverglades": 1957,
+      "Tanaris": 16119,
+      "The Hinterlands": 6283,
+      "Thousand Needles": 514
+     },
+     "s": 654485.0,
+     "wf": null,
+     "ws": 1797273360.0
+    }
+   },
+   "levelLogAt": 1797567517.0,
+   "mail": {
+    "at": 1797397008,
+    "expires": {},
+    "items": {},
+    "money": 0
+   },
+   "money": 96866,
+   "moneyAt": 1797566068,
+   "name": "Edgarr",
+   "professions": [
+    {
+     "max": 225,
+     "name": "Enchanting",
+     "rank": 200
+    },
+    {
+     "max": 300,
+     "name": "Skinning",
+     "rank": 281
+    },
+    {
+     "max": 225,
+     "name": "First Aid",
+     "rank": 210
+    },
+    {
+     "max": 300,
+     "name": "Fishing",
+     "rank": 300
+    },
+    {
+     "max": 300,
+     "name": "Cooking",
+     "rank": 289
+    }
+   ],
+   "profsAt": 1797567517.0,
+   "race": "Scourge",
+   "realm": "",
+   "recipes": {
+    "Cooking": [
+     "Basic Campfire",
+     "Charred Wolf Meat",
+     "Herb Baked Egg",
+     "Bear Brisket",
+     "Roasted Boar Meat",
+     "Spiced Wolf Meat",
+     "Twice-Spiced Raptor Slice",
+     "Crispy Bat Wing",
+     "Tasty Raptor Bites",
+     "Briny Seafood Stew",
+     "Cooked Glossy Mightfish",
+     "Mithril Headed Trout",
+     "Longjaw Mud Snapper",
+     "Brilliant Smallfish",
+     "Slitherskin Mackerel",
+     "Hot Smoked Bass",
+     "Filet of Redgill",
+     "Bristle Whisker Catfish"
+    ],
+    "Enchanting": [
+     "Enchanted Lute",
+     "Dust to Motes",
+     "Runed Golden Rod",
+     "Runed Silver Rod",
+     "Runed Copper Rod",
+     "Enchant Bracer - Lesser Stamina",
+     "Enchant Bracer - Minor Stamina",
+     "Enchant Bracer - Minor Deflect",
+     "Enchant Bracer - Inferior Stamina",
+     "Enchant Boots - Lesser Agility",
+     "Enchant Cloak - Minor Protection",
+     "Greater Magic Wand",
+     "Lesser Magic Wand",
+     "Novice's Practice Wand"
+    ],
+    "First Aid": [
+     "First Aid Kit",
+     "Mageweave Bandage",
+     "Heavy Silk Bandage",
+     "Silk Bandage",
+     "Heavy Wool Bandage",
+     "Wool Bandage",
+     "Heavy Linen Bandage",
+     "Linen Bandage",
+     "Anti-Venom",
+     "Lesser Healing Potion",
+     "Minor Healing Potion"
+    ],
+    "Fishing": [
+     "Fish Bowl"
+    ],
+    "Skinning": [
+     "Camp Chair"
+    ]
+   },
+   "reps": {
+    "21": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Booty Bay",
+     "standing": 5,
+     "value": 6760
+    },
+    "2587": {
+     "max": 3000,
+     "min": 0,
+     "name": "Durotar Supply and Logistics",
+     "standing": 4,
+     "value": 2000
+    },
+    "2782": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Bolder'ok Clan",
+     "standing": 5,
+     "value": 3701
+    },
+    "2787": {
+     "max": 3000,
+     "min": 0,
+     "name": "Earthen Ring",
+     "standing": 4,
+     "value": 1050
+    },
+    "2827": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Powderfuse",
+     "standing": 5,
+     "value": 6511
+    },
+    "369": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Gadgetzan",
+     "standing": 5,
+     "value": 5569
+    },
+    "470": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Ratchet",
+     "standing": 5,
+     "value": 6829
+    },
+    "529": {
+     "max": 3000,
+     "min": 0,
+     "name": "Argent Dawn",
+     "standing": 4,
+     "value": 550
+    },
+    "530": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Darkspear Trolls",
+     "standing": 5,
+     "value": 8562
+    },
+    "577": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Everlook",
+     "standing": 5,
+     "value": 5294
+    },
+    "68": {
+     "max": 21000,
+     "min": 9000,
+     "name": "Undercity",
+     "standing": 6,
+     "value": 16652
+    },
+    "76": {
+     "max": 21000,
+     "min": 9000,
+     "name": "Orgrimmar",
+     "standing": 6,
+     "value": 12283
+    },
+    "81": {
+     "max": 21000,
+     "min": 9000,
+     "name": "Thunder Bluff",
+     "standing": 6,
+     "value": 10173
+    },
+    "87": {
+     "max": -6000,
+     "min": -42000,
+     "name": "Bloodsail Buccaneers",
+     "standing": 1,
+     "value": -20150
+    }
+   },
+   "repsAt": 1797566063,
+   "savedAt": 1797567517.0,
+   "sheetApi": {
+    "currency": "C_CurrencyInfo",
+    "gear": "GetInventoryItemLink+C_TooltipInfo",
+    "talents": "C_ClassTalents only"
+   },
+   "xp": 52440,
+   "xpAt": 1797566063,
+   "xpMax": 129100,
+   "xpRested": 62848
+  },
+  "Glas": {
+   "auctions": {
+    "at": 1797565795,
+    "list": []
+   },
+   "bags": {
+    "at": 1797566029,
+    "bound": {
+     "16210": 1,
+     "248930": 1,
+     "286742": 1,
+     "3253": 6,
+     "3254": 5,
+     "6264": 1,
+     "6462": 1,
+     "6948": 1
+    },
+    "free": 33,
+    "items": {
+     "1205": 20,
+     "12210": 5,
+     "16210": 1,
+     "213564": 12,
+     "247754": 5,
+     "248930": 1,
+     "264121": 1,
+     "275069": 9,
+     "286742": 1,
+     "3013": 1,
+     "3253": 6,
+     "3254": 5,
+     "3382": 3,
+     "3385": 6,
+     "6264": 1,
+     "6372": 5,
+     "6462": 1,
+     "6948": 1,
+     "7005": 1
+    },
+    "slots": 56
+   },
+   "bank": {
+    "at": 1797566030,
+    "bound": {
+     "3434": 5
+    },
+    "items": {
+     "213564": 10,
+     "264078": 20,
+     "264121": 6,
+     "275069": 5,
+     "3385": 5,
+     "3434": 5
+    }
+   },
+   "class": "MAGE",
+   "cooldowns": {},
+   "currency": {
+    "3402": {
+     "name": "Merchant's Favor",
+     "quantity": 0
+    }
+   },
+   "currencyAt": 1797565689.0,
+   "dungeonQuests": [
+    914,
+    5722,
+    5723,
+    5724,
+    5725,
+    5761,
+    92421,
+    92422,
+    95216
+   ],
+   "faction": "Horde",
+   "gear": {
+    "10": {
+     "dur": 14,
+     "dur_max": 20,
+     "enchant": 8485,
+     "ilvl": 20,
+     "item": 12977,
+     "name": "Magefist Gloves",
+     "quality": 3
+    },
+    "15": {
+     "healing": 1,
+     "ilvl": 16,
+     "item": 2584,
+     "name": "Woolen Cape",
+     "quality": 2
+    },
+    "16": {
+     "dur": 30,
+     "dur_max": 45,
+     "healing": 2,
+     "ilvl": 10,
+     "item": 9514,
+     "name": "Arcane Staff",
+     "quality": 2
+    },
+    "18": {
+     "dur": 27,
+     "dur_max": 45,
+     "healing": 2,
+     "ilvl": 23,
+     "item": 11288,
+     "name": "Greater Magic Wand",
+     "quality": 2
+    },
+    "5": {
+     "dur": 20,
+     "dur_max": 55,
+     "healing": 4,
+     "ilvl": 17,
+     "item": 2582,
+     "name": "Green Woolen Vest",
+     "quality": 2
+    },
+    "6": {
+     "dur": 11,
+     "dur_max": 20,
+     "ilvl": 18,
+     "item": 4699,
+     "name": "Seer's Belt",
+     "quality": 2
+    },
+    "7": {
+     "dur": 21,
+     "dur_max": 45,
+     "enchant": 8485,
+     "healing": 7,
+     "ilvl": 18,
+     "item": 1929,
+     "name": "Silk-threaded Trousers",
+     "quality": 3
+    },
+    "8": {
+     "dur": 12,
+     "dur_max": 25,
+     "healing": 2,
+     "ilvl": 16,
+     "item": 4312,
+     "name": "Soft-soled Linen Boots",
+     "quality": 2
+    },
+    "9": {
+     "dur": 18,
+     "dur_max": 20,
+     "ilvl": 18,
+     "item": 15452,
+     "name": "Featherbead Bracers",
+     "quality": 2
+    }
+   },
+   "gearAt": 1797566029.0,
+   "level": 16,
+   "levelAt": 1797565683.0,
+   "levelLog": {
+    "1": {
+     "f": 392.0,
+     "mob": {
+      "Tirisfal Glades": 360
+     },
+     "quest": {},
+     "s": 0.0,
+     "wf": 1794544800.0,
+     "ws": 1794544380.0
+    },
+    "10": {
+     "f": 21097.0,
+     "mob": {
+      "Durotar": 92,
+      "Tirisfal Glades": 2284
+     },
+     "quest": {
+      "The Barrens": 2010,
+      "Tirisfal Glades": 2990
+     },
+     "s": 11020.0,
+     "wf": 1795643820.0,
+     "ws": 1795475940.0
+    },
+    "11": {
+     "f": 28724.0,
+     "mob": {
+      "Tirisfal Glades": 6604
+     },
+     "quest": {
+      "Tirisfal Glades": 1740,
+      "Undercity": 85
+     },
+     "s": 21098.0,
+     "wf": 1796101320.0,
+     "ws": 1795643820.0
+    },
+    "12": {
+     "f": 33289.0,
+     "mob": {
+      "Tirisfal Glades": 4086
+     },
+     "quest": {
+      "Tirisfal Glades": 5270
+     },
+     "s": 28725.0,
+     "wf": 1796106360.0,
+     "ws": 1796101320.0
+    },
+    "13": {
+     "f": 37182.0,
+     "mob": {
+      "Silverpine Forest": 5480
+     },
+     "quest": {
+      "Silverpine Forest": 4205,
+      "Undercity": 1010
+     },
+     "s": 33290.0,
+     "wf": 1796110200.0,
+     "ws": 1796106360.0
+    },
+    "14": {
+     "f": 43290.0,
+     "mob": {
+      "Ragefire Chasm": 6926
+     },
+     "quest": {
+      "Ragefire Chasm": 1800,
+      "Silverpine Forest": 2290,
+      "Undercity": 900
+     },
+     "s": 37183.0,
+     "wf": 1796264040.0,
+     "ws": 1796110200.0
+    },
+    "15": {
+     "f": 47828.0,
+     "mob": {
+      "Ragefire Chasm": 3632
+     },
+     "quest": {
+      "Orgrimmar": 2350,
+      "The Barrens": 1050,
+      "Thunder Bluff": 5100,
+      "Undercity": 2950
+     },
+     "s": 43291.0,
+     "wf": 1796271660.0,
+     "ws": 1796264040.0
+    },
+    "16": {
+     "f": null,
+     "mob": {
+      "The Barrens": 214,
+      "Tirisfal Glades": 366
+     },
+     "quest": {
+      "The Barrens": 1895,
+      "Tirisfal Glades": 900,
+      "Undercity": 2300
+     },
+     "s": 47829.0,
+     "wf": null,
+     "ws": 1796271660.0
+    },
+    "2": {
+     "f": 902.0,
+     "mob": {
+      "Tirisfal Glades": 855
+     },
+     "quest": {
+      "Tirisfal Glades": 40
+     },
+     "s": 393.0,
+     "wf": 1794545280.0,
+     "ws": 1794544800.0
+    },
+    "3": {
+     "f": 1650.0,
+     "mob": {
+      "Tirisfal Glades": 846
+     },
+     "quest": {
+      "Tirisfal Glades": 210
+     },
+     "s": 903.0,
+     "wf": 1794546060.0,
+     "ws": 1794545280.0
+    },
+    "4": {
+     "f": 2489.0,
+     "mob": {
+      "Tirisfal Glades": 492
+     },
+     "quest": {
+      "Tirisfal Glades": 1460
+     },
+     "s": 1651.0,
+     "wf": 1794546900.0,
+     "ws": 1794546060.0
+    },
+    "5": {
+     "f": 3488.0,
+     "mob": {
+      "Tirisfal Glades": 726
+     },
+     "quest": {
+      "Tirisfal Glades": 1825
+     },
+     "s": 2490.0,
+     "wf": 1794547920.0,
+     "ws": 1794546900.0
+    },
+    "6": {
+     "f": 4751.0,
+     "mob": {
+      "Tirisfal Glades": 1251
+     },
+     "quest": {
+      "Tirisfal Glades": 2235
+     },
+     "s": 3489.0,
+     "wf": 1794627180.0,
+     "ws": 1794547920.0
+    },
+    "7": {
+     "f": 7213.0,
+     "mob": {
+      "Crusader's Outpost": 1082,
+      "Tirisfal Glades": 1608
+     },
+     "quest": {
+      "Tirisfal Glades": 1750
+     },
+     "s": 4752.0,
+     "wf": 1795465320.0,
+     "ws": 1794627180.0
+    },
+    "8": {
+     "f": 9525.0,
+     "mob": {
+      "Tirisfal Glades": 3078
+     },
+     "quest": {
+      "Tirisfal Glades": 2510
+     },
+     "s": 7214.0,
+     "wf": 1795473420.0,
+     "ws": 1795465320.0
+    },
+    "9": {
+     "f": 11019.0,
+     "mob": {
+      "Tirisfal Glades": 2820
+     },
+     "quest": {
+      "Tirisfal Glades": 3295
+     },
+     "s": 9526.0,
+     "wf": 1795475940.0,
+     "ws": 1795473420.0
+    }
+   },
+   "levelLogAt": 1797566036.0,
+   "mail": {
+    "at": 1797565740,
+    "expires": {},
+    "items": {},
+    "money": 0
+   },
+   "money": 5373,
+   "moneyAt": 1797565765,
+   "name": "Glas",
+   "professions": [
+    {
+     "max": 150,
+     "name": "Tailoring",
+     "rank": 126
+    },
+    {
+     "max": 75,
+     "name": "Skinning",
+     "rank": 75
+    },
+    {
+     "max": 75,
+     "name": "First Aid",
+     "rank": 59
+    },
+    {
+     "max": 75,
+     "name": "Cooking",
+     "rank": 5
+    }
+   ],
+   "profsAt": 1797567517.0,
+   "race": "Scourge",
+   "realm": "",
+   "recipes": {
+    "First Aid": [
+     "Linen Bandage",
+     "Minor Healing Potion"
+    ],
+    "Skinning": [
+     "Camp Chair"
+    ],
+    "Tailoring": [
+     "Bolt of Silk Cloth",
+     "Bolt of Woolen Cloth",
+     "Bolt of Linen Cloth",
+     "Small Silk Pack",
+     "Red Woolen Bag",
+     "Woolen Bag",
+     "Linen Bag",
+     "Woolen Reagent Bag",
+     "Linen Reagent Bag",
+     "Linen Cloak",
+     "Azure Silk Hood",
+     "Filigreed Silky Circlet",
+     "Silky Circlet",
+     "Double-stitched Woolen Shoulders",
+     "Greater Adept's Robe",
+     "Green Woolen Vest",
+     "Barbaric Linen Vest",
+     "Filigreed Silky Gown",
+     "Heavy Woolen Gloves",
+     "Linen Belt",
+     "Novice Arcanist's Sash",
+     "Silky Leggings",
+     "Heavy Woolen Pants",
+     "Simple Kilt",
+     "Filigreed Silky Leggings",
+     "Handstitched Linen Britches",
+     "Simple Linen Pants",
+     "Woolen Boots",
+     "Linen Boots",
+     "Brown Linen Shirt",
+     "White Linen Shirt"
+    ]
+   },
+   "reps": {
+    "2587": {
+     "max": 3000,
+     "min": 0,
+     "name": "Durotar Supply and Logistics",
+     "standing": 4,
+     "value": 2000
+    },
+    "529": {
+     "max": 3000,
+     "min": 0,
+     "name": "Argent Dawn",
+     "standing": 4,
+     "value": 650
+    },
+    "530": {
+     "max": 3000,
+     "min": 0,
+     "name": "Darkspear Trolls",
+     "standing": 4,
+     "value": 2545
+    },
+    "68": {
+     "max": 9000,
+     "min": 3000,
+     "name": "Undercity",
+     "standing": 5,
+     "value": 8988
+    },
+    "76": {
+     "max": 3000,
+     "min": 0,
+     "name": "Orgrimmar",
+     "standing": 4,
+     "value": 2545
+    },
+    "81": {
+     "max": 3000,
+     "min": 0,
+     "name": "Thunder Bluff",
+     "standing": 4,
+     "value": 1221
+    }
+   },
+   "repsAt": 1797565683,
+   "savedAt": 1797567517.0,
+   "sheetApi": {
+    "currency": "C_CurrencyInfo",
+    "gear": "GetInventoryItemLink+C_TooltipInfo",
+    "talents": "C_ClassTalents only"
+   },
+   "xp": 5630,
+   "xpAt": 1797565683,
+   "xpMax": 16000,
+   "xpRested": 27860
+  }
+ },
+ "updated": "2026-12-19T00:03:57.418024+00:00"
+}
