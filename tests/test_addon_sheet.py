@@ -65,7 +65,8 @@ def test_gear_talents_and_merchants_favor_reach_the_character_record(wow):
     assert t["tabs"][1]["r"]["Spiritual Healing"] == 5 and "Unbreakable Will" not in t["tabs"][0]["r"]
     assert ch["currency"][3402] == {"n": "Merchant's Favor", "q": 340, "m": 0}
     assert ch["sheetApi"] == {"gear": "GetInventoryItemLink+C_TooltipInfo", "talents": "GetTalentInfo",
-                              "currency": "C_CurrencyInfo"}
+                              "currency": "C_CurrencyInfo", "legacy": "missing", "ach": "missing",
+                              "explored": "missing"}
     assert ch["gearAt"] and ch["talentsAt"] and ch["currencyAt"]
 
 
@@ -96,8 +97,9 @@ def test_a_client_without_the_calls_says_so_and_keeps_going(wow):
                 "C_CurrencyInfo = nil; GetCurrencyInfo = nil; GetCurrencyListSize = nil")
     login(wow)
     ch = char(wow)
-    assert ch["sheetApi"] == {"gear": "missing", "talents": "missing", "currency": "missing"}
-    assert "gear" not in ch and "talents" not in ch and "currency" not in ch
+    assert ch["sheetApi"] == {"gear": "missing", "talents": "missing", "currency": "missing", "legacy": "missing",
+                              "ach": "missing", "explored": "missing"}
+    assert not {"gear", "talents", "currency", "legacy", "ach", "explored"} & set(ch)
     assert not _to_py(wow.eval("WowGoldDB.uiErrors"))
 
 
@@ -174,7 +176,7 @@ def test_the_sheet_survives_the_sync_into_the_inventory(wow, tmp_path):
     ledger.ingest_sync(store)
     inv = store.read_json("ledger/inventory.json")
     ch = inv["chars"]["Ada-Normal"]
-    assert inv["addon_version"] == "0.9.1"
+    assert inv["addon_version"] == "0.9.2"
     assert ch["gear"]["1"] == {"item": 9999, "name": "Cassandra's Grace", "healing": 44, "quality": 2}
     assert ch["gear"]["5"]["enchant"] == 1883
     assert [(t["name"], t["points"]) for t in ch["talents"]["trees"]] == [("Discipline", 2), ("Holy", 15), ("Shadow", 0)]

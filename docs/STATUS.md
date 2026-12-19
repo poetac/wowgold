@@ -43,6 +43,10 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
       auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
       (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
+- [ ] **Try Goblin Ledger 0.9.2 in game** (its PR is open and not merged: an addon change needs his word and a
+      test in the real client): log in, `/gl debug`, and read the line "legacy ..., achievements ..., explored zones
+      ..."; each should name a call and a count, not "missing" or "empty". Then log out so the game saves it; the next
+      sync fills `wowgold legacy`. The PR lists the rest.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
@@ -86,6 +90,18 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 19: Legacy points, achievements and explored zones in the sync (Goblin Ledger 0.9.2, open PR)
+The Dec 19 Legacy note could not say which zones he has explored or which challenges are done: the addon recorded
+neither. `Character.lua` now reads, with the calls the client's own Legacy window makes (Blizzard_LegacySystem, client
+1.60.1 build 71542, read from the `forever` branch of the published interface source): Legacy points earned, existing,
+spent and unspent; every achievement with done / earned by this character / the Legacy points it gives / the criteria
+still open; and the explored overlays of each zone map. `ledger._merge_sheet` keeps them in the inventory (`legacy`,
+`ach`, `explored`) and `wowgold legacy` prints the points, the open challenges and the Explorer sweep (zones on this
+character, areas left per open zone, zone maps still blank). Read only, no button, no new screen. Untested in the real
+client: whether `GetAchievementInfo` lists the zone achievements under the names "Explore <zone>", how many
+achievements the client carries (the scan stops at 2,500), and whether map 947 answers the zones. `sheetApi` says
+which call answered after the first login. Not merged: it waits on his word and the in-game test.
 
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need

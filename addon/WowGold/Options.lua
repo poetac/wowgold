@@ -243,6 +243,8 @@ function WG:WriteReport()
 	if type(sheet) == "table" then
 		add(string.format("character sheet: gear %s, talents %s, currency %s", tostring(sheet.gear),
 			tostring(sheet.talents), tostring(sheet.currency)))
+		add(string.format("legacy %s, achievements %s, explored zones %s", tostring(sheet.legacy), tostring(sheet.ach),
+			tostring(sheet.explored)))
 	end
 	add(string.format("tooltip hook: %s; compartment: %s", tostring(WG.tooltipHook), tostring(_G.AddonCompartmentFrame ~= nil)))
 	local mb = WG.MinimapButton and WG.MinimapButton.button
