@@ -292,3 +292,69 @@ def test_the_hours_he_actually_plays_set_the_level_60_date_not_the_hours_he_expe
     none = P.leveling_status(levels, DEC18, cfg, char, played={**pw, "hours_week": 0.0})
     assert none["hours"]["dates"][1] is None and none["on_track"] is False
     assert "no play logged" in P.leveling_step(none)["title"]
+
+
+BUDGET_CAPITAL = {**CAPITAL, "reserve_goals": CAPITAL["reserve_goals"] + [
+    {"id": "tailoring230", "name": "Tailoring", "gold": 45, "reserve": False, "done": False}],
+    "goals": {**CAPITAL["goals"], "tailoring_switch": {"gold": 40},
+              "gold": {"week_days": 7, "budget": {"by": "2027-01-12", "lines": [
+                  {"id": "training", "name": "class training", "gold": 60, "estimate": True},
+                  {"id": "tailoring", "name": "the Tailoring switch", "goal": "tailoring_switch",
+                   "done_with": "tailoring230"},
+                  {"id": "raid-core", "name": "the raid kit's core", "shopping": "raid-week-1", "groups": ["core"]},
+                  {"id": "gone", "name": "a list that is gone", "shopping": "nope"},
+                  {"id": "bought", "name": "bought already", "gold": 5, "done": True}]}}}}
+SHOPPING = {"lists": [{"id": "raid-week-1", "lines": [
+    {"group": "core", "kit": True, "cost": 150_000}, {"group": "core", "kit": True, "cost": 50_000},
+    {"group": "core", "kit": True, "cost": 0},                    # held already
+    {"group": "extra", "kit": True, "cost": 60_000},              # not in the line's groups
+    {"group": "later", "kit": False, "cost": 20_000}]}]}
+DEC19 = datetime(2026, 12, 19, 18, 0, tzinfo=timezone.utc)
+
+
+def test_the_gold_budget_sets_the_raid_dates_buys_against_his_pace_in_order():
+    gd = {"have": 102_239, "pace_day": 4_246, "week": 25_477, "since": "2026-12-12", "short": True}
+    b = P.budget_status(BUDGET_CAPITAL, gd, SHOPPING, DEC19)
+    assert [ln["id"] for ln in b["lines"]] == ["training", "tailoring", "raid-core"]
+    assert [ln["gold"] for ln in b["lines"]] == [600_000, 400_000, 200_000] and b["need"] == 1_200_000
+    assert b["days_left"] == 24 and b["at_by"] == 102_239 + 4_246 * 24
+    assert not any(ln["covered"] for ln in b["lines"]) and b["short"] == 1_200_000 - b["at_by"]
+    assert b["more_day"] == -(-b["short"] // 24)
+    # the day his pace reaches each running sum
+    assert b["lines"][0]["when"] == "2027-04-16"       # 118 days from Dec 19
+    gd["budget"] = b
+    st = P.gold_step(gd)
+    assert st["detail"].startswith("Before Jan 12 your buys come to about 120g: class training 60g (a guess), "
+                                   "the Tailoring switch 40g, the raid kit's core 20g. At 42s 46c a day you'll have "
+                                   "about 20g by then: not enough for class training yet; all of it needs about ")
+    assert site.whole_sentences(st["detail"], 320).startswith("Before Jan 12")
+    assert "this pace reaches about 20g" in P.next10_meters({"gold": gd})[0]
+
+
+def test_the_gold_budget_says_what_it_covers_and_drops_a_goal_once_done():
+    done = {**BUDGET_CAPITAL, "reserve_goals": [{**g, "done": True} if g["id"] == "tailoring230" else g
+                                                for g in BUDGET_CAPITAL["reserve_goals"]]}
+    gd = {"have": 500_000, "pace_day": 10_000}
+    b = P.budget_status(done, gd, SHOPPING, DEC19)
+    assert [ln["id"] for ln in b["lines"]] == ["training", "raid-core"]
+    assert b["lines"][0]["covered"] and not b["lines"][1]["covered"]          # 74g by Jan 12: training, not the kit
+    assert b["lines"][0]["when"] == "2026-12-29"
+    assert "enough for class training;" in P.budget_line(b)
+    rich = P.budget_status(done, {"have": 900_000, "pace_day": None}, SHOPPING, DEC19)
+    assert rich["short"] == 0 and P.budget_line(rich).endswith("You have it all now.")
+    # no pace (or a falling one): his gold now is what he has by then
+    flat = P.budget_status(done, {"have": 100_000, "pace_day": -500}, SHOPPING, DEC19)
+    assert flat["at_by"] == 100_000 and all(ln["when"] is None for ln in flat["lines"])
+    assert "Your gold hasn't grown this week" in P.budget_line(flat)
+    # no budget, no gold reading: nothing
+    assert P.budget_status(CAPITAL, gd, SHOPPING, DEC19) is None
+    assert P.budget_status(BUDGET_CAPITAL, None, SHOPPING, DEC19) is None
+
+
+def test_attach_budget_rewrites_only_the_gold_step():
+    n10 = {"steps": [{"kind": "ah", "title": "Post"}, {"kind": "gold", "title": "Gold", "detail": "x"}],
+           "gold": {"have": 102_239, "pace_day": 4_246, "week": 25_477, "since": "2026-12-12", "short": True}}
+    assert P.attach_budget(n10, BUDGET_CAPITAL, SHOPPING, DEC19)["need"] == 1_200_000
+    assert n10["steps"][0] == {"kind": "ah", "title": "Post"}
+    assert n10["steps"][1]["detail"].startswith("Before Jan 12")
+    assert P.attach_budget({"steps": []}, BUDGET_CAPITAL, SHOPPING, DEC19) is None

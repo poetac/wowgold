@@ -102,6 +102,17 @@ hour once the addon update syncs.
 - **Next once a trainer reading syncs**: put his real class-training cost into the gold step's budget (PR 155's
   `capital.goals.gold.budget`) in place of the 60g estimate.
 
+### Dec 19: the raid date's gold budget on the gold scoreboard
+The Dec 18 gold plan (training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last) lived only in
+a document. `capital.goals.gold.budget` now holds its lines in that order, and the gold step (dashboard, addon, brief,
+Nixxle) leads with them against the gold his own pace reaches by Jan 12 (`plan.budget_status`). The raid kit lines are
+priced from the shopping list each run, after what he holds; the Tailoring line is `goals.tailoring_switch` and drops
+out when `tailoring230` is done. On Dec 18's data: about 138g of buys (class training 60g, a guess; Tailoring 40g; raid
+core 20g; Enchanting 11.5g; extras 6g) against about 21g at 42s a day, so not even training is covered; all of it
+needs about 4g 68s more a day. Upkeep is left out (his pace is net of it). Class training stays a guess: his
+Accountant log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, look like Expert
+Enchanting); his bill at 48 replaces it. Touches his gold goals' screens; merged on his word (Dec 19: "I approve all").
+
 ### Dec 18: the level-60 date at the hours he logs in
 The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
 on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan 2. The step says what Jan 12 needs
