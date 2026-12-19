@@ -21102,3 +21102,6 @@
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 284167, "inv_type": "INVTYPE_ROBE", "level": 15, "name": "Blackmoss Robes", "quality": "UNCOMMON", "req_level": 10, "sell": 292, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273888, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Grovekeeper Kilt", "quality": "EPIC", "req_level": 60, "sell": 32143, "source": "client", "stack": 1, "stackable": false, "subclass": "Leather", "subclass_id": 2}
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 14812, "inv_type": "INVTYPE_SHIELD", "level": 64, "name": "Warstrike Buckler", "quality": "UNCOMMON", "req_level": 59, "sell": 32007, "source": "client", "stack": 1, "stackable": false, "subclass": "Shields", "subclass_id": 6}
+{"fetched": "2026-12-19", "id": 273896, "missing": true}
+{"fetched": "2026-12-19", "id": 273920, "missing": true}
+{"fetched": "2026-12-19", "id": 273888, "missing": true}
