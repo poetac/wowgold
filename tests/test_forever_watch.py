@@ -98,6 +98,21 @@ def test_a_curated_name_whose_classic_item_was_renamed_is_flagged():
     line = out[0]["evidence"]["lines"][0]
     assert line["line"] == "Elixir of Fortitude" and line["classic_item"] == 3825
     assert line["forever_name_of_that_item"] == "Elixir of Lesser Fortitude" and line["forever_items_with_this_name"] == [250334]
+    # a note that names the Forever item says the line was checked: it stays off the list (another id does not)
+    checked = _uni(["Elixir of Fortitude | raid_tank | Forever item 250334; Classic's 3825 is now Elixir of Lesser Fortitude"])
+    assert fw.find_classic_name_shifts(checked, meta, CLASSIC) == []
+    assert len(fw.find_classic_name_shifts(_uni(["Elixir of Fortitude | raid_tank | not item 2503341"]), meta, CLASSIC)) == 1
+
+
+def test_the_shipped_list_has_no_unchecked_renamed_lines_among_the_six_of_dec_16():
+    """The six lines of research update 20261216-2024 were checked on Dec 19: each note names its Forever item."""
+    from pathlib import Path
+
+    uni = Universe.load(Path(__file__).resolve().parents[1] / "config" / "universe.yaml")
+    notes = {e.name: e.note for e in uni.entries}
+    for name, item in (("Elixir of Fortitude", 250334), ("Major Troll's Blood Elixir", 20004), ("Elixir of Greater Defense", 13445),
+                       ("Discolored Healing Potion", 247240), ("Elixir of Defense", 8951), ("Plated Armorfish", 286152)):
+        assert f"item {item}" in notes[name], name
 
 
 def test_test_builds_are_found_on_wago_and_reported_once():

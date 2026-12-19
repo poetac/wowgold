@@ -335,6 +335,25 @@ def test_training_prompt_until_the_next_rank_is_trained():
     assert farming.training_prompts(inv, cfg) == []
 
 
+def test_training_prompt_quotes_what_the_rank_opens_for_that_character_only():
+    """Dec 19: the alt at Skinning 75/75 was told Journeyman "opens Black Dragonscale and Heavy Scorpid Scale", the
+    main's next goods at 281 (they wait on level 55 zones, not on skill)."""
+    cfg = {"ranks": [{"name": "Journeyman", "cap": 150, "level": 10, "skill": 50}, {"name": "Expert", "cap": 225, "level": 20, "skill": 125}]}
+    inv = {"chars": {"Edgarr": {"name": "Edgarr", "level": 47, "professions": [{"name": "Skinning", "rank": 281, "max": 300}]},
+                     "Glas": {"name": "Glas", "level": 16, "professions": [{"name": "Skinning", "rank": 75, "max": 75},
+                                                                         {"name": "Tailoring", "rank": 148, "max": 150}]}}}
+    nxt = {"Skinning": [{"name": "Black Dragonscale", "needs_skill": None, "needs_level": 55}],
+           "Tailoring": [{"recipe": "Enchanter's Cowl", "product_name": "Enchanter's Cowl", "skill": 165},
+                         {"recipe": "Robes of Arcana", "product_name": "Robes of Arcana", "skill": 150}]}
+    reach = {"Skinning": {"skill": 281, "level": 47, "char": "Edgarr"}, "Tailoring": {"skill": 148, "level": 16, "char": "Glas"}}
+    t = {x["profession"]: x["text"] for x in farming.training_prompts(inv, cfg, nxt, reach)}
+    assert t["Skinning"] == "Train Journeyman Skinning next time you're in town: Glas is 75/75."
+    assert t["Tailoring"] == "Expert Tailoring needs level 20 (Glas is 16): you're 148/150."
+    inv["chars"]["Glas"]["level"] = 20                      # at 20: the recipe over the cap is named, the one at it is not
+    t = {x["profession"]: x["text"] for x in farming.training_prompts(inv, cfg, nxt, reach)}
+    assert t["Tailoring"].endswith("Glas is 148/150, and it opens Enchanter's Cowl.")
+
+
 def test_mooncloth_road_says_where_it_is_blocked():
     from wowgold.leveling import blockers
     assert blockers(126, 250, 11) == [{"at": 150, "rank": "Expert", "level": 20}, {"at": 225, "rank": "Artisan", "level": 35}]

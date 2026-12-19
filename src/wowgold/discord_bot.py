@@ -590,7 +590,7 @@ HELP = (
     "`goal done riding40` / `mount done` a savings goal reached (`goal` lists them)\n"
     "`ask <any question>` in plain English, when it's switched on\n"
     f"Or tap {YES} (yes) / {NO} (no) on my cards, and 👍 / 👎 / 🕒 (good, no time) on a market alert; a reply to an "
-    "alert says why. I check every few minutes while your Mac is awake."
+    "alert says why. I check every few minutes, around the clock."
 )
 FRIEND_HELP = (
     "**I'm Nixxle, the boss's goblin bookkeeper.** I keep his auction house ledger. You can look, and help:\n"
@@ -708,7 +708,7 @@ class Bot:
         except ValueError:
             return None
         src = {"api": "", "auctionator": " (your Auctionator scans)"}.get(summ.get("data_source"), "")
-        old = " They update while your Mac is awake." if age > 3 else ""
+        old = " They should update every hour: `health` says what stopped." if age > 3 else ""
         return f"Prices are {age:.0f} h old{src}.{old}" if age >= 1 else f"Prices are fresh{src}."
 
     @staticmethod

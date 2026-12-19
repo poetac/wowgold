@@ -683,7 +683,7 @@ def analyze(ctx: Context) -> None:
         ctx.plan["leveling"] = leveling.build(leveling.load_routes(ctx.paths.config / "routes"), ctx.farm.get("reach") or {},
                                               ctx.farm["professions"]["craft"], ctx.view, ctx.meta,
                                               store.read_json("static/vendor_prices.json", {}) or {},
-                                              float(s.get("game.fees.faction_cut", 0.05)))
+                                              float(s.get("game.fees.faction_cut", 0.05)), inv=ctx.inv or None)
         # your next 10 minutes: the spine of every surface (dashboard, Nixxle, brief, addon)
         ctx.plan["bag_space"] = farming.bag_space(ctx.inv)
         day = s.market_day(ctx.now)
