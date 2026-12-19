@@ -1519,3 +1519,13 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   the raid list after `tailoring230`. Study:
   `research/studies/2026-12-19-gold-order.md`.
 
+
+## 2026-12-19: research updates of Dec 16-18 applied under the 24-hour veto (issues 143, 146, 149)
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"); no veto by Dec 19 18:30 UTC. Applied with the CLI, logged in
+  `research/decisions.jsonl` as his, as the Dec 15-16 updates were.
+- **Applied**: Winter Veil and Forever-only first listings, the six renamed curated goods, fire resistance's persist
+  0.05 to 0.20 and decay 3 to 2 days, the Dec 9 raid profiles (raid consumable, raid tank, farm herb, raid melee),
+  the goods traded daily, the Dec 16 raid-nerf numbers and the Dec 17 herb hotfix on the calendar, 3.6 herbs a node,
+  build 1.60.1's two items, and cost push off (reagent costs no longer lead crafted items).
+- **Ignored**: the Dec 16 and Dec 17 drift readings for pre_raid_bis and collectible, superseded by Dec 18's readings
+  of the same keys (the Dec 15 precedent).
