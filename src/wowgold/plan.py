@@ -1542,7 +1542,7 @@ def budget_status(capital_cfg: dict | None, gd: dict | None, shopping: dict | No
     return {"by": by.isoformat(), "days_left": days_left, "have": have, "pace_day": pace, "at_by": int(at_by),
             "need": int(cum), "short": int(short),
             "more_day": int(math.ceil(short / days_left)) if short and days_left else None, "level_by": reach,
-            "lines": lines, "later": later}
+            "pressing": cfg.get("pressing", True) is not False, "lines": lines, "later": later}
 
 
 def _is_num(v) -> bool:
@@ -1571,7 +1571,11 @@ def budget_line(b: dict | None) -> str | None:
                       for ln in b["lines"])
     head = f"Before {by} your buys come to about {_gold_round(b['need'])}: {parts}."
     pace = b.get("pace_day")
-    if not b["short"]:
+    if not b.get("pressing", True):
+        # owner, Dec 19: "I'm not immediately concerned with gold - that's a longer term goal". The order and the
+        # sums, no verdict on his pace and no gold a day to find.
+        out = f"Your next buys, in order: {parts}."
+    elif not b["short"]:
         if b["have"] >= b["need"]:
             out = f"{head} You have it all now."
         else:
@@ -1696,7 +1700,10 @@ def attach_budget(n10: dict | None, capital_cfg: dict | None, shopping: dict | N
         if gd is not None and flow:
             n10["steps"] = [gold_step(gd) if st.get("kind") == "gold" else st for st in n10.get("steps") or []]
         return None
-    if spare:
+    cfg = (((capital_cfg or {}).get("goals") or {}).get("gold") or {}).get("budget") or {}
+    if spare and cfg.get("spare") is True:
+        # only where settings ask for it: what he holds beyond his kits is his to plan (owner, Dec 19: "I tooled up
+        # for the next several levels of dungeons and questing")
         b["spare"] = spare
     gd["budget"] = b
     n10["steps"] = [gold_step(gd) if st.get("kind") == "gold" else st for st in n10.get("steps") or []]
@@ -1948,7 +1955,7 @@ def next10_meters(n10: dict | None) -> list[str]:
         st = gold_step(gd)
         pace = f" About {fmt(gd['pace_day'])} a day." if gd.get("pace_day") is not None else ""
         b = gd.get("budget") or {}
-        if b.get("need"):
+        if b.get("need") and b.get("pressing", True):
             by = riding_mod.describe_day(b["by"])
             pace += (f" Buys before {by}: about {_gold_round(b['need'])}; this pace reaches about "
                      f"{_gold_round(b['at_by'])}." if b.get("short") else

@@ -174,7 +174,7 @@ capital:
       # The order of Dec 19 (research/studies/2026-12-19-gold-order.md; it replaces the Dec 18 order: training, the
       # Tailoring switch, the raid kit, Enchanting to 250, the extras):
       # 1. The Tailoring switch, before everything that can wait. It is the only line that pays: a Mooncloth nets
-      #    about 42g every 95 hours against about 37g all in, so each day it slips costs about 10g.
+      #    about 42g every 95 hours against about 37g all in. No rush on it (his word, Dec 19): it is first in line.
       # 2. Class training, the healing ranks only, level by level. 48-58 is about 41g for the heals (every rank is
       #    about 88g; the ranks at 60 about 17g more for the heals, 28g for all). An ESTIMATE from two guides that
       #    disagree by a third (outof.games and method.gg, read Dec 19): replace it with his bill at 48.
@@ -183,8 +183,14 @@ capital:
       # Deferred until after the raid date: Enchanting 225-250 (8g 50s with the Artisan rank; no Legacy point before
       # 300). Dropped: the raid kit's extras (until Mooncloth pays for them) and Tailoring 150 on the mage (the
       # priest's switch passes 150 and 225, the same two Legacy points).
+      # Owner, Dec 19: "I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up for
+      # the next several levels of dungeons and questing". So `pressing: false`: the gold step gives the order and the
+      # sums and no verdict on his pace or gold a day to find. `spare: true` would add what the supplies he holds
+      # beyond his kits would sell for; off, they are his leveling stock.
       budget:
         by: 2027-01-12
+        pressing: false
+        spare: false
         lines:
           - {id: tailoring, name: the Tailoring switch, goal: tailoring_switch, done_with: tailoring230}
           - id: training

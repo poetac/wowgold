@@ -460,7 +460,9 @@ def test_the_gold_step_names_the_spare_supplies_and_what_the_auction_house_took(
     assert P.auction_flow(ev, "2026-12-20") is None
     n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}], "leveling": SLOW,
            "gold": {"have": 25_914, "pace_day": -8_475, "week": -50_848, "since": "2026-12-12", "short": True}}
-    b = P.attach_budget(n10, LEVEL_CAPITAL, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS), flow=flow)
+    asked = {**LEVEL_CAPITAL, "goals": {**LEVEL_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
+        **LEVEL_CAPITAL["goals"]["gold"]["budget"], "spare": True}}}}
+    b = P.attach_budget(n10, asked, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS), flow=flow)
     assert b["spare"]["value"] == 61_922 and b["level_by"] == 53
     d = n10["steps"][0]["detail"]
     assert ("The supplies you hold beyond your kits would sell for about 6g 19s (4 Cleric's Elixir, "
@@ -473,3 +475,18 @@ def test_the_gold_step_names_the_spare_supplies_and_what_the_auction_house_took(
             "gold": {"have": 25_914, "pace_day": None, "week": 0, "since": "2026-12-12"}}
     assert P.attach_budget(bare, CAPITAL, SHOPPING, DEC19, flow=flow) is None
     assert "you bought 3g 78s there" in bare["steps"][0]["detail"]
+
+
+def test_a_budget_that_is_not_pressing_gives_the_order_and_no_verdict():
+    # owner, Dec 19: gold is a longer term goal, and the supplies he holds are his leveling stock
+    calm = {**LEVEL_CAPITAL, "goals": {**LEVEL_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
+        **LEVEL_CAPITAL["goals"]["gold"]["budget"], "pressing": False}}}}
+    n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}], "leveling": SLOW,
+           "gold": {"have": 25_914, "pace_day": -8_475, "week": -50_848, "since": "2026-12-12", "short": True}}
+    b = P.attach_budget(n10, calm, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS))
+    assert b["pressing"] is False and "spare" not in b
+    d = n10["steps"][0]["detail"]
+    assert d.startswith("Your next buys, in order: the Tailoring switch 40g, class training to 52 24g (a guess). "
+                        "Waiting for level 54: class training 33g (a guess).")
+    assert "more a day" not in d and "hasn't grown" not in d and "would sell" not in d and "Before Jan 12" not in d
+    assert "Buys before" not in " ".join(P.next10_meters(n10))

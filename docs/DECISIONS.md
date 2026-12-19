@@ -1512,7 +1512,10 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   class training by level and healing ranks only, Enchanting to 225 for the Legacy point after the first Mooncloth,
   the raid kit's core once his pace reaches 58. Deferred: Enchanting 225-250. Dropped: the raid extras, Tailoring
   150 on the mage (the priest's switch passes 150 and 225).
-- **In the code**: budget lines by level (`levels`, `from_level`), the supplies beyond his kits and the auction
-  house's two sides on the gold step, the raid list after `tailoring230`. Study:
+- **Owner, Dec 19**: "I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up
+  for the next several levels of dungeons and questing". So the supplies he holds are leveling stock, never a sell
+  line (`spare: false`), and the gold step gives the order with no verdict on his pace (`pressing: false`).
+- **In the code**: budget lines by level (`levels`, `from_level`), the auction house's two sides on the gold step,
+  the raid list after `tailoring230`. Study:
   `research/studies/2026-12-19-gold-order.md`.
 

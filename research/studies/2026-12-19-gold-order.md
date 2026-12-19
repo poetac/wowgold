@@ -40,33 +40,38 @@ to drop, what to defer, does the Tailoring switch still pay, and where do the ch
    2.6g, but the priest's switch passes 150 and 225: the same two points, already inside the switch's cost.
    Enchanting 225-250 is 8.5g with the Artisan rank and gives no point before 300.
 
+## The owner's word (Dec 19, after reading this)
+
+"I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up for the next several
+levels of dungeons and questing which I'll do in the next day or two." So the supplies beyond the kits (finding 2)
+are his leveling stock, not goods to sell, and the order below is an order, not a deadline.
+
 ## The order
 
-1. Sell the supplies beyond the kits (about 11g by the plan's count with the raid list held back, 20g at the
-   floor) and buy nothing from the auction house but the switch.
-2. The Tailoring switch: 1-205 at about 19g in hand, then the pattern in Everlook and 205-230.
-3. Class training as the levels come, healing ranks only.
-4. From the first Mooncloth: Enchanting to 225 (the Legacy point), then supplies as the kits ask.
-5. The raid kit's core when his pace reaches 58 by the raid date.
+1. The Tailoring switch, when the gold is there: 1-205 at about 19g in hand, then the pattern in Everlook and
+   205-230.
+2. Class training as the levels come, healing ranks only.
+3. From the first Mooncloth: Enchanting to 225 (the Legacy point).
+4. The raid kit's core when his pace reaches 58 by the raid date.
 
 Deferred past the raid date: Enchanting 225-250. Dropped: the raid kit's extras until Mooncloth pays for them;
-Tailoring 150 on the mage; auction house gear (3.8g on four greens of +6 to +8 healing since Dec 14).
+Tailoring 150 on the mage.
 
 ## What changed in the code (this PR; his gold goals, so it waits for his word)
 
 - `capital.goals.gold.budget`: the order above. A line can be a sum by level (`levels`: class training, counted
   to the level his pace reaches by the date, `plan.level_by`) or wait for a level (`from_level`: the raid kit at
   58). What waits is listed as waiting, not added to the sum.
-- The gold step names the supplies he holds beyond his kits and their worth (`plan.spare_supplies`), and says
-  what the auction house brought and took over the scoreboard's days (`plan.auction_flow`).
-- `config/shopping.yaml`: the raid list waits for `tailoring230` (it said "Buy now" for 28g on Dec 19).
+- The gold step says what the auction house brought and took over the scoreboard's days (`plan.auction_flow`).
+  With `pressing: false` (his word above) it gives the order and the sums, with no verdict on his pace. The
+  supplies beyond his kits can be named (`plan.spare_supplies`, `spare: true`); that is off.
+- `config/shopping.yaml`: the raid list waits for `tailoring230` (it said "Buy now" for 28g on Dec 19); the
+  Tailoring list's date moves to Dec 28 so it stays on the Today page.
 
-On Dec 19's data the gold step reads: "Before Jan 12 your buys come to about 67g: the Tailoring switch 40g, class
-training to 52 24g (a guess), Enchanting to 225 3g 5s. Your gold hasn't grown this week, so it is about 2g 59s by
-then: not enough for the Tailoring switch yet; all of it needs about 2g 59s more a day. The supplies you hold
-beyond your kits would sell for about 11g (4 Cleric's Elixir, 9 Frost Protection Potion, 5 Superior Mana Potion
-and 7 more). Waiting for level 54: class training 33g (a guess). Waiting for level 58: the raid kit's core 21g.
-About -84s 75c a day since Dec 12. Your auctions brought 47g 63s and you bought 75g 73s there."
+On Dec 19's data the gold step reads: "Your next buys, in order: the Tailoring switch 40g, class training to 52
+24g (a guess), Enchanting to 225 3g 5s. Waiting for level 54: class training 33g (a guess). Waiting for level 58:
+the raid kit's core 21g. About -84s 75c a day since Dec 12. Your auctions brought 47g 63s and you bought 75g 73s
+there."
 
 ## Not measured
 
