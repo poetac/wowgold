@@ -28,6 +28,7 @@ kits:
       - {item: Cleric Elixir, qty: 2, optional: true}
       - {item: Smart Elixir, to: 59}
       - {item: Nowhere Potion, qty: 3}
+      - {item: Cheap Scroll, qty: 5, tier: 1, note: Ranked above the rest}
   - id: raid
     name: Raid nights
     class: priest
@@ -61,29 +62,35 @@ def test_kits_load_with_levels_and_the_raid_kit_comes_from_the_shopping_list(tmp
     assert (lines["Sage Tea"]["lo"], lines["Sage Tea"]["hi"]) == (45, 60)
     assert (lines["Mana Potion"]["lo"], lines["Mana Potion"]["hi"]) == (1, 54)
     assert lines["Smart Elixir"]["optional"] and lines["Smart Elixir"]["qty"] is None     # as needed
-    assert [ln["name"] for ln in consumables.at_level(d["dungeon"], 47)][:2] == ["Sage Tea", "Mana Potion"]
+    # tier order, the file's order within a tier: the tier 1 line comes first, the optional ones (tier 4) last
+    assert [ln["name"] for ln in consumables.at_level(d["dungeon"], 47)][:3] == ["Cheap Scroll", "Sage Tea", "Mana Potion"]
+    assert [ln["tier"] for ln in d["dungeon"]["lines"]] == [1, 2, 2, 2, 2, 4, 4]
+    assert lines["Cleric Elixir"]["tier"] == 4 and lines["Smart Elixir"]["tier"] == 4
     assert "Big Mana Potion" in [ln["name"] for ln in consumables.at_level(d["dungeon"], 55)]
     assert "Mana Potion" not in [ln["name"] for ln in consumables.at_level(d["dungeon"], 55)]
     # the raid kit: the list's lines with a quantity, from 60, extras optional; the watched Rune is left out
     raid = [(ln["name"], ln["qty"], ln["lo"], ln["optional"]) for ln in d["raid"]["lines"]]
     assert raid == [("Big Mana Potion", 8, 60, False), ("Cleric Elixir", 4, 60, True)]
+    assert [ln["tier"] for ln in d["raid"]["lines"]] == [1, 3]
 
 
 def test_build_prices_lines_and_the_addon_gets_only_resolved_items(tmp_path):
     kits = _kits(tmp_path)
     view = pd.DataFrame({"min": [30, 500], "mkt": [32, 520], "qty": [400, 90], "min_med_24h": [29, 480]}, index=[1, 2])
-    built = consumables.build(kits, view, META, 47)
-    assert built["unresolved"] == ["Nowhere Potion"] and built["level"] == 47
-    tea = built["kits"][0]["lines"][0]
+    inv = {"chars": {"Edgarr": {"class": "PRIEST", "level": 47}, "Glas": {"class": "MAGE", "level": "16"}, "X": "junk"}}
+    built = consumables.build(kits, view, META, 47, consumables.class_levels(inv))
+    assert built["unresolved"] == ["Cheap Scroll", "Nowhere Potion"] and built["level"] == 47
+    assert built["levels"] == {"priest": 47, "mage": 16} and built["tiers"]["1"] == "Need"
+    tea = built["kits"][0]["lines"][1]
     assert (tea["item"], tea["now"], tea["usual"]) == (1, 30, 29)
     cons = consumables.addon(built)
     assert [k["k"] for k in cons] == ["dungeon", "raid"] and cons[0]["c"] == "priest"
     names = [ln["n"] for ln in cons[0]["l"]]
     assert "Nowhere Potion" not in names
     first = cons[0]["l"][0]
-    assert first == {"i": 1, "n": "Sage Tea", "a": 45, "b": 60, "w": "Your drink", "q": 10, "u": 29}
+    assert first == {"i": 1, "n": "Sage Tea", "a": 45, "b": 60, "w": "Your drink", "q": 10, "t": 2, "u": 29}
     smart = next(ln for ln in cons[0]["l"] if ln["n"] == "Smart Elixir")
-    assert "q" not in smart and smart["o"] == 1
+    assert "q" not in smart and smart["o"] == 1 and smart["t"] == 4
     # into the data file: `cons` next to the plan
     lua = site.addon_data(pd.Timestamp("2026-12-14", tz="UTC").to_pydatetime(), None, view, pd.DataFrame(),
                           {"consumables": built}, [], [], pd.DataFrame(), META)
@@ -97,6 +104,7 @@ def test_build_prices_lines_and_the_addon_gets_only_resolved_items(tmp_path):
     ({"kits": [{"name": "K", "class": "bard", "lines": [{"item": "X"}]}]}, "class must be one of"),
     ({"kits": [{"name": "K", "list": "nope"}]}, "list must be a list id"),
     ({"kits": [{"name": "K"}]}, "needs lines"),
+    ({"kits": [{"name": "K", "lines": [{"item": "X", "tier": 5}]}]}, "tier must be one of"),
 ])
 def test_config_check_names_a_bad_kit(bad, words):
     errs = configcheck.consumables_errors(bad, {"raid-week-1"})
@@ -108,13 +116,38 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert configcheck.consumables_errors(raw, {"raid-week-1"}) == []
     kits = {k["id"]: k for k in consumables.load(REPO / "config" / "consumables.yaml")}
     at = {lvl: [ln["name"] for ln in consumables.at_level(kits["leveling"], lvl)] for lvl in (47, 49, 55, 60)}
-    assert at[47][:3] == ["Superior Healing Potion", "Lesser Mageblood Elixir", "Lesser Mana Oil"]     # the page's order
+    assert at[47][:3] == ["Superior Healing Potion", "Greater Mana Potion", "Morning Glory Dew"]     # need first
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
-    assert at[55][:2] == ["Major Healing Potion", "Greater Mageblood Elixir"] and "Lesser Mageblood Elixir" not in at[55]
+    assert at[55][0] == "Major Healing Potion" and "Lesser Mageblood Elixir" not in at[55]
+    assert "Greater Mageblood Elixir" in at[55]
     assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55]
     assert "Elixir of Greater Intellect" not in at[60]
+    for kit in kits.values():                       # every line ranked, the file kept in rank order
+        tiers = [ln["tier"] for ln in kit["lines"]]
+        assert tiers == sorted(tiers) and all(ln["optional"] == (ln["tier"] == 4) or kit["id"] == "raid" for ln in kit["lines"])
     raid = {ln["name"] for ln in kits["raid"]["lines"]}
     assert {"Major Mana Potion", "Dark Rune"} <= raid and all(ln["lo"] == 60 for ln in kits["raid"]["lines"])
+
+
+def test_the_mage_kit_follows_the_alt_from_16_to_60():
+    kits = {k["id"]: k for k in consumables.load(REPO / "config" / "consumables.yaml")}
+    mage = kits["mage"]
+    assert mage["cls"] == "mage"
+    at = {lvl: consumables.at_level(mage, lvl) for lvl in (16, 25, 35, 46, 60)}
+    names = {lvl: [ln["name"] for ln in lines] for lvl, lines in at.items()}
+    # a mage has no heal: a healing potion is always the first line, and its upgrade takes over
+    assert names[16][0] == "Healing Potion" and names[25][0] == "Greater Healing Potion"
+    assert names[35][0] == "Superior Healing Potion" and names[60][0] == "Major Healing Potion"
+    for lvl, lines in at.items():                   # one healing potion, one mana potion, one staff imbue at each level
+        assert sum("Healing Potion" in n for n in names[lvl]) == 1, lvl
+        assert sum(n.endswith("Mana Potion") and ln["tier"] == 1 for n, ln in zip(names[lvl], lines)) == 1, lvl
+        assert sum(n.startswith("Scroll of Imbue") for n in names[lvl]) == 1, lvl
+        assert [ln["tier"] for ln in lines] == sorted(ln["tier"] for ln in lines)
+    assert "Scroll of Imbue Flame" in names[25] and "Scroll of Imbue Greater Flame" in names[46]
+    assert "Rune of Teleportation" not in names[16] and "Rune of Teleportation" in names[25]
+    assert "Arcane Powder" in names[60] and "Arcane Powder" not in names[46]
+    # no Intellect elixir: Arcane Intellect covers it; no drink: he conjures water
+    assert not any("Intellect" in n and "Elixir" in n for lvl in names for n in names[lvl])
 
 
 # --------------------------------------------------------------------------- in the game

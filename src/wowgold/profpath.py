@@ -15,6 +15,9 @@ The model, per skill point s:
 - Trainer trips: the home city's trainers can be visited any time; a far trainer (Sun Rock Retreat, Uldaman) teaches
   a recipe only at a visit made at or after its learn skill. The search tries 1 to 3 visits to each far stop and
   reports what each extra trip saves, so the owner can weigh a trip against its gold.
+- A recipe on a long profession cooldown (Mooncloth's 95 hours, the transmutes; `crafting.cooldown_hours`) is no
+  leveling step and is not used to make a reagent: its output is priced as bought. (Dec 19: the Tailoring path made
+  73 Mooncloth in a row for 249-295, which the cooldown makes take most of a year.)
 - A one-time recipe fee is charged once; a recipe whose fee costs more than it saves is dropped (greedy, re-run).
 
 Prices: the median of the lowest listing over the last 24 hours of hourly snapshots on the primary house (falling
@@ -38,12 +41,15 @@ import numpy as np
 import pandas as pd
 
 from .config import load_yaml
+from .crafting import cooldown_hours
 
 C = 10_000
 INF = float("inf")
 Z90 = 1.2816          # one-sided 90%: the crafts a step takes with bad luck, for the buy quantity
 RISE = 0.10           # a 14-day change above this reads "rising: buy now"; below -RISE "falling: buy when needed"
 DEFAULT_TRIP_G = 1.0  # a far trip is worth taking when it saves at least this much (the owner's 1g alert floor)
+MAX_COOLDOWN_H = 2    # a recipe on a longer cooldown (Mooncloth 95 h, the transmutes) can't be crafted dozens of times in a
+#                       row: it is no leveling step and no cheap source of a reagent; its output is bought instead
 STAY_CRAFTS = 40      # two visits to one trainer with at most this many crafts between are one trip: he crafts there
 #                       (an enchant casts in about 5 s, so 40 crafts is a few minutes beside the trainer)
 
@@ -67,6 +73,12 @@ class Recipe:
     tool_guess: bool = False
     pattern: str | None = None
     stop: str | None = None
+
+    @property
+    def on_cooldown(self) -> bool:
+        """True for a recipe with a profession cooldown too long to level on (MAX_COOLDOWN_H)."""
+        h = cooldown_hours({"name": self.name})
+        return h is not None and h > MAX_COOLDOWN_H
 
     @property
     def learn(self) -> int:
@@ -223,7 +235,7 @@ def unit_costs(prof: Profession, market: Market) -> dict[str, Price]:
     names = {m for r in prof.recipes for m in r.reagents} | {r.makes for r in prof.recipes if r.makes}
     out = {n: market.price(n) for n in names if n}
     for r in prof.recipes:
-        if not r.makes or r.makes not in out or r.name in {t for _, t in prof.tools}:
+        if not r.makes or r.makes not in out or r.name in {t for _, t in prof.tools} or r.on_cooldown:
             continue
         parts = [out.get(m) or market.price(m) for m in r.reagents]
         if any(p.copper is None for p in parts):
@@ -319,7 +331,7 @@ class Search:
 
     def _allowed(self, r: Recipe) -> bool:
         st = self.setup
-        if r.name in st.exclude:
+        if r.name in st.exclude or r.on_cooldown:
             return False
         if r.name in st.known:
             return True
@@ -488,9 +500,6 @@ def search(prof: Profession, costs: dict[str, Price], market: Market, setup: Set
     3. On the chosen schedule, a recipe whose fee costs more than it saves is dropped (greedy, re-run)."""
     base = Search(prof, costs, market, setup)
     far = [f for f in base.far if f["window"][0] < setup.target and f["teaches_to"] > setup.start]
-    if not far:
-        sc, res, base, setup = _prune_fees(prof, costs, market, setup, base, {})
-        return {"visits": {}, "options": [], "trips": 0, "result": res, "search": base, "setup": setup, "total": sc}
     teach: dict[str, set[int]] = {f["stop"]: set() for f in far}
     for r in base.usable:
         t = trainer_for(prof, setup.faction, r)
@@ -501,6 +510,12 @@ def search(prof: Profession, costs: dict[str, Price], market: Market, setup: Set
                 or (f is far[-1] and r.source == "trainer" and t is not None and t["stop"] != base.home)
             if mine and f["window"][0] <= r.learn < setup.target:
                 teach[f["stop"]].add(r.learn)
+    # a far trainer is a trip only when the climb needs its rank or it teaches a recipe on the way: 200 to 225 in
+    # Tailoring needs no Artisan trip to Tarren Mill (Dec 19)
+    far = [f for f in far if f["rank"] is None or f["window"][1] < setup.target or teach[f["stop"]]]
+    if not far:
+        sc, res, base, setup = _prune_fees(prof, costs, market, setup, base, {})
+        return {"visits": {}, "options": [], "trips": 0, "result": res, "search": base, "setup": setup, "total": sc}
     free = {f["stop"]: sorted(teach[f["stop"]] | {max(f["window"][0], setup.start)}) for f in far}
     fr = base.run(free)
     useful: dict[str, set[int]] = {f["stop"]: set() for f in far}
@@ -723,10 +738,12 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
                          "cost": (p.copper or 0) * buy, "d25": p.d25, "change14": ch, "timing": timing,
                          "leg": row["first_leg"], "when": when, "thin": bool(p.d25 is not None and buy > p.d25)})
     shopping.sort(key=lambda r: (r["leg"], -r["cost"]))
+    # only the ranks the climb needs: 200 to 225 stays under Expert's cap, so Artisan is not paid for it (Dec 19)
+    needed = {rank_for_cap(prof, s)["name"] for s in range(setup.start, setup.target) if rank_for_cap(prof, s)}
     if setup.cap_now:   # a rank is still to pay when his cap is below its cap (at 150 of 150, Expert is due)
-        ranks = [rk for rk in prof.ranks if int(rk["cap"]) > setup.cap_now and int(rk["at"]) < setup.target]
+        ranks = [rk for rk in prof.ranks if int(rk["cap"]) > setup.cap_now and rk["name"] in needed]
     else:
-        ranks = [rk for rk in prof.ranks if setup.start < int(rk["cap"]) and int(rk["at"]) < setup.target
+        ranks = [rk for rk in prof.ranks if rk["name"] in needed
                  and not (setup.start > int(rk["at"]) and setup.start > 1)]
     rank_total = float(sum(int(rk["fee"]) for rk in ranks))
     mats = sum(unit(m) * row["exp"] for m, row in need.items())
@@ -863,12 +880,16 @@ def render(plan: dict, title: str | None = None) -> str:
     legs: dict[int, float] = {}
     for r in plan["shopping"]:
         legs[r["leg"]] = legs.get(r["leg"], 0) + r["cost"]
-    stops_at = sorted({v for vs in plan["visits"].values() for v in vs})
+    # the same boundaries build_plan counts legs with (one per visit, a skill twice when two stops share it)
+    bounds = sorted(v for vs in plan["visits"].values() for v in vs)
+
+    def leg_name(leg: int) -> str:
+        lo = bounds[leg - 1] if 0 < leg <= len(bounds) else None
+        hi = bounds[leg] if leg < len(bounds) else None
+        return ("now" if lo is None else f"from {lo}") + (f" to {hi}" if hi is not None else "")
+
     L.append("## Shopping list (quantities cover bad luck; leftovers resell)")
-    L.append("Cash by leg: " + "; ".join(
-        (f"now (to {stops_at[0]}): {g(c)}" if leg == 0 else
-         f"from {stops_at[leg - 1]}" + (f" to {stops_at[leg]}" if leg < len(stops_at) else "") + f": {g(c)}")
-        for leg, c in sorted(legs.items())) + ".")
+    L.append("Cash by leg: " + "; ".join(f"{leg_name(leg)}: {g(c)}" for leg, c in sorted(legs.items())) + ".")
     L.append("")
     L.append("| buy | qty | have | unit | cost | where | 14-day | when |")
     L.append("|---|---|---|---|---|---|---|---|")

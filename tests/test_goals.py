@@ -204,3 +204,289 @@ def test_xp_table_is_classics_and_his_samples_skip_time_away():
     got = xp.measured_rate(rows)
     assert got["xp_hour"] == 50_000 and got["hours"] == 2.5
     assert xp.measured_rate(rows[:4]) is None                 # under two hours seen: no rate yet
+
+
+def test_rested_bar_is_measured_from_his_samples_and_called_when_questing_leaves_it():
+    """Dec 18: his priest held 63k rested (half of level 47) while questing spent 6k of it in 37k XP; the bar
+    refilled about 22k a day away. The leveling step says so, with the XP it is worth by the raid date."""
+    from wowgold import xp
+    t0, mx = 1_797_000_000, 129_100
+    rows = [{"k": "xp", "t": t0, "lvl": 47, "xp": 6_000, "max": mx, "rest": 10_000},
+            # a day away in an inn: +22k rest, the same XP
+            {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 6_000, "max": mx, "rest": 32_000},
+            # two hours of questing, a sample every 15 minutes: 40k XP, 4k of the rest spent on kills
+            *[{"k": "xp", "t": t0 + 86_400 + i * 900, "lvl": 47, "xp": 6_000 + i * 5_000, "max": mx,
+               "rest": 32_000 - i * 500} for i in range(1, 9)],
+            # samples from before the addon carried the rest are left out
+            {"k": "xp", "t": t0 - 3_600, "lvl": 47, "xp": 6_000, "max": mx}]
+    got = xp.rested_use(rows)
+    assert abs(got["day_frac"] * mx - 22_000) < 1 and got["away_hours"] == 24.0
+    assert got["spent"] == 4_000 and got["gained"] == 40_000 and got["play_hours"] == 2.0
+    # a bar at the cap does not read as a bar that stopped growing
+    capped = [{"k": "xp", "t": t0, "lvl": 47, "xp": 0, "max": mx, "rest": 190_000},
+              {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 0, "max": mx, "rest": 193_650}]
+    assert xp.rested_use(capped)["day_frac"] is None
+    assert xp.rested_use([]) is None
+
+    char = {"level": 47, "xp": 46_000, "xpMax": mx, "xpRested": 28_000}
+    levels = [["2026-12-14", 47], ["2026-12-15", 47], ["2026-12-16", 47], ["2026-12-17", 47], ["2026-12-18", 47]]
+    lv = P.leveling_status(levels, datetime(2026, 12, 18, 18, tzinfo=timezone.utc), LEVELING, char, rows)
+    r = lv["rested"]
+    assert r["xp"] == 28_000 and r["day"] == 22_000 and r["spent"] == 4_000
+    assert r["to_raid"] == 28_000 + 22_000 * lv["days_left"]
+    assert r["cap_days"] == round((1.5 * mx - 28_000) / 22_000, 1)
+    step = P.leveling_step(lv)
+    assert "Rested: 28k XP (22% of a level), and time away adds about 22k a day" in step["detail"]
+    assert "spent 4k of it in 40k XP, so start a session with a dungeon" in step["detail"]
+    assert "about 578k extra XP by Jan 12" in step["detail"]
+    # under a tenth of a level, or no bar synced: no line
+    assert P.rested_line({"xp": 5_000, "of_level": 0.04}) is None
+    assert P.leveling_status(levels, NOW, LEVELING, {"level": 47, "xp": 0, "xpMax": mx}, rows)["rested"] is None
+
+
+# Accountant Classic's days for the priest, Dec 14-17, 2026 (minutes online by local hour), as synced
+ACCT = {"2026-12-14": {"min": 84, "hours": {"19": 48, "20": 36, "21": 0}},
+        "2026-12-15": {"min": 1, "hours": {"21": 1}},
+        "2026-12-16": {"min": 76, "hours": {"11": 12, "15": 13, "23": 51}},
+        "2026-12-17": {"min": 103, "hours": {"0": 60, "1": 36, "20": 5, "21": 2}}}
+DEC18 = datetime(2026, 12, 18, 18, 30, tzinfo=timezone.utc)   # 11:30 am Phoenix, before he plays
+
+
+def test_played_week_counts_his_logged_in_hours_from_the_hour_accountant_started():
+    pw = P.played_week(ACCT, DEC18)
+    # 264 minutes from Dec 14 7 pm (the install) to the end of Dec 17: 3.2 days; this morning has no minutes yet
+    assert pw["hours"] == 4.4 and pw["days"] == 3.2 and pw["since"] == "2026-12-14"
+    assert pw["hours_week"] == 9.6
+    # too few days of records: no measured hours (the stated hours stand)
+    assert P.played_week(ACCT, datetime(2026, 12, 17, 12, tzinfo=timezone.utc)) is None
+    assert P.played_week({}, DEC18) is None and P.played_week(ACCT, None) is None
+    # a day he plays counts by the share of it gone by; days outside the 7-day window drop out
+    later = {**ACCT, "2026-12-18": {"min": 120, "hours": {"9": 60, "10": 60}}}
+    assert P.played_week(later, DEC18)["hours"] == 6.4 and P.played_week(later, DEC18)["days"] == 3.7
+    far = P.played_week(ACCT, datetime(2026, 12, 25, 18, 30, tzinfo=timezone.utc))
+    assert far["since"] == "2026-12-19" and far["hours"] == 0.0 and far["hours_week"] == 0.0
+
+
+def test_the_hours_he_actually_plays_set_the_level_60_date_not_the_hours_he_expected():
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5, "xp_hour": {40: 22500, 50: 28700}}
+    levels = [["2026-12-14", 47], ["2026-12-16", 47], ["2026-12-18", 47]]
+    char = {"level": 47, "xp": 52_440, "xpMax": 129_100}
+    stated = P.leveling_status(levels, DEC18, cfg, char)
+    pw = P.played_week(ACCT, DEC18)
+    lv = P.leveling_status(levels, DEC18, cfg, char, played=pw)
+    assert stated["hours"]["week_from"] == "stated" and stated["on_track"] is True      # Jan 2 at 35 a week
+    assert lv["hours"]["week_from"] == "played" and lv["hours"]["week"] == [9.6, 9.6, 9.6]
+    assert lv["eta"] > "2027-02-01" and lv["on_track"] is False and lv["played"]["since"] == "2026-12-14"
+    # what Jan 12 asks: the hours left over the weeks left, logged in
+    assert abs(lv["hours"]["need_week"] - lv["hours"]["left"] / (lv["days_left"] / 7)) < 0.1
+    assert 20 < lv["hours"]["need_week"] < 25
+    step = P.leveling_step(lv)
+    assert "at your 9.6 hours a week" in step["title"]
+    assert "logged in about 9.6 hours a week on this character since Dec 14" in step["detail"]
+    assert f"the raid week of Jan 12 needs about {lv['hours']['need_week']:g} hours a week (" in step["detail"]
+    assert step["detail"].startswith("You were logged in")
+    assert "levels a day" not in step["detail"] and "Behind, so leveling comes before gold work." in step["detail"]
+    # hours_from: stated keeps what he said
+    assert P.leveling_status(levels, DEC18, {**cfg, "hours_from": "stated"}, char, played=pw)["hours"]["week_from"] == "stated"
+    # a week with no play logged: no date from hours, behind
+    none = P.leveling_status(levels, DEC18, cfg, char, played={**pw, "hours_week": 0.0})
+    assert none["hours"]["dates"][1] is None and none["on_track"] is False
+    assert "no play logged" in P.leveling_step(none)["title"]
+
+
+BUDGET_CAPITAL = {**CAPITAL, "reserve_goals": CAPITAL["reserve_goals"] + [
+    {"id": "tailoring230", "name": "Tailoring", "gold": 45, "reserve": False, "done": False}],
+    "goals": {**CAPITAL["goals"], "tailoring_switch": {"gold": 40},
+              "gold": {"week_days": 7, "budget": {"by": "2027-01-12", "lines": [
+                  {"id": "training", "name": "class training", "gold": 60, "estimate": True},
+                  {"id": "tailoring", "name": "the Tailoring switch", "goal": "tailoring_switch",
+                   "done_with": "tailoring230"},
+                  {"id": "raid-core", "name": "the raid kit's core", "shopping": "raid-week-1", "groups": ["core"]},
+                  {"id": "gone", "name": "a list that is gone", "shopping": "nope"},
+                  {"id": "bought", "name": "bought already", "gold": 5, "done": True}]}}}}
+SHOPPING = {"lists": [{"id": "raid-week-1", "lines": [
+    {"group": "core", "kit": True, "cost": 150_000}, {"group": "core", "kit": True, "cost": 50_000},
+    {"group": "core", "kit": True, "cost": 0},                    # held already
+    {"group": "extra", "kit": True, "cost": 60_000},              # not in the line's groups
+    {"group": "later", "kit": False, "cost": 20_000}]}]}
+DEC19 = datetime(2026, 12, 19, 18, 0, tzinfo=timezone.utc)
+
+
+def test_the_gold_budget_sets_the_raid_dates_buys_against_his_pace_in_order():
+    gd = {"have": 102_239, "pace_day": 4_246, "week": 25_477, "since": "2026-12-12", "short": True}
+    b = P.budget_status(BUDGET_CAPITAL, gd, SHOPPING, DEC19)
+    assert [ln["id"] for ln in b["lines"]] == ["training", "tailoring", "raid-core"]
+    assert [ln["gold"] for ln in b["lines"]] == [600_000, 400_000, 200_000] and b["need"] == 1_200_000
+    assert b["days_left"] == 24 and b["at_by"] == 102_239 + 4_246 * 24
+    assert not any(ln["covered"] for ln in b["lines"]) and b["short"] == 1_200_000 - b["at_by"]
+    assert b["more_day"] == -(-b["short"] // 24)
+    # the day his pace reaches each running sum
+    assert b["lines"][0]["when"] == "2027-04-16"       # 118 days from Dec 19
+    gd["budget"] = b
+    st = P.gold_step(gd)
+    assert st["detail"].startswith("Before Jan 12 your buys come to about 120g: class training 60g (a guess), "
+                                   "the Tailoring switch 40g, the raid kit's core 20g. At 42s 46c a day you'll have "
+                                   "about 20g by then: not enough for class training yet; all of it needs about ")
+    assert site.whole_sentences(st["detail"], 320).startswith("Before Jan 12")
+    assert "this pace reaches about 20g" in P.next10_meters({"gold": gd})[0]
+
+
+def test_the_gold_budget_says_what_it_covers_and_drops_a_goal_once_done():
+    done = {**BUDGET_CAPITAL, "reserve_goals": [{**g, "done": True} if g["id"] == "tailoring230" else g
+                                                for g in BUDGET_CAPITAL["reserve_goals"]]}
+    gd = {"have": 500_000, "pace_day": 10_000}
+    b = P.budget_status(done, gd, SHOPPING, DEC19)
+    assert [ln["id"] for ln in b["lines"]] == ["training", "raid-core"]
+    assert b["lines"][0]["covered"] and not b["lines"][1]["covered"]          # 74g by Jan 12: training, not the kit
+    assert b["lines"][0]["when"] == "2026-12-29"
+    assert "enough for class training;" in P.budget_line(b)
+    rich = P.budget_status(done, {"have": 900_000, "pace_day": None}, SHOPPING, DEC19)
+    assert rich["short"] == 0 and P.budget_line(rich).endswith("You have it all now.")
+    # no pace (or a falling one): his gold now is what he has by then
+    flat = P.budget_status(done, {"have": 100_000, "pace_day": -500}, SHOPPING, DEC19)
+    assert flat["at_by"] == 100_000 and all(ln["when"] is None for ln in flat["lines"])
+    assert "Your gold hasn't grown this week" in P.budget_line(flat)
+    # no budget, no gold reading: nothing
+    assert P.budget_status(CAPITAL, gd, SHOPPING, DEC19) is None
+    assert P.budget_status(BUDGET_CAPITAL, None, SHOPPING, DEC19) is None
+
+
+def test_attach_budget_rewrites_only_the_gold_step():
+    n10 = {"steps": [{"kind": "ah", "title": "Post"}, {"kind": "gold", "title": "Gold", "detail": "x"}],
+           "gold": {"have": 102_239, "pace_day": 4_246, "week": 25_477, "since": "2026-12-12", "short": True}}
+    assert P.attach_budget(n10, BUDGET_CAPITAL, SHOPPING, DEC19)["need"] == 1_200_000
+    assert n10["steps"][0] == {"kind": "ah", "title": "Post"}
+    assert n10["steps"][1]["detail"].startswith("Before Jan 12")
+    assert P.attach_budget({"steps": []}, BUDGET_CAPITAL, SHOPPING, DEC19) is None
+
+
+# ---- Dec 19: the buys come due with the levels, the supplies beyond his kits, what the auction house took
+LEVEL_CAPITAL = {**BUDGET_CAPITAL, "goals": {**BUDGET_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
+    "by": "2027-01-12", "lines": [
+        {"id": "tailoring", "name": "the Tailoring switch", "goal": "tailoring_switch", "done_with": "tailoring230"},
+        {"id": "training", "name": "class training", "estimate": True,
+         "levels": {48: 5.6, 50: 14.9, 52: 3.8, 54: 4.0, 56: 8.0, 58: 4.4, 60: 17.0}},
+        {"id": "raid-core", "name": "the raid kit's core", "shopping": "raid-week-1", "groups": ["core"],
+         "from_level": 58}]}}}}
+# level 47, 60 forecast for Feb 19 (62 days out) with 24 days to the raid date: about 39% of the XP left by then
+SLOW = {"level": 47, "target": 60, "on_track": False, "done": False, "xp_left": 2_129_211, "eta_days": 62, "days_left": 24}
+
+
+def test_level_by_is_the_level_his_pace_reaches_by_the_date():
+    assert P.level_by(None) is None
+    assert P.level_by({**SLOW, "on_track": True}) == 60
+    assert P.level_by({**SLOW, "done": True}) == 60
+    assert P.level_by(SLOW) == 53                       # 39% of 2.13M XP from 47 (41% in) ends inside 53
+    assert P.level_by({**SLOW, "eta_days": None}) == 47  # no forecast date: nothing ahead is promised
+    assert P.level_by({**SLOW, "days_left": 62}) == 60
+
+
+def test_the_gold_budget_counts_only_the_levels_his_pace_reaches():
+    gd = {"have": 25_914, "pace_day": -8_475}
+    b = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19, SLOW)
+    assert b["level_by"] == 53
+    assert [(ln["id"], ln["name"], ln["gold"]) for ln in b["lines"]] == [
+        ("tailoring", "the Tailoring switch", 400_000), ("training", "class training to 52", 243_000)]
+    assert b["need"] == 643_000
+    assert [(ln["id"], ln["from_level"], ln["gold"]) for ln in b["later"]] == [
+        ("training", 54, 334_000), ("raid-core", 58, 200_000)]
+    line = P.budget_line(b)
+    assert line.startswith("Before Jan 12 your buys come to about 64g: the Tailoring switch 40g, "
+                           "class training to 52 24g (a guess).")
+    assert line.endswith("Waiting for level 54: class training 33g (a guess). "
+                         "Waiting for level 58: the raid kit's core 20g.")
+    # on track for 60: every level and the raid kit are due
+    fast = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19, {**SLOW, "on_track": True})
+    assert [ln["name"] for ln in fast["lines"]] == ["the Tailoring switch", "class training to 60", "the raid kit's core"]
+    assert fast["later"] == [] and fast["need"] == 400_000 + 577_000 + 200_000
+    # a level he has passed is paid: at 50 the 48 and 50 ranks are no longer counted
+    at50 = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19, {**SLOW, "level": 50, "on_track": True})
+    assert at50["lines"][1]["gold"] == 372_000
+    # without a leveling forecast everything counts, as before
+    plain = P.budget_status(LEVEL_CAPITAL, gd, SHOPPING, DEC19)
+    assert [ln["name"] for ln in plain["lines"]] == ["the Tailoring switch", "class training", "the raid kit's core"]
+    assert plain["later"] == [] and plain["level_by"] is None
+
+
+KITS = {"level": 47, "levels": {"priest": 47, "mage": 16}, "kits": [
+    {"id": "leveling", "cls": "priest", "lines": [
+        {"item": 250332, "name": "Cleric's Elixir", "qty": 2, "lo": 45, "hi": 54},
+        {"item": 249870, "name": "Sage's Tea", "qty": 10, "lo": 45, "hi": 60},
+        {"item": 20747, "name": "Lesser Mana Oil", "qty": 5, "lo": 40, "hi": 60},
+        {"item": 13446, "name": "Major Healing Potion", "qty": 10, "lo": 55, "hi": 60},
+        {"item": None, "name": "Renamed Potion", "qty": 5, "lo": 1, "hi": 60}]},
+    {"id": "mage", "cls": "mage", "lines": [{"item": 929, "name": "Healing Potion", "qty": 10, "lo": 12, "hi": 30}]}]}
+KEPT = [
+    {"item": 250332, "name": "Cleric's Elixir", "qty": 6, "value": 36_480, "why": "you can use it at your level"},
+    {"item": 6050, "name": "Frost Protection Potion", "qty": 9, "value": 21_606, "why": "you can use it at your level"},
+    {"item": 249870, "name": "Sage's Tea", "qty": 4, "value": 4_165, "listed": "First raid week", "why": "your list needs it"},
+    {"item": 249870, "name": "Sage's Tea", "qty": 16, "value": 16_659, "why": "you can use it at your level"},
+    {"item": 20747, "name": "Lesser Mana Oil", "qty": 12, "value": 16_712, "bought": True, "why": "you bought it on Dec 14"},
+    {"item": 4589, "name": "Long Elegant Feather", "qty": 10, "value": 15_675, "bought": True, "why": "you bought it on Dec 13"},
+    {"item": 8766, "name": "Morning Glory Dew", "qty": 48, "value": 19_198, "why": "a vendor sells it for 8s: use it"},
+    {"item": 6365, "name": "Strong Fishing Pole", "qty": 1, "value": 3_800, "why": "a tool you use"},
+    {"item": 929, "name": "Healing Potion", "qty": 10, "value": 722, "why": "you can use it at your level"},
+    {"item": 3013, "name": "Scroll of Protection", "qty": 1, "value": 25, "why": "you can use it at your level"}]
+
+
+def test_spare_supplies_are_what_he_holds_beyond_his_kits():
+    sp = P.spare_supplies(KEPT, KITS)
+    assert [(x["name"], x["qty"], x["value"]) for x in sp["lines"]] == [
+        ("Cleric's Elixir", 4, 24_320),           # the kit carries 2 of his 6
+        ("Frost Protection Potion", 9, 21_606),   # no kit names it: all spare
+        ("Lesser Mana Oil", 7, 9_749),            # bought on a wager's day, but a kit names it: 12 less the kit's 5
+        ("Sage's Tea", 6, 6_247)]                 # 16 beyond the raid list's 4, less the kit's 10
+    assert sp["value"] == 61_922
+    # a purchase no kit names, vendor water, a tool, the mage's potions inside his kit, a scroll worth 25c: never spare
+    assert {"Long Elegant Feather", "Morning Glory Dew", "Strong Fishing Pole", "Healing Potion",
+            "Scroll of Protection"}.isdisjoint(x["name"] for x in sp["lines"])
+    assert P.spare_supplies(KEPT, None) is None and P.spare_supplies(KEPT, {"kits": []}) is None
+    assert P.spare_supplies([], KITS) is None
+    # at 55 the Cleric's Elixir line has ended: all six are spare
+    assert P.spare_supplies(KEPT, {**KITS, "levels": {"priest": 55, "mage": 16}})["lines"][0]["qty"] == 6
+
+
+def test_the_gold_step_names_the_spare_supplies_and_what_the_auction_house_took():
+    import pandas as pd
+    ev = pd.DataFrame([
+        {"e": "sold", "net": 6_845, "deposit": 800, "ts": pd.Timestamp("2026-12-19T02:49Z")},
+        {"e": "sold", "net": 1_486, "deposit": 156, "ts": pd.Timestamp("2026-12-19T02:49Z")},
+        {"e": "sold", "net": 90_000, "deposit": 0, "ts": pd.Timestamp("2026-12-12T09:59Z")},      # the market day before
+        {"e": "buy", "total": 37_800, "ts": pd.Timestamp("2026-12-19T02:44Z")},
+        {"e": "post", "total": None, "ts": pd.Timestamp("2026-12-19T02:41Z")}])
+    flow = P.auction_flow(ev, "2026-12-12")
+    assert flow == {"sold": 7_375, "bought": 37_800, "since": "2026-12-12"}
+    assert P.auction_flow(ev.iloc[0:0], "2026-12-12") is None and P.auction_flow(ev, None) is None
+    assert P.auction_flow(ev, "2026-12-20") is None
+    n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}], "leveling": SLOW,
+           "gold": {"have": 25_914, "pace_day": -8_475, "week": -50_848, "since": "2026-12-12", "short": True}}
+    asked = {**LEVEL_CAPITAL, "goals": {**LEVEL_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
+        **LEVEL_CAPITAL["goals"]["gold"]["budget"], "spare": True}}}}
+    b = P.attach_budget(n10, asked, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS), flow=flow)
+    assert b["spare"]["value"] == 61_922 and b["level_by"] == 53
+    d = n10["steps"][0]["detail"]
+    assert ("The supplies you hold beyond your kits would sell for about 6g 19s (4 Cleric's Elixir, "
+            "9 Frost Protection Potion, 7 Lesser Mana Oil and 1 more). Waiting for level 54") in d
+    assert "Your auctions brought 73s 75c and you bought 3g 78s there." in d
+    # what he can act on comes before the lines that wait
+    assert d.index("The supplies you hold") < d.index("Waiting for level")
+    # no budget in settings: the flow still reaches the gold step
+    bare = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}],
+            "gold": {"have": 25_914, "pace_day": None, "week": 0, "since": "2026-12-12"}}
+    assert P.attach_budget(bare, CAPITAL, SHOPPING, DEC19, flow=flow) is None
+    assert "you bought 3g 78s there" in bare["steps"][0]["detail"]
+
+
+def test_a_budget_that_is_not_pressing_gives_the_order_and_no_verdict():
+    # owner, Dec 19: gold is a longer term goal, and the supplies he holds are his leveling stock
+    calm = {**LEVEL_CAPITAL, "goals": {**LEVEL_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
+        **LEVEL_CAPITAL["goals"]["gold"]["budget"], "pressing": False}}}}
+    n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}], "leveling": SLOW,
+           "gold": {"have": 25_914, "pace_day": -8_475, "week": -50_848, "since": "2026-12-12", "short": True}}
+    b = P.attach_budget(n10, calm, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS))
+    assert b["pressing"] is False and "spare" not in b
+    d = n10["steps"][0]["detail"]
+    assert d.startswith("Your next buys, in order: the Tailoring switch 40g, class training to 52 24g (a guess). "
+                        "Waiting for level 54: class training 33g (a guess).")
+    assert "more a day" not in d and "hasn't grown" not in d and "would sell" not in d and "Before Jan 12" not in d
+    assert "Buys before" not in " ".join(P.next10_meters(n10))

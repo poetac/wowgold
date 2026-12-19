@@ -27,6 +27,10 @@ from .config import load_yaml
 from .universe import norm
 
 MAX_LEVEL = 60
+# How much a line matters, from "need this" to "probably don't need this" (owner, Dec 18: "always rank by value").
+# A kit's lines are kept in tier order (the file's order within a tier), so the panel, the Restock button and the
+# Auctionator list work down from tier 1. Tier 4 is optional: shown apart, never counted as missing or restocked.
+TIERS = {1: "Need", 2: "Worth it", 3: "Nice to have", 4: "Probably don't need"}
 CLASSES = {"warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"}
 
 
@@ -36,9 +40,13 @@ def _level(v: Any) -> int | None:
     return v
 
 
+def _tier(v: Any) -> int | None:
+    return v if isinstance(v, int) and not isinstance(v, bool) and v in TIERS else None
+
+
 def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict]:
     """The kits of config/consumables.yaml, cleaned: [{id, name, cls, per, note, lines: [{name, qty, lo, hi,
-    optional, note}]}]. A kit or line that configcheck.consumables_errors reports is left out; a missing file is no
+    optional, tier, note}]}], each kit's lines in tier order (stable). A kit or line that configcheck.consumables_errors reports is left out; a missing file is no
     kits. A kit with `list` takes that shopping list's lines with a quantity (`shopping_path`, by default beside this
     file), each from the kit's own `from`."""
     path = Path(path)
@@ -61,7 +69,8 @@ def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict
             if lists is None:
                 lists = {x["id"]: x for x in shopping.load(Path(shopping_path) if shopping_path else path.with_name("shopping.yaml"))}
             lst = lists.get(shopping.slug(kit["list"]))
-            src = [{"item": ln["name"], "qty": ln["qty"], "note": ln["note"], "optional": ln["group"] != "core"}
+            src = [{"item": ln["name"], "qty": ln["qty"], "note": ln["note"], "optional": ln["group"] != "core",
+                    "tier": 1 if ln["group"] == "core" else 3}
                    for ln in (lst or {}).get("lines") or [] if ln.get("qty")]
         lines, names = [], set()
         for ln in src if isinstance(src, list) else []:
@@ -80,8 +89,14 @@ def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict
             if key in names:
                 continue
             names.add(key)
-            lines.append({"name": ln["item"].strip(), "qty": qty, "lo": lo, "hi": hi,
-                          "optional": bool(ln.get("optional")) or qty is None, "note": str(ln.get("note") or "").strip()})
+            tier = _tier(ln.get("tier"))
+            if ln.get("tier") is not None and tier is None:
+                continue
+            optional = bool(ln.get("optional")) or qty is None or tier == 4
+            tier = tier or (4 if optional else 2)
+            lines.append({"name": ln["item"].strip(), "qty": qty, "lo": lo, "hi": hi, "optional": optional or tier == 4,
+                          "tier": tier, "note": str(ln.get("note") or "").strip()})
+        lines.sort(key=lambda x: x["tier"])
         if not lines:
             continue
         seen.add(kid)
@@ -101,16 +116,33 @@ def unresolved(kits: list[dict], meta: dict[int, dict] | None) -> list[str]:
     return out
 
 
+def class_levels(inv: dict | None) -> dict[str, int]:
+    """{class: the highest level of his characters of that class} from the ledger's inventory (the addon's `class`,
+    e.g. "PRIEST", lower-cased): the page marks each class's kit at that level."""
+    out: dict[str, int] = {}
+    for ch in ((inv or {}).get("chars") or {}).values():
+        if not isinstance(ch, dict):
+            continue
+        cls = str(ch.get("class") or "").strip().lower()
+        raw = ch.get("level")
+        lv = _level(int(raw)) if isinstance(raw, str) and raw.isdigit() else _level(raw)
+        if cls in CLASSES and lv:
+            out[cls] = max(out.get(cls, 0), lv)
+    return out
+
+
 def at_level(kit: dict, level: int) -> list[dict]:
     """The kit's lines for a level (the addon does the same in the game: Consumables.lua)."""
     return [ln for ln in kit["lines"] if ln["lo"] <= level <= ln["hi"]]
 
 
-def build(kits: list[dict], view: pd.DataFrame | None, meta: dict[int, dict] | None, level: int | None = None) -> dict:
-    """{kits: [{id, name, cls, per, note, lines: [{item, name, qty, lo, hi, optional, note, now, usual}]}],
-    unresolved, level}: every line with its item id and today's prices (copper; None where the house has none). A
-    name with no item stays on the page and is left out of the addon (it has nothing to count). `level` is the
-    leveling character's level where the run knows it: the page marks the lines for it."""
+def build(kits: list[dict], view: pd.DataFrame | None, meta: dict[int, dict] | None, level: int | None = None,
+          levels: dict[str, int] | None = None) -> dict:
+    """{kits: [{id, name, cls, per, note, lines: [{item, name, qty, lo, hi, optional, tier, note, now, usual}]}],
+    unresolved, level, levels, tiers}: every line with its item id and today's prices (copper; None where the house
+    has none). A name with no item stays on the page and is left out of the addon (it has nothing to count). `level` is
+    the leveling character's level where the run knows it; `levels` the highest level of each class he plays (the mage
+    alt's kit is marked at the mage's level): the page marks the lines for them."""
     by = shopping._ids_by_name(meta)
     out = []
     for kit in kits or []:
@@ -127,12 +159,13 @@ def build(kits: list[dict], view: pd.DataFrame | None, meta: dict[int, dict] | N
                     usual = int(round(u)) if u else None
             lines.append({**ln, "item": iid, "now": now, "usual": usual})
         out.append({**{k: v for k, v in kit.items() if k != "lines"}, "lines": lines})
-    return {"kits": out, "unresolved": unresolved(kits, meta), "level": level}
+    return {"kits": out, "unresolved": unresolved(kits, meta), "level": level, "levels": dict(levels or {}),
+            "tiers": {str(k): v for k, v in TIERS.items()}}
 
 
 def addon(built: dict | None) -> list[dict]:
     """The kits for WowGold_Data.lua (`cons`), short keys: {k id, n name, c class, p per, w note, l: [{i item, n name,
-    q qty, a from, b to, o optional, w note, u usual}]}. Only lines with an item. Today's price is the file's own
+    q qty, a from, b to, o optional, t tier, w note, u usual}]}. Only lines with an item. Today's price is the file's own
     `prices`; `u` caps what the addon's Auctionator list pays (25% over, the raid list's spike rule)."""
     out = []
     for kit in (built or {}).get("kits") or []:
@@ -145,6 +178,8 @@ def addon(built: dict | None) -> list[dict]:
                 e["q"] = int(ln["qty"])
             if ln.get("optional"):
                 e["o"] = 1
+            if ln.get("tier"):
+                e["t"] = int(ln["tier"])
             if ln.get("usual"):
                 e["u"] = int(ln["usual"])
             lines.append(e)
