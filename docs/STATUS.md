@@ -87,6 +87,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 19: patch watch, no Blizzard change to the plans
+- Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
+  01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
+  Maraudon's Shadowshard Fragments drop for the whole group, Camping buffs pause instead of vanishing under a similar
+  buff, free Apprentice Riding for paladins and warlocks. The letter says the past month's pace of changes is not
+  meant to continue; plans for content and systems come "in the new year". The three open hits are closed under
+  `handled`; post 28 had come back under the thread's new title (its link changes each time the thread is retitled).
+
 ### Dec 19: the raid date's gold budget on the gold scoreboard
 The Dec 18 gold plan (training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last) lived only in
 a document. `capital.goals.gold.budget` now holds its lines in that order, and the gold step (dashboard, addon, brief,
