@@ -1464,3 +1464,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   its price, such as the kill-XP share or a shared potion cooldown, are judgments, not prices); cooking the Well Fed
   food and teas on the priest (the materials cost more than buying since the Dec 17 hotfix left them alone); the tier
   word in the in-game panel (an addon change, held by the Dec 15 rule until he tries it).
+
+## 2026-12-19: the addon syncs Legacy points, achievements and explored zones (0.9.2, not merged)
+- **Why**: the Legacy points note of Dec 19 had to tell him to open Achievements > Exploration himself; the one
+  Explorer point needs all 43 zones on one character and nothing synced said which he has.
+- **Built**: three read-only readings on the character record (`legacy`, `ach`, `explored`), their ingest, and
+  `wowgold legacy`. The calls and ids are the client's own (Blizzard_LegacySystem and `Constants.LegacyConsts`).
+- **Alternatives**: only the explored overlays of each map (rejected as the only source: the client does not say how
+  many a zone has, so it can say "never visited" but not "two areas left"; kept as the fallback); only the challenges
+  that give points (rejected: the zone achievements give none of their own and are the ones the sweep needs); a panel
+  in the ledger window (not built: a new in-game feature, and the Dec 15 rule holds those).
+- **Held**: an addon change. The PR stays open until he says so and has tried it in the real client.

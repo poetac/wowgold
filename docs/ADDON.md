@@ -352,9 +352,26 @@ something that isn't a table.
     (`GetTalentInfo(tab, i)`); `free` from `UnitCharacterPoints`.
   - `currency = {[id] = {n, q, m}}`, `currencyAt`: the currency list, plus Merchant's Favor (3402) by id even when its
     header is folded.
-  - `sheetApi = {gear, talents, currency}`: which client call answered, or `missing` (also in `/gl debug` and a bug
-    report): the first sync with 0.4.0 says what Forever's client allows.
+  - `legacy = {e, max, q, s, t = {[tree id] = spent}}`, `legacyAt` (0.9.2): Legacy points earned on the account (the
+    renown level of the Legacy reward track, `C_MajorFactions.GetCurrentRenownLevel(2802)`), the points that exist
+    (`C_Traits.GetMaxAvailableTraitCurrency(4225, false)`), and unspent / spent on this character with what each of
+    the three trees holds (`C_Traits.GetTreeCurrencyInfo`). The ids come from the client's `Constants.LegacyConsts`.
+  - `ach = {cats = {[category] = {n, p}}, a = {[achievement id] = {n, c, d, me, lp, on, k = {done, total}, m =
+    {{n, q, r}}}}}`, `achAt` (0.9.2): every achievement the client lists (`GetCategoryList`, `GetAchievementInfo(category,
+    index)`, the calls the Legacy window makes): done on the account (`d`), earned by this character (`me`), the Legacy
+    points it gives (`lp`, `C_Traits.GetTraitCurrencyForAchievement`), the day earned, and for one this character has
+    not earned the criteria still open (`m`; for "Explore <zone>" the areas not found yet). Read at login, 6 seconds
+    later, and 5 seconds after `ACHIEVEMENT_EARNED` or `CRITERIA_EARNED`. A reading with no achievement at all (a
+    client still loading) keeps the last one; an achievement whose call throws is left out, not the list.
+  - `explored = {[zone map id] = {n, o}}`, `exploredAt` (0.9.2): the explored overlays on each zone's map
+    (`C_MapExplorationInfo.GetExploredMapTextures`; 0 = never visited), for the zones under Azeroth (map 947, else
+    Kalimdor 1414 and the Eastern Kingdoms 1415). Read again 5 seconds after `MAP_EXPLORATION_UPDATED`.
+  - `sheetApi = {gear, talents, currency, legacy, ach, explored}`: which client call answered, or `missing` (also in
+    `/gl debug` and a bug report): the first sync with a version says what Forever's client allows.
   Read only: nothing is equipped, learned, repaired or spent (`test_never_acts_in_the_game` greps for those calls).
+  Nothing is tracked, searched or bought in the Legacy trees either (`tests/test_legacy.py`). `wowgold legacy`
+  (`src/wowgold/legacy.py`) reads the three 0.9.2 readings from the inventory: points, the challenges done and open,
+  and the Explorer sweep (each "Explore <zone>" on this character, the areas left, the zone maps still blank).
   The coach's **Character** section (`src/wowgold/character.py`) reads it: upgrades per slot against
   `config/gear.yaml`, unspent talent points, Undercity to Honored, Merchant's Favor against what it buys, the next
   profession rank to train, and the update step when the synced addon is older than the repository's
