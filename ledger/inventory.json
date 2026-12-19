@@ -1,6 +1,6 @@
 {
  "addon_version": "0.9.0",
- "addon_written": 1797567517.0,
+ "addon_written": 1797645371.0,
  "chars": {
   "Edgarr": {
    "auctions": {
@@ -924,7 +924,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1797567517.0,
+   "profsAt": 1797645371.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -1085,7 +1085,7 @@
     }
    },
    "repsAt": 1797566063,
-   "savedAt": 1797567517.0,
+   "savedAt": 1797645371.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -1098,11 +1098,11 @@
   },
   "Glas": {
    "auctions": {
-    "at": 1797565795,
+    "at": 1797645352,
     "list": []
    },
    "bags": {
-    "at": 1797566029,
+    "at": 1797645362,
     "bound": {
      "16210": 1,
      "248930": 1,
@@ -1113,27 +1113,35 @@
      "6462": 1,
      "6948": 1
     },
-    "free": 33,
+    "free": 21,
     "items": {
      "1205": 20,
      "12210": 5,
      "16210": 1,
+     "17056": 1,
      "213564": 12,
+     "217495": 1,
      "247754": 5,
      "248930": 1,
+     "250339": 5,
      "264121": 1,
+     "274947": 20,
      "275069": 9,
+     "277483": 2,
      "286742": 1,
      "3013": 1,
      "3253": 6,
      "3254": 5,
      "3382": 3,
      "3385": 6,
+     "3665": 10,
+     "4659": 1,
      "6264": 1,
      "6372": 5,
      "6462": 1,
      "6948": 1,
-     "7005": 1
+     "7005": 1,
+     "929": 10
     },
     "slots": 56
    },
@@ -1159,7 +1167,7 @@
      "quantity": 0
     }
    },
-   "currencyAt": 1797565689.0,
+   "currencyAt": 1797645184.0,
    "dungeonQuests": [
     914,
     5722,
@@ -1252,9 +1260,9 @@
      "quality": 2
     }
    },
-   "gearAt": 1797566029.0,
+   "gearAt": 1797645367.0,
    "level": 16,
-   "levelAt": 1797565683.0,
+   "levelAt": 1797645178.0,
    "levelLog": {
     "1": {
      "f": 392.0,
@@ -1460,15 +1468,15 @@
      "ws": 1795473420.0
     }
    },
-   "levelLogAt": 1797566036.0,
+   "levelLogAt": 1797645371.0,
    "mail": {
-    "at": 1797565740,
+    "at": 1797645361,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 5373,
-   "moneyAt": 1797565765,
+   "money": 23,
+   "moneyAt": 1797645346,
    "name": "Glas",
    "professions": [
     {
@@ -1492,7 +1500,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1797567517.0,
+   "profsAt": 1797645371.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -1581,18 +1589,18 @@
      "value": 1221
     }
    },
-   "repsAt": 1797565683,
-   "savedAt": 1797567517.0,
+   "repsAt": 1797645178,
+   "savedAt": 1797645371.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
     "talents": "C_ClassTalents only"
    },
    "xp": 5630,
-   "xpAt": 1797565683,
+   "xpAt": 1797645178,
    "xpMax": 16000,
-   "xpRested": 27860
+   "xpRested": 27840
   }
  },
- "updated": "2026-12-19T01:50:11.065402+00:00"
+ "updated": "2026-12-19T01:57:08.396066+00:00"
 }
