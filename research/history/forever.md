@@ -491,3 +491,12 @@ longer bind on pickup; Formula: Enchant Bracer - Agility no longer binds on pick
 40%, not 60% (a typo); Venomhide Ravasaur no longer needs Raptor Riding. House 114 broke at the 01:32 UTC snapshot:
 raid herbs -40 to -60%, Black Lotus about 19g to 10-11g, Major Mana Potion -30 to -39%, Flask of Distilled Wisdom
 37g to 24g by the morning.
+
+## 2026-12-19 (patch watch): a quieter pace promised
+Blizzard's Dec 18 hotfixes (forum 2403040/29, posted 01:17 UTC Dec 19): Sonya Darkhallow fixes in Barrow Deeps (no
+stuck combat in the Seat of the Raven; the Cache of the Wardens spawns unlocked for everyone); Maraudon's Shadowshard
+Fragments drop for every group member; Camping buffs fall to 0 under a similar buff and come back when it ends instead
+of being lost; paladins and warlocks missing Apprentice Riding after their level 40 quest get it free. No tuning, no
+consumable, profession or priest line. Kaivax's "A Letter From the WoW Forever Team" (2455660/1, 01:26 UTC Dec 19):
+the size and frequency of the past month's changes is not meant to be the norm; content and systems plans "in the
+new year". Read as a signal that the raid and consumable tuning of Dec 10-17 is the base to plan on.
