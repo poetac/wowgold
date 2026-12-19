@@ -710,6 +710,8 @@ def analyze(ctx: Context) -> None:
             held = {int(i): int(q) for i, q in hold.groupby("item")["qty"].sum().items()}
             built = shopping.build(lists, ctx.view, points, day, s, ctx.meta, held)
             ctx.plan["shopping"] = built
+            # the raid date's gold budget on the gold scoreboard: it prices the raid kit from the lists just built
+            plan_mod.attach_budget(ctx.plan.get("next10"), s.get("capital", {}) or {}, built, ctx.now)
             ctx.health["shopping"] = {"lists": len(built["lists"]), "lines": sum(len(x["lines"]) for x in built["lists"]),
                                       "unresolved": len(built["unresolved"]), "forecast_points": int(len(points)),
                                       "forecast_seconds": round(took, 2)}
