@@ -1,148 +1,37 @@
 {
- "alerts_sent": 0,
- "arena": {
-  "challengers": 720,
-  "day": "2026-12-17",
-  "houses": [
-   111,
-   113,
-   114,
-   116,
-   117,
-   120,
-   124
-  ],
-  "season": 2,
-  "timing": {
-   "season": 2,
-   "seconds": 15.5,
-   "trials": 11.3
-  }
- },
- "backfill_rows": 76158,
- "collect_last": {
+ "archived": [],
+ "collect": {
   "houses": [
    {
-    "auctions": 295144,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 46,
-    "flips": 7,
-    "gap_hours": 1.0,
-    "hourly_rows": 1281,
     "house": 114,
-    "items": 7400,
-    "listed_value_copper": 7635693400,
-    "name": "Horde Normal",
-    "own_listings": 0,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    },
    {
-    "auctions": 44634,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 47,
-    "flips": null,
-    "gap_hours": 1.0,
-    "hourly_rows": 1031,
     "house": 117,
-    "items": 4721,
-    "listed_value_copper": 1127880019,
-    "name": "Blackwater Normal",
-    "own_listings": null,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    },
    {
-    "auctions": 284421,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 48,
-    "flips": null,
-    "gap_hours": 1.0,
-    "hourly_rows": 1271,
     "house": 111,
-    "items": 7467,
-    "listed_value_copper": 7369202491,
-    "name": "Alliance Normal",
-    "own_listings": null,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    },
    {
-    "auctions": 272736,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 48,
-    "flips": null,
-    "gap_hours": 1.0,
-    "hourly_rows": 1279,
     "house": 113,
-    "items": 7301,
-    "listed_value_copper": 9109511597,
-    "name": "Horde PvP",
-    "own_listings": null,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    },
    {
-    "auctions": 57376,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 47,
-    "flips": null,
-    "gap_hours": 1.0,
-    "hourly_rows": 1105,
     "house": 120,
-    "items": 5446,
-    "listed_value_copper": 2247204048,
-    "name": "Horde RP",
-    "own_listings": null,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    },
    {
-    "auctions": 72028,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 47,
-    "flips": null,
-    "gap_hours": 1.0,
-    "hourly_rows": 1173,
     "house": 124,
-    "items": 5947,
-    "listed_value_copper": 2632434718,
-    "name": "Horde RP-PvP",
-    "own_listings": null,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    },
    {
-    "auctions": 35059,
-    "baseline": "ok",
-    "closed_day": null,
-    "fates": 48,
-    "flips": null,
-    "gap_hours": 1.0,
-    "hourly_rows": 992,
     "house": 116,
-    "items": 3950,
-    "listed_value_copper": 1071350113,
-    "name": "Blackwater PvP",
-    "own_listings": null,
-    "sales_estimated": true,
-    "status": "ok",
-    "ts": "2026-12-19T02:32:00+00:00"
+    "status": "unchanged"
    }
   ],
-  "ts": "2026-12-19T02:36:01.496643+00:00",
+  "ts": "2026-12-19T02:43:34.913155+00:00",
   "watch": {
    "houses": {
     "112": {
@@ -162,196 +51,67 @@
    "snapshot": "2026-12-19T02:32:00+00:00"
   }
  },
- "consumables": {
-  "kits": 3,
-  "unresolved": 0
- },
- "coverage": {
-  "data_mb": 234,
-  "errors": 0,
-  "houses": 7,
-  "houses_ok": 7,
-  "snapshots_24h": 24,
-  "text": "24/24 snapshots \u00b7 7/7 houses \u00b7 0 errors \u00b7 data 234 MB"
- },
- "cross_house_items": 615,
- "data_source": "api",
  "errors": [],
- "finished": "2026-12-19T02:37:06.850018+00:00",
- "forecast_edge": {
-  "fallback_points": 35267,
-  "mode": "no_edge",
-  "moves_off_points": 8260,
-  "points": 53536,
-  "scorecard": {
-   "rows": 37756,
-   "seconds": 1.782
-  },
-  "seconds": 0.247
- },
- "forecast_shadow": {
-  "calibration_rows": 5904,
-  "model": "v3",
-  "points": 53536,
-  "scored": 0
- },
- "forecast_v2": {
-  "band_lags": [
-   1,
-   3,
-   6,
-   9,
-   12,
-   18,
-   24,
-   30,
-   36,
-   42,
-   48,
-   60,
-   72,
-   96,
-   120,
-   168,
-   240,
-   336
-  ],
-  "beta": 0.25,
-  "cross_house": [],
-  "event_adjusted": true,
-  "hours": 504,
-  "items": 1787,
-  "items_v2": 1323,
-  "maxlag": 48,
-  "opts": {
-   "band_growth": "tail"
-  },
-  "pairs": 8618322,
-  "seconds": 3.22
- },
- "gatherable": 51,
+ "finished": "2026-12-19T02:43:35.744029+00:00",
  "ingest": {
+  "accountant_days": 1,
+  "accountant_tx": 11,
   "aliases_scrubbed": 0,
-  "chars": 0,
+  "bugs": 0,
+  "chars": 2,
+  "decisions": 0,
   "errors": [],
-  "files": 0,
-  "new_events": 0
+  "files": 1,
+  "items_named": 0,
+  "new_events": 25,
+  "new_loot": 0,
+  "new_money": 6,
+  "new_progress": 7,
+  "new_quests": 1,
+  "new_runs": 0,
+  "vendor_changed": 0,
+  "vendor_new": 13
  },
- "market_drift_week": -0.05,
- "merchant_check": 0,
- "resets": 1282,
- "retention": {
-  "gzipped": 0,
-  "hourly_removed": 0
- },
- "scored": 0,
- "scoring_pending": 10,
- "shopping": {
-  "forecast_points": 1000,
-  "forecast_seconds": 0.11,
-  "lines": 28,
-  "lists": 2,
-  "logged": 0,
-  "unresolved": 0
- },
- "started": "2026-12-19T02:36:06.619289+00:00",
+ "metadata_added": 0,
+ "phase": "collect",
+ "started": "2026-12-19T02:43:30.019837+00:00",
  "steps": {
-  "alerts": {
+  "archive": {
    "ok": true,
-   "seconds": 14.73
-  },
-  "anomalies": {
-   "ok": true,
-   "seconds": 0.29
-  },
-  "arena": {
-   "ok": true,
-   "seconds": 1.23
+   "seconds": 0.35
   },
   "auctionator_import": {
    "ok": true,
-   "seconds": 0.64
+   "seconds": 0.96
   },
-  "bets": {
+  "collect": {
    "ok": true,
-   "seconds": 2.83
-  },
-  "consumables": {
-   "ok": true,
-   "seconds": 0.26
+   "seconds": 1.37
   },
   "contrib_ingest": {
    "ok": true,
-   "seconds": 0.0
-  },
-  "coverage": {
-   "ok": true,
    "seconds": 0.01
-  },
-  "crafting": {
-   "ok": true,
-   "seconds": 0.23
-  },
-  "cross_house": {
-   "ok": true,
-   "seconds": 0.08
-  },
-  "farming": {
-   "ok": true,
-   "seconds": 0.52
-  },
-  "forecast": {
-   "ok": true,
-   "seconds": 14.02
   },
   "ingest_sync": {
    "ok": true,
-   "seconds": 0.01
+   "seconds": 1.0
   },
-  "learn": {
+  "metadata": {
    "ok": true,
-   "seconds": 6.52
+   "seconds": 0.47
   },
-  "load_history": {
+  "recipes": {
    "ok": true,
-   "seconds": 0.74
+   "seconds": 0.0
   },
-  "market_view": {
+  "tracked_set": {
    "ok": true,
-   "seconds": 4.15
-  },
-  "plan": {
-   "ok": true,
-   "seconds": 1.06
-  },
-  "portfolio": {
-   "ok": true,
-   "seconds": 0.29
-  },
-  "reagents": {
-   "ok": true,
-   "seconds": 3.7
-  },
-  "shopping": {
-   "ok": true,
-   "seconds": 0.41
-  },
-  "site": {
-   "ok": true,
-   "seconds": 5.03
-  },
-  "site_addon": {
-   "ok": true,
-   "seconds": 1.45
-  },
-  "storage_guard": {
-   "ok": true,
-   "seconds": 0.01
-  },
-  "wagers": {
-   "ok": true,
-   "seconds": 0.78
+   "seconds": 0.0
   }
  },
- "unscored_no_data": 36
+ "vendor_refresh": {
+  "changed": 0,
+  "checked": 0,
+  "done": true
+ }
 }
