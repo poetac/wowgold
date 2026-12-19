@@ -5,8 +5,21 @@
    "status": "unchanged"
   },
   {
+   "auctions": 47971,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1026,
    "house": 117,
-   "status": "unchanged"
+   "items": 4809,
+   "listed_value_copper": 1178619230,
+   "name": "Blackwater Normal",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T08:32:00+00:00"
   },
   {
    "house": 111,
@@ -17,19 +30,58 @@
    "status": "unchanged"
   },
   {
+   "auctions": 55652,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1095,
    "house": 120,
-   "status": "unchanged"
+   "items": 5474,
+   "listed_value_copper": 1532614788,
+   "name": "Horde RP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T08:32:00+00:00"
   },
   {
+   "auctions": 73530,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1165,
    "house": 124,
-   "status": "unchanged"
+   "items": 6003,
+   "listed_value_copper": 2603459750,
+   "name": "Horde RP-PvP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T08:32:00+00:00"
   },
   {
+   "auctions": 36776,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1006,
    "house": 116,
-   "status": "unchanged"
+   "items": 4123,
+   "listed_value_copper": 1123920638,
+   "name": "Blackwater PvP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T08:32:00+00:00"
   }
  ],
- "ts": "2026-12-19T08:10:12.780554+00:00",
+ "ts": "2026-12-19T08:32:32.538689+00:00",
  "watch": {
   "houses": {
    "112": {
@@ -45,7 +97,7 @@
     "n_items": 0
    }
   },
-  "looked": "2026-12-19T07:42:17+00:00",
-  "snapshot": "2026-12-19T07:32:00+00:00"
+  "looked": "2026-12-19T08:32:32+00:00",
+  "snapshot": "2026-12-19T08:32:00+00:00"
  }
 }
