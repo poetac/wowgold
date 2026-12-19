@@ -181,3 +181,34 @@ def test_a_rank_is_still_due_when_he_stands_at_his_cap():
     assert [rk["name"] for rk in at_cap["ranks"]] == ["Expert"] and at_cap["rank_total"] == 1000
     trained = pp.build_plan(prof, m, pp.Setup(start=50, target=100, level=60, cap_now=100))
     assert trained["ranks"] == [] and trained["rank_total"] == 0
+
+
+def test_a_long_cooldown_recipe_is_no_leveling_step_and_no_cheap_reagent():
+    # Dec 19: the Tailoring path made 73 Mooncloth in a row (95 h cooldown); it has to use the slower recipe and price
+    # Mooncloth as bought
+    recipes = [
+        pp.Recipe("Mooncloth", 1, 90, 95, 100, "trainer", 0, None, {"Felcloth": 2}, makes="Mooncloth"),
+        pp.Recipe("Robe", 1, 90, 95, 100, "trainer", 0, None, {"Mooncloth": 1, "Thread": 1}),
+        pp.Recipe("Shirt", 1, 90, 95, 100, "trainer", 0, None, {"Thread": 30}),
+    ]
+    assert recipes[0].on_cooldown and not recipes[2].on_cooldown
+    m = _market({"Felcloth": 10, "Mooncloth": 5000, "Thread": 100})
+    plan = pp.build_plan(_prof(recipes, far=False), m, pp.Setup(start=1, target=50, level=60))
+    assert plan["ok"]
+    assert {s["recipe"] for s in plan["steps"]} == {"Shirt"}
+
+
+def test_the_plan_renders_without_any_trainer_trip():
+    prof = _prof([pp.Recipe("Cheap", 1, 60, 70, 80, "trainer", 0, None, {"Dust": 2})], far=False)
+    plan = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=1, target=50, level=60))
+    assert plan["ok"] and not plan["visits"]
+    assert "Cash by leg: now: " in pp.render(plan)
+
+
+def test_a_climb_under_the_current_cap_pays_no_next_rank_and_takes_no_trip():
+    # Dec 19: Tailoring 200 to 225 was charged Artisan and sent to Tarren Mill, though Expert's cap is 225
+    prof = _prof([pp.Recipe("Cheap", 1, 60, 70, 80, "trainer", 0, None, {"Dust": 2})])
+    plan = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=42, target=50, level=60, cap_now=50))
+    assert plan["ok"] and not plan["visits"] and plan["rank_total"] == 0
+    past = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=42, target=60, level=60, cap_now=50))
+    assert past["visits"] and past["rank_total"] == 1000
