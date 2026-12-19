@@ -1382,7 +1382,10 @@ function levelingBlock(lp) {
   if (!lp || !lp.goal || !lp.steps) return null;
   const g = lp.goal, now = (g.scenarios || [])[0] || {};
   const who = lp.char_name ? `${lp.char_name}${lp.char_level ? ` (level ${lp.char_level})` : ""}` : (lp.character_label || "your alt");
-  const where = lp.skill_known ? `${lp.profession} ${lp.skill} on ${who}` : `skill 1 (${who}'s ${lp.profession} isn't synced yet)`;
+  const other = lp.other ? `; ${lp.other.char} has it at ${lp.other.skill}, and this road is priced for ${lp.char_name || "the main"}` : "";
+  const where = lp.skill_known ? `${lp.profession} ${lp.skill} on ${who}`
+    : lp.learned === false ? `skill 1 (${who} hasn't learned ${lp.profession} yet${other})`
+      : `skill 1 (${who}'s ${lp.profession} isn't synced yet)`;
   const left = lp.steps.filter(x => !x.done);
   const blocked = lp.blocked || [];
   const name = lp.char_name || "your alt";
