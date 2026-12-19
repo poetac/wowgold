@@ -1,35 +1,126 @@
 {
  "houses": [
   {
+   "auctions": 269330,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 48,
+   "flips": 2,
+   "gap_hours": 1.0,
+   "hourly_rows": 1255,
    "house": 114,
-   "status": "unchanged"
+   "items": 7364,
+   "listed_value_copper": 7390523174,
+   "name": "Horde Normal",
+   "own_listings": 0,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   },
   {
+   "auctions": 43325,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1018,
    "house": 117,
-   "status": "unchanged"
+   "items": 4620,
+   "listed_value_copper": 1107093923,
+   "name": "Blackwater Normal",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   },
   {
+   "auctions": 270374,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 46,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1244,
    "house": 111,
-   "status": "unchanged"
+   "items": 7438,
+   "listed_value_copper": 7043799688,
+   "name": "Alliance Normal",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   },
   {
+   "auctions": 264594,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1247,
    "house": 113,
-   "status": "unchanged"
+   "items": 7277,
+   "listed_value_copper": 9177374686,
+   "name": "Horde PvP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   },
   {
+   "auctions": 50387,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1089,
    "house": 120,
-   "status": "unchanged"
+   "items": 5398,
+   "listed_value_copper": 1381218340,
+   "name": "Horde RP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   },
   {
+   "auctions": 67488,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 47,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 1154,
    "house": 124,
-   "status": "unchanged"
+   "items": 5975,
+   "listed_value_copper": 2387749361,
+   "name": "Horde RP-PvP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   },
   {
+   "auctions": 33338,
+   "baseline": "ok",
+   "closed_day": null,
+   "fates": 48,
+   "flips": null,
+   "gap_hours": 1.0,
+   "hourly_rows": 995,
    "house": 116,
-   "status": "unchanged"
+   "items": 4001,
+   "listed_value_copper": 1040490488,
+   "name": "Blackwater PvP",
+   "own_listings": null,
+   "sales_estimated": true,
+   "status": "ok",
+   "ts": "2026-12-19T10:32:00+00:00"
   }
  ],
- "ts": "2026-12-19T10:22:47.377926+00:00",
+ "ts": "2026-12-19T10:33:35.060126+00:00",
  "watch": {
   "houses": {
    "112": {
@@ -45,7 +136,7 @@
     "n_items": 0
    }
   },
-  "looked": "2026-12-19T09:33:28+00:00",
-  "snapshot": "2026-12-19T09:32:00+00:00"
+  "looked": "2026-12-19T10:33:34+00:00",
+  "snapshot": "2026-12-19T10:32:00+00:00"
  }
 }
