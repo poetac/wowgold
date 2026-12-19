@@ -96,7 +96,7 @@ out when `tailoring230` is done. On Dec 18's data: about 138g of buys (class tra
 core 20g; Enchanting 11.5g; extras 6g) against about 21g at 42s a day, so not even training is covered; all of it
 needs about 4g 68s more a day. Upkeep is left out (his pace is net of it). Class training stays a guess: his
 Accountant log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, look like Expert
-Enchanting); his bill at 48 replaces it. Touches his gold goals' screens, so it waits for his word (Dec 18 rule).
+Enchanting); his bill at 48 replaces it. Touches his gold goals' screens; merged on his word (Dec 19: "I approve all").
 
 ### Dec 18: the level-60 date at the hours he logs in
 The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
