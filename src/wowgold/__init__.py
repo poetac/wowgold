@@ -19,6 +19,7 @@ Layout (see docs/ARCHITECTURE.md):
   wagers     wager cards: simulated chance / upside / bad week / expected gold, trust, War Chest stakes
   crafting   recipe graph, craft-vs-buy margins, cooldown value
   profpath   `wowgold profession NAME`: the cheapest leveling path priced from the latest snapshots (rods, trips)
+  training   what class training costs to 60, from the trainer's window the addon read (`wowgold training`)
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio
   selling    his own selling record: every auction the addon logged and how it ended (the Bags page)

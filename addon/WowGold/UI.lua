@@ -563,6 +563,7 @@ local HELP = {
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
 	"/gl kit lists the consumables you're short of for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
 	"/gl loot sorts the gear in your bags into disenchant, auction, vendor and keep, with what each is worth.",
+	"/gl xp says this session's XP an hour, when the next level comes and the hours left to 60; /gl train lists what your class trainer costs level by level (from the last time you opened the window); /gl town says what is worth doing before you leave town.",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -612,6 +613,12 @@ local function slash(msg)
 		WG:SyncShoppingList(false)
 	elseif cmd == "loot" or cmd == "de" or cmd == "disenchant" then
 		for _, l in ipairs(WG.Loot.ChatLines()) do WG:Print(l) end
+	elseif cmd == "train" or cmd == "trainer" or cmd == "training" then
+		for _, l in ipairs(WG.Trainer.ChatLines()) do WG:Print(l) end
+	elseif cmd == "xp" or cmd == "pace" then
+		for _, l in ipairs(WG.Pace.ChatLines()) do WG:Print(l) end
+	elseif cmd == "town" then
+		for _, l in ipairs(WG.Town.ChatLines()) do WG:Print(l) end
 	elseif cmd == "kit" or cmd == "consumables" then
 		local word, n = (rest or ""):match("^(%a+)%s*([%d.]*)$")
 		if word == "budget" then

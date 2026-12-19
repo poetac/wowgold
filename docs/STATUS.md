@@ -79,6 +79,11 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
 
+- [ ] **Try Goblin Ledger 0.10.0 in game** (draft PR "Addon 0.10.0", not merged; Dec 19): the trainer's bill
+      (open your class trainer with Unavailable ticked: one chat line, then `/gl train`), the quest reward pick (a
+      quest with a choice of rewards), `/gl xp` after ten minutes of XP, the town check (walk into a city), and
+      the level-up lines at 48. The PR lists the steps; tell a session what breaks.
+
 ## Next
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
 the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. From the alerts
@@ -86,6 +91,16 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 19: Goblin Ledger 0.10.0, leveling help (draft, waits on an in-game test)
+- **Asked** (owner, Dec 19: "keep pushing for more ... improve the addon, market analysis, planning"): four chat
+  lines for the road to 60, for the priest and the mage alt alike. Trainer's bill (reads the trainer window; the
+  sync gives the toolkit his real training cost, `wowgold training`), quest reward pick, live pace (`/gl xp`) with
+  level-up lines, town check. docs/ADDON.md "Leveling help".
+- **Not merged**: an in-game feature (Dec 15 rule). The toolkit's part (`training.py`, the ledger's `trainers`)
+  reads saved data only and rides in the same PR.
+- **Next once a trainer reading syncs**: put his real class-training cost into the gold step's budget (PR 155's
+  `capital.goals.gold.budget`) in place of the 60g estimate.
 
 ### Dec 18: the level-60 date at the hours he logs in
 The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
