@@ -41,6 +41,12 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Research updates of Dec 16, 17 and 18** (issues 143, 146, 149; 26 findings): recommended on Dec 19, all of
       them (Log, Dec 19). Under the 24-hour veto a session applies them after Dec 20 about 2:30 am Phoenix unless he
       says no, or names the ones to leave out.
+- [ ] **Seven older findings with no open issue** still count in Nixxle's "waiting on you" (33 with the 26 above).
+      Recommended Dec 19, same veto: accept R20261214-1711-03 to -06 (the spring raids at Apr 21 with 28 days either
+      side instead of Apr 7 with 45, the summer tier at Aug 4, one unknown-resistance profile for new raid tiers, a
+      review note); ignore R20261202-0503-01 (its old value 0.1 is gone: the prior is 0.0 since the Dec 9 study) and
+      R20261212-2154-01 (superseded by the Dec 18 post-hours study). **His word needed**: R20261214-1827-03 writes the
+      wager odds correction (cap 90%, fill haircut 8%, already on by the code's default) into settings: a bet setting.
 - [ ] **The Tailoring shopping list's date** (`config/shopping.yaml`, `tailoring-230`, `need_by: 2026-12-19`): from
       Dec 20 its first trip reads "Date passed" and leaves the Today page, while the coach's date for the 40g is
       about Dec 28. The real day is his (or the gold-plan thread's) to set.
