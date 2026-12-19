@@ -1518,3 +1518,19 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Chat lines, not windows**: nothing new to place, size or click, and each can be checked from `/gl debug`.
 - **Alternatives left out**: ticking the trainer's "Unavailable" filter for him (it is his window: the line asks);
   a sell-junk button (an action); a route window (the route is a document, and RestedXP guides him in game).
+
+## Dec 19, 2026: the order of the buys before the raid date (owner, Dec 19: "Ok")
+- **Why**: the Dec 18 budget added every buy to one sum due Jan 12 (138g against a 21g pace). His records say the
+  gap is buying (75.7g at the auction house in the week since riding, against 47.6g of sales and about 50g of play),
+  that he holds 20g of supplies beyond his kits, and that at his measured hours he is 53 on Jan 12, not 60.
+- **Proposed**: the Tailoring switch first (a Mooncloth nets 43g against 37g all in; a day of delay costs 10.9g),
+  class training by level and healing ranks only, Enchanting to 225 for the Legacy point after the first Mooncloth,
+  the raid kit's core once his pace reaches 58. Deferred: Enchanting 225-250. Dropped: the raid extras, Tailoring
+  150 on the mage (the priest's switch passes 150 and 225).
+- **Owner, Dec 19**: "I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up
+  for the next several levels of dungeons and questing". So the supplies he holds are leveling stock, never a sell
+  line (`spare: false`), and the gold step gives the order with no verdict on his pace (`pressing: false`).
+- **In the code**: budget lines by level (`levels`, `from_level`), the auction house's two sides on the gold step,
+  the raid list after `tailoring230`. Study:
+  `research/studies/2026-12-19-gold-order.md`.
+
