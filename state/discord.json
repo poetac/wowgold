@@ -1682,6 +1682,11 @@
    "kind": "research",
    "posted": "2026-12-18T14:29:46.822227+00:00",
    "target": "R20261218-1344-11"
+  },
+  "1583870675125534784": {
+   "kind": "alert",
+   "posted": "2026-12-19T15:36:35.844000+00:00",
+   "target": "vendor_arb:5530:2026-12-19"
   }
  },
  "cursor": "1583870675125534784",
@@ -1698,20 +1703,10 @@
   "12-14 18:33 editing card <id>: PATCH /channels/<id>/messages/<id>: skipped, Discord isn't answering this run"
  ],
  "greeted": true,
- "last_change": "2026-12-19T15:37:58.497368+00:00",
+ "last_change": "2026-12-19T15:38:07.101288+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
