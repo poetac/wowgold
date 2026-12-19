@@ -261,13 +261,21 @@ events:
     notes: Hour estimated (the hotfix list gives the date only). Dec 11 added Anara Chillwind's spell cuts (-35%, Singularity and Starfall resistible). Onyxia's Lair not named.
     source: https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-11-2026
   - id: raid-nerfs-dec16
-    name: 'Hotfix: health and damage of almost every Barrow Deeps and Hyjal Summit encounter cut (Umbrinoth excluded); consumable supply under discussion'
+    name: 'Hotfix: every Barrow Deeps and Hyjal Summit boss 10-60% less health, trash -15% again, Onyxia -33% health (Umbrinoth excluded); consumable supply under discussion'
     short: the Dec 16 raid nerfs
     type: market_rule
     start: '2026-12-16T18:00:00Z'
     confidence: confirmed
-    notes: Blue post 02:13 UTC Dec 16 ("tomorrow"); hour estimated, no numbers yet. Follows Dec 10 (melee -25%) and Dec 15 (trash health -15%, boss abilities -9 to -33%). Blizzard is discussing targeted changes to consumable and material availability (January podcast). Expect lower demand for raid consumables.
+    notes: 'Hotfix list 01:45 UTC Dec 17 (forum 2403040/27), after the Dec 16 blue post: trash -15% health, -10% melee; bosses -10 to -60% health (Wild King -60%), -10 to -40% melee, most abilities -20 to -60%; Onyxia -33% health. Hour estimated. Follows Dec 10 and Dec 15. Consumable supply under discussion (January podcast). Expect lower demand for raid consumables.'
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-additional-raid-adjustments-december-16/2452302
+  - id: hotfix-dec17-herbs
+    name: 'Hotfix: herb nodes give twice the herbs, raid herbs 1-3% bonus Black Lotus, mobs drop mana potions twice as often'
+    short: the Dec 17 herb hotfix
+    type: respawn_change
+    start: '2026-12-18T01:00:00Z'
+    confidence: confirmed
+    notes: 'Forum post 01:04 UTC Dec 18 (Dec 17 hotfixes); prices broke at the 01:32 UTC snapshot. Not scarce or zone/quest herbs. Bonus Black Lotus from Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage, Marefoil. Blizzard: to lower prices of raid consumables. Follows the Dec 11 recipe cut.'
+    source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)
