@@ -163,23 +163,42 @@ capital:
       xp_hour_from: "your logged-in hours at levels 42-46, AFK included"
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
-      # What the raid date costs, in the order of the Dec 18 gold plan (thread "Plan gold for 60 and auction timing":
-      # training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last). The gold scoreboard
-      # (plan.budget_status) sets the sum against the gold his own pace reaches by `by`, and says which lines that
-      # covers. A line is `gold` (fixed), `goal` (a key above: its gold), or `shopping` + `groups` (what that list's
-      # groups still cost at today's prices, after what he holds). `done: true` drops a line; `done_with` drops it
-      # once that reserve goal is done. Upkeep (repairs, flights) is not a line: his pace is already net of it.
+      # What the raid date costs, in the order he buys it. The gold scoreboard (plan.budget_status) sets the sum
+      # against the gold his own pace reaches by `by`, and says which lines that covers. A line is `gold` (fixed),
+      # `goal` (a key above: its gold), `levels` (a sum for each level, paid as he levels: only the levels his pace
+      # reaches by `by` count, the rest wait), or `shopping` + `groups` (what that list's groups still cost at today's
+      # prices, after what he holds). `from_level` keeps a line out of the sum until his pace reaches that level by
+      # `by` (the step lists it as waiting). `done: true` drops a line; `done_with` drops it once that reserve goal is
+      # done. Upkeep (repairs, flights) is not a line: his pace is already net of it.
+      #
+      # The order of Dec 19 (research/studies/2026-12-19-gold-order.md; it replaces the Dec 18 order: training, the
+      # Tailoring switch, the raid kit, Enchanting to 250, the extras):
+      # 1. The Tailoring switch, before everything that can wait. It is the only line that pays: a Mooncloth nets
+      #    about 42g every 95 hours against about 37g all in. No rush on it (his word, Dec 19): it is first in line.
+      # 2. Class training, the healing ranks only, level by level. 48-58 is about 41g for the heals (every rank is
+      #    about 88g; the ranks at 60 about 17g more for the heals, 28g for all). An ESTIMATE from two guides that
+      #    disagree by a third (outof.games and method.gg, read Dec 19): replace it with his bill at 48.
+      # 3. Enchanting to 225: 3g, and a Legacy point. After the first Mooncloth sells.
+      # 4. The raid kit's core once his pace reaches 58 by the raid date: not due while 60 is forecast for February.
+      # Deferred until after the raid date: Enchanting 225-250 (8g 50s with the Artisan rank; no Legacy point before
+      # 300). Dropped: the raid kit's extras (until Mooncloth pays for them) and Tailoring 150 on the mage (the
+      # priest's switch passes 150 and 225, the same two Legacy points).
+      # Owner, Dec 19: "I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up for
+      # the next several levels of dungeons and questing". So `pressing: false`: the gold step gives the order and the
+      # sums and no verdict on his pace or gold a day to find. `spare: true` would add what the supplies he holds
+      # beyond his kits would sell for; off, they are his leveling stock.
       budget:
         by: 2027-01-12
+        pressing: false
+        spare: false
         lines:
-          # ESTIMATE: Forever's 1-60 class training is about 206g by the guides; 48-60 at 40-110g. His Accountant
-          # Classic log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, were most likely
-          # Expert Enchanting): replace this with his bill at 48.
-          - {id: training, name: class training, gold: 60, estimate: true}
           - {id: tailoring, name: the Tailoring switch, goal: tailoring_switch, done_with: tailoring230}
-          - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core]}
-          - {id: enchanting, name: Enchanting to 250, gold: 11.5}
-          - {id: raid-extras, name: the raid kit's extras, shopping: raid-week-1, groups: [extra]}
+          - id: training
+            name: class training
+            estimate: true
+            levels: {48: 5.6, 50: 14.9, 52: 3.8, 54: 4.0, 56: 8.0, 58: 4.4, 60: 17.0}
+          - {id: enchanting, name: Enchanting to 225, gold: 3.05}
+          - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core], from_level: 58}
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
     # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
     # four batches, each sold back to a merchant or disenchanted before the next, so the largest batch is about 22-25g;
