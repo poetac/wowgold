@@ -20566,6 +20566,7 @@
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 14460, "inv_type": "INVTYPE_HEAD", "level": 63, "name": "Elunarian Diadem", "quality": "UNCOMMON", "req_level": 58, "sell": 14661, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"fetched": "2026-12-05", "id": 14460, "missing": true}
 {"binding": "ON_EQUIP", "buy": null, "class": "Weapon", "class_id": 2, "equippable": true, "id": 282029, "inv_type": "INVTYPE_RANGEDRIGHT", "level": 58, "name": "Reaver's Repeater", "quality": "UNCOMMON", "req_level": 53, "sell": 27267, "source": "client", "stack": 1, "stackable": false, "subclass": "Guns", "subclass_id": 3}
+{"fetched": "2026-12-18", "id": 282029, "missing": true}
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 277058, "inv_type": "INVTYPE_HAND", "level": 10, "name": "Al'Aketh Gauntlets", "quality": "UNCOMMON", "req_level": 5, "sell": 73, "source": "client", "stack": 1, "stackable": false, "subclass": "Mail", "subclass_id": 3}
 {"fetched": "2026-12-05", "id": 277058, "missing": true}
 {"binding": null, "buy": 20, "class": "Trade Goods", "class_id": 7, "equippable": false, "id": 260784, "inv_type": "NON_EQUIP", "level": 5, "name": "SAF-T Tabs", "quality": "COMMON", "req_level": 1, "sell": 4, "stackable": true, "subclass": "Parts", "subclass_id": 1}
@@ -20692,11 +20693,13 @@
 {"binding": null, "buy": 14172, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-11-29", "id": 8081, "inv_type": "WAIST", "level": 57, "name": "Light Plate Belt", "quality": "POOR", "req_level": 52, "sell": 2834, "stackable": false, "subclass": "Plate", "subclass_id": 4}
 {"binding": null, "buy": 5165, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-11-29", "id": 2434, "inv_type": "HAND", "level": 37, "name": "Russet Gloves", "quality": "COMMON", "req_level": 32, "sell": 1033, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"binding": "ON_EQUIP", "buy": null, "class": "Weapon", "class_id": 2, "equippable": true, "id": 2267, "inv_type": "INVTYPE_WEAPONMAINHAND", "level": 15, "name": "Stonesplinter Mace", "quality": "UNCOMMON", "req_level": 10, "sell": 711, "source": "client", "stack": 1, "stackable": false, "subclass": "One-Handed Maces", "subclass_id": 4}
+{"fetched": "2026-12-19", "id": 2267, "missing": true}
 {"binding": null, "buy": 6334, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-11-29", "id": 2469, "inv_type": "HAND", "level": 37, "name": "Studded Gloves", "quality": "COMMON", "req_level": 32, "sell": 1266, "stackable": false, "subclass": "Leather", "subclass_id": 2}
 {"binding": null, "buy": 6310, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-11-29", "id": 2468, "inv_type": "WRIST", "level": 37, "name": "Studded Bracers", "quality": "COMMON", "req_level": 32, "sell": 1262, "stackable": false, "subclass": "Leather", "subclass_id": 2}
 {"binding": null, "buy": 1116, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-11-29", "id": 5109, "inv_type": "CHEST", "level": 17, "name": "Stonesplinter Rags", "quality": "COMMON", "req_level": 12, "sell": 223, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"binding": null, "buy": 4000, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-11-29", "id": 3426, "inv_type": "BODY", "level": 30, "name": "Bold Yellow Shirt", "quality": "COMMON", "req_level": 0, "sell": 1000, "stackable": false, "subclass": "Miscellaneous", "subclass_id": 0}
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 2241, "inv_type": "INVTYPE_CLOAK", "level": 23, "name": "Desperado Cape", "quality": "UNCOMMON", "req_level": 18, "sell": 615, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
+{"fetched": "2026-12-18", "id": 2241, "missing": true}
 {"binding": null, "buy": 1600000, "class": "Miscellaneous", "class_id": 15, "equippable": true, "fetched": "2026-11-29", "id": 272014, "inv_type": "NECK", "level": 60, "name": "Silver Necklace", "quality": "UNCOMMON", "req_level": 0, "sell": 400000, "stackable": false, "subclass": "Junk", "subclass_id": 0}
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 286572, "inv_type": "INVTYPE_CLOAK", "level": 51, "name": "Ogre Casting Cloak", "quality": "UNCOMMON", "req_level": 46, "sell": 7534, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"fetched": "2026-12-05", "id": 286572, "missing": true}
@@ -21082,32 +21085,24 @@
 {"binding": null, "buy": 2000, "class": "Recipe", "class_id": 9, "equippable": false, "fetched": "2026-12-17", "id": 250177, "inv_type": "NON_EQUIP", "level": 1, "name": "Recipe: Flank au Poivre", "quality": "COMMON", "req_level": 1, "sell": 500, "stackable": false, "subclass": "Cooking", "subclass_id": 5}
 {"binding": null, "buy": 2000, "class": "Recipe", "class_id": 9, "equippable": false, "fetched": "2026-12-17", "id": 250180, "inv_type": "NON_EQUIP", "level": 1, "name": "Recipe: Swiftstrike Steak", "quality": "COMMON", "req_level": 1, "sell": 500, "stackable": false, "subclass": "Cooking", "subclass_id": 5}
 {"binding": "ON_EQUIP", "buy": 77590, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-17", "id": 279252, "inv_type": "WAIST", "level": 65, "name": "Elderwild Waistcord", "quality": "EPIC", "req_level": 60, "sell": 15518, "stackable": false, "subclass": "Leather", "subclass_id": 2}
-{"fetched": "2026-12-17", "id": 273896, "missing": true}
+{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273896, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Grovekeeper Leggings", "quality": "EPIC", "req_level": 60, "sell": 33997, "source": "client", "stack": 1, "stackable": false, "subclass": "Leather", "subclass_id": 2}
+{"fetched": "2026-12-19", "id": 273896, "missing": true}
 {"binding": null, "buy": 2000, "class": "Recipe", "class_id": 9, "equippable": false, "fetched": "2026-12-17", "id": 250178, "inv_type": "NON_EQUIP", "level": 1, "name": "Recipe: Bear Bruscitti", "quality": "COMMON", "req_level": 1, "sell": 500, "stackable": false, "subclass": "Cooking", "subclass_id": 5}
 {"binding": null, "buy": 2000, "class": "Recipe", "class_id": 9, "equippable": false, "fetched": "2026-12-17", "id": 250189, "inv_type": "NON_EQUIP", "level": 1, "name": "Recipe: Clam Linguine", "quality": "COMMON", "req_level": 1, "sell": 500, "stackable": false, "subclass": "Cooking", "subclass_id": 5}
-{"fetched": "2026-12-17", "id": 273920, "missing": true}
+{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273920, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Pants of Conviction", "quality": "EPIC", "req_level": 60, "sell": 27585, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
+{"fetched": "2026-12-19", "id": 273920, "missing": true}
 {"binding": null, "buy": 10000, "class": "Recipe", "class_id": 9, "equippable": false, "fetched": "2026-12-17", "id": 249488, "inv_type": "NON_EQUIP", "level": 38, "name": "Formula: Enchant Bracer - Agility", "quality": "UNCOMMON", "req_level": 0, "sell": 2000, "stackable": false, "subclass": "Enchanting", "subclass_id": 8}
-{"fetched": "2026-12-17", "id": 273888, "missing": true}
+{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273888, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Grovekeeper Kilt", "quality": "EPIC", "req_level": 60, "sell": 32143, "source": "client", "stack": 1, "stackable": false, "subclass": "Leather", "subclass_id": 2}
+{"fetched": "2026-12-19", "id": 273888, "missing": true}
 {"binding": "ON_EQUIP", "buy": 68664, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-18", "id": 279265, "inv_type": "LEGS", "level": 65, "name": "Azerothium Legplates", "quality": "EPIC", "req_level": 60, "sell": 13732, "stackable": false, "subclass": "Plate", "subclass_id": 4}
-{"fetched": "2026-12-18", "id": 284167, "missing": true}
-{"fetched": "2026-12-18", "id": 282029, "missing": true}
-{"fetched": "2026-12-18", "id": 14812, "missing": true}
+{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 284167, "inv_type": "INVTYPE_ROBE", "level": 15, "name": "Blackmoss Robes", "quality": "UNCOMMON", "req_level": 10, "sell": 292, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
+{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 14812, "inv_type": "INVTYPE_SHIELD", "level": 64, "name": "Warstrike Buckler", "quality": "UNCOMMON", "req_level": 59, "sell": 32007, "source": "client", "stack": 1, "stackable": false, "subclass": "Shields", "subclass_id": 6}
 {"fetched": "2026-12-18", "id": 268610, "missing": true}
 {"fetched": "2026-12-18", "id": 268606, "missing": true}
 {"binding": "ON_EQUIP", "buy": 68664, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-18", "id": 279263, "inv_type": "FEET", "level": 65, "name": "Depleted Thorium Sabatons", "quality": "EPIC", "req_level": 60, "sell": 13732, "stackable": false, "subclass": "Plate", "subclass_id": 4}
-{"fetched": "2026-12-18", "id": 2241, "missing": true}
 {"fetched": "2026-12-18", "id": 273936, "missing": true}
-{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273896, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Grovekeeper Leggings", "quality": "EPIC", "req_level": 60, "sell": 33997, "source": "client", "stack": 1, "stackable": false, "subclass": "Leather", "subclass_id": 2}
-{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273920, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Pants of Conviction", "quality": "EPIC", "req_level": 60, "sell": 27585, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
-{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 284167, "inv_type": "INVTYPE_ROBE", "level": 15, "name": "Blackmoss Robes", "quality": "UNCOMMON", "req_level": 10, "sell": 292, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
-{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273888, "inv_type": "INVTYPE_LEGS", "level": 60, "name": "Grovekeeper Kilt", "quality": "EPIC", "req_level": 60, "sell": 32143, "source": "client", "stack": 1, "stackable": false, "subclass": "Leather", "subclass_id": 2}
-{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 14812, "inv_type": "INVTYPE_SHIELD", "level": 64, "name": "Warstrike Buckler", "quality": "UNCOMMON", "req_level": 59, "sell": 32007, "source": "client", "stack": 1, "stackable": false, "subclass": "Shields", "subclass_id": 6}
-{"fetched": "2026-12-19", "id": 273896, "missing": true}
-{"fetched": "2026-12-19", "id": 273920, "missing": true}
-{"fetched": "2026-12-19", "id": 273888, "missing": true}
 {"fetched": "2026-12-19", "id": 268607, "missing": true}
 {"fetched": "2026-12-19", "id": 268605, "missing": true}
-{"fetched": "2026-12-19", "id": 2267, "missing": true}
 {"binding": "ON_EQUIP", "buy": 185, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-19", "id": 6147, "inv_type": "WAIST", "level": 12, "name": "Ratty Old Belt", "quality": "UNCOMMON", "req_level": 7, "sell": 37, "stackable": false, "subclass": "Leather", "subclass_id": 2}
 {"fetched": "2026-12-19", "id": 266144, "missing": true}
 {"binding": "ON_EQUIP", "buy": 85794, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-19", "id": 279268, "inv_type": "FEET", "level": 65, "name": "Rime-encrusted Boots", "quality": "EPIC", "req_level": 60, "sell": 17158, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
