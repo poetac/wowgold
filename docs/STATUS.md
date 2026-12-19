@@ -87,6 +87,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 19: the gold step says where the week's gold went
+`plan.ah_flow`: his auction house buys (the buy hook, or the "Auction won" mail) by kind of good (consumables,
+profession materials, gear, bags, other; from the item class) and his sales' net, counted from the gold scoreboard's
+day. The gold step says it after the budget, and the brief's gold line carries the two sums. Dec 12-18 on real data:
+bought 77g (consumables 28g, materials 26g, gear 15g, bags 8g), sold 51g. Of that 51g, 48g came Dec 12-14, when he
+posted 116 lots and sold 105; Dec 15-18 he posted 13 and sold 11. What he posts sells (about 9 in 10): his AH income
+follows how much he posts, not the market.
+
 ### Dec 19: the raid date's gold budget on the gold scoreboard
 The Dec 18 gold plan (training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last) lived only in
 a document. `capital.goals.gold.budget` now holds its lines in that order, and the gold step (dashboard, addon, brief,
