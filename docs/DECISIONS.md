@@ -1464,3 +1464,42 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   its price, such as the kill-XP share or a shared potion cooldown, are judgments, not prices); cooking the Well Fed
   food and teas on the priest (the materials cost more than buying since the Dec 17 hotfix left them alone); the tier
   word in the in-game panel (an addon change, held by the Dec 15 rule until he tries it).
+
+## 2026-12-18: his rested bar in the leveling step
+- **Ask**: the owner, Dec 18: "spend another session figuring out how to provide more value to me".
+- **Finding** (his synced XP samples, Dec 14-18): the priest's rested bar grew from 1.6k to 62.8k (half of level 47)
+  at about 22k a day away, 17% of the level a day, a little over Classic's 15% in an inn. His Dec 16-17 session
+  spent 5.6k of it in about 37k XP, because most of his XP is quest turn-ins, which rested XP does not double.
+  Spent each day on kills, the refill is about 600k XP by Jan 12, over a quarter of the 2.1M that 60 still needs.
+- **Built**: `xp.rested_use` measures the refill and the spend from his samples (time away and play told apart as
+  `measured_rate` does); `plan.leveling_status` carries `rested`, and the leveling step adds one line (the bar, the
+  refill, what his last week spent, and "start a session with a dungeon or a hub of kill quests" when he spent under
+  half of it). The line rides `next10`, so the dashboard, the brief, Nixxle and the addon show it with no addon
+  change. Nothing is bought or posted.
+- **Alternatives**: a separate coach-page section (another screen while he levels); assuming Classic's 5% per 8
+  hours (his own refill is measured, and Forever's may differ).
+
+## 2026-12-18: a 24-hour veto instead of a yes for each finding and fix
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"): recommended research findings and fixes that don't touch the
+  addon, bets or gold are applied or merged 24 hours after a session tells him, unless he says no. Rule 5 still
+  holds: he decides, by vetoing within the day instead of ticking each issue. In-game addon features keep the Dec 15
+  rule (tried in the client first).
+- **Why**: research issues 143, 146 and 149 and PR 147 waited 1-2 days after he had twice said "go with your
+  suggestions".
+
+## 2026-12-18: the level-60 date at the hours he actually logs in
+- **Ask**: the coordinator, on the owner's "keep pushing forward" (Dec 18): base the level-60 date on the hours he
+  plays, not the 30-40 a week he expected on Dec 14.
+- **Finding** (Accountant Classic and his XP samples, Dec 14-18): 4.4 logged-in hours on the priest from Accountant's
+  install (Dec 14, 7 pm) to the end of Dec 17, about 9.6 a week; about 2.5 of them earned XP (46k XP). His XP
+  samples have no XP gained off the record (each login starts where the last session's samples ended, but for the
+  last minutes of a session), so no play is missing from the count.
+- **Built**: `plan.played_week` measures his logged-in hours a week on the leveling character (the last 7 local days,
+  from 3 days of records, the install day from its first hour). It replaces `hours_week` in the leveling step, the
+  coach page (Level line, "What these rates say", the income plan's 60 date) and the coach's Discord card
+  (`capital.goals.leveling.hours_from: played`; `stated` brings back the 30-40). The step says the hours a week the
+  raid date needs at his rate. On the data of Dec 18: 60 about **Feb 13** at 9.6 hours a week (was Jan 2 at 35);
+  Jan 12 needs about 21.7 logged-in hours a week from now. The gold dates on the coach page move with it (first
+  Tailoring trip Dec 23, the switch Dec 31).
+- **Alternatives**: his XP a day straight from the samples (Apr 16 at the last 5 days' level pace: one slow week
+  decides it); XP-earning hours only (a different unit from the /played rate the date uses).

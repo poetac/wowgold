@@ -347,7 +347,7 @@ def build_plan(
             holds.append({"item": int(item), "name": p["name"], "qty": qty, "until": (now + timedelta(days=3)).isoformat(),
                           "why": "Near the bottom of its 7-day range: wait a few days for a better price."})
             continue
-        sells_a_day = f" about {sold_day:.0f} sell a day." if sold_day else ""
+        sells_a_day = f" about {sold_day:,.0f} sell a day." if sold_day else ""
         why = (f"Upper half of its 7-day range;{sells_a_day or ' a good price.'} {all_or_some}" if bp is not None and not pd.isna(bp) and float(bp) >= 0.55
                else (f"You're saving for riding{f' ({fmt(to_go)} to go)' if to_go else ''}: sell now; waiting for a better day "
                      f"gains less than a few days of farming. {all_or_some}" if saving else f"Fair price today. {all_or_some}"))
@@ -978,7 +978,7 @@ def xp_samples(df, name: str | None) -> list[dict]:
     if df is None or getattr(df, "empty", True) or not name or "k" not in df:
         return []
     rows = df[(df["k"] == "xp") & (df.get("c", pd.Series(dtype=str)).astype(str).str.split("-").str[0] == name.split("-")[0])]
-    keep = [c for c in ("t", "lvl", "xp", "max", "k") if c in rows]
+    keep = [c for c in ("t", "lvl", "xp", "max", "rest", "k") if c in rows]
     return rows[keep].to_dict("records")
 
 
@@ -1076,8 +1076,69 @@ def _hours_week(cfg: dict) -> tuple[float, float, float] | None:
     return lo, (lo + hi) / 2, hi
 
 
+def played_week(days: dict | None, now: datetime | None, window: int = 7, min_days: float = 3.0,
+                tz=None) -> dict | None:
+    """The hours a week he is logged in on the leveling character, measured: Accountant Classic's minutes online per
+    day of his local calendar (`ledger.ACCOUNTANT_DAYS`, the character's entry: {YYYY-MM-DD: {min, ...}}).
+
+    Dec 18: the date at the 30-40 hours a week he expected (Dec 14) said Jan 2; his synced days said about 10 a week
+    on the priest. The window is the last `window` local days, from the first day Accountant recorded at the
+    earliest (it was installed Dec 14; that day from its first hour on record), up to yesterday; today counts, by the share of it gone by, only once it has
+    minutes (a morning before he plays is not a day off). A day with no entry inside the window is a day he did not
+    log in. {hours_week, hours (logged in, in the window), days (the window's length in days), since, until} or None
+    with under `min_days` of window."""
+    if not days or not now:
+        return None
+    from zoneinfo import ZoneInfo
+
+    tz = tz or ZoneInfo("America/Phoenix")
+    local = (now if now.tzinfo else now.replace(tzinfo=timezone.utc)).astimezone(tz)
+    today = local.date()
+    mins: dict[date, float] = {}
+    for k, v in days.items():
+        try:
+            d = date.fromisoformat(str(k)[:10])
+            m = float((v or {}).get("min") or 0)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if d <= today and m == m and m > 0:
+            mins[d] = mins.get(d, 0.0) + m
+    known = [date.fromisoformat(str(k)[:10]) for k in days if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(k)[:10])]
+    if not known:
+        return None
+    first = min(known)
+    start = max(first, today - timedelta(days=window - 1))
+    span = float((today - start).days)                        # closed days: start .. yesterday
+    if start == first:
+        # the first day's records start when Accountant was installed (Dec 14, 7 pm): count from that hour
+        hrs = [int(h) for h, m in ((days.get(first.isoformat()) or {}).get("hours") or {}).items()
+               if str(h).isdigit() and float(m or 0) > 0]
+        span -= min(hrs) / 24.0 if hrs else 0.0
+    if mins.get(today):
+        span += (local - datetime.combine(today, datetime.min.time(), tz)).total_seconds() / 86400.0
+    if span < min_days:
+        return None
+    hours = sum(m for d, m in mins.items() if start <= d <= today) / 60.0
+    return {"hours_week": round(hours / span * 7.0, 1), "hours": round(hours, 1), "days": round(span, 1),
+            "since": start.isoformat(), "until": today.isoformat()}
+
+
+def played_days(store, name: str | None) -> dict:
+    """Accountant Classic's days for one character (`played_week`'s input); {} without them."""
+    from . import ledger as ledger_mod
+
+    if not name:
+        return {}
+    try:
+        acct = store.read_json(ledger_mod.ACCOUNTANT_DAYS, {}) or {}
+    except Exception:  # noqa: BLE001  a damaged file only loses the measured hours
+        return {}
+    got = acct.get(str(name).split("|")[-1].split("-")[0]) if isinstance(acct, dict) else None
+    return got if isinstance(got, dict) else {}
+
+
 def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict | None, char: dict | None = None,
-                    progress: list[dict] | None = None) -> dict | None:
+                    progress: list[dict] | None = None, played: dict | None = None) -> dict | None:
     """Fast leveling to the target level (60) by a date (the first raid week).
 
     Counted in experience, not levels: a level in the 50s takes up to 2.3 times the XP of level 40 (`wowgold.xp`), so
@@ -1088,9 +1149,11 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
     history over the last `pace_days` days), pace_day (the headline's pace as levels a day at the levels ahead, so
     levels to go over it is about the days), xp_left, hours: {left, xp_hour, rate ("measured" from the addon's XP
     samples, "played" from `xp_hour`, his /played history named by `xp_hour_from` in rate_from, or "prior"),
-    week [low, mid, high], dates [late, mid, early]} or None, history: {xp_day, eta, window} or
-    None}. `char` is the leveling character's record (level, xp, xpMax: how far into the level he is); `progress` his
-    XP samples. None without a level history or a target."""
+    week [low, mid, high], dates [late, mid, early], week_from ("played": his measured logged-in hours, `played`;
+    "stated": `hours_week`), need_week (logged-in hours a week the raid date needs)} or None, history: {xp_day, eta,
+    window} or None, played}. `char` is the leveling character's record (level, xp, xpMax: how far into the level he
+    is); `progress` his XP samples; `played` his measured hours a week (`played_week`), which replace `hours_week`
+    unless `hours_from: stated`. None without a level history or a target."""
     from . import xp as xp_mod
 
     cfg = cfg or {}
@@ -1110,7 +1173,7 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
     out = {"level": level, "target": target, "by": by.isoformat() if by else None,
            "days_left": (by - today).days if by and today else None, "pace_day": None, "need_day": None,
            "eta": None, "on_track": None, "done": level >= target, "pace_window": int(cfg.get("pace_days") or 10),
-           "basis": None, "hours": None, "history": None, "xp_left": 0}
+           "basis": None, "hours": None, "history": None, "xp_left": 0, "played": played or None}
     if out["done"]:
         out["on_track"] = True
         return out
@@ -1128,22 +1191,41 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
         if xp_day > 0:
             hist["eta"] = (today + timedelta(days=int(math.ceil(left_xp / xp_day)))).isoformat()
         out["history"] = hist
-    # the hours he says he plays, at his own XP an hour once the addon has measured it, else the bracket prior
-    weeks = _hours_week(cfg)
+    # the hours he plays a week: measured from Accountant Classic once it covers `played_week`'s days (Dec 18: about
+    # 10 logged in on the priest against the 30-40 he expected, which had put 60 on Jan 2), else the hours he stated;
+    # at his own XP an hour once the addon has measured it, else his /played table, else the bracket prior
+    weeks, week_from = _hours_week(cfg), "stated"
+    if played and played.get("hours_week") is not None and str(cfg.get("hours_from") or "played") != "stated":
+        h = max(0.0, float(played["hours_week"]))
+        weeks, week_from = (h, h, h), "played"
     if weeks and today:
+        # his own samples replace the /played table only once they hold as many hours, over as many days, as the
+        # measured rates ask of a live line (config/measured_rates.yaml live_min_hours, live_min_days). Dec 17: 2.1
+        # hours of samples, 1.75 of them a profession evening at 0 XP, read as 7.5k an hour and moved 60 from Jan 2
+        # to Feb 12 on the brief and the addon, while the coach page's own rates still called them too few.
         seen = xp_mod.measured_rate(progress or [])
+        thin = None
+        if seen and (seen["hours"] < float(cfg.get("measured_min_hours", 8))
+                     or seen.get("days", 0) < int(cfg.get("measured_min_days", 3))):
+            thin, seen = seen, None
         table = cfg.get("xp_hour") or None
         if seen:
             hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=seen["xp_hour"]), seen["xp_hour"], "measured"
         else:
             hrs = xp_mod.hours_left(level, frac, target, table=table)
             rate, basis = (left_xp / hrs if hrs else None), ("played" if table else "prior")
-        dates = [(today + timedelta(days=int(math.ceil(hrs / (w / 7.0))))).isoformat() for w in weeks]
+        dates = [(today + timedelta(days=int(math.ceil(hrs / (w / 7.0))))).isoformat() if w > 0 else None
+                 for w in weeks]
+        need_week = None
+        if out["days_left"] is not None and out["days_left"] > 0:
+            need_week = round(hrs / (out["days_left"] / 7.0), 1)
         out["hours"] = {"left": round(hrs, 1), "xp_hour": int(round(rate)) if rate else None, "rate": basis,
+                        "week_from": week_from, "need_week": need_week,
                         "rate_from": (cfg.get("xp_hour_from") or "your /played history") if basis == "played" else None,
                         "measured_hours": seen["hours"] if seen else None,
+                        "sampled_hours": thin["hours"] if thin else None,
                         "week": [round(w, 1) for w in weeks], "dates": dates}
-    if out["hours"]:
+    if out["hours"] and out["hours"]["dates"][1]:
         eta = date.fromisoformat(out["hours"]["dates"][1])
         out["basis"] = "hours"
     elif out["history"] and out["history"]["eta"]:
@@ -1151,15 +1233,44 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
         out["basis"] = "history"
     else:
         eta = None
+    out["rested"] = _rested(level, char, progress, out["days_left"], left_xp)
     if eta and today:
         days = max(1, (eta - today).days)
         out["eta"], out["eta_days"] = eta.isoformat(), (eta - today).days
         out["pace_day"] = round((togo - frac) / days, 3)
         if by:
             out["on_track"] = eta <= by
-    elif out["history"] is not None and by:
-        out["on_track"] = False          # no levels in the window and no hours stated: the date isn't reached
+    elif (out["history"] is not None or out["hours"]) and by:
+        out["on_track"] = False          # no levels in the window and no hours played: the date isn't reached
         out["pace_day"] = 0.0
+    return out
+
+
+def _rested(level: int, char: dict | None, progress: list[dict] | None, days_left: int | None,
+            xp_left: float) -> dict | None:
+    """His rested bar and what it is worth (Dec 18): rested XP doubles kill XP until spent and refills while he is
+    away, yet his XP is mostly quest turn-ins (62-88% at 45-47), so most of it waits unspent while it refills about
+    a sixth of a level a day. {xp, of_level, day (rest a day away, measured from his samples, else None), spent and
+    gained (rest his play spent against the XP it earned, last 7 days), cap_days (days away until the bar stops
+    growing), to_raid (rest that refills by the raid date, capped at what 60 still needs)} or None without a bar."""
+    from . import xp as xp_mod
+
+    if not char or int(char.get("level") or 0) != level or level >= xp_mod.CAP:
+        return None
+    try:
+        rest, mx = float(char.get("xpRested")), float(char.get("xpMax") or xp_mod.TO_NEXT[level])
+    except (TypeError, ValueError):
+        return None
+    if rest != rest or rest < 0 or mx <= 0:
+        return None
+    use = xp_mod.rested_use(progress or [])
+    day = use["day_frac"] * mx if use and use.get("day_frac") else None
+    cap = xp_mod.REST_CAP * mx
+    out = {"xp": int(rest), "of_level": round(rest / mx, 3), "day": int(round(day)) if day else None,
+           "spent": use["spent"] if use else None, "gained": use["gained"] if use else None,
+           "cap_days": round(max(0.0, cap - rest) / day, 1) if day else None, "to_raid": None}
+    if day and days_left and days_left > 0:
+        out["to_raid"] = int(min(xp_left, rest + day * days_left))
     return out
 
 
@@ -1208,8 +1319,12 @@ def leveling_step(lv: dict) -> dict:
                 "minutes": 0, "gold": None, "items": []}
     hrs, hist, need = lv.get("hours"), lv.get("history"), lv.get("need_day")
     title = f"Level {lv['level']} of {lv['target']}"
+    played = bool(hrs and hrs.get("week_from") == "played")
     if lv.get("eta") and lv.get("basis") == "hours":
-        title += f": about {day(lv['eta'])} at {_h(hrs['week'][1])} hours a week"
+        title += f": about {day(lv['eta'])} at " + (f"your {_h(hrs['week'][1])} hours a week" if played
+                                                     else f"{_h(hrs['week'][1])} hours a week")
+    elif played and not hrs["dates"][1]:
+        title += ": no play logged on this character this week"
     elif lv.get("eta"):
         title += f": about {day(lv['eta'])} at your pace"
     elif by:
@@ -1221,14 +1336,28 @@ def leveling_step(lv: dict) -> dict:
                 else f"about {_k(hrs['xp_hour'])} XP an hour, a guide's rate until your own XP samples sync")
         lo, _mid, hi = hrs["week"]
         late, _m, early = hrs["dates"]
+        pw = lv.get("played") or {}
+        if played:
+            # first, so the addon's 320 characters keep it: what he plays against what the raid date asks
+            line = (f"You were logged in about {_h(hrs['week'][1])} hours a week on this character since "
+                    f"{day(pw.get('since'))}")
+            if hrs.get("need_week") and by:
+                line += (f"; the raid week of {by} needs about {_h(hrs['need_week'])} hours a week "
+                         f"({_h(hrs['need_week'] / 7)} a day)")
+            lines.append(line + ".")
         lines.append(f"About {round(hrs['left'])} hours of play left ({_k(lv['xp_left'])} XP at {rate}).")
-        if lo != hi:
+        if not played and lo != hi:
             lines.append(f"{_h(lo)} to {_h(hi)} hours a week: {day(early)} to {day(late)}.")
     if hist:
         lines.append(f"At your last {hist['window']} days' pace, {day(hist['eta'])}." if hist.get("eta")
                      else f"No XP in your last {hist['window']} days.")
+    rl = rested_line(lv.get("rested"), by)
+    if rl:
+        lines.append(rl)
     last = None
-    if need is not None and by:
+    if played and hrs.get("need_week") and by:
+        pass                             # the hours line above already says what the raid week needs
+    elif need is not None and by:
         last = f"The raid week of {by} needs {need:.2f} levels a day"
     elif by and lv.get("days_left") is not None and lv["days_left"] <= 0:
         last = f"The raid week of {by} has come"
@@ -1243,9 +1372,33 @@ def leveling_step(lv: dict) -> dict:
     return {"kind": "leveling", "title": title, "detail": detail, "minutes": 0, "gold": None, "items": []}
 
 
+def rested_line(r: dict | None, by: str | None = None) -> str | None:
+    """One line on his rested bar: what it holds, how fast it refills, and that kills spend it while quest turn-ins
+    don't. None when the bar is under a tenth of the level (nothing to call)."""
+    if not r or r.get("of_level", 0) < 0.1:
+        return None
+    share = r["of_level"]
+    of = ("a full level" if share >= 0.95 else "half a level" if 0.4 <= share <= 0.6
+          else f"{round(share * 100)}% of a level")
+    line = f"Rested: {_k(r['xp'])} XP ({of})"
+    if r.get("day"):
+        line += f", and time away adds about {_k(r['day'])} a day"
+        if r.get("cap_days") is not None and r["cap_days"] < 3:
+            line += (" but it is full now" if r["cap_days"] <= 0 else
+                     f" until it fills in about {max(1, round(r['cap_days']))} days")
+    line += ". Kills count double until it's spent; quest turn-ins don't use it."
+    if r.get("spent") is not None and r.get("gained"):
+        line += f" Your last week's play spent {_k(r['spent'])} of it in {_k(r['gained'])} XP"
+        line += (", so start a session with a dungeon or a hub of kill quests." if r["spent"] < 0.5 * r["xp"]
+                 else ".")
+    if r.get("to_raid") and by:
+        line += f" Spent every day, it is about {_k(r['to_raid'])} extra XP by {by}."
+    return line
+
+
 def _h(x: float) -> str:
-    """Hours as a short number: 35, 32.5."""
-    return f"{x:g}"
+    """Hours as a short number: 35, 32.5, 3.7."""
+    return f"{round(float(x), 1):g}"
 
 
 def _k(x: float | None) -> str:
@@ -1274,7 +1427,7 @@ def gold_step(gd: dict) -> dict:
 # ------------------------------------------------------------------------------------- your next 10 minutes
 def next10(plan: dict, points: list[list] | None = None, budget: int = 10, levels: list[list] | None = None,
            riding_cfg: dict | None = None, capital_cfg: dict | None = None, char: dict | None = None,
-           progress: list[dict] | None = None) -> dict:
+           progress: list[dict] | None = None, played: dict | None = None) -> dict:
     """At most three steps that fit `budget` minutes: one auction house batch, one farming action with a place, and
     the walk's fishing; ranked by gold per minute of his time, wagers only if minutes are left. After them the meters,
     which take no minutes: riding progress with a projected date while a reserve goal is open; otherwise (riding was
@@ -1424,7 +1577,7 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     if not riding and goals:
         # no reserve goal open: the meters are the owner's goals of Dec 13, leveling first. They come after the
         # actions (at most two and the walk), so they never crowd one out; the addon reads up to five steps.
-        lv = leveling_status(levels, now, goals.get("leveling"), char, progress) if goals.get("leveling") else None
+        lv = leveling_status(levels, now, goals.get("leveling"), char, progress, played) if goals.get("leveling") else None
         gd = gold_status(points, capital_cfg, now) if goals.get("gold") else None
         out["steps"] = steps[:3] + ([leveling_step(lv)] if lv else []) + ([gold_step(gd)] if gd else [])
         out["leveling"], out["gold"] = lv, gd

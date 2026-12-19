@@ -617,6 +617,30 @@ def test_the_weekly_intraday_profile_outlives_the_hourly_rows(tmp_path):
     assert set(back["scope"].astype(str)) >= {"1", "2", "market"}
 
 
+def test_one_auction_clicked_twice_is_one_purchase(tmp_path):
+    """Dec 17: the buy hook logs every click, so one auction read as two or three purchases (Lesser Mana Oil on Dec 14:
+    17 bought for 2g 37s, 14 in his bags), the later clicks often with no item. One auction id, one purchase."""
+    from wowgold import ledger
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    t0 = 1797_000_000
+    store.append_jsonl("ledger/events/2026-12.jsonl", [
+        {"c": "Main", "e": "buy", "item": None, "key": "n1", "qty": 1, "t": t0, "total": 1394, "id": 7},
+        {"c": "Main", "e": "buy", "item": 20747, "key": "a1", "qty": 1, "t": t0, "total": 1394, "id": 7},
+        {"c": "Main", "e": "buy", "item": 20747, "key": "a2", "qty": 1, "t": t0 + 2, "total": 1394, "id": 7},
+        {"c": "Main", "e": "buy", "item": 20747, "key": "b1", "qty": 1, "t": t0 + 5, "total": 1394, "id": 8},
+        {"c": "Alt", "e": "buy", "item": 20747, "key": "c1", "qty": 1, "t": t0 + 9, "total": 1394, "id": 8},
+        {"c": "Main", "e": "buy", "item": 13443, "key": "m1", "qty": 3, "t": t0 + 20, "total": 21894, "commodity": True},
+    ])
+    ev = ledger.load_events(store)
+    assert sorted(ev["key"]) == ["a1", "b1", "c1", "m1"] and ev.attrs["repeat_buys"] == ["a2", "n1"]
+    # a wager linked to the repeated click is not a second wager
+    store.append_jsonl("ledger/autobets.jsonl", [{"event_key": k, "item": 20747, "qty": 1, "entry": 1394, "target": 2000}
+                                                 for k in ("a1", "a2")])
+    assert [b["event_key"] for b in ledger.load_autobets(store, ev)] == ["a1"]
+
+
 def test_a_purchase_and_its_auction_won_mail_count_once(tmp_path):
     """Nov 28: Forever logs a commodity buy at the AH and mails an "Auction won" invoice for the same units; both were
     counted, so 500 Thorium Shells and 80 Small Eggs became two wagers each and the exposure doubled."""

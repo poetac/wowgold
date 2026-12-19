@@ -49,7 +49,8 @@ def test_the_hours_he_plays_set_the_date_and_his_recent_pace_stands_beside_it():
     t0 = 1_797_000_000
     samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 44, "xp": i * 15_000, "max": 111_800} for i in range(8)]
     samples += [{"k": "xp", "t": t0 + 8 * 900, "lvl": 45, "xp": 120_000 - 111_800, "max": 117_500}]
-    own = P.leveling_status(LEVELS, NOW, cfg, char={"level": 44, "xp": 0, "xpMax": 111_800}, progress=samples)
+    own = P.leveling_status(LEVELS, NOW, {**cfg, "measured_min_hours": 2, "measured_min_days": 1},
+                            char={"level": 44, "xp": 0, "xpMax": 111_800}, progress=samples)
     assert own["hours"]["rate"] == "measured" and own["hours"]["xp_hour"] == 60_000 and own["hours"]["measured_hours"] == 2.0
     assert own["hours"]["left"] < hrs["left"] and "your own 60k XP an hour" in P.leveling_step(own)["detail"]
     # the addon gets hours left, the hours a week and the rate
@@ -78,8 +79,34 @@ def test_his_played_history_replaces_the_guides_rate_until_his_samples_sync():
     assert site.addon_next10({"steps": [], "leveling": own})["lv"]["m"] == 1        # the addon says "(yours)"
     t0 = 1_797_000_000
     samples = [{"k": "xp", "t": t0 + i * 900, "lvl": 47, "xp": 6020 + i * 7_500, "max": 129_100} for i in range(9)]
-    mine = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"]}, char=char, progress=samples)
+    mine = P.leveling_status(LEVELS, NOW, {**cfg, "xp_hour": played["xp_hour"], "measured_min_hours": 2,
+                                           "measured_min_days": 1}, char=char, progress=samples)
     assert mine["hours"]["rate"] == "measured" and mine["hours"]["xp_hour"] == 30_000
+
+
+def test_a_few_hours_of_samples_do_not_replace_his_played_history():
+    """Dec 17: 2.1 hours of XP samples (1.75 of them an evening of professions at 0 XP) read as 7.5k XP an hour and put
+    60 on Feb 12 in the brief and the addon, while the coach page's measured rates called them too few hours (8 over
+    3 days). The same bar holds here: under it his /played history keeps the date."""
+    from wowgold.config import Settings
+
+    played = Settings.load().raw["capital"]["goals"]["leveling"]
+    assert played["measured_min_hours"] == 8 and played["measured_min_days"] == 3
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5, "xp_hour": played["xp_hour"],
+           "measured_min_hours": played["measured_min_hours"], "measured_min_days": played["measured_min_days"]}
+    char = {"level": 47, "xp": 6020, "xpMax": 129_100}
+    t0 = 1_797_000_000
+    idle = [{"k": "xp", "t": t0 + i * 900, "lvl": 47, "xp": 6020, "max": 129_100} for i in range(8)]  # 1.75 h, 0 XP
+    play = [{"k": "xp", "t": t0 + 86_400 + i * 900, "lvl": 47, "xp": 6020 + i * 5_000, "max": 129_100} for i in range(2)]
+    thin = P.leveling_status(LEVELS, NOW, cfg, char=char, progress=idle + play)
+    assert thin["hours"]["rate"] == "played" and thin["hours"]["sampled_hours"] == 2.0
+    base = P.leveling_status(LEVELS, NOW, cfg, char=char)
+    assert thin["eta"] == base["eta"]
+    # eight hours over three days: his own rate wins
+    many = [{"k": "xp", "t": t0 + d * 86_400 + i * 900, "lvl": 47, "xp": 6020 + d * 40_000 + i * 3_000,
+             "max": 129_100} for d in range(3) for i in range(13)]
+    own = P.leveling_status(LEVELS, NOW, cfg, char=char, progress=many)
+    assert own["hours"]["rate"] == "measured" and own["hours"]["measured_hours"] == 9.0
 
 
 def test_leveling_status_without_enough_points_has_no_pace_and_at_60_is_done():
@@ -177,3 +204,91 @@ def test_xp_table_is_classics_and_his_samples_skip_time_away():
     got = xp.measured_rate(rows)
     assert got["xp_hour"] == 50_000 and got["hours"] == 2.5
     assert xp.measured_rate(rows[:4]) is None                 # under two hours seen: no rate yet
+
+
+def test_rested_bar_is_measured_from_his_samples_and_called_when_questing_leaves_it():
+    """Dec 18: his priest held 63k rested (half of level 47) while questing spent 6k of it in 37k XP; the bar
+    refilled about 22k a day away. The leveling step says so, with the XP it is worth by the raid date."""
+    from wowgold import xp
+    t0, mx = 1_797_000_000, 129_100
+    rows = [{"k": "xp", "t": t0, "lvl": 47, "xp": 6_000, "max": mx, "rest": 10_000},
+            # a day away in an inn: +22k rest, the same XP
+            {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 6_000, "max": mx, "rest": 32_000},
+            # two hours of questing, a sample every 15 minutes: 40k XP, 4k of the rest spent on kills
+            *[{"k": "xp", "t": t0 + 86_400 + i * 900, "lvl": 47, "xp": 6_000 + i * 5_000, "max": mx,
+               "rest": 32_000 - i * 500} for i in range(1, 9)],
+            # samples from before the addon carried the rest are left out
+            {"k": "xp", "t": t0 - 3_600, "lvl": 47, "xp": 6_000, "max": mx}]
+    got = xp.rested_use(rows)
+    assert abs(got["day_frac"] * mx - 22_000) < 1 and got["away_hours"] == 24.0
+    assert got["spent"] == 4_000 and got["gained"] == 40_000 and got["play_hours"] == 2.0
+    # a bar at the cap does not read as a bar that stopped growing
+    capped = [{"k": "xp", "t": t0, "lvl": 47, "xp": 0, "max": mx, "rest": 190_000},
+              {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 0, "max": mx, "rest": 193_650}]
+    assert xp.rested_use(capped)["day_frac"] is None
+    assert xp.rested_use([]) is None
+
+    char = {"level": 47, "xp": 46_000, "xpMax": mx, "xpRested": 28_000}
+    levels = [["2026-12-14", 47], ["2026-12-15", 47], ["2026-12-16", 47], ["2026-12-17", 47], ["2026-12-18", 47]]
+    lv = P.leveling_status(levels, datetime(2026, 12, 18, 18, tzinfo=timezone.utc), LEVELING, char, rows)
+    r = lv["rested"]
+    assert r["xp"] == 28_000 and r["day"] == 22_000 and r["spent"] == 4_000
+    assert r["to_raid"] == 28_000 + 22_000 * lv["days_left"]
+    assert r["cap_days"] == round((1.5 * mx - 28_000) / 22_000, 1)
+    step = P.leveling_step(lv)
+    assert "Rested: 28k XP (22% of a level), and time away adds about 22k a day" in step["detail"]
+    assert "spent 4k of it in 40k XP, so start a session with a dungeon" in step["detail"]
+    assert "about 578k extra XP by Jan 12" in step["detail"]
+    # under a tenth of a level, or no bar synced: no line
+    assert P.rested_line({"xp": 5_000, "of_level": 0.04}) is None
+    assert P.leveling_status(levels, NOW, LEVELING, {"level": 47, "xp": 0, "xpMax": mx}, rows)["rested"] is None
+
+
+# Accountant Classic's days for the priest, Dec 14-17, 2026 (minutes online by local hour), as synced
+ACCT = {"2026-12-14": {"min": 84, "hours": {"19": 48, "20": 36, "21": 0}},
+        "2026-12-15": {"min": 1, "hours": {"21": 1}},
+        "2026-12-16": {"min": 76, "hours": {"11": 12, "15": 13, "23": 51}},
+        "2026-12-17": {"min": 103, "hours": {"0": 60, "1": 36, "20": 5, "21": 2}}}
+DEC18 = datetime(2026, 12, 18, 18, 30, tzinfo=timezone.utc)   # 11:30 am Phoenix, before he plays
+
+
+def test_played_week_counts_his_logged_in_hours_from_the_hour_accountant_started():
+    pw = P.played_week(ACCT, DEC18)
+    # 264 minutes from Dec 14 7 pm (the install) to the end of Dec 17: 3.2 days; this morning has no minutes yet
+    assert pw["hours"] == 4.4 and pw["days"] == 3.2 and pw["since"] == "2026-12-14"
+    assert pw["hours_week"] == 9.6
+    # too few days of records: no measured hours (the stated hours stand)
+    assert P.played_week(ACCT, datetime(2026, 12, 17, 12, tzinfo=timezone.utc)) is None
+    assert P.played_week({}, DEC18) is None and P.played_week(ACCT, None) is None
+    # a day he plays counts by the share of it gone by; days outside the 7-day window drop out
+    later = {**ACCT, "2026-12-18": {"min": 120, "hours": {"9": 60, "10": 60}}}
+    assert P.played_week(later, DEC18)["hours"] == 6.4 and P.played_week(later, DEC18)["days"] == 3.7
+    far = P.played_week(ACCT, datetime(2026, 12, 25, 18, 30, tzinfo=timezone.utc))
+    assert far["since"] == "2026-12-19" and far["hours"] == 0.0 and far["hours_week"] == 0.0
+
+
+def test_the_hours_he_actually_plays_set_the_level_60_date_not_the_hours_he_expected():
+    cfg = {**LEVELING, "hours_week": [30, 40], "pace_days": 5, "xp_hour": {40: 22500, 50: 28700}}
+    levels = [["2026-12-14", 47], ["2026-12-16", 47], ["2026-12-18", 47]]
+    char = {"level": 47, "xp": 52_440, "xpMax": 129_100}
+    stated = P.leveling_status(levels, DEC18, cfg, char)
+    pw = P.played_week(ACCT, DEC18)
+    lv = P.leveling_status(levels, DEC18, cfg, char, played=pw)
+    assert stated["hours"]["week_from"] == "stated" and stated["on_track"] is True      # Jan 2 at 35 a week
+    assert lv["hours"]["week_from"] == "played" and lv["hours"]["week"] == [9.6, 9.6, 9.6]
+    assert lv["eta"] > "2027-02-01" and lv["on_track"] is False and lv["played"]["since"] == "2026-12-14"
+    # what Jan 12 asks: the hours left over the weeks left, logged in
+    assert abs(lv["hours"]["need_week"] - lv["hours"]["left"] / (lv["days_left"] / 7)) < 0.1
+    assert 20 < lv["hours"]["need_week"] < 25
+    step = P.leveling_step(lv)
+    assert "at your 9.6 hours a week" in step["title"]
+    assert "logged in about 9.6 hours a week on this character since Dec 14" in step["detail"]
+    assert f"the raid week of Jan 12 needs about {lv['hours']['need_week']:g} hours a week (" in step["detail"]
+    assert step["detail"].startswith("You were logged in")
+    assert "levels a day" not in step["detail"] and "Behind, so leveling comes before gold work." in step["detail"]
+    # hours_from: stated keeps what he said
+    assert P.leveling_status(levels, DEC18, {**cfg, "hours_from": "stated"}, char, played=pw)["hours"]["week_from"] == "stated"
+    # a week with no play logged: no date from hours, behind
+    none = P.leveling_status(levels, DEC18, cfg, char, played={**pw, "hours_week": 0.0})
+    assert none["hours"]["dates"][1] is None and none["on_track"] is False
+    assert "no play logged" in P.leveling_step(none)["title"]

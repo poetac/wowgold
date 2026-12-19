@@ -87,6 +87,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 18: the level-60 date at the hours he logs in
+The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
+on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan 2. The step says what Jan 12 needs
+(about 21.7 logged-in hours a week from Dec 18) and is behind. `capital.goals.leveling.hours_from: stated` brings the
+old hours back. Note: the Onyxia amulet (three UBRS runs and the drakes after 60) cannot fit before Jan 12 at this
+pace; the first raid week is Barrow Deeps or Hyjal, which need no attunement.
+
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
 this". Every kit line now has a tier (1 Need to 4 Probably don't need; `config/consumables.yaml`), and lines are kept
@@ -102,6 +109,26 @@ Blizzard's Dec 17 hotfixes (forum 2403040/28) double the herbs a node gives, add
 herbs and double mana potion drops. House 114 fell the same hour: raid herbs -40 to -60%, Major Mana Potion -35%; the
 core raid kit is about 28g, from 35g. Note `docs/notes/patch-2026-12-18.md`; two findings (the calendar event, 3.6
 herbs a node) wait in `research/updates/20261218-1344.yaml`.
+
+### Dec 17: every number he reads, checked against his raw data (second pass)
+- **Level 60 date**: the brief, the plan's leveling step, the addon and the coach's Goals said Feb 12; the coach's tile,
+  raid readiness and measured rates said Jan 2. The leveling bar took his own XP samples once two hours had synced:
+  2.1 hours, 1.75 of them a profession evening at 0 XP, read as 7.5k XP an hour. It now asks what the measured rates
+  ask of a live line (8 hours over 3 days, `capital.goals.leveling.measured_min_hours/_days`); until then his /played
+  history keeps the date: Jan 2 everywhere.
+- **Gold this week**: the coach's "+5.7g a day this week" counted Dec 10-11's saving for riding; the brief said "+2g 1s
+  since Dec 12, about 40s a day". The coach's 7-day pace now counts from the last goal bought, as the brief does:
+  0.4g a day, and the Tailoring switch at this week's pace moves from Dec 23 to Mar 3 (Dec 24 at the 21-day pace).
+- **Enchanting 200 to 250 "affordable"** at 9g 69s for 7g 12s of materials, beside the 5g Artisan rank it can't pass
+  225 without: the rank's fee is now part of the stage's price.
+- **One auction clicked twice was two purchases**: the buy hook logs every click; 39 rows since Nov 28 repeat an
+  auction id (Lesser Mana Oil, Dec 14: 17 bought for 2g 37s, 14 in his bags). Dropped at read time.
+- **Questing gold an hour 1.9g to 1.7g** (`config/measured_rates.yaml`): the Dec 11-13 window counted 5.4g of clicks
+  that bought nothing (three Runecloth Reagent Bag clicks and two Green Silk Pack clicks, one mail each).
+- Left for later: a buy click on a listing someone else took still reads as a purchase when it has its own auction id
+  (the addon would have to log on the "Auction won" mail or the purchase event: an in-game change); the sales count
+  reads 26k Rugged Leather sold on Dec 16 where 855 are certain fills (DATA.md's caveat; "28,764 sell a day" in the
+  sell list rests on it).
 
 ### Dec 17: patch watch, the Dec 16 raid nerfs have numbers
 Blizzard's Dec 16 hotfixes (forum 2403040/27) list the raid cut: trash -15% health again, every boss but Umbrinoth

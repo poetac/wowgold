@@ -692,7 +692,9 @@ def analyze(ctx: Context) -> None:
                                              levels=plan_mod.track_level(store, ctx.inv, day),
                                              riding_cfg=s.get("capital.riding_forecast", {}) or {},
                                              capital_cfg=s.get("capital", {}) or {}, char=lv_char,
-                                             progress=plan_mod.xp_samples(ledger.load_income(store, "progress"), lv_name))
+                                             progress=plan_mod.xp_samples(ledger.load_income(store, "progress"), lv_name),
+                                             played=plan_mod.played_week(plan_mod.played_days(store, lv_name), ctx.now,
+                                                                         tz=ZoneInfo(s.get("time.timezone", "America/Phoenix"))))
     with ctx.step("shopping"):
         # After next10 on purpose: a shopping line is a purchase for use, timed by the forecast. It is on the dashboard
         # only: not in the next 10 minutes, the brief, Nixxle's messages or the addon, and never a wager.
