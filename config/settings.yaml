@@ -163,6 +163,23 @@ capital:
       xp_hour_from: "your logged-in hours at levels 42-46, AFK included"
     gold:
       week_days: 7            # the gold scoreboard: gold made over the last week (from the last goal purchase on)
+      # What the raid date costs, in the order of the Dec 18 gold plan (thread "Plan gold for 60 and auction timing":
+      # training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last). The gold scoreboard
+      # (plan.budget_status) sets the sum against the gold his own pace reaches by `by`, and says which lines that
+      # covers. A line is `gold` (fixed), `goal` (a key above: its gold), or `shopping` + `groups` (what that list's
+      # groups still cost at today's prices, after what he holds). `done: true` drops a line; `done_with` drops it
+      # once that reserve goal is done. Upkeep (repairs, flights) is not a line: his pace is already net of it.
+      budget:
+        by: 2027-01-12
+        lines:
+          # ESTIMATE: Forever's 1-60 class training is about 206g by the guides; 48-60 at 40-110g. His Accountant
+          # Classic log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, were most likely
+          # Expert Enchanting): replace this with his bill at 48.
+          - {id: training, name: class training, gold: 60, estimate: true}
+          - {id: tailoring, name: the Tailoring switch, goal: tailoring_switch, done_with: tailoring230}
+          - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core]}
+          - {id: enchanting, name: Enchanting to 250, gold: 11.5}
+          - {id: raid-extras, name: the raid kit's extras, shopping: raid-week-1, groups: [extra]}
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
     # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
     # four batches, each sold back to a merchant or disenchanted before the next, so the largest batch is about 22-25g;
