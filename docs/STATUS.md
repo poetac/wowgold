@@ -87,6 +87,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 19: two cards frozen, leather and the raid herbs to early February
+- P2026-12-leather-q1 (Thick and Rugged Leather, median -30%, band -59% to +35%) and P2026-12-raid-herbs-q1 (six
+  level 50-60 raid herbs, median -18%, band -55% to +57%), base Dec 14-18 on all seven houses, target Feb 1-7, scored
+  Feb 11. From the Dec 14 drafts: the 12-hour / 8-listing valid day he accepted, and bands widened on the Dec 14
+  width studies (said in each card). Under v3 they join the one hand-card cluster.
+
 ### Dec 19: patch watch, no Blizzard change to the plans
 - Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
   01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
