@@ -1,14 +1,14 @@
 {
  "addon_version": "0.9.0",
- "addon_written": 1797648152.0,
+ "addon_written": 1797648849.0,
  "chars": {
   "Edgarr": {
    "auctions": {
-    "at": 1797648115,
+    "at": 1797648753,
     "list": []
    },
    "bags": {
-    "at": 1797648135,
+    "at": 1797648821,
     "bound": {
      "10466": 1,
      "15002": 1,
@@ -59,7 +59,7 @@
     "slots": 84
    },
    "bank": {
-    "at": 1797304945,
+    "at": 1797648826,
     "bound": {
      "11130": 1,
      "20558": 1,
@@ -84,6 +84,7 @@
      "250332": 1,
      "250340": 4,
      "250935": 1,
+     "252462": 5,
      "267089": 1,
      "277507": 1,
      "3434": 5,
@@ -114,7 +115,7 @@
      "quantity": 90
     }
    },
-   "currencyAt": 1797646997.0,
+   "currencyAt": 1797648167.0,
    "dungeonQuests": [
     709,
     914,
@@ -196,13 +197,14 @@
      "quality": 2
     },
     "10": {
-     "dur": 29,
-     "dur_max": 30,
-     "enchant": 8482,
-     "ilvl": 34,
-     "item": 9395,
-     "name": "Gloves of Old",
-     "quality": 3
+     "dur": 25,
+     "dur_max": 25,
+     "enchant": 8489,
+     "healing": 6,
+     "ilvl": 49,
+     "item": 9939,
+     "name": "Abjurer's Gloves of the Channeler",
+     "quality": 2
     },
     "11": {
      "healing": 9,
@@ -289,13 +291,13 @@
      "quality": 2
     },
     "8": {
-     "dur": 30,
+     "dur": 35,
      "dur_max": 35,
-     "enchant": 8204,
-     "healing": 13,
-     "ilvl": 39,
-     "item": 274294,
-     "name": "Library Walkers",
+     "enchant": 8489,
+     "healing": 6,
+     "ilvl": 49,
+     "item": 9936,
+     "name": "Abjurer's Boots of the Channeler",
      "quality": 2
     },
     "9": {
@@ -309,9 +311,9 @@
      "quality": 2
     }
    },
-   "gearAt": 1797648151.0,
+   "gearAt": 1797648846.0,
    "level": 47,
-   "levelAt": 1797646997.0,
+   "levelAt": 1797648161.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -879,15 +881,15 @@
      "ws": 1797273360.0
     }
    },
-   "levelLogAt": 1797648152.0,
+   "levelLogAt": 1797648849.0,
    "mail": {
-    "at": 1797648134,
+    "at": 1797648396,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 61089,
-   "moneyAt": 1797648121,
+   "money": 9314,
+   "moneyAt": 1797648449,
    "name": "Edgarr",
    "professions": [
     {
@@ -916,7 +918,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1797648152.0,
+   "profsAt": 1797648849.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -1076,17 +1078,17 @@
      "value": -20150
     }
    },
-   "repsAt": 1797646997,
-   "savedAt": 1797648152.0,
+   "repsAt": 1797648161,
+   "savedAt": 1797648849.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
     "talents": "C_ClassTalents only"
    },
    "xp": 54789,
-   "xpAt": 1797646997,
+   "xpAt": 1797648161,
    "xpMax": 129100,
-   "xpRested": 83598
+   "xpRested": 83774
   },
   "Glas": {
    "auctions": {
@@ -1492,7 +1494,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1797648152.0,
+   "profsAt": 1797648849.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -1582,7 +1584,7 @@
     }
    },
    "repsAt": 1797645394,
-   "savedAt": 1797648152.0,
+   "savedAt": 1797648849.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -1594,5 +1596,5 @@
    "xpRested": 27840
   }
  },
- "updated": "2026-12-19T02:53:39.778697+00:00"
+ "updated": "2026-12-19T02:57:22.635996+00:00"
 }
