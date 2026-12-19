@@ -1464,3 +1464,17 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   its price, such as the kill-XP share or a shared potion cooldown, are judgments, not prices); cooking the Well Fed
   food and teas on the priest (the materials cost more than buying since the Dec 17 hotfix left them alone); the tier
   word in the in-game panel (an addon change, held by the Dec 15 rule until he tries it).
+
+## 2026-12-19: a route for the main reads the main's skill; unknown recipe skills are guessed from the product
+- **Ask**: the owner, Dec 19: "keep rolling with the research - fixes - updates - analysis"; a quality pass.
+- **Decided in code** (display only; no price, prior, bet or goal changed):
+  `leveling.build` takes the main's own rank for a route with `character: main` (not the best rank on any character);
+  `farming.training_prompts` quotes what a rank opens only for the character the list was built for;
+  `farming.recipes_to_learn` leaves out a recipe with no listed skill when its product's level puts it more than 25
+  points over his skill (`skill_guess`: 5 a level); `forever_watch.find_classic_name_shifts` skips a line whose note
+  names its Forever item.
+- **Alternatives**: per-character reach everywhere (`farming.owner_reach` keeps the best rank, which is right for
+  "can anyone of mine make this"; only the three places that speak about one character were wrong); dropping
+  unknown-skill recipes altogether (most of Forever's new recipes have no listed skill, and the cheap ones are the
+  useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
+  reason next to the line).

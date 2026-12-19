@@ -38,8 +38,12 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **Research update 20261216-2024** (the Dec 9 raid study's issue): fire resistance's persist 0.05 to 0.20, the
-      Winter Veil first listings, six renamed curated goods, two drift notes. Tick what to accept and close the issue.
+- [ ] **Research updates of Dec 16, 17 and 18** (issues 143, 146, 149; 26 findings): recommended on Dec 19, all of
+      them (Log, Dec 19). Under the 24-hour veto a session applies them after Dec 20 about 2:30 am Phoenix unless he
+      says no, or names the ones to leave out.
+- [ ] **The Tailoring shopping list's date** (`config/shopping.yaml`, `tailoring-230`, `need_by: 2026-12-19`): from
+      Dec 20 its first trip reads "Date passed" and leaves the Today page, while the coach's date for the 40g is
+      about Dec 28. The real day is his (or the gold-plan thread's) to set.
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
       auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
       (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
@@ -86,6 +90,35 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 19: quality pass; main and alt kept apart, five wrong lines fixed
+A sweep of what the pipeline shows on today's data (synced 06:09 UTC, snapshot 06:32 UTC), outside the level and gold
+steps that PRs 147, 151, 154 and 155 already rework. Health: no missed hour since Dec 16, every workflow green, the
+full suite and the long fuzz (48 fixed cases, 40 new random seeds) pass, the lab's frozen files match their hashes.
+- **Road to Mooncloth** read "Tailoring 126 on Glas (level 16)" and "blocked until Glas levels up": the best rank on
+  any character stood in for the priest's, who has not learned Tailoring. A route written for the main is now priced
+  from the main's own skill: from 1, 64g 72s of materials, 38g 37s back, 26g 35s net (it said 24g 28s net from 126).
+- **Farm today** told the level-16 alt that Journeyman Skinning "opens Black Dragonscale and Heavy Scorpid Scale",
+  the main's next goods. A rank now names only what skill over its cap opens, for the character it was listed for.
+- **Recipes worth learning** showed a tailor at 126 Belt of the Archmage (422g "profit") and an enchanter at 200 the
+  level-60 relics: Blizzard's recipe list has no skill, and an unknown skill passed as 0. Such a recipe is now judged
+  by what it makes (5 skill a level of the piece), with 25 points of slack.
+- **The renamed-goods finding** came back in every research update since Dec 16, accepted or not. The six lines were
+  checked against the item table and the Dec 9 prices (all six follow the right Forever item; Elixir of Fortitude
+  doubled with Greater Fortitude at the raid unlock, so `raid_tank` stays) and each note names its Forever item,
+  which takes a checked line off the list.
+- **"Prices update while your Mac is awake ... they stop overnight"** (Status page, the stale bar, Nixxle, the health
+  alert): untrue since the watch of Dec 14. They now say hourly around the clock and point at the watch.
+- **Research updates 143, 146, 149**: all 26 findings applied together in a scratch copy, `wowgold config check` and a
+  run on a copy of the data branch clean. Recommended: all (the ones that change something: fire resistance persist
+  0.05 to 0.2; raid consumable, melee, tank, fire resistance and herb profiles nudged toward the Dec 9 measurement;
+  cost-push off; six goods tracked; the Dec 16 nerf numbers and the Dec 17 herb hotfix on the calendar; 3.6 herbs a
+  node). Nothing applied yet: the veto day runs from this report.
+- **Seen, not changed** (his word, or another thread's work): the Tailoring shopping list's date (above); wild cards
+  that print an expected return of 335x (Stranglevine, "0.1% of its Black Market cap") while the War Chest is paused;
+  swing cards that expect herbs and elixirs back at their 7-day median after the Dec 17 hotfix doubled the herbs
+  (the calendar entry in issue 149 is what tells the forecast); the addon still reads no talents on this client
+  (`C_ClassTalents only`), no achievements and no explored zones.
 
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
