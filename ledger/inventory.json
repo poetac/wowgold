@@ -1,6 +1,6 @@
 {
  "addon_version": "0.9.0",
- "addon_written": 1797649759.0,
+ "addon_written": 1797660586.0,
  "chars": {
   "Edgarr": {
    "auctions": {
@@ -8,7 +8,7 @@
     "list": []
    },
    "bags": {
-    "at": 1797648821,
+    "at": 1797660523,
     "bound": {
      "10466": 1,
      "15002": 1,
@@ -115,7 +115,7 @@
      "quantity": 90
     }
    },
-   "currencyAt": 1797648167.0,
+   "currencyAt": 1797660524.0,
    "dungeonQuests": [
     709,
     914,
@@ -311,9 +311,9 @@
      "quality": 2
     }
    },
-   "gearAt": 1797648846.0,
+   "gearAt": 1797660581.0,
    "level": 47,
-   "levelAt": 1797648161.0,
+   "levelAt": 1797660518.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -881,15 +881,15 @@
      "ws": 1797273360.0
     }
    },
-   "levelLogAt": 1797648849.0,
+   "levelLogAt": 1797660586.0,
    "mail": {
-    "at": 1797648396,
+    "at": 1797660556,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 9314,
-   "moneyAt": 1797648449,
+   "money": 25869,
+   "moneyAt": 1797660556,
    "name": "Edgarr",
    "professions": [
     {
@@ -918,7 +918,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1797649759.0,
+   "profsAt": 1797660586.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -1078,17 +1078,17 @@
      "value": -20150
     }
    },
-   "repsAt": 1797648161,
-   "savedAt": 1797649759.0,
+   "repsAt": 1797660518,
+   "savedAt": 1797660586.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
     "talents": "C_ClassTalents only"
    },
    "xp": 54789,
-   "xpAt": 1797648161,
+   "xpAt": 1797660518,
    "xpMax": 129100,
-   "xpRested": 83774
+   "xpRested": 86982
   },
   "Glas": {
    "auctions": {
@@ -1489,7 +1489,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1797649759.0,
+   "profsAt": 1797660586.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -1579,7 +1579,7 @@
     }
    },
    "repsAt": 1797649010,
-   "savedAt": 1797649759.0,
+   "savedAt": 1797660586.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -1591,5 +1591,5 @@
    "xpRested": 27840
   }
  },
- "updated": "2026-12-19T06:04:53.455781+00:00"
+ "updated": "2026-12-19T06:11:01.043232+00:00"
 }
