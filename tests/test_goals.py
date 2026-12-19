@@ -358,3 +358,55 @@ def test_attach_budget_rewrites_only_the_gold_step():
     assert n10["steps"][0] == {"kind": "ah", "title": "Post"}
     assert n10["steps"][1]["detail"].startswith("Before Jan 12")
     assert P.attach_budget({"steps": []}, BUDGET_CAPITAL, SHOPPING, DEC19) is None
+
+
+def _events(rows):
+    import pandas as pd
+    df = pd.DataFrame(rows)
+    df["ts"] = pd.to_datetime(df["t"], unit="s", utc=True)
+    return df
+
+
+FLOW_META = {1: {"class": "Consumable", "subclass": "Elixirs", "name": "Cleric's Elixir"},
+             2: {"class": "Trade Goods", "subclass": "Cloth", "name": "Mageweave Cloth"},
+             3: {"class": "Armor", "equippable": True, "name": "Cassandra's Grace"},
+             4: {"class": "Container", "equippable": True, "inv_type": "BAG", "name": "Runecloth Reagent Bag"},
+             5: {"missing": True, "inv_type": "INVTYPE_HEAD", "name": "Abjurer's Hood"}}
+DEC13 = 1797_170_000          # 2026-12-13, after the 10:00 UTC market day start of Dec 12
+
+
+def test_ah_flow_counts_buys_by_kind_and_sales_net_from_the_scoreboard_day():
+    ev = _events([
+        {"e": "won", "item": 1, "total": 60_000, "t": DEC13},
+        {"e": "buy", "item": 2, "total": 64_140, "t": DEC13 + 60},
+        {"e": "won", "item": 3, "total": 70_000, "name": "Cassandra's Grace", "t": DEC13 + 120},
+        {"e": "won", "item": 4, "total": 71_910, "t": DEC13 + 180},
+        {"e": "won", "item": 5, "total": 9_469, "t": DEC13 + 240},
+        {"e": "sold", "item": 3, "net": 91_530, "t": DEC13 + 3_600},
+        {"e": "sold", "item": 2, "net": 0, "t": DEC13 + 3_700},
+        {"e": "won", "item": 1, "total": 99_999, "t": DEC13 - 5 * 86_400},     # before the week: not counted
+    ])
+    f = P.ah_flow(ev, "2026-12-12", FLOW_META)
+    assert f["bought"] == 60_000 + 64_140 + 70_000 + 71_910 + 9_469 and f["sold"] == 91_530
+    assert dict(f["groups"]) == {"consumables": 60_000, "materials": 64_140, "gear": 79_469, "bags": 71_910}
+    assert f["groups"][0] == ("gear", 79_469) and f["top"][0] == ("Runecloth Reagent Bag", 71_910)
+    assert P.flow_line(f) == ("Since Dec 12 you bought 28g at the auction house and sold 9g 15s there: gear 7g 94s, "
+                              "bags 7g 19s, profession materials 6g 41s, consumables 6g (the biggest: Runecloth "
+                              "Reagent Bag, 7g 19s).")
+    # a week that sold more than it bought says nothing; no events, nothing
+    assert P.flow_line({**f, "sold": f["bought"] + 1}) is None
+    assert P.ah_flow(None, "2026-12-12") is None and P.ah_flow(ev, None) is None
+
+
+def test_the_gold_step_says_where_the_week_went_after_the_budget():
+    ev = _events([{"e": "won", "item": 1, "total": 200_000, "t": DEC13}, {"e": "sold", "net": 50_000, "t": DEC13}])
+    n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}],
+           "gold": {"have": 102_239, "pace_day": 4_246, "week": 25_477, "since": "2026-12-12", "short": True}}
+    P.attach_budget(n10, BUDGET_CAPITAL, SHOPPING, DEC19, ev, FLOW_META)
+    d = n10["steps"][0]["detail"]
+    assert d.index("Before Jan 12") < d.index("Since Dec 12 you bought 20g at the auction house and sold 5g there")
+    # the flow alone, without a budget
+    n10 = {"steps": [{"kind": "gold", "title": "Gold", "detail": "x"}], "gold": {"have": 1, "since": "2026-12-12"}}
+    assert P.attach_budget(n10, CAPITAL, None, DEC19, ev, FLOW_META) is None
+    assert n10["steps"][0]["detail"].startswith("Since Dec 12 you bought 20g")
+    assert P.next10_meters(n10)[0].endswith("Auction house since Dec 12: bought 20g, sold 5g.")

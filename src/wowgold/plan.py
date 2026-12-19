@@ -1421,6 +1421,10 @@ def gold_step(gd: dict) -> dict:
     else:
         detail = f"Counted {span}; a pace shows after 3 days of synced gold."
     detail += " Gold work is worth your time only where it beats what normal play pays: leveling comes first."
+    fl = flow_line(gd.get("flow"))
+    if fl:
+        # where the week's gold went: the gap is spending, not earning (Dec 12-18)
+        detail = fl + " " + detail
     bl = budget_line(gd.get("budget"))
     if bl:
         # first, so the addon's 320 characters keep it: what the raid date costs against where his pace gets him
@@ -1522,20 +1526,108 @@ def budget_line(b: dict | None) -> str | None:
     return f"{head} {reach}: {cover}{tail}."
 
 
+FLOW_GROUPS = (("consumables", "consumables"), ("materials", "profession materials"), ("gear", "gear"),
+               ("bags", "bags"), ("other", "other"))
+
+
+def _flow_group(m: dict | None) -> str:
+    """Which spending group an item falls in, from its item class (static/items.jsonl)."""
+    m = m or {}
+    cls = str(m.get("class") or "")
+    if cls == "Consumable":
+        return "consumables"
+    if cls in ("Trade Goods", "Reagent", "Recipe") or (cls == "Miscellaneous" and m.get("subclass") == "Reagent"):
+        return "materials"
+    if cls in ("Container", "Quiver"):
+        return "bags"            # before gear: a bag is "equippable" in the item data
+    if cls in ("Armor", "Weapon") or m.get("equippable"):
+        return "gear"
+    # gear the item API does not serve (Forever's own and "of the X" pieces) still says where it is worn
+    if m.get("inv_type") and str(m["inv_type"]).upper() not in ("NON-EQUIPPABLE", "BAG", "INVTYPE_BAG", "INVTYPE_NON_EQUIP"):
+        return "gear"
+    return "other"
+
+
+def ah_flow(events: pd.DataFrame | None, since: str | None, meta: dict | None = None) -> dict | None:
+    """Gold through the auction house on all his characters from `since` (a market day, as the gold scoreboard counts):
+    {since, bought (copper paid: the buy hook, or the "Auction won" mail where no hook logged it), sold (the sales'
+    net, after the cut and deposit), groups: [(key, copper)] largest first, top: [(name, copper)] the three biggest
+    buys}. The gold step says it because the gap in his gold is spending, not earning (Dec 12-18: about 65g bought
+    against 21g sold). None without a purchase or a sale."""
+    if events is None or events.empty or "e" not in events or not since:
+        return None
+    try:
+        start = pd.Timestamp(date.fromisoformat(str(since)[:10]), tz="UTC") + pd.Timedelta(hours=10)
+    except ValueError:
+        return None
+    ts = events["ts"] if "ts" in events else pd.to_datetime(events["t"], unit="s", utc=True)
+    ev = events[ts >= start]
+    buys = ev[ev["e"].isin(["buy", "won"])]
+    sales = ev[ev["e"] == "sold"]
+    meta = meta or {}
+    groups: dict[str, int] = {}
+    items: dict[str, int] = {}
+    names = getattr(events, "attrs", {}).get("names") or {}
+    for r in buys.itertuples(index=False):
+        paid = getattr(r, "total", None)
+        if paid is None or pd.isna(paid) or paid <= 0:
+            continue
+        item = getattr(r, "item", None)
+        iid = int(item) if item is not None and not pd.isna(item) else None
+        g = _flow_group(meta.get(iid) if iid is not None else None)
+        groups[g] = groups.get(g, 0) + int(paid)
+        name = getattr(r, "name", None)
+        name = name if isinstance(name, str) and name else names.get(iid) or (meta.get(iid) or {}).get("name") or "?"
+        items[name] = items.get(name, 0) + int(paid)
+    sold = 0
+    if not sales.empty and "net" in sales:
+        sold = int(pd.to_numeric(sales["net"], errors="coerce").fillna(0).clip(lower=0).sum())
+    bought = sum(groups.values())
+    if not bought and not sold:
+        return None
+    return {"since": str(since)[:10], "bought": bought, "sold": sold,
+            "groups": sorted(groups.items(), key=lambda kv: -kv[1]),
+            "top": sorted(items.items(), key=lambda kv: -kv[1])[:3]}
+
+
+def flow_line(f: dict | None) -> str | None:
+    """"Since Dec 12 you bought 65g at the auction house and sold 21g there: consumables 21g, profession materials
+    21g, gear 17g (the most: Cassandra's Grace 7g)." None when he bought less than he sold, or under 1g."""
+    if not f or f["bought"] < 10_000 or f["bought"] <= f["sold"]:
+        return None
+    words = dict(FLOW_GROUPS)
+    parts = ", ".join(f"{words.get(k, k)} {_gold_round(v)}" for k, v in f["groups"][:4] if v >= 5_000)
+    top = f["top"][0] if f.get("top") else None
+    line = (f"Since {riding_mod.describe_day(f['since'])} you bought {_gold_round(f['bought'])} at the auction house "
+            f"and sold {_gold_round(f['sold'])} there")
+    line += f": {parts}" if parts else ""
+    if top and top[1] >= 10_000:
+        line += f" (the biggest: {top[0]}, {_gold_round(top[1])})"
+    return line + "."
+
+
 def _and(names: list[str]) -> str:
     """"a", "a and b", "a, b and c"."""
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
 def attach_budget(n10: dict | None, capital_cfg: dict | None, shopping: dict | None,
-                  now: datetime | None = None) -> dict | None:
-    """Put the raid date's gold budget on the gold scoreboard once the shopping lists are priced (they are built after
-    "Your next 10 minutes"), and rewrite the gold step with it. Returns the budget, or None."""
+                  now: datetime | None = None, events: pd.DataFrame | None = None,
+                  meta: dict | None = None) -> dict | None:
+    """Put the raid date's gold budget and the week's auction house spending (ah_flow) on the gold scoreboard once the
+    shopping lists are priced (they are built after "Your next 10 minutes"), and rewrite the gold step with them.
+    Returns the budget, or None."""
     gd = (n10 or {}).get("gold")
-    b = budget_status(capital_cfg, gd, shopping, now)
-    if not b:
+    if not gd:
         return None
-    gd["budget"] = b
+    b = budget_status(capital_cfg, gd, shopping, now)
+    f = ah_flow(events, gd.get("since"), meta)
+    if not b and not f:
+        return None
+    if b:
+        gd["budget"] = b
+    if f:
+        gd["flow"] = f
     n10["steps"] = [gold_step(gd) if st.get("kind") == "gold" else st for st in n10.get("steps") or []]
     return b
 
@@ -1790,6 +1882,9 @@ def next10_meters(n10: dict | None) -> list[str]:
             pace += (f" Buys before {by}: about {_gold_round(b['need'])}; this pace reaches about "
                      f"{_gold_round(b['at_by'])}." if b.get("short") else
                      f" Buys before {by}: about {_gold_round(b['need'])}, covered at this pace.")
+        f = gd.get("flow") or {}
+        if f.get("bought", 0) >= 10_000 and f["bought"] > f.get("sold", 0):
+            pace += f" Auction house since {riding_mod.describe_day(f['since'])}: bought {_gold_round(f['bought'])}, sold {_gold_round(f['sold'])}."
         out.append(f"**{st['title']}**.{pace}")
     return out
 
