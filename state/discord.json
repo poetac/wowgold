@@ -1,5 +1,5 @@
 {
- "alert_turn": 7,
+ "alert_turn": 17,
  "bot_id": "1576092180932722799",
  "cards": {
   "1576103902313586849": {
@@ -1698,10 +1698,20 @@
   "12-14 18:33 editing card <id>: PATCH /channels/<id>/messages/<id>: skipped, Discord isn't answering this run"
  ],
  "greeted": true,
- "last_change": "2026-12-19T07:45:42.832913+00:00",
+ "last_change": "2026-12-19T07:49:22.638178+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
+ "outbox": {
+  "decided": [],
+  "replies": [],
+  "report": {
+   "applied": [],
+   "failed": [],
+   "skipped": []
+  },
+  "summary": []
+ },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
