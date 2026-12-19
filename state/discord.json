@@ -1713,20 +1713,10 @@
   "12-14 18:33 editing card <id>: PATCH /channels/<id>/messages/<id>: skipped, Discord isn't answering this run"
  ],
  "greeted": true,
- "last_change": "2026-12-19T15:44:54.622244+00:00",
+ "last_change": "2026-12-19T15:45:03.875121+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
