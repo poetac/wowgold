@@ -1,10 +1,14 @@
 {
  "day": "2026-12-19",
  "ids": [
+  "event:11407:2026-12-19",
+  "event:4582:2026-12-19",
+  "event:5134:2026-12-19",
   "scout:crafted-tier-fel-leather:2026-12-19",
   "scout:crafted-tier-runecloth:2026-12-19",
   "scout:faire-raid-dense-stone:2026-12-19",
   "scout:winter-veil-small-egg:2026-12-19",
+  "swing:13444:2026-12-19",
   "swing:13461:2026-12-19",
   "swing:17198:2026-12-19",
   "swing:20747:2026-12-19",
@@ -14,6 +18,7 @@
   "swing:250953:2026-12-19",
   "swing:252028:2026-12-19",
   "swing:260804:2026-12-19",
+  "swing:279952:2026-12-19",
   "swing:3355:2026-12-19",
   "swing:3388:2026-12-19",
   "swing:6373:2026-12-19",
