@@ -500,3 +500,15 @@ of being lost; paladins and warlocks missing Apprentice Riding after their level
 consumable, profession or priest line. Kaivax's "A Letter From the WoW Forever Team" (2455660/1, 01:26 UTC Dec 19):
 the size and frequency of the past month's changes is not meant to be the norm; content and systems plans "in the
 new year". Read as a signal that the raid and consumable tuning of Dec 10-17 is the base to plan on.
+
+## 2026-12-20 (weekly research): Hardcore dated
+Blizzard's news post "The World of Warcraft: Forever Hardcore Ruleset Goes Live February 4" (news.blizzard.com
+24319210, mid-December; repeated in the WoW Weekly of Dec 18, 24319213): Hardcore opens Thu Feb 4, 2027 at 3:00 pm
+PST (23:00 UTC, market day Feb 4). A dead Hardcore character can move to any other ruleset through a transfer service
+(PvP named; faction and ruleset balance limits), and cannot go back. Self-Found characters (chosen at creation, can be
+turned off at an Apprentice Watcher, not back on) cannot mail, trade or use the auction house. Legacy points from
+other rulesets do not carry into Hardcore; 12 Hardcore-only points at launch. The test realm 1.60.2 has run Hardcore
+since Dec 15. The same WoW Weekly confirms Winter Veil Dec 15 to Jan 2 with presents under the tree on Dec 25. No
+Forever hotfix entry after Dec 18 was found (the forum thread's newest heading on Dec 20 was Dec 18). Blizzard said
+on Dec 16 (Kaivax; PC Gamer's report) that its thinking on consumable supply comes on the WoW Forever podcast in
+January: no date.

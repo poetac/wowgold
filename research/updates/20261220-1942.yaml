@@ -1,0 +1,488 @@
+created: '2026-12-20T19:42:46.978867+00:00'
+trigger: session
+data_as_of: '2026-12-20T18:32:00+00:00'
+findings:
+  - type: runup_check
+    title: holiday winter veil is running behind our Feast of Winter Veil assumption
+    summary: 'Median move of 7 holiday_winter_veil items since the run-up began: -42% vs +30% expected by now. Accepting moves
+      the assumed bump from +35% to +9% (halfway toward what the data shows).'
+    evidence:
+      event: winter-veil-2026
+      tag: holiday_winter_veil
+      items: 7
+      observed_log: -0.5475
+      expected_log: 0.2627
+    patch:
+      - op: set
+        file: config/priors.yaml
+        path: event_types.holiday.tags.holiday_winter_veil.runup
+        value: 0.09
+        old: 0.3
+    confidence: 0.65
+    impact: medium
+    status: pending
+    id: R20261220-1942-01
+  - type: new_mover
+    title: 'Traded every day and not on the list: consumables (2): Spiced Chili Crab, Succulent Pork Ribs'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Spiced Chili Crab:
+          gold_day: 26.0
+          sold_day: 295.7
+          item: 12216
+        Succulent Pork Ribs:
+          gold_day: 20.4
+          sold_day: 268.9
+          item: 2685
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Spiced Chili Crab | food | promoted automatically: about 26g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Succulent Pork Ribs | food | promoted automatically: about 20g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261220-1942-02
+  - type: new_mover
+    title: 'Traded every day and not on the list: bags (1): Bottomless Bag'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Bottomless Bag:
+          gold_day: 104.1
+          sold_day: 0.2
+          item: 14156
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Bottomless Bag | bag | promoted automatically: about 104g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261220-1942-03
+  - type: new_mover
+    title: 'Traded every day and not on the list: crafting materials (1): Crawler Claw'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        Crawler Claw:
+          gold_day: 21.1
+          sold_day: 1974.8
+          item: 2675
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Crawler Claw | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
+    confidence: 0.55
+    impact: medium
+    status: pending
+    id: R20261220-1942-04
+  - type: new_mover
+    title: 'Traded every day and not on the list: other goods (8): Letter of Recommendation: Alchemy, Letter of Recommendation:
+      Leatherworking, Letter of Recommendation: Blacksmithing and 5 more'
+    summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
+      when that is lower) and are not on the curated list. Accepting adds them with their automatic tags only; a session can
+      give them real tags. Gear and recipes are not proposed: their sales estimate counts relistings."
+    evidence:
+      items:
+        'Letter of Recommendation: Alchemy':
+          gold_day: 375.0
+          sold_day: 2.5
+          item: 268605
+        'Letter of Recommendation: Leatherworking':
+          gold_day: 269.2
+          sold_day: 2.0
+          item: 268609
+        'Letter of Recommendation: Blacksmithing':
+          gold_day: 150.0
+          sold_day: 1.5
+          item: 268606
+        'Letter of Recommendation: Tailoring':
+          gold_day: 125.0
+          sold_day: 1.0
+          item: 268610
+        'Letter of Recommendation: Enchanting':
+          gold_day: 58.3
+          sold_day: 0.5
+          item: 268607
+        Cat Carrier (Black Tabby):
+          gold_day: 24.9
+          sold_day: 15.0
+          item: 8491
+        Broken Blade of Heroes:
+          gold_day: 23.3
+          sold_day: 5.7
+          item: 9719
+        Steam Tonk Controller:
+          gold_day: 21.7
+          sold_day: 4.8
+          item: 22728
+    patch:
+      - op: universe_add
+        group: auto_promoted
+        line: 'Letter of Recommendation: Alchemy | epic | promoted automatically: about 375g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Letter of Recommendation: Leatherworking | epic | promoted automatically: about 269g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Letter of Recommendation: Blacksmithing | epic | promoted automatically: about 150g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Letter of Recommendation: Tailoring | epic | promoted automatically: about 125g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Letter of Recommendation: Enchanting | epic | promoted automatically: about 58g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Cat Carrier (Black Tabby) | collectible | promoted automatically: about 25g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Broken Blade of Heroes | | promoted automatically: about 23g a day traded'
+      - op: universe_add
+        group: auto_promoted
+        line: 'Steam Tonk Controller | | promoted automatically: about 22g a day traded'
+    confidence: 0.55
+    impact: low
+    status: pending
+    id: R20261220-1942-05
+  - type: forever_only
+    title: 'Forever-only goods trading daily, not on the list (2): Hyjal Berries, Musical Gustjumper'
+    summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
+      curated list. Accepting adds them with their automatic tags under forever_new; a session gives them real tags 
+      (what demand drives them) from the patch notes.
+    evidence:
+      items:
+        Hyjal Berries:
+          gold_day: 14.3
+          item: 249796
+        Musical Gustjumper:
+          gold_day: 5.2
+          item: 268109
+    patch:
+      - op: universe_add
+        group: forever_new
+        line: Hyjal Berries | food | Forever-only (not in Classic); found by the Forever watch at about 14g a day
+      - op: universe_add
+        group: forever_new
+        line: Musical Gustjumper | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a
+          day
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261220-1942-06
+  - type: first_listing
+    title: 'First listings of goods on the list: Arcanite Reaper, Gingerbread Cookie, Preserved Holly, Red Winter Clothes'
+    summary: 'Goods on the curated list that had never been listed on any house we collect until this week: a new source opened
+      (a raid, a recipe, a hotfix). Their forecast has no history yet; the event priors carry it. Accepting does nothing.'
+    evidence:
+      items:
+        - item: 12784
+          name: Arcanite Reaper
+          price_g: 600.0
+        - item: 17197
+          name: Gingerbread Cookie
+          price_g: 0.02
+        - item: 21213
+          name: Preserved Holly
+          price_g: 0.04
+        - item: 34085
+          name: Red Winter Clothes
+          price_g: 5.23
+    patch:
+      - op: note
+        text: 'first listings: Arcanite Reaper, Gingerbread Cookie, Preserved Holly, Red Winter Clothes'
+    confidence: 0.6
+    impact: medium
+    status: pending
+    id: R20261220-1942-07
+  - type: first_listing
+    title: 'Forever-only goods listed for the first time (20): Formula: Enchant Bracer - Agility, Hyjal Berries, Recipe: Bat
+      Hachee, Recipe: Savory Turtle Stew and 16 more'
+    summary: Items Classic never had, on the market for the first time. Most are thin; the ones that keep trading come 
+      back as forever_only findings with a patch. Accepting does nothing.
+    evidence:
+      items:
+        - item: 249488
+          name: 'Formula: Enchant Bracer - Agility'
+          price_g: 61.36
+        - item: 249796
+          name: Hyjal Berries
+          price_g: 0.04
+        - item: 250175
+          name: 'Recipe: Bat Hachee'
+          price_g: 0.72
+        - item: 250176
+          name: 'Recipe: Savory Turtle Stew'
+          price_g: 0.21
+        - item: 250177
+          name: 'Recipe: Flank au Poivre'
+          price_g: 55.01
+        - item: 250178
+          name: 'Recipe: Bear Bruscitti'
+          price_g: 8.93
+        - item: 250180
+          name: 'Recipe: Swiftstrike Steak'
+          price_g: 12.15
+        - item: 250183
+          name: 'Recipe: Prehistoric Pulled Raptor'
+          price_g: 3.27
+        - item: 250189
+          name: 'Recipe: Clam Linguine'
+          price_g: 14.45
+        - item: 266144
+          name: Blessed Moonwell Water
+          price_g: 366.0
+        - item: 266147
+          name: Moongazer's Lens
+          price_g: 800.0
+        - item: 266149
+          name: Drums of Glory
+          price_g: 351.0
+        - item: 268605
+          name: 'Letter of Recommendation: Alchemy'
+          price_g: 150.0
+        - item: 268606
+          name: 'Letter of Recommendation: Blacksmithing'
+          price_g: 100.0
+        - item: 268607
+          name: 'Letter of Recommendation: Enchanting'
+          price_g: 116.67
+        - item: 268608
+          name: 'Letter of Recommendation: Engineering'
+          price_g: 100.0
+        - item: 268609
+          name: 'Letter of Recommendation: Leatherworking'
+          price_g: 134.62
+        - item: 268610
+          name: 'Letter of Recommendation: Tailoring'
+          price_g: 125.0
+        - item: 282559
+          name: Fallen Adventurer's Femur
+          price_g: 0.1
+        - item: 291874
+          name: Ruined Herb Seeds
+          price_g: 0.01
+    patch:
+      - op: note
+        text: 'new Forever goods: Formula: Enchant Bracer - Agility, Hyjal Berries, Recipe: Bat Hachee, Recipe: Savory Turtle
+          Stew and 16 more'
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261220-1942-08
+  - type: new_client_items
+    title: 'Build 1.60.1.71542 adds 2 tradeable items: Big Bauble Bag, Damaged Undermine Supply Crate'
+    summary: "Datamined from Forever's client tables (wago.tools), not announced: what the next content may bring. A session
+      reads the patch notes, puts the ones that will trade on the list with real tags (an external finding), and marks the
+      rest. Accepting does nothing."
+    evidence:
+      build: 1.60.1.71542
+      created: '2026-12-18T00:58:07+00:00'
+      items:
+        - item: 294110
+          name: Big Bauble Bag
+          class: 1
+          subclass: 0
+          quality: 3
+          ilvl: 60
+        - item: 293714
+          name: Damaged Undermine Supply Crate
+          class: 15
+          subclass: 0
+          quality: 2
+          ilvl: 60
+    patch:
+      - op: note
+        text: review the items of build 1.60.1.71542
+    confidence: 0.5
+    impact: medium
+    status: pending
+    id: R20261220-1942-09
+  - type: calendar_check
+    title: 'Confirm: Winter Veil gifts - presents under the tree and the Smokywood Pastures Special Gift (Dec 25)'
+    summary: "Confidence is 'estimated'. Checked Dec 20: Blizzard's WoW Weekly of Dec 18 says Greatfather Winter leaves
+      presents under the tree on December 25 (https://worldofwarcraft.blizzard.com/en-us/news/24319213); it gives no hour,
+      and does not name the Smokywood Pastures gift. Accepting marks it confirmed."
+    evidence:
+      event: winter-veil-gifts-2026
+      start: '2026-12-25T08:00:00+00:00'
+    patch:
+      - op: calendar_set
+        id: winter-veil-gifts-2026
+        field: confidence
+        value: confirmed
+    confidence: 0.3
+    impact: low
+    status: pending
+    id: R20261220-1942-10
+  - type: tag_drift
+    title: 'pre_raid_bis: prices ran -16% a week off the priors'
+    summary: 'Over 19 market days on the seven houses, 53 goods tagged pre_raid_bis moved -26.2% a week against the market
+      index, where the priors expected -9.8% (drift -4.0%, events -5.8%): -16.4% a week off (90% range over goods and days
+      -26.7% to -6.7%; the same sign on 7 of 7 houses). An event prior moved these goods in the window, so this names no single
+      number to change; the event study after the event does.'
+    evidence:
+      goods: 53
+      rows: 2076
+      days: 19
+      measured_week: -0.2617
+      prior_week: -0.0398
+      event_week: -0.058
+      residual_week: -0.1639
+      item_range:
+        - -0.1997
+        - -0.1308
+      two_way_range:
+        - -0.2666
+        - -0.0669
+      t_range:
+        - -0.2683
+        - -0.0668
+      per_day:
+        '2026-11-29': -0.312
+        '2026-11-30': 0.1119
+        '2026-12-01': -0.6047
+        '2026-12-02': -0.1583
+        '2026-12-03': -0.4622
+        '2026-12-04': -0.2265
+        '2026-12-05': -0.3421
+        '2026-12-06': -0.3702
+        '2026-12-07': 0.0209
+        '2026-12-10': 0.3338
+        '2026-12-11': 0.0384
+        '2026-12-12': -0.5926
+        '2026-12-13': -0.264
+        '2026-12-14': -0.0829
+        '2026-12-15': -0.2094
+        '2026-12-16': -0.0872
+        '2026-12-17': 0.0043
+        '2026-12-18': 0.2035
+        '2026-12-19': -0.1838
+      per_house:
+        111: -0.1665
+        113: -0.1129
+        114: -0.1442
+        116: -0.5347
+        117: -1.2109
+        120: -1.1662
+        124: -0.3661
+      houses_same_sign: 7
+      event_driven: true
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261220-1942-13
+  - type: tag_drift
+    title: 'collectible: prices ran -33% a week off the priors'
+    summary: 'Over 19 market days on the seven houses, 39 goods tagged collectible moved -36.6% a week against the market
+      index, where the priors expected -4.0% (drift -4.0%, events +0.0%): -32.7% a week off (90% range over goods and days
+      -52.6% to -13.4%; the same sign on 6 of 7 houses). An event prior moved these goods in the window, so this names no
+      single number to change; the event study after the event does.'
+    evidence:
+      goods: 39
+      rows: 599
+      days: 19
+      measured_week: -0.3665
+      prior_week: -0.0395
+      event_week: 0.0
+      residual_week: -0.327
+      item_range:
+        - -0.4244
+        - -0.2537
+      two_way_range:
+        - -0.5262
+        - -0.1343
+      t_range:
+        - -0.4814
+        - -0.1222
+      per_day:
+        '2026-11-29': -0.4545
+        '2026-11-30': -0.4741
+        '2026-12-01': -0.6186
+        '2026-12-02': 0.0793
+        '2026-12-03': -1.1398
+        '2026-12-04': -0.0124
+        '2026-12-05': -0.3381
+        '2026-12-06': -0.3625
+        '2026-12-07': -0.5972
+        '2026-12-10': 0.6633
+        '2026-12-11': -0.0563
+        '2026-12-12': 0.1515
+        '2026-12-13': -0.9747
+        '2026-12-14': -0.0044
+        '2026-12-15': 0.02
+        '2026-12-16': -0.8873
+        '2026-12-17': -0.672
+        '2026-12-18': 0.0707
+        '2026-12-19': -0.1273
+      per_house:
+        111: -0.3177
+        113: -0.2746
+        114: -0.3087
+        116: 0.1674
+        117: -0.438
+        120: -0.9324
+        124: -0.9139
+      houses_same_sign: 6
+      event_driven: false
+      verdict: off
+    patch: []
+    confidence: 0.4
+    impact: low
+    status: pending
+    id: R20261220-1942-14
+  - title: 'Hardcore opens Thu Feb 4, 2027, 3 pm Pacific (23:00 UTC): Blizzard dated it'
+    summary: "Blizzard's news post of Dec 16-18 (\"The World of Warcraft: Forever Hardcore Ruleset Goes Live February 4\"\
+      ) and the Dec 18 WoW Weekly give 3:00 pm PST on Feb 4, 2027, i.e. 23:00 UTC (market day Feb 4). The calendar still holds
+      an estimate (Jan 20, +-45 days, \"announced\"). Moving it to the dated start makes the hardcore_launch prior (leveling
+      -5%, profession_leveling -4%, small, confidence 0.2) land on the right fortnight instead of being smeared over three
+      months. The same post says a dead Hardcore character can move to any other ruleset (PvP named, subject to faction and
+      ruleset balance), so Normal is not ruled out; Self-Found characters cannot use the auction house at all, which takes
+      some of Hardcore's new players off every auction house. Hardcore keeps its own houses (112/115/118); the Hardcore houses'
+      opening watch (Dec 6) already looks for their first listings. The test realm (1.60.2) has run Hardcore since Dec 15.\n"
+    evidence:
+      blizzard: 
+        https://news.blizzard.com/en-us/article/24319210/the-world-of-warcraft-forever-hardcore-ruleset-goes-live-february-4
+      blizzard_weekly: https://worldofwarcraft.blizzard.com/en-us/news/24319213
+      warcraft_tavern: 
+        https://www.warcrafttavern.com/forever/news/wow-forever-hardcore-arrives-february-4-with-new-rules/
+      blizzard_watch: https://blizzardwatch.com/2026/12/17/wow-forever-hardcore-mode-releases-february-4-2027/
+      massively_op: 
+        https://massivelyop.com/2026/12/17/world-of-warcraft-forever-gets-its-hardcore-ruleset-on-february-4/
+    confidence: 0.95
+    impact: medium
+    patch:
+      - op: calendar_set
+        id: hardcore-launch
+        field: start
+        value: '2027-02-04T23:00:00Z'
+      - op: calendar_set
+        id: hardcore-launch
+        field: window_days
+        value: 0
+      - op: calendar_set
+        id: hardcore-launch
+        field: confidence
+        value: confirmed
+      - op: calendar_set
+        id: hardcore-launch
+        field: notes
+        value: 'Blizzard news 24319210 (Dec 2026): live Feb 4, 2027 at 3:00 pm PST (23:00 UTC). Own houses (112/115/118).
+          Dead characters can move to any other ruleset (PvP named; faction and ruleset balance limits). Self-Found characters
+          cannot mail, trade or use the auction house. Legacy points from other rulesets do not carry into Hardcore. On Normal
+          it may pull players away at first.'
+    type: external
+    status: pending
+    id: R20261220-1942-15
