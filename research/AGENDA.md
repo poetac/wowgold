@@ -882,3 +882,14 @@ change in the advice still goes to him as a finding.
   - **The daily study ends with this run** (its last date, Dec 16). From here the agenda is read by the Sunday research
     session (X7's fifth day, the Sunday ideas) and the scheduled event sessions (C1 Jan 12, C2, LC1 to LC4, D1).
     Nixxle's 36-hour check on this Log stops on its own (`health.STUDY_UNTIL`, Dec 18 00:00 UTC).
+- 2026-12-20, weekly research: **C2, first Sunday reading** (`research/studies/raid_fade_c2.py`, new: the group is
+  E1's frozen "raid" goods and the seven flask herbs, n=186; control C1's, n about 1,000; base Nov 24-27 from the
+  Auctionator scans). Run-up on Dec 8: +0.34 (log, against the control). Week from Dec 9: median +0.18 (just over half,
+  0.17); week from Dec 16 (four days so far): +0.03, under half and under 0.10; daily Dec 18 -0.06, Dec 19 -0.15.
+  The drop from Dec 18 is the Dec 17 herb hotfix (twice the herbs a node; flask herbs are in the group), not
+  demand running out: on the stated rule the Dec 30 verdict will read "faster than the prior", and a session must say
+  beside it that a supply shock, not the fade, made it. The Dec 21-25 hump of the three `hyjal_raid` herbs is read
+  from Dec 27. **LC3, third Sunday reading** (`server_lifecycle.py --index`, Dec 1-19): slopes a week 111 +0.05,
+  113 +0.05, 114 +0.04, 116 +0.09, 117 +0.08, 120 +0.05, 124 +0.03 (7 up: "rises" so far; verdict on Dec 1 to Jan 31).
+  House 114 held 0.78 to 0.83 since the unlock (0.85 on Dec 9, 0.78 on Dec 19), down from the run-up's peak but
+  above the 0.70-0.75 of early December.

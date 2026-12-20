@@ -88,6 +88,21 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
+- Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at
+  23:00 UTC (Blizzard's post; the calendar held Jan 20 +-45 days); Winter Veil items running 42% under the bump the
+  prior expected (runup 0.30 to 0.09); the Dec 25 gifts confirmed by Blizzard's WoW Weekly; goods traded every day and
+  not on the list (holiday food, Bottomless Bag, Crawler Claw, the Letters of Recommendation, Hyjal Berries); the
+  pre_raid_bis and collectible drift reviews. Dropped from the generated file: the two Pristine Leather/Scale yield
+  findings (0 in 5 and 0 in 37 windows set a rate of 0 with a "90% range 0.0% to 0.0%": a zero count printed as a
+  certain zero; the scorer's interval needs a fix before such a finding is filed again).
+- Event studies (`research/history/scripts/dec14_events.py`, `analogs.yaml`): the Dec 10 nerfs and the Dec 15 class
+  tuning barely moved prices; the Dec 14 raid items update is the tags' own drift; the unannounced Dec 13 step (+33%)
+  held five days and ended with the herb hotfix, and did not repeat a week later. C2 and LC3 Sunday readings in
+  `research/AGENDA.md`'s Log (C2: the run-up's fade will read "faster than the prior" by Dec 30, but the herb hotfix
+  made it).
+- No new Forever hotfix after Dec 18 found on Dec 20.
+
 ### Dec 19: quality pass; main and alt kept apart, five wrong lines fixed
 A sweep of what the pipeline shows on today's data (synced 06:09 UTC, snapshot 06:32 UTC), outside the level and gold
 steps that PRs 147, 151, 154 and 155 already rework. Health: no missed hour since Dec 16, every workflow green, the
