@@ -68,7 +68,7 @@ Bought to use, never a wager: no stake, no card, no tick box.
 
 **Phone first:** a bottom bar (Coach, Today, Bags, More; Wagers moved into More on Dec 14) under 640px instead of the scrolling tab row; short tables
 stack into two-line cards (each cell keeps its column label, empty cells disappear); tap targets at least 44px; an
-amber bar on every page when prices are over 3 hours old ("they update while your Mac is awake"). Checklist ticks
+amber bar on every page when prices are over 3 hours old ("the hourly collector has fallen behind"; until Dec 19: "they update while your Mac is awake", true before the watch of Dec 14). Checklist ticks
 are labeled as a checklist on this phone only: decisions are made in Discord or the addon.
 
 **Offline and on the home screen:** the dashboard installs to the phone's home screen as "Goblin Ledger" (manifest,

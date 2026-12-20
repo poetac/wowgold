@@ -633,3 +633,32 @@ def test_a_measured_yield_becomes_a_finding_only_with_enough_sessions(tmp_path):
     _apply_op(repo, ops[0])
     y = yaml.safe_load((repo / "config" / "gathering.yaml").read_text(encoding="utf-8"))["yields"]
     assert y["nodes_per_10min"] == 10.0 and y["herbs_per_node"] == 3.6       # the Dec 17 hotfix (finding R20261218-1344-11)
+
+
+def test_a_recipe_with_no_listed_skill_is_judged_by_what_it_makes():
+    """Dec 19: an unknown skill passed as 0, so a tailor at 126 was shown Belt of the Archmage and Mooncloth Bag."""
+    import pandas as pd
+
+    from wowgold import farming
+
+    craft = pd.DataFrame([
+        {"profession": "Tailoring", "recipe": "Belt of the Archmage", "product": 18405, "product_name": "Belt of the Archmage",
+         "profit": 4_000_000, "sold_day": 3, "margin": 2.0, "profit_day_cap": 9e6, "skill": None, "source": "blizzard"},
+        {"profession": "Tailoring", "recipe": "Mooncloth Bag", "product": 14155, "product_name": "Mooncloth Bag",
+         "profit": 400_000, "sold_day": 9, "margin": 0.5, "profit_day_cap": 3e6, "skill": None, "source": "blizzard"},
+        {"profession": "Tailoring", "recipe": "Linen Reagent Bag", "product": 253664, "product_name": "Linen Reagent Bag",
+         "profit": 170, "sold_day": 120, "margin": 0.4, "profit_day_cap": 2e4, "skill": None, "source": "blizzard"},
+        {"profession": "Tailoring", "recipe": "Odd Thing", "product": 1, "product_name": "Odd Thing",
+         "profit": 90, "sold_day": 5, "margin": 0.4, "profit_day_cap": 400, "skill": None, "source": "blizzard"},
+        {"profession": "Tailoring", "recipe": "Enchanter's Cowl", "product": 4322, "product_name": "Enchanter's Cowl",
+         "profit": 3000, "sold_day": 20, "margin": 0.7, "profit_day_cap": 6e4, "skill": 165.0, "source": "wow-classic-items"},
+    ])
+    meta = {18405: {"req_level": 60, "level": 62}, 14155: {"req_level": 0, "level": 60}, 253664: {"req_level": 0, "level": 10}}
+    reach = {"Tailoring": {"skill": 126}}
+    got = farming.recipes_to_learn(craft, ["Tailoring"], reach, {}, meta=meta)["Tailoring"]
+    # the level-60 belt and bag are out, the listed 165 is out as before; a product that says nothing stays in
+    assert [r["recipe"] for r in got] == ["Linen Reagent Bag", "Odd Thing"]
+    assert got[0]["skill"] is None and got[0]["skill_guess"] == 50 and "skill_guess" not in got[1]
+    at300 = farming.recipes_to_learn(craft, ["Tailoring"], {"Tailoring": {"skill": 300}}, {}, meta=meta)["Tailoring"]
+    assert [r["recipe"] for r in at300] == ["Belt of the Archmage", "Mooncloth Bag", "Enchanter's Cowl"]
+    assert farming.skill_guess({"req_level": 45, "level": 45}) == 225 and farming.skill_guess({}) is None

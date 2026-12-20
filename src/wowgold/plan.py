@@ -389,7 +389,7 @@ def build_plan(
     if data_ts is not None:
         age_h = (now - data_ts).total_seconds() / 3600
         if age_h > 3:
-            notes.append(f"Prices are {age_h:.0f} hours old: they update while your Mac is awake.")
+            notes.append(f"Prices are {age_h:.0f} hours old: the hourly collector has fallen behind (Status says why).")
     if not portfolio.get("positions"):
         notes.append("No inventory synced yet: install the addon and sync so sells and holds use what you actually own.")
     minutes = errand_minutes({"sell_batch": batch, "buy": buys, "craft": crafts})

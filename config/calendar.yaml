@@ -57,18 +57,18 @@ events:
     name: Spring 2027 raids - a 10- and a 20-player raid (estimated four months after the Dec 9 raids)
     short: the spring raids
     type: content_patch
-    start: 2027-04-07T15:00:00Z
-    window_days: 45
+    start: '2027-04-21T22:00:00Z'
+    window_days: 28
     confidence: announced
     tier: 2
     source: https://warcraft.wiki.gg/wiki/WoW_Forever
 
-    notes: "Blizzard (Zierhut to IGN, Oct 2026): updates about every 17 weeks, at least four months between raid tiers, parts of an update unlock 1-3 months in. Dec 9 + 17 weeks = Wed Apr 7. The update itself is the separate spring-2027-update event (about Mar 3). Dec 3 (podcast Ep. 9): early footage of a pirate-themed 10-player raid; that it is a spring raid is Warcraft Tavern's guess, not Blizzard's."
+    notes: 'Zierhut (Icy Veins, Oct 29, 2026): tiers about 17 weeks, "at least" four months apart: Apr 7 is the earliest day, so the start sits two weeks later, +-28 days. Hour as Dec 9 (3 pm Pacific). A pirate 10-player raid teased Dec 3 beside a 20; no content between roadmap updates. No test realm: needs learned on unlock night (research/history/phase-unlocks.md). The update itself is spring-2027-update. Set the day, window 0, when Blizzard posts it.'
   - id: summer-2027
     name: Summer 2027 update - revamped iconic raid, new raid, 2 dungeons, PvP refresh, professions and Legacy updates
     short: the summer 2027 update
     type: content_patch
-    start: 2027-07-14T15:00:00Z
+    start: '2027-08-04T22:00:00Z'
     window_days: 60
     confidence: announced
     tier: 3
