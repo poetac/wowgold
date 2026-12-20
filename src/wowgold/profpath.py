@@ -24,6 +24,12 @@ Prices: the median of the lowest listing over the last 24 hours of hourly snapsh
 back to the last full market day's `min_med`), and the 14-day change of the daily `min_med` for "buy now or later".
 Merchant goods use static/vendor_prices.json. Bags and bank of the character with the profession come off the list.
 
+Crafts that sell (Dec 19): the path prices a craft at what a merchant pays for it. `auction_crafts` lists, beside
+it, the recipes whose product sells on the auction house for more than its materials after the 5% cut, with the
+whole market's sales a day, so a step that pays for itself there (Enchanting's wands) is not sold to a merchant.
+It is a list to read: the search still counts merchant prices only, because a few sales a day can't take a whole
+step's crafts.
+
 Advice for a human: nothing here buys, crafts or clicks anything.
 """
 
@@ -50,6 +56,10 @@ RISE = 0.10           # a 14-day change above this reads "rising: buy now"; belo
 DEFAULT_TRIP_G = 1.0  # a far trip is worth taking when it saves at least this much (the owner's 1g alert floor)
 MAX_COOLDOWN_H = 2    # a recipe on a longer cooldown (Mooncloth 95 h, the transmutes) can't be crafted dozens of times in a
 #                       row: it is no leveling step and no cheap source of a reagent; its output is bought instead
+AH_CUT = 0.05         # the auction house keeps this share of a sale
+SELLS_MIN_A_DAY = 2.0  # a craft is listed as selling only when the whole market moves at least this many a day
+SELLS_MIN_GAIN = 0.10  # ... and it clears its materials by at least this share after the cut
+SELLS_DAYS = 3         # full market days the sales and the untracked product's price are read over
 STAY_CRAFTS = 40      # two visits to one trainer with at most this many crafts between are one trip: he crafts there
 #                       (an enchant casts in about 5 s, so 40 crafts is a few minutes beside the trainer)
 
@@ -174,12 +184,22 @@ class Market:
                                            "d25": float(row.get("d25")) if pd.notna(row.get("d25")) else None}
         self.daily = daily if daily is not None else pd.DataFrame()
         self._day_px: dict[int, pd.Series] = {}
+        self._day_sales: dict[int, float] = {}
         if not self.daily.empty:
             full = self.daily[pd.to_numeric(self.daily["hours_covered"], errors="coerce").fillna(0) >= 12]
             px = pd.to_numeric(full["min_med"], errors="coerce")
             full = full.assign(px=px.where(px > 0))
             for i, grp in full.groupby("item"):
                 self._day_px[int(i)] = grp.set_index("day")["px"].dropna().sort_index()
+            if "sold_lo" in full.columns:
+                last = sorted(full["day"].unique())[-SELLS_DAYS:]
+                recent = full[full["day"].isin(last)]
+                sold = pd.to_numeric(recent["sold_lo"], errors="coerce").clip(lower=0).fillna(0)
+                hours = pd.to_numeric(recent["hours_covered"], errors="coerce").fillna(0)
+                tot = pd.DataFrame({"item": recent["item"], "sold": sold, "hours": hours}).groupby("item").sum()
+                # a day the good was not listed has no row: its hours still count, with no sale
+                span = float(recent.groupby("day")["hours_covered"].max().sum())
+                self._day_sales = {int(i): float(r.sold) / span * 24 for i, r in tot.iterrows()} if span else {}
 
     def _pick(self, name: str) -> int | None:
         ids = self.ids.get(name.lower()) or []
@@ -219,6 +239,24 @@ class Market:
             return Price(ah, "ah", item, d25, ch)
         return Price(None, "none", item, d25, ch)
 
+    def ah_price(self, name: str) -> tuple[int | None, float | None]:
+        """What a good lists for on the auction house (never a merchant's price): the 24-hour median of its lowest
+        listing, or for a good outside the hourly list the median of its last full days, so one lone listing on
+        one day does not set it."""
+        item = self._pick(name)
+        if item is None:
+            return None, None
+        if item in self.latest:
+            return item, self.latest[item]["min"]
+        s = self._day_px.get(item)
+        if s is not None and len(s):
+            return item, float(s.tail(SELLS_DAYS).median())
+        return item, None
+
+    def sales_a_day(self, item: int | None) -> float | None:
+        """Units the whole market sold a day over the last full days (the daily rows' lower count), None unread."""
+        return self._day_sales.get(item) if item is not None else None
+
     def sell_to_vendor(self, name: str) -> float:
         item = self._pick(name)
         return float(((self.meta.get(item) or {}).get("sell") or 0)) if item is not None else 0.0
@@ -245,6 +283,40 @@ def unit_costs(prof: Profession, market: Market) -> dict[str, Price]:
         if cur.copper is None or per < cur.copper:
             out[r.makes] = Price(per, "craft", cur.item, cur.d25, cur.change14, r.name)
     return out
+
+
+def auction_crafts(prof: Profession, costs: dict[str, Price], market: Market, setup: Setup,
+                   top: int = 10) -> list[dict]:
+    """Recipes up to the target whose product sells on the auction house for more than its materials.
+
+    One row a recipe: materials a unit (the path's own unit costs), the auction price, what is left after the cut,
+    the whole market's sales a day and whether a craft still gives skill at his start. Kept: a gain of at least
+    SELLS_MIN_GAIN of the materials and SELLS_MIN_A_DAY sales a day, so a lone high listing is not a market.
+    Ranked by gain x sales a day (the gold the whole market pays for that craft's work in a day)."""
+    tools = {t for _, t in prof.tools}
+    rows = []
+    for r in prof.recipes:
+        if not r.makes or r.name in tools or r.on_cooldown or r.learn >= setup.target:
+            continue
+        if r.name not in setup.known and ((r.faction and r.faction != setup.faction)
+                                          or r.source not in (*setup.sources, "vendor")):
+            continue
+        parts = [costs.get(m) for m in r.reagents]
+        if any(p is None or p.copper is None for p in parts):
+            continue
+        cost = sum(p.copper * q for p, q in zip(parts, r.reagents.values())) / max(r.makes_qty, 1)
+        item, ah = market.ah_price(r.makes)
+        sales = market.sales_a_day(item)
+        if not ah or not cost or sales is None or sales < SELLS_MIN_A_DAY:
+            continue
+        gain = ah * (1 - AH_CUT) - cost
+        if gain < SELLS_MIN_GAIN * cost:
+            continue
+        rows.append({"recipe": r.name, "makes": r.makes, "learn": r.learn, "grey": r.grey, "source": r.source,
+                     "stop": r.stop, "known": r.name in setup.known, "cost": cost, "ah": ah, "gain": gain,
+                     "sales": sales, "points": r.chance(max(setup.start, r.learn)) > 0})
+    rows.sort(key=lambda x: -x["gain"] * x["sales"])
+    return rows[:top]
 
 
 # ---------------------------------------------------------------------------------------------------- the search
@@ -756,7 +828,8 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
         "sell_back": sell_back, "net_mats": net, "dp_expected": res["expected"],
         "total": net + fee + rank_total, "crafts": sum(st["crafts"] for st in steps),
         "crafts90": sum(st["crafts90"] for st in steps), "buy_total": sum(r["cost"] for r in shopping),
-        "detours": detours, "data_ts": market.data_ts, "stops": _stops(prof, setup, visits, steps, by_recipe, ranks, srch),
+        "detours": detours, "data_ts": market.data_ts, "auction_crafts": auction_crafts(prof, costs, market, setup),
+        "stops": _stops(prof, setup, visits, steps, by_recipe, ranks, srch),
     }
 
 
@@ -876,6 +949,21 @@ def render(plan: dict, title: str | None = None) -> str:
         L.append("")
         L.append("Made on the way and used by later steps (not bought): what is left at the end is sold to a merchant: "
                  + ", ".join(f"{round(v)} {k}" for k, v in plan["surplus"].items()) + ".")
+    if plan.get("auction_crafts"):
+        L.append("")
+        L.append("## Crafts that sell on the auction house")
+        L.append("The steps above count a craft at a merchant's price. These sell for more than their materials "
+                 f"after the {round(AH_CUT * 100)}% cut. Sales a day are the whole market's over the last "
+                 f"{SELLS_DAYS} full days (listings that left the bottom of the book: sold, or pulled by the seller), "
+                 "so list a few a day, not a step's worth; the deposit is not counted.")
+        L.append("")
+        L.append("| craft | learn | materials | sells for | left after the cut | market sales a day | skill |")
+        L.append("|---|---|---|---|---|---|---|")
+        for a in plan["auction_crafts"]:
+            how = "known" if a["known"] else (a["source"] + (f", {a['stop']}" if a["source"] == "vendor" and a["stop"]
+                                                               else ""))
+            L.append(f"| {a['makes']} | {a['learn']} ({how}) | {g(a['cost'])} | {g(a['ah'])} | {g(a['gain'])} | "
+                     f"{a['sales']:.0f} | {'gives points' if a['points'] else 'grey'} |")
     L.append("")
     legs: dict[int, float] = {}
     for r in plan["shopping"]:

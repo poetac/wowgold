@@ -1529,3 +1529,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   build 1.60.1's two items, and cost push off (reagent costs no longer lead crafted items).
 - **Ignored**: the Dec 16 and Dec 17 drift readings for pre_raid_bis and collectible, superseded by Dec 18's readings
   of the same keys (the Dec 15 precedent).
+
+## Dec 19, 2026: the profession planner lists crafts that sell on the auction house, and does not route by them
+- **Why**: the path priced every craft at a merchant's price, so Enchanting 200-219 read "Lesser Wizard Oil, sell to
+  a merchant" while Twisted Nether Wands sold on the house for 62s over their materials (`research/studies/2026-12-19-market-read.md`).
+- **Built**: `profpath.auction_crafts` and a section of the printed plan: recipes up to the target whose product
+  lists for 10% or more over its materials after the 5% cut, with 2 or more counted sales a day over the last 3 full
+  market days. An untracked product's price is the median of those days, so one lone listing sets nothing.
+- **Alternatives**: crediting auction prices inside the search (a market that sells 8 a day cannot take 25 crafts,
+  and the path would chase one high listing); a lower gain floor (5% let bolts in at 8c a craft, inside the noise).
