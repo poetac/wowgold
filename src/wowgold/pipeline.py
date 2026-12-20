@@ -710,6 +710,8 @@ def analyze(ctx: Context) -> None:
             held = {int(i): int(q) for i, q in hold.groupby("item")["qty"].sum().items()}
             built = shopping.build(lists, ctx.view, points, day, s, ctx.meta, held)
             ctx.plan["shopping"] = built
+            # the raid date's gold budget on the gold scoreboard: it prices the raid kit from the lists just built
+            plan_mod.attach_budget(ctx.plan.get("next10"), s.get("capital", {}) or {}, built, ctx.now)
             ctx.health["shopping"] = {"lists": len(built["lists"]), "lines": sum(len(x["lines"]) for x in built["lists"]),
                                       "unresolved": len(built["unresolved"]), "forecast_points": int(len(points)),
                                       "forecast_seconds": round(took, 2)}
@@ -723,6 +725,16 @@ def analyze(ctx: Context) -> None:
             built = consumables.build(kits, ctx.view, ctx.meta, level, consumables.class_levels(ctx.inv))
             ctx.plan["consumables"] = built
             ctx.health["consumables"] = {"kits": len(built["kits"]), "unresolved": len(built["unresolved"])}
+    with ctx.step("gold_budget"):
+        # The raid date's gold budget on the gold scoreboard, after the lists and the kits on purpose: it prices the
+        # raid kit from the lists, names the supplies he holds beyond his kits, and says what the auction house
+        # brought and took over the scoreboard's days.
+        n10 = ctx.plan.get("next10") or {}
+        gd = n10.get("gold") or {}
+        plan_mod.attach_budget(n10, s.get("capital", {}) or {}, ctx.plan.get("shopping"), ctx.now,
+                               spare=plan_mod.spare_supplies(ctx.plan.get("kept"), ctx.plan.get("consumables")),
+                               flow=plan_mod.auction_flow(ctx.events, gd.get("since"),
+                                                          s.day_boundary_hour))
 
 
 def shopping_points(ctx: Context, items: set[int], days: int) -> pd.DataFrame:

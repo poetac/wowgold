@@ -1420,8 +1420,294 @@ def gold_step(gd: dict) -> dict:
         detail = f"About {fmt(gd['pace_day'])} a day {span}."
     else:
         detail = f"Counted {span}; a pace shows after 3 days of synced gold."
+    flow = gd.get("flow") or {}
+    if flow.get("bought") or flow.get("sold"):
+        # the change above is net of what he bought: say both sides, so a week of buying doesn't read as no income
+        detail += f" Your auctions brought {fmt(flow.get('sold') or 0)} and you bought {fmt(flow.get('bought') or 0)} there."
     detail += " Gold work is worth your time only where it beats what normal play pays: leveling comes first."
+    bl = budget_line(gd.get("budget"))
+    if bl:
+        # first, so the addon's 320 characters keep it: what the raid date costs against where his pace gets him
+        detail = bl + " " + detail
     return {"kind": "gold", "title": title, "detail": detail, "minutes": 0, "gold": None, "items": []}
+
+
+def level_by(lv: dict | None) -> int | None:
+    """The level his leveling forecast reaches by its date (`leveling_status`): the target when he is on track, else
+    the level the same XP pace gets him to in the days left (XP taken as even over the days to his forecast date).
+    None without a forecast."""
+    from . import xp as xp_mod
+
+    if not lv or lv.get("level") is None:
+        return None
+    level, target = int(lv["level"]), int(lv.get("target") or xp_mod.CAP)
+    if lv.get("done") or lv.get("on_track"):
+        return target
+    left, eta_days, days_left = lv.get("xp_left"), lv.get("eta_days"), lv.get("days_left")
+    if not left or not eta_days or days_left is None:
+        return level
+    remaining = float(left) * max(0.0, 1.0 - float(days_left) / float(eta_days))
+    reached = level
+    for cand in range(level + 1, target + 1):
+        if xp_mod.left(cand, 0.0, target) >= remaining:
+            reached = cand
+    return reached
+
+
+def budget_status(capital_cfg: dict | None, gd: dict | None, shopping: dict | None = None,
+                  now: datetime | None = None, lv: dict | None = None) -> dict | None:
+    """The gold the raid date asks for (`capital.goals.gold.budget`), in the plan's order, against the gold his pace
+    gets him by then. Each line is a fixed sum (`gold`), a goal's sum (`goal`: a key of `capital.goals`, e.g. the
+    Tailoring switch's 40g), a sum by level (`levels`: {48: 5.6, ...}, class training, paid as he levels) or what a
+    shopping list's groups still cost today (`shopping` + `groups`, after what he holds). A line drops out once `done`
+    (or, for a goal, once its reserve goal is marked done).
+
+    A line can wait for a level (owner's plan, Dec 19: the buys come due with the levels, not with the date). `lv` is
+    his leveling forecast (`leveling_status`): a `levels` line counts the levels above his own up to the one his pace
+    reaches by the date (`level_by`), and a line with `from_level` above that level goes to `later` instead of the
+    sum. Without `lv` every line and every level counts, as before.
+
+    {by, days_left, have, pace_day, at_by (copper his pace reaches by `by`; his gold now when the pace is unknown or
+    falling), need (the lines' sum), short (need - at_by, at least 0), more_day (extra copper a day that covers
+    everything), level_by, lines: [{id, name, gold, estimate, covered (inside at_by, in order), when (the day his pace
+    reaches the running sum; None when it never does)}], later: [{id, name, gold, estimate, from_level}]}. None
+    without a budget or a gold reading."""
+    capital_cfg = capital_cfg or {}
+    goals = capital_cfg.get("goals") or {}
+    cfg = (goals.get("gold") or {}).get("budget") or {}
+    if not cfg.get("lines") or not gd or gd.get("have") is None:
+        return None
+    try:
+        by = date.fromisoformat(str(cfg.get("by") or (goals.get("leveling") or {}).get("by"))[:10])
+    except ValueError:
+        return None
+    today = _market_today(now, []) or date.today()
+    done_goals = {str(g.get("id")) for g in capital_cfg.get("reserve_goals") or [] if isinstance(g, dict) and g.get("done")}
+    lists = {str(x.get("id")): x for x in (shopping or {}).get("lists") or [] if isinstance(x, dict)}
+    reach = level_by(lv)
+    level = int(lv["level"]) if lv and lv.get("level") is not None else None
+    lines, later = [], []
+    for ln in cfg["lines"]:
+        if not isinstance(ln, dict) or ln.get("done") or (ln.get("done_with") and str(ln["done_with"]) in done_goals):
+            continue
+        cost, name = None, str(ln.get("name") or ln.get("id") or "?")
+        if isinstance(ln.get("levels"), dict):
+            # paid at the trainer as he levels: the levels still ahead of him, up to the one his pace reaches
+            steps = sorted((int(k), float(v)) for k, v in ln["levels"].items() if _is_num(k) and _is_num(v))
+            ahead = [(k, v) for k, v in steps if level is None or k > level]
+            due = [(k, v) for k, v in ahead if reach is None or k <= reach]
+            rest = [(k, v) for k, v in ahead if reach is not None and k > reach]
+            if rest:
+                later.append({"id": str(ln.get("id") or ""), "name": name,
+                              "gold": int(round(sum(v for _, v in rest) * 10_000)), "estimate": bool(ln.get("estimate")),
+                              "from_level": rest[0][0]})
+            if not due:
+                continue
+            cost = int(round(sum(v for _, v in due) * 10_000))
+            if rest or level is not None:
+                name = f"{name} to {due[-1][0]}"
+        elif ln.get("shopping"):
+            lst = lists.get(str(ln["shopping"]))
+            if lst is None:
+                continue                 # the list is gone (or not built this run): nothing to count
+            groups = {str(g) for g in ln.get("groups") or []}
+            cost = sum(int(x.get("cost") or 0) for x in lst.get("lines") or []
+                       if x.get("kit") and (not groups or str(x.get("group")) in groups))
+        elif ln.get("goal"):
+            g = goals.get(str(ln["goal"])) or {}
+            cost = int(round(float(g["gold"]) * 10_000)) if g.get("gold") is not None else None
+        elif ln.get("gold") is not None:
+            cost = int(round(float(ln["gold"]) * 10_000))
+        if not cost or cost <= 0:
+            continue
+        row = {"id": str(ln.get("id") or ""), "name": name, "gold": cost, "estimate": bool(ln.get("estimate"))}
+        frm = int(ln["from_level"]) if _is_num(ln.get("from_level")) else None
+        if frm is not None and reach is not None and frm > reach:
+            later.append({**row, "from_level": frm})     # his pace doesn't reach that level by the date: not due yet
+            continue
+        lines.append(row)
+    if not lines:
+        return None
+    have, pace = int(gd["have"]), gd.get("pace_day")
+    days_left = max(0, (by - today).days)
+    grow = pace if pace is not None and pace > 0 else 0
+    at_by = have + grow * days_left
+    cum = 0
+    for ln in lines:
+        cum += ln["gold"]
+        ln["covered"] = cum <= at_by
+        ln["when"] = (today.isoformat() if cum <= have
+                      else (today + timedelta(days=math.ceil((cum - have) / grow))).isoformat() if grow else None)
+    short = max(0, cum - at_by)
+    return {"by": by.isoformat(), "days_left": days_left, "have": have, "pace_day": pace, "at_by": int(at_by),
+            "need": int(cum), "short": int(short),
+            "more_day": int(math.ceil(short / days_left)) if short and days_left else None, "level_by": reach,
+            "pressing": cfg.get("pressing", True) is not False, "lines": lines, "later": later}
+
+
+def _is_num(v) -> bool:
+    try:
+        float(v)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def _gold_round(c: int) -> str:
+    """A budget sum in whole gold ("about 156g"); under 10g it keeps the silver (fmt)."""
+    return f"{round(c / 10_000)}g" if c >= 100_000 else fmt(c)
+
+
+def budget_line(b: dict | None) -> str | None:
+    """One or two sentences for the gold scoreboard: what the raid date costs, line by line, and what his pace covers.
+    "Before Jan 12 your buys come to about 66g: the Tailoring switch 40g, class training to 52 23g (a guess),
+    Enchanting to 225 3g 5s. At 42s a day you'll have about 21g by then: not enough for the Tailoring switch yet; all
+    of it needs about 2g more a day. Waiting for level 58: the raid kit's core 21g. The supplies you hold beyond your
+    kits would sell for about 8g.\""""
+    if not b or not b.get("lines"):
+        return None
+    by = riding_mod.describe_day(b["by"])
+    parts = ", ".join(f"{ln['name']} {_gold_round(ln['gold'])}" + (" (a guess)" if ln.get("estimate") else "")
+                      for ln in b["lines"])
+    head = f"Before {by} your buys come to about {_gold_round(b['need'])}: {parts}."
+    pace = b.get("pace_day")
+    if not b.get("pressing", True):
+        # owner, Dec 19: "I'm not immediately concerned with gold - that's a longer term goal". The order and the
+        # sums, no verdict on his pace and no gold a day to find.
+        out = f"Your next buys, in order: {parts}."
+    elif not b["short"]:
+        if b["have"] >= b["need"]:
+            out = f"{head} You have it all now."
+        else:
+            out = f"{head} At {fmt(pace)} a day you get there by about {riding_mod.describe_day(b['lines'][-1]['when'])}."
+    else:
+        covered = [ln for ln in b["lines"] if ln["covered"]]
+        reach = (f"At {fmt(pace)} a day you'll have about {_gold_round(b['at_by'])} by then" if pace and pace > 0
+                 else f"Your gold hasn't grown this week, so it is about {_gold_round(b['have'])} by then")
+        if covered:
+            cover = f"enough for {_and([ln['name'] for ln in covered])}"
+        else:
+            cover = f"not enough for {b['lines'][0]['name']} yet"
+        tail = f"; all of it needs about {fmt(b['more_day'])} more a day" if b.get("more_day") else ""
+        out = f"{head} {reach}: {cover}{tail}."
+    spare = b.get("spare") or {}
+    if spare.get("value"):
+        # what he can do about it today, before the lines that are not due yet
+        top = [f"{x['qty']} {x['name']}" for x in spare["lines"][:3]]
+        more = len(spare["lines"]) - 3
+        names = ", ".join(top) + f" and {more} more" if more > 0 else _and(top)
+        out += f" The supplies you hold beyond your kits would sell for about {_gold_round(spare['value'])} ({names})."
+    later = b.get("later") or []
+    if later:
+        groups: dict[int, list[str]] = {}
+        for ln in later:
+            groups.setdefault(int(ln["from_level"]), []).append(
+                f"{ln['name']} {_gold_round(ln['gold'])}" + (" (a guess)" if ln.get("estimate") else ""))
+        out += " " + " ".join(f"Waiting for level {lvl}: {_and(names)}." for lvl, names in sorted(groups.items()))
+    return out
+
+
+def spare_supplies(kept: list[dict] | None, consumables: dict | None, cut_floor: int = 2000) -> dict | None:
+    """The supplies he holds beyond what his kits ask him to carry (Dec 19: 43g of goods in bags and bank against 2g
+    59s of gold, 9 Frost Protection Potions and 12 Lesser Mana Oil left from wagers among them, and the plan called
+    every one "you can use it at your level"). `kept` is the plan's kept list (its values are already net of the cut);
+    a row a shopping list holds (`listed`) is needed and never spare. For a supply the kits name, spare is what he
+    holds over the kits' quantities at the levels of the classes he plays; a supply no kit names is all spare. A
+    purchase the plan could not read (`bought`) counts only where a kit names the item. Food and water a vendor sells
+    and tools are never spare. {value (copper), lines: [{item, name, qty, value}] by value}, rows under `cut_floor`
+    copper left out; None when nothing is."""
+    built = consumables or {}
+    levels = {str(k): int(v) for k, v in (built.get("levels") or {}).items() if v is not None}
+    need: dict[int, int] = {}
+    named: set[int] = set()
+    for kit in built.get("kits") or []:
+        cls = kit.get("cls")
+        lvl = levels.get(str(cls)) if cls else built.get("level")
+        for ln in kit.get("lines") or []:
+            if ln.get("item") is None:
+                continue
+            named.add(int(ln["item"]))
+            if lvl is not None and int(ln.get("lo") or 1) <= int(lvl) <= int(ln.get("hi") or 60):
+                need[int(ln["item"])] = need.get(int(ln["item"]), 0) + int(ln.get("qty") or 0)
+    if not named:
+        return None                      # no kits this run: nothing says what he should carry
+    held: dict[int, dict] = {}
+    for row in kept or []:
+        why = str(row.get("why") or "")
+        item, qty = row.get("item"), int(row.get("qty") or 0)
+        if item is None or qty <= 0 or row.get("listed") or why.startswith(("a tool", "a vendor sells")):
+            continue
+        if row.get("bought") and int(item) not in named:
+            continue
+        if not (row.get("bought") or why.startswith("you can use it")):
+            continue
+        h = held.setdefault(int(item), {"item": int(item), "name": row.get("name"), "qty": 0, "value": 0})
+        h["qty"] += qty
+        h["value"] += int(row.get("value") or 0)
+    lines = []
+    for item, h in held.items():
+        over = h["qty"] - need.get(item, 0)
+        if over <= 0 or not h["value"]:
+            continue
+        value = int(round(h["value"] * over / h["qty"]))
+        if value >= cut_floor:
+            lines.append({"item": item, "name": h["name"], "qty": int(over), "value": value})
+    if not lines:
+        return None
+    lines.sort(key=lambda x: -x["value"])
+    return {"value": int(sum(x["value"] for x in lines)), "lines": lines}
+
+
+def auction_flow(events: pd.DataFrame | None, since: str | None, day_start_hour: int = 10) -> dict | None:
+    """What the auction house brought and took since the market day `since` (the gold scoreboard's start): {sold
+    (copper, sales net of the cut, the returned deposit left out), bought, since}. None without events. The scoreboard's
+    change is net of his purchases (Dec 12-18: -5g on the scoreboard, 48g sold and 66g bought), so the line says both."""
+    if events is None or events.empty or not since or "e" not in events or "ts" not in events:
+        return None
+    try:
+        start = pd.Timestamp(f"{str(since)[:10]}T{int(day_start_hour):02d}:00:00Z")
+    except ValueError:
+        return None
+    ev = events[events["ts"] >= start]
+
+    def col(df: pd.DataFrame, name: str) -> pd.Series:
+        # an older log has no such column at all
+        return pd.to_numeric(df[name], errors="coerce").fillna(0) if name in df else pd.Series(0.0, index=df.index)
+
+    sold, buys = ev[ev["e"] == "sold"], ev[ev["e"] == "buy"]
+    net, bought = col(sold, "net") - col(sold, "deposit"), col(buys, "total")
+    if sold.empty and buys.empty:
+        return None
+    return {"sold": int(net.sum()), "bought": int(bought.sum()), "since": str(since)[:10]}
+
+
+def _and(names: list[str]) -> str:
+    """"a", "a and b", "a, b and c"."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def attach_budget(n10: dict | None, capital_cfg: dict | None, shopping: dict | None,
+                  now: datetime | None = None, spare: dict | None = None, flow: dict | None = None) -> dict | None:
+    """Put the raid date's gold budget on the gold scoreboard once the shopping lists and the kits are priced (they
+    are built after "Your next 10 minutes"), and rewrite the gold step with it. `spare`: the supplies he holds beyond
+    his kits (`spare_supplies`); `flow`: what the auction house brought and took over the scoreboard's days
+    (`auction_flow`). Returns the budget, or None."""
+    gd = (n10 or {}).get("gold")
+    if gd is not None and flow:
+        gd["flow"] = flow
+    b = budget_status(capital_cfg, gd, shopping, now, (n10 or {}).get("leveling"))
+    if not b:
+        if gd is not None and flow:
+            n10["steps"] = [gold_step(gd) if st.get("kind") == "gold" else st for st in n10.get("steps") or []]
+        return None
+    cfg = (((capital_cfg or {}).get("goals") or {}).get("gold") or {}).get("budget") or {}
+    if spare and cfg.get("spare") is True:
+        # only where settings ask for it: what he holds beyond his kits is his to plan (owner, Dec 19: "I tooled up
+        # for the next several levels of dungeons and questing")
+        b["spare"] = spare
+    gd["budget"] = b
+    n10["steps"] = [gold_step(gd) if st.get("kind") == "gold" else st for st in n10.get("steps") or []]
+    return b
 
 
 # ------------------------------------------------------------------------------------- your next 10 minutes
@@ -1668,6 +1954,12 @@ def next10_meters(n10: dict | None) -> list[str]:
     if gd.get("have") is not None:
         st = gold_step(gd)
         pace = f" About {fmt(gd['pace_day'])} a day." if gd.get("pace_day") is not None else ""
+        b = gd.get("budget") or {}
+        if b.get("need") and b.get("pressing", True):
+            by = riding_mod.describe_day(b["by"])
+            pace += (f" Buys before {by}: about {_gold_round(b['need'])}; this pace reaches about "
+                     f"{_gold_round(b['at_by'])}." if b.get("short") else
+                     f" Buys before {by}: about {_gold_round(b['need'])}, covered at this pace.")
         out.append(f"**{st['title']}**.{pace}")
     return out
 

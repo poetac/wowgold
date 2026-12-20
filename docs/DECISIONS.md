@@ -1504,6 +1504,32 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: his XP a day straight from the samples (Apr 16 at the last 5 days' level pace: one slow week
   decides it); XP-earning hours only (a different unit from the /played rate the date uses).
 
+## Dec 19, 2026: the order of the buys before the raid date (owner, Dec 19: "Ok")
+- **Why**: the Dec 18 budget added every buy to one sum due Jan 12 (138g against a 21g pace). His records say the
+  gap is buying (75.7g at the auction house in the week since riding, against 47.6g of sales and about 50g of play),
+  that he holds 20g of supplies beyond his kits, and that at his measured hours he is 53 on Jan 12, not 60.
+- **Proposed**: the Tailoring switch first (a Mooncloth nets 43g against 37g all in; a day of delay costs 10.9g),
+  class training by level and healing ranks only, Enchanting to 225 for the Legacy point after the first Mooncloth,
+  the raid kit's core once his pace reaches 58. Deferred: Enchanting 225-250. Dropped: the raid extras, Tailoring
+  150 on the mage (the priest's switch passes 150 and 225).
+- **Owner, Dec 19**: "I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up
+  for the next several levels of dungeons and questing". So the supplies he holds are leveling stock, never a sell
+  line (`spare: false`), and the gold step gives the order with no verdict on his pace (`pressing: false`).
+- **In the code**: budget lines by level (`levels`, `from_level`), the auction house's two sides on the gold step,
+  the raid list after `tailoring230`. Study:
+  `research/studies/2026-12-19-gold-order.md`.
+
+
+## 2026-12-19: research updates of Dec 16-18 applied under the 24-hour veto (issues 143, 146, 149)
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"); no veto by Dec 19 18:30 UTC. Applied with the CLI, logged in
+  `research/decisions.jsonl` as his, as the Dec 15-16 updates were.
+- **Applied**: Winter Veil and Forever-only first listings, the six renamed curated goods, fire resistance's persist
+  0.05 to 0.20 and decay 3 to 2 days, the Dec 9 raid profiles (raid consumable, raid tank, farm herb, raid melee),
+  the goods traded daily, the Dec 16 raid-nerf numbers and the Dec 17 herb hotfix on the calendar, 3.6 herbs a node,
+  build 1.60.1's two items, and cost push off (reagent costs no longer lead crafted items).
+- **Ignored**: the Dec 16 and Dec 17 drift readings for pre_raid_bis and collectible, superseded by Dec 18's readings
+  of the same keys (the Dec 15 precedent).
+
 ## Dec 19, 2026: the profession planner lists crafts that sell on the auction house, and does not route by them
 - **Why**: the path priced every craft at a merchant's price, so Enchanting 200-219 read "Lesser Wizard Oil, sell to
   a merchant" while Twisted Nether Wands sold on the house for 62s over their materials (`research/studies/2026-12-19-market-read.md`).
@@ -1512,4 +1538,3 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   market days. An untracked product's price is the median of those days, so one lone listing sets nothing.
 - **Alternatives**: crediting auction prices inside the search (a market that sells 8 a day cannot take 25 crafts,
   and the path would chase one high listing); a lower gain floor (5% let bolts in at 8c a craft, inside the noise).
-

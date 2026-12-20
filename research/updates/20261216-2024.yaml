@@ -25,8 +25,9 @@ findings:
         text: 'first listings: Gingerbread Cookie, Imp in a Jar, Preserved Holly, Red Winter Clothes'
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261216-2024-01
+    decided_at: '2026-12-19T18:40:27.921874+00:00'
   - type: first_listing
     title: 'Forever-only goods listed for the first time (1): Hyjal Berries'
     summary: Items Classic never had, on the market for the first time. Most are thin; the ones that keep trading come 
@@ -41,8 +42,9 @@ findings:
         text: 'new Forever goods: Hyjal Berries'
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261216-2024-02
+    decided_at: '2026-12-19T18:40:27.921874+00:00'
   - type: classic_name_shift
     title: "6 curated names mean a different item in Forever: Elixir of Fortitude (Classic item 3825 is now Elixir of Lesser
       Fortitude), Major Troll's Blood Elixir (Classic item 3826 is now Troll's Blood Elixir)"
@@ -93,8 +95,9 @@ findings:
         text: check curated lines whose Classic item was renamed
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261216-2024-03
+    decided_at: '2026-12-19T18:40:27.921874+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -20% a week off the priors'
     summary: 'Over 15 market days on the seven houses, 49 goods tagged pre_raid_bis moved -31.2% a week against the market
@@ -148,8 +151,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: ignored
     id: R20261216-2024-04
+    decided_at: '2026-12-19T18:40:27.921874+00:00'
   - type: tag_drift
     title: 'collectible: prices ran -27% a week off the priors'
     summary: 'Over 15 market days on the seven houses, 31 goods tagged collectible moved -31.2% a week against the market
@@ -203,8 +207,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: ignored
     id: R20261216-2024-05
+    decided_at: '2026-12-19T18:40:27.921874+00:00'
   - title: 'Fire resistance did not go back to zero: it held about +9% through the first raid week (persist 0.05 to 0.2)'
     summary: "On Dec 14 the resist_fire tag read -2% by day 3 and its persist was cut from 0.40 to 0.05 (accepted). Read in
       market days to Dec 15, day 3 (Dec 12) was the low point of the Dec 11 hotfix and the short day: the tag came back to
@@ -237,5 +242,6 @@ findings:
         value: 0.2
         old: 0.05
     type: external
-    status: pending
+    status: accepted
     id: R20261216-2024-06
+    decided_at: '2026-12-19T18:40:27.921874+00:00'

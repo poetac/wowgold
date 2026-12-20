@@ -95,6 +95,25 @@ buyouts that fall back. `wowgold profession` now lists the crafts that sell on t
 materials (Enchanting's wands: 60s to 1g 26s a craft); its path still counts merchant prices. Study:
 `research/studies/2026-12-19-market-read.md`. Open in game: disenchant 20 Greater Magic Wands and count.
 
+### Dec 19: patch watch, no Blizzard change to the plans
+- Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
+  01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
+  Maraudon's Shadowshard Fragments drop for the whole group, Camping buffs pause instead of vanishing under a similar
+  buff, free Apprentice Riding for paladins and warlocks. The letter says the past month's pace of changes is not
+  meant to continue; plans for content and systems come "in the new year". The three open hits are closed under
+  `handled`; post 28 had come back under the thread's new title (its link changes each time the thread is retitled).
+
+### Dec 19: the raid date's gold budget on the gold scoreboard
+The Dec 18 gold plan (training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last) lived only in
+a document. `capital.goals.gold.budget` now holds its lines in that order, and the gold step (dashboard, addon, brief,
+Nixxle) leads with them against the gold his own pace reaches by Jan 12 (`plan.budget_status`). The raid kit lines are
+priced from the shopping list each run, after what he holds; the Tailoring line is `goals.tailoring_switch` and drops
+out when `tailoring230` is done. On Dec 18's data: about 138g of buys (class training 60g, a guess; Tailoring 40g; raid
+core 20g; Enchanting 11.5g; extras 6g) against about 21g at 42s a day, so not even training is covered; all of it
+needs about 4g 68s more a day. Upkeep is left out (his pace is net of it). Class training stays a guess: his
+Accountant log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, look like Expert
+Enchanting); his bill at 48 replaces it. Touches his gold goals' screens; merged on his word (Dec 19: "I approve all").
+
 ### Dec 18: the level-60 date at the hours he logs in
 The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
 on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan 2. The step says what Jan 12 needs
