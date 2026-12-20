@@ -633,7 +633,6 @@ def test_a_measured_yield_becomes_a_finding_only_with_enough_sessions(tmp_path):
     _apply_op(repo, ops[0])
     y = yaml.safe_load((repo / "config" / "gathering.yaml").read_text(encoding="utf-8"))["yields"]
     assert y["nodes_per_10min"] == 10.0 and y["herbs_per_node"] == 3.6       # the Dec 17 hotfix (finding R20261218-1344-11)
-    assert y["nodes_per_10min"] == 10.0 and y["herbs_per_node"] == 1.8
 
 
 def test_a_recipe_with_no_listed_skill_is_judged_by_what_it_makes():
