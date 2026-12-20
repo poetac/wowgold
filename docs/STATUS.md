@@ -4,18 +4,19 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 15, 2026)
+## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
-- **Riding is bought (Dec 12).** His gold history fell from 66g 8s on Dec 11 to 1g 12s on Dec 12, and his level
-  history reads 44 that day. The reset's first goal was met six days before its Dec 18 target.
-- **The goals now (owner, Dec 13; DECISIONS.md, Dec 13)**: level to 60 fast, with the raid week of Tue Jan 12 as the
-  target, and make gold overall. The plan, the dashboard, Nixxle's morning brief and the addon lead with a leveling
-  step and a gold scoreboard (gold now, gold made this week counted from the riding purchase, gold a day). Since
-  Dec 14 the leveling step counts XP, not levels (levels in the 50s are up to 2.3x bigger): at the 30-40 hours a week
-  he plays now (owner, Dec 14, at 46) it said 60 about Dec 22-25 at a guide's rate; at his own rate per
-  logged-in hour (RestedXP /played, levels 42-46: 22.5k, AFK included; his full-effort dungeons ran about 2x that) it
-  says about Dec 30 at 35 logged-in hours a week; his XP a calendar day since Dec 9 also says Dec 30 (docs/notes/leveling-forecast-played-2026-12-14.md). He dropped Herbalism for Enchanting (Dec 14).
+- **The goals (owner, Dec 13; gold long-term, owner Dec 19)**: level to 60 for the raid week of Tue Jan 12, and make
+  gold overall, leveling first. Riding was bought Dec 12 at 44.
+- **Dec 20 sync**: Edgarr 49 (66% in), 1.83M XP to 60; Enchanting 200/225 (Artisan next, Uldaman), Skinning 284,
+  Tailoring not yet trained on the priest (the alt Glas, 19, has 126); 17g 80s and about 40g of goods (192
+  Mageweave and 80 Silk kept for Tailoring, consumables for the next levels). Gold -7g 25s this week: 81g 68s bought on
+  the auction house against 37g 84s sold.
+- **Level 60, one date, Jan 20** (fixed Dec 20; it read Jan 2 and "on track" on the bar, Jan 15 on the coach page,
+  Jan 10 in raid readiness): 72 hours of play at his own 25k XP a logged-in hour, at the 16.5 hours a week he was
+  logged in since Dec 14. Jan 12 needs 22 logged-in hours a week. While XP comes in he earns 32k an hour (66% of his
+  logged-in time earned XP); dungeons measured 54k an hour against 28k questing (Dec 7-20).
 - **Gold work only where it beats what normal play pays an hour** (owner, Dec 4): the alert floor (1g, 10g at 60;
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
@@ -87,6 +88,30 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 20: full refresh; one level-60 date, and it is Jan 20, not Jan 2
+Owner: "a full refresh of the project... catch errors... improve the plan". The pipeline on the Dec 20 data (synced
+21:53 UTC), every screen read against his records. Health: every step ok, the full suite passes.
+- **The level bar said Jan 2 and "on track"; his XP says Jan 20.** Two faults stacked. (1) At a level-up the addon
+  writes the new level beside the old XP bar ("48, 123,231 of 129,100" between "47, 110,253" and "48, 19,572"), and
+  every reader of the samples counted a level of XP that was never earned: twice on Dec 20, 526k "gained" against
+  351k. `xp.sample_level` puts such a sample back on its level (measured rate, rested use, sessions, rates). (2) The
+  bar multiplied Accountant's logged-in hours (AFK in) by an XP rate from the stretches that earned XP (AFK out). The
+  rate is now XP per logged-in hour over the same window (`xp.logged_rate`: 25k), and the bar adds the active rate
+  (32k) and the share of logged-in time that earned XP (66%).
+- **Four level-60 dates became one**: the coach page's glance (Jan 15, the /played table's rate), its goals line (Jan
+  1, the played hours read at 5 am Phoenix while counting the whole day's play), raid readiness (Jan 10, the questing
+  rate) and the gold cases now take the bar's date.
+- **Dungeons against questing flipped**: questing read 62k an hour (the level-up fault) against 54k in dungeons; it is
+  28k. Dungeons paid about twice the XP an hour (3 runs, Dec 10 and Dec 20).
+- **"Raid kit cheap: buy two weeks"** compared the kit with a 30-day median made of pre-hotfix days: after the Dec 17
+  herb hotfix the kit's level is lower for good. The median now starts the market day after a supply change on the
+  calendar (`respawn_change`), so the call waits for 10 post-hotfix days.
+- **"Enchanting 200 to 250 is affordable"** (12g of his 17g 80s) ignored the gold order, where the 40g Tailoring switch
+  comes first. The callout now counts the switch's gold as spoken for until Tailoring is trained.
+- **Seen, not changed**: wild cards printing 257x expected returns (the War Chest is paused; the zero-count interval
+  fix the Dec 20 research update named is still open); the "Level 48: train your healing ranks" callout at 49 (no
+  trainer reading syncs until addon 0.10.0, PR 161); open PRs 153, 164 and 166 from other threads.
 
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at

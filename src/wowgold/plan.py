@@ -1109,18 +1109,20 @@ def played_week(days: dict | None, now: datetime | None, window: int = 7, min_da
     first = min(known)
     start = max(first, today - timedelta(days=window - 1))
     span = float((today - start).days)                        # closed days: start .. yesterday
+    begin = datetime.combine(start, datetime.min.time(), tz)
     if start == first:
         # the first day's records start when Accountant was installed (Dec 14, 7 pm): count from that hour
         hrs = [int(h) for h, m in ((days.get(first.isoformat()) or {}).get("hours") or {}).items()
                if str(h).isdigit() and float(m or 0) > 0]
         span -= min(hrs) / 24.0 if hrs else 0.0
+        begin += timedelta(hours=min(hrs) if hrs else 0)
     if mins.get(today):
         span += (local - datetime.combine(today, datetime.min.time(), tz)).total_seconds() / 86400.0
     if span < min_days:
         return None
     hours = sum(m for d, m in mins.items() if start <= d <= today) / 60.0
     return {"hours_week": round(hours / span * 7.0, 1), "hours": round(hours, 1), "days": round(span, 1),
-            "since": start.isoformat(), "until": today.isoformat()}
+            "since": start.isoformat(), "until": today.isoformat(), "start_ts": int(begin.timestamp())}
 
 
 def played_days(store, name: str | None) -> dict:
@@ -1209,7 +1211,18 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
                      or seen.get("days", 0) < int(cfg.get("measured_min_days", 3))):
             thin, seen = seen, None
         table = cfg.get("xp_hour") or None
-        if seen:
+        logged = None
+        if seen and week_from == "played":
+            # the hours a week are Accountant's logged-in hours, AFK included; the samples' rate counts only the
+            # stretches that earned XP (the addon samples on XP, so an AFK hour leaves no samples). Dec 20: 60k an
+            # hour "measured" (40k once the level-up samples were fixed) against 16.5 logged-in hours a week said
+            # Jan 2 and "on track", while the XP he actually earned in those hours (351k in 13.9) said Jan 21. The
+            # date multiplies hours by a rate, so both are counted in logged-in hours: the XP earned since the
+            # window opened over the hours Accountant logged in it.
+            logged = xp_mod.logged_rate(progress or [], played.get("start_ts"), played.get("hours"))
+        if seen and logged:
+            hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=logged["xp_hour"]), logged["xp_hour"], "logged"
+        elif seen:
             hrs, rate, basis = xp_mod.hours_left(level, frac, target, xp_hour=seen["xp_hour"]), seen["xp_hour"], "measured"
         else:
             hrs = xp_mod.hours_left(level, frac, target, table=table)
@@ -1223,6 +1236,9 @@ def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict |
                         "week_from": week_from, "need_week": need_week,
                         "rate_from": (cfg.get("xp_hour_from") or "your /played history") if basis == "played" else None,
                         "measured_hours": seen["hours"] if seen else None,
+                        "active_xp_hour": int(round(seen["xp_hour"])) if seen else None,
+                        "active_share": (round(min(1.0, seen["hours"] / logged["hours"]), 2)
+                                         if seen and logged and logged["hours"] else None),
                         "sampled_hours": thin["hours"] if thin else None,
                         "week": [round(w, 1) for w in weeks], "dates": dates}
     if out["hours"] and out["hours"]["dates"][1]:
@@ -1331,7 +1347,8 @@ def leveling_step(lv: dict) -> dict:
         title += f" by {by}"
     lines = []
     if hrs:
-        rate = (f"your own {_k(hrs['xp_hour'])} XP an hour" if hrs["rate"] == "measured"
+        rate = (f"your own {_k(hrs['xp_hour'])} XP a logged-in hour" if hrs["rate"] == "logged"
+                else f"your own {_k(hrs['xp_hour'])} XP an hour" if hrs["rate"] == "measured"
                 else f"about {_k(hrs['xp_hour'])} XP an hour, from {hrs.get('rate_from')}" if hrs["rate"] == "played"
                 else f"about {_k(hrs['xp_hour'])} XP an hour, a guide's rate until your own XP samples sync")
         lo, _mid, hi = hrs["week"]
@@ -1348,6 +1365,9 @@ def leveling_step(lv: dict) -> dict:
         lines.append(f"About {round(hrs['left'])} hours of play left ({_k(lv['xp_left'])} XP at {rate}).")
         if not played and lo != hi:
             lines.append(f"{_h(lo)} to {_h(hi)} hours a week: {day(early)} to {day(late)}.")
+        if hrs["rate"] == "logged" and hrs.get("active_xp_hour") and hrs.get("active_share") is not None:
+            lines.append(f"While XP comes in you earn {_k(hrs['active_xp_hour'])} an hour; about "
+                         f"{round(hrs['active_share'] * 100)}% of your logged-in time earned XP.")
     if hist:
         lines.append(f"At your last {hist['window']} days' pace, {day(hist['eta'])}." if hist.get("eta")
                      else f"No XP in your last {hist['window']} days.")
