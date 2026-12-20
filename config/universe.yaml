@@ -1229,6 +1229,9 @@ groups:
       - 'Redridge Goulash | food | promoted automatically: about 29g a day traded'
       - 'Rumsey Rum Dark | food | promoted automatically: about 22g a day traded'
       - 'Spider Sausage | food | promoted automatically: about 20g a day traded'
+      - 'Ornate Spyglass | consumable | promoted automatically: about 21g a day traded'
+      - 'Jet Black Feather | farm_leather | promoted automatically: about 24g a day traded'
+      - 'Raw Sagefish | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
   - id: forever_new
     tags: []
     items:
@@ -1327,3 +1330,6 @@ groups:
       - Imp in a Jar | | Forever-only (not in Classic); found by the Forever watch at about 14g a day
       - Giant Scrambled Eggs | food | Forever-only (not in Classic); found by the Forever watch at about 7g a day
       - Clever Poultice | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Mote of Magic | enchanting_mat | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Peace Tea | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Eagle Owl | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day

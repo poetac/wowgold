@@ -82,8 +82,9 @@ findings:
         old: 3
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261218-1344-01
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (1): Ornate Spyglass'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -101,8 +102,9 @@ findings:
         line: 'Ornate Spyglass | consumable | promoted automatically: about 21g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261218-1344-02
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: crafting materials (2): Jet Black Feather, Raw Sagefish'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -127,8 +129,9 @@ findings:
         line: 'Raw Sagefish | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261218-1344-03
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (1): Eagle Owl'
     summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
@@ -145,8 +148,9 @@ findings:
         line: Eagle Owl | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261218-1344-04
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: forever_only
     title: 1 Forever-only items trade daily and have no name yet
     summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
@@ -160,8 +164,9 @@ findings:
         text: name the unnamed Forever goods (addon sync)
     confidence: 0.35
     impact: low
-    status: pending
+    status: accepted
     id: R20261218-1344-05
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: first_listing
     title: 'Forever-only goods listed for the first time (14): item 14812, Formula: Enchant Bracer - Agility, Hyjal Berries,
       Recipe: Bat Hachee and 10 more'
@@ -217,8 +222,9 @@ findings:
           more'
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261218-1344-06
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: new_client_items
     title: 'Build 1.60.1.71542 adds 2 tradeable items: Big Bauble Bag, Damaged Undermine Supply Crate'
     summary: "Datamined from Forever's client tables (wago.tools), not announced: what the next content may bring. A session
@@ -245,8 +251,9 @@ findings:
         text: review the items of build 1.60.1.71542
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261218-1344-07
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -18% a week off the priors'
     summary: 'Over 17 market days on the seven houses, 53 goods tagged pre_raid_bis moved -28.9% a week against the market
@@ -302,8 +309,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261218-1344-08
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - type: tag_drift
     title: 'collectible: prices ran -37% a week off the priors'
     summary: 'Over 17 market days on the seven houses, 38 goods tagged collectible moved -41.2% a week against the market
@@ -359,8 +367,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261218-1344-09
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - title: 'Dec 17 hotfix: herb nodes give twice as many herbs, raid herbs can hold a Black Lotus, mana potions drop twice
       as often'
     summary: "Blizzard's Dec 17 hotfix list (posted 01:04 UTC Dec 18) doubles the average herbs a node gives (not scarce or
@@ -395,8 +404,9 @@ findings:
             Black Lotus, Demonsage, Marefoil. Blizzard: to lower prices of raid consumables. Follows the Dec 11 recipe cut.'
           source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
     type: external
-    status: pending
+    status: accepted
     id: R20261218-1344-10
+    decided_at: '2026-12-19T18:40:29.582392+00:00'
   - title: 'Herb nodes now give about twice as many herbs: the farm planner should count 3.6 a node, not 1.8'
     summary: "gathering.yaml counts 1.8 herbs a node (a Classic estimate). Blizzard raised the average herbs a node gives
       by 100% on Dec 17 (scarce and zone-specific herbs excepted), so the planner undervalues a herb node by half at today's
@@ -413,5 +423,6 @@ findings:
         value: 3.6
         old: 1.8
     type: external
-    status: pending
+    status: accepted
     id: R20261218-1344-11
+    decided_at: '2026-12-19T18:40:29.582392+00:00'

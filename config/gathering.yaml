@@ -7,7 +7,7 @@
 #   https://www.icy-veins.com/wow-forever/news/every-gathering-node-in-wow-forever-can-drop-a-scarce-material-youll-want/
 
 yields:
-  herbs_per_node: 1.8        # estimate: Classic nodes give 1-3 herbs
+  herbs_per_node: 3.6
   leather_per_skin: 1.2      # estimate: one leather, sometimes two
   nodes_per_10min: 5         # estimate: on foot, no mount yet
   skins_per_10min: 8         # estimate: killing beasts at your level (about a minute each with the skin)

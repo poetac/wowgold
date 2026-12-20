@@ -217,11 +217,25 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
     px = r.get("_px")
     if st and px is not None and gold is not None:
         cost, missing = stage_cost(store, meta, px, r["house"], r.get("price_day"), st)
-        if cost is not None and gold >= cost:
+        # the rank the stage climbs past (Artisan at 225 for 200 to 250) is part of its price: Dec 17 called 200 to
+        # 250 affordable at 9g 69s for 7g 12s of materials, beside the 5g Artisan step the stage can't pass without
+        fee, rank = 0, None
+        for name, rk, mx in ((r.get("chars") or [None])[0] or {}).get("profs") or []:
+            if name == "Enchanting":
+                try:
+                    if int(mx) < st["to"]:
+                        rank = rank_up(r.get("_config"), name, int(rk), int(mx), level)
+                except (TypeError, ValueError):
+                    pass
+        if rank and rank.get("fee"):
+            fee = int(rank["fee"])
+        if cost is not None and gold >= cost + fee:
+            fees = (f", plus {g(fee)} for {rank['name']} and the recipe fees" if fee else ", plus trainer fees")
             out.append({"key": f"coach:enchant:{st['to']}", "title": f"Enchanting {st['from']} to {st['to']} is affordable",
                         "text": f"**Do:** buy the materials for Enchanting {st['from']} to {st['to']}: about {g(cost)} "
-                                f"on today's lowest listings, plus trainer fees. You have {g(gold)}. {st['note']}.",
-                        "claim": {"rule": "enchant", "kind": "step", "cost": cost}})
+                                f"on today's lowest listings{fees}. You have {g(gold)}. "
+                                f"{st['note'][:1].upper()}{st['note'][1:]}.",
+                        "claim": {"rule": "enchant", "kind": "step", "cost": cost + fee}})
     main = (r.get("chars") or [None])[0]
     for name, rank, mx in (main or {}).get("profs") or []:
         try:
@@ -334,7 +348,13 @@ def card(r: dict, store, meta: dict, settings, site_url: str | None = None) -> d
     if r.get("level") is not None:
         lv = r.get("leveling") or {}
         eta = (r.get("level_eta") or {}).get(7)
-        if lv.get("eta") and lv.get("basis") == "hours":
+        if lv.get("eta") and lv.get("basis") == "hours" and lv["hours"].get("week_from") == "played":
+            need = lv["hours"].get("need_week")
+            L.append(f"**Level** {r['level']}, 60 around {coach.say(date.fromisoformat(lv['eta']))} at the "
+                     f"{lv['hours']['week'][1]:g} hours a week you were logged in" +
+                     (f"; the raid week needs {need:g}." if need else ".") +
+                     (f" {coach.say(eta)} at this week's pace." if eta else ""))
+        elif lv.get("eta") and lv.get("basis") == "hours":
             late, mid, early = lv["hours"]["dates"]
             L.append(f"**Level** {r['level']}, 60 around {coach.say(date.fromisoformat(mid))} at "
                      f"{lv['hours']['week'][1]:g} hours a week ({coach.say(date.fromisoformat(early))} to "

@@ -246,6 +246,8 @@ def build(store, settings, config_dir: Path, now: datetime, inv: dict | None = N
         samples = []
     acct = store.read_json(ledger_mod.ACCOUNTANT_DAYS, {}) or {}
     days = (acct.get(_short(name)) if isinstance(acct, dict) and name else None) or {}
+    # the hours a week he is logged in on this character (plan.played_week): the forecasts' hours once measured
+    out["played"] = plan_mod.played_week(days, now, tz=tz)
     runs = load_runs(store)
     runs_me = [r for r in runs if not name or _short(r.get("c")) == _short(name)]
     live = live_questing(days, xp_by_day(samples, tz), run_minutes_by_day(runs_me, tz))
@@ -426,8 +428,13 @@ def lines(r: dict | None, fc: dict | None = None) -> list[str]:
     if fc:
         a("")
         hw = fc.get("hours_week") or (0, 0)
-        a(f"**What these rates say** (at {hw[0]:g}-{hw[1]:g} logged-in hours a week, questing gold only; auction "
-          "sales come on top):")
+        if fc.get("hours_from") == "played":
+            pw = fc.get("played") or {}
+            at = (f"at the {hw[0]:g} logged-in hours a week Accountant Classic measured on this character since "
+                  f"{_d(date.fromisoformat(pw['since'])) if pw.get('since') else '?'}")
+        else:
+            at = f"at {hw[0]:g}-{hw[1]:g} logged-in hours a week"
+        a(f"**What these rates say** ({at}, questing gold only; auction sales come on top):")
         for key, label in (("trip", "First Tailoring trip"), ("switch", "Tailoring switch"), ("epic", "Epic mount"),
                            ("level60", "Level 60")):
             x = fc.get(key)
@@ -454,7 +461,11 @@ def forecasts(r: dict | None, today: date, gold_c: float | None, settings, goals
     lv_cfg = settings.get("capital.goals.leveling", {}) or {}
     hw = lv_cfg.get("hours_week") if isinstance(lv_cfg, dict) else None
     hw = (float(hw[0]), float(hw[-1])) if isinstance(hw, (list, tuple)) and hw else (30.0, 40.0)
-    out: dict[str, Any] = {"hours_week": hw}
+    hw_from = "stated"
+    pw = r.get("played") or {}
+    if pw.get("hours_week") and str((lv_cfg or {}).get("hours_from") or "played") != "stated":
+        hw, hw_from = (float(pw["hours_week"]), float(pw["hours_week"])), "played"     # Dec 18: measured, not stated
+    out: dict[str, Any] = {"hours_week": hw, "hours_from": hw_from, "played": pw or None}
     rate = q.get("gold_hour_c")
     trip = goals.get("trip_gold")
     if trip:

@@ -38,18 +38,9 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **Research updates of Dec 16, 17 and 18** (issues 143, 146, 149; 26 findings): recommended on Dec 19, all of
-      them (Log, Dec 19). Under the 24-hour veto a session applies them after Dec 20 about 2:30 am Phoenix unless he
-      says no, or names the ones to leave out.
-- [ ] **Seven older findings with no open issue** still count in Nixxle's "waiting on you" (33 with the 26 above).
-      Recommended Dec 19, same veto: accept R20261214-1711-03 to -06 (the spring raids at Apr 21 with 28 days either
-      side instead of Apr 7 with 45, the summer tier at Aug 4, one unknown-resistance profile for new raid tiers, a
-      review note); ignore R20261202-0503-01 (its old value 0.1 is gone: the prior is 0.0 since the Dec 9 study) and
-      R20261212-2154-01 (superseded by the Dec 18 post-hours study). **His word needed**: R20261214-1827-03 writes the
-      wager odds correction (cap 90%, fill haircut 8%, already on by the code's default) into settings: a bet setting.
-- [ ] **The Tailoring shopping list's date** (`config/shopping.yaml`, `tailoring-230`, `need_by: 2026-12-19`): from
-      Dec 20 its first trip reads "Date passed" and leaves the Today page, while the coach's date for the 40g is
-      about Dec 28. The real day is his (or the gold-plan thread's) to set.
+- [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
+      code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
+      under the 24-hour veto (Log, Dec 19).
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
       auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
       (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
@@ -120,11 +111,48 @@ full suite and the long fuzz (48 fixed cases, 40 new random seeds) pass, the lab
   0.05 to 0.2; raid consumable, melee, tank, fire resistance and herb profiles nudged toward the Dec 9 measurement;
   cost-push off; six goods tracked; the Dec 16 nerf numbers and the Dec 17 herb hotfix on the calendar; 3.6 herbs a
   node). Nothing applied yet: the veto day runs from this report.
+- **Dec 20, the veto day passed with no objection**: the 26 findings of issues 143, 146 and 149 were applied by
+  PR 165. Of the older ones, R20261214-1711-03 to -06 are accepted (spring raids Apr 21 with 28 days either side,
+  the summer tier Aug 4, one unknown-resistance profile for new raid tiers, the review note) and R20261202-0503-01
+  and R20261212-2154-01 ignored as superseded. The Tailoring list's date was moved to Dec 28 by PR 159.
 - **Seen, not changed** (his word, or another thread's work): the Tailoring shopping list's date (above); wild cards
   that print an expected return of 335x (Stranglevine, "0.1% of its Black Market cap") while the War Chest is paused;
   swing cards that expect herbs and elixirs back at their 7-day median after the Dec 17 hotfix doubled the herbs
   (the calendar entry in issue 149 is what tells the forecast); the addon still reads no talents on this client
   (`C_ClassTalents only`), no achievements and no explored zones.
+### Dec 19: a market read after the hotfix; the profession planner lists crafts that sell
+Owner asked for a deep read of the hourly data. Herbs settled at half and potions at two thirds within a day of the
+Dec 17 hotfix; leather, cloth and enchanting materials did not move. The raid kit's core is about 23g (34g before);
+it ran 4-7% cheaper on weekends and 5% cheaper before 6 am Phoenix. The 80-100 goods that triple each evening are
+buyouts that fall back. `wowgold profession` now lists the crafts that sell on the auction house for more than their
+materials (Enchanting's wands: 60s to 1g 26s a craft); its path still counts merchant prices. Study:
+`research/studies/2026-12-19-market-read.md`. Open in game: disenchant 20 Greater Magic Wands and count.
+
+### Dec 19: patch watch, no Blizzard change to the plans
+- Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
+  01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
+  Maraudon's Shadowshard Fragments drop for the whole group, Camping buffs pause instead of vanishing under a similar
+  buff, free Apprentice Riding for paladins and warlocks. The letter says the past month's pace of changes is not
+  meant to continue; plans for content and systems come "in the new year". The three open hits are closed under
+  `handled`; post 28 had come back under the thread's new title (its link changes each time the thread is retitled).
+
+### Dec 19: the raid date's gold budget on the gold scoreboard
+The Dec 18 gold plan (training first, then the Tailoring switch, the raid kit Jan 2-8, Enchanting last) lived only in
+a document. `capital.goals.gold.budget` now holds its lines in that order, and the gold step (dashboard, addon, brief,
+Nixxle) leads with them against the gold his own pace reaches by Jan 12 (`plan.budget_status`). The raid kit lines are
+priced from the shopping list each run, after what he holds; the Tailoring line is `goals.tailoring_switch` and drops
+out when `tailoring230` is done. On Dec 18's data: about 138g of buys (class training 60g, a guess; Tailoring 40g; raid
+core 20g; Enchanting 11.5g; extras 6g) against about 21g at 42s a day, so not even training is covered; all of it
+needs about 4g 68s more a day. Upkeep is left out (his pace is net of it). Class training stays a guess: his
+Accountant log has no class-trainer visit yet (the Dec 14 Sun Rock Retreat fees, 92s 70c, look like Expert
+Enchanting); his bill at 48 replaces it. Touches his gold goals' screens; merged on his word (Dec 19: "I approve all").
+
+### Dec 18: the level-60 date at the hours he logs in
+The leveling step, the coach page and its Discord card now date 60 at the hours a week Accountant Classic measured
+on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan 2. The step says what Jan 12 needs
+(about 21.7 logged-in hours a week from Dec 18) and is behind. `capital.goals.leveling.hours_from: stated` brings the
+old hours back. Note: the Onyxia amulet (three UBRS runs and the drakes after 60) cannot fit before Jan 12 at this
+pace; the first raid week is Barrow Deeps or Hyjal, which need no attunement.
 
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
@@ -141,6 +169,26 @@ Blizzard's Dec 17 hotfixes (forum 2403040/28) double the herbs a node gives, add
 herbs and double mana potion drops. House 114 fell the same hour: raid herbs -40 to -60%, Major Mana Potion -35%; the
 core raid kit is about 28g, from 35g. Note `docs/notes/patch-2026-12-18.md`; two findings (the calendar event, 3.6
 herbs a node) wait in `research/updates/20261218-1344.yaml`.
+
+### Dec 17: every number he reads, checked against his raw data (second pass)
+- **Level 60 date**: the brief, the plan's leveling step, the addon and the coach's Goals said Feb 12; the coach's tile,
+  raid readiness and measured rates said Jan 2. The leveling bar took his own XP samples once two hours had synced:
+  2.1 hours, 1.75 of them a profession evening at 0 XP, read as 7.5k XP an hour. It now asks what the measured rates
+  ask of a live line (8 hours over 3 days, `capital.goals.leveling.measured_min_hours/_days`); until then his /played
+  history keeps the date: Jan 2 everywhere.
+- **Gold this week**: the coach's "+5.7g a day this week" counted Dec 10-11's saving for riding; the brief said "+2g 1s
+  since Dec 12, about 40s a day". The coach's 7-day pace now counts from the last goal bought, as the brief does:
+  0.4g a day, and the Tailoring switch at this week's pace moves from Dec 23 to Mar 3 (Dec 24 at the 21-day pace).
+- **Enchanting 200 to 250 "affordable"** at 9g 69s for 7g 12s of materials, beside the 5g Artisan rank it can't pass
+  225 without: the rank's fee is now part of the stage's price.
+- **One auction clicked twice was two purchases**: the buy hook logs every click; 39 rows since Nov 28 repeat an
+  auction id (Lesser Mana Oil, Dec 14: 17 bought for 2g 37s, 14 in his bags). Dropped at read time.
+- **Questing gold an hour 1.9g to 1.7g** (`config/measured_rates.yaml`): the Dec 11-13 window counted 5.4g of clicks
+  that bought nothing (three Runecloth Reagent Bag clicks and two Green Silk Pack clicks, one mail each).
+- Left for later: a buy click on a listing someone else took still reads as a purchase when it has its own auction id
+  (the addon would have to log on the "Auction won" mail or the purchase event: an in-game change); the sales count
+  reads 26k Rugged Leather sold on Dec 16 where 855 are certain fills (DATA.md's caveat; "28,764 sell a day" in the
+  sell list rests on it).
 
 ### Dec 17: patch watch, the Dec 16 raid nerfs have numbers
 Blizzard's Dec 16 hotfixes (forum 2403040/27) list the raid cut: trash -15% health again, every boss but Umbrinoth

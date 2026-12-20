@@ -20,8 +20,9 @@ findings:
         old: 0.1
     confidence: 0.8
     impact: high
-    status: pending
+    status: ignored
     id: R20261202-0503-01
+    decided_at: '2026-12-20T09:46:25.940261+00:00'
   - type: forecast_bias
     title: 3-day forecasts run low by 9%
     summary: 'Median error over 278 scored forecasts; 97% landed inside the 10-90% band (target: 80%). Accepting adds a correction

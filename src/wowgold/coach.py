@@ -59,6 +59,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yaml
@@ -196,14 +197,18 @@ def say_short(d: date | None) -> str:
 
 
 # ------------------------------------------------------------------------------------------------- 1. goals
-def saving_pace(points: list[tuple[date, float]], days: int, purchases: dict[date, float] | None = None) -> dict | None:
-    """Copper a day over the last `days` (module docstring). A drop of BIG_SPEND_G or more on the day a goal was bought
-    (`purchases`: done_on -> the goal's copper) counts as that day's change plus the goal's price: what he earned
-    that day besides the purchase is income. Any other drop that large counts as 0."""
+def saving_pace(points: list[tuple[date, float]], days: int, purchases: dict[date, float] | None = None,
+                since: date | None = None) -> dict | None:
+    """Copper a day over the last `days` (module docstring), from `since` at the earliest. A drop of BIG_SPEND_G or more
+    on the day a goal was bought (`purchases`: done_on -> the goal's copper) counts as that day's change plus the
+    goal's price: what he earned that day besides the purchase is income. Any other drop that large counts as 0."""
     if len(points) < 2:
         return None
     end = points[-1][0]
-    pts = [p for p in points if p[0] >= end - timedelta(days=days)]
+    start = end - timedelta(days=days)
+    if since is not None and since > start:
+        start = since
+    pts = [p for p in points if p[0] >= start]
     if len(pts) < 2:
         return None
     span = (pts[-1][0] - pts[0][0]).days
@@ -387,7 +392,12 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     r["gold"] = gold[-1][1] if gold else None
     r["gold_day"] = gold[-1][0] if gold else None
     goal_list = [x for x in settings.get("capital.reserve_goals", []) or [] if isinstance(x, dict)]
-    r["pace"] = {w: saving_pace(gold, w, goal_purchases(goal_list)) for w in PACE_WINDOWS}
+    # the week's pace counts from the last goal bought, as the plan's gold scoreboard does (plan.gold_status), so the
+    # page and the brief read one number: Dec 17, "+5.7g a day this week" here (Dec 10-11's saving for riding and the
+    # day he bought it) beside "+2g 1s since Dec 12, about 40s a day" in the brief. The 21 days stay the long view.
+    bought = goal_purchases(goal_list)
+    r["pace"] = {w: saving_pace(gold, w, bought, since=max(bought) if bought and w == PACE_WINDOWS[0] else None)
+                 for w in PACE_WINDOWS}
     r["level"] = int(lvl[-1][1]) if lvl else None
     r["level_pace"] = {w: level_pace(lvl, w) for w in PACE_WINDOWS}
     r["level_eta"] = {}
@@ -411,9 +421,12 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         samples = plan_mod.xp_samples(ledger_mod.load_income(store, "progress"), name)
     except Exception:  # noqa: BLE001  a damaged log only loses his own rate, never the page
         samples = []
-    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl],
-                                             datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12),
-                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples) if lvl else None
+    lv_now = datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12)
+    tz = ZoneInfo(str(settings.get("time.timezone", "America/Phoenix") or "America/Phoenix"))
+    r["played"] = plan_mod.played_week(plan_mod.played_days(store, name), lv_now, tz=tz)
+    r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl], lv_now,
+                                             lv_cfg if isinstance(lv_cfg, dict) else {}, char, samples,
+                                             r["played"]) if lvl else None
     # dungeons against questing (sessions.py): Dungeon Journal's runs beside his XP samples, the last two weeks
     try:
         from . import sessions as sessions_mod
@@ -807,8 +820,14 @@ def render(r: dict) -> str:
         src = (hrs.get("rate_from") or "").replace("your ", "his ")
         rate = ("his own" if hrs["rate"] == "measured" else f"his own, from {src or 'his /played history'}"
                 if hrs["rate"] == "played" else "a guide's, until his XP samples sync")
-        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}** at {(lo + hi) / 2:g} hours a week"
-          f" ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g}): about {hrs['left']:.0f} hours of play, "
+        if hrs.get("week_from") == "played":
+            need = hrs.get("need_week")
+            when = (f" at the {lo:g} hours a week he was logged in on this character (Accountant Classic, since "
+                    f"{say_short(date.fromisoformat(lv['played']['since']))}"
+                    + (f"; the raid week needs {need:g}" if need else "") + ")")
+        else:
+            when = f" at {(lo + hi) / 2:g} hours a week ({say_short(early)} at {hi:g}, {say_short(late)} at {lo:g})"
+        a(f"- Level: **{r['level']}**. 60 about **{say_short(mid)}**{when}: about {hrs['left']:.0f} hours of play, "
           f"{lv['xp_left'] / 1e6:.1f}M XP at {hrs['xp_hour'] / 1000:.0f}k an hour ({rate}). At his own pace instead: "
           + (f"{say_short(date.fromisoformat(lv['history']['eta']))} ({lv['history']['window']} days), "
              if (lv.get("history") or {}).get("eta") else "")
