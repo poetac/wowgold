@@ -1551,3 +1551,15 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   unknown-skill recipes altogether (most of Forever's new recipes have no listed skill, and the cheap ones are the
   useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
   reason next to the line).
+
+## Dec 21, 2026: outside claims are labelled; veto PRs are listed until merged; plans use measured hours
+- **Why**: the review of Dec 21 (owner: "re evaluate all of our work so far and lets work to improve our weak areas and
+  lean into our strengths"). Three repeat failures: a commenter's figure was passed on as fact in the shoulder
+  comparison (he caught it); PRs under the 24-hour veto were left open after the window (164 since Dec 20), because
+  the session that opened them had ended; and dates built on the hours he expected (30-40) where he logged 10-15.
+- **Decided** (working rules, CLAUDE.md "How to work"; no code, price, prior, bet or goal changed): an outside figure
+  names its source and reads "unchecked" until checked; STATUS.md's "Open pull requests" lists every open PR and what it
+  waits on; CLAUDE.md states the measured hours beside his estimate.
+- **Alternatives**: a scheduled job that merges veto PRs on its own (left out: merging stays a session's step, in the
+  open, and a session was blocked from doing it unasked today); dropping the owner's estimate from CLAUDE.md (it is
+  still what he expects, and the gap is the useful part).
