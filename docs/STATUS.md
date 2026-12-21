@@ -4,9 +4,8 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-<<<<<<< HEAD
 ## Where things stand (Dec 21, 2026: the review)
-Read this block first; the Dec 15 block below is kept for its rules and history, but its dates are out of date.
+Read this block first; the Dec 20 block below keeps the rules and history.
 - **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
   he logged in 15.0 hours on the priest and 3.1 on the mage (Accountant Classic), in a busy work week (he expects much
   more play once it eases, owner Dec 21), and made 360k XP: 24k per logged-in hour. 1.82M XP is left to 60.
@@ -34,10 +33,7 @@ Read this block first; the Dec 15 block below is kept for its rules and history,
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
 
-## Where things stand (Dec 15, 2026)
-=======
 ## Where things stand (Dec 20, 2026)
->>>>>>> origin/main
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
 - **The goals (owner, Dec 13; gold long-term, owner Dec 19)**: level to 60 for the raid week of Tue Jan 12, and make
@@ -122,7 +118,6 @@ hour once the addon update syncs.
 
 ## Log
 
-<<<<<<< HEAD
 ### Dec 21: the review (thread "Improve weak areas, build on strengths")
 - Re-read the project against his synced records (numbers in "Where things stand", Dec 21). Corrected CLAUDE.md's
   hours (his 30-40 against 15 measured), added two working rules (outside claims labelled; veto PRs listed here until
@@ -130,7 +125,6 @@ hour once the addon update syncs.
 - Built one test build of the four waiting addon PRs (152, 158, 161, 170; full suite passes) and a 15-minute test sheet
   in the project's `addon-test/` folder, so one sitting in game clears all four.
 - PR 164 merged Dec 21 on his tap ("merge each when its window ends"); 169 merged after its window (Dec 21); 171 merges when its window ends.
-=======
 ### Dec 20: full refresh; one level-60 date, and it is Jan 20, not Jan 2
 Owner: "a full refresh of the project... catch errors... improve the plan". The pipeline on the Dec 20 data (synced
 21:53 UTC), every screen read against his records. Health: every step ok, the full suite passes.
@@ -154,7 +148,6 @@ Owner: "a full refresh of the project... catch errors... improve the plan". The 
 - **Seen, not changed**: wild cards printing 257x expected returns (the War Chest is paused; the zero-count interval
   fix the Dec 20 research update named is still open); the "Level 48: train your healing ranks" callout at 49 (no
   trainer reading syncs until addon 0.10.0, PR 161); open PRs 153, 164 and 166 from other threads.
->>>>>>> origin/main
 
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at
