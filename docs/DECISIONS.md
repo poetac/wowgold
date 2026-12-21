@@ -1551,3 +1551,17 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   unknown-skill recipes altogether (most of Forever's new recipes have no listed skill, and the cheap ones are the
   useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
   reason next to the line).
+
+## 2026-12-20: the level date counts XP and hours in one unit; one level-60 date on every screen
+- **Ask**: the owner, Dec 20: "a full refresh of the project... catch errors... improve the plan".
+- **Decided in code** (display only; no price, prior, bet or goal changed): `xp.sample_level` reads a level-up sample
+  that carries the old level's XP bar as the old level; the level bar's rate is `xp.logged_rate` (XP over the hours
+  Accountant logged in the same window) when the hours a week are measured (`hours_from: played`), with the active
+  rate beside it; the coach page, raid readiness, the income section and the gold cases take the bar's date; the coach
+  reads the played hours at the run's clock; the kit median starts after the last `respawn_change` on the calendar;
+  the Enchanting callout holds back the Tailoring switch's gold until Tailoring is trained.
+- **Alternatives**: fixing the level-up sample in the addon (in-game code waits for his test; the Python fix also
+  reads the samples already synced); keeping the active rate and shrinking the hours by an AFK share (two estimates
+  multiplied; the logged-in rate is one measurement in the date's own unit); dropping the kit call outright (it is
+  right once the median reflects the new normal).
+

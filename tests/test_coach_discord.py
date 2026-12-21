@@ -75,7 +75,7 @@ def test_training_level_and_costs():
 
 
 def test_callouts_now():
-    k = keys(r_of())
+    k = keys(r_of(main_tailor=True))
     assert "coach:train:46" in k
     assert "coach:enchant:130" in k                 # about 3.2g of materials at 1s each: affordable
     assert "coach:held:101:SELL DAILY" in k         # 51 Thick Leather, 2g 66s, sell
@@ -91,6 +91,14 @@ def test_training_only_near_its_level():
 
 def test_enchanting_stage_needs_gold_and_level():
     assert "coach:enchant:130" not in keys(r_of(gold=10))
+
+
+def test_enchanting_waits_for_the_tailoring_switch():
+    """Dec 20: Enchanting 200 to 250 was "affordable" at 12g of his 17g 80s while the gold step put the 40g
+    Tailoring switch ahead of it. Until the switch is done, its gold is spoken for."""
+    assert "coach:enchant:130" not in keys(r_of(gold=25 * C))                  # 25g < 40g switch + 3g stage
+    assert "coach:enchant:130" in keys(r_of(gold=45 * C))
+    assert "coach:enchant:130" in keys(r_of(gold=25 * C, main_tailor=True))
     late = r_of(chars=[{"level": 50, "profs": [("Enchanting", 260, 300)]}], level=50)
     assert not any(x.startswith("coach:enchant") for x in keys(late))       # 250-300 waits for 60
     sixty = r_of(chars=[{"level": 60, "profs": [("Enchanting", 260, 300)]}], level=60, gold=100_000 * C)
@@ -140,7 +148,7 @@ def test_card_lines():
 
 
 def test_send_once_per_state(monkeypatch):
-    r = r_of()
+    r = r_of(main_tailor=True)
     paths = SimpleNamespace(config=None, research=None)
     d, s = FakeDiscord(), Settings({"coach": {"discord_max_per_check": 2}})
     now = datetime(2026, 12, 14, 16, 0, tzinfo=timezone.utc)      # 9 am Phoenix
