@@ -89,6 +89,13 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 21: the weak forecast cells tested for a fix (none beats no change yet)
+- `research/studies/2026-12-21-weak-forecast-fixes.md` + `weak_forecast_fixes.py`: shrink the move, widen no change's
+  band, or revert to the 7-day median, each fitted out of sample per forecast day. Cloth and herbs: nothing beats no
+  change (the fallback stays). Event goods: a doubled band covers 82% at +1 day (live 56%) and scores 0.85 vs 0.90,
+  not yet clear of zero against the live forecast. Read again Jan 3 and Jan 12; a band multiplier goes to the owner
+  only if it clears.
+
 ### Dec 20: full refresh; one level-60 date, and it is Jan 20, not Jan 2
 Owner: "a full refresh of the project... catch errors... improve the plan". The pipeline on the Dec 20 data (synced
 21:53 UTC), every screen read against his records. Health: every step ok, the full suite passes.
