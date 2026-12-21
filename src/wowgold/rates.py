@@ -85,7 +85,7 @@ def xp_by_day(samples: list[dict], tz: ZoneInfo) -> dict[str, float]:
     for r in samples or []:
         t, lv, x = _num(r.get("t")), _num(r.get("lvl")), _num(r.get("xp"))
         if t is not None and lv is not None and x is not None and r.get("k", "xp") == "xp":
-            pts.append((t, xp_mod.total(int(lv)) + x))
+            pts.append((t, xp_mod.position(int(lv), x, r.get("max"))))
     pts.sort()
     out: dict[str, float] = {}
     for (_t0, a), (t1, b) in zip(pts, pts[1:]):
@@ -453,8 +453,10 @@ def lines(r: dict | None, fc: dict | None = None) -> list[str]:
 
 
 def forecasts(r: dict | None, today: date, gold_c: float | None, settings, goals: dict, char: dict | None,
-              at60_per_day_c: float | None) -> dict | None:
-    """The dates the questing rates give: the first Tailoring trip, the Tailoring switch, level 60, the epic mount."""
+              at60_per_day_c: float | None, level60: date | None = None) -> dict | None:
+    """The dates the questing rates give: the first Tailoring trip, the Tailoring switch, level 60, the epic mount.
+    `level60`, the level bar's own date (plan.leveling_status), replaces the questing rate's when given, so the raid
+    readiness line, the gold cases and the bar say one date (Dec 20: Jan 10 here, Jan 20 on the bar)."""
     if not r:
         return None
     q = r.get("questing") or {}
@@ -484,6 +486,8 @@ def forecasts(r: dict | None, today: date, gold_c: float | None, settings, goals
         lv = (r.get("questing") or {}).get("history") or {}
         xp_hour = lv.get("xp_hour")
     l60 = level_dates(today, level, frac, xp_hour, hw) if level else None
+    if level60 is not None and level and level < 60:
+        l60 = {"early": level60, "mid": level60, "late": level60, "hours": (l60 or {}).get("hours")}
     if l60:
         out["level60"] = {"what": f"from {level}", **l60}
     elif level and level >= 60:

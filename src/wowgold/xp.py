@@ -35,6 +35,27 @@ def total(level: int, frac: float = 0.0) -> float:
     return base + (max(0.0, min(float(frac), 1.0)) * TO_NEXT[level] if level < CAP else 0.0)
 
 
+def sample_level(level, xp_max=None) -> int:
+    """The level an XP sample's XP belongs to. At a level-up the addon writes the new level (PLAYER_LEVEL_UP's
+    argument) beside the old XP and the old level's XP bar (UnitXP and UnitXPMax have not turned over yet): Dec 20,
+    "48, 123,231 of 129,100" came between "47, 110,253" and "48, 19,572". Read as level 48 it added a whole level of
+    XP that was never earned (twice that day: his XP an hour read 60k instead of 40k). A bar that is the level
+    below's (and not this level's) puts the sample back on that level."""
+    lv = int(level)
+    try:
+        m = int(float(xp_max)) if xp_max is not None else 0
+    except (TypeError, ValueError):
+        m = 0
+    if m > 0 and lv > 1 and TO_NEXT.get(lv) != m and TO_NEXT.get(lv - 1) == m:
+        return lv - 1
+    return lv
+
+
+def position(level, xp, xp_max=None) -> float:
+    """Total XP of a sample (level, XP into it, that level's bar), with `sample_level`'s level-up fix."""
+    return total(sample_level(level, xp_max)) + float(xp)
+
+
 def left(level: int, frac: float, target: int = CAP) -> float:
     """XP from `frac` of the way through `level` to the start of `target`."""
     return max(0.0, total(target) - total(level, frac))
@@ -71,7 +92,7 @@ def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> di
         try:
             if r.get("k", "xp") != "xp":
                 continue
-            pts.append((float(r["t"]), int(r["lvl"]), float(r["xp"]), float(r.get("max") or 0)))
+            pts.append((float(r["t"]), sample_level(r["lvl"], r.get("max")), float(r["xp"]), float(r.get("max") or 0)))
         except (KeyError, TypeError, ValueError):
             continue
     pts.sort()
@@ -92,6 +113,34 @@ def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> di
         return None
     return {"xp_hour": gained / hours, "hours": round(hours, 1), "xp": int(gained), "days": len(days),
             "since": int(pts[0][0]) if pts else None}
+
+
+def logged_rate(rows, start_ts, hours, min_hours: float = 2.0) -> dict | None:
+    """{xp_hour, xp, hours}: XP an hour logged in, AFK included: the XP his samples (one character) rose by since
+    `start_ts` (epoch seconds, the window Accountant Classic's `hours` cover) over those hours. The unit of the
+    logged-in hours a week the level date multiplies it by. None without a window, `min_hours` of it, or two samples
+    in it."""
+    try:
+        start, hrs = float(start_ts), float(hours)
+    except (TypeError, ValueError):
+        return None
+    if hrs < min_hours:
+        return None
+    pts = []
+    for r in rows or []:
+        try:
+            if r.get("k", "xp") != "xp" or float(r["t"]) < start:
+                continue
+            pts.append((float(r["t"]), position(r["lvl"], r["xp"], r.get("max"))))
+        except (KeyError, TypeError, ValueError):
+            continue
+    pts.sort()
+    if len(pts) < 2:
+        return None
+    gained = sum(max(0.0, b - a) for (_t0, a), (_t1, b) in zip(pts, pts[1:]))
+    if gained <= 0:
+        return None
+    return {"xp_hour": gained / hrs, "xp": int(gained), "hours": hrs}
 
 
 REST_CAP = 1.5        # rested XP stops growing at a level and a half of the current level's XP (Classic's rule)
@@ -117,7 +166,8 @@ def rested_use(rows, gap_minutes: float = 20.0, days: float = 7.0) -> dict | Non
             rest = float(r["rest"])
             if rest != rest:          # NaN: a sample from before the addon carried the rest
                 continue
-            pts.append((float(r["t"]), int(r["lvl"]), float(r["xp"]), float(r.get("max") or 0), rest))
+            pts.append((float(r["t"]), sample_level(r["lvl"], r.get("max")), float(r["xp"]), float(r.get("max") or 0),
+                        rest))
         except (KeyError, TypeError, ValueError):
             continue
     if len(pts) < 2:

@@ -179,7 +179,7 @@ def build(runs_df: pd.DataFrame | None, progress_df: pd.DataFrame | None, quests
         for r in p.to_dict("records"):
             t, lv, x = _num(r.get("t")), _num(r.get("lvl")), _num(r.get("xp"))
             if t is not None and lv is not None and x is not None:
-                samples.append((t, int(lv), x))
+                samples.append((t, xp_mod.sample_level(int(lv), r.get("max")), x))
     samples.sort()
 
     runs = [r for r in load_runs(runs_df, name) if r["t"] >= since and (_num(r.get("kills")) or 0) >= MIN_KILLS]

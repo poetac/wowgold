@@ -490,3 +490,49 @@ def test_a_budget_that_is_not_pressing_gives_the_order_and_no_verdict():
                         "Waiting for level 54: class training 33g (a guess).")
     assert "more a day" not in d and "hasn't grown" not in d and "would sell" not in d and "Before Jan 12" not in d
     assert "Buys before" not in " ".join(P.next10_meters(n10))
+
+
+def test_a_level_up_sample_with_the_old_xp_bar_adds_no_xp():
+    """Dec 20: at a level-up the addon wrote the new level beside the old XP and bar ("48, 123,231 of 129,100"
+    between "47, 110,253" and "48, 19,572"). Read as level 48 it added a level of XP never earned, twice that day."""
+    from wowgold import xp
+    t0 = 1_797_800_000
+    rows = [{"t": t0 + i * 600, "lvl": lv, "xp": x, "max": m, "k": "xp"} for i, (lv, x, m) in enumerate([
+        (47, 100_000, 129_100), (47, 110_253, 129_100), (48, 123_231, 129_100), (48, 19_572, 135_100),
+        (48, 30_000, 135_100), (48, 40_000, 135_100), (48, 50_000, 135_100), (48, 60_000, 135_100),
+        (48, 70_000, 135_100), (48, 80_000, 135_100), (48, 90_000, 135_100), (48, 100_000, 135_100),
+        (48, 110_000, 135_100)])]
+    assert xp.sample_level(48, 129_100) == 47 and xp.sample_level(48, 135_100) == 48 and xp.sample_level(48) == 48
+    got = xp.measured_rate(rows)
+    true_gain = xp.total(48) + 110_000 - (xp.total(47) + 100_000)
+    assert got["xp"] == true_gain                       # 139,100, not a level more
+    logged = xp.logged_rate(rows, t0, 4.0)
+    assert logged["xp"] == true_gain and round(logged["xp_hour"]) == round(true_gain / 4.0)
+    assert xp.logged_rate(rows, t0, 1.0) is None and xp.logged_rate(rows, None, 4.0) is None
+
+
+def test_the_level_date_counts_xp_and_hours_in_the_same_unit():
+    """Dec 20: XP an hour from the stretches that earned XP (AFK left out) times logged-in hours a week (AFK in)
+    said Jan 2 and "on track"; the XP he earned in his logged-in hours said Jan 21. Both are logged-in hours now."""
+    from wowgold import xp
+    now = datetime(2026, 12, 20, 23, tzinfo=timezone.utc)
+    start = int(datetime(2026, 12, 14, 7, tzinfo=timezone.utc).timestamp())
+    rows, t, x = [], start, 10_000.0
+    for _day in range(6):                     # 6 days: 1.5 h of 15-minute samples earning XP, then 1 h AFK unsampled
+        for _ in range(7):
+            rows.append({"t": t, "lvl": 49, "xp": x, "max": 141_200, "k": "xp"})
+            t += 900
+            x += 4_000
+        t += 86_400 - 7 * 900
+    played = {"hours_week": 17.5, "hours": 15.0, "days": 6.0, "since": "2026-12-14", "until": "2026-12-20",
+              "start_ts": start}
+    levels = [[f"2026-12-{d:02d}", 49] for d in range(14, 21)]
+    char = {"level": 49, "xp": x, "xpMax": 141_200}
+    lv = P.leveling_status(levels, now, {**LEVELING, "by": "2027-01-12"}, char, rows, played)
+    h = lv["hours"]
+    gained = (6 * 7 - 1) * 4_000             # every sample after the first, across the days
+    assert h["rate"] == "logged" and h["xp_hour"] == round(gained / 15.0)
+    assert h["active_xp_hour"] == round(xp.measured_rate(rows)["xp_hour"]) and h["active_xp_hour"] > h["xp_hour"]
+    assert 0 < h["active_share"] < 1
+    step = P.leveling_step(lv)
+    assert "a logged-in hour" in step["detail"] and "earned XP" in step["detail"]
