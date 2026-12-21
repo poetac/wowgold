@@ -29,7 +29,6 @@ Read this block first; the Dec 15 block below is kept for its rules and history,
 | 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
 | 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
 | 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
-| 164 | Patch watch: retitled hotfix thread | veto ended Dec 20, 7 am Phoenix: merge |
 | 169 | Dec 20 refresh: one level-60 date, level-up samples | veto ends Dec 21, about 4:30 pm Phoenix |
 | 171 | Rank healing gear by stat score | veto ends Dec 22, about 1 pm Phoenix |
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
@@ -125,7 +124,7 @@ hour once the addon update syncs.
   merged) and this file's "Open pull requests".
 - Built one test build of the four waiting addon PRs (152, 158, 161, 170; full suite passes) and a 15-minute test sheet
   in the project's `addon-test/` folder, so one sitting in game clears all four.
-- Merging PR 164 (veto ended Dec 20) was blocked for this session; it is listed above for his word.
+- PR 164 merged Dec 21 on his tap ("merge each when its window ends"); 169 and 171 merge when their windows end.
 
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at
