@@ -89,6 +89,14 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 21: dungeons measured as whole trips
+Owner: "Does the dungeon figure factor in the quest xp ... that's only first run". It did (turn-in time was not
+timed). `sessions.trip` now adds the play before the first pull that earned no XP and the time to the last dungeon
+quest turned in, less time away, from his XP samples (from Dec 14, so 2 trips so far, both Zul'Farrak): 57k XP a
+whole-trip hour (first clear 64k, second 46k) against questing's 29k. A repeat run with no quests left: 41k on a full
+rested bar, 20k without (each run drew 42-55k from the pool). Rule for the plan: one clear of each dungeon with its
+quests; repeats only on a full rested bar.
+
 ### Dec 20: full refresh; one level-60 date, and it is Jan 20, not Jan 2
 Owner: "a full refresh of the project... catch errors... improve the plan". The pipeline on the Dec 20 data (synced
 21:53 UTC), every screen read against his records. Health: every step ok, the full suite passes.
