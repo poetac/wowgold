@@ -7,9 +7,9 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 ## Where things stand (Dec 21, 2026: the review)
 Read this block first; the Dec 15 block below is kept for its rules and history, but its dates are out of date.
 - **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
-  he logged in 15.0 hours on the priest and 3.1 on the mage (Accountant Classic), not the 30-40 he expected, and made
-  360k XP: 24k per logged-in hour. 1.82M XP is left to 60.
-- **Level 60**: at last week's hours and mix, about Jan 25. Jan 12 needs about 25 logged-in hours a week at that mix,
+  he logged in 15.0 hours on the priest and 3.1 on the mage (Accountant Classic), in a busy work week (he expects much
+  more play once it eases, owner Dec 21), and made 360k XP: 24k per logged-in hour. 1.82M XP is left to 60.
+- **Level 60**: at last week's hours and mix, about Jan 25; at 25 logged-in hours a week, about Jan 12. Jan 12 needs about 25 logged-in hours a week at that mix,
   or about 34 hours of dungeons in all (54k an hour, measured on only 3 runs). Earlier dates on record (Dec 30 on
   Dec 14, Jan 2 on Dec 17) came from stated hours and were wrong; Dec 20's Jan 20 was the first measured one.
 - **Gold, Dec 14-21** (Accountant): quests 19.5g and merchants 23.4g brought it in; the auction house took 30.1g and
