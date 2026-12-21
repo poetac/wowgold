@@ -88,6 +88,21 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 21: Goblin Scout 0.3.1, light enough for the game's addon meter
+- **Ask** (owner, Dec 21): make sure the addons do nothing that gets them blocked or disabled; he keeps getting
+  warnings and Goblin Scout keeps being turned off.
+- **Found** (his Mac's WoW folder, read only): Scout was `disabled` in `AddOns.txt` on both characters and its saved
+  file stopped changing on Dec 20 at 17:57; Goblin Ledger stayed on. The Forever client carries retail's AddOn
+  Profiler and its performance warnings (`C_AddOnProfiler`, `addonPerformanceMsgWarning`/`Error` in the binary), and
+  his logs show no blocked or forbidden action. Scout 0.3.0 did three things in one frame: it re-read the whole
+  browse list at every page of it (his browse snapshots hold about 2,600 items), it read 2,000 Full Scan rows a
+  frame, and the first tooltip hover parsed the whole saved file (800 KB on his Mac).
+- **Done** (PR for his in-game test, addon code): browse lists read once, half a second after they stop changing, a
+  slice per frame; Full Scan and the price index a slice per frame (at most 500 rows or about 3 ms); the index is built
+  10 s after login instead of on a hover; `/scout` shows the game's own meter for Scout. Nothing in Scout or the
+  Ledger calls a protected action except "Sell flips" (one click of his at a merchant, out of combat), as before.
+- **Waits on**: his test: re-enable Scout on the character screen (AddOns), browse and run a Full Scan, then `/scout`.
+
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at
   23:00 UTC (Blizzard's post; the calendar held Jan 20 +-45 days); Winter Veil items running 42% under the bump the

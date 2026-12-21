@@ -1551,3 +1551,12 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   unknown-skill recipes altogether (most of Forever's new recipes have no listed skill, and the cheap ones are the
   useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
   reason next to the line).
+
+## 2026-12-21: Goblin Scout works a slice per frame (0.3.1)
+- **Ask**: the owner, Dec 21: the addons must do nothing that gets them blocked or disabled; Scout kept being
+  disabled and warnings kept coming.
+- **Decided in code** (addon, waits on his in-game test): no Scout handler does unbounded work in one frame; work is
+  cut by a clock (`debugprofilestop`, `FRAME_MS` 3) and a row cap (`CHUNK` 500), and browse events only ask for one
+  read. The client's own addon meter is the measure (`/scout` prints it).
+- **Alternatives**: a smaller saved-file cap (it would lose sightings and the cost was the parsing in one frame, not
+  the size); dropping tooltip lines (they cost a table lookup once the index exists).

@@ -265,7 +265,9 @@ A second, separate addon that remembers the auction house prices you see (browsi
 Scan) with the time you saw them, in its own SavedVariables (`WowGoldScoutDB`), so its file carries nothing else.
 It only listens to what the game already sent: it never searches, scans or clicks, and never reads a seller's name.
 The owner's Mac sync uploads it; friends use the uploader in `friends/` (docs/FRIENDS.md). `/scout` says what it
-holds, `/scout off`/`on` pauses it, `/scout bug <text>` reports a problem.
+holds (and, from 0.3.1, what the game's addon meter reads for it), `/scout off`/`on` pauses it, `/scout bug <text>`
+reports a problem. From 0.3.1 every piece of work (a browse list, a Full Scan, the price index) runs a slice per frame
+(at most 500 rows or about 3 ms), to stay under the game's addon performance warning.
 
 ## The debug report (`/gl debug`)
 Nobody can see the game from the toolkit, so `/gl debug` writes `WowGoldDB.uiReport = {at, version, lines}`: the
