@@ -29,9 +29,10 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 | 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
 | 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
 | 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
-| 171 | Rank healing gear by stat score | veto ends Dec 22, about 1 pm Phoenix |
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
+| 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
+| 172 | This review's docs (hours, two rules, this table) | veto ends Dec 22, about 2:20 pm Phoenix |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -124,7 +125,23 @@ hour once the addon update syncs.
   merged) and this file's "Open pull requests".
 - Built one test build of the four waiting addon PRs (152, 158, 161, 170; full suite passes) and a 15-minute test sheet
   in the project's `addon-test/` folder, so one sitting in game clears all four.
-- PR 164 merged Dec 21 on his tap ("merge each when its window ends"); 169 merged after its window (Dec 21); 171 merges when its window ends.
+- PR 164 merged Dec 21 on his tap ("merge each when its window ends"); 169 merged after its window (Dec 21), 171 after its window (Dec 22).
+
+### Dec 21: dungeons measured as whole trips
+Owner: "Does the dungeon figure factor in the quest xp ... that's only first run". It did (turn-in time was not
+timed). `sessions.trip` now adds the play before the first pull that earned no XP and the time to the last dungeon
+quest turned in, less time away, from his XP samples (from Dec 14, so 2 trips so far, both Zul'Farrak): 57k XP a
+whole-trip hour (first clear 64k, second 46k) against questing's 29k. A repeat run with no quests left: 41k on a full
+rested bar, 20k without (each run drew 42-55k from the pool). Rule for the plan: one clear of each dungeon with its
+quests; repeats only on a full rested bar.
+
+### Dec 21: the weak forecast cells tested for a fix (none beats no change yet)
+- `research/studies/2026-12-21-weak-forecast-fixes.md` + `weak_forecast_fixes.py`: shrink the move, widen no change's
+  band, or revert to the 7-day median, each fitted out of sample per forecast day. Cloth and herbs: nothing beats no
+  change (the fallback stays). Event goods: a doubled band covers 82% at +1 day (live 56%) and scores 0.85 vs 0.90,
+  not yet clear of zero against the live forecast. Read again Jan 3 and Jan 12; a band multiplier goes to the owner
+  only if it clears.
+
 ### Dec 20: full refresh; one level-60 date, and it is Jan 20, not Jan 2
 Owner: "a full refresh of the project... catch errors... improve the plan". The pipeline on the Dec 20 data (synced
 21:53 UTC), every screen read against his records. Health: every step ok, the full suite passes.
