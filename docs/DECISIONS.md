@@ -1565,3 +1565,14 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   multiplied; the logged-in rate is one measurement in the date's own unit); dropping the kit call outright (it is
   right once the median reflects the new normal).
 
+
+## 2026-12-22: class training in the gold budget is WhatsTraining's Forever table, not two guides
+- **Ask**: the owner, Dec 21: "If there are areas we could simply pull data from other addons I'd rather not remake
+  the wheel."
+- **Decided** (a gold-budget number: merges on his word): `capital.goals.gold.budget`'s class-training line takes the
+  healing ranks' costs from WhatsTraining 12.1.1's Forever priest table (`Classes/Camelot/Priest.lua`, updated by its
+  author from Forever's trainers), less the 10% Forever's trainers give at Honored (he is Honored with all three Horde
+  cities that train priests). 48-60 heals: 23.6g, was 57.7g; the line is no longer marked a guess. Every rank but the
+  race and talent ones comes to 87.5g.
+- **Alternatives**: waiting for his trainer bill (`/gl train`, PR 161, waits on his in-game test; it still wins when it
+  syncs); keeping the guides (they carry Classic Era's prices, about 1.5x Forever's at 50-60).
