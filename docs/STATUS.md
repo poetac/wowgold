@@ -4,6 +4,36 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
+## Where things stand (Dec 21, 2026: the review)
+Read this block first; the Dec 20 block below keeps the rules and history.
+- **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
+  he logged in 15.0 hours on the priest and 3.1 on the mage (Accountant Classic), in a busy work week (he expects much
+  more play once it eases, owner Dec 21), and made 360k XP: 24k per logged-in hour. 1.82M XP is left to 60.
+- **Level 60**: at last week's hours and mix, about Jan 25. Jan 12 needs about 25 logged-in hours a week at that mix,
+  or about 34 hours of dungeons in all (54k an hour, measured on only 3 runs). Earlier dates on record (Dec 30 on
+  Dec 14, Jan 2 on Dec 17) came from stated hours and were wrong; Dec 20's Jan 20 was the first measured one.
+- **Gold, Dec 14-21** (Accountant): quests 19.5g and merchants 23.4g brought it in; the auction house took 30.1g and
+  returned 18.7g (net -11.4g); training 12.5g. The week ended +16.8g.
+- **What works**: the hourly collection (no missed hour since Dec 16), the forecast (its error is 16% under "no change"
+  at 1 day and 12% at 3 days over 18 scored days, its 80% band holds 79%), measuring from his own records, and the
+  habit of finding and fixing our own wrong numbers.
+- **What does not yet**: addon work piles up behind in-game tests (four PRs, one combined test build in the project's
+  `addon-test/` folder); PRs under the 24-hour veto are not merged when the window ends (164 since Dec 20); four plan
+  documents in five days; an outside figure passed on as fact (Dec 21). The rules under "How to work" in CLAUDE.md
+  now cover the last two kinds.
+
+## Open pull requests (keep this list true)
+| PR | What | Waits on |
+|----|------|----------|
+| 152 | Consumable ranks in the addon panel | his in-game test (combined build) |
+| 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
+| 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
+| 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
+| 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
+| 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
+| 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
+| 172 | This review's docs (hours, two rules, this table) | veto ends Dec 22, about 2:20 pm Phoenix |
+
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
@@ -88,6 +118,14 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 21: the review (thread "Improve weak areas, build on strengths")
+- Re-read the project against his synced records (numbers in "Where things stand", Dec 21). Corrected CLAUDE.md's
+  hours (his 30-40 against 15 measured), added two working rules (outside claims labelled; veto PRs listed here until
+  merged) and this file's "Open pull requests".
+- Built one test build of the four waiting addon PRs (152, 158, 161, 170; full suite passes) and a 15-minute test sheet
+  in the project's `addon-test/` folder, so one sitting in game clears all four.
+- PR 164 merged Dec 21 on his tap ("merge each when its window ends"); 169 merged after its window (Dec 21), 171 after its window (Dec 22).
 
 ### Dec 21: dungeons measured as whole trips
 Owner: "Does the dungeon figure factor in the quest xp ... that's only first run". It did (turn-in time was not

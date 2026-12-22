@@ -1552,6 +1552,18 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
   reason next to the line).
 
+## Dec 21, 2026: outside claims are labelled; veto PRs are listed until merged; plans use measured hours
+- **Why**: the review of Dec 21 (owner: "re evaluate all of our work so far and lets work to improve our weak areas and
+  lean into our strengths"). Three repeat failures: a commenter's figure was passed on as fact in the shoulder
+  comparison (he caught it); PRs under the 24-hour veto were left open after the window (164 since Dec 20), because
+  the session that opened them had ended; and dates built on the hours he expected (30-40) where he logged 10-15.
+- **Decided** (working rules, CLAUDE.md "How to work"; no code, price, prior, bet or goal changed): an outside figure
+  names its source and reads "unchecked" until checked; STATUS.md's "Open pull requests" lists every open PR and what it
+  waits on; CLAUDE.md states the measured hours beside his estimate.
+- **Alternatives**: a scheduled job that merges veto PRs on its own (left out: merging stays a session's step, in the
+  open, and a session was blocked from doing it unasked today); dropping the owner's estimate from CLAUDE.md (it is
+  still what he expects, and the gap is the useful part).
+
 ## 2026-12-20: the level date counts XP and hours in one unit; one level-60 date on every screen
 - **Ask**: the owner, Dec 20: "a full refresh of the project... catch errors... improve the plan".
 - **Decided in code** (display only; no price, prior, bet or goal changed): `xp.sample_level` reads a level-up sample
