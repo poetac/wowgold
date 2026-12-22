@@ -181,6 +181,16 @@ def build(runs_df: pd.DataFrame | None, progress_df: pd.DataFrame | None, quests
             if t is not None and lv is not None and x is not None:
                 samples.append((t, xp_mod.sample_level(int(lv), r.get("max")), x))
     samples.sort()
+    rests = []          # (t, rested pool) from the same samples: what a run's kills drew from the bar
+    if progress_df is not None and not getattr(progress_df, "empty", True) and "k" in progress_df and "rest" in progress_df:
+        p = progress_df[progress_df["k"] == "xp"]
+        if short and "c" in p:
+            p = p[p["c"].astype(str).str.split("-").str[0] == short]
+        for r in p.to_dict("records"):
+            t, rest = _num(r.get("t")), _num(r.get("rest"))
+            if t is not None and rest is not None and rest == rest:
+                rests.append((t, rest))
+    rests.sort()
 
     runs = [r for r in load_runs(runs_df, name) if r["t"] >= since and (_num(r.get("kills")) or 0) >= MIN_KILLS]
     spans = [(r["t"] - RUN_PAD, r["t1"] + RUN_PAD) for r in runs]
@@ -208,13 +218,32 @@ def build(runs_df: pd.DataFrame | None, progress_df: pd.DataFrame | None, quests
                          "done": bool(r.get("done")), "open": bool(r.get("open")), "deaths": int(_num(r.get("deaths")) or 0),
                          **_rates(kxp, gold, hrs)})
     dqs = [q for q in qrows if q["dungeon"]]
+    # whole trips (Dec 21, the owner: "does the dungeon figure factor in the quest xp"): the minutes before the first
+    # pull and the turn-ins after the run, from his XP samples and quest log
+    starts = sorted(r["t"] for r in runs)
+    for r, row in zip(runs, run_rows):
+        nxt = next((t for t in starts if t > r["t"] + RUN_PAD), None)
+        row.update(trip(r, samples, rests, dqs, nxt))
     d_hours = sum(x["minutes"] for x in run_rows) / 60
     d_kill_xp = sum(x["xp"] for x in run_rows)
     d_q_xp = sum(q["xp"] for q in dqs)
     d_gold = sum(x["gold"] for x in run_rows) + sum(q["money"] for q in dqs)
     dungeon = None
     if run_rows:
-        dungeon = {"runs": len(run_rows), "hours": round(d_hours, 2), "kill_xp": int(d_kill_xp),
+        tripped = [x for x in run_rows if x.get("trip_min") is not None]
+        t_hours = sum(x["trip_min"] for x in tripped) / 60
+        t_xp = sum(x["xp"] + x["quest_xp"] for x in tripped)
+        # a repeat run: no quests left (no turn-ins), with and without the rested bonus (rest doubles kill XP; the
+        # pool falls by the doubled XP, so the bonus is half of what the pool lost)
+        r_hours = sum(x["before_min"] + x["minutes"] for x in tripped) / 60
+        r_rest = sum(x["xp"] for x in tripped)
+        r_bare = sum(max(0.0, x["xp"] - (x.get("rest_spent") or 0) / 2) for x in tripped)
+        trips = ({"runs": len(tripped), "hours": round(t_hours, 2), "xp": int(t_xp),
+                  "xp_hour": int(round(t_xp / t_hours)) if t_hours > 0 else None,
+                  "repeat_rested_xp_hour": int(round(r_rest / r_hours)) if r_hours > 0 else None,
+                  "repeat_xp_hour": int(round(r_bare / r_hours)) if r_hours > 0 else None}
+                 if tripped else None)
+        dungeon = {"runs": len(run_rows), "hours": round(d_hours, 2), "kill_xp": int(d_kill_xp), "trips": trips,
                    "quest_xp": int(d_q_xp), "quests": len(dqs), "xp": int(d_kill_xp + d_q_xp), "gold": int(d_gold),
                    "kill_xp_hour": int(round(d_kill_xp / d_hours)) if d_hours > 0 else None,
                    **_rates(d_kill_xp + d_q_xp, d_gold, d_hours)}
@@ -274,6 +303,47 @@ def build(runs_df: pd.DataFrame | None, progress_df: pd.DataFrame | None, quests
             "runs": run_rows[-LAST_RUNS:][::-1], "verdict": verdict(dungeon, questing, prior, history)}
 
 
+TRIP_AFTER_HOURS = 3       # dungeon quests turned in this long after a run (before the next) belong to its trip
+TRIP_STILL_XP = 1000       # XP under this between samples before a run is travel and forming the group, not play
+
+
+def trip(run: dict, samples: list[tuple], rests: list[tuple], dqs: list[dict], next_start: float | None) -> dict:
+    """The whole trip around one run, from his XP samples: {before_min (the play time before the first pull that
+    earned no XP: travel, forming the group; back from the run's start over samples at most GAP_MINUTES apart),
+    after_min (run end to the last dungeon quest turned in for it, less any stretch of more than GAP_MINUTES with no
+    XP: time away), quest_xp, quests, trip_min, rest_spent (the rested pool his kills drew on in the run)}.
+    trip_min is None when no sample sits within GAP_MINUTES of the run's start (the samples began Dec 14)."""
+    gap = GAP_MINUTES * 60
+    t0, t1 = float(run["t"]), float(run["t1"])
+    pos = [(t, xp_mod.total(lv) + x) for t, lv, x in samples]
+    before = [(t, v) for t, v in pos if t <= t0 + RUN_PAD]
+    out: dict[str, Any] = {"before_min": None, "after_min": None, "quest_xp": 0, "quests": 0, "trip_min": None,
+                           "rest_spent": None}
+    if not before or t0 - before[-1][0] > gap:
+        return out
+    start, ref = before[-1]
+    for t, v in reversed(before[:-1]):
+        if start - t > gap or ref - v > TRIP_STILL_XP:
+            break
+        start = t
+    mine = [q for q in dqs if t1 < q["t"] <= t1 + TRIP_AFTER_HOURS * 3600 and (next_start is None or q["t"] < next_start)]
+    end = max((q["t"] for q in mine), default=t1)
+    away = 0.0
+    inside = [(t, v) for t, v in pos if t1 <= t <= end]
+    for (a, va), (b, vb) in zip(inside, inside[1:]):
+        if b - a > gap and vb - va < TRIP_STILL_XP:
+            away += b - a
+    rb = [r for t, r in rests if t <= t0 + RUN_PAD]
+    ra = [r for t, r in rests if t0 < t <= t1 + RUN_PAD]
+    before_min = max(0.0, (min(t0, before[-1][0]) - start) / 60) if start < t0 else 0.0
+    after_min = max(0.0, (end - t1 - away) / 60)
+    out.update({"before_min": round(before_min, 1), "after_min": round(after_min, 1),
+                "quest_xp": int(sum(q["xp"] for q in mine)), "quests": len(mine),
+                "trip_min": round(before_min + (t1 - t0) / 60 + after_min, 1),
+                "rest_spent": int(max(0.0, rb[-1] - min(ra))) if rb and ra else None})
+    return out
+
+
 def _k(x: float | None) -> str:
     return "?" if x is None else (f"{x / 1000:.1f}k" if x < 10000 else f"{x / 1000:.0f}k")
 
@@ -316,7 +386,13 @@ def verdict(dungeon: dict | None, questing: dict, prior: int | None, history: di
     gold = ""
     if dungeon.get("gold_hour") is not None and questing.get("gold_hour") is not None:
         gold = f"; gold an hour {_g(dungeon['gold_hour'])} in dungeons, {_g(questing['gold_hour'])} questing"
-    return side + gold + "."
+    tr = dungeon.get("trips") or {}
+    rep = ""
+    if tr.get("repeat_xp_hour") and tr.get("repeat_rested_xp_hour"):
+        # Dec 21: most of a first clear's lead is its quests; a run with none left is a different trade
+        rep = (f" A repeat run with no quests left: {_k(tr['repeat_rested_xp_hour'])} an hour on a full rested bar, "
+               f"{_k(tr['repeat_xp_hour'])} without, against questing's {_k(q)}.")
+    return side + gold + "." + rep
 
 
 def lines(s: dict | None) -> list[str]:
@@ -334,6 +410,12 @@ def lines(s: dict | None) -> list[str]:
         qx = f", {_k(d['quest_xp'])} from {d['quests']} dungeon quest{'s' if d['quests'] != 1 else ''}" if d["quests"] else ""
         out.append(f"| Dungeons ({d['runs']} run{'s' if d['runs'] != 1 else ''}{qx}) | {d['hours']:.1f} | "
                    f"{_k(d['xp_hour'])} (kills {_k(d['kill_xp_hour'])}) | {_g(d['gold_hour'])} |")
+        tr = d.get("trips")
+        if tr and tr.get("xp_hour"):
+            out.append(f"| Dungeons, whole trips ({tr['runs']} run{'s' if tr['runs'] != 1 else ''}: getting there, the "
+                       f"run, the turn-ins) | {tr['hours']:.1f} | {_k(tr['xp_hour'])} | |")
+            out.append(f"| A repeat run (no quests left): with a full rested bar / without | | "
+                       f"{_k(tr['repeat_rested_xp_hour'])} / {_k(tr['repeat_xp_hour'])} | |")
     else:
         out.append("| Dungeons | 0 | no run yet | |")
     if q["measured"]:
@@ -361,10 +443,18 @@ def lines(s: dict | None) -> list[str]:
         for r in s["runs"]:
             lv = f" at {r['level']}" if r.get("level") else ""
             tag = " (still open)" if r.get("open") else ("" if r.get("done") else " (not finished)")
+            tr = ""
+            if r.get("trip_min") is not None:
+                tr = (f"; whole trip {r['trip_min']:.0f} min ({r['before_min']:.0f} before, {r['after_min']:.0f} "
+                      f"turning in {r['quests']} quest{'s' if r['quests'] != 1 else ''} for {_k(r['quest_xp'])})")
+                if r.get("rest_spent"):
+                    tr += f", {_k(r['rest_spent'])} of rested bar spent"
             out.append(f"- {r['day'][:10]} {r['dungeon']}{lv}{tag}: {r['minutes']:.0f} min, {_k(r['xp'])} kill XP "
-                       f"({_k(r['xp_hour'])} an hour), {_g(r['gold'])} ({_g(r['gold_hour'])} an hour)")
+                       f"({_k(r['xp_hour'])} an hour), {_g(r['gold'])} ({_g(r['gold_hour'])} an hour){tr}")
     out.append("")
-    out.append("_Dungeon quest XP counts once turned in (the trip to town is not timed). A run shows up after you log "
+    out.append("_Dungeon quest XP counts once turned in. The first rows time a run from first pull to the end; a whole "
+               "trip adds the play before the first pull that earned no XP (travel, forming the group) and the time to "
+               "the last turn-in, less time away. A run shows up after you log "
                "out or /reload; the numbers themselves are timed in game. Greens worth more disenchanted are counted "
                "at the merchant price on both sides._")
     return out
