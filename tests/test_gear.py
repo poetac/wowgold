@@ -102,3 +102,23 @@ def test_coach_without_plan_hides_section(tmp_path):
     store, cfg, pdir = make(tmp_path)
     text = coach.render(coach.build(store, settings(), cfg, pdir, date(2026, 12, 14)))
     assert "## Healing gear" not in text
+
+
+def test_score_weighs_spirit_int_and_mp5_by_profile():
+    moon = gear.Item("Mooncloth Shoulders", "shoulder", 37, 56, "ah", "", "", 0, 11, 0)
+    green = gear.Item("Green of Healing", "shoulder", 44, 50, "ah", "")
+    # mana lasts: healing nearly all that counts; mana runs out: Spirit is mana (doc "Holy priest item math", Dec 21)
+    assert gear.score(green, "dungeon") > gear.score(moon, "dungeon")
+    assert gear.score(moon, "raid") == 37 + 2.0 * 11 > gear.score(green, "raid")
+    assert gear.profile(54) == "dungeon" and gear.profile(55) == "raid" and gear.profile(None) == "dungeon"
+    assert [i.item for i in gear.best_per_slot([moon, green], 56)] == ["Mooncloth Shoulders"]
+    assert [i.item for i in gear.best_per_slot([moon, green], 50)] == ["Green of Healing"]
+    assert gear.stats(gear.Item("X", "legs", 37, 56, "drop", "", "", 20, 0, 7)) == "+37 healing, +20 Int, 7 mp5"
+
+
+def test_real_plan_reads_the_stats():
+    by = {i.item: i for i in gear.load(ROOT / "config" / "gear.yaml")[0]}
+    assert (by["Bad Hat"].int_, by["Bad Hat"].spi) == (17, 17)
+    assert by["Padre's Trousers"].mp5 == 7 and by["Stormcloth Pants"].spi == 15
+    assert by["Royal Seal of Eldre'Thalas"].spi == 0          # +16 Spi only underground: not counted
+    assert gear.score(by["Mantle of the Scarlet Crusade"], "raid") > gear.score(by["Mooncloth Shoulders"], "raid")
