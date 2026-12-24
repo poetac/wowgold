@@ -35,25 +35,32 @@ kits:
     per: 5 runs + questing
     note: Ranked from what you need to what you probably don't. Potions share one 2-minute cooldown.
     lines:
+      # Dec 24 (owner, at 51 nearly 52: "reconfigure my AH buy list in game for me at level 52"): retuned for 52-60 on
+      # his own record, Nov 28-Dec 24 (auction buys in the addon log less what he holds at the Dec 24 23:08 UTC sync):
+      # about 28 Greater Mana Potions used, 12 Sage's Tea, 10 Bat Hachee, 7 Lesser Mageblood, 5 Superior Healing.
+      # Prices are house 114, Dec 24 22:16 UTC. Changes: Greater Mana 10 -> 15 (the one he burns through); Superior
+      # Healing carries on to 60 for questing (he used 5 in four weeks; a Major is 23s against 3s), Major Healing from 55
+      # only for dungeons (3, tier 2); Lesser Mageblood carries on to 60 (4s against a Greater's 65s); Bat Hachee to 60
+      # and up a tier (he eats it: 10 in four weeks).
       # Need: what keeps you alive and casting, for a few silver.
-      - {item: Superior Healing Potion, qty: 10, to: 54, tier: 1, note: "875-1,125 health for about 3s; saves a wipe or a corpse run"}
-      - {item: Major Healing Potion, qty: 10, from: 55, tier: 1, note: "1,313-2,188 health, once your health outgrows Superior"}
-      - {item: Greater Mana Potion, qty: 10, tier: 1, note: "700-900 mana for about 5s, the most you use (about 28 since Dec 2)"}
-      - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water; you need it anyway"}
+      - {item: Superior Healing Potion, qty: 10, tier: 1, note: "875-1,125 health for about 3s; questing to 60 (you used 5 in four weeks)"}
+      - {item: Greater Mana Potion, qty: 15, tier: 1, note: "700-900 mana for about 2s, the one you use most (about 28 in four weeks)"}
+      - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water, the best you can buy to 60; about 4s here, 7s 74c at an innkeeper"}
       # Worth it: dungeons, where a run's mana is the limit.
-      - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Dungeons. 6 mana per 5 sec for an hour. 1 a run"}
-      - {item: Lesser Mana Oil, qty: 5, from: 40, tier: 2, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min"}
-      - {item: Sage's Tea, qty: 10, from: 45, tier: 2, note: "Dungeons. Water's mana, then +44 healing and +5% kill XP. Buying beats cooking it (about 32s of mats)"}
+      - {item: Sage's Tea, qty: 10, from: 45, tier: 2, note: "Dungeons. Water's mana, then +44 healing and +5% kill XP. About 10s"}
+      - {item: Lesser Mageblood Elixir, qty: 5, tier: 2, note: "Dungeons. 6 mana per 5 sec for an hour for about 4s. 1 a run"}
+      - {item: Lesser Mana Oil, qty: 5, from: 40, tier: 2, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min. About 15s"}
+      - {item: Major Healing Potion, qty: 3, from: 55, tier: 2, note: "1,313-2,188 health for about 23s: dungeon pulls only; questing keeps Superior"}
       # Nice to have.
-      - {item: Greater Mageblood Elixir, qty: 3, from: 55, tier: 3, note: "Dungeons. 20 mp5 for an hour, but about 1g 30s each: the hard runs"}
-      - {item: Superior Mana Potion, qty: 2, from: 41, tier: 3, note: "900-1,500 mana for about 67s; a Greater does most of that for 5s. Long boss fights"}
-      - {item: Wicked Smoothie, qty: 10, from: 45, tier: 3, note: "Questing, instead of water: +20 Spirit and +5% kill XP for about 9s more a drink"}
-      - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there"}
+      - {item: Wicked Smoothie, qty: 10, from: 45, tier: 3, note: "Questing, instead of water: +20 Spirit and +5% kill XP. About 17s"}
+      - {item: Bat Hachee, qty: 10, from: 45, tier: 3, note: "+5% kill XP for about 9s; you eat it (10 in four weeks)"}
+      - {item: Superior Mana Potion, qty: 2, from: 41, tier: 3, note: "900-1,500 mana for about 32s; a Greater does most of that for 2s. Long boss fights"}
+      - {item: Greater Mageblood Elixir, qty: 3, from: 55, tier: 3, note: "Dungeons. 20 mp5 for an hour, but about 65s each: the hard runs"}
+      - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
       # Probably don't need.
-      - {item: Bat Hachee, qty: 10, from: 45, to: 54, tier: 4, note: "+5% kill XP, but kills are about a quarter of your XP: about 1% faster for 35s an hour"}
-      - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 1g 77s; the raid kit carries it at 60"}
-      - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, tier: 4, note: "+30 healing for an hour, about 97s: only a run you can't heal"}
-      - {item: Greater Cleric's Elixir, qty: 2, from: 55, tier: 4, note: "+40 healing for an hour: only a run you can't heal"}
+      - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 86s; the raid kit carries it at 60"}
+      - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, tier: 4, note: "+30 healing for an hour, about 66s: only a run you can't heal"}
+      - {item: Greater Cleric's Elixir, qty: 2, from: 55, tier: 4, note: "+40 healing for an hour, about 37s: only a run you can't heal"}
       - {item: Elixir of Greater Intellect, from: 37, to: 59, tier: 4, note: "+25 Intellect for an hour, only with no mage in the group"}
 
   # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its core lines are tier 1, the extras tier 3.
