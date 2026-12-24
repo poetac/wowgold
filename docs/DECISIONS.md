@@ -1588,3 +1588,11 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   race and talent ones comes to 87.5g.
 - **Alternatives**: waiting for his trainer bill (`/gl train`, PR 161, waits on his in-game test; it still wins when it
   syncs); keeping the guides (they carry Classic Era's prices, about 1.5x Forever's at 50-60).
+
+## Dec 24, 2026: the priest's consumables kit retuned for 52-60
+Owner, at 51 nearly 52: "reconfigure my AH buy list in game for me at level 52". The in-game list is the leveling kit
+(`config/consumables.yaml`), so the kit was retuned on his own record (auction buys Nov 28-Dec 24 less what he holds at
+the Dec 24 sync): about 28 Greater Mana Potions, 12 Sage's Tea, 10 Bat Hachee, 7 Lesser Mageblood, 5 Superior Healing
+used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 60 (questing), Major Healing joins at
+55 for dungeons only (3, tier 2: 23s against 3s); Bat Hachee to 60 and tier 3 (he eats it). His second talent spec
+(bought Dec 24) is not in the sync yet; spec-specific lines wait for his word on it.
