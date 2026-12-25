@@ -25,9 +25,10 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 - **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
 - **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
-  for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks) is PR 186.
+  for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks; PR 186) merged
+  the same night.
 - **Reference to read before advising**: `research/priest/README.md` (the priest, camping included) and
-  `docs/FOREVER-SYSTEMS.md` (PR 185; what each Forever system does for his characters).
+  `docs/FOREVER-SYSTEMS.md` (what each Forever system does for his characters).
 
 ## Where things stood on Dec 21, 2026 (the review)
 - **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
@@ -52,8 +53,6 @@ the threads of Dec 25 night (his word: that night's work may merge without waiti
 | PR | What | Waits on |
 |----|------|----------|
 | 181 | Priest reference: raid debuff types a priest can remove | its thread |
-| 185 | Forever systems checklist | its thread |
-| 186 | Goblin Ledger 0.11.0: quest log, talents, Legacy perks in the sync | its thread (builds on 0.10.0) |
 | 188 | Tailoring to 300: the climb priced | its thread |
 | 189 | Priest min-max: the kit, the reference's second pass | its thread |
 | 190 | This alignment pass (screens, settings, docs) | its thread, CI |
@@ -96,7 +95,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
-- [ ] **Install and check Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
+- [ ] **Install and check Goblin Ledger 0.11.0 (it carries 0.10.0; PR 186 added the quest log and the rest of the
+      character, untested in game: after one login and `/reload`, a session runs `wowgold quests` and reads
+      `sheetApi`) and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
       test, on his word): `git pull` in his clone, quit the game, `./mac/install.sh`, start the game, tick Goblin
       Scout again under AddOns. The checks are the 11 steps of the project's `addon-test/test-night-2026-12-21.md`
       (consumable ranks, `/scout` meter, `/gl debug` Legacy line, trainer bill, reward pick, `/gl xp`, town check).
@@ -164,6 +165,20 @@ and goals". The real pipeline was run on the data branch and every line it shows
 - **Seen, not a fault**: "Income at 60" shows the mount date as unknown at the mid case until Dec 27: the gold
   scoreboard restarted on Dec 24 (dual spec and the Tailoring goal were marked done) and needs 3 synced days.
 
+
+### Dec 25: the quests he carries, and more of the character, in the sync (thread "Sync your quest log from the addon")
+- **Goblin Ledger 0.11.0** (three new files, read only, each reading bounded): the active quest log (id, title,
+  level, zone, tag, objective progress, ready to turn in), talents of both talent groups and Legacy perks from
+  Forever's trait trees (the client has no `GetTalentInfo`, so talents never synced before), the quests done, where
+  he is and his hearthstone, sheet stats, lockouts, /played, and from addons he runs: RestedXP's guide step and
+  flight points, Dungeon Journal's flight points and measured flight times. `wowgold quests` reads it back.
+- **Untested in the real client.** The calls were read from Forever's own interface code (build 71619) and run here
+  only against the mock. `sheetApi` in the first sync says which reading answered. His check: log in, `/reload`,
+  and the next session runs `wowgold quests`.
+- Merged the same night under the owner's permission of Dec 25 ("tonight's new work may merge"). It adds no button,
+  window or chat line.
+- **Next**: once a sync carries it, route sessions start from `wowgold quests`; settings' `owner.flight_paths` (read
+  once on Dec 15) can be replaced by the synced `flights`; the leveling study can use `flight_times`.
 ### Dec 25: camping read as something he uses (thread "Pick camping gear worth carrying")
 Owner: "camp tent ... research it and find out what i should buy given my trades", then asked why nobody had told him.
 The camp objects were filed Nov 29 as auction house goods only. `research/priest/notes-2026-12-25/10-camping.md` and

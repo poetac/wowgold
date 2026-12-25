@@ -54,7 +54,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
   reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test. (One exception,
   his word for the night of Dec 25 only: the addon PRs open that night, 152, 158, 161 and 170, merged untested, so
-  addon 0.10.0 and Goblin Scout 0.3.1 still need their first in-game check.)
+  addon 0.10.0 (0.11.0 since) and Goblin Scout 0.3.1 still need their first in-game check.)
 - **War Chest paused until `goal done warchest_go`**, his word (rule 2; the Tailoring switch was done Dec 24).
 - **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
   own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
@@ -74,18 +74,21 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   (`owner.leaving`): no leather farming, no Skinning ranks.
 - **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.
 - **Camping**: a camp object needs its profession to place. The priest can place a Fish Bowl, not a Camp Tent.
-- **Forever-only systems**: `docs/FOREVER-SYSTEMS.md` (PR 185) lists each one and whether he was told. When a new system or
+- **Forever-only systems**: `docs/FOREVER-SYSTEMS.md` lists each one and whether he was told. When a new system or
   an unread guide turns up, say what it does for his characters, or say it is unchecked (owner, Dec 25).
 
 ## Where his character data comes from
 - `sync/acct-<alias>/WowGold.lua`: Goblin Ledger's SavedVariables (bags, bank, gold, mail, auction log, XP samples,
-  quest log, character sheet: gear, talents, reputations, professions and his own recipes, from 0.4.0). Uploaded by
+  turned-in quests, character sheet: gear, talents, reputations, professions and his own recipes, from 0.4.0; from
+  0.11.0 the quests he is carrying, the quests done, where he is and his hearthstone, talents of both talent groups,
+  Legacy perks, sheet stats, lockouts, his RestedXP guide step and flight points: **`wowgold quests` prints them,
+  so route advice starts there**, and it says so when a reading has not synced). Uploaded by
   the Mac sync (launchd) and the PC sync (scheduled task) after he plays; ingested into `ledger/` on the data branch.
 - `sync/acct-<alias>/Accountant_Classic.lua` (from Dec 15, GUID lines removed): gold in and out by kind and minutes
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
 - Auctionator's database: price history (backfill for Nov 6-27, `backfill/auctionator/`) and his posts.
 - RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15), and synced live
-  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.10.0 since Dec 25: his game shows
+  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.11.0 since Dec 25: his game shows
   the newer version only after he runs the installer (`bash mac/install.sh` on the Mac) and reloads.
 - What he tells a session (hours he plays, routes, flight paths): `owner.*` in settings, filed as findings.
 
@@ -126,6 +129,10 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   claim from a guide, video, forum or comment names its source and reads "unchecked" until it is checked against a
   primary source (the game's own tooltip, Wowhead's Forever pages, Blizzard's posts) or our own data. Item and
   spending choices are decided by math on checked numbers (`/mnt/project-files/analysis/priest-stat-weights.py`).
+- **Every Forever system gets the question "what does this do for his characters?"** (owner, Dec 25, after camping sat
+  in our notes for a month as auction goods): `docs/FOREVER-SYSTEMS.md` lists each system Forever added or changed, what
+  it does for the priest and the mage, and whether he was told. Read it before advising; add a row when a new system, an
+  unread guide or an item in his bags with no advice turns up, and tell him, even if all you can say is "unchecked".
 - **Advice about the priest starts from `research/priest/README.md`** (owner, Dec 25: "dont rely on classic - forever is
   the game"): the checked reference for both specs (stacking rules, every consumable and gear tooltip, his racial and
   talent spells, corrections to earlier advice). A fact that is not there is unknown in Forever until a Forever tooltip
