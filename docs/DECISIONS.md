@@ -1644,8 +1644,8 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   syncing from the game or other addons".
 - **Decided in code** (addon 0.11.0, merged that night under his permission for the night's work; untested in the
   real client): the quest log comes from the client's `C_QuestLog`, read only, one reading 5 seconds after the last
-  change. RestedXP does cache quest names and objectives, but without level, zone or "ready", and only for quests
-  its guide touches, so the client is the source. Talents and Legacy perks come from the trait trees the way the
+  change. RestedXP does cache quest names and objectives, but without level, zone or "ready", so the client is the
+  source. Talents and Legacy perks come from the trait trees the way the
   client's own windows read them. From other addons only what they already keep and we would otherwise rebuild:
   RestedXP's guide step and flight points, Dungeon Journal's flight points and flight times.
 - **Left out**: other players' names (party lists, RestedXP comms), guild, chat, macros, RareScanner (its file holds
