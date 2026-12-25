@@ -1638,6 +1638,15 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Alternatives**: reopening the War Chest as rule 2 read (25g set aside from 6g); leaving the goal open (the plan
   keeps listing a buy he has made).
 
+
+## Dec 25, 2026: camp objects are also advice, not only goods
+- **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" The camp
+  objects were in `config/universe.yaml` since Nov 29 with their buffs, but no advice for the priest ever read them.
+- **Decided** (a session's fix under his Dec 25 permission for that night's work): the priest reference carries a
+  camping section (7a) from the items' Forever tooltips and his records; advice about leveling pace or raid buffs
+  checks it. Nothing in settings, the universe or the addon changed.
+- **Alternatives**: a plan line or addon reminder for the hourly camp (an addon change, so it waits for his word).
+
 ## Dec 25, 2026 (night): the priest's kit by "the best I can use"; the reference gets a second pass
 - **Context**: owner, Dec 25: "fully investigate min maxing this character for the remaining leveling and into the end
   game", then "avoid lower level consumes and stick to the best i can use (besides where gold really pushes us towards

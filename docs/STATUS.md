@@ -129,6 +129,15 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 25: camping read as something he uses (thread "Pick camping gear worth carrying")
+Owner: "camp tent ... research it and find out what i should buy given my trades", then asked why nobody had told him.
+The camp objects were filed Nov 29 as auction house goods only. `research/priest/notes-2026-12-25/10-camping.md` and
+section 7a of the priest reference now read them from their Forever tooltips and his records: a feature needs its
+profession to place (he cannot place a tent), his own pick is the Fish Bowl (+8% stats), a tent from someone else's
+camp pays 2.5% of a level (his rested pool drains by a kill's whole XP; the three "unexplained" rested jumps in the
+lost-time study were tents), and he already keeps the Cozy Sleeping Bag up (92 of 107 turn-ins at base x 1.03).
+Open: whether camp buffs survive a raid door or a battleground; what the Arcane Salvager and Fishing Hut really give.
+
 ### Dec 25: gold from 53 into raiding (thread "Plan gold from 53 through raiding")
 - Owner, Dec 25: spend the night on the project's goals; tonight's new work may merge without waiting for him; at 60
   he wants regular raiding, and PvP as updates firm it up; 3 to 9 hours a day; dungeons beside his questing zones.
