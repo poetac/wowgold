@@ -98,7 +98,7 @@ def test_crafts_sold_to_a_merchant_lower_the_cost():
 
 def test_bolts_made_on_the_way_feed_later_steps_before_cloth_is_bought():
     recipes = [pp.Recipe("Bolt", 1, 30, 35, 40, "trainer", 0, None, {"Cloth": 2}, makes="Bolt"),
-               pp.Recipe("Shirt", 1, 5, 30, 55, "trainer", 0, None, {"Bolt": 1}, makes="Shirt")]
+               pp.Recipe("Shirt", 30, 35, 45, 55, "trainer", 0, None, {"Bolt": 1}, makes="Shirt")]
     prof = _prof(recipes, far=False)
     prof.ranks = prof.ranks[:1]
     m = _market({"Cloth": 100, "Bolt": 1000}, {"Shirt": 10, "Bolt": 5})
@@ -111,6 +111,24 @@ def test_bolts_made_on_the_way_feed_later_steps_before_cloth_is_bought():
     # the shirts take the bolts made first; only the rest of the bolts come from bought cloth
     assert cloth["qty"] < 2 * (made + shirt) * 1.3
     assert steps["Bolt"]["sells"] == 0
+
+
+def test_the_bolts_made_for_a_craft_give_skill_points_too():
+    """Dec 23: a Linen Bag's three bolts each can raise the skill; the plan had counted only the bag (175 bags for
+    1-65, and the owner reached the wool recipes with most of his Linen left)."""
+    bolt = pp.Recipe("Bolt", 1, 25, 37, 50, "trainer", 0, None, {"Cloth": 2}, makes="Bolt")
+    bag = pp.Recipe("Bag", 5, 30, 47, 65, "trainer", 0, None, {"Bolt": 3, "Thread": 3}, makes="Bag")
+    prof = _prof([bolt, bag], far=False)
+    prof.ranks = prof.ranks[:1]
+    m = _market({"Cloth": 20, "Bolt": 1000, "Thread": 10}, {"Bag": 200, "Bolt": 5})
+    costs = pp.unit_costs(prof, m)
+    srch = pp.Search(prof, costs, m, pp.Setup(start=1, target=50))
+    assert srch.points(bag, 10) == pytest.approx(4.0)          # the bag and its three bolts, all orange
+    assert srch.points(bag, 40) == pytest.approx(25 / 35 + 3 * 10 / 25)
+    assert srch.points(bag, 55) == pytest.approx(10 / 35)      # the bolts are grey from 50
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=50))
+    bags = sum(s["crafts"] for s in plan["steps"] if s["recipe"] == "Bag")
+    assert bags < 30                                           # about 49 counting the bags alone
 
 
 @pytest.mark.parametrize("name", ["enchanting", "tailoring"])

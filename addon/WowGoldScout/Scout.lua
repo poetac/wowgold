@@ -13,7 +13,7 @@
 -- because the player (or Auctionator, at the player's click) asked for it. Seller names are never read.
 --
 -- WowGoldScoutDB = {
---   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.3.0", paused = false,
+--   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.3.1", paused = false,
 --   tips = true (price lines on item tooltips: /scout tips off|on; files from 0.1 and 0.2 have none and start on),
 --   obs = { { t = epoch, k = "full" | "browse" | "commodity" | "item", r = realm, f = faction, z = zone, s = subzone,
 --             d = "item:minUnitBuyout:quantity:listings;..." }, ... },   -- oldest first, capped
@@ -27,7 +27,7 @@
 -- GoblinScoutUpload (Upload.lua, which the uploader on the friend's computer rewrites; the game reads it at login):
 --   { t = epoch of the last try, ok = true | false, bytes = size sent, note = "sent" | "offline" | "link_off" | ... }
 
-local VERSION = "0.3.0"
+local VERSION = "0.3.1"
 local S = {}
 GoblinScout = S
 S.version = VERSION
@@ -37,7 +37,9 @@ S.MAX_FULL = 12            -- of which Full Scans: about 60 KB each
 S.KEEP_DAYS = 7            -- older snapshots are dropped (the uploader sends them long before that)
 S.BUCKET_SECONDS = 120     -- browsing and searches within two minutes go into one snapshot
 S.FULL_GAP = 300           -- a second Full Scan event within five minutes is the same scan
-S.CHUNK = 2000             -- auctions read per frame during a Full Scan (keeps the game smooth)
+S.CHUNK = 500              -- at most this many auctions (or browse rows) read per frame...
+S.FRAME_MS = 3             -- ...and never more than about this many milliseconds of a frame (see below)
+S.BROWSE_DELAY = 0.5       -- browse results are read once, half a second after the list stops changing
 S.MAX_BUGS = 20
 S.MAX_ERRS = 10            -- errors caught and kept (they go along with a bug report)
 S.MAX_BYTES = 3000000      -- about 3 MB on disk in all: a friend's file never grows past one upload
@@ -50,6 +52,21 @@ local session = { snaps = 0, prices = 0 }   -- what this session added (since lo
 S.session = session
 
 local function now() return time() end
+
+-- The game measures every addon's time per frame (its AddOn Profiler) and warns about an addon that takes too long;
+-- a player who gets that warning often disables it (Dec 20, 2026: the owner's Scout was off on both characters).
+-- Nothing heavy runs in one go: Full Scans, browse lists and the price index are read a slice at a time, each slice
+-- stopping after FRAME_MS (or CHUNK rows) and going on next frame.
+local function clock() return rawget(_G, "debugprofilestop") end   -- milliseconds, nil outside the game
+local function sliceStart() local c = clock(); return c and c() or 0 end
+local function sliceOver(started, done)
+	if done >= S.CHUNK then return true end
+	local c = clock()
+	return c ~= nil and done % 25 == 0 and c() - started >= S.FRAME_MS
+end
+local function nextFrame(fn)
+	if C_Timer and C_Timer.After then C_Timer.After(0, fn) else fn() end
+end
 local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffc9a227Goblin Scout|r: " .. msg) end end
 S.Print = say
 
@@ -200,15 +217,49 @@ function S.Flush(kind)
 end
 
 -- Browsing (the auction house's own list, and Auctionator's Buy tab): one line per item with its lowest price.
-function S.OnBrowse()
+-- The list arrives in pieces (an "added" event per page, thousands of rows in all): reading the whole list at each
+-- piece made the work grow with the square of the list (0.3.0). Now every event only asks for one read, half a
+-- second after the last one, and that read goes a slice per frame.
+local browse = { queued = false, reading = false, again = false }
+local function readBrowse()
 	if not (C_AuctionHouse and C_AuctionHouse.GetBrowseResults) then return end
-	for _, r in ipairs(C_AuctionHouse.GetBrowseResults() or {}) do
-		local key = r.itemKey
-		-- only the plain item: a piece of gear with a suffix or a battle pet is not the same good
-		if key and (key.itemSuffix or 0) == 0 and (key.battlePetSpeciesID or 0) == 0 then
-			note("browse", key.itemID, r.minPrice, r.totalQuantity, 0)
+	local rows = C_AuctionHouse.GetBrowseResults() or {}
+	local i, n = 0, #rows
+	browse.reading = true
+	local step
+	local function slice()
+		local started, done = sliceStart(), 0
+		while i < n do
+			i = i + 1
+			local r = rows[i]
+			local key = r and r.itemKey
+			-- only the plain item: a piece of gear with a suffix or a battle pet is not the same good
+			if key and (key.itemSuffix or 0) == 0 and (key.battlePetSpeciesID or 0) == 0 then
+				note("browse", key.itemID, r.minPrice, r.totalQuantity, 0)
+			end
+			done = done + 1
+			if i < n and sliceOver(started, done) then nextFrame(step); return end
 		end
+		browse.reading = false
+		if browse.again then browse.again = false; S.OnBrowse() end
 	end
+	step = function()
+		local ok, err = pcall(slice)
+		if not ok then browse.reading = false; S.ReportError("browse", err) end
+	end
+	step()
+end
+
+function S.OnBrowse()
+	if browse.reading then browse.again = true return end
+	if browse.queued then return end
+	browse.queued = true
+	local function go()
+		browse.queued = false
+		local ok, err = pcall(readBrowse)
+		if not ok then browse.reading = false; S.ReportError("browse", err) end
+	end
+	if C_Timer and C_Timer.After then C_Timer.After(S.BROWSE_DELAY, go) else go() end
 end
 
 -- A commodity's search results (herbs, cloth, ore...): every price level with its quantity.
@@ -261,8 +312,9 @@ function S.OnFullScan()
 	local started = now()
 	local step
 	local function read()
-		local stop = math.min(total, i + S.CHUNK)
-		while i < stop do
+		local sliceAt, done = sliceStart(), 0
+		while i < total and not (done > 0 and sliceOver(sliceAt, done)) do
+			done = done + 1
 			-- name, texture, count, quality, usable, level, levelType, minBid, minIncrement, buyout, bid, highBidder,
 			-- bidderName, owner, ownerName, saleStatus, itemID, hasAllInfo
 			local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(i)
@@ -279,7 +331,7 @@ function S.OnFullScan()
 			end
 		end
 		if i < total then
-			C_Timer.After(0, step)   -- step is its own pcall
+			nextFrame(step)   -- step is its own pcall
 			return
 		end
 		S.reading = false
@@ -344,21 +396,30 @@ local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s")
 
 -------------------------------------------------------------------------------- what you saw: tooltips and /scout price
 -- Read from this install's own sightings only. The index (item -> its newest sighting and the lowest price of each
--- day) is built on the first hover after a login or /reload and then grows with each sighting stored, so a hover
--- costs a table lookup, never a pass over the saved file. Sightings the caps drop mid-session stay in it until the
--- next /reload: they were still seen.
+-- day) is built a slice per frame, starting a little after login or on the first hover, whichever comes first, and
+-- then grows with each sighting stored, so a hover costs a table lookup, never a pass over the saved file (in 0.3.0
+-- the first hover read the whole file, up to 3 MB, in one frame). A hover while it is still being built shows what
+-- it has so far. Sightings the caps drop mid-session stay in it until the next /reload: they were still seen.
 S.USUAL_DAYS = 3           -- the usual price shows once an item was seen on this many days (of the last KEEP_DAYS)
 local index                -- item -> { t = newest sighting, p = its lowest price, days = { [day] = that day's lowest } }
 
 -- A day starts at 10:00 UTC, like the toolkit's market day.
 local function marketDay(t) return math.floor((t - 36000) / 86400) end
 
-local function indexObs(o)
-	if type(o) ~= "table" or type(o.d) ~= "string" then return end
+-- Index one snapshot's rows from position pos of its text, at most `limit` of them (all when nil). Returns the
+-- position to go on from, or nil once the snapshot is done. Indexing a row twice changes nothing.
+local ROW = "(%d+):(%d+)[^;]*()"
+local function indexObs(o, pos, limit)
+	if type(o) ~= "table" or type(o.d) ~= "string" then return nil end
 	local t = tonumber(o.t)
-	if not t then return end
+	if not t then return nil end
 	local day = marketDay(t)
-	for id, p in o.d:gmatch("(%d+):(%d+)[^;]*") do
+	local d, n = o.d, 0
+	pos = pos or 1
+	while true do
+		local _, _, id, p, after = d:find(ROW, pos)
+		if not id then return nil end
+		pos = after
 		id, p = tonumber(id), tonumber(p)
 		if id and p and p > 0 then
 			local e = index[id]
@@ -373,23 +434,51 @@ local function indexObs(o)
 			local low = e.days[day]
 			if not low or p < low then e.days[day] = p end
 		end
+		n = n + 1
+		if limit and n >= limit then return pos end
 	end
 end
 
-function S.ResetIndex() index = nil end
+local building = 0         -- the build in progress (0: none); a reset starts a new number, so an old one stops
+function S.ResetIndex() index = nil; building = 0; S.indexReady = false end
 function S.IndexAdd(o) if index then indexObs(o) end end
-local function buildIndex()
+S.INDEX_ROWS = 200         -- rows indexed between two looks at the clock
+
+-- Start building the index (nothing when it is built or being built): a slice per frame until every stored
+-- snapshot is in.
+function S.BuildIndex()
+	if index or DB == nil then return end
 	index = {}
-	for _, o in ipairs(DB and DB.obs or {}) do indexObs(o) end
 	S.indexBuilds = (S.indexBuilds or 0) + 1
+	building = S.indexBuilds
+	local mine, k, pos = building, 1, nil
+	local step
+	local function slice()
+		if building ~= mine then return end   -- a /reload-like reset started over
+		local started = sliceStart()
+		while DB and k <= #DB.obs do
+			pos = indexObs(DB.obs[k], pos, S.INDEX_ROWS)
+			if not pos then k = k + 1 end
+			local c = clock()
+			if c ~= nil and c() - started >= S.FRAME_MS then break end
+		end
+		if DB and k <= #DB.obs then nextFrame(step) return end
+		building = 0
+		S.indexReady = true
+	end
+	step = function()
+		local ok, err = pcall(slice)
+		if not ok then building = 0; S.ReportError("price index", err) end
+	end
+	step()
 end
 
 -- What this install saw of an item: { t, p, usual, days } (usual only once it was seen on USUAL_DAYS days), or nil.
 function S.Seen(itemID)
 	itemID = tonumber(itemID)
 	if not itemID or DB == nil then return nil end
-	if not index then buildIndex() end
-	local e = index[itemID]
+	if not index then S.BuildIndex() end
+	local e = index and index[itemID]
 	local t, p = e and e.t, e and e.p
 	local lows = {}
 	local first = marketDay(now()) - S.KEEP_DAYS + 1
@@ -599,9 +688,23 @@ function S.Status()
 		table.insert(lines, string.format("The saved file is about %s of its %s cap; the oldest sightings are dropped first.",
 			kb(bytes), kb(S.MAX_BYTES)))
 	end
+	local meter = S.MeterLine()
+	if meter then table.insert(lines, meter) end
 	table.insert(lines, uploadLine())
 	table.insert(lines, "/scout help lists the commands.")
 	return lines
+end
+
+-- What the game's own addon meter (its AddOn Profiler) says of this addon, when the client has one: the time it
+-- takes a frame on average lately and at its worst. nil when the client can't tell.
+function S.MeterLine()
+	local P, M = rawget(_G, "C_AddOnProfiler"), Enum and Enum.AddOnProfilerMetric
+	if not (P and P.GetAddOnMetric and M and M.RecentAverageTime and M.PeakTime) then return nil end
+	local ok, recent = pcall(P.GetAddOnMetric, "WowGoldScout", M.RecentAverageTime)
+	local ok2, peak = pcall(P.GetAddOnMetric, "WowGoldScout", M.PeakTime)
+	if not (ok and ok2 and tonumber(recent) and tonumber(peak)) then return nil end
+	return string.format("The game's addon meter: %.2f ms a frame lately, %.0f ms at its worst this session.",
+		recent, peak)
 end
 
 -- The one line shown at login.
@@ -705,6 +808,8 @@ function handlers.PLAYER_LOGIN()
 	greeted = true
 	if DB == nil then S.InitDB() end
 	say(S.LoginLine())
+	-- the price index, a slice per frame, once the loading screen's rush is over
+	if C_Timer and C_Timer.After then C_Timer.After(10, S.Guard("price index", S.BuildIndex)) end
 end
 function handlers.AUCTION_HOUSE_BROWSE_RESULTS_UPDATED() S.OnBrowse() end
 handlers.AUCTION_HOUSE_BROWSE_RESULTS_ADDED = handlers.AUCTION_HOUSE_BROWSE_RESULTS_UPDATED

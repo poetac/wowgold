@@ -29,6 +29,7 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 | 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
 | 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
 | 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
+| 176 | `wowgold profession`: bolts made for a craft give skill points too | 24-hour veto window, ends Dec 25 9:30 pm Phoenix |
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
 | 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
@@ -181,6 +182,21 @@ Owner: "a full refresh of the project... catch errors... improve the plan". The 
 - **Seen, not changed**: wild cards printing 257x expected returns (the War Chest is paused; the zero-count interval
   fix the Dec 20 research update named is still open); the "Level 48: train your healing ranks" callout at 49 (no
   trainer reading syncs until addon 0.10.0, PR 161); open PRs 153, 164 and 166 from other threads.
+
+### Dec 21: Goblin Scout 0.3.1, light enough for the game's addon meter
+- **Ask** (owner, Dec 21): make sure the addons do nothing that gets them blocked or disabled; he keeps getting
+  warnings and Goblin Scout keeps being turned off.
+- **Found** (his Mac's WoW folder, read only): Scout was `disabled` in `AddOns.txt` on both characters and its saved
+  file stopped changing on Dec 20 at 17:57; Goblin Ledger stayed on. The Forever client carries retail's AddOn
+  Profiler and its performance warnings (`C_AddOnProfiler`, `addonPerformanceMsgWarning`/`Error` in the binary), and
+  his logs show no blocked or forbidden action. Scout 0.3.0 did three things in one frame: it re-read the whole
+  browse list at every page of it (his browse snapshots hold about 2,600 items), it read 2,000 Full Scan rows a
+  frame, and the first tooltip hover parsed the whole saved file (800 KB on his Mac).
+- **Done** (PR for his in-game test, addon code): browse lists read once, half a second after they stop changing, a
+  slice per frame; Full Scan and the price index a slice per frame (at most 500 rows or about 3 ms); the index is built
+  10 s after login instead of on a hover; `/scout` shows the game's own meter for Scout. Nothing in Scout or the
+  Ledger calls a protected action except "Sell flips" (one click of his at a merchant, out of combat), as before.
+- **Waits on**: his test: re-enable Scout on the character screen (AddOns), browse and run a Full Scan, then `/scout`.
 
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at

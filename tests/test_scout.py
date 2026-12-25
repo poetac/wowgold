@@ -32,7 +32,7 @@ def test_one_login_line_says_it_is_on(scout):  # noqa: F811
     g.FIRE("PLAYER_LOGIN")
     out = plain(scout)
     assert len(out) == 1
-    assert out[0] == ("Goblin Scout: on (version 0.3.0). It remembers the auction house prices you see: "
+    assert out[0] == ("Goblin Scout: on (version 0.3.1). It remembers the auction house prices you see: "
                       "0 sightings stored. /scout for more.")
 
 
@@ -101,7 +101,7 @@ def test_paused_shows_at_login_and_in_status(scout):  # noqa: F811
     g.FIRE("PLAYER_LOGIN")
     g.SlashCmdList["GOBLINSCOUT"]("")
     out = plain(scout)
-    assert out[0].startswith("Goblin Scout: installed but paused (version 0.3.0, 0 sightings stored).")
+    assert out[0].startswith("Goblin Scout: installed but paused (version 0.3.1, 0 sightings stored).")
     assert out[1] == "Goblin Scout: Paused: nothing new is recorded. /scout on records again."
 
 
@@ -112,7 +112,7 @@ def test_addon_compartment_prints_and_shows_a_tooltip(scout):  # noqa: F811
     assert plain(scout)[0].startswith("Goblin Scout: Recording.")
     g.GoblinScout_OnAddonCompartmentEnter("WowGoldScout", g.UIParent)
     tip = list(g.GameTooltip.lines.values())
-    assert tip[0] == "Goblin Scout 0.3.0" and tip[-1] == "Click: print this in chat."
+    assert tip[0] == "Goblin Scout 0.3.1" and tip[-1] == "Click: print this in chat."
     assert not any(str(t).startswith("/scout") for t in tip)
     g.GoblinScout_OnAddonCompartmentLeave()
     assert not g.GameTooltip.shown
@@ -340,7 +340,7 @@ def test_old_and_empty_saved_files(scout, old):  # noqa: F811
     scout.execute(old)
     g.GoblinScout.InitDB()
     db = g.WowGoldScoutDB
-    assert db.tips is True and db.addon == "0.3.0"
+    assert db.tips is True and db.addon == "0.3.1"
     lines = tip_lines(scout, 2589)
     if "449" in old:
         assert lines == ["Scout: lowest seen 4s 49c (60 min ago)"]
@@ -407,3 +407,90 @@ def test_a_client_without_tooltip_data_uses_the_older_hooks():
     lua.execute("ItemRefTooltip.scripts.OnTooltipSetItem(ItemRefTooltip); ItemRefTooltip.scripts.OnTooltipSetItem(ItemRefTooltip)")
     assert [strip(t) for t in g.ItemRefTooltip.lines.values()] == ["Scout: lowest seen 4s 49c (2 h ago)",
                                                                     "  usual 4s 70c over 5 days"]
+
+
+# ------------------------------------------------------------------------------- the game's addon meter (0.3.1)
+# The game times every addon each frame and warns about one that takes too long; on Dec 20, 2026 the owner's Scout
+# was found disabled on both characters. These run the work the way the game does: timers wait for a later frame and
+# a clock that moves 1 ms each time it is read.
+SLOW_GAME = """
+  FRAME_QUEUE, MS = {}, 0
+  function debugprofilestop() MS = MS + 1; return MS end
+  C_Timer.After = function(d, fn) table.insert(FRAME_QUEUE, fn) end
+  function NEXT_FRAME()
+    local q = FRAME_QUEUE; FRAME_QUEUE = {}
+    for _, fn in ipairs(q) do fn() end
+    return #q
+  end
+  function RUN_FRAMES() local n = 0; while NEXT_FRAME() > 0 do n = n + 1 end; return n end
+  BROWSE_READS = 0
+  local real = C_AuctionHouse.GetBrowseResults
+  C_AuctionHouse.GetBrowseResults = function() BROWSE_READS = BROWSE_READS + 1; return real() end
+"""
+
+
+def test_a_browse_list_arriving_in_pages_is_read_once_a_slice_per_frame(scout):  # noqa: F811
+    g = scout.globals()
+    scout.execute(SLOW_GAME)
+    scout.execute("""
+      BROWSE = {}
+      for i = 1, 3000 do BROWSE[i] = { itemKey = { itemID = 1000 + i, itemSuffix = 0 }, minPrice = 100 + i,
+                                       totalQuantity = 5 } end
+    """)
+    for _ in range(30):                        # the list arrives in pages: one event per page
+        g.FIRE("AUCTION_HOUSE_BROWSE_RESULTS_ADDED")
+    g.FIRE("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    assert g.BROWSE_READS == 0                 # nothing read inside the events themselves
+    frames = g.RUN_FRAMES()
+    assert g.BROWSE_READS == 1                 # 0.3.0 read the whole list at every page
+    assert frames >= 3000 // g.GoblinScout.CHUNK
+    g.FIRE("AUCTION_HOUSE_CLOSED")
+    db = contrib.parse_file(saved(scout))
+    assert [o["n"] for o in db["obs"]] == [3000]
+
+
+def test_a_full_scan_and_the_price_index_never_take_a_whole_frame(scout):  # noqa: F811
+    g = scout.globals()
+    S = g.GoblinScout
+    scout.execute(SLOW_GAME)
+    scout.execute("""
+      REPLICATE = {}
+      for i = 1, 5000 do REPLICATE[i] = { 1000 + (i % 700), 1, 100 + i, "x" } end
+      READS, MOST = 0, 0
+      local real = C_AuctionHouse.GetReplicateItemInfo
+      C_AuctionHouse.GetReplicateItemInfo = function(i) READS = READS + 1; return real(i) end
+      local next_frame = NEXT_FRAME
+      function NEXT_FRAME() READS = 0; local n = next_frame(); MOST = math.max(MOST, READS); return n end
+    """)
+    g.FIRE("REPLICATE_ITEM_LIST_UPDATE")       # the first slice runs in the event
+    assert g.READS <= S.CHUNK and S.reading
+    g.RUN_FRAMES()
+    assert not S.reading and g.MOST <= S.CHUNK
+    assert S.session.snaps == 1
+
+    # a /reload: the index is built over several frames, and a hover meanwhile shows what it has so far
+    S.InitDB()
+    S.INDEX_ROWS = 50
+    g.FIRE("PLAYER_LOGIN")
+    assert S.indexBuilds is None               # not during the loading screen
+    g.NEXT_FRAME()                             # ten seconds later
+    assert S.indexBuilds == 1 and not S.indexReady
+    g.RUN_FRAMES()
+    assert S.indexReady and S.indexBuilds == 1
+    assert tip_lines(scout, 1001)[0].startswith("Scout: lowest seen")
+
+
+def test_status_says_what_the_games_addon_meter_reads(scout):  # noqa: F811
+    g = scout.globals()
+    g.SlashCmdList["GOBLINSCOUT"]("")
+    assert not any("addon meter" in ln for ln in plain(scout))      # a client without one: no line
+    scout.execute("""
+      Enum = Enum or {}
+      Enum.AddOnProfilerMetric = { RecentAverageTime = 1, PeakTime = 4 }
+      C_AddOnProfiler = { GetAddOnMetric = function(name, m)
+        assert(name == "WowGoldScout"); return m == 1 and 0.034 or 2.6 end }
+    """)
+    clear(scout)
+    g.SlashCmdList["GOBLINSCOUT"]("")
+    assert ("Goblin Scout: The game's addon meter: 0.03 ms a frame lately, 3 ms at its worst this session."
+            in plain(scout))

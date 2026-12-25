@@ -17,6 +17,15 @@ local C = {}
 WG.Consumables = C
 
 local CALLER = "WowGold"
+-- How much a line matters (config/consumables.yaml `tier`, the data file's `t`): the kits come in this order, so the
+-- panel, the Restock button and the Auctionator list work down from "Need". Tier 4 lines are optional.
+C.TIERS = { "Need", "Worth it", "Nice to have", "Probably don't need" }
+local TIER_COLOR = { W.GREEN, W.GOLD, W.GRAY, W.GRAY }
+function C.TierText(l)
+	local t = l and tonumber(l.t)
+	local name = t and C.TIERS[t]
+	return name and W.Color(TIER_COLOR[t], name) or nil
+end
 C.LIST = "Goblin Ledger consumables"
 C.OVER = 1.25          -- the most the Auctionator list pays: 25% over the usual price (the raid list's spike rule)
 
@@ -94,7 +103,7 @@ function C.Missing(kits)
 				local m = by[l.i]
 				if not m then
 					local p = prices[l.i]
-					m = { i = l.i, n = l.n, q = 0, u = l.u, each = (p and p.n) or l.u }
+					m = { i = l.i, n = l.n, q = 0, u = l.u, t = l.t, each = (p and p.n) or l.u }
 					by[l.i] = m
 					table.insert(order, m)
 				end
@@ -244,7 +253,9 @@ function C.Rows(rows, after)
 				elseif l.o then right = W.Color(W.GRAY, e.have .. "/" .. l.q)
 				else right = W.Color(W.ORANGE, e.have .. "/" .. l.q) end
 				local sub = {}
-				if l.o then table.insert(sub, W.Color(W.GRAY, "optional")) end
+				local tier = C.TierText(l)
+				if tier then table.insert(sub, tier)
+				elseif l.o then table.insert(sub, W.Color(W.GRAY, "optional")) end
 				if e.need > 0 then table.insert(sub, "buy " .. e.need) end
 				if now then
 					local spike = l.u and now > C.OVER * l.u
@@ -296,11 +307,12 @@ function C.ChatLines()
 	end
 	local plan = C.Plan()
 	if #plan.lines == 0 then return { "Consumables: stocked for level " .. tostring(level()) .. "." } end
-	local out = { string.format("Consumables to buy for level %d, best value first (%s%s):", level(), W.Plain(coins(plan.cost)),
+	local out = { string.format("Consumables to buy for level %d, from need to nice to have (%s%s):", level(), W.Plain(coins(plan.cost)),
 		plan.budget and (" of a " .. W.Plain(coins(plan.budget)) .. " budget") or "") }
 	for _, m in ipairs(plan.lines) do
-		table.insert(out, string.format("  %s x%d%s%s", m.n, m.q, m.each and ("  (" .. W.Plain(coins(m.each)) .. " each)") or "",
-			m.fits and "" or "  - over budget"))
+		local tier = m.t and C.TIERS[tonumber(m.t)]
+		table.insert(out, string.format("  %s%s x%d%s%s", tier and (tier .. ": ") or "", m.n, m.q,
+			m.each and ("  (" .. W.Plain(coins(m.each)) .. " each)") or "", m.fits and "" or "  - over budget"))
 	end
 	return out
 end
