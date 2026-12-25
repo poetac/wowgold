@@ -1552,6 +1552,61 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
   reason next to the line).
 
+## Dec 21, 2026: outside claims are labelled; veto PRs are listed until merged; plans use measured hours
+- **Why**: the review of Dec 21 (owner: "re evaluate all of our work so far and lets work to improve our weak areas and
+  lean into our strengths"). Three repeat failures: a commenter's figure was passed on as fact in the shoulder
+  comparison (he caught it); PRs under the 24-hour veto were left open after the window (164 since Dec 20), because
+  the session that opened them had ended; and dates built on the hours he expected (30-40) where he logged 10-15.
+- **Decided** (working rules, CLAUDE.md "How to work"; no code, price, prior, bet or goal changed): an outside figure
+  names its source and reads "unchecked" until checked; STATUS.md's "Open pull requests" lists every open PR and what it
+  waits on; CLAUDE.md states the measured hours beside his estimate.
+- **Alternatives**: a scheduled job that merges veto PRs on its own (left out: merging stays a session's step, in the
+  open, and a session was blocked from doing it unasked today); dropping the owner's estimate from CLAUDE.md (it is
+  still what he expects, and the gap is the useful part).
+
+## 2026-12-20: the level date counts XP and hours in one unit; one level-60 date on every screen
+- **Ask**: the owner, Dec 20: "a full refresh of the project... catch errors... improve the plan".
+- **Decided in code** (display only; no price, prior, bet or goal changed): `xp.sample_level` reads a level-up sample
+  that carries the old level's XP bar as the old level; the level bar's rate is `xp.logged_rate` (XP over the hours
+  Accountant logged in the same window) when the hours a week are measured (`hours_from: played`), with the active
+  rate beside it; the coach page, raid readiness, the income section and the gold cases take the bar's date; the coach
+  reads the played hours at the run's clock; the kit median starts after the last `respawn_change` on the calendar;
+  the Enchanting callout holds back the Tailoring switch's gold until Tailoring is trained.
+- **Alternatives**: fixing the level-up sample in the addon (in-game code waits for his test; the Python fix also
+  reads the samples already synced); keeping the active rate and shrinking the hours by an AFK share (two estimates
+  multiplied; the logged-in rate is one measurement in the date's own unit); dropping the kit call outright (it is
+  right once the median reflects the new normal).
+
+
+## 2026-12-22: class training in the gold budget is WhatsTraining's Forever table, not two guides
+- **Ask**: the owner, Dec 21: "If there are areas we could simply pull data from other addons I'd rather not remake
+  the wheel."
+- **Decided** (a gold-budget number: merges on his word): `capital.goals.gold.budget`'s class-training line takes the
+  healing ranks' costs from WhatsTraining 12.1.1's Forever priest table (`Classes/Camelot/Priest.lua`, updated by its
+  author from Forever's trainers), less the 10% Forever's trainers give at Honored (he is Honored with all three Horde
+  cities that train priests). 48-60 heals: 23.6g, was 57.7g; the line is no longer marked a guess. Every rank but the
+  race and talent ones comes to 87.5g.
+- **Alternatives**: waiting for his trainer bill (`/gl train`, PR 161, waits on his in-game test; it still wins when it
+  syncs); keeping the guides (they carry Classic Era's prices, about 1.5x Forever's at 50-60).
+
+## Dec 24, 2026: the priest's consumables kit retuned for 52-60
+Owner, at 51 nearly 52: "reconfigure my AH buy list in game for me at level 52". The in-game list is the leveling kit
+(`config/consumables.yaml`), so the kit was retuned on his own record (auction buys Nov 28-Dec 24 less what he holds at
+the Dec 24 sync): about 28 Greater Mana Potions, 12 Sage's Tea, 10 Bat Hachee, 7 Lesser Mageblood, 5 Superior Healing
+used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 60 (questing), Major Healing joins at
+55 for dungeons only (3, tier 2: 23s against 3s); Bat Hachee to 60 and tier 3 (he eats it). His second talent spec
+(bought Dec 24) is not in the sync yet; spec-specific lines wait for his word on it.
+- Dec 25: his second spec is Shadow, for questing (owner). Added Lobster Stew (20, tier 2: Well Fed +28 spell damage
+  and +5% kill XP for ~5s, Wowhead Forever tooltip checked) and Lesser Wizard Oil (5, tier 3); Elixir of Shadow Power
+  and Arcane Elixir shown as optional (tier 4, ~90s and ~58s an hour); Bat Hachee optional (Lobster Stew does its job).
+  Same day (owner: consumables for both Holy and Shadow until 60): one Well Fed at a time, so Sage's Tea is the Holy
+  food and Lobster Stew the Shadow one; Wicked Smoothie and Bat Hachee made optional; Wizard Oil added as optional.
+  Tooltips from Wowhead's Forever tooltip endpoint, Dec 25: Shadow Power and Arcane Elixir last an hour.
+- Dec 25 (owner: "spend a bunch more tokens ingesting endgame minmaxing guide content ... dont rely on classic - forever
+  is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
+  page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
+  it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
+
 ## 2026-12-21: Goblin Scout works a slice per frame (0.3.1)
 - **Ask**: the owner, Dec 21: the addons must do nothing that gets them blocked or disabled; Scout kept being
   disabled and warnings kept coming.

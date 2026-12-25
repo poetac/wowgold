@@ -106,3 +106,34 @@ def test_restedxp_history_is_a_floor_and_a_focused_pace_without_dungeon_levels()
                        {"level": 47, "levelLog": log}, "Edgarr", [], NOW)
     assert s["verdict"].startswith("Too close to call")
     assert "| Questing, RestedXP levels 42-46 | 24 /played | 23k floor, 33k focused | |" in "\n".join(sessions.lines(s))
+
+
+def test_a_whole_trip_adds_getting_there_and_the_turn_ins_less_time_away():
+    """Dec 21 (the owner: "does the dungeon figure factor in the quest xp"): Zul'Farrak on Dec 20 was 63 minutes from
+    first pull, but 119 with the 17 minutes before it and the turn-ins after, less a 37-minute stretch away."""
+    t = T0
+    pre = [{"k": "xp", "c": "Edgarr", "t": t + m * 60, "lvl": 47, "xp": 54789, "max": 129100, "rest": 108226}
+           for m in (0, 10, 12)]                                       # logged in, travelling, forming the group
+    run_t = t + 17 * 60
+    inside = [{"k": "xp", "c": "Edgarr", "t": run_t + m * 60, "lvl": 47, "xp": 54789 + m * 880, "max": 129100,
+               "rest": 108226 - m * 880} for m in (0, 15, 30, 45, 60)]
+    end = run_t + 63 * 60
+    after = [{"k": "xp", "c": "Edgarr", "t": end + m * 60, "lvl": 48, "xp": 1000 + m * 100, "max": 135100,
+              "rest": 55000} for m in (3, 15, 33)]
+    after += [{"k": "xp", "c": "Edgarr", "t": end + 70 * 60, "lvl": 48, "xp": 1000 + 33 * 100, "max": 135100,
+               "rest": 55000}]                                         # 37 minutes away, no XP
+    runs = pd.DataFrame([_run(run_t, 63, 55000, 0, 0)])
+    quests = pd.DataFrame([{"c": "Edgarr", "t": end + m * 60, "q": q, "xp": 12000, "money": 0, "lvl": 48}
+                           for m, q in ((4, 2768), (33, 2770), (77, 2936))])
+    char = {"level": 48, "dungeonQuests": [2768, 2770, 2936]}
+    s = sessions.build(runs, pd.DataFrame(pre + inside + after), quests, None, None, {}, char, "Edgarr", [],
+                       NOW)
+    r = s["runs"][0]
+    assert (r["before_min"], r["quests"], r["quest_xp"]) == (17.0, 3, 36000)
+    assert r["after_min"] == 77 - 37 and r["trip_min"] == 17 + 63 + 40
+    assert r["rest_spent"] == 60 * 880
+    tr = s["dungeon"]["trips"]
+    assert tr["hours"] == round(120 / 60, 2) and tr["xp_hour"] == round((55000 + 36000) / 2)
+    assert tr["repeat_rested_xp_hour"] == round(55000 / (80 / 60))
+    assert tr["repeat_xp_hour"] == round((55000 - 60 * 880 / 2) / (80 / 60))
+    assert "whole trip 120 min (17 before, 40 turning in 3 quests" in "\n".join(sessions.lines(s))
