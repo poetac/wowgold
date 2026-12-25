@@ -1625,6 +1625,28 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   guide totals for dungeon XP (ConquestCapped's were within a few percent but name no source).
 
 
+## Dec 25, 2026 (night): the priest's kit by "the best I can use"; the reference gets a second pass
+- **Context**: owner, Dec 25: "fully investigate min maxing this character for the remaining leveling and into the end
+  game", then "avoid lower level consumes and stick to the best i can use (besides where gold really pushes us towards
+  alternative)" and "free up bag space". Eighteen research passes (notes in
+  `research/priest/notes-2026-12-25-minmax/`) found the open-source Forever simulator (wowsims/forever: the game's
+  per-rank spell text, every item, consumable groups, measured evidence notes) and built two models on it.
+- **Decided** (his rule; he said tonight's work may merge without waiting):
+  - `config/consumables.yaml` leveling kit: Lobster Stew is the Shadow food and Sage's Tea the Holy one; Greater
+    Mageblood and Greater Cleric's replace the Lesser ones at 55; Cleric's Elixir stays off (64s against the Greater's
+    27s two levels later); Superior Mana Potion is the Holy potion; Wizard Oil, Shadow Power and Greater Arcane are
+    optional (about 1% XP an hour each); Elixir of the Mongoose is one bottle, as a test. Off the list: Lesser Arcane,
+    Arcane, Wicked Smoothie, Bat Hachee.
+  - `research/priest/README.md` section 9 carries the second pass and corrects sections 1 to 6 where they were wrong
+    (wand finishing, Improved Mind Flay 35%, Litany 5/10%, low-rank formula, Dark Sacrifice rank 4, T0.5's cost).
+- **Not changed, for a later session**: `gear.py`'s two weight profiles (new weights are in README section 9),
+  `config/gear.yaml` (suffix greens, Stormcloth Vest, the Blackrock Depths pieces), `config/professions/enchanting.yaml`
+  (Lesser Mana Oil, Wizard Oil and Runed Arcanite Rod are vendor formulas, not trainer recipes), `raid_ready.yaml`
+  (the Brooch is one per group; the door hides four bosses), and the addon's `levelLog` (broken for levels 50-52 and an
+  hour ahead of the XP samples, found by the records pass).
+- **Alternatives**: keeping the per-silver kit (Spotted Yellowtail, Lesser Arcane): cheaper by about 17s an hour of
+  questing, but more kinds in his bags, which he asked to end.
+
 ## Dec 25, 2026: the Tailoring switch is done; the War Chest waits for his word, the raid list for level 60
 - **Context**: his sync of Dec 24 shows Tailoring 230 and Mooncloth learned (the first one sold for 40g 94s), and his
   gold log the 50g second talent spec. `tailoring230` was still open in settings, so the coach page dated a "First
@@ -1656,24 +1678,30 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Alternatives**: keep waiting for the test (the four had waited 4 to 7 days and kept colliding with main); a combined
   test build first (built Dec 21, not tried).
 
-## Dec 25, 2026 (night): the priest's kit by "the best I can use"; the reference gets a second pass
-- **Context**: owner, Dec 25: "fully investigate min maxing this character for the remaining leveling and into the end
-  game", then "avoid lower level consumes and stick to the best i can use (besides where gold really pushes us towards
-  alternative)" and "free up bag space". Eighteen research passes (notes in
-  `research/priest/notes-2026-12-25-minmax/`) found the open-source Forever simulator (wowsims/forever: the game's
-  per-rank spell text, every item, consumable groups, measured evidence notes) and built two models on it.
-- **Decided** (his rule; he said tonight's work may merge without waiting):
-  - `config/consumables.yaml` leveling kit: Lobster Stew is the Shadow food and Sage's Tea the Holy one; Greater
-    Mageblood and Greater Cleric's replace the Lesser ones at 55; Cleric's Elixir stays off (64s against the Greater's
-    27s two levels later); Superior Mana Potion is the Holy potion; Wizard Oil, Shadow Power and Greater Arcane are
-    optional (about 1% XP an hour each); Elixir of the Mongoose is one bottle, as a test. Off the list: Lesser Arcane,
-    Arcane, Wicked Smoothie, Bat Hachee.
-  - `research/priest/README.md` section 9 carries the second pass and corrects sections 1 to 6 where they were wrong
-    (wand finishing, Improved Mind Flay 35%, Litany 5/10%, low-rank formula, Dark Sacrifice rank 4, T0.5's cost).
-- **Not changed, for a later session**: `gear.py`'s two weight profiles (new weights are in README section 9),
-  `config/gear.yaml` (suffix greens, Stormcloth Vest, the Blackrock Depths pieces), `config/professions/enchanting.yaml`
-  (Lesser Mana Oil, Wizard Oil and Runed Arcanite Rod are vendor formulas, not trainer recipes), `raid_ready.yaml`
-  (the Brooch is one per group; the door hides four bosses), and the addon's `levelLog` (broken for levels 50-52 and an
-  hour ahead of the XP samples, found by the records pass).
-- **Alternatives**: keeping the per-silver kit (Spotted Yellowtail, Lesser Arcane): cheaper by about 17s an hour of
-  questing, but more kinds in his bags, which he asked to end.
+
+
+## Dec 25, 2026: the active quest log and more of the character sync; the game's own calls are the source
+- **Ask**: the owner, Dec 25: sync the quest log, and "whatever other data you can find that you aren't already
+  syncing from the game or other addons".
+- **Decided in code** (addon 0.11.0, merged that night under his permission for the night's work; untested in the
+  real client): the quest log comes from the client's `C_QuestLog`, read only, one reading 5 seconds after the last
+  change. RestedXP does cache quest names and objectives, but without level, zone or "ready", so the client is the
+  source. Talents and Legacy perks come from the trait trees the way the
+  client's own windows read them. From other addons only what they already keep and we would otherwise rebuild:
+  RestedXP's guide step and flight points, Dungeon Journal's flight points and flight times.
+- **Left out**: other players' names (party lists, RestedXP comms), guild, chat, macros, RareScanner (its file holds
+  other players' data), spellbook (the trainer's bill of 0.10.0 covers what is left to train), anything that asks the
+  server (/played and raid info are read only when the client announces them).
+- **Alternatives**: copying RestedXP's quest cache (partial); a flight master scan with `C_TaxiMap` (two addons he
+  runs already keep the list).
+
+## Dec 25, 2026: a systems checklist, so a Forever feature is never filed only as goods again
+- **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" Camping was
+  in the research update of Nov 29 as auction items, and the Dec 25 leveling notes listed its guide as not fetched;
+  neither reached him as advice. A pass over Forever's systems that night found eight more of the same kind (library
+  books unturned in his bags, First Aid potions, ready-made camp objects, the reagent bag slot, battleground rank).
+- **Decided**: `docs/FOREVER-SYSTEMS.md` holds one row per system (what it does for his characters, told or not, what
+  is unchecked), and CLAUDE.md's "How to work" sends every session there before it advises. A row is `told` only with
+  a date and a place.
+- **Alternatives**: a memory note only (the Dec 25 one exists, but a scheduled session reads the repository first);
+  a check in code (nothing to compute: the gap was a question nobody asked).
