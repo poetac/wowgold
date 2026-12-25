@@ -15,6 +15,9 @@ RankedBoost, ConquestCapped, Wowhead, wow.gg, Blizzard's posts); their full note
 Forever guide, unchecked. **C** = a comment or one site. **OWN** = his records or his word. Anything not on this page
 is unknown in Forever: do not fill it in from Classic.
 
+**The leveling route** from 53 to 60 (dungeon quests with their Forever XP and minimum levels, the pickup order, and the
+quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
+
 ## 1. Rules that decide most questions
 
 | Rule | Grade |
