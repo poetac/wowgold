@@ -55,6 +55,7 @@ the threads of Dec 25 night (his word: that night's work may merge without waiti
 | 186 | Goblin Ledger 0.11.0: quest log, talents, Legacy perks in the sync | its thread (builds on 0.10.0) |
 | 188 | Tailoring to 300: the climb priced | its thread |
 | 189 | Priest min-max: the kit, the reference's second pass | its thread |
+| 190 | This alignment pass (screens, settings, docs) | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
