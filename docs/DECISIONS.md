@@ -1615,3 +1615,12 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   read. The client's own addon meter is the measure (`/scout` prints it).
 - **Alternatives**: a smaller saved-file cap (it would lose sightings and the cost was the parsing in one frame, not
   the size); dropping tooltip lines (they cost a table lookup once the index exists).
+
+## 2026-12-25: the 53 to 60 route is dungeon-led and its numbers are ForeverDB's
+- **Ask**: the owner, Dec 25: the best level for Blackrock Depths and the other dungeons, without derailing questing.
+- **Decided** (research page only, no code): one clear of each dungeon with all its quests, in the order the zones
+  beside them come up; quest XP and minimum levels are taken from ForeverDB's player records, names and rewards from
+  Forever tooltips, and prerequisite links stay "unchecked" because every source for them is Classic's.
+- **Alternatives**: questing only (his measured 20k to 36k an hour against 46k to 61k for a first clear with quests);
+  guide totals for dungeon XP (ConquestCapped's were within a few percent but name no source).
+

@@ -120,6 +120,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 25: the route from 53 to 60 (thread "Build the 53 to 60 quest route")
+Owner: when to run Blackrock Depths "so i can get the quest xp but also so they don't derail my efficient questing";
+3 to 9 hours a day, and he will group for dungeons near his questing zones. `research/priest/route-53-60.md` holds the
+checked numbers (62 quest tooltips, ForeverDB's player-recorded XP and minimum levels, 21 reward tooltips); the plan
+he reads is the project document "Priest route 53 to 60: quests and dungeons in order".
+- One clear of each dungeon with every quest: Sunken Temple at 54 (87k), Blackrock Depths in two or three trips from
+  54 (235k over 25 quests), Blackmaw Hold and Dire Maul East at 55 to 57, Lower Blackrock Spire at 57+. Dungeon quests
+  are about 614k of the 1,299k left, kills inside about 265k, outdoor questing (Un'Goro, half of Felwood) about 420k.
+- Not settled, asked of him: what Galamav offers after Disharmony of Flame, whether Blood of Morphaz gives all three
+  rewards, whether RestedXP has a Forever route for 50 to 60.
+- Nothing in the toolkit reads this page yet; the plan's leveling step still names zones from `config/`.
+
 ### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
 - Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
   trust your knowledge of the details going forward". Ten research passes (about 300 guide pages) and about 290 Forever
