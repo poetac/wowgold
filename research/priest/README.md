@@ -254,15 +254,17 @@ item and consumable with its exclusive group, `docs/evidence/EV-*.md` 317 measur
 evidence notes with a stated measurement. Neither is our own reading. Wowhead's talent tooltips show one generic line
 per talent, and the fetch tool can serve stored copies: a per-rank number comes from the simulator data or his client.
 
-**Shadow questing (model, B-sim inputs; his Spirit, Intellect and talents are assumed).**
+**Shadow questing (model, B-sim inputs; rerun Dec 25 on his synced talents 14/0/32 and sheet: spell power 325 as
+worn and buffed, Spirit 245, Intellect 253, mana 4,753).**
 - Cast to the kill: Mind Blast, Shadow Word: Pain, Devouring Plague, then Mind Flay / Mind Blast; Shadow Word: Death as
-  the killing blow only (+2.9%). 27,270 kill XP/h against 21,480 for "one Flay then wand" and 14-15k for wand-heavy.
+  the killing blow only (+3.4%). 28,180 kill XP/h against 27,040 for "two Flays then wand", 24,200 for "one Flay then
+  wand" and 14-16.5k for wand-heavy: at his real spell power the gain over a light wand finish is 4% to 16%.
   Section 6's "wand to finish" is withdrawn. Meditation and Spirit Tap add to full Spirit regeneration while casting.
-- Shield is level with no Shield at his pace and costs 355-425 mana; use it when the mob will reach him, because one
+- Shield is 2% behind no Shield at his pace and costs 355-425 mana; use it when the mob will reach him, because one
   landed hit removes Mind Flay's third tick (EV-0240). A wand never triggers Vampiric Embrace (0 of 775).
-- Worth per hour: Well Fed +4.8%, mobs one level up +5.5%, 2 s less walking a kill +4.9%; Shadow Power +1.2%, Greater
-  Arcane +1.1%, Lobster Stew +0.9%, Spotted Yellowtail +0.6%, Wizard Oil +0.7%; wand dps, Spirit, armor 0%.
-- Next talent points: Meditation to 3/3, Inner Focus, then Dark Inspiration or Mental Agility.
+- Worth per hour: Well Fed +4.8%, mobs one level up +6.1% (one down -7.6%), 2 s less walking a kill +5.1%; Shadow Power
+  +0.6%, Greater Arcane +0.5%, Lobster Stew +0.4%, Spotted Yellowtail +0.3%, Wizard Oil +0.3%, the whole kit +1.8%; wand dps, Spirit, armor 0%.
+- His build already has Meditation 3, Inner Focus, Shadow Focus 5 and Dark Inspiration 3; next points Mental Agility.
 
 **Holy (model, B-sim).**
 - Prayer of Mending (rank 3 at 60: 390 mana, 413 + 0.429 x healing, five heals, 10 s) and Penance (rank 4: 385 mana,
@@ -271,7 +273,9 @@ per talent, and the fetch tool can serve stored copies: a per-rank number comes 
   in deep Holy, 5.0 with Soul Warding; Renew 6 at 55 and Renew 7 at 60 are the efficient ranks.
 - Stat weights at 60 with Mending (healing = 1), 2 / 5 / 8 min: Spirit 1.04 / 1.34 / 1.37, Intellect 1.52 / 0.84 /
   0.58, mp5 2.05 / 2.70 / 2.79, 1% crit 5.4; when mana lasts: Spirit 0.25, Intellect 0.14. The older 2.0 / 1.6 / 5.7
-  hold only without Mending on a 5-minute fight. `gear.py`'s two profiles are not yet changed to these.
+  hold only without Mending on a 5-minute fight. At 55 on his synced Holy build (13/32/0 with Mending, Holy
+  Specialization 1, no Inner Focus; one point unspent, which goes to Inner Focus): Spirit 1.16 / 1.51 / 1.58,
+  Intellect 1.71 / 0.90 / 0.61, mp5 2.39 / 3.04 / 3.17, 1% crit 3.4 to 3.6. `gear.py`'s two profiles are not yet changed to these.
 - Rules: Spirit regeneration 6.25 + Spirit/8 mana a second above 50 Spirit; mana at 60 = 1,096 + 15 x Intellect;
   Stamina 15 health; heals crit x1.5; Spiritual Healing 10%; Twin Disciplines covers Renew, Mending, Penance, Pain,
   Flay, Plague, Death, not Shield or Mind Blast; Inner Focus and Power Infusion 3 min.
@@ -306,7 +310,8 @@ two pieces; no reason to queue before 60 (about 4,300 XP a game against 8,700 qu
 **Interface.** Forever runs the modern client with its addon restrictions (no WeakAuras, no combat log for addons,
 numbers hidden in combat). Built-in click casting and mouseover keys; HealKit has a Forever build (Dec 23).
 
-**Still open (his client).** Both talent panes; the character sheet in each spec; ten kills each way for the rotation;
+**Still open (his client).** The character sheet in Holy and unbuffed (talents, perks and the Shadow sheet sync since
+Dec 25: `wowgold quests`); ten kills each way for the rotation;
 hover Improved Mind Flay and Litany of Light; the Mongoose test; "of Healing" / "of Shadow Wrath" / Stormcloth prices;
 Greater Mageblood's duration (one tooltip copy says 30 minutes); Reals below 60 and the cap (165 or 250).
 

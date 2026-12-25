@@ -64,6 +64,7 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
+| NEW | Priest models rerun on his synced talents and sheet (research only) | CI; 24-hour veto ends Dec 26, 9:30 am Phoenix |
 | 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
