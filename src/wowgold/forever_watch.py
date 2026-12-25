@@ -25,6 +25,8 @@ State: state/forever_watch.json (ids ever seen on the market, the new-item rows 
 
 from __future__ import annotations
 
+import re
+
 from typing import Iterable
 
 import pandas as pd
@@ -249,7 +251,10 @@ def find_new_client_items(new_rows: list[dict], state: dict, top: int = 60) -> l
 # ------------------------------------------------------------------------------------------- classic_name_shift
 def find_classic_name_shifts(universe: Universe, meta: dict[int, dict], classic: dict[int, dict]) -> list[dict]:
     """Curated names whose Classic item carries another name in Forever. The curated line resolves by name, so it now
-    follows Forever's item of that name (or none), while its tags and notes may describe the Classic one."""
+    follows Forever's item of that name (or none), while its tags and notes may describe the Classic one.
+
+    A line whose note names the Forever item it now follows ("item 250334") has been checked and is left out: the
+    same six lines came back in every update from Dec 16 on, accepted or not, since accepting changed nothing."""
     if not classic:
         return []
     by_name: dict[str, list[int]] = {}
@@ -268,6 +273,8 @@ def find_classic_name_shifts(universe: Universe, meta: dict[int, dict], classic:
             now = (meta.get(ci) or {}).get("name")
             if not isinstance(now, str) or not now or norm(now) == k or (meta.get(ci) or {}).get("source") == CLASSIC_SOURCE:
                 continue
+            if any(re.search(rf"\bitem {i}\b", e.note or "") for i in by_name.get(k, [])):
+                continue        # checked: the note says which Forever item the line means
             rows.append({"line": e.name, "classic_item": ci, "forever_name_of_that_item": now,
                          "forever_items_with_this_name": sorted(by_name.get(k, [])), "note": e.note[:120]})
     if not rows:
@@ -277,7 +284,8 @@ def find_classic_name_shifts(universe: Universe, meta: dict[int, dict], classic:
         "classic_name_shift", f"{len(rows)} curated names mean a different item in Forever: {lead}",
         "Forever renamed these Classic items, and some names now belong to a new item. The curated line follows the "
         "name, so its tags and note may describe the Classic item. A session checks each line (and adds the Classic "
-        "item under its Forever name when it still matters). Accepting does nothing.",
+        "item under its Forever name when it still matters), then writes the Forever item's id in the line's note "
+        "(\"item 250334\"), which takes the line off this list. Accepting does nothing.",
         {"lines": rows[:40]}, [{"op": "note", "text": "check curated lines whose Classic item was renamed"}], 0.5, "medium")]
 
 

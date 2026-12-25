@@ -10,7 +10,10 @@ was bought Dec 12, 2026; since Dec 13 the goals are fast leveling and gold makin
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
 player: **poetac**, Horde, **Normal ruleset, US** (auction house id **114**). Main: Undead Priest, Holy (Enchanting
 since Dec 14, when he dropped Herbalism; Skinning, Cooking, Fishing); alt: Undead Mage (Tailoring). Plays on a Mac
-and a Windows PC, 30-40 hours a week in mid-December (owner, Dec 14; much of it AFK with the baby), and fishes on
+and a Windows PC, 30-40 hours a week in mid-December by his estimate (owner, Dec 14; much of it AFK with the baby;
+measured Dec 14-21 by Accountant Classic: 15 logged-in hours on the priest and 3 on the mage in a busy work week;
+he expects much more once it eases (owner, Dec 21). His hours swing week to week, so a date shows the hours it
+assumes, and plans use the measured hours, `hours_from: played` in settings), and fishes on
 stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
 raid week of Jan 12 and make gold overall (`capital.goals`); the next gold step is the Tailoring switch to 230
 (`tailoring230`; 40g in `capital.goals.tailoring_switch`, bought in two trips; for Mooncloth). The plan leads with
@@ -49,6 +52,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
   reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test.
 - **War Chest paused until `goal done tailoring230`** (rule 2).
+- **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
+  own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
+  bets, the War Chest or his gold goals, which still wait for his word.
 
 ## Where his character data comes from
 - `sync/acct-<alias>/WowGold.lua`: Goblin Ledger's SavedVariables (bags, bank, gold, mail, auction log, XP samples,
@@ -94,6 +100,17 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **`data` branch**: all collected history and synced addon data (never edit by hand). See `docs/DATA.md`.
 
 ## How to work
+- **Outside claims are labelled, not passed on as fact** (owner, Dec 21, after a commenter's figure was): a number or
+  claim from a guide, video, forum or comment names its source and reads "unchecked" until it is checked against a
+  primary source (the game's own tooltip, Wowhead's Forever pages, Blizzard's posts) or our own data. Item and
+  spending choices are decided by math on checked numbers (`/mnt/project-files/analysis/priest-stat-weights.py`).
+- **Advice about the priest starts from `research/priest/README.md`** (owner, Dec 25: "dont rely on classic - forever is
+  the game"): the checked reference for both specs (stacking rules, every consumable and gear tooltip, his racial and
+  talent spells, corrections to earlier advice). A fact that is not there is unknown in Forever until a Forever tooltip
+  (`nether.wowhead.com/forever/tooltip/item|spell/<id>`, through the built-in browser) or his client shows it; add it there.
+- **A PR under the 24-hour veto says when its window ends**, and STATUS.md's "Open pull requests" lists it until it
+  merges: the session that opened it is often gone when the window passes, so the next session that touches the
+  repository checks that list first.
 - **Branches and pull requests, never a commit to `main`** (docs/DEVELOPING.md): branch from origin/main, push, open a
   draft PR, squash-merge it when CI is green, delete the branch. Run `git config core.hooksPath .githooks` once per
   clone: the push guard refuses pushes to main/data and runs ruff first. Mac, Windows and WSL setup: docs/DEVELOPING.md.

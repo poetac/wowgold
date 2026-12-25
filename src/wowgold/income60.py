@@ -407,11 +407,24 @@ def build(cfg: dict, prices, meta: dict, house: int, day: str | None, coach_r: d
     r["eta60_from"] = "his level pace (21, 7 and 3 days)"
     lv = settings.get("capital.goals.leveling", {}) if settings is not None else {}
     lv = lv if isinstance(lv, dict) else {}
-    by_xp = xp_eta(level, 0.5 if (level or 0) < 60 else 0.0, as_of or start, lv.get("hours_week"), lv.get("xp_hour"))
+    pw = coach_r.get("played") or {}
+    measured = bool(pw.get("hours_week") and str(lv.get("hours_from") or "played") != "stated")
+    hw = [pw["hours_week"], pw["hours_week"]] if measured else lv.get("hours_week")
+    by_xp = xp_eta(level, 0.5 if (level or 0) < 60 else 0.0, as_of or start, hw, lv.get("xp_hour"))
+    # the level bar's own count when it has one (plan.leveling_status: his XP left at his own XP a logged-in hour),
+    # so the page's level date, this section and the bar say one date (Dec 20: Jan 15 here at the /played table's
+    # rate, Jan 2 on the bar)
+    bar = coach_r.get("leveling") or {}
+    bh = bar.get("hours") or {}
+    if measured and bar.get("eta") and bar.get("basis") == "hours" and bh.get("left") and (level or 0) < 60:
+        d = date.fromisoformat(bar["eta"])
+        by_xp = {"low": d, "mid": d, "high": d, "hours": float(bh["left"]), "hours_week": [pw["hours_week"]] * 2}
     if by_xp and (level or 0) < 60:
         r["eta60"] = {k: by_xp[k] for k in CASES}
-        r["eta60_from"] = (f"his stated {by_xp['hours_week'][0]:.0f}-{by_xp['hours_week'][1]:.0f} hours a week, "
-                           f"about {by_xp['hours']:.0f} hours of XP left")
+        r["eta60_from"] = ((f"the {by_xp['hours_week'][0]:g} hours a week he was logged in (measured), "
+                            if measured else
+                            f"his stated {by_xp['hours_week'][0]:.0f}-{by_xp['hours_week'][1]:.0f} hours a week, ")
+                           + f"about {by_xp['hours']:.0f} hours of XP left")
     pace = coach_r.get("pace") or {}
     saves = {"low": (pace.get(21) or {}).get("per_day"), "mid": (pace.get(7) or {}).get("per_day"),
              "high": (pace.get(7) or {}).get("per_day")}
@@ -478,8 +491,9 @@ def lines(r: dict) -> list[str]:
     a(f"- **Epic mount ({goal:,.0f}g): {_d(mid)}** at the mid case, {_d(hi)} (high) to {_d(lo)} (low). The date "
       f"rests mostly on what an hour of dungeons pays at 60 ({dm}) and on Mooncloth falling. All at "
       f"{h[1]:.0f} hours a week at 60 (the grid below has {h[0]:.0f} and {h[2]:.0f}). "
-      f"60 by {_d(r['eta60']['mid'])} ({_d(r['eta60']['high'])} to {_d(r['eta60']['low'])}), from "
-      f"{r.get('eta60_from') or 'his level pace'}.")
+      f"60 by {_d(r['eta60']['mid'])}"
+      + (f" ({_d(r['eta60']['high'])} to {_d(r['eta60']['low'])})" if r['eta60']['high'] != r['eta60']['low'] else "")
+      + f", from {r.get('eta60_from') or 'his level pace'}.")
     sw = r["case"]["mid"].get("switch")
     if r["tailor"]:
         a("- Tailoring is on the main: the Mooncloth casts are in every week.")

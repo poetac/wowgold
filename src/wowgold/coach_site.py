@@ -103,7 +103,7 @@ def glance(r: dict) -> list[dict]:
         lsub = "level 60 reached"
     elif isinstance(e60, date):
         rng = ""
-        if isinstance(eta.get("high"), date) and isinstance(eta.get("low"), date):
+        if isinstance(eta.get("high"), date) and isinstance(eta.get("low"), date) and eta["high"] != eta["low"]:
             rng = f" ({coach.say_short(eta['high'])} to {coach.say_short(eta['low'])})"
         lsub = f"60 by {coach.say_short(e60)}{rng}"
     else:

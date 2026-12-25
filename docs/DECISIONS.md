@@ -1464,3 +1464,145 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   its price, such as the kill-XP share or a shared potion cooldown, are judgments, not prices); cooking the Well Fed
   food and teas on the priest (the materials cost more than buying since the Dec 17 hotfix left them alone); the tier
   word in the in-game panel (an addon change, held by the Dec 15 rule until he tries it).
+
+## 2026-12-18: his rested bar in the leveling step
+- **Ask**: the owner, Dec 18: "spend another session figuring out how to provide more value to me".
+- **Finding** (his synced XP samples, Dec 14-18): the priest's rested bar grew from 1.6k to 62.8k (half of level 47)
+  at about 22k a day away, 17% of the level a day, a little over Classic's 15% in an inn. His Dec 16-17 session
+  spent 5.6k of it in about 37k XP, because most of his XP is quest turn-ins, which rested XP does not double.
+  Spent each day on kills, the refill is about 600k XP by Jan 12, over a quarter of the 2.1M that 60 still needs.
+- **Built**: `xp.rested_use` measures the refill and the spend from his samples (time away and play told apart as
+  `measured_rate` does); `plan.leveling_status` carries `rested`, and the leveling step adds one line (the bar, the
+  refill, what his last week spent, and "start a session with a dungeon or a hub of kill quests" when he spent under
+  half of it). The line rides `next10`, so the dashboard, the brief, Nixxle and the addon show it with no addon
+  change. Nothing is bought or posted.
+- **Alternatives**: a separate coach-page section (another screen while he levels); assuming Classic's 5% per 8
+  hours (his own refill is measured, and Forever's may differ).
+
+## 2026-12-18: a 24-hour veto instead of a yes for each finding and fix
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"): recommended research findings and fixes that don't touch the
+  addon, bets or gold are applied or merged 24 hours after a session tells him, unless he says no. Rule 5 still
+  holds: he decides, by vetoing within the day instead of ticking each issue. In-game addon features keep the Dec 15
+  rule (tried in the client first).
+- **Why**: research issues 143, 146 and 149 and PR 147 waited 1-2 days after he had twice said "go with your
+  suggestions".
+
+## 2026-12-18: the level-60 date at the hours he actually logs in
+- **Ask**: the coordinator, on the owner's "keep pushing forward" (Dec 18): base the level-60 date on the hours he
+  plays, not the 30-40 a week he expected on Dec 14.
+- **Finding** (Accountant Classic and his XP samples, Dec 14-18): 4.4 logged-in hours on the priest from Accountant's
+  install (Dec 14, 7 pm) to the end of Dec 17, about 9.6 a week; about 2.5 of them earned XP (46k XP). His XP
+  samples have no XP gained off the record (each login starts where the last session's samples ended, but for the
+  last minutes of a session), so no play is missing from the count.
+- **Built**: `plan.played_week` measures his logged-in hours a week on the leveling character (the last 7 local days,
+  from 3 days of records, the install day from its first hour). It replaces `hours_week` in the leveling step, the
+  coach page (Level line, "What these rates say", the income plan's 60 date) and the coach's Discord card
+  (`capital.goals.leveling.hours_from: played`; `stated` brings back the 30-40). The step says the hours a week the
+  raid date needs at his rate. On the data of Dec 18: 60 about **Feb 13** at 9.6 hours a week (was Jan 2 at 35);
+  Jan 12 needs about 21.7 logged-in hours a week from now. The gold dates on the coach page move with it (first
+  Tailoring trip Dec 23, the switch Dec 31).
+- **Alternatives**: his XP a day straight from the samples (Apr 16 at the last 5 days' level pace: one slow week
+  decides it); XP-earning hours only (a different unit from the /played rate the date uses).
+
+## Dec 19, 2026: the order of the buys before the raid date (owner, Dec 19: "Ok")
+- **Why**: the Dec 18 budget added every buy to one sum due Jan 12 (138g against a 21g pace). His records say the
+  gap is buying (75.7g at the auction house in the week since riding, against 47.6g of sales and about 50g of play),
+  that he holds 20g of supplies beyond his kits, and that at his measured hours he is 53 on Jan 12, not 60.
+- **Proposed**: the Tailoring switch first (a Mooncloth nets 43g against 37g all in; a day of delay costs 10.9g),
+  class training by level and healing ranks only, Enchanting to 225 for the Legacy point after the first Mooncloth,
+  the raid kit's core once his pace reaches 58. Deferred: Enchanting 225-250. Dropped: the raid extras, Tailoring
+  150 on the mage (the priest's switch passes 150 and 225).
+- **Owner, Dec 19**: "I'm not immediately concerned with gold - that's a longer term goal. Right now I tooled up
+  for the next several levels of dungeons and questing". So the supplies he holds are leveling stock, never a sell
+  line (`spare: false`), and the gold step gives the order with no verdict on his pace (`pressing: false`).
+- **In the code**: budget lines by level (`levels`, `from_level`), the auction house's two sides on the gold step,
+  the raid list after `tailoring230`. Study:
+  `research/studies/2026-12-19-gold-order.md`.
+
+
+## 2026-12-19: research updates of Dec 16-18 applied under the 24-hour veto (issues 143, 146, 149)
+- **Owner's tap, Dec 18** ("Yes, with a 24-hour veto"); no veto by Dec 19 18:30 UTC. Applied with the CLI, logged in
+  `research/decisions.jsonl` as his, as the Dec 15-16 updates were.
+- **Applied**: Winter Veil and Forever-only first listings, the six renamed curated goods, fire resistance's persist
+  0.05 to 0.20 and decay 3 to 2 days, the Dec 9 raid profiles (raid consumable, raid tank, farm herb, raid melee),
+  the goods traded daily, the Dec 16 raid-nerf numbers and the Dec 17 herb hotfix on the calendar, 3.6 herbs a node,
+  build 1.60.1's two items, and cost push off (reagent costs no longer lead crafted items).
+- **Ignored**: the Dec 16 and Dec 17 drift readings for pre_raid_bis and collectible, superseded by Dec 18's readings
+  of the same keys (the Dec 15 precedent).
+
+## Dec 19, 2026: the profession planner lists crafts that sell on the auction house, and does not route by them
+- **Why**: the path priced every craft at a merchant's price, so Enchanting 200-219 read "Lesser Wizard Oil, sell to
+  a merchant" while Twisted Nether Wands sold on the house for 62s over their materials (`research/studies/2026-12-19-market-read.md`).
+- **Built**: `profpath.auction_crafts` and a section of the printed plan: recipes up to the target whose product
+  lists for 10% or more over its materials after the 5% cut, with 2 or more counted sales a day over the last 3 full
+  market days. An untracked product's price is the median of those days, so one lone listing sets nothing.
+- **Alternatives**: crediting auction prices inside the search (a market that sells 8 a day cannot take 25 crafts,
+  and the path would chase one high listing); a lower gain floor (5% let bolts in at 8c a craft, inside the noise).
+## 2026-12-19: a route for the main reads the main's skill; unknown recipe skills are guessed from the product
+- **Ask**: the owner, Dec 19: "keep rolling with the research - fixes - updates - analysis"; a quality pass.
+- **Decided in code** (display only; no price, prior, bet or goal changed):
+  `leveling.build` takes the main's own rank for a route with `character: main` (not the best rank on any character);
+  `farming.training_prompts` quotes what a rank opens only for the character the list was built for;
+  `farming.recipes_to_learn` leaves out a recipe with no listed skill when its product's level puts it more than 25
+  points over his skill (`skill_guess`: 5 a level); `forever_watch.find_classic_name_shifts` skips a line whose note
+  names its Forever item.
+- **Alternatives**: per-character reach everywhere (`farming.owner_reach` keeps the best rank, which is right for
+  "can anyone of mine make this"; only the three places that speak about one character were wrong); dropping
+  unknown-skill recipes altogether (most of Forever's new recipes have no listed skill, and the cheap ones are the
+  useful part of the list); a `checked` list in settings for the renamed goods (the note on the line keeps the
+  reason next to the line).
+
+## Dec 21, 2026: outside claims are labelled; veto PRs are listed until merged; plans use measured hours
+- **Why**: the review of Dec 21 (owner: "re evaluate all of our work so far and lets work to improve our weak areas and
+  lean into our strengths"). Three repeat failures: a commenter's figure was passed on as fact in the shoulder
+  comparison (he caught it); PRs under the 24-hour veto were left open after the window (164 since Dec 20), because
+  the session that opened them had ended; and dates built on the hours he expected (30-40) where he logged 10-15.
+- **Decided** (working rules, CLAUDE.md "How to work"; no code, price, prior, bet or goal changed): an outside figure
+  names its source and reads "unchecked" until checked; STATUS.md's "Open pull requests" lists every open PR and what it
+  waits on; CLAUDE.md states the measured hours beside his estimate.
+- **Alternatives**: a scheduled job that merges veto PRs on its own (left out: merging stays a session's step, in the
+  open, and a session was blocked from doing it unasked today); dropping the owner's estimate from CLAUDE.md (it is
+  still what he expects, and the gap is the useful part).
+
+## 2026-12-20: the level date counts XP and hours in one unit; one level-60 date on every screen
+- **Ask**: the owner, Dec 20: "a full refresh of the project... catch errors... improve the plan".
+- **Decided in code** (display only; no price, prior, bet or goal changed): `xp.sample_level` reads a level-up sample
+  that carries the old level's XP bar as the old level; the level bar's rate is `xp.logged_rate` (XP over the hours
+  Accountant logged in the same window) when the hours a week are measured (`hours_from: played`), with the active
+  rate beside it; the coach page, raid readiness, the income section and the gold cases take the bar's date; the coach
+  reads the played hours at the run's clock; the kit median starts after the last `respawn_change` on the calendar;
+  the Enchanting callout holds back the Tailoring switch's gold until Tailoring is trained.
+- **Alternatives**: fixing the level-up sample in the addon (in-game code waits for his test; the Python fix also
+  reads the samples already synced); keeping the active rate and shrinking the hours by an AFK share (two estimates
+  multiplied; the logged-in rate is one measurement in the date's own unit); dropping the kit call outright (it is
+  right once the median reflects the new normal).
+
+
+## 2026-12-22: class training in the gold budget is WhatsTraining's Forever table, not two guides
+- **Ask**: the owner, Dec 21: "If there are areas we could simply pull data from other addons I'd rather not remake
+  the wheel."
+- **Decided** (a gold-budget number: merges on his word): `capital.goals.gold.budget`'s class-training line takes the
+  healing ranks' costs from WhatsTraining 12.1.1's Forever priest table (`Classes/Camelot/Priest.lua`, updated by its
+  author from Forever's trainers), less the 10% Forever's trainers give at Honored (he is Honored with all three Horde
+  cities that train priests). 48-60 heals: 23.6g, was 57.7g; the line is no longer marked a guess. Every rank but the
+  race and talent ones comes to 87.5g.
+- **Alternatives**: waiting for his trainer bill (`/gl train`, PR 161, waits on his in-game test; it still wins when it
+  syncs); keeping the guides (they carry Classic Era's prices, about 1.5x Forever's at 50-60).
+
+## Dec 24, 2026: the priest's consumables kit retuned for 52-60
+Owner, at 51 nearly 52: "reconfigure my AH buy list in game for me at level 52". The in-game list is the leveling kit
+(`config/consumables.yaml`), so the kit was retuned on his own record (auction buys Nov 28-Dec 24 less what he holds at
+the Dec 24 sync): about 28 Greater Mana Potions, 12 Sage's Tea, 10 Bat Hachee, 7 Lesser Mageblood, 5 Superior Healing
+used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 60 (questing), Major Healing joins at
+55 for dungeons only (3, tier 2: 23s against 3s); Bat Hachee to 60 and tier 3 (he eats it). His second talent spec
+(bought Dec 24) is not in the sync yet; spec-specific lines wait for his word on it.
+- Dec 25: his second spec is Shadow, for questing (owner). Added Lobster Stew (20, tier 2: Well Fed +28 spell damage
+  and +5% kill XP for ~5s, Wowhead Forever tooltip checked) and Lesser Wizard Oil (5, tier 3); Elixir of Shadow Power
+  and Arcane Elixir shown as optional (tier 4, ~90s and ~58s an hour); Bat Hachee optional (Lobster Stew does its job).
+  Same day (owner: consumables for both Holy and Shadow until 60): one Well Fed at a time, so Sage's Tea is the Holy
+  food and Lobster Stew the Shadow one; Wicked Smoothie and Bat Hachee made optional; Wizard Oil added as optional.
+  Tooltips from Wowhead's Forever tooltip endpoint, Dec 25: Shadow Power and Arcane Elixir last an hour.
+- Dec 25 (owner: "spend a bunch more tokens ingesting endgame minmaxing guide content ... dont rely on classic - forever
+  is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
+  page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
+  it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.

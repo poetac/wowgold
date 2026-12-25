@@ -85,7 +85,7 @@ def xp_by_day(samples: list[dict], tz: ZoneInfo) -> dict[str, float]:
     for r in samples or []:
         t, lv, x = _num(r.get("t")), _num(r.get("lvl")), _num(r.get("xp"))
         if t is not None and lv is not None and x is not None and r.get("k", "xp") == "xp":
-            pts.append((t, xp_mod.total(int(lv)) + x))
+            pts.append((t, xp_mod.position(int(lv), x, r.get("max"))))
     pts.sort()
     out: dict[str, float] = {}
     for (_t0, a), (t1, b) in zip(pts, pts[1:]):
@@ -246,6 +246,8 @@ def build(store, settings, config_dir: Path, now: datetime, inv: dict | None = N
         samples = []
     acct = store.read_json(ledger_mod.ACCOUNTANT_DAYS, {}) or {}
     days = (acct.get(_short(name)) if isinstance(acct, dict) and name else None) or {}
+    # the hours a week he is logged in on this character (plan.played_week): the forecasts' hours once measured
+    out["played"] = plan_mod.played_week(days, now, tz=tz)
     runs = load_runs(store)
     runs_me = [r for r in runs if not name or _short(r.get("c")) == _short(name)]
     live = live_questing(days, xp_by_day(samples, tz), run_minutes_by_day(runs_me, tz))
@@ -426,8 +428,13 @@ def lines(r: dict | None, fc: dict | None = None) -> list[str]:
     if fc:
         a("")
         hw = fc.get("hours_week") or (0, 0)
-        a(f"**What these rates say** (at {hw[0]:g}-{hw[1]:g} logged-in hours a week, questing gold only; auction "
-          "sales come on top):")
+        if fc.get("hours_from") == "played":
+            pw = fc.get("played") or {}
+            at = (f"at the {hw[0]:g} logged-in hours a week Accountant Classic measured on this character since "
+                  f"{_d(date.fromisoformat(pw['since'])) if pw.get('since') else '?'}")
+        else:
+            at = f"at {hw[0]:g}-{hw[1]:g} logged-in hours a week"
+        a(f"**What these rates say** ({at}, questing gold only; auction sales come on top):")
         for key, label in (("trip", "First Tailoring trip"), ("switch", "Tailoring switch"), ("epic", "Epic mount"),
                            ("level60", "Level 60")):
             x = fc.get(key)
@@ -446,15 +453,21 @@ def lines(r: dict | None, fc: dict | None = None) -> list[str]:
 
 
 def forecasts(r: dict | None, today: date, gold_c: float | None, settings, goals: dict, char: dict | None,
-              at60_per_day_c: float | None) -> dict | None:
-    """The dates the questing rates give: the first Tailoring trip, the Tailoring switch, level 60, the epic mount."""
+              at60_per_day_c: float | None, level60: date | None = None) -> dict | None:
+    """The dates the questing rates give: the first Tailoring trip, the Tailoring switch, level 60, the epic mount.
+    `level60`, the level bar's own date (plan.leveling_status), replaces the questing rate's when given, so the raid
+    readiness line, the gold cases and the bar say one date (Dec 20: Jan 10 here, Jan 20 on the bar)."""
     if not r:
         return None
     q = r.get("questing") or {}
     lv_cfg = settings.get("capital.goals.leveling", {}) or {}
     hw = lv_cfg.get("hours_week") if isinstance(lv_cfg, dict) else None
     hw = (float(hw[0]), float(hw[-1])) if isinstance(hw, (list, tuple)) and hw else (30.0, 40.0)
-    out: dict[str, Any] = {"hours_week": hw}
+    hw_from = "stated"
+    pw = r.get("played") or {}
+    if pw.get("hours_week") and str((lv_cfg or {}).get("hours_from") or "played") != "stated":
+        hw, hw_from = (float(pw["hours_week"]), float(pw["hours_week"])), "played"     # Dec 18: measured, not stated
+    out: dict[str, Any] = {"hours_week": hw, "hours_from": hw_from, "played": pw or None}
     rate = q.get("gold_hour_c")
     trip = goals.get("trip_gold")
     if trip:
@@ -473,6 +486,8 @@ def forecasts(r: dict | None, today: date, gold_c: float | None, settings, goals
         lv = (r.get("questing") or {}).get("history") or {}
         xp_hour = lv.get("xp_hour")
     l60 = level_dates(today, level, frac, xp_hour, hw) if level else None
+    if level60 is not None and level and level < 60:
+        l60 = {"early": level60, "mid": level60, "late": level60, "hours": (l60 or {}).get("hours")}
     if l60:
         out["level60"] = {"what": f"from {level}", **l60}
     elif level and level >= 60:

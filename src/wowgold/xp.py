@@ -35,6 +35,27 @@ def total(level: int, frac: float = 0.0) -> float:
     return base + (max(0.0, min(float(frac), 1.0)) * TO_NEXT[level] if level < CAP else 0.0)
 
 
+def sample_level(level, xp_max=None) -> int:
+    """The level an XP sample's XP belongs to. At a level-up the addon writes the new level (PLAYER_LEVEL_UP's
+    argument) beside the old XP and the old level's XP bar (UnitXP and UnitXPMax have not turned over yet): Dec 20,
+    "48, 123,231 of 129,100" came between "47, 110,253" and "48, 19,572". Read as level 48 it added a whole level of
+    XP that was never earned (twice that day: his XP an hour read 60k instead of 40k). A bar that is the level
+    below's (and not this level's) puts the sample back on that level."""
+    lv = int(level)
+    try:
+        m = int(float(xp_max)) if xp_max is not None else 0
+    except (TypeError, ValueError):
+        m = 0
+    if m > 0 and lv > 1 and TO_NEXT.get(lv) != m and TO_NEXT.get(lv - 1) == m:
+        return lv - 1
+    return lv
+
+
+def position(level, xp, xp_max=None) -> float:
+    """Total XP of a sample (level, XP into it, that level's bar), with `sample_level`'s level-up fix."""
+    return total(sample_level(level, xp_max)) + float(xp)
+
+
 def left(level: int, frac: float, target: int = CAP) -> float:
     """XP from `frac` of the way through `level` to the start of `target`."""
     return max(0.0, total(target) - total(level, frac))
@@ -62,7 +83,7 @@ def hours_left(level: int, frac: float, target: int = CAP, table: dict | None = 
 
 
 def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> dict | None:
-    """{xp_hour, hours, xp, since}: XP an hour logged in, from the addon's XP samples (rows with t, lvl, xp, max, k="xp",
+    """{xp_hour, hours, xp, days (UTC days with counted play), since}: XP an hour logged in, from the addon's XP samples (rows with t, lvl, xp, max, k="xp",
     oldest first, one character). Two samples count toward play time when they are at most `gap_minutes` apart (the
     addon samples every 15 minutes while you play, and at each login and level-up); a longer gap is time away. None
     with less than `min_hours` of play seen."""
@@ -71,11 +92,12 @@ def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> di
         try:
             if r.get("k", "xp") != "xp":
                 continue
-            pts.append((float(r["t"]), int(r["lvl"]), float(r["xp"]), float(r.get("max") or 0)))
+            pts.append((float(r["t"]), sample_level(r["lvl"], r.get("max")), float(r["xp"]), float(r.get("max") or 0)))
         except (KeyError, TypeError, ValueError):
             continue
     pts.sort()
     secs = gained = 0.0
+    days: set[int] = set()
     for (t0, l0, x0, _m0), (t1, l1, x1, _m1) in zip(pts, pts[1:]):
         dt = t1 - t0
         if dt <= 0 or dt > gap_minutes * 60 or l1 < l0:
@@ -85,8 +107,90 @@ def measured_rate(rows, gap_minutes: float = 20.0, min_hours: float = 2.0) -> di
             continue
         secs += dt
         gained += g
+        days.add(int(t1 // 86400))
     hours = secs / 3600.0
     if hours < min_hours or gained <= 0:
         return None
-    return {"xp_hour": gained / hours, "hours": round(hours, 1), "xp": int(gained),
+    return {"xp_hour": gained / hours, "hours": round(hours, 1), "xp": int(gained), "days": len(days),
             "since": int(pts[0][0]) if pts else None}
+
+
+def logged_rate(rows, start_ts, hours, min_hours: float = 2.0) -> dict | None:
+    """{xp_hour, xp, hours}: XP an hour logged in, AFK included: the XP his samples (one character) rose by since
+    `start_ts` (epoch seconds, the window Accountant Classic's `hours` cover) over those hours. The unit of the
+    logged-in hours a week the level date multiplies it by. None without a window, `min_hours` of it, or two samples
+    in it."""
+    try:
+        start, hrs = float(start_ts), float(hours)
+    except (TypeError, ValueError):
+        return None
+    if hrs < min_hours:
+        return None
+    pts = []
+    for r in rows or []:
+        try:
+            if r.get("k", "xp") != "xp" or float(r["t"]) < start:
+                continue
+            pts.append((float(r["t"]), position(r["lvl"], r["xp"], r.get("max"))))
+        except (KeyError, TypeError, ValueError):
+            continue
+    pts.sort()
+    if len(pts) < 2:
+        return None
+    gained = sum(max(0.0, b - a) for (_t0, a), (_t1, b) in zip(pts, pts[1:]))
+    if gained <= 0:
+        return None
+    return {"xp_hour": gained / hrs, "xp": int(gained), "hours": hrs}
+
+
+REST_CAP = 1.5        # rested XP stops growing at a level and a half of the current level's XP (Classic's rule)
+
+
+def rested_use(rows, gap_minutes: float = 20.0, days: float = 7.0) -> dict | None:
+    """How his rested XP fills and how much of it his play spends, from the addon's XP samples (rows with t, lvl, xp,
+    max, rest; one character), over the last `days` days of samples.
+
+    Rested XP doubles the XP of kills (not quest turn-ins) until it is spent, and grows while he is away: in an inn or
+    a city, 5% of the level every 8 hours in Classic, four times slower out in the world. Both are measured here
+    instead of assumed: two samples more than `gap_minutes` apart with the same level and XP are time away, and the
+    rest they gained, as a share of the level, is the fill rate; two samples closer than that are play, and the rest
+    lost between them is what kills spent (XP earned between two samples a few hours apart counts as play too).
+
+    {day_frac (rest a day away, as a share of the level; None under 6 hours away), away_hours, spent (rest spent
+    while playing), gained (XP earned while playing), play_hours} or None without samples that carry the rest."""
+    pts = []
+    for r in rows or []:
+        try:
+            if r.get("k", "xp") != "xp" or r.get("rest") is None:
+                continue
+            rest = float(r["rest"])
+            if rest != rest:          # NaN: a sample from before the addon carried the rest
+                continue
+            pts.append((float(r["t"]), sample_level(r["lvl"], r.get("max")), float(r["xp"]), float(r.get("max") or 0),
+                        rest))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if len(pts) < 2:
+        return None
+    pts.sort()
+    start = pts[-1][0] - days * 86400
+    pts = [p for p in pts if p[0] >= start]
+    away_s = away_frac = play_s = spent = gained = 0.0
+    for (t0, l0, x0, m0, r0), (t1, l1, x1, m1, r1) in zip(pts, pts[1:]):
+        dt = t1 - t0
+        if dt <= 0 or l1 < l0:
+            continue
+        # play: samples close together, or XP earned between them within a few hours (the addon samples every 15
+        # minutes while he plays, but a session's samples can sit further apart)
+        if dt > 3 * 3600 or (dt > gap_minutes * 60 and l1 == l0 and x1 == x0):
+            # away: the same level and XP, rest grew and is not at the cap (a capped bar would read as no growth)
+            if l1 == l0 and x1 == x0 and m0 > 0 and r1 > r0 and r1 < REST_CAP * m0 * 0.99:
+                away_s += dt
+                away_frac += (r1 - r0) / m0
+            continue
+        play_s += dt
+        spent += max(0.0, r0 - r1)
+        gained += max(0.0, (total(l1) + x1) - (total(l0) + x0))
+    away_h = away_s / 3600.0
+    return {"day_frac": (away_frac / away_s * 86400) if away_h >= 6 else None, "away_hours": round(away_h, 1),
+            "spent": int(spent), "gained": int(gained), "play_hours": round(play_s / 3600.0, 1)}
