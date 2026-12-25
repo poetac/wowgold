@@ -120,6 +120,20 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 25: the quests he carries, and more of the character, in the sync (thread "Sync your quest log from the addon")
+- **Goblin Ledger 0.11.0** (three new files, read only, each reading bounded): the active quest log (id, title,
+  level, zone, tag, objective progress, ready to turn in), talents of both talent groups and Legacy perks from
+  Forever's trait trees (the client has no `GetTalentInfo`, so talents never synced before), the quests done, where
+  he is and his hearthstone, sheet stats, lockouts, /played, and from addons he runs: RestedXP's guide step and
+  flight points, Dungeon Journal's flight points and measured flight times. `wowgold quests` reads it back.
+- **Untested in the real client.** The calls were read from Forever's own interface code (build 71619) and run here
+  only against the mock. `sheetApi` in the first sync says which reading answered. His check: log in, `/reload`,
+  and the next session runs `wowgold quests`.
+- Merged the same night under the owner's permission of Dec 25 ("tonight's new work may merge"). It adds no button,
+  window or chat line.
+- **Next**: once a sync carries it, route sessions start from `wowgold quests`; settings' `owner.flight_paths` (read
+  once on Dec 15) can be replaced by the synced `flights`; the leveling study can use `flight_times`.
+
 ### Dec 25: gold from 53 into raiding (thread "Plan gold from 53 through raiding")
 - Owner, Dec 25: spend the night on the project's goals; tonight's new work may merge without waiting for him; at 60
   he wants regular raiding, and PvP as updates firm it up; 3 to 9 hours a day; dungeons beside his questing zones.

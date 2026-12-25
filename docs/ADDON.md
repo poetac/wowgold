@@ -10,7 +10,8 @@ work; Goblin Ledger adds what Auctionator doesn't know.
 Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),
 `Widgets.lua` (templates, coins, rows, the scrolling list), `UI.lua` (tooltip, shared summaries, login, slash commands),
 `Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `Consumables.lua` (the consumables kits), `AHPanel.lua` (the auction house panel and the
-toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`), plus
+toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`), `Character.lua` (the character sheet), `Traits.lua`, `QuestSync.lua` and
+`Extras.lua` (the quest log and the rest of the character, 0.11.0), plus
 `Bindings.xml` (loaded by the game, not listed in the TOC). Both TOCs list the same files.
 
 ## Opening it
@@ -409,6 +410,38 @@ side by side: the journal's runs (time from first pull to end, kill XP, coin plu
 measured from the XP samples outside runs, and, until there are enough of those, RestedXP's questing-only levels.
 RestedXP times a level in /played, AFK included, so its pace is shown as a floor and a "focused" figure (the best
 quarter of those levels).
+
+## The quest log and the rest of the character (0.11.0)
+Three files, each read only and each bounded (a short list, read once a few seconds after its own event, never in a
+loop): `QuestSync.lua`, `Traits.lua`, `Extras.lua`. `tests/test_addon_questsync.py` holds the list of every client
+call they may make; a call that accepts, abandons, tracks, learns, commits, switches or asks the server for
+anything is not on it. The calls were read from Forever's own interface code (Gethe/wow-ui-source, branch `forever`,
+1.60.1 build 71619). **Nothing here has run in the real client yet** (Dec 25): `sheetApi` says, per reading, which
+call answered or what was missing, so the first sync shows what worked.
+
+| Reading (on `chars[...]`, each with its `...At`) | From | Fields |
+|---|---|---|
+| `questlog` | `C_QuestLog.GetInfo` over the log, `GetQuestObjectives`, `IsComplete`, `GetQuestTagInfo` | `n` quests, `max`, `q = {{i id, t title, l level, z zone header, k tag (Dungeon, Elite, Raid), g group size, f frequency, c = 1 ready to turn in, x = 1 failed, o = {{t text, h have, r required, d = 1 done}}}}` |
+| `talents` (Forever has no `GetTalentInfo`) | the trait trees as the talent window reads them: `C_SpecializationInfo.GetCombatConfigIDForSpecGroup`, `C_Traits.GetConfigInfo`, `GetTreeNodes`, `GetNodeInfo`, `GetGroupDisplayInfoByTreeID` | the same `tabs`, `free`, `spent` as before for the active talent group, plus `g` (the active group) and `specs = {[group] = {tabs, free, spent, code = export string}}` |
+| `perks` | the three Legacy trees (`Constants.LegacyConsts`), `C_Traits.GetConfigIDByTreeID` | `{[tree id] = {n, p = points spent in it, r = {[perk] = rank}}}` |
+| `done` | `C_QuestLog.GetAllCompletedQuestIDs` | `n`, `ids` (sorted) |
+| `where` | `GetRealZoneText`, `GetSubZoneText`, `C_Map.GetBestMapForUnit`, `GetBindLocation`, `IsResting` | `z, s, m, h = hearthstone inn, r = 1 resting` |
+| `stats` | `UnitStat`, `GetSpellBonusHealing`, `GetSpellBonusDamage`, `GetSpellCritChance`, `GetManaRegen` | the five stats, `hp, mana, armor, heal, sp = {[school] = n}, crit, regen, regenCast, haste`: as worn and buffed at that moment |
+| `lockouts` | `GetSavedInstanceInfo` (what the client already knows; never requested) | `{{n, d, raid, r = unix reset time, k, of}}` |
+| `played` | the `TIME_PLAYED_MSG` event when something else asks (RestedXP at login, or `/played`) | `t` total seconds, `l` at this level |
+| `guide` | RestedXP's `RXPCData` | `g` group, `n` guide name, `s` step |
+| `flights` | RestedXP's `RXPCData.flightPaths` or Dungeon Journal's `flightPoints`, the longer list | flight point names |
+| `WowGoldDB.flightTimes` (account) | Dungeon Journal's `ForeverDungeonJournalDB.flightTimes` | `{["from>to"] = seconds}` |
+
+Never copied: Dungeon Journal's `party`, `runLogNames` and `exportKey`, RestedXP's `RXPCComms`, any other player's
+name, guild, chat or macros. The quest log's events arrive in bursts (every kill that counts fires one), so a change
+only marks the log and one reading follows 5 seconds later; a change still waiting at logout is read then.
+
+The ingest (`src/wowgold/questlog.py`) cleans each reading into `ledger/inventory.json` with plain names
+(`questlog.quests[].title`, `ready`, `objectives[].have/need`; `where.hearth`; `talents.specs[]`; `flight_times` on
+the inventory), newest reading winning. **`wowgold quests [--char main|alt|name] [--json]`** prints it for a
+session: the log by zone with what is ready to hand in, where he is, the guide step, talents, perks, lockouts, and
+how old each reading is.
 
 ## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
 **Inert.** The file is one Lua long string of JSON:

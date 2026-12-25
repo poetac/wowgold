@@ -22,6 +22,8 @@ Layout (see docs/ARCHITECTURE.md):
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio
   legacy     `wowgold legacy`: Legacy points, the challenges and the Explorer sweep, read from the addon sync
+  questlog   `wowgold quests`: his active quest log, quests done, where he is, hearthstone, guide step, talents
+             of both groups, Legacy perks, sheet stats, lockouts (addon 0.11.0), cleaned for the inventory
   selling    his own selling record: every auction the addon logged and how it ended (the Bags page)
   plan       the 10-minute daily plan
   shopping   shopping lists (config/shopping.yaml): cost today, the forecast's cheapest day before the need-by

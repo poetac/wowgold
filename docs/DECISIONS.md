@@ -1637,3 +1637,20 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   never says "buy now" below 60 (the kit halved Dec 16-25; `research/studies/2026-12-25-gold-to-raiding.md`).
 - **Alternatives**: reopening the War Chest as rule 2 read (25g set aside from 6g); leaving the goal open (the plan
   keeps listing a buy he has made).
+
+
+## Dec 25, 2026: the active quest log and more of the character sync; the game's own calls are the source
+- **Ask**: the owner, Dec 25: sync the quest log, and "whatever other data you can find that you aren't already
+  syncing from the game or other addons".
+- **Decided in code** (addon 0.11.0, merged that night under his permission for the night's work; untested in the
+  real client): the quest log comes from the client's `C_QuestLog`, read only, one reading 5 seconds after the last
+  change. RestedXP does cache quest names and objectives, but without level, zone or "ready", and only for quests
+  its guide touches, so the client is the source. Talents and Legacy perks come from the trait trees the way the
+  client's own windows read them. From other addons only what they already keep and we would otherwise rebuild:
+  RestedXP's guide step and flight points, Dungeon Journal's flight points and flight times.
+- **Left out**: other players' names (party lists, RestedXP comms), guild, chat, macros, RareScanner (its file holds
+  other players' data), spellbook (the trainer's bill of 0.10.0 covers what is left to train), anything that asks the
+  server (/played and raid info are read only when the client announces them).
+- **Alternatives**: copying RestedXP's quest cache (partial); a flight master scan with `C_TaxiMap` (two addons he
+  runs already keep the list).
+
