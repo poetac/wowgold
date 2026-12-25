@@ -8,16 +8,18 @@ was bought Dec 12, 2026; since Dec 13 the goals are fast leveling and gold makin
 
 ## What this is
 Auction house intelligence for **World of Warcraft: Forever** (Blizzard's Classic+, launched 2026-11-04) for one
-player: **poetac**, Horde, **Normal ruleset, US** (auction house id **114**). Main: Undead Priest, Holy (Enchanting
-since Dec 14, when he dropped Herbalism; Skinning, Cooking, Fishing); alt: Undead Mage (Tailoring). Plays on a Mac
-and a Windows PC, 30-40 hours a week in mid-December by his estimate (owner, Dec 14; much of it AFK with the baby;
-measured Dec 14-21 by Accountant Classic: 15 logged-in hours on the priest and 3 on the mage in a busy work week;
-he expects much more once it eases (owner, Dec 21). His hours swing week to week, so a date shows the hours it
-assumes, and plans use the measured hours, `hours_from: played` in settings), and fishes on
-stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
-raid week of Jan 12 and make gold overall (`capital.goals`); the next gold step is the Tailoring switch to 230
-(`tailoring230`; 40g in `capital.goals.tailoring_switch`, bought in two trips; for Mooncloth). The plan leads with
-a leveling step and a weekly gold scoreboard.
+player: **poetac**, Horde, **Normal ruleset, US** (auction house id **114**). Main: Undead Priest (Edgarr), Holy and Shadow on
+dual spec since Dec 24 (Shadow for questing); Tailoring and Enchanting (he dropped Herbalism Dec 14 and Skinning
+Dec 23), Cooking, Fishing, First Aid. Alt: Undead Mage (Glas, 19; Tailoring 126, a Skinning she will drop). Plays on
+a Mac laptop (the Windows PC is parked, owner Dec 25). His hours swing week to week with work: 15 logged-in hours on
+the priest Dec 14-21, 40.9 Dec 19-25 (Accountant Classic), and 3 to 9 hours a day planned for the week from Dec 25
+(owner), much of it AFK with the baby. So a date shows the hours it assumes, and plans use the measured hours
+(`hours_from: played` in settings). He fishes on stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
+raid week of Jan 12 and make gold overall (`capital.goals`). The Tailoring switch to 230 was done Dec 24 (Mooncloth
+every 95 hours); at 60 he wants regular raiding, and PvP as updates firm it up (owner, Dec 25). The gold plan from 53
+into raiding is `research/studies/2026-12-25-gold-to-raiding.md` (he is taking Tailoring to 300 on the priest and to
+Mooncloth on the mage: owner, Dec 25, section 7 there); the route from 53 to 60 is
+`research/priest/route-53-60.md`. The plan leads with a leveling step and a weekly gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
 score of every forecast and bet, and let the owner accept or ignore each proposed change to the assumptions.
@@ -30,8 +32,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 2. **Play money** (the War Chest, `capital.play_money`) is a fixed carve-out; losing it is acceptable, learning is
    the point, and every suggestion is paper-traded either way. It reopened Dec 12 when riding was bought and grew to
    25g on Dec 14, then was **paused again on Dec 15 until the Tailoring switch** (owner: "lets pause the wager pot and
-   push for tailoring faster"; `paused_until: tailoring230`). It resumes on `goal done tailoring230` (Discord) or
-   `done: true` in settings, and not before.
+   push for tailoring faster"). The switch was done Dec 24 (Tailoring 230, the first Mooncloth sold) with 6g in his
+   bags, so since Dec 25 it **stays paused until he says so** (`paused_until: warchest_go`): it resumes on
+   `goal done warchest_go` (Discord) or `done: true` in settings, and not before.
 3. **Never automate game actions.** The addon may show buttons you click: every game action is one click of yours
    and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the only action
    the addon itself takes is "Sell flips" at a merchant, on your click, selling only what you bought as a flip (like
@@ -50,21 +53,44 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   of scored forecasts show NO EDGE or HARMS against "no change" shows today's price instead
   (`forecast.scorecard_fallback`).
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
-  reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test.
-- **War Chest paused until `goal done tailoring230`** (rule 2).
+  reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test. (One exception,
+  his word for the night of Dec 25 only: the addon PRs open that night, 152, 158, 161 and 170, merged untested, so
+  addon 0.10.0 (0.11.0 since) and Goblin Scout 0.3.1 still need their first in-game check.)
+- **War Chest paused until `goal done warchest_go`**, his word (rule 2; the Tailoring switch was done Dec 24).
 - **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
   own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
   bets, the War Chest or his gold goals, which still wait for his word.
 
+## The plan as of Dec 25, 2026 (check new advice against this)
+- **Level 60**: about Jan 3 at his measured hours (the level bar's date is the one date); the route is dungeon-led
+  (Sunken Temple, Blackrock Depths, Blackmaw Hold, Dire Maul East, Lower Blackrock Spire) and he likes groups near
+  his questing zones.
+- **Gold**: no farming is needed to raid. Class training by level, then the raid kit's core in the week he first
+  raids, are paid by questing, dungeons and a Mooncloth cast every 95 hours. Gold is a long-term goal (owner, Dec 19).
+- **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
+  the priest (owner, Dec 25): Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest (about
+  240g) after the first raid week is paid for (the gold study, section 7).
+- **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
+  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25). Skinning is being dropped on both characters
+  (`owner.leaving`): no leather farming, no Skinning ranks.
+- **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.
+- **Camping**: a camp object needs its profession to place. The priest can place a Fish Bowl, not a Camp Tent.
+- **Forever-only systems**: `docs/FOREVER-SYSTEMS.md` lists each one and whether he was told. When a new system or
+  an unread guide turns up, say what it does for his characters, or say it is unchecked (owner, Dec 25).
+
 ## Where his character data comes from
 - `sync/acct-<alias>/WowGold.lua`: Goblin Ledger's SavedVariables (bags, bank, gold, mail, auction log, XP samples,
-  quest log, character sheet: gear, talents, reputations, professions and his own recipes, from 0.4.0). Uploaded by
+  turned-in quests, character sheet: gear, talents, reputations, professions and his own recipes, from 0.4.0; from
+  0.11.0 the quests he is carrying, the quests done, where he is and his hearthstone, talents of both talent groups,
+  Legacy perks, sheet stats, lockouts, his RestedXP guide step and flight points: **`wowgold quests` prints them,
+  so route advice starts there**, and it says so when a reading has not synced). Uploaded by
   the Mac sync (launchd) and the PC sync (scheduled task) after he plays; ingested into `ledger/` on the data branch.
 - `sync/acct-<alias>/Accountant_Classic.lua` (from Dec 15, GUID lines removed): gold in and out by kind and minutes
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
 - Auctionator's database: price history (backfill for Nov 6-27, `backfill/auctionator/`) and his posts.
-- RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15). Synced live only
-  once addon 0.9.0 (PR 118, waiting on an in-game test) is in.
+- RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15), and synced live
+  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.11.0 since Dec 25: his game shows
+  the newer version only after he runs the installer (`bash mac/install.sh` on the Mac) and reloads.
 - What he tells a session (hours he plays, routes, flight paths): `owner.*` in settings, filed as findings.
 
 ## Scheduled work (what runs without anyone)
@@ -75,11 +101,11 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   (closing a research-update issue applies the ticked findings), `forecast-backtest` (weekly), `backup` (monthly;
   collect backs up daily), `ci`, `probe` and `prune-branches` (by hand only; a session cannot delete branches itself).
 - **Scheduled Claude sessions** (each opens its own thread and merges its own PR when CI is green; times Phoenix):
-  patch watch (daily 6:41 am), daily study (2:47 pm, last run Dec 16, then it turns itself off), weekly research
-  (Sundays 12:38 pm), weekly factory cards (Tuesdays 10:41 am, does nothing before Jan 12, 2027), monthly coach (1st
-  of the month, 1:23 pm, to Dec 2027), and one-offs: raid unlock study (Dec 16), freeze the leather and herb cards
-  (Dec 19), research update for the Dec 9 raids (Jan 2), lifecycle scorings (Jan 1, Jan 12, Feb 1, Mar 1), Winter
-  Veil test scoring (Jan 7).
+  patch watch (daily 6:41 am), weekly research (Sundays 12:38 pm), weekly factory cards (Tuesdays 10:41 am, does
+  nothing before Jan 12, 2027), monthly coach (1st of the month, 1:23 pm, to Dec 2027), and one-offs still ahead:
+  research update for the Dec 9 raids (Jan 2), lifecycle scorings (Jan 1, Jan 12, Feb 1, Mar 1), Winter Veil test
+  scoring (Jan 7). Done and gone: the daily study (last run Dec 16), the raid unlock study (Dec 16), the leather and
+  herb card freeze (Dec 19; merged Dec 25).
 - The private lab (`poetac/wowgold-lab`) has no scheduled work since Dec 14; its findings are in its `CONCLUSION.md`.
 
 ## Layout
@@ -104,6 +130,10 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   claim from a guide, video, forum or comment names its source and reads "unchecked" until it is checked against a
   primary source (the game's own tooltip, Wowhead's Forever pages, Blizzard's posts) or our own data. Item and
   spending choices are decided by math on checked numbers (`/mnt/project-files/analysis/priest-stat-weights.py`).
+- **Every Forever system gets the question "what does this do for his characters?"** (owner, Dec 25, after camping sat
+  in our notes for a month as auction goods): `docs/FOREVER-SYSTEMS.md` lists each system Forever added or changed, what
+  it does for the priest and the mage, and whether he was told. Read it before advising; add a row when a new system, an
+  unread guide or an item in his bags with no advice turns up, and tell him, even if all you can say is "unchecked".
 - **Advice about the priest starts from `research/priest/README.md`** (owner, Dec 25: "dont rely on classic - forever is
   the game"): the checked reference for both specs (stacking rules, every consumable and gear tooltip, his racial and
   talent spells, corrections to earlier advice). A fact that is not there is unknown in Forever until a Forever tooltip

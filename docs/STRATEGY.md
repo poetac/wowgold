@@ -52,9 +52,15 @@ So the edge is not speed (Forever's megaserver AH is crowded with goblins and bo
 - **What did not:** raid fish, fire resistance goods and leather did not lift. Don't hold them: sell as caught.
 - **Writs:** the Dec 8 hotfix made Craftsman's Writs one-time quests; writ wagers are lost.
 - **The raid kit** (shopping list, after riding) costs about 50% more than on Dec 5; buy in the forecast's window
-  (Jan 8 to 11) and plan 35-40g for the core.
+  (Jan 8 to 11) and plan 35-40g for the core. _Dec 25: the core has since halved (the Dec 17 herb hotfix); buy it
+  the week he first raids, not early (`research/studies/2026-12-25-gold-to-raiding.md`; the coach page prices it
+  every run)._
 
 ## Your ten minutes (the farm planner, Nov 28)
+_Dec 25, 2026: written when he gathered herbs and leather and saved for riding. Riding was bought Dec 12; Herbalism
+(Dec 14) and Skinning (Dec 23) are dropped for Enchanting and Tailoring. Of the gathering below only fishing is
+still his; his income before 60 is questing, dungeons and the Mooncloth cast every 95 hours
+(`research/studies/2026-12-25-gold-to-raiding.md`)._
 - **Gathering is the income; bets are optional.** Every day starts with one AH batch and one farming loop with a
   place, ranked by gold per minute. Wagers only when minutes are left and the War Chest is open.
 - **Scarce bonuses change what's worth picking.** Any node or skin can also drop a scarce material (Icy Veins).
@@ -72,7 +78,8 @@ So the edge is not speed (Forever's megaserver AH is crowded with goblins and bo
   and buy-and-relist ideas nobody is buying are quiet lines.
 
 ## Risk rules
-- Mount first. The War Chest (play money: 5g, ≤1g per bet, ≤25% wild) is **paused until riding** (owner, Nov 28):
+- Mount first. The War Chest (play money: 25g, ≤5g per bet, ≤25% wild, since Dec 14) is **paused until he says
+  `goal done warchest_go`** (CLAUDE.md rule 2; it was paused until riding, Nov 28 to Dec 12, and again from Dec 15):
   every card is paper-traded meanwhile, so the training dummy keeps learning.
 - Never size above ~3 days of an item's sales.
 - Liquidity beats margin: an item that doesn't sell is a loss in slow motion.

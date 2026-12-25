@@ -31,7 +31,10 @@ lists:
     # Dec 19 the page said "Buy now" for 28g of raid potions to a level 47 with 2g 59s, whose level 60 was forecast
     # for February. The switch pays for the kit (a Mooncloth nets about 42g); the kit does not pay for the switch.
     # Was riding40 (mount first: nothing before riding, bought Dec 12).
-    after: tailoring230
+    # Dec 25 (research/studies/2026-12-25-gold-to-raiding.md): the Tailoring switch is done, so the list now waits for
+    # level 60 (`goal done level60`): the kit halved between Dec 16 and Dec 25 (10g 46s a night for the core) and
+    # was still falling, and he was 53. Buy it the week of the first raid, not ahead.
+    after: level60
     # Source: the owner's document "Raid shopping list, bought cheap" (Dec 5, 2026). Holy priest. Per night: 4 Major
     # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
     # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
@@ -70,35 +73,5 @@ lists:
       - {item: Demonic Rune, group: watch}
       - {item: Soaring Pamplona, group: watch}
 
-  - id: tailoring-230
-    name: Tailoring 1-230 (Mooncloth)
-    # The day he holds the gold for the first sitting (1-205, about 19g): about Dec 28 at his pace of Dec 19, sooner
-    # if he sells the supplies beyond his kits (research/studies/2026-12-19-gold-order.md). Was Dec 19, the day he
-    # was to reach Felwood: the list would have left the Today page on Dec 20 with nothing bought. Move it to the
-    # real day; a list past its date is no longer shown.
-    need_by: 2026-12-28
-    after: riding40
-    # Dec 15: the materials for Tailoring 1-230 on the agreed route (research/tailoring-2026-12-14/README.md, the
-    # trainer's Long Silken Cloak), priced on Dec 12-14 and timed in research/tailoring-2026-12-14/BUYING.md. The
-    # quantities are the whole route; what he holds in bags and bank is taken off by the page (he held 157
-    # Mageweave and 43 Silk on Dec 14). Vendor goods (Coarse Thread, Blue and Red Dye) come from the trade supplies
-    # vendor and are left out. Cloth prices have been flat for three weeks and the forecast has not beaten "today's
-    # price" on them, so the useful calls here are the spikes (skip) and the cheap evenings, not a long wait.
-    # Runecloth he loots in Felwood counts: keep every cloth he loots until the switch.
-    note: Buy on the day, in the evening; skip a line the page calls a spike. The Runecloth batch can wait until before the first Mooncloth.
-    skip_over: 0.10
-    lines:
-      - {item: Silk Cloth, qty: 815, group: core, note: "1-150 bolts and hoods, 150-178 cloaks; good at 1s 90c or less"}
-      - {item: Mageweave Cloth, qty: 405, group: core, note: "bolts for the leggings 181-204; good at 4s 90c or less (5s 70c on Dec 14)"}
-      - {item: Silken Thread, qty: 135, group: core, note: "cloaks and leggings; good at 4s 70c or less (6s on Dec 14 evening)"}
-      - {item: Linen Cloth, qty: 570, group: core, note: 1-97}
-      - {item: Wool Cloth, qty: 55, group: core, note: 82-100}
-      - {item: Fine Thread, qty: 75, group: core}
-      - {item: Mana Potion, qty: 29, group: core, note: for the Long Silken Cloaks}
-      - {item: Heavy Silken Thread, qty: 2, group: core}
-      - {item: Heavy Leather, qty: 8, group: core}
-      - {item: Elixir of Wisdom, qty: 3, group: core}
-      # 205-230 (Bolt of Runecloth, Runecloth Belt): a second trip, any day before the first Mooncloth
-      - {item: Runecloth, qty: 303, group: runecloth, need_by: 2026-12-22, note: "good at 4s 80c or less"}
-      - {item: Rune Thread, qty: 16, group: runecloth, need_by: 2026-12-22, note: "good at 44s or less; the vendor's 50s is the ceiling"}
-      - {item: Felcloth, qty: 2, group: runecloth, need_by: 2026-12-22, note: "the first Mooncloth; swings 60s-1g in a day, good at 69s or less"}
+# The `tailoring-230` list (Tailoring 1-230, Dec 15-24) is gone: he reached 230 on Dec 24, 2026. Its buying notes are in
+# research/tailoring-2026-12-14/BUYING.md.

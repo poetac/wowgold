@@ -47,9 +47,16 @@ game:
 
 owner:
   # Used until the addon syncs real professions and skill levels (then the synced ones win).
+  # Dec 25, 2026: the priest dropped Herbalism for Enchanting (Dec 14) and Skinning for Tailoring (Dec 23-24); the
+  # mage (Glas, 19) still has Tailoring 126 and Skinning 75.
   professions:
-    main: [Herbalism, Skinning, Cooking, Fishing]
+    main: [Tailoring, Enchanting, Cooking, Fishing]
     alt: [Tailoring]
+  # Professions he is dropping, left out of the farm lists, the rank prompts and sell-or-hold even while a character
+  # still has them in the sync. Skinning: off the priest since Dec 23; the mage's 75 goes when she takes Engineering
+  # in that slot, after the priest is 60 (owner, Dec 25). Until this line the plan listed leather to skin and
+  # "Train Journeyman Skinning ... Glas is 75/75". Empty the list to undo.
+  leaving: [Skinning]
   # Skill rank and character level per profession, until the addon syncs them (then the synced ones win). With a
   # reach, the farm and craft lists leave out what you can't gather or make yet. Example:
   # reach: {Herbalism: {skill: 150, level: 32}, Fishing: {skill: 120, level: 32}, Tailoring: {skill: 90}}
@@ -103,7 +110,9 @@ capital:
       name: Dual specialization (level 40)
       gold: 50
       reserve: false
-      done: false
+      # Bought Dec 24, 2026 (his gold log: -50g at the Pools of Vision, Thunder Bluff; he said so the same day).
+      done: true
+      done_on: 2026-12-24
     - id: riding60
       name: Journeyman riding + epic mount (level 60)
       # Forever: Journeyman Riding is 1,000g with the first epic mount included (a follow-up quest gives it), 10% off
@@ -129,6 +138,27 @@ capital:
       first_trip_gold: 21       # the first batch of materials (BUYING.md trip 1): the coach dates it at his rates
       level: 48
       reserve: false
+      # Done Dec 24, 2026: his sync of 7:20 am Phoenix shows Tailoring 230 and the Mooncloth pattern learned, and his
+      # first Mooncloth sold that morning (40g 94s after the cut). The War Chest does NOT reopen on this: it now
+      # waits for `warchest_go` below (Dec 25: he held 6g; research/studies/2026-12-25-gold-to-raiding.md).
+      done: true
+      done_on: 2026-12-24
+    - id: level60
+      # Not a purchase: the gate of the raid shopping list (config/shopping.yaml `after: level60`), so the page does
+      # not say "buy now" for raid potions to a character who cannot raid yet (it did on Dec 19 at level 47).
+      # Mark it done at 60: `goal done level60` on Discord, or done: true here.
+      name: level 60
+      gold: 0
+      level: 60
+      reserve: false
+      done: false
+    - id: warchest_go
+      # Not a purchase: the War Chest's own switch. Dec 25, 2026: the Tailoring switch was done with 6g in his bags and
+      # class training, the raid kit and 60 ahead, so the 25g pot is not set aside again until he says so. Every card
+      # is still paper-traded. To reopen: `goal done warchest_go` on Discord, or done: true here (with done_on).
+      name: your word (say `goal done warchest_go`)
+      gold: 0
+      reserve: false
       done: false
   # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
   # the dashboard, the addon and Nixxle lead with these once no reserve goal is open.
@@ -141,7 +171,9 @@ capital:
       # `measured_min_hours` over `measured_min_days` (the bar config/measured_rates.yaml sets for a live line; Dec 17:
       # 2.1 hours, most of them a profession evening at 0 XP, had moved 60 from Jan 2 to Feb 12); until then `xp_hour`
       # below (his /played history), else the guide's prior in xp.py. Owner, Dec 14 (at 46):
-      # "im expecting to play about 30-40 hours this week", and plenty in the weeks after.
+      # "im expecting to play about 30-40 hours this week", and plenty in the weeks after. Owner, Dec 25: 3 to 9 hours
+      # a day over the next week or so (21-63 a week; he logged in 40.9 hours on the priest Dec 19-25, measured).
+      # Not used for the date while `hours_from: played`; the range stays at what the measured week sits inside.
       hours_week: [30, 40]
       # Dec 18: the hours a week come from what he actually logs in on the leveling character (Accountant Classic,
       # the last 7 days, from 3 days of records; plan.played_week), not from `hours_week` above. His synced days of
@@ -171,7 +203,13 @@ capital:
       # `by` (the step lists it as waiting). `done: true` drops a line; `done_with` drops it once that reserve goal is
       # done. Upkeep (repairs, flights) is not a line: his pace is already net of it.
       #
-      # The order of Dec 19 (research/studies/2026-12-19-gold-order.md; it replaces the Dec 18 order: training, the
+      # Dec 25 (research/studies/2026-12-25-gold-to-raiding.md) is the current plan: the Tailoring switch (line 1) and
+      # Enchanting to 225 (line 3) are done; what is left before 60 is class training by level and the raid kit's
+      # core in the week he first raids, both paid by the Mooncloth casts. Enchanting past 225 waits for 60
+      # (`professions_wait` below); Tailoring to 254 can go any time, the rest after the first raid week. The
+      # Dec 19 order below is kept as the history of the lines.
+      #
+      # The order of Dec 19 (research/studies/2026-12-19-gold-order.md; it replaced the Dec 18 order: training, the
       # Tailoring switch, the raid kit, Enchanting to 250, the extras):
       # 1. The Tailoring switch, before everything that can wait. It is the only line that pays: a Mooncloth nets
       #    about 42g every 95 hours against about 37g all in. No rush on it (his word, Dec 19): it is first in line.
@@ -200,10 +238,21 @@ capital:
           - id: training
             name: class training
             levels: {48: 1.62, 50: 5.4, 52: 2.16, 54: 2.25, 56: 4.68, 58: 2.43, 60: 5.04}
-          - {id: enchanting, name: Enchanting to 225, gold: 3.05}
+          - {id: enchanting, name: Enchanting to 225, gold: 3.05, done: true}   # 225 on Dec 24 (his sync)
           - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core], from_level: 58}
-    # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
-    # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
+    # Professions the plan holds until a level: the coach's to-do list offers no Enchanting stage and no rank to train
+    # for these names below `until_level`. Dec 25 (research/studies/2026-12-25-gold-to-raiding.md, section 4):
+    # Enchanting past 225 (9g 63s to 250 with the Artisan rank, 43g to 300) does not pay before 60, and at 53 with
+    # 7g his gold goes to class training. Tailoring is not held: owner, Dec 25, it goes to 300 on the priest, the
+    # Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest (about 240g) after the first raid
+    # week is paid for (the same study, section 7). The mage takes Tailoring only to Mooncloth (230, at level 35)
+    # and waits until the priest is 60.
+    professions_wait:
+      until_level: 60
+      names: [Enchanting]
+    # The profession switch, DONE Dec 24 (reserve goal tailoring230; Skinning was dropped Dec 23). Kept because the
+    # coach and the income plan read the key. As planned: drop Skinning for Tailoring and train it to 230 for the
+    # Mooncloth cooldown once this much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
     # four batches, each sold back to a merchant or disenchanted before the next, so the largest batch is about 22-25g;
     # with ranks (5.6g), recipes (3.5g), the pattern and the first Felcloth, 40g covers it with a margin
     # (research/tailoring-2026-12-14/README.md; `wowgold profession tailoring --to 230` agrees on the cost). Was 135g
@@ -234,7 +283,8 @@ capital:
     # wager pot and push for tailoring faster": paused again until the Tailoring switch. Every card is still
     # paper-traded on the training dummy, so the record keeps building; the War Chest reopens when tailoring230 is
     # marked done (`goal done tailoring230` on Discord), with the budget and limits below unchanged.
-    paused_until: tailoring230
+    # Dec 25: the Tailoring switch is done; the pot now waits for his word (`warchest_go` above), not for a goal.
+    paused_until: warchest_go
     # Owner, Dec 14 ("I want to lean into the play of wagers"; his card: 15g / 3g, then "comfortable wagering even
     # more", "a fun way to play stock market trader without real consequences"): a 25g pot, up to 5g a wager, up to
     # 20 open, with the Dec 11 reset's guards as stake rules (arena audit P2). Was 5g / 1g / 10, no guards.

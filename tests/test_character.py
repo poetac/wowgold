@@ -69,6 +69,7 @@ def test_an_old_addon_gets_the_one_update_step(tmp_path):
     inv["addon_version"] = "0.3.0"
     text = "\n".join(character.lines(character.build(inv, tmp_path, cfg)))
     assert "**Update Goblin Ledger** (yours: 0.3.0; current: 0.4.0)" in text and "install-sync.ps1" in text
+    assert "mac/install.sh" in text      # he plays on the Mac laptop (Dec 25): its update step comes first
     assert "/reload" in text
 
 

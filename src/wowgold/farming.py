@@ -117,13 +117,36 @@ def needs_text(prof: str, skill_need: int | None, zone: int | None) -> str:
     return ", ".join(bits)
 
 
+def leaving(settings) -> set[str]:
+    """Professions he is dropping (settings `owner.leaving`): no farm list, rank prompt or sell-or-hold line."""
+    try:
+        return {str(x) for x in (settings.get("owner.leaving", []) or [])}
+    except (AttributeError, TypeError):
+        return set()
+
+
+def holding(settings, level) -> set[str]:
+    """Professions the plan holds until a level (settings capital.goals.professions_wait) while he is under it: no
+    rank prompt for them (Dec 25: "Train Artisan Enchanting" at 53, which the gold plan leaves for 60)."""
+    try:
+        w = settings.get("capital.goals.professions_wait", {}) or {}
+        return {str(x) for x in (w.get("names") or [])} if (level or 0) < int(w.get("until_level") or 0) else set()
+    except (AttributeError, TypeError, ValueError):
+        return set()
+
+
 def owner_professions(settings, synced: set[str]) -> dict[str, list[str]]:
-    """{'gather': [...], 'craft': [...], 'source': 'synced'|'settings'}"""
+    """{'gather': [...], 'craft': [...], 'source': 'synced'|'settings'}
+
+    A profession in settings `owner.leaving` is left out even while a character still has it in the sync: one he has
+    said he is dropping (Dec 25: the alt's Skinning 75 gave the plan leather to farm and a rank to train, two days
+    after the main dropped Skinning)."""
     if synced:
         names, source = set(synced), "synced"
     else:
         p = settings.get("owner.professions", {}) or {}
         names, source = set((p.get("main") or []) + (p.get("alt") or [])), "settings"
+    names -= leaving(settings)
     return {"gather": [g for g in GATHERING if g in names], "craft": [c for c in CRAFTING if c in names], "source": source}
 
 
@@ -736,7 +759,8 @@ def _opened_by_skill(x: dict, cap: float) -> bool:
     return isinstance(need, (int, float)) and need > cap
 
 
-def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None, reach: dict | None = None) -> list[dict]:
+def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None, reach: dict | None = None,
+                     skip: set[str] | None = None) -> list[dict]:
     """'Train Expert Herbalism next time you're in town': a profession within 10 points of its rank cap, with the
     level the next rank needs and what it opens.
 
@@ -748,6 +772,8 @@ def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None, reach
     for key, ch in ((inv or {}).get("chars") or {}).items():
         lvl = ch.get("level")
         for p in (q for q in ledger_professions(ch) if isinstance(q.get("name"), str)):
+            if p["name"] in (skip or ()):      # a profession he is dropping (settings owner.leaving)
+                continue
             rank, cap = p.get("rank"), p.get("max")
             if not isinstance(rank, (int, float)) or not isinstance(cap, (int, float)) or cap >= 300 or rank < cap - 10:
                 continue
@@ -1241,9 +1267,10 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
         "to_learn": recipes_to_learn(craft, profs["craft"], reach, known, meta=meta),
         "unsynced": unsynced_professions(profs["craft"], known) if known else [],
         "next": nxt,
-        "training": training_prompts(inv, cfg or {}, nxt, reach),
+        "training": training_prompts(inv, cfg or {}, nxt, reach, leaving(settings) | holding(settings, level)),
         "bountiful_harvest": ((cfg or {}).get("bountiful_harvest") or {}).get("text"),
-        "storage": {"steps": STORAGE_STEPS, "source": STORAGE_SOURCE},
+        # the last step is a saving rule for the first mount: gone once no reserve goal is open (riding, Dec 12)
+        "storage": {"steps": STORAGE_STEPS if saving else STORAGE_STEPS[:-1], "source": STORAGE_SOURCE},
     }
 
 

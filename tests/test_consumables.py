@@ -116,13 +116,14 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert configcheck.consumables_errors(raw, {"raid-week-1"}) == []
     kits = {k["id"]: k for k in consumables.load(REPO / "config" / "consumables.yaml")}
     at = {lvl: [ln["name"] for ln in consumables.at_level(kits["leveling"], lvl)] for lvl in (47, 49, 55, 60)}
-    assert at[47][:3] == ["Superior Healing Potion", "Greater Mana Potion", "Morning Glory Dew"]     # need first
+    assert at[47][:3] == ["Superior Healing Potion", "Lobster Stew", "Sage's Tea"]     # need first
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
-    # Dec 24 retune: Superior Healing and Lesser Mageblood carry on to 60; Major Healing joins at 55 for dungeons only
-    assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[55]
+    # Dec 25 rework (owner: the best he can use, fewer kinds): the Greater elixirs replace the Lesser ones at 55
+    assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[49]
+    assert "Lesser Mageblood Elixir" not in at[55] and "Lesser Cleric's Elixir" not in at[55]
     assert "Major Healing Potion" in at[55] and "Major Healing Potion" not in at[47]
-    assert "Greater Mageblood Elixir" in at[55]
-    assert "Sweetpaw Jam" in at[55] and "Bat Hachee" in at[55]
+    assert "Greater Mageblood Elixir" in at[55] and "Greater Cleric's Elixir" in at[55]
+    assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55] and "Wicked Smoothie" not in at[55]
     assert "Elixir of Greater Intellect" not in at[60]
     for kit in kits.values():                       # every line ranked, the file kept in rank order
         tiers = [ln["tier"] for ln in kit["lines"]]
@@ -212,10 +213,26 @@ def test_the_kit_swaps_lines_at_a_new_level_and_a_mage_sees_none(wow):  # noqa: 
     assert any(r.startswith("Greater Mageblood Elixir | buy 5 · 1g 45s each | 0/5") for r in rows), rows
     assert not any(r.startswith("Greater Mana Potion") for r in rows)
     g.SlashCmdList["GOBLINLEDGER"]("kit")
-    assert "Consumables to buy for level 55, best value first" in g.PRINTED and "Greater Mageblood Elixir x5" in g.PRINTED
+    assert "Consumables to buy for level 55, from need to nice to have" in g.PRINTED and "Greater Mageblood Elixir x5" in g.PRINTED
     wow.execute('function UnitClass() return "Mage", "MAGE" end; WowGold.AHPanel:Refresh()')
     rows = _panel(wow)
     assert "## Mage kit | 1 short" in rows and not any("Dungeon" in r for r in rows)
+
+
+def test_each_line_says_its_rank_from_need_to_probably_not(wow):  # noqa: F811
+    g = wow.globals()
+    ranked = (KIT_DATA.replace('w = "Everyday", u = 480 }', 'w = "Everyday", u = 480, t = 1 }')
+              .replace('o = 1, w = "Hardest runs" }', 'o = 1, t = 4, w = "Hardest runs" }'))
+    wow.execute(CLIENT_PRICES + AH + ranked)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    rows = _panel(wow)
+    assert "Greater Mana Potion | Need · buy 10 · 5s each | 0/10 | [Search]" in rows, rows
+    assert any(r.startswith("Cleric's Elixir | Probably don't need · buy 2 | 0/2") for r in rows), rows
+    tea = next(r for r in rows if r.startswith("Item 6359"))                 # no rank in the file: as before
+    assert "Need" not in tea and "optional" not in tea, tea
+    g.SlashCmdList["GOBLINLEDGER"]("kit")
+    assert "Need: Greater Mana Potion x10" in g.PRINTED
 
 
 def test_no_kits_in_the_data_file_changes_nothing(wow):  # noqa: F811

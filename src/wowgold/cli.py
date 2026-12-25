@@ -523,6 +523,23 @@ def cmd_favor(a) -> int:
     return favor_main(a.out, a.as_of, a.rows)
 
 
+def cmd_quests(a) -> int:
+    """The quests he is carrying and the readings beside them (questlog.py), from the synced character record."""
+    from . import questlog
+    from .config import Paths
+    from .store import Store
+
+    p = Paths()
+    print(questlog.main(Store(p.data, p.cache), a.char, a.json))
+    return 0
+
+
+def cmd_legacy(a) -> int:
+    """Legacy points, the challenges and the Explorer sweep from the addon sync (legacy.py)."""
+    from .legacy import main as legacy_main
+    return legacy_main(a.out, a.char)
+
+
 def cmd_coach(a) -> int:
     """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
     from .coach import main as coach_main
@@ -552,11 +569,22 @@ def cmd_forecast_shadow_report(a) -> int:
     return 0
 
 
+def cmd_training(a) -> int:
+    """What class training costs to 60, from the trainer's window as the addon read it (training.py)."""
+    from . import training
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    inv = Store(p.data, p.cache).read_json("ledger/inventory.json", {}) or {}
+    print(training.report(inv))
+    return 0
+
+
 def cmd_profession(a) -> int:
     """A profession's cheapest leveling path priced from the latest snapshots (profpath.py)."""
     from .profpath import main as prof_main
     return prof_main(a.name, a.start, a.target, a.level, a.house, a.faction, a.out, a.json, a.sources,
-                     a.max_visits, a.trip_gold, a.detour, a.char)
+                     a.max_visits, a.trip_gold, a.detour, a.char, a.disenchant)
 
 
 def cmd_patchwatch(a) -> int:
@@ -784,6 +812,16 @@ def main(argv: list[str] | None = None) -> int:
     fv.add_argument("--rows", type=int, default=25, help="writs to list (default 25)")
     fv.set_defaults(fn=cmd_favor)
 
+    qs = sub.add_parser("quests", help="his active quest log, where he is, hearthstone, guide step, talents, lockouts")
+    qs.add_argument("--char", help="main (default), alt or a character's name")
+    qs.add_argument("--json", action="store_true", help="the cleaned readings as JSON")
+    qs.set_defaults(fn=cmd_quests)
+
+    lg = sub.add_parser("legacy", help="Legacy points, the challenges and the Explorer sweep, from the addon sync")
+    lg.add_argument("--char", help="the character's name (default: the highest-level synced character)")
+    lg.add_argument("--out", help="write the page here instead of printing it")
+    lg.set_defaults(fn=cmd_legacy)
+
     rp = sub.add_parser("replay", help="replay the Discord callouts over past weeks and score each in hindsight")
     rp.add_argument("--from", dest="start", help="first hour, UTC (YYYY-MM-DD[THH:MM]; default 14 days before --to)")
     rp.add_argument("--to", dest="end", help="last hour, UTC (default now)")
@@ -800,16 +838,20 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--level", type=int, help="character level (default: synced)")
     pf.add_argument("--house", type=int, help="auction house id (default: the primary)")
     pf.add_argument("--faction", choices=["horde", "alliance"], help="default: synced, else horde")
-    pf.add_argument("--sources", help="recipe sources to use (default trainer,vendor; add favor, drop)")
+    pf.add_argument("--sources", help="recipe sources to use (default trainer,vendor,auction; add favor, drop)")
     pf.add_argument("--max-visits", dest="max_visits", type=int, default=3, help="visits to try per far trainer")
     pf.add_argument("--trip-gold", dest="trip_gold", type=float, default=1.0,
                     help="take an extra trainer trip only when it saves this much gold (default 1)")
     pf.add_argument("--char", help="main, alt or a character's name (default: the one with the profession, else main)")
     pf.add_argument("--detour", action="append", default=[], help="a vendor stop to include (e.g. Desolace)")
+    pf.add_argument("--disenchant", action="store_true",
+                    help="he is an enchanter: count a craft at what it disenchants into when that beats a merchant")
     pf.add_argument("--out", help="write the markdown plan here (default: print it)")
     pf.add_argument("--json", help="also write the plan as JSON here")
     pf.set_defaults(fn=cmd_profession)
 
+    sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
+        .set_defaults(fn=cmd_training)
     fc = sub.add_parser("forecast", help="the forecasts' own instruments")
     fcsub = fc.add_subparsers(dest="fccmd", required=True)
     fsr = fcsub.add_parser("shadow-report", help="live against the shadow model: WIS ratio, coverage, by horizon")

@@ -1606,3 +1606,142 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
   page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
   it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
+
+## 2026-12-21: Goblin Scout works a slice per frame (0.3.1)
+- **Ask**: the owner, Dec 21: the addons must do nothing that gets them blocked or disabled; Scout kept being
+  disabled and warnings kept coming.
+- **Decided in code** (addon, waits on his in-game test): no Scout handler does unbounded work in one frame; work is
+  cut by a clock (`debugprofilestop`, `FRAME_MS` 3) and a row cap (`CHUNK` 500), and browse events only ask for one
+  read. The client's own addon meter is the measure (`/scout` prints it).
+- **Alternatives**: a smaller saved-file cap (it would lose sightings and the cost was the parsing in one frame, not
+  the size); dropping tooltip lines (they cost a table lookup once the index exists).
+
+## 2026-12-25: the 53 to 60 route is dungeon-led and its numbers are ForeverDB's
+- **Ask**: the owner, Dec 25: the best level for Blackrock Depths and the other dungeons, without derailing questing.
+- **Decided** (research page only, no code): one clear of each dungeon with all its quests, in the order the zones
+  beside them come up; quest XP and minimum levels are taken from ForeverDB's player records, names and rewards from
+  Forever tooltips, and prerequisite links stay "unchecked" because every source for them is Classic's.
+- **Alternatives**: questing only (his measured 20k to 36k an hour against 46k to 61k for a first clear with quests);
+  guide totals for dungeon XP (ConquestCapped's were within a few percent but name no source).
+
+
+## Dec 25, 2026 (night): the priest's kit by "the best I can use"; the reference gets a second pass
+- **Context**: owner, Dec 25: "fully investigate min maxing this character for the remaining leveling and into the end
+  game", then "avoid lower level consumes and stick to the best i can use (besides where gold really pushes us towards
+  alternative)" and "free up bag space". Eighteen research passes (notes in
+  `research/priest/notes-2026-12-25-minmax/`) found the open-source Forever simulator (wowsims/forever: the game's
+  per-rank spell text, every item, consumable groups, measured evidence notes) and built two models on it.
+- **Decided** (his rule; he said tonight's work may merge without waiting):
+  - `config/consumables.yaml` leveling kit: Lobster Stew is the Shadow food and Sage's Tea the Holy one; Greater
+    Mageblood and Greater Cleric's replace the Lesser ones at 55; Cleric's Elixir stays off (64s against the Greater's
+    27s two levels later); Superior Mana Potion is the Holy potion; Wizard Oil, Shadow Power and Greater Arcane are
+    optional (about 1% XP an hour each); Elixir of the Mongoose is one bottle, as a test. Off the list: Lesser Arcane,
+    Arcane, Wicked Smoothie, Bat Hachee.
+  - `research/priest/README.md` section 9 carries the second pass and corrects sections 1 to 6 where they were wrong
+    (wand finishing, Improved Mind Flay 35%, Litany 5/10%, low-rank formula, Dark Sacrifice rank 4, T0.5's cost).
+- **Not changed, for a later session**: `gear.py`'s two weight profiles (new weights are in README section 9),
+  `config/gear.yaml` (suffix greens, Stormcloth Vest, the Blackrock Depths pieces), `config/professions/enchanting.yaml`
+  (Lesser Mana Oil, Wizard Oil and Runed Arcanite Rod are vendor formulas, not trainer recipes), `raid_ready.yaml`
+  (the Brooch is one per group; the door hides four bosses), and the addon's `levelLog` (broken for levels 50-52 and an
+  hour ahead of the XP samples, found by the records pass).
+- **Alternatives**: keeping the per-silver kit (Spotted Yellowtail, Lesser Arcane): cheaper by about 17s an hour of
+  questing, but more kinds in his bags, which he asked to end.
+
+## Dec 25, 2026: the Tailoring switch is done; the War Chest waits for his word, the raid list for level 60
+- **Context**: his sync of Dec 24 shows Tailoring 230 and Mooncloth learned (the first one sold for 40g 94s), and his
+  gold log the 50g second talent spec. `tailoring230` was still open in settings, so the coach page dated a "First
+  Tailoring trip" for a tailor at 231, and by rule 2 as written, marking it done would have set the 25g War Chest
+  aside again while he held 6g.
+- **Decided** (owner, Dec 25: tonight's new work may merge; the choice between reopening and staying paused was made
+  by the project's coordinator, not by him, as the one that stakes no gold and is undone in one line):
+  `tailoring230` and `dualspec40` are done on Dec 24; `play_money.paused_until` names `warchest_go`, which only his
+  `goal done warchest_go` (or `done: true`) closes; the raid shopping list waits for `level60` in the same way, so it
+  never says "buy now" below 60 (the kit halved Dec 16-25; `research/studies/2026-12-25-gold-to-raiding.md`).
+- **Alternatives**: reopening the War Chest as rule 2 read (25g set aside from 6g); leaving the goal open (the plan
+  keeps listing a buy he has made).
+
+
+## Dec 25, 2026 (night): camping joins the priest's auction buy list
+- **Context**: owner, Dec 25, 2:13 am: "Based on all recent findings update the auction buy recommendations (in addon)
+  so I know what to grab next time im there". The kit of the entry above already carried the night's consumable
+  findings; the camping findings (`research/priest/notes-2026-12-25/10-camping.md`) had reached no buy list.
+- **Decided** (his ask; tonight's work may merge without waiting): `config/consumables.yaml` leveling kit gains Basic
+  Campfire Kit 20 and Fish Bowl 20 at tier 1 (+8% to every stat for an hour for about 3s, more than any elixir on the
+  list) and Camp Tent 10 at tier 3 (he cannot place one; a leatherworker in his group can, and each is 2.5% of a
+  level). Three notes over the addon's 120 characters were shortened. Counted against his 12:35 am sync (6g 7s): at
+  53 the list is about 2g (13 Lobster Stew, 5 Lesser Cleric's, 1 Mongoose, the camp lines); at 55 the Greater elixirs,
+  Major Healing and Sweetpaw Jam add about 5.4g.
+- **Alternatives**: a Runecloth Reagent Bag (2.25g) and the gear buys are not kit lines: the addon counts bags, bank
+  and mail, not what is equipped, so a bought bag or robe would show as missing for good.
+
+## Dec 25, 2026: camp objects are also advice, not only goods
+- **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" The camp
+  objects were in `config/universe.yaml` since Nov 29 with their buffs, but no advice for the priest ever read them.
+- **Decided** (a session's fix under his Dec 25 permission for that night's work): the priest reference carries a
+  camping section (7a) from the items' Forever tooltips and his records; advice about leveling pace or raid buffs
+  checks it. Nothing in settings, the universe or the addon changed.
+- **Alternatives**: a plan line or addon reminder for the hourly camp (an addon change, so it waits for his word).
+
+## Dec 25, 2026: the waiting addon PRs merge before their in-game test, on his word
+- **Ask**: the owner, Dec 25: "feel free to merge any open work now rather than wait".
+- **Decided**: PRs 152, 158, 161 and 170 merged without the in-game test the Dec 15 rule asks for; the test stays on
+  his list (STATUS, "Waiting on the owner"), and what it finds is fixed forward. 158 is Goblin Ledger 0.9.2 (Legacy
+  points, achievements, explored zones, read only); 161 is 0.10.0 (trainer bill, reward pick, `/gl xp`, town check:
+  chat lines only, nothing acts in the game); 152 the consumable ranks; 170 Goblin Scout 0.3.1 (a slice per frame).
+- **Alternatives**: keep waiting for the test (the four had waited 4 to 7 days and kept colliding with main); a combined
+  test build first (built Dec 21, not tried).
+
+## Dec 25, 2026: the screens follow the Dec 25 plan; two settings say what he dropped and what waits for 60
+- **Ask**: the owner, Dec 25: "review and update any out of date data within the project so we stay aligned with our
+  current assumptions and goals".
+- **Decided** (a session's fix under his Dec 25 permission for that night's work):
+  `owner.leaving: [Skinning]` takes a profession he is dropping out of the farm lists, the rank prompts and
+  sell-or-hold, even while a character still has it in the sync (the mage's Skinning 75). His words: Skinning dropped
+  on the priest (Dec 23), the mage drops it for Engineering once the priest is 60 (Dec 25).
+  `capital.goals.professions_wait: {until_level: 60, names: [Enchanting]}` holds the coach's Enchanting stage and
+  rank prompt until 60, as the gold study of Dec 25 found (section 4). Tailoring is not in the list: his climb to
+  300 is staged by the same study (belts to 254 any time, the rest after the first raid week). `owner.professions` now names what he has. No bet, War Chest or addon change.
+- **Undo**: empty `owner.leaving`, or delete `professions_wait`: the screens read as before.
+- **Alternatives**: change nothing in code and only fix the documents (the plan page would keep telling him to skin
+  and to train Artisan Enchanting); gate by gold instead of level (his gold swings by 40g with each Mooncloth).
+- **Not changed**: the frozen prediction cards whose questions he has since answered (Skinning, Herbalism, Tailoring
+  before 60); they are scored as written.
+
+
+
+## Dec 25, 2026: the active quest log and more of the character sync; the game's own calls are the source
+- **Ask**: the owner, Dec 25: sync the quest log, and "whatever other data you can find that you aren't already
+  syncing from the game or other addons".
+- **Decided in code** (addon 0.11.0, merged that night under his permission for the night's work; untested in the
+  real client): the quest log comes from the client's `C_QuestLog`, read only, one reading 5 seconds after the last
+  change. RestedXP does cache quest names and objectives, but without level, zone or "ready", so the client is the
+  source. Talents and Legacy perks come from the trait trees the way the
+  client's own windows read them. From other addons only what they already keep and we would otherwise rebuild:
+  RestedXP's guide step and flight points, Dungeon Journal's flight points and flight times.
+- **Left out**: other players' names (party lists, RestedXP comms), guild, chat, macros, RareScanner (its file holds
+  other players' data), spellbook (the trainer's bill of 0.10.0 covers what is left to train), anything that asks the
+  server (/played and raid info are read only when the client announces them).
+- **Alternatives**: copying RestedXP's quest cache (partial); a flight master scan with `C_TaxiMap` (two addons he
+  runs already keep the list).
+
+## Dec 25, 2026: a systems checklist, so a Forever feature is never filed only as goods again
+- **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" Camping was
+  in the research update of Nov 29 as auction items, and the Dec 25 leveling notes listed its guide as not fetched;
+  neither reached him as advice. A pass over Forever's systems that night found eight more of the same kind (library
+  books unturned in his bags, First Aid potions, ready-made camp objects, the reagent bag slot, battleground rank).
+- **Decided**: `docs/FOREVER-SYSTEMS.md` holds one row per system (what it does for his characters, told or not, what
+  is unchecked), and CLAUDE.md's "How to work" sends every session there before it advises. A row is `told` only with
+  a date and a place.
+- **Alternatives**: a memory note only (the Dec 25 one exists, but a scheduled session reads the repository first);
+  a check in code (nothing to compute: the gap was a question nobody asked).
+
+## Dec 25, 2026: Tailoring goes to 300 on the priest; the mage stops at Mooncloth
+- **Context**: the gold study said to leave Tailoring at 231 until 60 (about 250g for no use before raid essences).
+  The owner, on the coordinator's note that Mooncloth needs only 230: "ill go to 300 on the priest and just to
+  mooncloth on the mage".
+- **Decided** (owner): the priest climbs to 300 (the raid healing crafts, Truefaith, a Legacy point); the mage takes
+  Tailoring to 230 once he is 35, for a second cooldown. The plan stages it: Runecloth Belts to 254 any time (9g
+  net when disenchanted), the remaining 240g or so after the first raid week is paid for
+  (`research/studies/2026-12-25-gold-to-raiding.md`, section 7).
+- **Alternatives**: all of it before Jan 12 (it would take every Mooncloth and the training money); stopping at 295
+  (enough for Truefaith; the Conviction pieces need 300).

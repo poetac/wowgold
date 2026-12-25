@@ -4,8 +4,33 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 21, 2026: the review)
-Read this block first; the Dec 20 block below keeps the rules and history.
+## Where things stand (Dec 25, 2026)
+Read this block first. The Dec 21 and Dec 20 blocks below are kept for their measurements and rules; where they
+differ from this one (the level-60 date, the professions, the War Chest), this one is current.
+- **The character** (synced Dec 25, 12:35 am Phoenix): Edgarr 53, 1.30M XP to 60, 7g 31s. Holy and Shadow on dual
+  spec (bought Dec 24). Tailoring 231, Enchanting 225, First Aid 210, Fishing 300, Cooking 289; Herbalism (Dec 14)
+  and Skinning (Dec 23) are dropped. The mage, Glas, is 19 (Tailoring 126, Skinning 75). He plays on the Mac laptop;
+  the PC is parked (owner, Dec 25).
+- **Level 60: about Jan 3** at the 40.9 hours a week he logged in on the priest Dec 19-25 (23k XP a logged-in hour);
+  the raid week of Jan 12 needs 20.5. He plans 3 to 9 hours a day for the week from Dec 25 (owner). The route is
+  dungeon-led: `research/priest/route-53-60.md`. Where the logged-in time goes:
+  `research/studies/2026-12-25-lost-time.md`.
+- **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`). A Mooncloth cast nets
+  about 37g 60s every 95 hours (the first sold Dec 24); class training to 60 is about 14g and the raid kit's core
+  is bought the week he first raids. Gold is a long-term goal (owner, Dec 19).
+- **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
+  the priest (owner, Dec 25; PR 188): Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest
+  (about 240g) after the first raid week is paid for. The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
+  Mooncloth, Alchemy kept, Skinning dropped (`owner.leaving`).
+- **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
+- **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
+- **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
+  for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks; PR 186) merged
+  the same night.
+- **Reference to read before advising**: `research/priest/README.md` (the priest, camping included) and
+  `docs/FOREVER-SYSTEMS.md` (what each Forever system does for his characters).
+
+## Where things stood on Dec 21, 2026 (the review)
 - **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
   he logged in 15.0 hours on the priest and 3.1 on the mage (Accountant Classic), in a busy work week (he expects much
   more play once it eases, owner Dec 21), and made 360k XP: 24k per logged-in hour. 1.82M XP is left to 60.
@@ -17,23 +42,30 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 - **What works**: the hourly collection (no missed hour since Dec 16), the forecast (its error is 16% under "no change"
   at 1 day and 12% at 3 days over 18 scored days, its 80% band holds 79%), measuring from his own records, and the
   habit of finding and fixing our own wrong numbers.
-- **What does not yet**: addon work piles up behind in-game tests (four PRs, one combined test build in the project's
-  `addon-test/` folder); PRs under the 24-hour veto are not merged when the window ends (164 since Dec 20); four plan
+- **What does not yet**: addon work piled up behind in-game tests (four PRs; merged Dec 25 on his word, the in-game
+  check is under "Waiting on the owner"); PRs under the 24-hour veto were not merged when the window ended; four plan
   documents in five days; an outside figure passed on as fact (Dec 21). The rules under "How to work" in CLAUDE.md
-  now cover the last two kinds.
+  cover the last three.
+
+## Priest min-max, second pass (Dec 25 night)
+- `research/priest/README.md` section 9 and `research/priest/notes-2026-12-25-minmax/` (18 notes, two model scripts):
+  Shadow casts to the kill (no wand finish), Prayer of Mending and Penance on cooldown, new stat weights, gear by level
+  from the simulator's item database, raids, battleground PvP, addons. The owner's page:
+  https://claude.ai/artifact/JZo2sJn1ZTioNAEJLbvh1N
+- The priest's leveling kit follows his rule "the best I can use, fewer kinds" (`config/consumables.yaml`).
+- The kit also carries the camp (Basic Campfire Kit, Fish Bowl; Camp Tents to hand to a leatherworker), from the
+  camping note, so the auction panel lists it (owner's ask, Dec 25 2:13 am).
+- Next: his two talent panes and character sheet (not synced) replace the models' guesses; `gear.py` weights,
+  `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25). Open now, from
+the threads of Dec 25 night (his word: that night's work may merge without waiting):
 | PR | What | Waits on |
 |----|------|----------|
-| 152 | Consumable ranks in the addon panel | his in-game test (combined build) |
-| 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
-| 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
-| 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
-| 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
-| 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
-| 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
-| 172 | This review's docs (hours, two rules, this table) | veto ends Dec 22, about 2:20 pm Phoenix |
-| 181 | Priest reference: raid debuff types a priest can remove (docs only) | veto ends Dec 26, about 1:05 am Phoenix |
+| 188 | Tailoring to 300: the climb priced | its thread |
+| 189 | Priest min-max: the kit, the reference's second pass | its thread |
+| 190 | This alignment pass (screens, settings, docs) | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -52,7 +84,7 @@ Read this block first; the Dec 20 block below keeps the rules and history.
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
   not reserved (his choice, Dec 13). The War Chest reopened at riding (Dec 12), grew to 25g (Dec 14) and is
-  **paused until the Tailoring switch** (`paused_until: tailoring230`, Dec 15).
+  **paused until the Tailoring switch** (`paused_until: tailoring230`, Dec 15; since Dec 25 `warchest_go`: his word).
 - **Dec 15 rules** (CLAUDE.md "Standing decisions"): data analytics first; the strict forecast fallback; no new addon
   buttons or in-game features merge until tried in the real client.
 - **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
@@ -73,11 +105,17 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
-- [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
-      auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
-      (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
+- [ ] **Install and check Goblin Ledger 0.11.0 (it carries 0.10.0; PR 186 added the quest log and the rest of the
+      character, untested in game: after one login and `/reload`, a session runs `wowgold quests` and reads
+      `sheetApi`) and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
+      test, on his word): `git pull` in his clone, quit the game, `./mac/install.sh`, start the game, tick Goblin
+      Scout again under AddOns. The checks are the 11 steps of the project's `addon-test/test-night-2026-12-21.md`
+      (consumable ranks, `/scout` meter, `/gl debug` Legacy line, trainer bill, reward pick, `/gl xp`, town check).
+      The 0.9.0 lines (gear tooltip disenchant/auction/vendor, `/gl loot`, PR 114 and 118) are still unconfirmed too.
+      Tell a session what breaks.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
-      switched on in the PC's game client (thread "Set up wowgold on Windows PC").
+      switched on in the PC's game client (thread "Set up wowgold on Windows PC"). Not pressing: the PC is parked
+      and he plays on the Mac laptop (owner, Dec 25).
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
       ping URL as the repository secret `HEALTHCHECK_URL` (docs/ALWAYS-ON.md, Dec 15). It emails when no fresh
       prices have come for about 2 hours, even if GitHub itself stops starting runs; nothing else can say that.
@@ -87,7 +125,7 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       old main commit 9c4eb0e), the branch `weekly-squash` (applied Nov 28), and the Dependabot pull refs #3-#8
       (only GitHub Support can drop those). The lab's merged branches `claude/project-thread-n1n66u`, `-tiz6xe`,
       `-upp4ud`, `-yxzumx` (its Branches page). Merged branches here go with the `prune-branches` workflow.
-- [ ] **Seven War Chest choices, due when the War Chest resumes after `tailoring230`** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
+- [ ] **Seven War Chest choices, due when the War Chest resumes (his `goal done warchest_go`)** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
       "Open choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under
       5g, buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
@@ -105,10 +143,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       Dec 9 raids once Dec 31's data close, and the hourly tree drops the unlock's first hours after about Jan 7.
       The Dec 11 hotfix is not on the calendar yet (the shock finder proposes it): without it, that step folds into
       the raids' decay.
-- [ ] **The side game** (`research/studies/2026-12-15-arena-audit.md`): the War Chest has staked nothing since Dec 12
-      because purchases with no placed card (the Dec 13 feathers) are linked to cards. Proposal: link only a card he
-      placed, then add the reset's guards (no thin goods, nothing over craft cost, nothing into a spike) to the stake
-      code. Both need his yes.
+- [x] **The side game** (`research/studies/2026-12-15-arena-audit.md`): both proposals have his yes since Dec 14
+      and are in settings (`capital.link: placed_only`, `capital.play_money.guards`). Listed here as open until
+      Dec 25 by mistake.
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
 
@@ -119,6 +156,100 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25: screens, settings and docs brought in line with the Dec 25 plan (thread "Align all plans and project data")
+Owner: "review and update any out of date data within the project so we stay aligned with our current assumptions
+and goals". The real pipeline was run on the data branch and every line it shows was read against the night's plans.
+- **Screens that contradicted the plan, fixed**: the farm lists told him to skin leather and told the mage to train
+  Journeyman Skinning (Skinning is dropped: `owner.leaving`); sell-or-hold called leather he no longer gathers; the
+  to-do list said "train Artisan Enchanting" and "Enchanting 200 to 250" at 53 with 7g, which the gold plan leaves
+  for 60 (`capital.goals.professions_wait`; Tailoring is not held: PR 188 stages its climb to 300); the addon update line gave only the PC's command (he plays on the
+  Mac); the storage advice still said "never buy a 10g+ bag before riding".
+- **Settings and docs**: `owner.professions`, the budget's order comment, CLAUDE.md's profile and a new section
+  "The plan as of Dec 25", README, ROADMAP, STRATEGY, `docs/plans/mooncloth.md` (superseded), income60's notes
+  (dual spec is his; the Tailoring setup is done), this page's top block and two stale "waiting" items.
+- **Left alone on purpose**: the prediction cards (frozen; three of them ask questions he has since answered:
+  "When Skinning goes", "The Herbalism slot", "Whether to start Tailoring before 60", and the Black Lotus card
+  still says 1,100g), `config/consumables.yaml`, `shopping.yaml` and `gear.yaml` (two threads are reworking the
+  kit that night), and the log below.
+- **Seen, not a fault**: "Income at 60" shows the mount date as unknown at the mid case until Dec 27: the gold
+  scoreboard restarted on Dec 24 (dual spec and the Tailoring goal were marked done) and needs 3 synced days.
+
+
+### Dec 25: the quests he carries, and more of the character, in the sync (thread "Sync your quest log from the addon")
+- **Goblin Ledger 0.11.0** (three new files, read only, each reading bounded): the active quest log (id, title,
+  level, zone, tag, objective progress, ready to turn in), talents of both talent groups and Legacy perks from
+  Forever's trait trees (the client has no `GetTalentInfo`, so talents never synced before), the quests done, where
+  he is and his hearthstone, sheet stats, lockouts, /played, and from addons he runs: RestedXP's guide step and
+  flight points, Dungeon Journal's flight points and measured flight times. `wowgold quests` reads it back.
+- **Untested in the real client.** The calls were read from Forever's own interface code (build 71619) and run here
+  only against the mock. `sheetApi` in the first sync says which reading answered. His check: log in, `/reload`,
+  and the next session runs `wowgold quests`.
+- Merged the same night under the owner's permission of Dec 25 ("tonight's new work may merge"). It adds no button,
+  window or chat line.
+- **Next**: once a sync carries it, route sessions start from `wowgold quests`; settings' `owner.flight_paths` (read
+  once on Dec 15) can be replaced by the synced `flights`; the leveling study can use `flight_times`.
+### Dec 25: camping read as something he uses (thread "Pick camping gear worth carrying")
+Owner: "camp tent ... research it and find out what i should buy given my trades", then asked why nobody had told him.
+The camp objects were filed Nov 29 as auction house goods only. `research/priest/notes-2026-12-25/10-camping.md` and
+section 7a of the priest reference now read them from their Forever tooltips and his records: a feature needs its
+profession to place (he cannot place a tent), his own pick is the Fish Bowl (+8% stats), a tent from someone else's
+camp pays 2.5% of a level (his rested pool drains by a kill's whole XP; the three "unexplained" rested jumps in the
+lost-time study were tents), and he already keeps the Cozy Sleeping Bag up (92 of 107 turn-ins at base x 1.03).
+Open: whether camp buffs survive a raid door or a battleground; what the Arcane Salvager and Fishing Hut really give.
+
+### Dec 25: every open PR merged (owner: "feel free to merge any open work now rather than wait")
+- Merged after bringing each up to date with main and running the full suite on the result: 176 (bolts made for a
+  craft give skill points), 170 (Goblin Scout 0.3.1), 152 (consumable ranks in the panel), 166 (the leather and
+  raid-herb cards, frozen in public Dec 19 before their Dec 22 deadline; hashes check), 153 (post 8 am-4 pm), 158
+  (Goblin Ledger 0.9.2: Legacy points, achievements, explored zones) and 161 (0.10.0: trainer bill, reward pick,
+  `/gl xp`, town check). 158 and 161 had collided on version lines and tests (0.10.0 kept, 158's sheet tests kept).
+- The addon PRs merged before the in-game test, on his word: the check is under "Waiting on the owner". Their
+  STATUS and DECISIONS entries are folded into this one and DECISIONS, Dec 25, so the branches stopped colliding
+  with the other threads writing to main that night.
+
+### Dec 25: gold from 53 into raiding (thread "Plan gold from 53 through raiding")
+- Owner, Dec 25: spend the night on the project's goals; tonight's new work may merge without waiting for him; at 60
+  he wants regular raiding, and PvP as updates firm it up; 3 to 9 hours a day; dungeons beside his questing zones.
+- `research/studies/2026-12-25-gold-to-raiding.md` (script `gold_to_raiding.py`): no farming needed to raid. A
+  Mooncloth nets 37g 60s (four casts before Jan 12), a raid night's core kit is 10g 46s and fell by half in nine days
+  (buy it the week he raids), Tailoring and Enchanting past 231 and 225 wait for 60. New: Malleable Essence of Nature
+  comes from disenchanting raid drops (about 70g each; he is an enchanter), and two Tailoring 295 boots sell 30g to
+  50g over their reagents on a thin market.
+- **Settings**: `tailoring230` and `dualspec40` marked done (Dec 24). The War Chest stays paused: it now waits for
+  `goal done warchest_go`, his word (the project's coordinator chose this over reopening it at 6g; he can reopen it
+  whenever he likes). The raid shopping list waits for `goal done level60`. The finished Tailoring shopping list is
+  gone; the coach page no longer dates a Tailoring switch that is done.
+- **Later on Dec 25 (owner: "ill go to 300 on the priest and just to mooncloth on the mage")**: section 7 of the
+  study. 231 to 300 is about 252g staying home and disenchanting (280g to a merchant; 191g with Mount Hyjal and
+  Silithus patterns he cannot buy yet). Belts to 254 cost 9g net and can go any time; the rest waits until the first
+  raid week is paid. `wowgold profession` gained `--disenchant` (a craft counts at what it disenchants into when
+  that beats a merchant) and the `auction` source (a traded drop pattern costs its listing); the Earthenweave,
+  Ghostweave Hood and Runed Stygian Belt patterns are now priced that way instead of "unknown".
+- Waiting on him, in game: his trainer's bill at 54, what his raid does with disenchants, whether a 52-56 dungeon
+  boss gives an Undermine Real, the first "In Demand" satchel, Mishta's pattern requirement, a raid night's repairs. Also: what one Earthenweave craft disenchants into,
+  and what the Mount Hyjal pattern vendors require.
+### Dec 25: the route from 53 to 60 (thread "Build the 53 to 60 quest route")
+Owner: when to run Blackrock Depths "so i can get the quest xp but also so they don't derail my efficient questing";
+3 to 9 hours a day, and he will group for dungeons near his questing zones. `research/priest/route-53-60.md` holds the
+checked numbers (62 quest tooltips, ForeverDB's player-recorded XP and minimum levels, 21 reward tooltips); the plan
+he reads is the project document "Priest route 53 to 60: quests and dungeons in order".
+- One clear of each dungeon with every quest: Sunken Temple at 54 (87k), Blackrock Depths in two or three trips from
+  54 (235k over 25 quests), Blackmaw Hold and Dire Maul East at 55 to 57, Lower Blackrock Spire at 57+. Dungeon quests
+  are about 614k of the 1,299k left, kills inside about 265k, outdoor questing (Un'Goro, half of Felwood) about 420k.
+- Not settled, asked of him: what Galamav offers after Disharmony of Flame, whether Blood of Morphaz gives all three
+  rewards, whether RestedXP has a Forever route for 50 to 60.
+- Nothing in the toolkit reads this page yet; the plan's leveling step still names zones from `config/`.
+
+### Dec 25: where his logged-in time goes (thread "Find lost leveling time")
+- Every minute online since Dec 14 (41.0 hours on the priest, Accountant Classic) put in one bin from his own logs:
+  `research/studies/lost_time.py`, write-up `research/studies/2026-12-25-lost-time.md`. A study: no screen, setting
+  or assumption changed.
+- Outside the Tailoring switch (7.1 hours, once): play 52% (field 40%, dungeons 12%), flights 17%, town 14%, quiet
+  16%; 25.1k XP an hour online, 1.30M XP left to 60 at the Dec 25, 12:35 am sync (level 53), so 52 hours online at
+  this mix and about 43 with half of town and quiet turned into play.
+- Not done: the level date on the screens still uses the older weekly rate; a line of this on the coach page would
+  be a screen change, for a later session.
 
 ### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
 - Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
@@ -179,6 +310,21 @@ Owner: "a full refresh of the project... catch errors... improve the plan". The 
   fix the Dec 20 research update named is still open); the "Level 48: train your healing ranks" callout at 49 (no
   trainer reading syncs until addon 0.10.0, PR 161); open PRs 153, 164 and 166 from other threads.
 
+### Dec 21: Goblin Scout 0.3.1, light enough for the game's addon meter
+- **Ask** (owner, Dec 21): make sure the addons do nothing that gets them blocked or disabled; he keeps getting
+  warnings and Goblin Scout keeps being turned off.
+- **Found** (his Mac's WoW folder, read only): Scout was `disabled` in `AddOns.txt` on both characters and its saved
+  file stopped changing on Dec 20 at 17:57; Goblin Ledger stayed on. The Forever client carries retail's AddOn
+  Profiler and its performance warnings (`C_AddOnProfiler`, `addonPerformanceMsgWarning`/`Error` in the binary), and
+  his logs show no blocked or forbidden action. Scout 0.3.0 did three things in one frame: it re-read the whole
+  browse list at every page of it (his browse snapshots hold about 2,600 items), it read 2,000 Full Scan rows a
+  frame, and the first tooltip hover parsed the whole saved file (800 KB on his Mac).
+- **Done** (PR for his in-game test, addon code): browse lists read once, half a second after they stop changing, a
+  slice per frame; Full Scan and the price index a slice per frame (at most 500 rows or about 3 ms); the index is built
+  10 s after login instead of on a hover; `/scout` shows the game's own meter for Scout. Nothing in Scout or the
+  Ledger calls a protected action except "Sell flips" (one click of his at a merchant, out of combat), as before.
+- **Waits on**: his test: re-enable Scout on the character screen (AddOns), browse and run a Full Scan, then `/scout`.
+
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at
   23:00 UTC (Blizzard's post; the calendar held Jan 20 +-45 days); Winter Veil items running 42% under the bump the
@@ -234,6 +380,12 @@ buyouts that fall back. `wowgold profession` now lists the crafts that sell on t
 materials (Enchanting's wands: 60s to 1g 26s a craft); its path still counts merchant prices. Study:
 `research/studies/2026-12-19-market-read.md`. Open in game: disenchant 20 Greater Magic Wands and count.
 
+### Dec 19: two cards frozen, leather and the raid herbs to early February
+- P2026-12-leather-q1 (Thick and Rugged Leather, median -30%, band -59% to +35%) and P2026-12-raid-herbs-q1 (six
+  level 50-60 raid herbs, median -18%, band -55% to +57%), base Dec 14-18 on all seven houses, target Feb 1-7, scored
+  Feb 11. From the Dec 14 drafts: the 12-hour / 8-listing valid day he accepted, and bands widened on the Dec 14
+  width studies (said in each card). Under v3 they join the one hand-card cluster.
+
 ### Dec 19: patch watch, no Blizzard change to the plans
 - Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
   01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
@@ -259,6 +411,16 @@ on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan
 (about 21.7 logged-in hours a week from Dec 18) and is behind. `capital.goals.leveling.hours_from: stated` brings the
 old hours back. Note: the Onyxia amulet (three UBRS runs and the drakes after 60) cannot fit before Jan 12 at this
 pace; the first raid week is Barrow Deeps or Hyjal, which need no attunement.
+
+### Dec 18: when to post, measured on house 114; a gold plan to 60
+Owner asked for the best times to post from when his auctions sold, and a gold plan for level 60. His mail times can't
+rank hours (206 of 236 sale mails "arrived" within 30 minutes of his opening the mailbox), so `post_timing.py` ran on
+house 114's hourly rows of Dec 3-17: list 24 h, post at most ~2 hours of sales at once, and if he can choose, post 8 am
+to 4 pm Phoenix (the lowest listing runs +1 to +3% from 6 am to 2 pm and -3 to -4% from 8 pm to midnight). The plan's
+2 h sentence now says "between 8 am and 4 pm" (was "4 and 8 pm", from published studies). Write-up
+`research/studies/2026-12-18-post-hours.md`. The gold plan (a Claude Doc in the project thread "Plan gold for 60 and
+auction timing") puts the Tailoring switch first, the raid kit Jan 2-8, and needs ~156g by Jan 12; class training
+48-60 is the big unknown (40-110g estimated).
 
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
