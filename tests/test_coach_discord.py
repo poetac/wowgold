@@ -226,7 +226,7 @@ def test_rank_up_from_the_profession_files():
 
 def test_professions_the_plan_holds_until_a_level_get_no_to_do():
     """Dec 25: the gold study found Enchanting past 225 does not pay before 60, and the to-do list still said to
-    train Artisan and buy 200 to 250. settings capital.goals.professions_wait holds the named professions."""
+    train Artisan and buy 200 to 250. settings capital.goals.professions_wait holds the named professions (Tailoring is not one: its climb to 300 is staged)."""
     s = Settings({"capital": {"goals": {"professions_wait": {"until_level": 60, "names": ["Enchanting"]}}}})
     assert cd.waits(s, "Enchanting", 53) and not cd.waits(s, "Enchanting", 60)
     assert not cd.waits(s, "First Aid", 53) and not cd.waits(Settings({}), "Enchanting", 53)

@@ -18,8 +18,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 - **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`). A Mooncloth cast nets
   about 37g 60s every 95 hours (the first sold Dec 24); class training to 60 is about 14g and the raid kit's core
   is bought the week he first raids. Gold is a long-term goal (owner, Dec 19).
-- **Professions wait for 60** (`capital.goals.professions_wait`): then Tailoring to 300 on the priest (owner,
-  Dec 25; priced in PR 188). The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
+- **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
+  the priest (owner, Dec 25; PR 188): Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest
+  (about 240g) after the first raid week is paid for. The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
   Mooncloth, Alchemy kept, Skinning dropped (`owner.leaving`).
 - **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
@@ -151,7 +152,7 @@ and goals". The real pipeline was run on the data branch and every line it shows
 - **Screens that contradicted the plan, fixed**: the farm lists told him to skin leather and told the mage to train
   Journeyman Skinning (Skinning is dropped: `owner.leaving`); sell-or-hold called leather he no longer gathers; the
   to-do list said "train Artisan Enchanting" and "Enchanting 200 to 250" at 53 with 7g, which the gold plan leaves
-  for 60 (`capital.goals.professions_wait`); the addon update line gave only the PC's command (he plays on the
+  for 60 (`capital.goals.professions_wait`; Tailoring is not held: PR 188 stages its climb to 300); the addon update line gave only the PC's command (he plays on the
   Mac); the storage advice still said "never buy a 10g+ bag before riding".
 - **Settings and docs**: `owner.professions`, the budget's order comment, CLAUDE.md's profile and a new section
   "The plan as of Dec 25", README, ROADMAP, STRATEGY, `docs/plans/mooncloth.md` (superseded), income60's notes

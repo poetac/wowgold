@@ -205,8 +205,9 @@ capital:
       #
       # Dec 25 (research/studies/2026-12-25-gold-to-raiding.md) is the current plan: the Tailoring switch (line 1) and
       # Enchanting to 225 (line 3) are done; what is left before 60 is class training by level and the raid kit's
-      # core in the week he first raids, both paid by the Mooncloth casts. Tailoring past 231 and Enchanting past
-      # 225 wait for 60 (`professions_wait` below). The Dec 19 order below is kept as the history of the lines.
+      # core in the week he first raids, both paid by the Mooncloth casts. Enchanting past 225 waits for 60
+      # (`professions_wait` below); Tailoring to 254 can go any time, the rest after the first raid week. The
+      # Dec 19 order below is kept as the history of the lines.
       #
       # The order of Dec 19 (research/studies/2026-12-19-gold-order.md; it replaced the Dec 18 order: training, the
       # Tailoring switch, the raid kit, Enchanting to 250, the extras):
@@ -240,13 +241,15 @@ capital:
           - {id: enchanting, name: Enchanting to 225, gold: 3.05, done: true}   # 225 on Dec 24 (his sync)
           - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core], from_level: 58}
     # Professions the plan holds until a level: the coach's to-do list offers no Enchanting stage and no rank to train
-    # for these names below `until_level`. Dec 25 (research/studies/2026-12-25-gold-to-raiding.md, section 4): neither
-    # Enchanting past 225 (9g 63s to 250 with the Artisan rank, 43g to 300) nor Tailoring past 231 pays before 60,
-    # and at 53 with 7g his gold goes to class training. Owner, Dec 25: Tailoring goes to 300 on the priest (after
-    # 60); the mage takes Tailoring only to Mooncloth (230, at level 35) and waits until the priest is 60.
+    # for these names below `until_level`. Dec 25 (research/studies/2026-12-25-gold-to-raiding.md, section 4):
+    # Enchanting past 225 (9g 63s to 250 with the Artisan rank, 43g to 300) does not pay before 60, and at 53 with
+    # 7g his gold goes to class training. Tailoring is not held: owner, Dec 25, it goes to 300 on the priest, the
+    # Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest (about 240g) after the first raid
+    # week is paid for (the same study, section 7). The mage takes Tailoring only to Mooncloth (230, at level 35)
+    # and waits until the priest is 60.
     professions_wait:
       until_level: 60
-      names: [Enchanting, Tailoring]
+      names: [Enchanting]
     # The profession switch, DONE Dec 24 (reserve goal tailoring230; Skinning was dropped Dec 23). Kept because the
     # coach and the income plan read the key. As planned: drop Skinning for Tailoring and train it to 230 for the
     # Mooncloth cooldown once this much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in

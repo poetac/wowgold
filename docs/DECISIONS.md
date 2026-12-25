@@ -1663,9 +1663,9 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   `owner.leaving: [Skinning]` takes a profession he is dropping out of the farm lists, the rank prompts and
   sell-or-hold, even while a character still has it in the sync (the mage's Skinning 75). His words: Skinning dropped
   on the priest (Dec 23), the mage drops it for Engineering once the priest is 60 (Dec 25).
-  `capital.goals.professions_wait: {until_level: 60, names: [Enchanting, Tailoring]}` holds the coach's Enchanting
-  stage and the rank prompts for those two until 60, as the gold study of Dec 25 found (section 4) and as his plan
-  for Tailoring 300 after 60 has it. `owner.professions` now names what he has. No bet, War Chest or addon change.
+  `capital.goals.professions_wait: {until_level: 60, names: [Enchanting]}` holds the coach's Enchanting stage and
+  rank prompt until 60, as the gold study of Dec 25 found (section 4). Tailoring is not in the list: his climb to
+  300 is staged by the same study (belts to 254 any time, the rest after the first raid week). `owner.professions` now names what he has. No bet, War Chest or addon change.
 - **Undo**: empty `owner.leaving`, or delete `professions_wait`: the screens read as before.
 - **Alternatives**: change nothing in code and only fix the documents (the plan page would keep telling him to skin
   and to train Artisan Enchanting); gate by gold instead of level (his gold swings by 40g with each Mooncloth).

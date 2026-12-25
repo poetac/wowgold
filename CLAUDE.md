@@ -66,8 +66,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   his questing zones.
 - **Gold**: no farming is needed to raid. Class training by level, then the raid kit's core in the week he first
   raids, are paid by questing, dungeons and a Mooncloth cast every 95 hours. Gold is a long-term goal (owner, Dec 19).
-- **Professions wait for 60** (`capital.goals.professions_wait`): Enchanting stays at 225 and Tailoring at 231
-  until then. After 60 Tailoring goes to 300 on the priest (owner, Dec 25).
+- **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
+  the priest (owner, Dec 25): Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest (about
+  240g) after the first raid week is paid for (the gold study, section 7).
 - **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
   Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25). Skinning is being dropped on both characters
   (`owner.leaving`): no leather farming, no Skinning ranks.
