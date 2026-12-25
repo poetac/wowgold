@@ -1504,21 +1504,6 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
 - **Alternatives**: his XP a day straight from the samples (Apr 16 at the last 5 days' level pace: one slow week
   decides it); XP-earning hours only (a different unit from the /played rate the date uses).
 
-## 2026-12-19: Goblin Ledger 0.10.0, leveling help in chat lines
-- **Ask**: owner, Dec 19 ("I approve all. Keep pushing for more ... improve the addon, market analysis, planning"),
-  through the coordinator: the most useful new in-game features for a level 47 priest going to 60 and a level 16
-  mage alt.
-- **Built** (draft PR, not merged: the Dec 15 rule): the trainer's bill, the quest reward pick, the live pace with
-  level-up lines, the town check (docs/ADDON.md "Leveling help"). All four read and print; none clicks.
-- **Why these**: each closes a gap in his own numbers or his gold. Class training was the gold plan's widest guess
-  (40g to 110g); the trainer's window has the real prices. Quest gold is 0.5 to 1.9g an hour and the reward he
-  doesn't wear is part of it. The 60 date moved from Jan 2 to Feb 13 once it used his real hours, so what an hour
-  pays right now is worth seeing while he plays. The kit, the disenchant call and durability were already read but
-  only shown at the auction house or on a tooltip.
-- **Chat lines, not windows**: nothing new to place, size or click, and each can be checked from `/gl debug`.
-- **Alternatives left out**: ticking the trainer's "Unavailable" filter for him (it is his window: the line asks);
-  a sell-junk button (an action); a route window (the route is a document, and RestedXP guides him in game).
-
 ## Dec 19, 2026: the order of the buys before the raid date (owner, Dec 19: "Ok")
 - **Why**: the Dec 18 budget added every buy to one sum due Jan 12 (138g against a 21g pace). His records say the
   gap is buying (75.7g at the auction house in the week since riding, against 47.6g of sales and about 50g of play),
