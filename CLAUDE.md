@@ -60,7 +60,10 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 
 ## Where his character data comes from
 - `sync/acct-<alias>/WowGold.lua`: Goblin Ledger's SavedVariables (bags, bank, gold, mail, auction log, XP samples,
-  quest log, character sheet: gear, talents, reputations, professions and his own recipes, from 0.4.0). Uploaded by
+  turned-in quests, character sheet: gear, talents, reputations, professions and his own recipes, from 0.4.0; from
+  0.11.0 the quests he is carrying, the quests done, where he is and his hearthstone, talents of both talent groups,
+  Legacy perks, sheet stats, lockouts, his RestedXP guide step and flight points: **`wowgold quests` prints them,
+  so route advice starts there**, and it says so when a reading has not synced). Uploaded by
   the Mac sync (launchd) and the PC sync (scheduled task) after he plays; ingested into `ledger/` on the data branch.
 - `sync/acct-<alias>/Accountant_Classic.lua` (from Dec 15, GUID lines removed): gold in and out by kind and minutes
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
