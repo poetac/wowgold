@@ -17,10 +17,10 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 - **What works**: the hourly collection (no missed hour since Dec 16), the forecast (its error is 16% under "no change"
   at 1 day and 12% at 3 days over 18 scored days, its 80% band holds 79%), measuring from his own records, and the
   habit of finding and fixing our own wrong numbers.
-- **What does not yet**: addon work piles up behind in-game tests (four PRs, one combined test build in the project's
-  `addon-test/` folder); PRs under the 24-hour veto are not merged when the window ends (164 since Dec 20); four plan
+- **What does not yet**: addon work piled up behind in-game tests (four PRs; merged Dec 25 on his word, the in-game
+  check is under "Waiting on the owner"); PRs under the 24-hour veto were not merged when the window ended; four plan
   documents in five days; an outside figure passed on as fact (Dec 21). The rules under "How to work" in CLAUDE.md
-  now cover the last two kinds.
+  cover the last three.
 
 ## Priest min-max, second pass (Dec 25 night)
 - `research/priest/README.md` section 9 and `research/priest/notes-2026-12-25-minmax/` (18 notes, two model scripts):
@@ -32,17 +32,13 @@ Read this block first; the Dec 20 block below keeps the rules and history.
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25). Open now, from
+the threads of Dec 25 night (his word: that night's work may merge without waiting):
 | PR | What | Waits on |
 |----|------|----------|
-| 152 | Consumable ranks in the addon panel | his in-game test (combined build) |
-| 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
-| 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
-| 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
-| 176 | `wowgold profession`: bolts made for a craft give skill points too | 24-hour veto window, ends Dec 25 9:30 pm Phoenix |
-| 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
-| 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
-| 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
-| 172 | This review's docs (hours, two rules, this table) | veto ends Dec 22, about 2:20 pm Phoenix |
+| 181 | Priest reference: raid debuff types a priest can remove | its thread |
+| 185 | Forever systems checklist | its thread |
+| 186 | Goblin Ledger 0.11.0: quest log, talents, Legacy perks in the sync | its thread (builds on 0.10.0) |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -82,9 +78,12 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
-- [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
-      auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
-      (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
+- [ ] **Install and check Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
+      test, on his word): `git pull` in his clone, quit the game, `./mac/install.sh`, start the game, tick Goblin
+      Scout again under AddOns. The checks are the 11 steps of the project's `addon-test/test-night-2026-12-21.md`
+      (consumable ranks, `/scout` meter, `/gl debug` Legacy line, trainer bill, reward pick, `/gl xp`, town check).
+      The 0.9.0 lines (gear tooltip disenchant/auction/vendor, `/gl loot`, PR 114 and 118) are still unconfirmed too.
+      Tell a session what breaks.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
@@ -137,6 +136,16 @@ profession to place (he cannot place a tent), his own pick is the Fish Bowl (+8%
 camp pays 2.5% of a level (his rested pool drains by a kill's whole XP; the three "unexplained" rested jumps in the
 lost-time study were tents), and he already keeps the Cozy Sleeping Bag up (92 of 107 turn-ins at base x 1.03).
 Open: whether camp buffs survive a raid door or a battleground; what the Arcane Salvager and Fishing Hut really give.
+
+### Dec 25: every open PR merged (owner: "feel free to merge any open work now rather than wait")
+- Merged after bringing each up to date with main and running the full suite on the result: 176 (bolts made for a
+  craft give skill points), 170 (Goblin Scout 0.3.1), 152 (consumable ranks in the panel), 166 (the leather and
+  raid-herb cards, frozen in public Dec 19 before their Dec 22 deadline; hashes check), 153 (post 8 am-4 pm), 158
+  (Goblin Ledger 0.9.2: Legacy points, achievements, explored zones) and 161 (0.10.0: trainer bill, reward pick,
+  `/gl xp`, town check). 158 and 161 had collided on version lines and tests (0.10.0 kept, 158's sheet tests kept).
+- The addon PRs merged before the in-game test, on his word: the check is under "Waiting on the owner". Their
+  STATUS and DECISIONS entries are folded into this one and DECISIONS, Dec 25, so the branches stopped colliding
+  with the other threads writing to main that night.
 
 ### Dec 25: gold from 53 into raiding (thread "Plan gold from 53 through raiding")
 - Owner, Dec 25: spend the night on the project's goals; tonight's new work may merge without waiting for him; at 60

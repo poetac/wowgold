@@ -1647,6 +1647,15 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   checks it. Nothing in settings, the universe or the addon changed.
 - **Alternatives**: a plan line or addon reminder for the hourly camp (an addon change, so it waits for his word).
 
+## Dec 25, 2026: the waiting addon PRs merge before their in-game test, on his word
+- **Ask**: the owner, Dec 25: "feel free to merge any open work now rather than wait".
+- **Decided**: PRs 152, 158, 161 and 170 merged without the in-game test the Dec 15 rule asks for; the test stays on
+  his list (STATUS, "Waiting on the owner"), and what it finds is fixed forward. 158 is Goblin Ledger 0.9.2 (Legacy
+  points, achievements, explored zones, read only); 161 is 0.10.0 (trainer bill, reward pick, `/gl xp`, town check:
+  chat lines only, nothing acts in the game); 152 the consumable ranks; 170 Goblin Scout 0.3.1 (a slice per frame).
+- **Alternatives**: keep waiting for the test (the four had waited 4 to 7 days and kept colliding with main); a combined
+  test build first (built Dec 21, not tried).
+
 ## Dec 25, 2026 (night): the priest's kit by "the best I can use"; the reference gets a second pass
 - **Context**: owner, Dec 25: "fully investigate min maxing this character for the remaining leveling and into the end
   game", then "avoid lower level consumes and stick to the best i can use (besides where gold really pushes us towards
