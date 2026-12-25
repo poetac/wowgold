@@ -295,6 +295,10 @@ function QL.LevelingDetail(v)
 	elseif v.ok == false then
 		table.insert(out, "Behind: a little more each day (rested XP, dungeons, quest hubs) closes the gap.")
 	end
+	-- this session's own pace, once it has one (Pace.lua)
+	if WG.Pace and WG.Pace.DetailLines then
+		for _, l in ipairs(WG.Pace.DetailLines()) do table.insert(out, l) end
+	end
 	return out
 end
 

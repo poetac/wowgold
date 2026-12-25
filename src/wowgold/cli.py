@@ -523,6 +523,12 @@ def cmd_favor(a) -> int:
     return favor_main(a.out, a.as_of, a.rows)
 
 
+def cmd_legacy(a) -> int:
+    """Legacy points, the challenges and the Explorer sweep from the addon sync (legacy.py)."""
+    from .legacy import main as legacy_main
+    return legacy_main(a.out, a.char)
+
+
 def cmd_coach(a) -> int:
     """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
     from .coach import main as coach_main
@@ -549,6 +555,17 @@ def cmd_forecast_shadow_report(a) -> int:
     shadow = [r for r in store.read_monthly(f"learn/scores_{model}", months) if str(r.get("target", "")) >= since]
     rep = shadow_report(live, shadow, market_day=settings.market_day, model=model)
     print(json.dumps(rep, indent=1) if a.json else shadow_report_text(rep))
+    return 0
+
+
+def cmd_training(a) -> int:
+    """What class training costs to 60, from the trainer's window as the addon read it (training.py)."""
+    from . import training
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    inv = Store(p.data, p.cache).read_json("ledger/inventory.json", {}) or {}
+    print(training.report(inv))
     return 0
 
 
@@ -784,6 +801,11 @@ def main(argv: list[str] | None = None) -> int:
     fv.add_argument("--rows", type=int, default=25, help="writs to list (default 25)")
     fv.set_defaults(fn=cmd_favor)
 
+    lg = sub.add_parser("legacy", help="Legacy points, the challenges and the Explorer sweep, from the addon sync")
+    lg.add_argument("--char", help="the character's name (default: the highest-level synced character)")
+    lg.add_argument("--out", help="write the page here instead of printing it")
+    lg.set_defaults(fn=cmd_legacy)
+
     rp = sub.add_parser("replay", help="replay the Discord callouts over past weeks and score each in hindsight")
     rp.add_argument("--from", dest="start", help="first hour, UTC (YYYY-MM-DD[THH:MM]; default 14 days before --to)")
     rp.add_argument("--to", dest="end", help="last hour, UTC (default now)")
@@ -812,6 +834,8 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--json", help="also write the plan as JSON here")
     pf.set_defaults(fn=cmd_profession)
 
+    sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
+        .set_defaults(fn=cmd_training)
     fc = sub.add_parser("forecast", help="the forecasts' own instruments")
     fcsub = fc.add_subparsers(dest="fccmd", required=True)
     fsr = fcsub.add_parser("shadow-report", help="live against the shadow model: WIS ratio, coverage, by horizon")

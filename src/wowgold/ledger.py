@@ -548,12 +548,86 @@ def _sheet_currency(raw) -> dict:
     return out
 
 
-SHEET = {"gear": _sheet_gear, "talents": _sheet_talents, "currency": _sheet_currency}
+def _sheet_legacy(raw) -> dict | None:
+    """Legacy points (addon 0.9.2): earned on the account, the points that exist, unspent and spent on this
+    character, and what each of the three trees holds."""
+    if not isinstance(raw, dict):
+        return None
+    out = {name: _count(raw.get(k)) for k, name in (("e", "earned"), ("max", "max"), ("q", "unspent"), ("s", "spent"))
+           if _count(raw.get(k)) is not None}
+    trees = {str(t): _count(v) for t, v in _ids(raw.get("t")).items() if _count(v) is not None}
+    if trees:
+        out["trees"] = trees
+    return out or None
+
+
+ACH_MAX, ACH_MISSING_MAX = 2500, 60
+
+
+def _ach_day(v) -> str | None:
+    """The addon's "year-month-day" as the client gives it (the year as 26 or 2026) -> YYYY-MM-DD."""
+    m = re.fullmatch(r"(\d{1,4})-(\d{1,2})-(\d{1,2})", v) if isinstance(v, str) else None
+    if not m:
+        return None
+    y, mo, d = (int(x) for x in m.groups())
+    y += 2000 if y < 100 else 0
+    return f"{y:04d}-{mo:02d}-{d:02d}" if 1 <= mo <= 12 and 1 <= d <= 31 else None
+
+
+def _sheet_ach(raw) -> dict | None:
+    """Achievements (addon 0.9.2): {cats {id: {name, parent}}, list {id: {name, cat, done (on the account), mine
+    (earned by this character), points (Legacy points), on, criteria [done, total], missing [{name, have, need}]}}}."""
+    if not isinstance(raw, dict):
+        return None
+    cats = {}
+    for cid, c in _ids(raw.get("cats")).items():
+        if isinstance(c, dict):
+            cats[str(cid)] = {"name": str(c.get("n") or "")[:60] or None,
+                              **({"parent": int(_finite(c["p"]))} if _finite(c.get("p")) is not None else {})}
+    rows = {}
+    for aid, a in sorted(_ids(raw.get("a")).items())[:ACH_MAX]:
+        if not isinstance(a, dict):
+            continue
+        row: dict = {"name": str(a.get("n") or "")[:80] or None, "done": bool(_count(a.get("d"))),
+                     "mine": bool(_count(a.get("me")))}
+        if _count(a.get("c")) is not None:
+            row["cat"] = _count(a["c"])
+        if _count(a.get("lp")):
+            row["points"] = _count(a["lp"])
+        if _ach_day(a.get("on")):
+            row["on"] = _ach_day(a["on"])
+        k = a.get("k")
+        k = [k.get(1, k.get("1")), k.get(2, k.get("2"))] if isinstance(k, dict) else k
+        if isinstance(k, list) and len(k) == 2 and all(_count(x) is not None for x in k):
+            row["criteria"] = [_count(k[0]), _count(k[1])]
+        missing = []
+        for _, m in sorted(_ids(a.get("m")).items())[:ACH_MISSING_MAX]:
+            if isinstance(m, dict) and isinstance(m.get("n"), str) and m["n"].strip():
+                missing.append({"name": m["n"][:80], **({"have": _count(m.get("q")) or 0, "need": _count(m["r"])}
+                                                        if _count(m.get("r")) else {})})
+        if missing:
+            row["missing"] = missing
+        rows[str(aid)] = row
+    return {"cats": cats, "list": rows} if rows else None
+
+
+def _sheet_explored(raw) -> dict:
+    """Explored zones (addon 0.9.2): {zone map id: {name, areas uncovered on its map}}."""
+    out = {}
+    for mid, z in _ids(raw).items():
+        if isinstance(z, dict) and _count(z.get("o")) is not None:
+            out[str(mid)] = {"name": str(z.get("n") or "")[:60] or None, "areas": _count(z["o"])}
+    return out
+
+
+SHEET = {"gear": _sheet_gear, "talents": _sheet_talents, "currency": _sheet_currency, "legacy": _sheet_legacy,
+         "ach": _sheet_ach, "explored": _sheet_explored}
 
 
 def _merge_sheet(merged: dict, ch: dict) -> None:
-    """The character sheet (addon 0.4.0, Character.lua): gear, talents and currencies, each as of its own time
-    (gearAt, talentsAt, currencyAt), the newest reading winning. sheetApi says which client calls answered."""
+    """The character sheet (addon 0.4.0, Character.lua): gear, talents and currencies, and from 0.9.2 Legacy points,
+    achievements and explored zones, each as of its own time (gearAt, talentsAt, currencyAt, legacyAt, achAt,
+    exploredAt), the newest reading winning. sheetApi says which client calls answered."""
     for k, clean in SHEET.items():
         at = _finite(ch.get(f"{k}At"))
         if at is None or at < (_finite(merged.get(f"{k}At")) or 0) or ch.get(k) is None:
@@ -614,6 +688,9 @@ def _merge_char(merged: dict, ch: dict, written: float | None = None) -> None:
                           if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
         merged["repsAt"] = ch["repsAt"]
     _merge_sheet(merged, ch)
+    # the trainers' windows he opened (addon 0.10.0, Trainer.lua): the newer reading of each trainer wins
+    from .training import merge as merge_trainers
+    merge_trainers(merged, ch.get("trainers"))
     for k in ("professions", "recipes"):
         if ch.get(k) and fresh:
             merged[k] = ch[k]
